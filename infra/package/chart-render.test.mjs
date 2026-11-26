@@ -8,6 +8,7 @@ import { isDeepStrictEqual, promisify } from 'node:util';
 import { sharedCertificates, certificates, issueCertificate }
   from '../../libs/event-store/test/certificates.ts';
 import { parseAllDocuments } from 'yaml';
+import { assertScannerFiles, isEvidenceSource, isServer } from './file-services-fixture.mjs';
 
 const execute = promisify(execFile);
 
@@ -1097,10 +1098,10 @@ function withoutAccountChanges(pod, name) {
   worker.volumeMounts = entriesWithout(worker.volumeMounts, ['kubeconfig']);
 }
 
-function unchangedResources(render) {
+function unchangedResources(render, scannerSecret) {
   const resources = chartResources(render);
   if (resources.get('ConfigMap/scanner-config').data['approved-manifests']) {
-    removeScannerRefreshSettings(resources);
+    removeScannerRefreshSettings(resources, scannerSecret);
   }
   for (const name of changedResources) {
     resources.delete(name);
@@ -1130,8 +1131,8 @@ async function defaultOnlyAddsMemberKeys() {
   assert.equal(original.status, 0, original.stderr);
   // Use the installed Helm for both charts because Helm 3 and 4 serialise YAML differently.
   const baseline = await originalChartRender(values);
-  const originalResources = unchangedResources(original.stdout);
-  const baselineResources = unchangedResources(baseline);
+  const originalResources = unchangedResources(original.stdout, values.secrets.scanner);
+  const baselineResources = unchangedResources(baseline, values.secrets.scanner);
   assert.deepEqual(originalResources, baselineResources);
   values.models = { mode: 'stub' };
   assert.equal(renderChart(values).stdout, original.stdout);
@@ -1244,13 +1245,10 @@ function keyMounts(resources, claimName) {
 }
 test('packages private persistent keys for onboarding and Memory', rendersOnboardingAndMemoryStorage);
 
-function removeScannerRefreshSettings(resources) {
+function removeScannerRefreshSettings(resources, scannerSecret) {
   // Compare everything outside scanner refresh with the original install.
   delete resources.get('ConfigMap/scanner-config').data['approved-manifests'];
   const server = resources.get('Deployment/server').spec.template.spec;
-  function isServer(container) {
-    return container.name === 'server';
-  }
   const application = server.containers.find(isServer);
   function keepVariable(variable) {
     return variable.name !== 'SCANNER_APPROVED_MANIFEST_FILE';
@@ -1264,10 +1262,8 @@ function removeScannerRefreshSettings(resources) {
 
   const scanner = resources.get('Deployment/scanner').spec;
   delete scanner.strategy;
-  function isEvidenceSource(volume) {
-    return volume.name === 'evidence-source';
-  }
   const volume = scanner.template.spec.volumes.find(isEvidenceSource);
+  assertScannerFiles(volume, scannerSecret);
   volume.secret = { secretName: volume.projected.sources[0].secret.name };
   delete volume.projected;
 }
