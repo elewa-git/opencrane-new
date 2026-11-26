@@ -72,7 +72,9 @@ export function packageCommandMessage(error: unknown): string {
   if (error instanceof ComputerImagePullRefused) {
     return error.message;
   }
-  if (error instanceof ScannerRefreshRefusal) return error.message;
+  if (error instanceof ScannerRefreshRefusal) {
+    return error.message;
+  }
   if (error instanceof Error &&
       /^Required secret (is absent|field is absent): [a-z0-9.-]+$/u.test(error.message)) {
     return error.message;
