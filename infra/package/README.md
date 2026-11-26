@@ -20,9 +20,10 @@ in the recorded Kubernetes cluster.
 flowchart LR
   stack["infra/dev-stack<br/>slot ownership"] --> package["infra/package<br/>Helm install, update and rollback"]
   ci["GitHub packaging job<br/>approved images"] --> package
+  package -->|daily scanner update| scanner["Private upload scanner"]
   package --> apps["Apps and assistant computers<br/>sign-in, chat, history and spending"]
   tailnet["Pilot users<br/>Tailscale Serve"] -->|through the loopback forwarder| apps
-  package --> services["Private databases, event log,<br/>keys, file store and scanner"]
+  package --> services["Private databases, event log,<br/>keys and file store"]
   apps --> models["Model gateway"]
   package -->|verified backup| recovery["Empty recovery install"]
 ```
@@ -30,6 +31,7 @@ flowchart LR
 ## What it is responsible for
 
 - Install the apps, core services, file store and private upload scanner together.
+- Replace the scanner with a newer approved virus list while the install runs.
 - Require reviewed images, matching source and accepted runtime licences.
 - Refuse unsafe host swap and crash dumps before Helm runs on any target node.
 - Check production sign-in before installation. Only the server reads its credential.
@@ -88,7 +90,11 @@ Not built yet:
    A missing or changed cluster target stops forwarding.
 6. **A person uploads a file.** The server scans it before saving and sending it
    to the assistant. Infected files and files without a verified scan stay unavailable.
-7. **A backup runs.** The job stops writes, drains read tables and saves matching
+7. **An operator refreshes the scanner.** The daily command checks the latest
+   scanner image approved on `main` and starts it alongside the old one. The old
+   scanner stays available while the replacement gets ready. The command reports
+   which image is serving or why the refresh stopped. The 24-hour limit still applies.
+8. **A backup runs.** The job stops writes, drains read tables and saves matching
    events, databases and files. It waits for the read tables to catch up and checks
    that saved events account for every stored file. It checks that writers stayed
    stopped before services restart. It publishes the backup only after the stopped
@@ -96,15 +102,15 @@ Not built yet:
    The backup includes readable text from the Memory search tables, so operators
    keep it in private backup storage. It leaves out the survey, persona and Memory
    keys. A new installation needs those keys to open the original records.
-8. **A developer restores a pilot.** A separate empty installation checks the matching
+9. **A developer restores a pilot.** A separate empty installation checks the matching
    backup, rebuilds tables and permissions, and restores files. Reading opens only
    after verification. Workers and effects remain stopped.
-9. **An operator updates a pilot.** A new verified backup comes first. The approved
+10. **An operator updates a pilot.** A new verified backup comes first. The approved
    images replace the running images and restart computers with their saved files.
    A failed health check restores the previous images. An operator can resume an interrupted
    rollback using the saved update record. New computer homes are kept. Fleet tasks cannot
    run either command. Storage and sign-in stay in place.
-10. **A developer checks or removes an install.** Fresh-install checks use new storage
+11. **A developer checks or removes an install.** Fresh-install checks use new storage
    and verify chat, its spending limit and unauthenticated refusal. Cleanup checks ownership before
    removing only that stack's package.
    Provider journey results name the failed step and its expected condition.
