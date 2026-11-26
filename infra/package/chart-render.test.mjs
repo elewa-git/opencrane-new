@@ -1099,6 +1099,9 @@ function withoutAccountChanges(pod, name) {
 
 function unchangedResources(render) {
   const resources = chartResources(render);
+  if (resources.get('ConfigMap/scanner-config').data['approved-manifests']) {
+    removeScannerRefreshSettings(resources);
+  }
   for (const name of changedResources) {
     resources.delete(name);
   }
@@ -1240,6 +1243,35 @@ function keyMounts(resources, claimName) {
   return mounts;
 }
 test('packages private persistent keys for onboarding and Memory', rendersOnboardingAndMemoryStorage);
+
+function removeScannerRefreshSettings(resources) {
+  // Compare everything outside scanner refresh with the original install.
+  delete resources.get('ConfigMap/scanner-config').data['approved-manifests'];
+  const server = resources.get('Deployment/server').spec.template.spec;
+  function isServer(container) {
+    return container.name === 'server';
+  }
+  const application = server.containers.find(isServer);
+  function keepVariable(variable) {
+    return variable.name !== 'SCANNER_APPROVED_MANIFEST_FILE';
+  }
+  function keepVolume(volume) {
+    return volume.name !== 'scanner-approval';
+  }
+  application.env = application.env.filter(keepVariable);
+  application.volumeMounts = application.volumeMounts.filter(keepVolume);
+  server.volumes = server.volumes.filter(keepVolume);
+
+  const scanner = resources.get('Deployment/scanner').spec;
+  delete scanner.strategy;
+  function isEvidenceSource(volume) {
+    return volume.name === 'evidence-source';
+  }
+  const volume = scanner.template.spec.volumes.find(isEvidenceSource);
+  volume.secret = { secretName: volume.projected.sources[0].secret.name };
+  delete volume.projected;
+}
+
 
 function protectsProviderRemounts() {
   const values = chartValues();
