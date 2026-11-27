@@ -1,30 +1,49 @@
 {
+  "journey": "PARTIAL",
+  "prHead": "e106fd54abdccb58104ad0289a6a548054a873a8",
   "source": "7acb49a90b2146381a0bc98ae2641ccf7cd473d0",
   "slot": 1,
-  "journey": "PARTIAL",
   "applicationRunId": 45904823967,
   "initialScannerRunId": 45904824008,
-  "candidateRunId": 45904989776,
-  "uploadsBefore": [
-    {
-      "width": 1280,
+  "interruptionCandidateRunId": 45925947566,
+  "timerScannerRunId": 45925947566,
+  "initialDatabaseCheckedAt": "2026-11-26T22:27:19.533Z",
+  "refreshedDatabaseCheckedAt": "2026-11-27T02:02:47.293Z",
+  "steps": {
+    "freshInstallation": "PASS",
+    "scannedUploadsBefore": "PASS",
+    "mismatchedImageRefusal": "PASS",
+    "interruptedRefreshRecovery": "PASS",
+    "scannerRefreshFromSystemdTimer": "PASS",
+    "newerApprovedScannerReady": "PASS",
+    "harnessTriggerTimeCheck": "FAIL",
+    "scannedUploadsAfter": "NOT RUN",
+    "teardown": "PASS"
+  },
+  "uploadsBefore": {
+    "1280": {
+      "verdict": "PASS",
       "httpStatus": 201,
-      "attachment": "Ready",
-      "picture": "upload-before-1280.png"
+      "attachment": "Ready"
     },
-    {
-      "width": 390,
+    "390": {
+      "verdict": "PASS",
       "httpStatus": 201,
-      "attachment": "Ready",
-      "picture": "upload-before-390.png"
+      "attachment": "Ready"
     }
-  ],
-  "mismatch": "PASS",
-  "replacementReachedRolloutWait": true,
-  "interruptionRecovery": "NOT RUN",
-  "scheduledRefresh": "NOT RUN",
-  "uploadsAfter": "NOT RUN",
-  "uploadRefusalDuringOutage": "NOT RUN",
-  "supersedingRollout": "NOT RUN",
-  "teardown": "slot free"
+  },
+  "uploadsAfter": {
+    "1280": {
+      "verdict": "NOT RUN"
+    },
+    "390": {
+      "verdict": "NOT RUN"
+    }
+  },
+  "freshVolumeClaimCount": 6,
+  "latestHeadCI": {
+    "verdict": "FAIL",
+    "runId": 45913982399,
+    "failure": "Unrelated realtime replica fixture cleanup flake"
+  }
 }

@@ -2,6 +2,39 @@
 
 Journey on a fresh dev stack: PARTIAL
 
+## Fresh packaged run on 27 November 2026
+
+Slot 1 was claimed at 02:39 UTC after five minutes with a one-minute load below
+six. The draft PR was at `e106fd54a`. Its last approved product commit,
+`7acb49a90`, supplied the package for a new namespace and six new volume
+claims. Package-up used the documented local swap exception
+`OPENCRANE_ACCEPT_DEV_HOST_RISK=accepted-dev-box-366`.
+[Application approval](https://github.com/elewa-git/opencrane-new/actions/runs/45904823967),
+[starting scanner](https://github.com/elewa-git/opencrane-new/actions/runs/45904824008),
+[replacement scanner](https://github.com/elewa-git/opencrane-new/actions/runs/45925947566).
+
+| Step | Verdict | Observation |
+| --- | --- | --- |
+| Fresh package and first uploads | PASS | Both browser widths returned HTTP 201 and showed the PDF as Ready. [1280 px](screenshots/upload-2026-11-27-before-1280.png), [390 px](screenshots/upload-2026-11-27-before-390.png). |
+| Refuse a mismatched image | PASS | The command exited 1. The Ready scanner pod, Deployment generation and approval file version stayed in place. |
+| Recover an interrupted refresh | PASS | A temporary pod quota held the replacement during rollout. Stopping the refresh left both approvals saved and the old scanner Ready. The next refresh restored the exact starting approval list and reported that it had restored the previous pins. |
+| Refresh from the host timer | PASS | The installed timer showed midnight and noon UTC. A temporary slot-1 trigger ran the shipped service, which exited 0 and reported the newer approved scanner Ready. Kubernetes recorded pulling the digest from that approval. |
+| Read the timer trigger time in the journey harness | FAIL | After the service finished, the harness tried to read a formatted duration as an integer and entered teardown. |
+| Upload after the swap at 1280 and 390 px | NOT RUN | Teardown began before the next browser check and the post-refresh snapshot. |
+| Tear down | PASS | Startup and service logs were saved before teardown. Slot 1 reported free at 02:53 UTC, and the worktree returned to the draft PR head. |
+
+The virus-list check advanced from 26 November at 22:27 UTC to 27 November at
+02:02 UTC. The timer and image evidence is in `timer-last-result.log`,
+`timer-journal.log` and `package-events.log`. The harness error is in
+`unattended-refresh.log`. The slot and load samples are in
+`wait-for-slot.log`.
+
+CI at `e106fd54a` failed during realtime replica fixture cleanup after the test
+recorded the expected access refusal. The same suite passed on the same product
+code in the preceding CI run. The cleanup failure is classified as an
+unrelated flake. [Failed CI](https://github.com/elewa-git/opencrane-new/actions/runs/45913982399),
+[preceding CI](https://github.com/elewa-git/opencrane-new/actions/runs/45905920126).
+
 ## Fresh packaged run on 26 November 2026
 
 Two fresh slot-1 Helm installs used product commit `7acb49a90b2146381a0bc98ae2641ccf7cd473d0`.
