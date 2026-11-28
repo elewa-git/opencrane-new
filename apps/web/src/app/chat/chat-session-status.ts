@@ -40,11 +40,19 @@ export interface ComputerMessageState {
 }
 
 export function applyComputerMessage(state: ComputerMessageState, message: ServerMessage): void {
-  if (!('computerState' in message)) return;
-  if (message.dispatcherReady !== undefined) state.dispatcherReady.set(message.dispatcherReady);
+  if (!('computerState' in message)) {
+    return;
+  }
+  if (message.dispatcherReady !== undefined) {
+    state.dispatcherReady.set(message.dispatcherReady);
+  }
   if (message.computerState) {
     updateComputerStatus(state.computer, state.announcement, message.computerState);
   }
-  if (message.computerRecovered !== undefined) state.computerRecovered.set(message.computerRecovered);
-  if (message.computerLostAt !== undefined) state.computerLostAt.set(message.computerLostAt);
+  if (message.computerRecovered !== undefined) {
+    state.computerRecovered.set(message.computerRecovered);
+  }
+  if (message.computerLostAt !== undefined) {
+    state.computerLostAt.set(message.computerLostAt);
+  }
 }
