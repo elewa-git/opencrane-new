@@ -143,5 +143,10 @@
     "The workspace already exceeds the ordinary 500-line file limit. Its remaining changed functions need a separate cleanup that reduces the file rather than increasing its existing exception.",
     "Review older, unchanged functions separately; this slice cleans the changed functions in the selected files.",
     "Keep the added survey.spec.ts one-line branch finding with the test cleanup in slice 7."
-  ]
+  ],
+  "olderFunctionsRemaining": {
+    "apps/web/src/app/chat/composer.ts": "Attachment controls and draft input handling predate the date window.",
+    "apps/web/src/app/chat/chat-session-status.ts": "The earlier waiting-reason and status helpers predate the date window.",
+    "apps/web/src/app/integrations/integration-detail.ts": "The earlier refresh, publication and access handling predates the date window."
+  }
 }
