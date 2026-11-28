@@ -1,5 +1,5 @@
 {
-  "verdict": "FAIL",
+  "verdict": "PASS",
   "nodeTests": 42,
   "nodeTestPasses": 2,
   "backupTests": 18,
@@ -61,38 +61,33 @@
       "testFailsWithoutGuard": true
     }
   ],
-  "liveRerun": "FAIL before packaged rehearsal",
-  "productCommit": "ffb799e1b66e1dbfeb3fc65c13141f3abc9df009",
+  "liveRerun": "PASS: fresh CORE, previous-main package, refusals, update and rollback journey at 1280/390 px",
+  "productCommit": "2d53dec824a0520981e14f91af01bc31f66187fd",
   "freshCore": {
-    "verdict": "FAIL",
+    "verdict": "PASS",
     "slot": 1,
     "fresh": true,
-    "admissionQuietSeconds": 328,
-    "failedCheck": "Waiting for the chat streaming cursor",
-    "timeoutMs": 30000,
-    "browserTransportFailures": 0,
-    "retainedLogFiles": 25,
-    "failureScreenshot": "NOT RETAINED",
-    "initialCleanup": "FAIL: ESRCH while reading a process",
+    "streamingCursor": "PASS",
+    "journey": "PASS",
     "finalCleanup": "PASS",
     "finalSlotStatus": "free"
   },
-  "packagedUpdateRollback": "NOT RUN",
-  "operatorUnsafeUpdateRefusal": "NOT RUN",
-  "operatorProcessAuthorisation": "PENDING",
+  "packagedUpdateRollback": "PASS: update to PR head; manual and automatic rollback; browser checks before teardown",
+  "operatorUnsafeUpdateRefusal": "PASS: corrupt backup refused before Helm change; fleet-marked shell refused",
+  "operatorProcessAuthorisation": "separate operator process with OPENCRANE_FLEET_TASK unset",
   "ciRuns": [
     {
-      "id": 46162041318,
+      "id": 46171667511,
       "name": "CI",
       "verdict": "PASS"
     },
     {
-      "id": 46162086140,
+      "id": 46176463914,
       "name": "Approved application package",
       "verdict": "PASS"
     },
     {
-      "id": 46162088950,
+      "id": 46176466834,
       "name": "Approved scanner package",
       "verdict": "PASS"
     }

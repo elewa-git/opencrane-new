@@ -1,73 +1,76 @@
 # Populated pilot update and rollback
 
-Journey on a fresh dev stack: FAIL
-
-The current source checks pass. The fresh CORE journey failed before the packaged
-update and rollback rehearsal could start. The operator-triggered unsafe-update
-refusal remains NOT RUN, so that review finding is still open.
+Latest journey on a fresh dev stack: PASS
 
 ## Current run
 
 - Date: 28 November 2026.
-- Product commit: `ffb799e1b66e1dbfeb3fc65c13141f3abc9df009`.
-- Environment: fresh secondary dev stack, slot 1. Slot 2 holds the live pilot.
-- Admission: the runner waited through high load and another slot-1 operation.
-  It claimed slot 1 after 328 seconds below the load limit, with CI and both image
-  approvals already passed.
-- FAIL: `nice -n 10 infra/dev-stack/up.sh --fresh --id 1` reached the built-in
-  browser chat check. The browser waited 30 seconds for the streaming cursor
-  (`.caret`) to appear, then timed out. No browser transport failure was reported.
-  The cause is not established.
-- NOT RUN: the separate `journey.sh` check, the populated package update and
-  rollback, their browser checks at both widths, and the corrupt-backup refusal.
-  The earlier PASS below does not cover the changed recovery and volume checks.
-- FAIL, then PASS: the first teardown hit `ESRCH: no such process, read` and left
-  services running. After checking that the slot still belonged to this worktree,
-  a separate guarded `down.sh --id 1` finished cleanup. Two status checks reported
-  `free`. The journey failure was not retried or changed into a PASS.
+- Product commit: `2d53dec824a0520981e14f91af01bc31f66187fd`.
+- Environment: fresh packaged installation in `opencrane-package-1`, slot 1.
+- Admission: slot 1 was claimed when available; the source checkout and package
+  were tied to the expected branch and product commit. The stand-in model was used.
+  The documented `OPENCRANE_ACCEPT_DEV_HOST_RISK=accepted-dev-box-366` setting was
+  used for package installation and update commands on this development host.
+- PASS: the fresh CORE startup and separate journey completed. The chat stream
+  produced a reply, member and access checks passed, and PDF upload and preview
+  worked at 1280 px and 390 px. The earlier CORE cursor timeout was not repeated;
+  no CORE retry was needed. The slot was cleaned up and reported free before package
+  qualification began.
+- PASS: installed previous main `86a33d13014cb72f785cfb1f3619573a70745961`,
+  created a member and chat, sent a message, and shared a PDF. The member received
+  a stand-in reply and downloaded the original PDF byte-for-byte at both widths.
+- PASS: an operator package update from a fleet-marked shell was refused. Helm
+  history and package state stayed unchanged.
+- PASS: generated a new backup with deliberately changed bytes. The operator
+  update refused before Helm changed. The saved chat and PDF stayed available, and
+  new stand-in replies completed at 1280 px and 390 px.
+- PASS: updated the populated installation to this PR head. The verified backup,
+  namespace, volumes, setup job and sign-in state were checked. Sign-in, saved chat,
+  original PDF download and a new stand-in reply passed at both widths.
+- PASS: guarded manual rollback restored the recorded image pins and retained data.
+- PASS: forced a readiness failure during another update. Automatic rollback
+  restored Helm revision 4, the recorded images and original data. Before teardown,
+  sign-in, saved chat, original PDF download and a new stand-in reply passed at
+  1280 px and 390 px.
+- PASS: saved screenshots and safe evidence logs, removed the temporary sign-in
+  app, and tore down slot 1 after all post-rollback browser checks.
 
-The runner retained 25 startup and service log files before its first teardown.
-The saved `last-error.log` records the browser timeout. The cleanup failure and
-successful continuation are recorded in `failure.log` and `down-resume.log` in the
-private cleanup receipt. Raw logs and admission samples stay outside the repository.
-The log collector missed `chat-failure.png`; teardown removed that screenshot.
-There is no current browser screenshot evidence for this run.
+The fresh previous-main browser journey needed two operator retries after the first
+Zitadel password refusal and an invalid claim-token harness input. A fresh private
+one-time token was issued for the empty slot-1 installation; no product code changed.
+The later previous-main journey passed. The package update path also rebuilt and
+scanned its qualification computer image twice, which extended the run. Safe logs
+remain outside the repository; credentials and raw private files are not included.
 
-The new fleet guard prevents this marked task from running update or rollback.
-Authorisation for a separate process without that marker on disposable slot 1
-was requested and remains pending. No such process ran. The prepared refusal
-probe corrupts a newly completed backup, checks refusal before Helm changes, then
-checks the saved chat, original PDF bytes and new replies. It remains untested live.
+### Current screenshots
 
-A new complete fresh journey is required because the fixes change backup-lock
-recovery and the check of recorded volumes. It must include the operator refusal
-and post-rollback browser checks before teardown. The owner stack, live pilot and
-Tailscale Serve were left alone. This worktree is retained for review.
+| Check | 1280 px | 390 px |
+| --- | --- | --- |
+| Fresh CORE workspace | [Workspace](screenshots/workspace-1280.png) | [Workspace](screenshots/workspace-390.png) |
+| Previous-main member chat | [Chat](screenshots/member-chat-1280.png) | [Chat](screenshots/member-chat-390.png) |
+| Fleet-marked refusal | [Refusal](screenshots/unsafe-refusal-1280.png) | [Refusal](screenshots/unsafe-refusal-390.png) |
+| Corrupt-backup refusal and saved file | [File](screenshots/unsafe-refusal-file-1280.png) | [File](screenshots/unsafe-refusal-file-390.png) |
+| New reply after refusal | [Reply](screenshots/unsafe-refusal-new-reply-1280.png) | [Reply](screenshots/unsafe-refusal-new-reply-390.png) |
+| Updated saved chat | [Chat](screenshots/updated-1280.png) | [Chat](screenshots/updated-390.png) |
+| Updated original PDF preview | [Preview](screenshots/updated-file-1280.png) | [Preview](screenshots/updated-file-390.png) |
+| Updated new reply | [Reply](screenshots/updated-new-reply-1280.png) | [Reply](screenshots/updated-new-reply-390.png) |
+| Chat after automatic rollback | [Chat](screenshots/automatic-rollback-1280.png) | [Chat](screenshots/automatic-rollback-390.png) |
+| Original PDF after automatic rollback | [Preview](screenshots/automatic-rollback-file-1280.png) | [Preview](screenshots/automatic-rollback-file-390.png) |
+| New reply after automatic rollback | [Reply](screenshots/automatic-rollback-new-reply-1280.png) | [Reply](screenshots/automatic-rollback-new-reply-390.png) |
 
-## Current source checks
+### Current source checks and limits
 
-- PASS: 42 focused Node tests twice, including Docker source permissions and a
-  real build timeout with a child and grandchild that ignore SIGTERM.
-- PASS: 18 focused backup tests.
-- PASS: all 14 guard-removal probes cause the intended assertion failure. They
-  cover both fleet entrypoints and every safeguard gap named in the review.
-- PASS: typecheck, `check:events` (175 event types), Knip, changelog, Markdown,
-  README checks, public privacy and secret scans.
-- PASS: scoped ESLint for the builder files. The repository excludes
-  infrastructure from ESLint. A separate ESLint check applied function-size,
-  parameter, complexity, depth and brace rules to the changed update modules,
-  fixture and tests, without warnings.
-- PASS: [CI](https://github.com/elewa-git/opencrane-new/actions/runs/46162041318),
-  [application approval](https://github.com/elewa-git/opencrane-new/actions/runs/46162086140)
-  and [scanner approval](https://github.com/elewa-git/opencrane-new/actions/runs/46162088950)
-  for that exact product commit. Both approval artifact sets were unexpired.
+- PASS: [CI](https://github.com/elewa-git/opencrane-new/actions/runs/46171667511),
+  [application approval](https://github.com/elewa-git/opencrane-new/actions/runs/46176463914)
+  and [scanner approval](https://github.com/elewa-git/opencrane-new/actions/runs/46176466834)
+  passed for exact PR head `2d53dec824a0520981e14f91af01bc31f66187fd`. The approval
+  artifacts were available for package preparation.
 - NOT RUN: full local root test suite, as requested.
+- NOT CLAIMED: independent review or a full production pilot cutover.
 
-The small [current result summary](rework-checks.json) records these outcomes.
-The source fixes were preceded by test commit `0e372fb6e`. They refuse fleet
-maintenance, let recovery resume its saved lock, retain added homes, and force
-cancelled build children to stop after five seconds. The updated guide records
-these behaviours and the remaining live checks.
+Only slot 1 was used. Slot 2's live pilot, its forwarder on `127.0.0.1:25206`,
+port `44200`, the owner stack and Tailscale Serve were left alone. The PR worktree
+was clean before the receipt update. Slot 1 was released after evidence capture.
 
 ## Previous run
 
