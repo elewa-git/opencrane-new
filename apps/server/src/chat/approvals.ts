@@ -355,7 +355,8 @@ async function readDecisionApproval(options: ChatOptions, approvalId: string,
   } catch (error) {
     // Hide missing approval records in the same way as another person's approval.
     if (error instanceof z.ZodError || error instanceof ApprovalNotFound) {
-      throw new MemberRefusal(403, 'refused', { cause: error });
+      const errorOptions = { cause: error };
+      throw new MemberRefusal(403, 'refused', errorOptions);
     }
     throw error;
   }

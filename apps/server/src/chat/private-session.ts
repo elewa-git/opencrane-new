@@ -8,9 +8,11 @@ import { memberAuthorisation, type Binding } from '@opencrane/authz';
 import { readActiveMember, GroupRefused } from '../members/groups.ts';
 
 type SessionAuthorityOptions = { silo: string; store: EventStore; binding: Binding };
-const sessionSchema = z.object({
-  assistantId: z.string(), createdBy: z.string(), payingGroupId: z.string().optional(),
-});
+const payingGroupIdSchema = z.string();
+const sessionFields = {
+  assistantId: z.string(), createdBy: z.string(), payingGroupId: payingGroupIdSchema.optional(),
+};
+const sessionSchema = z.object(sessionFields);
 // Read only the creation event. Later messages cannot change the session's owner or payer.
 export async function creationEvent(store: Pick<EventStore, 'readStream'>, silo: string,
   subject: string, type: string, deadline = performance.now() + 10_000) {

@@ -7,10 +7,12 @@ import { discoverInventory } from './inventory.ts';
 import { remoteRequest, type RemoteNetwork } from './remote.ts';
 
 const identifier = recordIdSchema;
-const candidate = z.object({ silo: z.string(), server_id: identifier,
-  source_kind: z.literal('remote') });
-const registration = z.object({ serverId: identifier, kind: z.literal('remote'),
-  locator: z.string() });
+const candidateFields = { silo: z.string(), server_id: identifier,
+  source_kind: z.literal('remote') };
+const candidate = z.object(candidateFields);
+const registrationFields = { serverId: identifier, kind: z.literal('remote'),
+  locator: z.string() };
+const registration = z.object(registrationFields);
 
 export function remoteCatalogueWatch(db: Query, store: EventStore, silo: string,
   requireLeader: () => Promise<void>, network: RemoteNetwork = {}) {
@@ -29,13 +31,11 @@ export function remoteCatalogueWatch(db: Query, store: EventStore, silo: string,
     let serverIds: string[];
     try {
       const result = await readRows();
-      if (lifecycle.signal.aborted) {
-        throw new Error('Catalogue rows unavailable');
-      }
-      serverIds = serverIdsFromRows(result.rows, silo);
+      serverIds = serverIdsFromRows(result.rows, silo, lifecycle.signal);
     } catch (cause) {
       await watch.reconcile([]);
-      throw new Error('Catalogue rows unavailable', { cause });
+      const errorOptions = { cause };
+      throw new Error('Catalogue rows unavailable', errorOptions);
     }
     await watch.reconcile(serverIds);
     return serverIds;
@@ -69,7 +69,8 @@ export function remoteCatalogueWatch(db: Query, store: EventStore, silo: string,
     reportError = onError;
     const next = Math.min(nextRead, watch.nextCheckAt());
     if (!lifecycle.signal.aborted && !active && Date.now() >= next) {
-      void check().catch(onError);
+      const checking = check();
+      void checking.catch(onError);
     }
     schedule();
   }
@@ -148,7 +149,10 @@ async function readCatalogueRows(db: Query, silo: string, requireLeader: () => P
   }
 }
 
-function serverIdsFromRows(rows: Record<string, unknown>[], silo: string) {
+function serverIdsFromRows(rows: Record<string, unknown>[], silo: string, signal: AbortSignal) {
+  if (signal.aborted) {
+    throw new Error('Catalogue rows unavailable');
+  }
   const serverIds: string[] = [];
   for (const raw of rows) {
     const row = candidate.parse(raw);

@@ -8,7 +8,8 @@ import { turnToolReaders, type TurnToolReaderOptions } from './turn-tool-readers
 export interface PersonalConnectionNeedsOptions extends TurnToolReaderOptions {
   db: Query;
 }
-const serverRow = z.object({ server_id: recordIdSchema });
+const serverFields = { server_id: recordIdSchema };
+const serverRow = z.object(serverFields);
 
 /** Show only the missing accounts that the same turn builder would otherwise offer. */
 export async function personalConnectionNeeds(options: PersonalConnectionNeedsOptions,

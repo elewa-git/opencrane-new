@@ -225,7 +225,8 @@ async function turnContextFor(options: BridgeOptions,
     }
     const reason = binding.sharingClass === 'shared_only'
       ? 'Shared context unavailable' : 'Private context unavailable';
-    throw new TurnContextUnavailable(reason, { cause: error });
+    const errorOptions = { cause: error };
+    throw new TurnContextUnavailable(reason, errorOptions);
   }
 }
 

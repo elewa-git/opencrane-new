@@ -60,7 +60,8 @@ export function contextSubscription(
       if (isChatRefused(error)) {
         socket.close(1008, 'subscription refused');
       } else {
-        logger.error({ err: error, operation: 'chat.context' }, 'chat context unavailable');
+        const failure = { err: error, operation: 'chat.context' };
+        logger.error(failure, 'chat context unavailable');
         expire();
       }
     } finally {

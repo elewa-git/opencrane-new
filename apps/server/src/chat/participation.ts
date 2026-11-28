@@ -105,7 +105,8 @@ async function participationCreation(store: Pick<EventStore, 'readStream' | 'clo
     return creation;
   } catch (error) {
     if (error instanceof FirstEventRefused) {
-      throw new ParticipationRefused('Conversation refused', { cause: error });
+      const errorOptions = { cause: error };
+      throw new ParticipationRefused('Conversation refused', errorOptions);
     }
     throw error;
   }
@@ -288,7 +289,8 @@ export async function chatMembership(store: Pick<EventStore, 'readStream' | 'clo
   } catch (error) {
     // Refuse foreign ids without revealing whether another silo has recorded them.
     if (error instanceof WrongSiloError) {
-      throw new ParticipationRefused('Active silo membership required', { cause: error });
+      const errorOptions = { cause: error };
+      throw new ParticipationRefused('Active silo membership required', errorOptions);
     }
     throw error;
   }
