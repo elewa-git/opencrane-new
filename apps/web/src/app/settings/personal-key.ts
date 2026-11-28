@@ -184,6 +184,7 @@ export class PersonalKey implements OnInit, OnDestroy, OnChanges {
       return;
     }
     const material = this.keyInput?.nativeElement.value ?? '';
+    // Clear the key before validation or the request so it does not stay in the page after reading it.
     this.clearInput();
     const validation = personalKeyCommandSchema.shape.material.safeParse(material);
     if (!validation.success) {
