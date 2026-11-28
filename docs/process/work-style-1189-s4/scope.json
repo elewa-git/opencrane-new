@@ -251,7 +251,8 @@
   ],
   "partialFiles": {
     "apps/server/src/providers/routes.ts": "Only the provider refusal handler is cleaned. Other route builders remain for a later part.",
-    "apps/server/src/chat/turn-credentials.ts": "The existing seven-argument exported credential function keeps its calling contract.",
-    "apps/server/test/provider-binding-guards.test.ts": "The earlier seven-argument fixture call is already absent. No call in this file has more than five arguments."
+    "apps/server/src/chat/turn-credentials.ts": "The existing seven-argument exported credential function keeps its calling contract. Older error handling stays unchanged.",
+    "apps/server/test/provider-binding-guards.test.ts": "The earlier seven-argument fixture call is already absent. No call in this file has more than five arguments.",
+    "apps/server/src/chat/participation.ts": "The two existing six-argument functions keep their calling contracts."
   }
 }
