@@ -18,6 +18,6 @@ produced because stack preparation did not start. `infra/dev-stack/down.sh --id 
 exited 0. `status.sh --id 1` and `status.sh --id 2` both reported `free`; no package
 stack was running.
 
-- [Sanitised startup log](startup.log)
+- Sanitised startup log (raw log `startup.log` stays on the build box only)
 - Service logs: none; stack preparation did not start.
 - Screenshots: none; CORE did not start.

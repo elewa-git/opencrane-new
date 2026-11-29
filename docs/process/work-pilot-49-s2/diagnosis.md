@@ -33,8 +33,9 @@ The pair samples used the original concurrent send order, A followed immediately
 by B. Measurements include ordinary shared-host scheduling and service wait.
 The observed host load varied; these are local results, not a capacity promise.
 
-[Per-request measurements](diagnosis-test-requests.csv) and
-[per-request step timestamps](diagnosis-test-steps.csv) include all 60 requests.
+Per-request measurements (raw log `diagnosis-test-requests.csv` stays on the build box only) and
+per-request step timestamps (raw log `diagnosis-test-steps.csv` stays on the build box only) include
+all 60 requests.
 The test seeds turn-start events; it does not execute a model turn. Its timed
 request begins at the real dispatch handler. Live turn-start timing is separate.
 The step file includes each receipt batch, stream-position read, permission phase,
@@ -208,11 +209,15 @@ work before either admission can leave the shared writer. The gap before tool
 assembly includes polling, projection progress and preparation; it is not measured
 as a wait exclusively caused by the other person.
 
-[Live requests](diagnosis-live-requests.csv) join each turn, authorisation, permit,
-dispatch and release by conversation and request id. [Step timestamps](diagnosis-live-steps.csv)
-retain the underlying probes. [Saved events](diagnosis-live-events.json),
-[catalogue samples](diagnosis-live-samples.json) and
-[model observations](diagnosis-model-observations.jsonl) preserve the independent
+Live requests (raw log `diagnosis-live-requests.csv` stays on the build box only) join each turn,
+authorisation, permit,
+dispatch and release by conversation and request id. Step timestamps (raw log
+`diagnosis-live-steps.csv` stays on the build box only)
+retain the underlying probes. Saved events (raw log `diagnosis-live-events.json` stays on the build
+box only),
+catalogue samples (raw log `diagnosis-live-samples.json` stays on the build box only) and
+model observations (raw log `diagnosis-model-observations.jsonl` stays on the build box only)
+preserve the independent
 readbacks without keys, request bodies or private text.
 
 A credential audit's event `time` is set from the lease's `issuedAt`, not its

@@ -1,1 +1,0 @@
-No failure.log before before-collection

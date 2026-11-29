@@ -41,7 +41,7 @@ The file inventory contains two objects. Checksums, image pins, all read-table
 positions, database names and the stopped database position are in the
 [checked manifest](packaged-2026-11-16/manifest.json).
 
-Evidence: [operator output](packaged-2026-11-16/operator-output.txt),
+Evidence: operator output (raw log `operator-output.txt` stays on the build box only),
 [catalogue before failure](packaged-2026-11-16/catalogue.json),
 [catalogue after failure](packaged-2026-11-16/catalogue-after-failure.json),
 [1280 px file answer](packaged-2026-11-16/file-answer-1280.png) and
@@ -132,7 +132,8 @@ application could not be admitted because its image checks failed.
 | `package-down --id 1` and `down.sh --id 1` | PASS | Both exited zero and released the secondary namespace and slot. |
 
 The environment used the local stand-in model and retained the fleet task marker.
-The owner stack was not touched. [Operator output](operator-output.txt) was saved
+The owner stack was not touched. Operator output (raw log `operator-output.txt` stays on the build
+box only) was saved
 before cleanup and includes the scanner run id, hashes and safe gate diagnostics.
 It contains no Secret data, credentials or private host paths.
 

@@ -104,7 +104,8 @@ The complete backup is `1affe6ef-0ab8-4266-bbff-034a0da7e2ce`. The event, databa
 [manifest](manifest.json) records checksums, all read-table positions and image/chart versions.
 Native event bytes, SQL and file contents remained private and were removed with the slot.
 
-Evidence: [operator output](operator-output.txt), [installation and approvals](installation.json),
+Evidence: operator output (raw log `operator-output.txt` stays on the build box only), [installation
+and approvals](installation.json),
 [catalogue before failure](catalogue.json), [catalogue after failure](catalogue-after-failure.json),
 [browser outcomes](outcomes.json), [1280 px answer](file-answer-1280.png) and
 [390 px answer](file-answer-390.png). Clean-ready and malware-refusal pictures at both widths

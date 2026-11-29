@@ -27,12 +27,17 @@ All local tests, lint and typecheck commands ran under `nice -n 10`. No full roo
 test suite ran. Website source is unchanged, so separate web tests and a local
 web build are not applicable. The approved package workflow builds the website.
 
-Saved output: [installer run one](logs/installer-1.log),
-[installer run two](logs/installer-2.log), [host run one](logs/clean-host-1.log),
-[host run two](logs/clean-host-2.log), [workspace typecheck](logs/typecheck-full.log),
-[events](logs/ready-events.log), [Knip](logs/ready-knip.log),
-[changelog](logs/ready-changelog.log), [README lint](logs/final-readmes.log),
-[scoped ESLint](logs/ready-eslint.log) and [supplementary lint](logs/clean-eslint.log).
+Saved output: installer run one (raw log `installer-1.log` stays on the build box only),
+installer run two (raw log `installer-2.log` stays on the build box only), host run one (raw log
+`clean-host-1.log` stays on the build box only),
+host run two (raw log `clean-host-2.log` stays on the build box only), workspace typecheck (raw log
+`typecheck-full.log` stays on the build box only),
+events (raw log `ready-events.log` stays on the build box only), Knip (raw log `ready-knip.log`
+stays on the build box only),
+changelog (raw log `ready-changelog.log` stays on the build box only), README lint (raw log
+`final-readmes.log` stays on the build box only),
+scoped ESLint (raw log `ready-eslint.log` stays on the build box only) and supplementary lint (raw
+log `clean-eslint.log` stays on the build box only).
 
 The repository's ESLint configuration excludes `infra/`. Forcing those files
 through its workspace parser fails because they are outside its configured
@@ -75,14 +80,18 @@ fixtures cover the integration with the existing infrastructure modules.
   cases. No timeout, retry or production NATS rule was changed. High-load timing
   is not qualified by that passing run.
 
-Retained the [first copied-fixture run](logs/copied-fixtures-1.log),
-[failed second run](logs/copied-fixtures-2.log) and
-[separate NATS run](logs/routes-quiet.log). Failing-first evidence includes
-[host decisions](logs/red.log), [node orchestration](logs/hosts-red.log),
-[local identity](logs/local-identity-red.log),
-[source inventory](logs/native-source-red.log),
-[probe image](logs/probe-image-red.log), and independent removals of the
-[F1 rule](logs/mutation-F1.log) and [F2 rule](logs/mutation-F2.log).
+Retained the first copied-fixture run (raw log `copied-fixtures-1.log` stays on the build box only),
+failed second run (raw log `copied-fixtures-2.log` stays on the build box only) and
+separate NATS run (raw log `routes-quiet.log` stays on the build box only). Failing-first evidence
+includes
+host decisions (raw log `red.log` stays on the build box only), node orchestration (raw log
+`hosts-red.log` stays on the build box only),
+local identity (raw log `local-identity-red.log` stays on the build box only),
+source inventory (raw log `native-source-red.log` stays on the build box only),
+probe image (raw log `probe-image-red.log` stays on the build box only), and independent removals of
+the
+F1 rule (raw log `mutation-F1.log` stays on the build box only) and F2 rule (raw log
+`mutation-F2.log` stays on the build box only).
 
 ## Make it right
 
