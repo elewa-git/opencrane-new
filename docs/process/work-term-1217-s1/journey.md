@@ -91,3 +91,15 @@ connections. The native test reads the text displayed in the real window and wai
 for the turn-completed report directly, rather than assuming that it arrives when
 the command finishes. The screenshot fixture supplies an empty terminal pipe and
 passes its idle-window check.
+
+## Standalone desktop launchers
+
+A caller check found that the Kubernetes viewer fixture also starts the desktop
+without an assistant. Its old start command did not supply the terminal pipe. The
+new runtime test reproduced the desktop exiting before the terminal stayed open;
+the failing test commit is `af0fc3bfd`.
+
+Both standalone desktop fixtures now share one start command that holds the pipe
+open. The Docker runtime check sees the idle window. The Kubernetes-specific
+viewer journey was not run. The packaged journey below uses the production
+computer entrypoint.

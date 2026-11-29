@@ -11,11 +11,10 @@ export async function screenshotDesktop() {
   const image = process.env['COMPUTER_TEST_IMAGE'] ?? 'ocn-upload-computer:test';
   const exec = promisify(execFile), name = `screenshot-desktop-${randomUUID()}`;
   const docker = async (...args: string[]) => (await exec('docker', args, { timeout: 120_000, maxBuffer: 2_000_000 })).stdout.trim();
-  const [program, ...arguments_] = desktopFixtureCommand;
-  if (!program) throw new Error('Desktop fixture command missing');
+  const [program, ...desktopArguments] = desktopFixtureCommand;
   await docker('run', '-d', '--name', name, '--cap-drop=ALL', '--cap-add=SETUID', '--cap-add=SETGID', '--cap-add=CHOWN', '--cap-add=DAC_OVERRIDE',
     '-e', 'POD_UID=screenshot-fixture', '-v', `${resolve('apps/computer/src')}:/app/src:ro`,
-    '--entrypoint', program, image, ...arguments_);
+    '--entrypoint', program, image, ...desktopArguments);
   const close = () => docker('rm', '-f', '-v', name).then(() => undefined);
   try {
     await until(async () => { try { await docker('exec', name, 'node', '-e', "fetch('http://127.0.0.1:6901').then(()=>{},()=>process.exit(1))"); return true; } catch { return false; } }, 30_000);
@@ -36,7 +35,9 @@ export async function screenshotDesktop() {
       child.stdin.on('error', () => stream.destroy()); stream.on('error', () => child.kill()); stream.on('close', () => child.kill());
       return Promise.resolve(stream);
     };
-    function execute(...args: string[]) { return docker('exec', name, ...args); }
+    function execute(...args: string[]) {
+      return docker('exec', name, ...args);
+    }
     return { open, close, exec: execute, image: await docker('image', 'inspect', image, '--format', '{{.Id}}') };
   } catch (error) { await close(); throw error; }
 }

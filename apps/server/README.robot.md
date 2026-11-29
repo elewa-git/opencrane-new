@@ -30,11 +30,12 @@ and admission before saving the bounded snapshot. A lost append reply is recover
 only by the original event reference. No production hosted transport calls this
 function yet; hosted dispatch and fresh-install qualification remain NOT RUN.
 
-## Screenshot desktop fixture
+## Standalone desktop fixtures
 
-The screenshot fixture starts the current desktop source with an empty inherited
-terminal pipe. It shows the idle terminal without starting an assistant. It uses
-`COMPUTER_TEST_IMAGE` when supplied, as the other computer fixtures do.
+The screenshot and Kubernetes desktop fixtures share one start command. It opens
+a pipe for the terminal and leaves it open, so the window keeps its idle message
+without an assistant. The screenshot fixture uses `COMPUTER_TEST_IMAGE` when supplied,
+as the other computer fixtures do.
 
 ## Command activity reports
 

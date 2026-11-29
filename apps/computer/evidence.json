@@ -26,7 +26,8 @@
     "nativeTerminal": {
       "result": "PASS",
       "runs": 2,
-      "record": "complete-native-1.log"
+      "record": "complete-native-fixtures-2.log",
+      "testsPerRun": 2
     },
     "focusedTests": {
       "result": "PASS",
