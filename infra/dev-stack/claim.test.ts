@@ -65,7 +65,8 @@ async function claimWithHeldPort(stackPort: number, requestedSlot?: string) {
     const options = { env: claimEnvironment(home, address.port, stackPort) };
     const claim = exec('infra/dev-stack/claim.sh', args, options);
     if (requestedSlot !== undefined) {
-      await assert.rejects(claim);
+      const refusal = { code: 1 };
+      await assert.rejects(claim, refusal);
       await assert.rejects(stat(`${home}/stack-2.lock`), { code: 'ENOENT' });
       return;
     }

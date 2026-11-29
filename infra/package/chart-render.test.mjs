@@ -1268,7 +1268,6 @@ function removeScannerRefreshSettings(resources, scannerSecret) {
   delete volume.projected;
 }
 
-
 function protectsProviderRemounts() {
   const values = chartValues();
   values.models = { mode: 'provider' };
