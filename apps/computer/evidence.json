@@ -1,16 +1,16 @@
 {
   "date": "2026-11-29",
-  "status": "PARTIAL: earlier image and settings checks; private web fixes need an updated computer image before the separate fresh journey",
-  "sourceCommit": "525fbd1433fd1fc89c2c53996e57d3b2a1315ad0",
-  "image": "k3d-ocn-registry:5000/opencrane/computer@sha256:5020d3d17595bf9772d0c5f2c88fc365a326d124cf82016c3d64a54709c3e59f",
-  "releaseDigest": "sha256:5020d3d17595bf9772d0c5f2c88fc365a326d124cf82016c3d64a54709c3e59f",
-  "uncompressedBytes": 2926199097,
+  "status": "PARTIAL: rebuilt image passes source, licence and native checks; fresh journey runs separately",
+  "sourceCommit": "8feb078289279dd3197000c597af0ab2d3f260c9",
+  "image": "k3d-ocn-registry:5000/opencrane/computer@sha256:c453cc9834218725d939c992dd7089f5692042a6676bd9c40c83a8ad88fce0f3",
+  "releaseDigest": "sha256:c453cc9834218725d939c992dd7089f5692042a6676bd9c40c83a8ad88fce0f3",
+  "uncompressedBytes": 2926198770,
   "codexVersion": "0.159.2",
-  "previousImage": "k3d-ocn-registry:5000/opencrane/computer@sha256:c9c92d8376363be6c1de511d499b4ff0007c24a73d0c551345049635fcd5a132",
+  "previousImage": "k3d-ocn-registry:5000/opencrane/computer@sha256:5020d3d17595bf9772d0c5f2c88fc365a326d124cf82016c3d64a54709c3e59f",
   "checks": {
     "build": {
       "result": "PASS",
-      "record": "computer-build-release.log"
+      "record": "computer-build.log"
     },
     "contents": {
       "result": "PASS",
@@ -25,19 +25,19 @@
     "nativeComputer": {
       "result": "PASS",
       "runs": 2,
-      "detail": "Installed brief reaches model requests; supervised file exchange works while direct shell sockets remain blocked."
+      "detail": "Installed instructions and supervised shell web access pass on the rebuilt image; direct shell sockets remain blocked."
     },
     "settings1280And390": {
-      "result": "PASS",
-      "detail": "Production web build with test API responses, not a fresh installation."
+      "result": "PARTIAL",
+      "detail": "Earlier screen captures; the current accessible refresh file passed twice. Fresh screens remain NOT RUN."
     },
     "freshPackagedJourney": {
       "result": "NOT RUN",
-      "reason": "Fleet tasks require the stand-in model; the marker and provider guard were left in place."
+      "reason": "The owner requested a separate fresh journey after the fixes."
     },
     "realModel": {
       "result": "NOT RUN",
-      "reason": "Existing fleet provider guard refuses the paid provider."
+      "reason": "The owner requested a separate journey; these checks use a local stand-in."
     }
   },
   "sourceFiles": {
@@ -86,7 +86,7 @@
     "apps/computer/src/prompts/soul.md": "7e28fefb947d1798c11e2124786c5b8db8f0ba83bd976bda89d000c668b8506f",
     "apps/computer/src/proxy-control.ts": "8d4319bbe33a83c40b83899090e45742c3fe9734979b37f0c37b9bd55dd7ac9f",
     "apps/computer/src/proxy-requests.ts": "daaedd600d23e3e0a9a8b0072a57b64d652f1097e66613a14d319e2d2139e11b",
-    "apps/computer/src/proxy.ts": "4de38f3a18d0ff7ced06613c590271db3df25ef157fe472283baf18dfe69d5a1",
+    "apps/computer/src/proxy.ts": "fd109f66b867f04309dbf88d7fc3a5cb0ca29c973489a52e7506a739a87dde1d",
     "apps/computer/src/read-attachment.py": "ac3ec8f5fdfc520780b45c95b64647419f8977727d44fd8303022dfb29b7ab6b",
     "apps/computer/src/receive-file.py": "53748c002363fa58390b8447105ee7e42aae4add81a77e03b1ef883fe26533bf",
     "apps/computer/src/report-journal.ts": "dcea477481ede5e4421a59398354570f0af1230a31c50383af096aa16e2a6532",
@@ -107,7 +107,7 @@
     "apps/computer/src/turn-input.ts": "73749a76984d6f3342724f69992b846546c78196fe6e5f7b9da6d93ae3f22a07",
     "apps/computer/src/turn-runner.ts": "53feea81b981953d4089d6e889328f12e7d710d48212a394afe46cf105a38966",
     "apps/computer/src/turn-stop.ts": "9a3a79d89ca95ea60f401e81e9a6406ff2c318f06d5b17bc740ae4cd4e2ae4e2",
-    "apps/computer/src/web-access.ts": "faa3874417cd94092bb19353bb7c851f9212826dd424798781282c19c24152a3",
+    "apps/computer/src/web-access.ts": "2921fe48269d5ec0693f556ac46b79b77361e169c519635107ae859cdfe0d8aa",
     "apps/computer/src/web-fetch.ts": "dcccf06d8f6d54f334450247fb635eb6087e2af91135134f6b6d27a3efd63424",
     "apps/computer/src/web-requests.ts": "f2584bb63b7d06002f056a6715bb8b8730b6349053985408510ba59046cef51b",
     "apps/computer/src/worker-dispatch.ts": "373e34c16c3813ac3a525a4cffd7b7890f7e9ffcdba6b503780bb61ee14e0f77",

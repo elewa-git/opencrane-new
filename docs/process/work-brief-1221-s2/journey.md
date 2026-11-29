@@ -7,16 +7,14 @@ Journey on a fresh dev stack: NOT RUN
 Date: 29 November 2026. The requested environment is a fresh packaged install in
 secondary slot 1, with browser checks at 1280 and 390 px.
 
-The owner allowed real-model use, but this session has a fleet marker.
-`requireFleetStandInProvider` in `infra/dev-stack/journey-guard.ts` refuses that
-provider mode with **“Fleet tasks require the stand-in model”**. The existing guard
-was checked before claiming a slot. The marker and guard were left in place.
-This is a provider-mode refusal, not a refusal caused by missing image approvals.
-No secondary slot was claimed and no package was prepared or installed.
+The first build stopped at the fleet provider guard. For the fixes below, the
+owner requested a separate fresh journey. No secondary slot was claimed and no
+package was installed during these fixes. The image checks use disposable Docker
+containers and a local model stand-in; they are not fresh-install evidence.
 
 | Required live step | Verdict | Reason |
 | --- | --- | --- |
-| Fresh packaged installation in slot 1 | NOT RUN | Provider-mode guard |
+| Fresh packaged installation in slot 1 | NOT RUN | Separate journey requested |
 | Fetch and summarise example.com with no domain list | NOT RUN | No live assistant journey |
 | See that request in Activity at both widths | NOT RUN | No live assistant journey |
 | Exclude example.com, repeat the request and read the assistant’s explanation | NOT RUN | No live assistant journey |
@@ -27,12 +25,12 @@ The fresh-install journey remains required before merge.
 ## Source and image
 
 The computer image was built from source commit
-`525fbd143`. Its digest is
-`sha256:5020d3d17595bf9772d0c5f2c88fc365a326d124cf82016c3d64a54709c3e59f`.
-Every installed source hash matched that build. The private web checks described
-below were added later and are not in that image. The next packaged journey needs
-an image containing the updated computer source. The gateway also checks the saved
-turn mode before issuing a web pass and before admitting a connection.
+`8feb078289279dd3197000c597af0ab2d3f260c9`. Its digest is
+`sha256:c453cc9834218725d939c992dd7089f5692042a6676bd9c40c83a8ad88fce0f3`.
+The image label and every installed computer source hash match that revision.
+The template, package manifest, licence inventory and image evidence all name this
+digest. The gateway also checks the saved turn mode before issuing a web pass and
+before admitting a connection.
 
 **PASS:** the image contains the command and the expected source. All 394 licence
 entries passed: application packages use OSI-approved licences and the operating
@@ -43,7 +41,8 @@ No runtime dependency was added.
 request instructions and a real shell file exchange while direct shell sockets
 remain blocked. They use a local stand-in model, not a paid provider.
 
-**PASS:** a separate disposable container started with a read-only root and the
+**Earlier check on the previous image, PASS:** a disposable container started with
+a read-only root and the
 writable mounts from the packaged template. User 1001 could write and remove a
 request in the new folder. The container was removed after copying its startup log.
 This does not replace a fresh packaged installation.
@@ -56,7 +55,9 @@ test API responses. The screen loaded an empty domain list, saved
 every domain. Neither width had horizontal overflow.
 
 These are screen checks with test responses, not screenshots from a fresh install.
-They do not prove a real model’s answer or a live gateway refusal.
+They predate the button-height fix. The current accessible refresh test passed
+twice, but these captures do not qualify the updated screens, a real model’s answer
+or a live gateway refusal.
 
 | Setting | 1280 px | 390 px |
 | --- | --- | --- |
@@ -194,6 +195,9 @@ The earlier screenshots and image checks do not qualify the changed source.
 | Complete integrations file | PASS: 97 tests, twice; 330.55 s and 337.16 s |
 | Web access component | PASS: four tests, twice |
 | Web exchange after extracting its setup from the proxy function | PASS: four tests, twice again |
+| Rebuilt image, native computer and volume tests | PASS: eight tests, twice; 32.33 s and 33.26 s |
+| Rebuilt image contents and licence checks | PASS: 394 components and 104 notice files; unchanged inventory |
+| Package source/image check after updating the pins | PASS |
 | Typecheck, including package and dev-stack code | PASS |
 | Event catalogue | PASS: 176 types |
 | Knip | PASS; two existing configuration hints |
@@ -216,3 +220,15 @@ The final cleanup moves optional web-service setup into a small named function.
 The existing proxy function is the same length as before the private-web fix.
 The four file-exchange tests were already green before this move and passed twice
 after it. The computer typecheck and proxy ESLint check also passed again.
+
+Hosted run `46278688476` then failed the package licence check because the pinned
+computer image predated the private-web source changes. The local check failed
+for the same reason. The image was rebuilt from `8feb078289279dd3197000c597af0ab2d3f260c9`,
+and its source label, installed files and licences passed. All 394 reviewed
+components are identical to the previous inventory. The image pins and source
+hashes were updated only after those checks. No licence or source check was changed.
+
+The eight native and volume tests passed twice on the new image. These checks use
+the local model stand-in and do not start a shared stack. Their raw logs are
+`computer-build.log`, `package-licences-red.log`, `image-native1.log` and
+`image-native2.log`.
