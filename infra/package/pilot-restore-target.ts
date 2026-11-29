@@ -1,3 +1,4 @@
+import { isDeepStrictEqual } from 'node:util';
 import { Pool, type PoolClient } from 'pg';
 import type { Client } from 'minio';
 import { z } from 'zod';
@@ -13,7 +14,7 @@ import { checkPilotCheckpoints, replayPilotDatabase } from './pilot-restore-data
 import { restoreKube } from './pilot-restore-kube.ts';
 import { packageDatabaseRoles } from './package-database.ts';
 import { pilotStorage } from './pilot-storage.ts';
-import { memberKeyFoldersEmpty, restoreMemberKeys, verifyMemberKeys } from './pilot-member-keys.ts';
+import { memberKeyFoldersEmpty, restoreMemberKeys, verifyMemberKeys, withCurrentMemoryErasures } from './pilot-member-keys.ts';
 import { PilotRestoreRefused, type PilotRestoreOptions,
   type PilotRestoreTarget } from './pilot-restore.ts';
 
@@ -195,7 +196,8 @@ class PackageRestoreTarget implements PilotRestoreTarget {
   }
   private async rebuildReadTables(backup: CheckedPilotBackup, replace: boolean) {
     const replay = { sequence: backup.manifest.point.sequence, replace,
-      providerMode: this.options.providerMode ?? false, keyDirectories: this.options.keyDirectories };
+      providerMode: this.options.providerMode ?? false, keyDirectories: this.options.keyDirectories,
+      keys: backup.keys };
     await replayPilotDatabase(this.admin, this.env.PROJECTION_DATABASE_URL, this.store, replay);
   }
   private async patchRuntime(stringData: Record<string, string>) {
@@ -247,7 +249,13 @@ class PackageRestoreTarget implements PilotRestoreTarget {
   }
   async verify(backup: CheckedPilotBackup) {
     this.check();
-    await verifyMemberKeys(this.options.keyDirectories, backup.keys);
+    const point = { silo: backup.manifest.silo, sequence: backup.manifest.point.sequence };
+    const keys = await withCurrentMemoryErasures(backup.keys, this.options.directory, point,
+      this.options.backupKeyFile);
+    if (!isDeepStrictEqual(keys, backup.keys)) {
+      throw new Error('Current Memory erasures changed');
+    }
+    await verifyMemberKeys(this.options.keyDirectories, keys);
     const bounds = captureBounds(this.connection, {});
     try {
       const info = infoSchema.parse(await bounds.request('$JS.API.STREAM.INFO.EVENTS', {}));

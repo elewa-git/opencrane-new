@@ -1,3 +1,4 @@
+import { captureMemberKeys, currentMemoryArchiveId } from './pilot-member-keys.ts';
 import { pilotBackupFixture } from './pilot-restore-fixture.ts';
 import { readFile, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -296,3 +297,32 @@ async function remembersANativeAttemptAcrossCrashes() {
 }
 it('journals the native attempt before transfer so crashes cannot trigger a blind resend',
   remembersANativeAttemptAcrossCrashes);
+
+async function refusesChangedErasureEvidenceOnResume() {
+  const options = await pilotBackupFixture();
+  const runtime = emptyTarget();
+  await restorePilotBackup(options, runtime.target);
+  const name = 'f'.repeat(64);
+  await writeFile(join(options.keyDirectories.memory, name), '', { mode: 0o600 });
+  const currentArchive = join(options.directory, 'current-member-keys');
+  await rm(currentArchive);
+  const identity = { id: currentMemoryArchiveId, silo: options.silo, sequence: 1 };
+  await captureMemberKeys(currentArchive, identity, options.backupKeyFile, options.keyDirectories);
+  await expect(restorePilotBackup(options, runtime.target)).rejects.toMatchObject({
+    reason: 'target_changed', stage: 'journal',
+  });
+}
+it('refuses different Memory erasure evidence when resuming the same backup',
+  refusesChangedErasureEvidenceOnResume);
+
+async function refusesMissingCurrentMemoryEvidence() {
+  const options = await pilotBackupFixture();
+  await rm(join(options.directory, 'current-member-keys'));
+  const runtime = emptyTarget();
+  await expect(restorePilotBackup(options, runtime.target)).rejects.toMatchObject({
+    reason: 'member_keys_unavailable', stage: 'backup',
+  });
+  expect(runtime.stages).toEqual([]);
+}
+it('keeps recovery closed when current Memory evidence is unavailable',
+  refusesMissingCurrentMemoryEvidence);

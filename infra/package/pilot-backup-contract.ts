@@ -8,7 +8,7 @@ import { manifestSchema, maximumManifestBytes, readBackupPart, showBackup }
   from './scheduled-backup.ts';
 import { pilotFileDetailsSchema, pilotFileEntrySchema } from './pilot-file-inventory.ts';
 import { pilotProjectionNames } from './pilot-projections.ts';
-import { MemberKeysUnavailable, openMemberKeyArchive, type MemberKeyArchive }
+import { MemberKeysUnavailable, openMemberKeyArchive, withCurrentMemoryErasures, type MemberKeyArchive }
   from './pilot-member-keys.ts';
 import type { PilotRestoreOptions } from './pilot-restore.ts';
 
@@ -82,7 +82,10 @@ export async function checkPilotBackup(options: PilotRestoreOptions): Promise<Ch
   }
   const keyBytes = checkedPart(directory, keyPart);
   const identity = { id: manifest.id, silo: manifest.silo, sequence: manifest.point.sequence };
-  const keys = openMemberKeyArchive(keyBytes, identity, options.backupKeyFile);
+  const archivedKeys = openMemberKeyArchive(keyBytes, identity, options.backupKeyFile);
+  const point = { silo: manifest.silo, sequence: manifest.point.sequence };
+  const keys = await withCurrentMemoryErasures(archivedKeys, options.directory, point,
+    options.backupKeyFile);
   if (manifest.silo !== options.silo || !isDeepStrictEqual(manifest.images, options.images) ||
       Object.keys(options.images).length !== 8) {
     throw new Error('Package version differs');

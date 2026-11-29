@@ -1152,7 +1152,10 @@ manual run and catalogue commands. Check `show` for the chosen `BACKUP_ID`
 before using it. The archive's companion file records the source cluster ID,
 namespace name and namespace ID so import can refuse the source installation.
 The backup encryption key has its own copy in the operator's secret store.
-The exported archive contains only the encrypted member keys.
+The backup set contains encrypted member keys. Recovery also needs the current Memory
+encrypted key archive and its event metadata. That separate copy uses the same
+backup encryption key and stays in trusted private storage. It is exported after the source has stopped, as
+described in [Current Memory deletion evidence](#current-memory-deletion-evidence).
 
 ```sh
 (
@@ -1169,7 +1172,8 @@ The exported archive contains only the encrypted member keys.
   partial=$(mktemp "$PRIVATE_DIR/pilot-backup.XXXXXX")
   trap 'rm -f -- "$partial"' EXIT
   kubectl --kubeconfig "$SOURCE_KUBECONFIG" --context "$SOURCE_CONTEXT" -n "$source_namespace" \
-    exec deployment/backup-catalogue -- tar -C /backups/sets -cf - "$BACKUP_ID" > "$partial"
+    exec deployment/backup-catalogue -- tar -C /backups/sets -cf - \
+      "$BACKUP_ID" current-member-keys current-memory-events.json > "$partial"
   printf '%s %s %s\n' "$source_cluster" "$source_namespace" "$source_namespace_uid" > "$archive.source"
   mv -- "$partial" "$archive"
 )
@@ -1205,7 +1209,8 @@ ID still needs a separate slot or cluster.
 
 Follow [Restore one pilot backup](#restore-one-pilot-backup) to stop the
 catalogue and run the restore Job. Confirm the saved chat, survey answers,
-persona and memory facts are readable and `restore_read_only` refuses writes.
+persona and surviving memory facts are readable. Facts forgotten since the backup
+remain absent. The server refuses writes with `restore_read_only`.
 Never point the live pilot route at a
 drill install. Clear the drill through the guarded package cleanup after
 retaining its evidence.
@@ -2825,8 +2830,10 @@ and binds the ciphertext to the silo, backup ID and event sequence. The catalogu
 checks its size and SHA-256 without the encryption key. Restore also checks its
 authentication tag before it writes any key file. Each folder is limited to
 50,000 entries and its encrypted archive to 16 MiB. A failed key check prevents
-publication. A backup taken before a member erased a fact can still contain
-that fact and its key. Protect and retire older sets under the pilot's retention rules.
+publication. Recovery requires current deletion evidence as well as the old set.
+It replaces archived Memory keys with the current empty markers before replay,
+so a fact forgotten after the backup stays unreadable. Protect and retire older
+sets under the pilot's retention rules.
 
 The Jobs get a separate key from the `pilot-backup-key` Kubernetes Secret, field
 `credential`. For a retained pilot, the operator supplies a raw 32-byte key in
@@ -2905,14 +2912,80 @@ source, layer, licence and promotion checks before installation.
 Catalogue `list` and `show` commands load only backup-file validation. They do not
 load capture clients or require connections to running services.
 
+## Current Memory deletion evidence
+
+An old backup cannot say what a member forgot afterwards. Recovery therefore needs
+an export from the source's current Memory storage and event log. The operator
+supplies that trusted source. An old backup or an earlier export is not current
+evidence. If the current source is lost and no current evidence is available,
+recovery stays closed. This command does not claim to protect against loss of
+both the source and its separate current evidence.
+
+The operator suspends scheduled backups, stops the server and dispatcher, and waits
+for their Pods to disappear. The source stays stopped until recovery completes.
+An export Job uses the ordinary backup Job's image, permissions and read-only key
+mount. It verifies those two deployments are stopped. It reads at most 100,000 events
+and 64 MiB of Memory event metadata within 60 seconds. It checks recorded erasures
+against all revisions, historical dependent copies and their reserved next revisions.
+It authenticates surviving values and refuses incomplete deletion.
+
+The Job writes `current-member-keys` and `current-memory-events.json` into
+`/backups/sets`, with file mode 0600. The key archive uses the same authenticated
+encryption as the backup. It names this export, the silo and current event position
+in the encryption check. The event file names the same silo and position. Recovery
+opens a temporary private copy of the Memory keys on the Job's memory-backed disk,
+checks it, then removes it. These files stay beside the selected backup set in
+the export archive. The existing catalogue can copy them without mounting live keys.
+The export refuses existing output; an operator inspects a failed export before
+removing only its incomplete output and running it again.
+
+Using the checked source connection and namespace from the backup instructions:
+
+```sh
+source_kubectl() {
+  kubectl --kubeconfig "${SOURCE_KUBECONFIG:?Set the source connection file}" \
+    --context "${SOURCE_CONTEXT:?Set the source context}" -n "$source_namespace" "$@"
+}
+source_kubectl patch cronjob pilot-backup --type=merge -p '{"spec":{"suspend":true}}'
+source_kubectl scale deployment/server deployment/worker-dispatcher --replicas=0
+source_kubectl wait --for=delete pod -l 'app in (server,worker-dispatcher)' --timeout=60s
+source_kubectl create job --from=cronjob/pilot-backup memory-evidence \
+  --dry-run=client -o json > "$PRIVATE_DIR/memory-evidence-job.json"
+node --input-type=module - "$PRIVATE_DIR/memory-evidence-job.json" <<'JS'
+import { readFileSync, writeFileSync } from 'node:fs';
+const filename = process.argv[2];
+const job = JSON.parse(readFileSync(filename, 'utf8'));
+const containers = job.spec.template.spec.containers;
+for (const container of containers) {
+  if (container.name === 'backup') {
+    container.command = ['node', '--experimental-strip-types',
+      'infra/package/scheduled-backup-run.ts', 'current-memory'];
+  }
+}
+writeFileSync(filename, JSON.stringify(job), { mode: 0o600 });
+JS
+source_kubectl create -f "$PRIVATE_DIR/memory-evidence-job.json"
+source_kubectl wait --for=condition=complete job/memory-evidence --timeout=120s
+source_kubectl logs job/memory-evidence -c backup
+```
+
+A successful export reports that current Memory deletion evidence was exported.
+The source remains stopped. The restore checks the event metadata and encrypted key archive
+again before installing keys and before opening the site. Its journal binds the
+resulting Memory key inventory to this restore, so a different export cannot be
+substituted during a resumed run.
+
 ## Restore one pilot backup
 
 Restore only a completed scheduled pilot set into a new, empty installation.
 Use the same chart and all eight immutable images recorded by that set, its model
 mode, silo identity, sign-in issuer and organisation, and original person subject mappings.
-Supply fresh service credentials and the original backup encryption key.
+Supply fresh service credentials, the original backup encryption key and current
+Memory deletion evidence from the stopped source.
 The encrypted key part returns access to the saved survey answers, personas
-and memory facts. Computer homes are outside this backup.
+and surviving memory facts. The separate current Memory evidence keeps later
+forgets, corrections and their dependent copies unreadable. A missing or incomplete
+copy prevents recovery. Computer homes are outside this backup.
 Checksums detect changed bytes; manifests are unsigned. Keep the entire set in
 trusted private operator storage. Older package versions require their own software.
 
@@ -2923,11 +2996,13 @@ suspends scheduled backup and omits the model gateway. Storage services start on
 fresh volumes. Do not run ordinary fresh-install checks before recovery completes.
 A regular installation is refused as non-empty, without stopping its readers.
 
-Copy the complete checked set from the source catalogue into private operator
-storage. Stop the source installation before recovery to demonstrate offline use.
+Stop the source and export its current Memory deletion evidence before recovery.
+Copy the complete checked set and that evidence from the source catalogue into
+private operator storage. Keep the source stopped through recovery.
 In the destination, copy that directory to `/backups/sets/BACKUP_ID` through the
 restore-mode catalogue. Preserve directory mode 0700 and file mode 0600, owned by
-uid 1000. Then stop the catalogue and wait for its Pod to disappear. Do not run
+uid 1000. The same archive includes `current-member-keys` and
+`current-memory-events.json` beside the backup ID directory. Then stop the catalogue and wait for its Pod to disappear. Do not run
 Helm, change workloads, edit restored data or write to the stores during recovery.
 After the [checked archive import](#pilot-backup-and-recovery-commands),
 set `RECOVERY_CONTEXT` and `RECOVERY_KUBECONFIG` to the context and connection
@@ -2956,12 +3031,17 @@ reports `member_keys_unavailable`. The Job requires empty member key folders and
 no event stream, application databases, application roles or uploaded objects.
 An advisory database lock excludes concurrent runners. A durable
 mode-0600 journal in `/restore/state` on `pilot-restore` binds the manifest digest
-to the service-account and volume identities before any data is loaded. Keep the volume root group-managed
+and the checked Memory key inventory to the service-account and volume identities
+before any data is loaded. Keep the volume root group-managed
 and its state directory private. This lets Kubernetes skip recursive permission
 changes on remount, so journal files keep mode 0600. The ten-minute Job deadline bounds
 an eight-minute operation; native events retain their 60-second and 64 MiB limits.
 
-Recovery first installs the two private key folders, then transfers the native event
+Recovery first checks current Memory history and keys. It refuses another silo,
+history older than the backup, missing keys, unfinished recorded deletions and
+missing deletion markers. Surviving current keys must match the archived keys.
+It replaces archived Memory keys with every current empty marker, including markers
+for unpublished revisions. It installs those checked key folders, then transfers the native event
 snapshot and verifies event identities, subjects, positions and retained range.
 It then loads all four databases with SQL
 errors fatal and renews application role credentials. It rebuilds the fourteen
@@ -2977,7 +3057,8 @@ Finally, the Job checks the exact event-backed file inventory, uploads original
 object keys and reads every size and SHA-256 back. It does not rescan historical files.
 New uploads on ordinary installations keep the normal scanner checks.
 
-Final verification checks both private key folders again and repeats native history,
+Final verification checks current deletion evidence and both private key folders again,
+and repeats native history,
 projection, rights and file comparisons.
 Only then does the Job open the server for authenticated reads and mark completion.
 The server refuses API writes, including owner claims, with `restore_read_only`.

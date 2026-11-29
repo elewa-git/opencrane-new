@@ -1,11 +1,13 @@
 import { Client, Pool } from 'pg';
-import { cp, mkdir, rm, readFile, writeFile } from 'node:fs/promises';
+import { mkdir, rm, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { envelope } from '@opencrane/models';
 import { natsFixture } from '@opencrane/event-store/testing';
 import { memoryKeys, memoryScopeId, pgDb } from '@opencrane/projections';
 import { restoreTargetFixture } from './pilot-restore-target-fixture.ts';
+import { captureMemberKeys, currentMemoryArchiveId } from './pilot-member-keys.ts';
+import { captureMemoryHistory } from './pilot-memory-history.ts';
 import { packageRestoreTarget } from './pilot-restore-target.ts';
 import { restorePilotBackup } from './pilot-restore.ts';
 import { replayPilotTables, checkPilotCheckpoints } from './pilot-restore-database.ts';
@@ -232,18 +234,25 @@ async function keepsLaterForgetAfterRestoringOlderBackup() {
   const scopeId = memoryScopeId('dev', 'person', 'alice');
   const identity = { silo: 'dev', scopeId, scopeKind: 'person' as const,
     ownerId: 'alice', memoryId: 'saved-fact', revision: 1 };
-  const forgotten = envelope('dev', `scope-${scopeId}`, 'memory.forgotten', {
-    schemaVersion: 1, scopeId, scopeKind: 'person', ownerId: 'alice',
-    memoryId: identity.memoryId, expectedRevision: 1, revision: 2,
-  });
-  await source.seed([forgotten]);
+  const forget = { schemaVersion: 1, scopeId, scopeKind: 'person', ownerId: 'alice',
+    memoryId: identity.memoryId, expectedRevision: 1, revision: 2 };
+  const forgotten = envelope('dev', `scope-${scopeId}`, 'memory.forgotten', forget);
+  const laterEvents = [forgotten];
+  await source.seed(laterEvents);
   const sourceMemory = join(fixture.directory, 'source-memory');
   const keys = memoryKeys(sourceMemory);
   keys.delete(identity);
-  keys.delete({ ...identity, revision: 2 });
-  const currentMemory = join(options.directory, 'current-memory');
-  await rm(currentMemory, { recursive: true });
-  await cp(sourceMemory, currentMemory, { recursive: true });
+  const nextRevision = { ...identity, revision: 2 };
+  keys.delete(nextRevision);
+  const history = await captureMemoryHistory(source.store, 'dev');
+  const currentArchive = join(options.directory, 'current-member-keys');
+  await rm(currentArchive);
+  const currentIdentity = { id: currentMemoryArchiveId, silo: 'dev', sequence: history.sequence };
+  const currentDirectories = { personal: join(fixture.directory, 'source-personal'),
+    memory: sourceMemory };
+  await captureMemberKeys(currentArchive, currentIdentity, options.backupKeyFile, currentDirectories);
+  await writeFile(join(options.directory, 'current-memory-events.json'), JSON.stringify(history),
+    { mode: 0o600 });
   await expect(restorePilotBackup(options, runtime!.target)).rejects.toMatchObject({
     stage: 'database', cause: { message: 'Stop after verified database replacement' },
   });

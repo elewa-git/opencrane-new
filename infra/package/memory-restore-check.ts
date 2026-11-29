@@ -105,14 +105,15 @@ function inventory(directory: string, bounds: Bounds) {
   return records;
 }
 
-async function checkRevisions(events: StoredEvent[], options: Options, bounds: Bounds) {
+export async function checkMemoryRevisionKeys(events: StoredEvent[], sourceDirectory: string,
+  candidateDirectory: string, check: () => void) {
   const erased = await memoryErasureHistory(events);
-  const current = memoryKeys(options.sourceDirectory);
-  const candidate = memoryKeys(options.candidateDirectory);
+  const current = memoryKeys(sourceDirectory);
+  const candidate = memoryKeys(candidateDirectory);
   const latest = new Map<string, MemoryIdentity>();
   const surviving: SurvivingValue[] = [];
   for (const stored of events) {
-    bounds.check();
+    check();
     if (stored.event.type !== 'memory.written' && stored.event.type !== 'memory.corrected') {
       continue;
     }
@@ -156,10 +157,11 @@ async function checkRevisions(events: StoredEvent[], options: Options, bounds: B
   return surviving;
 }
 
-function authenticateSurvivingValues(values: SurvivingValue[], directory: string, bounds: Bounds) {
+export function authenticateMemoryRevisions(values: SurvivingValue[], directory: string,
+  check: () => void) {
   const candidate = memoryKeys(directory);
   for (const value of values) {
-    bounds.check();
+    check();
     const text = candidate.decrypt(value.identity, value.data);
     if (text === null) {
       throw refusal();
@@ -195,7 +197,8 @@ export async function checkMemoryRestore(source: NatsConnection, target: NatsCon
     if (!isDeepStrictEqual(sourceInventory, candidateInventory)) {
       throw refusal();
     }
-    const surviving = await checkRevisions(current.events, options, sourceBounds);
+    const surviving = await checkMemoryRevisionKeys(current.events, options.sourceDirectory,
+      options.candidateDirectory, sourceBounds.check);
     if (!isDeepStrictEqual(sourceInventory, inventory(options.sourceDirectory, sourceBounds)) ||
         !isDeepStrictEqual(candidateInventory, inventory(options.candidateDirectory, targetBounds)) ||
         !isDeepStrictEqual(current.info, await streamInfo(sourceBounds)) ||
@@ -205,7 +208,7 @@ export async function checkMemoryRestore(source: NatsConnection, target: NatsCon
     sourceBounds.check();
     targetBounds.check();
     // Finish deletion, identity and stability checks before authenticating any surviving text.
-    authenticateSurvivingValues(surviving, options.candidateDirectory, targetBounds);
+    authenticateMemoryRevisions(surviving, options.candidateDirectory, targetBounds.check);
   } catch {
     throw refusal();
   } finally {

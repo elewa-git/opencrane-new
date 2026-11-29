@@ -5,7 +5,7 @@ import { isDeepStrictEqual } from 'node:util';
 import { z } from 'zod';
 import { checkPilotBackup, type CheckedPilotBackup } from './pilot-backup-contract.ts';
 import { readPrivateFile } from './event-restore.ts';
-import { privateDirectory } from './backup-bytes.ts';
+import { hashBackupBytes, privateDirectory } from './backup-bytes.ts';
 import { MemberKeysUnavailable, type MemberKeyDirectories } from './pilot-member-keys.ts';
 
 export type PilotRestoreOptions = {
@@ -38,7 +38,7 @@ const stages = [...dataStages, 'verify', 'open', 'complete'] as const;
 const journalSchema = z.object({
   version: z.literal(1), backupId: z.string(), manifestDigest: z.string(),
   target: z.record(z.string(), z.string().min(1)), stage: z.enum(stages),
-  eventsStarted: z.boolean(),
+  eventsStarted: z.boolean(), memoryDigest: z.string(),
 }).strict();
 type Journal = z.infer<typeof journalSchema>;
 export type PilotRestoreReason = 'invalid_backup' | 'non_empty' | 'target_changed'
@@ -80,18 +80,31 @@ async function saveJournal(directory: string, journal: Journal) {
 async function restorationJournal(options: PilotRestoreOptions,
   backup: CheckedPilotBackup, target: PilotRestoreTarget) {
   const identity = await target.identity();
+  const names = Object.keys(backup.keys.memory);
+  names.sort();
+  const memoryEntries = [];
+  for (const name of names) {
+    const entry = [name, backup.keys.memory[name]];
+    memoryEntries.push(entry);
+  }
+  // Bind resumed work to the checked deletions as well as the original backup.
+  const memoryDigest = hashBackupBytes(JSON.stringify(memoryEntries));
   const saved = savedJournal(options.stateDirectory);
   if (saved) {
     if (saved.backupId !== backup.manifest.id || saved.manifestDigest !== backup.manifestDigest ||
+        saved.memoryDigest !== memoryDigest ||
         !isDeepStrictEqual(saved.target, identity)) {
       throw new PilotRestoreRefused('target_changed', 'journal');
     }
     return saved;
   }
-  if (!await target.empty()) throw new PilotRestoreRefused('non_empty', 'empty');
+  if (!await target.empty()) {
+    throw new PilotRestoreRefused('non_empty', 'empty');
+  }
   await target.requireIsolated();
   const journal: Journal = { version: 1, backupId: backup.manifest.id,
-    manifestDigest: backup.manifestDigest, target: identity, stage: 'keys', eventsStarted: false };
+    manifestDigest: backup.manifestDigest, memoryDigest, target: identity,
+    stage: 'keys', eventsStarted: false };
   await saveJournal(options.stateDirectory, journal);
   return journal;
 }

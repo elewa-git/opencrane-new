@@ -1,4 +1,7 @@
-import { link, open, opendir, rm, writeFile } from 'node:fs/promises';
+import { link, mkdir, mkdtemp, open, opendir, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { checkCurrentMemoryHistory, readCurrentMemoryHistory, type MemoryRecoveryPoint }
+  from './pilot-memory-history.ts';
 import { join } from 'node:path';
 import {
   personaRevisedDataSchema, surveyStepSavedDataSchema, welcomeAnswerRecordedDataSchema,
@@ -9,6 +12,7 @@ import { z } from 'zod';
 import { beginBackupDecryption, beginBackupEncryption, privateDirectory } from './backup-bytes.ts';
 import { readBackupKey, readPrivateFile } from './event-restore.ts';
 
+export const currentMemoryArchiveId = 'current-memory';
 export const pilotBackupKeyFile = '/run/opencrane/files/pilot-backup-key';
 export const pilotKeyDirectories = {
   personal: '/var/lib/opencrane/personal-secrets/keys',
@@ -192,5 +196,48 @@ export function checkOnboardingEvent(event: EventEnvelope,
     }
   } catch (cause) {
     throw new MemberKeysUnavailable(cause);
+  }
+}
+
+export async function withCurrentMemoryErasures(keys: MemberKeyArchive, directory: string,
+  point: MemoryRecoveryPoint, backupKeyFile: string) {
+  let temporary: string | undefined;
+  try {
+    const historyFile = join(directory, 'current-memory-events.json');
+    const history = readCurrentMemoryHistory(historyFile, point);
+    const archiveFile = join(directory, 'current-member-keys');
+    const bytes = readPrivateFile(archiveFile, maximumMemberKeyArchiveBytes);
+    const identity = { id: currentMemoryArchiveId, silo: point.silo, sequence: history.sequence };
+    const archive = openMemberKeyArchive(bytes, identity, backupKeyFile);
+    temporary = await mkdtemp(join(tmpdir(), 'pilot-current-memory-'));
+    const currentDirectory = join(temporary, 'keys');
+    await mkdir(currentDirectory, { mode: 0o700 });
+    const current = archive.memory;
+    const records = new Map(Object.entries(current));
+    await installKeyFolder(currentDirectory, records);
+    await checkCurrentMemoryHistory(currentDirectory, point, historyFile);
+    const memory = { ...keys.memory };
+    for (const [name, value] of Object.entries(memory)) {
+      const latest = current[name];
+      if (latest === undefined || (latest !== '' && latest !== value)) {
+        throw new Error('Current Memory keys differ from the backup');
+      }
+    }
+    // Keep every deletion marker, including the next revision reserved by a forget.
+    for (const [name, value] of Object.entries(current)) {
+      if (value === '') {
+        memory[name] = '';
+      }
+    }
+    if (Object.keys(memory).length > maximumKeys) {
+      throw new Error('Too many Memory keys');
+    }
+    return { personal: keys.personal, memory };
+  } catch (cause) {
+    throw new MemberKeysUnavailable(cause);
+  } finally {
+    if (temporary) {
+      await rm(temporary, { recursive: true, force: true });
+    }
   }
 }

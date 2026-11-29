@@ -9,7 +9,7 @@ import {
 import { createLogger } from '@opencrane/observability';
 import { pilotProjectionsFor, pilotProjectionNames } from './pilot-projections.ts';
 import { grantPackageReads } from './package-database.ts';
-import { checkOnboardingEvent, MemberKeysUnavailable, type MemberKeyDirectories }
+import { checkOnboardingEvent, MemberKeysUnavailable, type MemberKeyArchive, type MemberKeyDirectories }
   from './pilot-member-keys.ts';
 
 const logger = createLogger('pilot-restore-projections', { level: 'silent' });
@@ -69,18 +69,22 @@ export type PilotDatabaseReplay = {
   replace: boolean;
   providerMode?: boolean;
   keyDirectories?: MemberKeyDirectories;
+  keys?: MemberKeyArchive;
 };
 
 async function replayMemory(connectionString: string, store: EventStore,
-  sequence: number, keyDirectory: string) {
+  sequence: number, keyDirectory: string, expected: MemberKeyArchive['memory'] | undefined) {
   const url = memoryProjectionDatabaseUrl(connectionString);
   if (!url) throw new Error('Memory read table schema is absent');
   const keys = memoryKeys(keyDirectory);
   function decrypt(...input: Parameters<typeof keys.decrypt>) {
     try {
+      // Keep later forgets unreadable when the restored events predate their deletion.
       const text = keys.decrypt(...input);
-      // Replay skips erased and superseded revisions before asking for a key.
-      if (text === null) throw new Error('A current revision has no key');
+      const name = input[1].keyId.slice(4);
+      if (text === null && expected?.[name] !== '') {
+        throw new Error('A current revision has no verified deletion marker');
+      }
       return text;
     } catch (cause) {
       throw new MemberKeysUnavailable(cause);
@@ -132,7 +136,8 @@ export async function replayPilotDatabase(admin: Pool, connectionString: string,
     await Promise.all([current.close(), rebuilt.close()]);
   }
   if (replay.keyDirectories) {
-    await replayMemory(replayUrl.href, store, replay.sequence, replay.keyDirectories.memory);
+    await replayMemory(replayUrl.href, store, replay.sequence, replay.keyDirectories.memory,
+      replay.keys?.memory);
   }
   if (replay.replace) {
     await admin.query('ALTER DATABASE projections RENAME TO pilot_dump');

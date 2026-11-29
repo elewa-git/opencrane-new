@@ -1,12 +1,14 @@
-import { cp, copyFile, mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { copyFile, mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { onTestFinished } from 'vitest';
 import { hashBackupBytes } from './backup-bytes.ts';
 import { captureScheduledBackup } from './scheduled-backup.ts';
 import { pilotProjectionNames } from './pilot-projections.ts';
 import { z } from 'zod';
+import { createEventStore } from '@opencrane/event-store';
+import { captureMemoryHistory } from './pilot-memory-history.ts';
 import { collectEventBackup } from './event-backup.ts';
-import { captureMemberKeys, type MemberKeyDirectories } from './pilot-member-keys.ts';
+import { captureMemberKeys, currentMemoryArchiveId, type MemberKeyDirectories } from './pilot-member-keys.ts';
 
 type CapturedKeys = { sequence: number; directories: MemberKeyDirectories };
 
@@ -72,7 +74,16 @@ export async function pilotBackupFixture(eventSource?: Parameters<typeof collect
   const parts = { events, database, files: uploadedFiles, 'member-keys': memberKeys };
   const source = { pause, verify: pause, resume, parts };
   await captureScheduledBackup(options, source);
-  const currentMemory = capturedKeys?.directories.memory ?? keyDirectories.memory;
-  await cp(currentMemory, join(directory, 'current-memory'), { recursive: true });
+  let history = { silo: options.silo, sequence, events: [] as unknown[] };
+  if (eventSource) {
+    const store = await createEventStore(eventSource);
+    history = await captureMemoryHistory(store, options.silo);
+  }
+  await writeFile(join(directory, 'current-memory-events.json'), JSON.stringify(history),
+    { mode: 0o600 });
+  const currentIdentity = { id: currentMemoryArchiveId, silo: options.silo, sequence };
+  const currentDirectories = capturedKeys?.directories ?? keyDirectories;
+  await captureMemberKeys(join(directory, 'current-member-keys'), currentIdentity, backupKeyFile,
+    currentDirectories);
   return options;
 }

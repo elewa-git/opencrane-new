@@ -1,6 +1,9 @@
 # Restore onboarding and Memory from a nightly pilot backup
 
-Journey on a fresh dev stack: PASS
+Journey on a fresh dev stack: NOT RUN
+
+The updated restore is awaiting a fresh packaged run on slot 1. The earlier
+27 November run below passed for the old behaviour. It does not qualify the fix.
 
 The 27 November 2026 run used the package for
 `87f229661f17ab7413ec044cebcc4aadea7a609c` and the free qualification model.
@@ -69,10 +72,17 @@ extra sign-in timed out before they saved a fact. The second run kept the
 member's session through that step. The first run's `browser.log`, startup
 logs and service logs were saved before teardown.
 
-## Recovery policy still open
+## Current recovery rule
 
-A separate disposable test confirmed that an older set can still read a fact
-whose key was erased after that set was taken. The existing Memory recovery
-rules require current deletion evidence. The decision about recovery when
-that evidence is unavailable remains open before merge.
-[Memory recovery rules](../../specs/phase-5/decisions.md).
+The owner chose to keep later Memory erasures during recovery. The restore now
+requires current Memory event metadata and revision keys from the stopped source.
+It checks the recorded erasures against every revision and historical dependent
+copy, then installs the empty deletion markers before replay. Missing evidence or
+an unfinished deletion keeps the restored site closed. The source stays stopped
+through recovery. If current evidence is unavailable, recovery is refused.
+
+The regression test first failed because the restored search table contained the
+forgotten sentence and its search index. The fix also checks missing history,
+older history, another silo, missing deletion markers and interrupted recovery
+with changed evidence. The new live run will forget backed-up facts at both
+widths, then restore the older set and check that only the surviving facts return.

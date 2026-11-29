@@ -22,7 +22,7 @@ flowchart LR
   tailnet["Pilot users<br/>Tailscale Serve"] -->|through the loopback forwarder| apps
   package -->|starts services and refreshes the scanner| services["Private databases, event log,<br/>keys, file store and scanner"]
   apps --> models["Model gateway"]
-  package -->|verified backup with encrypted keys| recovery["Empty recovery install"]
+  package -->|backup and current Memory deletions| recovery["Empty recovery install"]
 ```
 
 ## What it is responsible for
@@ -41,7 +41,8 @@ flowchart LR
 - Set the installation's public organisation name.
 - Give assistant computers the private gateway address and short-lived passes.
 - Save scheduled backups of events, databases, uploaded files and encrypted member keys together.
-- Restore one complete pilot backup into empty storage, then open authenticated reading.
+- Restore one complete pilot backup into empty storage and keep later Memory deletions.
+  Open authenticated reading only after current deletion evidence has passed its checks.
   Recovery uses the same model mode as the source so it rebuilds the same tables.
 - Update an owned pilot release and keep its storage and sign-in.
 - Remove only the install owned by the claimed stack, including after interruption.

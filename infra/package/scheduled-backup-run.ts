@@ -13,6 +13,9 @@ export async function runBackupCommand(args: string[], directory: string) {
     process.stdout.write(`${JSON.stringify(await listBackups(directory), null, 2)}\n`);
   } else if (command === 'show' && id) {
     process.stdout.write(`${JSON.stringify(await showBackup(directory, id), null, 2)}\n`);
+  } else if (command === 'current-memory' && !id) {
+    const { exportCurrentMemoryEvidence } = await import('./pilot-memory-evidence.ts');
+    await exportCurrentMemoryEvidence(directory);
   } else if (command === 'run' && !id) {
     const images = z.record(z.string(), z.string()).parse(JSON.parse(process.env['BACKUP_IMAGES'] ?? '{}'));
     const providerMode = backupProviderMode(process.env);
@@ -27,7 +30,7 @@ export async function runBackupCommand(args: string[], directory: string) {
       await runtime.close();
     }
   } else {
-    throw new Error('Expected run, list or show BACKUP_ID');
+    throw new Error('Expected run, list, show BACKUP_ID or current-memory');
   }
 }
 
