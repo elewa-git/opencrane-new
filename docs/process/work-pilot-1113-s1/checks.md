@@ -31,7 +31,7 @@ No full root suite ran locally.
 | Event catalogue | PASS | 174 types (raw log `events.txt` stays on the build box only) |
 | Knip | PASS | No unused-code finding (raw log `knip.txt` stays on the build box only); two existing configuration hints |
 | Scoped product ESLint and supplemental JavaScript/style checks | PASS | No warnings; infrastructure's normal ignore is unchanged |
-| Changelog, Markdown, README structure and whole-stream reads | PASS | [Check receipts](round-3-final/checks/) |
+| Changelog, Markdown, README structure and whole-stream reads | PASS | Raw log stays on the build box only. |
 | Privacy and secret scans | PASS | Run before each push; retained evidence paths use placeholders |
 | Exact-product CI and both real image approval consumers | PASS | `bf0a059d8`; installed digests in the final receipt |
 | Round 3 fresh packaged journey | FAIL | [Member 390 px reply stalled](round-3-final/receipt.md) |
