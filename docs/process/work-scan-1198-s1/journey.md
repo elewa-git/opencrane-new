@@ -2,6 +2,70 @@
 
 Journey on a fresh dev stack: PARTIAL
 
+## Fresh packaged run on 29 November 2026
+
+The remaining post-swap uploads passed at both browser widths. The full rerun is
+PARTIAL because the first browser entry check did not reach the before-swap uploads.
+
+The branch was rebased onto `a5b515b30` and the rebase finished. The code and test
+commit is `36721a242`. The fresh package used its last approved application commit,
+`e6fd66e22`. Later commits change tests and documentation.
+[Application approval](https://github.com/elewa-git/opencrane-new/actions/runs/46250353648),
+[starting scanner](https://github.com/elewa-git/opencrane-new/actions/runs/46250356146),
+[replacement scanner](https://github.com/elewa-git/opencrane-new/actions/runs/46252011280).
+
+Slot 1 was claimed at 11:40 UTC after five minutes with the one-minute load below
+six. An earlier claim lost the slot lock to another process. The watcher kept
+waiting until the slot was free and the load rule passed again. The pilot slot
+was excluded throughout.
+
+The run used `claim.sh --id 1`, `run.sh package-prepare --id 1`, the package's
+private preparation command, `run.sh package-up --id 1`, the package check and
+forwarder. It created a new Kubernetes namespace and eight new volume claims. Package-up
+used the documented development-host exception
+`OPENCRANE_ACCEPT_DEV_HOST_RISK=accepted-dev-box-366`.
+
+| Step | Verdict | Observation |
+| --- | --- | --- |
+| Fresh package and package check | PASS | The approved package became Ready with new storage. |
+| First browser entry | FAIL | The old helper waited for an Open workspace link after the app had redirected away from sign-in. |
+| Before-swap uploads at 1280 and 390 px | NOT RUN | The first browser check stopped before either upload. The 27 November proof remains below. |
+| Refuse a mismatched image | PASS | The command exited 1. The Ready scanner, Deployment generation, approval file version and server stayed in place. |
+| Refresh from the host timer | PASS | The installed timer showed midnight and noon UTC. Its service exited 0 and reported the newer approved scanner Ready. |
+| Upload after the swap at 1280 px | PASS | The browser followed the current workspace entry. The upload returned HTTP 201 and showed Ready. [Screenshot](screenshots/upload-2026-11-29-after-1280.png). |
+| Upload after the swap at 390 px | PASS | The upload returned HTTP 201 and showed Ready. [Screenshot](screenshots/upload-2026-11-29-after-390.png). |
+| Serving scanner and server | PASS | The scanner matched the replacement image and manifest, with one approved hash. The Ready server pod stayed the same. |
+| Interrupt and recover a replacement | NOT RUN | This continuation repeated the outstanding upload path. The scanner refresh, recovery and workload code matches the 27 November run. Its live recovery proof remains below. |
+| Tear down and restore the branch | PASS | Service logs were saved before teardown. Package-down and down passed. Slot 1 reported free at 11:51 UTC and the branch returned to its code and test commit. |
+
+The virus-list check advanced from 10:03:30 UTC to 10:23:17 UTC on 29 November.
+The timer harness now reads its calendar timestamp as text. It no longer treats
+a formatted duration as an integer. The post-swap browser helper follows the
+current workspace entry and handles the offered Skip welcome setup action.
+The HTTP 201 and Ready assertions remain unchanged. Both new screenshots were
+inspected for private information before publication.
+
+All local gates passed. Every changed test file has two passing runs after its
+fix. These include 168 focused Vitest cases, 302 installer cases, 41 chart helper
+cases and 281 chart comparison cases. The remaining installer fixtures also
+passed twice. Full typecheck, the 175-event catalogue, Knip, changed-file ESLint,
+Markdown, README limits and changelog checks passed. Tests, lint and typechecks
+ran with `nice -n 10`. Infrastructure files remain excluded by the repository's
+ESLint configuration. Public privacy and secret scans passed before each push.
+GitHub CI passed all checks and all four test shards on `36721a242`.
+[CI run](https://github.com/elewa-git/opencrane-new/actions/runs/46254307727).
+
+A shared test fixture was missing scanner files after the rebase. The chart tests
+now wait for JavaScript modules to load and keep Node's default assertion function.
+The test for unsafe credentials sets and checks its temporary file's permissions
+before testing refusal. Removing a repeated installer limitation made the README
+size check pass. Existing approval, access and file destination checks remain in place.
+
+The load and slot samples are in `wait-for-slot.log`. Timer evidence is in
+`timer-last-result.log`, `timer-journal.log` and `package-events.log`. Browser
+results are in `browser-before.log` and `browser-after.log`. Raw logs and captures
+remain outside the repository.
+
 ## Fresh packaged run on 27 November 2026
 
 Slot 1 was claimed at 02:39 UTC after five minutes with a one-minute load below
@@ -67,6 +131,8 @@ The host did not stay below the load limit for another five minutes in time to
 start and tear down a fresh package within the two-hour window.
 
 ## Source checks
+
+These checks ran on 26 November. The current checks are recorded above.
 
 - Both runs passed 167 focused Vitest tests and 437 package and claim tests.
   The strengthened scanner suite also passed twice. Altering 29 guards or file

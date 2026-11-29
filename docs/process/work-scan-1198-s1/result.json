@@ -1,49 +1,52 @@
 {
   "journey": "PARTIAL",
-  "prHead": "e106fd54abdccb58104ad0289a6a548054a873a8",
-  "source": "7acb49a90b2146381a0bc98ae2641ccf7cd473d0",
+  "prHead": "36721a242f211def73e06c820da36db7c3078467",
+  "source": "e6fd66e22e9767904d37116ffc9dc29ef5d1d273",
   "slot": 1,
-  "applicationRunId": 45904823967,
-  "initialScannerRunId": 45904824008,
-  "interruptionCandidateRunId": 45925947566,
-  "timerScannerRunId": 45925947566,
-  "initialDatabaseCheckedAt": "2026-11-26T22:27:19.533Z",
-  "refreshedDatabaseCheckedAt": "2026-11-27T02:02:47.293Z",
+  "applicationRunId": 46250353648,
+  "initialScannerRunId": 46250356146,
+  "timerScannerRunId": 46252011280,
+  "initialDatabaseCheckedAt": "2026-11-29T10:03:30.843Z",
+  "refreshedDatabaseCheckedAt": "2026-11-29T10:23:17.282Z",
   "steps": {
     "freshInstallation": "PASS",
-    "scannedUploadsBefore": "PASS",
+    "scannedUploadsBefore": "NOT RUN",
     "mismatchedImageRefusal": "PASS",
-    "interruptedRefreshRecovery": "PASS",
     "scannerRefreshFromSystemdTimer": "PASS",
     "newerApprovedScannerReady": "PASS",
-    "harnessTriggerTimeCheck": "FAIL",
-    "scannedUploadsAfter": "NOT RUN",
+    "harnessTriggerTimeCheck": "PASS",
+    "scannedUploadsAfter": "PASS",
     "teardown": "PASS"
   },
+  "interruptedRefreshRecoveryThisRun": "NOT RUN",
+  "earlierRecoveryReceiptDate": "2026-11-27",
   "uploadsBefore": {
     "1280": {
-      "verdict": "PASS",
-      "httpStatus": 201,
-      "attachment": "Ready"
+      "verdict": "NOT RUN"
     },
     "390": {
-      "verdict": "PASS",
-      "httpStatus": 201,
-      "attachment": "Ready"
+      "verdict": "NOT RUN"
     }
   },
   "uploadsAfter": {
     "1280": {
-      "verdict": "NOT RUN"
+      "verdict": "PASS",
+      "httpStatus": 201,
+      "attachment": "Ready"
     },
     "390": {
-      "verdict": "NOT RUN"
+      "verdict": "PASS",
+      "httpStatus": 201,
+      "attachment": "Ready"
     }
   },
-  "freshVolumeClaimCount": 6,
+  "freshVolumeClaimCount": 8,
+  "candidateScannerRunId": 46252011280,
+  "browserEntryBeforeSwap": "FAIL",
   "latestHeadCI": {
-    "verdict": "FAIL",
-    "runId": 45913982399,
-    "failure": "Unrelated realtime replica fixture cleanup flake"
-  }
+    "verdict": "PASS",
+    "runId": 46254307727,
+    "head": "36721a242f211def73e06c820da36db7c3078467"
+  },
+  "localGates": "PASS"
 }
