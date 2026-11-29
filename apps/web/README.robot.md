@@ -7,7 +7,10 @@ shared protocol schemas and the [server’s domain setting contract](../server/R
 The blank list allows every domain; entries name exact domains. An uncertain save
 requires reloading the saved list before another edit. Refused admin access clears
 the field and disables edits. The screen cancels pending reads when it closes.
- 
+Read and save failures record only the operation and a fixed cause category or HTTP
+status in the browser console. Reply bodies, domain lists and exception messages
+are not logged.
+
 My tools uses the [personal settings contracts](src/app/settings/README.robot.md)
 for assistant consent. Chat’s personal-connection notice handles `assistant_not_allowed`
 with a plain refusal and a My tools link, without displaying account details.
