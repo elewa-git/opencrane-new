@@ -148,7 +148,7 @@ Historical event readers remain so old data can still be replayed. Error records
 keep bounded cause types and codes without private messages. No size limit was
 raised and no runtime package was added.
 
-The change has 1,026 added plus deleted shipped lines, counted from the branch’s
+The change has 1,031 added plus deleted shipped lines, counted from the branch’s
 merge base. This includes runtime prompts, the Dockerfile, the writable-volume
 configuration and package pins. Tests, READMEs and this receipt are excluded.
 
@@ -193,6 +193,7 @@ The earlier screenshots and image checks do not qualify the changed source.
 | Private-turn and gateway files | PASS: 162 tests in six files, twice; 515.58 s and 377.91 s |
 | Complete integrations file | PASS: 97 tests, twice; 330.55 s and 337.16 s |
 | Web access component | PASS: four tests, twice |
+| Web exchange after extracting its setup from the proxy function | PASS: four tests, twice again |
 | Typecheck, including package and dev-stack code | PASS |
 | Event catalogue | PASS: 176 types |
 | Knip | PASS; two existing configuration hints |
@@ -210,3 +211,8 @@ Raw logs remain outside the repository. They include `brief-1221-round1-red.log`
 `brief-1221-round1-private-red.log`, `integrations-green1.log`,
 `changed-green2.log`, `integrations-isolated1.log`, `integrations-isolated2.log`
 and `typecheck.log`.
+
+The final cleanup moves optional web-service setup into a small named function.
+The existing proxy function is the same length as before the private-web fix.
+The four file-exchange tests were already green before this move and passed twice
+after it. The computer typecheck and proxy ESLint check also passed again.

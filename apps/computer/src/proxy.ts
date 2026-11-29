@@ -27,6 +27,16 @@ function unavailableWaiting() { return false; }
 function unavailableRenewal() { return Promise.reject(new Error('Approval unavailable')); }
 const UNAVAILABLE_APPROVALS = { waiting: unavailableWaiting, renew: unavailableRenewal };
 
+function startWebAccess(directory: string | undefined, gateway: string,
+  turns: Map<string, ProxyGrant>, callers: ReturnType<typeof privateCallers>) {
+  if (!directory) return undefined;
+  function permitsWeb(turnId: string) {
+    // Keep private grants out of the shell web exchange, including renewed grants.
+    return callers.permits(undefined, turnId);
+  }
+  return webAccess(directory, gateway, turns, permitsWeb);
+}
+
 export async function proxy(gateway: string, options = DEFAULT_PROXY_OPTIONS,
   caller = randomBytes(32).toString('hex'),
   approvalDriver: Parameters<typeof approvalHolds>[0] = UNAVAILABLE_APPROVALS, controlKey?: string) {
@@ -44,12 +54,7 @@ export async function proxy(gateway: string, options = DEFAULT_PROXY_OPTIONS,
     web?.drop(turnId);
   }
   const privateAuthority = privateCallers(dropTurnAccess);
-  function permitsWeb(turnId: string) {
-    // Keep private grants out of the shell web exchange, including renewed grants.
-    return privateAuthority.permits(undefined, turnId);
-  }
-  const web = options.webDirectory
-    ? webAccess(options.webDirectory, gateway, turns, permitsWeb) : undefined;
+  const web = startWebAccess(options.webDirectory, gateway, turns, privateAuthority);
   function privateCaller(binding: Parameters<typeof privateAuthority.register>[0]) {
     if (cancelledTurns.has(binding.turnId)) throw new Error('Turn ended');
     for (const grant of turns.values()) {
