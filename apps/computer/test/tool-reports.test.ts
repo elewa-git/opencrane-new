@@ -10,6 +10,10 @@ async function fixture(executionMode = 'memory_free') {
   const directory = mkdtempSync(`${tmpdir()}/tool-runner-`);
   const journal = reportJournal({ journal: `${directory}/reports` });
   const reports: BridgeReport[] = [];
+  const terminalEvents: unknown[] = [];
+  function terminalNotification(input: unknown, event: unknown) {
+    terminalEvents.push({ input, event });
+  }
   function rpc(method: string) {
     if (method.startsWith('thread/')) {
       return Promise.resolve({ thread: { id: 'thread', ephemeral: true, path: null } });
@@ -31,6 +35,7 @@ async function fixture(executionMode = 'memory_free') {
   function discovered() { return Promise.resolve(); }
   const driver: TurnDriver = { journal: `${directory}/reports`, rpc: transport,
     privateSession, grant, credential, catalogue, discovered };
+  Object.assign(driver, { terminalNotification });
   const runner = turnRunner(driver, journal, send, closeSocket);
   const frame = { id: 'turn', conversationId: 'chat', assistantId: 'assistant',
     text: 'Use a tool', token: 'token', expiresAt: Date.now() + 60_000, executionMode,
@@ -61,7 +66,7 @@ async function fixture(executionMode = 'memory_free') {
   }
   function journalBytes() { return readFileSync(driver.journal, 'utf8'); }
   return { notify, finish, reload, reloadAll, close, reports, transport, runner,
-    journalBytes };
+    journalBytes, terminalEvents };
 }
 function isToolReport(report: BridgeReport) {
   return report.type === 'agent.tool_call_started' || report.type === 'agent.tool_call_finished';
@@ -323,3 +328,36 @@ it.each([
   ['requestKind', 'bad-kind', 'Invalid request kind'],
   ['outcome', 'accepted', 'Invalid request outcome'],
 ])('refuses a saved native report with invalid %s', refusesInvalidJournalNativeField);
+
+async function mirrorsRunningCommands(executionMode: string) {
+  const setup = await fixture(executionMode);
+  try {
+    setup.notify('item/started', {
+      type: 'commandExecution', id: 'command', command: 'git status --short',
+    });
+    setup.runner.complete({ method: 'item/commandExecution/outputDelta', params: {
+      threadId: 'thread', itemId: 'command', delta: 'Live output\n',
+    } });
+    setup.finish();
+    const runningEvents = setup.terminalEvents.length;
+    setup.notify('item/started', {
+      type: 'commandExecution', id: 'late-command', command: 'git status',
+    });
+    expect(setup.terminalEvents).toHaveLength(runningEvents);
+    if (executionMode === 'memory_free') {
+      expect(setup.terminalEvents).toMatchObject([
+        { input: { id: 'turn' }, event: { method: 'item/started' } },
+        { event: { method: 'item/commandExecution/outputDelta',
+          params: { delta: 'Live output\n' } } },
+        { event: { method: 'turn/completed' } },
+      ]);
+    } else {
+      expect(setup.terminalEvents).toEqual([]);
+    }
+    expect(setup.journalBytes()).not.toContain('Live output');
+  } finally {
+    setup.close();
+  }
+}
+it.each(['memory_free', 'restricted'])(
+  'mirrors only active commands allowed in %s turns, without saving output', mirrorsRunningCommands);
