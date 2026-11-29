@@ -1554,8 +1554,9 @@ test('the dispatcher exec role is separate and admission restricts it to compute
   dispatcherUsesSeparateComputerExecRole);
 
 function comparesOtherPartsOfTheKeyDeployments() {
-  const original = renderChart(chartValues()).stdout;
-  const comparison = unchangedResources(original);
+  const values = chartValues();
+  const original = renderChart(values).stdout;
+  const comparison = unchangedResources(original, values.secrets.scanner);
   const changes = [
     ['apps/server/src/main.ts', 'apps/server/src/another-entry.ts'],
     ['key: HANDLER_DATABASE_URL', 'key: DIFFERENT_DATABASE_URL'],
@@ -1564,7 +1565,7 @@ function comparesOtherPartsOfTheKeyDeployments() {
   for (const [existing, changed] of changes) {
     const edited = original.replace(existing, changed);
     assert.notEqual(edited, original);
-    const editedResources = unchangedResources(edited);
+    const editedResources = unchangedResources(edited, values.secrets.scanner);
     assert.equal(isDeepStrictEqual(editedResources, comparison), false);
   }
 }
