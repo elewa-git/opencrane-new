@@ -34,6 +34,14 @@ it('mirrors real native command output before it exits', async () => {
       text: 'TERMINAL_MIRROR_PROOF Please run a command that prints output.',
       token: 'test-turn', expiresAt: Date.now() + 120_000 }));
     await expect.poll(title, { timeout: 30_000 }).toBe('Assistant terminal: Running');
+    let displayed = '';
+    async function liveOutput() {
+      displayed = await displayedOutput(computer);
+      return displayed;
+    }
+    await expect.poll(liveOutput, { timeout: 3000 }).toContain('Terminal output is live');
+    expect(displayed).toContain('Running');
+    expect(displayed).not.toContain('Terminal command finished');
     await expect.poll(title, { timeout: 30_000 }).toBe('Assistant terminal: Idle');
     function completed() { return reports.some(turnCompleted); }
     await expect.poll(completed).toBe(true);
@@ -49,4 +57,14 @@ it('mirrors real native command output before it exits', async () => {
 
 function turnCompleted(report: Record<string, unknown>) {
   return report['type'] === 'agent.turn_completed';
+}
+
+async function displayedOutput(computer: Awaited<ReturnType<typeof uploadComputer>>) {
+  await computer.exec('setpriv', '--reuid=1002', '--regid=1002', '--clear-groups',
+    'env', 'DISPLAY=:1', 'xdotool', 'mousemove', '100', '200', 'click', '1',
+    'key', 'ctrl+Home', 'ctrl+shift+End', 'ctrl+c');
+  const readClipboard = "import tkinter as tk;root=tk.Tk();root.withdraw();" +
+    "print(root.clipboard_get());root.destroy()";
+  return computer.exec('setpriv', '--reuid=1002', '--regid=1002', '--clear-groups',
+    'env', 'DISPLAY=:1', '/usr/bin/python3', '-c', readClipboard);
 }

@@ -1,0 +1,57 @@
+import { expect, it } from 'vitest';
+import { executorOutput } from '../src/executor-output.ts';
+import type { ExecutorOutputBatch } from '../src/terminal-output.ts';
+
+function fixture() {
+  let latest: ExecutorOutputBatch = { outputs: [] };
+  function publish(batch: ExecutorOutputBatch) { latest = structuredClone(batch); }
+  const observer = executorOutput(publish);
+  const owner = Symbol();
+  function start(processId = 'process', extra: Record<string, unknown> = {}) {
+    const metadata = { threadId: 'thread', toolCallId: 'command' };
+    observer.request(owner, { method: 'process/start', params: { processId, metadata, ...extra } });
+  }
+  function output(chunk: Buffer, seq: number, source = owner, processId = 'process') {
+    const params = { processId, seq, stream: 'stdout', chunk: chunk.toString('base64') };
+    observer.response(source, JSON.stringify({ method: 'process/output', params }));
+  }
+  function current() { return latest.outputs; }
+  return { observer, owner, start, output, current };
+}
+
+it('captures the first executor output before a native command watcher exists', () => {
+  const test = fixture();
+  test.start();
+  test.output(Buffer.from('first\n'), 1);
+  expect(test.current()).toEqual([{ threadId: 'thread', itemId: 'command', output: 'first\n' }]);
+  test.output(Buffer.from('duplicate'), 1);
+  test.output(Buffer.from('last\n'), 2);
+  expect(test.current()[0]?.output).toBe('first\nlast\n');
+});
+
+it('ignores file helpers, another connection and closed connections', () => {
+  const test = fixture();
+  test.start('upload', { metadata: undefined });
+  test.output(Buffer.from('file bytes'), 1, test.owner, 'upload');
+  expect(test.current()).toEqual([]);
+  test.start();
+  test.output(Buffer.from('other connection'), 1, Symbol());
+  expect(test.current()).toEqual([]);
+  test.observer.close(test.owner);
+  test.output(Buffer.from('closed'), 1);
+  expect(test.current()).toEqual([]);
+});
+
+it('decodes split Unicode and keeps only bounded output and commands', () => {
+  const test = fixture();
+  test.start();
+  const character = Buffer.from('😀');
+  test.output(character.subarray(0, 2), 1);
+  test.output(character.subarray(2), 2);
+  expect(test.current()[0]?.output).toBe('😀');
+  test.output(Buffer.from('x'.repeat(20_000)), 3);
+  expect(test.current()[0]?.output).toBe(`[Earlier output omitted]\n${'x'.repeat(16_384)}`);
+  for (let index = 0; index < 20; index++) test.start(`process-${index}`);
+  test.output(Buffer.from('new'), 1, test.owner, 'process-19');
+  expect(test.current()).toHaveLength(12);
+});

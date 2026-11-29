@@ -19,11 +19,13 @@ function isWorkerStart(request: Record<string, unknown>) {
 }
 
 // Inspect exec-server input only. The native code-mode host keeps its own protocol.
-export function workerExecutor(reply: (value: unknown) => void) {
+export function workerExecutor(reply: (value: unknown) => void,
+  observe?: (request: Record<string, unknown>) => void) {
   let pending = Buffer.alloc(0);
   function forward(this: Transform, frame: Buffer) {
     const request = record(JSON.parse(frame.toString('utf8')));
     if (!isWorkerStart(request)) {
+      observe?.(request);
       this.push(frame);
       return;
     }

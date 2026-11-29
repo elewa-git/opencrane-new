@@ -1,3 +1,4 @@
+import { outputTail, terminalCommandLimit } from './terminal-output.ts';
 import { commandActivityLabel } from './command-label.ts';
 import { redactCommand } from './command-redaction.ts';
 import { record } from './http.ts';
@@ -10,14 +11,6 @@ type TerminalCommand = {
   result: string;
 };
 export type TerminalSnapshot = { commands: TerminalCommand[]; idle: boolean };
-
-function outputTail(output: string): string {
-  if (output.length <= 16_384) return output;
-  const characters = Array.from(output);
-  if (characters.length <= 16_384) return output;
-  const tail = characters.slice(-16_384);
-  return `[Earlier output omitted]\n${tail.join('')}`;
-}
 
 function commandResult(item: Record<string, unknown>, elapsedMs: number): string {
   let result = 'Interrupted';
@@ -32,6 +25,8 @@ function commandResult(item: Record<string, unknown>, elapsedMs: number): string
 class TerminalMirror {
   private turnId = '';
   private commands: TerminalCommand[] = [];
+  private readonly snapshots = new Map<string, string>();
+  private readonly executorCommands = new WeakSet<TerminalCommand>();
   private readonly starts = new WeakMap<TerminalCommand, number>();
   private readonly publish: (snapshot: TerminalSnapshot) => void;
 
@@ -59,9 +54,14 @@ class TerminalMirror {
       if (command.id === id) return command;
     }
     const command = { id, command: commandActivityLabel(text), output: '', result: 'Running' };
+    const savedOutput = this.snapshots.get(`${input.id}:${id}`);
+    if (savedOutput !== undefined) {
+      command.output = savedOutput;
+      this.executorCommands.add(command);
+    }
     this.starts.set(command, performance.now());
     this.commands.push(command);
-    if (this.commands.length > 12) this.commands.shift();
+    if (this.commands.length > terminalCommandLimit) this.commands.shift();
     const masked = this.mask.bind(this, command, text);
     void masked();
     return command;
@@ -86,6 +86,10 @@ class TerminalMirror {
   notification(input: Turn, event: Record<string, unknown>): void {
     const params = record(event['params'] ?? {});
     const method = event['method'];
+    if (method === 'item/commandExecution/outputSnapshot') {
+      this.snapshot(input.id, params);
+      return;
+    }
     if (method === 'item/commandExecution/outputDelta') {
       this.output(input.id, params);
       return;
@@ -108,7 +112,27 @@ class TerminalMirror {
     if (turnId !== this.turnId || typeof params['delta'] !== 'string') return;
     for (const command of this.commands) {
       if (command.id !== params['itemId'] || command.result !== 'Running') continue;
+      if (this.executorCommands.has(command)) return;
       command.output = outputTail(command.output + params['delta']);
+      this.changed();
+      return;
+    }
+  }
+
+  private snapshot(turnId: string, params: Record<string, unknown>): void {
+    if (typeof params['itemId'] !== 'string' || typeof params['output'] !== 'string') return;
+    const key = `${turnId}:${params['itemId']}`;
+    const output = outputTail(params['output']);
+    this.snapshots.set(key, output);
+    if (this.snapshots.size > terminalCommandLimit) {
+      const oldest = this.snapshots.keys().next().value;
+      if (oldest !== undefined) this.snapshots.delete(oldest);
+    }
+    if (turnId !== this.turnId) return;
+    for (const command of this.commands) {
+      if (command.id !== params['itemId'] || command.result !== 'Running') continue;
+      command.output = output;
+      this.executorCommands.add(command);
       this.changed();
       return;
     }

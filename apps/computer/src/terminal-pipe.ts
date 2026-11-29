@@ -1,10 +1,10 @@
 import { Socket } from 'node:net';
+import type { Writable } from 'node:stream';
+import type { ExecutorOutputBatch } from './terminal-output.ts';
 import type { TerminalSnapshot } from './terminal-mirror.ts';
 
 // Keep only the newest screen while the desktop pipe is busy. Never delay assistant work.
-export function terminalPipe(descriptor: number) {
-  const options = { fd: descriptor };
-  const socket = new Socket(options);
+export function terminalWriter(socket: Writable) {
   let pending: string | undefined;
   let timer: NodeJS.Timeout | undefined;
   function flush(): void {
@@ -21,10 +21,16 @@ export function terminalPipe(descriptor: number) {
   socket.on('drain', flush);
   socket.on('error', disconnected);
   socket.on('close', disconnected);
-  function publish(snapshot: TerminalSnapshot): void {
+  function publish(snapshot: TerminalSnapshot | ExecutorOutputBatch): void {
     if (socket.destroyed) return;
     pending = JSON.stringify(snapshot) + '\n';
     if (!timer) timer = setTimeout(flush, 100);
   }
   return publish;
+}
+
+export function terminalPipe(descriptor: number) {
+  const options = { fd: descriptor };
+  const socket = new Socket(options);
+  return terminalWriter(socket);
 }

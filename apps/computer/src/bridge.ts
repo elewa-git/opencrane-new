@@ -1,3 +1,4 @@
+import { terminalInput } from './terminal-input.ts';
 import { terminalMirror } from './terminal-mirror.ts';
 import { terminalPipe } from './terminal-pipe.ts';
 import { openPrivateSession } from './private-session.ts';
@@ -189,3 +190,5 @@ const channel = bridgeChannel(server, {
   },
   grant,
 }, runtimeProxy.approvals);
+
+terminalInput(5, channel.notification);

@@ -1171,7 +1171,12 @@ The desktop terminal uses the same command redactor and fixed labels. It receive
 only active Memory-free command notifications from the bridge through an inherited
 pipe. The root supervisor connects the pipe; shell tools cannot open it. Command
 output appears live, as plain text, without secret masking. The window says that
-output is shown as the assistant sees it. Output masking is deferred to #1237.
+output is shown as the assistant sees it. The root supervisor reads command output
+from the existing executor connection, including bytes sent before Codex starts its
+command watcher. It passes bounded snapshots to the bridge through a separate
+inherited pipe. The bridge checks the active thread and its local-tool permission
+before updating the desktop. File helpers without a native tool-call id are ignored.
+Output masking is deferred to #1237.
 No output is added to Activity, the bridge journal or an event-store event.
 The window keeps the latest twelve commands and the last 16,384 characters of each
 command's output. It marks omitted output. A new turn's first command clears the

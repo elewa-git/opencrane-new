@@ -1,0 +1,22 @@
+import { Socket } from 'node:net';
+import { createInterface } from 'node:readline';
+import { record } from './http.ts';
+import { terminalCommandLimit } from './terminal-output.ts';
+
+export function terminalInput(descriptor: number, notify: (event: unknown) => void): void {
+  const input = new Socket({ fd: descriptor });
+  const reader = createInterface({ input });
+  function received(line: string): void {
+    const batch = record(JSON.parse(line));
+    const outputs = batch['outputs'];
+    if (!Array.isArray(outputs) || outputs.length > terminalCommandLimit) return;
+    for (const output of outputs) {
+      const params = record(output);
+      if (typeof params['threadId'] !== 'string' || typeof params['itemId'] !== 'string'
+        || typeof params['output'] !== 'string') continue;
+      const event = { method: 'item/commandExecution/outputSnapshot', params };
+      notify(event);
+    }
+  }
+  reader.on('line', received);
+}
