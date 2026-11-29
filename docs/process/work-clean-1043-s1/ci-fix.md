@@ -37,7 +37,8 @@ No deadline, assertion, service timer or test timeout changed.
 
 ## Verification scope
 
-The [test manifest](timing-tests.txt) contains every server and ops test with
+The test manifest (raw log `timing-tests.txt` stays on the build box only) contains every server and
+ops test with
 `vi.useFakeTimers` or `spyOn(performance`, plus the test consumers of matching
 shared helpers: 75 files in total. The bridge suite is included. The two complete
 runs use this same manifest, the supplied disposable PostgreSQL database and

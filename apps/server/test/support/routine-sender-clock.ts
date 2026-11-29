@@ -6,7 +6,7 @@ type Sender = ReturnType<typeof createRoutineSender>;
 
 export async function sendWithFixtureTime(makeSender: () => Sender,
   wake: Parameters<Sender['send']>[0]) {
-  // Hold send setup time so scheduling cannot prevent the intended refusal.
+  // Hold the clock during setup so scheduling cannot prevent the expected refusal.
   const fixtureTime = performance.now();
   function fixedFixtureTime() {
     return fixtureTime;
@@ -26,7 +26,8 @@ export function advanceRoutineFixtureClock(milliseconds: number) {
   function afterWake() {
     return monotonic() + milliseconds;
   }
-  vi.spyOn(performance, 'now').mockImplementation(afterWake);
+  const monotonicClock = vi.spyOn(performance, 'now');
+  monotonicClock.mockImplementation(afterWake);
 }
 
 export async function checkSlowPayerPublication(

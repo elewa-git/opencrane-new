@@ -52,6 +52,27 @@ marker, including an empty marker, before Helm. A marked installer refuses ordin
 provider mode and passes the marker directly to the models container. An unmarked
 installer refuses a runtime Secret prepared by a fleet task.
 
+## Assistant file sharing
+
+`file-sharing-model.ts` supplies deterministic file examples to the free model.
+The slide-deck request requires the native request's trusted `instructions` field to contain
+`Your name is Aster.` before it writes a three-page `Meet_Aster.pdf`. Separate requests
+create notes or the EICAR antivirus test file outside the publication folder. Share
+copies them into that folder through a real shell call. Normal scanning and access
+checks decide whether they become chat files. These examples check transport and
+browser behaviour; they do not qualify a real model's writing or judgement.
+The file and link examples share `exec-tool-call.ts` to call the real computer.
+The wake fixture includes both helpers needed for an ordinary stand-in reply.
+With a fresh claimed slot 1 running, `DEV_STACK_ID=1 nice -n 10 xvfb-run --auto-servernum node
+--experimental-strip-types infra/dev-stack/file-sharing-journey.ts` checks both widths through Playwright.
+It uses headed Chromium on an isolated virtual display and waits for its PDF viewer
+to finish loading. It approves Aster through the survey page, or checks that the
+approved Aster persona remains in use after an interrupted run. It previews and
+downloads the deck and notes,
+and checks that sharing the antivirus test file produces a refusal. The script writes
+screenshots and a small result summary to `docs/process/work-share-1220-s1/`.
+Downloaded files stay in the task's private receipt folder.
+
 ## Personal Memory response collection
 
 `memory-personal-browser.ts` comes from the draft personal Memory journey. It records
@@ -468,6 +489,28 @@ checks are unchanged.
 Fresh live run on this revision: **NOT RUN**. Full root suite: **NOT RUN**, as requested.
 The earlier nightly above remains the only recorded fresh pass for this investigation.
 The cause remains unproved and #600 stays open. This PR remains a draft. CI is not awaited.
+
+## Chat link check
+
+After a fresh secondary startup and its core journey, `chat-links-journey.ts` uses
+real sign-in and the shipped message box at 1280 and 390 pixels. It sends the
+`CHAT_LINKS_PROOF` prompt to the free model stand-in. The stand-in writes a small
+text file through the computer's normal command tool before replying with fixed
+link examples. File publication, chat commands, saved messages and file reads use
+the running services. Only the external example website has a browser fixture.
+The check covers both message authors, keyboard opening, a new tab, punctuation,
+code, unsafe schemes, wrapping, shared-file previews, app navigation without a
+reload, browser history, saved messages after reload and an unavailable shared file.
+
+With the claimed secondary id still exported as `DEV_STACK_ID`, run:
+
+```sh
+nice -n 10 node --experimental-strip-types infra/dev-stack/chat-links-journey.ts
+```
+
+The screenshots are saved directly in `docs/process/work-links-1225-s1/`, outside
+the stack directory, so teardown cannot remove them. This check does not fetch
+link previews or contact a real model provider.
 
 ## Starting and stopping the stack
 

@@ -1,0 +1,212 @@
+{
+  "date": "2026-11-28",
+  "productCommit": "17c9f568f82b215e5f4e336411e3fcc7a58b5e8b",
+  "slot": 1,
+  "fresh": true,
+  "widths": [
+    1280,
+    390
+  ],
+  "journey": "PASS",
+  "startupExit": 0,
+  "statusExit": 0,
+  "browserChatChecks": {
+    "1280": true,
+    "390": true
+  },
+  "browserBudgetRefusals": {
+    "1280": true,
+    "390": true
+  },
+  "passingCheckpoints": 37,
+  "serviceLogsCopiedBeforeTeardown": 17,
+  "slotPicturesCopiedBeforeTeardown": 16,
+  "copyErrors": [],
+  "selectedPicturesCopiedBeforeTeardown": [
+    "workspace-1280.png",
+    "workspace-390.png",
+    "upload-ready-1280.png",
+    "upload-ready-390.png",
+    "upload-1280.png",
+    "upload-390.png",
+    "budget-refusal-1280.png",
+    "budget-refusal-390.png"
+  ],
+  "teardownExit": 0,
+  "statusAfterDownExit": 0,
+  "slotFreeAfterDown": true,
+  "hostNode": "v22.23.3",
+  "loadCheck": {
+    "status": "PASS",
+    "qualifiedAt": "2026-11-28T20:51:23Z",
+    "waitStartedAt": "2026-11-28T20:12:08Z",
+    "waitSeconds": 2354.9,
+    "quietSeconds": 324.4,
+    "samples": 10,
+    "maximumLoad": 3.9716796875,
+    "slot": 1,
+    "pilotExcluded": true
+  },
+  "generatedFiles": {
+    "trackedGeneratedFilesRestored": 19,
+    "untrackedGeneratedFilesMovedToPrivateStorage": 2
+  },
+  "localGates": [
+    {
+      "check": "focused-final-1",
+      "exit": 0,
+      "seconds": 504.01,
+      "log": "focused-final-1.log"
+    },
+    {
+      "check": "focused-final-2",
+      "exit": 0,
+      "seconds": 513.55,
+      "log": "focused-final-2.log"
+    },
+    {
+      "check": "package-vitest",
+      "exit": 0,
+      "seconds": 852.65,
+      "log": "package-vitest.log"
+    },
+    {
+      "check": "typecheck-final",
+      "exit": 0,
+      "seconds": 397.42,
+      "log": "typecheck-final.log"
+    },
+    {
+      "check": "eslint-final-product",
+      "exit": 0,
+      "seconds": 25.34,
+      "log": "eslint-final-product.log"
+    },
+    {
+      "check": "events-final",
+      "exit": 0,
+      "seconds": 1.25,
+      "log": "events-final.log"
+    },
+    {
+      "check": "knip-final",
+      "exit": 0,
+      "seconds": 9.6,
+      "log": "knip-final.log"
+    },
+    {
+      "check": "changelog-final",
+      "exit": 0,
+      "seconds": 0.34,
+      "log": "changelog-final.log"
+    },
+    {
+      "check": "markdown-final-product",
+      "exit": 0,
+      "seconds": 16.11,
+      "log": "markdown-final-product.log"
+    },
+    {
+      "check": "reads-final",
+      "exit": 0,
+      "seconds": 3.13,
+      "log": "reads-final.log"
+    },
+    {
+      "check": "lint-debt",
+      "exit": 0,
+      "seconds": 10.41,
+      "log": "lint-debt.log"
+    }
+  ],
+  "broadTestSource": "14ef68e366c7d99190e75ebfc21fb55fac57e324",
+  "broadTests": {
+    "runs": 2,
+    "filesPerRun": 12,
+    "passedPerRun": 340,
+    "skippedPerRun": 1,
+    "skippedCondition": "APPROVAL_BROWSER opt-in was not enabled locally."
+  },
+  "finalFocusedTests": {
+    "runs": 2,
+    "filesPerRun": 4,
+    "passedPerRun": 31,
+    "skipped": 0,
+    "source": "17c9f568f82b215e5f4e336411e3fcc7a58b5e8b"
+  },
+  "packageVitest": {
+    "files": 20,
+    "passed": 260,
+    "skipped": 0
+  },
+  "ci": {
+    "status": "PASS",
+    "run": 46183902810,
+    "head": "17c9f568f82b215e5f4e336411e3fcc7a58b5e8b",
+    "allJobsPassed": true
+  },
+  "imageApprovals": {
+    "status": "PASS",
+    "applicationRun": 46183898967,
+    "scannerRun": 46183901636,
+    "head": "17c9f568f82b215e5f4e336411e3fcc7a58b5e8b",
+    "artifactsPresentAndUnexpiredBeforeClaim": true
+  },
+  "shippedCodeLines": 817,
+  "sourceFiles": 15,
+  "runningProcessesAfterCore": 14,
+  "healthyEndpointsAfterCore": 5,
+  "independentReview": "NOT RUN",
+  "screenshotPrivacyCheck": "PASS: all eight selected pictures were visually checked.",
+  "pictures": {
+    "workspace-1280.png": {
+      "width": 1280,
+      "height": 900,
+      "bytes": 153072
+    },
+    "workspace-390.png": {
+      "width": 390,
+      "height": 844,
+      "bytes": 66475
+    },
+    "upload-ready-1280.png": {
+      "width": 1280,
+      "height": 900,
+      "bytes": 141625
+    },
+    "upload-ready-390.png": {
+      "width": 390,
+      "height": 844,
+      "bytes": 54430
+    },
+    "upload-1280.png": {
+      "width": 1280,
+      "height": 900,
+      "bytes": 156636
+    },
+    "upload-390.png": {
+      "width": 390,
+      "height": 844,
+      "bytes": 56049
+    },
+    "budget-refusal-1280.png": {
+      "width": 1280,
+      "height": 900,
+      "bytes": 185386
+    },
+    "budget-refusal-390.png": {
+      "width": 390,
+      "height": 844,
+      "bytes": 79824
+    }
+  },
+  "receiptChecks": {
+    "markdown": "PASS",
+    "processEvidence": "PASS",
+    "ledger": "PASS",
+    "qualificationIndex": "PASS",
+    "offlineLinks": "PASS",
+    "externalLinks": "NOT RUN",
+    "screenshotPrivacy": "PASS"
+  }
+}

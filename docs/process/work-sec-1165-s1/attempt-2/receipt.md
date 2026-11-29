@@ -14,6 +14,6 @@ change, including refusal during temporary initialisation and success after the
 final server opened TCP. No retry or timeout was increased.
 
 - [Outcome](outcome.json)
-- [Startup console](startup.log)
-- [Sanitised diagnostic](service-logs/failure.log)
-- [Admission window](load-wait.jsonl)
+- Startup console (raw log `startup.log` stays on the build box only)
+- Sanitised diagnostic (raw log `failure.log` stays on the build box only)
+- Admission window (raw log `load-wait.jsonl` stays on the build box only)

@@ -4,7 +4,8 @@ Journey on a fresh dev stack: **PASS** — 15 November 2026, source head
 `eb7730775c1ae66a6dd936f2d3d222a09f940b94`. Fresh startup and the full core
 journey passed on secondary stack 2. The workspace sign-out and Settings journey
 passed for members, admins and owners at 1280 px and 390 px. Screenshots and the
-step-by-step receipt are in [slice-journey.txt](slice-journey.txt). The stack was
+step-by-step receipt are in slice-journey.txt (raw log `slice-journey.txt` stays on the build box
+only). The stack was
 released with `down.sh` (exit 0).
 
 ## Final fresh slice journey
@@ -133,7 +134,8 @@ Error: Spending budget editor did not load; inspect private evidence
 
 The retained command diagnostic proves that failure. It does not establish whether
 the editor was refused, unavailable or failed to render. No cause is claimed beyond
-the missing visible editor. The [public diagnostic](startup-diagnostic.txt) excludes
+the missing visible editor. The public diagnostic (raw log `startup-diagnostic.txt` stays on the
+build box only) excludes
 private paths and credentials. The core journey is FAIL; conditions before its final
 result are not presented as a complete PASS. Core approval qualification remains
 NOT RUN under its existing dependency on issue 45 rows 4, 5 and 14.
@@ -184,7 +186,8 @@ explain the generic failure from this final start.
 | Owner sees Settings and opens it | NOT RUN | NOT RUN |
 | Separate owner browser remains signed in after member logout | NOT RUN | NOT RUN |
 
-[Runner status](slice-journey.txt) records the startup block. No new slice screenshots
+Runner status (raw log `slice-journey.txt` stays on the build box only) records the startup block.
+No new slice screenshots
 were taken. The ten existing pictures in `screenshots/` belong to the earlier
 qualification at runner head `9b68c85f6cc03ba424f88b0100149cba2106ee26`, recorded
 at evidence head `07c0d4ec6af9a573b3b6100b5f142ee115bcd62b`. They are historical
@@ -194,7 +197,8 @@ pictures, not evidence for this rebase. The earlier receipt remains in git histo
 
 All lint, typecheck, build and test commands ran under `nice -n 10`.
 Database tests used the shared disposable test database. No full root suite ran.
-[Commands, files and initial failures](source-checks.txt) give the complete record.
+Commands, files and initial failures (raw log `source-checks.txt` stays on the build box only) give
+the complete record.
 
 | Check | Result |
 | --- | --- |

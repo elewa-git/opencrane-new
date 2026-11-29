@@ -36,7 +36,8 @@ set. Whole-node peaks were 2,738.944 millicores CPU and 5,866,405,888 bytes memo
 including swap. These samples cover the journey, not package installation.
 
 The [browser outcomes](logs/attempt-9/browser-result.json),
-[resource summary](logs/attempt-9/summary.json), [measurements](logs/attempt-9/measurements.csv),
+[resource summary](logs/attempt-9/summary.json), measurements (raw log `measurements.csv` stays on
+the build box only),
 [install record](logs/attempt-9/install-record.json),
 [approval records](logs/attempt-9/qualified-approvals.json) and sanitised service logs
 are retained under `logs/attempt-9/`. Screenshots show [sign-in at 1280](screenshots/attempt-9/owner-signed-in-1280.png),
@@ -85,12 +86,13 @@ were unchanged.
 The first package attempt claimed secondary id 1 after the 17:25:51 UTC observation, load 5.69,
 following 302 continuous qualifying seconds. The post-claim load rose to 6.51; this was recorded
 before installation. The corrected collector waited until the two-hour resource limit. At 17:56:49
-UTC, load rose to 6.23 and reset the final window; no second slot was claimed. The [rerun
-observations](logs/fix-2/attempt-2/resource-window.jsonl) retain each reset.
+UTC, load rose to 6.23 and reset the final window; no second slot was claimed. The rerun observations recorded each reset. The raw log
+`resource-window.jsonl` stays on the build box only.
 
 Waited for both secondary ids to report free, no package stack and one-minute load below six for
 five minutes. Checked every 30 seconds and reset the window when another journey held a slot or load
-rose. The [observations](logs/fix-2/resource-window.jsonl) include the competing package and
+rose. The observations (raw log `resource-window.jsonl` stays on the build box only) include the
+competing package and
 qualifying intervals. Never installed beside another secondary journey.
 
 The packaged procedure uses a new namespace, Helm install identity and PVCs. The CORE comparison
@@ -200,7 +202,8 @@ runtime. These measurements cover the local package, scripted model, short chat/
 viewing.
 
 Sampled kubelet CPU, working-set memory and swap about every two seconds. The underlying CPU
-counters refresh less often, so short bursts can be missed. The [CSV](logs/fix-2/measurements.csv)
+counters refresh less often, so short bursts can be missed. The CSV (raw log `measurements.csv`
+stays on the build box only)
 and [summary](logs/fix-2/summary.json) retain sample timestamps, phases and counts. Package totals
 sum only the owned namespace. Whole-node totals include Kubernetes services, the shared gateway and
 runtime overhead; they exclude the owner services outside k3d. Never add node and pod values
@@ -252,7 +255,8 @@ artifacts were still present and unexpired. Slot 2 reported free, while slot 1's
 at 18:01 UTC and 14.81 at 18:02 UTC. The required five-minute window below six did not begin, so I
 did not claim a slot or start a package. The new packaged browser journey and CPU/memory peaks are
 NOT RUN. This is a resource-window stop, not a package preparation failure. The
-[resource check record](logs/attempt-5-resource-window.jsonl) records the observed checks.
+resource check record (raw log `attempt-5-resource-window.jsonl` stays on the build box only)
+records the observed checks.
 
 ## Retained earlier results and own gates
 
@@ -324,7 +328,7 @@ retains the host swap and crash-reporter findings. No host setting changed.
 The 85 samples retained from 05:41:25 to 05:44:13 UTC had no errors. After package readiness,
 whole-node peaks were **2.695 CPU cores and 5.21 GiB including swap**. The owned package peaked
 at **2.075 CPU cores and 2.97 GiB working set**, with 33.79 MiB swap. Bound PVC use peaked at
-76.68 MiB. The [measurements](logs/attempt-7/measurements.csv) and [summary]
+76.68 MiB. The measurements (raw log `measurements.csv` stays on the build box only) and [summary]
 (logs/attempt-7/summary.json) retain the observations. These are journey-period observations;
 package installation was not sampled. They do not qualify a minimum machine size or spare-capacity
 recommendation.
@@ -367,7 +371,8 @@ journey is PARTIAL. The worker log records `file.uploaded` followed by
 after the browser's Ready wait expired; it does not establish why delivery took
 that long. No assertion, timeout, retry or product guard was changed.
 
-The 97 [measurements](logs/attempt-8/measurements.csv) from 08:14:11 to 08:17:22
+The 97 measurements (raw log `measurements.csv` stays on the build box only) from 08:14:11 to
+08:17:22
 UTC had no sampling errors. The [summary](logs/attempt-8/summary.json) records
 partial-run whole-node peaks of 3.378 cores and 6.44 GiB including swap, and
 package peaks of 1.721 cores and 3.02 GiB working set. These do not replace the

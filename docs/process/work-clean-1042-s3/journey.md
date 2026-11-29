@@ -53,7 +53,7 @@ The browser reported `net::ERR_FAILED` and four `net::ERR_ABORTED` transport
 failures. Their relationship to the failed reply is unproved. No product source,
 journey timeout or runner was changed. This run does not qualify the slice for merge.
 
-[Sanitised failure diagnostic](core-failure.txt).
+Sanitised failure diagnostic (raw log `core-failure.txt` stays on the build box only).
 
 ## Captures
 

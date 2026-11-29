@@ -26,7 +26,9 @@ export async function indexDecisionConversationEvent(db: Query, event: EventEnve
   const { conversationId, turnId } = decisionIndexIdentity(event);
   await db.query(`INSERT INTO decision_conversation_events VALUES ($1,$2,$3,$4,$5,$6)`,
     [event.silo, conversationId, position, event.id, event.type, turnId]);
-  if (conversationId === '') return;
+  if (conversationId === '') {
+    return;
+  }
   // Save the expected size independently so a missing refusal row cannot look complete.
   await db.query(`INSERT INTO decision_conversation_coverage VALUES ($1,$2,1,$3)
     ON CONFLICT (silo, conversation_id) DO UPDATE
@@ -42,8 +44,11 @@ function decisionIndexIdentity(event: EventEnvelope) {
     ? 'conversation-' : 'participation-';
   const conversationId = event.subject.slice(prefix.length);
   const subject = `conversation-${conversationId}`;
-  if (!matchesConversationRead(event, subject)) return outside;
-  const fields = z.record(z.string(), z.unknown()).parse(event.data);
+  if (!matchesConversationRead(event, subject)) {
+    return outside;
+  }
+  const fieldsSchema = z.record(z.string(), z.unknown());
+  const fields = fieldsSchema.parse(event.data);
   const turnId = typeof fields['turnId'] === 'string' ? fields['turnId'] : null;
   return { conversationId, turnId };
 }

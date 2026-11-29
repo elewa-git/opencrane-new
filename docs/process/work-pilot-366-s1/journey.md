@@ -45,7 +45,7 @@ listing returned no run with `status=success`, although a query without that
 filter found the successful exact-source run. A failing fixture reproduced this
 response. The approval lookup now filters the returned runs locally and still
 requires the exact source, successful conclusion and bound image evidence.
-The earlier [preparation log](logs/package-prepare.log) and
+The earlier preparation log (raw log `package-prepare.log` stays on the build box only) and
 [cleanup record](logs/cleanup.json) remain retained.
 
 ## Limits

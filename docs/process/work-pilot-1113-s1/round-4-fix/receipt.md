@@ -18,7 +18,8 @@ No credential, token or private filename is included in this receipt.
 
 Test-first `7f7caa44a` reproduces the misleading diagnostic in three executable
 cases: duplicate inputs, missing input and extra input. See the
-[red result](values-arguments-red.txt). Fix `2a5176965` reports the safe code
+red result (raw log `values-arguments-red.txt` stays on the build box only). Fix `2a5176965` reports
+the safe code
 `invalid_values_arguments` for that argument check. The argument guard, preflight
 checks and rejection behaviour are unchanged. Supply the environment setting with
 no positional arguments, or supply one positional filename without the setting.
