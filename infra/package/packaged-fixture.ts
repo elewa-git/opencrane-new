@@ -30,6 +30,7 @@ const files = [
   'infra/dev-stack/packaged.ts',
   'infra/dev-stack/pilot-update.ts',
   'infra/dev-stack/pilot-update-backup.ts',
+  'infra/dev-stack/pilot-update-scanner.ts',
   'infra/dev-stack/pilot-computers.ts',
   'infra/package/scheduled-backup.ts',
   'apps/ops/src/kubernetes.ts',
