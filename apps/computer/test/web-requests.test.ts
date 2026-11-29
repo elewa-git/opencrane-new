@@ -5,6 +5,8 @@ import { tmpdir } from 'node:os';
 import { expect, it } from 'vitest';
 import { webRequests, type WebRequest } from '../src/web-requests.ts';
 import { webAccess } from '../src/web-access.ts';
+import { proxy } from '../src/proxy.ts';
+import { proxyControl } from '../src/proxy-control.ts';
 
 const exec = promisify(execFile);
 async function directory() {
@@ -58,6 +60,28 @@ async function refusesWithoutLiveTurn() {
   }
 }
 it('refuses shell requests without a live turn before contacting the gateway', refusesWithoutLiveTurn);
+
+async function refusesPrivateTurnWebRequest() {
+  const path = await directory();
+  const controlSocket = `${path}/control.sock`;
+  const options = { callerPath: `${path}/caller`, controlSocket, port: 0, webDirectory: path };
+  const service = await proxy('http://127.0.0.1:1', options);
+  try {
+    const binding = { turnId: 'private-turn', conversation: 'conversation', generation: 1,
+      inputGeneration: 1, expires: Date.now() + 60_000 };
+    const caller = service.privateCaller(binding);
+    caller.bind('private-thread');
+    const grant = { ...binding, thread: 'private-thread', computer: 'computer-pass',
+      token: 'private-turn-pass' };
+    await proxyControl('/grant', grant, controlSocket);
+    await expect(command(path)).rejects.toThrow('Web access requires a live assistant turn.');
+  } finally {
+    await service.close();
+    await rm(path, { recursive: true, force: true });
+  }
+}
+it('refuses a private Memory grant before sending a web request to the gateway',
+  refusesPrivateTurnWebRequest);
 
 async function keepsSafeFailureCause() {
   const { vi } = await import('vitest');

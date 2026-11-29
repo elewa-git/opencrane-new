@@ -22,8 +22,10 @@ import { egressFixture } from './egress-fixture.ts';
 import { clientHello } from './egress-hello-fixture.ts';
 
 const destination = { host: 'registry.npmjs.org', port: 443 };
-async function setup(policy: 'absent' | 'allowed' | 'blocked' | 'empty' = 'absent', team = false) {
-  const facts = await fixture(2000, 20000, false, 'gpt-6-luna', team);
+async function setup(policy: 'absent' | 'allowed' | 'blocked' | 'empty' = 'absent', team = false,
+  executionMode?: 'restricted' | 'memory_free') {
+  const facts = await fixture(2000, 20000, false, 'gpt-6-luna', team,
+    'manual', 'sales', executionMode);
   // Allow the test services to drain before removing their temporary data.
   onTestFinished(facts.close.bind(facts), 30_000);
   await facts.stopDispatch();
@@ -988,3 +990,18 @@ async function issuesBoundWebCapability() {
 }
 it('issues a destination-bound web pass only for a current computer and turn',
   issuesBoundWebCapability);
+
+async function refusesPrivateWebAccess() {
+  const test = await setup('empty', false, 'restricted');
+  const options = { method: 'POST', headers: test.facts.headers,
+    body: JSON.stringify(destination) };
+  const response = await fetch(`http://127.0.0.1:${test.gateway.port}/egress/capability`, options);
+  expect.soft(response.status).toBe(403);
+  expect.soft(await response.json()).toEqual({ reason: 'egress_refused' });
+  const bearer = await test.token();
+  expect(await test.tunnel(bearer)).toBe(403);
+  expect(test.gateway.connected()).toBe(0);
+  expect(test.facts.actor.state.dispatches).toHaveLength(0);
+}
+it('refuses web passes and connections for private Memory turns with every domain allowed',
+  refusesPrivateWebAccess);
