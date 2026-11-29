@@ -209,7 +209,8 @@ if (process.argv[2] === 'connect' || process.argv[2] === 'connect-host') {
       const observeRequest = output.request.bind(undefined, owner);
       const observeResponse = output.response.bind(undefined, owner);
       const closeOutput = output.close.bind(undefined, owner);
-      const lines = createInterface({ input: child.stdout });
+      const lineOptions = { input: child.stdout };
+      const lines = createInterface(lineOptions);
       lines.on('line', observeResponse);
       socket.on('close', closeOutput);
       const input = workerExecutor(reply, observeRequest);

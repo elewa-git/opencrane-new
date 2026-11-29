@@ -4,8 +4,10 @@ import { record } from './http.ts';
 import { terminalCommandLimit } from './terminal-output.ts';
 
 export function terminalInput(descriptor: number, notify: (event: unknown) => void): void {
-  const input = new Socket({ fd: descriptor });
-  const reader = createInterface({ input });
+  const options = { fd: descriptor };
+  const input = new Socket(options);
+  const readerOptions = { input };
+  const reader = createInterface(readerOptions);
   function received(line: string): void {
     const batch = record(JSON.parse(line));
     const outputs = batch['outputs'];

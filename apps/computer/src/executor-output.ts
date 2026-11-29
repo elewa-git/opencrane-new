@@ -34,7 +34,8 @@ export function executorOutput(publish: (batch: ExecutorOutputBatch) => void) {
   function changed(): void {
     function value(command: Command) { return command.value; }
     const outputs = commands.map(value);
-    publish({ outputs });
+    const batch = { outputs };
+    publish(batch);
   }
   function response(owner: symbol, line: string): void {
     const message = record(JSON.parse(line));

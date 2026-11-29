@@ -331,7 +331,11 @@ it.each([
 
 async function mirrorsRunningCommands(executionMode: string) {
   const setup = await fixture(executionMode);
+  const snapshot = { method: 'item/commandExecution/outputSnapshot', params: {
+    threadId: 'thread', itemId: 'command', output: 'Early output\n',
+  } };
   try {
+    setup.runner.complete(snapshot);
     setup.notify('item/started', {
       type: 'commandExecution', id: 'command', command: 'git status --short',
     });
@@ -340,12 +344,14 @@ async function mirrorsRunningCommands(executionMode: string) {
     } });
     setup.finish();
     const runningEvents = setup.terminalEvents.length;
+    setup.runner.complete(snapshot);
     setup.notify('item/started', {
       type: 'commandExecution', id: 'late-command', command: 'git status',
     });
     expect(setup.terminalEvents).toHaveLength(runningEvents);
     if (executionMode === 'memory_free') {
       expect(setup.terminalEvents).toMatchObject([
+        { event: { method: 'item/commandExecution/outputSnapshot' } },
         { input: { id: 'turn' }, event: { method: 'item/started' } },
         { event: { method: 'item/commandExecution/outputDelta',
           params: { delta: 'Live output\n' } } },
@@ -355,6 +361,7 @@ async function mirrorsRunningCommands(executionMode: string) {
       expect(setup.terminalEvents).toEqual([]);
     }
     expect(setup.journalBytes()).not.toContain('Live output');
+    expect(setup.journalBytes()).not.toContain('Early output');
   } finally {
     setup.close();
   }

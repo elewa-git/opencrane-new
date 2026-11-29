@@ -4,7 +4,7 @@ import { uploadComputer, openComputerBridge } from '../../server/test/support/up
 import { record } from '../src/http.ts';
 
 it('mirrors real native command output before it exits', async () => {
-  const computer = await uploadComputer();
+  const computer = await uploadComputer(true, '', { installedSource: true });
   let socket: Awaited<ReturnType<typeof openComputerBridge>> | undefined;
   try {
     async function title() {
@@ -20,10 +20,12 @@ it('mirrors real native command output before it exits', async () => {
     socket = await openComputerBridge(computer.url, computer.credential.value);
     const connected = socket;
     const reports: Record<string, unknown>[] = [];
+    const finished = Promise.withResolvers<void>();
     function report(bytes: Buffer) {
       const parsed: unknown = JSON.parse(bytes.toString());
       const value = record(parsed);
       reports.push(value);
+      if (turnCompleted(value)) finished.resolve();
       connected.send(JSON.stringify({ type: 'ack', sequence: value['sequence'],
         token: 'test-turn', expiresAt: Date.now() + 120_000 }));
     }
@@ -43,8 +45,7 @@ it('mirrors real native command output before it exits', async () => {
     expect(displayed).toContain('Running');
     expect(displayed).not.toContain('Terminal command finished');
     await expect.poll(title, { timeout: 30_000 }).toBe('Assistant terminal: Idle');
-    function completed() { return reports.some(turnCompleted); }
-    await expect.poll(completed).toBe(true);
+    await finished.promise;
     const requests = await computer.requests();
     expect(requests).toContain('Terminal output is live');
     expect(requests).toContain('Terminal command finished');
