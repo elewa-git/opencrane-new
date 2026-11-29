@@ -12,14 +12,15 @@ export type SavedSessionOptions = {
 
 export async function savedSessionFixture() {
   const fixture = await summonFixture();
-  await fixture.append('team-other-payer', 'team.created',
-    { teamId: 'other-payer', name: 'Other payer', createdBy: 'alice' });
-  await fixture.append('team-other-payer', 'team.member_added',
-    { teamId: 'other-payer', memberId: 'alice', addedBy: 'alice' });
-  await fixture.append('computer-helper', 'computer.claimed',
-    { assistantId: 'helper', computerId: 'computer', generation: 1, tokenId: 'token:fixture' }, false);
-  await fixture.append('computer-helper', 'computer.ready',
-    { assistantId: 'helper', computerId: 'computer', generation: 1, podUid: 'pod' }, false);
+  const team = { teamId: 'other-payer', name: 'Other payer', createdBy: 'alice' };
+  await fixture.append('team-other-payer', 'team.created', team);
+  const member = { teamId: 'other-payer', memberId: 'alice', addedBy: 'alice' };
+  await fixture.append('team-other-payer', 'team.member_added', member);
+  const claimed = { assistantId: 'helper', computerId: 'computer',
+    generation: 1, tokenId: 'token:fixture' };
+  await fixture.append('computer-helper', 'computer.claimed', claimed, false);
+  const ready = { assistantId: 'helper', computerId: 'computer', generation: 1, podUid: 'pod' };
+  await fixture.append('computer-helper', 'computer.ready', ready, false);
   return fixture;
 }
 
@@ -31,14 +32,16 @@ export async function saveSession(fixture: Awaited<ReturnType<typeof savedSessio
   let created = base;
   if (options.child) {
     const parentId = `parent-${conversationId}`;
+    const parentData = { conversationId: parentId, mode: 'group', createdBy: 'alice',
+      participantIds: ['alice', 'bob'] };
     const parent = await fixture.append(`conversation-${parentId}`, 'conversation.created',
-      { conversationId: parentId, mode: 'group', createdBy: 'alice',
-        participantIds: ['alice', 'bob'] });
+      parentData);
     const parentPosition = await fixture.nats.store.head(`conversation-${parentId}`);
     const child = { ...base, contextKind: 'shared_child' as const,
       initialJoins: [{ participantId: 'alice', parentJoinEventId: parent.id,
         parentJoinPosition: parentPosition }],
-      origin: { parentConversationId: parentId, sourceMessageId: 'source', sourcePosition: parentPosition + 1,
+      origin: { parentConversationId: parentId, sourceMessageId: 'source',
+        sourcePosition: parentPosition + 1,
         intentEventId: 'old-intent', intentPosition: parentPosition + 2, requestId: 'request',
         firstInputId: `input-${conversationId}` } };
     created = child;

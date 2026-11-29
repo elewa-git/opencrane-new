@@ -49,7 +49,9 @@ async function observedConnection(...args: Parameters<typeof eventStore.connectE
 
 async function observedPullConnection(...args: Parameters<typeof eventStore.connectNats>) {
   const connection = await eventStore.connectNats(...args);
-  if (process.env['WORKER_TEST_FAULT'] !== 'pull') return connection;
+  if (process.env['WORKER_TEST_FAULT'] !== 'pull') {
+    return connection;
+  }
   const publish = connection.publish.bind(connection);
   function observePull(...args: Parameters<typeof publish>) {
     publish(...args);

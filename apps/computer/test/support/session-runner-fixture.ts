@@ -12,11 +12,14 @@ export function sessionRunnerFixture() {
   let nextThread = 0;
   function rpc(method: string, params: Record<string, unknown>) {
     if (method === 'thread/start') {
-      return Promise.resolve({ thread: { id: `thread-${++nextThread}`,
-        ephemeral: true, path: null } });
+      const started = { thread: { id: `thread-${++nextThread}`,
+        ephemeral: true, path: null } };
+      return Promise.resolve(started);
     }
-    return Promise.resolve({ turn: { id: `native-${String(params['threadId'])}` } });
+    const turn = { turn: { id: `native-${String(params['threadId'])}` } };
+    return Promise.resolve(turn);
   }
+  // Keep the session's close signal pending while the test drives the runner.
   function keepOpen() {}
   const lifetime = new Promise<void>(keepOpen);
   function privateSession() {
@@ -24,8 +27,11 @@ export function sessionRunnerFixture() {
     sessions.push(session);
     return Promise.resolve(session);
   }
-  const grant = vi.fn().mockResolvedValue(undefined);
-  function credential() { return { value: 'fixture', expiresAt: Date.now() + 60_000 }; }
+  const grant = vi.fn();
+  grant.mockResolvedValue(undefined);
+  function credential() {
+    return { value: 'fixture', expiresAt: Date.now() + 60_000 };
+  }
   const driver: TurnDriver = { rpc, grant, privateSession, credential,
     journal: `${directory}/reports` };
   const journal = reportJournal(driver);
@@ -33,23 +39,29 @@ export function sessionRunnerFixture() {
   function send(report: BridgeReport) {
     reports.push(report);
     function acknowledge() {
-      runner.acknowledge(report.sequence, { token: 'fixture', expiresAt: Date.now() + 60_000 });
+      const grant = { token: 'fixture', expiresAt: Date.now() + 60_000 };
+      runner.acknowledge(report.sequence, grant);
     }
-    if (report.type === 'agent.turn_started') queueMicrotask(acknowledge);
+    if (report.type === 'agent.turn_started') {
+      queueMicrotask(acknowledge);
+    }
   }
   const runner = turnRunner(driver, journal, send, disconnected);
   function input(id: string, executionMode = 'restricted') {
-    return parseTurn({ id, conversationId: id, assistantId: 'assistant', executionMode,
-      text: 'Hello', token: 'initial', expiresAt: Date.now() + 60_000 });
+    const turn = { id, conversationId: id, assistantId: 'assistant', executionMode,
+      text: 'Hello', token: 'initial', expiresAt: Date.now() + 60_000 };
+    return parseTurn(turn);
   }
   function finish(threadId = 'thread-1') {
-    runner.complete({ method: 'turn/completed', params: {
+    const completion = { method: 'turn/completed', params: {
       threadId, turn: { id: `native-${threadId}`, status: 'completed' },
-    } });
+    } };
+    runner.complete(completion);
   }
   function close() {
     runner.connectionLost();
-    rmSync(directory, { recursive: true, force: true });
+    const removeOptions = { recursive: true, force: true };
+    rmSync(directory, removeOptions);
   }
   return { runner, driver, journal, reports, sessions, grant, disconnected, input, finish, close };
 }
