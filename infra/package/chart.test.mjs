@@ -1135,6 +1135,7 @@ for (const [unsafe, error] of unsafePilotCredentials) {
         } else {
           const mode = unsafe === 'group-readable file' ? 0o640 : 0o600;
           writeFileSync(source, 'fixture-credential', { mode });
+          assert.equal(statSync(source).mode & 0o777, mode);
         }
         if (unsafe === 'another owner') {
           fixtureProcess.getuid = differentOwner;
