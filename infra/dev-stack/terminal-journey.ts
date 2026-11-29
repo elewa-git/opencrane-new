@@ -28,7 +28,7 @@ async function signIn(page: Page): Promise<void> {
 }
 
 async function capture(page: Page, name: string, width: number): Promise<void> {
-  const mask = [page.locator('.current-user')];
+  const mask = [page.locator('.current-user'), page.locator('input')];
   await page.screenshot({ path: `${output}/${name}-${width}.png`, fullPage: true, mask });
 }
 
@@ -39,6 +39,11 @@ async function watch(page: Page): Promise<void> {
 }
 
 function canvasImage(canvas: HTMLCanvasElement): string { return canvas.toDataURL(); }
+
+function desktopChanged(previous: string): boolean {
+  const canvas = document.querySelector<HTMLCanvasElement>('dialog[open] canvas');
+  return canvas !== null && canvas.toDataURL() !== previous;
+}
 
 async function closeViewer(page: Page): Promise<void> {
   await page.keyboard.press('Escape');
@@ -63,11 +68,13 @@ async function checkWidth(width: number): Promise<void> {
     await sendUploadedMessage(page, 'Hello.', 'Hello from your computer.');
     await watch(page);
     await capture(page, 'idle', width);
+    const idlePixels = await desktopViewer(page).locator('canvas').evaluate(canvasImage);
     await closeViewer(page);
     const replies = page.getByRole('article', { name: 'Agent reply', exact: true });
     const previousReplies = await replies.count();
     await sendCommand(page);
     await watch(page);
+    await page.waitForFunction(desktopChanged, idlePixels);
     await capture(page, 'live', width);
     const before = await desktopViewer(page).locator('canvas').evaluate(canvasImage);
     await closeViewer(page);

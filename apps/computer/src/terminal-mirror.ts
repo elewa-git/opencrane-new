@@ -13,7 +13,10 @@ export type TerminalSnapshot = { commands: TerminalCommand[]; idle: boolean };
 
 function outputTail(output: string): string {
   if (output.length <= 16_384) return output;
-  return `[Earlier output omitted]\n${output.slice(-16_384)}`;
+  const characters = Array.from(output);
+  if (characters.length <= 16_384) return output;
+  const tail = characters.slice(-16_384);
+  return `[Earlier output omitted]\n${tail.join('')}`;
 }
 
 function commandResult(item: Record<string, unknown>, elapsedMs: number): string {
