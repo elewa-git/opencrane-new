@@ -71,7 +71,9 @@ type ViewRefusalReason = 'admission' | 'upgrade' | 'capacity' | 'unavailable';
 function readViewSession(app: FastifyInstance, config: AuthConfig, headers: IncomingHttpHeaders) {
   try {
     const selected = readSessionCookie(config, headers.cookie);
-    if (!selected || !isOrganisationSession(config, selected.session)) return undefined;
+    if (!selected || !isOrganisationSession(config, selected.session)) {
+      return undefined;
+    }
     return selected;
   } catch (error) {
     app.log.debug({ operation: 'view.session', err: error }, 'Invalid view session');

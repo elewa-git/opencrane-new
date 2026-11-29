@@ -83,12 +83,18 @@ export function readSessionCookie(
   // Keep the last cookie's priority when it still holds a valid session.
   candidates.reverse();
   for (const cookie of candidates) {
-    if (!cookie) continue;
+    if (!cookie) {
+      // Empty values cannot contain a signed session.
+      continue;
+    }
     try {
       const session = decodeSession(config, cookie, now);
       return { session, cookie };
     } catch (error) {
-      if (error instanceof SessionInvalidError || error instanceof SessionExpiredError) continue;
+      if (error instanceof SessionInvalidError || error instanceof SessionExpiredError) {
+        // Ignore unusable duplicates and allow an earlier valid cookie to be selected.
+        continue;
+      }
       throw error;
     }
   }

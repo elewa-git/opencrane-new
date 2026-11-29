@@ -102,7 +102,9 @@ export function registerAuthRoutes(app: FastifyInstance, config: AuthConfig,
     let stepUp;
     if (approval) {
       const selected = readSessionCookie(config, request.headers.cookie);
-      if (!selected) return reply.code(401).send({ error: 'No session' });
+      if (!selected) {
+        return reply.code(401).send({ error: 'No session' });
+      }
       const { session, cookie } = selected;
       stepUp = { approvalId: approval, sub: session.sub, sessionDigest: sha256Hex(cookie) };
     }
@@ -195,7 +197,9 @@ export function registerAuthRoutes(app: FastifyInstance, config: AuthConfig,
       return reply.code(403).send({ error: 'wrong origin' });
     }
     const selected = readSessionCookie(config, request.headers.cookie);
-    if (!selected) return reply.code(401).send({ error: 'no session' });
+    if (!selected) {
+      return reply.code(401).send({ error: 'no session' });
+    }
     const { session, cookie } = selected;
     if (!isOrganisationSession(config, session)) {
       return reply.code(403).send({ error: 'wrong organisation' });

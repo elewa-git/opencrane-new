@@ -41,9 +41,15 @@ export function cookieValues(header: string | undefined, name: string): string[]
   }
   for (const part of header.split(';')) {
     const separator = part.indexOf('=');
-    if (separator === -1) continue;
+    if (separator === -1) {
+      // Ignore malformed segments that cannot contain a cookie name and value.
+      continue;
+    }
     const cookieName = part.slice(0, separator).trim();
-    if (cookieName !== name) continue;
+    if (cookieName !== name) {
+      // Ignore other cookies because callers request one name at a time.
+      continue;
+    }
     const rawValue = part.slice(separator + 1).trim();
     values.push(safeDecode(rawValue));
   }
