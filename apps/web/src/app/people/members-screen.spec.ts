@@ -116,9 +116,13 @@ async function keepsFirstOwnerAccessPending({ replyDelay, wait, expectedReads }:
 
   function read() {
     reads += 1;
-    if (ownershipApplied) return ownerReply;
+    if (ownershipApplied) {
+      return ownerReply;
+    }
     const applyingReply = response(applyingBody, 425);
-    if (replyDelay === 0) return applyingReply;
+    if (replyDelay === 0) {
+      return applyingReply;
+    }
     const delayed = deferredReply();
     function sendReply() {
       delayed.release(applyingReply);
@@ -139,7 +143,9 @@ async function keepsFirstOwnerAccessPending({ replyDelay, wait, expectedReads }:
   expect(root(fixture).textContent).not.toContain('Members are unavailable right now');
 
   const check = root(fixture).querySelector<HTMLButtonElement>('.members-register .state-action');
-  if (!check) throw new Error('Expected a button to check access again');
+  if (!check) {
+    throw new Error('Expected a button to check access again');
+  }
   expect(check.textContent?.trim()).toBe('Check access');
   ownershipApplied = true;
   check.click();

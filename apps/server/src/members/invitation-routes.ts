@@ -35,7 +35,9 @@ export function registerInvitations(app: FastifyInstance, config: AuthConfig,
       if (options.silo !== options.binding.silo) throw new MemberAccessRefused('Wrong silo');
       const account = { issuer: config.issuerUrl, sub: session.sub };
       actor = await resolveActor(options, account, request, input.success, now);
-      if (reply.sent) return reply;
+      if (reply.sent) {
+        return reply;
+      }
       if (!actor) throw new MemberAccessRefused('Active membership required');
       let result;
       if (request.method === 'POST') {
@@ -51,7 +53,9 @@ export function registerInvitations(app: FastifyInstance, config: AuthConfig,
           === '/api/invitations/:memberId/command-changes/:commandId';
         result = await readInvitationStatus(options, actor, params, config.redirectUri, full);
       }
-      if (reply.sent) return reply;
+      if (reply.sent) {
+        return reply;
+      }
       const status = result.status === 'not_found' ? 404 : 200;
       return reply.code(status).send(result);
     } catch (error) {

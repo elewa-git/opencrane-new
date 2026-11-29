@@ -34,9 +34,13 @@ export async function invitationActor(options: InvitationAccessOptions,
   let waitingFor: ClaimDependency | undefined;
   while (true) {
     const actor = await options.feed.memberId(options.silo, account.issuer, account.sub);
-    if (actor && actor !== bootstrapOwner) return actor;
+    if (actor && actor !== bootstrapOwner) {
+      return actor;
+    }
     const dependency = await claimStillApplying(options, account, actor, time, deadline);
-    if (!dependency) return actor;
+    if (!dependency) {
+      return actor;
+    }
     if (waitingFor !== dependency) {
       log.warn({ dependency }, 'First-owner invitation access is still being applied');
       waitingFor = dependency;
@@ -54,9 +58,13 @@ function isOwnerFact(row: StoredEvent) {
 }
 
 function isRecentClaim(row: StoredEvent | undefined, account: InvitationAccount, time: Date) {
-  if (row?.event.type !== 'silo.owner_bootstrapped') return false;
+  if (row?.event.type !== 'silo.owner_bootstrapped') {
+    return false;
+  }
   const ageMs = time.getTime() - Date.parse(row.event.time);
-  if (ageMs < 0 || ageMs >= claimWindowMs) return false;
+  if (ageMs < 0 || ageMs >= claimWindowMs) {
+    return false;
+  }
   const { identity } = siloOwnerBootstrappedDataSchema.parse(row.event.data);
   return identity.issuer === account.issuer && identity.sub === account.sub;
 }
@@ -67,10 +75,16 @@ async function claimStillApplying(options: InvitationAccessOptions, account: Inv
     options.store, options.silo, bootstrapOwner, undefined, deadline);
   const claim = membership.facts.findLast(isOwnerFact);
   // Wait only for the account that made the live first-owner claim.
-  if (!claim || membership.role !== 'owner' || !isRecentClaim(claim, account, time)) return undefined;
-  if (!actor) return 'members_projection';
+  if (!claim || membership.role !== 'owner' || !isRecentClaim(claim, account, time)) {
+    return undefined;
+  }
+  if (!actor) {
+    return 'members_projection';
+  }
   const seed = membership.ownership[0];
-  if (!seed) return 'ownership_worker';
+  if (!seed) {
+    return 'ownership_worker';
+  }
   const auth = memberAuthorisation(options.binding);
   for (const row of [claim, seed]) {
     const receipt = await auth.checkApplied(row.event.id);
@@ -78,7 +92,9 @@ async function claimStillApplying(options: InvitationAccessOptions, account: Inv
       const cause = { cause: receipt.error };
       throw new InvitationAccessUnavailable('openfga', 'OpenFGA receipt check unavailable', cause);
     }
-    if (!receipt.allowed) return 'openfga';
+    if (!receipt.allowed) {
+      return 'openfga';
+    }
   }
   // Keep the usual role and permission checks before the invitation is saved.
   return undefined;
