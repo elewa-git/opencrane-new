@@ -7,10 +7,11 @@ Journey on a fresh dev stack: NOT RUN
 Date: 29 November 2026. The requested environment is a fresh packaged install in
 secondary slot 1, with browser checks at 1280 and 390 px.
 
-The first build stopped at the fleet provider guard. For the fixes below, the
-owner requested a separate fresh journey. No secondary slot was claimed and no
-package was installed during these fixes. The image checks use disposable Docker
-containers and a local model stand-in; they are not fresh-install evidence.
+**Run 1 — NOT RUN.** The first build stopped at the fleet provider guard. For
+the fixes below, the owner requested a separate fresh journey. No secondary slot
+was claimed and no package was installed during those fixes. The image checks use
+disposable Docker containers and a local model stand-in; they are not
+fresh-install evidence.
 
 | Required live step | Verdict | Reason |
 | --- | --- | --- |
@@ -20,7 +21,41 @@ containers and a local model stand-in; they are not fresh-install evidence.
 | Exclude example.com, repeat the request and read the assistant’s explanation | NOT RUN | No live assistant journey |
 
 Real-model spend: **0 euro cents**. The standing allowance was not used.
-The fresh-install journey remains required before merge.
+
+**Run 2 — NOT RUN.** Slot 1 became free and the load stayed below 6 for five
+minutes. The slot was claimed, but no package was installed. The exact product
+commit, `365069b744f5edfa5fb3e5aa9745a5ec27b2db06`, had no package approval runs,
+so the application and scanner approval workflows were dispatched for that
+commit on a temporary branch. Scanner approval run `46288234762` passed.
+Application approval run `46288231858` failed three image/source consistency
+tests: the reviewed computer image did not match the branch's
+`codex-config.ts` and `environment-tools.md`. The package gate refused the image.
+The slot claim was released without starting a stack.
+
+| Required live step | Verdict | Reason |
+| --- | --- | --- |
+| Fresh packaged installation in slot 1 | NOT RUN | Application image approval failed source consistency checks |
+| Fetch and summarise example.com with no domain list | NOT RUN | No package was installed |
+| See that request in Activity at both widths | NOT RUN | No package was installed |
+| Exclude example.com, repeat the request and read the assistant’s explanation | NOT RUN | No package was installed |
+| Explain gateway web access at both widths | NOT RUN | No package was installed |
+
+Real-model spend: **0 euro cents**. No real-provider package command ran, so the
+fleet marker was not unset. The fresh-install journey remains required before merge.
+
+Run 2 checks on 29 November 2026:
+
+- **PASS:** slot 1 was free and the 1-minute load stayed below 6 for five minutes
+  before the claim.
+- **PASS:** scanner package approval, workflow run `46288234762`.
+- **FAIL:** application package approval, workflow run `46288231858`; three
+  image/source consistency tests failed.
+- **NOT RUN:** package installation and all browser journey steps.
+- **PASS:** workspace, package and dev-stack typecheck.
+- **PASS:** `check:events`, 176 event types.
+- **PASS:** Knip, with two existing configuration hints.
+- **PASS:** changelog lint.
+- **PASS:** Markdownlint, 625 files.
 
 ## Source and image
 
