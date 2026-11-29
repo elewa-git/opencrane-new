@@ -1,5 +1,5 @@
 import { Client, Pool } from 'pg';
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { cp, mkdir, rm, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { envelope } from '@opencrane/models';
@@ -226,3 +226,44 @@ async function resumesDatabaseStage(stage: string) {
 it.each(['import', 'replacement'])(
   'production restore resumes after interrupted database %s while admission stays closed',
   resumesDatabaseStage, 120_000);
+
+async function keepsLaterForgetAfterRestoringOlderBackup() {
+  const options = await backupOptions();
+  const scopeId = memoryScopeId('dev', 'person', 'alice');
+  const identity = { silo: 'dev', scopeId, scopeKind: 'person' as const,
+    ownerId: 'alice', memoryId: 'saved-fact', revision: 1 };
+  const forgotten = envelope('dev', `scope-${scopeId}`, 'memory.forgotten', {
+    schemaVersion: 1, scopeId, scopeKind: 'person', ownerId: 'alice',
+    memoryId: identity.memoryId, expectedRevision: 1, revision: 2,
+  });
+  await source.seed([forgotten]);
+  const sourceMemory = join(fixture.directory, 'source-memory');
+  const keys = memoryKeys(sourceMemory);
+  keys.delete(identity);
+  keys.delete({ ...identity, revision: 2 });
+  const currentMemory = join(options.directory, 'current-memory');
+  await rm(currentMemory, { recursive: true });
+  await cp(sourceMemory, currentMemory, { recursive: true });
+  await expect(restorePilotBackup(options, runtime!.target)).rejects.toMatchObject({
+    stage: 'database', cause: { message: 'Stop after verified database replacement' },
+  });
+  await runtime!.close();
+  runtime = undefined;
+  await checkedMoney(500);
+  const content = new Client({ connectionString: projectionUrl() });
+  try {
+    await content.connect();
+    const facts = await content.query(
+      'SELECT search_text, search_vector, content_status FROM opencrane_memory.memory_facts');
+    expect(facts.rows).toEqual([
+      { search_text: null, search_vector: null, content_status: 'unavailable' },
+    ]);
+  } finally {
+    await content.end();
+  }
+  expect(memoryKeys(options.keyDirectories.memory).status(identity)).toBe('destroyed');
+  expect(await source.store.head()).toBe(3);
+  expect(await fixture.nats.store.head()).toBe(savedSequence);
+}
+it('keeps a fact forgotten after the backup unreadable when restoring that backup',
+  keepsLaterForgetAfterRestoringOlderBackup, 120_000);

@@ -1,4 +1,4 @@
-import { copyFile, mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { cp, copyFile, mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { onTestFinished } from 'vitest';
 import { hashBackupBytes } from './backup-bytes.ts';
@@ -72,5 +72,7 @@ export async function pilotBackupFixture(eventSource?: Parameters<typeof collect
   const parts = { events, database, files: uploadedFiles, 'member-keys': memberKeys };
   const source = { pause, verify: pause, resume, parts };
   await captureScheduledBackup(options, source);
+  const currentMemory = capturedKeys?.directories.memory ?? keyDirectories.memory;
+  await cp(currentMemory, join(directory, 'current-memory'), { recursive: true });
   return options;
 }
