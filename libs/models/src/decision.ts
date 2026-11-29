@@ -1,4 +1,4 @@
-import { egressRequests, type EgressSigner } from './egress-capability.ts';
+import { egressRequests, type EgressServiceIdentity } from './egress-capability.ts';
 import { sha256Hex } from '@opencrane/events/digest';
 import type { DecisionConversationReader } from './decision-conversation.ts';
 import { decisionContext, decisionIdentity, digestContext, type DecisionIdentity }
@@ -84,9 +84,8 @@ function linkApprovalAttempt(tool: { logicalRequestId: string }, approvalId: str
   if (approvalId) tool.logicalRequestId = approvalId;
 }
 
-export type DecisionServiceIdentity = {
-  jwks: JSONWebKeySet; issuer: string; conversationHistory: DecisionConversationReader;
-  egress?: EgressSigner;
+export type DecisionServiceIdentity = EgressServiceIdentity & {
+  conversationHistory: DecisionConversationReader;
   memory?: Pick<Awaited<ReturnType<typeof tokenIssuer>>, 'memoryContext'>;
 };
 

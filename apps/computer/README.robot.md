@@ -831,7 +831,7 @@ The packaged template mounts an 8 MiB temporary memory volume at that path so th
 exchange works with a read-only root filesystem.
 The root entrypoint creates the folders; the bridge owns replies and keeps credentials
 out of the tool user. Atomic renames prevent partial requests or replies being read.
-The bridge selects the live conversation grant, obtains a destination-bound pass at
+The bridge selects a live Memory-free conversation grant, obtains a destination-bound pass at
 `/egress/capability`, then makes CONNECT through the configured gateway. HTTPS checks
 the website certificate. Each redirect obtains a new pass and gateway decision.
 Requests allow at most five redirects, 4 MiB of reply bytes and 30 seconds, bounded

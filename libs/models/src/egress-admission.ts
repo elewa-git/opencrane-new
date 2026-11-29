@@ -58,12 +58,21 @@ function activeWork(claims: EgressCapability, activity: Activity) {
 
 function requireWorkBinding(ready: Record<string, unknown>, started: Record<string, unknown>,
   claims: EgressCapability) {
+  requireEgressTurn(started);
   if (ready['assistantId'] !== claims.assistant || started['assistantId'] !== claims.assistant ||
       ready['computerId'] !== claims.computer || ready['generation'] !== claims.generation ||
       started['computerId'] !== claims.computer || started['requesterId'] !== claims.requester ||
-      started['conversationId'] !== claims.conversation || started['threadId'] !== claims.thread ||
-      started['task'] !== 'chat_turn' || started['sharingClass'] !== undefined) {
+      started['conversationId'] !== claims.conversation || started['threadId'] !== claims.thread) {
     throw new Error('Egress refused');
+  }
+}
+
+export function requireEgressTurn(started: Record<string, unknown>) {
+  const executionMode = started['executionMode'];
+  // Check saved turn settings because turn tokens do not carry the Memory mode.
+  if (started['task'] !== 'chat_turn' || started['sharingClass'] !== undefined
+    || (executionMode !== undefined && executionMode !== 'memory_free')) {
+    throw new Error('Web access unavailable for this turn');
   }
 }
 

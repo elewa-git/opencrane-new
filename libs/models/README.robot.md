@@ -3738,7 +3738,8 @@ then checks membership, assistant activity, IAM receipts and the organisation’
 domain-setting stream within two seconds. Team-owned assistants also check their
 small team stream. Conversation and computer activity use summaries and later rows,
 never whole histories inside the short check. The domain-setting position must match the pass.
-Only command passes for active chat turns are admitted. Desktop passes stay refused.
+Only command passes for active Memory-free chat turns are admitted. Both pass issuance
+and CONNECT check the saved turn mode. Private Memory turns and desktop passes stay refused.
 One conditional `decision.recorded` precedes the serialised zero-cost dispatch check
 and relay registration. The saved decision and dispatch prevent pass reuse after
 restart. Audit uncertainty refuses connection. Replay registers no listener.

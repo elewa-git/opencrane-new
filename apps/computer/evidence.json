@@ -1,6 +1,6 @@
 {
   "date": "2026-11-29",
-  "status": "PARTIAL: checked computer image and settings screens; fresh real-model journey refused by the fleet provider guard",
+  "status": "PARTIAL: earlier image and settings checks; private web fixes need an updated computer image before the separate fresh journey",
   "sourceCommit": "525fbd1433fd1fc89c2c53996e57d3b2a1315ad0",
   "image": "k3d-ocn-registry:5000/opencrane/computer@sha256:5020d3d17595bf9772d0c5f2c88fc365a326d124cf82016c3d64a54709c3e59f",
   "releaseDigest": "sha256:5020d3d17595bf9772d0c5f2c88fc365a326d124cf82016c3d64a54709c3e59f",

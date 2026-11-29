@@ -51,7 +51,8 @@ it('passes a shell fetch and its downloaded bytes through the file exchange',
 
 async function refusesWithoutLiveTurn() {
   const path = await directory();
-  const service = webAccess(path, 'http://127.0.0.1:1', new Map());
+  function permits() { return true; }
+  const service = webAccess(path, 'http://127.0.0.1:1', new Map(), permits);
   try {
     await expect(command(path)).rejects.toThrow('Web access requires a live assistant turn.');
   } finally {

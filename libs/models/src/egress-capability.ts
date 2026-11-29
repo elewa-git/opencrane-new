@@ -1,34 +1,44 @@
 import type { Binding } from '@opencrane/authz';
 import type { BudgetActor } from './actor.ts';
-import { authoriseEgress } from './egress-admission.ts';
+import { authoriseEgress, requireEgressTurn } from './egress-admission.ts';
 import type { EgressRelayRegistry } from './egress-relay.ts';
 import { randomUUID } from 'node:crypto';
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import { computerCredentials, tokenVerifier, type tokenIssuer } from '@opencrane/auth';
+import { computerCredentials, computerSummary, tokenVerifier, type ComputerSummary,
+  type tokenIssuer } from '@opencrane/auth';
 import { egressDestinationSchema } from '@opencrane/events';
 import { sha256HexOfJson } from '@opencrane/events/digest';
-import type { EventStore } from '@opencrane/event-store';
+import { readStreamSummary, type EventStore } from '@opencrane/event-store';
 import { createLogger } from '@opencrane/observability';
-import type { DecisionServiceIdentity } from './decision.ts';
 import { decisionIdentity } from './decision-context.ts';
+import { data } from './state.ts';
 import { readBody } from './decision-request-body.ts';
 import { readEgressDomains } from './egress-domains.ts';
 
-export type EgressSigner = Pick<Awaited<ReturnType<typeof tokenIssuer>>, 'egress'>;
+type EgressSigner = Pick<Awaited<ReturnType<typeof tokenIssuer>>, 'egress'>;
+export type EgressServiceIdentity = Parameters<typeof authoriseEgress>[3] & {
+  egress?: EgressSigner;
+};
 const logger = createLogger('egress-capability');
 
 async function issueEgressCapability(request: IncomingMessage, response: ServerResponse,
-  store: EventStore, silo: string, identity: DecisionServiceIdentity) {
+  store: EventStore, silo: string, identity: EgressServiceIdentity) {
   try {
     if (request.method !== 'POST' || !identity.egress) throw new Error('Egress unavailable');
     const destination = egressDestinationSchema.parse(JSON.parse(await readBody(request)));
     const verifier = tokenVerifier(identity.jwks, identity.issuer);
     const credentials = computerCredentials(store, verifier, silo);
-    const checked = await credentials.check(request.headers, undefined, performance.now() + 10_000);
+    const deadline = performance.now() + 10_000;
+    const checked = await credentials.check(request.headers, undefined, deadline);
     const { computer, turnToken } = decisionIdentity(checked);
-    if (turnToken.task !== 'chat_turn' || turnToken.sharingClass) {
-      throw new Error('Web access unavailable for this turn');
+    requireEgressTurn(turnToken);
+    function takeStart(summary: ComputerSummary) {
+      return summary.turns.get(turnToken.turn)?.firstStart;
     }
+    const started = await readStreamSummary(store, silo, `computer-${computer.assistant}`,
+      computerSummary, deadline, takeStart);
+    if (!started) throw new Error('Web access unavailable for this turn');
+    requireEgressTurn(data(started.event));
     const policy = await readEgressDomains(store, silo, performance.now() + 2000);
     const operationId = randomUUID();
     const operationDigest = sha256HexOfJson([destination.host, destination.port, turnToken.turn]);
@@ -49,7 +59,7 @@ async function issueEgressCapability(request: IncomingMessage, response: ServerR
   }
 }
 
-export function egressRequests(actor: BudgetActor, identity: DecisionServiceIdentity,
+export function egressRequests(actor: BudgetActor, identity: EgressServiceIdentity,
   binding: Binding, registry?: EgressRelayRegistry) {
   function handle(request: IncomingMessage, response: ServerResponse) {
     if (request.url === '/egress/capability') {

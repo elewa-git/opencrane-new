@@ -29,10 +29,10 @@ The fresh-install journey remains required before merge.
 The computer image was built from source commit
 `525fbd143`. Its digest is
 `sha256:5020d3d17595bf9772d0c5f2c88fc365a326d124cf82016c3d64a54709c3e59f`.
-Every installed source hash matches that build. Later changes add tests, the
-writable volume, image pins, settings diagnostics and this receipt; they do not
-change the computer’s installed source. The last product commit before this
-receipt is `95dfbe1f7`.
+Every installed source hash matched that build. The private web checks described
+below were added later and are not in that image. The next packaged journey needs
+an image containing the updated computer source. The gateway also checks the saved
+turn mode before issuing a web pass and before admitting a connection.
 
 **PASS:** the image contains the command and the expected source. All 394 licence
 entries passed: application packages use OSI-approved licences and the operating
@@ -148,6 +148,65 @@ Historical event readers remain so old data can still be replayed. Error records
 keep bounded cause types and codes without private messages. No size limit was
 raised and no runtime package was added.
 
-The change has 994 added plus deleted shipped lines, counted from the branch’s
+The change has 1,026 added plus deleted shipped lines, counted from the branch’s
 merge base. This includes runtime prompts, the Dockerfile, the writable-volume
 configuration and package pins. Tests, READMEs and this receipt are excluded.
+
+## Round one fixes
+
+Date: 29 November 2026. The branch was rebased onto `7b971a0c7`; the rebase
+finished without conflicts. The three reported tests first failed locally for
+the same reasons as hosted CI: two expected values and two undersized buttons.
+
+- The volume test now checks the complete list of memory volumes and their exact
+  limits. Private, Codex, control and desktop storage remain 16 MiB each. The
+  separate web exchange remains 8 MiB. No private-memory limit changed.
+- The resume test now supplies the conversation id when building the expected
+  Memory-free instructions. It still requires the earlier persistent thread.
+  Private turns still open separate temporary threads and never resume that work.
+- The Web access buttons were 36.5 px high. They now use the existing primary and
+  secondary button styles, which require at least 44 px. The browser assertion
+  still checks every visible button and link.
+- Two new tests exposed private web access: the bridge used a private grant,
+  and the gateway issued a pass and admitted CONNECT for a restricted turn.
+  Both tests failed before implementation and were committed in `3ee088a13`.
+  The bridge now uses the
+  existing private-caller check. Pass issuance and CONNECT share a check of the
+  saved turn mode, including when the organisation allows every domain.
+- The hosted dependency check also found a cycle between the decision service
+  and the new egress module. The local check reproduced it. The egress module now
+  owns its input type, and the decision service extends that type.
+
+An early typecheck found an unparsed event payload. The fix reuses the existing
+event-data reader. One integrations run then failed before the browser assertions:
+Angular compilation exceeded the unchanged 60-second startup limit while this
+task ran several heavy checks together. The later integrations runs use one
+Angular worker and run without other heavy checks from this task. No timeout,
+retry or assertion was changed to hide that failure.
+
+Journey on a fresh dev stack: NOT RUN. The owner requested a separate journey run.
+No secondary slot was claimed. Real-model spend for these fixes: 0 euro cents.
+The earlier screenshots and image checks do not qualify the changed source.
+
+| Own check for these fixes | Result |
+| --- | --- |
+| Private-turn and gateway files | PASS: 162 tests in six files, twice; 515.58 s and 377.91 s |
+| Complete integrations file | PASS: 97 tests, twice; 330.55 s and 337.16 s |
+| Web access component | PASS: four tests, twice |
+| Typecheck, including package and dev-stack code | PASS |
+| Event catalogue | PASS: 176 types |
+| Knip | PASS; two existing configuration hints |
+| Changed-file ESLint | PASS; no warnings |
+| Dependency rules and baseline | PASS |
+| Whole-stream reads, README rules and lint debt | PASS |
+| Markdown and changelog | PASS |
+| Production web build | PASS; existing CSS-size and dependency warnings |
+| Public privacy and secret scan | PASS |
+| Hosted CI for the pushed revision | Pending; the PR comment records the later result |
+
+All test, lint, build and typecheck commands used `nice -n 10`. Database tests used
+the shared disposable PostgreSQL service. No full root suite was run locally.
+Raw logs remain outside the repository. They include `brief-1221-round1-red.log`,
+`brief-1221-round1-private-red.log`, `integrations-green1.log`,
+`changed-green2.log`, `integrations-isolated1.log`, `integrations-isolated2.log`
+and `typecheck.log`.

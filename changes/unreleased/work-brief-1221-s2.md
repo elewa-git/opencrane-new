@@ -2,3 +2,5 @@ Assistants can fetch HTTPS pages and downloads through the organisation’s gate
 using a supervised shell command. Owners and admins can set an exact domain list
 in Organisation settings → Integrations → Web access. A blank list allows every
 domain. The assistant explains gateway authorisation refusals in plain words.
+Private Memory turns keep web access disabled. The Web access settings buttons
+are at least 44 px high.

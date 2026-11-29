@@ -72,9 +72,9 @@ Not built yet:
 5. **The server asks work to stop.** The computer interrupts the requested work.
    Stopping a private turn clears its buffered reply while other private turns keep
    running; losing the server connection clears all private turns and replies.
-6. **A command fetches a website.** `opencrane-web` asks the bridge to fetch it through
-   the organisation’s gateway. The gateway checks the optional domain list and current
-   access. Other shell commands still cannot open network sockets.
+6. **A command fetches a website.** In a Memory-free turn, `opencrane-web` asks the bridge
+   to fetch it through the organisation’s gateway. The gateway checks the optional
+   domain list and current access. Other shell commands still cannot open network sockets.
 
 ## How to run or test it
 

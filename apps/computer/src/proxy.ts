@@ -33,7 +33,6 @@ export async function proxy(gateway: string, options = DEFAULT_PROXY_OPTIONS,
   let deadline = Date.now() + CALLER_CREDENTIAL_LIFETIME_MS;
   const turns = new Map<string, ProxyGrant>();
   const cancelledTurns = new Set<string>();
-  const web = options.webDirectory ? webAccess(options.webDirectory, gateway, turns) : undefined;
   const requests = proxyRequests();
   const approvals = approvalHolds(approvalDriver);
   const mcp = mcpProxy(gateway, turns, approvals);
@@ -45,6 +44,12 @@ export async function proxy(gateway: string, options = DEFAULT_PROXY_OPTIONS,
     web?.drop(turnId);
   }
   const privateAuthority = privateCallers(dropTurnAccess);
+  function permitsWeb(turnId: string) {
+    // Keep private grants out of the shell web exchange, including renewed grants.
+    return privateAuthority.permits(undefined, turnId);
+  }
+  const web = options.webDirectory
+    ? webAccess(options.webDirectory, gateway, turns, permitsWeb) : undefined;
   function privateCaller(binding: Parameters<typeof privateAuthority.register>[0]) {
     if (cancelledTurns.has(binding.turnId)) throw new Error('Turn ended');
     for (const grant of turns.values()) {

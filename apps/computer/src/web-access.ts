@@ -2,11 +2,13 @@ import type { ProxyGrant } from './mcp-proxy.ts';
 import { fetchThroughGateway } from './web-fetch.ts';
 import { webRequests, type WebRequest } from './web-requests.ts';
 
-export function webAccess(directory: string, gateway: string, turns: Map<string, ProxyGrant>) {
+export function webAccess(directory: string, gateway: string, turns: Map<string, ProxyGrant>,
+  permits: (turnId: string) => boolean) {
   const pending = new Map<AbortController, string>();
   function liveGrant(conversation: string) {
     for (const [thread, grant] of turns) {
-      if (grant.conversation === conversation && grant.expires > Date.now()) {
+      if (grant.conversation === conversation && grant.expires > Date.now()
+        && permits(grant.turnId)) {
         return { thread, grant };
       }
     }

@@ -9,7 +9,8 @@ requires reloading the saved list before another edit. Refused admin access clea
 the field and disables edits. The screen cancels pending reads when it closes.
 Read and save failures record only the operation and a fixed cause category or HTTP
 status in the browser console. Reply bodies, domain lists and exception messages
-are not logged.
+are not logged. Both buttons use the shared primary and secondary button styles,
+including the 44 px minimum height for touch controls.
 
 My tools uses the [personal settings contracts](src/app/settings/README.robot.md)
 for assistant consent. Chat’s personal-connection notice handles `assistant_not_allowed`
