@@ -123,6 +123,26 @@ async function refusesIncompleteDeletion() {
 }
 it('refuses a recorded forget whose physical key erasure has not finished', refusesIncompleteDeletion);
 
+async function refusesChangedHistoryWithUnfinishedDeletion() {
+  const fixture = await historyFixture();
+  fixture.keys.delete(fixture.child);
+  await fixture.refreshEvidence();
+  await expect(withCurrentMemoryErasures(fixture.archived,
+    fixture.directory, fixture.backup, fixture.keyFile)).rejects.toThrow('keys are missing');
+  const history = await captureMemoryHistory(fixture.source.store, 'dev');
+  function isNotForget(row: typeof history.events[number]) {
+    return row.event.type !== 'memory.forgotten';
+  }
+  const events = history.events.filter(isNotForget);
+  const changed = { ...history, events };
+  const file = join(fixture.directory, 'current-memory-events.json');
+  await writeFile(file, JSON.stringify(changed));
+  await expect(withCurrentMemoryErasures(fixture.archived,
+    fixture.directory, fixture.backup, fixture.keyFile)).rejects.toThrow('keys are missing');
+}
+it('refuses changed current history that hides an unfinished deletion',
+  refusesChangedHistoryWithUnfinishedDeletion);
+
 async function refusesUnusableEvidence(fault: string) {
   const fixture = await historyFixture();
   await fixture.erase();
