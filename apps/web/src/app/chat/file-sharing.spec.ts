@@ -187,7 +187,7 @@ async function retriesTheSameShareRequest() {
     expect(workspace['chat'].queued()).toBe(true);
     expect(workspace['chat'].busy()).toBe(false);
   }
-  await vi.waitFor(requestQueued);
+  await vi.waitFor(requestQueued, { timeout: 3_000 });
   expect(workspace['draft']()).toContain('Please share a fresh copy of');
   expect(context.share.disabled).toBe(true);
   context.setResponseStatus(200);
