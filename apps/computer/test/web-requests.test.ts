@@ -58,3 +58,33 @@ async function refusesWithoutLiveTurn() {
   }
 }
 it('refuses shell requests without a live turn before contacting the gateway', refusesWithoutLiveTurn);
+
+async function keepsSafeFailureCause() {
+  const { vi } = await import('vitest');
+  const path = await directory();
+  const records: string[] = [];
+  function recordFailure(chunk: string | Uint8Array) {
+    records.push(Buffer.from(chunk).toString('utf8'));
+    return true;
+  }
+  const stderr = vi.spyOn(process.stderr, 'write').mockImplementation(recordFailure);
+  const cause: NodeJS.ErrnoException = new Error('private-cause-canary');
+  cause.code = 'ECONNRESET';
+  function failed() {
+    const error = new Error('Web request failed.', { cause });
+    return Promise.reject(error);
+  }
+  const service = webRequests(path, failed);
+  try {
+    await expect(command(path)).rejects.toThrow('Web request failed.');
+    const log = records.join('');
+    expect(log).toContain('ECONNRESET');
+    expect(log).not.toContain('private-cause-canary');
+  } finally {
+    service.close();
+    stderr.mockRestore();
+    await rm(path, { recursive: true, force: true });
+  }
+}
+it('keeps the web failure cause in structured logs without private error messages',
+  keepsSafeFailureCause);

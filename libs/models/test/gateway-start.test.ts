@@ -22,6 +22,15 @@ it.each([200, 401, 403])('keeps configuration checks out of call usage (%s)',
   ignoresConfigurationChecks);
 
 
+function ignoresWebTraffic(route: string) {
+  for (const status of [200, 401, 403, 503]) {
+    const line = `route=default/${route} http.status=${status}`;
+    expect(gatewayUsage(line)).toBeUndefined();
+  }
+}
+it.each(['egress', 'egress-capability'])(
+  'keeps non-metered web traffic out of model usage (%s)', ignoresWebTraffic);
+
 const STDERR_AFTER_EXIT_MS = 150;
 
 const mockState = vi.hoisted(() => ({ exitBeforeStderrDrain: false, withContext: false }));

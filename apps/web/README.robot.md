@@ -2,8 +2,13 @@
 
 For people, read [README.md](README.md) first.
 
-My tools saves each person’s Ask or Block choice for individual tools.
-It uses the [personal settings contracts](src/app/settings/README.robot.md)
+Organisation settings → Integrations includes Web access. `web-domains.ts` uses the
+shared protocol schemas and the [server’s domain setting contract](../server/README.robot.md#organisation-web-domains).
+The blank list allows every domain; entries name exact domains. An uncertain save
+requires reloading the saved list before another edit. Refused admin access clears
+the field and disables edits. The screen cancels pending reads when it closes.
+ 
+My tools uses the [personal settings contracts](src/app/settings/README.robot.md)
 for assistant consent. Chat’s personal-connection notice handles `assistant_not_allowed`
 with a plain refusal and a My tools link, without displaying account details.
 

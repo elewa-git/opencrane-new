@@ -17,7 +17,7 @@ The browser uses the website's own address for server connections.
 ```mermaid
 flowchart LR
   browser["Person's browser<br/>pages and controls"] -->|opens pages| web["apps/web<br/>the website"]
-  web -->|checks welcome progress, joins teams, sends invitations, personal tool choices, settings, messages, file sharing requests and computer view requests| server["apps/server<br/>back end"]
+  web -->|checks welcome, invitations, personal choices, web settings, messages and requests| server["apps/server<br/>back end"]
   server -->|returns saved results, live replies, assignments and personal budgets| web
   web -.-> protocol["libs/protocol<br/>shared messages"]
 ```
@@ -27,7 +27,7 @@ flowchart LR
 - Show sign-in, first-owner setup, invitation acceptance, the welcome survey and private persona review.
   If a session expires during acceptance, offer sign-in with a return link to the invitation.
 - Show the installation's name and provide sign-out from desktop and phone menus.
-- Offer Settings to owners and admins.
+- Offer Settings to owners and admins, including the organisation’s web domain list.
 - Support assistant sessions and direct or group chats with colleagues.
 - Let people open a draft after their identity and session list first load successfully.
   Show their personal assistant as soon as it is assigned, along with live and saved replies.

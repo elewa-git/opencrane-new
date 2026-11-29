@@ -23,6 +23,11 @@ function response(body: unknown, status = 200): Response {
 
 let fetchSpy: MockInstance<typeof fetch>;
 
+function isIntegrationRegisterRead(call: Parameters<typeof fetch>) {
+  return call[0] === '/api/org/integrations';
+}
+
+
 function webSocketIsConnected(): boolean {
   return false;
 }

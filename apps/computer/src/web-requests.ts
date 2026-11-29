@@ -8,9 +8,27 @@ const inputSchema = z.strictObject({
   conversation: recordIdSchema, url: z.string().max(4096),
 });
 const requestName = /^[a-f0-9-]{36}\.json$/u;
+interface FailureDetails {
+  name: string;
+  code?: string;
+  cause?: FailureDetails;
+}
+
+function failureDetails(error: unknown, depth = 0): FailureDetails {
+  if (!(error instanceof Error)) return { name: 'UnknownError' };
+  const details: FailureDetails = { name: error.name };
+  if ('code' in error && typeof error.code === 'string' && /^[A-Z_0-9]{1,80}$/u.test(error.code)) {
+    details.code = error.code;
+  }
+  // Keep cause types and codes without logging messages that may contain private URLs.
+  if (error.cause !== undefined && depth < 3) {
+    details.cause = failureDetails(error.cause, depth + 1);
+  }
+  return details;
+}
+
 function logFailure(error: unknown, operation: string) {
-  const errorName = error instanceof Error ? error.name : 'Error';
-  const entry = { level: 'warn', operation, errorName };
+  const entry = { level: 'warn', operation, err: failureDetails(error) };
   process.stderr.write(`${JSON.stringify(entry)}\n`);
 }
 export type WebRequest = z.infer<typeof inputSchema>;

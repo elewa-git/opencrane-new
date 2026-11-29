@@ -24,7 +24,7 @@ flowchart LR
   server -->|reads tables| postgres["PostgreSQL<br/>read tables"]
   server -->|signs people in| zitadel["Zitadel<br/>sign-in service"]
   server -->|checks chat and other permissions| openfga["OpenFGA<br/>permissions service"]
-  server -.->|checks calls, approvals and personal tool choices| models["libs/models<br/>AI access rules"]
+  server -.->|checks calls, approvals, personal choices and web domains| models["libs/models<br/>AI access rules"]
 ```
 
 ## What it is responsible for
@@ -39,7 +39,7 @@ flowchart LR
 - Check and scan files before storing them or passing them to a computer.
 - Check chat access before opening a desktop view or saving a screenshot.
   Refuse signed-out view requests without adding events, and audit signed-in refusals.
-- Manage members, groups, ownership, providers, tool servers and spending settings.
+- Manage members, groups, ownership, providers, tool servers, web access and spending settings.
 - Return permitted history, saved results, memory facts and routine details.
 - Check AI calls and record their costs through the separate models process.
 
@@ -68,8 +68,8 @@ Not built yet:
 4. **A person uses a tool.** A reviewed tool may need their approval before it runs.
    The server saves the decision and checks access again before allowing work.
 5. **An admin changes settings.** The server checks their rights and saves the change.
-   Background workers apply it. The website can check a lost reply without repeating
-   the change.
+   Web access uses the latest saved domain list immediately; other changes also update
+   read tables. The website can check a lost reply without repeating the change.
 6. **A person opens their data.** The server loads the requested history, files or
    memory facts, then checks current access before replying.
    Losing access prevents further private reads.

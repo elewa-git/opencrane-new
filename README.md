@@ -77,7 +77,7 @@ flowchart LR
   models -->|reads tables and records budget events| data
   models -->|checks permissions through OpenFGA| access
   models -->|starts| gateway["agentgateway<br/>checks and forwards AI and tool calls"]
-  computer -->|AI and reviewed tools| gateway
+  computer -->|AI, tools and web requests| gateway
   gateway -->|asks permission| models
   workers["apps/ops<br/>background workers"] -->|reads and saves data| data
   workers -->|updates permissions| access

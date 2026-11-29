@@ -23,7 +23,7 @@ flowchart LR
   server["apps/server<br/>back end"] -.->|events and Node digests| events
   models["libs/models<br/>AI access rules"] -.-> events
   computer["apps/computer<br/>assistant computers"] -.->|session and persona checks| events
-  protocol["libs/protocol<br/>browser contracts"] -.->|record IDs and personal tool choices| events
+  protocol["libs/protocol<br/>browser contracts"] -.->|IDs, add-on fields, personal choices and web domains| events
 ```
 
 ## What it is responsible for
