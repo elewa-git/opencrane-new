@@ -20,7 +20,8 @@ export async function approvalFixture(stepUp = false,
   await setup.runner.run(conversations);
   await setup.runner.initialise(auditTrail);
   await setup.runner.run(auditTrail);
-  const config = testAuthConfig({ expectedOrgId: 'org-test' });
+  const configOverrides = { expectedOrgId: 'org-test' };
+  const config = testAuthConfig(configOverrides);
   const reader = approvalReader(setup, config, retainedCall, readOnly);
   const discover = await configureApprovalTool(setup, stepUp);
   const requests = approvalRequests(setup);
@@ -62,8 +63,10 @@ function approvalReader(setup: Setup, config: AuthConfig,
     const request = { url, headers: session };
     const response = await app.inject(request);
     expect(response.statusCode).toBe(200);
-    const resultSchema = z.object({ cards: approvalCardsSchema, csrf: z.string() });
-    return resultSchema.parse(response.json());
+    const resultShape = { cards: approvalCardsSchema, csrf: z.string() };
+    const resultSchema = z.object(resultShape);
+    const result = response.json<unknown>();
+    return resultSchema.parse(result);
   }
   async function decide(decision = 'approved', session = headers(), patch = {}) {
     const { cards, csrf } = await read(session);

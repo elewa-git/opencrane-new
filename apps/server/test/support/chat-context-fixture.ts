@@ -17,15 +17,17 @@ import { attachWebSocketServer } from '../../src/websocket.ts';
 import { testAuthConfig } from './test-auth-config.ts';
 
 export async function chatContextFixture() {
-  const config = testAuthConfig({ expectedOrgId: 'org-test' });
+  const configOverrides = { expectedOrgId: 'org-test' };
+  const config = testAuthConfig(configOverrides);
   const nats = await natsFixture();
   const fga = await openfga();
   const dbs = await databases();
   const binding = await createStore(fga.apiUrl, 'test');
   const auth = memberAuthorisation(binding);
   const database = pgDb(dbs.queue);
-  const runner = new ProjectionRunner(database, nats.store,
-    createLogger('context-test', { level: 'silent' }));
+  const loggerOptions = { level: 'silent' };
+  const logger = createLogger('context-test', loggerOptions);
+  const runner = new ProjectionRunner(database, nats.store, logger);
   await runner.initialise(members);
   await runner.initialise(computers);
   const reads = contextReads(database);
@@ -142,11 +144,14 @@ async function contextServer(config: AuthConfig, chat: ChatOptions,
     const cookie = sessionCookie(config, session);
     const headers = { cookie: cookie.cookie, origin: new URL(config.redirectUri).origin };
     const socketOptions = { headers };
-    const socket = new WebSocket(origin.replace('http:', 'ws:') + '/ws', socketOptions);
+    const socketOrigin = origin.replace('http:', 'ws:');
+    const socket = new WebSocket(`${socketOrigin}/ws`, socketOptions);
     clients.push(socket);
     const messages: unknown[] = [];
     function receive(data: Buffer): void {
-      messages.push(JSON.parse(data.toString()));
+      const text = data.toString();
+      const message: unknown = JSON.parse(text);
+      messages.push(message);
     }
     socket.on('message', receive);
     await once(socket, 'open');

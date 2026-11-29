@@ -5,7 +5,8 @@ import { checkoutIdentity, writeCheckoutShim } from '../clamav/checkout-fixture.
 // Replace GitHub replies so the tests still run the real approval checks.
 export function applicationApprovalFixture(directory, image, options = {}) {
   const bin = join(directory, 'application-bin');
-  mkdirSync(bin, { recursive: true });
+  const directoryOptions = { recursive: true };
+  mkdirSync(bin, directoryOptions);
   const { revision, branch } = checkoutIdentity;
   const run = { id: 43, status: 'completed', conclusion: 'success', event: 'push',
     path: '.github/workflows/application-package.yml', head_branch: branch, head_sha: revision,

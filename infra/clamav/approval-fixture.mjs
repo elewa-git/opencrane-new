@@ -6,7 +6,8 @@ import { checkoutIdentity, writeCheckoutShim } from './checkout-fixture.mjs';
 
 // Replace GitHub replies; keep the consumer's file checks.
 export async function scannerApprovalFixture(bin, review) {
-  await mkdir(bin, { recursive: true });
+  const directoryOptions = { recursive: true };
+  await mkdir(bin, directoryOptions);
   const { revision, branch } = checkoutIdentity;
   const updatedAt = new Date().toISOString();
   const databases = [];
