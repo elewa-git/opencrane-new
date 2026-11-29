@@ -35,9 +35,13 @@ export const conversations: Projection = {
 };
 
 async function applyConversationEvent(db: Query, event: EventEnvelope, position: number) {
-  if (await applyConversationPreference(db, event, position)) return;
+  if (await applyConversationPreference(db, event, position)) {
+    return;
+  }
   const entry = conversationFeedEntry(event);
-  if (!entry) return;
+  if (!entry) {
+    return;
+  }
   const { conversationId, data } = entry;
   await validateMode(db, event, conversationId);
   await foldConversation(db, event, conversationId, position);

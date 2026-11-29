@@ -25,13 +25,19 @@ usage() {
 parse_arguments() {
   case "${1:-}" in
     '')
-      [ "$#" -eq 0 ] || usage
+      if [ "$#" -ne 0 ]; then
+        usage
+      fi
       ;;
     --dry-run)
-      [ "$#" -eq 1 ] || usage
+      if [ "$#" -ne 1 ]; then
+        usage
+      fi
       ;;
     --apply)
-      [ "$#" -eq 1 ] || usage
+      if [ "$#" -ne 1 ]; then
+        usage
+      fi
       dry_run=false
       ;;
     *)
@@ -45,11 +51,15 @@ refuse_existing_runtime() {
   for path in /run/docker.sock /var/run/docker.sock /etc/docker /var/lib/docker \
       /etc/kubernetes /var/snap/microk8s /etc/rancher/rke2 \
       /run/containerd/containerd.sock /etc/containerd /var/lib/containerd; do
-    [ ! -e "$path" ] || fail "Refusing existing Docker or Kubernetes/containerd: $path"
+    if [ -e "$path" ]; then
+      fail "Refusing existing Docker or Kubernetes/containerd: $path"
+    fi
   done
   local binary
   for binary in docker dockerd kubelet kubeadm microk8s containerd; do
-    ! command -v "$binary" >/dev/null || fail "Refusing existing runtime: $binary"
+    if command -v "$binary" >/dev/null; then
+      fail "Refusing existing runtime: $binary"
+    fi
   done
   for path in /var/lib/kubelet /etc/rancher/k3s /var/lib/rancher/k3s /usr/local/bin/k3s \
       /etc/systemd/system/k3s.service /etc/systemd/system/k3s-agent.service; do
@@ -58,9 +68,12 @@ refuse_existing_runtime() {
     fi
   done
   if [ -f "$marker" ]; then
-    [ "$(cat "$marker")" = "$K3S_SHA256" ] || fail 'Refusing existing unknown k3s marker'
-    printf '%s  %s\n' "$K3S_SHA256" /usr/local/bin/k3s | sha256sum --check --status ||
+    if [ "$(cat "$marker")" != "$K3S_SHA256" ]; then
+      fail 'Refusing existing unknown k3s marker'
+    fi
+    if ! printf '%s  %s\n' "$K3S_SHA256" /usr/local/bin/k3s | sha256sum --check --status; then
       fail 'Refusing existing changed k3s binary'
+    fi
   fi
 }
 
@@ -69,7 +82,9 @@ check_host() {
   # Read the distribution's own settings before any package or service change.
   # shellcheck source=/dev/null
   source /etc/os-release
-  [ "${ID:-}" = ubuntu ] || fail 'Use a fresh Ubuntu LTS VM'
+  if [ "${ID:-}" != ubuntu ]; then
+    fail 'Use a fresh Ubuntu LTS VM'
+  fi
   case "${VERSION_ID:-}" in
     22.04|24.04)
       ;;
@@ -77,8 +92,12 @@ check_host() {
       fail 'Use Ubuntu 22.04 or 24.04 LTS'
       ;;
   esac
-  [ "$(uname -m)" = x86_64 ] || fail 'Only x86-64 is supported by the verified releases'
-  [ "$(id -u)" -eq 0 ] || fail 'Run as root on the pilot VM'
+  if [ "$(uname -m)" != x86_64 ]; then
+    fail 'Only x86-64 is supported by the verified releases'
+  fi
+  if ! [ "$(id -u)" -eq 0 ]; then
+    fail 'Run as root on the pilot VM'
+  fi
 }
 
 run() {
