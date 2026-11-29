@@ -3,6 +3,8 @@ import { existsSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs';
 import { registerHooks, syncBuiltinESMExports } from 'node:module';
 import { promisify } from 'node:util';
 import { runInNewContext } from 'node:vm';
+import { parseAllDocuments, stringify } from 'yaml';
+import { updateScannerFixture } from './update-scanner-fixture.mjs';
 
 const calls = [];
 const condition = process.env.UPDATE_FIXTURE_CONDITION;
@@ -12,12 +14,46 @@ const oldImage = `registry.invalid/package@sha256:${'a'.repeat(64)}`;
 const newImage = `registry.invalid/package@sha256:${'b'.repeat(64)}`;
 const reviewText = readFileSync('infra/package/reviewed-images.json', 'utf8');
 const review = JSON.parse(reviewText);
+const expiredInstalled = condition.startsWith('expired-') && condition !== 'expired-after-upgrade';
+function installedScannerAge() {
+  if (expiredInstalled) {
+    return 90_000_000;
+  }
+  if (condition === 'scanner-margin') {
+    return 84_000_000;
+  }
+  return 0;
+}
+const installedAge = installedScannerAge();
+const invalidUpdateEvidence = condition === 'expired-malformed-database';
+const installedScanner = await updateScannerFixture(directory, oldImage, installedAge,
+  invalidUpdateEvidence);
+const targetAge = condition === 'expired-target-stale' ? 90_000_000 : 0;
+const targetScanner = await updateScannerFixture(directory, newImage, targetAge);
+if (condition === 'expired-malformed-release') {
+  const release = JSON.parse(installedScanner.files['release.json']);
+  release.imageDigest = `sha256:${'c'.repeat(64)}`;
+  installedScanner.files['release.json'] = JSON.stringify(release);
+}
+if (condition === 'expired-malformed-manifest') {
+  installedScanner.files['signatures.json'] += ' ';
+}
+const targetSecret = `package-scanner-${targetScanner.approvedSha}`;
+const targetSettings = [`images.server=${newImage}`, `images.scanner=${newImage}`,
+  `scanner.approvedSha=${targetScanner.approvedSha}`, `secrets.scanner=${targetSecret}`];
+if (condition === 'expired-target-missing') {
+  targetSettings.pop();
+}
+const secretReferences = {};
+for (const role of review.requiredSecrets) {
+  secretReferences[role] = `fixture-${role.toLowerCase()}`;
+}
 const previousValues = {
   chartVersion: review.chartVersion,
-  exposure: { public: { enabled: true } },
-  images: { server: oldImage, web: oldImage, scanner: oldImage, computer: oldImage },
-  scanner: { approvedSha: 'a'.repeat(64) },
-  secrets: { scanner: 'scanner-original' },
+  exposure: { public: { enabled: true, host: 'fixture.invalid', tlsSecret: 'public-tls' } },
+  images: { ...review.images, server: oldImage, web: oldImage, scanner: oldImage, computer: oldImage },
+  scanner: { approvedSha: installedScanner.approvedSha },
+  secrets: { ...secretReferences, scanner: 'scanner-original' },
   models: { mode: 'stub' },
 };
 let values = structuredClone(previousValues);
@@ -56,6 +92,11 @@ let rollbackFailed = false;
 let sourceReads = 0;
 let lockPod = '';
 let desiredComputerMode = 'Running';
+const fixtureTime = Date.now();
+
+function expiredClock() {
+  return fixtureTime + 90_000_000;
+}
 
 function snapshot() {
   const result = { calls, gateway, revision,
@@ -72,7 +113,36 @@ function addHome() {
   }
 }
 
+function unsplitScannerChart(output) {
+  const documents = parseAllDocuments(output);
+  const changed = [];
+  function evidenceSource(volume) {
+    return volume.name === 'evidence-source';
+  }
+  for (const document of documents) {
+    const resource = document.toJS();
+    if (resource?.kind === 'Deployment' && resource.metadata.name === 'scanner') {
+      const volume = resource.spec.template.spec.volumes.find(evidenceSource);
+      volume.secret = { secretName: targetSecret };
+      delete volume.projected;
+    }
+    changed.push(stringify(resource));
+  }
+  return changed.join('\n---\n');
+}
+
 function helm(args) {
+  if (args[0] === 'template') {
+    const options = { encoding: 'utf8' };
+    const output = childProcess.execFileSync('helm', args, options);
+    if (condition === 'expired-old-layout') {
+      return output.replace('SCANNER_APPROVED_MANIFEST_FILE', 'OLD_SCANNER_APPROVAL');
+    }
+    if (condition === 'expired-unsplit-layout') {
+      return unsplitScannerChart(output);
+    }
+    return output;
+  }
   if (args[0] === 'history') {
     const history = [{ revision: Number(revision), status: 'deployed' }];
     return JSON.stringify(history);
@@ -86,6 +156,9 @@ function helm(args) {
   if (args[0] === 'rollback' && condition === 'rollback-error' && !rollbackFailed) {
     rollbackFailed = true;
     throw new Error('Fixture connection interrupted before rollback');
+  }
+  if (condition === 'expired-after-upgrade' && args[0] === 'upgrade') {
+    Date.now = expiredClock;
   }
   gateway = 'http://127.0.0.1:1';
   revision = args[0] === 'rollback' ? args[2] : '3';
@@ -103,10 +176,11 @@ function helm(args) {
   return '';
 }
 
-function secret() {
+function secret(args) {
+  const evidence = args.includes(targetSecret) ? targetScanner : installedScanner;
   const data = {};
   for (const name of ['signatures.json', 'release.json', 'server.key', 'server.crt', 'trust.json']) {
-    data[name] = Buffer.from('{}').toString('base64');
+    data[name] = Buffer.from(evidence.files[name] ?? '{}').toString('base64');
   }
   const metadata = { uid: owner.releaseSecretUid,
     labels: { 'opencrane.dev/install-id': owner.installId } };
@@ -132,7 +206,7 @@ function sandbox(args) {
 
 function jobs() {
   const items = [];
-  if (condition === 'manual-backup' || (condition === 'backup-during-update' && revision === '3')) {
+  if (condition === 'manual-backup' || condition === 'expired-backup' || (condition === 'backup-during-update' && revision === '3')) {
     const backup = { metadata: { name: 'manual-backup' }, spec: { template: { spec: {
       containers: [{ command: ['node', 'infra/package/scheduled-backup-run.ts', 'run'] }],
     } } }, status: { active: 1 } };
@@ -175,7 +249,8 @@ function runLockScript(args) {
 
 function clusterResource(args) {
   if (args.includes('namespace')) {
-    const annotations = { 'opencrane.dev/worktree': owner.worktree, 'opencrane.dev/slot': slot };
+    const recordedSlot = condition === 'expired-wrong-slot' ? 'other' : slot;
+    const annotations = { 'opencrane.dev/worktree': owner.worktree, 'opencrane.dev/slot': recordedSlot };
     const result = { metadata: { uid: owner.namespaceUid, annotations } };
     return JSON.stringify(result);
   }
@@ -187,7 +262,7 @@ function clusterResource(args) {
     return '{"items":[]}';
   }
   if (args.includes('secret')) {
-    return secret();
+    return secret(args);
   }
   return undefined;
 }
@@ -305,6 +380,9 @@ function git(args) {
 }
 
 function build(args) {
+  if (condition === 'expired-target-after-build') {
+    Date.now = expiredClock;
+  }
   if (condition === 'computer-idles-during-build') {
     desiredComputerMode = 'Suspended';
     computer.spec.operatingMode = 'Suspended';
@@ -351,26 +429,19 @@ function replacementModule(source) {
 }
 
 function load(url, context, nextLoad) {
-  if (url.endsWith('/infra/clamav/release.mjs')) {
-    return replacementModule(`export async function readApprovedRelease(settings, now) {
-      const condition = process.env.UPDATE_FIXTURE_CONDITION;
-      if (condition === 'expired-scanner' ||
-          (condition === 'scanner-margin' && now > Date.now() + 3_000_000) ||
-          (condition === 'expired-after-upgrade' && globalThis.packageUpdateRevision() === '3')) {
-        throw new Error('Scanner release refused');
-      }
-    }`);
-  }
   if (url.endsWith('/infra/package/publish-approved-images.mjs')) {
     return replacementModule(`
       export function publishComputerImage() {
         return ${JSON.stringify(newImage)};
       }
       export function publishApprovedApplication() {
+        if (process.env.UPDATE_FIXTURE_CONDITION === 'expired-application') {
+          throw new Error('CI approval refused');
+        }
         return { image: ${JSON.stringify(newImage)}, runId: 'fixture' };
       }
       export function publishApprovedScanner() {
-        return { image: ${JSON.stringify(newImage)}, approvedSha: '${'b'.repeat(64)}',
+        return { image: ${JSON.stringify(newImage)}, approvedSha: '${targetScanner.approvedSha}',
           destination: ${JSON.stringify(directory)} };
       }`);
   }
@@ -402,7 +473,8 @@ function load(url, context, nextLoad) {
   if (url.endsWith('/infra/dev-stack/target.ts')) {
     return replacementModule(`
       export async function targetConnection() {
-        return { context: 'fixture' };
+        return { context: process.env.UPDATE_FIXTURE_CONDITION === 'expired-wrong-context'
+          ? 'other' : 'fixture' };
       }
       export async function targetRecorded() {
         return false;
@@ -457,9 +529,10 @@ function currentRevision() {
 }
 writeFileSync(`${directory}/stack-owner`, `worktree=${owner.worktree}\n`);
 writeFileSync(`${directory}/package-owner.json`, JSON.stringify(owner));
-writeFileSync(`${directory}/signatures.json`, '{}');
-writeFileSync(`${directory}/release.json`, '{}');
+writeFileSync(`${directory}/signatures.json`, targetScanner.files['signatures.json']);
+writeFileSync(`${directory}/release.json`, targetScanner.files['release.json']);
 globalThis.packageUpdateOwner = owner;
+globalThis.packageUpdateSettings = targetSettings;
 globalThis.replaceUpdateIdentity = replaceUpdateIdentity;
 globalThis.prepareRollback = prepareRollback;
 globalThis.packageUpdateRevision = currentRevision;

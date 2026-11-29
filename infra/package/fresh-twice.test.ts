@@ -318,6 +318,14 @@ async function copiesProductionImports() {
     assert.match(copied, /export type PackageReview/u);
     const modelSettings = await readFile(join(directory, 'infra/package/model-settings.ts'), 'utf8');
     assert.equal(modelSettings, await readFile('infra/package/model-settings.ts', 'utf8'));
+    const scannerModules = ['scanner-refresh.mjs', 'scanner-rollout.mjs'];
+    for (const file of scannerModules) {
+      const sourcePath = join('infra/package', file);
+      const copiedPath = join(directory, sourcePath);
+      const copiedSource = await readFile(copiedPath, 'utf8');
+      const originalSource = await readFile(sourcePath, 'utf8');
+      assert.equal(copiedSource, originalSource);
+    }
   } finally {
     await rm(directory, { recursive: true, force: true });
   }

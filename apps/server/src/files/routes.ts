@@ -32,7 +32,7 @@ import { fileListApplying } from './list.ts';
 export interface FileOptions extends Omit<ChatOptions, 'keys'> {
   objects: Client;
   scan(bytes: Buffer, binding: { silo: string; fileId: string }):
-    Promise<() => 'clean' | 'infected'>;
+    Promise<() => 'clean' | 'infected' | Promise<'clean' | 'infected'>>;
 }
 
 const id = recordIdSchema;
@@ -411,7 +411,7 @@ async function scanUpload(options: FileOptions, bytes: Buffer,
   const binding = { silo: options.silo, fileId: identity.fileId };
   const validate = await options.scan(bytes, binding);
   await checkAccess?.();
-  const verdict = validate();
+  const verdict = await validate();
   if (sha256Digest(bytes) !== identity.sha256) {
     throw new FileUnavailable('scanner');
   }

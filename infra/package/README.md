@@ -5,8 +5,6 @@
 This package installs OpenCrane on a developer's local Kubernetes system.
 It uses [Helm](../../GLOSSARY.md#helm) to install the apps and services together.
 Developers use it to check the approach intended for customer installations.
-The pilot operator uses it to run the demo on one tailnet device.
-The customer installer is still planned.
 
 ## Where it fits
 
@@ -18,11 +16,11 @@ in the recorded Kubernetes cluster.
 
 ```mermaid
 flowchart LR
-  stack["infra/dev-stack<br/>slot ownership"] --> package["infra/package<br/>Helm install, update and rollback"]
+  stack["infra/dev-stack<br/>slot ownership and host timer"] --> package["infra/package<br/>Helm install, update and rollback"]
   ci["GitHub packaging job<br/>approved images"] --> package
   package --> apps["Apps and assistant computers<br/>sign-in, chat, history and spending"]
   tailnet["Pilot users<br/>Tailscale Serve"] -->|through the loopback forwarder| apps
-  package --> services["Private databases, event log,<br/>keys, file store and scanner"]
+  package -->|starts services and refreshes the scanner| services["Private databases, event log,<br/>keys, file store and scanner"]
   apps --> models["Model gateway"]
   package -->|verified backup| recovery["Empty recovery install"]
 ```
@@ -30,6 +28,7 @@ flowchart LR
 ## What it is responsible for
 
 - Install the apps, core services, file store and private upload scanner together.
+- Replace the scanner with a newer approved virus list while the install runs.
 - Require reviewed images, matching source and accepted runtime licences.
 - Refuse unsafe host swap and crash dumps before Helm runs on any target node.
 - Check production sign-in before installation. Only the server reads its credential.
@@ -88,7 +87,12 @@ Not built yet:
    A missing or changed cluster target stops forwarding.
 6. **A person uploads a file.** The server scans it before saving and sending it
    to the assistant. Infected files and files without a verified scan stay unavailable.
-7. **A backup runs.** The job stops writes, drains read tables and saves matching
+7. **A host timer refreshes the scanner each day.** The operator installs the
+   timer for the running package. It checks the latest scanner image approved on
+   `main` and starts it alongside the old one. The old
+   scanner stays available while the replacement gets ready. The command reports
+   which image is serving or why the refresh stopped. The 24-hour limit still applies.
+8. **A backup runs.** The job stops writes, drains read tables and saves matching
    events, databases and files. It waits for the read tables to catch up and checks
    that saved events account for every stored file. It checks that writers stayed
    stopped before services restart. It publishes the backup only after the stopped
@@ -96,22 +100,22 @@ Not built yet:
    The backup includes readable text from the Memory search tables, so operators
    keep it in private backup storage. It leaves out the survey, persona and Memory
    keys. A new installation needs those keys to open the original records.
-8. **A developer restores a pilot.** A separate empty installation checks the matching
+9. **A developer restores a pilot.** A separate empty installation checks the matching
    backup, rebuilds tables and permissions, and restores files. Reading opens only
    after verification. Workers and effects remain stopped.
-9. **An operator updates a pilot.** A new verified backup comes first. The approved
+10. **An operator updates a pilot.** A new verified backup comes first. The approved
    images replace the running images and restart computers with their saved files.
-   A failed health check restores the previous images. An operator can resume an interrupted
-   rollback using the saved update record. New computer homes are kept. Fleet tasks cannot
-   run either command. Storage and sign-in stay in place.
-10. **A developer checks or removes an install.** Fresh-install checks use new storage
+   A failed health check restores the previous images while their scanner approval is valid.
+   An operator can resume an interrupted rollback using the saved update record.
+   New computer homes are kept. Fleet tasks cannot run either command.
+   An older pilot is updated before its scanner timer is installed.
+   An expired scanner can be replaced when its other approval checks pass and the
+   update brings a fresh scanner and the required file mount. Storage and sign-in stay in place.
+11. **A developer checks or removes an install.** Fresh-install checks use new storage
    and verify chat, its spending limit and unauthenticated refusal. Cleanup checks ownership before
    removing only that stack's package.
    Provider journey results name the failed step and its expected condition.
-   The driver checks the installed settings, service logs and saved events for
-   keys. It also checks API replies from the pages and its own API calls. A
-   missing reply or a body it cannot read fails the check. The private stack
-   log gives the details if shutdown fails.
+   Checks refuse unreadable replies, check for leaked keys and keep failure details private.
 
 ## How to run or test it
 
@@ -130,13 +134,11 @@ conflicting filename arguments. Public-address mode currently creates no public 
 A fresh install replaces the selected install's data.
 Sign-in checks save a safe failure code and step, and a screenshot with form values hidden.
 
-Each host must have swap off, or plain encrypted swap with a fresh random key at
-each boot. Host crash dumps must be off or never persisted: this preflight accepts
-an empty `kernel.core_pattern` with `kernel.core_uses_pid=0`, and refuses every
-reporter pipe and file pattern. The checks only read host settings. The explicit
-[dev-box override](README.robot.md#host-disk-protection) records the accepted risk;
-it is off by default and cannot authorise a remote host. The same guide gives the
-exact settings and commands to rerun the production F1 and F2 disk probes.
+Each host must have swap off or encrypted with a fresh key at each boot.
+Host crash dumps must never be saved. The checks only read host settings.
+The [host protection guide](README.robot.md#host-disk-protection) gives the exact
+settings, commands and explicit dev-box exception. That exception cannot authorise
+a remote host.
 
 ## Where to read more
 

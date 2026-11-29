@@ -85,7 +85,7 @@ function privateFileImport(source) {
   return source.secretRef.name === 'runtime-files';
 }
 
-function loadPrivateFunction(file, name, replacements, fixtureProcess = process,
+async function loadPrivateFunction(file, name, replacements, fixtureProcess = process,
   globals = {}) {
   const source = readFileSync(file, 'utf8');
   const startOfMain = source.indexOf('await main().catch(');
@@ -95,9 +95,9 @@ function loadPrivateFunction(file, name, replacements, fixtureProcess = process,
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
   });
   const moduleExports = {};
-  const nativeRequire = createRequire(resolve(file));
+  const moduleReplacements = await loadFixtureImports(compiled.outputText, file, replacements);
   function fixtureRequire(specifier) {
-    return replacements[specifier] ?? nativeRequire(specifier);
+    return moduleReplacements[specifier];
   }
   runInNewContext(compiled.outputText, {
     exports: moduleExports, require: fixtureRequire, Buffer, URL, process: fixtureProcess, console,
@@ -105,6 +105,27 @@ function loadPrivateFunction(file, name, replacements, fixtureProcess = process,
   }, { filename: file });
   assert.equal(typeof moduleExports[name], 'function');
   return moduleExports[name];
+}
+
+async function loadFixtureImports(compiledSource, file, replacements) {
+  const modules = { ...replacements };
+  const nativeRequire = createRequire(resolve(file));
+  const imports = ts.preProcessFile(compiledSource, true, true);
+  for (const imported of imports.importedFiles) {
+    const specifier = imported.fileName;
+    if (Object.hasOwn(modules, specifier)) {
+      continue;
+    }
+    if (specifier.startsWith('node:')) {
+      modules[specifier] = nativeRequire(specifier);
+      continue;
+    }
+    const resolved = nativeRequire.resolve(specifier);
+    const target = pathToFileURL(resolved).href;
+    // Finish ESM evaluation before the synchronous fixture reads its exports.
+    modules[specifier] = await import(target);
+  }
+  return modules;
 }
 
 function secretFromDirectory(source) {
@@ -331,7 +352,7 @@ async function preparedSecretsFixture(withOwner = true, isolated = false, loseTa
       } else {
         fixtureProcess.argv.push(valuesFile);
       }
-      const main = loadPrivateFunction('infra/package/prepare.ts', 'main', replacements,
+      const main = await loadPrivateFunction('infra/package/prepare.ts', 'main', replacements,
         fixtureProcess);
       await main();
       assert.deepEqual(commands.map(commandProgram), ['node', 'node',
@@ -339,9 +360,9 @@ async function preparedSecretsFixture(withOwner = true, isolated = false, loseTa
       assert.equal(secrets.size, 8);
       return { key, settings, secrets, files: readdirSync(directory) };
     }
-    const prepareSettings = loadPrivateFunction('infra/package/prepare.ts',
+    const prepareSettings = await loadPrivateFunction('infra/package/prepare.ts',
       'prepareSettings', replacements);
-    const provisionSecrets = loadPrivateFunction('infra/package/prepare.ts',
+    const provisionSecrets = await loadPrivateFunction('infra/package/prepare.ts',
       'provisionSecrets', replacements);
     const credential = await prepareSettings({ ...packageValues, scanner: values.scanner });
     await provisionSecrets(values.secrets, owner, credential, packageValues.models);
@@ -486,7 +507,7 @@ test('the installer sets the computer gateway from a validated Service IP', asyn
     patches.push(JSON.parse(args[args.indexOf('-p') + 1]));
     callback(null, { stdout: '', stderr: '' });
   }
-  const configureGateway = loadPrivateFunction('infra/dev-stack/packaged.ts',
+  const configureGateway = await loadPrivateFunction('infra/dev-stack/packaged.ts',
     'configureComputerGateway', {
       'node:child_process': { execFile: executeFixture },
       './bounded-input.ts': { readBoundedText: readClaimFixture, readBoundedJson: readOwnerFixture },
@@ -637,7 +658,7 @@ async function helmRefusesChangedConnection() {
   async function changedConnection() {
     return { context: 'k3d-ocn', kubeconfig: undefined };
   }
-  const command = loadPrivateFunction('infra/dev-stack/packaged.ts', 'command', {
+  const command = await loadPrivateFunction('infra/dev-stack/packaged.ts', 'command', {
     'node:child_process': { execFile: executeFixture },
     './config.ts': { directory: '/tmp/package-test', root: process.cwd() },
     './identity.ts': { secondary: true, stackId: '1' },
@@ -677,7 +698,7 @@ async function refusesReplacedPackageNamespace() {
     } } };
     callback(null, { stdout: JSON.stringify(namespace), stderr: '' });
   }
-  const connectionArgs = loadPrivateFunction('infra/dev-stack/packaged.ts',
+  const connectionArgs = await loadPrivateFunction('infra/dev-stack/packaged.ts',
     'packageConnectionArgs', {
       'node:child_process': { execFile: executeFixture },
       './bounded-input.ts': { readBoundedText: readFileFixture, readBoundedJson: readJsonFixture },
@@ -703,10 +724,10 @@ async function stopsOwnershipChild(kind, cancellation, dispatchDelayMs = 0) {
   }
   const clock = { now: readTime };
   const globals = { Date: clock, AbortSignal };
-  const commandTimeout = loadPrivateFunction('infra/dev-stack/command-limits.ts',
+  const commandTimeout = await loadPrivateFunction('infra/dev-stack/command-limits.ts',
     'commandTimeout', {}, process, globals);
   const checkerDependencies = { './command-limits.ts': { commandTimeout } };
-  const checkCnpgBackupReferences = loadPrivateFunction('infra/dev-stack/cnpg-backup.ts',
+  const checkCnpgBackupReferences = await loadPrivateFunction('infra/dev-stack/cnpg-backup.ts',
     'checkCnpgBackupReferences', checkerDependencies, process, globals);
   const owner = { worktree: process.cwd(), slot: '1', context: 'k3d-opencrane-target-1',
     namespace: 'opencrane-package-1', namespaceUid: 'owned', release: 'opencrane-package-1' };
@@ -797,10 +818,10 @@ async function stopsOwnershipChild(kind, cancellation, dispatchDelayMs = 0) {
     './identity.ts': { secondary: true, stackId: '1' },
     './command-limits.ts': { commandTimeout },
   };
-  const targetConnection = loadPrivateFunction('infra/dev-stack/target.ts',
+  const targetConnection = await loadPrivateFunction('infra/dev-stack/target.ts',
     'targetConnection', replacements, process, globals);
   replacements['./target.ts'] = { targetConnection };
-  const ownedKubectl = loadPrivateFunction('infra/dev-stack/packaged.ts',
+  const ownedKubectl = await loadPrivateFunction('infra/dev-stack/packaged.ts',
     'ownedKubectl', replacements, process, globals);
   async function checkedKubectl(args, timeoutMs, signal, deadline) {
     if (dispatchDelayMs > 0) {
@@ -1114,11 +1135,13 @@ for (const [unsafe, error] of unsafePilotCredentials) {
         } else {
           const mode = unsafe === 'group-readable file' ? 0o640 : 0o600;
           writeFileSync(source, 'fixture-credential', { mode });
+          chmodSync(source, mode);
+          assert.equal(statSync(source).mode & 0o777, mode);
         }
         if (unsafe === 'another owner') {
           fixtureProcess.getuid = differentOwner;
         }
-        const prepare = loadPrivateFunction('infra/package/prepare.ts',
+        const prepare = await loadPrivateFunction('infra/package/prepare.ts',
           'preparePublicClientCredential', replacements, fixtureProcess);
         await assert.rejects(prepare(settings), error);
       } finally {

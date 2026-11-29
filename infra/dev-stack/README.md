@@ -46,8 +46,11 @@ flowchart LR
 - Check the claimed stack and protected target before private memory collection.
 - Check package hosts and require the free stand-in for fleet tasks. Record any explicit
   local host-risk exception. Back up before operator updates, return failed updates to the
-  saved images and let the operator resume an interrupted rollback. Refuse fleet maintenance.
+  saved images while their scanner approval is valid, and let the operator resume an
+  interrupted rollback. Refuse fleet maintenance. Replace an expired scanner during
+  an approved pilot update before installing its refresh timer.
 - Provide guarded demo checks and a daily fresh-stack check.
+- Schedule scanner updates for a running package on the host.
 
 Not built yet:
 
@@ -80,6 +83,10 @@ Not built yet:
 1. **The daily check runs.** A timer starts a fresh spare stack from a separate main
    checkout, runs browser checks and saves results. It removes its stack afterwards;
    if both slots are busy, it records that the run was skipped.
+
+1. **A package checks for a fresh virus list.** The host timer runs the same
+   scanner refresh as the operator. The command checks that the worktree still
+   owns the install before reading its settings or changing the scanner.
 
 ## How to run or test it
 

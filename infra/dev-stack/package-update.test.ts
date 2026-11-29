@@ -21,7 +21,7 @@ async function updateFixture(fail: boolean, condition = '', options: FixtureOpti
         if (process.env.UPDATE_FIXTURE_ENTRY === '1') {
           await upgradePackage();
         } else {
-          await applyPilotUpdate(globalThis.packageUpdateOwner, '2', ['images.server=new'],
+          await applyPilotUpdate(globalThis.packageUpdateOwner, '2', globalThis.packageUpdateSettings,
             '${'a'.repeat(40)}');
         }
       } catch (error) {
@@ -120,10 +120,13 @@ async function refusesManualBackup() {
   assert.equal(result.calls.some(isUpgrade), false);
 }
 
-async function refusesExpiredRollbackScanner() {
-  const result = await updateFixture(false, 'expired-scanner');
-  assert.match(result.output, /[Ss]canner/u);
-  assert.equal(result.calls.some(isUpgrade), false);
+async function acceptsExpiredInstalledScanner() {
+  const result = await updateFixture(false, 'expired-valid-target');
+  assert.equal(result.output, '');
+  assert.equal(result.revision, '3');
+  const backup = result.calls.findIndex(isBackupVerification);
+  const upgrade = result.calls.findIndex(isUpgrade);
+  assert.ok(backup >= 0 && backup < upgrade, 'Verify backup before replacing an expired scanner');
 }
 
 async function refusesUntrackedChart() {
@@ -197,7 +200,8 @@ test('an in-place update repairs the gateway that Helm resets', restoresGatewayA
 test('a failed update restores the recorded revision and its gateway', restoresGatewayAfterRollback);
 test('the update verifies its backup before changing the release', backsUpBeforeChangingRelease);
 test('a manual backup blocks the update before Helm changes', refusesManualBackup);
-test('an expired rollback scanner blocks the update before Helm changes', refusesExpiredRollbackScanner);
+test('only installed scanner expiry allows an update with a fresh scanner and layout',
+  acceptsExpiredInstalledScanner);
 test('an untracked chart object blocks the update', refusesUntrackedChart);
 test('a different checkout cannot use the earlier source approval', refusesChangedSource);
 test('manual rollback refuses another installation even when the revision number matches',
@@ -338,3 +342,47 @@ for (const condition of ['wrong-context', 'wrong-namespace', 'wrong-revision', '
   }
   test(`manual rollback independently refuses ${condition}`, refusesUnsafeRollback);
 }
+
+const expiredScannerRefusals = [
+  { condition: 'expired-malformed-release', message: /Scanner release refused/u },
+  { condition: 'expired-malformed-manifest', message: /Scanner release refused/u },
+  { condition: 'expired-malformed-database', message: /Scanner release refused/u },
+  { condition: 'expired-target-stale', message: /Scanner release refused/u },
+  { condition: 'expired-target-missing', message: /scanner/i },
+  { condition: 'expired-backup', message: /backup/u },
+  { condition: 'expired-old-layout', message: /scanner refresh settings/u },
+  { condition: 'expired-unsplit-layout', message: /scanner refresh settings/u },
+  { condition: 'expired-target-after-build', message: /Scanner release refused/u },
+];
+for (const guard of expiredScannerRefusals) {
+  async function refusesMoreThanExpiry() {
+    const result = await updateFixture(false, guard.condition);
+    assert.match(result.output, guard.message);
+    assert.equal(result.calls.some(isUpgrade), false);
+    assert.equal(result.revision, '2');
+  }
+  test(`an expired scanner does not bypass ${guard.condition}`, refusesMoreThanExpiry);
+}
+
+for (const condition of ['expired-wrong-context', 'expired-wrong-slot', 'expired-application']) {
+  async function refusesUnapprovedPilotTarget() {
+    const options = { entry: true };
+    const result = await updateFixture(false, condition, options);
+    let expected = 'Package ownership differs from the recorded namespace\n';
+    if (condition === 'expired-application') {
+      expected = 'CI approval refused\n';
+    }
+    assert.equal(result.output, expected);
+    assert.equal(result.calls.some(isUpgrade), false);
+    assert.equal(result.revision, '2');
+  }
+  test(`installed expiry does not bypass ${condition}`, refusesUnapprovedPilotTarget);
+}
+
+async function expiredScannerCannotBypassFleetGuard() {
+  const options = { entry: true, fleet: 'fixture-task' };
+  const result = await updateFixture(false, 'expired-valid-target', options);
+  assert.match(result.output, /Fleet/u);
+  assert.equal(result.calls.length, 0);
+}
+test('an expired installed scanner cannot bypass the fleet guard', expiredScannerCannotBypassFleetGuard);
