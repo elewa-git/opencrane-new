@@ -1,37 +1,59 @@
 # My tools on a fresh dev stack
 
-## Fresh slot 1 journey continuation
+## Journey-only run 2
 
-**Fresh-stack journey — PARTIAL.** Run on 29 November 2026 against source
-`103ee00c817c31bd19bc207ce3287cfcfc612d84`. Both attempts used a fresh slot 1
-stack with `DEV_OWNER_BOOTSTRAP=0`, the free model stub and two guarded local TLS
-tool fixtures. Slot 1 was stopped and verified free after each attempt.
+**Fresh slot-1 package and dev-stack journey — PARTIAL.** Tested on 29 November
+2026 against product commit `0b3e9fc9b57f8f5744346cfe33df36464364402b`.
+The package approvals for that exact commit completed successfully on the matching
+source branch. Slot 1 was released and verified free after the package and each
+dev-stack attempt.
 
-| Step | Attempt 1 | Attempt 2 |
+| Package step | Result |
+| --- | --- |
+| Fetch exact-source application and scanner approvals | PASS |
+| Create private package settings | PASS |
+| Install package with `OPENCRANE_ACCEPT_DEV_HOST_RISK=accepted-dev-box-366` | PASS |
+| Check package ownership and local forwarder health | PASS |
+| Run My tools publication and member browser checks against the package | NOT RUN |
+| Remove package and release slot 1 | PASS |
+
+The package server cannot use the local guarded TLS fixture, which is wired into
+the dev stack. I used a fresh dev stack to attempt the browser journey so tool
+publication could reach the fixture. Raw package logs and the
+first package failure file remain in the private task receipt.
+The first package preparation refused because the local checkout branch did not
+match the branch recorded on the successful approval runs. Preparation passed after
+switching to the matching temporary source branch.
+
+| Fresh dev-stack browser step | 1280 px | 390 px |
 | --- | --- | --- |
 | Fresh startup, slot status and guarded TLS fixtures | PASS | PASS |
-| Claim the installation and create and accept the admin and two member invitations | PASS | PASS |
-| Open My tools from Settings and see the empty state at 390 px | [PASS](attempt5a-empty-390.png) | [PASS](attempt5b-empty-390.png) |
-| Open My tools from Settings and see the empty state at 1280 px | [PASS](attempt5a-empty-1280.png) | [PASS](attempt5b-empty-1280.png) |
-| Discover, review and publish the personal-key and no-key tools | PARTIAL | NOT RUN |
-| See both tool statuses at 390 px and 1280 px | NOT RUN | NOT RUN |
-| Verify and select a personal key, then see Ready for you | NOT RUN | NOT RUN |
+| Claim installation and create and accept admin and two member invitations | PASS | PASS |
+| Open My tools from Settings and see the empty state | [PASS](journey2-empty-1280.png) | [PASS](journey2-empty-390.png) |
+| Review and publish the personal-key tool | [PASS](journey2-review-personal-1280.png) | [PASS](journey2-review-personal-390.png) |
+| See the published personal-key tool | [PASS](journey2-published-personal-1280.png) | [PASS](journey2-published-personal-390.png) |
+| Review and publish the no-key tool | FAIL, URL stayed disabled after an unknown outcome | NOT RUN |
+| See tool statuses as a member | NOT RUN | NOT RUN |
+| Verify and select a personal key | NOT RUN | NOT RUN |
 | See the no-access message for a member without grants | NOT RUN | NOT RUN |
 
-Attempt 1 completed the invitation setup, empty-state checks and personal tool
-discovery. At 390 px, the browser then timed out looking for the personal account
-mode in the review screen. The server returned successful responses for the tool
-and access reads. The reason the control was absent is unknown. No browser access
-refusal was recorded.
+The personal account-mode control appeared at 390 px, was selected, and the
+personal tool was published. The [review screenshot](journey2-review-personal-390.png)
+records that result. No product change was needed for the earlier 390 px control
+concern.
 
-Attempt 2 completed startup, invitations and both empty-state checks, then stopped
-while adding the personal tool at 390 px. The page had closed. A temporary diagnostic
-hook also failed to capture a screenshot and obscured the original browser error;
-the hook is fixed locally, but another fresh run did not fit inside the wait window.
-No tool was published in either attempt, so the status, connection and refusal
-journeys remain unverified. Startup and service logs were saved before teardown.
-Raw logs remain private as `startup.log`, `service-stage-b-server.log`,
-`browser.log`, `browser-diagnostics.log` and `down.log`.
+The no-key tool attempt reached the add form at 1280 px, but the Server URL field
+stayed disabled. The page showed **Outcome unknown. Check status to restore your
+change.** A retry added status checks before starting another change, but that
+state still did not clear. The [failure screenshot](journey2-no-key-form-1280.png)
+shows the disabled field and status action. The browser recorded a 503 on the
+integration route during the preceding personal-tool add. This run did not establish
+whether the no-key failure is a product fault or a transient service failure.
+
+A third fresh run was **NOT RUN**: slot 1 was free, but the five-minute load gate did
+not clear with enough time left for startup, browser checks and teardown. Personal
+status, key connection and no-access checks remain unverified. Startup, service and
+browser logs, including the status response summary, remain private in the task receipt.
 
 ## Fresh slot 1 journey rerun 4
 
