@@ -40,7 +40,11 @@ publication described in the [package notes](../package/README.robot.md#packaged
 `package-upgrade` verifies a new copied backup before applying the exact-source
 approved images. It records the installation IDs, volumes, earlier images and
 computers, holds the backup lock, repairs the gateway and checks health.
-A failed update returns automatically to those recorded images.
+A failed update returns automatically to those recorded images while their scanner
+approval is valid. The update allows an expired installed scanner only when every
+other check passes and the target has a fresh approval and the refresh layout.
+Rollback still refuses expired approvals. Older pilots are updated before their
+scanner refresh timer is installed.
 `package-rollback --revision` checks the same recorded installation before returning
 it to the saved revision; a recovery slot cannot use that record. See the
 [pilot update steps](../package/README.robot.md#update-the-running-pilot).

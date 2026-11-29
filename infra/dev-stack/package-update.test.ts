@@ -346,10 +346,13 @@ for (const condition of ['wrong-context', 'wrong-namespace', 'wrong-revision', '
 const expiredScannerRefusals = [
   { condition: 'expired-malformed-release', message: /Scanner release refused/u },
   { condition: 'expired-malformed-manifest', message: /Scanner release refused/u },
+  { condition: 'expired-malformed-database', message: /Scanner release refused/u },
   { condition: 'expired-target-stale', message: /Scanner release refused/u },
   { condition: 'expired-target-missing', message: /scanner/i },
   { condition: 'expired-backup', message: /backup/u },
   { condition: 'expired-old-layout', message: /scanner refresh settings/u },
+  { condition: 'expired-unsplit-layout', message: /scanner refresh settings/u },
+  { condition: 'expired-target-after-build', message: /Scanner release refused/u },
 ];
 for (const guard of expiredScannerRefusals) {
   async function refusesMoreThanExpiry() {
@@ -360,3 +363,26 @@ for (const guard of expiredScannerRefusals) {
   }
   test(`an expired scanner does not bypass ${guard.condition}`, refusesMoreThanExpiry);
 }
+
+for (const condition of ['expired-wrong-context', 'expired-wrong-slot', 'expired-application']) {
+  async function refusesUnapprovedPilotTarget() {
+    const options = { entry: true };
+    const result = await updateFixture(false, condition, options);
+    let expected = 'Package ownership differs from the recorded namespace\n';
+    if (condition === 'expired-application') {
+      expected = 'CI approval refused\n';
+    }
+    assert.equal(result.output, expected);
+    assert.equal(result.calls.some(isUpgrade), false);
+    assert.equal(result.revision, '2');
+  }
+  test(`installed expiry does not bypass ${condition}`, refusesUnapprovedPilotTarget);
+}
+
+async function expiredScannerCannotBypassFleetGuard() {
+  const options = { entry: true, fleet: 'fixture-task' };
+  const result = await updateFixture(false, 'expired-valid-target', options);
+  assert.match(result.output, /Fleet/u);
+  assert.equal(result.calls.length, 0);
+}
+test('an expired installed scanner cannot bypass the fleet guard', expiredScannerCannotBypassFleetGuard);

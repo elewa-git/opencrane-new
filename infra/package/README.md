@@ -5,7 +5,6 @@
 This package installs OpenCrane on a developer's local Kubernetes system.
 It uses [Helm](../../GLOSSARY.md#helm) to install the apps and services together.
 Developers use it to check the approach intended for customer installations.
-The pilot operator uses it to run the demo on one tailnet device.
 
 ## Where it fits
 
@@ -106,17 +105,17 @@ Not built yet:
    after verification. Workers and effects remain stopped.
 10. **An operator updates a pilot.** A new verified backup comes first. The approved
    images replace the running images and restart computers with their saved files.
-   A failed health check restores the previous images. An operator can resume an interrupted
-   rollback using the saved update record. New computer homes are kept. Fleet tasks cannot
-   run either command. Storage and sign-in stay in place.
+   A failed health check restores the previous images while their scanner approval is valid.
+   An operator can resume an interrupted rollback using the saved update record.
+   New computer homes are kept. Fleet tasks cannot run either command.
+   An older pilot is updated before its scanner timer is installed.
+   An expired scanner can be replaced when its other approval checks pass and the
+   update brings a fresh scanner and the required file mount. Storage and sign-in stay in place.
 11. **A developer checks or removes an install.** Fresh-install checks use new storage
    and verify chat, its spending limit and unauthenticated refusal. Cleanup checks ownership before
    removing only that stack's package.
    Provider journey results name the failed step and its expected condition.
-   The driver checks the installed settings, service logs and saved events for
-   keys. It also checks API replies from the pages and its own API calls. A
-   missing reply or a body it cannot read fails the check. The private stack
-   log gives the details if shutdown fails.
+   Checks refuse unreadable replies, check for leaked keys and keep failure details private.
 
 ## How to run or test it
 
@@ -135,13 +134,11 @@ conflicting filename arguments. Public-address mode currently creates no public 
 A fresh install replaces the selected install's data.
 Sign-in checks save a safe failure code and step, and a screenshot with form values hidden.
 
-Each host must have swap off, or plain encrypted swap with a fresh random key at
-each boot. Host crash dumps must be off or never persisted: this preflight accepts
-an empty `kernel.core_pattern` with `kernel.core_uses_pid=0`, and refuses every
-reporter pipe and file pattern. The checks only read host settings. The explicit
-[dev-box override](README.robot.md#host-disk-protection) records the accepted risk;
-it is off by default and cannot authorise a remote host. The same guide gives the
-exact settings and commands to rerun the production F1 and F2 disk probes.
+Each host must have swap off or encrypted with a fresh key at each boot.
+Host crash dumps must never be saved. The checks only read host settings.
+The [host protection guide](README.robot.md#host-disk-protection) gives the exact
+settings, commands and explicit dev-box exception. That exception cannot authorise
+a remote host.
 
 ## Where to read more
 

@@ -1,5 +1,7 @@
 export class ScannerRefreshRefusal extends Error {}
 
+export function requireScannerRefreshLayout(scanner: unknown, server: unknown): string;
+
 type ScannerRefreshResult = {
   status: 'updated' | 'current' | 'newer-installed';
   image: string;

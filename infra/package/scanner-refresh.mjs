@@ -56,6 +56,16 @@ function getApprovalPath(deployment) {
   return path.value;
 }
 
+function requireEvidenceSources(sources) {
+  requireSettings(sources?.length === 2 && sources[0]?.secret?.name);
+  const source = sources[1];
+  if (source.secret) {
+    requireSettings(source.secret.name === sources[0].secret.name);
+    return;
+  }
+  requireSettings(source.configMap?.name === configMapName);
+}
+
 function scannerFields(template) {
   const pod = template.spec;
   const engine = named(pod.containers, 'engine');
@@ -65,7 +75,7 @@ function scannerFields(template) {
   const manifestHash = named(https.env, 'SCANNER_APPROVED_SHA');
   const source = named(pod.volumes, 'evidence-source');
   const sources = source.projected?.sources;
-  requireSettings(sources?.length === 2 && sources[0]?.secret?.name);
+  requireEvidenceSources(sources);
   requireSettings(engine.image === image.value && databaseCopy.image === image.value &&
     /^.+@sha256:[a-f0-9]{64}$/u.test(image.value) &&
     /^[a-f0-9]{64}$/u.test(manifestHash.value));
@@ -75,11 +85,9 @@ function scannerFields(template) {
 async function readInstalledEvidence(kubectl, config, fields) {
   const source = fields.sources[1];
   if (!source.secret) {
-    requireSettings(source.configMap?.name === configMapName);
     const keys = evidenceKeys(fields.manifestHash.value);
     return config.data[keys.release];
   }
-  requireSettings(source.secret.name === fields.sources[0].secret.name);
   const name = `secret/${source.secret.name}`;
   const releasePath = String.raw`jsonpath={.data.release\.json}`;
   const encoded = await kubectl(['get', name, '-o', releasePath]);
@@ -106,11 +114,17 @@ async function readInstall(kubectl) {
   const scanner = await getJson(kubectl, scannerResource);
   const server = await getJson(kubectl, serverResource);
   const config = await getJson(kubectl, configResource);
+  const path = requireScannerRefreshLayout(scanner, server);
+  return { scanner, config, path };
+}
+
+export function requireScannerRefreshLayout(scanner, server) {
   const strategy = scanner.spec.strategy;
   requireSettings(scanner.spec.replicas === 1 && strategy?.type === 'RollingUpdate' &&
     strategy.rollingUpdate?.maxUnavailable === 0 && strategy.rollingUpdate?.maxSurge === 1);
   const path = getApprovalPath(server);
-  return { scanner, config, path };
+  scannerFields(scanner.spec.template);
+  return path;
 }
 
 function candidateTemplate(template, release) {
@@ -244,7 +258,8 @@ async function refreshInstall(kubectl, selection, directory) {
     throw selection.failure;
   }
   const previous = await installedRelease(kubectl, install);
-  if (sameRelease({ image: previous.image, approvedSha: previous.sha }, release)) {
+  const installed = { image: previous.image, approvedSha: previous.sha };
+  if (sameRelease(installed, release)) {
     await waitForReadyScanner(kubectl, scannerPosition(install.scanner));
     return resultFor(release, 'current');
   }

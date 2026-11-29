@@ -3,11 +3,11 @@ import { randomUUID } from 'node:crypto';
 import { join, resolve } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 import { createLogger } from '@opencrane/observability';
-import { readApprovedRelease } from '../clamav/release.mjs';
 import { publishComputerImage } from '../package/publish-approved-images.mjs';
 import { directory, root } from './config.ts';
 import { readBoundedJson, readBoundedText } from './bounded-input.ts';
 import { backupBeforeUpdate, requireIdleBackup, updateBackupLock } from './pilot-update-backup.ts';
+import { checkScanner, checkUpdateScanners } from './pilot-update-scanner.ts';
 import { checkComputerImages, recordComputers, replaceComputerImages,
   type SavedComputer } from './pilot-computers.ts';
 import { command, configureComputerGateway, installedValues, ownedKubectl,
@@ -36,35 +36,6 @@ async function volumeIds(owner: PackageOwner) {
     result[item.metadata.name] = item.metadata.uid;
   }
   return result;
-}
-
-async function checkScanner(owner: PackageOwner, revision: string, margin = 0) {
-  const output = await releaseCommand(owner, ['get', 'values', owner.release, '--revision',
-    revision, '-o', 'json']);
-  const values = JSON.parse(output) as Awaited<ReturnType<typeof installedValues>>;
-  const name = values.secrets?.scanner;
-  if (!name || !values.images?.['scanner'] || !values.scanner?.approvedSha) {
-    throw new Error('The recorded scanner approval is missing');
-  }
-  const secretText = await ownedKubectl(owner, ['-n', owner.namespace, 'get', 'secret', name,
-    '-o', 'json']);
-  const secret = JSON.parse(secretText) as { data: Record<string, string> };
-  const destination = join(directory, 'rollback-scanner');
-  await mkdir(destination, { recursive: true, mode: 0o700 });
-  for (const file of ['signatures.json', 'release.json']) {
-    const encoded = secret.data[file];
-    if (!encoded) {
-      throw new Error('The recorded scanner files are missing');
-    }
-    await writeFile(join(destination, file), Buffer.from(encoded, 'base64'), { mode: 0o600 });
-  }
-  const settings = { image: values.images['scanner'], approvedSha: values.scanner.approvedSha,
-    manifestPath: join(destination, 'signatures.json'), releasePath: join(destination, 'release.json') };
-  await readApprovedRelease(settings, Date.now());
-  // Keep a full maintenance hour available before the old scanner approval expires.
-  if (margin) {
-    await readApprovedRelease(settings, Date.now() + margin);
-  }
 }
 
 async function recordUpdate(owner: PackageOwner, revision: string,
@@ -198,10 +169,11 @@ export async function updatePilot(owner: PackageOwner, previous: string, setting
   sourceRevision: string) {
   await requireUpdateSource(sourceRevision);
   await requireIdleBackup(owner);
-  await checkScanner(owner, previous, 3_600_000);
   const record = await recordUpdate(owner, previous, sourceRevision);
+  await checkUpdateScanners(owner, previous, settings);
   const destination = recordDirectory(record);
-  await mkdir(destination, { mode: 0o700 });
+  const directoryOptions = { mode: 0o700 };
+  await mkdir(destination, directoryOptions);
   record.backupId = await backupBeforeUpdate(owner, destination, record.images);
   await saveUpdateRecord(record);
   const image = await buildComputer(record);
@@ -210,7 +182,7 @@ export async function updatePilot(owner: PackageOwner, previous: string, setting
   try {
     await requireIdleBackup(owner, record.id);
     await checkRecordedTarget(owner, record);
-    await checkScanner(owner, previous, 3_600_000);
+    await checkUpdateScanners(owner, previous, settings);
     await requireUpdateSource(sourceRevision);
     // Keep the original release Secret and the completed bootstrap Job for rollback.
     const chart = resolve(root, 'infra/package/chart');
@@ -224,14 +196,16 @@ export async function updatePilot(owner: PackageOwner, previous: string, setting
       await applyUpdateImages(owner, record, args, image);
       releaseBackupLock = true;
     } catch (cause) {
-      logger.error({ err: cause }, 'Pilot update failed; restoring the recorded release');
+      const failure = { err: cause };
+      logger.error(failure, 'Pilot update failed; restoring the recorded release');
       try {
         await restoreRelease(owner, record);
         releaseBackupLock = true;
       } catch (rollback) {
         throw new AggregateError([cause, rollback], 'Pilot update and rollback could not be confirmed');
       }
-      throw new Error(`Pilot update failed. Helm revision ${previous} was restored`, { cause });
+      const errorOptions = { cause };
+      throw new Error(`Pilot update failed. Helm revision ${previous} was restored`, errorOptions);
     }
   } finally {
     // Retain the backup lock if neither the update nor rollback could restore service.

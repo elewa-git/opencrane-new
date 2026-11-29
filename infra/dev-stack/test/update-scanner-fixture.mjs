@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { scannerApprovalFixture } from '../../clamav/approval-fixture.mjs';
 
-export async function updateScannerFixture(directory, image, age = 0) {
+export async function updateScannerFixture(directory, image, age = 0, invalidUpdateEvidence = false) {
   const review = { images: { scanner: image } };
   const fixture = await scannerApprovalFixture(directory, review);
   const manifest = JSON.parse(fixture.files['signatures.json']);
@@ -9,6 +9,9 @@ export async function updateScannerFixture(directory, image, age = 0) {
   manifest.databaseUpdatedAt = updatedAt;
   for (const database of manifest.databases) {
     database.builtAt = updatedAt;
+  }
+  if (invalidUpdateEvidence) {
+    manifest.updaterEvidence.exitCode = 1;
   }
   const manifestText = JSON.stringify(manifest);
   const hash = createHash('sha256');

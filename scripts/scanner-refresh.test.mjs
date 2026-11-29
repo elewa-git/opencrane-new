@@ -561,7 +561,8 @@ async function refusesTwoUpdatedReplicas() {
   fixture.scanner.status.replicas = 2;
   fixture.scanner.status.updatedReplicas = 2;
   const previous = snapshotInstall(fixture);
-  await expect(refreshScanner(fixture.kubectl)).rejects.toMatchObject({ reason: 'busy' });
+  const refusal = { reason: 'busy' };
+  await expect(refreshScanner(fixture.kubectl)).rejects.toMatchObject(refusal);
   expectInstallUnchanged(fixture, previous);
 }
 test('refuses two replicas even when both belong to the observed generation',

@@ -25,11 +25,10 @@ function timestamp(value) {
   return milliseconds;
 }
 
-export function validateManifest(manifest, now) {
+function validateManifestEvidence(manifest, now) {
   requireEvidence(manifest.formatVersion === 1 && manifest.toolImage === toolImage);
   const updatedAt = timestamp(manifest.databaseUpdatedAt);
   requireEvidence(updatedAt <= now);
-  requireEvidence(now - updatedAt < maxAgeMs, 'expired');
   const evidence = manifest.updaterEvidence;
   requireEvidence(evidence.tool === 'FreshClam' && evidence.exitCode === 0 &&
     Array.isArray(evidence.databases) && Array.isArray(manifest.databases) &&
@@ -45,6 +44,16 @@ export function validateManifest(manifest, now) {
     requireEvidence(check.file === database.file && check.version === database.version &&
       (check.result === 'updated' || check.result === 'up-to-date'));
   }
+}
+
+function requireFreshManifest(manifest, now) {
+  const updatedAt = timestamp(manifest.databaseUpdatedAt);
+  requireEvidence(now - updatedAt < maxAgeMs, 'expired');
+}
+
+export function validateManifest(manifest, now) {
+  validateManifestEvidence(manifest, now);
+  requireFreshManifest(manifest, now);
 }
 
 export async function readBoundedBytes(path, maximum = 8192) {
@@ -70,12 +79,12 @@ export async function readApprovedManifest(path, approvedSha) {
   return JSON.parse(bytes.toString('utf8'));
 }
 
-export async function readApprovedRelease(options, now) {
+async function readReleaseEvidence(options, now) {
   const { image, manifestPath, approvedSha, releasePath } = options;
   const pattern = /^(?:[a-z0-9.-]+(?::[0-9]+)?\/)?[a-z0-9]+(?:[._/-][a-z0-9]+)*@sha256:[a-f0-9]{64}$/;
   requireEvidence(pattern.test(image));
   const manifest = await readApprovedManifest(manifestPath, approvedSha);
-  validateManifest(manifest, now);
+  validateManifestEvidence(manifest, now);
   const bytes = await readBoundedBytes(releasePath, 1024);
   const record = JSON.parse(bytes.toString('utf8'));
   const inspectedAt = Date.parse(record.inspectedAt);
@@ -84,6 +93,13 @@ export async function readApprovedRelease(options, now) {
     record.manifestDigest === `sha256:${approvedSha}` &&
     record.databaseUpdatedAt === manifest.databaseUpdatedAt &&
     inspectedAt >= Date.parse(manifest.databaseUpdatedAt) && inspectedAt <= now);
+  return manifest;
+}
+
+export async function readApprovedRelease(options, now) {
+  const manifest = await readReleaseEvidence(options, now);
+  // Report expiry only after all other approval checks pass, so maintenance cannot hide damage.
+  requireFreshManifest(manifest, now);
   return manifest;
 }
 

@@ -536,10 +536,12 @@ the restore, the report says so and leaves the saved settings for the next run. 
 newer approved release can still replace an expired scanner. Uploads refuse while
 the scanner is unavailable or its virus list has expired.
 
-This command requires an install running the server and chart that mount the
-approval file. Older installs have one fixed manifest hash in the server's
-environment and need a one-time server and chart update before scanner-only
-refreshes can work.
+This command requires the server's approval-file mount and the scanner's split
+Secret sources. For an older pilot, the operator first runs the guarded
+[package update](#update-the-running-pilot), which installs that layout and a fresh
+scanner, then installs the refresh timer. Scanner-only refresh refuses the old
+layout. The update can replace an expired installed scanner when expiry is its
+only failed approval check; every other update check still applies.
 The installer waits for the object store and scanner as well as the existing apps.
 
 `Objects.Dockerfile` copies only the static MinIO binary and reviewed source notices;
@@ -1234,16 +1236,33 @@ computer builder uses that clean commit, checks its image identity and runtime
 licences, and checks that its non-root user can read the source. Its checked
 archive is published by digest. The build has a 30-minute limit. Cancellation
 stops its child process group, then forces it to stop after a five-second grace
-period if needed. The original scanner approval must remain valid
-for another hour so there is time to return to it.
+period if needed. A current installed scanner approval must remain valid
+for another hour so there is time to return to it. An already expired installed
+approval is allowed only when every other check passes and the target has a fresh,
+valid scanner approval and the layout needed for refresh. The command checks all
+installed hashes, dates and release bindings before allowing this exception. It
+checks the target again after the computer build and before Helm changes.
+Rollback still refuses an expired scanner. If the update fails and the old scanner
+has expired, the saved backup and maintenance lock remain for operator recovery.
+
+For an older pilot, the operator first updates it from its owning checkout with
+the merged server and chart. This installs the approval-file mount, split scanner
+Secret sources and a fresh scanner. The operator then checks the package and
+installs the refresh timer. Scanner-only refresh cannot migrate the older layout.
+An expired scanner may fail `package-check` before this update, so that check is
+made after the update. A verified backup is still required before Helm changes.
 
 Save the live slot separately from `DEV_STACK_ID` before any recovery drill:
 
 ```sh
-PILOT_SLOT="${DEV_STACK_ID:?Set the installed pilot slot}"
-infra/dev-stack/run.sh package-check --id "$PILOT_SLOT" &&
+(
+  set -eu
+  PILOT_SLOT="${DEV_STACK_ID:?Set the installed pilot slot}"
   OPENCRANE_ACCEPT_DEV_HOST_RISK=accepted-dev-box-366 \
-  infra/dev-stack/run.sh package-upgrade --id "$PILOT_SLOT"
+    infra/dev-stack/run.sh package-upgrade --id "$PILOT_SLOT"
+  infra/dev-stack/run.sh package-check --id "$PILOT_SLOT"
+  infra/dev-stack/install-scanner-refresh-timer.sh --id "$PILOT_SLOT"
+)
 ```
 
 The host-risk switch above is the documented exception for this local box only.

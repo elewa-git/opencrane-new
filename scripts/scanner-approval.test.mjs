@@ -105,7 +105,8 @@ async function pagedMainApproval() {
     for (let index = 0; index < 20; index++) {
       const conclusion = ['failure', 'cancelled', null][index % 3];
       const status = conclusion === null ? 'queued' : 'completed';
-      recent.push({ ...main, id: main.id + index + 1, conclusion, status });
+      const run = { ...main, id: main.id + index + 1, conclusion, status };
+      recent.push(run);
     }
     setup(main, fixture.files, {}, recent, [main]);
     const result = await fetchLatestScannerApproval(fixture.directory);

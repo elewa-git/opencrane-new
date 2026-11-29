@@ -46,7 +46,9 @@ flowchart LR
 - Check the claimed stack and protected target before private memory collection.
 - Check package hosts and require the free stand-in for fleet tasks. Record any explicit
   local host-risk exception. Back up before operator updates, return failed updates to the
-  saved images and let the operator resume an interrupted rollback. Refuse fleet maintenance.
+  saved images while their scanner approval is valid, and let the operator resume an
+  interrupted rollback. Refuse fleet maintenance. Replace an expired scanner during
+  an approved pilot update before installing its refresh timer.
 - Provide guarded demo checks and a daily fresh-stack check.
 - Schedule scanner updates for a running package on the host.
 

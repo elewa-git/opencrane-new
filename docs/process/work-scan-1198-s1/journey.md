@@ -1,11 +1,47 @@
 # Scanner refresh on a fresh install
 
-Journey on a fresh dev stack: PARTIAL
+Journey on a fresh dev stack: PASS
+
+## Update guard and refusal checks on 29 November 2026
+
+Source checks: PASS. The branch was rebased onto `cb7d1ed4a`, and the rebase
+finished. The changed suites passed twice: 134 focused Vitest tests and 48 pilot
+update tests. Typecheck, the 175-event catalogue, Knip, changed-file ESLint,
+changelog, Markdown and README checks passed. Tests, lint and typechecks used
+`nice -n 10`. The repository ESLint configuration excludes infrastructure;
+those files were checked through their tests and infrastructure typecheck.
+
+Each scanner refusal now has an independent proof. The alternate Secret returns
+a matching release, so the fixture cannot refuse on the guard's behalf. Both
+replicas in the busy-scanner fixture belong to the observed generation. Removing
+either production guard made its test fail. The inline object builders now use
+named values.
+
+The update test first failed because the installed approval had expired. Its
+fixtures now use the real scanner approval reader and real Helm rendering.
+The update allows expiry only after all other installed approval checks pass,
+and only with a fresh target scanner and the required approval-file mount and
+split Secret sources. It checks the target again after the computer build.
+Malformed installed evidence, stale or missing target approval, the older layout,
+active backups, wrong cluster or slot, missing application approval and fleet
+execution still refuse before Helm changes. Rollback still refuses an expired
+scanner and keeps the maintenance lock if recovery cannot be confirmed.
+Removing the expiry-only condition, target freshness check or layout check made
+the corresponding refusal tests fail.
+
+The rebase also left the computer publisher calling a removed helper. A new test
+failed with that undefined call before the publisher was switched to the shared
+registry helper. Both changed test suites passed with the fix in place.
+The live pilot was not touched. Live migration from an expired installation,
+live expiry and superseding-rollout refusals remain NOT RUN.
 
 ## Fresh packaged run on 29 November 2026
 
-The remaining post-swap uploads passed at both browser widths. The full rerun is
-PARTIAL because the first browser entry check did not reach the before-swap uploads.
+The remaining post-swap uploads passed at both browser widths: HTTP 201 and Ready
+at 1280 and 390 px. Together with the earlier before-swap and recovery checks,
+this completes the scanner refresh upload journey. The first browser entry check
+in this run failed before reaching the before-swap uploads; those steps were not
+repeated. Live expiry and superseding-rollout refusals remain NOT RUN.
 
 The branch was rebased onto `a5b515b30` and the rebase finished. The code and test
 commit is `36721a242`. The fresh package used its last approved application commit,
