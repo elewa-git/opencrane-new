@@ -14,7 +14,8 @@ assertions. The second, `700007b4d`, fixes the refusals, parsing and diagram.
    source passed all 41 host and identity tests twice.
 2. Add `HostRefusalReason`, the union `unsafe_settings | unknown_override |
    unverifiable_host`, and carry it on `HostCheckRefused`. The
-   [failing-first run](logs/round-two-reasons-red.log) passed four tests and
+   failing-first run (raw log `round-two-reasons-red.log` stays on the build box only) passed four
+tests and
    failed thirteen because the expected reason was absent. The assertions still
    require the existing advice and refusal messages. Removing the reason
    assignment independently fails the unknown-override test.
@@ -39,9 +40,10 @@ assertions. The second, `700007b4d`, fixes the refusals, parsing and diagram.
 | Remove the API/local UID comparison | a matching local container name cannot waive another cluster node |
 | Remove the refusal reason assignment | unknown override values fail closed |
 
-[Mutation summary](logs/round-two-mutations.log),
-[structure tests before](logs/round-two-style-red.log) and
-[after](logs/round-two-style.log). Each mutation's full failing output is retained
+Mutation summary (raw log `round-two-mutations.log` stays on the build box only),
+structure tests before (raw log `round-two-style-red.log` stays on the build box only) and
+after (raw log `round-two-style.log` stays on the build box only). Each mutation's full failing
+output is retained
 alongside the summary as `round-two-mutation-*.log`. These were isolated file
 copies with in-memory command fixtures; they started no containers or stacks.
 The production guards were never removed from the working source.
@@ -62,9 +64,9 @@ The production guards were never removed from the working source.
 | Markdown lint | PASS, including the final receipt edits |
 | Public privacy and secret scans | PASS before push |
 
-[First host run](logs/round-two-hosts-1.log) and
-[second host run](logs/round-two-hosts-2.log), and
-[gate output](logs/round-two-gates.log). All local checks run under
+First host run (raw log `round-two-hosts-1.log` stays on the build box only) and
+second host run (raw log `round-two-hosts-2.log` stays on the build box only), and
+gate output (raw log `round-two-gates.log` stays on the build box only). All local checks run under
 `nice -n 10`. No full root suite runs.
 
 ## Installer behaviour and journey

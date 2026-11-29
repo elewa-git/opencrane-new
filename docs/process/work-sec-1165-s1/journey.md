@@ -71,7 +71,8 @@ waits for issue rows 4, 5 and 14.
 
 Both slots stayed free, no `package-*` stack was running, and 1-minute load
 remained below 6 for the full admission window. Ten samples covered 318 seconds;
-the [sample record](attempt-5-admission.jsonl) lists each observation. Slot 1
+the sample record (raw log `attempt-5-admission.jsonl` stays on the build box only) lists each
+observation. Slot 1
 was claimed. `up.sh --fresh --id 1` exited 0. `status.sh --id 1` reported all
 services healthy, and `journey.sh --id 1` exited 0 with the core browser and
 replay checks passing.

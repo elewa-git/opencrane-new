@@ -50,18 +50,19 @@ export class HandlerRuntime {
     this.options = options;
     const enqueueDatabase = this.enqueueDatabase;
     function executeSql(sql: string, values?: unknown[]) {
-      // pg-boss also reads queue settings outside send's supplied database adapter.
-      // Keep those reads on the enqueue transaction instead of borrowing another connection.
+      // Keep pg-boss queue-setting reads on the enqueue transaction too.
+      // Avoid borrowing another connection while the worker pool may be full.
       const database = enqueueDatabase.getStore() ?? options.db;
       return database.query(sql, values);
     }
-    this.boss = new PgBoss({
-      db: { executeSql },
-      schedule: false,
-    });
-    this.boss.on("error", (err) =>
-      options.logger.error({ err }, "handler.queue_failed"),
-    );
+    const database = { executeSql };
+    const bossOptions = { db: database, schedule: false };
+    this.boss = new PgBoss(bossOptions);
+    function queueFailed(err: Error) {
+      const fields = { err };
+      options.logger.error(fields, "handler.queue_failed");
+    }
+    this.boss.on("error", queueFailed);
   }
 
   async start(): Promise<void> {
@@ -103,10 +104,8 @@ export class HandlerRuntime {
     const singletonKey = handlerJobKey(handler.name, event);
     const boss = this.boss;
     function send() {
-      return boss.send(handler.name, event, {
-        singletonKey,
-        db: transactionAdapter(tx),
-      });
+      const sendOptions = { singletonKey, db: transactionAdapter(tx) };
+      return boss.send(handler.name, event, sendOptions);
     }
     const id = await this.enqueueDatabase.run(tx, send);
     if (!id) {

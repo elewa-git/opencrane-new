@@ -13,11 +13,13 @@ Later commits change tests, documents and screenshots only. No later head is
 claimed as executed. The shipped source, dependencies and runner remain those of
 the tested head, so this CORE result still qualifies the review fix.
 
-[CORE results](core-results.txt) retain the runner's results, including its expected
+CORE results (raw log `core-results.txt` stays on the build box only) retain the runner's results,
+including its expected
 upload transport failures, built-in upload retries and explicit approval skip.
 No timeout, retry or guard was changed. Only the developer account label and private
 screenshot directory were replaced with placeholders.
-[Stack results](stack-results.txt) record health, teardown and release.
+Stack results (raw log `stack-results.txt` stays on the build box only) record health, teardown and
+release.
 
 ## Browser steps and observed results
 

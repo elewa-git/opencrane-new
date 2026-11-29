@@ -46,7 +46,8 @@ fixture regression passed in this round with its original assertions. The live
 
 ## Fresh-stack admission and result
 
-The [availability samples](availability-round4.csv) begin at 06:33 UTC and end at
+The availability samples (raw log `availability-round4.csv` stays on the build box only) begin at
+06:33 UTC and end at
 08:06 UTC. Earlier intervals reset when load reached six or a secondary slot no
 longer reported free. A status read returned non-zero during the earlier wait;
 subsequent samples treat unavailable status as busy and reset the interval.

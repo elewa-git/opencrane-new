@@ -89,7 +89,7 @@ No browser page existed, so no failure screenshot could be captured. The full
 journey is FAIL. All 28 startup/service logs were saved before package-down,
 slot release and temporary-app deletion; all three cleanups passed.
 See the [failed-run outcomes](round-3-runner-failure/outcomes.json) and
-[safe import error](round-3-runner-failure/browser-wrong-org.log).
+safe import error (raw log `browser-wrong-org.log` stays on the build box only).
 
 The executable-import, tunnel-cleanup and joined-access tests failed first with
 missing helpers. They passed twice after the existing helpers were tracked beside
@@ -112,8 +112,8 @@ reuse check are NOT RUN. Package-down, stack down and temporary test app cleanup
 passed. Sampled one-minute load ranged from 1.03 to 7.48 during the packaged run.
 The full journey is FAIL. See the [packaged run receipt](round-3-packaged/outcomes.json),
 [browser results](round-3-packaged/browser-product.json),
-[safe browser log](round-3-packaged/browser-product.log),
-[load samples](round-3-packaged/load-during-run.log) and saved screenshots.
+safe browser log (raw log `browser-product.log` stays on the build box only),
+load samples (raw log `load-during-run.log` stays on the build box only) and saved screenshots.
 
 Round 2, 20 November 2026. Product fix: `f4ce844c1`; test-first commit: `c9a572b19`.
 The local source gates, exact-source CI and both image approval consumers pass.
@@ -129,7 +129,7 @@ At product source `b53d05e69496734966c4a10be02b691c5a595527` (worktree head
 image approvals had already passed. Admission qualified after 11 checks over more
 than five minutes: both secondary slots and locks stayed free, no package namespace
 was present, and one-minute load ranged from 0.91 to 1.59. The samples are in
-[admission observations](round-4-run/admission-observations.log).
+admission observations (raw log `admission-observations.log` stays on the build box only).
 
 The guarded package preparation step failed with the exact message:
 `Package command refused; check pins, named secrets and slot ownership`. It created
@@ -139,7 +139,7 @@ Package-down and slot release passed.
 The install refusals, sign-in, owner claim, token refusal and reuse, all role and
 width journeys, cookies, and screenshots are NOT RUN. The overall fresh packaged
 journey remains FAIL. See [outcomes](round-4-run/outcomes.json) and the
-[sanitised command output](round-4-run/package-prepare-error.log).
+sanitised command output (raw log `package-prepare-error.log` stays on the build box only).
 
 ## Round 3 admission wait
 
@@ -154,9 +154,9 @@ the sampler with saved output, the two-hour admission wait ended with another jo
 process still active. No five-minute capacity window qualified. An earlier
 window reached 299 seconds before capacity lookups failed; the final recorded window
 reached 179 seconds with both slots and package stacks free. See the
-[earlier samples](round-3-admission/capacity-early.log),
-[final samples](round-3-admission/capacity.log),
-[busy checks](round-3-admission/admission-observations.log) and
+earlier samples (raw log `capacity-early.log` stays on the build box only),
+final samples (raw log `capacity.log` stays on the build box only),
+busy checks (raw log `admission-observations.log` stays on the build box only) and
 [outcomes](round-3-admission/outcomes.json) record the admission result. No slot was
 claimed, package was installed, sign-in app was created or journey step started.
 There are no screenshots or startup/service logs for this attempt. The overall
@@ -178,7 +178,7 @@ assistant. One manual reload made the composer visible and enabled. See the
 [recorded checks](diagnostic/reload-diagnosis.json),
 [page before reload](diagnostic/before-manual-reload.png),
 [page after reload](diagnostic/after-manual-reload.png) and
-[provisioning times](diagnostic/provisioning.log).
+provisioning times (raw log `provisioning.log` stays on the build box only).
 
 The server could read the projection. The browser had read `/api/chat` only once
 and opened its live connection only after a conversation was selected or created.
@@ -191,10 +191,10 @@ The manual reload above is diagnostic evidence, not a passing product journey.
 
 One-minute load ranged from 2.26 to 10.71 during the diagnostic, including startup
 and cleanup. The peak sample was at 15:15:36 UTC. The
-[30-second load samples](diagnostic/load-during-run.log) and
-[admission log](diagnostic/capacity.log) retain the measurements.
+30-second load samples (raw log `load-during-run.log` stays on the build box only) and
+admission log (raw log `capacity.log` stays on the build box only) retain the measurements.
 The retained dispatcher log contains no timeout or pool-error line; see the
-[dispatcher check](diagnostic/dispatcher-load-check.txt).
+dispatcher check (raw log `dispatcher-load-check.txt` stays on the build box only).
 This short run does not qualify sustained load.
 
 [Safe logs and outcomes](diagnostic/outcomes.json) were kept before teardown.
@@ -216,7 +216,8 @@ sign-in and cookie checks passed at 1280 px, but its first workspace context rea
 returned 403. Admin chat and all member checks were NOT RUN after that refusal.
 The [outcomes](round-2-attempt-1/outcomes.json) retain this run as FAIL.
 
-The [timing record](round-2-attempt-1/join-access-timing.log) identifies a fixture
+The timing record (raw log `join-access-timing.log` stays on the build box only) identifies a
+fixture
 preparation error. The join returned 200 at 16:24:26.984 UTC. The members projection
 completed at 16:24:27.158. The workspace read began at 16:24:27.777 and returned
 403 at 16:24:27.791. OpenFGA completed the join projection at 16:24:28.361.
@@ -229,17 +230,17 @@ had omitted that preparation step. Product access checks remain unchanged.
 A focused fixture test reproduced opening the workspace too early, then passed
 twice after waiting for the actual membership permission. It also asserts that
 the protected workspace request happens exactly once:
-[red](round-2-attempt-1/join-handoff-red.txt),
-[first green](round-2-attempt-1/join-handoff-green-1.txt),
-[second green](round-2-attempt-1/join-handoff-green-2.txt),
-[test](round-2-attempt-1/join-handoff.test.mjs.txt) and
-[corrected helper](round-2-attempt-1/join-handoff.mjs.txt).
+red (raw log `join-handoff-red.txt` stays on the build box only),
+first green (raw log `join-handoff-green-1.txt` stays on the build box only),
+second green (raw log `join-handoff-green-2.txt` stays on the build box only),
+test (raw log `join-handoff.test.mjs.txt` stays on the build box only) and
+corrected helper (raw log `join-handoff.mjs.txt` stays on the build box only).
 The failed request was not retried and this install was not turned into a PASS.
 
 Sampled one-minute load ranged from 4.01 to 12.92. The dispatcher recorded one
 connection-pool timeout for the `dream-memory` queue at 16:24:31.145 UTC; see the
-[load samples](round-2-attempt-1/load-during-run.log) and
-[dispatcher log](round-2-attempt-1/worker-dispatcher-7c6bd7d6c7-d4jdq.log).
+load samples (raw log `load-during-run.log` stays on the build box only) and
+dispatcher log (raw log `worker-dispatcher-7c6bd7d6c7-d4jdq.log` stays on the build box only).
 No pool or timeout setting was changed. Six screenshots and service logs were
 kept before teardown. The failure screenshot could not be captured, so that
 part of the evidence is PARTIAL. The owned package, slot claim and temporary
@@ -254,8 +255,8 @@ post-claim check then found that the other slot was no longer free. The run stop
 before package preparation, with no namespace, volumes or temporary sign-in app
 created. Its own package-down and down checks passed. See the
 [admission outcomes](round-2-admission/outcomes.json),
-[capacity samples](round-2-admission/capacity.log) and
-[runner output](round-2-admission/run.log).
+capacity samples (raw log `capacity.log` stays on the build box only) and
+runner output (raw log `run.log` stays on the build box only).
 
 This is an admission FAIL, not a product journey. Requalification after the fixture
 correction is NOT RUN. The three-hour work limit leaves insufficient time for a new
@@ -286,7 +287,8 @@ mode. See the [source checks](checks.md).
 [application packaging](https://github.com/elewa-git/opencrane-new/actions/runs/44730045363)
 and [scanner packaging](https://github.com/elewa-git/opencrane-new/actions/runs/44729074136)
 succeeded on the exact source above before any install. The real approval consumers
-accepted both artifacts. [Safe approval results](image-approvals.txt) record the
+accepted both artifacts. Safe approval results (raw log `image-approvals.txt` stays on the build box
+only) record the
 accepted run ids and image digests. Package preparation and preflight fetched them again.
 
 The digests below belong to the latest install. Each earlier attempt also used
@@ -374,8 +376,10 @@ screenshots were kept before teardown; the namespace, claim and temporary app we
 A focused real-socket test reproduced the open-tunnel fault before its fix. It
 failed with `Qualification cleanup leaves its CONNECT tunnel open` and
 `false !== true`. The fixture now tracks and destroys its own sockets when closing
-its listeners. The unchanged test passed twice afterwards: [red](fixture-cleanup-red.txt),
-[first green](fixture-cleanup-green.txt), [second green](fixture-cleanup-green-2.txt).
+its listeners. The unchanged test passed twice afterwards: red (raw log `fixture-cleanup-red.txt`
+stays on the build box only),
+first green (raw log `fixture-cleanup-green.txt` stays on the build box only), second green (raw log
+`fixture-cleanup-green-2.txt` stays on the build box only).
 No product check or
 assertion was weakened, and no retry, sleep or longer timeout concealed a failure.
 
@@ -419,7 +423,8 @@ admission were unchanged. Private-memory qualification is not claimed.
 ## Retained evidence
 
 The [latest outcomes](live/outcomes.json), [browser results](live/browser-product.json),
-[sign-in refusals](live/browser-wrong-org.json), [capacity log](live/capacity.log),
+[sign-in refusals](live/browser-wrong-org.json), capacity log (raw log `capacity.log` stays on the
+build box only),
 [installation record](live/installation.json), [resource identities](live/resources.json)
 and safe startup/service logs were copied before teardown. Full safe service logs
 and the exact qualification scripts are also retained in the private fleet receipts.
@@ -430,7 +435,7 @@ and the exact qualification scripts are also retained in the private fleet recei
 - [Token reuse refused with an empty token input](live/token-reuse-1280.png).
 - [Workspace after provisioning](live/failed-product.png).
 - [Earlier People failure](earlier-people/failed-product.png).
-- [Provisioning events](live/provisioning.log).
+- Provisioning events (raw log `provisioning.log` stays on the build box only).
 
 Fresh volume identities from the latest install:
 

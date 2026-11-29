@@ -14,7 +14,8 @@ Both secondary slots were free, no package stack was up, and the one-minute load
 stayed below six for more than eleven minutes before the claim. Sampling ran every
 30 seconds while the final required tests finished. The [claim sample](claim-gate.json)
 was 17 seconds old and both slots were checked again immediately before `claim.sh`.
-The [continuous samples](load-wait.jsonl) include an earlier background measurement
+The continuous samples (raw log `load-wait.jsonl` stays on the build box only) include an earlier
+background measurement
 period and the current qualification period. Earlier high load reset the window.
 All required source checks completed before startup.
 
@@ -51,7 +52,8 @@ All required source checks completed before startup.
 
 `up.sh --fresh`, `status.sh` and `down.sh`: PASS, exit 0. The
 [run result](run-result.json) records the tested head and copy-before-teardown flag.
-The [startup and journey output](up.log), [status](status.log), [teardown](down.log)
+The startup and journey output (raw log `up.log` stays on the build box only), status (raw log
+`status.log` stays on the build box only), teardown (raw log `down.log` stays on the build box only)
 and [service log index](service-logs.md) are retained. Logs use the repository's
 secret sanitiser plus private-path and email redaction.
 
