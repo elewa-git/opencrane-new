@@ -31,6 +31,9 @@ try:
         root.geometry(f'{width}x600')
         root.update()
         assert window.text.winfo_width() <= width
+        assert window.status.winfo_ismapped(), 'Keep the idle message on screen'
+        status_bottom = window.status.winfo_y() + window.status.winfo_height()
+        assert status_bottom <= root.winfo_height(), 'Show the whole idle message'
     print('PASS read-only terminal widgets, literal output, result and idle at both widths')
 finally:
     root.destroy()
