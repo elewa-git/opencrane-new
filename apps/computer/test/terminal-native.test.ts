@@ -1,3 +1,4 @@
+import { screenshotDesktop } from '../../server/test/support/screenshot-desktop.ts';
 import { expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { uploadComputer, openComputerBridge } from '../../server/test/support/upload-computer.ts';
@@ -72,3 +73,17 @@ async function displayedOutput(computer: Awaited<ReturnType<typeof uploadCompute
   return computer.exec('setpriv', '--reuid=1002', '--regid=1002', '--clear-groups',
     'env', 'DISPLAY=:1', '/usr/bin/python3', '-c', readClipboard);
 }
+
+it('keeps the standalone desktop terminal open with an idle message', async () => {
+  const desktop = await screenshotDesktop();
+  try {
+    async function title() {
+      return desktop.exec('setpriv', '--reuid=1002', '--regid=1002', '--clear-groups',
+        'env', 'DISPLAY=:1', 'xdotool', 'search', '--onlyvisible', '--name',
+        '^Assistant terminal:', 'getwindowname');
+    }
+    await expect.poll(title).toBe('Assistant terminal: Idle');
+  } finally {
+    await desktop.close();
+  }
+}, 60_000);
