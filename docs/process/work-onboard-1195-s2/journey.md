@@ -11,13 +11,20 @@ Missing evidence or unfinished deletion keeps the restored site closed.
 
 ## Fresh packaged journey
 
-**NOT RUN** The total slot-wait allowance ended without a claim. The wait was
-split around rebases and required checks. The final 12-minute wait used
-`eb38cba3e`, after its local gates and image approvals passed. All 24 samples
-had load above six (7.14 to 28.34). Slot 1 and load were checked
-every 30 seconds. The required five quiet minutes never began in that window.
-No package was started and no claimed slot needed teardown. Temporary wrapping
-keys were removed. The live pilot in slot 2 was not touched.
+**NOT RUN** The requested 30-minute wait ended without all start conditions
+being met. Slot 1 was free at the final check, but it was intermittently running
+another development stack during the wait. The one-minute load repeatedly rose
+above six, reaching 30.62; no five-minute quiet period completed. Several status
+checks timed out while the host was heavily loaded. No slot was claimed and no
+package was started. Slot 2, the live pilot, was not touched. There was no model
+spend and no development-host exception use.
+
+The packaged journey was not run: onboarding, the scheduled verified backup,
+the later Memory forget, restore, restored survey answers and approved persona,
+absence of the forgotten fact, and refusal when the backup key part is withheld
+remain untested at 1280 and 390 px. No screenshots or new browser evidence were
+captured. The existing images show the earlier restore behaviour and do not
+qualify this fix.
 
 The prepared journey would use application and scanner images approved for
 `85c7c60de5ea7d9c8b0dd5d8722ac0ffc8437c7d`. Both approval runs passed. Their
