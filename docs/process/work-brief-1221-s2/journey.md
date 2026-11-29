@@ -198,6 +198,7 @@ The earlier screenshots and image checks do not qualify the changed source.
 | Rebuilt image, native computer and volume tests | PASS: eight tests, twice; 32.33 s and 33.26 s |
 | Rebuilt image contents and licence checks | PASS: 394 components and 104 notice files; unchanged inventory |
 | Package source/image check after updating the pins | PASS |
+| Source-permissions Docker fixture | PASS: one test, twice; 12.37 s and 4.30 s |
 | Typecheck, including package and dev-stack code | PASS |
 | Event catalogue | PASS: 176 types |
 | Knip | PASS; two existing configuration hints |
@@ -232,3 +233,18 @@ The eight native and volume tests passed twice on the new image. These checks us
 the local model stand-in and do not start a shared stack. Their raw logs are
 `computer-build.log`, `package-licences-red.log`, `image-native1.log` and
 `image-native2.log`.
+
+Hosted run `46280754628` reached the source-permissions fixture and failed because
+the fixture did not create `opencrane-web.py`. The production Dockerfile now makes
+that file executable. The same test failed locally before the fix. Test commit
+`0f0067d0a` first added checks for the command link and executable access. The
+fixture then gained the missing file with the same private permissions as its
+other source files. It still runs the real Dockerfile permission commands and
+checks every source file as UID 1000 with a read-only root. Both complete runs pass.
+
+The dev-stack typecheck passes. ESLint also passes with no warnings, using the
+dev-stack TypeScript settings explicitly because the root ESLint command excludes
+infrastructure files. No repository lint setting changed. This fix changes only
+the test fixture; the checked computer image and its source hashes are unchanged.
+Raw logs include `source-permissions-red.log`, `source-permissions-final1.log`
+and `source-permissions-final2.log`.
