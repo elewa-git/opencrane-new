@@ -77,3 +77,12 @@ it('ends interrupted commands and clears the previous turn on the next command',
   test.mirror.end(test.input.id);
   expect(test.current().idle).toBe(false);
 });
+
+it('keeps complete Unicode characters when trimming long output', () => {
+  const test = fixture();
+  test.command('item/started');
+  const tail = 'b'.repeat(16_383);
+  const delta = `${'a'.repeat(1000)}😀${tail}`;
+  test.notify('item/commandExecution/outputDelta', { itemId: 'command', delta });
+  expect(test.current().commands[0]?.output).toBe(`[Earlier output omitted]\n😀${tail}`);
+});
