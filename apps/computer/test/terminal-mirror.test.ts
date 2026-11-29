@@ -86,3 +86,16 @@ it('keeps complete Unicode characters when trimming long output', () => {
   test.notify('item/commandExecution/outputDelta', { itemId: 'command', delta });
   expect(test.current().commands[0]?.output).toBe(`[Earlier output omitted]\n😀${tail}`);
 });
+
+it('keeps executor output that arrives before the native command start', () => {
+  const test = fixture();
+  test.notify('item/commandExecution/outputSnapshot', { itemId: 'command', output: 'first\n' });
+  test.command('item/started');
+  expect(test.current().commands[0]?.output).toBe('first\n');
+  test.notify('item/commandExecution/outputSnapshot', { itemId: 'command', output: 'first\nlast\n' });
+  test.notify('item/commandExecution/outputDelta', { itemId: 'command', delta: 'last\n' });
+  expect(test.current().commands[0]?.output).toBe('first\nlast\n');
+  test.command('item/completed', { exitCode: 0, aggregatedOutput: 'first\nlast\n' });
+  test.notify('item/commandExecution/outputSnapshot', { itemId: 'command', output: 'late' });
+  expect(test.current().commands[0]?.output).toBe('first\nlast\n');
+});
