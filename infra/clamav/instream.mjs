@@ -47,8 +47,8 @@ export function scanClamd(bytes, connection, signal) {
       }
     }
     function complete() {
-      const bytes = Buffer.concat(chunks);
-      const reply = bytes.toString('utf8');
+      const replyBytes = Buffer.concat(chunks);
+      const reply = replyBytes.toString('utf8');
       if (reply === 'stream: OK\0') {
         finish(undefined, 'clean');
       } else if (/^stream: [\x20-\x7e]+ FOUND\0$/u.test(reply)) {

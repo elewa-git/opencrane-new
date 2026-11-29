@@ -54,6 +54,7 @@ async function monitorLeadership(signal: AbortSignal,
       await delay(100, undefined, delayOptions);
     }
   } catch {
+    // Cancel the protected work if the ownership check throws; the database lock may be lost.
     cancel();
   }
 }
