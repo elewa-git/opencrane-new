@@ -6,7 +6,7 @@ import { envelope } from '@opencrane/models';
 import { natsFixture } from '@opencrane/event-store/testing';
 import { memoryKeys, memoryScopeId, pgDb } from '@opencrane/projections';
 import { restoreTargetFixture } from './pilot-restore-target-fixture.ts';
-import { captureMemberKeys, currentMemoryArchiveId } from './pilot-member-keys.ts';
+import { captureMemberKeys, currentMemoryArchiveIdentity } from './pilot-member-keys.ts';
 import { captureMemoryHistory } from './pilot-memory-history.ts';
 import { packageRestoreTarget } from './pilot-restore-target.ts';
 import { restorePilotBackup } from './pilot-restore.ts';
@@ -247,11 +247,12 @@ async function keepsLaterForgetAfterRestoringOlderBackup() {
   const history = await captureMemoryHistory(source.store, 'dev');
   const currentArchive = join(options.directory, 'current-member-keys');
   await rm(currentArchive);
-  const currentIdentity = { id: currentMemoryArchiveId, silo: 'dev', sequence: history.sequence };
+  const metadata = Buffer.from(JSON.stringify(history));
+  const currentIdentity = currentMemoryArchiveIdentity(history, metadata);
   const currentDirectories = { personal: join(fixture.directory, 'source-personal'),
     memory: sourceMemory };
   await captureMemberKeys(currentArchive, currentIdentity, options.backupKeyFile, currentDirectories);
-  await writeFile(join(options.directory, 'current-memory-events.json'), JSON.stringify(history),
+  await writeFile(join(options.directory, 'current-memory-events.json'), metadata,
     { mode: 0o600 });
   await expect(restorePilotBackup(options, runtime!.target)).rejects.toMatchObject({
     stage: 'database', cause: { message: 'Stop after verified database replacement' },

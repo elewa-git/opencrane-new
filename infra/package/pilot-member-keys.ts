@@ -1,6 +1,7 @@
 import { link, mkdir, mkdtemp, open, opendir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { checkCurrentMemoryHistory, readCurrentMemoryHistory, type MemoryRecoveryPoint }
+import { checkCurrentMemoryHistory, maximumMemoryHistoryBytes, parseCurrentMemoryHistory,
+  type MemoryRecoveryPoint }
   from './pilot-memory-history.ts';
 import { join } from 'node:path';
 import {
@@ -9,10 +10,10 @@ import {
 } from '@opencrane/events';
 import { onboardingKeyIdentity, type conversationKeys } from '@opencrane/projections';
 import { z } from 'zod';
-import { beginBackupDecryption, beginBackupEncryption, privateDirectory } from './backup-bytes.ts';
+import { beginBackupDecryption, beginBackupEncryption, hashBackupBytes,
+  privateDirectory } from './backup-bytes.ts';
 import { readBackupKey, readPrivateFile } from './event-restore.ts';
 
-export const currentMemoryArchiveId = 'current-memory';
 export const pilotBackupKeyFile = '/run/opencrane/files/pilot-backup-key';
 export const pilotKeyDirectories = {
   personal: '/var/lib/opencrane/personal-secrets/keys',
@@ -31,6 +32,11 @@ const keyArchive = z.object({
 }).strict();
 export type MemberKeyArchive = z.infer<typeof keyArchive>;
 type BackupIdentity = { id: string; silo: string; sequence: number };
+
+export function currentMemoryArchiveIdentity(point: MemoryRecoveryPoint, metadata: Buffer) {
+  const digest = hashBackupBytes(metadata);
+  return { id: `current-memory:${digest}`, silo: point.silo, sequence: point.sequence };
+}
 
 export class MemberKeysUnavailable extends Error {
   constructor(cause?: unknown) {
@@ -204,10 +210,12 @@ export async function withCurrentMemoryErasures(keys: MemberKeyArchive, director
   let temporary: string | undefined;
   try {
     const historyFile = join(directory, 'current-memory-events.json');
-    const history = readCurrentMemoryHistory(historyFile, point);
+    const metadata = readPrivateFile(historyFile, maximumMemoryHistoryBytes);
+    const history = parseCurrentMemoryHistory(metadata, point);
     const archiveFile = join(directory, 'current-member-keys');
     const bytes = readPrivateFile(archiveFile, maximumMemberKeyArchiveBytes);
-    const identity = { id: currentMemoryArchiveId, silo: point.silo, sequence: history.sequence };
+    // Bind the records to these encrypted keys so an omitted forget cannot hide unfinished erasure.
+    const identity = currentMemoryArchiveIdentity(history, metadata);
     const archive = openMemberKeyArchive(bytes, identity, backupKeyFile);
     temporary = await mkdtemp(join(tmpdir(), 'pilot-current-memory-'));
     const currentDirectory = join(temporary, 'keys');
@@ -215,7 +223,7 @@ export async function withCurrentMemoryErasures(keys: MemberKeyArchive, director
     const current = archive.memory;
     const records = new Map(Object.entries(current));
     await installKeyFolder(currentDirectory, records);
-    await checkCurrentMemoryHistory(currentDirectory, point, historyFile);
+    await checkCurrentMemoryHistory(currentDirectory, history);
     const memory = { ...keys.memory };
     for (const [name, value] of Object.entries(memory)) {
       const latest = current[name];

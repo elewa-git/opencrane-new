@@ -2,7 +2,7 @@ import { writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { z } from 'zod';
 import { connectNats, createEventStore } from '@opencrane/event-store';
-import { captureMemberKeys, currentMemoryArchiveId, pilotBackupKeyFile, pilotKeyDirectories } from './pilot-member-keys.ts';
+import { captureMemberKeys, currentMemoryArchiveIdentity, pilotBackupKeyFile, pilotKeyDirectories } from './pilot-member-keys.ts';
 import { captureMemoryHistory, checkCurrentMemoryHistory } from './pilot-memory-history.ts';
 import { restoreKube } from './pilot-restore-kube.ts';
 
@@ -34,12 +34,12 @@ export async function exportCurrentMemoryEvidence(directory: string,
     const history = await captureMemoryHistory(store, silo);
     const bytes = Buffer.from(JSON.stringify(history));
     const target = join(directory, 'current-member-keys');
-    const identity = { id: currentMemoryArchiveId, silo, sequence: history.sequence };
+    const identity = currentMemoryArchiveIdentity(history, bytes);
     await captureMemberKeys(target, identity, backupKeyFile, pilotKeyDirectories);
     const historyFile = join(directory, 'current-memory-events.json');
     await writeFile(historyFile, bytes,
       { mode: 0o600, flag: 'wx', flush: true });
-    await checkCurrentMemoryHistory(pilotKeyDirectories.memory, history, historyFile);
+    await checkCurrentMemoryHistory(pilotKeyDirectories.memory, history);
     await requireStoppedSource(deadline);
     if (await store.head(undefined, store.clock.now() + 2000) !== history.sequence) {
       throw new Error('Source history changed during the export');

@@ -2931,8 +2931,9 @@ It authenticates surviving values and refuses incomplete deletion.
 
 The Job writes `current-member-keys` and `current-memory-events.json` into
 `/backups/sets`, with file mode 0600. The key archive uses the same authenticated
-encryption as the backup. It names this export, the silo and current event position
-in the encryption check. The event file names the same silo and position. Recovery
+encryption as the backup. Its encryption check binds the exact event-file bytes,
+the silo and current event position. Changing the event file invalidates the key
+archive, even if the silo and position stay the same. Recovery
 opens a temporary private copy of the Memory keys on the Job's memory-backed disk,
 checks it, then removes it. These files stay beside the selected backup set in
 the export archive. The existing catalogue can copy them without mounting live keys.

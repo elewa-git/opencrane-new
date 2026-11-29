@@ -8,7 +8,8 @@ import { envelope } from '@opencrane/models';
 import { memoryKeys, memoryScopeId } from '@opencrane/projections';
 import { captureMemoryHistory } from './pilot-memory-history.ts';
 import { captureMemberKeys, openMemberKeyArchive, restoreMemberKeys,
-  withCurrentMemoryErasures, pilotKeyDirectories, currentMemoryArchiveId } from './pilot-member-keys.ts';
+  withCurrentMemoryErasures, pilotKeyDirectories,
+  currentMemoryArchiveIdentity } from './pilot-member-keys.ts';
 
 function value(identity: MemoryIdentity, directory: string, dependent = false) {
   const keys = memoryKeys(directory);
@@ -71,12 +72,13 @@ async function historyFixture() {
   const laterEvents = [forgotten];
   await source.seed(laterEvents);
   const history = await captureMemoryHistory(source.store, 'dev');
-  await writeFile(join(directory, 'current-memory-events.json'), JSON.stringify(history),
+  const metadata = Buffer.from(JSON.stringify(history));
+  await writeFile(join(directory, 'current-memory-events.json'), metadata,
     { mode: 0o600 });
   const currentArchive = join(directory, 'current-member-keys');
   async function refreshEvidence() {
     await rm(currentArchive, { force: true });
-    const identity = { id: currentMemoryArchiveId, silo: 'dev', sequence: history.sequence };
+    const identity = currentMemoryArchiveIdentity(history, metadata);
     await captureMemberKeys(currentArchive, identity, keyFile, directories);
   }
   await refreshEvidence();

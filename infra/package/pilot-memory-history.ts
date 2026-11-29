@@ -2,15 +2,15 @@ import { z } from 'zod';
 import type { EventStore, StoredEvent } from '@opencrane/event-store';
 import { memoryForgottenEventSchema, memoryValueEventSchema } from '@opencrane/events';
 import { authenticateMemoryRevisions, checkMemoryRevisionKeys } from './memory-restore-check.ts';
-import { readPrivateFile } from './event-restore.ts';
 
 const memoryEvent = z.union([memoryForgottenEventSchema, memoryValueEventSchema]);
 const storedMemoryEvent = z.object({ sequence: z.number().int().positive().safe(), event: memoryEvent });
 const evidenceSchema = z.object({ silo: z.string().min(1),
   sequence: z.number().int().nonnegative().safe().max(100_000), events: z.array(storedMemoryEvent).max(100_000),
 }).strict();
-const maximumBytes = 64 * 1024 * 1024;
+export const maximumMemoryHistoryBytes = 64 * 1024 * 1024;
 export type MemoryRecoveryPoint = { silo: string; sequence: number };
+export type CurrentMemoryHistory = Awaited<ReturnType<typeof captureMemoryHistory>>;
 
 export async function captureMemoryHistory(store: EventStore, silo: string) {
   const deadline = store.clock.now() + 60_000;
@@ -31,7 +31,7 @@ export async function captureMemoryHistory(store: EventStore, silo: string) {
     }
     memoryEvent.parse(stored.event);
     bytes += Buffer.byteLength(JSON.stringify(stored));
-    if (bytes > maximumBytes) {
+    if (bytes > maximumMemoryHistoryBytes) {
       throw new Error('Current Memory history is too large');
     }
     events.push(stored);
@@ -40,14 +40,13 @@ export async function captureMemoryHistory(store: EventStore, silo: string) {
     throw new Error('Current history changed');
   }
   const history = { silo, sequence, events };
-  if (Buffer.byteLength(JSON.stringify(history)) > maximumBytes) {
+  if (Buffer.byteLength(JSON.stringify(history)) > maximumMemoryHistoryBytes) {
     throw new Error('Current Memory history is too large');
   }
   return history;
 }
 
-export function readCurrentMemoryHistory(file: string, point: MemoryRecoveryPoint) {
-  const bytes = readPrivateFile(file, maximumBytes);
+export function parseCurrentMemoryHistory(bytes: Buffer, point: MemoryRecoveryPoint) {
   const evidence = evidenceSchema.parse(JSON.parse(bytes.toString('utf8')));
   if (evidence.silo !== point.silo || evidence.sequence < point.sequence) {
     throw new Error('Current Memory evidence predates the backup or belongs to another silo');
@@ -63,9 +62,7 @@ export function readCurrentMemoryHistory(file: string, point: MemoryRecoveryPoin
   return evidence;
 }
 
-export async function checkCurrentMemoryHistory(directory: string, point: MemoryRecoveryPoint,
-  file: string) {
-  const evidence = readCurrentMemoryHistory(file, point);
+export async function checkCurrentMemoryHistory(directory: string, evidence: CurrentMemoryHistory) {
   const deadline = performance.now() + 60_000;
   function checkTime() {
     if (performance.now() >= deadline) {

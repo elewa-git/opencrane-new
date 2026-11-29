@@ -8,7 +8,8 @@ import { z } from 'zod';
 import { createEventStore } from '@opencrane/event-store';
 import { captureMemoryHistory } from './pilot-memory-history.ts';
 import { collectEventBackup } from './event-backup.ts';
-import { captureMemberKeys, currentMemoryArchiveId, type MemberKeyDirectories } from './pilot-member-keys.ts';
+import { captureMemberKeys, currentMemoryArchiveIdentity,
+  type MemberKeyDirectories } from './pilot-member-keys.ts';
 
 type CapturedKeys = { sequence: number; directories: MemberKeyDirectories };
 
@@ -79,9 +80,10 @@ export async function pilotBackupFixture(eventSource?: Parameters<typeof collect
     const store = await createEventStore(eventSource);
     history = await captureMemoryHistory(store, options.silo);
   }
-  await writeFile(join(directory, 'current-memory-events.json'), JSON.stringify(history),
+  const metadata = Buffer.from(JSON.stringify(history));
+  await writeFile(join(directory, 'current-memory-events.json'), metadata,
     { mode: 0o600 });
-  const currentIdentity = { id: currentMemoryArchiveId, silo: options.silo, sequence };
+  const currentIdentity = currentMemoryArchiveIdentity(history, metadata);
   const currentDirectories = capturedKeys?.directories ?? keyDirectories;
   await captureMemberKeys(join(directory, 'current-member-keys'), currentIdentity, backupKeyFile,
     currentDirectories);
