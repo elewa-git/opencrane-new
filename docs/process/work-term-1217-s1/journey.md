@@ -2,7 +2,7 @@
 
 Journey on a fresh dev stack: NOT RUN
 
-The source checks are in progress. The required packaged journey will use secondary
+The local checks below pass. The required packaged journey will use secondary
 slot 1, after CI approves the exact product commit. Slot 2 holds the pilot and is
 excluded from this work.
 
@@ -22,17 +22,21 @@ It checks command execution and the viewer, without calling a paid model.
 
 ## Source checks
 
-- PASS: 144 focused tests, twice. These cover command masking, live output,
+- PASS: 154 focused tests, twice. The 38 affected tests pass twice after the final
+  clean-up. These cover command masking, live output,
   results, idle state, limits and whole Unicode characters.
-- PASS: the real Codex command and Tk widget fixture, twice, then once more with
-  the final production image. The widgets refuse text edits at both widths.
+- PASS: the final installed image runs a real Codex command and the Tk widget
+  fixture twice. The displayed text contains the first output line while the command
+  is still running, then both lines, exit code and duration. The widgets refuse text
+  edits at both widths.
 - PASS: the read-only check fails when editing is deliberately enabled and passes
   after the guard is restored.
 - PASS: full typecheck, event catalogue (175 types), Knip, changed-file ESLint,
-  changelog lint and Markdown lint. The computer and journey typechecks also pass
-  after the final code changes.
+  changelog lint and Markdown lint. The final computer typecheck also passes.
+  The dev-stack files pass ESLint with their own TypeScript project configuration.
 - PASS: the final image contains the current source and passes its installed-file
   checks. Its licence review accepts all 400 components and records 516 notice files.
+- PASS: the 11 CI fixture-selection tests, twice.
 - PASS: public privacy and secret scans before publishing the computer image.
 - NOT RUN: fresh packaged journey. CI and both package approvals must pass for the
   pushed product commit first.
@@ -44,11 +48,12 @@ split by the output limit before that cause was fixed.
 The implementation shares Activity's command redactor and labels. The driver type
 was moved out of the large turn runner. The terminal uses a private pipe and a Tk
 window, without a command input or a new network listener. Shipped code changes:
-482 added plus deleted lines, excluding generated image and licence records.
+639 added plus deleted lines, excluding generated image and licence records.
 
 Raw logs and scan captures stay outside the repository. Relevant file names are
 `term-1217-native-final.log`, `term-1217-readonly-mutation.log`,
-`qualified-build.log`, `qualified-contents.log` and `qualified-licences.log`.
+`complete-build.log`, `complete-contents.log`, `complete-licences.log`,
+`complete-native-1.log` and `complete-native-2.log`.
 
 ## Desktop stop checks
 
@@ -65,3 +70,24 @@ pass. No process-inspection rights were added.
 The final image's installed-source check, real command fixture and 400-component
 licence review pass after this correction. CI must approve the corrected pushed
 commit before the packaged journey starts.
+
+## First live output line
+
+The native command watcher attached after the process started. It missed the first
+output line, although that line appeared in the final command result. The stronger
+native test failed against the previous image for that reason. The regression test
+commit is `6bf2ae5a8`.
+
+The supervisor now reads the existing executor output stream and keeps a bounded
+copy for the bridge. The bridge matches its thread to an active turn that allows
+local commands. Early output can arrive before the command-start notification;
+the terminal keeps it until that notification arrives. The tests also check that
+restricted turns, finished turns and file helpers cannot forward this output, and
+that none of it enters the saved journal.
+
+The implementation shares the output limit and Unicode trimming function between
+the supervisor and terminal. It reuses the same bounded pipe writer for both
+connections. The native test reads the text displayed in the real window and waits
+for the turn-completed report directly, rather than assuming that it arrives when
+the command finishes. The screenshot fixture supplies an empty terminal pipe and
+passes its idle-window check.

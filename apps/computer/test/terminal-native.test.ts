@@ -45,6 +45,9 @@ it('mirrors real native command output before it exits', async () => {
     expect(displayed).toContain('Running');
     expect(displayed).not.toContain('Terminal command finished');
     await expect.poll(title, { timeout: 30_000 }).toBe('Assistant terminal: Idle');
+    const result = await displayedOutput(computer);
+    expect(result).toContain('Terminal command finished');
+    expect(result).toMatch(/Exit 0 · [0-9]+ ms/u);
     await finished.promise;
     const requests = await computer.requests();
     expect(requests).toContain('Terminal output is live');
