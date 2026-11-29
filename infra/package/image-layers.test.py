@@ -60,11 +60,14 @@ class SourceReviewTests(unittest.TestCase):
                 actual = hashlib.sha256(Path(path).read_bytes()).hexdigest()
                 self.assertEqual(actual, review[hash_field])
 
-    def test_provider_runtime_paths_are_permitted(self):
+    def test_provider_and_memory_runtime_paths_are_permitted(self):
         checker = ImageLayerTests("test_development_files_stay_within_the_narrow_allowlist")
         checker.paths = {
             "app/infra/package/web-page.mjs", "app/infra/package/provider-secrets.mjs",
             "app/infra/package/model-settings.ts", "app/infra/dev-stack/journey-guard.ts",
+            "app/infra/package/pilot-memory-history.ts",
+            "app/infra/package/pilot-memory-evidence.ts",
+            "app/infra/package/memory-restore-check.ts",
         }
         checker.test_development_files_stay_within_the_narrow_allowlist()
 
