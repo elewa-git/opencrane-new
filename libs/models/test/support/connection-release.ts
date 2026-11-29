@@ -4,9 +4,9 @@ import { envelope } from '../../src/actor.ts';
 
 export async function seedKeyAssistant(nats: Awaited<ReturnType<typeof natsFixture>>,
   userId: string, assistantId = userId, kind: 'personal' | 'team' = 'personal') {
-  await nats.seed([envelope('test', `assistant-${assistantId}`, 'assistant.created', {
-    assistantId, ownerId: userId, kind,
-  })]);
+  const data = { assistantId, ownerId: userId, kind };
+  const created = envelope('test', `assistant-${assistantId}`, 'assistant.created', data);
+  await nats.seed([created]);
 }
 
 export function releaseDigest(value: unknown) {

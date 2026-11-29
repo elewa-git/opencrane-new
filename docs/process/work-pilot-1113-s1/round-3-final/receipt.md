@@ -9,11 +9,13 @@ product `bf0a059d8ba7607c8c0b571a2a07e53a2f777a1c`. Exact-source CI and both rea
 image approval consumers passed before the claim. The application digest was
 `cc2afd57dc01fca26b9ef766a54850ccd1cd3213dd0fe56808993de90e4fcf01`; the scanner
 was `db39363ab4d5d47d8194d5a6260791f057ef44e2f5c88c5bd3245125fc9e38ce`.
-See [approval lookups](image-approvals.txt) and [installation identity](installation.json).
+See approval lookups (raw log `image-approvals.txt` stays on the build box only) and [installation
+identity](installation.json).
 
 The run claimed secondary slot 1 only after both slots and package stacks were
 free, no other journey was active, and load stayed below 6 for five minutes.
-The validated pre-claim [capacity record](capacity.log) was saved before claiming.
+The validated pre-claim capacity record (raw log `capacity.log` stays on the build box only) was
+saved before claiming.
 It used guarded package preparation, private settings, Helm package-up and
 package-check, with a new namespace and volumes. Compose was not started.
 All dev-stack commands named the secondary id. The owner stack was not touched.
@@ -51,7 +53,8 @@ application code is unchanged. The branch tip was restored after teardown.
 
 The [browser results](browser-product.json) retain each observed result.
 [Coordinator outcomes](outcomes.json) retain cleanup. The sampled one-minute load
-ranged from 1.15 to 4.56, peaking at 23:19:00 UTC; see [load samples](load-during-run.log).
+ranged from 1.15 to 4.56, peaking at 23:19:00 UTC; see load samples (raw log `load-during-run.log`
+stays on the build box only).
 
 ## Remaining member failure
 
@@ -61,13 +64,15 @@ an outcome-unknown queued draft. Its form value is masked. The request trace
 records conversation creation HTTP 200 and no following message POST.
 
 The server accepted creation at 23:20:10.616 UTC. The content projection completed
-at 23:20:10.661, in 14 ms; see [projection timing](creation-projection.log).
+at 23:20:10.661, in 14 ms; see projection timing (raw log `creation-projection.log` stays on the
+build box only).
 The client then performed its existing creation catch-up reads, but the new
 conversation did not appear in the authorised list. It kept the draft and did
 not send a message. No access check was bypassed and no request was manually retried.
 
 The dispatcher had [three restarts](dispatcher-status.json), with exit code 1
-rather than an OOM termination. Its current [service log](worker-dispatcher-7d66ccfd88-hf9tn.log)
+rather than an OOM termination. Its current service log (raw log
+`worker-dispatcher-7d66ccfd88-hf9tn.log` stays on the build box only)
 records PostgreSQL connection-pool timeouts, including the `update-openfga` queue.
 This identifies a stalled permission-processing path; the precise reason for
 its earlier exits remains unconfirmed because previous-container logs were not

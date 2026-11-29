@@ -5,12 +5,14 @@ Implementation: `a834c3bab`, following failing-first commits `f013943e7` and `a2
 
 ## Findings and failing-first evidence
 
-1. Unsafe default: the [focused red run](logs/round-3/flags-red.txt) failed all three
+1. Unsafe default: the focused red run (raw log `flags-red.txt` stays on the build box only) failed
+all three
    selected tests. No-argument execution invoked a mutating host command, explicit
    apply was unknown and usage did not document it. The script now defaults to dry
    run and accepts exactly one explicit `--apply` to permit changes. Invalid flags
    refuse before host checks. No bootstrap was run on the actual host in this round.
-2. Stale operator statements: the [contract red run](logs/round-3/contract-red.txt)
+2. Stale operator statements: the contract red run (raw log `contract-red.txt` stays on the build
+box only)
    failed against the old VM README. Both VM guides, the ledger and release note now
    describe the completed one-person packaged PASS and its final peaks, remove
    concurrent three-person instructions and retain the unqualified-minimum limit.
@@ -26,7 +28,7 @@ corrected to cover the directories the bootstrap can change, before the focused
 failing-first run above. Two runs started before the output correction each passed 30/31: the unchanged
 output assertion caught the missing lowercase `ready` marker. The completion text
 now says that the dry-run plan is ready; the assertion was retained. The
-[focused correction](logs/round-3/output-fix.txt) passed 3/3.
+focused correction (raw log `output-fix.txt` stays on the build box only) passed 3/3.
 
 ## Test scope and cleanup
 
@@ -36,7 +38,7 @@ identical owned rerun. Every guarded path, binary and unknown ownership marker
 refuses before writes in default, dry-run and apply modes. Snapshots compare file
 contents, permissions, ownership, directories and symlink targets. The existing
 replaced-executable refusal also uses apply and requires no mutating step output.
-The [snapshot cleanup check](logs/round-3/snapshot-cleanup.txt) passed 2/2.
+The snapshot cleanup check (raw log `snapshot-cleanup.txt` stays on the build box only) passed 2/2.
 
 Reuse the existing container fixture and Node test runner. Share the host snapshot
 helper and usage output rather than copying their rules. Keep parsing before host
@@ -57,16 +59,16 @@ The command was `nice -n 10 node --test infra/vm/bootstrap.test.mjs`.
 
 | Check | Result | Evidence |
 | --- | --- | --- |
-| Changed tests, twice | PASS | [First run](logs/round-3/pass1.txt), [second run](logs/round-3/pass2.txt) |
-| Workspace, package and dev-stack typecheck | PASS | [Output](logs/round-3/typecheck.txt) |
-| Event catalogue | PASS | [174 event types](logs/round-3/events.txt) |
-| Knip | PASS | [Two existing configuration hints](logs/round-3/knip.txt) |
-| Changelog lint | PASS | [Output](logs/round-3/changelog.txt) |
-| Markdown lint | PASS | [569 files, no issues](logs/round-3/markdown.txt) |
-| ShellCheck | PASS | [Bootstrap and both shared-runtime callers](logs/round-3/shellcheck.txt) |
-| Repository scoped ESLint | NOT RUN for infrastructure | [Repository exclusion warnings](logs/round-3/eslint.txt) |
-| Supplementary scoped ESLint | PASS | [Recommended rules and repository size/complexity limits](logs/round-3/eslint-extra.txt) |
-| Process, ledger and README structure checks | PASS | [Output](logs/round-3/contracts.txt) |
+| Changed tests, twice | PASS | First run (raw log `pass1.txt` stays on the build box only), second run (raw log `pass2.txt` stays on the build box only) |
+| Workspace, package and dev-stack typecheck | PASS | Output (raw log `typecheck.txt` stays on the build box only) |
+| Event catalogue | PASS | 174 event types (raw log `events.txt` stays on the build box only) |
+| Knip | PASS | Two existing configuration hints (raw log `knip.txt` stays on the build box only) |
+| Changelog lint | PASS | Output (raw log `changelog.txt` stays on the build box only) |
+| Markdown lint | PASS | 569 files, no issues (raw log `markdown.txt` stays on the build box only) |
+| ShellCheck | PASS | Bootstrap and both shared-runtime callers (raw log `shellcheck.txt` stays on the build box only) |
+| Repository scoped ESLint | NOT RUN for infrastructure | Repository exclusion warnings (raw log `eslint.txt` stays on the build box only) |
+| Supplementary scoped ESLint | PASS | Recommended rules and repository size/complexity limits (raw log `eslint-extra.txt` stays on the build box only) |
+| Process, ledger and README structure checks | PASS | Output (raw log `contracts.txt` stays on the build box only) |
 
 Final-head CI is reported in the [PR checks](https://github.com/elewa-git/opencrane-new/pull/1171/checks).
 This receipt records own local checks only.

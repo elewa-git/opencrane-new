@@ -6,7 +6,9 @@ import { readApprovedRelease, validateManifest } from './release.mjs';
 import { scanClamd } from './instream.mjs';
 
 function requireScanner(condition) {
-  if (!condition) throw new Error('Packaged scanner refused');
+  if (!condition) {
+    throw new Error('Packaged scanner refused');
+  }
 }
 
 async function verifyDatabase(directory, database) {
@@ -15,8 +17,8 @@ async function verifyDatabase(directory, database) {
   requireScanner(sha256 === database.sha256);
 }
 
-// The chart copies the approved image's files once, then mounts the set read-only
-// in both containers. clamd has no reload or updater and listens only on loopback.
+// Keep the approved database files read-only in both containers after the chart copies them.
+// Run clamd on loopback without reloading or updating those files.
 export async function packagedScanner(settings) {
   const inputs = { ...settings };
   const started = Date.now();
@@ -52,11 +54,13 @@ export async function packagedScanner(settings) {
     signal.throwIfAborted();
     const checked = fresh();
     const expires = Math.min(checked + 120000, Date.parse(manifest.databaseUpdatedAt) + 86400000);
+    const checkedAt = new Date(checked);
+    const expiresAt = new Date(expires);
     return { verdict, sha256, byteCount: bytes.length,
       imageDigest, manifestDigest,
       databaseUpdatedAt: manifest.databaseUpdatedAt,
       databases: structuredClone(manifest.databases),
-      checkedAt: new Date(checked).toISOString(), expiresAt: new Date(expires).toISOString() };
+      checkedAt: checkedAt.toISOString(), expiresAt: expiresAt.toISOString() };
   }
   function stop() {
     stopped.abort();

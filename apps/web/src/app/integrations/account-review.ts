@@ -22,20 +22,26 @@ export class AccountReview {
   readonly selected = output<AccountReviewChoice>();
 
   protected choose(accountMode: 'none' | 'personal'): void {
-    this.selected.emit({ accountMode });
+    const choice = { accountMode };
+    this.selected.emit(choice);
   }
 
   protected identityTools(): ToolPolicy['tools'] {
     const tools: ToolPolicy['tools'] = [];
     for (const tool of this.policy().tools) {
-      if (tool.readOnly && tool.costCents === 0) tools.push(tool);
+      if (tool.readOnly && tool.costCents === 0) {
+        tools.push(tool);
+      }
     }
     return tools;
   }
 
   protected identityChanged(event: Event): void {
     const target = event.target;
-    if (!(target instanceof HTMLSelectElement)) return;
-    this.selected.emit({ accountMode: 'personal', identityTool: target.value });
+    if (!(target instanceof HTMLSelectElement)) {
+      return;
+    }
+    const choice: AccountReviewChoice = { accountMode: 'personal', identityTool: target.value };
+    this.selected.emit(choice);
   }
 }

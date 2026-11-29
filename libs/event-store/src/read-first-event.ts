@@ -29,10 +29,14 @@ function firstPositions(store: object) {
 
 function remember(entries: Map<string, FirstPosition>, key: string, row: StoredEvent) {
   entries.delete(key);
-  entries.set(key, { sequence: row.sequence, eventId: row.event.id });
+  const position = { sequence: row.sequence, eventId: row.event.id };
+  entries.set(key, position);
   if (entries.size > 64) {
-    const oldest = entries.keys().next().value;
-    if (oldest !== undefined) entries.delete(oldest);
+    const keys = entries.keys();
+    const oldest = keys.next().value;
+    if (oldest !== undefined) {
+      entries.delete(oldest);
+    }
   }
 }
 
@@ -47,13 +51,19 @@ export async function readFirstEvent(store: Pick<EventStore, 'readStream'>,
   let creation: StoredEvent | undefined;
   const rows = store.readStream(request.subject, from, request.deadline, false, through);
   for await (const row of rows) {
-    if (creation) throw new FirstEventRefused();
+    if (creation) {
+      throw new FirstEventRefused();
+    }
     requireCreation(row, request, saved, through);
     creation = row;
     // Stop after one row when the caller has no indexed upper position.
-    if (request.position === undefined) break;
+    if (request.position === undefined) {
+      break;
+    }
   }
-  if (!creation) throw new FirstEventRefused();
+  if (!creation) {
+    throw new FirstEventRefused();
+  }
   remember(entries, key, creation);
   return creation;
 }

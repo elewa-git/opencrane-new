@@ -93,18 +93,29 @@ function readSections(content) {
         continue;
       }
     }
-    if (sections.length > 0) sections.at(-1).lines.push(line);
+    if (sections.length > 0) {
+      const section = sections.at(-1);
+      section.lines.push(line);
+    }
   }
   return sections;
 }
 
 function checkHeadings(sections) {
   const actual = [];
-  for (const section of sections) actual.push(section.heading);
-  if (actual.length === 7 && actual[5] === 'Folders') actual.splice(5, 1);
-  if (actual.length !== requiredHeadings.length) return false;
+  for (const section of sections) {
+    actual.push(section.heading);
+  }
+  if (actual.length === 7 && actual[5] === 'Folders') {
+    actual.splice(5, 1);
+  }
+  if (actual.length !== requiredHeadings.length) {
+    return false;
+  }
   for (const [index, heading] of requiredHeadings.entries()) {
-    if (actual[index] !== heading) return false;
+    if (actual[index] !== heading) {
+      return false;
+    }
   }
   return true;
 }
@@ -113,19 +124,28 @@ function normaliseText(text) {
   const withoutLinks = text.replace(/\[([^\]]+)\]\([^)]*\)/g, '$1');
   const withoutCode = withoutLinks.replace(/`+/g, '');
   const joined = withoutCode.replace(/\s+/g, ' ');
-  return joined.trim().replace(/\.$/, '');
+  const trimmed = joined.trim();
+  return trimmed.replace(/\.$/, '');
 }
 
 function checkOpening(readme, sections) {
   const manifest = `${dirname(readme)}/package.json`;
-  if (!existsSync(manifest)) return true;
+  if (!existsSync(manifest)) {
+    return true;
+  }
   const { description } = JSON.parse(readFileSync(manifest, 'utf8'));
-  if (!description) return true;
+  if (!description) {
+    return true;
+  }
   const summary = sections.find(isSummary);
-  if (!summary) return false;
+  if (!summary) {
+    return false;
+  }
   const opening = normaliseText(summary.lines.join(' '));
   const expected = normaliseText(description);
-  if (!opening.startsWith(expected)) return false;
+  if (!opening.startsWith(expected)) {
+    return false;
+  }
   return /^(?:[.\s]|$)/.test(opening.slice(expected.length));
 }
 
@@ -135,24 +155,34 @@ function isSummary(section) {
 
 function countLines(content) {
   const lines = content.split('\n');
-  if (lines.at(-1) === '') lines.pop();
+  if (lines.at(-1) === '') {
+    lines.pop();
+  }
   return lines.length;
 }
 
 function checkLength(content, limit) {
   const count = countLines(content);
-  if (count > limit) return count;
+  if (count > limit) {
+    return count;
+  }
   return undefined;
 }
 
 function checkSummary(sections) {
   const summary = sections.find(isSummary);
-  if (!summary) return undefined;
+  if (!summary) {
+    return undefined;
+  }
   let count = 0;
   for (const line of summary.lines) {
-    if (line.trim() !== '') count++;
+    if (line.trim() !== '') {
+      count++;
+    }
   }
-  if (count > 10) return count;
+  if (count > 10) {
+    return count;
+  }
   return undefined;
 }
 
@@ -160,12 +190,24 @@ function checkPackage(readme) {
   const content = readFileSync(readme, 'utf8');
   const sections = readSections(content);
   const problems = [];
-  if (!checkHeadings(sections)) problems.push({ file: readme, rule: 'headings' });
-  if (!checkOpening(readme, sections)) problems.push({ file: readme, rule: 'opening' });
+  if (!checkHeadings(sections)) {
+    const problem = { file: readme, rule: 'headings' };
+    problems.push(problem);
+  }
+  if (!checkOpening(readme, sections)) {
+    const problem = { file: readme, rule: 'opening' };
+    problems.push(problem);
+  }
   const summary = checkSummary(sections);
-  if (summary) problems.push({ file: readme, rule: 'summary', count: summary });
+  if (summary) {
+    const problem = { file: readme, rule: 'summary', count: summary };
+    problems.push(problem);
+  }
   const length = checkLength(content, 150);
-  if (length) problems.push({ file: readme, rule: 'length', count: length });
+  if (length) {
+    const problem = { file: readme, rule: 'length', count: length };
+    problems.push(problem);
+  }
   return problems;
 }
 
@@ -181,10 +223,13 @@ function checkBaseline(listed, actual) {
   for (const entry of actual) {
     const allowed = findEntry(listed, entry);
     const label = `${entry.file}: ${entry.rule}`;
-    if (!allowed) problems.push(`${label}: ${entry.count ?? 'failed'} (unlisted offender)`);
-    else if (entry.rule === 'length' || entry.rule === 'summary') {
+    if (!allowed) {
+      problems.push(`${label}: ${entry.count ?? 'failed'} (unlisted offender)`);
+    } else if (entry.rule === 'length' || entry.rule === 'summary') {
       const problem = mustNotRise(label, allowed.count, entry.count);
-      if (problem) problems.push(problem);
+      if (problem) {
+        problems.push(problem);
+      }
     }
   }
   for (const entry of listed) {
@@ -196,27 +241,36 @@ function checkBaseline(listed, actual) {
 }
 
 function compareWithBase(listed) {
-  if (!baseCommit()) return [];
+  if (!baseCommit()) {
+    return [];
+  }
   const previous = readAtBase(baselinePath);
   // Allow the first ledger; later commits may only remove entries or lower counts.
-  if (previous === undefined) return [];
+  if (previous === undefined) {
+    return [];
+  }
   const before = JSON.parse(previous);
   validateBaseline(before);
   const problems = [];
   for (const entry of listed) {
     const old = findEntry(before, entry);
     const label = `${entry.file}: ${entry.rule}`;
-    if (!old) problems.push(`${label}: new baseline entry`);
-    else if (entry.count !== undefined) {
+    if (!old) {
+      problems.push(`${label}: new baseline entry`);
+    } else if (entry.count !== undefined) {
       const problem = mustNotRise(label, old.count, entry.count);
-      if (problem) problems.push(problem);
+      if (problem) {
+        problems.push(problem);
+      }
     }
   }
   return problems;
 }
 
 function validateBaseline(entries) {
-  if (!Array.isArray(entries)) throw new Error('Invalid README baseline: expected a list');
+  if (!Array.isArray(entries)) {
+    throw new Error('Invalid README baseline: expected a list');
+  }
   const seen = new Set();
   const limits = { length: 150, summary: 10, 'robot-length': 1500 };
   for (const entry of entries) {
@@ -244,7 +298,8 @@ function main() {
   for (const folder of folders) {
     problems.push(...checkFolder(folder, files));
     const readme = `${folder}/README.md`;
-    if (folder.split('/').length === 2 && files.has(readme) && existsSync(readme)) {
+    const parts = folder.split('/');
+    if (parts.length === 2 && files.has(readme) && existsSync(readme)) {
       violations.push(...checkPackage(readme));
     }
   }
@@ -252,7 +307,10 @@ function main() {
     const group = file.split('/')[0];
     if (packageGroups.has(group) && file.endsWith('/README.robot.md') && existsSync(file)) {
       const length = checkLength(readFileSync(file, 'utf8'), 1500);
-      if (length) violations.push({ file, rule: 'robot-length', count: length });
+      if (length) {
+        const violation = { file, rule: 'robot-length', count: length };
+        violations.push(violation);
+      }
     }
   }
   const listed = JSON.parse(readFileSync(baselinePath, 'utf8'));

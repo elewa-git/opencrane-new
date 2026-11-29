@@ -4,12 +4,25 @@ import { readJson, readProviderChange, sendProviderCommand,
   type ApiResult, type ProviderRow } from './provider-api';
 import { isSettledOutcome } from './provider-display';
 
-const sequence = z.number().int().nonnegative();
-const drainSchema = z.object({ revision: sequence, sequence, expectedProviderSequence: sequence,
-  draining: z.boolean(), enabled: z.boolean() });
-const bindingsSchema = z.object({ expectedProviderSequence: sequence, chatDefault: z.object({
-  position: sequence, sourceRevision: z.number().int().positive().optional(),
-}).nullable() });
+const numberSchema = z.number();
+const integerSchema = numberSchema.int();
+const sequenceSchema = integerSchema.nonnegative();
+const positiveIntegerSchema = integerSchema.positive();
+const drainSchema = z.object({
+  revision: sequenceSchema,
+  sequence: sequenceSchema,
+  expectedProviderSequence: sequenceSchema,
+  draining: z.boolean(),
+  enabled: z.boolean(),
+});
+const chatDefaultSchema = z.object({
+  position: sequenceSchema,
+  sourceRevision: positiveIntegerSchema.optional(),
+});
+const bindingsSchema = z.object({
+  expectedProviderSequence: sequenceSchema,
+  chatDefault: chatDefaultSchema.nullable(),
+});
 type Drain = z.infer<typeof drainSchema>;
 type Bindings = z.infer<typeof bindingsSchema>;
 
@@ -168,16 +181,18 @@ export class ProviderChat {
     const url = `${this.route()}/bindings`;
     const signal = this.controller.signal;
     const result = await readJson(url, bindingsSchema, signal);
-    // Saving the first default can invalidate an in-flight read. Read fresh positions once.
+    // Read once more because saving the first default can change the positions during this read.
     if (result.kind === 'failed' && result.status === 503 && !signal.aborted) {
       return readJson(url, bindingsSchema, signal);
     }
     return result;
   }
   private positions(status: Drain) {
-    return { expectedRevision: status.revision,
+    return {
+      expectedRevision: status.revision,
       expectedProviderSequence: status.expectedProviderSequence,
-      expectedDrainSequence: status.sequence };
+      expectedDrainSequence: status.sequence,
+    };
   }
   private async send(path: string, body: Record<string, unknown>): Promise<void> {
     const commandId = crypto.randomUUID();
@@ -187,8 +202,10 @@ export class ProviderChat {
       command, this.controller.signal);
     if (result.kind === 'ok') {
       this.pending.set(undefined);
-      this.message.set(path === 'bindings' ? 'Chat default saved.'
-        : 'Change recorded. Check chat setup to read its current status.');
+      const message = path === 'bindings'
+        ? 'Chat default saved.'
+        : 'Change recorded. Check chat setup to read its current status.';
+      this.message.set(message);
       await this.readStatus();
     } else if (result.kind === 'failed' && result.status !== 425) {
       this.message.set('Outcome unknown. Check chat setup before sending another change.');
@@ -211,11 +228,14 @@ export class ProviderChat {
       }
       const previous = result.value.chatDefault;
       // Send zero for the first choice so the server can detect a competing save.
-      const command = { action: 'select_chat_default', model: this.model(),
+      const command = {
+        action: 'select_chat_default',
+        model: this.model(),
         expectedRevision: this.provider().revision,
         expectedProviderSequence: result.value.expectedProviderSequence,
         expectedBindingSequence: previous?.position ?? 0,
-        expectedSourceRevision: previous?.sourceRevision };
+        expectedSourceRevision: previous?.sourceRevision,
+      };
       await this.send('bindings', command);
     } finally {
       this.busy.set(false);
@@ -273,5 +293,7 @@ export class ProviderChat {
       this.busy.set(false);
     }
   }
-  ngOnDestroy(): void { this.controller.abort(); }
+  ngOnDestroy(): void {
+    this.controller.abort();
+  }
 }

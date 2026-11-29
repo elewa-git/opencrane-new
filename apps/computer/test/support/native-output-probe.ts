@@ -32,8 +32,12 @@ function connectObservedExecutor(...args) {
 
   function observeResponse(line) {
     const response = JSON.parse(line);
-    if (typeof response.id !== 'number') return;
-    if (response.id !== -1 && response.id !== readId) return;
+    if (typeof response.id !== 'number') {
+      return;
+    }
+    if (response.id !== -1 && response.id !== readId) {
+      return;
+    }
     assert.deepEqual(response.result.chunks, []);
     assert.equal(response.result.exited, false);
     emptyReads += 1;

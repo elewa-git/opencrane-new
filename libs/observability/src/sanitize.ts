@@ -17,26 +17,38 @@ function sanitizeValue(value: unknown, depth: number): unknown {
     return value;
   }
   const databaseError = safeDatabaseError(value);
-  if (databaseError) return databaseError;
+  if (databaseError) {
+    return databaseError;
+  }
   if (depth >= MAX_DEPTH) {
     return TRUNCATED;
   }
-  if (Array.isArray(value)) {
-    return value.map((item) => sanitizeValue(item, depth + 1));
+  function sanitiseItem(item: unknown) {
+    return sanitizeValue(item, depth + 1);
   }
-  // fromEntries makes plain own properties, so a field named "__proto__" in
-  // logged JSON stays a field instead of changing a prototype.
-  return Object.fromEntries(
-    Object.entries(value).map(([name, nested]) => [name, isSensitiveFieldName(name, nested) ? REDACTED_VALUE : sanitizeValue(nested, depth + 1)]),
-  );
+  if (Array.isArray(value)) {
+    return value.map(sanitiseItem);
+  }
+  function sanitiseEntry([name, nested]: [string, unknown]): [string, unknown] {
+    if (isSensitiveFieldName(name, nested)) {
+      return [name, REDACTED_VALUE];
+    }
+    return [name, sanitizeValue(nested, depth + 1)];
+  }
+  const entries = Object.entries(value);
+  const sanitised = entries.map(sanitiseEntry);
+  // Create own properties so "__proto__" stays a field instead of changing the prototype.
+  return Object.fromEntries(sanitised);
 }
 
 function safeDatabaseError(value: object): Record<string, string> | undefined {
   const code: unknown = Reflect.get(value, 'code');
   const severity: unknown = Reflect.get(value, 'severity');
   if (typeof code !== 'string' || !/^[A-Z0-9]{5}$/u.test(code) ||
-      typeof severity !== 'string') return undefined;
-  // PostgreSQL messages, stacks, detail and context may quote private parameter values.
+      typeof severity !== 'string') {
+    return undefined;
+  }
+  // Exclude PostgreSQL messages, stacks, detail and context because they may quote private values.
   return { type: 'DatabaseError', code, message: 'Database operation failed' };
 }
 

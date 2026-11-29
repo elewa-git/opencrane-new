@@ -29,11 +29,15 @@ export class PersonalAssignment {
     this.state.role.set(context.role);
     this.state.assistantId.set(context.assistantId);
     this.state.personalConnections.set(context.personalConnections === true);
-    if (context.memoryAdmission) this.state.memoryAdmission.set(context.memoryAdmission);
+    if (context.memoryAdmission) {
+      this.state.memoryAdmission.set(context.memoryAdmission);
+    }
   }
 
   watch(): void {
-    if (this.state.assistantId() || !this.state.memberId()) return;
+    if (this.state.assistantId() || !this.state.memberId()) {
+      return;
+    }
     this.watching.set(true);
     this.socket.connect();
   }
@@ -49,20 +53,31 @@ export class PersonalAssignment {
   }
 
   private subscribeWhenConnected(): void {
-    if (!this.watching()) return;
+    if (!this.watching()) {
+      return;
+    }
     if (this.state.selected()) {
       this.watching.set(false);
       return;
     }
-    if (this.socket.state() !== 'open') return;
-    this.socket.send({ type: 'subscribe', topic: 'chat-context' });
+    if (this.socket.state() !== 'open') {
+      return;
+    }
+    const subscription = { type: 'subscribe' as const, topic: 'chat-context' as const };
+    this.socket.send(subscription);
   }
 
   private receive(message: ServerMessage): void {
-    if (!this.watching() || message.type !== 'context') return;
-    if (message.data.memberId !== this.state.memberId()) return;
+    if (!this.watching() || message.type !== 'context') {
+      return;
+    }
+    if (message.data.memberId !== this.state.memberId()) {
+      return;
+    }
     this.apply(message.data);
-    if (!message.data.assistantId) return;
+    if (!message.data.assistantId) {
+      return;
+    }
     this.watching.set(false);
     this.socket.disconnect();
   }

@@ -335,7 +335,7 @@ cause. No timeout, retry, pool/resource limit, probe, access/money check or asse
 was loosened to make the run pass.
 
 - [Result](live/round-4-attempt-3.json),
-  [safe failure](live/round-4-attempt-3-failure.txt) and
+  safe failure (raw log `round-4-attempt-3-failure.txt` stays on the build box only) and
   [dispatcher/reaction diagnosis](live/round-4-attempt-3-diagnostics.json).
 - [Fresh namespace, PVC and image binding](live/round-4-attempt-3-binding.json),
   [Pod states](live/round-4-attempt-3-pods.json),
@@ -410,7 +410,7 @@ It was corrected, and a new five-minute clear window was observed before the act
 run. It is not counted as a fresh installed journey.
 
 - [Result](live/round-4-attempt-2.json),
-  [safe browser failure](live/round-4-attempt-2-failure.txt) and
+  safe browser failure (raw log `round-4-attempt-2-failure.txt` stays on the build box only) and
   [dispatcher/driver diagnosis](live/round-4-attempt-2-diagnostics.json).
 - [Fresh binding](live/round-4-attempt-2-binding.json),
   [Pod states](live/round-4-attempt-2-pods.json),
@@ -464,7 +464,7 @@ it cannot establish what held those connections earlier. The new regression
 reproduces dispatch starvation without heavy box load.
 
 - [Result](live/round-4-attempt-1.json),
-  [safe failure](live/round-4-attempt-1-failure.txt) and
+  safe failure (raw log `round-4-attempt-1-failure.txt` stays on the build box only) and
   [restart diagnosis](live/round-4-attempt-1-diagnostics.json).
 - [Fresh namespace, PVC and image binding](live/round-4-attempt-1-binding.json) and
   [container states](live/round-4-attempt-1-pods.json).
@@ -551,14 +551,14 @@ was never set or bypassed.
    now seeds ownership and requires its current permission receipts before readiness.
    Removing that wait makes the new regression fail. Owner setup passed in the two
    later fresh runs. [Result](live/round-3-attempt-1.json) and
-   [safe failure](live/round-3-attempt-1-failure.txt).
+   safe failure (raw log `round-3-attempt-1-failure.txt` stays on the build box only).
 2. Source `c1c1e28ca` passed separate sign-in/setup and the one visible key-field
    checks at both widths, then failed at wrong-key reachability. A page-wide Check
    status locator matched the provider table and the open setup dialog. Test-first
    `bddd5a1a7` reproduces that exact Chromium strict-mode error at both widths.
    Verification and model-selection status reads now use the open named dialog.
    [Result](live/round-3-attempt-2.json) and
-   [safe failure](live/round-3-attempt-2-failure.txt).
+   safe failure (raw log `round-3-attempt-2-failure.txt` stays on the build box only).
 3. The second run's collector had a regex syntax error. Startup command logs and
    screenshots were retained, but its service logs were **NOT SAVED** before
    teardown. The safe browser failure was recovered before slot cleanup. The

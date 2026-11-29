@@ -1,0 +1,111 @@
+{
+  "productCommit": "10f378883f1d3a4c654b4ccd05475f2c34f3e0a1",
+  "date": "2026-11-29",
+  "node": "22.23.3",
+  "shippedCodeAddedPlusDeleted": 784,
+  "sourceChecks": {
+    "firstFocusedVitest": {
+      "verdict": "PASS",
+      "files": 15,
+      "tests": 189
+    },
+    "loggingAndWatcherVitest": {
+      "verdict": "PASS",
+      "files": 3,
+      "tests": 19
+    },
+    "broadVitest": {
+      "verdict": "PASS",
+      "files": 94,
+      "tests": 1761
+    },
+    "secondFocusedAndPackageVitest": {
+      "verdict": "PASS",
+      "files": 38,
+      "tests": 468
+    },
+    "vmNodeBefore": {
+      "verdict": "PASS",
+      "tests": 33
+    },
+    "vmNodeAfter": {
+      "verdict": "PASS",
+      "tests": 33
+    },
+    "ciNodeRepeated": {
+      "verdict": "PASS",
+      "tests": 9
+    },
+    "packageWebsiteAndApprovalNode": {
+      "verdict": "PASS",
+      "tests": 36
+    },
+    "typecheck": "PASS",
+    "finalOpsTypecheck": "PASS",
+    "eslintChangedFiles": "PASS",
+    "knip": "PASS",
+    "eventCatalogue": {
+      "verdict": "PASS",
+      "types": 175
+    },
+    "markdownlint": "PASS",
+    "readmeStructure": "PASS",
+    "lintDebt": "PASS",
+    "wholeStreamReads": {
+      "verdict": "PASS",
+      "known": 305,
+      "rebuild": 5
+    },
+    "changelog": "PASS",
+    "shellcheck": "PASS",
+    "publicPrivacy": "PASS",
+    "secretScan": "PASS",
+    "scannerRecommendedNodeEslint": "PASS"
+  },
+  "journey": {
+    "verdict": "PASS",
+    "stack": 1,
+    "fresh": true,
+    "viewports": [
+      1280,
+      390
+    ],
+    "checkpoints": 37,
+    "runningProcessesAtStatus": 14,
+    "composeContainersAtStatus": 7,
+    "healthyEndpoints": 5,
+    "picturesCopiedBeforeDown": 8,
+    "serviceLogsCopiedBeforeDown": 16,
+    "runner": {
+      "verdict": "PARTIAL",
+      "exitCode": 143
+    },
+    "cleanup": {
+      "verdict": "PASS",
+      "firstDownExitCaptured": false,
+      "finalDownExitCode": 0,
+      "finalStatusExitCode": 0,
+      "status": "free",
+      "slotContainersRemaining": 0
+    },
+    "earlierReceiptsRestored": 19,
+    "generatedFilesKeptPrivately": 2,
+    "screenshotsInspectedForPrivateData": 8
+  },
+  "imageApprovals": {
+    "applicationRun": 46208286285,
+    "scannerRun": 46208289074,
+    "verdict": "PASS",
+    "artifactsPresent": true,
+    "artifactsExpired": false
+  },
+  "preclaim": {
+    "verdict": "PASS",
+    "slot": 1,
+    "pilotSlotExcluded": 2,
+    "quietSeconds": 325,
+    "quietSamples": 11,
+    "quietMaximumLoad": 5.85400390625,
+    "totalWaitSeconds": 1082
+  }
+}

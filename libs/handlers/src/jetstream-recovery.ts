@@ -32,23 +32,31 @@ export async function recoverJetStreamOperation<Value>(
       value = await read();
     } catch (error) {
       signal.throwIfAborted();
-      if (!isUnavailable(error)) throw error;
+      if (!isUnavailable(error)) {
+        throw error;
+      }
       const retryInMs = retryDelaysMs[attempts];
       if (retryInMs === undefined) {
-        report?.({ operation, phase: 'exhausted', attempts });
-        throw new Error(`${operation} recovery exhausted`, { cause: error });
+        const status: JetStreamRecoveryStatus = { operation, phase: 'exhausted', attempts };
+        report?.(status);
+        const errorOptions = { cause: error };
+        throw new Error(`${operation} recovery exhausted`, errorOptions);
       }
       attempts++;
       const fields = { err: error, operation, attempts, retryInMs };
-      report?.({ operation, phase: 'retrying', attempts });
+      const status: JetStreamRecoveryStatus = { operation, phase: 'retrying', attempts };
+      report?.(status);
       const label = operation.toLowerCase();
       logger.warn(fields, `Retrying ${label} after JetStream failure`);
-      await timers.setTimeout(retryInMs, undefined, { signal });
+      const delayOptions = { signal };
+      await timers.setTimeout(retryInMs, undefined, delayOptions);
       continue;
     }
     if (attempts > 0 && !signal.aborted) {
-      report?.({ operation, phase: 'recovered', attempts });
-      logger.info({ operation, attempts }, `${operation} recovered`);
+      const status: JetStreamRecoveryStatus = { operation, phase: 'recovered', attempts };
+      report?.(status);
+      const fields = { operation, attempts };
+      logger.info(fields, `${operation} recovered`);
     }
     return value;
   }

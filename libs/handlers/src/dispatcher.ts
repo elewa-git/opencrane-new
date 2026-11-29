@@ -148,7 +148,9 @@ async function dispatchLocked(
     let waiting: JsMsg | null = null;
     while (!signal.aborted) {
       const message = waiting ?? await recoverJetStreamOperation(pulls.next, pullRecovery);
-      if (!message) continue;
+      if (!message) {
+        continue;
+      }
       signal.throwIfAborted();
       // Leave the delivery unacknowledged if the database commit reply is unclear.
       await commitMessage(runtime, db, manifest, message);
@@ -164,11 +166,19 @@ const pullExpiryMs = 1000;
 const reconnectWaitMs = 3000;
 
 function isPullUnavailable(error: unknown) {
-  if (isEventStoreUnavailable(error)) return true;
-  if (!(error instanceof JetStreamError)) return false;
+  if (isEventStoreUnavailable(error)) {
+    return true;
+  }
+  if (!(error instanceof JetStreamError)) {
+    return false;
+  }
   // The SDK closes the pull after two missed heartbeats.
-  if (error.message === 'heartbeats missed') return true;
-  if (!('code' in error)) return false;
+  if (error.message === 'heartbeats missed') {
+    return true;
+  }
+  if (!('code' in error)) {
+    return false;
+  }
   return error.code === 503 || (error.code === 409 && error.message === 'server shutdown');
 }
 
@@ -187,7 +197,9 @@ function canStop(statuses: ConnectionStatuses): statuses is ConnectionStatuses &
 function dispatcherPulls(connection: NatsConnection, consumer: Consumer, signal: AbortSignal) {
   const statuses = connection.status();
   // The SDK returns a queued iterator. Stop it even if the caller keeps the connection open.
-  if (!canStop(statuses)) throw new Error('Dispatcher cannot close the NATS status listener');
+  if (!canStop(statuses)) {
+    throw new Error('Dispatcher cannot close the NATS status listener');
+  }
   const stopStatuses = statuses.stop.bind(statuses);
   let connected = new AbortController();
   let reconnecting: PromiseWithResolvers<void> | undefined;
@@ -217,17 +229,23 @@ function dispatcherPulls(connection: NatsConnection, consumer: Consumer, signal:
   }
   async function next() {
     await requireConnection(connection);
-    if (signal.aborted) return null;
+    if (signal.aborted) {
+      return null;
+    }
     if (reconnecting) {
       const deadline = performance.now() + reconnectWaitMs;
       await readBeforeDeadline(waitForReconnect, deadline, signal);
       await requireConnection(connection);
     }
-    if (signal.aborted) return null;
+    if (signal.aborted) {
+      return null;
+    }
     const connectionSignal = connected.signal;
     connectionSignal.throwIfAborted();
     const message = await fetchMessage(consumer, signal, connectionSignal);
-    if (!message && !signal.aborted) await requireConnection(connection);
+    if (!message && !signal.aborted) {
+      await requireConnection(connection);
+    }
     return message;
   }
   async function close() {
@@ -239,19 +257,27 @@ function dispatcherPulls(connection: NatsConnection, consumer: Consumer, signal:
 
 async function fetchMessage(consumer: Consumer, signal: AbortSignal, connectionSignal: AbortSignal) {
   const cancel = AbortSignal.any([signal, connectionSignal]);
-  const messages = await consumer.fetch({ max_messages: 1, expires: pullExpiryMs, bind: true });
+  const fetchOptions = { max_messages: 1, expires: pullExpiryMs, bind: true };
+  const messages = await consumer.fetch(fetchOptions);
   function closePull() {
     void messages.close();
   }
-  cancel.addEventListener('abort', closePull, { once: true });
+  const listenerOptions = { once: true };
+  cancel.addEventListener('abort', closePull, listenerOptions);
   try {
-    if (cancel.aborted) closePull();
+    if (cancel.aborted) {
+      closePull();
+    }
     for await (const message of messages) {
-      if (signal.aborted) return null;
+      if (signal.aborted) {
+        return null;
+      }
       connectionSignal.throwIfAborted();
       return message;
     }
-    if (!signal.aborted) connectionSignal.throwIfAborted();
+    if (!signal.aborted) {
+      connectionSignal.throwIfAborted();
+    }
     return null;
   } finally {
     cancel.removeEventListener('abort', closePull);
@@ -263,22 +289,28 @@ async function acknowledgeMessage(message: JsMsg, consumer: Consumer,
   pull: () => Promise<JsMsg | null>, recovery: JetStreamRecoveryOptions) {
   let firstDelivery: JsMsg | null = message;
   async function confirm() {
-    // ackAck can only be called once per delivery. After a lost reply, pull from
-    // the same durable to find out whether it will redeliver the committed event.
+    // Call ackAck only once for each delivered message. After losing its reply,
+    // ask the same saved consumer whether it will send the committed event again.
     const delivery = firstDelivery ?? await pull();
     firstDelivery = null;
     if (!delivery) {
       recovery.signal.throwIfAborted();
       const info = await consumer.info();
-      if (info.ack_floor.stream_seq >= message.seq) return null;
+      if (info.ack_floor.stream_seq >= message.seq) {
+        return null;
+      }
       throw new TimeoutError();
     }
     // With one unacknowledged delivery allowed, later delivery confirms progress.
-    if (delivery.seq > message.seq) return delivery;
+    if (delivery.seq > message.seq) {
+      return delivery;
+    }
     if (delivery.seq < message.seq) {
       throw new Error('Dispatcher received an earlier delivery during acknowledgement recovery');
     }
-    if (!await delivery.ackAck()) throw new Error('Dispatcher acknowledgement was not sent');
+    if (!await delivery.ackAck()) {
+      throw new Error('Dispatcher acknowledgement was not sent');
+    }
     return null;
   }
   return recoverJetStreamOperation(confirm, recovery);

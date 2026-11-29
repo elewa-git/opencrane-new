@@ -27,11 +27,14 @@ export async function workspaceOutputExecutor(batches: WorkspaceReadBatch[]) {
   let readIndex = 0;
   function connected(socket: net.Socket) {
     sockets.add(socket);
-    const lines = createInterface({ input: socket });
+    const lineOptions = { input: socket };
+    const lines = createInterface(lineOptions);
     function receive(line: string) {
       const decodedRequest: unknown = JSON.parse(line);
       const request = record(decodedRequest);
-      if (request['id'] === undefined) return;
+      if (request['id'] === undefined) {
+        return;
+      }
       let result: object = {};
       if (request['method'] === 'process/read') {
         const batch = batches[readIndex++];
@@ -62,11 +65,14 @@ export async function workspaceOutputExecutor(batches: WorkspaceReadBatch[]) {
   connection.mockImplementation(connectExecutor);
   async function close() {
     connection.mockRestore();
-    for (const socket of sockets) socket.destroy();
+    for (const socket of sockets) {
+      socket.destroy();
+    }
     const stopped = once(server, 'close');
     server.close();
     await stopped;
-    await rm(directory, { recursive: true, force: true });
+    const removeOptions = { recursive: true, force: true };
+    await rm(directory, removeOptions);
   }
   return { close };
 }

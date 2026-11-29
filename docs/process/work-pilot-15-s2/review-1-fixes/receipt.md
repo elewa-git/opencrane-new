@@ -78,7 +78,7 @@ include both corrections.
 | Operator completes a backup, lists it and reads its manifest | NOT RUN | Requires the repaired application image. |
 | Broken part fails visibly without publication | NOT RUN | Requires the repaired application image. |
 | Packaged screenshots at 1280 and 390 px | NOT RUN | No repaired packaged application was installed. No earlier screenshot is counted. |
-| Save operator output before cleanup | PASS | [Operator output](operator-output.txt) was written as commands ran, before teardown. |
+| Save operator output before cleanup | PASS | Operator output (raw log `operator-output.txt` stays on the build box only) was written as commands ran, before teardown. |
 | Packaged `package-down` and `down.sh` | PASS | Both exited zero and released the slot. The owner stack was not touched. |
 
 ## Unapproved candidate image
