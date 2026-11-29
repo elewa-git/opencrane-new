@@ -43,7 +43,6 @@ flowchart LR
 - Save scheduled backups of events, databases, uploaded files and encrypted member keys together.
 - Restore one complete pilot backup into empty storage and keep later Memory deletions.
   Open authenticated reading only after current deletion evidence has passed its checks.
-  Recovery uses the same model mode as the source so it rebuilds the same tables.
 - Update an owned pilot release and keep its storage and sign-in.
 - Remove only the install owned by the claimed stack, including after interruption.
 
@@ -101,11 +100,11 @@ Not built yet:
    It encrypts the survey, persona and Memory keys with a separate backup key.
    The database backup includes readable text from the Memory search tables, so
    operators keep the full set in private backup storage.
-9. **A developer restores a pilot.** A separate empty installation checks the matching
-   backup, returns the keys to private storage, rebuilds tables and permissions, and restores
-   files. The restored installation shows saved survey answers, personas,
-   memory facts and files. Missing keys stop recovery before it opens the site
-   for reading. Reading opens only after verification. Workers and effects remain stopped.
+9. **A developer restores a pilot.** An empty installation checks the backup and current
+   Memory deletion evidence, returns the encrypted keys to private storage, and
+   rebuilds tables and permissions. Members can read saved survey answers,
+   personas, surviving facts and files. Missing keys or current deletion evidence
+   keep the site closed. Workers and effects remain stopped.
 10. **An operator updates a pilot.** A new verified backup comes first. The approved
    images replace the running images and restart computers with their saved files.
    A failed health check restores the previous images while their scanner approval is valid.
