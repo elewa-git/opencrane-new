@@ -93,10 +93,14 @@ export async function sendChatMessage(command: PendingChatMessage): Promise<void
       // A proxy can lose the reply while the original request is still finishing.
       recorded = await savedChatChange(command, AbortSignal.timeout(2_500));
     } catch (statusError) {
-      if (isChatAccessFailure(statusError)) throw statusError;
+      if (isChatAccessFailure(statusError)) {
+        throw statusError;
+      }
       const cause = new AggregateError([sendError, statusError]);
       throw new MessageUnconfirmed('Could not confirm the message', { cause });
     }
-    if (!recorded) throw new MessageUnconfirmed('Could not confirm the message', { cause: sendError });
+    if (!recorded) {
+      throw new MessageUnconfirmed('Could not confirm the message', { cause: sendError });
+    }
   }
 }

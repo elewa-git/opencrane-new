@@ -170,7 +170,9 @@ async function readChatRoute(request: FastifyRequest, reply: FastifyReply,
   if (preference) return reply.send(preference);
   const change = await chatChange(options, memberId, conversationId,
     commandId, access.historyPosition);
-  if (change.status === 'appended') return reply.send(change);
+  if (change.status === 'appended') {
+    return reply.send(change);
+  }
   return reply.code(404).send(change);
 }
 
