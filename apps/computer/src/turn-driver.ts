@@ -1,0 +1,32 @@
+import { computerSessionConfiguration } from './codex-config.ts';
+import type { ThreadLoadDriver } from './thread-loads.ts';
+import type { WorkspaceFile } from './files.ts';
+import type { BridgeReport } from './report-journal.ts';
+import type { GateIdentity } from './bridge-gate-authority.ts';
+import type { PrivateSession } from './routine-threads.ts';
+import type { Turn } from './turn-frame.ts';
+
+export interface TurnDriver extends ThreadLoadDriver {
+  terminalNotification?(input: Turn, event: Record<string, unknown>): void;
+  terminalEnd?(turnId: string): void;
+  retainedCall?(approvalId: string): import('./mcp-proxy.ts').RetainedCallSignal | undefined;
+  artifactSnapshot?(): Promise<Record<string, string>>;
+  artifactList?(before: Record<string, string>): Promise<NonNullable<BridgeReport['artifacts']>>;
+  readArtifact?(id: string, offset: number): Promise<Buffer>;
+  privateSession?(): Promise<PrivateSession>;
+  file?(file: WorkspaceFile, bytes: Buffer): Promise<void | 'kept_existing'>;
+  grant(thread: string, conversation: string, token: string, expiresAt: number,
+    turnId: string): Promise<void>;
+  credential(): { expiresAt: number; gateIdentity?: GateIdentity | undefined } &
+    ({ value: string } | { digest: string });
+  authenticated?(value: string): void;
+  journal: string;
+}
+
+
+export function notifyTerminal(driver: TurnDriver, input: Turn,
+  event: Record<string, unknown>): void {
+  if (computerSessionConfiguration(input).localTools) {
+    driver.terminalNotification?.(input, event);
+  }
+}

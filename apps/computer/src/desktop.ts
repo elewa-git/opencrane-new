@@ -1,3 +1,4 @@
+import { Socket } from 'node:net';
 // Run the desktop with temporary passwords under its own trusted user ID.
 import { spawn, execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
@@ -40,6 +41,7 @@ async function protectDisplaySocketDirectory(): Promise<void> {
     await wait(50);
   }
   restrictDisplaySocketDirectory('/tmp/.X11-unix');
+  startTerminal();
   const permissionTimer = setInterval(restoreDisplaySocketPermissions, 250);
   permissionTimer.unref();
 }
@@ -53,4 +55,17 @@ protectDisplaySocketDirectory().catch(stopDisplayServer);
 function stopDisplayServer(): void {
   child.kill('SIGTERM');
   process.exit(1);
+}
+
+function startTerminal(): void {
+  const env = { ...process.env, DISPLAY: ':1' };
+  const args = ['/app/src/terminal-window.py'];
+  const options = { env, stdio: ['pipe', 'ignore', 'ignore'] as ['pipe', 'ignore', 'ignore'] };
+  const terminal = spawn('/usr/bin/python3', args, options);
+  const input = new Socket({ fd: 3 });
+  input.pipe(terminal.stdin);
+  input.on('error', stopDisplayServer);
+  terminal.stdin.on('error', stopDisplayServer);
+  terminal.on('error', stopDisplayServer);
+  terminal.on('exit', stopDisplayServer);
 }

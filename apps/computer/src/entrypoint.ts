@@ -231,7 +231,10 @@ if (process.argv[2] === 'connect' || process.argv[2] === 'connect-host') {
       const desktopArgs = ['--no-new-privs', '/usr/local/bin/node', '--disable-sigusr1',
         '--experimental-strip-types', '/app/src/desktop.ts'];
       const desktopEnvironment = { ...process.env, NODE_OPTIONS: '' };
-      const desktopOptions = { stdio: 'inherit' as const, env: desktopEnvironment };
+      const desktopOptions = {
+        stdio: ['inherit', 'inherit', 'inherit', 'pipe'] as ['inherit', 'inherit', 'inherit', 'pipe'],
+        env: desktopEnvironment,
+      };
       const desktop = spawn('/usr/bin/setpriv', desktopArgs, desktopOptions);
       supervisor.desktopStarted(desktop.pid);
       watch(desktop, true);
@@ -243,11 +246,18 @@ if (process.argv[2] === 'connect' || process.argv[2] === 'connect-host') {
       };
       const bridgeOptions = {
         uid: 1000, gid: 1000,
-        stdio: ['inherit', 'inherit', 'inherit', 'pipe'] as ['inherit', 'inherit', 'inherit', 'pipe'],
+        stdio: ['inherit', 'inherit', 'inherit', 'pipe', 'pipe'] as
+          ['inherit', 'inherit', 'inherit', 'pipe', 'pipe'],
         env: bridgeEnvironment,
       };
       const bridge = spawn('/usr/local/bin/node', bridgeArgs, bridgeOptions);
       recordBridgeLaunch(bridge);
+      const terminalOutput = bridge.stdio[4];
+      const terminalInput = desktop.stdio[3];
+      if (!terminalOutput || !terminalInput || !('write' in terminalInput)) {
+        throw new Error('Missing terminal pipe');
+      }
+      terminalOutput.pipe(terminalInput);
       const launchPipe = bridge.stdio[3];
       if (!launchPipe || !('end' in launchPipe)) throw new Error('Missing launch pipe');
       launchPipe.end(`${launchKey}\n`);

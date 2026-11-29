@@ -2,10 +2,8 @@
 import { computerSessionConfiguration } from './codex-config.ts';
 import { privateRecall } from './private-recall.ts';
 import { BridgeGate } from './bridge-gate.ts';
-import type { GateIdentity } from './bridge-gate-authority.ts';
 import type { approvalHolds } from './approval-holds.ts';
 import { modelForTask } from '@opencrane/models/routing';
-import type { WorkspaceFile } from './files.ts';
 import { record } from './http.ts';
 import { reportJournal, type BridgeReport } from './report-journal.ts';
 import { requiredString, type Turn } from './turn-frame.ts';
@@ -14,29 +12,18 @@ export type { Turn } from './turn-frame.ts';
 import { itemReport } from './item-reports.ts';
 import { redactCommand } from './command-redaction.ts';
 import { grantedTurnInput } from './turn-input.ts';
-import { threadLoads, unload, ThreadLoadFailed, type ThreadLoadDriver } from './thread-loads.ts';
+import { threadLoads, unload, ThreadLoadFailed } from './thread-loads.ts';
 import { revokeTurnAccess } from './turn-stop.ts';
 import { routineThreads, startPrivateThread, type PrivateSession } from './routine-threads.ts';
 export type { PrivateSession } from './routine-threads.ts';
+
+import { notifyTerminal, type TurnDriver } from './turn-driver.ts';
+export type { TurnDriver } from './turn-driver.ts';
 
 const MAX_PRIVATE_TURNS = 2;
 const PRIVATE_ITEM_TYPES = new Set(['userMessage', 'agentMessage', 'reasoning', 'contextCompaction']);
 type Grant = { token: string; expiresAt: number; model?: string | undefined; context?: unknown; initialInput?: unknown };
 
-export interface TurnDriver extends ThreadLoadDriver {
-  retainedCall?(approvalId: string): import('./mcp-proxy.ts').RetainedCallSignal | undefined;
-  artifactSnapshot?(): Promise<Record<string, string>>;
-  artifactList?(before: Record<string, string>): Promise<NonNullable<BridgeReport['artifacts']>>;
-  readArtifact?(id: string, offset: number): Promise<Buffer>;
-  privateSession?(): Promise<PrivateSession>;
-  file?(file: WorkspaceFile, bytes: Buffer): Promise<void | 'kept_existing'>;
-  grant(thread: string, conversation: string, token: string, expiresAt: number,
-    turnId: string): Promise<void>;
-  credential(): { expiresAt: number; gateIdentity?: GateIdentity | undefined } &
-    ({ value: string } | { digest: string });
-  authenticated?(value: string): void;
-  journal: string;
-}
 
 interface TurnRunnerState {
   preparing: Map<string, Turn>;
@@ -209,6 +196,9 @@ class TurnRunner {
     extra: Partial<BridgeReport> = {}) {
     const report = this.journal.append(input, type, extra);
     this.send(report);
+    if (type === 'agent.turn_completed' || type === 'agent.turn_failed') {
+      this.driver.terminalEnd?.(report.turnId);
+    }
     return report;
   }
 
@@ -916,6 +906,7 @@ class TurnRunner {
     if (this.refuseUnpermittedItem(input, threadId, event, params)) return;
     const stopped = this.finishStoppedPrivateTurn(input, threadId, event['method'], params);
     if (stopped) return;
+    notifyTerminal(this.driver, input, event);
     let itemId = input.id;
     if (typeof params['itemId'] === 'string') {
       itemId = params['itemId'];

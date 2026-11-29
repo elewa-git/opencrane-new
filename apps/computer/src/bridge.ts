@@ -1,3 +1,5 @@
+import { terminalMirror } from './terminal-mirror.ts';
+import { terminalPipe } from './terminal-pipe.ts';
 import { openPrivateSession } from './private-session.ts';
 import { launchLine } from './private-launch.ts';
 import { artifactSnapshot, artifactList, readArtifact } from './artifacts.ts';
@@ -134,7 +136,10 @@ function grantCredential() {
     generation: saved['generation'] };
 }
 const grant = proxyGrants(control, grantCredential);
+const terminal = terminalMirror(terminalPipe(4));
 const channel = bridgeChannel(server, {
+  terminalNotification: terminal.notification.bind(terminal),
+  terminalEnd: terminal.end.bind(terminal),
   file: receiveFile,
   artifactSnapshot,
   artifactList,

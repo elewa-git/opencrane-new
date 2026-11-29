@@ -1,0 +1,79 @@
+import { expect, it, vi } from 'vitest';
+import { terminalMirror, type TerminalSnapshot } from '../src/terminal-mirror.ts';
+import { parseTurn } from '../src/turn-frame.ts';
+
+function fixture() {
+  let snapshot: TerminalSnapshot = { commands: [], idle: true };
+  function publish(value: TerminalSnapshot) { snapshot = structuredClone(value); }
+  const mirror = terminalMirror(publish);
+  const input = parseTurn({ id: 'turn', conversationId: 'chat', assistantId: 'assistant',
+    text: 'Run a command', token: 'fixture', expiresAt: Date.now() + 60_000,
+    executionMode: 'memory_free' });
+  function notify(method: string, params: Record<string, unknown>) {
+    mirror.notification(input, { method, params });
+  }
+  function command(method: string, extra: Record<string, unknown> = {}) {
+    notify(method, { item: { id: 'command', type: 'commandExecution',
+      command: 'git status --password PRIVATE_ARGUMENT', ...extra } });
+  }
+  function current() { return snapshot; }
+  return { mirror, notify, command, current, input };
+}
+
+it('shows a masked running command, live output, exit code and duration, then idle', async () => {
+  const test = fixture();
+  expect(test.current()).toEqual({ commands: [], idle: true });
+  test.command('item/started');
+  function masked() { expect(test.current().commands[0]?.command).toBe('git status ••• •••'); }
+  await vi.waitFor(masked);
+  expect(test.current().idle).toBe(false);
+  test.notify('item/commandExecution/outputDelta', { itemId: 'command', delta: 'first\n' });
+  expect(test.current().commands[0]?.output).toBe('first\n');
+  test.command('item/completed', { exitCode: 7, durationMs: 1250,
+    aggregatedOutput: 'first\nlast\n' });
+  expect(test.current().commands[0]).toMatchObject({ output: 'first\nlast\n',
+    result: 'Exit 7 · 1250 ms' });
+  expect(test.current().idle).toBe(true);
+  expect(JSON.stringify(test.current())).not.toContain('PRIVATE_ARGUMENT');
+});
+
+it('uses the Activity label for unsupported command shapes', async () => {
+  const test = fixture();
+  test.command('item/started', { command: 'echo PRIVATE_ARGUMENT | cat' });
+  await vi.waitFor(function safeLabel() {
+    expect(test.current().commands[0]?.command).toBe('Ran a command');
+  });
+  expect(JSON.stringify(test.current())).not.toContain('PRIVATE_ARGUMENT');
+});
+
+it('bounds output and commands, and keeps unmasked output as plain text', () => {
+  const test = fixture();
+  test.command('item/started');
+  const delta = `${'a'.repeat(20_000)}<script>literal output</script>`;
+  test.notify('item/commandExecution/outputDelta', { itemId: 'command', delta });
+  const output = test.current().commands[0]!.output;
+  expect(output.length).toBeLessThan(17_000);
+  expect(output).toContain('Earlier output omitted');
+  expect(output).toContain('<script>literal output</script>');
+  for (let index = 0; index < 30; index++) {
+    test.command('item/started', { id: `command-${index}` });
+  }
+  expect(test.current().commands.length).toBeLessThanOrEqual(12);
+});
+
+it('ends interrupted commands and clears the previous turn on the next command', async () => {
+  const test = fixture();
+  test.command('item/started');
+  test.mirror.end(test.input.id);
+  expect(test.current()).toMatchObject({ idle: true, commands: [{ result: 'Interrupted' }] });
+  const next = { ...test.input, id: 'next-turn' };
+  test.mirror.notification(next, { method: 'item/started', params: {
+    item: { id: 'next', type: 'commandExecution', command: 'npm test' },
+  } });
+  await vi.waitFor(function nextCommand() {
+    expect(test.current().commands).toMatchObject([{ command: 'npm test' }]);
+  });
+  expect(test.current().commands).toHaveLength(1);
+  test.mirror.end(test.input.id);
+  expect(test.current().idle).toBe(false);
+});
