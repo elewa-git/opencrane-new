@@ -51,6 +51,7 @@ async function savesAndClearsDomains() {
 it('saves a list and clears it to allow every domain', savesAndClearsDomains);
 
 afterEach(function cleanup() {
+  vi.restoreAllMocks();
   vi.unstubAllGlobals();
   TestBed.resetTestingModule();
 });
@@ -85,3 +86,60 @@ function settingsElement(value: unknown) {
   if (!(value instanceof HTMLElement)) throw new Error('Missing web access settings');
   return value;
 }
+
+function ignoreWarning() {}
+
+async function recordsReadFailureWithoutPrivateText() {
+  const { WebDomains } = await import('./web-domains');
+  const diagnostic = vi.spyOn(console, 'warn').mockImplementation(ignoreWarning);
+  function unavailable() {
+    return Promise.reject(new TypeError('private-settings-canary'));
+  }
+  vi.stubGlobal('fetch', unavailable);
+  const fixture = TestBed.createComponent(WebDomains);
+  fixture.detectChanges();
+  const element = settingsElement(fixture.nativeElement);
+  function failed() {
+    fixture.detectChanges();
+    expect(element.textContent).toContain('Could not load web access settings.');
+    expect(diagnostic).toHaveBeenCalledWith('Web access settings failed', {
+      operation: 'load', cause: 'network',
+    });
+  }
+  await vi.waitFor(failed);
+  expect(JSON.stringify(diagnostic.mock.calls)).not.toContain('private-settings-canary');
+}
+it('keeps a safe diagnostic cause when the domain list cannot load',
+  recordsReadFailureWithoutPrivateText);
+
+async function recordsUnknownSaveOutcome() {
+  const { WebDomains } = await import('./web-domains');
+  const diagnostic = vi.spyOn(console, 'warn').mockImplementation(ignoreWarning);
+  function settings(_url: string, options?: RequestInit) {
+    if (options?.method === 'POST') {
+      return Promise.resolve(new Response('private-settings-canary', { status: 503 }));
+    }
+    return Promise.resolve(new Response(JSON.stringify({ domains: [], sequence: 0 })));
+  }
+  vi.stubGlobal('fetch', settings);
+  const fixture = TestBed.createComponent(WebDomains);
+  fixture.detectChanges();
+  const element = settingsElement(fixture.nativeElement);
+  function ready() {
+    fixture.detectChanges();
+    expect(element.querySelector('textarea')?.disabled).toBe(false);
+  }
+  await vi.waitFor(ready);
+  element.querySelector('form')?.dispatchEvent(new Event('submit'));
+  function failed() {
+    fixture.detectChanges();
+    expect(element.textContent).toContain('Save outcome unknown. Reload the saved list');
+    expect(element.querySelector('textarea')?.disabled).toBe(true);
+    expect(diagnostic).toHaveBeenCalledWith('Web access settings failed', {
+      operation: 'save', cause: 503,
+    });
+  }
+  await vi.waitFor(failed);
+  expect(JSON.stringify(diagnostic.mock.calls)).not.toContain('private-settings-canary');
+}
+it('keeps the HTTP cause and requires a reload after an uncertain save', recordsUnknownSaveOutcome);
