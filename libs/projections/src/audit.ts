@@ -210,7 +210,8 @@ function membershipMetadata(event: EventEnvelope, data: Record<string, unknown>)
   }
 }
 function isDestinationRule(event: EventEnvelope) {
-  return ['egress.destination_allowed', 'egress.destination_revoked'].includes(event.type);
+  return ['egress.destination_allowed', 'egress.destination_revoked',
+    'egress.domains_set'].includes(event.type);
 }
 function auditSource(event: EventEnvelope): AuditRecord['source'] {
   if (event.type === 'decision.recorded') return 'decision';

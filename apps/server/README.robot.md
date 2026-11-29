@@ -3332,27 +3332,21 @@ and `/tmp/p4-22-pr4d-budget-restack.diff`.
 NOT RUN: full root suite, paid calls and fresh-install managed-provider qualification.
 The switch-on command and managed gateway remain unfinished.
 
-## Destination policy commands (P3-20 PR 1, first split)
+## Organisation web domains
 
-The existing `modelAccess` service options supply the silo, session identity, event
-store and permissions service for these routes. Owner/Admin access is required.
-`POST /api/org/egress/destinations` accepts `commandId`, `expectedSequence`,
-`action: allow|revoke`, `scope: silo|person|assistant`, `subjectId`, `host`, and optional
-`port` (443). It saves one rule with one conditional append. Each change id belongs to its first
-saved target and arguments across all destination rules in the silo. Writes read
-`egress-*` and check its latest position in that append. The caller's
-`expectedSequence` still checks the selected rule. A concurrent save on any rule
-returns 409, so the caller must reload before retrying. This serialises policy
-saves without adding another event or a separate receipt store. Reads of policy
-and membership history finish before the two-second check of membership positions.
-`GET /api/org/egress/destinations/changes/:commandId` takes the same scope/subject/
-host/port in query parameters. It returns only the original caller's saved receipt.
-Both routes use no-store; writes require the configured browser origin. Saved results
-carry command/event ids, operation, time and sequence. Changed saved arguments or a
-stale expected sequence return 409. A lost append reply or unseen status stays unknown;
-status never resends. Saved retries work beyond NATS's duplicate window.
-Networking stays disabled. Decision bindings, observation/audit detail, member policy
-views, effective admission and fresh-install qualification remain for later work.
+The existing `modelAccess` options supply silo, session identity, event store and
+permissions. `GET /api/org/egress/domains` and `POST /api/org/egress/domains` require
+Owner/Admin access. Both are no-store; writes also require the browser origin.
+The read returns `domains` and `sequence`. No saved setting means an empty list.
+The write accepts `domains`, `expectedSequence` and `commandId`, then conditionally
+appends one `egress.domains_set` on `egress-policy-<silo>`. It accepts up to 100 exact
+public domain names, normalised through the existing destination schema. Empty means
+all domains. The response returns the saved domains and global sequence.
+A repeated latest command with the same caller and fields returns the saved result.
+Changed fields, concurrent saves and stale positions return 409. After an uncertain
+reply, the screen reloads the current saved list before allowing another save.
+The latest event determines policy; no table can become a second source of truth.
+Older destination events remain readable for history, but their write routes are removed.
 
 ## Nightly memory bindings (P4-17 PR 1, first part)
 
@@ -4643,9 +4637,10 @@ Activation, root allocation and bridge release are not built. Fresh-install qual
 
 Inside the budget leader lock, `models-main.ts` calls `startEgress` once and passes its
 registry to `startDecision`. The library owns the private evidence directory, retained
-receipt checks and bounded shutdown. The process still supplies no `egressDecisionUrl`:
-normal startup leaves gateway CONNECT and command-worker networking off. No setting
-is added. The [models contract](../../libs/models/README.robot.md#relay-startup-and-revocation-checks-part-of-61)
+receipt checks and bounded shutdown. The process supplies `egressDecisionUrl` and the
+signing service to enable supervised HTTPS requests from the computer bridge.
+Organisation settings control the optional domain list. General worker networking
+remains off. The [models contract](../../libs/models/README.robot.md#relay-startup-and-revocation-checks-part-of-61)
 records the closure checks and the remaining outage-watchdog and crash-recovery work.
 
 ## Memory-bearing reports (P4-15 PR 3a; Part of #97)

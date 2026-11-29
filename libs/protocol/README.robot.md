@@ -2,6 +2,11 @@
 
 For people, read [README.md](README.md) first.
 
+`egressDomainsStateSchema` returns `domains` and the saved global `sequence`.
+`egressDomainsCommandSchema` checks `domains`, `expectedSequence` and `commandId`.
+The shared event schemas own domain validation. An empty list means unrestricted
+public domains; entries allow exact names, including separately listed subdomains.
+
 `auditFilterSchema.family` accepts `members`, `tools`, `spending`, `memory` or
 `routines`. It is separate from the existing single-prefix `type` filter.
 

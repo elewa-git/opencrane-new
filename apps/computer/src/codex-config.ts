@@ -3,6 +3,7 @@ import type { Turn } from './turn-frame.ts';
 import { briefTemplate, defaultSoulFile } from './assistant-brief.ts';
 
 export type ComputerSessionFacts = {
+  conversationId?: string | undefined;
   executionMode?: Turn['executionMode'] | undefined;
   sharingClass?: Turn['sharingClass'] | undefined;
   senderAttemptId?: string | undefined;
@@ -40,7 +41,9 @@ export function computerSessionInstructions(turn: ComputerSessionFacts,
   }
   const toolNames = tools.join(', ') || 'none';
   const environmentTemplate = briefTemplate(environment);
-  const environmentInstructions = environmentTemplate.replace('{{tools}}', toolNames);
+  const withTools = environmentTemplate.replace('{{tools}}', toolNames);
+  const environmentInstructions = withTools.replace('{{conversation}}',
+    turn.conversationId ?? '<session-id>');
   const instructions = [briefTemplate(`agent-${variant}`), environmentInstructions];
   return { model_instructions_file: soulFile, developer_instructions: instructions.join('\n\n'),
     personality: 'none', project_doc_max_bytes: 0 };

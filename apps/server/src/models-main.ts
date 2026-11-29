@@ -71,7 +71,7 @@ try {
     let memory: Awaited<ReturnType<typeof tokenIssuer>> | undefined;
     if (signingFile) memory = await tokenIssuer({ privateKeyPath: signingFile, issuer });
     const conversationHistory = decisionConversationReader(events.store, db.db, silo);
-    const identity = { jwks, issuer, conversationHistory, ...(memory ? { memory } : {}) };
+    const identity = { jwks, issuer, conversationHistory, ...(memory ? { memory, egress: memory } : {}) };
     const binding = { silo, apiUrl: required('OPENFGA_API_URL'),
       storeId: required('OPENFGA_STORE_ID'),
       authorizationModelId: required('OPENFGA_MODEL_ID') };
@@ -175,7 +175,7 @@ try {
       ...modelRoute,
       port: Number(required('MODEL_GATEWAY_PORT')),
       readinessPort: Number(required('MODEL_READINESS_PORT')),
-      decisionUrl: decision.url, issuer: required('TOKEN_ISSUER'),
+      decisionUrl: decision.url, egressDecisionUrl: decision.url, issuer: required('TOKEN_ISSUER'),
       ...(process.env['MODEL_UPSTREAM'] ? { upstream: process.env['MODEL_UPSTREAM'] } : {}),
       mcpRoutes, onChildSpawn: spawned,
     };

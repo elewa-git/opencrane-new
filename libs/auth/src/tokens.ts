@@ -52,8 +52,7 @@ const egressInput = egressDestinationSchema.extend({
   generation: z.int().positive(), conversation: egressId, thread: egressId, turn: egressId,
   operationId: egressId, operationKind: egressId,
   operationDigest: z.string().regex(/^[a-f0-9]{64}$/u),
-  channel: z.enum(['command', 'desktop']), siloPosition: z.int().positive(),
-  personPosition: z.int().positive(), assistantPosition: z.int().positive(),
+  channel: z.enum(['command', 'desktop']), siloPosition: z.int().nonnegative(),
   turnExpiresAt: z.int().positive(), grantExpiresAt: z.int().positive(),
   leaseExpiresAt: z.int().positive().optional(),
 });

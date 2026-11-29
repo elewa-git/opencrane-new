@@ -2,6 +2,9 @@
 
 This folder shows the outside tool servers registered with OpenCrane. Admins can find a server, inspect its status, review changed tools, name a personal-key identity check and check why a person and assistant have access.
 
+The Web access setting lets admins restrict web requests to named domains. Leaving
+it blank allows every domain. The gateway checks each request, including redirects.
+
 ## What it is responsible for
 
 - Searches and filters the register at `/org/integrations`, and opens each server's details.

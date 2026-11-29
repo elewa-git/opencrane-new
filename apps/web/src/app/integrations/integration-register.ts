@@ -1,4 +1,5 @@
 import { AddonRequests } from '../ui/addon-requests';
+import { WebDomains } from './web-domains';
 import {
   ChangeDetectionStrategy, Component, computed, signal, type OnDestroy, type OnInit,
 } from '@angular/core';
@@ -13,7 +14,7 @@ type LoadState = 'loading' | 'ready' | 'failed' | 'retrying' | 'access';
 
 @Component({
   selector: 'oc-integration-register',
-  imports: [SharedState, GrainLoader, IntegrationsAccessLost, AddonRequests],
+  imports: [SharedState, GrainLoader, IntegrationsAccessLost, AddonRequests, WebDomains],
   templateUrl: './integration-register.html',
   styleUrl: './integration-register.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

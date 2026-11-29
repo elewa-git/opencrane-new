@@ -1,0 +1,15 @@
+import { readEventAt, type EventStore } from '@opencrane/event-store';
+import { egressDomainsDataSchema, egressPolicySubject } from '@opencrane/events';
+
+export async function readEgressDomains(store: EventStore, silo: string, deadline: number) {
+  const subject = egressPolicySubject(silo);
+  const sequence = await store.head(subject, deadline);
+  const domains: string[] = [];
+  if (sequence === 0) return { domains, sequence };
+  const saved = await readEventAt(store, subject, sequence, deadline);
+  if (!saved || saved.event.silo !== silo || saved.event.type !== 'egress.domains_set') {
+    throw new Error('Domain setting unavailable');
+  }
+  const data = egressDomainsDataSchema.parse(saved.event.data);
+  return { domains: data.domains, sequence, saved };
+}

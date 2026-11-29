@@ -824,9 +824,21 @@ Restricted turns keep their existing isolation, tool refusals and Memory admissi
 They receive neither the new instructions nor a personal onboarding persona.
 The routine templates enable no routine.
 
-Network access and desktop launching remain unavailable to shell commands. The
-instructions allow attempts, installations and any deliverable format, but explain
-these current tool limits and ask for an honest failure report and an alternative.
+The instructions name `opencrane-web --session <conversation-id> <https-url>` as the
+supervised web command. `--output <workspace-file>` saves bytes instead of printing them.
+The command exchanges bounded request and response files beneath `/run/computer-web`.
+The root entrypoint creates the folders; the bridge owns replies and keeps credentials
+out of the tool user. Atomic renames prevent partial requests or replies being read.
+The bridge selects the live conversation grant, obtains a destination-bound pass at
+`/egress/capability`, then makes CONNECT through the configured gateway. HTTPS checks
+the website certificate. Each redirect obtains a new pass and gateway decision.
+Requests allow at most five redirects, 4 MiB of reply bytes and 30 seconds, bounded
+also by the turn grant. Stop, expiry and proxy shutdown cancel pending requests.
+Four file requests may run together. Completed replies expire after one minute.
+The executor's socket and connect blocks stay unchanged. The command appears in
+Activity through the existing shell reports. The instructions explain authorisation
+refusals and offer another source, an admin setting change or an uploaded file.
+Desktop launching remains unavailable.
 Both model retry limits remain zero: the real gateway fixture in
 `libs/models/test/chat-retry-cost.test.ts` sends an identical ordinary chat request
 twice and records two dispatches and two one-cent settlements. Automatic stream

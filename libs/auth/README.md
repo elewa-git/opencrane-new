@@ -46,7 +46,7 @@ flowchart LR
 - Read the saved writer lease and closure separately from computer readiness.
   Keep an unproved end's requested reason separate from a proved end reason.
 - Make one-minute passes for a computer to reach an approved outside service.
-  Delivery of these passes to computers is not switched on yet.
+  The gateway issues them to the trusted bridge for supervised web requests.
 - Check the shape and expiry of short-lived storage credentials before use.
 - Make scanner passes for a configured server or image worker, and check the
   service, silo, purpose and request. Scanner connections do not use them yet.

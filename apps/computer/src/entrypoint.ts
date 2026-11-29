@@ -134,6 +134,10 @@ if (process.argv[2] === 'connect' || process.argv[2] === 'connect-host') {
     if (name.startsWith('turn-')) rmSync(`/home/private/${name}`, { recursive: true, force: true });
   }
   closeSync(directory(run, 'codex', 1000, 0o700));
+  const web = directory(run, 'computer-web', 0, 0o755);
+  closeSync(directory(web, 'requests', 1001, 0o770, 1000));
+  closeSync(directory(web, 'responses', 1000, 0o755));
+  closeSync(web);
   closeSync(agent); closeSync(home); closeSync(run);
   rmSync('/home/codex/.codex', { recursive: true, force: true });
   symlinkSync('/home/agent/codex', '/home/codex/.codex');

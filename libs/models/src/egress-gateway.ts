@@ -39,3 +39,22 @@ export function egressGatewayRoute(decisionUrl: string, issuer: string) {
     backends: [{ dynamic: { target: relayExpression } }],
   };
 }
+
+// Forward pass requests to the same decision process; it verifies both computer and turn passes.
+export function egressCapabilityRoute(decisionUrl: string, issuer: string) {
+  return {
+    name: 'egress-capability', gateways: 'default',
+    matches: [{ path: { exact: '/egress/capability' }, method: 'POST' }],
+    policies: {
+      jwtAuth: { mode: 'strict', preserveToken: true, issuer, audiences: ['agentgateway'],
+        location: { header: { name: 'authorization', prefix: 'Bearer ' } },
+        jwks: { url: `${decisionUrl}/jwks.json` } },
+    },
+    backends: [{ host: new URL(decisionUrl).host }],
+  };
+}
+
+export function egressGatewayRoutes(decisionUrl: string | undefined, issuer: string) {
+  if (decisionUrl === undefined) return [];
+  return [egressGatewayRoute(decisionUrl, issuer), egressCapabilityRoute(decisionUrl, issuer)];
+}

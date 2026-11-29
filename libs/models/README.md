@@ -24,7 +24,7 @@ flowchart LR
   server["apps/server<br/>back end"] -.-> models["libs/models<br/>AI access and spending"]
   ops["apps/ops<br/>background workers"] -.-> models
   computer["apps/computer<br/>assistant computers"] -.-> models
-  models <-->|call checks and usage| gateway["agentgateway<br/>AI gateway"]
+  models <-->|AI, tool and web checks| gateway["agentgateway<br/>AI gateway"]
   models -.-> auth["libs/auth and libs/authz<br/>passes and permissions"]
   models -.->|saves provider choices, tool checks and personal tool rules| store["libs/event-store<br/>saved event log"]
   models -.->|reads spending and decision records| projections["libs/projections<br/>read tables"]
@@ -36,6 +36,7 @@ flowchart LR
   An admin can set the default once the connection is reachable and a model has answered.
 - Check that the connection is still ready before pausing new model calls.
 - Check current membership, grants and permissions before allowing calls.
+- Check supervised web requests against the organisation’s optional domain list.
 - Keep spending limits and prices as integer euro cents.
 - Calculate a member’s own monthly use and assigned limit for their Account card.
 - Set money aside before a paid call, then record its cost or keep it held for review.
@@ -57,7 +58,6 @@ Not built yet:
 - Start hosted tool images or wake private tool instances.
 - Deliver private memory tools in live turns or let assistants correct or forget facts.
 - Stop running computers when a spending limit is exhausted.
-- Enable outside network connections for assistant commands.
 
 Members can ask for add-ons. Owners and admins can link a reviewed tool or
 decline with a reason. These commands save events without granting tool access.

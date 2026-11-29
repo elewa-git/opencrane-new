@@ -285,12 +285,14 @@ ceiling has since risen. The field grants no pass and cannot reopen a closed tur
 
 `tokenIssuer.egress` signs `computer-egress` passes with ES256. The exact destination,
 operation id/kind/digest, channel, requester, silo, assistant, computer generation,
-conversation, thread, turn and three grant positions are signed together.
+conversation, thread, turn and organisation domain-setting position are signed together.
+Position zero means no list has been saved.
 Expiry is at most 60 seconds and cannot exceed the supplied turn, grant or lease
 expiry. Desktop signing requires a lease expiry. `verifyEgressCapability` checks
 the requested channel; the shared verifier also enforces the lifetime and audience.
-No route delivers these passes to computers. Desktop admission remains closed until
-saved lease and control bindings can be checked.
+The gateway’s `/egress/capability` route issues these passes after checking the current
+computer and turn. CONNECT separately checks access, the domain list and spending.
+Desktop admission remains closed until saved lease and control bindings can be checked.
 
 ## Scanner service passes
 

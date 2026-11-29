@@ -3,7 +3,7 @@ import { recordIdSchema } from '@opencrane/events';
 import { spawn, type ChildProcess } from 'node:child_process';
 import { toolObservation, toolObservationSchema, recordToolObservation } from './tool-dispatch.ts';
 import { providerGatewayRoutes } from './provider-gateway.ts';
-import { egressGatewayRoute } from './egress-gateway.ts';
+import { egressGatewayRoutes } from './egress-gateway.ts';
 import { randomUUID } from 'node:crypto';
 import { appendFile, open, readFile, writeFile } from 'node:fs/promises';
 import { createInterface } from 'node:readline';
@@ -106,10 +106,7 @@ export function gatewayConfig(
   }
   const providerRoutes = providerGatewayRoutes(decisionUrl, issuer, upstream);
   const configuredMcpRoutes = mcpRoutes.map(configuredMcpRoute);
-  const egressRoutes = [];
-  if (egressDecisionUrl !== undefined) {
-    egressRoutes.push(egressGatewayRoute(egressDecisionUrl, issuer));
-  }
+  const egressRoutes = egressGatewayRoutes(egressDecisionUrl, issuer);
   return {
     config: { adminAddr: 'off', statsAddr: 'off', readinessAddr: `127.0.0.1:${readinessPort}` },
     gateways: { default: { port } },
@@ -214,7 +211,8 @@ export async function ingestUsage(actor: BudgetActor, file: string,
 export function gatewayUsage(line: string) {
   // Keep configuration probes out of call usage. They send no model or tool request.
   const configurationCheck = /\broute=default\/configuration(?=\s|$)/u;
-  if (configurationCheck.test(line)) {
+  const egressRoute = /\broute=default\/egress(?:-capability)?(?=\s|$)/u;
+  if (configurationCheck.test(line) || egressRoute.test(line)) {
     return undefined;
   }
   const tool = toolObservation(line);
