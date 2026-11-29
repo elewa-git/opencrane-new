@@ -470,6 +470,13 @@ The server receives no provisioning credential.
 
 ### Daily scanner refresh
 
+This command requires the server's approval-file mount and the scanner's split
+Secret sources. For an older pilot, the operator first runs the guarded
+[package update](#update-the-running-pilot), which installs that layout and a fresh
+scanner, then installs the refresh timer. Scanner-only refresh refuses the old
+layout. The update can replace an expired installed scanner when expiry is its
+only failed approval check; every other update check still applies.
+
 The operator installs the user systemd timer on the host from the worktree that
 owns the running package. `DEV_STACK_ID` is the installed secondary slot. The
 host account needs its usual access to GitHub, Docker and Kubernetes. Its systemd
@@ -536,12 +543,6 @@ the restore, the report says so and leaves the saved settings for the next run. 
 newer approved release can still replace an expired scanner. Uploads refuse while
 the scanner is unavailable or its virus list has expired.
 
-This command requires the server's approval-file mount and the scanner's split
-Secret sources. For an older pilot, the operator first runs the guarded
-[package update](#update-the-running-pilot), which installs that layout and a fresh
-scanner, then installs the refresh timer. Scanner-only refresh refuses the old
-layout. The update can replace an expired installed scanner when expiry is its
-only failed approval check; every other update check still applies.
 The installer waits for the object store and scanner as well as the existing apps.
 
 `Objects.Dockerfile` copies only the static MinIO binary and reviewed source notices;
