@@ -21,7 +21,7 @@ async function updateFixture(fail: boolean, condition = '', options: FixtureOpti
         if (process.env.UPDATE_FIXTURE_ENTRY === '1') {
           await upgradePackage();
         } else {
-          await applyPilotUpdate(globalThis.packageUpdateOwner, '2', ['images.server=new'],
+          await applyPilotUpdate(globalThis.packageUpdateOwner, '2', globalThis.packageUpdateSettings,
             '${'a'.repeat(40)}');
         }
       } catch (error) {
@@ -120,10 +120,13 @@ async function refusesManualBackup() {
   assert.equal(result.calls.some(isUpgrade), false);
 }
 
-async function refusesExpiredRollbackScanner() {
-  const result = await updateFixture(false, 'expired-scanner');
-  assert.match(result.output, /[Ss]canner/u);
-  assert.equal(result.calls.some(isUpgrade), false);
+async function acceptsExpiredInstalledScanner() {
+  const result = await updateFixture(false, 'expired-valid-target');
+  assert.equal(result.output, '');
+  assert.equal(result.revision, '3');
+  const backup = result.calls.findIndex(isBackupVerification);
+  const upgrade = result.calls.findIndex(isUpgrade);
+  assert.ok(backup >= 0 && backup < upgrade, 'Verify backup before replacing an expired scanner');
 }
 
 async function refusesUntrackedChart() {
@@ -197,7 +200,8 @@ test('an in-place update repairs the gateway that Helm resets', restoresGatewayA
 test('a failed update restores the recorded revision and its gateway', restoresGatewayAfterRollback);
 test('the update verifies its backup before changing the release', backsUpBeforeChangingRelease);
 test('a manual backup blocks the update before Helm changes', refusesManualBackup);
-test('an expired rollback scanner blocks the update before Helm changes', refusesExpiredRollbackScanner);
+test('only installed scanner expiry allows an update with a fresh scanner and layout',
+  acceptsExpiredInstalledScanner);
 test('an untracked chart object blocks the update', refusesUntrackedChart);
 test('a different checkout cannot use the earlier source approval', refusesChangedSource);
 test('manual rollback refuses another installation even when the revision number matches',
@@ -337,4 +341,22 @@ for (const condition of ['wrong-context', 'wrong-namespace', 'wrong-revision', '
     assert.equal(result.revision, '3');
   }
   test(`manual rollback independently refuses ${condition}`, refusesUnsafeRollback);
+}
+
+const expiredScannerRefusals = [
+  { condition: 'expired-malformed-release', message: /Scanner release refused/u },
+  { condition: 'expired-malformed-manifest', message: /Scanner release refused/u },
+  { condition: 'expired-target-stale', message: /Scanner release refused/u },
+  { condition: 'expired-target-missing', message: /scanner/i },
+  { condition: 'expired-backup', message: /backup/u },
+  { condition: 'expired-old-layout', message: /scanner refresh settings/u },
+];
+for (const guard of expiredScannerRefusals) {
+  async function refusesMoreThanExpiry() {
+    const result = await updateFixture(false, guard.condition);
+    assert.match(result.output, guard.message);
+    assert.equal(result.calls.some(isUpgrade), false);
+    assert.equal(result.revision, '2');
+  }
+  test(`an expired scanner does not bypass ${guard.condition}`, refusesMoreThanExpiry);
 }

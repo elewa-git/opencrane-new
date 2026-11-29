@@ -113,7 +113,7 @@ function readResource(fixture, args) {
   const [, resource, flag, output] = args;
   expect(args).toHaveLength(4);
   expect(flag).toBe('-o');
-  if (resource === 'secret/scanner-secret') {
+  if (resource === 'secret/scanner-secret' || resource === 'secret/other') {
     expect(output).toBe(String.raw`jsonpath={.data.release\.json}`);
     return Buffer.from(JSON.stringify(fixture.runningRelease)).toString('base64');
   }
@@ -545,7 +545,6 @@ test.each(['image', 'manifest hash'])('refuses malformed %s even when all instal
 
 const busyScannerStates = [
   ['unobserved generation', 'scanner.status.observedGeneration', 0],
-  ['outstanding replica', 'scanner.status.replicas', 2],
   ['old replica in service', 'scanner.status.updatedReplicas', 0],
 ];
 async function refusesUnsettledScanner(_description, path, value) {
@@ -556,6 +555,17 @@ async function refusesUnsettledScanner(_description, path, value) {
   expectInstallUnchanged(fixture, previous);
 }
 test.each(busyScannerStates)('leaves an unrelated rollout with %s in place', refusesUnsettledScanner);
+
+async function refusesTwoUpdatedReplicas() {
+  const fixture = cluster();
+  fixture.scanner.status.replicas = 2;
+  fixture.scanner.status.updatedReplicas = 2;
+  const previous = snapshotInstall(fixture);
+  await expect(refreshScanner(fixture.kubectl)).rejects.toMatchObject({ reason: 'busy' });
+  expectInstallUnchanged(fixture, previous);
+}
+test('refuses two replicas even when both belong to the observed generation',
+  refusesTwoUpdatedReplicas);
 
 async function leavesTheNewerReadyScanner() {
   const fixture = cluster();
