@@ -39,9 +39,13 @@ async function sourceRemainsReadableAfterPrivateExtraction() {
     await writeFile(join(directory, 'Dockerfile'), dockerfile);
     await execute('docker', ['build', '--quiet', '-t', tag, directory], { timeout: 120_000 });
     const script = `const fs = require('node:fs');
+      const assert = require('node:assert/strict');
       for (const file of ${JSON.stringify(files)}) {
         fs.readFileSync('/' + file);
-      }`;
+      }
+      const webCommand = '/usr/local/bin/opencrane-web';
+      assert.equal(fs.realpathSync(webCommand), '/app/src/opencrane-web.py');
+      fs.accessSync(webCommand, fs.constants.R_OK | fs.constants.X_OK);`;
     const args = ['run', '--rm', '--network', 'none', '--read-only', '--user', '1000:1000',
       '--entrypoint', 'node', tag, '-e', script];
     await execute('docker', args, { timeout: 30_000 });
