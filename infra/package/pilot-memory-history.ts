@@ -6,7 +6,8 @@ import { authenticateMemoryRevisions, checkMemoryRevisionKeys } from './memory-r
 const memoryEvent = z.union([memoryForgottenEventSchema, memoryValueEventSchema]);
 const storedMemoryEvent = z.object({ sequence: z.number().int().positive().safe(), event: memoryEvent });
 const evidenceSchema = z.object({ silo: z.string().min(1),
-  sequence: z.number().int().nonnegative().safe().max(100_000), events: z.array(storedMemoryEvent).max(100_000),
+  sequence: z.number().int().nonnegative().safe().max(100_000),
+  events: z.array(storedMemoryEvent).max(100_000),
 }).strict();
 export const maximumMemoryHistoryBytes = 64 * 1024 * 1024;
 export type MemoryRecoveryPoint = { silo: string; sequence: number };
