@@ -116,11 +116,12 @@ async function loadFixtureImports(compiledSource, file, replacements) {
     if (Object.hasOwn(modules, specifier)) {
       continue;
     }
-    const resolved = nativeRequire.resolve(specifier);
-    let target = resolved;
-    if (!resolved.startsWith('node:')) {
-      target = pathToFileURL(resolved).href;
+    if (specifier.startsWith('node:')) {
+      modules[specifier] = nativeRequire(specifier);
+      continue;
     }
+    const resolved = nativeRequire.resolve(specifier);
+    const target = pathToFileURL(resolved).href;
     // Finish ESM evaluation before the synchronous fixture reads its exports.
     modules[specifier] = await import(target);
   }
