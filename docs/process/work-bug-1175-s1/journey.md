@@ -26,7 +26,8 @@ slot 1. Its first 390 px reply completed. The next reply failed before it reache
 models and gateway logs before teardown. The worker handled `agent.turn_failed` and
 the computer journal recorded `model_error`. The model gateway had handled only the
 first reply. The browser showed [Reply failed](screenshots/main-reply-failed-390.png).
-The [failure](logs/main-failure.txt) stopped CORE at the existing caret assertion.
+The failure (raw log `main-failure.txt` stays on the build box only) stopped CORE at the existing
+caret assertion.
 
 The bridge reads artifact snapshots, attachment text and publication files through
 `workspaceProcess`. Native executor `process/read.afterSeq` excludes the supplied
@@ -36,7 +37,8 @@ can therefore lose the whole output. A later poll can lose another chunk too.
 
 On the idle main computer, 1 of 40 calls to `artifactSnapshot` failed with
 `SyntaxError: Unexpected end of JSON input`; the other calls passed. The
-[saved probe](logs/main-artifact-probe.jsonl) records every result. Missing snapshot
+saved probe (raw log `main-artifact-probe.jsonl` stays on the build box only) records every result.
+Missing snapshot
 JSON makes turn preparation fail; missing publication JSON can fail completion after
 reply text has arrived. The viewer is not required to trigger this defect.
 
@@ -63,23 +65,30 @@ No production timeout, retry or assertion changed. Reuse the same reader for all
 callers; no new runtime dependency or abstraction was added.
 
 - **PASS:** test-only commit `a762cd0c1` lost the complete snapshot and a later stdout
-  chunk, as expected. [Failing tests](logs/red.txt).
+  chunk, as expected. Failing tests (raw log `red.txt` stays on the build box only).
 - **PASS:** test-only commit `895f0af9c` exercised the real native executor. With the
   old cursor, a successful process returned empty bytes instead of `Willow-47`.
-  [Native failure](logs/native-red.txt).
+  Native failure (raw log `native-red.txt` stays on the build box only).
 - **PASS:** 30 tests in five files, twice, including the real executor, attachment
-  input, artifact files and turn publication. [First](logs/green-final-1.txt) and
-  [second](logs/green-final-2.txt) final runs.
-- **PASS:** [typecheck](logs/typecheck.txt), [event catalogue](logs/events.txt),
-  [Knip](logs/knip-final.txt), [changelog lint](logs/changelog-final.txt),
-  [changed-computer ESLint](logs/eslint-final.txt) and [Markdown](logs/markdown-final.txt).
-- **PASS:** [computer typecheck](logs/typecheck-computer-final.txt) and
-  [dev-stack typecheck](logs/typecheck-dev-stack-final.txt) after their final changes.
+  input, artifact files and turn publication. First (raw log `green-final-1.txt` stays on the build
+box only) and
+  second (raw log `green-final-2.txt` stays on the build box only) final runs.
+- **PASS:** typecheck (raw log `typecheck.txt` stays on the build box only), event catalogue (raw
+  log `events.txt` stays on the build box only),
+  Knip (raw log `knip-final.txt` stays on the build box only), changelog lint (raw log
+`changelog-final.txt` stays on the build box only),
+  changed-computer ESLint (raw log `eslint-final.txt` stays on the build box only) and Markdown (raw
+log `markdown-final.txt` stays on the build box only).
+- **PASS:** computer typecheck (raw log `typecheck-computer-final.txt` stays on the build box only)
+  and
+  dev-stack typecheck (raw log `typecheck-dev-stack-final.txt` stays on the build box only) after
+their final changes.
 - **PASS:** native-test CI registration, failing first for the missing image-job
-  entry, then passing twice. [Red](logs/fixture-registration-red.txt),
-  [first green](logs/fixture-registration-green-1.txt),
-  [second green](logs/fixture-registration-green-2.txt) and
-  [ESLint](logs/fixture-registration-eslint.txt).
+  entry, then passing twice. Red (raw log `fixture-registration-red.txt` stays on the build box
+only),
+  first green (raw log `fixture-registration-green-1.txt` stays on the build box only),
+  second green (raw log `fixture-registration-green-2.txt` stays on the build box only) and
+  ESLint (raw log `fixture-registration-eslint.txt` stays on the build box only).
 
 Repository ESLint excludes infrastructure. An extra typed comparison found the
 [same nine existing findings](logs/infra-lint-comparison.json) before and after the
@@ -109,27 +118,30 @@ retained; none were repeated and no secondary stack was claimed.
   native poll finishes, then requires another empty read before releasing stdout.
   With the old cursor temporarily restored, both cases returned exit code 0 and
   empty bytes, failing the unchanged `Willow-47\n` assertion.
-  [Old-reader failures](logs/fix1-native-old-reader-red.txt).
+  Old-reader failures (raw log `fix1-native-old-reader-red.txt` stays on the build box only).
   Restored the corrected reader immediately after this check; no product change
   was committed in this round.
 - **PASS:** ran the two existing socket outcome tests before moving their fixture
-  ([before](logs/fix1-unit-before.txt)). Moved protocol and cleanup into the named
+  (before (raw log `fix1-unit-before.txt` stays on the build box only)). Moved protocol and cleanup
+into the named
   `test/support/workspace-output-executor.ts` helper. Split spy creation from mock
   installation, and captured, trimmed and split private requests in separate steps.
   The finding alleged no behavioural failure; the outcome assertions remain unchanged.
 - **PASS:** 31 tests in five files twice, including both real native cases, both
   socket cases, artifact reads, publication and attachment input.
-  [First](logs/fix1-green-final-1.txt) and [second](logs/fix1-green-final-2.txt).
+  First (raw log `fix1-green-final-1.txt` stays on the build box only) and second (raw log
+`fix1-green-final-2.txt` stays on the build box only).
   Commands used `nice -n 10 npx vitest run` with `--maxWorkers=2`.
 - **PASS:** private-capability completion, reply text, single request and empty tool
   list with unchanged assertions, twice.
-  [First](logs/fix1-private-capabilities-1.txt) and
-  [second](logs/fix1-private-capabilities-2.txt).
-- **PASS:** [typecheck](logs/fix1-typecheck.txt),
-  [event catalogue](logs/fix1-events.txt), [Knip](logs/fix1-knip.txt),
-  [changelog lint](logs/fix1-changelog.txt),
-  [changed-file ESLint](logs/fix1-eslint-final.txt) and
-  [Markdown](logs/fix1-markdown.txt), all under `nice -n 10`.
+  First (raw log `fix1-private-capabilities-1.txt` stays on the build box only) and
+  second (raw log `fix1-private-capabilities-2.txt` stays on the build box only).
+- **PASS:** typecheck (raw log `fix1-typecheck.txt` stays on the build box only),
+  event catalogue (raw log `fix1-events.txt` stays on the build box only), Knip (raw log
+`fix1-knip.txt` stays on the build box only),
+  changelog lint (raw log `fix1-changelog.txt` stays on the build box only),
+  changed-file ESLint (raw log `fix1-eslint-final.txt` stays on the build box only) and
+  Markdown (raw log `fix1-markdown.txt` stays on the build box only), all under `nice -n 10`.
   Knip printed two existing configuration hints; it found no unused code.
 
 Checked the changed code against the standard's clean-code table: reused the real
@@ -156,7 +168,8 @@ that full image release qualification passed.
 The [first fixed run](logs/first-fixed-run.json), on a fresh slot 2 after a second
 five-minute quiet check, completed 13 replies with zero unexpected turn failures.
 Its six `agent.turn_failed` events were two deliberate Stops and four expected
-budget refusals. The [turn export](logs/first-fixed-turns.jsonl) includes the matching
+budget refusals. The turn export (raw log `first-fixed-turns.jsonl` stays on the build box only)
+includes the matching
 Stop requests and saved budget decisions.
 
 Both browser viewer paths completed the reply while viewing and then revoked access:
@@ -178,7 +191,8 @@ The subsequent fresh run passed both replay checks.
 ## Repeated fresh runs
 
 Waited for both slots and packaged stacks to be free again, then for the one-minute
-load to stay below 6 for 323 seconds. [Quiet check](logs/quiet-preflight.txt).
+load to stay below 6 for 323 seconds. Quiet check (raw log `quiet-preflight.txt` stays on the build
+box only).
 Kept one secondary slot for the batch and reset it fresh before each full CORE run.
 No full root suite or build was run alongside it. Spot checks found the other
 secondary slot free and no packaged stack. The stack itself raises system load;
@@ -186,7 +200,8 @@ the [measured range](logs/load-summary.json) is retained with the quiet prefligh
 
 [Per-run results](logs/series-summary.json) include completed replies, expected Stop
 and budget refusals, unexpected failures and the dated viewer receipts at each width.
-The [latest completed run ledger](logs/core-run-10-turns.jsonl) retains the
+The latest completed run ledger (raw log `core-run-10-turns.jsonl` stays on the build box only)
+retains the
 matching Stop requests and budget decisions.
 The completed runs contain no `TimeoutError` entries in the saved server, dispatcher
 or model logs. Their pod receipts all name the corrected computer image.
@@ -210,22 +225,24 @@ Run 10 screenshots:
 
 | Run | Started UTC | Finished UTC | Full CORE | Replies completed | Turn failures |
 | --- | --- | --- | --- | ---: | --- |
-| [1](logs/core-run-01.txt) | 16:40:25 | 16:59:49 | PASS | 13 | 2 `stop_interrupted`, 4 budget refusals (`model_error`) |
-| [2](logs/core-run-02.txt) | 16:59:53 | 17:19:46 | PASS | 13 | 2 `stop_interrupted`, 4 budget refusals (`model_error`) |
-| [3](logs/core-run-03.txt) | 17:19:49 | 17:37:42 | PASS | 13 | 2 `stop_interrupted`, 4 budget refusals (`model_error`) |
-| [4](logs/core-run-04.txt) | 17:37:46 | 17:58:15 | PASS | 13 | 2 `stop_interrupted`, 4 budget refusals (`model_error`) |
-| [5](logs/core-run-05.txt) | 17:58:19 | 18:16:48 | PASS | 13 | 2 `stop_interrupted`, 4 budget refusals (`model_error`) |
-| [6](logs/core-run-06.txt) | 18:16:54 | 18:33:40 | PASS | 13 | 2 `stop_interrupted`, 4 budget refusals (`model_error`) |
-| [7](logs/core-run-07.txt) | 18:33:44 | 18:50:58 | PASS | 13 | 2 `stop_interrupted`, 4 budget refusals (`model_error`) |
-| [8](logs/core-run-08.txt) | 19:16:19 | 19:31:21 | PASS | 13 | 2 `stop_interrupted`, 4 budget refusals (`model_error`) |
-| [9](logs/core-run-09.txt) | 19:35:48 | 19:50:38 | PASS | 13 | 2 `stop_interrupted`, 4 budget refusals (`model_error`) |
-| [10](logs/core-run-10.txt) | 19:52:14 | 20:07:29 | PASS | 13 | 2 `stop_interrupted`, 4 budget refusals (`model_error`) |
+| 1 (raw log `core-run-01.txt` stays on the build box only) | 16:40:25 | 16:59:49 | PASS | 13 | 2 `stop_interrupted`, 4 budget refusals (`model_error`) |
+| 2 (raw log `core-run-02.txt` stays on the build box only) | 16:59:53 | 17:19:46 | PASS | 13 | 2 `stop_interrupted`, 4 budget refusals (`model_error`) |
+| 3 (raw log `core-run-03.txt` stays on the build box only) | 17:19:49 | 17:37:42 | PASS | 13 | 2 `stop_interrupted`, 4 budget refusals (`model_error`) |
+| 4 (raw log `core-run-04.txt` stays on the build box only) | 17:37:46 | 17:58:15 | PASS | 13 | 2 `stop_interrupted`, 4 budget refusals (`model_error`) |
+| 5 (raw log `core-run-05.txt` stays on the build box only) | 17:58:19 | 18:16:48 | PASS | 13 | 2 `stop_interrupted`, 4 budget refusals (`model_error`) |
+| 6 (raw log `core-run-06.txt` stays on the build box only) | 18:16:54 | 18:33:40 | PASS | 13 | 2 `stop_interrupted`, 4 budget refusals (`model_error`) |
+| 7 (raw log `core-run-07.txt` stays on the build box only) | 18:33:44 | 18:50:58 | PASS | 13 | 2 `stop_interrupted`, 4 budget refusals (`model_error`) |
+| 8 (raw log `core-run-08.txt` stays on the build box only) | 19:16:19 | 19:31:21 | PASS | 13 | 2 `stop_interrupted`, 4 budget refusals (`model_error`) |
+| 9 (raw log `core-run-09.txt` stays on the build box only) | 19:35:48 | 19:50:38 | PASS | 13 | 2 `stop_interrupted`, 4 budget refusals (`model_error`) |
+| 10 (raw log `core-run-10.txt` stays on the build box only) | 19:52:14 | 20:07:29 | PASS | 13 | 2 `stop_interrupted`, 4 budget refusals (`model_error`) |
 
 Each `stop_interrupted` has its matching Stop request. Each budget refusal has its matching
 saved `decision.recorded` event with reason `budget_exhausted`. The per-run ledgers list every
 started turn, completed reply, requested Stop, recorded decision and failed turn. For the
-three new runs, these ledgers are [run 8](logs/core-run-08-turns.jsonl),
-[run 9](logs/core-run-09-turns.jsonl) and [run 10](logs/core-run-10-turns.jsonl).
+three new runs, these ledgers are run 8 (raw log `core-run-08-turns.jsonl` stays on the build box
+only),
+run 9 (raw log `core-run-09-turns.jsonl` stays on the build box only) and run 10 (raw log
+`core-run-10-turns.jsonl` stays on the build box only).
 
 The three fresh-run receipts include [run 8 viewer captures](screenshots/core-run-08-viewer-390.png),
 [run 9 viewer captures](screenshots/core-run-09-viewer-390.png) and

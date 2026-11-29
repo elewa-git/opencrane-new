@@ -63,7 +63,8 @@ stopped, `down.sh --id 1` succeeded and slot 1 reported `free`. Paid calls: zero
 ## First changed-source attempt
 
 Source: `f8a38ee69`. Admission passed from 07:37:23 to 07:42:38 UTC;
-[the ten samples](admission.csv) show both slots free, no package stack and load
+the ten samples (raw log `admission.csv` stays on the build box only) show both slots free, no
+package stack and load
 below six. Claimed slot 1 and passed its id literally. Fresh CORE passed both
 widths, and the dispatcher stayed up without a heartbeat error.
 
@@ -86,7 +87,8 @@ are unchanged. A further attempt requires another fresh stack.
 
 ## Second changed-source attempt
 
-Source: `f8a38ee69`. The [second admission samples](admission-final.csv) ran from
+Source: `f8a38ee69`. The second admission samples (raw log `admission-final.csv` stays on the build
+box only) ran from
 08:01:27 to 08:06:40 UTC. Claimed slot 1 and passed its id literally. Fresh CORE
 passed both widths; the dispatcher stayed up without a heartbeat error.
 
@@ -123,7 +125,8 @@ gateway acknowledgement too. Product source and timeouts remain unchanged.
 ## Final changed-source journey
 
 Source: `f8a38ee69fc0932bb892ad320649271b3a0a81e2`. The
-[final admission samples](admission-qualified.csv) ran from 08:31:48 to 08:37:05 UTC.
+final admission samples (raw log `admission-qualified.csv` stays on the build box only) ran from
+08:31:48 to 08:37:05 UTC.
 Both secondary slots were free, no package stack was running and one-minute load
 remained below six for five minutes. Claimed slot 1 and supplied `--id 1` literally
 to fresh startup, status and teardown. Fresh startup and the publication collector

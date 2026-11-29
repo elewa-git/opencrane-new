@@ -21,15 +21,15 @@ No full root suite ran locally.
 
 | Check | Result | Evidence |
 | --- | --- | --- |
-| Fast-Enter regression plus composer/workspace/direct-chat scope, twice | PASS | 230/230 each; [red](round-3-final/checks/composer-red.txt), [first](round-3-final/checks/composer-green-1.txt), [second](round-3-final/checks/composer-green-2.txt) |
-| Changed infrastructure base scope, twice | PASS | 646/646 each; [first](round-3-final/checks/package-1.txt), [second](round-3-final/checks/package-2.txt) |
-| Final qualification scope, twice | PASS | 8/8 each; [first](round-3-final/checks/token-probe-green-1.txt), [second](round-3-final/checks/token-probe-green-2.txt) |
+| Fast-Enter regression plus composer/workspace/direct-chat scope, twice | PASS | 230/230 each; red (raw log `composer-red.txt` stays on the build box only), first (raw log `composer-green-1.txt` stays on the build box only), second (raw log `composer-green-2.txt` stays on the build box only) |
+| Changed infrastructure base scope, twice | PASS | 646/646 each; first (raw log `package-1.txt` stays on the build box only), second (raw log `package-2.txt` stays on the build box only) |
+| Final qualification scope, twice | PASS | 8/8 each; first (raw log `token-probe-green-1.txt` stays on the build box only), second (raw log `token-probe-green-2.txt` stays on the build box only) |
 | Earlier changed browser scope, twice | PASS | 167/167 each |
 | Focused server context scope, twice | PASS | 2/2 each |
 | Bootstrap scope, twice | PASS | 38/38 each |
-| Complete workspace/package/dev-stack typecheck | PASS | [Local output](round-3-final/checks/typecheck-product.txt); exact-product CI also passed |
-| Event catalogue | PASS | [174 types](round-3-final/checks/events.txt) |
-| Knip | PASS | [No unused-code finding](round-3-final/checks/knip.txt); two existing configuration hints |
+| Complete workspace/package/dev-stack typecheck | PASS | Local output (raw log `typecheck-product.txt` stays on the build box only); exact-product CI also passed |
+| Event catalogue | PASS | 174 types (raw log `events.txt` stays on the build box only) |
+| Knip | PASS | No unused-code finding (raw log `knip.txt` stays on the build box only); two existing configuration hints |
 | Scoped product ESLint and supplemental JavaScript/style checks | PASS | No warnings; infrastructure's normal ignore is unchanged |
 | Changelog, Markdown, README structure and whole-stream reads | PASS | [Check receipts](round-3-final/checks/) |
 | Privacy and secret scans | PASS | Run before each push; retained evidence paths use placeholders |
@@ -49,7 +49,8 @@ Round 2, 20 November 2026. Test-first commit `c9a572b19` reproduces the missing
 subscription before a conversation exists. The browser stayed `idle`; the server
 returned an unsupported-message error instead of a context update. Both final
 regression files were run against the original entry points before the fix:
-[browser red](assignment-browser-red.txt), [server red](assignment-server-red.txt).
+browser red (raw log `assignment-browser-red.txt` stays on the build box only), server red (raw log
+`assignment-server-red.txt` stays on the build box only).
 
 Fix `f4ce844c1` adds the signed-in member's `chat-context` subscription and shares
 the existing HTTP context builder and chat-session validation. It checks active
@@ -60,7 +61,8 @@ No event, dependency, access rule, money rule or memory check was relaxed.
 
 Removing both active-member checks made the non-member refusal test fail by
 receiving a context message instead of close code 1008
-([mutation evidence](assignment-membership-mutation.txt)). The original checks were
+(mutation evidence (raw log `assignment-membership-mutation.txt` stays on the build box only)). The
+original checks were
 restored before the passing runs. The fresh old-image diagnostic also confirms
 that a manual reload reveals the projected assignment; see the [journey receipt](journey.md).
 
@@ -71,16 +73,16 @@ No full root test suite ran locally.
 
 | Check | Result | Evidence |
 | --- | --- | --- |
-| Changed browser tests and workspace/private-reply regressions, twice | PASS | 167/167 each; [first](source-gates/web-round-1.log), [second](source-gates/web-round-2.log) |
-| Changed server tests and HTTP/realtime guards, twice | PASS | 5/5 each; [19.68 s](source-gates/server-round-2.log), [19.47 s](source-gates/server-round-3.log) |
-| Full workspace, package and dev-stack typecheck | PASS | [Complete command](source-gates/typecheck-final.log) exited 0 |
-| Event catalogue | PASS | [174 types](source-gates/events-final.log) agree |
-| Knip | PASS | [No unused-code findings](source-gates/knip-final.log); two existing configuration hints |
-| Scoped ESLint | PASS | [14 changed code files](source-gates/eslint-final.log); no errors or warnings |
-| Changelog | PASS | [Branch release note](source-gates/changelog-final.log); changelog unchanged |
-| Markdown | PASS | [Complete configured scope](source-gates/markdown-final.log), without file arguments |
-| README structure | PASS | [Existing baseline retained](source-gates/readmes-final.log) |
-| Whole-stream reads | PASS | [No new reads](source-gates/reads-final.log); 310 known and five rebuild reads |
+| Changed browser tests and workspace/private-reply regressions, twice | PASS | 167/167 each; first (raw log `web-round-1.log` stays on the build box only), second (raw log `web-round-2.log` stays on the build box only) |
+| Changed server tests and HTTP/realtime guards, twice | PASS | 5/5 each; 19.68 s (raw log `server-round-2.log` stays on the build box only), 19.47 s (raw log `server-round-3.log` stays on the build box only) |
+| Full workspace, package and dev-stack typecheck | PASS | Complete command (raw log `typecheck-final.log` stays on the build box only) exited 0 |
+| Event catalogue | PASS | 174 types (raw log `events-final.log` stays on the build box only) agree |
+| Knip | PASS | No unused-code findings (raw log `knip-final.log` stays on the build box only); two existing configuration hints |
+| Scoped ESLint | PASS | 14 changed code files (raw log `eslint-final.log` stays on the build box only); no errors or warnings |
+| Changelog | PASS | Branch release note (raw log `changelog-final.log` stays on the build box only); changelog unchanged |
+| Markdown | PASS | Complete configured scope (raw log `markdown-final.log` stays on the build box only), without file arguments |
+| README structure | PASS | Existing baseline retained (raw log `readmes-final.log` stays on the build box only) |
+| Whole-stream reads | PASS | No new reads (raw log `reads-final.log` stays on the build box only); 310 known and five rebuild reads |
 | Exact-source CI | PASS | [All jobs](https://github.com/elewa-git/opencrane-new/actions/runs/44763305277) succeeded on `ccea595758` |
 | Exact-source application and scanner approval consumers | PASS | Both real consumers accepted [application](https://github.com/elewa-git/opencrane-new/actions/runs/44763328752) and [scanner](https://github.com/elewa-git/opencrane-new/actions/runs/44763332412) artifacts |
 | First full fresh packaged journey on fixed source | FAIL | Owner chat passed at both widths; admin opened before OpenFGA applied its permission; [receipt](journey.md) |

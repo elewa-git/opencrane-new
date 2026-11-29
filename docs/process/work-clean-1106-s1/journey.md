@@ -15,9 +15,11 @@ contains no application, library, dependency or runner change. The tested source
 is therefore equivalent for this journey. The review fixes add only tests and
 documents, so they do not require a new execution. No later head is claimed as run.
 
-The retained [CORE runner results](core-results.txt) include upload, access,
+The retained CORE runner results (raw log `core-results.txt` stays on the build box only) include
+upload, access,
 private-history, organisation, expired-session and spending refusals at both widths.
-The [stack status and teardown results](stack-results.txt) record the healthy
+The stack status and teardown results (raw log `stack-results.txt` stays on the build box only)
+record the healthy
 endpoints and released secondary slot. Only the owner account label and screenshot
 host paths were sanitised in the CORE results; outcomes and timing remain intact.
 
@@ -88,7 +90,8 @@ message or successful start. Non-empty clean uploads are excluded from restricte
 input and from shared-assistant delivery in both modes. Child admission directly
 refuses memory-free mode before requesting its spending root.
 
-The [guard-removal results](guard-probes.txt) show each test failing when only its
+The guard-removal results (raw log `guard-probes.txt` stays on the build box only) show each test
+failing when only its
 own guard is removed: three write refusals, three start refusals, one restricted
 attachment case, two historical delivery cases and one child mode case. All five
 guards were restored. No shipped TypeScript or existing assertion changed in this

@@ -29,7 +29,8 @@ suites before each run and monitored runner processes throughout.
 
 One additional main invocation passed but is excluded from those counts:
 another task started tests during it. The [run records](logs/round-two-gateway-summary.json)
-identify the excluded invocation; the [Vitest logs](logs/round-two-gateway-runs.txt)
+identify the excluded invocation; the Vitest logs (raw log `round-two-gateway-runs.txt` stays on the
+build box only)
 retain all eleven results. The original failure is NOT REPRODUCED. Its cause
 remains unproved; these counts do not establish an existing flake. No assertion,
 deadline, access rule or product source changed. The earlier complete models
@@ -37,14 +38,17 @@ attempt remains FAIL.
 
 ### Changed tests and source gates
 
-The [first run](logs/round-two-changed-1.txt) failed one native-budget recovery
+The first run (raw log `round-two-changed-1.txt` stays on the build box only) failed one
+native-budget recovery
 case: 102 passed, one failed, 210.44 seconds. "Recovers one native hold and its
 original ids after a lost append reply and writer restart" refused the second
 reservation with `Model call retry refused` instead of returning the original
 hold id. This case is unchanged by the slice.
 
-The [second run](logs/round-two-changed-2.txt) passed all 103 tests in 173.36
-seconds. The unchanged [exact main case](logs/round-two-native-recovery-main.txt)
+The second run (raw log `round-two-changed-2.txt` stays on the build box only) passed all 103 tests
+in 173.36
+seconds. The unchanged exact main case (raw log `round-two-native-recovery-main.txt` stays on the
+build box only)
 also passed, in 13.80 seconds. These passes do not prove the original cause or
 establish a main flake. The twice-run changed-test gate is FAIL because the
 first run failed. Constructor and registration tests passed in both runs.
@@ -57,9 +61,11 @@ seven fixed-id/time comparisons. All commands ran under `nice -n 10`.
 
 ### Full server package
 
-The [first chat-access file](logs/round-two-server-chat-access-1.txt) passed all
+The first chat-access file (raw log `round-two-server-chat-access-1.txt` stays on the build box
+only) passed all
 69 tests in 342.98 seconds, with one worker. The remaining server files ran with
-two workers. That [bulk attempt](logs/round-two-server-bulk-1.txt) was interrupted
+two workers. That bulk attempt (raw log `round-two-server-bulk-1.txt` stays on the build box only)
+was interrupted
 at 18:10 UTC, after 5,699 seconds, to retain time for the requested fresh journey
 inside the three-hour task limit. It exited 130 and produced no final file or
 test totals. It does not count as a complete package pass.
@@ -69,8 +75,10 @@ reported before cancellation. No listener limit, assertion or test deadline was
 changed. The cancelled runner's remaining gateway and NATS fixtures were stopped.
 No protected container was removed.
 
-The [second chat-access file](logs/round-two-server-chat-access-2.txt) passed all
-69 tests as well. The [second bulk attempt](logs/round-two-server-bulk-2.txt)
+The second chat-access file (raw log `round-two-server-chat-access-2.txt` stays on the build box
+only) passed all
+69 tests as well. The second bulk attempt (raw log `round-two-server-bulk-2.txt` stays on the build
+box only)
 started afterwards, then was interrupted to correct the journey's scope.
 Neither bulk attempt produced complete package results. The complete twice-run
 server gate is PARTIAL; no complete server package pass is claimed.
@@ -80,7 +88,8 @@ The first fresh run included optional Phase 4 checks because the runner set
 CORE scope. Its saved [browser receipt](logs/round-two-extended-browser-receipt.json)
 records 39 PASS rows, one paid-provider NOT RUN and one NOT PROVEN for separate
 member disks and browser profiles. The run then failed members replay verification:
-the [child-process error](logs/round-two-extended-last-error.txt) records
+the child-process error (raw log `round-two-extended-last-error.txt` stays on the build box only)
+records
 `code: null`, `killed: true`, `signal: SIGTERM`. The command uses the existing
 60-second replay deadline. Why it could not finish within that deadline remains
 unproved; no replay limit or assertion was changed.
@@ -116,12 +125,13 @@ zero warnings and the 8 GiB heap; and Markdown without file arguments.
 The four constructor tests passed twice, in 2.07 and 3.06 seconds.
 The other changed test files, `mcp-discovery.test.ts` and `native-budget.test.ts`,
 passed together twice: 99 tests per run, in 181.87 and 162.40 seconds, with one
-worker. The [first](logs/changed-tests-first.txt) and
-[second](logs/changed-tests-second.txt) logs record these results.
+worker. The first (raw log `changed-tests-first.txt` stays on the build box only) and
+second (raw log `changed-tests-second.txt` stays on the build box only) logs record these results.
 
 ### Models comparison
 
-The [complete models run](logs/models-full-first.txt) finished under `nice -n 10`
+The complete models run (raw log `models-full-first.txt` stays on the build box only) finished under
+`nice -n 10`
 with two workers and the shared disposable PostgreSQL database: 101 files and
 2,819 tests passed; one test failed; two optional tests were skipped. Duration:
 2,592.81 seconds. This attempt is FAIL and does not count as a passing gate.
@@ -138,11 +148,14 @@ Both originally reported cases passed in this complete run:
 
 The sole failure was `gateway.test.ts`: admits a tool continuation when
 independent history reads are slow. It returned 503 rather than 200.
-The [three selected main cases](logs/models-main-cases.txt) passed, as did
-[main's whole gateway file](logs/gateway-main-file.txt): 82 tests passed and
+The three selected main cases (raw log `models-main-cases.txt` stays on the build box only) passed,
+as did
+main's whole gateway file (raw log `gateway-main-file.txt` stays on the build box only): 82 tests
+passed and
 one optional test was skipped, in 346.90 seconds.
 
-A [constructor probe](logs/gateway-constructor-probe.txt) ran that exact gateway
+A constructor probe (raw log `gateway-constructor-probe.txt` stays on the build box only) ran that
+exact gateway
 case unchanged while a temporary `vi.mock` replaced only `serverEvent` with a
 function that throws. The case passed, proving it does not execute the migrated
 constructor. The probe was removed immediately. No product source, assertion,
@@ -160,10 +173,12 @@ No test was changed for that baseline failure.
 
 Run `44632922719` failed while waiting for the first `recall_pending` frame in
 `private-recall-runner.test.ts`: loads recall through the authenticated bridge
-before accepting input or a grant. The [branch file](logs/computer-branch.txt)
+before accepting input or a grant. The branch file (raw log `computer-branch.txt` stays on the build
+box only)
 passed all 39 tests in 26.35 seconds. The independently installed
-[main file](logs/computer-main.txt) passed all 39 in 17.74 seconds.
-The [constructor probe](logs/computer-constructor-probe.txt) also passed this
+main file (raw log `computer-main.txt` stays on the build box only) passed all 39 in 17.74 seconds.
+The constructor probe (raw log `computer-constructor-probe.txt` stays on the build box only) also
+passed this
 exact case unchanged with `serverEvent` replaced by a throwing function.
 This path does not execute the migrated constructor. The original CI failure
 was NOT REPRODUCED and is not labelled a confirmed existing flake.
@@ -171,7 +186,8 @@ No computer test or product source was changed.
 
 ### Server package and Remember comparison
 
-The [first full server attempt](logs/server-first-attempt.txt) used `nice -n 10`,
+The first full server attempt (raw log `server-first-attempt.txt` stays on the build box only) used
+`nice -n 10`,
 two workers, and the shared disposable database. The chat-access timing file
 was scheduled separately with one worker, as recorded below. After about 139
 minutes the bulk run already had a failing Remember case and was stopped to
@@ -189,10 +205,13 @@ The proxy returned an unconfirmed-result error rather than the saved receipt.
 Its existing error path covers a transport failure or an unconfirmed upstream
 status; the stored assertion alone does not distinguish those causes.
 
-The unchanged exact case passed on [main](logs/remember-main-case.txt), in
-31.67 seconds, and on the [branch](logs/remember-branch-case.txt), in 35.78
+The unchanged exact case passed on main (raw log `remember-main-case.txt` stays on the build box
+only), in
+31.67 seconds, and on the branch (raw log `remember-branch-case.txt` stays on the build box only),
+in 35.78
 seconds. No retry, response guard, timeout, assertion or memory rule was changed.
-The [complete main file](logs/remember-main-file.txt) also passed all 19 tests,
+The complete main file (raw log `remember-main-file.txt` stays on the build box only) also passed
+all 19 tests,
 in 245.87 seconds. The broad failure's cause remains NOT PROVED; these passes
 do not establish that it is an existing flake.
 

@@ -15,7 +15,8 @@ Both secondary slots were free and no package stack was up. The one-minute load
 stayed below six for 30 minutes in the final continuous sampling window. Earlier
 high load reset the window. Checked every 30 seconds, then rechecked both slots,
 package activity and load immediately before `claim.sh`.
-See the [samples](load-wait.jsonl) and [claim checks](claim-gate.json).
+See the samples (raw log `load-wait.jsonl` stays on the build box only) and [claim
+checks](claim-gate.json).
 All required source qualification completed before startup; the loaded test failures
 and their isolated qualification remain explicit in [source checks](checks.md).
 
@@ -53,7 +54,8 @@ and their isolated qualification remain explicit in [source checks](checks.md).
 `up.sh --fresh`, `status.sh` and `down.sh`: PASS, exit 0. The
 [run result](run-result.json) records the tested head, capture and teardown times.
 The [capture manifest](capture.json) records all screenshot digests. The
-[startup and browser assertions](up.log), [status output](status.log) and
+startup and browser assertions (raw log `up.log` stays on the build box only), status output (raw
+log `status.log` stays on the build box only) and
 [service log index](service-logs.md) are retained. Logs use the repository secret
 sanitiser, private-path and email redaction, and removal of trailing whitespace.
 Lines the secret sanitiser could not approve are withheld explicitly.

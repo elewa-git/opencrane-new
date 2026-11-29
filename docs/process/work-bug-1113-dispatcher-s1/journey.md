@@ -64,7 +64,8 @@ receipt.
 
 ## Source checks
 
-[Check output](checks.txt) records the expected failure before the fix and the
+Check output (raw log `checks.txt` stays on the build box only) records the expected failure before
+the fix and the
 passing tests afterwards. All checks and tests ran under `nice -n 10`.
 
 - **PASS:** the test-only commit `8471ec28f` failed with
