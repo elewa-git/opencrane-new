@@ -1,45 +1,93 @@
 import { z } from 'zod';
-import { envelope, history } from '@opencrane/models';
-
-import { encodeSession } from '@opencrane/auth';
+import { expect } from 'vitest';
+import { envelope, history, type RetainedCall } from '@opencrane/models';
+import { encodeSession, type AuthConfig } from '@opencrane/auth';
 import { testAuthConfig } from '@opencrane/auth/testing';
+import { grantStream } from '@opencrane/authz';
 import { approvalCardsSchema } from '@opencrane/protocol';
 import { auditTrail, conversations } from '@opencrane/projections';
-
-import { buildServer } from '../../src/server.ts';
-import { expect } from 'vitest';
-import { grantStream } from '@opencrane/authz';
 import { catalogueEvidence, fixture, reviewCatalogue,
   toolEvidence } from '@opencrane/models/testing';
+import { buildServer } from '../../src/server.ts';
+
+type Setup = Awaited<ReturnType<typeof fixture>>;
+type ReadRetainedCall = () => Promise<RetainedCall | undefined>;
+
 export async function approvalFixture(stepUp = false,
-  retainedCall?: () => Promise<{ approvalId: string; turnId: string;
-    callId: string; conversationId: string; computerId: string; generation: number;
-    serverId: string; connectionId: string; toolName: string;
-    expiresAt: string } | undefined>, readOnly = false) {
+  retainedCall?: ReadRetainedCall, readOnly = false) {
   const setup = await fixture();
   await setup.runner.initialise(conversations);
   await setup.runner.run(conversations);
   await setup.runner.initialise(auditTrail);
   await setup.runner.run(auditTrail);
   const config = testAuthConfig({ expectedOrgId: 'org-test' });
-  const chat = { silo: 'test', store: setup.nats.store, db: setup.db, binding: setup.binding, feed: { memberId: identity },
-    ...(retainedCall ? { retainedCall } : {}) };
+  const reader = approvalReader(setup, config, retainedCall, readOnly);
+  const discover = await configureApprovalTool(setup, stepUp);
+  const requests = approvalRequests(setup);
+  async function close() {
+    await reader.app.close();
+    await setup.close();
+  }
+  return { ...setup, config, ...reader, ...requests, discover, close,
+    get app() {
+      return reader.app;
+    },
+  };
+}
+
+function approvalReader(setup: Setup, config: AuthConfig,
+  retainedCall: ReadRetainedCall | undefined, readOnly: boolean) {
   function identity(_silo: string, _issuer: string, sub: string) {
     return Promise.resolve(sub);
   }
-  let app = buildServer(config, { chat, readOnly });
+  const chat = { silo: 'test', store: setup.nats.store, db: setup.db,
+    binding: setup.binding, feed: { memberId: identity },
+    ...(retainedCall ? { retainedCall } : {}) };
+  const serverOptions = { chat, readOnly };
+  let app = buildServer(config, serverOptions);
   async function restartReader() {
     await app.close();
-    app = buildServer(config, { chat, readOnly });
+    app = buildServer(config, serverOptions);
   }
-  const headers = (sub = 'alice', authTime = 0, approval?: string) => ({ origin: new URL(config.redirectUri).origin,
-    cookie: `${config.cookieName}=${encodeSession(config, { sub, orgId: 'org-test', roles: [], authTime,
-      exp: Math.floor(Date.now() / 1000) + 3600, ...(approval ? { stepUpApproval: approval } : {}) })}` });
-  await setup.append('mcp-fixture', 'mcp.server_registered', { serverId: 'fixture', kind: 'remote', locator: 'https://fixture.example.test/mcp', registeredBy: 'alice' });
-  const tool = toolEvidence({ name: 'write', reviewed: true, costCents: 0 });
-  function discover(stepUp: boolean) {
+  function headers(sub = 'alice', authTime = 0, approval?: string) {
+    const session = { sub, orgId: 'org-test', roles: [], authTime,
+      exp: Math.floor(Date.now() / 1000) + 3600,
+      ...(approval ? { stepUpApproval: approval } : {}) };
+    const encoded = encodeSession(config, session);
+    return { origin: new URL(config.redirectUri).origin,
+      cookie: `${config.cookieName}=${encoded}` };
+  }
+  const url = '/api/conversations/conversation/approvals';
+  async function read(session = headers()) {
+    const request = { url, headers: session };
+    const response = await app.inject(request);
+    expect(response.statusCode).toBe(200);
+    const resultSchema = z.object({ cards: approvalCardsSchema, csrf: z.string() });
+    return resultSchema.parse(response.json());
+  }
+  async function decide(decision = 'approved', session = headers(), patch = {}) {
+    const { cards, csrf } = await read(session);
+    const request = { method: 'POST' as const, url,
+      headers: { ...session, 'x-csrf-token': csrf },
+      payload: { approvalId: cards[0]!.approvalId, decision, ...patch } };
+    return app.inject(request);
+  }
+  return { restartReader, headers, read, decide,
+    get app() {
+      return app;
+    },
+  };
+}
+
+async function configureApprovalTool(setup: Setup, stepUp: boolean) {
+  const registration = { serverId: 'fixture', kind: 'remote',
+    locator: 'https://fixture.example.test/mcp', registeredBy: 'alice' };
+  await setup.append('mcp-fixture', 'mcp.server_registered', registration);
+  const toolOptions = { name: 'write', reviewed: true, costCents: 0 };
+  const tool = toolEvidence(toolOptions);
+  function discover(requireStepUp: boolean) {
     const review = { action: 'Update order note', consequence: 'The order note changes immediately.',
-      targetArgument: 'order', fields: ['order', 'note', 'amount'], stepUp };
+      targetArgument: 'order', fields: ['order', 'note', 'amount'], stepUp: requireStepUp };
     const reviewedTool = { ...tool, review };
     const catalogue = catalogueEvidence([reviewedTool]);
     const data = { serverId: 'fixture', connectionId: 'installed', accountMode: 'none',
@@ -48,12 +96,21 @@ export async function approvalFixture(stepUp = false,
   }
   await discover(stepUp);
   await reviewCatalogue(setup);
-  await setup.append('mcp-fixture', 'mcp.tool_mode_set', { serverId: 'fixture', connectionId: 'installed', toolName: 'write', toolRevision: tool.revision, mode: 'ask', setBy: 'alice' });
-  await setup.append('mcp-fixture', 'mcp.server_published', { serverId: 'fixture', publishedBy: 'alice' });
+  const mode = { serverId: 'fixture', connectionId: 'installed', toolName: 'write',
+    toolRevision: tool.revision, mode: 'ask', setBy: 'alice' };
+  await setup.append('mcp-fixture', 'mcp.tool_mode_set', mode);
+  const publication = { serverId: 'fixture', publishedBy: 'alice' };
+  await setup.append('mcp-fixture', 'mcp.server_published', publication);
   for (const [granteeId, granteeKind] of [['alice', 'member'], ['assistant', 'assistant']]) {
-    const event = await setup.append(grantStream('mcp_server', 'fixture'), 'grant.given', { resourceType: 'mcp_server', resourceId: 'fixture', granteeId, granteeKind, grantedBy: 'alice' });
+    const grant = { resourceType: 'mcp_server', resourceId: 'fixture',
+      granteeId, granteeKind, grantedBy: 'alice' };
+    const event = await setup.append(grantStream('mcp_server', 'fixture'), 'grant.given', grant);
     await setup.auth.handler.handle(event, setup.db);
   }
+  return discover;
+}
+
+function approvalRequests(setup: Setup) {
   function body(args = '{"order":9007199254740993,"note":"hello","amount":1.00e2}') {
     const metadata = {
       'io.modelcontextprotocol/protocolVersion': '2026-07-28',
@@ -64,30 +121,16 @@ export async function approvalFixture(stepUp = false,
     const parameters = `{"name":"write","arguments":${args},"_meta":${encodedMetadata}}`;
     return `{"jsonrpc":"2.0","id":1,"method":"tools/call","params":${parameters}}`;
   }
-  const call = async (args?: string, extra = {}, raw = body(args)) => {
-    const response = await fetch(`http://127.0.0.1:${setup.options.port}/mcp/fixture/installed`, { method: 'POST', headers: { ...setup.headers,
-      'mcp-protocol-version': '2026-07-28', 'mcp-method': 'tools/call', 'mcp-name': 'write', ...extra }, body: raw });
-    return { status: response.status, text: await response.text() };
-  };
-  const url = '/api/conversations/conversation/approvals';
-  const read = async (session = headers()) => {
-    const response = await app.inject({ url, headers: session });
-    expect(response.statusCode).toBe(200);
-    return z.object({ cards: approvalCardsSchema, csrf: z.string() }).parse(response.json());
-  };
-  const decide = async (decision = 'approved', session = headers(), patch = {}) => {
-    const { cards, csrf } = await read(session);
-    return app.inject({ method: 'POST', url, headers: { ...session, 'x-csrf-token': csrf }, payload: { approvalId: cards[0]!.approvalId, decision, ...patch } });
-  };
-  async function close() {
-    await app.close();
-    await setup.close();
+  async function call(args?: string, extra = {}, raw = body(args)) {
+    const request = { method: 'POST', headers: { ...setup.headers,
+      'mcp-protocol-version': '2026-07-28', 'mcp-method': 'tools/call',
+      'mcp-name': 'write', ...extra }, body: raw };
+    const response = await fetch(`http://127.0.0.1:${setup.options.port}/mcp/fixture/installed`,
+      request);
+    const text = await response.text();
+    return { status: response.status, text };
   }
-  return { ...setup, config, restartReader, headers, read, decide, call, body, discover, close,
-    get app() {
-      return app;
-    },
-  };
+  return { body, call };
 }
 
 type ApprovalFixture = Awaited<ReturnType<typeof approvalFixture>>;

@@ -2,7 +2,7 @@ import { copyFileSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { checkoutIdentity, writeCheckoutShim } from '../clamav/checkout-fixture.mjs';
 
-// Replace only the authenticated GitHub boundary; run the real approval consumer.
+// Replace GitHub replies so the tests still run the real approval checks.
 export function applicationApprovalFixture(directory, image, options = {}) {
   const bin = join(directory, 'application-bin');
   mkdirSync(bin, { recursive: true });
@@ -14,7 +14,9 @@ export function applicationApprovalFixture(directory, image, options = {}) {
   const approval = { runId: 43, revision, imageDigest: image.split('@')[1],
     imageId: 'sha256:' + 'c'.repeat(64), scanSha256: 'd'.repeat(64), ...options.approval };
   const scanner = join(directory, 'bin', 'gh');
-  if (options.scanner) copyFileSync(scanner, join(bin, 'scanner-gh'));
+  if (options.scanner) {
+    copyFileSync(scanner, join(bin, 'scanner-gh'));
+  }
   const github = `#!/usr/bin/env node
 const fs = require('node:fs');
 const cp = require('node:child_process');
@@ -26,20 +28,27 @@ const application = args.some(namesApplicationWorkflow) ||
   args[args.indexOf('--name') + 1] === 'application-approval' ||
   args[args.indexOf('--name') + 1] === 'application-image';
 if (!application) {
-  const child = cp.spawnSync(${JSON.stringify(join(bin, 'scanner-gh'))}, args, {stdio: 'inherit'});
+  const childOptions = { stdio: 'inherit' };
+  const child = cp.spawnSync(${JSON.stringify(join(bin, 'scanner-gh'))}, args, childOptions);
   process.exit(child.status ?? 1);
 }
 if (args[0] === 'api') {
-  if (!args.includes('--hostname=github.com')) process.exit(2);
-  const filtered = args.some(function hasStatusFilter(argument) {
+  if (!args.includes('--hostname=github.com')) {
+    process.exit(2);
+  }
+  function hasStatusFilter(argument) {
     return argument.includes('status=success');
-  });
+  }
+  const filtered = args.some(hasStatusFilter);
   const missing = ${JSON.stringify(Boolean(options.noJob))} ||
     (${JSON.stringify(Boolean(options.filteredEmpty))} && filtered);
   const runs = missing ? [] : [${JSON.stringify(run)}];
-  process.stdout.write(JSON.stringify({ workflow_runs: runs }));
+  const response = { workflow_runs: runs };
+  process.stdout.write(JSON.stringify(response));
 } else {
-  if (!args.includes('https://github.com/elewa-git/opencrane-new')) process.exit(2);
+  if (!args.includes('https://github.com/elewa-git/opencrane-new')) {
+    process.exit(2);
+  }
   const destination = args[args.indexOf('--dir') + 1];
   const artifact = args[args.indexOf('--name') + 1];
   const flags = { flag: ${JSON.stringify(options.refuseOverwrite ? 'wx' : 'w')} };
@@ -51,7 +60,8 @@ if (args[0] === 'api') {
   }
 }
 `;
-  writeFileSync(join(bin, 'gh'), github, { mode: 0o700 });
+  const fileOptions = { mode: 0o700 };
+  writeFileSync(join(bin, 'gh'), github, fileOptions);
   writeCheckoutShim(bin);
   return { bin, env: { ...process.env, ...options.environment, PATH: `${bin}:${process.env.PATH}` }, approval };
 }

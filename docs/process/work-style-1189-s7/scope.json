@@ -1,0 +1,153 @@
+{
+  "window": {
+    "from": "4ac3e85ea",
+    "through": "2e24538b0e944935f9a3a613693b1b14bc41eec1",
+    "throughDate": "2026-11-25"
+  },
+  "changedHelpers": [
+    "apps/computer/test/support/native-output-probe.ts",
+    "apps/computer/test/support/session-runner-fixture.ts",
+    "apps/computer/test/support/workspace-output-executor.ts",
+    "apps/ops/test/support/worker-faults.ts",
+    "apps/server/test/support/approval-fixture.ts",
+    "apps/server/test/support/bridge-process.ts",
+    "apps/server/test/support/chat-context-fixture.ts",
+    "apps/server/test/support/credential-demo.ts",
+    "apps/server/test/support/routine-dispatch-observation.ts",
+    "apps/server/test/support/routine-sender-clock.ts",
+    "apps/server/test/support/saved-session.ts",
+    "apps/server/test/support/view-fixture.ts",
+    "infra/clamav/approval-fixture.mjs",
+    "infra/dev-stack/test/zitadel-provider.mjs",
+    "infra/package/application-approval-fixture.mjs",
+    "infra/package/pilot-restore-postgres-fixture.ts",
+    "libs/models/test/members.ts",
+    "libs/models/test/support/connection-release.ts",
+    "libs/models/test/support/oauth-selection.ts",
+    "libs/models/test/support/personal-dispatch.ts"
+  ],
+  "skippedForOpenPullRequests": [
+    {
+      "file": "apps/ops/test/support/routine-clock.ts",
+      "openBranches": [
+        "work/clean-1043-s2"
+      ]
+    },
+    {
+      "file": "apps/server/test/support/personal-key.ts",
+      "openBranches": [
+        "work/tools-1196-s1"
+      ]
+    },
+    {
+      "file": "infra/package/packaged-fixture.ts",
+      "openBranches": [
+        "work/pilot-1167-s3",
+        "work/scan-1198-s1"
+      ]
+    },
+    {
+      "file": "infra/package/pilot-restore-fixture.ts",
+      "openBranches": [
+        "work/onboard-1195-s2"
+      ]
+    },
+    {
+      "file": "infra/package/pilot-restore-target-fixture.ts",
+      "openBranches": [
+        "work/onboard-1195-s2"
+      ]
+    },
+    {
+      "file": "libs/event-store/test/testing.ts",
+      "openBranches": [
+        "work/clean-1043-s2"
+      ]
+    },
+    {
+      "file": "libs/models/test/fixture.ts",
+      "openBranches": [
+        "work/clean-1043-s2",
+        "work/pilot-1052-s1"
+      ]
+    },
+    {
+      "file": "libs/models/test/support/mcp-dispatch-fixture.ts",
+      "openBranches": [
+        "work/pilot-1052-s1"
+      ]
+    }
+  ],
+  "remainingRepairs": [
+    {
+      "file": "apps/server/test/support/mock-oidc-provider.ts",
+      "reason": "Name the saved authorisation-code input and shorten the changed options declaration."
+    },
+    {
+      "file": "libs/handlers/test/crash-process.ts",
+      "reason": "Name the query object passed to the transaction callback."
+    },
+    {
+      "file": "scripts/chat-fixture.mjs",
+      "reason": "Replace the changed inline add function and expand its event builder. The larger older fixture also needs a separate cleanup."
+    },
+    {
+      "file": "scripts/computer-fixture.mjs",
+      "reason": "Expand the changed empty-handshake branch and clean its surrounding helper."
+    },
+    {
+      "file": "libs/models/test/support/oauth-selection.ts",
+      "reason": "The unchanged oauthSelectionFixture has six parameters and 92 counted lines. Splitting it or changing its inputs also needs caller changes; some callers are in open pull requests."
+    }
+  ],
+  "otherWindowFilesUnchanged": [
+    "apps/computer/test/codex-mcp-resume.mjs",
+    "apps/computer/test/private-capabilities.mjs",
+    "apps/ops/test/support/reaction-worker.ts",
+    "apps/ops/test/support/routine-handoff.ts",
+    "apps/ops/test/support/routine-leadership.ts",
+    "apps/server/test/chat-summary-memory.ts",
+    "apps/server/test/realtime-replicas-fixture.ts",
+    "apps/server/test/support/child-fixture.ts",
+    "apps/server/test/support/child-summon.ts",
+    "apps/server/test/support/conversation-reads.ts",
+    "apps/server/test/support/integration-session.ts",
+    "apps/server/test/support/ownership-process.ts",
+    "apps/server/test/support/publication-fixture.ts",
+    "apps/server/test/support/recall-backend.ts",
+    "apps/server/test/support/routine-event.ts",
+    "apps/server/test/support/routine-input-authority.ts",
+    "apps/server/test/support/routine-prose.ts",
+    "apps/web/test/support/deferred-reply.ts",
+    "infra/clamav/checkout-fixture.mjs",
+    "infra/dev-stack/test/claim-ports.mjs",
+    "infra/dev-stack/test/mcp-hosted-fixture.ts",
+    "infra/dev-stack/test/stack-start-preload.mjs",
+    "infra/dev-stack/test/stage-b-evidence.ts",
+    "infra/dev-stack/test/zitadel-fixture.ts",
+    "infra/package/bootstrap-runtime-fixture.mjs",
+    "infra/package/web-proxy-fixture.mjs",
+    "libs/auth/test/fixtures.ts",
+    "libs/auth/test/testing.ts",
+    "libs/authz/test/services.ts",
+    "libs/event-store/test/stored-content.ts",
+    "libs/models/test/egress-fixture.ts",
+    "libs/models/test/managed-fixture.ts",
+    "libs/models/test/summary-memory.ts",
+    "libs/models/test/support/catalogue-evidence.ts",
+    "libs/models/test/support/dispatch-receipts.ts",
+    "libs/models/test/support/personal-requester.ts",
+    "libs/models/test/support/projection-replay.ts",
+    "scripts/ci/fixture-tests.mjs",
+    "scripts/rfb-fixture.mjs",
+    "scripts/test/support/git-repository.mjs"
+  ],
+  "removedSinceWindow": [
+    "apps/computer/test/private-capabilities-driver.mjs"
+  ],
+  "notes": [
+    "Other unchanged files are the rest of the inspected window; this list does not claim they all need repairs.",
+    "Older code outside the date window is outside this slice.",
+    "Test assertions, production code, public names, timeouts and retries are unchanged."
+  ]
+}

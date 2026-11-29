@@ -25,8 +25,9 @@ export async function joinMembers(options: JoinMembersOptions, people: TestMembe
   for (const person of people) {
     const data = { ...person, email: person.email ?? `${person.memberId}@example.test`,
       displayName: person.displayName ?? person.memberId };
-    const row = await appendEvent(options.store, { silo: options.silo,
-      subject: `member-${person.memberId}`, type: 'member.joined', data });
+    const joined = { silo: options.silo,
+      subject: `member-${person.memberId}`, type: 'member.joined', data };
+    const row = await appendEvent(options.store, joined);
     if (options.auth && options.db) {
       await options.auth.handler.handle(row.event, options.db);
     }
