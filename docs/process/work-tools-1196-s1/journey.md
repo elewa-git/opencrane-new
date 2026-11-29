@@ -1,5 +1,38 @@
 # My tools on a fresh dev stack
 
+## Fresh slot 1 journey continuation
+
+**Fresh-stack journey — PARTIAL.** Run on 29 November 2026 against source
+`103ee00c817c31bd19bc207ce3287cfcfc612d84`. Both attempts used a fresh slot 1
+stack with `DEV_OWNER_BOOTSTRAP=0`, the free model stub and two guarded local TLS
+tool fixtures. Slot 1 was stopped and verified free after each attempt.
+
+| Step | Attempt 1 | Attempt 2 |
+| --- | --- | --- |
+| Fresh startup, slot status and guarded TLS fixtures | PASS | PASS |
+| Claim the installation and create and accept the admin and two member invitations | PASS | PASS |
+| Open My tools from Settings and see the empty state at 390 px | [PASS](attempt5a-empty-390.png) | [PASS](attempt5b-empty-390.png) |
+| Open My tools from Settings and see the empty state at 1280 px | [PASS](attempt5a-empty-1280.png) | [PASS](attempt5b-empty-1280.png) |
+| Discover, review and publish the personal-key and no-key tools | PARTIAL | NOT RUN |
+| See both tool statuses at 390 px and 1280 px | NOT RUN | NOT RUN |
+| Verify and select a personal key, then see Ready for you | NOT RUN | NOT RUN |
+| See the no-access message for a member without grants | NOT RUN | NOT RUN |
+
+Attempt 1 completed the invitation setup, empty-state checks and personal tool
+discovery. At 390 px, the browser then timed out looking for the personal account
+mode in the review screen. The server returned successful responses for the tool
+and access reads. The reason the control was absent is unknown. No browser access
+refusal was recorded.
+
+Attempt 2 completed startup, invitations and both empty-state checks, then stopped
+while adding the personal tool at 390 px. The page had closed. A temporary diagnostic
+hook also failed to capture a screenshot and obscured the original browser error;
+the hook is fixed locally, but another fresh run did not fit inside the wait window.
+No tool was published in either attempt, so the status, connection and refusal
+journeys remain unverified. Startup and service logs were saved before teardown.
+Raw logs remain private as `startup.log`, `service-stage-b-server.log`,
+`browser.log`, `browser-diagnostics.log` and `down.log`.
+
 ## Fresh slot 1 journey rerun 4
 
 **Fresh-stack journey — PARTIAL.** Tested on 27 November 2026 at
