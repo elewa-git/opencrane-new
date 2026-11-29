@@ -1,32 +1,32 @@
 {
   "date": "2026-11-29",
   "status": "PARTIAL: image and fixture checks cover this source; the fresh packaged journey is recorded separately.",
-  "sourceCommit": "ab716c90bba86168ef4572aa4aef437a7156cf01",
-  "image": "k3d-ocn-registry:5000/opencrane/computer@sha256:782de6f71bfc599b183cb2c5141358efd21f6c372c8b07662f3a59b101a3982c",
-  "releaseDigest": "sha256:782de6f71bfc599b183cb2c5141358efd21f6c372c8b07662f3a59b101a3982c",
-  "uncompressedBytes": 2940500685,
+  "sourceCommit": "c01986bc5e464f187398e505e78f9ff1c7b091e1",
+  "image": "k3d-ocn-registry:5000/opencrane/computer@sha256:6f068ca9366e56553850ed6c94570dbb9e227839d4d0efc54b68fdb5c24e5214",
+  "releaseDigest": "sha256:6f068ca9366e56553850ed6c94570dbb9e227839d4d0efc54b68fdb5c24e5214",
+  "uncompressedBytes": 2940411025,
   "codexVersion": "0.159.2",
   "previousImage": "k3d-ocn-registry:5000/opencrane/computer@sha256:c9c92d8376363be6c1de511d499b4ff0007c24a73d0c551345049635fcd5a132",
   "journeyReceipt": "docs/process/work-term-1217-s1/journey.md",
   "checks": {
     "build": {
       "result": "PASS",
-      "record": "concurrent-build.log"
+      "record": "idle-build.log"
     },
     "contents": {
       "result": "PASS",
-      "record": "concurrent-contents.log"
+      "record": "idle-contents.log"
     },
     "licences": {
       "result": "PASS",
       "acceptedComponents": 400,
       "installedNotices": 516,
-      "record": "concurrent-licences.log"
+      "record": "idle-licences.log"
     },
     "nativeTerminal": {
       "result": "PASS",
       "runs": 2,
-      "record": "concurrent-native-2.log",
+      "record": "idle-native-2.log",
       "testsPerRun": 2
     },
     "focusedTests": {
@@ -47,6 +47,11 @@
     "terminalParentMutation": {
       "result": "PASS",
       "detail": "Removing the trusted-parent check fails the identity test; restoring it passes."
+    },
+    "idleVisibility": {
+      "result": "PASS",
+      "detail": "The earlier image fails the mapped-widget check. The corrected image shows the whole idle message at both widths.",
+      "runs": 2
     }
   },
   "sourceFiles": {
@@ -108,7 +113,7 @@
     "apps/computer/src/terminal-mirror.ts": "18d1a76edff1bf7e1aaa923295c0c5535e3369ccbb901b760975025ca19ed703",
     "apps/computer/src/terminal-output.ts": "db20cc8e375a2610bd805ea2b52403e41d398f71eeb9eb115d8eed5152b82755",
     "apps/computer/src/terminal-pipe.ts": "0421ebe03b01bc7868be6e55c7354cd5672310e978c8b96f1bbf2f8131311925",
-    "apps/computer/src/terminal-window.py": "1ddf659b0f72b7fed0184db3b7ce15f8fe9daf1c8553b7530fbe96f35ad37255",
+    "apps/computer/src/terminal-window.py": "1a0610ef734aad78c46cbdc5843c18f1382991f3a7bbe2f0b3a2b2c63005950d",
     "apps/computer/src/thread-loads.ts": "4b962fdd52e2e7068410ed2f3ac2e9f3cede8b041c8dc0ce3ed00340c437a3d3",
     "apps/computer/src/turn-driver.ts": "7f50930dd4381cef96a766745296b3735d134c9fbcfda7e3f2ba7c46145550b5",
     "apps/computer/src/turn-frame.ts": "b2b40d50c5c5ea0f9a4fea83d9b0e73724e0db8b8683b0dbe667a2c97254d4c5",
