@@ -18,10 +18,10 @@ async function savesAndClearsDomains() {
   fixture.detectChanges();
   await fixture.whenStable();
   fixture.detectChanges();
-  const element: unknown = fixture.nativeElement;
-  if (!(element instanceof HTMLElement)) throw new Error('Missing web access settings');
-  const textarea = element.querySelector('textarea');
-  if (!textarea) throw new Error('Missing domain list');
+  const element = settingsElement(fixture.nativeElement);
+  const field = element.querySelector('textarea');
+  if (!field) throw new Error('Missing domain list');
+  const textarea = field;
   function ready() {
     fixture.detectChanges();
     expect(textarea.disabled).toBe(false);
@@ -59,4 +59,29 @@ function savedCommand(options: RequestInit | undefined): unknown {
   const body = options?.body;
   if (typeof body !== 'string') throw new Error('Missing settings command');
   return JSON.parse(body);
+}
+
+async function refusesNonAdminSettings() {
+  const { WebDomains } = await import('./web-domains');
+  function refused() {
+    return Promise.resolve(new Response('{}', { status: 403 }));
+  }
+  vi.stubGlobal('fetch', refused);
+  const fixture = TestBed.createComponent(WebDomains);
+  fixture.detectChanges();
+  const element = settingsElement(fixture.nativeElement);
+  function accessRefused() {
+    fixture.detectChanges();
+    expect(element.textContent).toContain('Web access settings require an owner or admin.');
+    const textarea = element.querySelector('textarea');
+    expect(textarea?.disabled).toBe(true);
+    expect(textarea?.value).toBe('');
+  }
+  await vi.waitFor(accessRefused);
+}
+it('clears and disables the domain setting when admin access is refused', refusesNonAdminSettings);
+
+function settingsElement(value: unknown) {
+  if (!(value instanceof HTMLElement)) throw new Error('Missing web access settings');
+  return value;
 }

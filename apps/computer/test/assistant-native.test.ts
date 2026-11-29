@@ -185,15 +185,19 @@ import { workspaceProcess } from '/app/src/files.ts';
 const command = ['/opt/python/bin/python', '/app/src/opencrane-web.py', '--session',
   'conversation', 'https://example.com'];
 const refused = await workspaceProcess(command, Buffer.alloc(0));
-const direct = await workspaceProcess(['/opt/python/bin/python', '-c',
-  'import socket; socket.socket()'], Buffer.alloc(0));
-process.stdout.write(JSON.stringify({ webExit: refused.exitCode, socketExit: direct.exitCode }));
+const probe = ['import socket', 'try:', '    socket.socket()', '    print("opened")',
+  'except PermissionError:', '    print("blocked")'].join('\\n');
+const directArgv = ['/opt/python/bin/python', '-c', probe];
+const direct = await workspaceProcess(directArgv, Buffer.alloc(0));
+const result = { webExit: refused.exitCode, socketExit: direct.exitCode,
+  socketOutput: direct.output.toString('utf8') };
+process.stdout.write(JSON.stringify(result));
 `;
   try {
     const output = await computer.exec('node', '--experimental-strip-types',
       '--input-type=module', '-e', script);
     const result: unknown = JSON.parse(output);
-    expect(result).toEqual({ webExit: 1, socketExit: 1 });
+    expect(result).toEqual({ webExit: 1, socketExit: 0, socketOutput: 'blocked\n' });
     const responseNames = await computer.exec('ls', '/run/computer-web/responses');
     expect(responseNames).toMatch(/^[a-f0-9-]{36}\.json$/u);
   } finally { await computer.close(); }
