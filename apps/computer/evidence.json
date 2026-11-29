@@ -1,41 +1,51 @@
 {
   "date": "2026-11-29",
   "status": "PARTIAL: image and fixture checks cover this source; the fresh packaged journey is recorded separately.",
-  "sourceCommit": "b6f6251e4892b435971d54202b6c3f7705191522",
-  "image": "k3d-ocn-registry:5000/opencrane/computer@sha256:233b04599f9c240004db1cdf6de79ad9053ae8b3709dc51e9e49bbbf09e119c8",
-  "releaseDigest": "sha256:233b04599f9c240004db1cdf6de79ad9053ae8b3709dc51e9e49bbbf09e119c8",
-  "uncompressedBytes": 2940402436,
+  "sourceCommit": "c182366d4018292a1cdb8aa5a71a27554bbea739",
+  "image": "k3d-ocn-registry:5000/opencrane/computer@sha256:41ac7f6f0d0f3d048e84af4c8ca703344523621c7f67d8be621adc5fc0623a7c",
+  "releaseDigest": "sha256:41ac7f6f0d0f3d048e84af4c8ca703344523621c7f67d8be621adc5fc0623a7c",
+  "uncompressedBytes": 2940386671,
   "codexVersion": "0.159.2",
   "previousImage": "k3d-ocn-registry:5000/opencrane/computer@sha256:c9c92d8376363be6c1de511d499b4ff0007c24a73d0c551345049635fcd5a132",
   "journeyReceipt": "docs/process/work-term-1217-s1/journey.md",
   "checks": {
     "build": {
       "result": "PASS",
-      "record": "term-1217-final-build.log"
+      "record": "qualified-build.log"
     },
     "contents": {
       "result": "PASS",
-      "record": "term-1217-contents.log"
+      "record": "qualified-contents.log"
     },
     "licences": {
       "result": "PASS",
       "acceptedComponents": 400,
       "installedNotices": 516,
-      "record": "final-licences.log"
+      "record": "qualified-licences.log"
     },
     "nativeTerminal": {
       "result": "PASS",
-      "runs": 3,
-      "record": "term-1217-native-final.log"
+      "runs": 1,
+      "record": "qualified-native.log"
     },
     "focusedTests": {
       "result": "PASS",
-      "testsPerRun": 139,
+      "testsPerRun": 144,
       "runs": 2
     },
     "readOnlyMutation": {
       "result": "PASS",
       "detail": "Enabling text editing makes the widget test fail; restoring the guard passes."
+    },
+    "desktopStop": {
+      "result": "PASS",
+      "testsPerRun": 16,
+      "runs": 2,
+      "record": "terminal-stop-full-2.log"
+    },
+    "terminalParentMutation": {
+      "result": "PASS",
+      "detail": "Removing the trusted-parent check fails the identity test; restoring it passes."
     }
   },
   "sourceFiles": {
@@ -53,10 +63,10 @@
     "apps/computer/src/command-label.ts": "2da743a742314877328f3bf3973437d5e7a69e6e461c19ce83f9e54190b548dd",
     "apps/computer/src/command-redaction.ts": "f3d448e9f84f33acf3cf2840bcd07dd8b59e866fad572b4e41870be026df1f37",
     "apps/computer/src/credential-identity.ts": "12bdae6b9c32b4413cfaa69fbeaeee9e2293614b66989b34d210974b9e3f5229",
-    "apps/computer/src/desktop.ts": "9dd1a5e77ee29e3a891679a7393a97ae1d564db403f5bc0138f521ac3ee70721",
+    "apps/computer/src/desktop.ts": "0bba7aa776fd8df844b3648d423f0edf4d22c2ebaf435fd650d98a83ec5b9b2c",
     "apps/computer/src/display-lock.ts": "b2294deb1dd34bf156b9fddaf3dbf2d9c72969a144f55cd05bd288264302dbd2",
     "apps/computer/src/entrypoint.ts": "eea265bb1cb91fe454f902ec88a42adf526711998492de8007a89046382923f4",
-    "apps/computer/src/execution-inventory.ts": "38f94500489e0b04c6f3c07e65bdbef0def10e69bffb081feea03e00fea1cdd4",
+    "apps/computer/src/execution-inventory.ts": "b64ecadc49c33feb932ebbea8924ad5b36df05aa8b5f29a6b11217323ed75244",
     "apps/computer/src/file-rules.ts": "a001c5c530f8826f55cbe5150dbece617a508dbb5e5977f6aa658aa50794e159",
     "apps/computer/src/files.ts": "e484ca0798cc2ba997e1d2cd228f86bc0c575f58b39afbea4137b90bf98afe42",
     "apps/computer/src/http.ts": "00651afc84257edbd9cb5a784ec2c67a6e1919112a66c47ec7925f7e64da86e6",
@@ -91,9 +101,10 @@
     "apps/computer/src/stop-executor.ts": "52c9a60ef4727dcb3f6597983d3136842a1c3e0bf42c8c2ce3344a393757c6ac",
     "apps/computer/src/stop-processes.py": "9dc843c3972db6ae0a59801cb1d93873bd358a18fb56fbf6451e9f50c48353a9",
     "apps/computer/src/supervisor-stop.ts": "3f496049479c866ede1185cb7020891fd46e89c79042c04eb0e8e84558c9d27f",
-    "apps/computer/src/terminal-mirror.ts": "ae9fecfe27347a91cd17bd39caf2fa1368790ba46d04d8c8e67e05a0d9c22a9f",
-    "apps/computer/src/terminal-pipe.ts": "0bf849c8e3abb5e3c838e6e0d94452eb4bfd1a00580b8b506134fd4138d5c9d5",
-    "apps/computer/src/terminal-window.py": "62a4de3540cef45ba2bf0a245049337c939ad21f26e9ab27c473f3f7e545980c",
+    "apps/computer/src/terminal-launch.ts": "67a3dad2e4106df5db9fc53b8dc988549458a5390ebdc37c1dd35671ea7b0460",
+    "apps/computer/src/terminal-mirror.ts": "892657213998eae41d4788e5bda3b6bc3d82ee4ec78fbaef7e8b80257e4b0bb2",
+    "apps/computer/src/terminal-pipe.ts": "18f6a337c0e5ae1625ec7e7059abcf9e2a6a27528c1eb9ded0fd1609b823efd1",
+    "apps/computer/src/terminal-window.py": "1ddf659b0f72b7fed0184db3b7ce15f8fe9daf1c8553b7530fbe96f35ad37255",
     "apps/computer/src/thread-loads.ts": "4b962fdd52e2e7068410ed2f3ac2e9f3cede8b041c8dc0ce3ed00340c437a3d3",
     "apps/computer/src/turn-driver.ts": "7f50930dd4381cef96a766745296b3735d134c9fbcfda7e3f2ba7c46145550b5",
     "apps/computer/src/turn-frame.ts": "b2b40d50c5c5ea0f9a4fea83d9b0e73724e0db8b8683b0dbe667a2c97254d4c5",

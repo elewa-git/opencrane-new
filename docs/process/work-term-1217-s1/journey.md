@@ -22,7 +22,7 @@ It checks command execution and the viewer, without calling a paid model.
 
 ## Source checks
 
-- PASS: 139 focused tests, twice. These cover command masking, live output,
+- PASS: 144 focused tests, twice. These cover command masking, live output,
   results, idle state, limits and whole Unicode characters.
 - PASS: the real Codex command and Tk widget fixture, twice, then once more with
   the final production image. The widgets refuse text edits at both widths.
@@ -44,8 +44,24 @@ split by the output limit before that cause was fixed.
 The implementation shares Activity's command redactor and labels. The driver type
 was moved out of the large turn runner. The terminal uses a private pipe and a Tk
 window, without a command input or a new network listener. Shipped code changes:
-448 added plus deleted lines, excluding generated image and licence records.
+482 added plus deleted lines, excluding generated image and licence records.
 
 Raw logs and scan captures stay outside the repository. Relevant file names are
 `term-1217-native-final.log`, `term-1217-readonly-mutation.log`,
-`term-1217-final-build.log`, `term-1217-contents.log` and `final-licences.log`.
+`qualified-build.log`, `qualified-contents.log` and `qualified-licences.log`.
+
+## Desktop stop checks
+
+The first CI image-fixture run failed because the stop checker did not recognise
+the new terminal process. Its process-count checks also expected the empty desktop.
+The existing regression test reproduced that failure before the fix.
+
+PASS: all 11 stop tests and five terminal identity tests, twice. The check recognises
+only the fixed program, process name and arguments under the trusted desktop parent.
+Unexpected desktop work still refuses full quiet proof. Removing the parent check
+makes its test fail; restoring it passes. The two existing automation cases also
+pass. No process-inspection rights were added.
+
+The final image's installed-source check, real command fixture and 400-component
+licence review pass after this correction. CI must approve the corrected pushed
+commit before the packaged journey starts.
