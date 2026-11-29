@@ -12,7 +12,8 @@ async function fixture(executionMode = 'memory_free') {
   const reports: BridgeReport[] = [];
   const terminalEvents: unknown[] = [];
   function terminalNotification(input: unknown, event: unknown) {
-    terminalEvents.push({ input, event });
+    const notification = { input, event };
+    terminalEvents.push(notification);
   }
   function rpc(method: string) {
     if (method.startsWith('thread/')) {

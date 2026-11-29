@@ -9,17 +9,20 @@ function fixture() {
   const owner = Symbol();
   function start(processId = 'process', extra: Record<string, unknown> = {}) {
     const metadata = { threadId: 'thread', toolCallId: 'command' };
-    observer.request(owner, { method: 'process/start', params: { processId, metadata, ...extra } });
+    const params = { processId, metadata, ...extra };
+    const request = { method: 'process/start', params };
+    observer.request(owner, request);
   }
   function output(chunk: Buffer, seq: number, source = owner, processId = 'process') {
     const params = { processId, seq, stream: 'stdout', chunk: chunk.toString('base64') };
-    observer.response(source, JSON.stringify({ method: 'process/output', params }));
+    const message = { method: 'process/output', params };
+    observer.response(source, JSON.stringify(message));
   }
   function current() { return latest.outputs; }
   return { observer, owner, start, output, current };
 }
 
-it('captures the first executor output before a native command watcher exists', () => {
+function capturesFirstExecutorOutput() {
   const test = fixture();
   test.start();
   test.output(Buffer.from('first\n'), 1);
@@ -27,9 +30,10 @@ it('captures the first executor output before a native command watcher exists', 
   test.output(Buffer.from('duplicate'), 1);
   test.output(Buffer.from('last\n'), 2);
   expect(test.current()[0]?.output).toBe('first\nlast\n');
-});
+}
+it('captures the first executor output before a native command watcher exists', capturesFirstExecutorOutput);
 
-it('ignores file helpers, another connection and closed connections', () => {
+function ignoresUnboundOutput() {
   const test = fixture();
   test.start('upload', { metadata: undefined });
   test.output(Buffer.from('file bytes'), 1, test.owner, 'upload');
@@ -40,9 +44,10 @@ it('ignores file helpers, another connection and closed connections', () => {
   test.observer.close(test.owner);
   test.output(Buffer.from('closed'), 1);
   expect(test.current()).toEqual([]);
-});
+}
+it('ignores file helpers, another connection and closed connections', ignoresUnboundOutput);
 
-it('decodes split Unicode and keeps only bounded output and commands', () => {
+function boundsDecodedOutput() {
   const test = fixture();
   test.start();
   const character = Buffer.from('😀');
@@ -54,4 +59,5 @@ it('decodes split Unicode and keeps only bounded output and commands', () => {
   for (let index = 0; index < 20; index++) test.start(`process-${index}`);
   test.output(Buffer.from('new'), 1, test.owner, 'process-19');
   expect(test.current()).toHaveLength(12);
-});
+}
+it('decodes split Unicode and keeps only bounded output and commands', boundsDecodedOutput);

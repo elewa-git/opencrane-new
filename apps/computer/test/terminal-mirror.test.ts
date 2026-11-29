@@ -6,21 +6,24 @@ function fixture() {
   let snapshot: TerminalSnapshot = { commands: [], idle: true };
   function publish(value: TerminalSnapshot) { snapshot = structuredClone(value); }
   const mirror = terminalMirror(publish);
-  const input = parseTurn({ id: 'turn', conversationId: 'chat', assistantId: 'assistant',
+  const frame = { id: 'turn', conversationId: 'chat', assistantId: 'assistant',
     text: 'Run a command', token: 'fixture', expiresAt: Date.now() + 60_000,
-    executionMode: 'memory_free' });
+    executionMode: 'memory_free' };
+  const input = parseTurn(frame);
   function notify(method: string, params: Record<string, unknown>) {
     mirror.notification(input, { method, params });
   }
   function command(method: string, extra: Record<string, unknown> = {}) {
-    notify(method, { item: { id: 'command', type: 'commandExecution',
-      command: 'git status --password PRIVATE_ARGUMENT', ...extra } });
+    const item = { id: 'command', type: 'commandExecution',
+      command: 'git status --password PRIVATE_ARGUMENT', ...extra };
+    const params = { item };
+    notify(method, params);
   }
   function current() { return snapshot; }
   return { mirror, notify, command, current, input };
 }
 
-it('shows a masked running command, live output, exit code and duration, then idle', async () => {
+async function showsMaskedCommandAndLiveOutput() {
   const test = fixture();
   expect(test.current()).toEqual({ commands: [], idle: true });
   test.command('item/started');
@@ -35,18 +38,20 @@ it('shows a masked running command, live output, exit code and duration, then id
     result: 'Exit 7 · 1250 ms' });
   expect(test.current().idle).toBe(true);
   expect(JSON.stringify(test.current())).not.toContain('PRIVATE_ARGUMENT');
-});
+}
+it('shows a masked running command, live output, exit code and duration, then idle', showsMaskedCommandAndLiveOutput);
 
-it('uses the Activity label for unsupported command shapes', async () => {
+async function usesSafeActivityLabel() {
   const test = fixture();
   test.command('item/started', { command: 'echo PRIVATE_ARGUMENT | cat' });
   await vi.waitFor(function safeLabel() {
     expect(test.current().commands[0]?.command).toBe('Ran a command');
   });
   expect(JSON.stringify(test.current())).not.toContain('PRIVATE_ARGUMENT');
-});
+}
+it('uses the Activity label for unsupported command shapes', usesSafeActivityLabel);
 
-it('bounds output and commands, and keeps unmasked output as plain text', () => {
+function boundsPlainOutput() {
   const test = fixture();
   test.command('item/started');
   const delta = `${'a'.repeat(20_000)}<script>literal output</script>`;
@@ -59,35 +64,39 @@ it('bounds output and commands, and keeps unmasked output as plain text', () => 
     test.command('item/started', { id: `command-${index}` });
   }
   expect(test.current().commands.length).toBeLessThanOrEqual(12);
-});
+}
+it('bounds output and commands, and keeps unmasked output as plain text', boundsPlainOutput);
 
-it('ends interrupted commands and clears the previous turn on the next command', async () => {
+async function clearsFinishedTurn() {
   const test = fixture();
   test.command('item/started');
   test.mirror.end(test.input.id);
   expect(test.current()).toMatchObject({ idle: true, commands: [{ result: 'Interrupted' }] });
   const next = { ...test.input, id: 'next-turn' };
-  test.mirror.notification(next, { method: 'item/started', params: {
+  const event = { method: 'item/started', params: {
     item: { id: 'next', type: 'commandExecution', command: 'npm test' },
-  } });
+  } };
+  test.mirror.notification(next, event);
   await vi.waitFor(function nextCommand() {
     expect(test.current().commands).toMatchObject([{ command: 'npm test' }]);
   });
   expect(test.current().commands).toHaveLength(1);
   test.mirror.end(test.input.id);
   expect(test.current().idle).toBe(false);
-});
+}
+it('ends interrupted commands and clears the previous turn on the next command', clearsFinishedTurn);
 
-it('keeps complete Unicode characters when trimming long output', () => {
+function keepsWholeUnicodeCharacters() {
   const test = fixture();
   test.command('item/started');
   const tail = 'b'.repeat(16_383);
   const delta = `${'a'.repeat(1000)}😀${tail}`;
   test.notify('item/commandExecution/outputDelta', { itemId: 'command', delta });
   expect(test.current().commands[0]?.output).toBe(`[Earlier output omitted]\n😀${tail}`);
-});
+}
+it('keeps complete Unicode characters when trimming long output', keepsWholeUnicodeCharacters);
 
-it('keeps executor output that arrives before the native command start', () => {
+function keepsEarlyExecutorOutput() {
   const test = fixture();
   test.notify('item/commandExecution/outputSnapshot', { itemId: 'command', output: 'first\n' });
   test.command('item/started');
@@ -98,4 +107,5 @@ it('keeps executor output that arrives before the native command start', () => {
   test.command('item/completed', { exitCode: 0, aggregatedOutput: 'first\nlast\n' });
   test.notify('item/commandExecution/outputSnapshot', { itemId: 'command', output: 'late' });
   expect(test.current().commands[0]?.output).toBe('first\nlast\n');
-});
+}
+it('keeps executor output that arrives before the native command start', keepsEarlyExecutorOutput);

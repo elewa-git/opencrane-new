@@ -4,8 +4,9 @@ import { readFileSync } from 'node:fs';
 import { uploadComputer, openComputerBridge } from '../../server/test/support/upload-computer.ts';
 import { record } from '../src/http.ts';
 
-it('mirrors real native command output before it exits', async () => {
-  const computer = await uploadComputer(true, '', { installedSource: true });
+async function mirrorsNativeCommandOutput() {
+  const fixtureOptions = { installedSource: true };
+  const computer = await uploadComputer(true, '', fixtureOptions);
   let socket: Awaited<ReturnType<typeof openComputerBridge>> | undefined;
   try {
     async function title() {
@@ -27,25 +28,30 @@ it('mirrors real native command output before it exits', async () => {
       const value = record(parsed);
       reports.push(value);
       if (turnCompleted(value)) finished.resolve();
-      connected.send(JSON.stringify({ type: 'ack', sequence: value['sequence'],
-        token: 'test-turn', expiresAt: Date.now() + 120_000 }));
+      const acknowledgement = { type: 'ack', sequence: value['sequence'],
+        token: 'test-turn', expiresAt: Date.now() + 120_000 };
+      connected.send(JSON.stringify(acknowledgement));
     }
     connected.on('message', report);
-    connected.send(JSON.stringify({ type: 'resume', since: 0 }));
-    connected.send(JSON.stringify({ type: 'turn', id: 'terminal', conversationId: 'conversation',
+    const resume = { type: 'resume', since: 0 };
+    connected.send(JSON.stringify(resume));
+    const turn = { type: 'turn', id: 'terminal', conversationId: 'conversation',
       assistantId: 'assistant', executionMode: 'memory_free',
       text: 'TERMINAL_MIRROR_PROOF Please run a command that prints output.',
-      token: 'test-turn', expiresAt: Date.now() + 120_000 }));
-    await expect.poll(title, { timeout: 30_000 }).toBe('Assistant terminal: Running');
+      token: 'test-turn', expiresAt: Date.now() + 120_000 };
+    connected.send(JSON.stringify(turn));
+    const commandProgress = { timeout: 30_000 };
+    await expect.poll(title, commandProgress).toBe('Assistant terminal: Running');
     let displayed = '';
     async function liveOutput() {
       displayed = await displayedOutput(computer);
       return displayed;
     }
-    await expect.poll(liveOutput, { timeout: 3000 }).toContain('Terminal output is live');
+    const liveProgress = { timeout: 3000 };
+    await expect.poll(liveOutput, liveProgress).toContain('Terminal output is live');
     expect(displayed).toContain('Running');
     expect(displayed).not.toContain('Terminal command finished');
-    await expect.poll(title, { timeout: 30_000 }).toBe('Assistant terminal: Idle');
+    await expect.poll(title, commandProgress).toBe('Assistant terminal: Idle');
     const result = await displayedOutput(computer);
     expect(result).toContain('Terminal command finished');
     expect(result).toMatch(/Exit 0 · [0-9]+ ms/u);
@@ -58,7 +64,8 @@ it('mirrors real native command output before it exits', async () => {
     socket?.terminate();
     await computer.close();
   }
-}, 90_000);
+}
+it('mirrors real native command output before it exits', mirrorsNativeCommandOutput, 90_000);
 
 function turnCompleted(report: Record<string, unknown>) {
   return report['type'] === 'agent.turn_completed';
@@ -68,13 +75,17 @@ async function displayedOutput(computer: Awaited<ReturnType<typeof uploadCompute
   await computer.exec('setpriv', '--reuid=1002', '--regid=1002', '--clear-groups',
     'env', 'DISPLAY=:1', 'xdotool', 'mousemove', '100', '200', 'click', '1',
     'key', 'ctrl+Home', 'ctrl+shift+End', 'ctrl+c');
-  const readClipboard = "import tkinter as tk;root=tk.Tk();root.withdraw();" +
-    "print(root.clipboard_get());root.destroy()";
+  const readClipboard = `import tkinter as tk
+root = tk.Tk()
+root.withdraw()
+print(root.clipboard_get())
+root.destroy()
+`;
   return computer.exec('setpriv', '--reuid=1002', '--regid=1002', '--clear-groups',
     'env', 'DISPLAY=:1', '/usr/bin/python3', '-c', readClipboard);
 }
 
-it('keeps the standalone desktop terminal open with an idle message', async () => {
+async function keepsStandaloneDesktopIdle() {
   const desktop = await screenshotDesktop();
   try {
     async function title() {
@@ -86,4 +97,6 @@ it('keeps the standalone desktop terminal open with an idle message', async () =
   } finally {
     await desktop.close();
   }
-}, 60_000);
+}
+it('keeps the standalone desktop terminal open with an idle message',
+  keepsStandaloneDesktopIdle, 60_000);

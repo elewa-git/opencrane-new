@@ -23,7 +23,8 @@ It checks command execution and the viewer, without calling a paid model.
 ## Source checks
 
 - PASS: 154 focused tests, twice. The 38 affected tests pass twice after the final
-  clean-up. These cover command masking, live output,
+  clean-up. The final 154-test run also passes twice after naming the test
+  functions and message values. These cover command masking, live output,
   results, idle state, limits and whole Unicode characters.
 - PASS: the final installed image runs a real Codex command and the Tk widget
   fixture twice. The displayed text contains the first output line while the command
@@ -53,7 +54,8 @@ window, without a command input or a new network listener. Shipped code changes:
 Raw logs and scan captures stay outside the repository. Relevant file names are
 `term-1217-native-final.log`, `term-1217-readonly-mutation.log`,
 `complete-build.log`, `complete-contents.log`, `complete-licences.log`,
-`complete-native-1.log` and `complete-native-2.log`.
+`complete-native-1.log`, `complete-native-2.log`, `clear-native-2.log` and
+`clear-focused-final-2.log`.
 
 ## Desktop stop checks
 
