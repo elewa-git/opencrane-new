@@ -38,13 +38,12 @@ async function watch(page: Page): Promise<void> {
   await waitForDesktopPixels(page, desktopViewer(page));
 }
 
-function canvasImage(canvas: HTMLCanvasElement): string {
-  return canvas.toDataURL();
-}
-
-function desktopChanged(previous: string): boolean {
-  const canvas = document.querySelector<HTMLCanvasElement>('dialog[open] canvas');
-  return canvas !== null && canvas.toDataURL() !== previous;
+async function captureLiveFrames(page: Page, width: number): Promise<void> {
+  // Record separate updates because command text can appear before its first output line.
+  for (let frame = 0; frame < 10; frame++) {
+    await capture(page, `live-${frame}`, width);
+    await page.waitForTimeout(250);
+  }
 }
 
 async function closeViewer(page: Page): Promise<void> {
@@ -73,29 +72,24 @@ async function checkWidth(width: number): Promise<void> {
     await sendUploadedMessage(page, 'Hello.', 'Hello from your computer.');
     await watch(page);
     await capture(page, 'idle', width);
-    const idlePixels = await desktopViewer(page).locator('canvas').evaluate(canvasImage);
     await closeViewer(page);
     const replies = page.getByRole('article', { name: 'Agent reply', exact: true });
     const previousReplies = await replies.count();
     await sendCommand(page);
     await watch(page);
-    await page.waitForFunction(desktopChanged, idlePixels);
-    await capture(page, 'live', width);
-    const before = await desktopViewer(page).locator('canvas').evaluate(canvasImage);
+    await captureLiveFrames(page, width);
     await closeViewer(page);
     const reply = replies.nth(previousReplies);
     await reply.getByText('Done', { exact: true }).waitFor({ timeout: 120_000 });
     await watch(page);
-    const after = await desktopViewer(page).locator('canvas').evaluate(canvasImage);
-    assert.notEqual(after, before, 'The desktop changes when the command finishes');
     await capture(page, 'result', width);
     const display = desktopViewer(page).getByLabel('Read-only computer display');
     assert(await display.isVisible(), 'The computer view stays read-only');
     assert.equal(await desktopViewer(page).locator('input, textarea').count(), 0);
     const address = new URL(page.url());
     const conversation = address.searchParams.get('conversation');
-    results.push({ width, result: 'PASS', conversationPresent: Boolean(conversation) });
-    console.log(`PASS terminal journey captured at ${width} px`);
+    results.push({ width, result: 'CAPTURED', conversationPresent: Boolean(conversation) });
+    console.log(`CAPTURED terminal journey at ${width} px`);
   } catch (error) {
     await capture(page, 'failed', width);
     throw error;
@@ -113,7 +107,7 @@ try {
   });
   assert.equal(refusal.status(), 403, 'A signed-out person cannot open a computer view');
   const signedOut = await context.newPage();
-  await signedOut.goto(`${localOrigin}/workspace`);
+  await signedOut.goto(localOrigin);
   await signedOut.getByRole('button', { name: 'Continue with single sign-on', exact: true }).waitFor();
   assert.equal(await signedOut.locator('canvas').count(), 0);
   await capture(signedOut, 'sign-in-required', 1280);

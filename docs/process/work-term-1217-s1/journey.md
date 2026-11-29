@@ -1,147 +1,116 @@
 # Read-only terminal journey
 
-Journey on a fresh dev stack: FAIL
+Journey on a fresh dev stack: NOT RUN
 
-The first fresh package used approved product commit `f09529c9b` in slot 1.
-The browser showed the masked command, its first output line while Running,
-both output lines and `Exit 0 · 5097 ms` at 1280 px. The idle message was hidden
-below the output area. This fails the required journey.
+The latest commit changes the browser check. Its fresh packaged run is still
+required after CI and both image approvals pass. The computer image is unchanged
+from the second fresh install described below.
 
-The [idle screenshot](attempt-1/idle-1280.png),
+## Second fresh install
+
+PASS for the runtime at approved commit `3972461fa5a58292d1d247928208d126485a580e`.
+It used a new slot-1 package namespace and storage, the free stand-in model and
+real Codex commands. Installation and package health checks passed.
+
+1. Sign in through SSO. Save the welcome survey, approve the persona and answer
+   the final welcome question. Use Check completion to read the saved result.
+2. Open a new chat and send Hello. Open the read-only computer view.
+3. At 1280 px and 390 px, see Waiting for your next request and the output note.
+4. Ask for the command proof. A real unbuffered Python command prints its first
+   line, waits five seconds and prints its final line.
+5. See Activity's masked command label, the first line and Running together.
+   Then see both output lines, exit code 0 and duration. The idle message returns.
+6. Check that the viewer has no command input. A signed-out viewer request
+   returns 403; the sign-in page has no computer display.
+7. Sign in with the second SSO account. It is not admitted to the silo: both its
+   chat-list request and its request to watch the owner's chat return 403.
+8. Save screenshots and service logs before package and slot teardown.
+
+The [desktop live frame](attempt-2/live-1280.png) and
+[phone live frame](attempt-2/live-390.png) show output before exit.
+The [capture results](attempt-2/captures.json) say CAPTURED for each width;
+a person inspected the pictures before assigning the visual PASS above.
+The [signed-in refusal](attempt-2/signed-in-refusal.json) records the second
+account's actual status. An admitted nonparticipant was not checked live.
+
+The browser check completed twice after correction, at both widths. Its earlier
+version mistook a changed picture for evidence of live output and looked for the
+sign-in button on the protected workspace page. The corrected version records
+several updates during one command, leaves their visual verdict to a person and
+checks the actual sign-in page. It changes no product timeout or command duration.
+
+The setup script also stopped once before opening the browser because it reused
+a variable name. That name was fixed. A saved welcome answer needed the visible
+Check completion control before entering chat. Neither case changed product code.
+
+The documented local exception
+`OPENCRANE_ACCEPT_DEV_HOST_RISK=accepted-dev-box-366` was used because this box has
+swap. Only slot 1 was used. Screenshots and startup and service logs were copied
+outside the slot before teardown. Both package and slot teardown passed.
+
+The successful CI and approvals for that runtime are
+[CI](https://github.com/elewa-git/opencrane-new/actions/runs/46291785331),
+[application](https://github.com/elewa-git/opencrane-new/actions/runs/46291850825) and
+[scanner](https://github.com/elewa-git/opencrane-new/actions/runs/46291854478).
+Every CI job passed on its first attempt. Both approval artifact sets were present
+and unexpired before preparation.
+
+## First fresh install and the idle fix
+
+FAIL on the earlier approved commit `f09529c9b`. The command, live output and exit
+result appeared at desktop width, but the output widget pushed the idle label off
+screen. The [idle picture](attempt-1/idle-1280.png),
 [live output](attempt-1/live-1280.png) and
 [finished command](attempt-1/result-1280.png) record that attempt.
-The phone script counted replies before its new chat was ready and waited for
-the wrong reply. Its screenshot shows the expected greeting and Done, but it
-did not reach the phone terminal checks. Those checks did not pass.
 
-The fresh user completed the survey, persona approval and final welcome answer
-through the browser. Earlier script runs stopped because those steps were absent.
-The installer and package health check passed. The documented development-host
-exception `OPENCRANE_ACCEPT_DEV_HOST_RISK=accepted-dev-box-366` was used because
-this box has swap. Screenshots and service logs were copied before both
-`package-down --id 1` and `down.sh --id 1` completed. Slot 2 was not used.
-
-The visibility test commit is `bde0dc2e9`. It fails against that installed image
-with `Keep the idle message on screen`. The fix gives the output widget a small
-initial height so it leaves room for the status. The phone script now waits for
-the saved session list and the new chat's Draft state before counting replies.
-The corrected image passes the visibility checks twice. CI approvals and a new
-fresh journey remain required.
-
-## Required steps
-
-1. Install the approved package in a fresh slot 1.
-2. Sign in as a chat member and open the computer view.
-3. Check the idle message at 1280 px and 390 px.
-4. Ask the assistant to run a command that prints output.
-5. See the masked command and output before it finishes, then its exit result and
-   duration. Check both widths and save screenshots.
-6. Check the existing refusal for someone who cannot read the chat.
-7. Copy the screenshots and any failure logs, then remove the claimed stack.
-
-The journey uses the local stand-in model to request a real command from Codex.
-It checks command execution and the viewer, without calling a paid model.
+Test commit `bde0dc2e9` fails against that image with
+Keep the idle message on screen. The fix gives the output widget a small initial
+height, leaving room for its status label. The corrected installed image passes
+the visibility test twice at both widths. Both teardown commands completed after
+the first attempt's screenshots and logs were copied.
 
 ## Source checks
 
-- PASS: 156 focused tests, twice, before the layout-only correction. These cover command masking,
-  live output, results, idle state, limits, whole Unicode characters and commands
-  running in two chats. The new test functions and message values have names.
-- PASS: the final installed image runs a real Codex command and the Tk widget
-  fixture twice. The displayed text contains the first output line while the command
-  is still running, then both lines, exit code and duration. The widgets refuse text
-  edits at both widths. The corrected image also shows the whole idle label at
-  both widths; the earlier image fails that new check.
-- PASS: the read-only check fails when editing is deliberately enabled and passes
-  after the guard is restored.
-- PASS: full typecheck, then the computer typecheck after the final renderer
-  change. Event catalogue (175 types), Knip, changed-file ESLint, changelog lint
-  and Markdown lint pass.
-  The dev-stack files pass ESLint with their own TypeScript project configuration.
-- PASS: the final image contains the current source and passes its installed-file
-  checks. Its licence review accepts all 400 components and records 516 notice files.
-- PASS: the 11 CI fixture-selection tests, twice.
-- PASS: public privacy and secret scans before publishing the computer image.
-- FAIL: the first fresh packaged journey, for the visible idle message described
-  above. A corrected image has not yet passed a fresh journey.
+- PASS: 156 focused tests twice before the layout correction. They cover command
+  masking, output, results, idle state, limits, Unicode and two concurrent chats.
+- PASS: two native tests twice against the corrected installed image. They read
+  the real window's first output line before exit, then both lines, result and
+  duration. They check read-only text and the whole idle label at both widths.
+- PASS: enabling text editing makes its test fail; restoring the guard passes.
+- PASS: 16 Stop and terminal identity tests twice. Removing the trusted-parent
+  check fails its test; restoring it passes. No process-inspection rights were added.
+- PASS: installed-source checks and all 400 image component licence checks.
+  The 516 collected notices and reviewed inventory remain unchanged after the
+  layout fix. Package licence checks and four source-hash checks pass.
+- PASS: 11 CI fixture-selection tests twice.
+- PASS: full typecheck, event catalogue (175 types), Knip and changed-file ESLint
+  after the browser correction. Markdown and changelog lint pass. Public privacy
+  and secret scans run before each push.
+- NOT RUN: the Kubernetes-only standalone viewer journey. Its shared desktop start
+  command passes in the Docker runtime fixture. Paid-model qualification is outside
+  this slice.
 
-The first test commit is `c7ece10fc`. It failed because active command notifications
-were not sent to the desktop. A separate test reproduced a Unicode character being
-split by the output limit before that cause was fixed.
+## Work and clean-up
 
-The implementation shares Activity's command redactor and labels. The driver type
-was moved out of the large turn runner. The terminal uses a private pipe and a Tk
-window, without a command input or a new network listener. Shipped code changes:
-659 added plus deleted lines, excluding generated image and licence records.
+Failing tests pinned the active-command path, Unicode trimming, the missed first
+output line, standalone desktop launch and overlapping commands before their fixes.
+The first test commit is `c7ece10fc`. The first-line regression is `6bf2ae5a8`, the
+standalone launch regression is `af0fc3bfd` and the overlapping-chat regression is
+`3d6a4741b`.
 
-Raw logs and scan captures stay outside the repository. Relevant file names are
-`term-1217-native-final.log`, `term-1217-readonly-mutation.log`,
-`complete-build.log`, `complete-contents.log`, `complete-licences.log`,
-`complete-native-1.log`, `complete-native-2.log`, `clear-native-2.log` and
-`clear-focused-final-2.log`.
+The implementation shares Activity's command masking and labels, Unicode trimming,
+output limits, pipe writing and fixed terminal launch details. The driver type was
+moved out of the large turn runner. The terminal uses a private pipe and a small Tk
+window. The browser check's weak pixel comparison was deleted. No size limit was
+raised. Shipped code: 653 added plus deleted lines, excluding tests, documents and
+generated image and licence records.
 
-## Desktop stop checks
+Raw logs and surplus frames stay outside the repository. Relevant names include
+`idle-visible-red.log`, `idle-native-2.log`, `second-package-up.log`,
+`second-live-frame-capture.log`, `second-live-frame-check-2.log`,
+`second-signed-in-refusal.log` and `second-before-down-services.log`.
 
-The first CI image-fixture run failed because the stop checker did not recognise
-the new terminal process. Its process-count checks also expected the empty desktop.
-The existing regression test reproduced that failure before the fix.
-
-PASS: all 11 stop tests and five terminal identity tests, twice. The check recognises
-only the fixed program, process name and arguments under the trusted desktop parent.
-Unexpected desktop work still refuses full quiet proof. Removing the parent check
-makes its test fail; restoring it passes. The two existing automation cases also
-pass. No process-inspection rights were added.
-
-The final image's installed-source check, real command fixture and 400-component
-licence review pass after this correction. CI must approve the corrected pushed
-commit before the packaged journey starts.
-
-## First live output line
-
-The native command watcher attached after the process started. It missed the first
-output line, although that line appeared in the final command result. The stronger
-native test failed against the previous image for that reason. The regression test
-commit is `6bf2ae5a8`.
-
-The supervisor now reads the existing executor output stream and keeps a bounded
-copy for the bridge. The bridge matches its thread to an active turn that allows
-local commands. Early output can arrive before the command-start notification;
-the terminal keeps it until that notification arrives. The tests also check that
-restricted turns, finished turns and file helpers cannot forward this output, and
-that none of it enters the saved journal.
-
-The implementation shares the output limit and Unicode trimming function between
-the supervisor and terminal. It reuses the same bounded pipe writer for both
-connections. The native test reads the text displayed in the real window and waits
-for the turn-completed report directly, rather than assuming that it arrives when
-the command finishes. The screenshot fixture supplies an empty terminal pipe and
-passes its idle-window check.
-
-## Standalone desktop launchers
-
-A caller check found that the Kubernetes viewer fixture also starts the desktop
-without an assistant. Its old start command did not supply the terminal pipe. The
-new runtime test reproduced the desktop exiting before the terminal stayed open;
-the failing test commit is `af0fc3bfd`.
-
-Both standalone desktop fixtures now share one start command that holds the pipe
-open. The Docker runtime check sees the idle window. The Kubernetes-specific
-viewer journey was not run. The packaged journey below uses the production
-computer entrypoint.
-
-## Commands running in two chats
-
-A late result from an older chat could replace a newer command and show the idle
-message while that newer command still ran. The failing test commit is `3d6a4741b`.
-The terminal now keeps each command's turn and start time together. A new request
-removes finished commands while keeping commands still running in other chats.
-A turn ending affects only its own commands. The tests also reuse a command id
-across two turns, so ownership cannot depend on that id alone.
-
-## Earlier CI timeout
-
-The first CI run on the earlier product commit timed out in an unchanged Stop test.
-Both affected cases and the whole 47-test file passed locally. The failed job was
-rerun with diagnostic logging, without changing source or timeouts. All 3,054 tests
-in that shard passed on the rerun, with 17 skipped. The cause of the first timeout
-is still unknown. That rerun does not prove that its cause was fixed.
+An earlier CI commit had an unexplained timeout in an unchanged Stop test. Both
+cases and its full 47-test file passed locally, and the failed job passed on a
+diagnostic rerun without source or timeout changes. That did not prove its cause
+was fixed. The later CI run linked above passed without a rerun.

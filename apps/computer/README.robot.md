@@ -1195,6 +1195,10 @@ credentials still decide who can watch. The private-process quiet check recognis
 program name and exact launch arguments. Linux keeps its executable link private
 across these users. Other desktop work still refuses the check. Tests:
 `terminal-mirror.test.ts`, `terminal-native.test.ts` and `tool-reports.test.ts`.
+The browser check starts after the fresh user's survey, persona approval and
+welcome answer are saved. It records several display updates during each command.
+A person checks those images for output while Running. A changed picture alone
+does not count as a pass.
 
 The bridge sends the masked result beside the fixed label in its report. It keeps
 the masked result in memory until the server accepts it; the local journal stores
