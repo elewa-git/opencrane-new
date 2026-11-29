@@ -110,26 +110,27 @@ function keepsEarlyExecutorOutput() {
 }
 it('keeps executor output that arrives before the native command start', keepsEarlyExecutorOutput);
 
-function keepsConcurrentCommands() {
+function keepsConcurrentCommands(otherId: string) {
   const test = fixture();
   test.command('item/started');
   const next = { ...test.input, id: 'other-turn' };
-  const item = { id: 'other-command', type: 'commandExecution', command: 'npm test' };
+  const item = { id: otherId, type: 'commandExecution', command: 'npm test' };
   const started = { method: 'item/started', params: { item } };
   test.mirror.notification(next, started);
   test.command('item/completed', { exitCode: 0, aggregatedOutput: 'Older command finished' });
   expect(test.current().idle).toBe(false);
   expect(test.current().commands).toMatchObject([
     { id: 'command', result: expect.stringContaining('Exit 0') },
-    { id: 'other-command', result: 'Running' },
+    { id: otherId, result: 'Running' },
   ]);
   test.mirror.end(test.input.id);
   expect(test.current().idle).toBe(false);
-  const params = { itemId: 'other-command', output: 'Other chat output' };
+  const params = { itemId: otherId, output: 'Other chat output' };
   const output = { method: 'item/commandExecution/outputSnapshot', params };
   test.mirror.notification(next, output);
   expect(test.current().commands[1]?.output).toBe('Other chat output');
   test.mirror.end(next.id);
   expect(test.current().idle).toBe(true);
 }
-it('keeps another chat’s command running when an older command finishes', keepsConcurrentCommands);
+it.each(['command', 'other-command'])(
+  'keeps another chat running when an older command finishes: %s', keepsConcurrentCommands);

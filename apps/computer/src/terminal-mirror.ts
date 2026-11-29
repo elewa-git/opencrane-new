@@ -11,6 +11,11 @@ type TerminalCommand = {
   result: string;
 };
 export type TerminalSnapshot = { commands: TerminalCommand[]; idle: boolean };
+type CommandRun = { turnId: string; startedAt: number };
+
+function runningCommand(command: TerminalCommand): boolean {
+  return command.result === 'Running';
+}
 
 function commandResult(item: Record<string, unknown>, elapsedMs: number): string {
   let result = 'Interrupted';
@@ -27,7 +32,7 @@ class TerminalMirror {
   private commands: TerminalCommand[] = [];
   private readonly snapshots = new Map<string, string>();
   private readonly executorCommands = new WeakSet<TerminalCommand>();
-  private readonly starts = new WeakMap<TerminalCommand, number>();
+  private readonly runs = new WeakMap<TerminalCommand, CommandRun>();
   private readonly publish: (snapshot: TerminalSnapshot) => void;
 
   constructor(publish: (snapshot: TerminalSnapshot) => void) {
@@ -36,8 +41,7 @@ class TerminalMirror {
   }
 
   private changed(): void {
-    function running(command: TerminalCommand) { return command.result === 'Running'; }
-    const idle = !this.commands.some(running);
+    const idle = !this.commands.some(runningCommand);
     const snapshot = { commands: this.commands, idle };
     this.publish(snapshot);
   }
@@ -46,12 +50,8 @@ class TerminalMirror {
     const id = item['id'];
     const text = item['command'];
     if (typeof id !== 'string' || typeof text !== 'string') return;
-    if (this.turnId !== input.id) {
-      this.turnId = input.id;
-      this.commands = [];
-    }
     for (const command of this.commands) {
-      if (command.id === id) return command;
+      if (command.id === id && this.belongsToTurn(command, input.id)) return command;
     }
     const command = { id, command: commandActivityLabel(text), output: '', result: 'Running' };
     const savedOutput = this.snapshots.get(`${input.id}:${id}`);
@@ -59,7 +59,8 @@ class TerminalMirror {
       command.output = savedOutput;
       this.executorCommands.add(command);
     }
-    this.starts.set(command, performance.now());
+    const run = { turnId: input.id, startedAt: performance.now() };
+    this.runs.set(command, run);
     this.commands.push(command);
     if (this.commands.length > terminalCommandLimit) this.commands.shift();
     const masked = this.mask.bind(this, command, text);
@@ -97,21 +98,29 @@ class TerminalMirror {
     if (method !== 'item/started' && method !== 'item/completed') return;
     const item = record(params['item'] ?? {});
     if (item['type'] !== 'commandExecution') return;
+    if (method === 'item/started' && this.turnId !== input.id) {
+      // Keep commands still running in other chats when a new request begins.
+      this.commands = this.commands.filter(runningCommand);
+      this.turnId = input.id;
+    }
     const command = this.start(input, item);
     if (!command) return;
     if (method === 'item/completed') {
       const output = item['aggregatedOutput'];
       if (typeof output === 'string') command.output = outputTail(output);
-      const elapsed = Math.round(performance.now() - (this.starts.get(command) ?? performance.now()));
+      const run = this.runs.get(command);
+      const startedAt = run?.startedAt ?? performance.now();
+      const elapsed = Math.round(performance.now() - startedAt);
       command.result = commandResult(item, elapsed);
     }
     this.changed();
   }
 
   private output(turnId: string, params: Record<string, unknown>): void {
-    if (turnId !== this.turnId || typeof params['delta'] !== 'string') return;
+    if (typeof params['delta'] !== 'string') return;
     for (const command of this.commands) {
-      if (command.id !== params['itemId'] || command.result !== 'Running') continue;
+      if (command.id !== params['itemId'] || !this.belongsToTurn(command, turnId)
+        || !runningCommand(command)) continue;
       if (this.executorCommands.has(command)) return;
       command.output = outputTail(command.output + params['delta']);
       this.changed();
@@ -128,9 +137,9 @@ class TerminalMirror {
       const oldest = this.snapshots.keys().next().value;
       if (oldest !== undefined) this.snapshots.delete(oldest);
     }
-    if (turnId !== this.turnId) return;
     for (const command of this.commands) {
-      if (command.id !== params['itemId'] || command.result !== 'Running') continue;
+      if (command.id !== params['itemId'] || !this.belongsToTurn(command, turnId)
+        || !runningCommand(command)) continue;
       command.output = output;
       this.executorCommands.add(command);
       this.changed();
@@ -138,12 +147,19 @@ class TerminalMirror {
     }
   }
 
+  private belongsToTurn(command: TerminalCommand, turnId: string): boolean {
+    const run = this.runs.get(command);
+    return run?.turnId === turnId;
+  }
+
   end(turnId: string): void {
-    if (turnId !== this.turnId) return;
+    let interrupted = false;
     for (const command of this.commands) {
-      if (command.result === 'Running') command.result = 'Interrupted';
+      if (!this.belongsToTurn(command, turnId) || !runningCommand(command)) continue;
+      command.result = 'Interrupted';
+      interrupted = true;
     }
-    this.changed();
+    if (interrupted) this.changed();
   }
 }
 

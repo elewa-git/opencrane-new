@@ -1179,9 +1179,10 @@ before updating the desktop. File helpers without a native tool-call id are igno
 Output masking is deferred to #1237.
 No output is added to Activity, the bridge journal or an event-store event.
 The window keeps the latest twelve commands and the last 16,384 characters of each
-command's output. It marks omitted output. A new turn's first command clears the
-previous turn. A result shows the exit code and duration; a turn ending marks any
-unfinished command as interrupted. No running command means the idle message stays
+command's output. It marks omitted output. A new request's first command removes
+finished commands. Commands still running in other chats stay visible. A result
+shows the exit code and duration; a turn ending marks only its own unfinished
+commands as interrupted. No running command means the idle message stays
 visible beside the latest results.
 
 The desktop starts a Python Tk window with no command input. The image adds
