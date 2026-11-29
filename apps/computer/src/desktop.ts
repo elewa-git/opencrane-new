@@ -62,7 +62,8 @@ function startTerminal(): void {
   const env = { ...process.env, DISPLAY: ':1' };
   const options = { env, stdio: ['pipe', 'ignore', 'ignore'] as ['pipe', 'ignore', 'ignore'] };
   const terminal = spawn(terminalProgram, terminalArguments, options);
-  const input = new Socket({ fd: 3 });
+  const inputOptions = { fd: 3 };
+  const input = new Socket(inputOptions);
   input.pipe(terminal.stdin);
   input.on('error', stopDisplayServer);
   terminal.stdin.on('error', stopDisplayServer);

@@ -31,7 +31,8 @@ class TerminalWindow:
         self.status = tk.Label(root, background='#253548', foreground='#eef4fa',
                                font=('sans-serif', 14), anchor='w', padx=18, pady=12)
         self.status.pack(fill='x')
-        self.render({'commands': [], 'idle': True})
+        initial_snapshot = {'commands': [], 'idle': True}
+        self.render(initial_snapshot)
         os.set_blocking(source, False)
         root.after(100, self.poll)
 

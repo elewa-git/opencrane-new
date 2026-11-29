@@ -38,7 +38,9 @@ async function watch(page: Page): Promise<void> {
   await waitForDesktopPixels(page, desktopViewer(page));
 }
 
-function canvasImage(canvas: HTMLCanvasElement): string { return canvas.toDataURL(); }
+function canvasImage(canvas: HTMLCanvasElement): string {
+  return canvas.toDataURL();
+}
 
 function desktopChanged(previous: string): boolean {
   const canvas = document.querySelector<HTMLCanvasElement>('dialog[open] canvas');
@@ -102,9 +104,16 @@ async function checkWidth(width: number): Promise<void> {
 try {
   await checkWidth(1280);
   await checkWidth(390);
-  const context = await browser.newContext();
-  const refusal = await context.request.post(`${localOrigin}/api/conversations/unreadable/view`);
-  assert.equal(refusal.status(), 401, 'A signed-out person cannot open a computer view');
+  const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+  const refusal = await context.request.post(`${localOrigin}/api/conversations/unreadable/view`, {
+    headers: { origin: localOrigin, 'x-opencrane-view': '1' },
+  });
+  assert.equal(refusal.status(), 403, 'A signed-out person cannot open a computer view');
+  const signedOut = await context.newPage();
+  await signedOut.goto(`${localOrigin}/workspace`);
+  await signedOut.getByRole('button', { name: 'Continue with single sign-on', exact: true }).waitFor();
+  assert.equal(await signedOut.locator('canvas').count(), 0);
+  await capture(signedOut, 'sign-in-required', 1280);
   results.push({ step: 'signed-out viewer refusal', result: 'PASS', status: refusal.status() });
   await context.close();
   await writeFile(`${output}/results.json`, JSON.stringify({ results }, null, 2) + '\n');

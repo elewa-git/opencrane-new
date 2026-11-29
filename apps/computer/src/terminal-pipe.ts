@@ -3,7 +3,8 @@ import type { TerminalSnapshot } from './terminal-mirror.ts';
 
 // Keep only the newest screen while the desktop pipe is busy. Never delay assistant work.
 export function terminalPipe(descriptor: number) {
-  const socket = new Socket({ fd: descriptor });
+  const options = { fd: descriptor };
+  const socket = new Socket(options);
   let pending: string | undefined;
   let timer: NodeJS.Timeout | undefined;
   function flush(): void {

@@ -43,7 +43,8 @@ class TerminalMirror {
   private changed(): void {
     function running(command: TerminalCommand) { return command.result === 'Running'; }
     const idle = !this.commands.some(running);
-    this.publish({ commands: this.commands, idle });
+    const snapshot = { commands: this.commands, idle };
+    this.publish(snapshot);
   }
 
   private start(input: Turn, item: Record<string, unknown>): TerminalCommand | undefined {
@@ -76,7 +77,9 @@ class TerminalMirror {
       // Keep command text and scanner errors out of logs; the fixed label stays visible.
       const name = error instanceof Error ? error.name : 'Error';
       const safeName = /^[A-Za-z][A-Za-z0-9]{0,60}$/u.test(name) ? name : 'Error';
-      process.stderr.write(JSON.stringify({ event: 'terminal_mask_failed', name: safeName }) + '\n');
+      const failure = { event: 'terminal_mask_failed', name: safeName };
+      const frame = JSON.stringify(failure);
+      process.stderr.write(frame + '\n');
     }
   }
 
