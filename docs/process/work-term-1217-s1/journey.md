@@ -1,10 +1,66 @@
 # Read-only terminal journey
 
-Journey on a fresh dev stack: NOT RUN
+Journey on a fresh dev stack: PASS
 
-The latest commit changes the browser check. Its fresh packaged run is still
-required after CI and both image approvals pass. The computer image is unchanged
-from the second fresh install described below.
+The final fresh packaged install used approved product commit
+`841d98ae12b3f062e89e51f46798348fae5586a2` in slot 1. Installation and package health
+checks passed. The selected screenshots were inspected before assigning PASS.
+The computer image digest is
+`sha256:6f068ca9366e56553850ed6c94570dbb9e227839d4d0efc54b68fdb5c24e5214`.
+
+## Final fresh journey
+
+1. Claim slot 1 after the host and ownership guards pass. Prepare the exact-commit
+   approved artifacts and install a new package namespace and storage.
+2. Sign in through SSO. Save the survey, approve the persona and answer the welcome
+   question. Read completion before entering chat; the answer is not sent again.
+3. Open a new chat, send Hello and watch the computer. See the read-only label,
+   output note and Waiting for your next request.
+4. Ask the assistant to run the command proof. A real unbuffered Python command
+   prints its first line, waits five seconds and prints its final line.
+5. At 1280 px and 390 px, see the masked command label, first line and Running
+   together. Then see both lines, exit code 0, duration and the idle message.
+6. Check that the viewer has no command input. A signed-out view request returns
+   403; the sign-in page has no computer display.
+7. Sign in with the second SSO account. Its identity is checked, but it is not
+   admitted to this silo. Its chat-list and owner-chat viewer requests both return
+   403. An admitted nonparticipant was not checked live.
+8. Copy all screenshots and startup and service logs outside the slot. Stop the
+   browser connection, run package teardown and run slot teardown. Both passed.
+
+| Width | Idle | First output while Running | Both lines, result and duration |
+| --- | --- | --- | --- |
+| 1280 px | [PASS](idle-1280.png) | [PASS](live-1280.png) | [PASS: 5152 ms](result-1280.png) |
+| 390 px | [PASS](idle-390.png) | [PASS](live-390.png) | [PASS: 5302 ms](result-390.png) |
+
+The [sign-in screen](sign-in-required-1280.png),
+[capture results](results.json), [signed-in refusal](signed-in-refusal.json) and
+[visual check record](qualification.json) complete the evidence.
+CAPTURED means images were saved; it is not an automatic visual PASS.
+
+The short desktop recording sampled idle while its command was still queued.
+One further desktop command was watched with the viewer kept open through
+completion. Its first line and Running appear together in the linked frame.
+No product timeout or five-second command duration was changed. The phone's
+original live frame contains the first output line while Running.
+
+The documented local exception
+`OPENCRANE_ACCEPT_DEV_HOST_RISK=accepted-dev-box-366` was used because this box has
+swap. Only slot 1 was used. Raw logs and surplus frames remain outside the
+repository. The seven final screenshots were copied before teardown.
+
+[CI](https://github.com/elewa-git/opencrane-new/actions/runs/46297765684),
+[application approval](https://github.com/elewa-git/opencrane-new/actions/runs/46297771020)
+and [scanner approval](https://github.com/elewa-git/opencrane-new/actions/runs/46297773838)
+passed for that exact product commit. Every CI job passed on its first attempt.
+The approval artifacts were present and unexpired before preparation.
+The final receipt commit changes no product code; its CI is not awaited.
+
+The extra signed-in browser check recorded both 403 assertions and printed PASS,
+then exited with code 143. A signal trace completed with code 0 and the same
+assertions. The original exit remains unexplained; no source or timeout change is
+claimed to have fixed it. The required browser journey and the longer desktop
+observation both completed with code 0.
 
 ## Second fresh install
 
@@ -29,7 +85,7 @@ real Codex commands. Installation and package health checks passed.
 The [desktop live frame](attempt-2/live-1280.png) and
 [phone live frame](attempt-2/live-390.png) show output before exit.
 The [capture results](attempt-2/captures.json) say CAPTURED for each width;
-a person inspected the pictures before assigning the visual PASS above.
+visual inspection confirmed the checks above.
 The [signed-in refusal](attempt-2/signed-in-refusal.json) records the second
 account's actual status. An admitted nonparticipant was not checked live.
 
@@ -81,7 +137,7 @@ the first attempt's screenshots and logs were copied.
   check fails its test; restoring it passes. No process-inspection rights were added.
 - PASS: installed-source checks and all 400 image component licence checks.
   The 516 collected notices and reviewed inventory remain unchanged after the
-  layout fix. Package licence checks and four source-hash checks pass.
+  layout fix. Package licence checks and four checks of saved file hashes pass.
 - PASS: 11 CI fixture-selection tests twice.
 - PASS: full typecheck, event catalogue (175 types), Knip and changed-file ESLint
   after the browser correction. Markdown and changelog lint pass. Public privacy
@@ -108,7 +164,10 @@ generated image and licence records.
 Raw logs and surplus frames stay outside the repository. Relevant names include
 `idle-visible-red.log`, `idle-native-2.log`, `second-package-up.log`,
 `second-live-frame-capture.log`, `second-live-frame-check-2.log`,
-`second-signed-in-refusal.log` and `second-before-down-services.log`.
+`second-signed-in-refusal.log`, `second-before-down-services.log`,
+`final-package-up.log`, `final-browser-terminal.log`,
+`final-desktop-followthrough.log`, `final-refusal-diagnostic.log`,
+`final-refusal-signal-trace.log` and `final-before-down-services.log`.
 
 An earlier CI commit had an unexplained timeout in an unchanged Stop test. Both
 cases and its full 47-test file passed locally, and the failed job passed on a
