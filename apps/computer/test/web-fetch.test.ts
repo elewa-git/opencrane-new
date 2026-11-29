@@ -41,6 +41,9 @@ async function fetchesAndChecksRedirects() {
     const refusal = z.object({ error: z.string() }).parse(refused);
     expect(refusal.error).toContain('Authorisation refused');
     expect(gateway.requests).toEqual(['/page', '/redirect']);
+    for (const name of ['authorization', 'proxy-authorization', 'x-turn-token']) {
+      expect(gateway.headerNames).not.toContain(name);
+    }
     expect(gateway.destinations).toEqual([
       '{"host":"example.com","port":443}', '{"host":"example.com","port":443}',
       '{"host":"blocked.example.org","port":443}',
@@ -48,3 +51,15 @@ async function fetchesAndChecksRedirects() {
   } finally { await gateway.close(); }
 }
 it('fetches HTTPS through CONNECT and rechecks a redirect destination', fetchesAndChecksRedirects);
+
+async function abortsAnUnfinishedPage() {
+  const { webGateway } = await import('./support/web-gateway.ts');
+  const gateway = await webGateway();
+  try {
+    const result = await gateway.run('https://example.com/slow', 500);
+    const refusal = z.object({ error: z.string() }).parse(result);
+    expect(refusal.error).toMatch(/abort/iu);
+    expect(gateway.requests).toEqual(['/slow']);
+  } finally { await gateway.close(); }
+}
+it('returns a failure when a page stops responding after its headers', abortsAnUnfinishedPage);
