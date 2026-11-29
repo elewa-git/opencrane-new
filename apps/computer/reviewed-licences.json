@@ -1003,6 +1003,30 @@
       "spdx": "BSD-3-Clause AND BSD-2-Clause AND MIT AND Apache-2.0 AND Python-2.0.1 AND 0BSD AND TCL",
       "source": "/opt/python/lib/python3.11/site-packages/pandas-3.0.6.dist-info/METADATA",
       "reason": "Concatenated pandas, Bottleneck, dateutil, haven, musl, NumPy, packaging, Python, pyperclip and UltraJSON/Tcl notices. Primary and bundled terms are separated in the package-specific application record; this text is not a general bundled-notice allowance."
+    },
+    "sha256:8ffa1d05f43fd7ba7d115c92bce8aed16c8e195fa59a33a4bb9093169c64876d": {
+      "category": "debian-main",
+      "source": "/usr/share/doc/blt/copyright",
+      "reason": "Debian-main BLT: permissive MIT variants and Tcl notices. Debian removed the non-free dd_protocols files from this distribution.",
+      "labels": [
+        "sha256:8ffa1d05f43fd7ba7d115c92bce8aed16c8e195fa59a33a4bb9093169c64876d"
+      ]
+    },
+    "sha256:e925aa8863f0c9eda3625ce2cb16c0d5017fca248c5bd6af97006df5d9c6199c": {
+      "category": "debian-main",
+      "source": "/usr/share/doc/libtcl8.6/copyright",
+      "reason": "Debian-main Tcl: Tcl terms, BSD-4-Clause strftime and the permissive Helios notice. All allow use, changes and redistribution.",
+      "labels": [
+        "sha256:e925aa8863f0c9eda3625ce2cb16c0d5017fca248c5bd6af97006df5d9c6199c"
+      ]
+    },
+    "sha256:55756939bc322e1ddb187794a0deb8bdf72349ecba34b429446782cd04ea4cef": {
+      "category": "debian-main",
+      "source": "/usr/share/doc/libtk8.6/copyright",
+      "reason": "Debian-main Tk: Tcl terms allow use, changes and redistribution while keeping the copyright notice.",
+      "labels": [
+        "sha256:55756939bc322e1ddb187794a0deb8bdf72349ecba34b429446782cd04ea4cef"
+      ]
     }
   },
   "hpndVariants": [

@@ -465,6 +465,41 @@
     "unresolved": []
   },
   {
+    "name": "blt",
+    "version": "2.5.3+dfsg-4.1",
+    "type": "deb",
+    "category": "debian-main",
+    "licences": [
+      "sha256:8ffa1d05f43fd7ba7d115c92bce8aed16c8e195fa59a33a4bb9093169c64876d"
+    ],
+    "resolved": [
+      "Debian-main reviewed notice: sha256:8ffa1d05f43fd7ba7d115c92bce8aed16c8e195fa59a33a4bb9093169c64876d"
+    ],
+    "archives": [
+      {
+        "component": "main",
+        "index": "http://snapshot.debian.org/archive/debian/20261001T000000Z/dists/bookworm/main/binary-amd64/Packages",
+        "indexSha256": "515e692f2c4121c6fcec444ef100cc18f79a991910615f3a88c8b7becfc94d2f",
+        "filename": "pool/main/b/blt/blt_2.5.3+dfsg-4.1_amd64.deb",
+        "sha256": "1f4fe70b93976daf7cb728f3fb7561edbb0c78360f053a521ee9075f2ec5c809",
+        "origin": "Debian",
+        "trusted": true
+      },
+      {
+        "component": "main",
+        "index": "http://snapshot.debian.org/archive/debian/20261002T000000Z/dists/bookworm/main/binary-amd64/Packages",
+        "indexSha256": "515e692f2c4121c6fcec444ef100cc18f79a991910615f3a88c8b7becfc94d2f",
+        "filename": "pool/main/b/blt/blt_2.5.3+dfsg-4.1_amd64.deb",
+        "sha256": "1f4fe70b93976daf7cb728f3fb7561edbb0c78360f053a521ee9075f2ec5c809",
+        "origin": "Debian",
+        "trusted": true
+      }
+    ],
+    "bundled": [],
+    "result": "PASS",
+    "unresolved": []
+  },
+  {
     "name": "boundary",
     "version": "2.0.0",
     "type": "npm",
@@ -10841,6 +10876,41 @@
     "unresolved": []
   },
   {
+    "name": "libtcl8.6",
+    "version": "8.6.13+dfsg-2",
+    "type": "deb",
+    "category": "debian-main",
+    "licences": [
+      "sha256:e925aa8863f0c9eda3625ce2cb16c0d5017fca248c5bd6af97006df5d9c6199c"
+    ],
+    "resolved": [
+      "Debian-main reviewed notice: sha256:e925aa8863f0c9eda3625ce2cb16c0d5017fca248c5bd6af97006df5d9c6199c"
+    ],
+    "archives": [
+      {
+        "component": "main",
+        "index": "http://snapshot.debian.org/archive/debian/20261001T000000Z/dists/bookworm/main/binary-amd64/Packages",
+        "indexSha256": "515e692f2c4121c6fcec444ef100cc18f79a991910615f3a88c8b7becfc94d2f",
+        "filename": "pool/main/t/tcl8.6/libtcl8.6_8.6.13+dfsg-2_amd64.deb",
+        "sha256": "976c4235b816635e1756016f3adbabb634e8b97a9f6b97cf901be099e4fd2487",
+        "origin": "Debian",
+        "trusted": true
+      },
+      {
+        "component": "main",
+        "index": "http://snapshot.debian.org/archive/debian/20261002T000000Z/dists/bookworm/main/binary-amd64/Packages",
+        "indexSha256": "515e692f2c4121c6fcec444ef100cc18f79a991910615f3a88c8b7becfc94d2f",
+        "filename": "pool/main/t/tcl8.6/libtcl8.6_8.6.13+dfsg-2_amd64.deb",
+        "sha256": "976c4235b816635e1756016f3adbabb634e8b97a9f6b97cf901be099e4fd2487",
+        "origin": "Debian",
+        "trusted": true
+      }
+    ],
+    "bundled": [],
+    "result": "PASS",
+    "unresolved": []
+  },
+  {
     "name": "libthai-data",
     "version": "0.1.29-1",
     "type": "deb",
@@ -11084,6 +11154,41 @@
         "indexSha256": "515e692f2c4121c6fcec444ef100cc18f79a991910615f3a88c8b7becfc94d2f",
         "filename": "pool/main/libt/libtirpc/libtirpc3_1.3.3+ds-1_amd64.deb",
         "sha256": "2a46d5a5e9486da11ffeff5740931740d6deae4f92cd6098df060dc5dff1e1c7",
+        "origin": "Debian",
+        "trusted": true
+      }
+    ],
+    "bundled": [],
+    "result": "PASS",
+    "unresolved": []
+  },
+  {
+    "name": "libtk8.6",
+    "version": "8.6.13-2",
+    "type": "deb",
+    "category": "debian-main",
+    "licences": [
+      "sha256:55756939bc322e1ddb187794a0deb8bdf72349ecba34b429446782cd04ea4cef"
+    ],
+    "resolved": [
+      "Debian-main reviewed notice: sha256:55756939bc322e1ddb187794a0deb8bdf72349ecba34b429446782cd04ea4cef"
+    ],
+    "archives": [
+      {
+        "component": "main",
+        "index": "http://snapshot.debian.org/archive/debian/20261001T000000Z/dists/bookworm/main/binary-amd64/Packages",
+        "indexSha256": "515e692f2c4121c6fcec444ef100cc18f79a991910615f3a88c8b7becfc94d2f",
+        "filename": "pool/main/t/tk8.6/libtk8.6_8.6.13-2_amd64.deb",
+        "sha256": "b1c4042e5357d37170f210a106f3910c3eac21ae3ad9304d685d1f42dfd18d2e",
+        "origin": "Debian",
+        "trusted": true
+      },
+      {
+        "component": "main",
+        "index": "http://snapshot.debian.org/archive/debian/20261002T000000Z/dists/bookworm/main/binary-amd64/Packages",
+        "indexSha256": "515e692f2c4121c6fcec444ef100cc18f79a991910615f3a88c8b7becfc94d2f",
+        "filename": "pool/main/t/tk8.6/libtk8.6_8.6.13-2_amd64.deb",
+        "sha256": "b1c4042e5357d37170f210a106f3910c3eac21ae3ad9304d685d1f42dfd18d2e",
         "origin": "Debian",
         "trusted": true
       }
@@ -13042,6 +13147,41 @@
         "indexSha256": "515e692f2c4121c6fcec444ef100cc18f79a991910615f3a88c8b7becfc94d2f",
         "filename": "pool/main/libx/libxshmfence/libxshmfence1_1.3-1_amd64.deb",
         "sha256": "1a38142e40e3d32dc4f9a326bf5617363b7d9b4bb762fdcdd262f2192092024d",
+        "origin": "Debian",
+        "trusted": true
+      }
+    ],
+    "bundled": [],
+    "result": "PASS",
+    "unresolved": []
+  },
+  {
+    "name": "libxss1",
+    "version": "1:1.2.3-1",
+    "type": "deb",
+    "category": "debian-main",
+    "licences": [
+      "MIT"
+    ],
+    "resolved": [
+      "MIT"
+    ],
+    "archives": [
+      {
+        "component": "main",
+        "index": "http://snapshot.debian.org/archive/debian/20261001T000000Z/dists/bookworm/main/binary-amd64/Packages",
+        "indexSha256": "515e692f2c4121c6fcec444ef100cc18f79a991910615f3a88c8b7becfc94d2f",
+        "filename": "pool/main/libx/libxss/libxss1_1.2.3-1_amd64.deb",
+        "sha256": "85cce16368f08a878fa892fbc54520fc654d00769cde6d300b8b802734a993c0",
+        "origin": "Debian",
+        "trusted": true
+      },
+      {
+        "component": "main",
+        "index": "http://snapshot.debian.org/archive/debian/20261002T000000Z/dists/bookworm/main/binary-amd64/Packages",
+        "indexSha256": "515e692f2c4121c6fcec444ef100cc18f79a991910615f3a88c8b7becfc94d2f",
+        "filename": "pool/main/libx/libxss/libxss1_1.2.3-1_amd64.deb",
+        "sha256": "85cce16368f08a878fa892fbc54520fc654d00769cde6d300b8b802734a993c0",
         "origin": "Debian",
         "trusted": true
       }
@@ -15145,6 +15285,41 @@
     "unresolved": []
   },
   {
+    "name": "python3-tk",
+    "version": "3.11.2-3",
+    "type": "deb",
+    "category": "debian-main",
+    "licences": [
+      "sha256:183860dfd4168e0608fb99fe53cef26088ba7275ce38a41e3c737d4217c0ccc1"
+    ],
+    "resolved": [
+      "Debian-main reviewed notice: sha256:183860dfd4168e0608fb99fe53cef26088ba7275ce38a41e3c737d4217c0ccc1"
+    ],
+    "archives": [
+      {
+        "component": "main",
+        "index": "http://snapshot.debian.org/archive/debian/20261001T000000Z/dists/bookworm/main/binary-amd64/Packages",
+        "indexSha256": "515e692f2c4121c6fcec444ef100cc18f79a991910615f3a88c8b7becfc94d2f",
+        "filename": "pool/main/p/python3-stdlib-extensions/python3-tk_3.11.2-3_amd64.deb",
+        "sha256": "33badffb9316204fda015b1a9d331c03bd322dfbb217930de5dd5ca95b6af7d2",
+        "origin": "Debian",
+        "trusted": true
+      },
+      {
+        "component": "main",
+        "index": "http://snapshot.debian.org/archive/debian/20261002T000000Z/dists/bookworm/main/binary-amd64/Packages",
+        "indexSha256": "515e692f2c4121c6fcec444ef100cc18f79a991910615f3a88c8b7becfc94d2f",
+        "filename": "pool/main/p/python3-stdlib-extensions/python3-tk_3.11.2-3_amd64.deb",
+        "sha256": "33badffb9316204fda015b1a9d331c03bd322dfbb217930de5dd5ca95b6af7d2",
+        "origin": "Debian",
+        "trusted": true
+      }
+    ],
+    "bundled": [],
+    "result": "PASS",
+    "unresolved": []
+  },
+  {
     "name": "python3-venv",
     "version": "3.11.2-1+b1",
     "type": "deb",
@@ -15690,6 +15865,41 @@
         "indexSha256": "515e692f2c4121c6fcec444ef100cc18f79a991910615f3a88c8b7becfc94d2f",
         "filename": "pool/main/t/tar/tar_1.34+dfsg-1.2+deb12u1_amd64.deb",
         "sha256": "24fb92e98c2969171f81a8b589263d705f6b1670f95d121cd74c810d4605acc3",
+        "origin": "Debian",
+        "trusted": true
+      }
+    ],
+    "bundled": [],
+    "result": "PASS",
+    "unresolved": []
+  },
+  {
+    "name": "tk8.6-blt2.5",
+    "version": "2.5.3+dfsg-4.1",
+    "type": "deb",
+    "category": "debian-main",
+    "licences": [
+      "sha256:8ffa1d05f43fd7ba7d115c92bce8aed16c8e195fa59a33a4bb9093169c64876d"
+    ],
+    "resolved": [
+      "Debian-main reviewed notice: sha256:8ffa1d05f43fd7ba7d115c92bce8aed16c8e195fa59a33a4bb9093169c64876d"
+    ],
+    "archives": [
+      {
+        "component": "main",
+        "index": "http://snapshot.debian.org/archive/debian/20261001T000000Z/dists/bookworm/main/binary-amd64/Packages",
+        "indexSha256": "515e692f2c4121c6fcec444ef100cc18f79a991910615f3a88c8b7becfc94d2f",
+        "filename": "pool/main/b/blt/tk8.6-blt2.5_2.5.3+dfsg-4.1_amd64.deb",
+        "sha256": "f12f8dd7ed62386d4a798ee84df7fd976b9ba4d9a930ba5b5d4bf48bd16437ca",
+        "origin": "Debian",
+        "trusted": true
+      },
+      {
+        "component": "main",
+        "index": "http://snapshot.debian.org/archive/debian/20261002T000000Z/dists/bookworm/main/binary-amd64/Packages",
+        "indexSha256": "515e692f2c4121c6fcec444ef100cc18f79a991910615f3a88c8b7becfc94d2f",
+        "filename": "pool/main/b/blt/tk8.6-blt2.5_2.5.3+dfsg-4.1_amd64.deb",
+        "sha256": "f12f8dd7ed62386d4a798ee84df7fd976b9ba4d9a930ba5b5d4bf48bd16437ca",
         "origin": "Debian",
         "trusted": true
       }

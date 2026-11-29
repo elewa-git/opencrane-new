@@ -19,3 +19,33 @@ excluded from this work.
 
 The journey uses the local stand-in model to request a real command from Codex.
 It checks command execution and the viewer, without calling a paid model.
+
+## Source checks
+
+- PASS: 139 focused tests, twice. These cover command masking, live output,
+  results, idle state, limits and whole Unicode characters.
+- PASS: the real Codex command and Tk widget fixture, twice, then once more with
+  the final production image. The widgets refuse text edits at both widths.
+- PASS: the read-only check fails when editing is deliberately enabled and passes
+  after the guard is restored.
+- PASS: full typecheck, event catalogue (175 types), Knip, changed-file ESLint,
+  changelog lint and Markdown lint. The computer and journey typechecks also pass
+  after the final code changes.
+- PASS: the final image contains the current source and passes its installed-file
+  checks. Its licence review accepts all 400 components and records 516 notice files.
+- PASS: public privacy and secret scans before publishing the computer image.
+- NOT RUN: fresh packaged journey. CI and both package approvals must pass for the
+  pushed product commit first.
+
+The first test commit is `c7ece10fc`. It failed because active command notifications
+were not sent to the desktop. A separate test reproduced a Unicode character being
+split by the output limit before that cause was fixed.
+
+The implementation shares Activity's command redactor and labels. The driver type
+was moved out of the large turn runner. The terminal uses a private pipe and a Tk
+window, without a command input or a new network listener. Shipped code changes:
+448 added plus deleted lines, excluding generated image and licence records.
+
+Raw logs and scan captures stay outside the repository. Relevant file names are
+`term-1217-native-final.log`, `term-1217-readonly-mutation.log`,
+`term-1217-final-build.log`, `term-1217-contents.log` and `final-licences.log`.
