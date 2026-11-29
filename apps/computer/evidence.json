@@ -1,37 +1,37 @@
 {
   "date": "2026-11-29",
   "status": "PARTIAL: image and fixture checks cover this source; the fresh packaged journey is recorded separately.",
-  "sourceCommit": "9c9bfaa2a8952a98f9d144d793379bec55645ad9",
-  "image": "k3d-ocn-registry:5000/opencrane/computer@sha256:4a88dc4f3f19b6b199aeb7448521b70718d9c5b05185affdf6e31e44c0db56be",
-  "releaseDigest": "sha256:4a88dc4f3f19b6b199aeb7448521b70718d9c5b05185affdf6e31e44c0db56be",
-  "uncompressedBytes": 2940415226,
+  "sourceCommit": "ab716c90bba86168ef4572aa4aef437a7156cf01",
+  "image": "k3d-ocn-registry:5000/opencrane/computer@sha256:782de6f71bfc599b183cb2c5141358efd21f6c372c8b07662f3a59b101a3982c",
+  "releaseDigest": "sha256:782de6f71bfc599b183cb2c5141358efd21f6c372c8b07662f3a59b101a3982c",
+  "uncompressedBytes": 2940500685,
   "codexVersion": "0.159.2",
   "previousImage": "k3d-ocn-registry:5000/opencrane/computer@sha256:c9c92d8376363be6c1de511d499b4ff0007c24a73d0c551345049635fcd5a132",
   "journeyReceipt": "docs/process/work-term-1217-s1/journey.md",
   "checks": {
     "build": {
       "result": "PASS",
-      "record": "complete-build.log"
+      "record": "concurrent-build.log"
     },
     "contents": {
       "result": "PASS",
-      "record": "complete-contents.log"
+      "record": "concurrent-contents.log"
     },
     "licences": {
       "result": "PASS",
       "acceptedComponents": 400,
       "installedNotices": 516,
-      "record": "complete-licences.log"
+      "record": "concurrent-licences.log"
     },
     "nativeTerminal": {
       "result": "PASS",
       "runs": 2,
-      "record": "clear-native-2.log",
+      "record": "concurrent-native-2.log",
       "testsPerRun": 2
     },
     "focusedTests": {
       "result": "PASS",
-      "testsPerRun": 154,
+      "testsPerRun": 156,
       "runs": 2
     },
     "readOnlyMutation": {
@@ -42,7 +42,7 @@
       "result": "PASS",
       "testsPerRun": 16,
       "runs": 2,
-      "record": "complete-stop-2.log"
+      "record": "concurrent-stop-2.log"
     },
     "terminalParentMutation": {
       "result": "PASS",
@@ -105,7 +105,7 @@
     "apps/computer/src/supervisor-stop.ts": "3f496049479c866ede1185cb7020891fd46e89c79042c04eb0e8e84558c9d27f",
     "apps/computer/src/terminal-input.ts": "46e9ff418ed08559462b241ad517c8185c12546b94e369f9684a45aca07930fb",
     "apps/computer/src/terminal-launch.ts": "67a3dad2e4106df5db9fc53b8dc988549458a5390ebdc37c1dd35671ea7b0460",
-    "apps/computer/src/terminal-mirror.ts": "9b572e376961d5332273672e4c9dff3511a2262f20e538eab213cb1794d77ac3",
+    "apps/computer/src/terminal-mirror.ts": "18d1a76edff1bf7e1aaa923295c0c5535e3369ccbb901b760975025ca19ed703",
     "apps/computer/src/terminal-output.ts": "db20cc8e375a2610bd805ea2b52403e41d398f71eeb9eb115d8eed5152b82755",
     "apps/computer/src/terminal-pipe.ts": "0421ebe03b01bc7868be6e55c7354cd5672310e978c8b96f1bbf2f8131311925",
     "apps/computer/src/terminal-window.py": "1ddf659b0f72b7fed0184db3b7ce15f8fe9daf1c8553b7530fbe96f35ad37255",

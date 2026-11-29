@@ -120,9 +120,10 @@ function keepsConcurrentCommands(otherId: string) {
   test.command('item/completed', { exitCode: 0, aggregatedOutput: 'Older command finished' });
   expect(test.current().idle).toBe(false);
   expect(test.current().commands).toMatchObject([
-    { id: 'command', result: expect.stringContaining('Exit 0') },
+    { id: 'command' },
     { id: otherId, result: 'Running' },
   ]);
+  expect(test.current().commands[0]?.result).toContain('Exit 0');
   test.mirror.end(test.input.id);
   expect(test.current().idle).toBe(false);
   const params = { itemId: otherId, output: 'Other chat output' };

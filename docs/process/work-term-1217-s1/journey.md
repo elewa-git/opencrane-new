@@ -22,18 +22,18 @@ It checks command execution and the viewer, without calling a paid model.
 
 ## Source checks
 
-- PASS: 154 focused tests, twice. The 38 affected tests pass twice after the final
-  clean-up. The final 154-test run also passes twice after naming the test
-  functions and message values. These cover command masking, live output,
-  results, idle state, limits and whole Unicode characters.
+- PASS: 156 focused tests, twice, after all changes. These cover command masking,
+  live output, results, idle state, limits, whole Unicode characters and commands
+  running in two chats. The new test functions and message values have names.
 - PASS: the final installed image runs a real Codex command and the Tk widget
   fixture twice. The displayed text contains the first output line while the command
   is still running, then both lines, exit code and duration. The widgets refuse text
   edits at both widths.
 - PASS: the read-only check fails when editing is deliberately enabled and passes
   after the guard is restored.
-- PASS: full typecheck, event catalogue (175 types), Knip, changed-file ESLint,
-  changelog lint and Markdown lint. The final computer typecheck also passes.
+- PASS: full typecheck, then the computer typecheck after the final renderer
+  change. Event catalogue (175 types), Knip, changed-file ESLint, changelog lint
+  and Markdown lint pass.
   The dev-stack files pass ESLint with their own TypeScript project configuration.
 - PASS: the final image contains the current source and passes its installed-file
   checks. Its licence review accepts all 400 components and records 516 notice files.
@@ -49,7 +49,7 @@ split by the output limit before that cause was fixed.
 The implementation shares Activity's command redactor and labels. The driver type
 was moved out of the large turn runner. The terminal uses a private pipe and a Tk
 window, without a command input or a new network listener. Shipped code changes:
-639 added plus deleted lines, excluding generated image and licence records.
+655 added plus deleted lines, excluding generated image and licence records.
 
 Raw logs and scan captures stay outside the repository. Relevant file names are
 `term-1217-native-final.log`, `term-1217-readonly-mutation.log`,
@@ -105,3 +105,12 @@ Both standalone desktop fixtures now share one start command that holds the pipe
 open. The Docker runtime check sees the idle window. The Kubernetes-specific
 viewer journey was not run. The packaged journey below uses the production
 computer entrypoint.
+
+## Commands running in two chats
+
+A late result from an older chat could replace a newer command and show the idle
+message while that newer command still ran. The failing test commit is `3d6a4741b`.
+The terminal now keeps each command's turn and start time together. A new request
+removes finished commands while keeping commands still running in other chats.
+A turn ending affects only its own commands. The tests also reuse a command id
+across two turns, so ownership cannot depend on that id alone.
