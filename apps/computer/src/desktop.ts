@@ -1,3 +1,4 @@
+import { terminalProgram, terminalArguments } from './terminal-launch.ts';
 import { Socket } from 'node:net';
 // Run the desktop with temporary passwords under its own trusted user ID.
 import { spawn, execFileSync } from 'node:child_process';
@@ -59,9 +60,8 @@ function stopDisplayServer(): void {
 
 function startTerminal(): void {
   const env = { ...process.env, DISPLAY: ':1' };
-  const args = ['/app/src/terminal-window.py'];
   const options = { env, stdio: ['pipe', 'ignore', 'ignore'] as ['pipe', 'ignore', 'ignore'] };
-  const terminal = spawn('/usr/bin/python3', args, options);
+  const terminal = spawn(terminalProgram, terminalArguments, options);
   const input = new Socket({ fd: 3 });
   input.pipe(terminal.stdin);
   input.on('error', stopDisplayServer);

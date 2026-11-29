@@ -1185,8 +1185,9 @@ BLT carry permissive open-source notices checked with the image's other packages
 The window receives JSON through standard input, keeps its screen in memory and
 renders plain text. It has no network listener and does not interpret HTML or
 terminal escape sequences. Existing server chat-read checks and read-only VNC
-credentials still decide who can watch. The window remains an active desktop task
-for private-process quiet checks; no check is relaxed. Tests:
+credentials still decide who can watch. The private-process quiet check recognises the terminal by its parent process,
+program name and exact launch arguments. Linux keeps its executable link private
+across these users. Other desktop work still refuses the check. Tests:
 `terminal-mirror.test.ts`, `terminal-native.test.ts` and `tool-reports.test.ts`.
 
 The bridge sends the masked result beside the fixed label in its report. It keeps
