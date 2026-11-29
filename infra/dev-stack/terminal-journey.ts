@@ -66,7 +66,10 @@ async function checkWidth(width: number): Promise<void> {
     await signIn(page);
     await page.goto(`${localOrigin}/workspace`);
     await page.getByRole('textbox', { name: 'Message your agent' }).waitFor();
+    const sessionsLoaded = page.getByText('Sessions loaded', { exact: true });
+    await sessionsLoaded.waitFor({ state: 'attached' });
     await page.keyboard.press('Control+n');
+    await page.getByText('Draft', { exact: true }).waitFor();
     await sendUploadedMessage(page, 'Hello.', 'Hello from your computer.');
     await watch(page);
     await capture(page, 'idle', width);

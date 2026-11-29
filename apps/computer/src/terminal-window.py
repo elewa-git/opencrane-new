@@ -23,7 +23,8 @@ class TerminalWindow:
                         background='#111923', foreground='#b6c6d9',
                         font=('sans-serif', 12), anchor='w')
         note.pack(fill='x', padx=18, pady=(0, 10))
-        self.text = ScrolledText(root, wrap='char', background='#111923',
+        # Reserve room for the status when the desktop is short.
+        self.text = ScrolledText(root, height=1, wrap='char', background='#111923',
                                  foreground='#eef4fa', font=('monospace', 14),
                                  borderwidth=0, highlightthickness=0,
                                  state='disabled', cursor='arrow', takefocus=False)
