@@ -98,6 +98,14 @@
     {
       "file": "libs/models/test/support/oauth-selection.ts",
       "reason": "The unchanged oauthSelectionFixture has six parameters and 92 counted lines. Splitting it or changing its inputs also needs caller changes; some callers are in open pull requests."
+    },
+    {
+      "file": "libs/models/test/support/connection-release.ts",
+      "reason": "Replace the unchanged releaseDigest implementation with the shared hash helper."
+    },
+    {
+      "file": "apps/server/test/support/saved-session.ts",
+      "reason": "Rename the unchanged saveInput local variable that still describes plain text as encrypted."
     }
   ],
   "otherWindowFilesUnchanged": [
@@ -148,6 +156,11 @@
   "notes": [
     "Other unchanged files are the rest of the inspected window; this list does not claim they all need repairs.",
     "Older code outside the date window is outside this slice.",
-    "Test assertions, production code, public names, timeouts and retries are unchanged."
-  ]
+    "Test assertions, production code, public names, timeouts and retries are unchanged.",
+    "Open-PR skips describe the scope selection at the start. Partly cleaned files may still contain unchanged functions listed for follow-up."
+  ],
+  "finalOpenPullRequestCheck": {
+    "otherOpenPullRequests": 11,
+    "overlaps": []
+  }
 }
