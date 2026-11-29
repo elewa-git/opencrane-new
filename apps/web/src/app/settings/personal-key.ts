@@ -5,10 +5,20 @@ import { personalConnectionSettingsSchema, personalProfileMetadataSchema, person
   type PersonalProfileMetadata } from '@opencrane/protocol';
 import { z } from 'zod';
 
-const pendingSchema = z.object({ kind: z.enum(['key', 'selection']),
-  profileId: recordIdSchema, changeRef: z.string().uuid() });
-const savedSchema = z.object({ status: z.enum(['verified', 'saved_unverified']),
-  sequence: z.int().positive(), changeRef: z.string() });
+const stringSchema = z.string();
+const changeRefSchema = stringSchema.uuid();
+const integerSchema = z.int();
+const positiveIntegerSchema = integerSchema.positive();
+const pendingSchema = z.object({
+  kind: z.enum(['key', 'selection']),
+  profileId: recordIdSchema,
+  changeRef: changeRefSchema,
+});
+const savedSchema = z.object({
+  status: z.enum(['verified', 'saved_unverified']),
+  sequence: positiveIntegerSchema,
+  changeRef: z.string(),
+});
 const changeSchema = z.object({ status: z.literal('confirmed'), changeRef: z.string() });
 const selectionSchema = z.object({ status: z.literal('selected'), changeRef: z.string() });
 type Pending = z.infer<typeof pendingSchema>;
@@ -40,7 +50,8 @@ export class PersonalKey implements OnInit, OnDestroy, OnChanges {
     const stored = sessionStorage.getItem(this.storageKey());
     if (stored) {
       try {
-        const parsed = pendingSchema.parse(JSON.parse(stored));
+        const raw: unknown = JSON.parse(stored);
+        const parsed = pendingSchema.parse(raw);
         this.pending.set(parsed);
       } catch {
         sessionStorage.removeItem(this.storageKey());
@@ -51,7 +62,9 @@ export class PersonalKey implements OnInit, OnDestroy, OnChanges {
 
   ngOnChanges(changes: SimpleChanges): void {
     const serverChange = changes['serverId'];
-    if (!serverChange || serverChange.firstChange) return;
+    if (!serverChange || serverChange.firstChange) {
+      return;
+    }
     this.clearInput();
     this.request.abort();
     this.request = new AbortController();
@@ -74,24 +87,33 @@ export class PersonalKey implements OnInit, OnDestroy, OnChanges {
   }
 
   private clearInput(): void {
-    if (this.keyInput) this.keyInput.nativeElement.value = '';
+    if (this.keyInput) {
+      this.keyInput.nativeElement.value = '';
+    }
   }
 
   private async loadSettings(): Promise<void> {
     try {
       const response = await this.get(`${this.baseUrl()}/connection`);
       const raw: unknown = await response.json();
-      if (this.request.signal.aborted) return;
+      if (this.request.signal.aborted) {
+        return;
+      }
       const settings = personalConnectionSettingsSchema.parse(raw);
-      if (settings.serverId !== this.serverId()) throw new Error('Wrong server');
+      if (settings.serverId !== this.serverId()) {
+        throw new Error('Wrong server');
+      }
       this.settings.set(settings);
-      if (this.pending()) this.message.set('Outcome unknown. Check the original change.');
-      else {
+      if (this.pending()) {
+        this.message.set('Outcome unknown. Check the original change.');
+      } else {
         this.message.set('Your key is checked with the reviewed identity tool before use.');
         requestAnimationFrame(this.focusInput.bind(this));
       }
     } catch {
-      if (this.request.signal.aborted) return;
+      if (this.request.signal.aborted) {
+        return;
+      }
       this.settings.set(null);
       this.message.set('A personal key cannot be connected for this server right now.');
     }
@@ -102,7 +124,8 @@ export class PersonalKey implements OnInit, OnDestroy, OnChanges {
   }
 
   private remember(pending: Pending): void {
-    sessionStorage.setItem(this.storageKey(), JSON.stringify(pending));
+    const stored = JSON.stringify(pending);
+    sessionStorage.setItem(this.storageKey(), stored);
     this.pending.set(pending);
   }
 
@@ -112,7 +135,8 @@ export class PersonalKey implements OnInit, OnDestroy, OnChanges {
   }
 
   private async get(url: string): Promise<Response> {
-    const response = await fetch(url, { cache: 'no-store', signal: this.request.signal });
+    const options: RequestInit = { cache: 'no-store', signal: this.request.signal };
+    const response = await fetch(url, options);
     this.requireSuccess(response);
     return response;
   }
@@ -125,14 +149,21 @@ export class PersonalKey implements OnInit, OnDestroy, OnChanges {
       this.request.abort();
       this.message.set('Access changed. Connection details were cleared.');
     }
-    if (!response.ok) throw new Error('Connection unavailable');
+    if (!response.ok) {
+      throw new Error('Connection unavailable');
+    }
   }
 
   private async post(path: string, body: object): Promise<unknown> {
     const signal = AbortSignal.any([this.request.signal, AbortSignal.timeout(30_000)]);
-    const response = await fetch(`${this.baseUrl()}/${path}`, { method: 'POST',
-      cache: 'no-store', signal, headers: { 'content-type': 'application/json' },
-      body: JSON.stringify(body) });
+    const options: RequestInit = {
+      method: 'POST',
+      cache: 'no-store',
+      signal,
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(body),
+    };
+    const response = await fetch(`${this.baseUrl()}/${path}`, options);
     if (response.status === 409 && this.pending()?.kind === 'selection') {
       this.forget();
       await this.loadSettings();
@@ -149,25 +180,42 @@ export class PersonalKey implements OnInit, OnDestroy, OnChanges {
   protected async save(event: Event): Promise<void> {
     event.preventDefault();
     const settings = this.settings();
-    if (!settings || this.busy() || this.pending()) return;
+    if (!settings || this.busy() || this.pending()) {
+      return;
+    }
     const material = this.keyInput?.nativeElement.value ?? '';
+    // Clear the key before validation or the request so it does not stay in the page after reading it.
     this.clearInput();
-    if (!personalKeyCommandSchema.shape.material.safeParse(material).success) {
+    const validation = personalKeyCommandSchema.shape.material.safeParse(material);
+    if (!validation.success) {
       this.message.set('Enter a single API key without spaces or line breaks.');
       return;
     }
-    const pending: Pending = { kind: 'key', profileId: crypto.randomUUID(),
-      changeRef: crypto.randomUUID() };
+    const pending: Pending = {
+      kind: 'key',
+      profileId: crypto.randomUUID(),
+      changeRef: crypto.randomUUID(),
+    };
     this.remember(pending);
     this.busy.set(true);
     this.message.set('Checking and saving your key…');
     try {
-      const body = { action: 'create', connectionId: settings.connectionId,
-        changeRef: pending.changeRef, expectedSequence: 0, expectedGeneration: 0, material };
+      const body = {
+        action: 'create',
+        connectionId: settings.connectionId,
+        changeRef: pending.changeRef,
+        expectedSequence: 0,
+        expectedGeneration: 0,
+        material,
+      };
       const raw = await this.post(`profiles/${pending.profileId}/key`, body);
-      if (this.request.signal.aborted) return;
+      if (this.request.signal.aborted) {
+        return;
+      }
       const receipt = savedSchema.parse(raw);
-      if (receipt.changeRef !== pending.changeRef) throw new Error('Wrong change');
+      if (receipt.changeRef !== pending.changeRef) {
+        throw new Error('Wrong change');
+      }
       await this.saved(pending);
     } catch {
       if (!this.request.signal.aborted && this.pending()) {
@@ -182,7 +230,9 @@ export class PersonalKey implements OnInit, OnDestroy, OnChanges {
   private async saved(pending: Pending): Promise<void> {
     const response = await this.get(`${this.baseUrl()}/profiles/${pending.profileId}`);
     const raw: unknown = await response.json();
-    if (this.request.signal.aborted) return;
+    if (this.request.signal.aborted) {
+      return;
+    }
     const profile = personalProfileMetadataSchema.parse(raw);
     if (profile.serverId !== this.serverId() || profile.profileId !== pending.profileId) {
       throw new Error('Wrong profile');
@@ -191,7 +241,9 @@ export class PersonalKey implements OnInit, OnDestroy, OnChanges {
     this.forget();
     if (profile.status === 'verified') {
       this.message.set(`Verified as ${profile.accountLabel ?? 'your account'}. Choose Use this key.`);
-    } else this.message.set('Identity not verified. This key cannot be used.');
+    } else {
+      this.message.set('Identity not verified. This key cannot be used.');
+    }
     this.status?.nativeElement.focus();
   }
 
@@ -199,18 +251,30 @@ export class PersonalKey implements OnInit, OnDestroy, OnChanges {
     const profile = this.profile();
     const settings = this.settings();
     if (!profile || profile.status !== 'verified' || profile.adminBlocked ||
-        !settings || this.busy() || this.pending()) return;
-    const pending: Pending = { kind: 'selection', profileId: profile.profileId,
-      changeRef: crypto.randomUUID() };
+        !settings || this.busy() || this.pending()) {
+      return;
+    }
+    const pending: Pending = {
+      kind: 'selection',
+      profileId: profile.profileId,
+      changeRef: crypto.randomUUID(),
+    };
     this.remember(pending);
     this.busy.set(true);
     try {
-      const body = { action: 'select', connectionId: settings.connectionId,
-        profileId: profile.profileId, profileRevision: profile.profileRevision,
-        changeRef: pending.changeRef, expectedSequence: settings.selectionRevision };
+      const body = {
+        action: 'select',
+        connectionId: settings.connectionId,
+        profileId: profile.profileId,
+        profileRevision: profile.profileRevision,
+        changeRef: pending.changeRef,
+        expectedSequence: settings.selectionRevision,
+      };
       const raw = await this.post('selection', body);
       const receipt = selectionSchema.parse(raw);
-      if (receipt.changeRef !== pending.changeRef) throw new Error('Wrong change');
+      if (receipt.changeRef !== pending.changeRef) {
+        throw new Error('Wrong change');
+      }
       this.selected();
     } catch {
       if (!this.request.signal.aborted && this.pending()) {
@@ -222,7 +286,9 @@ export class PersonalKey implements OnInit, OnDestroy, OnChanges {
   }
 
   private selected(): void {
-    if (this.request.signal.aborted) return;
+    if (this.request.signal.aborted) {
+      return;
+    }
     this.forget();
     this.message.set('This key is selected. Return to chat and send your request.');
     this.changed.emit();
@@ -231,19 +297,30 @@ export class PersonalKey implements OnInit, OnDestroy, OnChanges {
 
   protected async checkStatus(): Promise<void> {
     const pending = this.pending();
-    if (!pending || this.busy()) return;
+    if (!pending || this.busy()) {
+      return;
+    }
     this.busy.set(true);
     try {
       let path = `profiles/${pending.profileId}/changes/${pending.changeRef}`;
-      if (pending.kind === 'selection') path = `selection/changes/${pending.changeRef}`;
+      if (pending.kind === 'selection') {
+        path = `selection/changes/${pending.changeRef}`;
+      }
       const response = await this.get(`${this.baseUrl()}/${path}`);
       const raw: unknown = await response.json();
       const receipt = changeSchema.parse(raw);
-      if (receipt.changeRef !== pending.changeRef) throw new Error('Wrong change');
-      if (pending.kind === 'selection') this.selected();
-      else await this.saved(pending);
+      if (receipt.changeRef !== pending.changeRef) {
+        throw new Error('Wrong change');
+      }
+      if (pending.kind === 'selection') {
+        this.selected();
+      } else {
+        await this.saved(pending);
+      }
     } catch {
-      if (!this.request.signal.aborted) this.message.set('Still unknown. Check again later.');
+      if (!this.request.signal.aborted) {
+        this.message.set('Still unknown. Check again later.');
+      }
     } finally {
       this.busy.set(false);
     }

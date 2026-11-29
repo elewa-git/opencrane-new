@@ -53,18 +53,26 @@ export class PersonalConnectionNotice implements OnDestroy {
     this.request = request;
     try {
       const url = `/api/my/tools/needs?assistantId=${encodeURIComponent(assistantId)}`;
-      const response = await fetch(url, { cache: 'no-store', signal: request.signal });
-      if (request.signal.aborted) return;
+      const options: RequestInit = { cache: 'no-store', signal: request.signal };
+      const response = await fetch(url, options);
+      if (request.signal.aborted) {
+        return;
+      }
       if (!response.ok) {
         this.needs.set([]);
         return;
       }
       const raw: unknown = await response.json();
-      if (request.signal.aborted) return;
-      this.needs.set(personalConnectionNeedsSchema.parse(raw).rows);
+      if (request.signal.aborted) {
+        return;
+      }
+      const needs = personalConnectionNeedsSchema.parse(raw);
+      this.needs.set(needs.rows);
     } catch {
-      // Keep a failed auxiliary read separate from the conversation and its access checks.
-      if (!request.signal.aborted) this.needs.set([]);
+      // Keep the conversation open if its personal-key notice cannot be read.
+      if (!request.signal.aborted) {
+        this.needs.set([]);
+      }
     }
   }
 }
