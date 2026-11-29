@@ -7,11 +7,21 @@ const categories = ['source', 'tests', 'evidence', 'other'];
 const weekSeconds = 7 * 24 * 60 * 60;
 
 export function classify(path) {
-  if (path.startsWith('docs/process/')) return 'evidence';
-  if (!/^(apps|libs)\/[^/]+\//u.test(path)) return 'other';
-  if (/\.(test|spec)\.ts$/u.test(path)) return 'tests';
-  if (/^(apps|libs)\/[^/]+\/test\//u.test(path)) return 'tests';
-  if (/^(apps|libs)\/[^/]+\/src\/.*\.(ts|html|css)$/u.test(path)) return 'source';
+  if (path.startsWith('docs/process/')) {
+    return 'evidence';
+  }
+  if (!/^(apps|libs)\/[^/]+\//u.test(path)) {
+    return 'other';
+  }
+  if (/\.(test|spec)\.ts$/u.test(path)) {
+    return 'tests';
+  }
+  if (/^(apps|libs)\/[^/]+\/test\//u.test(path)) {
+    return 'tests';
+  }
+  if (/^(apps|libs)\/[^/]+\/src\/.*\.(ts|html|css)$/u.test(path)) {
+    return 'source';
+  }
   return 'other';
 }
 
@@ -19,9 +29,13 @@ export function parseNumstat(text) {
   const changes = [];
   for (const line of text.split('\n')) {
     const match = /^(\d+)\t(\d+)\t(.+)$/u.exec(line);
-    if (!match) continue;
+    if (!match) {
+      continue;
+    }
     let path = match[3];
-    if (path.startsWith('"')) path = JSON.parse(path);
+    if (path.startsWith('"')) {
+      path = JSON.parse(path);
+    }
     const change = { path, added: Number(match[1]), deleted: Number(match[2]) };
     changes.push(change);
   }
@@ -29,13 +43,17 @@ export function parseNumstat(text) {
 }
 
 export function ratio(counts) {
-  if (counts.source === 0) return 'n/a';
+  if (counts.source === 0) {
+    return 'n/a';
+  }
   return (counts.tests / counts.source).toFixed(1);
 }
 
 function emptyChanges() {
   const counts = {};
-  for (const category of categories) counts[category] = { added: 0, deleted: 0 };
+  for (const category of categories) {
+    counts[category] = { added: 0, deleted: 0 };
+  }
   return counts;
 }
 
@@ -53,7 +71,9 @@ export function weeklyChanges(text, now) {
     const newline = commit.indexOf('\n');
     const timestamp = Number(commit.slice(0, newline));
     const age = now - timestamp;
-    if (newline < 0 || age < 0 || age > 2 * weekSeconds) continue;
+    if (newline < 0 || age < 0 || age > 2 * weekSeconds) {
+      continue;
+    }
     // Put the exact seven-day boundary in the recent week, without counting it twice.
     const week = age <= weekSeconds ? 0 : 1;
     addChanges(weeks[week], parseNumstat(commit.slice(newline + 1)));
@@ -69,29 +89,38 @@ function git(args) {
 function packageCounts(paths) {
   const packages = new Map();
   for (const path of paths) {
-    if (!/^(apps|libs)\/[^/]+\/package.json$/u.test(path)) continue;
+    if (!/^(apps|libs)\/[^/]+\/package.json$/u.test(path)) {
+      continue;
+    }
     const name = path.slice(0, -'/package.json'.length);
     const counts = { name, source: 0, tests: 0 };
     packages.set(name, counts);
   }
   for (const path of paths) {
     const category = classify(path);
-    if (category !== 'source' && category !== 'tests') continue;
+    if (category !== 'source' && category !== 'tests') {
+      continue;
+    }
     const segments = path.split('/');
     const name = `${segments[0]}/${segments[1]}`;
     const counts = packages.get(name);
-    if (!counts) continue;
+    if (!counts) {
+      continue;
+    }
     const content = readFileSync(path);
     // Count newline bytes, matching wc -l even when the final line has no newline.
     for (const byte of content) {
-      if (byte === 10) counts[category] += 1;
+      if (byte === 10) {
+        counts[category] += 1;
+      }
     }
   }
   return Array.from(packages.values());
 }
 
 function collectReport(now, base, head) {
-  const paths = git(['ls-files', '-z']).split('\0');
+  const trackedFiles = git(['ls-files', '-z']);
+  const paths = trackedFiles.split('\0');
   const packages = packageCounts(paths);
   const total = { source: 0, tests: 0 };
   for (const counts of packages) {
@@ -99,7 +128,8 @@ function collectReport(now, base, head) {
     total.tests += counts.tests;
   }
   const main = base || baseCommit() || 'HEAD';
-  const since = new Date((now - 2 * weekSeconds) * 1000).toISOString();
+  const earliestDate = new Date((now - 2 * weekSeconds) * 1000);
+  const since = earliestDate.toISOString();
   const history = git(['log', main, '--first-parent', '--no-renames', '--numstat',
     '--format=@%ct', `--since-as-filter=${since}`]);
   let pullRequest = null;
@@ -126,8 +156,10 @@ function formatReport(report) {
     lines.push(`| ${counts.name} | ${counts.source} | ${counts.tests} | ${ratio(counts)} |`);
   }
   lines.push(`| Total | ${report.total.source} | ${report.total.tests} | ${ratio(report.total)} |`);
+  const measuredAt = new Date(report.now * 1000);
+  const measuredAtText = measuredAt.toISOString();
   lines.push('', `Packages: ${report.packages.length}.`, '', '## Main line changes', '',
-    `Through ${report.main}; measured at ${new Date(report.now * 1000).toISOString()}.`, '',
+    `Through ${report.main}; measured at ${measuredAtText}.`, '',
     changeTable('Last 7 days', report.weeks[0]), '',
     changeTable('Previous 7 days', report.weeks[1]));
   if (report.pullRequest) {
@@ -149,7 +181,9 @@ function run() {
     output = '## Test size\n\nReport unavailable; see the log.\n\nsize-report:{"error":true}\n';
   }
   console.log(output.trimEnd());
-  if (!process.env.GITHUB_STEP_SUMMARY) return;
+  if (!process.env.GITHUB_STEP_SUMMARY) {
+    return;
+  }
   try {
     appendFileSync(process.env.GITHUB_STEP_SUMMARY, output);
   } catch (error) {
@@ -157,4 +191,6 @@ function run() {
   }
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) run();
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  run();
+}

@@ -26,18 +26,36 @@ function logFailure(logger: Logger, error: unknown, phase: string) {
   let code: string | undefined;
   // Keep known adapter causes, but never copy arbitrary messages, SQL, addresses or stacks.
   if (error instanceof Error) {
-    if (safeMessages.has(error.message)) message = error.message;
+    if (safeMessages.has(error.message)) {
+      message = error.message;
+    }
     if ('code' in error && typeof error.code === 'string' && safeCodes.has(error.code)) {
       code = error.code;
     }
   }
   const err = { message, code };
-  logger.error({ phase, err }, 'Routine leadership failed');
+  const fields = { phase, err };
+  logger.error(fields, 'Routine leadership failed');
 }
 
 function isReadTimeout(error: unknown) {
-  if (error instanceof QueryDeadlineExceeded) return true;
+  if (error instanceof QueryDeadlineExceeded) {
+    return true;
+  }
   return error instanceof Error && error.message === 'Query read timeout';
+}
+
+async function monitorLeadership(signal: AbortSignal,
+  checkCurrent: Leadership['checkCurrent'], cancel: () => void): Promise<void> {
+  try {
+    while (!signal.aborted) {
+      await checkCurrent(performance.now() + 1000);
+      const delayOptions = { signal };
+      await delay(100, undefined, delayOptions);
+    }
+  } catch {
+    cancel();
+  }
 }
 
 function leadershipRefused(logger: Logger, error: unknown, phase: string) {
@@ -57,7 +75,9 @@ export async function withRoutineLeadership(options: Options,
   }
   const listenerOptions = { once: true };
   options.signal.addEventListener('abort', cancel, listenerOptions);
-  if (options.signal.aborted) cancel();
+  if (options.signal.aborted) {
+    cancel();
+  }
   function sessionFailed(error: Error) {
     logFailure(logger, error, 'session');
     cancel();
@@ -66,7 +86,9 @@ export async function withRoutineLeadership(options: Options,
     phase = 'work';
     const checks = new Set<Promise<boolean>>();
     async function verify(deadline: number) {
-      if (stop.signal.aborted || performance.now() >= deadline) return false;
+      if (stop.signal.aborted || performance.now() >= deadline) {
+        return false;
+      }
       try {
         const queryDeadline = Math.min(deadline, performance.now() + 1000);
         const queryOptions = { deadline: queryDeadline };
@@ -76,7 +98,9 @@ export async function withRoutineLeadership(options: Options,
         logFailure(logger, error, 'probe');
         // Refuse this operation on expiry. Only a session failure ends ownership:
         // PostgreSQL keeps its session lock while a delayed query is still running.
-        if (!isReadTimeout(error)) cancel();
+        if (!isReadTimeout(error)) {
+          cancel();
+        }
         return false;
       }
     }
@@ -89,18 +113,7 @@ export async function withRoutineLeadership(options: Options,
         checks.delete(pending);
       }
     }
-    async function monitor() {
-      try {
-        while (!stop.signal.aborted) {
-          await checkCurrent(performance.now() + 1000);
-          const delayOptions = { signal: stop.signal };
-          await delay(100, undefined, delayOptions);
-        }
-      } catch {
-        cancel();
-      }
-    }
-    const watching = monitor();
+    const watching = monitorLeadership(stop.signal, checkCurrent, cancel);
     try {
       const lease = { signal: stop.signal, checkCurrent };
       await work(lease);

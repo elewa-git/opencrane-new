@@ -409,12 +409,16 @@ function computerEventUpdates(store: EventStore, kube: SandboxClient,
     return updateComputers(store, kube, silo, snapshot, signal);
   }
   return async function refreshComputers() {
-    if (!refresh) refresh = recoverJetStreamOperation(readNewEvents, recovery);
+    if (!refresh) {
+      refresh = recoverJetStreamOperation(readNewEvents, recovery);
+    }
     const currentRefresh = refresh;
     try {
       await currentRefresh;
     } finally {
-      if (refresh === currentRefresh) refresh = undefined;
+      if (refresh === currentRefresh) {
+        refresh = undefined;
+      }
     }
   };
 }
@@ -485,7 +489,8 @@ export function watchComputers(store: EventStore, kube: SandboxClient,
           const work = checkComputer(state, stable, checkedAt);
           inFlight.set(state.computerId, work);
         }
-        await delay(250, undefined, { signal });
+        const delayOptions = { signal };
+        await delay(250, undefined, delayOptions);
       }
     } catch (error) {
       if (!signal.aborted || !(error instanceof Error) || error.name !== 'AbortError') {

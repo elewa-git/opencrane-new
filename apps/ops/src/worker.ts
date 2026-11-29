@@ -76,7 +76,9 @@ const readinessFile = process.env['DEV_DISPATCHER_READY_FILE'];
 const recoveryFile = process.env['DEV_JETSTREAM_RECOVERY_FILE'];
 const jetStreamRecovery = new Map<JetStreamRecoveryStatus['operation'], string>();
 function reportRecovery(status: JetStreamRecoveryStatus) {
-  if (!recoveryFile) return;
+  if (!recoveryFile) {
+    return;
+  }
   const { operation, phase, attempts } = status;
   const label = operation.toLowerCase();
   jetStreamRecovery.set(operation, `${label}: ${phase} (retries: ${attempts})`);
@@ -84,10 +86,13 @@ function reportRecovery(status: JetStreamRecoveryStatus) {
   const temporary = `${recoveryFile}.tmp`;
   try {
     // Replace the complete status in one step while the stack may be reading it.
-    writeFileSync(temporary, lines.join('\n') + '\n', { mode: 0o600 });
+    const content = lines.join('\n') + '\n';
+    const writeOptions = { mode: 0o600 };
+    writeFileSync(temporary, content, writeOptions);
     renameSync(temporary, recoveryFile);
   } catch (error) {
-    logger.error({ err: error }, 'Worker JetStream recovery status could not be saved');
+    const fields = { err: error };
+    logger.error(fields, 'Worker JetStream recovery status could not be saved');
   }
 }
 let readinessRemoval: Promise<void> | undefined;
