@@ -17,7 +17,7 @@ const MAX_TURN_GRANT_LIFETIME_MS = 120_000;
 // Close a model request after two minutes without activity on its connection.
 const UPSTREAM_REQUEST_TIMEOUT_MS = 120_000;
 
-export interface ProxyOptions {
+interface ProxyOptions {
   callerPath: string; controlSocket: string; port: number; webDirectory?: string;
 }
 const DEFAULT_PROXY_OPTIONS: ProxyOptions = {

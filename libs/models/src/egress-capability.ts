@@ -17,7 +17,7 @@ import { readEgressDomains } from './egress-domains.ts';
 export type EgressSigner = Pick<Awaited<ReturnType<typeof tokenIssuer>>, 'egress'>;
 const logger = createLogger('egress-capability');
 
-export async function issueEgressCapability(request: IncomingMessage, response: ServerResponse,
+async function issueEgressCapability(request: IncomingMessage, response: ServerResponse,
   store: EventStore, silo: string, identity: DecisionServiceIdentity) {
   try {
     if (request.method !== 'POST' || !identity.egress) throw new Error('Egress unavailable');
