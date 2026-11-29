@@ -245,7 +245,8 @@ class ImageLayerTests(unittest.TestCase):
                          "scheduled-backup-source.ts", "event-backup.ts", "backup-bytes.ts",
                          "event-restore.ts", "package-database.ts", "pilot-projections.ts",
                          "pilot-backup-contract.ts", "pilot-member-keys.ts", "pilot-file-inventory.ts",
-                         "pilot-storage.ts",
+                         "pilot-storage.ts", "pilot-memory-history.ts",
+                         "pilot-memory-evidence.ts", "memory-restore-check.ts",
                          "pilot-restore.ts",
                          "pilot-restore-database.ts", "pilot-restore-kube.ts",
                          "pilot-restore-target.ts", "pilot-restore-run.ts"}
