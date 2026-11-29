@@ -1,7 +1,7 @@
 @for (block of blocks(); track $index) {
   @switch (block.kind) {
     @case ('code') {
-      @if (block.language.toLowerCase() === 'mermaid') {
+      @if (!inlineOnly() && block.language.toLowerCase() === 'mermaid') {
         <oc-mermaid-diagram [code]="block.text" [closed]="block.closed" [volatile]="volatile()" />
       } @else {
         <section class="code-block" aria-label="Code block">
@@ -60,11 +60,17 @@
 <ng-template #inline let-parts>
   @for (part of parts; track $index) {
     @switch (part.kind) {
-      @case ('bold') { <strong>{{ part.text }}</strong> }
-      @case ('italic') { <em>{{ part.text }}</em> }
+      @case ('bold') { <strong><ng-container
+        *ngTemplateOutlet="inline; context: { $implicit: part.children }" /></strong> }
+      @case ('italic') { <em><ng-container
+        *ngTemplateOutlet="inline; context: { $implicit: part.children }" /></em> }
       @case ('code') { <code>{{ part.text }}</code> }
       @case ('link') {
         <a [href]="part.href" target="_blank" rel="noopener noreferrer">{{ part.text }}</a>
+      }
+      @case ('app-link') {
+        <a [href]="part.href" [attr.aria-disabled]="navigationBlocked() || null"
+          (click)="followAppLink($event, part.href)">{{ part.text }}</a>
       }
       @case ('workspace-file') {
         @if (publishedFile(part.href); as path) {
@@ -72,7 +78,7 @@
             {{ fileLabel(part.text, path) }}
           </button>
         } @else {
-          <span class="workspace-file-note">{{ unsharedFileName(part.href) }} — not shared by the agent.</span>
+          <ng-container *ngTemplateOutlet="unshared; context: { $implicit: part.href }" />
         }
       }
       @case ('workspace-image') {
@@ -80,7 +86,7 @@
           <img class="workspace-image" [src]="imageUrl(path)" [alt]="part.text"
             loading="lazy" referrerpolicy="no-referrer">
         } @else {
-          <span class="workspace-file-note">{{ unsharedFileName(part.href) }} — not shared by the agent.</span>
+          <ng-container *ngTemplateOutlet="unshared; context: { $implicit: part.href }" />
         }
       }
       @case ('citation') {
@@ -91,5 +97,14 @@
       }
       @case ('text') {<ng-container>{{ part.text }}</ng-container>}
     }
+  }
+</ng-template>
+<ng-template #unshared let-link>
+  <span class="workspace-file-note">{{ unsharedFileName(link) }} — not shared by the agent.</span>
+  @if (sharingAllowed()) {
+    <button type="button" class="workspace-file-share" [disabled]="sharingBlocked()"
+      [attr.aria-label]="'Share ' + unsharedFileName(link)" (click)="requestFileShare(link)">
+      Share
+    </button>
   }
 </ng-template>

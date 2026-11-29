@@ -51,7 +51,8 @@ its twenty-minute limit. No retry, extra sleep, catch or longer deadline was add
 ## Fresh attempts and remaining proof
 
 The [journey receipt](journey.md) records all four actual startups and the
-[availability observations](availability-round3.csv). Every startup used a fresh
+availability observations (raw log `availability-round3.csv` stays on the build box only). Every
+startup used a fresh
 secondary claim after both slots were free, no package stack was running, and load
 had stayed below six for five minutes. Earlier final preflight refusals did not
 start services. Logs and screenshots were retained before every teardown.
@@ -75,7 +76,8 @@ setup, not a qualified 3,000-message history. The demo recorder contained zero e
 Discovery, browser approval, tool result, single use, reload and post-Stop refusal
 were NOT RUN. Paid calls: zero.
 
-The [five-second checkpoint trace](seed-checkpoints-round3.csv) records continued
+The five-second checkpoint trace (raw log `seed-checkpoints-round3.csv` stays on the build box only)
+records continued
 progress. PostgreSQL's configured CPU quota was 50,000 microseconds per 100,000.
 Across 849 scheduling periods it used 42,429,433 microseconds and was throttled in
 848 periods. NATS used 36,103,039 microseconds across 848 periods and was throttled
@@ -109,14 +111,16 @@ twice. The old burst was never committed or pushed in that verification.
 
 Receipt `live-20261120T014756Z` tested pushed source `2b0528bf9` on a fresh claimed
 secondary. Both slots were free, no package stack was running and load had stayed
-below six for 305 seconds. The [additional samples](availability-rebased-round3.csv)
+below six for 305 seconds. The additional samples (raw log `availability-rebased-round3.csv` stays
+on the build box only)
 record that window. Startup began at 01:48 UTC. The controller capped execution at
 02:30 UTC to preserve logs, teardown and the 02:44 task reporting boundary.
 
 CORE passed at 390 and 1280 pixels. The guarded TLS launcher became ready. The
 focused launcher again failed after about twenty minutes during seed setup. Its
 error contains only the failed child command; no individual checkpoint assertion
-was reported. The [current-head trace](seed-checkpoints-rebased-round3.csv) shows
+was reported. The current-head trace (raw log `seed-checkpoints-rebased-round3.csv` stays on the
+build box only) shows
 continued projection progress, then both checkpoints settling at 4,880.
 
 The retained conversation-worker log reports 2,211 unique completed message handlers

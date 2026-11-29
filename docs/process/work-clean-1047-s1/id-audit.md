@@ -58,5 +58,6 @@ exited 1 with two `no-restricted-syntax` errors, one per spelling:
 The probe was removed. The real `ids.ts` and the changed composite-pattern callers
 are included in the final scoped ESLint check.
 
-The stricter rule also [rejected both existing web-spec copies](src-specs-red.log).
+The stricter rule also rejected both existing web-spec copies (raw log `src-specs-red.log` stays on
+the build box only).
 Those specs now import the shared pattern. Only `ids.ts` is exempt under `src/`.

@@ -32,6 +32,7 @@ import { BrandMark } from '../ui/brand-mark';
 import type { ChatConversation } from '@opencrane/protocol';
 import { workspaceTitle } from './conversations-data';
 import { ChatSession } from './chat-session';
+import { canShareFile, requestFileShare, sendDraft } from './file-sharing';
 import { PayingGroupName } from './paying-group-name';
 import { ScreenshotCapture, captureView } from './screenshot-capture';
 import {
@@ -50,7 +51,7 @@ import { LiveView } from '../live-view/live-view';
 import { organisationName } from '../core/organisation-name';
 
 import {
-  capturedByLine, displayTextParts, fileCreator, fileName, fileScreenshotCreator, fileType,
+  capturedByLine, fileCreator, fileName, fileScreenshotCreator, fileType,
   fileUrl, hasAttachment, hasScreenshotFile, hasTranscriptScreenshot, imageThumbnailUrl,
   isOwnedAgentFile, isScreenshotAttachment, screenshotFacts, screenshotFactsForPath, screenshotIdFromFile,
   shortTime, utcDateTime,
@@ -164,11 +165,9 @@ export class Workspace implements OnInit {
     if (this.chat.denied()) this.closeReview.clear();
   }
 
-  protected async send(text: string): Promise<void> {
-    if (this.isClosedConversation()) return;
-    const sent = await this.chat.send(text);
-    if (sent) this.draft.set('');
-  }
+  protected readonly send = sendDraft.bind(null, this.chat, this.draft);
+  protected readonly shareFile = requestFileShare.bind(null, this.chat, this.draft);
+  protected readonly canShareFile = canShareFile.bind(null, this.chat, this.draft);
   protected selectMemoryFree(): void {
     this.chat.chooseMemoryFree();
     this.focusComposer();
@@ -613,5 +612,4 @@ export class Workspace implements OnInit {
   }
   protected name(path: string): string { return fileName(path); }
   protected type(path: string): string { return fileType(path); }
-  protected readonly textParts = displayTextParts;
 }

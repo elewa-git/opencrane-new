@@ -10,7 +10,8 @@ from the installed dependencies, 1280 px and 390 px. The production default
 
 Both secondary slots were free, no package stack was running, and the one-minute
 load remained below 6 for more than five minutes before claiming the slot.
-The [wait log](stack-wait.log) records the continuous observations.
+The wait log (raw log `stack-wait.log` stays on the build box only) records the continuous
+observations.
 No other qualification stack ran alongside this one.
 
 ## Steps and observations
@@ -43,7 +44,8 @@ released slot reported `free`. The [completion record](journey-result.json) keep
 those individual results. No additional journey result is inferred from the tool
 session status.
 
-The [CORE output](core-output.log) retains the successful assertions.
+The CORE output (raw log `core-output.log` stays on the build box only) retains the successful
+assertions.
 The [check receipt](checks.md) records the two test passes, all seven clock-source
 mutation checks and the source-ready gates.
 

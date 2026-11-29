@@ -24,14 +24,21 @@ that the value reaches the web container.
 The root `.dockerignore` excludes repository test folders and test files from the
 package build. Its allow-list includes provider startup, model settings and the fleet
 guard. `runtime-context.test.mjs` checks these paths in the Docker build context
-before the application image is built. The context includes `web.mjs` and its
+before the application image is built. It also checks the file-sharing stand-in and
+its shared exec-call builder, then runs the recursive runtime import checker on
+the copied context. Removing either helper must make that checker refuse it.
+The context includes `web.mjs` and its
 shared `web-page.mjs` renderer.
 The development static server imports the upgrade handler from `web.mjs`;
 importing it does not start a package listener. For ordinary HTTP, the package
 proxy removes connection-specific headers in both directions, including any
-fields named in `Connection`. This lets each connection use its own idle timeout
-and body framing. `web-proxy.test.mjs` checks that a budget read through a forward
-opens a new connection after the website connection expires. The upgrade handler
+fields named in `Connection`. The browser connection keeps its own idle timeout
+and body framing. The proxy uses a fresh server connection for each ordinary
+HTTP request. It logs a failed request with the system error code and sends the
+request only once. `web-proxy.test.mjs` checks that a budget read opens a new
+connection after the website closes its idle connection. It also checks that a
+survey save reaches the server after the server closes its idle connection,
+and that a failed save logs a safe warning without a second send. The upgrade handler
 uses Node's HTTP upgrade response, preserves both initial byte buffers and closes
 both connections on either peer's error or closure. It logs connection errors
 through the structured logger before closing. A failed viewer write cannot stop
@@ -485,20 +492,26 @@ licence metadata were checked against their source licence files. Pass Syft JSON
 to `check-licences.py` to compare a fresh scan with the reviewed inventory.
 The computer image uses its existing full licence inventory in
 `apps/computer/licences.json`; this package checks that file's digest and its
-image pin before installation.
+image pin before installation. The package pin must also match the released
+computer template in `apps/computer/sandbox-template.json`. An application image
+approval does not rebuild or replace that separate computer image. A computer
+source change needs a rebuilt image, its licence review and updated pins before a
+packaged journey can exercise it. The image record lists SHA-256 checksums of the
+installed computer source. The package check compares the complete source list
+and every checksum with the checkout, so two matching old pins cannot pass.
 
 The deployment build also carries Codex 0.159.2 for the private-memory native
 check. `native-runtime-inventory.json` records the two Apache-2.0 npm packages,
 their integrity-checked lockfile, the exact executable and launcher hashes, and
-four OpenCrane AGPL helpers. The package source is the existing pinned spike
-lockfile. The Dockerfile checks the executable hash, launcher hash and CLI version
+five OpenCrane AGPL helpers and their seven instruction templates.
+The adapted Codex guidance keeps its Apache-2.0 licence and notice.
+The package source is the existing pinned spike lockfile. The Dockerfile checks the executable hash, launcher hash and CLI version
 before copying only those files. It does not copy the computer filesystem or
 download anything when the native check runs. The current 583-component inventory
 includes those packages. The image layer check verifies their exact executable,
 launcher and helper hashes against the native inventory. `SourceReviewTests` in
-`image-layers.test.py` and `native-runtime-source.test.mjs` compare the four
-repository helpers with their reviewed hashes before a build. Their AGPL source
-review follows the current repository code.
+`image-layers.test.py` and `native-runtime-source.test.mjs` compare the repository helpers, templates and notices with their reviewed hashes
+before a build. The helper source review follows the current repository code.
 
 ## Package image promotion
 
@@ -538,9 +551,10 @@ both bootstrap programs, `scheduled-backup-run.ts` and `infra/dev-stack/secondar
 the chart’s model entry point. The backup runner, collector, source adapter and event
 collector have explicit Docker context exceptions and image-file allowlist entries.
 The package uses the secondary stack’s stand-in by default. Provider mode skips
-that process and its relay port. Its bridge and tool-rehearsal helper ship through the same
-explicit `.dockerignore` exceptions as the launcher and stub. Removing a required
-imported file refuses even when the entry point remains. It also checks every
+that process and its relay port. Its bridge, tool-rehearsal helper and chat-link
+helper ship through explicit `.dockerignore` exceptions, as do the launcher and stub.
+The import check fails when a required file is missing, even if its entry point
+is present. It also checks every
 shipped TypeScript module for runtime imports from test folders. The existing bootstrap source suite checks that every
 imported dev-stack file reachable from setup or the model has an explicit Docker
 context exception and refuses test folder imports.

@@ -58,39 +58,63 @@ export function sessionConfiguration(input: SessionConfigurationInput): SessionC
 }
 
 function sessionKind(input: SessionConfigurationInput): SessionConfiguration['kind'] {
-  if (input.conversation.routinePreparation !== undefined) return 'routine';
+  if (input.conversation.routinePreparation !== undefined) {
+    return 'routine';
+  }
   if (input.conversation.contextKind === 'shared_child' || input.sharingClass === 'shared_only') {
     return 'shared_child';
   }
-  if (input.assistantKind === 'team') return 'team_private';
+  if (input.assistantKind === 'team') {
+    return 'team_private';
+  }
   return 'personal';
 }
 
 function sessionExecutionMode(input: SessionConfigurationInput,
   kind: SessionConfiguration['kind']): SessionConfiguration['executionMode'] {
-  if (input.requestedMode === 'memory_free') return 'memory_free';
-  if (kind !== 'personal' || input.memoryEnabled) return 'restricted';
+  if (input.requestedMode === 'memory_free') {
+    return 'memory_free';
+  }
+  if (kind !== 'personal' || input.memoryEnabled) {
+    return 'restricted';
+  }
   return 'memory_free';
 }
 
 function sessionPayer(kind: SessionConfiguration['kind']): SessionConfiguration['payer'] {
-  if (kind === 'routine' || kind === 'shared_child') return 'root_allowance';
-  if (kind === 'team_private') return 'assistant_group';
+  if (kind === 'routine' || kind === 'shared_child') {
+    return 'root_allowance';
+  }
+  if (kind === 'team_private') {
+    return 'assistant_group';
+  }
   return 'installation_default';
 }
 
 function sessionContext(kind: SessionConfiguration['kind'],
   restricted: boolean): SessionConfiguration['context'] {
-  if (kind === 'routine') return 'routine_input';
-  if (kind === 'shared_child') return 'shared_exchanges';
-  if (restricted) return 'own_exchanges';
+  if (kind === 'routine') {
+    return 'routine_input';
+  }
+  if (kind === 'shared_child') {
+    return 'shared_exchanges';
+  }
+  if (restricted) {
+    return 'own_exchanges';
+  }
   return 'thread';
 }
 
 function sessionTools(kind: SessionConfiguration['kind'],
   personal: boolean, restricted: boolean): SessionConfiguration['tools'] {
-  if (kind === 'routine') return 'reviewed_mcp';
-  if (!personal) return 'none';
-  if (restricted) return 'memory_only';
+  if (kind === 'routine') {
+    return 'reviewed_mcp';
+  }
+  if (!personal) {
+    return 'none';
+  }
+  if (restricted) {
+    return 'memory_only';
+  }
   return 'reviewed_mcp';
 }

@@ -4,10 +4,16 @@ import { chatContextSchema, personalConnectionSettingsSchema } from '@opencrane/
 import { z } from 'zod';
 
 const identifier = personalConnectionSettingsSchema.shape.serverId;
-const assistantListSchema = z.object({ rows: z.array(z.object({
-  assistantId: identifier, name: z.string().nullable().optional(), canStartSession: z.boolean(),
-})) });
-const receiptSchema = z.object({ changeRef: identifier, sequence: z.int().positive() });
+const assistantNameSchema = z.string();
+const nullableAssistantNameSchema = assistantNameSchema.nullable();
+const assistantSchema = z.object({
+  assistantId: identifier,
+  name: nullableAssistantNameSchema.optional(),
+  canStartSession: z.boolean(),
+});
+const assistantListSchema = z.object({ rows: z.array(assistantSchema) });
+const integerSchema = z.int();
+const receiptSchema = z.object({ changeRef: identifier, sequence: integerSchema.positive() });
 const pendingSchema = z.object({ changeRef: identifier });
 type FailureCategory = 'http' | 'receipt_identity';
 
@@ -22,10 +28,15 @@ class AssistantChoicesFailure extends Error {
 
 function reportFailure(error: unknown, operation: 'load' | 'save' | 'status'): void {
   let category = 'unexpected';
-  if (error instanceof AssistantChoicesFailure) category = error.category;
-  else if (error instanceof z.ZodError) category = 'validation';
-  else if (error instanceof SyntaxError) category = 'invalid_json';
-  else if (error instanceof TypeError) category = 'network';
+  if (error instanceof AssistantChoicesFailure) {
+    category = error.category;
+  } else if (error instanceof z.ZodError) {
+    category = 'validation';
+  } else if (error instanceof SyntaxError) {
+    category = 'invalid_json';
+  } else if (error instanceof TypeError) {
+    category = 'network';
+  }
   // Log only fixed categories: exception messages and validation inputs can contain private data.
   const diagnostic = { component: 'key-assistants', operation, category };
   console.warn('Personal key assistant choices failed', diagnostic);
@@ -72,14 +83,19 @@ export class KeyAssistants implements OnInit, OnDestroy, OnChanges {
   ngOnInit(): void {
     const stored = sessionStorage.getItem(this.storageKey());
     if (stored) {
-      const parsed = pendingSchema.safeParse(JSON.parse(stored));
-      if (parsed.success) this.pending.set(parsed.data.changeRef);
+      const raw: unknown = JSON.parse(stored);
+      const parsed = pendingSchema.safeParse(raw);
+      if (parsed.success) {
+        this.pending.set(parsed.data.changeRef);
+      }
     }
     void this.load();
   }
 
   ngOnChanges(changes: SimpleChanges): void {
-    if (changes['refreshVersion']?.firstChange === false) void this.load();
+    if (changes['refreshVersion']?.firstChange === false) {
+      void this.load();
+    }
   }
 
   protected currentKey(): boolean {
@@ -101,16 +117,23 @@ export class KeyAssistants implements OnInit, OnDestroy, OnChanges {
   private async get(url: string): Promise<unknown> {
     const options = { cache: 'no-store' as const, signal: this.request.signal };
     const response = await fetch(url, options);
-    if (!response.ok) throw new AssistantChoicesFailure('http');
+    if (!response.ok) {
+      throw new AssistantChoicesFailure('http');
+    }
     return response.json();
   }
 
   private async load(): Promise<void> {
     try {
-      const reads = [this.get(`${this.baseUrl()}/connection`),
-        this.get('/api/chat'), this.get('/api/assistants')];
+      const reads = [
+        this.get(`${this.baseUrl()}/connection`),
+        this.get('/api/chat'),
+        this.get('/api/assistants'),
+      ];
       const [rawSettings, rawContext, rawAssistants] = await Promise.all(reads);
-      if (this.request.signal.aborted) return;
+      if (this.request.signal.aborted) {
+        return;
+      }
       const settings = personalConnectionSettingsSchema.parse(rawSettings);
       const context = chatContextSchema.parse(rawContext);
       const shared = assistantListSchema.parse(rawAssistants);
@@ -120,9 +143,13 @@ export class KeyAssistants implements OnInit, OnDestroy, OnChanges {
         assistants.push(own);
       }
       for (const assistant of shared.rows) {
-        if (!assistant.canStartSession) continue;
-        const sharedAssistant = { assistantId: assistant.assistantId,
-          name: assistant.name ?? 'Shared assistant' };
+        if (!assistant.canStartSession) {
+          continue;
+        }
+        const sharedAssistant = {
+          assistantId: assistant.assistantId,
+          name: assistant.name ?? 'Shared assistant',
+        };
         assistants.push(sharedAssistant);
       }
       this.assistants.set(assistants);
@@ -144,31 +171,53 @@ export class KeyAssistants implements OnInit, OnDestroy, OnChanges {
     const settings = this.settings();
     const target = event.target;
     if (!settings || !this.currentKey() || !(target instanceof HTMLInputElement) ||
-        this.pending() || this.busy()) return;
+        this.pending() || this.busy()) {
+      return;
+    }
     const allowed = new Set(this.allowed());
-    if (target.checked) allowed.add(assistantId);
-    else allowed.delete(assistantId);
+    if (target.checked) {
+      allowed.add(assistantId);
+    } else {
+      allowed.delete(assistantId);
+    }
     const allowedAssistantIds = [...allowed];
-    // Keep the last confirmed value until this conditional write is confirmed.
+    // Keep the saved choice visible until the server confirms this change.
     target.checked = this.allowed().includes(assistantId);
     const changeRef = crypto.randomUUID();
     this.pending.set(changeRef);
     const pending = { changeRef };
-    sessionStorage.setItem(this.storageKey(), JSON.stringify(pending));
+    const stored = JSON.stringify(pending);
+    sessionStorage.setItem(this.storageKey(), stored);
     this.busy.set(true);
     try {
-      const command = { action: 'select', connectionId: settings.connectionId, changeRef,
-        expectedSequence: settings.selectionRevision, profileId: this.profileId(),
-        profileRevision: this.profileRevision(), allowedAssistantIds };
+      const command = {
+        action: 'select',
+        connectionId: settings.connectionId,
+        changeRef,
+        expectedSequence: settings.selectionRevision,
+        profileId: this.profileId(),
+        profileRevision: this.profileRevision(),
+        allowedAssistantIds,
+      };
       const options = {
-        method: 'POST', cache: 'no-store' as const, signal: this.request.signal,
-        headers: { 'content-type': 'application/json' }, body: JSON.stringify(command),
+        method: 'POST',
+        cache: 'no-store' as const,
+        signal: this.request.signal,
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify(command),
       };
       const response = await fetch(`${this.baseUrl()}/selection`, options);
-      if (await this.handleRefusal(response)) return;
-      if (!response.ok) throw new AssistantChoicesFailure('http');
-      const receipt = receiptSchema.parse(await response.json());
-      if (receipt.changeRef !== changeRef) throw new AssistantChoicesFailure('receipt_identity');
+      if (await this.handleRefusal(response)) {
+        return;
+      }
+      if (!response.ok) {
+        throw new AssistantChoicesFailure('http');
+      }
+      const raw: unknown = await response.json();
+      const receipt = receiptSchema.parse(raw);
+      if (receipt.changeRef !== changeRef) {
+        throw new AssistantChoicesFailure('receipt_identity');
+      }
       const updatedSettings = { ...settings, selectionRevision: receipt.sequence };
       this.settings.set(updatedSettings);
       this.allowed.set(allowedAssistantIds);
@@ -209,12 +258,16 @@ export class KeyAssistants implements OnInit, OnDestroy, OnChanges {
 
   protected async checkStatus(): Promise<void> {
     const changeRef = this.pending();
-    if (!changeRef || this.busy()) return;
+    if (!changeRef || this.busy()) {
+      return;
+    }
     this.busy.set(true);
     try {
       const raw = await this.get(`${this.baseUrl()}/selection/changes/${changeRef}`);
       const receipt = receiptSchema.parse(raw);
-      if (receipt.changeRef !== changeRef) throw new AssistantChoicesFailure('receipt_identity');
+      if (receipt.changeRef !== changeRef) {
+        throw new AssistantChoicesFailure('receipt_identity');
+      }
       this.clearPending();
       await this.load();
     } catch (error) {

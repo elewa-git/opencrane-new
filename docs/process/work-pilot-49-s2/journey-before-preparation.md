@@ -51,7 +51,8 @@ tools and read their results; browser API responses were not replaced.
 7. Stopped before revocation and the 390 px concurrent journey. Their unobserved
    conditions are NOT RUN, not passes.
 
-See [failure metadata](run/failure.json), [sanitised turn events](run/turn-diagnosis.jsonl)
+See [failure metadata](run/failure.json), sanitised turn events (raw log `turn-diagnosis.jsonl`
+stays on the build box only)
 and [catalogue metadata](run/catalogue-at-failure.json).
 
 The catalogue read showed top-level `checkedAt` 19:10:34 and `expiresAt` 19:15:34,

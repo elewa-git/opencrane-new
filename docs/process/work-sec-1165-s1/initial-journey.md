@@ -10,7 +10,8 @@ address. Playwright ran against that origin at 1280 × 900 and 390 × 844 px.
 
 1. Checked both secondary slots and package activity every 30 seconds. Both slots
    stayed free, no package stack ran, and one-minute load stayed below 6 for 317
-   seconds before claiming slot 1. The [load samples](load-wait.jsonl) record the
+   seconds before claiming slot 1. The load samples (raw log `load-wait.jsonl` stays on the build
+box only) record the
    complete window.
 2. Ran `up.sh --fresh`. It exited 0 after the built-in CORE journey. Real browser
    sign-in, chat, upload, file preview, desktop viewing and refusals ran at both
@@ -24,7 +25,8 @@ address. Playwright ran against that origin at 1280 × 900 and 390 × 844 px.
    [source test](../../../apps/server/test/live-view-anonymous.test.ts).
 4. Copied all 37 journey screenshots and 16 filtered service logs before
    teardown. The [capture manifest](capture.json) lists each screenshot and its
-   SHA-256 digest. [Startup checks](startup.log), [status result](status.log) and
+   SHA-256 digest. Startup checks (raw log `startup.log` stays on the build box only), status result
+(raw log `status.log` stays on the build box only) and
    the [service-log index](service-logs.json) are retained. Service log copies
    contain only timestamps, levels, operation names and numeric status fields.
    The committed logs retain the first 20 and last 200 safe records per service;

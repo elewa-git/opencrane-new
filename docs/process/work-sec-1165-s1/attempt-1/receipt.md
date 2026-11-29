@@ -13,6 +13,6 @@ Only startup diagnostic files existed; the filtered copies contain no message
 content. There were no screenshots. `down.sh --id 1` exited 0.
 
 - [Outcome](outcome.json)
-- [Startup console](startup.log)
+- Startup console (raw log `startup.log` stays on the build box only)
 - [Diagnostic-file metadata](service-logs.json)
-- [Admission window](load-wait.jsonl)
+- Admission window (raw log `load-wait.jsonl` stays on the build box only)

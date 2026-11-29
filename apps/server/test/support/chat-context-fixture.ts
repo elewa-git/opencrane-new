@@ -17,15 +17,17 @@ import { attachWebSocketServer } from '../../src/websocket.ts';
 import { testAuthConfig } from './test-auth-config.ts';
 
 export async function chatContextFixture() {
-  const config = testAuthConfig({ expectedOrgId: 'org-test' });
+  const configOverrides = { expectedOrgId: 'org-test' };
+  const config = testAuthConfig(configOverrides);
   const nats = await natsFixture();
   const fga = await openfga();
   const dbs = await databases();
   const binding = await createStore(fga.apiUrl, 'test');
   const auth = memberAuthorisation(binding);
   const database = pgDb(dbs.queue);
-  const runner = new ProjectionRunner(database, nats.store,
-    createLogger('context-test', { level: 'silent' }));
+  const loggerOptions = { level: 'silent' };
+  const logger = createLogger('context-test', loggerOptions);
+  const runner = new ProjectionRunner(database, nats.store, logger);
   await runner.initialise(members);
   await runner.initialise(computers);
   const reads = contextReads(database);
@@ -34,9 +36,11 @@ export async function chatContextFixture() {
   const server = await contextServer(config, chat, feed);
   const events = contextEvents(nats.store, auth, database, runner, config.issuerUrl);
   async function permitAssistant(memberId: string, assistantId: string, silo = 'test') {
-    const client = new TupleClient({ ...binding, silo });
-    await client.write([{ user: objectId('person', silo, memberId), relation: 'acts_for',
-      object: objectId('assistant', silo, assistantId) }], []);
+    const clientOptions = { ...binding, silo };
+    const client = new TupleClient(clientOptions);
+    const permission = { user: objectId('person', silo, memberId), relation: 'acts_for',
+      object: objectId('assistant', silo, assistantId) };
+    await client.write([permission], []);
   }
   const foreignAssistant = otherSiloContext.bind(null, database, chat);
   async function close() {
@@ -93,7 +97,8 @@ function contextReads(database: Query) {
 function contextEvents(store: EventStore, auth: ReturnType<typeof memberAuthorisation>,
   database: Query, runner: ProjectionRunner, issuer: string) {
   async function append(options: Omit<AppendEventOptions, 'silo'>, authorise = true) {
-    const saved = await appendEvent(store, { ...options, silo: 'test' });
+    const appendOptions = { ...options, silo: 'test' };
+    const saved = await appendEvent(store, appendOptions);
     if (authorise && auth.handler.eventTypes.includes(options.type)) {
       await auth.handler.handle(saved.event, database);
     }
@@ -101,51 +106,67 @@ function contextEvents(store: EventStore, auth: ReturnType<typeof memberAuthoris
     await runner.run(computers);
   }
   async function join(memberId: string, sub: string) {
-    await append({ subject: `member-${memberId}`, type: 'member.joined',
-      principal: { kind: 'human', id: sub }, data: {
+    const joined = { subject: `member-${memberId}`, type: 'member.joined',
+      principal: { kind: 'human' as const, id: sub }, data: {
         memberId, invitationId: `invite-${memberId}`, email: `${memberId}@example.test`,
         displayName: memberId, role: 'member',
         identity: { issuer, sub },
-      } });
+      } };
+    await append(joined);
   }
   async function assistant(assistantId: string, ownerId: string, authorise = true) {
-    await append({ subject: `assistant-${assistantId}`, type: 'assistant.created',
-      data: { assistantId, ownerId, kind: 'personal' } }, authorise);
+    const created = { subject: `assistant-${assistantId}`, type: 'assistant.created',
+      data: { assistantId, ownerId, kind: 'personal' } };
+    await append(created, authorise);
   }
   async function remove(memberId: string) {
-    await append({ subject: `member-${memberId}`, type: 'member.removed',
-      data: { memberId, removedBy: 'owner' } });
+    const removed = { subject: `member-${memberId}`, type: 'member.removed',
+      data: { memberId, removedBy: 'owner' } };
+    await append(removed);
   }
   return { join, assistant, remove };
 }
 
 async function contextServer(config: AuthConfig, chat: ChatOptions,
   feed: Awaited<ReturnType<typeof connectMemberFeed>>) {
-  const app = buildServer(config, { chat });
-  const sockets = attachWebSocketServer(app.server, app.log, config, {
+  const serverOptions = { chat };
+  const app = buildServer(config, serverOptions);
+  const socketOptions = {
     chat, binding: chat.binding, store: chat.store, feed,
-  });
-  const origin = await app.listen({ host: '127.0.0.1', port: 0 });
+  };
+  const sockets = attachWebSocketServer(app.server, app.log, config, socketOptions);
+  const listenOptions = { host: '127.0.0.1', port: 0 };
+  const origin = await app.listen(listenOptions);
   const clients: WebSocket[] = [];
   async function connect(sub = 'identity-alice') {
-    const cookie = sessionCookie(config, { sub, orgId: 'org-test', roles: [],
-      authTime: 1790856000, exp: 2000000000 }).cookie;
-    const headers = { cookie, origin: new URL(config.redirectUri).origin };
-    const socket = new WebSocket(origin.replace('http:', 'ws:') + '/ws', { headers });
+    const session = { sub, orgId: 'org-test', roles: [],
+      authTime: 1790856000, exp: 2000000000 };
+    const cookie = sessionCookie(config, session);
+    const headers = { cookie: cookie.cookie, origin: new URL(config.redirectUri).origin };
+    const socketOptions = { headers };
+    const socketOrigin = origin.replace('http:', 'ws:');
+    const socket = new WebSocket(`${socketOrigin}/ws`, socketOptions);
     clients.push(socket);
     const messages: unknown[] = [];
     function receive(data: Buffer): void {
-      messages.push(JSON.parse(data.toString()));
+      const text = data.toString();
+      const message: unknown = JSON.parse(text);
+      messages.push(message);
     }
     socket.on('message', receive);
     await once(socket, 'open');
     const firstOutcome = Promise.race([once(socket, 'close'), once(socket, 'message')]);
-    socket.send(JSON.stringify({ type: 'subscribe', topic: 'chat-context' }));
+    const subscription = { type: 'subscribe', topic: 'chat-context' };
+    socket.send(JSON.stringify(subscription));
     return { socket, messages, firstOutcome };
   }
   async function close() {
-    for (const client of clients) client.terminate();
-    for (const socket of sockets.clients) socket.terminate();
+    for (const client of clients) {
+      client.terminate();
+    }
+    for (const socket of sockets.clients) {
+      socket.terminate();
+    }
     sockets.close();
     await app.close();
   }
@@ -159,7 +180,8 @@ async function otherSiloContext(database: Query, chat: ChatOptions) {
     memberId: 'alice', email: 'alice@example.test', displayName: 'Other Alice', role: 'member',
   } };
   await members.apply(database, joined, 1);
-  await memberAuthorisation(binding).handler.handle(joined, database);
+  const auth = memberAuthorisation(binding);
+  await auth.handler.handle(joined, database);
   const created = event('foreign-assistant', 'assistant-foreign', 'assistant.created');
   const record = { ...created, silo: 'other', data: {
     assistantId: 'foreign', ownerId: 'alice', kind: 'personal',

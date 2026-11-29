@@ -328,7 +328,8 @@ stays draft. No independent review result is claimed.
 
 ## Follow-up fresh attempt
 
-The [availability samples](availability-journey1.csv) record the full qualifying
+The availability samples (raw log `availability-journey1.csv` stays on the build box only) record
+the full qualifying
 five-minute interval from 08:48:29 to 08:53:47 UTC. Both slots were free, no package
 stack or test suite was running, and every one-minute load sample was below six.
 Slot 1 was claimed at 08:56 UTC and started with `up.sh --fresh --id 1`.
@@ -369,7 +370,8 @@ unchanged 64-position read cap. Every assertion, deadline and resource limit is 
 
 Receipt `live-20261120T080649Z` followed a 300-second qualifying interval. Both slots
 were free, no package stack was running and load stayed below six. The
-[availability samples](availability-round4.csv) retain the earlier resets and the
+availability samples (raw log `availability-round4.csv` stays on the build box only) retain the
+earlier resets and the
 completed interval. Startup began at 08:07 UTC with `claim.sh` and `up.sh --fresh`.
 
 The 390 px [chat capture](round4-chat-390.png) shows the completed reply and the
@@ -408,7 +410,8 @@ remain failures.
 
 Every startup used `claim.sh` and `up.sh --fresh` on secondary slot 1, after both
 slots were free, no package stack was running and load had remained below six
-for five minutes. The [availability samples](availability-round3.csv) retain the
+for five minutes. The availability samples (raw log `availability-round3.csv` stays on the build box
+only) retain the
 observations, including earlier preflight refusals before any startup.
 
 | Receipt identifier | Source | CORE | Focused journey |
@@ -420,7 +423,8 @@ observations, including earlier preflight refusals before any startup.
 
 The qualifying low-load intervals lasted 302, 304, 305 and 305 seconds respectively.
 After the mandatory rebase, a short new eligibility wait qualified the current-head
-[attempt](availability-rebased-round3.csv). It started before its 01:49 UTC cutoff.
+attempt (raw log `availability-rebased-round3.csv` stays on the build box only). It started before
+its 01:49 UTC cutoff.
 Execution was capped at 02:30 UTC to preserve teardown and the four-hour task boundary.
 
 [Final mobile CORE capture](core-390.png) and
@@ -447,7 +451,8 @@ message had no completion. Both projections settled at position 4,880. The attem
 SQL count connected after PostgreSQL had stopped, so these counts come from the
 retained worker log rather than a final table query. The demo recorder
 contained zero effects; approval and execution had not begun. Paid calls: zero.
-The [current-head checkpoint trace](seed-checkpoints-rebased-round3.csv) shows continued progress.
+The current-head checkpoint trace (raw log `seed-checkpoints-rebased-round3.csv` stays on the build
+box only) shows continued progress.
 
 The first run's hundred-record burst exceeded its thirty-second projection wait.
 A committed real-NATS regression failed at that burst size before the fixture was

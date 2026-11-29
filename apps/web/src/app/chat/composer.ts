@@ -43,10 +43,15 @@ export class ChatComposer {
   }
   protected keydown(event: KeyboardEvent, text: string): void {
     if (event.key === 'Escape') {
-      if (this.attachOpen()) this.closeAttach();
-      else if (this.working()) this.stopped.emit();
+      if (this.attachOpen()) {
+        this.closeAttach();
+      } else if (this.working()) {
+        this.stopped.emit();
+      }
     }
-    if (event.key !== 'Enter' || event.shiftKey || event.isComposing) return;
+    if (event.key !== 'Enter' || event.shiftKey || event.isComposing) {
+      return;
+    }
     event.preventDefault();
     this.submit(text);
   }

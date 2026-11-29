@@ -102,8 +102,11 @@ export class IntegrationDetail implements OnInit, OnDestroy {
 
   protected accountSelected(choice: AccountReviewChoice): void {
     const policy = this.policy();
-    if (!policy || this.changeState() !== 'disabled') return;
-    this.policy.set({ ...policy, ...choice, identityTool: choice.identityTool });
+    if (!policy || this.changeState() !== 'disabled') {
+      return;
+    }
+    const selectedPolicy = { ...policy, ...choice, identityTool: choice.identityTool };
+    this.policy.set(selectedPolicy);
   }
 
   protected readonly changeMessage = publicationMessage;

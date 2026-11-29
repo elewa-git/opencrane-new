@@ -13,7 +13,9 @@ export function findIntegrationRow(
   serverId: string,
 ): IntegrationRow | undefined {
   for (const row of rows) {
-    if (row.serverId === serverId) return row;
+    if (row.serverId === serverId) {
+      return row;
+    }
   }
   return undefined;
 }
