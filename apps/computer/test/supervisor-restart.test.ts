@@ -6,6 +6,7 @@ import { uploadComputer } from '../../server/test/support/upload-computer.ts';
 const execute = promisify(execFile);
 const identityPath = '/run/executor/supervisor/supervisor-identity';
 const fixtureOptions = { installedSource: true };
+const restartReadinessOptions = { timeout: 10_000 };
 
 async function restartsWithKeptRuntimeFiles(): Promise<void> {
   const computer = await uploadComputer(true, '', fixtureOptions);
@@ -23,14 +24,15 @@ async function restartsWithKeptRuntimeFiles(): Promise<void> {
         computer.containerId];
       const inspection = await execute('docker', inspectionArguments);
       if (inspection.stdout.trim() !== 'true') {
-        const logs = await execute('docker', ['logs', computer.containerId]);
+        const logArguments = ['logs', computer.containerId];
+        const logs = await execute('docker', logArguments);
         throw new Error(`Computer stopped after restart: ${logs.stderr}`);
       }
       const response = await fetch(restartedUrl);
       expect(response.ok).toBe(true);
     }
 
-    await vi.waitFor(restartedComputerIsReady, { timeout: 10_000 });
+    await vi.waitFor(restartedComputerIsReady, restartReadinessOptions);
     const currentIdentity = await computer.read(identityPath);
     expect(currentIdentity).toMatch(/^1 [1-9][0-9]*$/u);
     expect(currentIdentity).not.toBe(previousIdentity);
@@ -51,7 +53,8 @@ async function refusesConcurrentSupervisor(): Promise<void> {
     await expect(execute('docker', argumentsList)).rejects.toThrow(
       'Supervisor launch identity unavailable');
 
-    expect(await computer.read(identityPath)).toBe(originalIdentity);
+    const remainingIdentity = await computer.read(identityPath);
+    expect(remainingIdentity).toBe(originalIdentity);
     const response = await fetch(`${computer.url}/health`);
     expect(response.ok).toBe(true);
   } finally {
