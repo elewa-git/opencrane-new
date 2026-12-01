@@ -7,6 +7,13 @@ session name as read-only and offers `/welcome/survey` only for an unfinished
 survey. `personal-settings-shell.*` renders desktop navigation and the phone
 menu. `pages.ts` names Account, Preferences, Assistant and My tools routes.
 
+`account-budget.*` subscribes to the existing `chat-context` socket with `budget: true`.
+It shows the assigned monthly limit, the member’s own used and remaining cents,
+per-model amounts and the UTC reset date. Null limits show “No limit set” and ask
+an owner. One note explains pending charges and shared limits. A closed connection
+clears amounts; a policy refusal also ignores later frames. Normal socket reconnects
+subscribe again. `account-budget.spec.ts` covers display, live replacement and refusal.
+
 `my-tools.*` reads `GET /api/my/tools` to show each registered server by name
 and the member's status. Connect opens the key form for that server. Manage
 connection opens the member's saved profiles, including after a grant is

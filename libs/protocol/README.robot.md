@@ -324,6 +324,16 @@ ToolPolicy optionally carries `configurationObservation`, using the strict event
 Older policy replies still parse. The field contains safe configuration references and
 the observation date. It is a saved fact, not a live Ready status or call permission.
 
+## Personal monthly budget
+
+`chatContextSubscribeSchema` accepts optional `budget: true`. Only requesting
+subscriptions receive `budget` in `chatContextMessageSchema`. `memberBudgetSchema`
+contains nullable `limitCents` and `leftCents`, non-negative integer `usedCents`,
+a UTC `resetAt` date and model rows with integer `usedCents`. Null means no assigned
+limit; zero remains a configured hard stop. All amounts belong to the authenticated
+member. Shared budgets expose their configured limit, not other members’ usage.
+These fields pass the event package’s `RISKY_FIELD_NAME` pattern without exceptions.
+
 ## Saved budget stop replies
 
 `budgetStopStatusSchema` strictly checks `not_stopped` or the saved stop id,

@@ -18,7 +18,7 @@ The browser uses the website's own address for server connections.
 flowchart LR
   browser["Person's browser<br/>pages and controls"] -->|opens pages| web["apps/web<br/>the website"]
   web -->|checks welcome progress, joins teams, sends invitations, settings, messages, file sharing requests and computer view requests| server["apps/server<br/>back end"]
-  server -->|returns saved and live results and personal assignment updates| web
+  server -->|returns saved results, live replies, assignments and personal budgets| web
   web -.-> protocol["libs/protocol<br/>shared messages"]
 ```
 
@@ -44,7 +44,7 @@ flowchart LR
   their own keys and choose which assistants may use them.
 - Let admins manage people, groups, assistants, model providers and tool servers.
 - Connect and test providers, choose the chat default and switch on member chats through Settings.
-- Show spending, budgets, held money and permitted organisation history.
+- Show personal monthly budgets and model use in Account, and spending and history to admins.
 - Keep unknown save results tied to their original reference while checking status.
 - Support phones, keyboard navigation and clear messages when access changes.
 

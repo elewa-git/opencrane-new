@@ -1313,6 +1313,19 @@ refunded by time. A hold that was never allowed or sent is released at zero cent
 
 ## Monthly budgets (P3-13)
 
+`memberBudgetSummary` calculates the Account card from existing `BudgetState`.
+It selects the requester’s reservations in the current UTC month before using
+`totals` for the overall and per-model amounts. Known charges and retained holds
+follow the same accounting as admin totals. Earlier-month holds are excluded from
+this month’s display, though the existing spending checks may still retain them.
+An assigned personal assistant inherits the installation’s monthly limit through
+its default paying group. A configured assistant or paying-group ceiling can
+reduce it. A person with neither an assistant nor an assigned group ceiling gets
+null, not zero. Remaining
+cents are the assigned limit less this requester’s approximate use, clamped at
+zero. The reset date is the first of the next UTC month. This read adds no event,
+projection, permission, spending policy or dependency.
+
 `BudgetActor.start(2000, 20000, 'personal-default')` seeds the installation's
 explicit default paying group on a fresh stream. Existing streams keep their
 recorded configuration; an Owner/Admin must configure a missing default before

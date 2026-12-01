@@ -3,6 +3,7 @@ import {
   ViewChild, type OnDestroy,
 } from '@angular/core';
 import { z } from 'zod';
+import { AccountBudget } from './account-budget';
 import { ChatIcon } from '../chat/icon';
 import { SharedState } from '../shared-state/shared-state';
 
@@ -15,7 +16,7 @@ type IdentityState = 'loading' | 'ready' | 'signed-out' | 'failed';
 
 @Component({
   selector: 'oc-account-screen',
-  imports: [ChatIcon, SharedState],
+  imports: [ChatIcon, SharedState, AccountBudget],
   templateUrl: './account-screen.html',
   styleUrl: './account-screen.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

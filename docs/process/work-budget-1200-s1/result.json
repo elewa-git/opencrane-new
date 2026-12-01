@@ -1,0 +1,55 @@
+{
+  "widths": [
+    1280,
+    390
+  ],
+  "checks": [
+    {
+      "step": "No assigned limit asks an owner",
+      "result": "PASS"
+    },
+    {
+      "step": "First model turn updates Account",
+      "result": "PASS",
+      "usedCents": 39,
+      "byModel": {
+        "gpt-6.1-sol": 39
+      },
+      "unsettled": 2
+    },
+    {
+      "step": "Two models match recorded charges without a reload",
+      "width": 1280,
+      "result": "PASS",
+      "usedCents": 40,
+      "byModel": {
+        "gpt-6.1-sol": 39,
+        "gpt-6-luna": 1
+      },
+      "unsettled": 2
+    },
+    {
+      "step": "Two phone model turns match charges without a reload",
+      "width": 390,
+      "result": "PASS",
+      "usedCents": 42,
+      "byModel": {
+        "gpt-6.1-sol": 40,
+        "gpt-6-luna": 2
+      },
+      "unsettled": 2
+    },
+    {
+      "step": "Second member sees only their own zero use",
+      "result": "PASS",
+      "usedCents": 0,
+      "byModel": {}
+    },
+    {
+      "step": "Member removal clears Account amounts",
+      "result": "PASS"
+    }
+  ],
+  "realProviderCents": 0,
+  "verdict": "PASS"
+}

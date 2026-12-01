@@ -1,3 +1,6 @@
+import { isDeepStrictEqual } from 'node:util';
+import { memberBudgetSummary, readBudget } from '@opencrane/models';
+import type { MemberBudget } from '@opencrane/protocol';
 import type { WebSocket } from 'ws';
 import type { FastifyBaseLogger } from 'fastify';
 import type { AuthConfig, SessionData } from '@opencrane/auth';
@@ -5,7 +8,7 @@ import { validChatSession } from './session-auth.ts';
 import { activeChatMember, isChatRefused, type ChatOptions } from './access.ts';
 import { personalContext } from './context.ts';
 
-// Watch only this person's assignment until the workspace can create its first conversation.
+// Reuse the member's context subscription for Account's private budget updates.
 export function contextSubscription(
   socket: WebSocket, session: SessionData, config: AuthConfig,
   logger: FastifyBaseLogger, options?: ChatOptions,
@@ -13,6 +16,8 @@ export function contextSubscription(
   let running = false;
   let memberId: string | undefined;
   let previousAssistant: string | null | undefined;
+  let previousBudget: MemberBudget | undefined;
+  let budgetRequested = false;
   let timer: ReturnType<typeof setInterval> | undefined;
   function stop(): void {
     clearInterval(timer);
@@ -39,23 +44,24 @@ export function contextSubscription(
         return;
       }
       await activeChatMember(options, memberId);
-      const context = await personalContext(options, memberId);
+      const frame = await currentContextFrame(options, memberId, budgetRequested);
+      const { data: context, budget } = frame;
       // Check removal again after reading content. A slow read must not deliver after closure.
       await activeChatMember(options, memberId);
       if (socket.readyState !== socket.OPEN) {
         return;
       }
-      if (previousAssistant === context.assistantId) {
+      if (previousAssistant === context.assistantId && isDeepStrictEqual(previousBudget, budget)) {
         return;
       }
       if (socket.bufferedAmount > 64 * 1024) {
         expire();
         return;
       }
-      const frame = { type: 'context', topic: 'chat-context', data: context };
       const encodedFrame = JSON.stringify(frame);
       socket.send(encodedFrame);
       previousAssistant = context.assistantId;
+      previousBudget = budget;
     } catch (error) {
       if (isChatRefused(error)) {
         socket.close(1008, 'subscription refused');
@@ -72,13 +78,24 @@ export function contextSubscription(
   function poll(): void {
     void update();
   }
-  return function subscribe(): void {
+  return function subscribe(includeBudget = false): void {
     if (timer) {
       socket.close(1008, 'subscription refused');
       return;
     }
+    budgetRequested = includeBudget;
     timer = setInterval(poll, 250);
     timer.unref();
     poll();
   };
+}
+
+async function currentContextFrame(options: ChatOptions, memberId: string, includeBudget: boolean) {
+  const context = await personalContext(options, memberId);
+  let budget: MemberBudget | undefined;
+  if (includeBudget) {
+    const state = await readBudget(options.db, options.silo);
+    budget = memberBudgetSummary(state, memberId, context.assistantId, new Date());
+  }
+  return { type: 'context' as const, topic: 'chat-context' as const, data: context, budget };
 }

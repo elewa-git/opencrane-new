@@ -13,6 +13,7 @@
       detail="Nothing changed. You can try again."
       [safeToRetry]="true" (action)="retryIdentity()" />
   } @else {
+    <oc-account-budget />
     <section class="identity">
       <h2>Name</h2>
       @if (identityName()) {

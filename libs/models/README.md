@@ -27,7 +27,7 @@ flowchart LR
   models <-->|call checks and usage| gateway["agentgateway<br/>AI gateway"]
   models -.-> auth["libs/auth and libs/authz<br/>passes and permissions"]
   models -.->|saves provider choices and tool checks| store["libs/event-store<br/>saved event log"]
-  models -.->|check saved decision records| projections["libs/projections<br/>read tables"]
+  models -.->|reads spending and decision records| projections["libs/projections<br/>read tables"]
 ```
 
 ## What it is responsible for
@@ -37,6 +37,7 @@ flowchart LR
 - Check that the connection is still ready before pausing new model calls.
 - Check current membership, grants and permissions before allowing calls.
 - Keep spending limits and prices as integer euro cents.
+- Calculate a member’s own monthly use and assigned limit for their Account card.
 - Set money aside before a paid call, then record its cost or keep it held for review.
 - Stop further spending when a turn's allowance or a spending limit is exhausted.
 - Check tool rules, approvals and the current reviewed tool list before sending a call.

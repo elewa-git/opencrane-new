@@ -135,3 +135,5 @@ export { providerChoiceRefusalSchema, type ProviderChoiceRefusal } from './provi
 
 export { addonRequestInputSchema, addonDecisionInputSchema, addonRequestsSchema,
   type AddonRequestRow } from './addon-requests.ts';
+
+export { memberBudgetSchema, type MemberBudget } from './member-budget.ts';

@@ -158,7 +158,7 @@ export function attachWebSocketServer(
       if (personal.success) {
         if (subscribed) { socket.close(1008); return; }
         subscribed = true;
-        context();
+        context(personal.data.budget === true);
         return;
       }
       const conversation = chatSubscribeSchema.safeParse(parsed);
