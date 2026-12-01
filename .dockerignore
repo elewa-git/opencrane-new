@@ -59,6 +59,7 @@ infra/package/*
 !infra/package/object-lease-ready.mjs
 !infra/package/scheduled-backup.ts
 !infra/package/scheduled-backup-source.ts
+!infra/package/scheduled-backup-checkpoints.ts
 !infra/package/scheduled-backup-run.ts
 !infra/package/event-backup.ts
 !infra/package/backup-bytes.ts

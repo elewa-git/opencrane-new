@@ -1,6 +1,6 @@
 import { ComputerImagePullRefused } from './package-error.ts';
 
-type NodeIdentity = { name: string; uid: string };
+export type NodeIdentity = { name: string; uid: string };
 type KubernetesNode = {
   metadata: NodeIdentity;
   spec?: { unschedulable?: boolean; taints?: Array<{ effect: string }> };

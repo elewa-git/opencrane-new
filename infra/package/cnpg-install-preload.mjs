@@ -40,7 +40,10 @@ function kubernetes(args) {
     if (fixture.warmUpFailure === 'backup') throw new Error(fixture.canary);
     return '';
   }
-  if (args.includes('deployment/backup-catalogue') && args.includes('exec')) return '';
+  if (args.includes('deployment/backup-catalogue') && args.includes('exec')) {
+    return args.includes('-e') ? 'idle' : '';
+  }
+  if (args.includes('jobs')) return { items: [] };
   if (args.includes('logs') && args.includes('-c')) {
     return { backupId: 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa' };
   }
@@ -145,6 +148,10 @@ function execute(program, args, options, callback) {
       output = JSON.stringify(containers);
     }
     callback(null, output, '');
+    return;
+  }
+  if (program === 'helm' && args[0] === 'get') {
+    callback(null, JSON.stringify(fixture.values), '');
     return;
   }
   if (program === 'helm') {

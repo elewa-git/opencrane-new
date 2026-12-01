@@ -1,3 +1,7 @@
+import { ComputerImagePullRefused } from './package-error.ts';
+import { warmUpPackage } from './package-warm-up.ts';
+import { computerPullArguments, computerPullNodes, computerPullProcessTimeout, type NodeIdentity }
+  from './computer-image-pull.ts';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { randomUUID } from 'node:crypto';
 import { join, resolve } from 'node:path';
@@ -153,16 +157,22 @@ export async function requireUpdateSource(revision: string) {
 
 async function applyUpdateImages(owner: PackageOwner, record: UpdateRecord,
   args: string[], image: string) {
-  await releaseCommand(owner, [...args, '--set', 'pilotUpdatePaused=true'], 180_000);
+  const nodes = await ownedKubectl(owner, ['get', 'nodes', '-o', 'json']);
+  const planned = computerPullNodes(nodes);
+  const pullArguments = computerPullArguments(planned);
+  const timeout = computerPullProcessTimeout(planned);
+  const upgradeArguments = [...args, ...pullArguments];
+  await releaseCommand(owner, [...upgradeArguments, '--set', 'pilotUpdatePaused=true'], timeout);
   await ownedKubectl(owner, ['-n', owner.namespace, 'wait', '--for=delete', 'pod',
     '-l', 'app in (server,worker-dispatcher,worker-computers)', '--timeout=60s'], 70_000);
   await configureComputerGateway(owner);
   await replaceComputerImages(owner, record.computers, image);
-  await releaseCommand(owner, [...args, '--set', 'pilotUpdatePaused=false'], 180_000);
+  await releaseCommand(owner, [...upgradeArguments, '--set', 'pilotUpdatePaused=false'], timeout);
   await configureComputerGateway(owner);
   await checkPilotHealth(owner);
   await checkComputerImages(owner, record.computers, image);
   await checkRecordedTarget(owner, record);
+  return planned;
 }
 
 export async function updatePilot(owner: PackageOwner, previous: string, settings: string[],
@@ -179,6 +189,7 @@ export async function updatePilot(owner: PackageOwner, previous: string, setting
   const image = await buildComputer(record);
   await updateBackupLock(owner, record.id);
   let releaseBackupLock = true;
+  let planned: NodeIdentity[];
   try {
     await requireIdleBackup(owner, record.id);
     await checkRecordedTarget(owner, record);
@@ -193,7 +204,7 @@ export async function updatePilot(owner: PackageOwner, previous: string, setting
     }
     try {
       releaseBackupLock = false;
-      await applyUpdateImages(owner, record, args, image);
+      planned = await applyUpdateImages(owner, record, args, image);
       releaseBackupLock = true;
     } catch (cause) {
       const failure = { err: cause };
@@ -204,6 +215,9 @@ export async function updatePilot(owner: PackageOwner, previous: string, setting
       } catch (rollback) {
         throw new AggregateError([cause, rollback], 'Pilot update and rollback could not be confirmed');
       }
+      if (cause instanceof ComputerImagePullRefused) {
+        throw cause;
+      }
       const errorOptions = { cause };
       throw new Error(`Pilot update failed. Helm revision ${previous} was restored`, errorOptions);
     }
@@ -213,6 +227,7 @@ export async function updatePilot(owner: PackageOwner, previous: string, setting
       await updateBackupLock(owner, record.id, true);
     }
   }
+  await warmUpPackage(owner, planned);
 }
 
 async function readUpdateRecord() {

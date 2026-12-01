@@ -50,10 +50,8 @@ export async function requireIdleBackup(owner: PackageOwner, updateId = '') {
   }
 }
 
-export async function backupBeforeUpdate(owner: PackageOwner, destination: string,
-  images: Record<string, string>) {
+export async function runPilotBackup(owner: PackageOwner, name: string) {
   await requireIdleBackup(owner);
-  const name = `pilot-update-${randomUUID()}`;
   await ownedKubectl(owner, ['-n', owner.namespace, 'create', 'job', name,
     '--from=cronjob/pilot-backup']);
   await ownedKubectl(owner, ['-n', owner.namespace, 'wait', '--for=condition=complete',
@@ -68,6 +66,13 @@ export async function backupBeforeUpdate(owner: PackageOwner, destination: strin
   const id = result.backupId;
   await ownedKubectl(owner, ['-n', owner.namespace, 'exec', 'deployment/backup-catalogue', '--',
     'node', '--experimental-strip-types', 'infra/package/scheduled-backup-run.ts', 'show', id]);
+  return id;
+}
+
+export async function backupBeforeUpdate(owner: PackageOwner, destination: string,
+  images: Record<string, string>) {
+  const name = `pilot-update-${randomUUID()}`;
+  const id = await runPilotBackup(owner, name);
   const pod = await ownedKubectl(owner, ['-n', owner.namespace, 'get', 'pods',
     '-l', 'app=backup-catalogue', '-o', 'jsonpath={.items[0].metadata.name}']);
   if (!/^[a-z0-9-]+$/u.test(pod)) {

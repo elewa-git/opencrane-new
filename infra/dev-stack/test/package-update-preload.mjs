@@ -153,6 +153,13 @@ function helm(args) {
   if (args[0] !== 'upgrade' && args[0] !== 'rollback') {
     return '';
   }
+  if (args[0] === 'upgrade' && condition === 'pull-failed') {
+    const error = new Error('Fixture image pull failed');
+    error.stderr = 'Error: UPGRADE FAILED: failed pre-upgrade: resource ' +
+      `Job/${owner.namespace}/computer-image-prepull-0123456789ab not ready. ` +
+      'status: Failed, message: Job Failed. failed: 1/1\n';
+    throw error;
+  }
   if (args[0] === 'rollback' && condition === 'rollback-error' && !rollbackFailed) {
     rollbackFailed = true;
     throw new Error('Fixture connection interrupted before rollback');
@@ -248,6 +255,9 @@ function runLockScript(args) {
 }
 
 function clusterResource(args) {
+  if (args.includes('nodes')) {
+    return JSON.stringify({ items: [{ metadata: { name: 'fixture-node', uid: 'node-id' } }] });
+  }
   if (args.includes('namespace')) {
     const recordedSlot = condition === 'expired-wrong-slot' ? 'other' : slot;
     const annotations = { 'opencrane.dev/worktree': owner.worktree, 'opencrane.dev/slot': recordedSlot };
@@ -351,6 +361,10 @@ function kubectl(args) {
 }
 
 function checkWorkloadOutcome(args) {
+  if (condition === 'warm-up-catch-up' &&
+      args.includes('infra/package/scheduled-backup-checkpoints.ts')) {
+    throw new Error('Fixture catch-up failed');
+  }
   if (args.includes('--for=condition=Ready') && args.includes('pod/computer-one') &&
       computer.spec.operatingMode === 'Suspended') {
     throw new Error('An idle computer has no running Pod');

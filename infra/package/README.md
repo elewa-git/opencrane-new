@@ -20,7 +20,7 @@ flowchart LR
   ci["GitHub packaging job<br/>approved images"] --> package
   package --> apps["Apps and assistant computers<br/>sign-in, chat, history and spending"]
   tailnet["Pilot users<br/>Tailscale Serve"] -->|through the loopback forwarder| apps
-  package -->|starts services and refreshes the scanner| services["Private databases, event log,<br/>keys, file store and scanner"]
+  package -->|starts services, warms the install and refreshes the scanner| services["Private databases, event log,<br/>keys, file store and scanner"]
   apps --> models["Model gateway"]
   package -->|backup and current Memory deletions| recovery["Empty recovery install"]
 ```
@@ -35,6 +35,7 @@ flowchart LR
 - Keep package listeners private and check the demo route and listening process before switching pilot HTTPS.
 - Check ownership and the recorded cluster before installation, forwarding or cleanup.
 - Prepare databases, the event log and development sign-in.
+- Wait for read tables and event delivery, test a backup and warm sign-in before reporting ready.
 - Let the first person claim ownership with a one-time token in public-address mode.
 - Choose the stand-in model or private storage for a provider connected in Settings.
 - Keep the encryption keys for the welcome survey, persona and Memory on private storage.
@@ -60,21 +61,20 @@ Not built yet:
    the package in the chosen cluster.
 2. **The package starts.** Host, image and settings checks run before Helm installs anything.
    The computer image is released separately from the website and server. Its
-   package pin must match the released computer template. On a fresh install,
+   package pin must match the released computer template. On install and update,
    Helm pulls the approved assistant computer image onto each
    node that can run computers before it installs the apps. A failed pull stops the
-   install. A setup job prepares the databases and event log. Private development installs
+   install or update. A setup job prepares the databases and event log. Private development installs
    create the test owner; public-address mode waits for a signed-in person to claim
    ownership with a one-time token. Workers start an assistant's computer when needed.
-   The worker that sends saved events to reactions can use a full CPU when work arrives together.
-   Kubernetes lets that worker run commands in assistant computers only.
+   Before reporting ready, the package waits for all read tables and event delivery,
+   runs the nightly backup once, warms sign-in and checks the image reached every eligible node.
    The server keeps survey, persona and Memory keys across restarts. The Memory
    worker reads its keys to build the list of saved facts.
 3. **An owner connects a model provider.** With `models.mode: provider`, they save
    its key in Settings, run the quoted test, select the chat model and switch on.
    Members can then get real replies. The default install keeps the stand-in.
    Fleet tasks can use provider mode with the restricted free stand-in.
-   When the provider-mode server is updated, it stops before its replacement starts.
 4. **An admin sets a monthly ceiling.** In Spending, they choose the paying group
    and enter the limit in whole euro cents. A member's reply uses that group's budget.
    Change history shows that turn's reservation and charge. Spending shows the total.
@@ -106,6 +106,7 @@ Not built yet:
    keep the site closed. Workers and effects remain stopped.
 10. **An operator updates a pilot.** A new verified backup comes first. The approved
    images replace the running images and restart computers with their saved files.
+   Warm-up runs again before the update reports ready. A failed warm-up reports its step.
    A failed health check restores the previous images while their scanner approval is valid.
    An operator can resume an interrupted rollback using the saved update record.
    New computer homes are kept. Fleet tasks cannot run either command.
@@ -131,7 +132,6 @@ spare stack, prepare private values, start Helm, forward the website and clean u
 That guide also explains image approval, production sign-in checks and the one-time
 owner claim. Preparation reports a safe reason code for a missing values filename or
 conflicting filename arguments. Public-address mode currently creates no public listener.
-A fresh install replaces the selected install's data.
 Sign-in checks save a safe failure code and step, and a screenshot with form values hidden.
 
 Each host must have swap off or encrypted with a fresh key at each boot.

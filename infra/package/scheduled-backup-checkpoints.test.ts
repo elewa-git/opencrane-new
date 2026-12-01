@@ -9,7 +9,12 @@ const state = vi.hoisted(function checkpointState() {
 vi.mock('@opencrane/event-store', function eventBoundary() {
   async function connectNats() {
     function json() {
-      return { state: { last_seq: 7 } };
+      return {
+        created: '2026-12-01T00:00:00Z',
+        config: { name: 'EVENTS', subjects: ['events.>'], storage: 'file',
+          retention: 'limits', num_replicas: 1, discard: 'old' },
+        state: { first_seq: 1, last_seq: 7, messages: 7 },
+      };
     }
     async function request() {
       return { json };

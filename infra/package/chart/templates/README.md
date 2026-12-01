@@ -44,7 +44,7 @@ an exact log position. It keeps the existing database users and emits no backup 
 | `services.yaml` | Gives the programs private network addresses. |
 | `bootstrap.yaml` | Sets up initial data and the access needed by setup and workers. |
 | `computer.yaml` | Describes assistant computers, their settings and network limits. |
-| `computer-image-pull.yaml` | Pulls the approved computer image onto the planned nodes before Helm installs the apps. |
+| `computer-image-pull.yaml` | Pulls the approved computer image onto the planned nodes before Helm installs or updates the apps. |
 | `computer-exec.yaml` | Lets the dispatcher run commands only in assistant computer pods. |
 | `guard.yaml` | Rejects unsafe or incomplete installation settings. |
 
@@ -58,7 +58,7 @@ images first. The setup job runs [bootstrap.ts](../../bootstrap.ts); workers run
 
 ```mermaid
 flowchart LR
-  chart["Local installation chart"] --> templates["templates<br/>programs, image pull, private keys, scanner updates, storage and backups"]
+  chart["Local installation chart"] --> templates["templates<br/>programs, install and update image pull, keys, storage and backups"]
   chart --> values["values.yaml<br/>installation settings"]
   values --> templates
 ```

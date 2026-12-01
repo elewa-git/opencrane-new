@@ -408,3 +408,19 @@ async function warmsUpdatedPackage() {
 }
 
 test('an updated package completes warm-up before returning ready', warmsUpdatedPackage);
+
+async function refusesFailedUpdateWarmUp() {
+  const result = await updateFixture(false, 'warm-up-catch-up');
+  assert.match(result.output, /Package warm-up failed during catch-up/u);
+  assert.equal(result.revision, '3', 'Keep the new release for inspection');
+  assert.equal(result.locked, false, 'Release the update lock before the nightly backup');
+}
+test('an update reports a failed warm-up instead of readiness', refusesFailedUpdateWarmUp);
+
+async function namesFailedUpdatePull() {
+  const result = await updateFixture(false, 'pull-failed');
+  const lines = result.output.trim().split('\n');
+  assert.match(lines.at(-1) ?? '', /computer-image-prepull-0123456789ab \(JobFailed\)/u);
+  assert.equal(result.revision, '2', 'Restore the previous release after a failed pull');
+}
+test('an update keeps the image-pull reason after restoring the release', namesFailedUpdatePull);

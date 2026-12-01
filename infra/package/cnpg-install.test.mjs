@@ -154,7 +154,7 @@ function checkFixtureArguments(calls, fixture, privateDirectory, renders) {
     if (call.program === 'helm') {
       assert.equal(renders, true, 'Helm must not run with incomplete inputs');
       if (fixture.install) {
-        assert.ok(['template', 'install'].includes(call.args[0]));
+        assert.ok(['template', 'install', 'get'].includes(call.args[0]));
       } else {
         assert.equal(call.args[0], 'template', 'Helm must never apply a refusal fixture');
       }
@@ -174,7 +174,9 @@ async function checkSuccessfulInstall(directory, fixture, calls, result) {
       helmCommands.push(call.args[0]);
     }
   }
-  assert.deepEqual(helmCommands, ['template', 'install']);
+  const expectedHelm = ['template', 'install'];
+  if (!fixture.values.pilotRestore?.enabled) expectedHelm.push('get');
+  assert.deepEqual(helmCommands, expectedHelm);
   if (fixture.expectModelFleetMarker) {
     await checkModelFleetMarker(directory, calls);
   }
@@ -1139,7 +1141,7 @@ for (const step of ['catch-up', 'backup', 'sign-in']) {
   async function refusesFailedWarmUp() {
     const fixture = computerPullFixture();
     fixture.warmUpFailure = step;
-    await runFixture(fixture, `Package warm-up failed during ${step}`, true);
+    await runFixture(fixture, `Package warm-up failed during ${step}. Check the package services and warm-up Job.`, true);
   }
   test(`a failed ${step} stops package readiness with a safe reason`, refusesFailedWarmUp);
 }

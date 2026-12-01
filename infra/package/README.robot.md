@@ -140,24 +140,32 @@ infra/dev-stack/run.sh package-down --id "$DEV_STACK_ID"
 infra/dev-stack/down.sh --id "$DEV_STACK_ID"
 ```
 
-On a fresh install, the operator command checks the computer image against the
-review for that role. Helm then runs one short Job on each node that accepts
+On install and in-place update, Helm runs one short Job on each node that accepts
 computer Pods. It skips nodes closed for scheduling and nodes with a
 `NoSchedule` or `NoExecute` taint, a Kubernetes setting that keeps ordinary
-Pods off the node. The Jobs use the same digest and gVisor runtime as computers.
-They reuse an image already on the node. Each Job has two minutes to finish.
-The installer allows for Helm to run the Jobs one at a time, then checks that
-every node that can run computers had a Job. If a new node became available,
-the installer reports a failure so the operator can remove the failed install
-and start again.
+Pods off the node. The Jobs use the approved digest, pull policy and gVisor runtime
+used by computers. They reuse an image already on the node. Each Job has two
+minutes to finish. The installer allows for Helm to run the Jobs one at a time,
+then checks that every node that can run computers had a Job. A node that becomes
+available during warm-up stops readiness. Helm reports the checked Job name and
+reason on failure. Kubernetes can remove finished Jobs after two minutes.
 
-Two minutes after a Job finishes, Kubernetes can remove it and any
-remaining Pods. The installer reports the checked Job name and reason.
-Helm 4 reports only that the Job failed. The Pod events give more detail.
-The pull Jobs run only on fresh installs. The pilot reinstalls to pick up a
-new computer image. Its in-place application update uses its own approval check
-and keeps the installed computer image. Pulling a new computer image during an
-in-place update belongs to the next slice.
+Before an ordinary install or update reports ready, `warmUpPackage` runs four
+checks. It waits for all installed projections, including Memory, and the dispatcher
+to reach the event sequence recorded at the start of the check. The checkpoint
+reader is shared with scheduled backup. Catch-up allows two minutes and uses no
+whole-stream read. It then runs the existing nightly backup once and checks its
+published set through the backup catalogue. This runs after the update releases
+its maintenance lock. The server's `/auth/login` request runs once, after backup
+has restarted that server, so sign-in discovery stays cached in the serving process.
+Finally, the node check confirms that every eligible node was included in the
+successful computer image pull. Failure stops the command and names the failed
+step. An update whose warm-up fails remains installed for operator inspection;
+its earlier health checks still restore the previous images on failure.
+
+Recovery installs remain empty and do not run this warm-up. The blocked CNPG and
+three-peer previews cannot bypass the ordinary backup requirement. No new setting
+or progress interface controls warm-up.
 
 The forwarder binds only `127.0.0.1`, on port 25106 or 25206. No Tailscale
 Funnel or public listener is created. A package namespace keeps its slot busy

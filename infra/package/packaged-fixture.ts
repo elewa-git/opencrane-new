@@ -28,6 +28,7 @@ const files = [
   'infra/dev-stack/identity.ts',
   'infra/dev-stack/journey-guard.ts',
   'infra/dev-stack/packaged.ts',
+  'infra/dev-stack/package-warm-up.ts',
   'infra/dev-stack/pilot-update.ts',
   'infra/dev-stack/pilot-update-backup.ts',
   'infra/dev-stack/pilot-update-scanner.ts',
