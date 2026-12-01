@@ -1167,6 +1167,46 @@ The program name alone does not prove what its arguments mean. A shell function
 called `npm`, for example, may treat `test` as a credential. The redactor would
 show `npm test` because it cannot see the function definition. This is an accepted
 residual risk for the member-only command view.
+The desktop terminal uses the same command redactor and fixed labels. It receives
+only active Memory-free command notifications from the bridge through an inherited
+pipe. The root supervisor connects the pipe; shell tools cannot open it. Command
+output appears live, as plain text, without secret masking. The window says that
+output is shown as the assistant sees it. The root supervisor reads command output
+from the existing executor connection, including bytes sent before Codex starts its
+command watcher. It passes bounded snapshots to the bridge through a separate
+inherited pipe. The bridge checks the active thread and its local-tool permission
+before updating the desktop. File helpers without a native tool-call id are ignored.
+Output masking is deferred to #1237.
+No output is added to Activity, the bridge journal or an event-store event.
+The window keeps the latest twelve commands and the last 16,384 characters of each
+command's output. It marks omitted output. A new request's first command removes
+finished commands. Commands still running in other chats stay visible. A result
+shows the exit code and duration; a turn ending marks only its own unfinished
+commands as interrupted, with the elapsed duration measured from their start.
+No running command means the idle message stays
+visible beside the latest results.
+
+The desktop starts a Python Tk window with no command input. The image adds
+`python3-tk` 3.11.2-3 from Debian main. Python uses the PSF licence; Tcl/Tk and
+BLT carry permissive open-source notices checked with the image's other packages.
+The window receives JSON through standard input, keeps its screen in memory and
+renders plain text. It has no network listener and does not interpret HTML or
+terminal escape sequences. Existing server chat-read checks and read-only VNC
+credentials still decide who can watch. A reader of any chat using that assistant
+can watch the whole computer, including commands from its other chats. A member
+who cannot read any chat using that computer cannot watch it.
+The Python helper logs its failing stage and a known operating-system error code,
+or its exit code, before stopping the display. It never logs terminal text, stderr,
+error messages, stacks or paths.
+The private-process quiet check recognises the terminal by its parent process,
+program name and exact launch arguments. Linux keeps its executable link private
+across these users. Other desktop work still refuses the check. Tests:
+`terminal-mirror.test.ts`, `terminal-native.test.ts` and `tool-reports.test.ts`.
+The browser check starts after the fresh user's survey, persona approval and
+welcome answer are saved. It records several display updates during each command.
+A person checks those images for output while Running. A changed picture alone
+does not count as a pass.
+
 The bridge sends the masked result beside the fixed label in its report. It keeps
 the masked result in memory until the server accepts it; the local journal stores
 only the label and digest. A server acknowledgement clears the in-memory view.

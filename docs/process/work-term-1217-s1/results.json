@@ -1,0 +1,19 @@
+{
+  "results": [
+    {
+      "width": 1280,
+      "result": "CAPTURED",
+      "conversationPresent": true
+    },
+    {
+      "width": 390,
+      "result": "CAPTURED",
+      "conversationPresent": true
+    },
+    {
+      "step": "signed-out viewer refusal",
+      "result": "PASS",
+      "status": 403
+    }
+  ]
+}

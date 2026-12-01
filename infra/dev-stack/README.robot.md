@@ -1411,6 +1411,17 @@ continuation or an external tool's final outcome. No OpenAI call is made.
 Approval tools explicitly cost zero; the journey uses the stored installation
 paying group. The monthly-budget journey above owns the test ceiling changes.
 
+## Read-only terminal qualification
+
+`terminal-journey.ts` checks a fresh packaged installation in claimed slot 1.
+After the owner finishes onboarding, it captures idle, running and completed
+commands at 1280 and 390 px. It admits a second SSO account through a saved
+invitation and the shipped join command. That member can read their own chat,
+but cannot read either chat using the other assistant or watch its computer.
+The check requires HTTP 403, no viewer ticket, no desktop socket and no canvas.
+It captures the unavailable-chat screen at both widths.
+A person checks the captured output before assigning a visual PASS.
+
 ## Browser desktop qualification
 
 The chat journey opens **Watch your computer** from the real member's conversation

@@ -1,3 +1,4 @@
+import { startTerminal } from './terminal-desktop.ts';
 // Run the desktop with temporary passwords under its own trusted user ID.
 import { spawn, execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
@@ -40,6 +41,7 @@ async function protectDisplaySocketDirectory(): Promise<void> {
     await wait(50);
   }
   restrictDisplaySocketDirectory('/tmp/.X11-unix');
+  startTerminal(stopDisplayServer);
   const permissionTimer = setInterval(restoreDisplaySocketPermissions, 250);
   permissionTimer.unref();
 }
@@ -54,3 +56,4 @@ function stopDisplayServer(): void {
   child.kill('SIGTERM');
   process.exit(1);
 }
+

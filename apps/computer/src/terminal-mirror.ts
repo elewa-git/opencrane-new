@@ -1,0 +1,214 @@
+import { outputTail, terminalCommandLimit } from './terminal-output.ts';
+import { commandActivityLabel } from './command-label.ts';
+import { redactCommand } from './command-redaction.ts';
+import { record } from './http.ts';
+import type { Turn } from './turn-frame.ts';
+
+type TerminalCommand = {
+  id: string;
+  command: string;
+  output: string;
+  result: string;
+};
+export type TerminalSnapshot = { commands: TerminalCommand[]; idle: boolean };
+type CommandRun = { turnId: string; startedAt: number };
+
+function runningCommand(command: TerminalCommand): boolean {
+  return command.result === 'Running';
+}
+
+function commandResult(item: Record<string, unknown>, elapsedMs: number): string {
+  let result = 'Interrupted';
+  if (typeof item['exitCode'] === 'number') {
+    result = `Exit ${item['exitCode']}`;
+  }
+  const duration = item['durationMs'] ?? elapsedMs;
+  if (typeof duration === 'number' && Number.isSafeInteger(duration) && duration >= 0) {
+    result += ` · ${duration} ms`;
+  }
+  return result;
+}
+
+class TerminalMirror {
+  private turnId = '';
+  private commands: TerminalCommand[] = [];
+  private readonly snapshots = new Map<string, string>();
+  private readonly executorCommands = new WeakSet<TerminalCommand>();
+  private readonly runs = new WeakMap<TerminalCommand, CommandRun>();
+  private readonly publish: (snapshot: TerminalSnapshot) => void;
+
+  constructor(publish: (snapshot: TerminalSnapshot) => void) {
+    this.publish = publish;
+    this.changed();
+  }
+
+  private changed(): void {
+    const idle = !this.commands.some(runningCommand);
+    const snapshot = { commands: this.commands, idle };
+    this.publish(snapshot);
+  }
+
+  private start(input: Turn, item: Record<string, unknown>): TerminalCommand | undefined {
+    const id = item['id'];
+    const text = item['command'];
+    if (typeof id !== 'string' || typeof text !== 'string') {
+      return;
+    }
+    for (const command of this.commands) {
+      if (command.id === id && this.belongsToTurn(command, input.id)) {
+        return command;
+      }
+    }
+    const command = { id, command: commandActivityLabel(text), output: '', result: 'Running' };
+    const savedOutput = this.snapshots.get(`${input.id}:${id}`);
+    if (savedOutput !== undefined) {
+      command.output = savedOutput;
+      this.executorCommands.add(command);
+    }
+    const run = { turnId: input.id, startedAt: performance.now() };
+    this.runs.set(command, run);
+    this.commands.push(command);
+    if (this.commands.length > terminalCommandLimit) {
+      this.commands.shift();
+    }
+    const masked = this.mask.bind(this, command, text);
+    void masked();
+    return command;
+  }
+
+  private async mask(command: TerminalCommand, text: string): Promise<void> {
+    try {
+      const preview = await redactCommand(text);
+      if (!this.commands.includes(command)) {
+        return;
+      }
+      if (preview) {
+        command.command = preview;
+      }
+      this.changed();
+    } catch (error) {
+      // Keep command text and scanner errors out of logs; the fixed label stays visible.
+      const name = error instanceof Error ? error.name : 'Error';
+      const safeName = /^[A-Za-z][A-Za-z0-9]{0,60}$/u.test(name) ? name : 'Error';
+      const failure = { event: 'terminal_mask_failed', name: safeName };
+      const frame = JSON.stringify(failure);
+      process.stderr.write(frame + '\n');
+    }
+  }
+
+  notification(input: Turn, event: Record<string, unknown>): void {
+    const params = record(event['params'] ?? {});
+    const method = event['method'];
+    if (method === 'item/commandExecution/outputSnapshot') {
+      this.snapshot(input.id, params);
+      return;
+    }
+    if (method === 'item/commandExecution/outputDelta') {
+      this.output(input.id, params);
+      return;
+    }
+    if (method !== 'item/started' && method !== 'item/completed') {
+      return;
+    }
+    const item = record(params['item'] ?? {});
+    if (item['type'] !== 'commandExecution') {
+      return;
+    }
+    if (method === 'item/started' && this.turnId !== input.id) {
+      // Keep commands still running in other chats when a new request begins.
+      this.commands = this.commands.filter(runningCommand);
+      this.turnId = input.id;
+    }
+    const command = this.start(input, item);
+    if (!command) {
+      return;
+    }
+    if (method === 'item/completed') {
+      const output = item['aggregatedOutput'];
+      if (typeof output === 'string') {
+        command.output = outputTail(output);
+      }
+      const elapsed = this.elapsed(command);
+      command.result = commandResult(item, elapsed);
+    }
+    this.changed();
+  }
+
+  private output(turnId: string, params: Record<string, unknown>): void {
+    if (typeof params['delta'] !== 'string') {
+      return;
+    }
+    for (const command of this.commands) {
+      if (command.id !== params['itemId'] || !this.belongsToTurn(command, turnId)
+        || !runningCommand(command)) {
+        continue;
+      }
+      if (this.executorCommands.has(command)) {
+        return;
+      }
+      command.output = outputTail(command.output + params['delta']);
+      this.changed();
+      return;
+    }
+  }
+
+  private snapshot(turnId: string, params: Record<string, unknown>): void {
+    if (typeof params['itemId'] !== 'string' || typeof params['output'] !== 'string') {
+      return;
+    }
+    const key = `${turnId}:${params['itemId']}`;
+    const output = outputTail(params['output']);
+    // Keep early output because the executor can write before Codex reports the command start.
+    // Prefer its complete snapshots over Codex deltas, which repeat the same bytes.
+    this.snapshots.set(key, output);
+    if (this.snapshots.size > terminalCommandLimit) {
+      const keys = this.snapshots.keys();
+      const first = keys.next();
+      const oldest = first.value;
+      if (oldest !== undefined) {
+        this.snapshots.delete(oldest);
+      }
+    }
+    for (const command of this.commands) {
+      if (command.id !== params['itemId'] || !this.belongsToTurn(command, turnId)
+        || !runningCommand(command)) {
+        continue;
+      }
+      command.output = output;
+      this.executorCommands.add(command);
+      this.changed();
+      return;
+    }
+  }
+
+  private belongsToTurn(command: TerminalCommand, turnId: string): boolean {
+    const run = this.runs.get(command);
+    return run?.turnId === turnId;
+  }
+
+  private elapsed(command: TerminalCommand): number {
+    const run = this.runs.get(command);
+    const startedAt = run?.startedAt ?? performance.now();
+    return Math.round(performance.now() - startedAt);
+  }
+
+  end(turnId: string): void {
+    let interrupted = false;
+    for (const command of this.commands) {
+      if (!this.belongsToTurn(command, turnId) || !runningCommand(command)) {
+        continue;
+      }
+      const item = {};
+      const elapsed = this.elapsed(command);
+      command.result = commandResult(item, elapsed);
+      interrupted = true;
+    }
+    if (interrupted) {
+      this.changed();
+    }
+  }
+}
+
+export function terminalMirror(publish: (snapshot: TerminalSnapshot) => void) {
+  return new TerminalMirror(publish);
+}

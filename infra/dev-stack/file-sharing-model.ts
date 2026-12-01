@@ -55,7 +55,11 @@ export function fileSharingExample(prompt: string, request: unknown, hasOutput: 
   let command: string;
   let text: string;
   const lowerPrompt = prompt.toLowerCase();
-  if (lowerPrompt.includes(deckPrompt)) {
+  if (prompt.includes('TERMINAL_MIRROR_PROOF')) {
+    command = `python3 -u -c "import time; print('Terminal output is live'); `
+      + `time.sleep(5); print('Terminal command finished')"`;
+    text = 'The terminal command finished.';
+  } else if (lowerPrompt.includes(deckPrompt)) {
     // Require the approved identity to reach the native model request before using it in a file.
     if (!hasApprovedPersona(request)) {
       return { text: 'The file-sharing stand-in did not receive the approved Aster persona.' };

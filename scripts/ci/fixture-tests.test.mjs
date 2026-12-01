@@ -20,6 +20,7 @@ function partitionsTests() {
     'apps/computer/test/private-write-call.test.ts',
     'apps/computer/test/supervisor-identity.test.ts',
     'apps/computer/test/supervisor-stop.test.ts',
+    'apps/computer/test/terminal-native.test.ts',
     'apps/computer/test/workspace-native-output.test.ts',
     'apps/server/test/bridge-credentials.test.ts',
     'apps/server/test/screenshot-browser.test.ts',

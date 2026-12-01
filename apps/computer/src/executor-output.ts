@@ -1,0 +1,81 @@
+import { StringDecoder } from 'node:string_decoder';
+import { record } from './http.ts';
+import { outputTail, terminalCommandLimit, type ExecutorCommandOutput,
+  type ExecutorOutputBatch } from './terminal-output.ts';
+
+type Command = {
+  owner: symbol;
+  processId: string;
+  value: ExecutorCommandOutput;
+  stdout: StringDecoder;
+  stderr: StringDecoder;
+  sequence: number;
+};
+
+// Observe the existing executor stream before Codex attaches its command watcher.
+// Keep full bounded snapshots so a busy desktop pipe can discard older frames.
+export function executorOutput(publish: (batch: ExecutorOutputBatch) => void) {
+  let commands: Command[] = [];
+  function request(owner: symbol, request: Record<string, unknown>): void {
+    if (request['method'] !== 'process/start') {
+      return;
+    }
+    const params = record(request['params']);
+    const metadata = record(params['metadata'] ?? {});
+    const processId = params['processId'];
+    const threadId = metadata['threadId'];
+    const itemId = metadata['toolCallId'];
+    if (typeof processId !== 'string' || typeof threadId !== 'string'
+      || typeof itemId !== 'string') {
+      return;
+    }
+    const value = { threadId, itemId, output: '' };
+    const command = { owner, processId, value, stdout: new StringDecoder('utf8'),
+      stderr: new StringDecoder('utf8'), sequence: -1 };
+    commands.push(command);
+    if (commands.length > terminalCommandLimit) {
+      commands.shift();
+    }
+  }
+  function changed(): void {
+    function value(command: Command) {
+      return command.value;
+    }
+    const outputs = commands.map(value);
+    const batch = { outputs };
+    publish(batch);
+  }
+  function response(owner: symbol, line: string): void {
+    const message = record(JSON.parse(line));
+    if (message['method'] !== 'process/output') {
+      return;
+    }
+    const params = record(message['params']);
+    const stream = params['stream'];
+    const chunk = params['chunk'];
+    const sequence = params['seq'];
+    if ((stream !== 'stdout' && stream !== 'stderr') || typeof chunk !== 'string'
+      || typeof sequence !== 'number' || !Number.isSafeInteger(sequence)) {
+      return;
+    }
+    for (const command of commands) {
+      if (command.owner !== owner || command.processId !== params['processId']
+        || sequence <= command.sequence) {
+        continue;
+      }
+      command.sequence = sequence;
+      const bytes = Buffer.from(chunk, 'base64');
+      const text = command[stream].write(bytes);
+      command.value.output = outputTail(command.value.output + text);
+      changed();
+      return;
+    }
+  }
+  function close(owner: symbol): void {
+    function otherOwner(command: Command) {
+      return command.owner !== owner;
+    }
+    commands = commands.filter(otherOwner);
+  }
+  return { request, response, close };
+}

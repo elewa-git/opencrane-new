@@ -3,9 +3,10 @@
 ## What this is
 
 A private cloud computer where each person's assistant does its work.
-It contains an AI agent, desktop and tools for files and documents.
+It contains an AI agent, a desktop with a read-only terminal, and document tools.
 The assistant uses the member's approved onboarding persona in personal Memory-free chats.
 Each assistant keeps one computer across its chats, including a group's shared assistant.
+Anyone who can read a chat using that computer can watch its whole desktop and terminal.
 Its bridge receives work from the server and reports progress and results.
 
 ## Where it fits
@@ -22,7 +23,7 @@ flowchart LR
   ops["apps/ops<br/>background workers"] -->|starts and pauses| computer["apps/computer<br/>assistant computer"]
   server["apps/server<br/>back end"] -->|sends work, persona and files| computer
   computer -->|reports results| server
-  computer -->|runs assistant work| desktop["Codex, shell and desktop<br/>working tools"]
+  computer -->|runs assistant work| desktop["Codex, shell and terminal<br/>working tools"]
   computer -->|sends checked calls| gateway["agentgateway<br/>AI gateway"]
   computer -.->|reads shared checks| events["libs/events<br/>session settings, IDs and digests"]
   computer -.-> models["libs/models<br/>private caller checks"]
@@ -36,7 +37,8 @@ flowchart LR
 - Run the bridge that receives work and reports its progress.
 - Keep the assistant's files while its computer sleeps.
 - Place scanned uploads in the workspace and report new or changed published files.
-- Label recognised commands in plain words and mask private command details.
+- Show commands, live output, exit results and duration in the read-only desktop.
+  Mask command details in the same way as chat Activity.
 - Run the assistant, file tools and desktop as separate users with limited access.
 - Check short-lived passes and private callers before AI or reviewed tool calls.
 - Reuse shared ID checks for turns and tool references, and digests for file checks.
@@ -61,6 +63,8 @@ Not built yet:
    runs the request. It sends progress, results and changed file details
    to the server, which checks files before sharing them. Workspace reads keep every
    output chunk, including when a slow process first returns no output.
+   The terminal shows live command output and a clear message while no command runs.
+   Interrupted commands keep their elapsed duration.
 3. **A person uploads a file.** The server scans it and sends accepted bytes to the
    bridge. The bridge places them in the assistant's workspace.
 4. **A computer resumes.** Its disk still holds the assistant's files.

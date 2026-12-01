@@ -1,0 +1,103 @@
+import { expect, it } from 'vitest';
+import { executorOutput } from '../src/executor-output.ts';
+import type { ExecutorOutputBatch } from '../src/terminal-output.ts';
+
+function fixture() {
+  let latest: ExecutorOutputBatch = { outputs: [] };
+  function publish(batch: ExecutorOutputBatch) {
+    latest = structuredClone(batch);
+  }
+  const observer = executorOutput(publish);
+  const owner = Symbol();
+  function start(processId = 'process', extra: Record<string, unknown> = {}) {
+    const metadata = { threadId: 'thread', toolCallId: 'command' };
+    const params = { processId, metadata, ...extra };
+    const request = { method: 'process/start', params };
+    observer.request(owner, request);
+  }
+  function output(chunk: Buffer, seq: number, source = owner, processId: unknown = 'process') {
+    const params = { processId, seq, stream: 'stdout', chunk: chunk.toString('base64') };
+    const message = { method: 'process/output', params };
+    observer.response(source, JSON.stringify(message));
+  }
+  function current() {
+    return latest.outputs;
+  }
+  return { observer, owner, start, output, current };
+}
+
+function capturesFirstExecutorOutput() {
+  const test = fixture();
+  test.start();
+  test.output(Buffer.from('first\n'), 1);
+  expect(test.current()).toEqual([{ threadId: 'thread', itemId: 'command', output: 'first\n' }]);
+  test.output(Buffer.from('duplicate'), 1);
+  test.output(Buffer.from('last\n'), 2);
+  expect(test.current()[0]?.output).toBe('first\nlast\n');
+}
+it('captures the first executor output before a native command watcher exists',
+  capturesFirstExecutorOutput);
+
+function ignoresUnboundOutput() {
+  const test = fixture();
+  const fileHelper = { metadata: undefined };
+  test.start('upload', fileHelper);
+  test.output(Buffer.from('file bytes'), 1, test.owner, 'upload');
+  expect(test.current()).toEqual([]);
+  test.start();
+  test.output(Buffer.from('other connection'), 1, Symbol());
+  expect(test.current()).toEqual([]);
+  test.observer.close(test.owner);
+  test.output(Buffer.from('closed'), 1);
+  expect(test.current()).toEqual([]);
+}
+it('ignores file helpers, another connection and closed connections', ignoresUnboundOutput);
+
+function ignoresAnotherProcessOnSameConnection() {
+  const test = fixture();
+  test.start();
+  test.output(Buffer.from('another process'), 1, test.owner, 'foreign-process');
+  expect(test.current()).toEqual([]);
+  test.output(Buffer.from('own output'), 1);
+  expect(test.current()[0]?.output).toBe('own output');
+}
+it('ignores another process on a connection with a registered command',
+  ignoresAnotherProcessOnSameConnection);
+
+function ignoresInvalidIdentity(field: string) {
+  const test = fixture();
+  let extra: Record<string, unknown>;
+  let processId: unknown = 'process';
+  if (field === 'processId') {
+    processId = 42;
+    extra = { processId };
+  } else {
+    const metadata = { threadId: 'thread', toolCallId: 'command', [field]: 42 };
+    extra = { metadata };
+  }
+  test.start('process', extra);
+  test.output(Buffer.from('invalid identity'), 1, test.owner, processId);
+  expect(test.current()).toEqual([]);
+  test.start();
+  test.output(Buffer.from('valid output'), 1);
+  expect(test.current()[0]?.output).toBe('valid output');
+}
+it.each(['processId', 'threadId', 'toolCallId'])(
+  'does not register a command with invalid %s', ignoresInvalidIdentity);
+
+function boundsDecodedOutput() {
+  const test = fixture();
+  test.start();
+  const character = Buffer.from('😀');
+  test.output(character.subarray(0, 2), 1);
+  test.output(character.subarray(2), 2);
+  expect(test.current()[0]?.output).toBe('😀');
+  test.output(Buffer.from('x'.repeat(20_000)), 3);
+  expect(test.current()[0]?.output).toBe(`[Earlier output omitted]\n${'x'.repeat(16_384)}`);
+  for (let index = 0; index < 20; index++) {
+    test.start(`process-${index}`);
+  }
+  test.output(Buffer.from('new'), 1, test.owner, 'process-19');
+  expect(test.current()).toHaveLength(12);
+}
+it('decodes split Unicode and keeps only bounded output and commands', boundsDecodedOutput);

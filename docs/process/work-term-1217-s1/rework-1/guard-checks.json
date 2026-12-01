@@ -1,0 +1,54 @@
+{
+  "result": "PASS",
+  "mutations": [
+    {
+      "guard": "process-match",
+      "result": "PASS",
+      "record": "mutation-process-match.log",
+      "mutationDetected": true,
+      "change": "Remove the guard."
+    },
+    {
+      "guard": "process-type",
+      "result": "PASS",
+      "record": "mutation-process-type.log",
+      "mutationDetected": true,
+      "change": "Remove the guard."
+    },
+    {
+      "guard": "thread-type",
+      "result": "PASS",
+      "record": "mutation-thread-type.log",
+      "mutationDetected": true,
+      "change": "Remove the guard."
+    },
+    {
+      "guard": "item-type",
+      "result": "PASS",
+      "record": "mutation-item-type.log",
+      "mutationDetected": true,
+      "change": "Remove the guard."
+    },
+    {
+      "guard": "delta-turn",
+      "result": "PASS",
+      "record": "mutation-delta-turn.log",
+      "mutationDetected": true,
+      "change": "Remove the guard."
+    },
+    {
+      "guard": "snapshot-turn",
+      "result": "PASS",
+      "record": "mutation-snapshot-turn.log",
+      "mutationDetected": true,
+      "change": "Remove the guard."
+    },
+    {
+      "guard": "chat-read",
+      "result": "PASS",
+      "record": "mutation-chat-read.log",
+      "mutationDetected": true,
+      "change": "Check the owner instead of the requesting member."
+    }
+  ]
+}

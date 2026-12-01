@@ -1,46 +1,55 @@
 {
-  "date": "2026-11-28",
-  "status": "PARTIAL: rebuilt image and captured model requests passed; fresh real-model journey requires an operator run",
-  "sourceCommit": "197ca0ceeb07ee8759c0da8a9ce332305e07a753",
-  "image": "k3d-ocn-registry:5000/opencrane/computer@sha256:c9c92d8376363be6c1de511d499b4ff0007c24a73d0c551345049635fcd5a132",
-  "releaseDigest": "sha256:c9c92d8376363be6c1de511d499b4ff0007c24a73d0c551345049635fcd5a132",
-  "uncompressedBytes": 2925868951,
+  "date": "2026-12-01",
+  "status": "PASS: image, fixture and fresh-install terminal and admitted-member access checks.",
+  "sourceCommit": "b5e9f3364a58862e57d6f786c0de78f9531a515b",
+  "image": "k3d-ocn-registry:5000/opencrane/computer@sha256:2fdaabdbc8beb25b2d3cf9d6722deb1d5473c96c0a2b4c70c792140430a6bd73",
+  "releaseDigest": "sha256:2fdaabdbc8beb25b2d3cf9d6722deb1d5473c96c0a2b4c70c792140430a6bd73",
+  "uncompressedBytes": 2940435569,
   "codexVersion": "0.159.2",
-  "previousImage": "k3d-ocn-registry:5000/opencrane/computer@sha256:23de7279a36001b3aba97de28b64c01bdff3c7cad8770d7aebb2c3542c58b271",
+  "previousImage": "k3d-ocn-registry:5000/opencrane/computer@sha256:c413fe355c77cc12844da23f855def2799e97b9af6aeaa340706e78642f706d9",
+  "journeyReceipt": "docs/process/work-term-1217-s1/journey.md",
   "checks": {
     "build": {
       "result": "PASS",
-      "record": "computer-build.log"
+      "record": "final-build.log"
     },
     "contents": {
       "result": "PASS",
-      "runs": 2
+      "record": "checked-contents.log"
     },
     "licences": {
       "result": "PASS",
-      "runs": 2,
-      "acceptedComponents": 394,
-      "installedNotices": 104
+      "acceptedComponents": 400,
+      "record": "checked-licences.log",
+      "installedNotices": 516
     },
-    "modelInstructions": {
+    "noticeCompleteness": {
+      "result": "PASS",
+      "record": "checked-notice-completeness.log"
+    },
+    "nativeTerminal": {
       "result": "PASS",
       "runs": 2,
-      "detail": "Plain internet limit reaches new, loaded, changed-persona and saved threads after restart; real shell calls complete."
+      "testsPerRun": 2,
+      "record": "checked-tests-2.log"
     },
-    "freshPackagedJourney": {
-      "result": "NOT RUN",
-      "reason": "Fleet tasks require the stand-in model; the real-model journey requires an operator run."
+    "focusedTests": {
+      "result": "PASS",
+      "testsPerRun": 59,
+      "runs": 2
     },
-    "realModel": {
-      "result": "NOT RUN",
-      "reason": "Paid-provider journeys are refused for this fleet task."
+    "identityMutations": {
+      "result": "PASS",
+      "guards": 6,
+      "record": "docs/process/work-term-1217-s1/rework-1/guard-checks.json",
+      "wrongMemberChecks": 1
     },
-    "browser1280And390": {
-      "result": "NOT RUN",
-      "reason": "No fresh real-model package was started."
+    "freshJourney": {
+      "result": "PASS",
+      "record": "docs/process/work-term-1217-s1/journey.md",
+      "packageSourceCommit": "515704c63bc073a8b331b1a57743d44d744129dc"
     }
   },
-  "additionalSpendCents": 0,
   "sourceFiles": {
     "apps/computer/src/approval-holds.ts": "571676fedac953a4a91e79c0428475ed12123f805f92e4749835a84485027177",
     "apps/computer/src/artifacts.py": "9778aa50a589635352dd466329b8d22e38243f819e2c1a624d944bf0f2300698",
@@ -49,17 +58,18 @@
     "apps/computer/src/bridge-gate-authority.ts": "e9b09e28edb1c818a78fcd5712889e9fa63c74c36e8b645e5a985d095a1cf321",
     "apps/computer/src/bridge-gate.ts": "4b218703874b49b97a9cec0a50731237c1f47daea0f73cd267498a6ee75d00a6",
     "apps/computer/src/bridge-socket.ts": "968f3f1b17e538fb20285a236c230632906cd81e1680b9bce32bfeb02c33973f",
-    "apps/computer/src/bridge.ts": "9a4a83347ef66af95515ecc8db7d050e02421704191268259a2cfa6629d7313a",
+    "apps/computer/src/bridge.ts": "bc80a340439a915fe8a1626ef1f639c1ef750fd1550800132a675de119cd01c8",
     "apps/computer/src/channel.ts": "07bf5ae6db120382d81666811175eda3a04c56f3dfa7e299151ddd690ae4cc57",
     "apps/computer/src/codex-config.ts": "6f2286e1ba4280f9ed9e4e832ec7a8dd029484afbea3a15c97e7dbcc59a2a3de",
     "apps/computer/src/codex-connection.ts": "b3ad1d74cabc65151eacac402f42a71f779287b1a017ae50e37e0774c6a9f330",
     "apps/computer/src/command-label.ts": "2da743a742314877328f3bf3973437d5e7a69e6e461c19ce83f9e54190b548dd",
     "apps/computer/src/command-redaction.ts": "f3d448e9f84f33acf3cf2840bcd07dd8b59e866fad572b4e41870be026df1f37",
     "apps/computer/src/credential-identity.ts": "12bdae6b9c32b4413cfaa69fbeaeee9e2293614b66989b34d210974b9e3f5229",
-    "apps/computer/src/desktop.ts": "2a216714b7c7dcb187d576cc51ed3ea22bd2563bb022ce429d1a5c5980efb253",
+    "apps/computer/src/desktop.ts": "b4b3734d0b44cc9de5ed9f460cea0c1c5ad2cbbb848dfde42611e45b39b22d16",
     "apps/computer/src/display-lock.ts": "b2294deb1dd34bf156b9fddaf3dbf2d9c72969a144f55cd05bd288264302dbd2",
-    "apps/computer/src/entrypoint.ts": "a67d0ed93fe72c18a30c1e6b9d6951b952c7eb9fe6b955e44551927fe45f9b91",
-    "apps/computer/src/execution-inventory.ts": "38f94500489e0b04c6f3c07e65bdbef0def10e69bffb081feea03e00fea1cdd4",
+    "apps/computer/src/entrypoint.ts": "de30605eef7247b834b2a79765d28da84e23251987172206bc5746eed8d5e1db",
+    "apps/computer/src/execution-inventory.ts": "b3900390b30354132d8750d94c402818a1fb5d27e4d3b1f043470a8835ad7b8a",
+    "apps/computer/src/executor-output.ts": "29e64a7980f08631c34f57c14b1f10f064b44c3b7e39141d85ad1c4cbe851e41",
     "apps/computer/src/file-rules.ts": "a001c5c530f8826f55cbe5150dbece617a508dbb5e5977f6aa658aa50794e159",
     "apps/computer/src/files.ts": "e484ca0798cc2ba997e1d2cd228f86bc0c575f58b39afbea4137b90bf98afe42",
     "apps/computer/src/http.ts": "00651afc84257edbd9cb5a784ec2c67a6e1919112a66c47ec7925f7e64da86e6",
@@ -94,13 +104,21 @@
     "apps/computer/src/stop-executor.ts": "52c9a60ef4727dcb3f6597983d3136842a1c3e0bf42c8c2ce3344a393757c6ac",
     "apps/computer/src/stop-processes.py": "9dc843c3972db6ae0a59801cb1d93873bd358a18fb56fbf6451e9f50c48353a9",
     "apps/computer/src/supervisor-stop.ts": "3f496049479c866ede1185cb7020891fd46e89c79042c04eb0e8e84558c9d27f",
+    "apps/computer/src/terminal-desktop.ts": "98f8ca00e32893d24952ce15360af41d6ff49c7a89553c85e60956568d3ede35",
+    "apps/computer/src/terminal-input.ts": "b1fd144fa073517cbf4c4749c29bae65b5e65a0df6aef5f62b31ad69a41ed4d1",
+    "apps/computer/src/terminal-launch.ts": "b6ddaf81e70fefa5af27a1e655817bfc8f879054516f85bc72864d6893da94bc",
+    "apps/computer/src/terminal-mirror.ts": "0b27b6826a049538b498e04d8de977b661b7a8812ef370f4cb30f463d5053c31",
+    "apps/computer/src/terminal-output.ts": "f923463cb12814562a90ba737bc26307764ed87e7e817e77d0dbd0942181d34c",
+    "apps/computer/src/terminal-pipe.ts": "039bee1e782c5aef831cb10051faa28570eba0f043a019c7cd4431bcf1cd65df",
+    "apps/computer/src/terminal-window.py": "1a0610ef734aad78c46cbdc5843c18f1382991f3a7bbe2f0b3a2b2c63005950d",
     "apps/computer/src/thread-loads.ts": "4b962fdd52e2e7068410ed2f3ac2e9f3cede8b041c8dc0ce3ed00340c437a3d3",
+    "apps/computer/src/turn-driver.ts": "177579df38c9831b8cfb3ac2c8e0837bbc03cd6332d5506bcba147db6d813b8f",
     "apps/computer/src/turn-frame.ts": "b2b40d50c5c5ea0f9a4fea83d9b0e73724e0db8b8683b0dbe667a2c97254d4c5",
     "apps/computer/src/turn-input.ts": "73749a76984d6f3342724f69992b846546c78196fe6e5f7b9da6d93ae3f22a07",
-    "apps/computer/src/turn-runner.ts": "56dabff8be869f6d59d6271104d6c9cf5b5866779aa30702a14771f107b0f1a6",
+    "apps/computer/src/turn-runner.ts": "53feea81b981953d4089d6e889328f12e7d710d48212a394afe46cf105a38966",
     "apps/computer/src/turn-stop.ts": "9a3a79d89ca95ea60f401e81e9a6406ff2c318f06d5b17bc740ae4cd4e2ae4e2",
     "apps/computer/src/worker-dispatch.ts": "373e34c16c3813ac3a525a4cffd7b7890f7e9ffcdba6b503780bb61ee14e0f77",
-    "apps/computer/src/worker-executor.ts": "a978554da49b9c6612dc5c7a020874dff4ac8b4f9bbecae5a1d3cfdbc344b9f9",
+    "apps/computer/src/worker-executor.ts": "1ba9164a8d85a80c64a15db3d8e415d3d848a8015268eb523c9a715307f18128",
     "apps/computer/src/worker-input.ts": "66a9fd041bf59ada5af07b52d2cdf9d749c1a1f4947096a23e1f4716e864d150",
     "apps/computer/src/worker-registrations.ts": "d3152f0cf236830db5398b5245d707303c6e99c7ecef50cd93fe86e3440dbc3d",
     "apps/computer/src/worker-request.ts": "cc79b914316b6ecc59110baaea4258ed1bd4a40c3be643f877fa5b270a8f428f"

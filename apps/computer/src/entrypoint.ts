@@ -1,3 +1,7 @@
+import { executorOutput } from './executor-output.ts';
+import { terminalWriter } from './terminal-pipe.ts';
+import { createInterface } from 'node:readline';
+import type { ExecutorOutputBatch } from './terminal-output.ts';
 import { acceptPrivateLaunch } from './private-launch.ts';
 import { prepareTemporaryDirectory } from './display-lock.ts';
 // Prepare protected homes and start the computer's separate user processes.
@@ -184,6 +188,11 @@ if (process.argv[2] === 'connect' || process.argv[2] === 'connect-host') {
     rmSync(`/run/executor/${name}.sock`, { force: true });
   }
   for (const name of ['control', 'app']) rmSync(`/run/codex/${name}.sock`, { force: true });
+  let publishOutput: ((batch: ExecutorOutputBatch) => void) | undefined;
+  function publish(batch: ExecutorOutputBatch) {
+    publishOutput?.(batch);
+  }
+  const output = executorOutput(publish);
   const executor = (args: string[]) => createServer(socket => {
     if (!supervisor.admit(socket)) return;
     const child = watch(spawn('/usr/local/bin/tool-user', args, { stdio: ['pipe', 'pipe', 'inherit'] }), false);
@@ -198,7 +207,15 @@ if (process.argv[2] === 'connect' || process.argv[2] === 'connect-host') {
         socket.write(frame);
       }
       function refuseFrame() { socket.destroy(); }
-      const input = workerExecutor(reply);
+      const owner = Symbol();
+      const observeRequest = output.request.bind(undefined, owner);
+      const observeResponse = output.response.bind(undefined, owner);
+      const closeOutput = output.close.bind(undefined, owner);
+      const lineOptions = { input: child.stdout };
+      const lines = createInterface(lineOptions);
+      lines.on('line', observeResponse);
+      socket.on('close', closeOutput);
+      const input = workerExecutor(reply, observeRequest);
       input.on('error', refuseFrame);
       function closeInput() { input.destroy(); }
       socket.on('close', closeInput);
@@ -231,7 +248,10 @@ if (process.argv[2] === 'connect' || process.argv[2] === 'connect-host') {
       const desktopArgs = ['--no-new-privs', '/usr/local/bin/node', '--disable-sigusr1',
         '--experimental-strip-types', '/app/src/desktop.ts'];
       const desktopEnvironment = { ...process.env, NODE_OPTIONS: '' };
-      const desktopOptions = { stdio: 'inherit' as const, env: desktopEnvironment };
+      const desktopOptions = {
+        stdio: ['inherit', 'inherit', 'inherit', 'pipe'] as ['inherit', 'inherit', 'inherit', 'pipe'],
+        env: desktopEnvironment,
+      };
       const desktop = spawn('/usr/bin/setpriv', desktopArgs, desktopOptions);
       supervisor.desktopStarted(desktop.pid);
       watch(desktop, true);
@@ -243,11 +263,23 @@ if (process.argv[2] === 'connect' || process.argv[2] === 'connect-host') {
       };
       const bridgeOptions = {
         uid: 1000, gid: 1000,
-        stdio: ['inherit', 'inherit', 'inherit', 'pipe'] as ['inherit', 'inherit', 'inherit', 'pipe'],
+        stdio: ['inherit', 'inherit', 'inherit', 'pipe', 'pipe', 'pipe'] as
+          ['inherit', 'inherit', 'inherit', 'pipe', 'pipe', 'pipe'],
         env: bridgeEnvironment,
       };
       const bridge = spawn('/usr/local/bin/node', bridgeArgs, bridgeOptions);
       recordBridgeLaunch(bridge);
+      const terminalOutput = bridge.stdio[4];
+      const terminalInput = desktop.stdio[3];
+      if (!terminalOutput || !terminalInput || !('write' in terminalInput)) {
+        throw new Error('Missing terminal pipe');
+      }
+      terminalOutput.pipe(terminalInput);
+      const executorPipe = bridge.stdio.at(5);
+      if (!executorPipe || !('write' in executorPipe)) {
+        throw new Error('Missing output pipe');
+      }
+      publishOutput = terminalWriter(executorPipe);
       const launchPipe = bridge.stdio[3];
       if (!launchPipe || !('end' in launchPipe)) throw new Error('Missing launch pipe');
       launchPipe.end(`${launchKey}\n`);

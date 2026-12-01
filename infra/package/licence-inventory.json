@@ -1,9 +1,9 @@
 {
   "images": {
     "computer": {
-      "pin": "k3d-ocn-registry:5000/opencrane/computer@sha256:c9c92d8376363be6c1de511d499b4ff0007c24a73d0c551345049635fcd5a132",
+      "pin": "k3d-ocn-registry:5000/opencrane/computer@sha256:2fdaabdbc8beb25b2d3cf9d6722deb1d5473c96c0a2b4c70c792140430a6bd73",
       "reviewedInventory": "apps/computer/licences.json",
-      "reviewedInventorySha256": "f3818b9c6a98b44a2738d18ea071cb04aa70dad0a5ccf2ccaa2b71d10f2d4ae1"
+      "reviewedInventorySha256": "c495274f725b160f735d32d65e6ac80364d1586846e03d7ec605fc5d11837440"
     },
     "server": {
       "pin": "k3d-ocn-registry:5000/opencrane/package@sha256:80c2433e8644f5fd01f5deaf912ecab9ca93ed2475187c1f4467196a4def8c17",

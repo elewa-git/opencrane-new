@@ -5,63 +5,132 @@ import { reportJournal, wireReport, type BridgeReport } from '../src/report-jour
 import { itemReport } from '../src/item-reports.ts';
 import { nativeRequests } from '../src/native-requests.ts';
 import { parseTurn, turnRunner, type TurnDriver } from '../src/turn-runner.ts';
+import type { Turn } from '../src/turn-frame.ts';
+import { terminalMirror, type TerminalSnapshot } from '../src/terminal-mirror.ts';
 
-async function fixture(executionMode = 'memory_free') {
-  const directory = mkdtempSync(`${tmpdir()}/tool-runner-`);
-  const journal = reportJournal({ journal: `${directory}/reports` });
-  const reports: BridgeReport[] = [];
+function terminalFixture() {
+  const terminalEvents: unknown[] = [];
+  let terminalSnapshot: TerminalSnapshot = { commands: [], idle: true };
+  function publishTerminal(snapshot: TerminalSnapshot) {
+    terminalSnapshot = structuredClone(snapshot);
+  }
+  const terminal = terminalMirror(publishTerminal);
+  function terminalNotification(input: Turn, event: Record<string, unknown>) {
+    const notification = { input, event };
+    terminalEvents.push(notification);
+    terminal.notification(input, event);
+  }
+  function terminalEnd(turnId: string) {
+    terminal.end(turnId);
+  }
+  function currentTerminal() {
+    return terminalSnapshot;
+  }
+  return { terminalEvents, terminalNotification, terminalEnd, currentTerminal };
+}
+
+function fixtureDriver(journal: string) {
   function rpc(method: string) {
     if (method.startsWith('thread/')) {
-      return Promise.resolve({ thread: { id: 'thread', ephemeral: true, path: null } });
+      const thread = { id: 'thread', ephemeral: true, path: null };
+      const result = { thread };
+      return Promise.resolve(result);
     }
-    return Promise.resolve({ turn: { id: 'codex-turn' } });
+    const turn = { id: 'codex-turn' };
+    const result = { turn };
+    return Promise.resolve(result);
   }
   const transport = vi.fn(rpc);
   function privateSession() {
-    function close() {}
-    function remainOpen() {}
+    function close() {
+      // Keep this fixture session open until the test sends its turn result.
+    }
+    function remainOpen() {
+      // Leave the session connected while the test sends native notifications.
+    }
     const closed = new Promise<void>(remainOpen);
-    return Promise.resolve({ rpc: transport, close, closed });
+    const session = { rpc: transport, close, closed };
+    return Promise.resolve(session);
   }
-  function grant() { return Promise.resolve(); }
-  function credential() { return { value: 'computer', expiresAt: Date.now() + 60_000 }; }
-  function send(report: BridgeReport) { reports.push(wireReport(report)); }
-  function closeSocket() { throw new Error('Unexpected socket closure'); }
-  function catalogue() { return Promise.resolve(); }
-  function discovered() { return Promise.resolve(); }
-  const driver: TurnDriver = { journal: `${directory}/reports`, rpc: transport,
+  function grant() {
+    return Promise.resolve();
+  }
+  function credential() {
+    return { value: 'computer', expiresAt: Date.now() + 60_000 };
+  }
+  function catalogue() {
+    return Promise.resolve();
+  }
+  function discovered() {
+    return Promise.resolve();
+  }
+  const driver: TurnDriver = { journal, rpc: transport,
     privateSession, grant, credential, catalogue, discovered };
+  return { driver, transport };
+}
+
+async function fixture(executionMode = 'memory_free') {
+  const directory = mkdtempSync(`${tmpdir()}/tool-runner-`);
+  const journalOptions = { journal: `${directory}/reports` };
+  const journal = reportJournal(journalOptions);
+  const reports: BridgeReport[] = [];
+  const terminal = terminalFixture();
+  const { driver, transport } = fixtureDriver(journalOptions.journal);
+  function send(report: BridgeReport) {
+    reports.push(wireReport(report));
+  }
+  function closeSocket() {
+    throw new Error('Unexpected socket closure');
+  }
+  const terminalCallbacks = { terminalNotification: terminal.terminalNotification,
+    terminalEnd: terminal.terminalEnd };
+  Object.assign(driver, terminalCallbacks);
   const runner = turnRunner(driver, journal, send, closeSocket);
   const frame = { id: 'turn', conversationId: 'chat', assistantId: 'assistant',
     text: 'Use a tool', token: 'token', expiresAt: Date.now() + 60_000, executionMode,
     tools: [{ key: 'oc_0123456789', serverId: 'fixture', connectionId: 'installed',
       definitions: [], modes: {} }] };
-  const starting = runner.start(parseTurn(frame));
-  function hasStarted() { expect(reports).toHaveLength(1); }
+  const input = parseTurn(frame);
+  const starting = runner.start(input);
+  function hasStarted() {
+    expect(reports).toHaveLength(1);
+  }
   await vi.waitFor(hasStarted);
-  runner.acknowledge(1, { token: 'grant', expiresAt: Date.now() + 60_000 });
+  const grantUpdate = { token: 'grant', expiresAt: Date.now() + 60_000 };
+  runner.acknowledge(1, grantUpdate);
   await starting;
   function notify(method: string, item: unknown) {
-    runner.complete({ method, params: { threadId: 'thread', item } });
+    const params = { threadId: 'thread', item };
+    const event = { method, params };
+    runner.complete(event);
   }
   function finish() {
-    runner.complete({ method: 'turn/completed',
-      params: { threadId: 'thread', turn: { status: 'completed' } } });
+    const turn = { status: 'completed' };
+    const params = { threadId: 'thread', turn };
+    const event = { method: 'turn/completed', params };
+    runner.complete(event);
   }
   function reload() {
     const loaded = reportJournal(driver);
     loaded.load();
     return loaded.reports.filter(isToolReport);
   }
-  function close() { finish(); rmSync(directory, { recursive: true, force: true }); }
+  function close() {
+    finish();
+    const removeOptions = { recursive: true, force: true };
+    rmSync(directory, removeOptions);
+  }
   function reloadAll() {
     const loaded = reportJournal(driver);
     loaded.load();
     return loaded.reports;
   }
-  function journalBytes() { return readFileSync(driver.journal, 'utf8'); }
+  function journalBytes() {
+    return readFileSync(driver.journal, 'utf8');
+  }
   return { notify, finish, reload, reloadAll, close, reports, transport, runner,
-    journalBytes };
+    journalBytes, terminalEvents: terminal.terminalEvents,
+    currentTerminal: terminal.currentTerminal };
 }
 function isToolReport(report: BridgeReport) {
   return report.type === 'agent.tool_call_started' || report.type === 'agent.tool_call_finished';
@@ -323,3 +392,64 @@ it.each([
   ['requestKind', 'bad-kind', 'Invalid request kind'],
   ['outcome', 'accepted', 'Invalid request outcome'],
 ])('refuses a saved native report with invalid %s', refusesInvalidJournalNativeField);
+
+async function mirrorsRunningCommands(executionMode: string) {
+  const setup = await fixture(executionMode);
+  const snapshotParams = { threadId: 'thread', itemId: 'command', output: 'Early output\n' };
+  const snapshot = { method: 'item/commandExecution/outputSnapshot', params: snapshotParams };
+  try {
+    setup.runner.complete(snapshot);
+    const command = { type: 'commandExecution', id: 'command', command: 'git status --short' };
+    setup.notify('item/started', command);
+    const deltaParams = { threadId: 'thread', itemId: 'command', delta: 'Live output\n' };
+    const delta = { method: 'item/commandExecution/outputDelta', params: deltaParams };
+    setup.runner.complete(delta);
+    setup.finish();
+    const runningEvents = setup.terminalEvents.length;
+    setup.runner.complete(snapshot);
+    const lateCommand = { type: 'commandExecution', id: 'late-command', command: 'git status' };
+    setup.notify('item/started', lateCommand);
+    expect(setup.terminalEvents).toHaveLength(runningEvents);
+    if (executionMode === 'memory_free') {
+      expect(setup.terminalEvents).toMatchObject([
+        { event: { method: 'item/commandExecution/outputSnapshot' } },
+        { input: { id: 'turn' }, event: { method: 'item/started' } },
+        { event: { method: 'item/commandExecution/outputDelta',
+          params: { delta: 'Live output\n' } } },
+        { event: { method: 'turn/completed' } },
+      ]);
+    } else {
+      expect(setup.terminalEvents).toEqual([]);
+    }
+    expect(setup.journalBytes()).not.toContain('Live output');
+    expect(setup.journalBytes()).not.toContain('Early output');
+  } finally {
+    setup.close();
+  }
+}
+it.each(['memory_free', 'restricted'])(
+  'mirrors only active commands allowed in %s turns, without saving output', mirrorsRunningCommands);
+
+async function showsDurationWhenTurnFails() {
+  const setup = await fixture();
+  const clock = vi.spyOn(performance, 'now');
+  try {
+    clock.mockReturnValue(1000);
+    const item = { type: 'commandExecution', id: 'unfinished', command: 'git status' };
+    setup.notify('item/started', item);
+    clock.mockReturnValue(2234);
+    const turn = { status: 'failed' };
+    const params = { threadId: 'thread', turn };
+    const failed = { method: 'turn/completed', params };
+    setup.runner.complete(failed);
+    expect(setup.reports.at(-1)?.type).toBe('agent.turn_failed');
+    expect(setup.currentTerminal()).toMatchObject({
+      idle: true, commands: [{ result: 'Interrupted · 1234 ms' }],
+    });
+  } finally {
+    clock.mockRestore();
+    setup.close();
+  }
+}
+it('shows elapsed duration when a turn fails before its command completes',
+  showsDurationWhenTurnFails);
