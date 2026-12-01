@@ -18,7 +18,7 @@ in the recorded Kubernetes cluster.
 flowchart LR
   stack["infra/dev-stack<br/>slot ownership and host timer"] --> package["infra/package<br/>Helm install, update and rollback"]
   ci["GitHub packaging job<br/>approved images"] --> package
-  package --> apps["Apps and assistant computers<br/>sign-in, chat, history and spending"]
+  package --> apps["Apps and assistant computers<br/>sign-in, chat, web requests and spending"]
   tailnet["Pilot users<br/>Tailscale Serve"] -->|through the loopback forwarder| apps
   package -->|starts services, warms the install and refreshes the scanner| services["Private databases, event log,<br/>keys, file store and scanner"]
   apps --> models["Model gateway"]
@@ -41,6 +41,8 @@ flowchart LR
 - Keep the encryption keys for the welcome survey, persona and Memory on private storage.
 - Set the installation's public organisation name.
 - Give assistant computers the private gateway address and short-lived passes.
+- Give their web requests separate writable temporary storage while keeping
+  the root filesystem read-only.
 - Save scheduled backups of events, databases, uploaded files and encrypted member keys together.
 - Restore one complete pilot backup into empty storage and keep later Memory deletions.
   Open authenticated reading only after current deletion evidence has passed its checks.

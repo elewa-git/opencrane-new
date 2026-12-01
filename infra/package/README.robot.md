@@ -241,6 +241,9 @@ The chart runs the member, catalogue, computer, conversation, file, budget and
 audit workers, plus the dispatcher. It starts the model gateway beside the server
 and installs the checked computer template and a zero-size warm pool. One computer
 is claimed per assistant, including shared group assistants, and starts when needed.
+The packaged computer keeps the development template's complete volume list and mounts.
+Its web exchange uses an 8 MiB memory volume at `/run/computer-web`. Private, Codex,
+control and desktop memory volumes remain 16 MiB each. The root filesystem stays read-only.
 On a fresh install, Helm waits for a Job on each uncordoned node without a
 `NoSchedule` or `NoExecute` taint. The Jobs use the same gVisor runtime
 class and the same `images.computer` digest as the computer template. The digest gives

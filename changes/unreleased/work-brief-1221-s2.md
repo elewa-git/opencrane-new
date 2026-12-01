@@ -6,5 +6,7 @@ Private Memory turns keep web access disabled. The Web access settings buttons
 are at least 44 px high.
 Computers start cleanly after a container restart keeps their supervisor identity
 file. A concurrent second supervisor is still refused.
+Packaged computers now mount the web command's temporary storage, so startup does
+not try to create it on a read-only filesystem.
 The application package checks the current gateway instructions against their
 reviewed source hashes before approving an install.
