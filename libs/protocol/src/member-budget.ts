@@ -1,6 +1,7 @@
 import { z } from 'zod';
+import { budgetSummarySchema } from './budgets.ts';
 
-const cents = z.int().nonnegative();
+const cents = budgetSummarySchema.shape.ceilingCents;
 export const memberBudgetSchema = z.object({
   limitCents: cents.nullable(),
   usedCents: cents,
