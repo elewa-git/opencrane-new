@@ -17,7 +17,7 @@ Follow the [engineering standard](docs/process/standards.md) for the full review
 - **Morning (human, about 1–2 hours).** Review results, resolve held blockers and decisions, and ready new issues.
 - **Every day (agent).** Run `infra/dev-stack/up.sh --fresh` and its core journeys on the developer box (computers use the existing k3d cluster); the results go in the deploy ledger.
 - **Occasionally (human + agent).** Run a fresh production-like qualification install on a managed cluster. A capability is done only on a ledger PASS.
-- **Weekly (human + agent).** Run journeys on a fresh dev stack and record receipts; Phase 5 adds Helm-installed silos. Source is ready with green checks and an explicit remaining live-qualification issue; a capability is done only on a live journey PASS.
+- **Weekly (human + agent).** Run journeys on a fresh dev stack and record the results; Phase 5 adds Helm-installed silos. Source is ready with green checks and an explicit remaining live-qualification issue; a capability is done only on a live journey PASS.
 - **Feature PRs.** One PR per slice, at most five slices per feature, stacks at most two, no consolidation PRs. At most six feature tickets are in progress at once.
 - **Always.** Run `lint`, `typecheck`, `test` and `check:events` before landing and on `main`, plus the separate web build/tests. Repair or revert a failed combined result before landing more. Never turn an untested condition into PASS.
 - **Discipline.** Every change follows [make it work, then make it right](docs/process/standards.md#engineering-discipline-make-it-work-then-make-it-right): reuse before writing, test first, then clean the touched code before review.
@@ -27,31 +27,78 @@ Follow the [engineering standard](docs/process/standards.md) for the full review
 
 Owner decision (12 November 2026). The first goal is one small customer using OpenCrane on an installation that Elewa hosts and runs. Work on this track comes before every other feature ticket ([delivery rules](docs/process/standards.md#delivery-rules-finish-before-you-start)).
 
-**The pilot journey: what the pilot customer can do.** Sign in with the company account. Chat with a personal assistant that has its own computer. Upload files and get answers about them. Watch the assistant's screen. An admin sets tool rules and monthly budgets. A person approves an Ask. People use one tool server, each with their own credential. Elewa takes a backup every night and has restored one.
+**Where the pilot runs (owner, 19 November 2026).** The demo is the pilot: a packaged install replaces the demo on the development box (#1167). People reach it on the tailnet only, by its Tailscale name with Tailscale HTTPS, and never through Funnel. There is no public DNS record or public certificate for now. The goal is a testing base and a group of interested users. The box has no swap; this is accepted and listed as a known gap. The pilot may later move to a small VM: the script that prepares one exists and has passed a dry run only (#1162).
 
-**On the track, in this order.**
+**The pilot journey: what the pilot customer can do.** Sign in with the company account. Chat with a personal assistant that has its own computer. Upload files and get answers about them. Watch the assistant's screen. An admin sets tool rules and monthly budgets. A person approves an Ask. People use one tool server, each with their own credential. Elewa takes a backup every night and has restored one. A new member's first sign-in opens the onboarding survey, and members can save and list personal Memory facts (owner, 26 November 2026, #1195).
 
-1. The workspace is fit for a customer: people can sign out and only owners and admins see Settings (#1045), and the organisation's own name shows (#1046, once the owner answers the question on that issue).
-2. An admin can mark a tool server as "needs a personal credential", and two people use it in one live run, each with their own key (#49). Each person chooses which assistants may use their key; by default only their own (#1105).
-3. The package runs for real: file storage with the virus scanner (#15); the model provider that an admin connects (#1110); and a way for the customer's people to reach the installation and sign in with their own company's sign-in organisation (#1113).
-4. One scheduled backup that covers the event log, the database and uploaded files together, and one full restore of all three into an empty installation (#15).
-5. The pilot host keeps private turn text off its disks before any customer uses it: swap is off or encrypted, and crash dumps are off (#366).
-6. A first hosted installation, time-boxed to one night, to find what a real cluster breaks (#1109; the owner first supplies the cloud project, a spending cap and a test sign-in organisation). Then the pilot journey passes twice from scratch on a hosted installation.
+**Done so far.**
+
+- The workspace is fit for a customer (#1045, #1046).
+- Two people use one tool server in one live run, each with their own key, and each person chooses which assistants may use it (#49, #1105).
+- The package runs for real: file storage with the virus scanner (#15), the model provider that an admin connects (#1110), and sign-in tied to the company's own sign-in organisation (#1113, first slice).
+- One scheduled backup covers the event log, the database and uploaded files, and a restore into an empty installation passes (#15, #1191).
+- Package installs refuse a host with unsafe swap or crash dumps (#366, #1169).
+- The pilot went live on the tailnet on 25 November 2026, with test data (#1167). An operator can update a populated installation in place with one guarded command (#1229).
+
+**Still on the track, in this order.**
+
+1. When #1221 merges, the assistant knows who it is, where it runs, what it can use and what is expected, and uses the member's persona and saved Memory facts on the package (owner, 27 November 2026: highest priority). Internet access through the gateway and named software installs are part of that work (owner, 29 November 2026).
+2. Finish onboarding and Memory backup and restore (#1195). Saving and listing facts and the first-sign-in survey already work. When #1212 merges, the backup includes the keys and restore re-applies the Memory erasures recorded since the backup. The live test remains in #1245 (owner, 1 December 2026); it has not passed.
+3. When #1193 merges, its second slice makes the first chat after an install or update start within 20 seconds.
+4. When #1196 merges, My tools lists every added tool and members can request an add-on.
+5. When #1241 merges, the pilot update guide matches the passing journey.
+6. The pilot is reinstalled fresh on the new version, and the owner goes through the real onboarding with a new invitation (owner, 26 November 2026).
+
+After the pilot is live, the code merged from 12 to 25 November is brought up to the code-style and writing rules first (#1188; owner, 25 November 2026).
+
+**Off the critical path.**
+
+- The one-night installation on a hosted cluster (#1109): it "should not be a blocker" (owner, 19 November 2026).
+- A public address: one command sets up each tenant's domain, certificate, customer sign-in and first owner (#1163). It took over the second slice of #1113.
+- An EU server for the pilot: proposed on 25 November 2026 (#1167) and waiting for the owner.
 
 **Parked until the pilot journey passes.** Each of these is parked as the delivery rules describe: it carries the `parked` label, loses `ready-for-agent`, gets no builder time, and its code stays switched off.
 
-- Memory in assistant turns, memory settings and nightly tidy-up (#97, #98, #99).
+- Memory in assistant turns, memory settings and nightly tidy-up (#97, #98, #99). Saving and listing facts is not parked: it runs on the package (#1195). When #97 resumes, it follows the [simplification track](#simplification-track).
 - Routines (#106, #107).
 - Child chats and delegation (#90, #91, #92, #93).
 - Taking control of the assistant's screen (#58). The live view stays watch-only.
-- Package, Git and web access from the assistant's computer (#61, #62). The pilot assistant works on uploaded files and the tool server only.
+- Package, Git and web access from the assistant's computer (#61, #62). Internet access through the gateway, with an optional list of allowed domains, is no longer parked: it is being built in #1221.
 - Tool servers that OpenCrane runs itself from an image (#47). The pilot uses a remote tool server.
 - The three-copy event log and the review of bundled image licences (#1112). They moved out of #15, so that #15 holds pilot work only.
-- The welcome conversation, persona editing and further admin history (#101, #102, #109).
+- The welcome conversation, persona editing and further admin history (#101, #102, #109). The first-sign-in survey and persona approval are not parked: they run on the package (#1195).
 
 Shared group assistants stay as they are today: members share one disk and uploads are refused there (#89).
 
-**Done when** the pilot journey passes twice on a fresh hosted installation, the restore in step 4 passes, and the disk check in step 5 passes on the pilot host. The hosted installation does not wait for the Phase 3 and Phase 4 qualification tickets (#63, #110); those still decide when the full MVP is done.
+**Done when** the pilot is reinstalled fresh on the new version after the onboarding fixes, and the owner goes through the real onboarding with a new invitation (owner, 26 November 2026; step 6). This is the current accepted completion bar. The unresolved hosting question is whether to move the pilot to an EU server; it does not change this bar. The pilot does not wait for the Phase 3 and Phase 4 qualification tickets (#63, #110); those still decide when the full MVP is done.
+
+## Simplification track
+
+Owner direction (29 November 2026), given after two external reviews of this repository and the replies to them:
+
+- "We are way too cautious and are overengineering when it comes to security. Most security risks we should manage are on the periphery and not inside the cluster."
+- "Not having forget is not a blocker for memory."
+
+**What this changes.**
+
+- Security work goes first to the edge of a silo: sign-in, the gateway and its rules for outgoing traffic, credentials, who can reach the installation, and backups. Reduce protection between parts inside one customer's cluster where it adds needless complexity.
+- Memory in turns (#97) does not wait for a decision on what Forget promises. Update the [turn memory spec](docs/specs/phase-4/p4-15-turn-memory.md) as part of that work: it currently switches every tool off on a memory turn and keeps replies in RAM only. Personal turns on the package will move this way when #1221 merges, replacing the development-only qualification gate.
+
+Use the existing [delivery rules](docs/process/standards.md#delivery-rules-finish-before-you-start), including pilot priority. The event store stays the only source of truth.
+
+**Proposal for the owner.** These ideas are not agreed rules or required work for this track.
+
+- Add protection between parts inside a cluster only when a ticket's acceptance criteria require it.
+- Change the review rules so a failure needing two independent faults does not block before a feature is switched on for people.
+- Choose where screenshots go in #1102, which is waiting for the owner; only after that decision, align the runner with it when #1056 merges. A short record in Git could link to the saved screenshots.
+- Shorten pull request CI by balancing its test groups when #576 merges.
+- Tidy decision-record status when #1039 merges, and agent notes when #1089 and #1090 merge.
+- After the pilot, simplify access checks through the design in #1100, then the build in #1101; the running checks change when #1101 merges.
+- Remove product imports from scripts when #1058 merges, and tidy the affected libraries when #1059, #1060, #1061, #1062, #1063 and #124 merge.
+- Compare a PostgreSQL event log with JetStream ([existing comparison](docs/adr/0007-postgres-event-store-comparison.md)).
+- Compare DBOS Transact with the current pg-boss choice.
+- Compare Hindsight or Mem0 with the current Postgres memory search.
+- Consider Emmett only after its licence is confirmed, as [open decision 2](#open-decisions-owner) requires.
 
 ## MCP: version 2026-07-28 only
 
@@ -180,7 +227,7 @@ Hosted MCP servers never run inside the gateway.
   - **Subscribe:** the client sends `subscribe {conversation, since}`. The server checks OpenFGA, replays anything after `since` from the projection, then pushes live updates: chat text as it streams, activity, approvals, presence. Every message carries the conversation's position, so a reconnect resumes with no gaps.
   - **Revocation:** chat sockets check direct-chat participants when they subscribe.
     They do not watch later participant changes yet. Member removals close the
-    member's socket within two seconds. #216 covers live participant updates for
+    member's socket within two seconds. When #216 merges, it adds live participant updates for
     chat, desktop viewing and file access.
   - **Commands stay on the HTTP API** (the API of record for every client: idempotency keys; an OpenAPI description is not written yet). The socket may carry lightweight actions (typing, presence, "mark read") as typed messages with request ids and acknowledgements.
   - **Protocol:** versioned, typed JSON messages (zod schemas shared with the web app) over the plain `ws` library.
@@ -355,7 +402,8 @@ The [Phase 5 qualification spec](docs/specs/phase-5/spec.md) and its
 [16 October default](https://github.com/elewa-git/opencrane-new/issues/15#issuecomment-6209646545)
 lets local k3d packaging and drills start alongside Phase 4. Hosting waited for
 the owner until the [pilot track](#pilot-track) brought a first hosted installation
-forward. The owner still approves its cloud spend before any resource is created. P3-22 and P4-28 retain their product journeys and live completion
+forward. On 19 November the owner took that installation off the pilot's critical
+path (#1109). The owner still approves its cloud spend before any resource is created. P3-22 and P4-28 retain their product journeys and live completion
 gates; Phase 5 reruns them on fresh packaged installs.
 
 ## Estimate
@@ -385,7 +433,7 @@ Record the source commit in each copied file's header or README.
 
 **Do not copy:**
 
-- the KurrentDB turn protocol, activation queue, receipts and sagas;
+- the KurrentDB turn protocol, activation queue, completion records and sagas;
 - the SQL business-rule triggers and baseline tooling;
 - per-attempt model keys and the pre-forward retry;
 - the server-side model loop and turn compiler;
@@ -423,10 +471,24 @@ Record the source commit in each copied file's header or README.
 
 13. **First-member bootstrap** (owner, 2026-10-02): installation prints a single-use token expiring after 24 hours; the first authenticated user in the configured Zitadel organisation to claim it becomes owner through one event. This is for a fresh silo: any membership history disables this path, with expected sequence zero across member streams checked in the same append. Ownership transfer is #24. The dev stack keeps its explicit owner bootstrap.
 
-14. **Removing access takes effect within one minute for the MVP** (owner, 2026-11-12). This covers removing a member, revoking a grant, taking an assistant off a person's key and closing a viewer. Today's code is stricter: each access-checked write must finish its checks within 2 seconds and is refused otherwise, which also refuses valid work when the system is busy. That check stays until the access-check redesign (#1100) replaces it; the redesign may now rely on access data that is up to one minute old. Nothing may take longer than one minute.
+14. **Removing access takes effect within one minute for the MVP** (owner, 2026-11-12). This covers removing a member, revoking a grant, taking an assistant off a person's key and closing a viewer. Today's code is stricter: each access-checked write must finish its checks within 2 seconds and is refused otherwise, which also refuses valid work when the system is busy. That check stays until the access-check build in #1101 merges, following the design in #1100; the redesign may now rely on access data that is up to one minute old. Nothing may take longer than one minute.
+
+15. **The pilot runs on the tailnet** (owner, 2026-11-19). The demo is the pilot; people reach it by its Tailscale name only. The hosted-cluster night (#1109) and a public address (#1163) do not block it. See the [pilot track](#pilot-track).
+16. **Security effort goes to the edge of a silo** (owner, 2026-11-29). Most security risks are managed at the periphery, not inside the cluster. See the [simplification track](#simplification-track).
+17. **Memory does not wait for Forget** (owner, 2026-11-29). Memory in turns (#97) is not held back by a decision on what Forget promises.
+
+**Waiting for the owner, checked on 1 December 2026:**
+
+- whether the pilot moves to an EU server (#1167);
+- the access-check design (#1100), which unblocks #1101;
+- where screenshots go instead of Git (#1102);
+- the status of each decision record (#1039).
+
+The other ideas awaiting a decision are in the simplification track's **Proposal for the owner** list.
 
 ## Risks
 
+- **Too much caution inside the silo:** six weeks of work hardened features that nobody could use yet. Follow open decision 16. The two memory bullets below, and Phase 4's "no memory on disk", predate that decision and are reviewed together with the turn memory spec.
 - **Licences:** only OSI-approved open-source components run in customer silos. KurrentDB (KLv1) is ruled out. SurrealDB and Redpanda (BSL), EventSourcingDB (closed source) and Axon Server (commercial) fall under the same rule, and Restate's server licence must be checked in S0.8.
 - **Young components:** agentgateway had a high-severity MCP authorisation advisory in 2026, and Agent Substrate isn't ready. Pin versions, track advisories, and keep policy decisions in OpenCrane so the gateway can be swapped.
 - **Harness dependency:** keep the computer bridge thin, so Codex can be swapped for OpenCode or Goose.
