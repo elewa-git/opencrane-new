@@ -1,0 +1,22 @@
+import { execFile } from 'node:child_process';
+import { resolve } from 'node:path';
+import { promisify } from 'node:util';
+import { expect, it } from 'vitest';
+
+const execute = promisify(execFile);
+
+async function readsBridgeRepliesAsShellUser() {
+  const image = process.env['CODEX_CAPTURE_IMAGE'] ?? 'ocn-upload-computer:test';
+  const command = resolve('apps/computer/src/opencrane-web.py');
+  const probe = resolve('apps/computer/test/web-command-users.py');
+  const argumentsList = ['run', '--rm', '--network', 'none', '--user', '0:0',
+    '--mount', `type=bind,source=${command},target=/app/src/opencrane-web.py,readonly`,
+    '--mount', `type=bind,source=${probe},target=/web-command-users.py,readonly`,
+    '--entrypoint', '/usr/bin/python3', image, '/web-command-users.py'];
+  const result = await execute('docker', argumentsList);
+  expect(result.stdout.trim()).toBe(
+    'PASS: two pages and a plain refusal with separate bridge and shell users');
+}
+
+it('reads two pages and a refusal as UID 1001 from UID 1000 replies in a 0755 directory',
+  readsBridgeRepliesAsShellUser, 30_000);
