@@ -5,9 +5,10 @@ import { uploadComputer } from '../../server/test/support/upload-computer.ts';
 
 const execute = promisify(execFile);
 const identityPath = '/run/executor/supervisor/supervisor-identity';
+const fixtureOptions = { installedSource: true };
 
 async function restartsWithKeptRuntimeFiles(): Promise<void> {
-  const computer = await uploadComputer();
+  const computer = await uploadComputer(true, '', fixtureOptions);
   try {
     const previousIdentity = await computer.read(identityPath);
     const argumentsList = ['restart', '--time', '1', computer.containerId];
@@ -41,7 +42,7 @@ async function restartsWithKeptRuntimeFiles(): Promise<void> {
 }
 
 async function refusesConcurrentSupervisor(): Promise<void> {
-  const computer = await uploadComputer();
+  const computer = await uploadComputer(true, '', fixtureOptions);
   try {
     const originalIdentity = await computer.read(identityPath);
     const argumentsList = ['exec', computer.containerId, 'node', '--disable-sigusr1',
