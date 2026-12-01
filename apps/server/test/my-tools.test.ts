@@ -99,3 +99,38 @@ async function noAccountNeeded() {
 }
 
 it('marks granted tools as ready when no account is needed', noAccountNeeded, 120_000);
+
+async function ownToolChoices() {
+  const { setup, app } = await listFixture('none');
+  const url = `/api/my/tools/${setup.serverId}/permissions`;
+  const toolName = setup.before.catalogue!.tools![0]!.name;
+  const initial = await app.inject({ url, headers: headers('alice') });
+  expect(initial.statusCode, initial.body).toBe(200);
+  expect(initial.json().rows).toContainEqual({ toolName, mode: null, sequence: 0 });
+  const payload = { toolName, mode: 'block', expectedSequence: 0, commandId: randomUUID() };
+  const saved = await app.inject({ method: 'POST', url, headers: headers('alice'), payload });
+  expect(saved.statusCode, saved.body).toBe(200);
+  expect(saved.json()).toMatchObject({ status: 'appended' });
+  const reloaded = await app.inject({ url, headers: headers('alice') });
+  expect(reloaded.json().rows).toContainEqual({ toolName, mode: 'block',
+    sequence: saved.json().sequence });
+  await setup.grant('bob');
+  const other = await app.inject({ url, headers: headers('bob') });
+  expect(other.json().rows).toContainEqual({ toolName, mode: null, sequence: 0 });
+  const snoop = await app.inject({ url: `${url}?memberId=alice`, headers: headers('bob') });
+  expect(snoop.statusCode).toBe(400);
+  const overwrite = await app.inject({ method: 'POST', url, headers: headers('bob'),
+    payload: { ...payload, memberId: 'alice' } });
+  expect(overwrite.statusCode).toBe(400);
+  const ask = { ...payload, mode: 'ask', expectedSequence: saved.json().sequence,
+    commandId: randomUUID() };
+  const changed = await app.inject({ method: 'POST', url, headers: headers('alice'), payload: ask });
+  expect(changed.statusCode, changed.body).toBe(200);
+  const final = await app.inject({ url, headers: headers('alice') });
+  expect(final.json().rows).toContainEqual({ toolName, mode: 'ask',
+    sequence: changed.json().sequence });
+  const stale = await app.inject({ method: 'POST', url, headers: headers('alice'), payload });
+  expect(stale.statusCode).toBe(409);
+}
+
+it('saves only the signed-in person’s Block or Ask choice', ownToolChoices, 120_000);
