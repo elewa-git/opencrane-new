@@ -189,7 +189,9 @@ if (process.argv[2] === 'connect' || process.argv[2] === 'connect-host') {
   }
   for (const name of ['control', 'app']) rmSync(`/run/codex/${name}.sock`, { force: true });
   let publishOutput: ((batch: ExecutorOutputBatch) => void) | undefined;
-  function publish(batch: ExecutorOutputBatch) { publishOutput?.(batch); }
+  function publish(batch: ExecutorOutputBatch) {
+    publishOutput?.(batch);
+  }
   const output = executorOutput(publish);
   const executor = (args: string[]) => createServer(socket => {
     if (!supervisor.admit(socket)) return;
@@ -275,8 +277,8 @@ if (process.argv[2] === 'connect' || process.argv[2] === 'connect-host') {
       terminalOutput.pipe(terminalInput);
       const executorPipe = bridge.stdio.at(5);
       if (!executorPipe || !('write' in executorPipe)) {
-      throw new Error('Missing output pipe');
-    }
+        throw new Error('Missing output pipe');
+      }
       publishOutput = terminalWriter(executorPipe);
       const launchPipe = bridge.stdio[3];
       if (!launchPipe || !('end' in launchPipe)) throw new Error('Missing launch pipe');

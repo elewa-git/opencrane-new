@@ -23,8 +23,11 @@ function checksTerminalIdentity(change: string) {
     if (change === 'other parent') {
       parent = '43';
     }
-    writeFileSync(join(directory, 'cmdline'), args.join('\0'));
-    writeFileSync(join(directory, 'comm'), processName + '\n');
+    const commandPath = join(directory, 'cmdline');
+    const commandLine = args.join('\0');
+    writeFileSync(commandPath, commandLine);
+    const processNamePath = join(directory, 'comm');
+    writeFileSync(processNamePath, processName + '\n');
     expect(isTerminalProcess(directory, parent, '42')).toBe(change === 'unchanged');
   } finally {
     const removeOptions = { recursive: true, force: true };

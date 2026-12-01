@@ -93,7 +93,8 @@ export async function createTerminalMemberChat(page: Page): Promise<string> {
   const response = await postJourneyCommand(page, localOrigin, '/api/conversations', data);
   assert.equal(response.status(), 200);
   function ownChatLoaded(response: Response): boolean {
-    const path = new URL(response.url()).pathname;
+    const address = new URL(response.url());
+    const path = address.pathname;
     return path === `/api/conversations/${conversationId}/messages` && response.status() === 200;
   }
   const readable = page.waitForResponse(ownChatLoaded);
@@ -109,7 +110,8 @@ export async function refuseOtherTerminal(page: Page, ownChat: string, otherChat
   assert.equal(other.status(), 403, 'The member cannot read the chat using the other computer');
   let desktopSockets = 0;
   function countSocket(socket: WebSocket): void {
-    if (new URL(socket.url()).pathname === `/ws/conversations/${otherChat}/view`) {
+    const address = new URL(socket.url());
+    if (address.pathname === `/ws/conversations/${otherChat}/view`) {
       desktopSockets++;
     }
   }

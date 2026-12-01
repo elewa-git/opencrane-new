@@ -137,7 +137,8 @@ function grantCredential() {
     generation: saved['generation'] };
 }
 const grant = proxyGrants(control, grantCredential);
-const terminal = terminalMirror(terminalPipe(4));
+const terminalOutput = terminalPipe(4);
+const terminal = terminalMirror(terminalOutput);
 const channel = bridgeChannel(server, {
   terminalNotification: terminal.notification.bind(terminal),
   terminalEnd: terminal.end.bind(terminal),
