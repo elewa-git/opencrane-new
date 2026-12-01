@@ -35,7 +35,7 @@ flowchart LR
 - Keep package listeners private and check the demo route and listening process before switching pilot HTTPS.
 - Check ownership and the recorded cluster before installation, forwarding or cleanup.
 - Prepare databases, the event log and development sign-in.
-- Wait for read tables and event delivery, test a backup and warm sign-in before reporting ready.
+- Wait for events to be applied, test a backup and open sign-in before reporting ready.
 - Let the first person claim ownership with a one-time token in public-address mode.
 - Choose the stand-in model or private storage for a provider connected in Settings.
 - Keep the encryption keys for the welcome survey, persona and Memory on private storage.
@@ -67,8 +67,8 @@ Not built yet:
    install or update. A setup job prepares the databases and event log. Private development installs
    create the test owner; public-address mode waits for a signed-in person to claim
    ownership with a one-time token. Workers start an assistant's computer when needed.
-   Before reporting ready, the package waits for all read tables and event delivery,
-   runs the nightly backup once, warms sign-in and checks the image reached every eligible node.
+   Before reporting ready, it waits for tables filled from events to catch up and for event delivery.
+   It runs one nightly backup, opens sign-in once and checks the computer image on every eligible node.
    The server keeps survey, persona and Memory keys across restarts. The Memory
    worker reads its keys to build the list of saved facts.
 3. **An owner connects a model provider.** With `models.mode: provider`, they save

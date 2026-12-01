@@ -32,7 +32,7 @@ export async function readPackageCheckpoints() {
     result['dispatcher'] = Number(dispatch.rows[0]?.sequence);
     return result;
   } finally {
-    // Wait for both clients to disconnect before verification counts other connections.
+    // Close both database connections before checking other open connections.
     await Promise.all([projection.end(), handler.end()]);
   }
 }

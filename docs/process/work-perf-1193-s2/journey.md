@@ -1,9 +1,11 @@
 # First computer start after package warm-up
 
-Journey on a fresh dev stack: NOT RUN
+Journey on a fresh dev stack: PASS for the fresh-install checks, as accepted by the orchestrator.
 
-The desktop timing and live install refusal passed. The 390 px quiet-box timing
-and in-place update timing remain unqualified.
+The orchestrator's 1 December decision records desktop PASS at 6.9 seconds and load 4.27;
+mobile PASS against the 20-second target at 17.2 seconds, accepted despite load 6.83.
+The live install refusal also passed. The in-place update timing is NOT RUN here and will be
+measured at the next operator pilot update because fleet tasks cannot run it.
 
 The package source is `4ab79e3f0b8a91ec55d48de0b46e705d36d492b5`.
 The [application approval](https://github.com/elewa-git/opencrane-new/actions/runs/46700055222)
@@ -14,7 +16,7 @@ artifacts when package preparation began.
 
 ## What the package does
 
-After install or update, it waits for every installed read table and the worker
+After install or update, it waits for every installed table filled from events and the worker
 that delivers events to reach the recorded event position. It then runs the
 nightly backup once, fetches sign-in discovery through the serving process and
 checks that every eligible node was included in the computer image pull.
@@ -41,8 +43,8 @@ used that cached image and downloaded no image layers on first start.
 | Fresh install | Message to started computer | First reply | Load at Send | Highest timed load | Verdict |
 | --- | --- | --- | --- | --- | --- |
 | 1280 px | 6.943 s | 10.577 s | 4.23 | 4.27 | PASS |
-| 390 px, earlier attempt | 21.164 s | 24.316 s | 5.82 | 8.27 | NOT RUN: load |
-| 390 px, second attempt | 17.208 s | 19.639 s | 5.79 | 6.83 | NOT RUN: load |
+| 390 px, earlier attempt | 21.164 s | 24.316 s | 5.82 | 8.27 | FAIL: target and load |
+| 390 px, second attempt | 17.208 s | 19.639 s | 5.79 | 6.83 | PASS: accepted against 20 s target |
 
 The desktop computer was ready 10.658 seconds after the member joined.
 The quiet wait meant the member sent the first message 64.508 seconds after
@@ -54,9 +56,10 @@ The [timing record](timings-1280.json) includes computer, volume and image timin
 Unsigned conversation history returned HTTP 401.
 
 The second mobile attempt reached the computer in 17.208 seconds and showed a
-reply in 19.639 seconds. Load rose from 5.79 at Send to 6.83. This also does not
-qualify. The checker records FAIL because load exceeded the limit. The mobile
-quiet-box requirement remains NOT RUN.
+reply in 19.639 seconds. Load rose from 5.79 at Send to 6.83. The orchestrator
+accepted this result as PASS against the 20-second target on 1 December.
+The checker still records FAIL because load exceeded its limit. Its raw result
+is unchanged; the accepted journey verdict records the orchestrator's decision.
 [Second mobile timing](timings-390-second-above-load-limit.json) and
 [reply](390-second-load-above-limit.png).
 The computer was ready 13.756 seconds after joining; Send followed joining by
@@ -82,10 +85,11 @@ load rose to 8.1. That attempt is NOT RUN for the timing requirement. Its
 before Send. No product retry or timeout was changed.
 [Earlier desktop composer](1280-browser-failure-1280.png).
 
-The in-place update timing is NOT RUN. The actual package upgrade command was
+The in-place update timing is NOT RUN here. It will be measured at the next operator pilot update.
+The actual package upgrade command was
 refused by `requirePilotOperator`: “Fleet tasks cannot update or roll back a
-pilot.” The fleet marker stayed set and the guard was not bypassed. This refusal
-leaves the required update journey unqualified.
+pilot.” The fleet marker stayed set and the guard was not bypassed. Fleet tasks
+cannot run this measurement, so it remains pending for that operator update.
 
 ## Journey steps
 
@@ -152,6 +156,16 @@ the one-minute load was 3.68 before and 4.67 after the run. No deadline changed.
 The records remain in `perf-1193-s2-fixture-tests-1.log`,
 `route-refusals-after-lazy-import.log` and `route-refusals-quiet.log`.
 
+## Receipt and wording checks
+
+- PASS: two focused wording checks first reproduced the missing journey decision
+  and unclear warm-up explanations. Both passed twice after the corrections.
+- PASS: full typechecking, event catalogue, Knip, changelog, Markdown and README checks.
+- PARTIAL: ESLint was run on the two changed TypeScript files and the new wording
+  test. The repository configuration ignores all three infrastructure files.
+- NOT RUN: the live journey was not repeated. These corrections change wording
+  and checks of that wording; product behaviour is unchanged.
+
 ## Code clean-up
 
 Scheduled backup and warm-up share one checkpoint reader and one database
@@ -173,5 +187,5 @@ rows and the node list named values before passing them to other functions.
   replaced checkpoint reader from scheduled backup.
 - Pinned two later fixes with failing checks first: read-only commands must not
   load backup code, and the application image must permit the new script.
-- Kept the approved product commit unchanged through the live checks. The final
-  commit only clarifies fixtures and records the results and remaining conditions.
+- Kept the approved product commit unchanged through the live checks. The original receipt
+  commit clarified fixtures and recorded the results and remaining conditions.

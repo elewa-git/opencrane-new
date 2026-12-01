@@ -26,7 +26,7 @@ export async function warmUpPackage(owner: PackageOwner, planned: NodeIdentity[]
     step = 'backup';
     const name = `package-warm-up-${randomUUID()}`;
     await runPilotBackup(owner, name);
-    // Warm discovery after backup, because backup replaces the server process.
+    // Load sign-in discovery after the backup restarts the server.
     step = 'sign-in';
     await ownedKubectl(owner, ['-n', owner.namespace, 'exec', 'deployment/server', '-c', 'server',
       '--', 'node', '--input-type=module', '-e', signInRequest], 20_000);
