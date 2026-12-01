@@ -145,7 +145,7 @@ function chartResources(render) {
 
 function checkPullJob(job, image) {
   const annotations = job.metadata.annotations;
-  assert.equal(annotations['helm.sh/hook'], 'pre-install');
+  assert.equal(annotations['helm.sh/hook'], 'pre-install,pre-upgrade');
   assert.equal(annotations['helm.sh/hook-delete-policy'], 'before-hook-creation,hook-succeeded');
   assert.equal(job.spec.backoffLimit, 0);
   assert.equal(job.spec.activeDeadlineSeconds, 120);
@@ -186,18 +186,17 @@ function pullsOnInstall() {
   checkPullJob(job, values.images.computer);
 }
 
-function skipsPullOnUpgrade() {
+function pullsOnUpgrade() {
   const values = chartValues();
   const flags = ['--is-upgrade'];
   const resources = renderedResources(values, flags);
-  for (const name of resources.keys()) {
-    assert.ok(!name.startsWith('Job/computer-image-prepull'),
-      'The install-only image pull Jobs must be absent on upgrade');
-  }
+  const job = resources.get('Job/computer-image-prepull');
+  assert.ok(job, 'Updates must pull the approved computer image before readiness');
+  checkPullJob(job, values.images.computer);
 }
 
 test('the chart pulls the pinned computer image before install', pullsOnInstall);
-test('the chart omits the install-only pull Jobs on upgrade', skipsPullOnUpgrade);
+test('the chart pulls the pinned computer image before update', pullsOnUpgrade);
 
 function checkJobPlacement(job, pulledNodes) {
   const affinity = job.spec.template.spec.affinity.nodeAffinity;

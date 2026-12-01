@@ -1,0 +1,91 @@
+import { afterEach, expect, it, vi } from 'vitest';
+import { pilotProjectionNames } from './pilot-projections.ts';
+import { waitForPackageCatchUp } from './scheduled-backup-checkpoints.ts';
+
+const state = vi.hoisted(function checkpointState() {
+  return { behind: '', reads: 0, closes: 0, stopped: false, providerMode: false };
+});
+
+vi.mock('@opencrane/event-store', function eventBoundary() {
+  async function connectNats() {
+    function json() {
+      return { state: { last_seq: 7 } };
+    }
+    async function request() {
+      return { json };
+    }
+    async function close() {
+      state.stopped = true;
+    }
+    return { request, close };
+  }
+  return { connectNats };
+});
+
+vi.mock('pg', function databaseBoundary() {
+  class Client {
+    async connect() {}
+    async query(sql: string) {
+      if (sql.includes('handler_dispatcher')) {
+        return { rows: [{ sequence: state.behind === 'dispatcher' ? '6' : '7' }] };
+      }
+      state.reads++;
+      const names = [...pilotProjectionNames(state.providerMode), 'memory'];
+      const rows = [];
+      for (const name of names) {
+        rows.push({ name, sequence: state.behind === name ? '6' : '7' });
+      }
+      return { rows };
+    }
+    async end() {
+      state.closes++;
+    }
+  }
+  return { Client };
+});
+
+function reset() {
+  vi.useRealTimers();
+  state.behind = '';
+  state.reads = 0;
+  state.closes = 0;
+  state.stopped = false;
+  state.providerMode = false;
+}
+afterEach(reset);
+
+async function acceptsCurrentReaders() {
+  await waitForPackageCatchUp(false);
+  expect(state.reads).toBe(1);
+  expect(state.closes).toBe(2);
+  expect(state.stopped).toBe(true);
+}
+it('waits for every installed projection and the dispatcher', acceptsCurrentReaders);
+
+for (const name of ['members', 'memory', 'dispatcher', 'routines']) {
+  async function waitsForReader() {
+    vi.useFakeTimers();
+    state.behind = name;
+    state.providerMode = true;
+    const waiting = waitForPackageCatchUp(true);
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(state.stopped).toBe(false);
+    state.behind = '';
+    await vi.advanceTimersByTimeAsync(500);
+    await waiting;
+    expect(state.stopped).toBe(true);
+  }
+  it(`does not report ready while ${name} is behind`, waitsForReader);
+}
+
+async function refusesStalledReader() {
+  vi.useFakeTimers();
+  state.behind = 'dispatcher';
+  const waiting = waitForPackageCatchUp(false);
+  const refusal = expect(waiting).rejects.toThrow('dispatcher');
+  await vi.advanceTimersByTimeAsync(120_000);
+  await refusal;
+  expect(state.stopped).toBe(true);
+  expect(state.closes).toBe(state.reads * 2);
+}
+it('names a stalled reader and closes its connections', refusesStalledReader);

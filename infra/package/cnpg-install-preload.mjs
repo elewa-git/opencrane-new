@@ -22,9 +22,28 @@ registerHooks(hooks);
 const original = childProcess.execFile;
 let installed = false;
 let checkedRollout = false;
+function mentionsLogin(argument) {
+  return argument.includes('http://127.0.0.1:8080/auth/login');
+}
 function kubernetes(args) {
   const context = fixture.cluster ? 'k3d-opencrane-target-1' : 'k3d-ocn';
   assert(args.includes(`--context=${context}`) || args[args.indexOf('--context') + 1] === context);
+  if (args.includes('infra/package/scheduled-backup-checkpoints.ts')) {
+    if (fixture.warmUpFailure === 'catch-up') throw new Error(fixture.canary);
+    return '';
+  }
+  if (args.some(mentionsLogin)) {
+    if (fixture.warmUpFailure === 'sign-in') throw new Error(fixture.canary);
+    return '';
+  }
+  if (args.includes('--from=cronjob/pilot-backup')) {
+    if (fixture.warmUpFailure === 'backup') throw new Error(fixture.canary);
+    return '';
+  }
+  if (args.includes('deployment/backup-catalogue') && args.includes('exec')) return '';
+  if (args.includes('logs') && args.includes('-c')) {
+    return { backupId: 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa' };
+  }
   if (args.includes('nodes')) {
     if (checkedRollout && fixture.nodesAtReadiness) {
       return fixture.nodesAtReadiness;

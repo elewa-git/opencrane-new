@@ -187,6 +187,14 @@ async function checkSuccessfulInstall(directory, fixture, calls, result) {
       assert.ok(calls.some(waited), 'Wait for core storage without owner bootstrap');
     }
   }
+  if (!fixture.values.pilotRestore?.enabled) {
+    const catchUp = calls.findIndex(catchesUpPackage);
+    const backup = calls.findIndex(startsWarmUpBackup);
+    const signIn = calls.findIndex(warmsSignIn);
+    assert.ok(catchUp > 0, 'Wait for projections and dispatcher before readiness');
+    assert.ok(backup > catchUp, 'Run the nightly backup once');
+    assert.ok(signIn > backup, 'Warm the server that the backup restarted');
+  }
   assert.equal(result.stderr, '');
 }
 
@@ -1106,4 +1114,32 @@ for (const name of ['MODEL_KEY_FILE', 'MODEL_UPSTREAM', 'MODEL_STUB_PORT']) {
     await runFixture(fixture, 'Provider mode refuses stand-in settings');
   }
   test(`provider install refuses inherited ${name}`, refusesInheritedStandIn);
+}
+
+function catchesUpPackage(call) {
+  return call.args.includes('infra/package/scheduled-backup-checkpoints.ts');
+}
+function startsWarmUpBackup(call) {
+  return call.args.includes('create') && call.args.includes('--from=cronjob/pilot-backup');
+}
+function warmsSignIn(call) {
+  return call.args.some(mentionsLogin);
+}
+function mentionsLogin(argument) {
+  return argument.includes('http://127.0.0.1:8080/auth/login');
+}
+
+async function completesWarmUpBeforeReady() {
+  const fixture = computerPullFixture();
+  await runFixture(fixture, undefined, true);
+}
+test('a fresh package completes catch-up, backup and sign-in warm-up', completesWarmUpBeforeReady);
+
+for (const step of ['catch-up', 'backup', 'sign-in']) {
+  async function refusesFailedWarmUp() {
+    const fixture = computerPullFixture();
+    fixture.warmUpFailure = step;
+    await runFixture(fixture, `Package warm-up failed during ${step}`, true);
+  }
+  test(`a failed ${step} stops package readiness with a safe reason`, refusesFailedWarmUp);
 }

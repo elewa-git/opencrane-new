@@ -386,3 +386,25 @@ async function expiredScannerCannotBypassFleetGuard() {
   assert.equal(result.calls.length, 0);
 }
 test('an expired installed scanner cannot bypass the fleet guard', expiredScannerCannotBypassFleetGuard);
+
+function runsWarmUp(args: string[]) {
+  return args.includes('infra/package/scheduled-backup-checkpoints.ts');
+}
+
+async function warmsUpdatedPackage() {
+  const result = await updateFixture(false);
+  const warmUp = result.calls.findIndex(runsWarmUp);
+  assert.ok(warmUp > 0, 'Wait for projections and dispatcher after applying the update');
+  const upgrades = result.calls.filter(isUpgrade);
+  for (const args of upgrades) {
+    assert.ok(args.includes('--set-json'), 'Pull onto the current nodes during each update');
+  }
+  function createsBackup(args: string[]) {
+    return args.includes('create') && args.includes('--from=cronjob/pilot-backup');
+  }
+  const backups = result.calls.filter(createsBackup);
+  assert.equal(backups.length, 2, 'Run the nightly backup with the new images as well');
+  assert.equal(result.locked, false);
+}
+
+test('an updated package completes warm-up before returning ready', warmsUpdatedPackage);
