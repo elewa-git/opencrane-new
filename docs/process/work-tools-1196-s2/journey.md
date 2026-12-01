@@ -82,7 +82,7 @@ checks. Reads check membership once after loading. The route's status and origin
 checks are small named functions. Request decisions read one saved event and
 reuse the existing tool-review check. No dependency or whole-stream read was added.
 
-The slice changes 563 lines of shipped code, counting additions and deletions.
+The journey source changed 563 lines of shipped code, counting additions and deletions.
 
 ## Earlier fresh startup: FAIL
 
@@ -96,3 +96,41 @@ corrected to collect and redact Docker and pod logs before the next teardown.
 Unused image caches and old package-runner caches were cleared. The node then
 reported healthy. Cache cleanup left running workloads and volumes in place.
 The slot and load wait was restarted before another fresh attempt.
+
+## Review fixes
+
+Source commit: `e4625f48b`.
+
+The branch was rebased onto `origin/main` successfully. Product behaviour is
+unchanged. The fresh-stack journey above remains PASS. A new journey is NOT RUN
+because this round adds a test, moves test setup and expands code for readability.
+
+The controlled race test starts with a current tool review. It saves a tool
+change after the model accepts that review and before the real conditional
+append. Removing only the tool sequence recheck made the test fail: the server
+returned HTTP 200 and saved the decision. With that recheck restored, it returns
+HTTP 503 with the underlying “Reviewed tool changed” error. The request stream
+stays at its earlier position and its read table still has no decision.
+
+The test was committed first. The shared database, projection, app and session
+setup now lives in `apps/server/test/support/addon-requests.ts`. Existing route
+tests use it. Refusal branches use braces, chained calls use named steps, and
+a comment explains why membership and the selected tool review must remain
+current when the event is appended. No access or input check was weakened.
+
+The slice now changes 633 lines of shipped code. No dependency was added.
+
+| Check for these fixes | Result |
+| --- | --- |
+| Backend route and event tests, twice on the final code | PASS — 6 tests each run |
+| Changed web tests, twice | PASS — 4 tests each run |
+| Full typecheck, including package and dev-stack code | PASS |
+| Changed-file ESLint | PASS — no warnings |
+| Event catalogue, Knip and changelog | PASS |
+| Whole-stream-read and lint-debt checks | PASS |
+| Markdown | PASS |
+| Public privacy and secret scans | PASS |
+
+All test, lint and typecheck commands use `nice -n 10`. Backend tests use the
+shared disposable PostgreSQL database and real NATS and OpenFGA fixtures.
+No full root test suite or secondary dev stack was started for this round.
