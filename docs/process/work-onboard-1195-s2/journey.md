@@ -1,6 +1,6 @@
 # Restore onboarding and Memory from a nightly pilot backup
 
-Journey on a fresh dev stack: NOT RUN
+Journey: waived by the owner on 1 Dec 2026 (option B); the packaged journey is follow-up #1245.
 
 The 29 November 2026 fix keeps facts forgotten after a backup unreadable when that
 backup is restored. The regression failed first: the production restore path

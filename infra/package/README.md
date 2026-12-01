@@ -98,8 +98,7 @@ Not built yet:
    stopped before services restart. It publishes the backup only after the stopped
    services are ready again; a failed restart keeps maintenance active.
    It encrypts the survey, persona and Memory keys with a separate backup key.
-   The database backup includes readable text from the Memory search tables, so
-   operators keep the full set in private backup storage.
+   Operators keep readable Memory search text from the database backup in private storage.
 9. **A developer restores a pilot.** An empty installation checks the backup and current
    Memory deletion evidence, returns the encrypted keys to private storage, and
    rebuilds tables and permissions. Members can read saved survey answers,
@@ -113,11 +112,10 @@ Not built yet:
    An older pilot is updated before its scanner timer is installed.
    An expired scanner can be replaced when its other approval checks pass and the
    update brings a fresh scanner and the required file mount. Storage and sign-in stay in place.
-11. **A developer checks or removes an install.** Fresh-install checks use new storage
-   and verify chat, its spending limit and unauthenticated refusal. Cleanup checks ownership before
-   removing only that stack's package.
-   Provider journey results name the failed step and its expected condition.
-   Checks refuse unreadable replies, check for leaked keys and keep failure details private.
+11. **A developer checks or removes an install.** Fresh checks verify chat, spending
+   and unauthenticated refusal; cleanup checks ownership before removing a package.
+   Provider journeys name failed steps and expected conditions, and refuse unreadable
+   replies or leaked keys without exposing failure details.
 
 ## How to run or test it
 

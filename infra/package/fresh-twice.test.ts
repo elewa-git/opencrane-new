@@ -325,6 +325,7 @@ async function copiesProductionImports() {
       const copiedSource = await readFile(copiedPath, 'utf8');
       const originalSource = await readFile(sourcePath, 'utf8');
       assert.equal(copiedSource, originalSource);
+    }
     const memoryModules = ['infra/package/pilot-member-keys.ts',
       'infra/package/pilot-memory-history.ts', 'infra/package/memory-restore-check.ts'];
     for (const module of memoryModules) {
