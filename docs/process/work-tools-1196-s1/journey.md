@@ -1,5 +1,71 @@
 # My tools on a fresh dev stack
 
+## Journey-only run on 1 December 2026: PASS
+
+Tested source: `28e0a1d2a69b561f119abb891cf3f6e48050a78d`.
+This run used the corrected driver from the fix round below. No product or driver
+change was needed.
+
+The slot and load wait began at 13:55 UTC. Slot 1 was claimed at 14:16 UTC,
+after the one-minute load stayed below 6 for five minutes, slot 1 reported free
+and no competing journey was detected. Slot 2 was excluded because it holds the
+live pilot. All stack commands and browser invocations used `DEV_STACK_ID=1`.
+
+Fresh startup used `infra/dev-stack/up.sh --fresh --id 1`,
+`DEV_OWNER_BOOTSTRAP=0` and `DEV_REAL_PROVIDER=0`. Startup, slot status and both
+guarded local TLS tool fixtures were **PASS**. The installation claim returned
+HTTP 201. All three invitation create calls and all three acceptance calls returned
+HTTP 200. The first admin invitation succeeded on its first attempt after the
+driver's existing 30-second claim wait.
+
+| Browser step | 1280 px | 390 px |
+| --- | --- | --- |
+| Open My tools from Settings and see the empty state without entering an ID | [PASS](journey-dec1/empty-1280.png) | [PASS](journey-dec1/empty-390.png) |
+| Review the personal-key server | [PASS](journey-dec1/review-personal-1280.png) | [PASS](journey-dec1/review-personal-390.png) |
+| See the published personal-key server | [PASS](journey-dec1/published-personal-1280.png) | [PASS](journey-dec1/published-personal-390.png) |
+| Recover the disabled Server URL through Add another server and enter the no-key address | [PASS](journey-dec1/no-key-source-1280.png) | [PASS](journey-dec1/no-key-source-390.png) |
+| Review the no-key server | [PASS](journey-dec1/review-none-1280.png) | [PASS](journey-dec1/review-none-390.png) |
+| See the published no-key server | [PASS](journey-dec1/published-none-1280.png) | [PASS](journey-dec1/published-none-390.png) |
+| See Needs your account for the personal tool and Ready for you for the no-key tool | [PASS](journey-dec1/before-connection-1280.png) | [PASS](journey-dec1/before-connection-390.png) |
+| Connect and verify a personal key, retaining Needs your account until selection | [PASS](journey-dec1/verified-1280.png) | [PASS](journey-dec1/verified-390.png) |
+| Select the verified key and reload My tools with both tools Ready for you | [PASS](journey-dec1/ready-1280.png) | [PASS](journey-dec1/ready-390.png) |
+| See Not available to you and An owner or admin can give you access for both tools | [PASS](journey-dec1/refused-1280.png) | [PASS](journey-dec1/refused-390.png) |
+| Refuse direct connection reads for both tools with HTTP 403 and access_required | PASS | PASS |
+
+Both widths shared one fresh installation. Personal-server publication was confirmed
+at 390 px and checked at 1280 px. No-key publication was confirmed at 1280 px and
+checked at 390 px. Before adding the no-key server, the driver restored the earlier
+discovery, selected Add another server and asserted that the address was empty.
+The no-key address was then editable at both widths. The phone connection was
+revoked through My tools before repeating key verification and selection at 1280 px.
+The browser checked that pages did not overflow horizontally. The 22 screenshots
+mask key inputs and email text; no keys are included in this receipt.
+
+The free model stand-in spent **0 cents**. Real-provider commands and package
+installation were **NOT RUN** in this journey-only dev-stack run. The package
+fixture limitation recorded below remains outside this run.
+
+Startup, service and browser logs were saved privately before teardown. Raw files
+include `startup.log`, `transport.log`, `browser.log`, `service-stage-b-server.log`,
+`wait.log`, `status.log` and `down.log`. Raw logs are not committed.
+`infra/dev-stack/down.sh --id 1` passed and the final slot-1 status was **free**.
+
+### Checks for this journey-only update
+
+**PASS:** typecheck (workspaces, package and dev stack), three focused driver tests
+under Vitest, Markdown lint, event catalogue (175 matching types), Knip, changelog
+lint, public privacy scan and secret scan. Knip reported two existing configuration
+hints. An initial extra driver-test command used Node's test runner and failed before
+running the Vitest tests; the corrected Vitest command passed all three.
+
+Changed-file ESLint and a full root test suite were **NOT RUN**. This update changes
+only this receipt and PNG evidence. All lint, typecheck and test commands used
+`nice -n 10`.
+
+[CI for the tested head](https://github.com/elewa-git/opencrane-new/actions/runs/46658402752)
+was **PASS** for checks, all four test shards and both fixture jobs. CI for the
+receipt commit is pending its push.
+
 ## Fix round on 1 December 2026
 
 Tested source: `3ddccaf5f035a35438738d1fea2758a63f37c9ea`.
