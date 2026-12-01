@@ -14,7 +14,7 @@ fi
 mkdir -p .tools
 download=$(mktemp .tools/cosign.XXXXXX)
 trap 'rm -f "$download"' EXIT HUP INT TERM
-curl -fsSL --retry 3 --max-time 90 \
+curl -fsSL --retry 3 --retry-all-errors --retry-delay 5 --max-time 90 \
   "https://github.com/sigstore/cosign/releases/download/v$version/cosign-linux-amd64" -o "$download"
 printf '%s  %s\n' "$checksum" "$download" | sha256sum -c -
 chmod 755 "$download"

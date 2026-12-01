@@ -31,7 +31,7 @@ download_dir=$(mktemp -d "${TMPDIR:-/tmp}/opencrane-lychee.XXXXXX")
 trap 'rm -rf "$download_dir"' EXIT HUP INT TERM
 archive_path=$download_dir/$archive
 
-curl --fail --location --retry 3 \
+curl --fail --location --retry 3 --retry-all-errors --retry-delay 5 \
   "https://github.com/lycheeverse/lychee/releases/download/lychee-v$version/$archive" \
   --output "$archive_path"
 
