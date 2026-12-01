@@ -72,13 +72,13 @@ async function historyFixture() {
   const laterEvents = [forgotten];
   await source.seed(laterEvents);
   const history = await captureMemoryHistory(source.store, 'dev');
-  const metadata = Buffer.from(JSON.stringify(history));
-  await writeFile(join(directory, 'current-memory-events.json'), metadata,
-    { mode: 0o600 });
   const currentArchive = join(directory, 'current-member-keys');
-  async function refreshEvidence() {
+  async function refreshEvidence(currentHistory = history) {
+    const metadata = Buffer.from(JSON.stringify(currentHistory));
+    await writeFile(join(directory, 'current-memory-events.json'), metadata,
+      { mode: 0o600 });
     await rm(currentArchive, { force: true });
-    const identity = currentMemoryArchiveIdentity(history, metadata);
+    const identity = currentMemoryArchiveIdentity(currentHistory, metadata);
     await captureMemberKeys(currentArchive, identity, keyFile, directories);
   }
   await refreshEvidence();
@@ -149,14 +149,16 @@ async function refusesUnusableEvidence(fault: string) {
   const fixture = await historyFixture();
   await fixture.erase();
   const file = join(fixture.directory, 'current-memory-events.json');
-  if (fault === 'missing history') await rm(file);
+  if (fault === 'missing history') {
+    await rm(file);
+  }
   if (fault === 'older history') {
     const history = { silo: 'dev', sequence: 2, events: [] };
-    await writeFile(file, JSON.stringify(history));
+    await fixture.refreshEvidence(history);
   }
   if (fault === 'another silo') {
     const history = { silo: 'other', sequence: 4, events: [] };
-    await writeFile(file, JSON.stringify(history));
+    await fixture.refreshEvidence(history);
   }
   if (fault === 'missing next marker' || fault === 'missing forgotten key') {
     const reference = fault === 'missing next marker' ? 'child-3' : 'root-1';
@@ -164,27 +166,41 @@ async function refusesUnusableEvidence(fault: string) {
     await rm(join(fixture.directories.memory, name));
     await fixture.refreshEvidence();
   }
-  await expect(withCurrentMemoryErasures(fixture.archived,
-    fixture.directory, fixture.backup, fixture.keyFile)).rejects.toThrow('keys are missing');
+  const refusal = withCurrentMemoryErasures(fixture.archived,
+    fixture.directory, fixture.backup, fixture.keyFile);
+  if (fault === 'older history' || fault === 'another silo') {
+    await expect(refusal).rejects.toMatchObject({ cause: {
+      message: 'Current Memory evidence predates the backup or belongs to another silo',
+    } });
+  } else {
+    await expect(refusal).rejects.toThrow('keys are missing');
+  }
 }
 it.each(['missing history', 'older history', 'another silo', 'missing next marker',
   'missing forgotten key'])(
   'refuses %s before installing archived keys', refusesUnusableEvidence);
 
 let sourceRunning = false;
+let writerPod: 'running' | 'terminating' | undefined;
 async function stoppedSource(args: string[]) {
   if (args[1] === 'deployments') {
     const replicas = sourceRunning ? 1 : 0;
     const items = [{ spec: { replicas } }, { spec: { replicas } }];
     return JSON.stringify({ items });
   }
-  return JSON.stringify({ items: [] });
+  const items = [];
+  if (writerPod) {
+    const deletionTimestamp = writerPod === 'terminating' ? '2026-11-30T12:00:00Z' : undefined;
+    items.push({ metadata: { name: 'worker-dispatcher-1', deletionTimestamp },
+      status: { phase: 'Running' } });
+  }
+  return JSON.stringify({ items });
 }
 vi.mock('./pilot-restore-kube.ts', function sourceBoundary() {
   return { restoreKube: stoppedSource };
 });
 
-async function exportsCurrentEvidenceFromStoppedSource() {
+async function exportFixture() {
   const fixture = await historyFixture();
   await fixture.erase();
   const output = join(fixture.directory, 'export');
@@ -196,33 +212,59 @@ async function exportsCurrentEvidenceFromStoppedSource() {
     vi.stubEnv(name, value);
   }
   vi.stubEnv('SILO_ID', 'dev');
-  try {
-    await exportCurrentMemoryEvidence(output, fixture.keyFile);
-    const encrypted = await readFile(join(output, 'current-member-keys'));
-    const reference = Object.keys(fixture.archived.memory)[0]!;
-    expect(encrypted.toString('utf8')).not.toContain(reference);
-    const merged = await withCurrentMemoryErasures(fixture.archived,
-      output, fixture.backup, fixture.keyFile);
-    expect(Object.keys(merged.memory)).toHaveLength(5);
-    expect(Object.values(merged.memory)).toEqual(['', '', '', '', '']);
-    await expect(exportCurrentMemoryEvidence(output, fixture.keyFile)).rejects.toMatchObject({
-      cause: { code: 'EEXIST' },
-    });
-  } finally {
+  async function restoreEnvironment() {
+    sourceRunning = false;
+    writerPod = undefined;
     pilotKeyDirectories.memory = previous.memory;
     pilotKeyDirectories.personal = previous.personal;
     vi.unstubAllEnvs();
   }
+  onTestFinished(restoreEnvironment);
+  return { ...fixture, output };
+}
+
+async function exportsCurrentEvidenceFromStoppedSource() {
+  const fixture = await exportFixture();
+  const output = fixture.output;
+  await exportCurrentMemoryEvidence(output, fixture.keyFile);
+  const encrypted = await readFile(join(output, 'current-member-keys'));
+  const reference = Object.keys(fixture.archived.memory)[0]!;
+  expect(encrypted.toString('utf8')).not.toContain(reference);
+  const merged = await withCurrentMemoryErasures(fixture.archived,
+    output, fixture.backup, fixture.keyFile);
+  expect(Object.keys(merged.memory)).toHaveLength(5);
+  expect(Object.values(merged.memory)).toEqual(['', '', '', '', '']);
+  await expect(exportCurrentMemoryEvidence(output, fixture.keyFile)).rejects.toMatchObject({
+    cause: { code: 'EEXIST' },
+  });
 }
 it('exports checked current history and markers without changing the stopped source',
   exportsCurrentEvidenceFromStoppedSource);
 
-async function refusesRunningSource() {
-  sourceRunning = true;
-  try {
-    await expect(exportCurrentMemoryEvidence('/unused')).rejects.toThrow();
-  } finally {
-    sourceRunning = false;
+async function refusesActiveSource(condition: string) {
+  const fixture = await exportFixture();
+  sourceRunning = condition === 'deployment';
+  if (condition === 'running pod') {
+    writerPod = 'running';
   }
+  if (condition === 'terminating pod') {
+    writerPod = 'terminating';
+  }
+  const issue = { code: 'too_big', path: ['items'], maximum: 0 };
+  const refusal = exportCurrentMemoryEvidence(fixture.output, fixture.keyFile);
+  if (condition === 'deployment') {
+    const expectedIssue = expect.objectContaining({ code: 'invalid_value',
+      path: ['items', 0, 'spec', 'replicas'], values: [0] });
+    await expect(refusal).rejects.toMatchObject({ name: 'ZodError',
+      issues: expect.arrayContaining([expectedIssue]) });
+  } else {
+    await expect(refusal).rejects.toMatchObject({ name: 'ZodError', issues: [issue] });
+  }
+  await expect(readFile(join(fixture.output, 'current-member-keys')))
+    .rejects.toMatchObject({ code: 'ENOENT' });
+  sourceRunning = false;
+  writerPod = undefined;
+  await expect(exportCurrentMemoryEvidence(fixture.output, fixture.keyFile)).resolves.toBeUndefined();
 }
-it('refuses an evidence export while source admission is active', refusesRunningSource);
+it.each(['deployment', 'running pod', 'terminating pod'])(
+  'refuses evidence export with an active %s using an otherwise valid source', refusesActiveSource);
