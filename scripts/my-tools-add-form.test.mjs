@@ -37,7 +37,9 @@ function addForm(hasSavedRegistration = false) {
 
   function getByRole(role, options) {
     expect(role).toBe('button');
-    if (options.name === 'Add another server') return another;
+    if (options.name === 'Add another server') {
+      return another;
+    }
     expect(options.name).toBe('Check status');
     return status;
   }

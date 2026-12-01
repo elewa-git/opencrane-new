@@ -22,7 +22,9 @@ export function registerMyTools(app: FastifyInstance, config: AuthConfig,
   async function handler(request: FastifyRequest, reply: FastifyReply) {
     reply.header('cache-control', 'no-store');
     const session = sessionFor(request, config, new Date());
-    if (!session) return reply.code(401).send(personalConnectionRefusal('no_session'));
+    if (!session) {
+      return reply.code(401).send(personalConnectionRefusal('no_session'));
+    }
     if (!isOrganisationSession(config, session)) {
       return reply.code(403).send(personalConnectionRefusal('wrong_organisation'));
     }
@@ -69,7 +71,9 @@ async function readMyTools(options: GroupOptions, catalogue: Catalogue, memberId
 }
 
 function displayName({ name, serverId }: IntegrationRow) {
-  if (/^[a-f0-9]{64}$/iu.test(name) && name.toLowerCase() === serverId) return 'Unnamed tool';
+  if (/^[a-f0-9]{64}$/iu.test(name) && name.toLowerCase() === serverId) {
+    return 'Unnamed tool';
+  }
   return name;
 }
 
@@ -77,9 +81,13 @@ const unavailable = { status: 'unavailable', canManageConnection: false } as con
 
 async function toolAvailability(options: GroupOptions, catalogue: Catalogue, memberId: string,
   server: IntegrationRow): Promise<Pick<MyTool, 'status' | 'canManageConnection'>> {
-  if (server.status.kind !== 'ready' || server.toolsAllowed === 0) return unavailable;
+  if (server.status.kind !== 'ready' || server.toolsAllowed === 0) {
+    return unavailable;
+  }
   const policy = await catalogue.tools(options.silo, server.serverId);
-  if (!isToolPolicyAvailable(policy) || !policy.connectionId) return unavailable;
+  if (!isToolPolicyAvailable(policy) || !policy.connectionId) {
+    return unavailable;
+  }
   const { store, binding } = options;
   try {
     if (policy.accountMode === 'none') {
@@ -97,7 +105,9 @@ async function toolAvailability(options: GroupOptions, catalogue: Catalogue, mem
     return unavailable;
   } catch (error) {
     // Keep a denied tool in the list without returning any account or grant details.
-    if (error instanceof MemberAccessRefused) return unavailable;
+    if (error instanceof MemberAccessRefused) {
+      return unavailable;
+    }
     throw error;
   }
 }

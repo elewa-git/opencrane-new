@@ -99,7 +99,9 @@ export class ToolConnections implements OnInit, OnDestroy {
   }
 
   protected refresh(): void {
-    if (this.loadState() === 'loading') return;
+    if (this.loadState() === 'loading') {
+      return;
+    }
     void this.load(false);
   }
 
@@ -382,7 +384,9 @@ export class MyTools implements OnInit, OnDestroy {
   private async load(signal: AbortSignal): Promise<void> {
     try {
       const reply = await fetch('/api/my/tools', { cache: 'no-store', signal });
-      if (signal.aborted) return;
+      if (signal.aborted) {
+        return;
+      }
       if (reply.status === 401 || reply.status === 403) {
         this.tools.set([]);
         this.activeServerId.set('');
@@ -396,7 +400,9 @@ export class MyTools implements OnInit, OnDestroy {
       this.tools.set(rows);
       this.loadState.set('ready');
     } catch (error) {
-      if (signal.aborted) return;
+      if (signal.aborted) {
+        return;
+      }
       const cause = error instanceof Error ? error.name : 'Unknown';
       console.warn('My tools could not load', { cause });
       this.loadState.set('failed');

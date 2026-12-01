@@ -21,24 +21,30 @@ function view(serverId = '') {
   return { fixture, element };
 }
 
-describe('The My tools list', () => {
-  afterEach(() => {
-    vi.restoreAllMocks();
-    TestBed.resetTestingModule();
-  });
+function restoreTestState() {
+  vi.restoreAllMocks();
+  TestBed.resetTestingModule();
+}
 
-  it('shows the empty state without asking for an ID', async () => {
-    const fetchTools = vi.spyOn(globalThis, 'fetch').mockReturnValue(response({ rows: [] }));
+function myToolsList() {
+  afterEach(restoreTestState);
+
+  async function emptyState() {
+    const fetchTools = vi.spyOn(globalThis, 'fetch');
+    fetchTools.mockReturnValue(response({ rows: [] }));
     const { fixture, element } = view();
-    await vi.waitFor(() => {
+    function emptyList() {
       fixture.detectChanges();
       expect(element.textContent).toContain('No tools have been added yet.');
-    });
+    }
+    await vi.waitFor(emptyList);
     expect(fetchTools.mock.calls[0]?.[0]).toBe('/api/my/tools');
     expect(element.querySelector('input')).toBeNull();
-  });
+  }
 
-  it('names all tools, shows the three statuses and opens the existing key form', async () => {
+  it('shows the empty state without asking for an ID', emptyState);
+
+  async function toolStatusesAndKeyForm() {
     function read(url: RequestInfo | URL) {
       if (url === '/api/my/tools') return response({ rows: [personal, ready, unavailable] });
       if (url === '/api/my/tools/personal-tool/profiles?limit=20') {
@@ -50,12 +56,14 @@ describe('The My tools list', () => {
       }
       return response({}, 404);
     }
-    vi.spyOn(globalThis, 'fetch').mockImplementation(read);
+    const fetchTools = vi.spyOn(globalThis, 'fetch');
+    fetchTools.mockImplementation(read);
     const { fixture, element } = view();
-    await vi.waitFor(() => {
+    function readyTool() {
       fixture.detectChanges();
       expect(element.textContent).toContain('Ready for you');
-    });
+    }
+    await vi.waitFor(readyTool);
     expect(element.textContent).toContain('Needs your account');
     expect(element.textContent).toContain('Not available to you');
     expect(element.textContent).toContain('owner or admin');
@@ -69,25 +77,38 @@ describe('The My tools list', () => {
     const connect = rows[0]?.querySelector('button');
     expect(connect?.textContent?.trim()).toBe('Connect');
     connect?.click();
-    await vi.waitFor(() => {
+    function keyForm() {
       fixture.detectChanges();
       expect(element.querySelector('input[type="password"]')).not.toBeNull();
-    });
-  });
+    }
+    await vi.waitFor(keyForm);
+  }
 
-  it('only opens chat links for tools the member can connect', async () => {
-    const fetchTools = vi.spyOn(globalThis, 'fetch')
-      .mockReturnValue(response({ rows: [personal, unavailable] }));
+  it('names all tools, shows the three statuses and opens the existing key form',
+    toolStatusesAndKeyForm);
+
+  async function chatLinks() {
+    const fetchTools = vi.spyOn(globalThis, 'fetch');
+    fetchTools.mockReturnValue(response({ rows: [personal, unavailable] }));
     const { fixture, element } = view('other-tool');
-    await vi.waitFor(() => {
+    function unavailableTool() {
       fixture.detectChanges();
       expect(element.textContent).toContain('Not available to you');
-    });
-    expect(fetchTools.mock.calls.map(([url]) => url)).toEqual(['/api/my/tools']);
-  });
-});
+    }
+    await vi.waitFor(unavailableTool);
+    function requestUrl([url]: Parameters<typeof fetch>) {
+      return url;
+    }
+    const requestedUrls = fetchTools.mock.calls.map(requestUrl);
+    expect(requestedUrls).toEqual(['/api/my/tools']);
+  }
 
-it('refreshes the list when the member selects their verified key', async () => {
+  it('only opens chat links for tools the member can connect', chatLinks);
+}
+
+describe('The My tools list', myToolsList);
+
+async function refreshAfterKeySelection() {
   let selected = false;
   function serve(url: RequestInfo | URL, request?: RequestInit) {
     if (url === '/api/my/tools') {
@@ -117,7 +138,8 @@ it('refreshes the list when the member selects their verified key', async () => 
       status: 'verified', generation: 1, adminBlocked: false, serverAvailable: true,
       callsAvailable: false });
   }
-  vi.spyOn(globalThis, 'fetch').mockImplementation(serve);
+  const fetchTools = vi.spyOn(globalThis, 'fetch');
+  fetchTools.mockImplementation(serve);
   try {
     const { fixture, element } = view('personal-tool');
     function keyInput() {
@@ -149,4 +171,6 @@ it('refreshes the list when the member selects their verified key', async () => 
     vi.restoreAllMocks();
     TestBed.resetTestingModule();
   }
-});
+}
+
+it('refreshes the list when the member selects their verified key', refreshAfterKeySelection);
