@@ -38,3 +38,27 @@ async function cleansFailedWrite() {
   expect(result.recovered.result.bytes).toHaveLength(5_592_408);
 }
 it('removes a partial write and reports storage exhaustion before recovering', cleansFailedWrite);
+
+async function boundsConcurrentReplies() {
+  const value = await limitedVolume('parallel');
+  const refusalSchema = z.object({ reason: z.literal('storage_full'), error: z.string() });
+  const replySchema = z.object({ response: z.union([pageSchema, refusalSchema]) });
+  const resultSchema = z.object({ replies: z.array(replySchema), total: z.number() });
+  const result = resultSchema.parse(value);
+  expect(result.replies).toHaveLength(4);
+  let successes = 0;
+  let refusals = 0;
+  for (const reply of result.replies) {
+    if ('result' in reply.response) {
+      expect(reply.response.result.bytes).toHaveLength(5_592_408);
+      successes++;
+    } else {
+      expect(reply.response.error).toContain('storage');
+      refusals++;
+    }
+  }
+  expect(successes).toBe(1);
+  expect(refusals).toBe(3);
+  expect(result.total).toBeLessThanOrEqual(7 * 1024 * 1024);
+}
+it('keeps four concurrent maximum replies within the shared volume limit', boundsConcurrentReplies);

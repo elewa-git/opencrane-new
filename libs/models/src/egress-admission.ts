@@ -142,7 +142,9 @@ async function checkAccess(actor: BudgetActor, binding: Binding, claims: EgressC
 async function checkRules(actor: BudgetActor, claims: EgressCapability, fresh: Fresh) {
   fresh.include(egressPolicySubject(actor.silo));
   const policy = await readEgressDomains(actor.store, actor.silo, fresh.deadline);
-  if (policy.sequence !== claims.siloPosition) throw new MissingRule('domain_setting_changed');
+  if (policy.sequence !== claims.siloPosition) {
+    throw new MissingRule('domain_setting_changed');
+  }
   if (policy.domains.length > 0 && !policy.domains.includes(claims.host)) {
     throw new MissingRule('domain_not_allowed');
   }

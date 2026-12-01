@@ -5,10 +5,10 @@ through the organisation’s gateway. A blank list allows every domain.
 
 ## What it is responsible for
 
-- Read the organisation’s current saved domain list.
-- Check the caller’s admin rights before reading or saving settings.
-- Save one event when the list changes and reject an edit based on an old version.
-- Return the saved result when the latest command is repeated with the same fields.
+- Reads the organisation’s current saved domain list.
+- Checks the caller’s admin rights before reading or saving settings.
+- Saves one event when the list changes and rejects an edit based on an old version.
+- Returns the saved result when the latest command is repeated with the same fields.
 
 ## Main files
 

@@ -29,7 +29,9 @@ const UNAVAILABLE_APPROVALS = { waiting: unavailableWaiting, renew: unavailableR
 
 function startWebAccess(directory: string | undefined, gateway: string,
   turns: Map<string, ProxyGrant>, callers: ReturnType<typeof privateCallers>) {
-  if (!directory) return undefined;
+  if (!directory) {
+    return undefined;
+  }
   function permitsWeb(turnId: string) {
     // Keep private grants out of the shell web exchange, including renewed grants.
     return callers.permits(undefined, turnId);

@@ -5,7 +5,9 @@ export async function readEgressDomains(store: EventStore, silo: string, deadlin
   const subject = egressPolicySubject(silo);
   const sequence = await store.head(subject, deadline);
   const domains: string[] = [];
-  if (sequence === 0) return { domains, sequence };
+  if (sequence === 0) {
+    return { domains, sequence };
+  }
   const saved = await readEventAt(store, subject, sequence, deadline);
   if (!saved || saved.event.silo !== silo || saved.event.type !== 'egress.domains_set') {
     throw new Error('Domain setting unavailable');

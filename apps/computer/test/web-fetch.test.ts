@@ -13,7 +13,9 @@ async function returnsPlainGatewayRefusal() {
   await once(gateway, 'listening');
   try {
     const address = gateway.address();
-    if (!address || typeof address === 'string') throw new Error('Missing gateway listener');
+    if (!address || typeof address === 'string') {
+      throw new Error('Missing gateway listener');
+    }
     const { fetchThroughGateway } = await import('../src/web-fetch.ts');
     const grant = { computer: 'computer-pass', token: 'turn-pass', turnId: 'turn',
       expires: Date.now() + 60_000 };
@@ -35,8 +37,9 @@ async function fetchesAndChecksRedirects() {
   const gateway = await webGateway();
   try {
     const page = await gateway.run('https://example.com/page');
-    expect(page).toEqual({ status: 200, contentType: 'text/plain',
-      bytes: Buffer.from('Example website through the gateway.').toString('base64') });
+    const content = Buffer.from('Example website through the gateway.');
+    const bytes = content.toString('base64');
+    expect(page).toEqual({ status: 200, contentType: 'text/plain', bytes });
     const refused = await gateway.run('https://example.com/redirect');
     const refusal = z.object({ error: z.string() }).parse(refused);
     expect(refusal.error).toContain('Authorisation refused');
@@ -48,7 +51,9 @@ async function fetchesAndChecksRedirects() {
       '{"host":"example.com","port":443}', '{"host":"example.com","port":443}',
       '{"host":"blocked.example.org","port":443}',
     ]);
-  } finally { await gateway.close(); }
+  } finally {
+    await gateway.close();
+  }
 }
 it('fetches HTTPS through CONNECT and rechecks a redirect destination', fetchesAndChecksRedirects);
 
@@ -60,6 +65,8 @@ async function abortsAnUnfinishedPage() {
     const refusal = z.object({ error: z.string() }).parse(result);
     expect(refusal.error).toMatch(/abort/iu);
     expect(gateway.requests).toEqual(['/slow']);
-  } finally { await gateway.close(); }
+  } finally {
+    await gateway.close();
+  }
 }
 it('returns a failure when a page stops responding after its headers', abortsAnUnfinishedPage);

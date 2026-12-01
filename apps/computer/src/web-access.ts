@@ -30,12 +30,16 @@ export function webAccess(directory: string, gateway: string, turns: Map<string,
   const files = webRequests(directory, execute);
   function drop(turnId: string) {
     for (const [controller, activeTurn] of pending) {
-      if (activeTurn === turnId) controller.abort();
+      if (activeTurn === turnId) {
+        controller.abort();
+      }
     }
   }
   function close() {
     files.close();
-    for (const controller of pending.keys()) controller.abort();
+    for (const controller of pending.keys()) {
+      controller.abort();
+    }
   }
   return { drop, close };
 }

@@ -55,6 +55,8 @@ function egressCapabilityRoute(decisionUrl: string, issuer: string) {
 }
 
 export function egressGatewayRoutes(decisionUrl: string | undefined, issuer: string) {
-  if (decisionUrl === undefined) return [];
+  if (decisionUrl === undefined) {
+    return [];
+  }
   return [egressGatewayRoute(decisionUrl, issuer), egressCapabilityRoute(decisionUrl, issuer)];
 }

@@ -15,20 +15,28 @@ export async function webGateway() {
   const destinations: string[] = [];
   const requests: string[] = [];
   const headerNames: string[] = [];
-  function track(socket: Socket) { sockets.add(socket); }
+  function track(socket: Socket) {
+    sockets.add(socket);
+  }
   const page = websitePage(requests, headerNames);
   const website = secureServer(credentials, page);
   website.on('connection', track);
   website.listen(0, '127.0.0.1');
   await once(website, 'listening');
   const siteAddress = website.address();
-  if (!siteAddress || typeof siteAddress === 'string') throw new Error('No website');
+  if (!siteAddress || typeof siteAddress === 'string') {
+    throw new Error('No website');
+  }
   const sitePort = siteAddress.port;
   function capability(request: IncomingMessage, response: ServerResponse) {
     const chunks: Buffer[] = [];
-    function data(chunk: Buffer) { chunks.push(chunk); }
+    function data(chunk: Buffer) {
+      chunks.push(chunk);
+    }
     function end() {
-      destinations.push(Buffer.concat(chunks).toString('utf8'));
+      const body = Buffer.concat(chunks);
+      const text = body.toString('utf8');
+      destinations.push(text);
       response.setHeader('content-type', 'application/json');
       response.end('{"value":"test-pass"}');
     }
@@ -54,7 +62,9 @@ export async function webGateway() {
     outgoing.on('close', closePair);
     function ready() {
       incoming.write('HTTP/1.1 200 Connection Established\r\n\r\n');
-      if (head.length) outgoing.write(head);
+      if (head.length) {
+        outgoing.write(head);
+      }
       incoming.pipe(outgoing);
       outgoing.pipe(incoming);
     }
@@ -65,13 +75,17 @@ export async function webGateway() {
   gateway.listen(0, '127.0.0.1');
   await once(gateway, 'listening');
   const address = gateway.address();
-  if (!address || typeof address === 'string') throw new Error('No gateway');
+  if (!address || typeof address === 'string') {
+    throw new Error('No gateway');
+  }
   const gatewayPort = address.port;
   function run(url: string, timeout = 5000) {
     return runWebRequest(url, `http://127.0.0.1:${gatewayPort}`, `${directory}/cert`, timeout);
   }
   async function close() {
-    for (const socket of sockets) socket.destroy();
+    for (const socket of sockets) {
+      socket.destroy();
+    }
     const siteClosed = once(website, 'close');
     const gatewayClosed = once(gateway, 'close');
     website.close();

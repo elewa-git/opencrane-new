@@ -1,8 +1,8 @@
 import { TestBed } from '@angular/core/testing';
 import { afterEach, expect, it, vi } from 'vitest';
+import { WebDomains } from './web-domains';
 
 async function savesAndClearsDomains() {
-  const { WebDomains } = await import('./web-domains');
   const replies = [
     new Response(JSON.stringify({ domains: [], sequence: 0 })),
     new Response(JSON.stringify({ domains: ['example.com'], sequence: 12 })),
@@ -20,7 +20,9 @@ async function savesAndClearsDomains() {
   fixture.detectChanges();
   const element = settingsElement(fixture.nativeElement);
   const field = element.querySelector('textarea');
-  if (!field) throw new Error('Missing domain list');
+  if (!field) {
+    throw new Error('Missing domain list');
+  }
   const textarea = field;
   function ready() {
     fixture.detectChanges();
@@ -31,7 +33,9 @@ async function savesAndClearsDomains() {
   textarea.value = 'example.com';
   textarea.dispatchEvent(new Event('input'));
   const form = element.querySelector('form');
-  if (!form) throw new Error('Missing settings form');
+  if (!form) {
+    throw new Error('Missing settings form');
+  }
   form.dispatchEvent(new Event('submit'));
   await fixture.whenStable();
   fixture.detectChanges();
@@ -50,20 +54,22 @@ async function savesAndClearsDomains() {
 }
 it('saves a list and clears it to allow every domain', savesAndClearsDomains);
 
-afterEach(function cleanup() {
+function cleanup() {
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
   TestBed.resetTestingModule();
-});
+}
+afterEach(cleanup);
 
 function savedCommand(options: RequestInit | undefined): unknown {
   const body = options?.body;
-  if (typeof body !== 'string') throw new Error('Missing settings command');
+  if (typeof body !== 'string') {
+    throw new Error('Missing settings command');
+  }
   return JSON.parse(body);
 }
 
 async function refusesNonAdminSettings() {
-  const { WebDomains } = await import('./web-domains');
   function refused() {
     return Promise.resolve(new Response('{}', { status: 403 }));
   }
@@ -83,15 +89,17 @@ async function refusesNonAdminSettings() {
 it('clears and disables the domain setting when admin access is refused', refusesNonAdminSettings);
 
 function settingsElement(value: unknown) {
-  if (!(value instanceof HTMLElement)) throw new Error('Missing web access settings');
+  if (!(value instanceof HTMLElement)) {
+    throw new Error('Missing web access settings');
+  }
   return value;
 }
 
 function ignoreWarning() {}
 
 async function recordsReadFailureWithoutPrivateText() {
-  const { WebDomains } = await import('./web-domains');
-  const diagnostic = vi.spyOn(console, 'warn').mockImplementation(ignoreWarning);
+  const diagnostic = vi.spyOn(console, 'warn');
+  diagnostic.mockImplementation(ignoreWarning);
   function unavailable() {
     return Promise.reject(new TypeError('private-settings-canary'));
   }
@@ -113,8 +121,8 @@ it('keeps a safe diagnostic cause when the domain list cannot load',
   recordsReadFailureWithoutPrivateText);
 
 async function recordsUnknownSaveOutcome() {
-  const { WebDomains } = await import('./web-domains');
-  const diagnostic = vi.spyOn(console, 'warn').mockImplementation(ignoreWarning);
+  const diagnostic = vi.spyOn(console, 'warn');
+  diagnostic.mockImplementation(ignoreWarning);
   function settings(_url: string, options?: RequestInit) {
     if (options?.method === 'POST') {
       return Promise.resolve(new Response('private-settings-canary', { status: 503 }));

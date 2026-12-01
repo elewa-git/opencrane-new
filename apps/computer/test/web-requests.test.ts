@@ -5,7 +5,7 @@ import { promisify } from 'node:util';
 import { mkdir, mkdtemp, rm, readdir, readFile, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { expect, it, vi } from 'vitest';
-import { webRequests, type WebRequest } from '../src/web-requests.ts';
+import { webRequests, type WebRequest, type WebRefusalReason } from '../src/web-requests.ts';
 import { webAccess } from '../src/web-access.ts';
 import { proxy } from '../src/proxy.ts';
 import { proxyControl } from '../src/proxy-control.ts';
@@ -26,7 +26,9 @@ directory = Path(sys.argv.pop(1))
 functions['fetch_page'](directory)
 `;
   const args = ['-c', script, path, '--session', 'conversation', 'https://example.com/'];
-  if (output) args.push('--output', output);
+  if (output) {
+    args.push('--output', output);
+  }
   return exec('python3', args, { timeout: 10_000 });
 }
 async function exchangesFilesWithoutSockets() {
@@ -34,13 +36,16 @@ async function exchangesFilesWithoutSockets() {
   const received: WebRequest[] = [];
   function page(input: WebRequest) {
     received.push(input);
-    const result = { status: 200, contentType: 'text/plain',
-      bytes: Buffer.from('Fetched through the gateway.').toString('base64') };
+    const content = Buffer.from('Fetched through the gateway.');
+    const bytes = content.toString('base64');
+    const result = { status: 200, contentType: 'text/plain', bytes };
     return Promise.resolve(result);
   }
   const service = webRequests(path, page);
   try {
-    expect((await command(path)).stdout).toBe('Fetched through the gateway.');
+    const result = await command(path);
+    expect(result.stdout).toBe('Fetched through the gateway.');
+    expect(await readdir(`${path}/responses`)).toEqual([]);
     expect(received).toEqual([{ conversation: 'conversation', url: 'https://example.com/' }]);
     expect(await readdir(`${path}/requests`)).toEqual([]);
   } finally {
@@ -53,7 +58,9 @@ it('passes a shell fetch and its downloaded bytes through the file exchange',
 
 async function refusesWithoutLiveTurn() {
   const path = await directory();
-  function permits() { return true; }
+  function permits() {
+    return true;
+  }
   const service = webAccess(path, 'http://127.0.0.1:1', new Map(), permits);
   try {
     await expect(command(path)).rejects.toThrow('Web access requires a live assistant turn.');
@@ -87,14 +94,16 @@ it('refuses a private Memory grant before sending a web request to the gateway',
   refusesPrivateTurnWebRequest);
 
 async function keepsSafeFailureCause() {
-  const { vi } = await import('vitest');
   const path = await directory();
   const records: string[] = [];
   function recordFailure(chunk: string | Uint8Array) {
-    records.push(Buffer.from(chunk).toString('utf8'));
+    const bytes = Buffer.from(chunk);
+    const text = bytes.toString('utf8');
+    records.push(text);
     return true;
   }
-  const stderr = vi.spyOn(process.stderr, 'write').mockImplementation(recordFailure);
+  const stderr = vi.spyOn(process.stderr, 'write');
+  stderr.mockImplementation(recordFailure);
   const cause: NodeJS.ErrnoException = new Error('private-cause-canary');
   cause.code = 'ECONNRESET';
   function failed() {
@@ -154,6 +163,7 @@ async function servesWaitingRequest() {
     } finally {
       observer.close();
     }
+    expect(started).toBe(4);
     // Release a slot only after the fifth request has reached the watched directory.
     releases[0]!();
     async function fifthFinished() {
@@ -179,3 +189,34 @@ async function servesWaitingRequest() {
   }
 }
 it('serves a fifth request when an active fetch releases its slot', servesWaitingRequest);
+
+async function reportsRefusalReasons() {
+  const path = await directory();
+  function failed() {
+    return Promise.reject(new Error('Web request failed.'));
+  }
+  const service = webRequests(path, failed);
+  async function expectReply(name: string, expected: unknown) {
+    async function replied() {
+      const text = await readFile(`${path}/responses/${name}`, 'utf8');
+      expect(JSON.parse(text)).toEqual(expected);
+    }
+    await vi.waitFor(replied);
+  }
+  try {
+    const invalid = `${randomUUID()}.json`;
+    await writeFile(`${path}/requests/${invalid}`, '{}');
+    const invalidReason: WebRefusalReason = 'invalid_request';
+    const invalidReply = { reason: invalidReason, error: 'Web request refused.' };
+    await expectReply(invalid, invalidReply);
+    const valid = `${randomUUID()}.json`;
+    const input = { conversation: 'conversation', url: 'https://example.com/' };
+    await writeFile(`${path}/requests/${valid}`, JSON.stringify(input));
+    const failureReply = { reason: 'fetch_failed', error: 'Web request failed.' };
+    await expectReply(valid, failureReply);
+  } finally {
+    service.close();
+    await rm(path, { recursive: true, force: true });
+  }
+}
+it('names invalid input and fetch failures in file replies', reportsRefusalReasons);

@@ -77,7 +77,10 @@ Not built yet:
    running; losing the server connection clears all private turns and replies.
 6. **A command fetches a website.** In a Memory-free turn, `opencrane-web` asks the bridge
    to fetch it through the organisation’s gateway. The gateway checks the optional
-   domain list and current access. Other shell commands still cannot open network sockets.
+   domain list and current access. Up to four fetches run together; further requests
+   wait for a free place. The command removes each reply after reading it. If reply
+   storage fills up, it returns a clear error. Other shell commands still cannot open
+   network sockets.
 
 ## How to run or test it
 

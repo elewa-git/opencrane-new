@@ -34,8 +34,12 @@ async function setup(policy: 'absent' | 'allowed' | 'blocked' | 'empty' = 'absen
   const subject = egressPolicySubject('test');
   if (policy !== 'absent') {
     let domains: string[] = [];
-    if (policy === 'allowed') domains = [destination.host];
-    if (policy === 'blocked') domains = ['example.com'];
+    if (policy === 'allowed') {
+      domains = [destination.host];
+    }
+    if (policy === 'blocked') {
+      domains = ['example.com'];
+    }
     const saved = serverEvent({ silo: 'test', subject, commandId: randomUUID(), type: 'egress.domains_set',
       data: { domains, expectedSequence: 0, changedBy: 'alice' },
       principal: { kind: 'human', id: 'alice' } });

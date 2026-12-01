@@ -24,7 +24,9 @@ const logger = createLogger('egress-capability');
 async function issueEgressCapability(request: IncomingMessage, response: ServerResponse,
   store: EventStore, silo: string, identity: EgressServiceIdentity) {
   try {
-    if (request.method !== 'POST' || !identity.egress) throw new Error('Egress unavailable');
+    if (request.method !== 'POST' || !identity.egress) {
+      throw new Error('Egress unavailable');
+    }
     const destination = egressDestinationSchema.parse(JSON.parse(await readBody(request)));
     const verifier = tokenVerifier(identity.jwks, identity.issuer);
     const credentials = computerCredentials(store, verifier, silo);
@@ -37,7 +39,9 @@ async function issueEgressCapability(request: IncomingMessage, response: ServerR
     }
     const started = await readStreamSummary(store, silo, `computer-${computer.assistant}`,
       computerSummary, deadline, takeStart);
-    if (!started) throw new Error('Web access unavailable for this turn');
+    if (!started) {
+      throw new Error('Web access unavailable for this turn');
+    }
     requireEgressTurn(data(started.event));
     const policy = await readEgressDomains(store, silo, performance.now() + 2000);
     const operationId = randomUUID();

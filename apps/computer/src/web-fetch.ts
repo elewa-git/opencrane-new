@@ -39,8 +39,12 @@ async function capability(input: WebFetchInput, url: URL) {
   const body = JSON.stringify({ host: url.hostname, port: Number(url.port || 443) });
   const options = { method: 'POST', headers, body, signal: input.signal };
   const response = await fetch(`${input.gateway}/egress/capability`, options);
-  if (response.status === 401 || response.status === 403) throw new Error(AUTHORISATION_REFUSED);
-  if (!response.ok) throw new Error('The organisation’s gateway is unavailable.');
+  if (response.status === 401 || response.status === 403) {
+    throw new Error(AUTHORISATION_REFUSED);
+  }
+  if (!response.ok) {
+    throw new Error('The organisation’s gateway is unavailable.');
+  }
   return passSchema.parse(await response.json()).value;
 }
 
@@ -57,7 +61,9 @@ async function openTunnel(input: WebFetchInput, url: URL) {
   const reply: unknown[] = await connected;
   const [response, socket, initialData] = reply;
   if (!(response instanceof IncomingMessage) || !(socket instanceof Socket) ||
-      !Buffer.isBuffer(initialData)) throw new Error('Invalid gateway response.');
+      !Buffer.isBuffer(initialData)) {
+    throw new Error('Invalid gateway response.');
+  }
   if (response.statusCode !== 200) {
     socket.destroy();
     if (response.statusCode === 401 || response.statusCode === 403) {
@@ -65,14 +71,18 @@ async function openTunnel(input: WebFetchInput, url: URL) {
     }
     throw new Error('The organisation’s gateway could not connect to that website.');
   }
-  if (initialData.length) socket.unshift(initialData);
+  if (initialData.length) {
+    socket.unshift(initialData);
+  }
   return connect({ socket, servername: url.hostname, rejectUnauthorized: true });
 }
 
 async function readPage(input: WebFetchInput, url: URL) {
   const tunnel = await openTunnel(input, url);
   const agent = new Agent({ keepAlive: false });
-  function useTunnel() { return tunnel; }
+  function useTunnel() {
+    return tunnel;
+  }
   // Supply only the gateway tunnel. The HTTPS client must never resolve the website itself.
   agent.createConnection = useTunnel;
   const options: RequestOptions = { agent, signal: input.signal,
@@ -83,19 +93,27 @@ async function readPage(input: WebFetchInput, url: URL) {
   try {
     const reply: unknown[] = await pending;
     const response = reply[0];
-    if (!(response instanceof IncomingMessage)) throw new Error('Invalid website response.');
+    if (!(response instanceof IncomingMessage)) {
+      throw new Error('Invalid website response.');
+    }
     const chunks: Buffer[] = [];
     let size = 0;
     for await (const chunk of response) {
       const bytes: unknown = chunk;
-      if (!Buffer.isBuffer(bytes)) throw new Error('Invalid website response.');
+      if (!Buffer.isBuffer(bytes)) {
+        throw new Error('Invalid website response.');
+      }
       size += bytes.length;
-      if (size > MAX_RESPONSE_BYTES) throw new Error('The website response exceeds 4 MiB.');
+      if (size > MAX_RESPONSE_BYTES) {
+        throw new Error('The website response exceeds 4 MiB.');
+      }
       chunks.push(bytes);
     }
+    const body = Buffer.concat(chunks);
+    const encoded = body.toString('base64');
     return { status: response.statusCode ?? 502, location: response.headers.location,
       contentType: response.headers['content-type'] ?? 'application/octet-stream',
-      bytes: Buffer.concat(chunks).toString('base64') };
+      bytes: encoded };
   } finally {
     outgoing.destroy();
     tunnel.destroy();

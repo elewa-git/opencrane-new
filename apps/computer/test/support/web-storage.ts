@@ -6,7 +6,8 @@ import { webRequests } from '../../src/web-requests.ts';
 const directory = '/exchange';
 await mkdir(`${directory}/requests`);
 await mkdir(`${directory}/responses`);
-const bytes = Buffer.alloc(4 * 1024 * 1024, 'a').toString('base64');
+const content = Buffer.alloc(4 * 1024 * 1024, 'a');
+const bytes = content.toString('base64');
 function page() {
   return Promise.resolve({ status: 200, contentType: 'application/octet-stream', bytes });
 }
@@ -47,7 +48,15 @@ async function storedBytes() {
 }
 const service = webRequests(directory, page);
 try {
-  if (process.argv[2] === 'full') {
+  if (process.argv[2] === 'parallel') {
+    const pending = [];
+    for (let index = 0; index < 4; index++) {
+      pending.push(request());
+    }
+    const replies = await Promise.all(pending);
+    const total = await storedBytes();
+    console.log(JSON.stringify({ replies, total }));
+  } else if (process.argv[2] === 'full') {
     await writeFile(`${directory}/filler`, Buffer.alloc(7 * 1024 * 1024));
     const refused = await request();
     const files = await readdir(`${directory}/responses`);

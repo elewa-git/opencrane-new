@@ -227,7 +227,9 @@ async function keepsSearchAfterEnter() {
   fixture.detectChanges();
   expect(search.value).toBe('pricing');
   expect(root(fixture).querySelectorAll('.register-row')).toHaveLength(1);
-  expect(fetchSpy).toHaveBeenCalledTimes(2);
+  const registerReads = fetchSpy.mock.calls.filter(isIntegrationRegisterRead);
+  expect(registerReads).toHaveLength(1);
+  expect(fetchSpy).toHaveBeenCalledTimes(3);
 }
 
 describe('MCP register', () => {

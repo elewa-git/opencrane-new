@@ -11,3 +11,7 @@ Packaged computers now mount the web command's temporary storage, so startup doe
 not try to create it on a read-only filesystem.
 The application package checks the current gateway instructions against their
 reviewed source hashes before approving an install.
+
+Web fetches now report full or failed reply storage and remove partial writes. Stored
+replies stay within the computer's temporary volume, and a waiting fetch runs when
+one of the four active fetches finishes. Commands remove replies after reading them.

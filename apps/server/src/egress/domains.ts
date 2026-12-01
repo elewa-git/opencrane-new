@@ -10,7 +10,9 @@ import type { Binding } from '@opencrane/authz';
 export interface EgressOptions { silo: string; store: EventStore; binding: Binding }
 
 function requireSilo(options: EgressOptions) {
-  if (options.silo !== options.binding.silo) throw new Error('Wrong silo');
+  if (options.silo !== options.binding.silo) {
+    throw new Error('Wrong silo');
+  }
 }
 
 export async function readDomains(options: EgressOptions, memberId: string) {
@@ -26,17 +28,25 @@ export async function setDomains(options: EgressOptions, memberId: string, value
   await readActiveMember(options.store, options.binding, memberId, 'admin');
   const deadline = performance.now() + 10_000;
   const current = await readEgressDomains(options.store, options.silo, deadline);
+  // Check admin access before replay, then accept only the same caller and saved fields.
   if (current.saved?.event.commandId === input.commandId) {
     const saved = current.saved.event;
     const original = egressDomainsDataSchema.parse(saved.data);
     if (saved.principal?.id !== memberId || original.expectedSequence !== input.expectedSequence ||
-        original.domains.length !== input.domains.length) throw new ProviderConflict('Conflict');
+        original.domains.length !== input.domains.length) {
+      throw new ProviderConflict('Conflict');
+    }
     for (let index = 0; index < input.domains.length; index++) {
-      if (original.domains[index] !== input.domains[index]) throw new ProviderConflict('Conflict');
+      if (original.domains[index] !== input.domains[index]) {
+        throw new ProviderConflict('Conflict');
+      }
     }
     return egressDomainsStateSchema.parse({ domains: current.domains, sequence: current.sequence });
   }
-  if (current.sequence !== input.expectedSequence) throw new ProviderConflict('Conflict');
+  if (current.sequence !== input.expectedSequence) {
+    throw new ProviderConflict('Conflict');
+  }
+  // Read saved settings first so slow history reads cannot use up the short final access check.
   const membership = await currentMembership(options.store, options.silo, memberId,
     undefined, deadline);
   const fresh = await ownershipWriteAccess(options.store, membership.positions);
@@ -47,10 +57,13 @@ export async function setDomains(options: EgressOptions, memberId: string, value
   const event = serverEvent({ subject: egressPolicySubject(options.silo), silo: options.silo,
     type: 'egress.domains_set', commandId: input.commandId, data,
     principal: { kind: 'human', id: memberId } });
+  // Recheck access during the append so losing admin rights cannot save a new setting.
   const command = { event, expectedSequence: input.expectedSequence,
     checkAccess: fresh, deadline: fresh.deadline, historyChecked: true as const };
   const result = await options.store.append(command);
-  if (result.status !== 'appended') throw new ProviderConflict('Conflict');
+  if (result.status !== 'appended') {
+    throw new ProviderConflict('Conflict');
+  }
   return { domains: input.domains, sequence: result.sequence };
 }
 

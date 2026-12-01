@@ -55,31 +55,42 @@ export class WebDomains implements OnInit, OnDestroy {
   }
 
   protected edit(event: Event): void {
-    if (event.target instanceof HTMLTextAreaElement) this.text.set(event.target.value);
+    if (event.target instanceof HTMLTextAreaElement) {
+      this.text.set(event.target.value);
+    }
   }
 
   protected async load(): Promise<void> {
-    if (this.busy() || this.request.signal.aborted) return;
+    if (this.busy() || this.request.signal.aborted) {
+      return;
+    }
     this.busy.set(true);
     try {
       const response = await fetch('/api/org/egress/domains',
         { signal: this.request.signal, cache: 'no-store' });
       this.requireSuccess(response);
       const value: unknown = await response.json();
-      if (this.request.signal.aborted) return;
+      if (this.request.signal.aborted) {
+        return;
+      }
       this.showSaved(value);
     } catch (error) {
       if (!this.request.signal.aborted) {
         reportFailure(error, 'load');
         this.message.set('Could not load web access settings. Reload the saved list to try again.');
       }
-    } finally { this.busy.set(false); }
+    } finally {
+      this.busy.set(false);
+    }
   }
 
   protected async save(event: Event): Promise<void> {
     event.preventDefault();
-    if (!this.loaded() || this.busy() || this.request.signal.aborted) return;
-    const entries = this.text().split(/\s+/u);
+    if (!this.loaded() || this.busy() || this.request.signal.aborted) {
+      return;
+    }
+    const text = this.text();
+    const entries = text.split(/\s+/u);
     function notEmpty(value: string) {
       return value.length > 0;
     }
@@ -98,7 +109,9 @@ export class WebDomains implements OnInit, OnDestroy {
       const response = await fetch('/api/org/egress/domains', options);
       this.requireSuccess(response);
       const value: unknown = await response.json();
-      if (this.request.signal.aborted) return;
+      if (this.request.signal.aborted) {
+        return;
+      }
       this.showSaved(value);
     } catch (error) {
       if (!this.request.signal.aborted) {
@@ -106,7 +119,9 @@ export class WebDomains implements OnInit, OnDestroy {
         this.loaded.set(false);
         this.message.set('Save outcome unknown. Reload the saved list before trying again.');
       }
-    } finally { this.busy.set(false); }
+    } finally {
+      this.busy.set(false);
+    }
   }
 
   private showSaved(value: unknown): void {
@@ -114,8 +129,11 @@ export class WebDomains implements OnInit, OnDestroy {
     this.sequence = saved.sequence;
     this.text.set(saved.domains.join('\n'));
     this.loaded.set(true);
-    if (saved.domains.length === 0) this.message.set('Every domain is allowed.');
-    else this.message.set('Saved. Only the listed domains are allowed.');
+    if (saved.domains.length === 0) {
+      this.message.set('Every domain is allowed.');
+    } else {
+      this.message.set('Saved. Only the listed domains are allowed.');
+    }
   }
 
   private requireSuccess(response: Response): void {
@@ -125,6 +143,8 @@ export class WebDomains implements OnInit, OnDestroy {
       this.message.set('Web access settings require an owner or admin.');
       this.request.abort();
     }
-    if (!response.ok) throw new WebSettingsFailure(response.status);
+    if (!response.ok) {
+      throw new WebSettingsFailure(response.status);
+    }
   }
 }

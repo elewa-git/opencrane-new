@@ -845,7 +845,19 @@ The bridge selects a live Memory-free conversation grant, obtains a destination-
 the website certificate. Each redirect obtains a new pass and gateway decision.
 Requests allow at most five redirects, 4 MiB of reply bytes and 30 seconds, bounded
 also by the turn grant. Stop, expiry and proxy shutdown cancel pending requests.
-Four file requests may run together. Completed replies expire after one minute.
+Four file requests may run together. When one finishes, the bridge checks for waiting
+request files again. Replies are counted and written one at a time. Successful reply
+files share a 6 MiB allowance, including filesystem pages; the bridge refuses larger
+totals with `storage_full`. All reply files together stay within 7 MiB, leaving room
+for requests in the 8 MiB volume. If unread refusals fill the remaining space, the
+oldest reply is removed to make room for the latest refusal. The command removes each
+reply after reading it; unread replies expire after one minute. A failed write removes
+its partial file before returning `storage_failed`. Invalid shell files return
+`invalid_request`; failed fetches return `fetch_failed`. These are `WebRefusalReason`
+values from `web-requests.ts`.
+`test/web-storage.test.ts` checks maximum replies, the actual 8 MiB Docker memory
+volume, partial writes after ENOSPC and recovery. `test/web-requests.test.ts` holds
+four fetches open and checks that a fifth finishes after a slot opens.
 The executor's socket and connect blocks stay unchanged. The command appears in
 Activity through the existing shell reports. The instructions explain authorisation
 refusals and offer another source, an admin setting change or an uploaded file.
