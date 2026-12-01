@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
-import { addonRequestInputSchema } from '@opencrane/protocol';
+import type { MockInstance } from 'vitest';
+import { addonRequestInputSchema, addonDecisionInputSchema } from '@opencrane/protocol';
 import { AddonRequests } from './addon-requests';
 
 const requestId = '00000000-0000-4000-8000-000000000001';
@@ -31,6 +32,11 @@ function field(element: HTMLElement, selector: string, value: string) {
   if (!(control instanceof HTMLInputElement || control instanceof HTMLTextAreaElement ||
       control instanceof HTMLSelectElement)) throw new Error(`Missing field: ${selector}`);
   control.value = value;
+}
+function decisionBody(request: MockInstance<typeof fetch>) {
+  const raw = request.mock.calls.at(-1)?.[1]?.body;
+  if (typeof raw !== 'string') throw new Error('Missing decision body');
+  return addonDecisionInputSchema.parse(JSON.parse(raw));
 }
 function restore() {
   vi.restoreAllMocks();
@@ -90,8 +96,7 @@ async function adminDecisions() {
     expect(element.querySelector('li')).toBeNull();
   }
   await vi.waitFor(saved);
-  expect(fetchRequests.mock.calls.at(-1)?.[1]?.body)
-    .toBe(JSON.stringify({ outcome: 'added', serverId: 'calendar' }));
+  expect(decisionBody(fetchRequests)).toEqual({ outcome: 'added', serverId: 'calendar' });
   fetchRequests.mockReturnValue(response({ rows: [row], tools }));
   button(element, 'Refresh requests').click();
   await vi.waitFor(loaded);
@@ -104,8 +109,8 @@ async function adminDecisions() {
   }
   await vi.waitFor(refused);
   expect(element.querySelector('li')).toBeNull();
-  expect(fetchRequests.mock.calls.at(-1)?.[1]?.body)
-    .toBe(JSON.stringify({ outcome: 'declined', reason: 'Already available' }));
+  expect(decisionBody(fetchRequests))
+    .toEqual({ outcome: 'declined', reason: 'Already available' });
 }
 
 it('selects reviewed tools by name and clears the queue after a refused decision', adminDecisions);
