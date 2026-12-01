@@ -89,7 +89,11 @@ function myToolsList() {
 
   async function chatLinks() {
     const fetchTools = vi.spyOn(globalThis, 'fetch');
-    fetchTools.mockReturnValue(response({ rows: [personal, unavailable] }));
+    function read(url: RequestInfo | URL) {
+      if (url === '/api/my/tools') return response({ rows: [personal, unavailable] });
+      return response({ rows: [] });
+    }
+    fetchTools.mockImplementation(read);
     const { fixture, element } = view('other-tool');
     function unavailableTool() {
       fixture.detectChanges();
@@ -100,7 +104,8 @@ function myToolsList() {
       return url;
     }
     const requestedUrls = fetchTools.mock.calls.map(requestUrl);
-    expect(requestedUrls).toEqual(['/api/my/tools', '/api/my/addon-requests']);
+    expect(requestedUrls).toEqual(['/api/my/tools',
+      '/api/my/tools/personal-tool/permissions', '/api/my/addon-requests']);
   }
 
   it('only opens chat links for tools the member can connect', chatLinks);

@@ -2,7 +2,7 @@ import { expect, it } from 'vitest';
 import { toolDecision } from '../src/mcp.ts';
 
 const tool = { name: 'search', revision: 'a'.repeat(64), reviewed: true,
-  costCents: 0, mode: 'allow' as const };
+  costCents: 0 as const, readOnly: true, suggestion: 'allow' as const, mode: 'allow' as const };
 
 function personalBlock() {
   expect(toolDecision(tool, 'block')).toEqual({ outcome: 'deny', reason: 'policy_block' });

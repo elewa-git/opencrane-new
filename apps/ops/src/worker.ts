@@ -8,7 +8,8 @@ import { rm, writeFile } from 'node:fs/promises';
 import { connectNats, createEventStore } from '@opencrane/event-store';
 import { connectEventStore, type EventStore } from '@opencrane/event-store';
 import { connectProjectionDb, ProjectionRunner, auditTrail, groups, providers, members,
-  mcpCatalogue, connectionProfiles, addonRequests, computers, modelAccess, egressPolicy, delegations, routines,
+  mcpCatalogue, connectionProfiles, addonRequests, personalToolPermissions, computers,
+  modelAccess, egressPolicy, delegations, routines,
   conversations, childRequests, files, personalSettings, conversationKeys, memoryKeys,
   memoryProjection, memoryProjectionDatabaseUrl, initialiseMemoryProjectionSchema,
   type Projection, type Db,
@@ -148,6 +149,7 @@ async function runProjectionWorker(projection: Projection, store: EventStore) {
     const profileRunner = new ProjectionRunner(locked, store, logger);
     await profileRunner.initialise(connectionProfiles);
     await profileRunner.initialise(addonRequests);
+    await profileRunner.initialise(personalToolPermissions);
   }
   if (mode === 'mcp-catalogue') {
     await db.db.lock!('initialise', initialiseConnectionProfiles);
@@ -168,6 +170,7 @@ async function runProjectionWorker(projection: Projection, store: EventStore) {
     if (mode === 'mcp-catalogue') {
       await runner.run(connectionProfiles, { signal: stop.signal });
       await runner.run(addonRequests, { signal: stop.signal });
+      await runner.run(personalToolPermissions, { signal: stop.signal });
     }
     if (mode === 'conversations') {
       await runner.run(childRequests, { signal: stop.signal });

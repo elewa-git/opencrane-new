@@ -262,7 +262,10 @@ replay; parsing a browser reply does not authorise a tool call.
 ## Inventory history availability
 
 `myToolsSchema` checks the member view of the integrations register. Each row
-has a tool server id, a name, the member's status and a connection action flag.
+has a tool server id, a name, the member’s status and a connection action flag.
+`personalToolPermissionsSchema` returns tool names, nullable Ask/Block choices
+and event positions. `personalToolChoiceSchema` accepts only a tool name, mode,
+expected position and command id. The caller cannot supply a member id.
 
 Departure routines and personal connections carry `absent_on_version` only after
 a complete check. Known unsupported records carry `unsupported_history`. Missing,

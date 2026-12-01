@@ -5,7 +5,7 @@
 Build and read rebuildable PostgreSQL tables from events.
 A [read table](../../GLOSSARY.md#read-table-projection) is a copy arranged so
 screens can load data quickly. This library builds tables for people, chats,
-files, computers, tools, add-on requests, spending and memory.
+files, computers, tools, personal tool choices, add-on requests, spending and memory.
 The saved event log remains the record of what happened.
 
 ## Where it fits
@@ -18,7 +18,7 @@ Callers check access before returning private data.
 
 ```mermaid
 flowchart LR
-  ops["apps/ops<br/>background workers"] -.->|updates tables, including add-on requests| projections["libs/projections<br/>read tables"]
+  ops["apps/ops<br/>background workers"] -.->|updates tables, including personal tool choices| projections["libs/projections<br/>read tables"]
   server["apps/server<br/>back end"] -.-> projections
   models["libs/models<br/>AI access rules"] -.->|prove saved decision records| projections
   projections -.-> store["libs/event-store<br/>saved event log"]

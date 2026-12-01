@@ -42,7 +42,7 @@ interface TurnToolInput {
   assistantId: string;
   baseMessageBytes: number;
   approvalWaiting?: boolean;
-  readServer: (serverId: string) => Promise<TurnToolServerState | undefined>;
+  readServer: (serverId: string, requesterId?: string) => Promise<TurnToolServerState | undefined>;
   canUse: (serverId: string, kind: 'person' | 'assistant', subject: string) =>
     Promise<boolean>;
   missingConnection?: (server: TurnToolServerState, reason?: 'assistant_not_allowed') => void;
@@ -270,7 +270,7 @@ async function prepareTurnTool(input: TurnToolInput, row: TurnToolInput['rows'][
   memoryTools: readonly MemoryTool[] | undefined) {
   // Keep ordinary turns separate from the restricted memory catalogue.
   if (row.serverId === 'memory' && !memoryTools) return { omitted: false };
-  let state = await input.readServer(row.serverId);
+  let state = await input.readServer(row.serverId, input.requesterId);
   if (state && memoryTools) state = memoryToolsOnly(state, memoryTools);
   if (!state || !isAvailableServer(state)) return { omitted: false };
   if (!hasComputerCompatibleFields(state)) return { omitted: true };

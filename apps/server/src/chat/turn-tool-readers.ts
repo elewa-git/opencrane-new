@@ -1,7 +1,9 @@
+import { effectiveToolMode } from '@opencrane/events';
 import type { Binding } from '@opencrane/authz';
 import { memberAuthorisation } from '@opencrane/authz';
 import type { EventStore } from '@opencrane/event-store';
-import { history as modelHistory, readConnectionSelection, assistantMayUsePersonalKey } from '@opencrane/models';
+import { history as modelHistory, readPersonalToolChoice, readConnectionSelection,
+  assistantMayUsePersonalKey } from '@opencrane/models';
 import { applyToolPolicy, emptyToolPolicy, isToolPolicyAvailable } from '@opencrane/projections';
 
 export interface TurnToolReaderOptions {
@@ -13,7 +15,7 @@ export interface TurnToolReaderOptions {
 
 /** Share the live turn's access and verified-account readers with connection notices. */
 export function turnToolReaders(options: TurnToolReaderOptions) {
-  async function readServer(serverId: string) {
+  async function readServer(serverId: string, requesterId?: string) {
     const rows = await modelHistory(options.store, `mcp-${serverId}`, options.silo,
       performance.now() + 10_000);
     let policy = emptyToolPolicy();
@@ -31,17 +33,20 @@ export function turnToolReaders(options: TurnToolReaderOptions) {
         ...(tool.review ? { review: tool.review } : {}),
       };
     }
-    function policyTool(tool: (typeof policy.tools)[number]) {
-      return {
-        name: tool.name,
-        revision: tool.revision,
-        reviewed: tool.reviewed,
-        mode: tool.mode,
-        ...(tool.costCents === undefined ? {} : { costCents: tool.costCents }),
-      };
-    }
     const discoveryTools = (discovered.tools ?? []).map(discoveryTool);
-    const policyTools = policy.tools.map(policyTool);
+    const policyTools = [];
+    for (const tool of policy.tools) {
+      let mode = tool.mode;
+      if (requesterId) {
+        const choice = await readPersonalToolChoice(options.store, options.silo,
+          requesterId, serverId, tool.name);
+        mode = effectiveToolMode(mode, choice.mode);
+      }
+      const selected = { name: tool.name, revision: tool.revision,
+        reviewed: tool.reviewed, mode,
+        ...(tool.costCents === undefined ? {} : { costCents: tool.costCents }) };
+      policyTools.push(selected);
+    }
     return {
       serverId,
       connectionId: policy.connectionId,

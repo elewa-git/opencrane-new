@@ -79,3 +79,5 @@ export { rebuildRoutineProjection } from './routine-rebuild.ts';
 export { decisionConversationPositions, type DecisionConversationLookup }
   from './decision-conversation-index.ts';
 export { addonRequests, readAddonRequests } from './addon-requests.ts';
+
+export { personalToolPermissions, readPersonalToolPermissions } from './tool-permissions.ts';

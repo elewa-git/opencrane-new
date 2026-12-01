@@ -67,6 +67,7 @@ If a stale read slips past validation, the expected-version check rejects the ap
 | `participation-<id>` | participation | participant additions, removals and conversation closes |
 | `personal-<memberId>` | admitted person | private account, survey, persona and welcome content |
 | `chat-state-<memberId>` | chat-state | one person’s archive and read choices, tied to a join |
+| `permission-<digest>` | one person, server and tool | tool mode set |
 | `addon-<requestId>` | add-on request | requested, decided |
 | `approval-<id>` | approval request | requested, decided, used, expired, cancelled |
 | `decision-<request>` | gateway admission attempt | allow, ask or deny before dispatch |
@@ -435,6 +436,7 @@ Readers replay these streams; replay never forwards or releases credentials.
 | `mcp.server_reviewed` | Owner/Admin | exact catalogue, connection, account mode, optional read-only identity tool and tool review digests with chosen modes | restrictions apply immediately; widening disables publication |
 | `mcp.catalogue_checked` | models catalogue watch on startup, failure or a check before expiry; remote membership comes from bounded same-silo catalogue rows | catalogue (checked saved definitions for the exact server and silo; unchanged checks preserve policyRevision, failed checks advance it and clear expiry while retaining unchanged publication and its acknowledgement; actual drift remains held) | old approvals cancel on their next read after a failure, even if evidence was renewed meanwhile |
 | `mcp.server_rejected` | reaction (validation failed) | catalogue (rejected, with reason) | notify the admin |
+| `permission.tool_mode_set` | signed-in member for their own tool | personal tool permissions: Ask or Block, member, server, tool and saved time | none; narrows admin rules for later calls |
 | `mcp.tool_mode_set` | Owner/Admin | tool modes per installed connection and tool revision | next ext_authz call reads current policy |
 | `mcp.dispatch_admitted` | models process | catalogue write position only; preserve tool rules, policy revision and check dates | Order one-use send admission with policy and hold changes on `mcp-<server>`. Replay never sends a call. |
 | `mcp.server_published` / `mcp.server_unpublished` | admin | catalogue and exact publication intent; a new intent advances this server’s approval revision and holds a callable publication | `prepare-gateway-configuration` orders publication jobs per silo; withdrawal alone prepares nothing; no preparation during replay |

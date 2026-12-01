@@ -1,5 +1,12 @@
 # Server
 
+## Personal tool choices
+
+The [personal tool API](../../docs/api/tool-permissions.md) reads and changes
+only the signed-in member’s choices. The bridge applies their Ask or Block choice
+before offering tools. The models process checks that choice when deciding calls.
+Admin Block and person/assistant grants remain required.
+
 ## Approved assistant identity
 
 The chat bridge receives `readApprovedPersona` from the configured onboarding
@@ -1726,10 +1733,10 @@ The tool list is sent only for a personal assistant's memory-free turn. Team tur
 private turns and turns without a binding get no list.
 
 The bridge joins the saved discovery definitions to the current tool policy by name
-and revision. It sends each tool's `allow` mode alongside its definition. It sends only reviewed
-tools in Allow mode with `costCents: 0` and a
-stored definition. Ask and Block tools, missing definitions and server discovery
-results are left out. In particular, `discoverResult` is never sent because it may
+and revision. It applies the requester’s personal choice before selecting tools.
+It sends reviewed Allow tools and, when approval waiting is available, reviewed Ask
+tools with a saved action review. Every offered tool has `costCents: 0` and a stored
+definition. Block tools, missing definitions and server discovery results are left out. In particular, `discoverResult` is never sent because it may
 contain instructions that nobody reviewed.
 
 Each server is named `oc_` followed by the first ten hex digits of its SHA-256 id.

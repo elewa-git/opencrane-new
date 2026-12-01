@@ -1,0 +1,19 @@
+<section aria-label="Your tool choices">
+  <h3>Your tool choices</h3>
+  <p>Block stops a tool in your chats. Ask requires your approval each time.
+    Your organisation's restrictions still apply.</p>
+  <p role="status">{{ message() }}</p>
+  @for (row of rows(); track row.toolName) {
+    <div class="choice">
+      <div class="tool-name">{{ row.toolName }}
+        <span>Current choice: {{ row.mode ?? 'Organisation default' }}</span>
+      </div>
+      <div class="buttons" role="group" [attr.aria-label]="row.toolName">
+        <button type="button" [attr.aria-pressed]="row.mode === 'ask'" [disabled]="saving()"
+          (click)="save(row, 'ask')">Ask</button>
+        <button type="button" [attr.aria-pressed]="row.mode === 'block'" [disabled]="saving()"
+          (click)="save(row, 'block')">Block</button>
+      </div>
+    </div>
+  }
+</section>

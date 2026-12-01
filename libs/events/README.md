@@ -5,7 +5,7 @@
 The list of every kind of event OpenCrane records, and the exact data each one carries.
 An [event](../../GLOSSARY.md#event) is a saved record of something that happened.
 This library checks those records and keeps older records readable.
-It includes add-on requests and their added or declined decisions.
+It includes add-on requests and each person’s Ask or Block choices for tools.
 It does not save events or decide who may act.
 
 ## Where it fits
@@ -23,7 +23,7 @@ flowchart LR
   server["apps/server<br/>back end"] -.->|events and Node digests| events
   models["libs/models<br/>AI access rules"] -.-> events
   computer["apps/computer<br/>assistant computers"] -.->|session and persona checks| events
-  protocol["libs/protocol<br/>browser contracts"] -.->|record IDs and add-on fields| events
+  protocol["libs/protocol<br/>browser contracts"] -.->|record IDs and personal tool choices| events
 ```
 
 ## What it is responsible for

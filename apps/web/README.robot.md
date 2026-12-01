@@ -2,7 +2,8 @@
 
 For people, read [README.md](README.md) first.
 
-My tools uses the [personal settings contracts](src/app/settings/README.robot.md)
+My tools saves each person’s Ask or Block choice for individual tools.
+It uses the [personal settings contracts](src/app/settings/README.robot.md)
 for assistant consent. Chat’s personal-connection notice handles `assistant_not_allowed`
 with a plain refusal and a My tools link, without displaying account details.
 

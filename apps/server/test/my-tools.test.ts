@@ -1,12 +1,16 @@
+import { z } from 'zod';
+import { personalToolPermissionsSchema } from '@opencrane/protocol';
 import { randomUUID } from 'node:crypto';
 import { changeConnectionSelection, savePersonalKey } from '@opencrane/models';
 import { createLogger } from '@opencrane/observability';
-import { connectMcpCatalogue, connectionProfiles, ProjectionRunner } from '@opencrane/projections';
+import { connectMcpCatalogue, connectionProfiles, personalToolPermissions, ProjectionRunner } from '@opencrane/projections';
 import { expect, it, onTestFinished } from 'vitest';
 import { buildServer } from '../src/server.ts';
 import { integrationSessionHeaders } from './support/integration-session.ts';
 import { personalKeyFixture } from './support/personal-key.ts';
 import { testAuthConfig } from './support/test-auth-config.ts';
+
+const receiptSchema = z.object({ sequence: z.int().positive() });
 
 const config = testAuthConfig({ expectedOrgId: 'org-acme' });
 const headers = integrationSessionHeaders(config);
@@ -23,6 +27,7 @@ async function listFixture(mode: 'personal' | 'none') {
   const logger = createLogger('my-tools-test', { level: 'silent' });
   const profiles = new ProjectionRunner(setup.db, setup.nats.reader, logger);
   await profiles.initialise(connectionProfiles);
+  await profiles.initialise(personalToolPermissions);
   function memberId(_silo: string, _issuer: string, subject: string) {
     return Promise.resolve(subject);
   }
@@ -101,35 +106,46 @@ async function noAccountNeeded() {
 it('marks granted tools as ready when no account is needed', noAccountNeeded, 120_000);
 
 async function ownToolChoices() {
-  const { setup, app } = await listFixture('none');
+  const { setup, app, profiles } = await listFixture('none');
   const url = `/api/my/tools/${setup.serverId}/permissions`;
   const toolName = setup.before.catalogue!.tools![0]!.name;
+  const anonymous = await app.inject({ url });
+  expect(anonymous.statusCode).toBe(401);
+  const withoutGrant = await app.inject({ url, headers: headers('bob') });
+  expect(withoutGrant.statusCode).toBe(403);
   const initial = await app.inject({ url, headers: headers('alice') });
   expect(initial.statusCode, initial.body).toBe(200);
-  expect(initial.json().rows).toContainEqual({ toolName, mode: null, sequence: 0 });
+  expect(personalToolPermissionsSchema.parse(initial.json()).rows).toContainEqual({ toolName, mode: null, sequence: 0 });
+  const ownHeaders = { ...headers('alice'), origin: new URL(config.redirectUri).origin };
+  const otherHeaders = { ...headers('bob'), origin: new URL(config.redirectUri).origin };
   const payload = { toolName, mode: 'block', expectedSequence: 0, commandId: randomUUID() };
-  const saved = await app.inject({ method: 'POST', url, headers: headers('alice'), payload });
+  const wrongOrigin = await app.inject({ method: 'POST', url, headers: headers('alice'), payload });
+  expect(wrongOrigin.statusCode).toBe(403);
+  const saved = await app.inject({ method: 'POST', url, headers: ownHeaders, payload });
   expect(saved.statusCode, saved.body).toBe(200);
   expect(saved.json()).toMatchObject({ status: 'appended' });
+  await profiles.run(personalToolPermissions);
   const reloaded = await app.inject({ url, headers: headers('alice') });
-  expect(reloaded.json().rows).toContainEqual({ toolName, mode: 'block',
-    sequence: saved.json().sequence });
+  expect(personalToolPermissionsSchema.parse(reloaded.json()).rows).toContainEqual({ toolName, mode: 'block',
+    sequence: receiptSchema.parse(saved.json()).sequence });
   await setup.grant('bob');
   const other = await app.inject({ url, headers: headers('bob') });
-  expect(other.json().rows).toContainEqual({ toolName, mode: null, sequence: 0 });
+  expect(personalToolPermissionsSchema.parse(other.json()).rows).toContainEqual({ toolName, mode: null, sequence: 0 });
   const snoop = await app.inject({ url: `${url}?memberId=alice`, headers: headers('bob') });
   expect(snoop.statusCode).toBe(400);
-  const overwrite = await app.inject({ method: 'POST', url, headers: headers('bob'),
+  const overwrite = await app.inject({ method: 'POST', url, headers: otherHeaders,
     payload: { ...payload, memberId: 'alice' } });
   expect(overwrite.statusCode).toBe(400);
-  const ask = { ...payload, mode: 'ask', expectedSequence: saved.json().sequence,
+  const ask = { ...payload, mode: 'ask', expectedSequence: receiptSchema.parse(saved.json()).sequence,
     commandId: randomUUID() };
-  const changed = await app.inject({ method: 'POST', url, headers: headers('alice'), payload: ask });
+  const changed = await app.inject({ method: 'POST', url, headers: ownHeaders, payload: ask });
   expect(changed.statusCode, changed.body).toBe(200);
+  await profiles.run(personalToolPermissions);
   const final = await app.inject({ url, headers: headers('alice') });
-  expect(final.json().rows).toContainEqual({ toolName, mode: 'ask',
-    sequence: changed.json().sequence });
-  const stale = await app.inject({ method: 'POST', url, headers: headers('alice'), payload });
+  expect(personalToolPermissionsSchema.parse(final.json()).rows).toContainEqual({ toolName, mode: 'ask',
+    sequence: receiptSchema.parse(changed.json()).sequence });
+  const stalePayload = { ...payload, commandId: randomUUID() };
+  const stale = await app.inject({ method: 'POST', url, headers: ownHeaders, payload: stalePayload });
   expect(stale.statusCode).toBe(409);
 }
 

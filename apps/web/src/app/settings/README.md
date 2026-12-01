@@ -9,13 +9,14 @@ page links to saved persona review.
 ## Where it fits
 
 These pages are part of the website. They read identity and progress from the
-server, receive their own budget updates, and show the tools the organisation has added. People can connect their
-own account, choose which assistants may use it, and request an add-on.
+server, receive their own budget updates, and show the tools the organisation has added.
+People can connect their own account, choose which assistants may use it, save Ask
+or Block for a tool, and request an add-on.
 
 ```mermaid
 flowchart LR
   web["apps/web<br/>personal screens"] -->|opens| settings["settings<br/>account and menu"]
-  settings -->|reads identity, budgets and tools| server["apps/server<br/>account and tools"]
+  settings -->|reads identity, budgets and tools and saves personal choices| server["apps/server<br/>account and tools"]
   settings -->|links to| welcome["welcome<br/>survey and persona"]
   settings -.->|uses| ui["ui<br/>shared controls"]
 ```
@@ -35,6 +36,7 @@ flowchart LR
   choices usable while the profile list is catching up.
 - Ask for an add-on and show whether it was added or declined, with the reason.
 - Review the effects before revoking a saved personal connection.
+- Save Ask or Block for a tool while keeping the organisation’s restrictions.
 - Account editing and preferences are not available yet.
 
 ## Processes it handles

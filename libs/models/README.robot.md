@@ -1,5 +1,14 @@
 # Models and silo spending
 
+## Personal tool choices
+
+`setPersonalToolChoice` checks the published tool and the member’s existing tool
+grant, then makes one conditional append to a stream for that silo, member, server
+and tool. `readPersonalToolChoice` reads only the latest event. Turn offers apply
+`effectiveToolMode`; gateway decisions use the same rule through `toolDecision`.
+Ask uses the existing exact-action approval flow. Already-offered calls keep the
+existing handling; no new approval invalidation or send-time machinery is added.
+
 ## Access timing
 
 The authority, paying-group, ordinary decision, credential-release and credential-send
