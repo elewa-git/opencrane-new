@@ -4,15 +4,26 @@ import { event } from './definition.ts';
 import { recordIdSchema } from './ids.ts';
 import { storageSafeTextSchema } from './conversation-prose.ts';
 
+const trimmedText = storageSafeTextSchema.trim();
+const requiredText = trimmedText.min(1);
+const requestName = requiredText.max(200);
+const requestPurpose = requiredText.max(2000);
+const declineReason = requiredText.max(500);
+const webUrl = z.url();
+const boundedWebUrl = webUrl.max(2048);
+const httpUrl = boundedWebUrl.regex(/^https?:\/\//iu);
+const safeLink = storageSafeTextSchema.pipe(httpUrl);
+const optionalLink = safeLink.optional();
+
 export const addonRequestInputSchema = z.strictObject({
   requestId: z.uuid(),
-  name: storageSafeTextSchema.trim().min(1).max(200),
-  purpose: storageSafeTextSchema.trim().min(1).max(2000),
-  link: storageSafeTextSchema.pipe(z.url().max(2048).regex(/^https?:\/\//iu)).optional(),
+  name: requestName,
+  purpose: requestPurpose,
+  link: optionalLink,
 });
 const added = z.strictObject({ outcome: z.literal('added'), serverId: recordIdSchema });
 const declined = z.strictObject({ outcome: z.literal('declined'),
-  reason: storageSafeTextSchema.trim().min(1).max(500) });
+  reason: declineReason });
 export const addonDecisionInputSchema = z.discriminatedUnion('outcome', [added, declined]);
 export const addonRequestedDataSchema = addonRequestInputSchema.extend({
   requestedBy: recordIdSchema,
@@ -31,11 +42,15 @@ export const addonRequestEvents = [
 ];
 
 export function validAddonEvent(event: EventEnvelope): boolean {
-  if (event.type !== 'addon.requested' && event.type !== 'addon.decided') return true;
+  if (event.type !== 'addon.requested' && event.type !== 'addon.decided') {
+    return true;
+  }
   const schema = event.type === 'addon.requested'
     ? addonRequestedDataSchema : addonDecidedDataSchema;
   const parsed = schema.safeParse(event.data);
-  if (!parsed.success) return false;
+  if (!parsed.success) {
+    return false;
+  }
   const data = parsed.data;
   const actor = 'requestedBy' in data ? data.requestedBy : data.decidedBy;
   return event.subject === `addon-${data.requestId}` && event.source === 'opencrane-server' &&

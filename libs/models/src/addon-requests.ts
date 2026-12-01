@@ -30,11 +30,15 @@ export async function decideAddon(store: EventStore, binding: Binding,
     return { status: 'conflict' as const };
   }
   const requested = addonRequestedDataSchema.parse(saved.event.data);
-  if (requested.requestId !== requestId) return { status: 'conflict' as const };
+  if (requested.requestId !== requestId) {
+    return { status: 'conflict' as const };
+  }
   let reviewedTool: AddonAppend['reviewedTool'];
   if (input.outcome === 'added') {
     const policy = await readToolPolicy(store, binding.silo, input.serverId, deadline);
-    if (!isToolReviewCurrent(policy)) return { status: 'unreviewed_tool' as const };
+    if (!isToolReviewCurrent(policy)) {
+      return { status: 'unreviewed_tool' as const };
+    }
     reviewedTool = { serverId: input.serverId, sequence: policy.sequence };
   }
   const fields: ServerEventFields = { silo: binding.silo, subject, type: 'addon.decided',
@@ -58,6 +62,7 @@ async function appendAddon(store: EventStore, binding: Binding, memberId: string
   const fresh = await authorityFence(store, store.clock.now(), [`member-${memberId}`]);
   const access = { requiredRole, fresh } as const;
   await activeMember(store, binding, memberId, access);
+  // Keep membership and the selected tool review current at the conditional append.
   async function checkAccess() {
     await fresh();
     if (reviewedTool && await store.head(`mcp-${reviewedTool.serverId}`, fresh.deadline)

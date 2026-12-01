@@ -17,10 +17,13 @@ export type AddonRefusalReason = 'no_session' | 'wrong_silo' | 'wrong_origin' |
 
 export function registerAddonRequests(app: FastifyInstance, config: AuthConfig,
   options?: GroupOptions, catalogue?: Catalogue) {
-  app.route({ method: ['GET', 'POST'], url: '/api/my/addon-requests',
-    bodyLimit: 32768, handler: own });
+  const personalMethods: ('GET' | 'POST')[] = ['GET', 'POST'];
+  const personalRoute = { method: personalMethods, url: '/api/my/addon-requests',
+    bodyLimit: 32768, handler: own } as const;
+  app.route(personalRoute);
   app.get('/api/org/addon-requests', admin);
-  app.post('/api/org/addon-requests/:requestId/decision', { bodyLimit: 32768 }, admin);
+  const decisionOptions = { bodyLimit: 32768 };
+  app.post('/api/org/addon-requests/:requestId/decision', decisionOptions, admin);
 
   async function own(request: FastifyRequest, reply: FastifyReply) {
     return handle(request, reply, false);
@@ -31,18 +34,29 @@ export function registerAddonRequests(app: FastifyInstance, config: AuthConfig,
   async function handle(request: FastifyRequest, reply: FastifyReply, admin: boolean) {
     reply.header('cache-control', 'no-store');
     const session = sessionFor(request, config, new Date());
-    if (!session) return reply.code(401).send(refusal('no_session'));
-    if (!options) return reply.code(503).send({ status: 'unavailable' });
+    if (!session) {
+      reply.code(401);
+      return reply.send(refusal('no_session'));
+    }
+    if (!options) {
+      const response = { status: 'unavailable' };
+      reply.code(503);
+      return reply.send(response);
+    }
     if (!isOrganisationSession(config, session) || options.silo !== options.binding.silo) {
-      return reply.code(403).send(refusal('wrong_silo'));
+      reply.code(403);
+      return reply.send(refusal('wrong_silo'));
     }
     if (!trustedOrigin(request, config)) {
-      return reply.code(403).send(refusal('wrong_origin'));
+      reply.code(403);
+      return reply.send(refusal('wrong_origin'));
     }
     try {
       emptyQuery.parse(request.query);
       const memberId = await options.feed.memberId(options.silo, config.issuerUrl, session.sub);
-      if (!memberId) throw new MemberAccessRefused('Active membership required');
+      if (!memberId) {
+        throw new MemberAccessRefused('Active membership required');
+      }
       if (request.method === 'GET') {
         return await listRequests(reply, options, memberId, admin, catalogue);
       }
@@ -59,17 +73,24 @@ export function registerAddonRequests(app: FastifyInstance, config: AuthConfig,
       if (result.status === 'unavailable') {
         request.log.error({ err: result.cause }, 'Add-on request append unavailable');
       }
-      return reply.code(appendStatus(result.status, admin)).send({ status: result.status });
+      const statusCode = appendStatus(result.status, admin);
+      const response = { status: result.status };
+      reply.code(statusCode);
+      return reply.send(response);
     } catch (error) {
       if (error instanceof MemberAccessRefused) {
         const reason = admin ? 'admin_required' : 'access_required';
-        return reply.code(403).send(refusal(reason));
+        reply.code(403);
+        return reply.send(refusal(reason));
       }
       if (error instanceof z.ZodError) {
-        return reply.code(400).send(refusal('invalid_input'));
+        reply.code(400);
+        return reply.send(refusal('invalid_input'));
       }
       request.log.error({ err: error }, 'Add-on requests unavailable');
-      return reply.code(503).send({ status: 'unavailable' });
+      const response = { status: 'unavailable' };
+      reply.code(503);
+      return reply.send(response);
     }
   }
 }
@@ -96,13 +117,19 @@ async function listRequests(reply: FastifyReply, options: GroupOptions,
 }
 
 function appendStatus(status: string, admin: boolean): number {
-  if (status === 'appended') return admin ? 200 : 201;
-  if (status === 'unavailable') return 503;
+  if (status === 'appended') {
+    return admin ? 200 : 201;
+  }
+  if (status === 'unavailable') {
+    return 503;
+  }
   return 409;
 }
 
 function trustedOrigin(request: FastifyRequest, config: AuthConfig): boolean {
-  if (request.method !== 'POST') return true;
+  if (request.method !== 'POST') {
+    return true;
+  }
   return request.headers.origin === new URL(config.redirectUri).origin;
 }
 
