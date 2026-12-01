@@ -292,8 +292,12 @@ before the server can mount them for reading. The Memory worker remains stopped.
 ## Default render regression
 
 `chart-render.test.mjs` extracts the original chart from commit
-`3bf5b9c1639b9bd3c56b3edf417210f3625864ba` with `git archive` and tar. It compares
+`8b5e2dec78f1ba6769a12662848fa6c640068471` with `git archive` and tar. It compares
 rendered resources with that chart outside member key storage and worker permissions.
+The expected computer adds the separate 8 MiB memory volume at `/run/computer-web`.
+The comparison still checks every field of that computer, including all other
+volumes and its read-only root filesystem. Mutation checks change the web mount,
+volume size, root filesystem and server settings; each change is detected.
 Separate checks cover the claims, mounts, roles and policies. The explicit stub
 render matches the current default byte for byte. Keep the original commit
 available when running the package tests.

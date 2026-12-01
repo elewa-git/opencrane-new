@@ -1164,6 +1164,15 @@ function withoutBackupKeyChanges(pod) {
   }
 }
 
+function addExpectedWebStorage(resources) {
+  const computer = resources.get('SandboxTemplate/computer');
+  const pod = computer.spec.podTemplate.spec;
+  const volume = { name: 'web', emptyDir: { medium: 'Memory', sizeLimit: '8Mi' } };
+  const mount = { name: 'web', mountPath: '/run/computer-web' };
+  pod.volumes.push(volume);
+  pod.containers[0].volumeMounts.push(mount);
+}
+
 async function keepsApprovedStubResources() {
   const values = chartValues();
   const original = renderChart(values);
@@ -1172,6 +1181,7 @@ async function keepsApprovedStubResources() {
   const baseline = await originalChartRender(values);
   const originalResources = unchangedResources(original.stdout, values.secrets.scanner);
   const baselineResources = unchangedResources(baseline, values.secrets.scanner);
+  addExpectedWebStorage(baselineResources);
   assert.deepEqual(originalResources, baselineResources);
   values.models = { mode: 'stub' };
   assert.equal(renderChart(values).stdout, original.stdout);
