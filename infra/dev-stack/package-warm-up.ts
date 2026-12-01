@@ -35,7 +35,8 @@ export async function warmUpPackage(owner: PackageOwner, planned: NodeIdentity[]
     const current = computerPullNodes(output);
     checkComputerPullCoverage(planned, current);
   } catch (cause) {
-    logger.error({ err: cause, step }, 'Package warm-up failed');
+    const failure = { err: cause, step };
+    logger.error(failure, 'Package warm-up failed');
     throw new PackageWarmUpRefused(step, cause);
   }
 }

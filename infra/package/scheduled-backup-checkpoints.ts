@@ -13,8 +13,10 @@ export function packageDatabaseConnection(variable: string) {
 }
 
 export async function readPackageCheckpoints() {
-  const projection = new Client(packageDatabaseConnection('PROJECTION_DATABASE_URL'));
-  const handler = new Client(packageDatabaseConnection('HANDLER_DATABASE_URL'));
+  const projectionOptions = packageDatabaseConnection('PROJECTION_DATABASE_URL');
+  const projection = new Client(projectionOptions);
+  const handlerOptions = packageDatabaseConnection('HANDLER_DATABASE_URL');
+  const handler = new Client(handlerOptions);
   try {
     await projection.connect();
     const rows = await projection.query<{ name: string; sequence: string }>(
@@ -38,15 +40,18 @@ export async function readPackageCheckpoints() {
 export async function waitForPackageCatchUp(providerMode: boolean) {
   const connection = await connectNats();
   try {
-    const reply = await connection.request('$JS.API.STREAM.INFO.EVENTS', '{}', { timeout: 2000 });
-    const info = infoSchema.parse(reply.json());
+    const requestOptions = { timeout: 2000 };
+    const reply = await connection.request('$JS.API.STREAM.INFO.EVENTS', '{}', requestOptions);
+    const payload = reply.json();
+    const info = infoSchema.parse(payload);
     const sequence = info.state.last_seq;
     const names = [...pilotProjectionNames(providerMode), 'memory', 'dispatcher'];
     const deadline = Date.now() + 120_000;
     while (true) {
       const positions = await readPackageCheckpoints();
       function behind(name: string) {
-        return !Number.isSafeInteger(positions[name]) || positions[name]! < sequence;
+        const position = positions[name];
+        return position === undefined || !Number.isSafeInteger(position) || position < sequence;
       }
       const pending = names.filter(behind);
       if (pending.length === 0) return;
@@ -67,8 +72,10 @@ async function run() {
 
 function failed(cause: unknown) {
   const logger = createLogger('package-catch-up');
-  const error = new Error('Package readers did not catch up', { cause });
-  logger.error({ err: error }, 'Package readers did not catch up');
+  const errorOptions = { cause };
+  const error = new Error('Package readers did not catch up', errorOptions);
+  const failure = { err: error };
+  logger.error(failure, 'Package readers did not catch up');
   process.exitCode = 1;
 }
 

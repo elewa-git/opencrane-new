@@ -22,8 +22,9 @@ export class PackageWarmUpRefused extends Error {
   readonly reason: PackageWarmUpStep;
 
   constructor(step: PackageWarmUpStep, cause: unknown) {
+    const errorOptions = { cause };
     super(`Package warm-up failed during ${step}. Check the package services and warm-up Job.`,
-      { cause });
+      errorOptions);
     this.reason = step;
   }
 }
