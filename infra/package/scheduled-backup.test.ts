@@ -70,7 +70,9 @@ it('publishes four checked parts from one stopped point and lists exactly those 
     expect(Object.keys(manifest.parts)).toEqual(['events', 'database', 'files', 'member-keys']);
     for (const name of ['events', 'database', 'files', 'member-keys'] as const) {
       const part = manifest.parts[name];
-      if (!part) throw new Error('Test backup part missing');
+      if (!part) {
+        throw new Error('Test backup part missing');
+      }
       expect(part.backupId).toBe(manifest.id);
       expect(part.sequence).toBe(42);
       expect(part.byteCount).toBeGreaterThan(0);

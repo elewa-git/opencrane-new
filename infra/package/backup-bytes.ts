@@ -12,8 +12,11 @@ export function beginBackupEncryption(key: Buffer, identity: Buffer) {
   return { nonce, cipher };
 }
 
+// Call final() on the returned decipher before using plaintext: it verifies the authentication tag.
 export function beginBackupDecryption(key: Buffer, identity: Buffer, bytes: Buffer) {
-  if (bytes.length < nonceLength + tagLength) throw new Error('Encrypted backup bytes missing');
+  if (bytes.length < nonceLength + tagLength) {
+    throw new Error('Encrypted backup bytes missing');
+  }
   const nonce = bytes.subarray(0, nonceLength);
   const tag = bytes.subarray(bytes.length - tagLength);
   const ciphertext = bytes.subarray(nonceLength, bytes.length - tagLength);

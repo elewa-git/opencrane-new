@@ -25,7 +25,9 @@ async function keyFolders(directory: string) {
 
 async function fixture() {
   const directory = await mkdtemp('/tmp/pilot-member-keys-');
-  async function clean() { await rm(directory, { recursive: true, force: true }); }
+  async function clean() {
+    await rm(directory, { recursive: true, force: true });
+  }
   onTestFinished(clean);
   const source = await keyFolders(join(directory, 'source'));
   const target = await keyFolders(join(directory, 'target'));
@@ -74,8 +76,12 @@ async function refusesUnauthenticatedArchive(condition: 'changed bytes' | 'wrong
   await captureMemberKeys(destination, identity, wrappingKey, source);
   const encrypted = await readFile(destination);
   let reference = identity;
-  if (condition === 'changed bytes') encrypted[20] = encrypted[20]! ^ 1;
-  if (condition === 'wrong set') reference = { ...identity, id: 'another-backup' };
+  if (condition === 'changed bytes') {
+    encrypted[20] = encrypted[20]! ^ 1;
+  }
+  if (condition === 'wrong set') {
+    reference = { ...identity, id: 'another-backup' };
+  }
   if (condition === 'wrong key') {
     await writeFile(wrappingKey, Buffer.alloc(32, 9), privateFile);
   }

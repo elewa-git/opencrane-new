@@ -196,9 +196,10 @@ async function stoppedSource(args: string[]) {
   }
   return JSON.stringify({ items });
 }
-vi.mock('./pilot-restore-kube.ts', function sourceBoundary() {
+function sourceBoundary() {
   return { restoreKube: stoppedSource };
-});
+}
+vi.mock('./pilot-restore-kube.ts', sourceBoundary);
 
 async function exportFixture() {
   const fixture = await historyFixture();

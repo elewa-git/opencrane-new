@@ -7,15 +7,22 @@ import { captureMemberKeys, currentMemoryArchiveIdentity, pilotBackupKeyFile,
 import { captureMemoryHistory, checkCurrentMemoryHistory } from './pilot-memory-history.ts';
 import { restoreKube } from './pilot-restore-kube.ts';
 
-const deployments = z.object({ items: z.array(z.object({
-  spec: z.object({ replicas: z.literal(0) }),
-})).length(2) });
-const stoppedPods = z.object({ items: z.array(z.unknown()).length(0) });
+const zeroReplicas = z.literal(0);
+const stoppedSpec = z.object({ replicas: zeroReplicas });
+const stoppedDeployment = z.object({ spec: stoppedSpec });
+const deploymentList = z.array(stoppedDeployment);
+const twoStoppedDeployments = deploymentList.length(2);
+const deployments = z.object({ items: twoStoppedDeployments });
+const pod = z.unknown();
+const podList = z.array(pod);
+const noPods = podList.length(0);
+const stoppedPods = z.object({ items: noPods });
 
 async function requireStoppedSource(deadline: number) {
   const stopped = await restoreKube(['get', 'deployments', 'server', 'worker-dispatcher',
     '-o', 'json'], deadline);
   deployments.parse(JSON.parse(stopped));
+  // Refuse any remaining writer Pod: zero replicas can leave a terminating Pod running.
   const pods = await restoreKube(['get', 'pods', '-l',
     'app in (server,worker-dispatcher)', '-o', 'json'], deadline);
   stoppedPods.parse(JSON.parse(pods));

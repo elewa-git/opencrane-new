@@ -233,6 +233,42 @@ function readPublicPreparationSettings(directory, values) {
   return settings;
 }
 
+function suppliedBackupKeyFixture(directory, fixtureProcess) {
+  const backupKeyFile = join(directory, 'external-backup-key');
+  const backupKey = Buffer.alloc(32, 0x42);
+  writeFileSync(backupKeyFile, backupKey, { mode: 0o600 });
+  fixtureProcess.env.PACKAGE_BACKUP_KEY_FILE = backupKeyFile;
+  return backupKey;
+}
+
+function assertPreparedSecrets(commands, secrets, backupKey) {
+  const kubernetesCommands = Array(9).fill('kubectl');
+  const programs = commands.map(commandProgram);
+  assert.deepEqual(programs, ['node', 'node', ...kubernetesCommands]);
+  assert.equal(secrets.size, 9);
+  assert.deepEqual(secrets.get('pilot-backup-key'), { credential: backupKey });
+}
+
+function preparationMainInputs(directory, fixtureEnvironment, mainValuesSource, generatedKey) {
+  mkdirSync(join(directory, 'scanner-approval'));
+  const manifestFile = join(directory, 'scanner-approval/signatures.json');
+  const releaseFile = join(directory, 'scanner-approval/release.json');
+  writeFileSync(manifestFile, '{}');
+  writeFileSync(releaseFile, '{}');
+  const valuesFile = join(directory, 'values.json');
+  writeFileSync(valuesFile, JSON.stringify(values), { mode: 0o600 });
+  const fixtureProcess = { argv: ['node', 'infra/package/prepare.ts'],
+    env: { ...fixtureEnvironment, PACKAGE_SKIP_PROVIDER_SETUP: '1', PACKAGE_VALUES_FILE: undefined } };
+  let backupKey = generatedKey;
+  if (mainValuesSource === 'environment') {
+    fixtureProcess.env.PACKAGE_VALUES_FILE = valuesFile;
+    backupKey = suppliedBackupKeyFixture(directory, fixtureProcess);
+  } else {
+    fixtureProcess.argv.push(valuesFile);
+  }
+  return { fixtureProcess, backupKey };
+}
+
 async function preparedSecretsFixture(withOwner = true, isolated = false, loseTarget = false,
   packageValues = {}, refusesBeforeGeneration = false, mainValuesSource = undefined) {
   const directory = mkdtempSync(join(tmpdir(), 'package-preparation-'));
@@ -341,32 +377,11 @@ async function preparedSecretsFixture(withOwner = true, isolated = false, loseTa
   };
   try {
     if (mainValuesSource) {
-      mkdirSync(join(directory, 'scanner-approval'));
-      const manifestFile = join(directory, 'scanner-approval/signatures.json');
-      const releaseFile = join(directory, 'scanner-approval/release.json');
-      writeFileSync(manifestFile, '{}');
-      writeFileSync(releaseFile, '{}');
-      const valuesFile = join(directory, 'values.json');
-      writeFileSync(valuesFile, JSON.stringify(values), { mode: 0o600 });
-      const fixtureProcess = { argv: ['node', 'infra/package/prepare.ts'],
-        env: { ...fixtureEnvironment, PACKAGE_SKIP_PROVIDER_SETUP: '1', PACKAGE_VALUES_FILE: undefined } };
-      let backupKey = key;
-      if (mainValuesSource === 'environment') {
-        fixtureProcess.env.PACKAGE_VALUES_FILE = valuesFile;
-        const backupKeyFile = join(directory, 'external-backup-key');
-        backupKey = Buffer.alloc(32, 0x42);
-        writeFileSync(backupKeyFile, backupKey, { mode: 0o600 });
-        fixtureProcess.env.PACKAGE_BACKUP_KEY_FILE = backupKeyFile;
-      } else {
-        fixtureProcess.argv.push(valuesFile);
-      }
+      const inputs = preparationMainInputs(directory, fixtureEnvironment, mainValuesSource, key);
       const main = await loadPrivateFunction('infra/package/prepare.ts', 'main', replacements,
-        fixtureProcess);
+        inputs.fixtureProcess);
       await main();
-      const kubernetesCommands = Array(9).fill('kubectl');
-      assert.deepEqual(commands.map(commandProgram), ['node', 'node', ...kubernetesCommands]);
-      assert.equal(secrets.size, 9);
-      assert.deepEqual(secrets.get('pilot-backup-key'), { credential: backupKey });
+      assertPreparedSecrets(commands, secrets, inputs.backupKey);
       return { key, settings, secrets, files: readdirSync(directory) };
     }
     const prepareSettings = await loadPrivateFunction('infra/package/prepare.ts',

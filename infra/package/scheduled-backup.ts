@@ -49,7 +49,9 @@ export function readBackupPart(directory: string, name: typeof partNames[number]
   try {
     return readPrivateFile(join(directory, name), limit);
   } catch (cause) {
-    if (memberKeys) throw new MemberKeysUnavailable(cause);
+    if (memberKeys) {
+      throw new MemberKeysUnavailable(cause);
+    }
     throw cause;
   }
 }
@@ -183,11 +185,15 @@ export async function showBackup(directory: string, id: string) {
   const bytes = readPrivateFile(join(backup, 'manifest.json'), maximumManifestBytes);
   const manifest = manifestSchema.parse(JSON.parse(bytes.toString('utf8')));
   pilotFileDetailsSchema.parse(manifest.parts.files.details);
-  if (manifest.id !== id) throw new Error('Backup identity differs');
+  if (manifest.id !== id) {
+    throw new Error('Backup identity differs');
+  }
   drained(manifest.point);
   for (const name of partNames) {
     const part = manifest.parts[name];
-    if (!part) continue;
+    if (!part) {
+      continue;
+    }
     const actual = fingerprint(backup, name);
     if (part.backupId !== id || part.sequence !== manifest.point.sequence ||
         part.path !== name || actual.byteCount !== part.byteCount || actual.sha256 !== part.sha256) {

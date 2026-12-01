@@ -152,7 +152,9 @@ async function refusesPersonalKey(type: string, fault: string) {
   } else {
     await writeFile(keyPath, Buffer.alloc(32, 7), { mode: 0o600 });
   }
-  async function unchanged() {}
+  async function unchanged() {
+    // Leave store loading to its own tests; exercise replay before opening here.
+  }
   async function acquire() {
     return unchanged;
   }

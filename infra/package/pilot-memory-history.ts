@@ -4,11 +4,19 @@ import { memoryForgottenEventSchema, memoryValueEventSchema } from '@opencrane/e
 import { authenticateMemoryRevisions, checkMemoryRevisionKeys } from './memory-restore-check.ts';
 
 const memoryEvent = z.union([memoryForgottenEventSchema, memoryValueEventSchema]);
-const storedMemoryEvent = z.object({ sequence: z.number().int().positive().safe(), event: memoryEvent });
-const evidenceSchema = z.object({ silo: z.string().min(1),
-  sequence: z.number().int().nonnegative().safe().max(100_000),
-  events: z.array(storedMemoryEvent).max(100_000),
-}).strict();
+const number = z.number();
+const integer = number.int();
+const safeInteger = integer.safe();
+const positiveSequence = safeInteger.positive();
+const storedMemoryEvent = z.object({ sequence: positiveSequence, event: memoryEvent });
+const text = z.string();
+const siloName = text.min(1);
+const nonnegativeSequence = safeInteger.nonnegative();
+const boundedSequence = nonnegativeSequence.max(100_000);
+const storedEvents = z.array(storedMemoryEvent);
+const boundedEvents = storedEvents.max(100_000);
+const evidenceSchema = z.strictObject({ silo: siloName,
+  sequence: boundedSequence, events: boundedEvents });
 export const maximumMemoryHistoryBytes = 64 * 1024 * 1024;
 export type MemoryRecoveryPoint = { silo: string; sequence: number };
 export type CurrentMemoryHistory = Awaited<ReturnType<typeof captureMemoryHistory>>;

@@ -54,7 +54,9 @@ function validatePositions(manifest: CheckedPilotBackup['manifest'], providerMod
     throw new Error('Backup dates differ');
   }
   for (const part of Object.values(manifest.parts)) {
-    if (!part) continue;
+    if (!part) {
+      continue;
+    }
     if (Date.parse(part.startedAt) < stop || Date.parse(part.finishedAt) > complete ||
         Date.parse(part.startedAt) > Date.parse(part.finishedAt)) {
       throw new Error('Part dates differ');

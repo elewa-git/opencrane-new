@@ -25,11 +25,13 @@ type KeyFolder = typeof folders[number];
 const maximumKeys = 50_000;
 export const maximumMemberKeyArchiveBytes = 16 * 1024 * 1024;
 const pendingRestore = '.restore-key';
-const hexKey = z.string().regex(/^[a-f0-9]{64}$/u);
-const keyArchive = z.object({
-  personal: z.record(hexKey, hexKey),
-  memory: z.record(hexKey, z.union([hexKey, z.literal('')])),
-}).strict();
+const keyText = z.string();
+const hexKey = keyText.regex(/^[a-f0-9]{64}$/u);
+const erasedKey = z.literal('');
+const memoryKey = z.union([hexKey, erasedKey]);
+const personalKeyRecords = z.record(hexKey, hexKey);
+const memoryKeyRecords = z.record(hexKey, memoryKey);
+const keyArchive = z.strictObject({ personal: personalKeyRecords, memory: memoryKeyRecords });
 export type MemberKeyArchive = z.infer<typeof keyArchive>;
 type BackupIdentity = { id: string; silo: string; sequence: number };
 
@@ -56,7 +58,9 @@ async function readKeyFolder(directory: string, folder: KeyFolder, restoring = f
   // Read one name at a time so an oversized directory cannot exhaust memory.
   const entries = await opendir(directory);
   for await (const entry of entries) {
-    if (restoring && entry.name === pendingRestore) continue;
+    if (restoring && entry.name === pendingRestore) {
+      continue;
+    }
     count += 1;
     if (count > maximumKeys || !hexKey.safeParse(entry.name).success) {
       throw new Error('Key folder inventory refused');
@@ -64,7 +68,9 @@ async function readKeyFolder(directory: string, folder: KeyFolder, restoring = f
     const bytes = readPrivateFile(join(directory, entry.name), 32);
     try {
       const marker = folder === 'memory' && bytes.length === 0;
-      if (bytes.length !== 32 && !marker) throw new Error('Key file size refused');
+      if (bytes.length !== 32 && !marker) {
+        throw new Error('Key file size refused');
+      }
       keys[entry.name] = bytes.toString('hex');
     } finally {
       bytes.fill(0);
@@ -84,7 +90,9 @@ export async function captureMemberKeys(destination: string, identity: BackupIde
     plaintext = Buffer.from(JSON.stringify({ personal, memory }));
     const { nonce, cipher } = beginBackupEncryption(key, identityBytes(identity));
     const encrypted = Buffer.concat([nonce, cipher.update(plaintext), cipher.final(), cipher.getAuthTag()]);
-    if (encrypted.length > maximumMemberKeyArchiveBytes) throw new Error('Key archive size refused');
+    if (encrypted.length > maximumMemberKeyArchiveBytes) {
+      throw new Error('Key archive size refused');
+    }
     await writeFile(destination, encrypted, { mode: 0o600, flag: 'wx', flush: true });
     return { encryption: 'aes-256-gcm' };
   } catch (cause) {
@@ -106,7 +114,9 @@ export function openMemberKeyArchive(bytes: Buffer, identity: BackupIdentity, ke
     decipher.final();
     const keys = keyArchive.parse(JSON.parse(plaintext.toString('utf8')));
     for (const folder of folders) {
-      if (Object.keys(keys[folder]).length > maximumKeys) throw new Error('Too many archived keys');
+      if (Object.keys(keys[folder]).length > maximumKeys) {
+        throw new Error('Too many archived keys');
+      }
     }
     return keys;
   } catch (cause) {
@@ -120,7 +130,9 @@ export function openMemberKeyArchive(bytes: Buffer, identity: BackupIdentity, ke
 export async function memberKeyFoldersEmpty(directories: MemberKeyDirectories) {
   for (const folder of folders) {
     const keys = await readKeyFolder(directories[folder], folder);
-    if (Object.keys(keys).length > 0) return false;
+    if (Object.keys(keys).length > 0) {
+      return false;
+    }
   }
   return true;
 }
@@ -130,13 +142,19 @@ async function checkKeyFolder(directory: string, folder: KeyFolder,
   const present = await readKeyFolder(directory, folder, restoring);
   const expected = keys[folder];
   for (const [name, value] of Object.entries(present)) {
-    if (expected[name] !== value) throw new Error('Target key differs');
+    if (expected[name] !== value) {
+      throw new Error('Target key differs');
+    }
   }
   const missing = new Map<string, string>();
   for (const [name, value] of Object.entries(expected)) {
-    if (!(name in present)) missing.set(name, value);
+    if (!(name in present)) {
+      missing.set(name, value);
+    }
   }
-  if (missing.size && !restoring) throw new Error('Restored key is missing');
+  if (missing.size && !restoring) {
+    throw new Error('Restored key is missing');
+  }
   return missing;
 }
 

@@ -1113,8 +1113,12 @@ function unchangedResources(render, scannerSecret) {
     }
     if (resource.kind === 'Role' && resource.metadata.name === 'package-restore') {
       for (const rule of resource.rules) {
-        if (!rule.resources.includes('persistentvolumeclaims')) continue;
-        function keep(name) { return !keyVolumes.includes(name); }
+        if (!rule.resources.includes('persistentvolumeclaims')) {
+          continue;
+        }
+        function keep(name) {
+          return !keyVolumes.includes(name);
+        }
         rule.resourceNames = rule.resourceNames.filter(keep);
       }
     }
@@ -1139,7 +1143,9 @@ function unchangedResources(render, scannerSecret) {
 function withoutBackupKeyChanges(pod) {
   pod.volumes = entriesWithout(pod.volumes, [...keyVolumes, 'backup-key']);
   for (const container of pod.initContainers) {
-    if (container.name !== 'private-directories') continue;
+    if (container.name !== 'private-directories') {
+      continue;
+    }
     container.volumeMounts = entriesWithout(container.volumeMounts, ['backup-key']);
     const command = container.args[0];
     container.args[0] = command.split(' && if [ -f')[0];
@@ -1214,9 +1220,11 @@ function rendersBackupAndRestoreKeyRights() {
     '/var/lib/opencrane/personal-secrets', '/var/lib/opencrane/memory-secrets',
   ]);
   for (const claim of keyVolumes) {
-    const capture = keyMounts(ordinary, claim).find(function backup(mount) {
+    function isBackupMount(mount) {
       return mount.workload === 'CronJob/pilot-backup';
-    });
+    }
+    const mounts = keyMounts(ordinary, claim);
+    const capture = mounts.find(isBackupMount);
     assert.equal(capture?.readOnly, true);
     assert.deepEqual(keyReaders(recovery, claim), [
       'CronJob/pilot-backup:backup', 'CronJob/pilot-restore:backup',
@@ -1227,9 +1235,10 @@ function rendersBackupAndRestoreKeyRights() {
       assert.equal(mount.readOnly ?? false, readOnly, mount.workload);
     }
   }
-  const wrappingKey = restore.volumes.find(function backupKey(volume) {
+  function isBackupKeyVolume(volume) {
     return volume.name === 'backup-key';
-  });
+  }
+  const wrappingKey = restore.volumes.find(isBackupKeyVolume);
   assert.deepEqual(wrappingKey.secret, {
     secretName: 'pilot-backup-key', defaultMode: 256, optional: true,
   });

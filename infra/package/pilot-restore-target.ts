@@ -14,7 +14,8 @@ import { checkPilotCheckpoints, replayPilotDatabase } from './pilot-restore-data
 import { restoreKube } from './pilot-restore-kube.ts';
 import { packageDatabaseRoles } from './package-database.ts';
 import { pilotStorage } from './pilot-storage.ts';
-import { memberKeyFoldersEmpty, restoreMemberKeys, verifyMemberKeys, withCurrentMemoryErasures } from './pilot-member-keys.ts';
+import { memberKeyFoldersEmpty, restoreMemberKeys, verifyMemberKeys, withCurrentMemoryErasures }
+  from './pilot-member-keys.ts';
 import { PilotRestoreRefused, type PilotRestoreOptions,
   type PilotRestoreTarget } from './pilot-restore.ts';
 
@@ -143,7 +144,9 @@ class PackageRestoreTarget implements PilotRestoreTarget {
     if (pods.items.length) throw new Error('Restore writers remain');
   }
   async empty() {
-    if (!await memberKeyFoldersEmpty(this.options.keyDirectories)) return false;
+    if (!await memberKeyFoldersEmpty(this.options.keyDirectories)) {
+      return false;
+    }
     const reply = await this.connection.request('$JS.API.STREAM.INFO.EVENTS', '{}', { timeout: 2000 });
     const absent = z.object({ error: z.object({ code: z.literal(404), err_code: z.literal(10059) }) });
     if (!absent.safeParse(reply.json()).success) return false;

@@ -20,8 +20,12 @@ async function tableContents(db: Db) {
     "SELECT tablename FROM pg_tables WHERE schemaname='public' ORDER BY tablename");
   const tables: Record<string, unknown[]> = {};
   for (const { tablename } of inventory.rows) {
-    if (bookkeeping.has(tablename)) continue;
-    if (!/^[a-z][a-z0-9_]*$/u.test(tablename)) throw new Error('Table inventory refused');
+    if (bookkeeping.has(tablename)) {
+      continue;
+    }
+    if (!/^[a-z][a-z0-9_]*$/u.test(tablename)) {
+      throw new Error('Table inventory refused');
+    }
     // Sort rows only; compare their typed fields below, including every integer-cent amount.
     const result = await db.query(`SELECT * FROM "${tablename}" t ORDER BY to_jsonb(t)`);
     tables[tablename] = result.rows;
@@ -31,12 +35,16 @@ async function tableContents(db: Db) {
 
 export async function replayPilotTables(db: Db, store: EventStore, sequence: number,
   providerMode?: boolean, personalKeys?: string) {
-  if (await store.head() !== sequence) throw new Error('Event position differs');
+  if (await store.head() !== sequence) {
+    throw new Error('Event position differs');
+  }
   await initialiseBudgetProjection(db, store, logger);
   const runner = new ProjectionRunner(db, store, logger);
   const selected = pilotProjectionsFor(providerMode);
   for (const entry of selected) {
     let projection = entry;
+    // Authenticate personal events before opening the restored site. The ordinary projection
+    // stores ciphertext without reading a key, so replay alone cannot prove the key works.
     if (personalKeys && entry === personalSettings) {
       const keys = conversationKeys(personalKeys);
       async function prepare(event: Parameters<typeof checkOnboardingEvent>[0]) {
@@ -59,9 +67,13 @@ export async function checkPilotCheckpoints(db: Db, sequence: number, providerMo
   const names: string[] = [];
   for (const row of result.rows) {
     names.push(row.name);
-    if (Number(row.sequence) !== sequence) throw new Error('Projection position differs');
+    if (Number(row.sequence) !== sequence) {
+      throw new Error('Projection position differs');
+    }
   }
-  if (!isDeepStrictEqual(names, expected)) throw new Error('Projection inventory differs');
+  if (!isDeepStrictEqual(names, expected)) {
+    throw new Error('Projection inventory differs');
+  }
 }
 
 export type PilotDatabaseReplay = {
@@ -75,7 +87,9 @@ export type PilotDatabaseReplay = {
 async function replayMemory(connectionString: string, store: EventStore,
   sequence: number, keyDirectory: string, expected: MemberKeyArchive['memory'] | undefined) {
   const url = memoryProjectionDatabaseUrl(connectionString);
-  if (!url) throw new Error('Memory read table schema is absent');
+  if (!url) {
+    throw new Error('Memory read table schema is absent');
+  }
   const keys = memoryKeys(keyDirectory);
   function decrypt(...input: Parameters<typeof keys.decrypt>) {
     try {
@@ -101,7 +115,9 @@ async function replayMemory(connectionString: string, store: EventStore,
     const runner = new ProjectionRunner(db.db, store, logger);
     await runner.initialise(projection);
     await runner.run(projection, { toSequence: sequence });
-    if (failure) throw failure;
+    if (failure) {
+      throw failure;
+    }
     if (await runner.checkpoint(projection) !== sequence) {
       throw new Error('Memory projection position differs');
     }
@@ -130,8 +146,12 @@ export async function replayPilotDatabase(admin: Pool, connectionString: string,
     await replayPilotTables(rebuilt.db, store, replay.sequence, replay.providerMode,
       replay.keyDirectories?.personal);
     const replayed = await tableContents(rebuilt.db);
-    if (failure) throw failure;
-    if (!isDeepStrictEqual(before, replayed)) throw new Error('Replayed content differs');
+    if (failure) {
+      throw failure;
+    }
+    if (!isDeepStrictEqual(before, replayed)) {
+      throw new Error('Replayed content differs');
+    }
   } finally {
     await Promise.all([current.close(), rebuilt.close()]);
   }

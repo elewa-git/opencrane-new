@@ -162,11 +162,19 @@ export async function restorePilotBackup(options: PilotRestoreOptions,
       sequence: backup.manifest.point.sequence };
   } catch (cause) {
     stage = journal?.stage ?? stage;
-    if (cause instanceof PilotRestoreRefused) throw cause;
+    if (cause instanceof PilotRestoreRefused) {
+      throw cause;
+    }
     let reason: PilotRestoreReason = 'stage_failed';
-    if (stage === 'backup') reason = 'invalid_backup';
-    if (stage === 'lock') reason = 'concurrent';
-    if (cause instanceof MemberKeysUnavailable) reason = 'member_keys_unavailable';
+    if (stage === 'backup') {
+      reason = 'invalid_backup';
+    }
+    if (stage === 'lock') {
+      reason = 'concurrent';
+    }
+    if (cause instanceof MemberKeysUnavailable) {
+      reason = 'member_keys_unavailable';
+    }
     throw new PilotRestoreRefused(reason, stage, cause);
   } finally {
     await release?.();
