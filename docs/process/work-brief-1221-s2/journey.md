@@ -283,3 +283,19 @@ infrastructure files. No repository lint setting changed. This fix changes only
 the test fixture; the checked computer image and its source hashes are unchanged.
 Raw logs include `source-permissions-red.log`, `source-permissions-final1.log`
 and `source-permissions-final2.log`.
+
+## Round two package checks
+
+Date: 1 December 2026. The rebase onto `f29cb5d1a` finished without conflicts.
+Application approval run `46288231858` failed three existing checks: the native
+helper files in the application image differed from their reviewed hashes, and
+the source checks rejected `codex-config.ts` and `environment-tools.md`.
+The four source-review tests were run before changing the records. Both source
+mismatches failed locally with the same actual and expected hashes as hosted CI.
+The existing tests already cover these findings; no assertion needs changing.
+Raw failing output is kept in `application-red-hosted.log` and `source-red.log`.
+
+The released computer image already contains the current source. Its installed
+source check passes against this checkout, as does the package licence check.
+Its template, package pin, licence inventory and image evidence all agree.
+The remaining mismatch is in the application's native helper inventory.
