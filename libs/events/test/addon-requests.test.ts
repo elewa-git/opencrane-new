@@ -39,3 +39,14 @@ function storageSafeRequests() {
 }
 
 it('rejects text that cannot be saved in the request read table', storageSafeRequests);
+
+function refusesInvalidEventData() {
+  const invalid = { ...requested, data: { ...requested.data, name: '\u0000' } };
+  function parseInvalid() {
+    return parseEventByType(invalid);
+  }
+  expect(parseInvalid).not.toThrow();
+  expect(parseInvalid().success).toBe(false);
+}
+
+it('returns an invalid-event result for bad request fields', refusesInvalidEventData);
