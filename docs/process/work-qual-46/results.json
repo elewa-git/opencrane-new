@@ -1,0 +1,156 @@
+{
+  "date": "2026-12-01",
+  "source": "bfdf8dc11ae7f404ff8899253d5132ed874e23c2",
+  "slot": "1",
+  "fresh": true,
+  "namespace": "opencrane-package-1",
+  "applicationApprovalRun": 46764093564,
+  "scannerApprovalRun": 46764100097,
+  "images": {
+    "server": "k3d-ocn-registry:5000/opencrane/package@sha256:5c76d046be1d14c093d25715db9cd25867d4e0477f8d5203f6605cdbb6c240d3",
+    "storage-credentials": "k3d-ocn-registry:5000/opencrane/package@sha256:5c76d046be1d14c093d25715db9cd25867d4e0477f8d5203f6605cdbb6c240d3",
+    "models": "k3d-ocn-registry:5000/opencrane/package@sha256:5c76d046be1d14c093d25715db9cd25867d4e0477f8d5203f6605cdbb6c240d3",
+    "computer": "k3d-ocn-registry:5000/opencrane/computer@sha256:2fdaabdbc8beb25b2d3cf9d6722deb1d5473c96c0a2b4c70c792140430a6bd73"
+  },
+  "serverPodRestarts": {
+    "models": 0,
+    "server": 0,
+    "storage-credentials": 0,
+    "kubeconfig": 0,
+    "wait-for-binding": 0,
+    "copy-private-files": 0,
+    "private-member-keys": 0,
+    "qual-46-demo": 0
+  },
+  "freshClaims": [
+    {
+      "name": "backups",
+      "uid": "1a74db57-f6b7-47fb-a33b-6bd5561e9720",
+      "createdAt": "2026-12-01T23:27:00Z"
+    },
+    {
+      "name": "data-nats-0",
+      "uid": "49cadbbf-e85e-48f5-babc-887a15942912",
+      "createdAt": "2026-12-01T23:27:02Z"
+    },
+    {
+      "name": "data-objects-0",
+      "uid": "3990aeaf-589f-4f1f-b45f-33200a80b137",
+      "createdAt": "2026-12-01T23:27:05Z"
+    },
+    {
+      "name": "data-postgres-0",
+      "uid": "e2707f7c-c076-46ea-bf60-c3160e113fec",
+      "createdAt": "2026-12-01T23:27:02Z"
+    },
+    {
+      "name": "home-computer-8758be48bf6edde9f441c77886319c13",
+      "uid": "d947be4d-da54-4fdb-9158-fd05d3c5703d",
+      "createdAt": "2026-12-01T23:28:16Z"
+    },
+    {
+      "name": "memory-secrets",
+      "uid": "4fe4f624-b81e-44ab-bd53-27aed1327a6c",
+      "createdAt": "2026-12-01T23:27:00Z"
+    },
+    {
+      "name": "personal-secrets",
+      "uid": "f8fc340f-2854-4ff6-aa01-b4e446efc4cf",
+      "createdAt": "2026-12-01T23:27:00Z"
+    },
+    {
+      "name": "pilot-restore",
+      "uid": "bec1c2ac-bbd3-4f7c-a1db-4a766c30f23d",
+      "createdAt": "2026-12-01T23:27:00Z"
+    }
+  ],
+  "fixtures": {
+    "model": "free model-stub with Stage B prompts",
+    "transport": "existing guarded Stage B TLS adapter",
+    "effects": "apps/demo-mcp, one shared process"
+  },
+  "policy": {
+    "serverId": "467b516bda7d518de391ffd5d528825b3b72bead7cf266878f70f3555ad20b61",
+    "published": true,
+    "reviewRevision": 35,
+    "publication": {
+      "serverId": "467b516bda7d518de391ffd5d528825b3b72bead7cf266878f70f3555ad20b61",
+      "publishedBy": "jente-rosseel",
+      "commandId": "0f5bd0c6-08fd-4809-98be-e76f8ca98763",
+      "expectedSequence": 35,
+      "reviewRevision": 35,
+      "fragmentDigest": "6f2a20e8af69334820d3cee1b50c914ab6e4668d782169b9216641cbaf22a91a"
+    },
+    "configurationObservation": {
+      "serverId": "467b516bda7d518de391ffd5d528825b3b72bead7cf266878f70f3555ad20b61",
+      "changeRef": "0f5bd0c6-08fd-4809-98be-e76f8ca98763",
+      "reviewRevision": 35,
+      "fragmentDigest": "6f2a20e8af69334820d3cee1b50c914ab6e4668d782169b9216641cbaf22a91a",
+      "sourceSequence": 38,
+      "generation": 1,
+      "recordDigest": "78635df6b1c3a1cd9efd693e66d958eb4fce51bc7015ecc1b73be931f509dc6a",
+      "configDigest": "3a0df5817b243408db4a499fa5f8255c5d51d793563e60d5c02c386caffd6485",
+      "processRef": "c1d3c5eb-2452-4119-9501-a31c5469655b",
+      "observedAt": "2026-12-01T23:32:54.133Z"
+    },
+    "tools": [
+      {
+        "name": "read_fixture_quote",
+        "mode": "allow",
+        "costCents": 0,
+        "reviewed": true
+      },
+      {
+        "name": "change_delivery_slot",
+        "mode": "ask",
+        "costCents": 0,
+        "reviewed": true
+      }
+    ]
+  },
+  "costs": {
+    "paidProviderCents": 0,
+    "toolChargedCents": 0,
+    "syntheticModelReservedCents": 158,
+    "syntheticModelChargedCents": 12
+  },
+  "fixtureWrites": [
+    {
+      "callId": "exec-cbbcda0e-6318-4b49-b1d7-c8a03f0e937a",
+      "name": "change_delivery_slot",
+      "arguments": {
+        "quoteId": "DEMO-001",
+        "slot": "afternoon"
+      },
+      "bodySha256": "43941ffedc78c1fb1d0059786ac49e36818860e2de3fa8a64988f83f20e5711f"
+    },
+    {
+      "callId": "exec-26b9ad8e-67fb-462c-899d-db5c97b3ea89",
+      "name": "change_delivery_slot",
+      "arguments": {
+        "quoteId": "DEMO-001",
+        "slot": "afternoon"
+      },
+      "bodySha256": "d2e1d60edfc21a26f5426894c37ba9e9a09f9906f06ad7011f9ff280807585e5"
+    }
+  ],
+  "qualification": "PASS: requested governed-tool behaviour at both widths",
+  "collector": "PARTIAL: stream typo, signal 15 and policy read socket reset; completion gathered read-only, actions not resent",
+  "diagnosticPrivacy": "FAIL: disposable cookie was included in a request diagnostic; retained copies redacted; install retired",
+  "hostRiskException": "OPENCRANE_ACCEPT_DEV_HOST_RISK=accepted-dev-box-366",
+  "remainingNotRun": [
+    "real paid model",
+    "public demo deployment",
+    "long waits, expiry, reconnect and Pod loss",
+    "native shell and file approval",
+    "full root test suite",
+    "independent review"
+  ],
+  "teardown": {
+    "status": "PASS",
+    "slotFree": true,
+    "namespaceAbsent": true,
+    "privateSlotDirectoryAbsent": true,
+    "disposableCookieKeyRemoved": true
+  }
+}
