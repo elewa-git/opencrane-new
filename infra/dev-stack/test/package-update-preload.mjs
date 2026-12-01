@@ -256,7 +256,8 @@ function runLockScript(args) {
 
 function clusterResource(args) {
   if (args.includes('nodes')) {
-    return JSON.stringify({ items: [{ metadata: { name: 'fixture-node', uid: 'node-id' } }] });
+    const result = { items: [{ metadata: { name: 'fixture-node', uid: 'node-id' } }] };
+    return JSON.stringify(result);
   }
   if (args.includes('namespace')) {
     const recordedSlot = condition === 'expired-wrong-slot' ? 'other' : slot;

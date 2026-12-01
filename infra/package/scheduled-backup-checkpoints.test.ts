@@ -38,7 +38,9 @@ vi.mock('pg', function databaseBoundary() {
       const names = [...pilotProjectionNames(state.providerMode), 'memory'];
       const rows = [];
       for (const name of names) {
-        rows.push({ name, sequence: state.behind === name ? '6' : '7' });
+        const sequence = state.behind === name ? '6' : '7';
+        const row = { name, sequence };
+        rows.push(row);
       }
       return { rows };
     }

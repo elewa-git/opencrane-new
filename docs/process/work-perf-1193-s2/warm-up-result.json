@@ -1,0 +1,15 @@
+{
+  "productCommit": "4ab79e3f0b8a91ec55d48de0b46e705d36d492b5",
+  "installWarmUp": "PASS",
+  "firstBackupJobs": [
+    {
+      "completedAt": "2026-12-01T19:00:44Z",
+      "succeeded": 1
+    }
+  ],
+  "update": {
+    "verdict": "NOT RUN",
+    "guard": "requirePilotOperator",
+    "reason": "Fleet tasks cannot update or roll back a pilot."
+  }
+}
