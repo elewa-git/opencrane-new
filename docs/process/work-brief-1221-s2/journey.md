@@ -1,11 +1,95 @@
 # Gateway web access receipt
 
-## Fresh-install journey
+## Journey-only run 3 after round two fixes
 
-Journey on a fresh dev stack: NOT RUN
+Journey on a fresh dev stack: FAIL
 
-Date: 1 December 2026. The requested environment is a fresh packaged install in
-secondary slot 1, with browser checks at 1280 and 390 px.
+Date: 1 December 2026. Fresh packaged installation in secondary slot 1.
+Product revision: `2ec7ee47986da0dc1afabe15f05ca29d252c134c`.
+Application approval `46638742096` and scanner approval `46638748185` still had
+unexpired artifacts. The receipt-only tip was backed up, the approved product
+revision was checked out for installation, and the tip was restored afterwards.
+No product code changed in this run.
+
+**PASS:** slot 1 was free, its package namespace was absent and the 1-minute
+load stayed below 6 from **14:43:24 to 14:48:24 UTC**, checked every 30 seconds.
+The five-minute gate passed before claiming slot 1. Slot 2 was the live pilot
+and was excluded from the wait; no command targeted it or the owner stack.
+Package preparation, secret preparation, installation and ownership checks passed.
+Installer readiness did not establish that computers could start.
+
+**FAIL:** both the owner and member computer pods repeatedly exited. Their
+available logs report `EEXIST` in `recordSupervisorLaunch` while exclusively
+creating the supervisor identity file. The initiating failure was not established;
+this repeated error alone does not establish its cause. No pod, image or product
+configuration was patched to get around the failure.
+
+At both widths, the member submitted `fetch https://example.com and summarise it`
+with an empty domain list. Each attempt remained at **“Starting your computer…
+Your message is saved and will run when it is ready.”** after about one minute.
+Neither produced an answer. The desktop Session panel showed Activity **0**.
+
+| Required live step at 1280 and 390 px | Verdict | Observed result |
+| --- | --- | --- |
+| Fresh packaged installation in slot 1 | PASS | Approved package installed; ownership checked |
+| Fetch and summarise example.com with no domain list | FAIL | Both submitted messages waited for the failing computer |
+| See the gateway request in Activity | NOT RUN | No shell or gateway call occurred; desktop Activity remained empty |
+| Save an admin domain list that excludes example.com | PASS | Saved `other.example.org`, reloaded and captured both widths |
+| Repeat the request and read the assistant's refusal | NOT RUN | Computer startup blocked assistant execution |
+| Ask what the assistant can do and read its gateway explanation | NOT RUN | Computer startup blocked assistant execution |
+
+The fresh empty list was checked at both widths. The admin then saved and
+reloaded the restricted list, and subsequently cleared it through the settings
+screen before the direct fetch attempts. The settings change passes; it does
+not qualify gateway enforcement or an assistant explanation.
+
+The welcome runner also timed out after its unchanged 300-second wait while the
+page showed “Checking completion of your saved answer…”. A separate read-only
+page load showed welcome complete. The later direct fetch attempts continued
+from that saved state, without repeating the welcome answer. The first direct
+runner used a button selector for New session, which is a link; this private
+runner error prevented its mobile submission. A separate mobile attempt used
+the existing keyboard action and submitted once. These runner failures are
+recorded separately from the failed computer startup.
+
+Real-model spend: **1 euro cent**, with **0 euro cents reserved**, measured from
+the fresh installation's starting budget through the final spending read.
+Provider verification and persona setup used the real provider. The settings,
+invitation and survey-input checks required no model call. No stand-in answer
+was substituted for the required assistant behaviour, which could not run.
+For real-provider secret preparation, installation and browser commands only,
+`OPENCRANE_FLEET_TASK` was unset under the owner's standing authorisation.
+Package installation used the documented host exception
+`OPENCRANE_ACCEPT_DEV_HOST_RISK=accepted-dev-box-366`; no host settings changed.
+
+[Small installation and result record](journey3-result.json).
+
+| Capture | 1280 px | 390 px |
+| --- | --- | --- |
+| Fresh empty domain list | [PNG](journey3-settings-unrestricted-1280.png) | [PNG](journey3-settings-unrestricted-390.png) |
+| Saved restricted list after reload | [PNG](journey3-settings-restricted-1280.png) | [PNG](journey3-settings-restricted-390.png) |
+| Actual fetch waiting for the computer | [PNG](journey3-direct-fetch-1280.png) | [PNG](journey3-direct-fetch-390.png) |
+| Welcome completion notice stalled | [PNG](journey3-failed-journey-1280.png) | [PNG](journey3-failed-journey-390.png) |
+
+[Welcome complete after reload](journey3-welcome-observed-1280.png).
+Startup and service logs were saved before teardown. Raw records stay outside
+the repository: `package-up.log`, `computer-startup.log`,
+`member-computer-first.log`, `web-journey-result.json`, `direct-fetch-result.json`,
+`direct-fetch-mobile-result.json`, `spending-final.json` and the 24 separate
+sanitised service logs recorded by `log-capture-final.log`.
+
+**PASS:** startup and service logs saved before teardown; package removal and
+slot teardown completed. The package namespace is absent, the owned forwarder
+was stopped and slot 1 reports `free`.
+
+Own checks: **PASS** full typecheck (506.29 s), event catalogue (176 types),
+Knip (two existing configuration hints), changelog and Markdown (626 files).
+All ran under `nice -n 10`. Changed-code ESLint and new tests are **NOT RUN**:
+this run changes only receipts and screenshots. Earlier product checks remain
+recorded below. Public privacy and staged secret scans are **PASS**.
+The required journey remains failed and the PR remains draft.
+
+## Earlier approval wait
 
 **Run 3 — NOT RUN.** The package source fix passed both exact-source approval
 workflows and hosted CI. This run then waited for slot 1 from **11:39 to 13:39 UTC**.
@@ -33,6 +117,8 @@ before merge. The PR remains draft.
 repository in `slot-wait.log`. The approved product revision is
 `2ec7ee47986da0dc1afabe15f05ca29d252c134c`. A later packaged run needs that revision
 and approval artifacts that have not expired; those artifacts are retained for one day.
+
+## Earlier fresh-install attempts
 
 **Run 1 — NOT RUN.** The first build stopped at the fleet provider guard. For
 the fixes below, the owner requested a separate fresh journey. No secondary slot
@@ -152,7 +238,7 @@ These are the builder’s own checks.
 | Production web build | PASS; existing CSS and dependency warnings |
 
 Hosted CI and both package approvals pass for product revision `2ec7ee479`.
-The fresh packaged journey remains NOT RUN after the full wait described above.
+The latest fresh packaged journey is FAIL, as recorded above; the earlier wait was NOT RUN.
 
 ## Earlier failures and corrections
 
