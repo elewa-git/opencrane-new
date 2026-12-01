@@ -1,5 +1,4 @@
-import { terminalProgram, terminalArguments } from './terminal-launch.ts';
-import { Socket } from 'node:net';
+import { startTerminal } from './terminal-desktop.ts';
 // Run the desktop with temporary passwords under its own trusted user ID.
 import { spawn, execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
@@ -42,7 +41,7 @@ async function protectDisplaySocketDirectory(): Promise<void> {
     await wait(50);
   }
   restrictDisplaySocketDirectory('/tmp/.X11-unix');
-  startTerminal();
+  startTerminal(stopDisplayServer);
   const permissionTimer = setInterval(restoreDisplaySocketPermissions, 250);
   permissionTimer.unref();
 }
@@ -58,15 +57,3 @@ function stopDisplayServer(): void {
   process.exit(1);
 }
 
-function startTerminal(): void {
-  const env = { ...process.env, DISPLAY: ':1' };
-  const options = { env, stdio: ['pipe', 'ignore', 'ignore'] as ['pipe', 'ignore', 'ignore'] };
-  const terminal = spawn(terminalProgram, terminalArguments, options);
-  const inputOptions = { fd: 3 };
-  const input = new Socket(inputOptions);
-  input.pipe(terminal.stdin);
-  input.on('error', stopDisplayServer);
-  terminal.stdin.on('error', stopDisplayServer);
-  terminal.on('error', stopDisplayServer);
-  terminal.on('exit', stopDisplayServer);
-}

@@ -71,7 +71,8 @@ async function clearsFinishedTurn() {
   const test = fixture();
   test.command('item/started');
   test.mirror.end(test.input.id);
-  expect(test.current()).toMatchObject({ idle: true, commands: [{ result: 'Interrupted' }] });
+  expect(test.current().idle).toBe(true);
+  expect(test.current().commands[0]?.result).toMatch(/^Interrupted · [0-9]+ ms$/u);
   const next = { ...test.input, id: 'next-turn' };
   const event = { method: 'item/started', params: {
     item: { id: 'next', type: 'commandExecution', command: 'npm test' },
@@ -135,3 +136,31 @@ function keepsConcurrentCommands(otherId: string) {
 }
 it.each(['command', 'other-command'])(
   'keeps another chat running when an older command finishes: %s', keepsConcurrentCommands);
+
+function matchesOutputToConcurrentTurn(method: string) {
+  const test = fixture();
+  test.command('item/started');
+  const otherTurn = { ...test.input, id: 'other-turn' };
+  const item = { id: 'command', type: 'commandExecution', command: 'npm test' };
+  const startParams = { item };
+  const startEvent = { method: 'item/started', params: startParams };
+  test.mirror.notification(otherTurn, startEvent);
+  const params = { itemId: 'command', delta: 'second output', output: 'second output' };
+  const event = { method, params };
+  test.mirror.notification(otherTurn, event);
+  expect(test.current().commands).toMatchObject([
+    { id: 'command', result: 'Running', output: '' },
+    { id: 'command', result: 'Running', output: 'second output' },
+  ]);
+  const foreignTurn = { ...test.input, id: 'foreign-turn' };
+  const foreignParams = { itemId: 'command', delta: 'foreign output', output: 'foreign output' };
+  const foreignEvent = { method, params: foreignParams };
+  test.mirror.notification(foreignTurn, foreignEvent);
+  expect(test.current().commands).toMatchObject([
+    { result: 'Running', output: '' },
+    { result: 'Running', output: 'second output' },
+  ]);
+}
+it.each(['item/commandExecution/outputDelta', 'item/commandExecution/outputSnapshot'])(
+  'matches output to its turn while two commands with the same id run: %s',
+  matchesOutputToConcurrentTurn);

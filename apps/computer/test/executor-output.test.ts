@@ -13,7 +13,7 @@ function fixture() {
     const request = { method: 'process/start', params };
     observer.request(owner, request);
   }
-  function output(chunk: Buffer, seq: number, source = owner, processId = 'process') {
+  function output(chunk: Buffer, seq: number, source = owner, processId: unknown = 'process') {
     const params = { processId, seq, stream: 'stdout', chunk: chunk.toString('base64') };
     const message = { method: 'process/output', params };
     observer.response(source, JSON.stringify(message));
@@ -46,6 +46,38 @@ function ignoresUnboundOutput() {
   expect(test.current()).toEqual([]);
 }
 it('ignores file helpers, another connection and closed connections', ignoresUnboundOutput);
+
+function ignoresAnotherProcessOnSameConnection() {
+  const test = fixture();
+  test.start();
+  test.output(Buffer.from('another process'), 1, test.owner, 'foreign-process');
+  expect(test.current()).toEqual([]);
+  test.output(Buffer.from('own output'), 1);
+  expect(test.current()[0]?.output).toBe('own output');
+}
+it('ignores another process on a connection with a registered command',
+  ignoresAnotherProcessOnSameConnection);
+
+function ignoresInvalidIdentity(field: string) {
+  const test = fixture();
+  let extra: Record<string, unknown>;
+  let processId: unknown = 'process';
+  if (field === 'processId') {
+    processId = 42;
+    extra = { processId };
+  } else {
+    const metadata = { threadId: 'thread', toolCallId: 'command', [field]: 42 };
+    extra = { metadata };
+  }
+  test.start('process', extra);
+  test.output(Buffer.from('invalid identity'), 1, test.owner, processId);
+  expect(test.current()).toEqual([]);
+  test.start();
+  test.output(Buffer.from('valid output'), 1);
+  expect(test.current()[0]?.output).toBe('valid output');
+}
+it.each(['processId', 'threadId', 'toolCallId'])(
+  'does not register a command with invalid %s', ignoresInvalidIdentity);
 
 function boundsDecodedOutput() {
   const test = fixture();

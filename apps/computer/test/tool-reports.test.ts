@@ -5,15 +5,29 @@ import { reportJournal, wireReport, type BridgeReport } from '../src/report-jour
 import { itemReport } from '../src/item-reports.ts';
 import { nativeRequests } from '../src/native-requests.ts';
 import { parseTurn, turnRunner, type TurnDriver } from '../src/turn-runner.ts';
+import type { Turn } from '../src/turn-frame.ts';
+import { terminalMirror, type TerminalSnapshot } from '../src/terminal-mirror.ts';
 
 async function fixture(executionMode = 'memory_free') {
   const directory = mkdtempSync(`${tmpdir()}/tool-runner-`);
   const journal = reportJournal({ journal: `${directory}/reports` });
   const reports: BridgeReport[] = [];
   const terminalEvents: unknown[] = [];
-  function terminalNotification(input: unknown, event: unknown) {
+  let terminalSnapshot: TerminalSnapshot = { commands: [], idle: true };
+  function publishTerminal(snapshot: TerminalSnapshot) {
+    terminalSnapshot = structuredClone(snapshot);
+  }
+  const terminal = terminalMirror(publishTerminal);
+  function terminalNotification(input: Turn, event: Record<string, unknown>) {
     const notification = { input, event };
     terminalEvents.push(notification);
+    terminal.notification(input, event);
+  }
+  function terminalEnd(turnId: string) {
+    terminal.end(turnId);
+  }
+  function currentTerminal() {
+    return terminalSnapshot;
   }
   function rpc(method: string) {
     if (method.startsWith('thread/')) {
@@ -36,7 +50,7 @@ async function fixture(executionMode = 'memory_free') {
   function discovered() { return Promise.resolve(); }
   const driver: TurnDriver = { journal: `${directory}/reports`, rpc: transport,
     privateSession, grant, credential, catalogue, discovered };
-  Object.assign(driver, { terminalNotification });
+  Object.assign(driver, { terminalNotification, terminalEnd });
   const runner = turnRunner(driver, journal, send, closeSocket);
   const frame = { id: 'turn', conversationId: 'chat', assistantId: 'assistant',
     text: 'Use a tool', token: 'token', expiresAt: Date.now() + 60_000, executionMode,
@@ -67,7 +81,7 @@ async function fixture(executionMode = 'memory_free') {
   }
   function journalBytes() { return readFileSync(driver.journal, 'utf8'); }
   return { notify, finish, reload, reloadAll, close, reports, transport, runner,
-    journalBytes, terminalEvents };
+    journalBytes, terminalEvents, currentTerminal };
 }
 function isToolReport(report: BridgeReport) {
   return report.type === 'agent.tool_call_started' || report.type === 'agent.tool_call_finished';
@@ -369,3 +383,27 @@ async function mirrorsRunningCommands(executionMode: string) {
 }
 it.each(['memory_free', 'restricted'])(
   'mirrors only active commands allowed in %s turns, without saving output', mirrorsRunningCommands);
+
+async function showsDurationWhenTurnFails() {
+  const setup = await fixture();
+  const clock = vi.spyOn(performance, 'now');
+  try {
+    clock.mockReturnValue(1000);
+    const item = { type: 'commandExecution', id: 'unfinished', command: 'git status' };
+    setup.notify('item/started', item);
+    clock.mockReturnValue(2234);
+    const turn = { status: 'failed' };
+    const params = { threadId: 'thread', turn };
+    const failed = { method: 'turn/completed', params };
+    setup.runner.complete(failed);
+    expect(setup.reports.at(-1)?.type).toBe('agent.turn_failed');
+    expect(setup.currentTerminal()).toMatchObject({
+      idle: true, commands: [{ result: 'Interrupted · 1234 ms' }],
+    });
+  } finally {
+    clock.mockRestore();
+    setup.close();
+  }
+}
+it('shows elapsed duration when a turn fails before its command completes',
+  showsDurationWhenTurnFails);
