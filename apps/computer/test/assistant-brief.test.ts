@@ -55,7 +55,8 @@ it('describes supervised web access and explains gateway authorisation refusals'
 function explainsWebWhenAskedAboutCapabilities() {
   const config = memoryFreeConfig('test-model');
   expect(config).toContain('When asked what you can do');
-  expect(config).toContain("say plainly that you can reach the web through the organisation's gateway");
+  const explanation = "say plainly that you can reach the web through the organisation's gateway";
+  expect(config).toContain(explanation);
 }
 it('asks the assistant to name the gateway when describing its capabilities',
   explainsWebWhenAskedAboutCapabilities);

@@ -17,6 +17,7 @@ This package belongs to the personal computers layer.
 [apps/server](../server/README.md) sends chat turns, approved personas and files,
 and forwards the desktop view.
 AI calls, reviewed tool calls and supervised HTTPS requests go through the gateway.
+The assistant names this gateway when explaining what it can do.
 
 ```mermaid
 flowchart LR

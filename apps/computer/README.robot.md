@@ -831,6 +831,8 @@ Restricted turns keep their existing isolation, tool refusals and Memory admissi
 They receive neither the new instructions nor a personal onboarding persona.
 The routine templates enable no routine.
 
+When asked about capabilities, the instructions require a plain statement that web
+access goes through the organisation’s gateway.
 The instructions name `opencrane-web --session <conversation-id> <https-url>` as the
 supervised web command. `--output <workspace-file>` saves bytes instead of printing them.
 The command exchanges bounded request and response files beneath `/run/computer-web`.
