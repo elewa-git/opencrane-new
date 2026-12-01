@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { setTimeout as delay } from 'node:timers/promises';
-import type { Page, Response, WebSocket } from 'playwright';
+import type { Page, WebSocket } from 'playwright';
 import { chatContextSchema } from '@opencrane/protocol';
 import { decodeSession, loadAuthConfig } from '@opencrane/auth';
 import { z } from 'zod';
@@ -10,6 +10,7 @@ import { localOrigin } from './identity.ts';
 import { readJourneyApi, postJourneyCommand } from './browser-api.ts';
 import { testUsers } from './browser-signin.ts';
 import { desktopViewer } from './desktop-journey-ui.ts';
+import { sendUploadedMessage } from './browser-upload-message.ts';
 
 async function terminalChatIdentity(page: Page) {
   const deadline = Date.now() + 30_000;
@@ -72,19 +73,19 @@ export async function admitTerminalMember(owner: Page, member: Page): Promise<vo
 }
 
 export async function createTerminalMemberChat(page: Page): Promise<string> {
-  const identity = await terminalChatIdentity(page);
-  const conversationId = randomUUID();
-  const data = { id: randomUUID(), conversationId, assistantId: identity.assistantId };
-  const response = await postJourneyCommand(page, localOrigin, '/api/conversations', data);
-  assert.equal(response.status(), 200);
-  function ownChatLoaded(response: Response): boolean {
-    const address = new URL(response.url());
-    const path = address.pathname;
-    return path === `/api/conversations/${conversationId}/messages` && response.status() === 200;
-  }
-  const readable = page.waitForResponse(ownChatLoaded);
-  await page.goto(`${localOrigin}/workspace?conversation=${conversationId}`);
-  await readable;
+  await page.goto(`${localOrigin}/workspace`);
+  const exact = { exact: true };
+  const sessionsLoaded = page.getByText('Sessions loaded', exact);
+  const attached = { state: 'attached' as const };
+  await sessionsLoaded.waitFor(attached);
+  await page.keyboard.press('Control+n');
+  const draft = page.getByText('Draft', exact);
+  await draft.waitFor();
+  // Wait for a real reply so the chat is ready to read before checking access.
+  await sendUploadedMessage(page, 'Hello.', 'Hello from your computer.');
+  const address = new URL(page.url());
+  const conversationId = address.searchParams.get('conversation');
+  assert(conversationId);
   return conversationId;
 }
 
