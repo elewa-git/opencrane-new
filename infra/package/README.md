@@ -121,12 +121,8 @@ Not built yet:
 
 ## How to run or test it
 
-Run the chart checks from the repository root. The render check needs Helm, tar and the original chart in Git history:
-
-```sh
-nice -n 10 node --experimental-strip-types --test infra/package/chart.test.mjs
-nice -n 10 node --test infra/package/chart-render.test.mjs
-```
+The [test commands](README.robot.md) cover chart settings and rendered Kubernetes files.
+They use Helm, tar and the original chart in Git history.
 
 For a running install, follow the [operator commands](README.robot.md) to claim a
 spare stack, prepare private values, start Helm, forward the website and clean up.
