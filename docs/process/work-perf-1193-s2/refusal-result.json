@@ -1,0 +1,9 @@
+{
+  "verdict": "PASS",
+  "operatorAction": "Remove the backup key from the throwaway package before install.",
+  "installMessage": "Package warm-up failed during backup",
+  "backupReason": "member_keys_unavailable",
+  "reportedReady": false,
+  "logsCopiedBeforeTeardown": true,
+  "cleanup": "PASS"
+}

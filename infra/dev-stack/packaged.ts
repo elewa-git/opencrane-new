@@ -114,7 +114,7 @@ export async function command(program: string, args: string[], timeoutMs = 120_0
     commandTimeout(timeoutMs, limits);
     return result.stdout.trim();
   } catch (error) {
-    if (program === 'helm' && args[0] === 'install') {
+    if (program === 'helm' && ['install', 'upgrade'].includes(args[0] ?? '')) {
       const refusal = computerImagePullRefusal(error, namespace);
       if (refusal) {
         throw refusal;
@@ -777,6 +777,10 @@ export async function installPackage(valuesFile: string) {
   // Refuse readiness if a computer could now land on a node that missed the pull.
   const latest = computerPullNodes(await checkedKubectl(nodeArgs));
   checkComputerPullCoverage(planned, latest);
+  if (!values.pilotRestore?.enabled) {
+    const { warmUpPackage } = await import('./package-warm-up.ts');
+    await warmUpPackage(owner, planned);
+  }
 }
 
 async function waitForPackageDeployments(owner: PackageOwner, providerMode: boolean,

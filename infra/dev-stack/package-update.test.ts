@@ -14,11 +14,13 @@ async function updateFixture(fail: boolean, condition = '', options: FixtureOpti
   const directory = await mkdtemp(join(tmpdir(), 'pilot-update-'));
   try {
     const source = `
-      import { applyPilotUpdate, upgradePackage, rollbackPackage } from
+      import { applyPilotUpdate, upgradePackage, rollbackPackage, verifyPackageOwner } from
         './infra/dev-stack/packaged.ts';
       const condition = process.env.UPDATE_FIXTURE_CONDITION;
       try {
-        if (process.env.UPDATE_FIXTURE_ENTRY === '1') {
+        if (condition === 'ownership-without-warm-up') {
+          await verifyPackageOwner();
+        } else if (process.env.UPDATE_FIXTURE_ENTRY === '1') {
           await upgradePackage();
         } else {
           await applyPilotUpdate(globalThis.packageUpdateOwner, '2', globalThis.packageUpdateSettings,
@@ -386,3 +388,48 @@ async function expiredScannerCannotBypassFleetGuard() {
   assert.equal(result.calls.length, 0);
 }
 test('an expired installed scanner cannot bypass the fleet guard', expiredScannerCannotBypassFleetGuard);
+
+function runsWarmUp(args: string[]) {
+  return args.includes('infra/package/scheduled-backup-checkpoints.ts');
+}
+
+async function warmsUpdatedPackage() {
+  const result = await updateFixture(false);
+  const warmUp = result.calls.findIndex(runsWarmUp);
+  assert.ok(warmUp > 0, 'Wait for projections and dispatcher after applying the update');
+  const upgrades = result.calls.filter(isUpgrade);
+  for (const args of upgrades) {
+    assert.ok(args.includes('--set-json'), 'Pull onto the current nodes during each update');
+  }
+  function createsBackup(args: string[]) {
+    return args.includes('create') && args.includes('--from=cronjob/pilot-backup');
+  }
+  const backups = result.calls.filter(createsBackup);
+  assert.equal(backups.length, 2, 'Run the nightly backup with the new images as well');
+  assert.equal(result.locked, false);
+}
+
+test('an updated package completes warm-up before returning ready', warmsUpdatedPackage);
+
+async function refusesFailedUpdateWarmUp() {
+  const result = await updateFixture(false, 'warm-up-catch-up');
+  assert.match(result.output, /Package warm-up failed during catch-up/u);
+  assert.equal(result.revision, '3', 'Keep the new release for inspection');
+  assert.equal(result.locked, false, 'Release the update lock before the nightly backup');
+}
+test('an update reports a failed warm-up instead of readiness', refusesFailedUpdateWarmUp);
+
+async function namesFailedUpdatePull() {
+  const result = await updateFixture(false, 'pull-failed');
+  const lines = result.output.trim().split('\n');
+  assert.match(lines.at(-1) ?? '', /computer-image-prepull-0123456789ab \(JobFailed\)/u);
+  assert.equal(result.revision, '2', 'Restore the previous release after a failed pull');
+}
+test('an update keeps the image-pull reason after restoring the release', namesFailedUpdatePull);
+
+async function checksOwnershipWithoutWarmUp() {
+  const result = await updateFixture(false, 'ownership-without-warm-up');
+  assert.equal(result.output, '');
+  assert.equal(result.calls.some(isUpgrade), false);
+}
+test('package ownership checks do not load warm-up dependencies', checksOwnershipWithoutWarmUp);

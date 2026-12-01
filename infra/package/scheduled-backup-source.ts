@@ -5,8 +5,8 @@ import { join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { promisify } from 'node:util';
 import { Client, Pool } from 'pg';
+import { packageDatabaseConnection, readPackageCheckpoints } from './scheduled-backup-checkpoints.ts';
 import { connectNats } from '@opencrane/event-store';
-import { memoryProjectionSchema } from '@opencrane/projections';
 import { pilotProjectionNames } from './pilot-projections.ts';
 import { hashBackupBytes } from './backup-bytes.ts';
 import { z } from 'zod';
@@ -27,11 +27,6 @@ const admission = ['server', 'worker-dispatcher'];
 const readers = ['worker-members', 'worker-mcp-catalogue', 'worker-computers',
   'worker-conversations', 'worker-files', 'worker-budgets', 'worker-audit', 'openfga'];
 
-function databaseConnection(variable: string) {
-  return { connectionString: process.env[variable],
-    connectionTimeoutMillis: 2000, query_timeout: 5000 };
-}
-
 type BackupKeyStorage = { file: string; directories: MemberKeyDirectories };
 const installedBackupKeys = { file: pilotBackupKeyFile, directories: pilotKeyDirectories };
 
@@ -46,7 +41,7 @@ export async function packageBackupSource(options: ScheduledBackupOptions,
 }
 
 class PilotBackupSource implements BackupSource {
-  private readonly db = new Pool(databaseConnection('POSTGRES_ADMIN_URL'));
+  private readonly db = new Pool(packageDatabaseConnection('POSTGRES_ADMIN_URL'));
   private readonly saved = new Map<string, number>();
   private readonly deadline = Date.now() + 240_000;
   private point!: BackupPoint;
@@ -101,27 +96,8 @@ class PilotBackupSource implements BackupSource {
     const reply = await this.connection.request('$JS.API.STREAM.INFO.EVENTS', '{}', { timeout: 2000 });
     return infoSchema.parse(reply.json());
   }
-  async checkpoints() {
-    const projection = new Client(databaseConnection('PROJECTION_DATABASE_URL'));
-    const handler = new Client(databaseConnection('HANDLER_DATABASE_URL'));
-    try {
-      await projection.connect();
-      const rows = await projection.query<{ name: string; sequence: string }>(
-        'SELECT name, sequence::text FROM public.projection_checkpoints UNION ALL ' +
-        `SELECT name, sequence::text FROM ${memoryProjectionSchema}.projection_checkpoints`);
-      const result: Record<string, number> = {};
-      for (const row of rows.rows) {
-        result[row.name] = Number(row.sequence);
-      }
-      await handler.connect();
-      const dispatch = await handler.query<{ sequence: string }>(
-        'SELECT sequence::text FROM handler_dispatcher WHERE id=1');
-      result['dispatcher'] = Number(dispatch.rows[0]?.sequence);
-      return result;
-    } finally {
-      // Wait for both clients to disconnect before verification counts other connections.
-      await Promise.all([projection.end(), handler.end()]);
-    }
+  checkpoints() {
+    return readPackageCheckpoints();
   }
   async pause() {
     await this.stop(admission);
@@ -227,7 +203,7 @@ class PilotBackupSource implements BackupSource {
   }
   private async fileReferences() {
     // Read the event-backed table after its worker has caught up and all writers have stopped.
-    const projection = new Client(databaseConnection('PROJECTION_DATABASE_URL'));
+    const projection = new Client(packageDatabaseConnection('PROJECTION_DATABASE_URL'));
     try {
       await projection.connect();
       return await readPilotFileReferences(projection, this.options.silo);

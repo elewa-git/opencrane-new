@@ -16,6 +16,19 @@ export class ComputerImagePullRefused extends Error {
   }
 }
 
+export type PackageWarmUpStep = 'catch-up' | 'backup' | 'sign-in' | 'computer image';
+
+export class PackageWarmUpRefused extends Error {
+  readonly reason: PackageWarmUpStep;
+
+  constructor(step: PackageWarmUpStep, cause: unknown) {
+    const errorOptions = { cause };
+    super(`Package warm-up failed during ${step}. Check the package services and warm-up Job.`,
+      errorOptions);
+    this.reason = step;
+  }
+}
+
 function pullFailureMessage(failure: ComputerImagePullFailure) {
   if (failure.reason === 'NoComputerNodes') {
     return noComputerNodes;
@@ -30,11 +43,11 @@ const pullJobName = '(computer-image-prepull-[a-f0-9]{12})';
 const helm3Job = new RegExp(
   `^[ \\t]*\\* job ${pullJobName} failed: (DeadlineExceeded|BackoffLimitExceeded)\\r?$`, 'mu');
 const helm4Job = new RegExp(
-  '^(?:Error: INSTALLATION FAILED: failed pre-install: )?resource ' +
+  '^(?:Error: (?:INSTALLATION|UPGRADE) FAILED: failed pre-(?:install|upgrade): )?resource ' +
   `Job/(opencrane-package-[12])/${pullJobName} not ready\\. status: Failed, ` +
   'message: Job Failed\\. failed: [0-9]+/[0-9]+\\r?$', 'mu');
 const cordoned = new RegExp(
-  '^Error: (?:INSTALLATION FAILED: )?execution error at ' +
+  '^Error: (?:(?:INSTALLATION|UPGRADE) FAILED: )?execution error at ' +
   '\\(opencrane-local/templates/computer-image-pull\\.yaml:[0-9]+:[0-9]+\\): ' +
   `${noComputerNodes}\\r?$`, 'mu');
 
@@ -69,7 +82,7 @@ export function packageCommandMessage(error: unknown): string {
   if (hostRefusal) {
     return hostRefusal;
   }
-  if (error instanceof ComputerImagePullRefused) {
+  if (error instanceof ComputerImagePullRefused || error instanceof PackageWarmUpRefused) {
     return error.message;
   }
   if (error instanceof ScannerRefreshRefusal) {

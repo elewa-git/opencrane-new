@@ -1,0 +1,9 @@
+{
+  "installPullJobs": 1,
+  "installDownloadJobs": 0,
+  "loadAtSend": 8.1,
+  "verdict": "FAIL",
+  "step": "member sends the first message",
+  "errorClass": "AssertionError",
+  "note": "The one-minute load must be below six"
+}

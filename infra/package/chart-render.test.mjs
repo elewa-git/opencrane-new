@@ -145,7 +145,7 @@ function chartResources(render) {
 
 function checkPullJob(job, image) {
   const annotations = job.metadata.annotations;
-  assert.equal(annotations['helm.sh/hook'], 'pre-install');
+  assert.equal(annotations['helm.sh/hook'], 'pre-install,pre-upgrade');
   assert.equal(annotations['helm.sh/hook-delete-policy'], 'before-hook-creation,hook-succeeded');
   assert.equal(job.spec.backoffLimit, 0);
   assert.equal(job.spec.activeDeadlineSeconds, 120);
@@ -186,18 +186,17 @@ function pullsOnInstall() {
   checkPullJob(job, values.images.computer);
 }
 
-function skipsPullOnUpgrade() {
+function pullsOnUpgrade() {
   const values = chartValues();
   const flags = ['--is-upgrade'];
   const resources = renderedResources(values, flags);
-  for (const name of resources.keys()) {
-    assert.ok(!name.startsWith('Job/computer-image-prepull'),
-      'The install-only image pull Jobs must be absent on upgrade');
-  }
+  const job = resources.get('Job/computer-image-prepull');
+  assert.ok(job, 'Updates must pull the approved computer image before readiness');
+  checkPullJob(job, values.images.computer);
 }
 
 test('the chart pulls the pinned computer image before install', pullsOnInstall);
-test('the chart omits the install-only pull Jobs on upgrade', skipsPullOnUpgrade);
+test('the chart pulls the pinned computer image before update', pullsOnUpgrade);
 
 function checkJobPlacement(job, pulledNodes) {
   const affinity = job.spec.template.spec.affinity.nodeAffinity;
@@ -1098,8 +1097,17 @@ function withoutAccountChanges(pod, name) {
   worker.volumeMounts = entriesWithout(worker.volumeMounts, ['kubeconfig']);
 }
 
+function removeComputerPullHook(resources) {
+  const pull = resources.get('Job/computer-image-prepull');
+  if (pull) {
+    // Compare the Pod fields while the focused pull tests check install and update hooks.
+    delete pull.metadata.annotations['helm.sh/hook'];
+  }
+}
+
 function unchangedResources(render, scannerSecret) {
   const resources = chartResources(render);
+  removeComputerPullHook(resources);
   if (resources.get('ConfigMap/scanner-config').data['approved-manifests']) {
     removeScannerRefreshSettings(resources, scannerSecret);
   }
@@ -1168,7 +1176,7 @@ async function defaultOnlyAddsMemberKeys() {
   values.models = { mode: 'stub' };
   assert.equal(renderChart(values).stdout, original.stdout);
 }
-test('default and explicit stub mode keep the original resources outside member key storage',
+test('default and explicit stub mode keep the expected resources',
   defaultOnlyAddsMemberKeys);
 
 function rendersOnboardingAndMemoryStorage() {
@@ -1633,6 +1641,8 @@ function comparesOtherPartsOfTheKeyDeployments() {
     ['apps/server/src/main.ts', 'apps/server/src/another-entry.ts'],
     ['key: HANDLER_DATABASE_URL', 'key: DIFFERENT_DATABASE_URL'],
     ['key: PROJECTION_DATABASE_URL', 'key: DIFFERENT_DATABASE_URL'],
+    ['helm.sh/hook-delete-policy: before-hook-creation,hook-succeeded',
+      'helm.sh/hook-delete-policy: before-hook-creation'],
   ];
   for (const [existing, changed] of changes) {
     const edited = original.replace(existing, changed);

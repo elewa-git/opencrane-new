@@ -29,7 +29,7 @@ flowchart LR
   stack -->|prepares test sign-in| zitadel["Zitadel<br/>sign-in service"]
   stack -->|checks reviewed tool calls through TLS| demo["Demo tool server<br/>synthetic effects"]
   stack -.->|reuses website proxy handling| package
-  stack -->|installs, updates and restores owned releases| package["infra/package<br/>Helm install"]
+  stack -->|installs, warms, updates and restores owned releases| package["infra/package<br/>Helm install"]
 ```
 
 ## What it is responsible for
@@ -48,7 +48,9 @@ flowchart LR
   local host-risk exception. Back up before operator updates, return failed updates to the
   saved images while their scanner approval is valid, and let the operator resume an
   interrupted rollback. Refuse fleet maintenance. Replace an expired scanner during
-  an approved pilot update before installing its refresh timer.
+  an approved pilot update before installing its refresh timer. Wait for read tables
+  and event delivery, run one backup, warm sign-in and check computer images before
+  a package install or update reports ready.
 - Provide guarded demo checks and a daily fresh-stack check.
 - Schedule scanner updates for a running package on the host.
 
