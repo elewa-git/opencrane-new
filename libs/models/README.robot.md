@@ -1318,9 +1318,10 @@ It selects the requester’s reservations in the current UTC month before using
 `totals` for the overall and per-model amounts. Known charges and retained holds
 follow the same accounting as admin totals. Earlier-month holds are excluded from
 this month’s display, though the existing spending checks may still retain them.
-Assigned limits come from the current personal assistant and default paying group;
-the lower configured limit wins. No assigned ceiling returns null, not zero.
-The global safety limit is not presented as a personal allocation. Remaining
+An assigned personal assistant inherits the installation’s monthly limit through
+its default paying group. A configured assistant or paying-group ceiling can
+reduce it. A person with neither an assistant nor an assigned group ceiling gets
+null, not zero. Remaining
 cents are the assigned limit less this requester’s approximate use, clamped at
 zero. The reset date is the first of the next UTC month. This read adds no event,
 projection, permission, spending policy or dependency.

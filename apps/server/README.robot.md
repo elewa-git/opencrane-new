@@ -1839,9 +1839,10 @@ assignment. It checks changes every 250 ms, with one read at a time and a
 An optional `budget: true` subscription also reads the existing budget projection
 and returns `memberBudgetSchema` in `budget`. Each reservation is filtered by the
 session-bound requester before calculating the member’s own UTC-month amounts.
-The monthly limit is the lower assigned ceiling for their current personal
-assistant or the installation's default paying group. A missing assigned ceiling
-returns null, including when the installation has its own global safety limit.
+The monthly limit includes the installation limit inherited by an assigned
+personal assistant, reduced by any smaller assistant or default paying-group
+ceiling. A member with neither an assistant nor an assigned group ceiling gets
+null.
 Remaining cents subtract only this member’s use and never go below zero; shared
 use can reduce available spending further. No other member’s totals, names, ids,
 reservation details or admin finance records are returned. Changed budget values

@@ -12,6 +12,9 @@ function monthlyUsage(state: BudgetState, now: Date): number {
 
 function assignedLimit(state: BudgetState, assistantId: string | null): number | null {
   let limitCents: number | null = null;
+  if (assistantId !== null && state.defaultPayingGroupId !== undefined) {
+    limitCents = state.ceilingCents;
+  }
   for (const ceiling of state.ceilings) {
     const assistantMatches = ceiling.scope === 'assistant' && ceiling.scopeId === assistantId;
     const payerMatches = ceiling.scope === 'paying_group'
@@ -20,6 +23,9 @@ function assignedLimit(state: BudgetState, assistantId: string | null): number |
     if (limitCents === null || ceiling.ceilingCents < limitCents) {
       limitCents = ceiling.ceilingCents;
     }
+  }
+  if (limitCents !== null && state.defaultPayingGroupId !== undefined) {
+    limitCents = Math.min(limitCents, state.ceilingCents);
   }
   return limitCents;
 }
@@ -31,7 +37,8 @@ function modelNameOrder(first: MemberBudget['models'][number],
 
 export function memberBudgetSummary(state: BudgetState, memberId: string,
   assistantId: string | null, now: Date): MemberBudget {
-  const month = now.toISOString().slice(0, 7);
+  const timestamp = now.toISOString();
+  const month = timestamp.slice(0, 7);
   function belongsToMember(reservation: Reservation): boolean {
     // Filter before calculating or returning any amounts, including pending charges.
     return reservation.call.requesterId === memberId && reservation.time.startsWith(month);
@@ -53,7 +60,8 @@ export function memberBudgetSummary(state: BudgetState, memberId: string,
   for (const [model, calls] of byModel) {
     const modelState = { ...state, reservations: calls };
     const modelUsedCents = monthlyUsage(modelState, now);
-    models.push({ model, usedCents: modelUsedCents });
+    const modelUsage = { model, usedCents: modelUsedCents };
+    models.push(modelUsage);
   }
   models.sort(modelNameOrder);
   const reset = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1));

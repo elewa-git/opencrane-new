@@ -99,3 +99,20 @@ function refusesUnsafeTotal(): void {
   expect(calculate).toThrow('overflow');
 }
 it('refuses an unsafe sum rather than rounding the member’s money', refusesUnsafeTotal);
+
+function inheritsInstallationLimit(): void {
+  const state = emptyBudget();
+  state.ceilingCents = 5000;
+  state.defaultPayingGroupId = 'installation-default';
+  expect(memberBudgetSummary(state, 'alice', 'personal-alice', now)).toMatchObject({
+    limitCents: 5000, usedCents: 0, leftCents: 5000,
+  });
+  state.ceilings.push({ scope: 'assistant', scopeId: 'personal-alice', ceilingCents: 8000 });
+  expect(memberBudgetSummary(state, 'alice', 'personal-alice', now)).toMatchObject({
+    limitCents: 5000, leftCents: 5000,
+  });
+  expect(memberBudgetSummary(state, 'charlie', null, now)).toMatchObject({
+    limitCents: null, leftCents: null,
+  });
+}
+it('inherits the installation budget for an assigned personal assistant', inheritsInstallationLimit);
