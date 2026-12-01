@@ -664,6 +664,11 @@ and failure, refused clipboard access, and drawing two replies again. The Chromi
 check covers a removed or stalled renderer, saved replies after reload, and returning
 from another chat at 1280 and 390 pixels.
 
+Account also uses `chat-context` with `budget: true`. Its read-only monthly card
+receives only the signed-in member’s totals and per-model use. It clears amounts
+when the connection closes or access is refused. See the
+[settings contract](src/app/settings/README.robot.md).
+
 After sign-in, choose **Open workspace** (`/workspace`). While the personal assistant
 id is absent, `PersonalAssignment` subscribes to `chat-context` on the authenticated
 socket. It applies the signed-in member's assignment and closes that subscription

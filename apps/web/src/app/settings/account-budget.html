@@ -1,0 +1,38 @@
+<section class="budget" aria-labelledby="budget-heading">
+  <h2 id="budget-heading">Monthly budget</h2>
+  @if (accessLost()) {
+    <oc-shared-state kind="access_changed" message="Your budget is no longer available"
+      detail="Sign in again to check your access." [showAction]="false" />
+  } @else if (budget(); as current) {
+    @if (current.limitCents === null) {
+      <p>No limit set — Ask an owner to set a monthly limit for your assistant or paying group.</p>
+    }
+    <dl class="totals" aria-live="polite">
+      @if (current.limitCents !== null) {
+        <div><dt>Monthly limit</dt><dd>{{ money(current.limitCents) }}</dd></div>
+      }
+      <div><dt>Used by you</dt><dd>{{ money(current.usedCents) }}</dd></div>
+      @if (current.leftCents !== null) {
+        <div><dt>Left</dt><dd>{{ money(current.leftCents) }}</dd></div>
+      }
+    </dl>
+    @if (current.models.length) {
+      <h3>Your use by model</h3>
+      <dl class="models">
+        @for (row of current.models; track row.model) {
+          <div><dt>{{ row.model }}</dt><dd>{{ money(row.usedCents) }}</dd></div>
+        }
+      </dl>
+    } @else {
+      <p>You have not used a model this month.</p>
+    }
+    <p class="note">Approximate amounts include pending charges. Left subtracts only your use;
+      shared limits may stop work sooner.</p>
+    <p class="reset">Resets {{ resetDate(current.resetAt) }} at 00:00 UTC.</p>
+  } @else if (connectionState() === 'closed' || connectionState() === 'reconnecting') {
+    <oc-shared-state kind="failed" message="Couldn't load your budget"
+      detail="Reconnecting to live updates." [safeToRetry]="true" (action)="connect()" />
+  } @else {
+    <oc-shared-state kind="checking" message="Loading your budget" [showAction]="false" />
+  }
+</section>

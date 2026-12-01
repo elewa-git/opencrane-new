@@ -1,0 +1,20 @@
+.budget {
+  margin: 18px 0;
+  padding: 16px;
+  border: 1px solid var(--oc-border-default);
+  border-radius: var(--oc-radius-control);
+  background: var(--oc-surface-subtle);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+h2 { margin: 0 0 14px; font-size: 16px; }
+h3 { margin: 18px 0 8px; font-size: 13px; }
+p { line-height: 1.5; }
+dl { margin: 0; }
+.totals { display: flex; flex-wrap: wrap; gap: 14px 24px; }
+dt { color: var(--oc-ink-muted); }
+dd { margin: 4px 0 0; font-variant-numeric: tabular-nums; }
+.totals dd { font-size: 20px; }
+.models > div { display: flex; justify-content: space-between; gap: 16px; margin: 8px 0; }
+.models dd { margin: 0; white-space: nowrap; }
+.note, .reset { margin: 12px 0 0; color: var(--oc-ink-muted); font-size: 12px; }

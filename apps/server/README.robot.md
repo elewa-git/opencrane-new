@@ -1836,6 +1836,16 @@ subscription uses the same context builder. It checks the issuer-bound session a
 active membership before and after each read, and requires `acts_for` for the
 assignment. It checks changes every 250 ms, with one read at a time and a
 1.5-second watchdog. It emits the initial context and later assignment changes.
+An optional `budget: true` subscription also reads the existing budget projection
+and returns `memberBudgetSchema` in `budget`. Each reservation is filtered by the
+session-bound requester before calculating the member’s own UTC-month amounts.
+The monthly limit is the lower assigned ceiling for their current personal
+assistant or the installation's default paying group. A missing assigned ceiling
+returns null, including when the installation has its own global safety limit.
+Remaining cents subtract only this member’s use and never go below zero; shared
+use can reduce available spending further. No other member’s totals, names, ids,
+reservation details or admin finance records are returned. Changed budget values
+use the same 250 ms poll, access checks and socket as assignment changes.
 It closes on refusal, failed reads, expiry or excess buffered output. No
 conversation or conversation authority fence is needed. Subscription tests use real
 identity bindings for two active people, separate silos, denied assistant permission,

@@ -18,7 +18,7 @@ The server uses shared libraries to read events, check permissions and load read
 
 ```mermaid
 flowchart LR
-  web["apps/web<br/>the website"] <-->|requests and assignment updates| server["apps/server<br/>the back end"]
+  web["apps/web<br/>the website"] <-->|requests, assignment and budget updates| server["apps/server<br/>the back end"]
   server <-->|work, approved persona and replies| computer["apps/computer<br/>assistant computers"]
   server -->|reads and saves permitted events| nats["NATS<br/>the event log"]
   server -->|reads tables| postgres["PostgreSQL<br/>read tables"]
@@ -34,7 +34,7 @@ flowchart LR
 - Serve verified pilot restores with writes and assistant work held.
 - Carry personal assistant assignments, chat messages, live replies, stops and tool approvals.
 - Deliver the owner's approved onboarding persona to their personal Memory-free assistant.
-- Show each signed-in member the organisation's tools and their own connection status.
+- Show each signed-in member their own budget and model use, tools and connection status.
 - Check and scan files before storing them or passing them to a computer.
 - Check chat access before opening a desktop view or saving a screenshot.
   Refuse signed-out view requests without adding events, and audit signed-in refusals.

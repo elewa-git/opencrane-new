@@ -145,3 +145,5 @@ export { decisionConversationReader } from './decision-conversation.ts';
 export { personalAssistantId } from './personal-assistant-id.ts';
 
 export { requestAddon, decideAddon } from './addon-requests.ts';
+
+export { memberBudgetSummary } from './member-budget.ts';

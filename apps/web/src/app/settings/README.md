@@ -3,26 +3,27 @@
 ## What this is
 
 This folder shows a person's Account page, My tools and settings menu. People
-can check their signed-in name and continue their welcome survey. The Assistant
+can check their signed-in name, monthly budget and model use, and continue their welcome survey. The Assistant
 page links to saved persona review.
 
 ## Where it fits
 
 These pages are part of the website. They read identity and progress from the
-server and show the tools the organisation has added. People can connect their
+server, receive their own budget updates, and show the tools the organisation has added. People can connect their
 own account, choose which assistants may use it, and request an add-on.
 
 ```mermaid
 flowchart LR
   web["apps/web<br/>personal screens"] -->|opens| settings["settings<br/>account and menu"]
-  settings -->|reads tools and saves requests| server["apps/server<br/>account and tools"]
+  settings -->|reads identity, budgets and tools| server["apps/server<br/>account and tools"]
   settings -->|links to| welcome["welcome<br/>survey and persona"]
   settings -.->|uses| ui["ui<br/>shared controls"]
 ```
 
 ## What it is responsible for
 
-- Show the signed-in name as read-only.
+- Show the signed-in name and monthly budget as read-only.
+- Show only the member’s model use, with live amounts and the next reset date.
 - Distinguish an expired session, a failed read and a missing name.
 - Check survey progress before offering its continuation link.
 - Show desktop navigation and a phone menu for personal settings.
@@ -39,7 +40,9 @@ flowchart LR
 ## Processes it handles
 
 1. **Account.** The page reads the current session and shows the name it returned.
-   It checks welcome progress before offering the survey link.
+   It checks welcome progress before offering the survey link. Its budget card shows
+   the assigned monthly limit and the person’s own use. Live updates refresh it
+   after charges without reloading the page.
 2. **Navigation.** The shell keeps Account, Preferences, Assistant and My tools
    in one menu. Assistant offers a link to the separate persona review screen.
 3. **Connections.** Connect opens the chosen tool's key form. My tools checks the

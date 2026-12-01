@@ -11,6 +11,7 @@ import { appendEvent, event, natsFixture, type AppendEventOptions }
   from '@opencrane/event-store/testing';
 import { computers, members, pgDb, ProjectionRunner, connectMemberFeed, type Query }
   from '@opencrane/projections';
+import { budgets, priceTableId } from '@opencrane/models';
 import { createLogger } from '@opencrane/observability';
 import { buildServer } from '../../src/server.ts';
 import { attachWebSocketServer } from '../../src/websocket.ts';
@@ -30,6 +31,7 @@ export async function chatContextFixture() {
   const runner = new ProjectionRunner(database, nats.store, logger);
   await runner.initialise(members);
   await runner.initialise(computers);
+  await runner.initialise(budgets);
   const reads = contextReads(database);
   const feed = await connectMemberFeed(String(dbs.queue.options.connectionString));
   const chat = { silo: 'test', store: nats.store, db: reads.db, binding, feed };
@@ -104,6 +106,7 @@ function contextEvents(store: EventStore, auth: ReturnType<typeof memberAuthoris
     }
     await runner.run(members);
     await runner.run(computers);
+    await runner.run(budgets);
   }
   async function join(memberId: string, sub: string) {
     const joined = { subject: `member-${memberId}`, type: 'member.joined',
@@ -124,7 +127,23 @@ function contextEvents(store: EventStore, auth: ReturnType<typeof memberAuthoris
       data: { memberId, removedBy: 'owner' } };
     await append(removed);
   }
-  return { join, assistant, remove };
+  async function budgetLimit(assistantId: string, ceilingCents: number) {
+    await append({ subject: 'budget-test', type: 'budget.ceiling_set',
+      data: { scope: 'assistant', scopeId: assistantId, ceilingCents, setBy: 'owner' } });
+  }
+  async function charge(requesterId: string, model: string, settledCents: number) {
+    const reservationId = `${requesterId}-${model}`;
+    const modelCall = { requesterId, model, priceTableId, assistantId: `personal-${requesterId}`,
+      computerId: 'computer', conversationId: 'chat', turnId: 'turn', threadId: 'thread',
+      contextDigest: '0'.repeat(64) };
+    await append({ subject: 'budget-test', type: 'budget.reserved',
+      time: new Date().toISOString(),
+      data: { reservationId, permitId: reservationId, amountCents: 100, modelCall,
+        payingGroupId: 'installation-default', assistantId: modelCall.assistantId } });
+    await append({ subject: 'budget-test', type: 'budget.settled',
+      data: { reservationId, permitId: reservationId, settledCents } });
+  }
+  return { join, assistant, remove, budgetLimit, charge };
 }
 
 async function contextServer(config: AuthConfig, chat: ChatOptions,
@@ -138,7 +157,7 @@ async function contextServer(config: AuthConfig, chat: ChatOptions,
   const listenOptions = { host: '127.0.0.1', port: 0 };
   const origin = await app.listen(listenOptions);
   const clients: WebSocket[] = [];
-  async function connect(sub = 'identity-alice') {
+  async function connect(sub = 'identity-alice', budget = false) {
     const session = { sub, orgId: 'org-test', roles: [],
       authTime: 1790856000, exp: 2000000000 };
     const cookie = sessionCookie(config, session);
@@ -156,7 +175,8 @@ async function contextServer(config: AuthConfig, chat: ChatOptions,
     socket.on('message', receive);
     await once(socket, 'open');
     const firstOutcome = Promise.race([once(socket, 'close'), once(socket, 'message')]);
-    const subscription = { type: 'subscribe', topic: 'chat-context' };
+    const subscription = { type: 'subscribe', topic: 'chat-context',
+      ...(budget ? { budget: true } : {}) };
     socket.send(JSON.stringify(subscription));
     return { socket, messages, firstOutcome };
   }
