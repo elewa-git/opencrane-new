@@ -1,5 +1,47 @@
 # My tools on a fresh dev stack
 
+## Style-only review fixes on 1 December 2026
+
+Tested source: `6669ea12ab927e2badc718f27c2f9c86a07b370b`.
+
+The fix was **style-only**. The listed early returns now use braced blocks.
+The list tests use named callbacks, separate spy setup statements and a named
+URL mapping function before the assertion. The conditions, return values,
+fixtures and assertions are unchanged.
+
+The fetch and rebase onto `origin/main` at `47e74f3efc1a94574378748f7e476819fb28f689`
+finished without conflicts. The rebase did not change the five files covered by
+these findings.
+
+**Journey rerun: NOT RUN**, as requested for this style-only change. The fresh-stack
+**PASS** at product commit `28e0a1d2a69b561f119abb891cf3f6e48050a78d` below stands.
+No dev stack was claimed and no model calls were made in this fix round.
+
+### Checks for the style-only fix
+
+**PASS:** both runs of all 22 focused tests (17 web tests, two server tests and
+three driver tests), typecheck across workspaces, package and dev stack,
+changed-file ESLint with no warnings, event catalogue, Knip, changelog lint,
+Markdown lint, public privacy scan and secret scan. Knip reported two existing
+configuration hints. The web test build reported an existing warning in the
+bundled Mermaid library about comparing zero with negative zero.
+
+The focused commands were:
+
+```sh
+nice -n 10 npm run test -w apps/web -- --watch=false \
+  --include=src/app/settings/my-tools-list.spec.ts \
+  --include=src/app/settings/my-tools.spec.ts
+PG_TEST_URL=postgres://postgres:test@127.0.0.1:55432/postgres \
+  nice -n 10 npx vitest run apps/server/test/my-tools.test.ts \
+  scripts/my-tools-add-form.test.mjs --maxWorkers=2
+```
+
+Both commands passed twice after the style edits. All lint, typecheck and test
+commands used `nice -n 10`. A full root suite was **NOT RUN**. CI for the pushed
+head is pending. No failing behaviour test was added for these style findings;
+the existing assertions were kept and passed unchanged.
+
 ## Journey-only run on 1 December 2026: PASS
 
 Tested source: `28e0a1d2a69b561f119abb891cf3f6e48050a78d`.
