@@ -1254,3 +1254,12 @@ An exclusive `before` position reads older rows. The function honours the person
 first visible position and skips output hidden after a close. The reply also carries
 the newest feed position and projection generation. `streaming.test.ts` checks a
 70-row feed with a 50-turn tail and a long reply that has more than 50 feed rows.
+
+## Add-on request list
+
+`addonRequests` stores request details, the requester, time and optional final
+decision in `addon_requests`. `readAddonRequests` limits personal reads by member
+id and joins the member's display name for the admin queue. The caller checks
+current membership before returning rows. The MCP catalogue worker runs this
+projection. `ProjectionRunner` can drop and rebuild it from the event log without
+running commands or changing tool access.

@@ -58,6 +58,9 @@ Not built yet:
 - Stop running computers when a spending limit is exhausted.
 - Enable outside network connections for assistant commands.
 
+Members can ask for add-ons. Owners and admins can link a reviewed tool or
+decline with a reason. These commands save events without granting tool access.
+
 ## Processes it handles
 
 1. **An assistant makes an AI call.** The gateway asks the models process to check

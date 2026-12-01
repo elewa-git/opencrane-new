@@ -7,7 +7,10 @@ for assistant consent. Chat’s personal-connection notice handles `assistant_no
 with a plain refusal and a My tools link, without displaying account details.
 
 `/account/tools` lists the organisation's tools and the signed-in person's
-status. Connect opens that tool's personal key form. A chat link with
+status. The shared add-on panel lets members request tools and read their own
+outcomes. Owners and admins decide open requests in Integrations. The
+[add-on API](../../docs/api/addon-requests.md) defines the saved fields and refusals.
+Connect opens that tool's personal key form. A chat link with
 `?serverId=<id>` can open its connections directly. The page reads the person's
 bounded profiles for that tool and its safe profile detail before a local revoke.
 Unknown revoke replies retain their original change reference in session storage

@@ -138,4 +138,7 @@
         Available to the assistant are separate facts on each detail page.</p>
     }
   </section>
+  @if (loadState() === 'ready') {
+    <oc-addon-requests [admin]="true" />
+  }
 }

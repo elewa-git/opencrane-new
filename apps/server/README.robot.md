@@ -7655,3 +7655,14 @@ events, replayed tables, rights and files. Its NATS identity permits reads only.
 Approval cards calculate cancellation or expiry without appending a terminal event.
 `test/restored-read-only.test.ts` checks
 read admission, held writes and owner-claim refusal.
+
+## Add-on requests
+
+`integrations/addon-requests.ts` registers the member list and request POST,
+admin queue and decision POST. It uses the session member id, existing membership
+checks and the models commands. GET checks membership after loading. The
+[API](../../docs/api/addon-requests.md) gives fields, limits and refusal reasons.
+
+`test/support/addon-requests.ts` shares the route fixture, session headers and
+projection setup. The route tests cover a tool change after review is accepted
+and before the conditional append, and require the request to stay undecided.

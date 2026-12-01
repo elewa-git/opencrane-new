@@ -58,4 +58,7 @@
       }
     </ul>
   }
+  @if (loadState() === 'ready') {
+    <oc-addon-requests />
+  }
 </section>

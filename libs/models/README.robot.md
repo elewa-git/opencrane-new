@@ -5322,3 +5322,11 @@ client edit before they install a company sender.
 `readStoredApprovalReview` validates the JSON and review schema in saved approval
 content. A malformed stored review refuses reads and decisions as unavailable;
 it never becomes a browser input error. Review digests are still checked separately.
+
+## Add-on request commands
+
+`requestAddon` and `decideAddon` make one conditional append to one request
+stream. They reuse `activeMember` and its two-second access check. Decisions
+need current owner or admin rights. An added decision requires a current tool
+review and checks that the tool stream has not moved before append. Each request
+has one final decision. Neither command changes grants or tool settings.

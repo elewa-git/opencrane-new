@@ -1,3 +1,4 @@
+import { addonRequestEvents } from './addon-requests.ts';
 import { agentNativeRequestRefusedDataSchema } from './native-request.ts';
 import { agentCommandRanDataSchema } from './command-activity.ts';
 import { approvalCancelledDataSchema } from './approval-cancellation.ts';
@@ -492,6 +493,7 @@ export const eventRegistry: readonly EventDefinition[] = [
     modernRoutineExamples.due,
   ),
   ...routineEvents,
+  ...addonRequestEvents,
   event(
     'delegation.started',
     'delegation',

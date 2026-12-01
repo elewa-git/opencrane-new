@@ -524,3 +524,11 @@ consumption are implemented together in P4-15 PR 3l.
 `privateOutputClearedSchema`. They remain outside `chatMessageSchema`, the positioned
 feed contract. The browser delivers both through an uncached observable; neither
 notification changes a saved catch-up position. Client messages remain unchanged.
+
+## Add-on requests
+
+`addonRequestInputSchema` and `addonDecisionInputSchema` share the event field
+checks. `addonRequestsSchema` returns rows with the requester name and time,
+a nullable added or declined decision, and the admin's reviewed tool choices.
+The member list has no tool choices. Neither input accepts a caller-supplied
+member id. The server binds the actor to the signed-in session.

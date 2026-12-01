@@ -56,10 +56,16 @@ A zero limit, or a limit lowered to money already spent or set aside, stops affe
 
 A lost spending-limit reply can be checked by its original request id. Current owners and admins see the saved amount and stop status. The original caller can still receive a minimal saved confirmation after losing that role while remaining a member. These checks save nothing and make no AI call. [Effects](../effects/README.md) loads call spending history before checking current admin access and handles supported resolutions of uncertain calls.
 
+Members can request an add-on by name, purpose and optional web link from My tools.
+Owners and admins see who asked and when in Integrations. They select a reviewed
+tool to mark a request Added, or give a short reason to decline it. Members see
+only their own requests and outcomes. Requests and decisions grant no access.
+
 ## Main files
 
 | File | What it does |
 | --- | --- |
+| [addon-requests.ts](addon-requests.ts) | Check membership, list requests and save requests or admin decisions. |
 | [routes.ts](routes.ts), [facts.ts](facts.ts), [registration.ts](registration.ts) | Serve registration, tool policy, publication, image checks and spending settings. |
 | [remote.ts](remote.ts), [inventory.ts](inventory.ts), [install-worker.ts](install-worker.ts) | Check remote addresses and collect exact tool definitions. |
 | [remote-catalogue-watch.ts](remote-catalogue-watch.ts) | Keeps the models process's remote checks current. |
@@ -76,6 +82,6 @@ The [server](../../README.md) registers these requests. [Models](../models/READM
 ```mermaid
 flowchart LR
   server[Server] --> integrations["integrations<br/>tool settings and account choices"]
-  integrations -->|checks tool access and personal connections| models[Tool rules and spending]
+  integrations -->|checks tool access and saves requests| models[Tool rules and spending]
   integrations -->|reads signed-in identity| members[Current membership]
 ```

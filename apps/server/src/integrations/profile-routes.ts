@@ -1,3 +1,4 @@
+import { registerAddonRequests } from './addon-requests.ts';
 import { recordIdSchema } from '@opencrane/events';
 import { registerPersonalConnectionNeeds } from './personal-needs-route.ts';
 import { registerPersonalKeyRoutes } from './personal-key-routes.ts';
@@ -32,6 +33,7 @@ function hasGetBody(request: FastifyRequest) {
 export function registerConnectionProfileRead(app: FastifyInstance, config: AuthConfig,
   options?: GroupOptions, catalogue?: IntegrationOptions['catalogue']) {
   registerMyTools(app, config, options, catalogue);
+  registerAddonRequests(app, config, options, catalogue);
   registerPersonalKeyRoutes(app, config, options);
   registerPersonalConnectionNeeds(app, config, options);
   registerConnectionSelection(app, config, options);

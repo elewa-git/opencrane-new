@@ -67,6 +67,7 @@ If a stale read slips past validation, the expected-version check rejects the ap
 | `participation-<id>` | participation | participant additions, removals and conversation closes |
 | `personal-<memberId>` | admitted person | private account, survey, persona and welcome content |
 | `chat-state-<memberId>` | chat-state | one person’s archive and read choices, tied to a join |
+| `addon-<requestId>` | add-on request | requested, decided |
 | `approval-<id>` | approval request | requested, decided, used, expired, cancelled |
 | `decision-<request>` | gateway admission attempt | allow, ask or deny before dispatch |
 | `effect-<permit>` | gateway-observed external call | observed, uncertain, resolved |
@@ -422,6 +423,8 @@ Readers replay these streams; replay never forwards or releases credentials.
 
 | Event | Emitted by | Projections | Reactions |
 | --- | --- | --- | --- |
+| `addon.requested` | active member | add-on requests: name, purpose, optional link, requester and time | none; a request grants no access |
+| `addon.decided` | owner or admin | add-on requests: reviewed tool reference or short decline reason | none; a decision grants no access |
 | `mcp.server_registered` | admin | catalogue (draft; transport kind and optional catalogue reference) | remote: validate SSRF and discover; hosted installation: queue a private image check, which refuses absent trusted inputs; older hosted: review startup contract |
 | `mcp.oauth_configuration_recorded` | trusted OAuth settings editor | OAuth change status and digest on the server stream; no secrets | A changing record refuses company preflight. A ready record permits it only when its digest matches the loaded settings. Both records advance the position checked by a conditional routine send. |
 | `mcp.image_check_requested` | admin | exact registration, digest, platform, next attempt and expected stream position; catalogue sequence only | Admission reads reset to checking after a failed or expired result. The worker queues the saved attempt for a private check; replay never calls the scanner. |

@@ -1282,3 +1282,9 @@ The server's models process now reconciles saved routine prohibition with its ex
 budget actor and checked finish command. This package still owns only routine read-table
 replay and the disabled delivery helpers. Replay never calls Stop or finish.
 See the [server contract](../server/README.robot.md#saved-routine-stop-recovery).
+
+## Add-on request worker
+
+The `mcp-catalogue` worker also initialises and runs `addonRequests`. Its read
+table records requests and their final decisions; replay does not add tools or
+grant access. The server has read-only access to this table.
