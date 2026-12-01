@@ -22,7 +22,7 @@ flowchart LR
   tailnet["Pilot users<br/>Tailscale Serve"] -->|through the loopback forwarder| apps
   package -->|starts services and refreshes the scanner| services["Private databases, event log,<br/>keys, file store and scanner"]
   apps --> models["Model gateway"]
-  package -->|verified backup| recovery["Empty recovery install"]
+  package -->|backup and current Memory deletions| recovery["Empty recovery install"]
 ```
 
 ## What it is responsible for
@@ -40,9 +40,9 @@ flowchart LR
 - Keep the encryption keys for the welcome survey, persona and Memory on private storage.
 - Set the installation's public organisation name.
 - Give assistant computers the private gateway address and short-lived passes.
-- Save scheduled backups of events, databases and uploaded files together.
-- Restore one complete pilot backup into empty storage, then open authenticated reading.
-  Recovery uses the same model mode as the source so it rebuilds the same tables.
+- Save scheduled backups of events, databases, uploaded files and encrypted member keys together.
+- Restore one complete pilot backup into empty storage and keep later Memory deletions.
+  Open authenticated reading only after current deletion evidence has passed its checks.
 - Update an owned pilot release and keep its storage and sign-in.
 - Remove only the install owned by the claimed stack, including after interruption.
 
@@ -97,12 +97,13 @@ Not built yet:
    that saved events account for every stored file. It checks that writers stayed
    stopped before services restart. It publishes the backup only after the stopped
    services are ready again; a failed restart keeps maintenance active.
-   The backup includes readable text from the Memory search tables, so operators
-   keep it in private backup storage. It leaves out the survey, persona and Memory
-   keys. A new installation needs those keys to open the original records.
-9. **A developer restores a pilot.** A separate empty installation checks the matching
-   backup, rebuilds tables and permissions, and restores files. Reading opens only
-   after verification. Workers and effects remain stopped.
+   It encrypts the survey, persona and Memory keys with a separate backup key.
+   Operators keep readable Memory search text from the database backup in private storage.
+9. **A developer restores a pilot.** An empty installation checks the backup and current
+   Memory deletion evidence, returns the encrypted keys to private storage, and
+   rebuilds tables and permissions. Members can read saved survey answers,
+   personas, surviving facts and files. Missing keys or current deletion evidence
+   keep the site closed. Workers and effects remain stopped.
 10. **An operator updates a pilot.** A new verified backup comes first. The approved
    images replace the running images and restart computers with their saved files.
    A failed health check restores the previous images while their scanner approval is valid.
@@ -111,11 +112,10 @@ Not built yet:
    An older pilot is updated before its scanner timer is installed.
    An expired scanner can be replaced when its other approval checks pass and the
    update brings a fresh scanner and the required file mount. Storage and sign-in stay in place.
-11. **A developer checks or removes an install.** Fresh-install checks use new storage
-   and verify chat, its spending limit and unauthenticated refusal. Cleanup checks ownership before
-   removing only that stack's package.
-   Provider journey results name the failed step and its expected condition.
-   Checks refuse unreadable replies, check for leaked keys and keep failure details private.
+11. **A developer checks or removes an install.** Fresh checks verify chat, spending
+   and unauthenticated refusal; cleanup checks ownership before removing a package.
+   Provider journeys name failed steps and expected conditions, and refuse unreadable
+   replies or leaked keys without exposing failure details.
 
 ## How to run or test it
 

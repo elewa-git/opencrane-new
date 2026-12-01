@@ -13,6 +13,9 @@ export async function runBackupCommand(args: string[], directory: string) {
     process.stdout.write(`${JSON.stringify(await listBackups(directory), null, 2)}\n`);
   } else if (command === 'show' && id) {
     process.stdout.write(`${JSON.stringify(await showBackup(directory, id), null, 2)}\n`);
+  } else if (command === 'current-memory' && !id) {
+    const { exportCurrentMemoryEvidence } = await import('./pilot-memory-evidence.ts');
+    await exportCurrentMemoryEvidence(directory);
   } else if (command === 'run' && !id) {
     const images = z.record(z.string(), z.string()).parse(JSON.parse(process.env['BACKUP_IMAGES'] ?? '{}'));
     const providerMode = backupProviderMode(process.env);
@@ -27,7 +30,7 @@ export async function runBackupCommand(args: string[], directory: string) {
       await runtime.close();
     }
   } else {
-    throw new Error('Expected run, list or show BACKUP_ID');
+    throw new Error('Expected run, list, show BACKUP_ID or current-memory');
   }
 }
 
@@ -43,6 +46,9 @@ function failed(error: unknown) {
   let message = 'Backup failed; inspect the Job and maintenance state';
   if (reason === 'resume' || reason === 'resume_marker') {
     message = 'Backup failed; maintenance remains active and the lock is retained';
+  }
+  if (reason === 'member_keys_unavailable') {
+    message = 'Backup failed because the member keys or backup encryption key are unavailable';
   }
   logger.error({ err, reason }, message);
   process.exitCode = 1;

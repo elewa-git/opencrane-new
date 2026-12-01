@@ -60,11 +60,14 @@ class SourceReviewTests(unittest.TestCase):
                 actual = hashlib.sha256(Path(path).read_bytes()).hexdigest()
                 self.assertEqual(actual, review[hash_field])
 
-    def test_provider_runtime_paths_are_permitted(self):
+    def test_provider_and_memory_runtime_paths_are_permitted(self):
         checker = ImageLayerTests("test_development_files_stay_within_the_narrow_allowlist")
         checker.paths = {
             "app/infra/package/web-page.mjs", "app/infra/package/provider-secrets.mjs",
             "app/infra/package/model-settings.ts", "app/infra/dev-stack/journey-guard.ts",
+            "app/infra/package/pilot-memory-history.ts",
+            "app/infra/package/pilot-memory-evidence.ts",
+            "app/infra/package/memory-restore-check.ts",
         }
         checker.test_development_files_stay_within_the_narrow_allowlist()
 
@@ -216,7 +219,8 @@ class ImageLayerTests(unittest.TestCase):
                 self.assertEqual(result.stderr, "FAIL packaged runtime imports\n")
 
     def test_missing_restore_import_refuses_even_with_entry_point_present(self):
-        required = ("pilot-restore.ts", "pilot-backup-contract.ts", "pilot-projections.ts",
+        required = ("pilot-restore.ts", "pilot-backup-contract.ts", "pilot-member-keys.ts",
+                    "pilot-projections.ts",
                     "pilot-file-inventory.ts",
                     "pilot-restore-database.ts", "pilot-restore-target.ts", "pilot-storage.ts",
                     "pilot-restore-kube.ts", "package-database.ts", "event-restore.ts")
@@ -240,7 +244,9 @@ class ImageLayerTests(unittest.TestCase):
                          "scheduled-backup-run.ts", "scheduled-backup.ts",
                          "scheduled-backup-source.ts", "event-backup.ts", "backup-bytes.ts",
                          "event-restore.ts", "package-database.ts", "pilot-projections.ts",
-                         "pilot-backup-contract.ts", "pilot-file-inventory.ts", "pilot-storage.ts",
+                         "pilot-backup-contract.ts", "pilot-member-keys.ts", "pilot-file-inventory.ts",
+                         "pilot-storage.ts", "pilot-memory-history.ts",
+                         "pilot-memory-evidence.ts", "memory-restore-check.ts",
                          "pilot-restore.ts",
                          "pilot-restore-database.ts", "pilot-restore-kube.ts",
                          "pilot-restore-target.ts", "pilot-restore-run.ts"}
