@@ -1,8 +1,10 @@
+import { randomUUID } from 'node:crypto';
+import { watch } from 'node:fs';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
-import { mkdir, mkdtemp, rm, readdir } from 'node:fs/promises';
+import { mkdir, mkdtemp, rm, readdir, readFile, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
 import { webRequests, type WebRequest } from '../src/web-requests.ts';
 import { webAccess } from '../src/web-access.ts';
 import { proxy } from '../src/proxy.ts';
@@ -113,3 +115,67 @@ async function keepsSafeFailureCause() {
 }
 it('keeps the web failure cause in structured logs without private error messages',
   keepsSafeFailureCause);
+
+async function servesWaitingRequest() {
+  const path = await directory();
+  const releases: (() => void)[] = [];
+  let started = 0;
+  async function heldPage() {
+    started++;
+    if (started <= 4) {
+      const ready = Promise.withResolvers<void>();
+      releases.push(ready.resolve);
+      await ready.promise;
+    }
+    return { status: 200, contentType: 'text/plain', bytes: '' };
+  }
+  const service = webRequests(path, heldPage);
+  const fifth = `${randomUUID()}.json`;
+  try {
+    const input = JSON.stringify({ conversation: 'conversation', url: 'https://example.com/' });
+    for (let index = 0; index < 4; index++) {
+      const name = `${randomUUID()}.json`;
+      await writeFile(`${path}/requests/${name}`, input);
+    }
+    function allBusy() {
+      expect(started).toBe(4);
+    }
+    await vi.waitFor(allBusy);
+    const observed = Promise.withResolvers<void>();
+    function changed(_event: string, name: string | null) {
+      if (name === fifth) {
+        observed.resolve();
+      }
+    }
+    const observer = watch(`${path}/requests`, changed);
+    try {
+      await writeFile(`${path}/requests/${fifth}`, input);
+      await observed.promise;
+    } finally {
+      observer.close();
+    }
+    // Release a slot only after the fifth request has reached the watched directory.
+    releases[0]!();
+    async function fifthFinished() {
+      const text = await readFile(`${path}/responses/${fifth}`, 'utf8');
+      expect(JSON.parse(text)).toEqual({ result: {
+        status: 200, contentType: 'text/plain', bytes: '',
+      } });
+    }
+    await vi.waitFor(fifthFinished);
+    expect(started).toBe(5);
+  } finally {
+    for (const release of releases) {
+      release();
+    }
+    await rm(`${path}/requests/${fifth}`, { force: true });
+    async function drained() {
+      const requests = await readdir(`${path}/requests`);
+      expect(requests).toEqual([]);
+    }
+    await vi.waitFor(drained);
+    service.close();
+    await rm(path, { recursive: true, force: true });
+  }
+}
+it('serves a fifth request when an active fetch releases its slot', servesWaitingRequest);
