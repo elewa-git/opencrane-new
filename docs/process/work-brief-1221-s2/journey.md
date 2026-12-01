@@ -4,8 +4,35 @@
 
 Journey on a fresh dev stack: NOT RUN
 
-Date: 29 November 2026. The requested environment is a fresh packaged install in
+Date: 1 December 2026. The requested environment is a fresh packaged install in
 secondary slot 1, with browser checks at 1280 and 390 px.
+
+**Run 3 — NOT RUN.** The package source fix passed both exact-source approval
+workflows and hosted CI. This run then waited for slot 1 from **11:39 to 13:39 UTC**.
+The slot was occupied or its status was unavailable during part of that wait.
+When the slot was free, the 1-minute load never stayed below 6 for the required
+five minutes. The longest observed qualifying period was **269 seconds**.
+The full two-hour limit expired without a qualifying window. No slot was claimed
+and no package was installed. No other stack was stopped or changed.
+
+| Required live step at 1280 and 390 px | Verdict | Reason |
+| --- | --- | --- |
+| Fresh packaged installation in slot 1 | NOT RUN | The two-hour slot and load wait expired |
+| Fetch and summarise example.com with no domain list | NOT RUN | No package was installed |
+| See the gateway request in Activity | NOT RUN | No package was installed |
+| Save an admin domain list that excludes example.com | NOT RUN | No package was installed |
+| Repeat the request and read the assistant's refusal | NOT RUN | No package was installed |
+| Ask what the assistant can do and read its gateway explanation | NOT RUN | No package was installed |
+
+Real-model spend: **0 euro cents**. No real-provider package command ran, so the
+fleet-marker exception was not used. No package-up command ran, so the development
+host-risk exception was not used. The required fresh journey remains outstanding
+before merge. The PR remains draft.
+
+[Small wait result](round2-wait.json). The raw observations remain outside the
+repository in `slot-wait.log`. The approved product revision is
+`2ec7ee47986da0dc1afabe15f05ca29d252c134c`. A later packaged run needs that revision
+and approval artifacts that have not expired; those artifacts are retained for one day.
 
 **Run 1 — NOT RUN.** The first build stopped at the fleet provider guard. For
 the fixes below, the owner requested a separate fresh journey. No secondary slot
@@ -28,8 +55,9 @@ commit, `365069b744f5edfa5fb3e5aa9745a5ec27b2db06`, had no package approval runs
 so the application and scanner approval workflows were dispatched for that
 commit on a temporary branch. Scanner approval run `46288234762` passed.
 Application approval run `46288231858` failed three image/source consistency
-tests: the reviewed computer image did not match the branch's
-`codex-config.ts` and `environment-tools.md`. The package gate refused the image.
+tests: the application's reviewed helper hashes were stale for
+`codex-config.ts` and `environment-tools.md`. The computer image was already current,
+as the round two checks below confirmed. The package gate refused the image.
 The slot claim was released without starting a stack.
 
 | Required live step | Verdict | Reason |
@@ -103,7 +131,7 @@ or a live gateway refusal.
 
 ## Own checks
 
-No independent review was run. These are the builder’s own checks.
+These are the builder’s own checks.
 
 | Check | Result |
 | --- | --- |
@@ -123,8 +151,8 @@ No independent review was run. These are the builder’s own checks.
 | Markdown | PASS |
 | Production web build | PASS; existing CSS and dependency warnings |
 
-CI and both exact-commit package approvals remain pending. The fresh packaged
-journey remains NOT RUN, as described above.
+Hosted CI and both package approvals pass for product revision `2ec7ee479`.
+The fresh packaged journey remains NOT RUN after the full wait described above.
 
 ## Earlier failures and corrections
 
@@ -184,7 +212,7 @@ Historical event readers remain so old data can still be replayed. Error records
 keep bounded cause types and codes without private messages. No size limit was
 raised and no runtime package was added.
 
-The change has 1,031 added plus deleted shipped lines, counted from the branch’s
+The change has 1,035 added plus deleted shipped lines, counted from the branch’s
 merge base. This includes runtime prompts, the Dockerfile, the writable-volume
 configuration and package pins. Tests, READMEs and this receipt are excluded.
 
@@ -298,4 +326,47 @@ Raw failing output is kept in `application-red-hosted.log` and `source-red.log`.
 The released computer image already contains the current source. Its installed
 source check passes against this checkout, as does the package licence check.
 Its template, package pin, licence inventory and image evidence all agree.
-The remaining mismatch is in the application's native helper inventory.
+The stale record was the application's native helper inventory.
+
+The two reviewed helper hashes now match `codex-config.ts` and
+`environment-tools.md`. The existing source-review tests failed locally before
+the fix, and that failing evidence was committed first in `7f26bb465`.
+The complete image-layer test then reproduced exactly the three hosted failures
+with the old record. With the corrected record, all 23 tests passed twice,
+in 368.533 s and 400.986 s. No assertion or approval rule changed.
+
+The computer image did not need another rebuild. Its installed source matches
+this checkout. Its template, package pin, licence record and image evidence all
+agree on `sha256:c453cc9834218725d939c992dd7089f5692042a6676bd9c40c83a8ad88fce0f3`.
+All 394 reviewed computer components pass the package licence check.
+The application image was rebuilt and approved by CI for product revision
+`2ec7ee47986da0dc1afabe15f05ca29d252c134c`.
+
+- **PASS:** application approval run `46638742096`.
+- **PASS:** scanner approval run `46638748185`.
+- **PASS:** hosted CI, including `ci-ok`, run `46638705435`, attempt 2.
+- **PASS:** four source-review tests twice and 14 native-source tests twice.
+- **PASS:** all 23 image-layer tests twice, computer contents and package licences.
+- **PASS:** full typecheck, including package and dev-stack code.
+- **PASS:** event catalogue, 176 types; Knip, with two existing configuration hints.
+- **PASS:** changelog and Markdown checks on the product revision.
+- **NOT RUN:** changed-file ESLint; this round changes only JSON and Markdown.
+  Hosted full lint passed for the complete branch.
+
+The first hosted checks job stopped when GitHub returned HTTP 618 for the pinned
+link checker. A fresh download passed its unchanged checksum. The unchanged
+checks job was then rerun and passed. All four test shards and both fixture jobs
+passed. The original failure remains recorded in `ci-checks-download-618.log`.
+
+The product fix updates only the two stale recorded hashes. The release note
+describes the successful approval.
+It reuses the existing checks and adds no runtime dependency or function.
+The slice has 1,035 added plus deleted shipped lines, measured from its merge
+base `f29cb5d1a`. This fix accounts for four changed product-record lines.
+
+Raw logs remain outside the repository. They include `application-red-hosted.log`,
+`source-red.log`, `image-layers-red.log`, `image-layers-green1.log`,
+`image-layers-green2.log`, `typecheck.log`, `native-source1.log` and
+`native-source2.log`. The small check summary is in `round2-checks.json`.
+
+Final receipt Markdown check: PASS, 626 files.
