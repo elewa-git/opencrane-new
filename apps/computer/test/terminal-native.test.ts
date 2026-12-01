@@ -27,7 +27,9 @@ async function mirrorsNativeCommandOutput() {
       const parsed: unknown = JSON.parse(bytes.toString());
       const value = record(parsed);
       reports.push(value);
-      if (turnCompleted(value)) finished.resolve();
+      if (turnCompleted(value)) {
+        finished.resolve();
+      }
       const acknowledgement = { type: 'ack', sequence: value['sequence'],
         token: 'test-turn', expiresAt: Date.now() + 120_000 };
       connected.send(JSON.stringify(acknowledgement));

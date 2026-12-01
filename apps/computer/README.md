@@ -6,6 +6,7 @@ A private cloud computer where each person's assistant does its work.
 It contains an AI agent, a desktop with a read-only terminal, and document tools.
 The assistant uses the member's approved onboarding persona in personal Memory-free chats.
 Each assistant keeps one computer across its chats, including a group's shared assistant.
+Anyone who can read a chat using that computer can watch its whole desktop and terminal.
 Its bridge receives work from the server and reports progress and results.
 
 ## Where it fits
@@ -63,6 +64,7 @@ Not built yet:
    to the server, which checks files before sharing them. Workspace reads keep every
    output chunk, including when a slow process first returns no output.
    The terminal shows live command output and a clear message while no command runs.
+   Interrupted commands keep their elapsed duration.
 3. **A person uploads a file.** The server scans it and sends accepted bytes to the
    bridge. The bridge places them in the assistant's workspace.
 4. **A computer resumes.** Its disk still holds the assistant's files.

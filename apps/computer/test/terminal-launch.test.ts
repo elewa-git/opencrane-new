@@ -5,20 +5,30 @@ import { expect, it } from 'vitest';
 import { terminalProgram, terminalArguments, isTerminalProcess } from '../src/terminal-launch.ts';
 
 function checksTerminalIdentity(change: string) {
-  const directory = mkdtempSync(join(tmpdir(), 'terminal-process-'));
+  const prefix = join(tmpdir(), 'terminal-process-');
+  const directory = mkdtempSync(prefix);
   try {
     let args = [terminalProgram, ...terminalArguments, ''];
     let processName = 'python3';
     let parent = '42';
-    if (change === 'extra argument') args = [terminalProgram, ...terminalArguments, '--other', ''];
-    if (change === 'other script') args = [terminalProgram, '/workspace/other.py', ''];
-    if (change === 'other process name') processName = 'node';
-    if (change === 'other parent') parent = '43';
+    if (change === 'extra argument') {
+      args = [terminalProgram, ...terminalArguments, '--other', ''];
+    }
+    if (change === 'other script') {
+      args = [terminalProgram, '/workspace/other.py', ''];
+    }
+    if (change === 'other process name') {
+      processName = 'node';
+    }
+    if (change === 'other parent') {
+      parent = '43';
+    }
     writeFileSync(join(directory, 'cmdline'), args.join('\0'));
     writeFileSync(join(directory, 'comm'), processName + '\n');
     expect(isTerminalProcess(directory, parent, '42')).toBe(change === 'unchanged');
   } finally {
-    rmSync(directory, { recursive: true, force: true });
+    const removeOptions = { recursive: true, force: true };
+    rmSync(directory, removeOptions);
   }
 }
 it.each(['unchanged', 'extra argument', 'other script', 'other process name', 'other parent'])(

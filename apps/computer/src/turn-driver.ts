@@ -23,9 +23,9 @@ export interface TurnDriver extends ThreadLoadDriver {
   journal: string;
 }
 
-
 export function notifyTerminal(driver: TurnDriver, input: Turn,
   event: Record<string, unknown>): void {
+  // Keep restricted turns out of the shared display because their local tools are disabled.
   if (computerSessionConfiguration(input).localTools) {
     driver.terminalNotification?.(input, event);
   }

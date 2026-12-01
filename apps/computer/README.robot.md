@@ -1182,7 +1182,8 @@ The window keeps the latest twelve commands and the last 16,384 characters of ea
 command's output. It marks omitted output. A new request's first command removes
 finished commands. Commands still running in other chats stay visible. A result
 shows the exit code and duration; a turn ending marks only its own unfinished
-commands as interrupted. No running command means the idle message stays
+commands as interrupted, with the elapsed duration measured from their start.
+No running command means the idle message stays
 visible beside the latest results.
 
 The desktop starts a Python Tk window with no command input. The image adds
@@ -1191,7 +1192,13 @@ BLT carry permissive open-source notices checked with the image's other packages
 The window receives JSON through standard input, keeps its screen in memory and
 renders plain text. It has no network listener and does not interpret HTML or
 terminal escape sequences. Existing server chat-read checks and read-only VNC
-credentials still decide who can watch. The private-process quiet check recognises the terminal by its parent process,
+credentials still decide who can watch. A reader of any chat using that assistant
+can watch the whole computer, including commands from its other chats. A member
+who cannot read any chat using that computer cannot watch it.
+The Python helper logs its failing stage and a known operating-system error code,
+or its exit code, before stopping the display. It never logs terminal text, stderr,
+error messages, stacks or paths.
+The private-process quiet check recognises the terminal by its parent process,
 program name and exact launch arguments. Linux keeps its executable link private
 across these users. Other desktop work still refuses the check. Tests:
 `terminal-mirror.test.ts`, `terminal-native.test.ts` and `tool-reports.test.ts`.

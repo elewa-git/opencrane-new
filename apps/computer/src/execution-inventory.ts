@@ -108,7 +108,9 @@ export function desktopInventory(launcherPid: number) {
     }
     if (parent === launcher && name === 'Xvnc') return true;
     // Accept only the fixed terminal launched by the trusted desktop helper.
-    if (isTerminalProcess(`/proc/${pid}`, parent, launcher)) return true;
+    if (isTerminalProcess(`/proc/${pid}`, parent, launcher)) {
+      return true;
+    }
     // Recognise only childless Node relays started outside the Pod's PID namespace.
     const children = fs.readFileSync(`${path}/children`, 'utf8');
     return parent === '0' && name === 'node' && children.trim() === '';

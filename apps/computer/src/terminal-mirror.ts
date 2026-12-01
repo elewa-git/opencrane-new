@@ -19,7 +19,9 @@ function runningCommand(command: TerminalCommand): boolean {
 
 function commandResult(item: Record<string, unknown>, elapsedMs: number): string {
   let result = 'Interrupted';
-  if (typeof item['exitCode'] === 'number') result = `Exit ${item['exitCode']}`;
+  if (typeof item['exitCode'] === 'number') {
+    result = `Exit ${item['exitCode']}`;
+  }
   const duration = item['durationMs'] ?? elapsedMs;
   if (typeof duration === 'number' && Number.isSafeInteger(duration) && duration >= 0) {
     result += ` · ${duration} ms`;
@@ -49,9 +51,13 @@ class TerminalMirror {
   private start(input: Turn, item: Record<string, unknown>): TerminalCommand | undefined {
     const id = item['id'];
     const text = item['command'];
-    if (typeof id !== 'string' || typeof text !== 'string') return;
+    if (typeof id !== 'string' || typeof text !== 'string') {
+      return;
+    }
     for (const command of this.commands) {
-      if (command.id === id && this.belongsToTurn(command, input.id)) return command;
+      if (command.id === id && this.belongsToTurn(command, input.id)) {
+        return command;
+      }
     }
     const command = { id, command: commandActivityLabel(text), output: '', result: 'Running' };
     const savedOutput = this.snapshots.get(`${input.id}:${id}`);
@@ -62,7 +68,9 @@ class TerminalMirror {
     const run = { turnId: input.id, startedAt: performance.now() };
     this.runs.set(command, run);
     this.commands.push(command);
-    if (this.commands.length > terminalCommandLimit) this.commands.shift();
+    if (this.commands.length > terminalCommandLimit) {
+      this.commands.shift();
+    }
     const masked = this.mask.bind(this, command, text);
     void masked();
     return command;
@@ -71,8 +79,12 @@ class TerminalMirror {
   private async mask(command: TerminalCommand, text: string): Promise<void> {
     try {
       const preview = await redactCommand(text);
-      if (!this.commands.includes(command)) return;
-      if (preview) command.command = preview;
+      if (!this.commands.includes(command)) {
+        return;
+      }
+      if (preview) {
+        command.command = preview;
+      }
       this.changed();
     } catch (error) {
       // Keep command text and scanner errors out of logs; the fixed label stays visible.
@@ -95,33 +107,45 @@ class TerminalMirror {
       this.output(input.id, params);
       return;
     }
-    if (method !== 'item/started' && method !== 'item/completed') return;
+    if (method !== 'item/started' && method !== 'item/completed') {
+      return;
+    }
     const item = record(params['item'] ?? {});
-    if (item['type'] !== 'commandExecution') return;
+    if (item['type'] !== 'commandExecution') {
+      return;
+    }
     if (method === 'item/started' && this.turnId !== input.id) {
       // Keep commands still running in other chats when a new request begins.
       this.commands = this.commands.filter(runningCommand);
       this.turnId = input.id;
     }
     const command = this.start(input, item);
-    if (!command) return;
+    if (!command) {
+      return;
+    }
     if (method === 'item/completed') {
       const output = item['aggregatedOutput'];
-      if (typeof output === 'string') command.output = outputTail(output);
-      const run = this.runs.get(command);
-      const startedAt = run?.startedAt ?? performance.now();
-      const elapsed = Math.round(performance.now() - startedAt);
+      if (typeof output === 'string') {
+        command.output = outputTail(output);
+      }
+      const elapsed = this.elapsed(command);
       command.result = commandResult(item, elapsed);
     }
     this.changed();
   }
 
   private output(turnId: string, params: Record<string, unknown>): void {
-    if (typeof params['delta'] !== 'string') return;
+    if (typeof params['delta'] !== 'string') {
+      return;
+    }
     for (const command of this.commands) {
       if (command.id !== params['itemId'] || !this.belongsToTurn(command, turnId)
-        || !runningCommand(command)) continue;
-      if (this.executorCommands.has(command)) return;
+        || !runningCommand(command)) {
+        continue;
+      }
+      if (this.executorCommands.has(command)) {
+        return;
+      }
       command.output = outputTail(command.output + params['delta']);
       this.changed();
       return;
@@ -129,17 +153,27 @@ class TerminalMirror {
   }
 
   private snapshot(turnId: string, params: Record<string, unknown>): void {
-    if (typeof params['itemId'] !== 'string' || typeof params['output'] !== 'string') return;
+    if (typeof params['itemId'] !== 'string' || typeof params['output'] !== 'string') {
+      return;
+    }
     const key = `${turnId}:${params['itemId']}`;
     const output = outputTail(params['output']);
+    // Keep early output because the executor can write before Codex reports the command start.
+    // Prefer its complete snapshots over Codex deltas, which repeat the same bytes.
     this.snapshots.set(key, output);
     if (this.snapshots.size > terminalCommandLimit) {
-      const oldest = this.snapshots.keys().next().value;
-      if (oldest !== undefined) this.snapshots.delete(oldest);
+      const keys = this.snapshots.keys();
+      const first = keys.next();
+      const oldest = first.value;
+      if (oldest !== undefined) {
+        this.snapshots.delete(oldest);
+      }
     }
     for (const command of this.commands) {
       if (command.id !== params['itemId'] || !this.belongsToTurn(command, turnId)
-        || !runningCommand(command)) continue;
+        || !runningCommand(command)) {
+        continue;
+      }
       command.output = output;
       this.executorCommands.add(command);
       this.changed();
@@ -152,14 +186,26 @@ class TerminalMirror {
     return run?.turnId === turnId;
   }
 
+  private elapsed(command: TerminalCommand): number {
+    const run = this.runs.get(command);
+    const startedAt = run?.startedAt ?? performance.now();
+    return Math.round(performance.now() - startedAt);
+  }
+
   end(turnId: string): void {
     let interrupted = false;
     for (const command of this.commands) {
-      if (!this.belongsToTurn(command, turnId) || !runningCommand(command)) continue;
-      command.result = 'Interrupted';
+      if (!this.belongsToTurn(command, turnId) || !runningCommand(command)) {
+        continue;
+      }
+      const item = {};
+      const elapsed = this.elapsed(command);
+      command.result = commandResult(item, elapsed);
       interrupted = true;
     }
-    if (interrupted) this.changed();
+    if (interrupted) {
+      this.changed();
+    }
   }
 }
 

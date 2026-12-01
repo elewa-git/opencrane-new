@@ -4,7 +4,9 @@ import type { ExecutorOutputBatch } from '../src/terminal-output.ts';
 
 function fixture() {
   let latest: ExecutorOutputBatch = { outputs: [] };
-  function publish(batch: ExecutorOutputBatch) { latest = structuredClone(batch); }
+  function publish(batch: ExecutorOutputBatch) {
+    latest = structuredClone(batch);
+  }
   const observer = executorOutput(publish);
   const owner = Symbol();
   function start(processId = 'process', extra: Record<string, unknown> = {}) {
@@ -18,7 +20,9 @@ function fixture() {
     const message = { method: 'process/output', params };
     observer.response(source, JSON.stringify(message));
   }
-  function current() { return latest.outputs; }
+  function current() {
+    return latest.outputs;
+  }
   return { observer, owner, start, output, current };
 }
 
@@ -31,11 +35,13 @@ function capturesFirstExecutorOutput() {
   test.output(Buffer.from('last\n'), 2);
   expect(test.current()[0]?.output).toBe('first\nlast\n');
 }
-it('captures the first executor output before a native command watcher exists', capturesFirstExecutorOutput);
+it('captures the first executor output before a native command watcher exists',
+  capturesFirstExecutorOutput);
 
 function ignoresUnboundOutput() {
   const test = fixture();
-  test.start('upload', { metadata: undefined });
+  const fileHelper = { metadata: undefined };
+  test.start('upload', fileHelper);
   test.output(Buffer.from('file bytes'), 1, test.owner, 'upload');
   expect(test.current()).toEqual([]);
   test.start();
@@ -88,7 +94,9 @@ function boundsDecodedOutput() {
   expect(test.current()[0]?.output).toBe('😀');
   test.output(Buffer.from('x'.repeat(20_000)), 3);
   expect(test.current()[0]?.output).toBe(`[Earlier output omitted]\n${'x'.repeat(16_384)}`);
-  for (let index = 0; index < 20; index++) test.start(`process-${index}`);
+  for (let index = 0; index < 20; index++) {
+    test.start(`process-${index}`);
+  }
   test.output(Buffer.from('new'), 1, test.owner, 'process-19');
   expect(test.current()).toHaveLength(12);
 }

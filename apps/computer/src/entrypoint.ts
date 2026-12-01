@@ -274,7 +274,9 @@ if (process.argv[2] === 'connect' || process.argv[2] === 'connect-host') {
       }
       terminalOutput.pipe(terminalInput);
       const executorPipe = bridge.stdio.at(5);
-      if (!executorPipe || !('write' in executorPipe)) throw new Error('Missing output pipe');
+      if (!executorPipe || !('write' in executorPipe)) {
+      throw new Error('Missing output pipe');
+    }
       publishOutput = terminalWriter(executorPipe);
       const launchPipe = bridge.stdio[3];
       if (!launchPipe || !('end' in launchPipe)) throw new Error('Missing launch pipe');
