@@ -1,19 +1,20 @@
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { setTimeout as delay } from 'node:timers/promises';
-import type { Page, WebSocket } from 'playwright';
+import type { Page, Response, WebSocket } from 'playwright';
 import { chatContextSchema } from '@opencrane/protocol';
 import { connectEventStore } from '@opencrane/event-store';
-import { loadAuthConfig } from '@opencrane/auth';
+import { decodeSession, loadAuthConfig } from '@opencrane/auth';
 import { envelope } from '@opencrane/models';
-import { getEventDefinition } from '@opencrane/events';
+import { getEventDefinition, memberInvitedDataSchema } from '@opencrane/events';
+import { z } from 'zod';
 import { authEnv, readEnv } from './config.ts';
 import { localOrigin } from './identity.ts';
 import { readJourneyApi, postJourneyCommand } from './browser-api.ts';
 import { testUsers } from './browser-signin.ts';
 import { desktopViewer } from './desktop-journey-ui.ts';
 
-export async function terminalChatIdentity(page: Page) {
+async function terminalChatIdentity(page: Page) {
   const deadline = Date.now() + 30_000;
   while (Date.now() < deadline) {
     const response = await readJourneyApi(page, `${localOrigin}/api/chat`);
@@ -40,14 +41,27 @@ export async function admitTerminalMember(owner: Page, member: Page): Promise<vo
   const invitationId = randomUUID();
   const invitation = getEventDefinition('member.invited');
   assert(invitation);
-  const config = loadAuthConfig(await authEnv());
-  const data = { ...invitation.example as Record<string, unknown>, memberId, invitationId,
-    role: 'member', invitedBy: actor.memberId, personalAssistant: 'provision',
+  const authSettings = await authEnv();
+  const config = loadAuthConfig(authSettings);
+  const context = member.context();
+  const cookies = await context.cookies(localOrigin);
+  function isSessionCookie(cookie: { name: string }): boolean {
+    return cookie.name === config.cookieName;
+  }
+  const cookie = cookies.find(isSessionCookie);
+  assert(cookie);
+  const session = decodeSession(config, cookie.value);
+  assert.equal(session.sub, users.member.id);
+  assert(session.email);
+  const example = memberInvitedDataSchema.parse(invitation.example);
+  const data = { ...example, memberId, invitationId,
+    role: 'member', email: session.email, invitedBy: actor.memberId, personalAssistant: 'provision',
     invitedIdentity: { issuer: config.issuerUrl,
       sub: users.member.id },
     expiresAt: new Date(Date.now() + 3_600_000).toISOString() };
   const event = envelope(silo, `member-${memberId}`, 'member.invited', data);
-  const events = await connectEventStore(await readEnv('command'));
+  const commandSettings = await readEnv('command');
+  const events = await connectEventStore(commandSettings);
   try {
     const append = { event, expectedSequence: 0 };
     const saved = await events.store.append(append);
@@ -61,6 +75,14 @@ export async function admitTerminalMember(owner: Page, member: Page): Promise<vo
   assert.equal(joined.status(), 200, 'The signed-in person joins this silo through its join command');
   const identity = await terminalChatIdentity(member);
   assert.equal(identity.memberId, memberId);
+  assert.equal(identity.role, 'member');
+  await member.goto(`${localOrigin}/welcome/survey`);
+  const skipOptions = { name: 'Skip welcome setup', exact: true };
+  const skip = member.getByRole('button', skipOptions);
+  await skip.click();
+  const composerOptions = { name: 'Message your agent' };
+  const composer = member.getByRole('textbox', composerOptions);
+  await composer.waitFor();
   assert.notEqual(identity.assistantId, actor.assistantId);
 }
 
@@ -70,6 +92,13 @@ export async function createTerminalMemberChat(page: Page): Promise<string> {
   const data = { id: randomUUID(), conversationId, assistantId: identity.assistantId };
   const response = await postJourneyCommand(page, localOrigin, '/api/conversations', data);
   assert.equal(response.status(), 200);
+  function ownChatLoaded(response: Response): boolean {
+    const path = new URL(response.url()).pathname;
+    return path === `/api/conversations/${conversationId}/messages` && response.status() === 200;
+  }
+  const readable = page.waitForResponse(ownChatLoaded);
+  await page.goto(`${localOrigin}/workspace?conversation=${conversationId}`);
+  await readable;
   return conversationId;
 }
 
@@ -98,9 +127,8 @@ export async function refuseOtherTerminal(page: Page, ownChat: string, otherChat
     const view = await page.request.post(
       `${localOrigin}/api/conversations/${otherChat}/view`, request);
     assert.equal(view.status(), 403, 'Chat authorisation refuses the computer view');
-    const body = await view.json() as Record<string, unknown>;
-    assert.equal(body['status'], 'refused');
-    assert.equal('ticket' in body, false);
+    const refusalSchema = z.object({ status: z.literal('refused'), attemptId: z.string() }).strict();
+    refusalSchema.parse(await view.json());
     const viewer = desktopViewer(page);
     const canvas = viewer.locator('canvas');
     assert.equal(await canvas.count(), 0);

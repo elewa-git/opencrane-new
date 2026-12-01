@@ -1,8 +1,13 @@
 # Read-only terminal journey
 
-Journey on a fresh dev stack: PASS
+Journey on a fresh dev stack: PARTIAL
 
-The final fresh packaged install used approved product commit
+The rework has passed its source and installed-image checks. Its fresh packaged
+journey is NOT RUN while image approvals and a safe spare-slot load window are
+pending. Earlier visual evidence below passed, but its admitted-member refusal
+was NOT RUN. Those earlier runs do not complete the access journey.
+
+The earlier fresh packaged install used approved product commit
 `841d98ae12b3f062e89e51f46798348fae5586a2` in slot 1. Installation and package health
 checks passed. The selected screenshots were inspected before assigning PASS.
 The computer image digest is

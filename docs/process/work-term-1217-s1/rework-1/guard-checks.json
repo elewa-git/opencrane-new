@@ -1,0 +1,47 @@
+{
+  "result": "PASS",
+  "mutations": [
+    {
+      "guard": "process-match",
+      "result": "PASS",
+      "guardRemovalDetected": true,
+      "record": "mutation-process-match.log"
+    },
+    {
+      "guard": "process-type",
+      "result": "PASS",
+      "guardRemovalDetected": true,
+      "record": "mutation-process-type.log"
+    },
+    {
+      "guard": "thread-type",
+      "result": "PASS",
+      "guardRemovalDetected": true,
+      "record": "mutation-thread-type.log"
+    },
+    {
+      "guard": "item-type",
+      "result": "PASS",
+      "guardRemovalDetected": true,
+      "record": "mutation-item-type.log"
+    },
+    {
+      "guard": "delta-turn",
+      "result": "PASS",
+      "guardRemovalDetected": true,
+      "record": "mutation-delta-turn.log"
+    },
+    {
+      "guard": "snapshot-turn",
+      "result": "PASS",
+      "guardRemovalDetected": true,
+      "record": "mutation-snapshot-turn.log"
+    },
+    {
+      "guard": "chat-read",
+      "result": "PASS",
+      "guardRemovalDetected": true,
+      "record": "mutation-chat-read.log"
+    }
+  ]
+}

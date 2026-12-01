@@ -24,7 +24,8 @@ async function mirrorsNativeCommandOutput() {
     const reports: Record<string, unknown>[] = [];
     const finished = Promise.withResolvers<void>();
     function report(bytes: Buffer) {
-      const parsed: unknown = JSON.parse(bytes.toString());
+      const frame = bytes.toString();
+      const parsed: unknown = JSON.parse(frame);
       const value = record(parsed);
       reports.push(value);
       if (turnCompleted(value)) {

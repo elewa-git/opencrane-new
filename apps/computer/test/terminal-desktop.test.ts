@@ -1,4 +1,5 @@
-import { EventEmitter } from 'node:events';
+import type { EventEmitter } from 'node:events';
+import assert from 'node:assert/strict';
 import { PassThrough } from 'node:stream';
 import { spawn } from 'node:child_process';
 import { Socket } from 'node:net';
@@ -8,27 +9,32 @@ import { startTerminal } from '../src/terminal-desktop.ts';
 vi.mock('node:child_process');
 vi.mock('node:net');
 
-function logsSafeTerminalFailure(stage: string, code: string) {
-  let input = new PassThrough();
-  class InputSocket extends PassThrough {
+async function logsSafeTerminalFailure(stage: string, code: string) {
+  const net = await vi.importActual<typeof import('node:net')>('node:net');
+  const children = await vi.importActual<typeof import('node:child_process')>('node:child_process');
+  class InputSocket extends net.Socket {
     constructor() {
       super();
-      input = this;
     }
   }
   const stdin = new PassThrough();
-  const terminal = Object.assign(new EventEmitter(), { stdin });
+  const terminal = new children.ChildProcess();
+  terminal.stdin = stdin;
   const launch = vi.mocked(spawn);
-  launch.mockReturnValue(terminal as unknown as ReturnType<typeof spawn>);
-  vi.mocked(Socket).mockImplementation(InputSocket as unknown as typeof Socket);
+  launch.mockReturnValue(terminal);
+  vi.mocked(Socket).mockImplementation(InputSocket);
+  let input: Socket | undefined;
   const write = vi.spyOn(process.stderr, 'write');
   write.mockReturnValue(true);
   const stopped = vi.fn();
   const details = { code, path: 'PRIVATE_TERMINAL_CONTENT',
     syscall: 'PRIVATE_TERMINAL_CONTENT', stack: 'PRIVATE_TERMINAL_CONTENT' };
-  const error = Object.assign(new Error('PRIVATE_TERMINAL_CONTENT'), details);
+  const failure = new Error('PRIVATE_TERMINAL_CONTENT');
+  const error = Object.assign(failure, details);
   try {
     startTerminal(stopped);
+    input = vi.mocked(Socket).mock.instances[0];
+    assert(input);
     let source: EventEmitter = terminal;
     if (stage === 'pipe') {
       source = stdin;
@@ -47,14 +53,14 @@ function logsSafeTerminalFailure(stage: string, code: string) {
   } finally {
     write.mockRestore();
     vi.clearAllMocks();
-    input.destroy();
+    input?.destroy();
     stdin.destroy();
   }
 }
 it.each([['launch', 'ENOENT'], ['pipe', 'EPIPE'], ['input', 'ECONNRESET']])(
   'logs a safe cause when terminal %s fails', logsSafeTerminalFailure);
 
-function dropsUnrecognisedCauseText() {
-  logsSafeTerminalFailure('pipe', 'PRIVATE_TERMINAL_CONTENT');
+async function dropsUnrecognisedCauseText() {
+  await logsSafeTerminalFailure('pipe', 'PRIVATE_TERMINAL_CONTENT');
 }
 it('does not log unrecognised error codes', dropsUnrecognisedCauseText);
