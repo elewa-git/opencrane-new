@@ -1,12 +1,12 @@
 {
-  "date": "2026-11-29",
-  "status": "PARTIAL: rebuilt image passes source, licence and native checks; fresh journey runs separately",
-  "sourceCommit": "8feb078289279dd3197000c597af0ab2d3f260c9",
-  "image": "k3d-ocn-registry:5000/opencrane/computer@sha256:c453cc9834218725d939c992dd7089f5692042a6676bd9c40c83a8ad88fce0f3",
-  "releaseDigest": "sha256:c453cc9834218725d939c992dd7089f5692042a6676bd9c40c83a8ad88fce0f3",
-  "uncompressedBytes": 2926198770,
+  "date": "2026-12-01",
+  "status": "PARTIAL: restart and native checks pass; fresh packaged journey pending",
+  "sourceCommit": "fb640498b0b9cb45e26d0956f72b9d915074909c",
+  "image": "k3d-ocn-registry:5000/opencrane/computer@sha256:8707dcf079ebe1222137eec08ec0619e4009f3413600866651fa30a007b15386",
+  "releaseDigest": "sha256:8707dcf079ebe1222137eec08ec0619e4009f3413600866651fa30a007b15386",
+  "uncompressedBytes": 2926211970,
   "codexVersion": "0.159.2",
-  "previousImage": "k3d-ocn-registry:5000/opencrane/computer@sha256:5020d3d17595bf9772d0c5f2c88fc365a326d124cf82016c3d64a54709c3e59f",
+  "previousImage": "k3d-ocn-registry:5000/opencrane/computer@sha256:c453cc9834218725d939c992dd7089f5692042a6676bd9c40c83a8ad88fce0f3",
   "checks": {
     "build": {
       "result": "PASS",
@@ -25,7 +25,7 @@
     "nativeComputer": {
       "result": "PASS",
       "runs": 2,
-      "detail": "Installed instructions and supervised shell web access pass on the rebuilt image; direct shell sockets remain blocked."
+      "detail": "Installed assistant instructions and supervised shell web access pass on the rebuilt image. Direct shell sockets remain blocked."
     },
     "settings1280And390": {
       "result": "PARTIAL",
@@ -33,11 +33,16 @@
     },
     "freshPackagedJourney": {
       "result": "NOT RUN",
-      "reason": "The owner requested a separate fresh journey after the fixes."
+      "reason": "The rebuilt image needs fresh package approvals before the slot 1 journey."
     },
     "realModel": {
       "result": "NOT RUN",
-      "reason": "The owner requested a separate journey; these checks use a local stand-in."
+      "reason": "These image checks use a free stand-in. The live journey follows."
+    },
+    "supervisorRestart": {
+      "result": "PASS",
+      "runs": 2,
+      "detail": "A real container restart keeps its runtime files, refreshes PID 1 identity and becomes healthy. A concurrent supervisor is refused without changing that identity."
     }
   },
   "sourceFiles": {
@@ -57,7 +62,7 @@
     "apps/computer/src/credential-identity.ts": "12bdae6b9c32b4413cfaa69fbeaeee9e2293614b66989b34d210974b9e3f5229",
     "apps/computer/src/desktop.ts": "b4b3734d0b44cc9de5ed9f460cea0c1c5ad2cbbb848dfde42611e45b39b22d16",
     "apps/computer/src/display-lock.ts": "b2294deb1dd34bf156b9fddaf3dbf2d9c72969a144f55cd05bd288264302dbd2",
-    "apps/computer/src/entrypoint.ts": "968d17c9f45f5c804f6a4f66f5e69e7b977140c0b6869db2dd1a4526d67a106e",
+    "apps/computer/src/entrypoint.ts": "914bed286fded682a3f24d173f935b5bf031c84e9b1048c5bce35d6eaf009f96",
     "apps/computer/src/execution-inventory.ts": "38f94500489e0b04c6f3c07e65bdbef0def10e69bffb081feea03e00fea1cdd4",
     "apps/computer/src/file-rules.ts": "a001c5c530f8826f55cbe5150dbece617a508dbb5e5977f6aa658aa50794e159",
     "apps/computer/src/files.ts": "e484ca0798cc2ba997e1d2cd228f86bc0c575f58b39afbea4137b90bf98afe42",

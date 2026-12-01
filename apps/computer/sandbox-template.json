@@ -19,7 +19,7 @@
         "containers": [
           {
             "name": "computer",
-            "image": "k3d-ocn-registry:5000/opencrane/computer@sha256:c453cc9834218725d939c992dd7089f5692042a6676bd9c40c83a8ad88fce0f3",
+            "image": "k3d-ocn-registry:5000/opencrane/computer@sha256:8707dcf079ebe1222137eec08ec0619e4009f3413600866651fa30a007b15386",
             "env": [
               {
                 "name": "GATEWAY",
