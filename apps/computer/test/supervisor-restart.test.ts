@@ -12,6 +12,10 @@ async function restartsWithKeptRuntimeFiles(): Promise<void> {
     const previousIdentity = await computer.read(identityPath);
     const argumentsList = ['restart', '--time', '1', computer.containerId];
     await execute('docker', argumentsList);
+    const portArguments = ['port', computer.containerId, '8081/tcp'];
+    const portBinding = await execute('docker', portArguments);
+    const address = portBinding.stdout.trim();
+    const restartedUrl = `http://${address}/health`;
 
     async function restartedComputerIsReady(): Promise<void> {
       const inspectionArguments = ['inspect', '--format', '{{.State.Running}}',
@@ -21,7 +25,7 @@ async function restartsWithKeptRuntimeFiles(): Promise<void> {
         const logs = await execute('docker', ['logs', computer.containerId]);
         throw new Error(`Computer stopped after restart: ${logs.stderr}`);
       }
-      const response = await fetch(`${computer.url}/health`);
+      const response = await fetch(restartedUrl);
       expect(response.ok).toBe(true);
     }
 
