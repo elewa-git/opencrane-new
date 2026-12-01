@@ -24,7 +24,7 @@ fetch_tool() {
   commit=$2
   checksum=$3
   archive=$download_dir/$tool.tar.gz
-  curl --fail --location --retry 3 \
+  curl --fail --location --retry 3 --retry-all-errors --retry-delay 5 \
     "https://codeload.github.com/unclebob/$tool/tar.gz/$commit" --output "$archive"
   verify_checksum "$checksum" "$archive"
   tar -xzf "$archive" -C "$download_dir"
@@ -43,7 +43,7 @@ fetch_tool mutator 830ec7e9c39664d753f8699015bc796df67727b9 \
 # Bootstrap pinned pip inside the venv, including hosts without ensurepip.
 python3 -m venv --without-pip "$destination/venv"
 pip_wheel=$download_dir/pip-25.1.1-py3-none-any.whl
-curl --fail --location --retry 3 \
+curl --fail --location --retry 3 --retry-all-errors --retry-delay 5 \
   https://files.pythonhosted.org/packages/29/a2/d40fb2460e883eca5199c62cfc2463fd261f760556ae6290f88488c362c0/pip-25.1.1-py3-none-any.whl \
   --output "$pip_wheel"
 verify_checksum 2913a38a2abf4ea6b64ab507bd9e967f3b53dc1ede74b01b0931e1ce548751af "$pip_wheel"
