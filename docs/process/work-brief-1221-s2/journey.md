@@ -1,5 +1,207 @@
 # Gateway web access receipt
 
+## Round three fixes and fresh package journeys
+
+Date: 1 December 2026. Rework round 7, within the owner's limit of 10.
+All three rebases finished. The first used main `47e74f3ef`; the second used
+`d0c7082f0` after main added the terminal and organisation tools. The final rebase
+used `9ce9e7a52`, which changed documents and one qualification test. Runtime files
+remain byte-for-byte identical to approved source `a87d50cb1`. Main’s terminal
+and organisation tools are preserved. The live pilot was not inspected or changed.
+
+### What stopped the computers
+
+There were two linked failures. This PR creates `/run/computer-web` during startup,
+but had added its writable storage only to the development computer template.
+The packaged Helm template did not mount it. The first launch saved the supervisor
+identity, then failed with `EROFS` while creating that folder on the read-only root
+filesystem. A fresh package with the restart fix exposed this first error directly.
+
+Kubernetes keeps the Pod's temporary `emptyDir` volumes when just its container
+restarts. The saved supervisor identity under `/run/executor` therefore remained.
+The next launch used an exclusive file create (`wx`), met that file and stopped
+with `EEXIST`. This explains the repeated error from journey run 3. The image has
+no supervisor record before startup. There is one startup call and no retry.
+This was a container restart, not two supervisors or a repeated command.
+
+**Main has the stale-record restart bug too.** A separate checkout of `47e74f3ef`
+started a real Docker computer, then reproduced `EEXIST` after restart kept its
+runtime files. Main’s released terminal image also reproduces that failure, with
+its installed source and no replacement source mount. Its image digest is
+`sha256:2fdaabdbc8beb25b2d3cf9d6722deb1d5473c96c0a2b4c70c792140430a6bd73`.
+Current main still uses the same exclusive write.
+Main does not create the web folder; the missing packaged web mount was specific
+to this PR. No conclusion about the current pilot's health is claimed.
+
+Test commit `fdcfd252c` reproduced the restart failure before fix `308d4471b`.
+The fixture also reads Docker's newly assigned host port after restart.
+The first process (PID 1) now opens the record without following symbolic links,
+checks that it is an ordinary root-owned file with mode 0600 and one hard link,
+then refreshes that checked file. A concurrent second supervisor is refused by
+its existing PID 1 check, without changing the live identity. No file deletion,
+launch retry, longer timeout or hidden exception was added.
+
+Test commit `0da1b46bc` then required every packaged computer volume and mount to
+match the development template. It failed for the missing web volume.
+Fix `e30f1b25a` adds the separate 8 MiB memory volume at `/run/computer-web`.
+The root filesystem stays read-only; the private Memory volumes stay 16 MiB each.
+
+### Other failures found and fixed
+
+The new restart test first reached an ordinary CI shard without its computer image.
+Test commit `f0593786d` reproduced the missing assignment. Fix `1cf00a79b` adds it
+to the existing image-fixture job and excludes it from all four ordinary shards.
+No test is skipped or weakened.
+
+The package README also exceeded its length limit. Exact chart commands now live
+in the existing operator guide. The overview keeps its fixed headings and diagram,
+and the README check passes. No limit or recorded exception was raised.
+
+The first working package passed web fetches and refusals at both widths, but its
+capability answer omitted the gateway. The PR had replaced the earlier instruction
+for answering capability questions with a statement that web access exists.
+Test commit `11ef72612` fails for the missing explicit instruction.
+Fix `f5cbf2648` tells the assistant to name the organisation's gateway when asked
+what it can do. The installed-model test checks that this instruction reaches the
+model. Only a fresh answer check can show whether the model follows it. That final
+check is NOT RUN, as recorded below.
+
+The hosted chart comparison still expected the old computer without web storage.
+Test commit `cd46b42e5` reproduces that exact difference and adds mutations for
+web storage size, its mount and the read-only root filesystem. Fix `76f4a8c8b`
+adds only the exact 8 MiB volume and mount to the expected baseline. The full
+comparison still checks every resource field; no actual field is ignored.
+All 283 render checks pass twice before cleanup. The test file also exceeded
+its size limit and had an unused variable. Its values and render helpers now
+live in `chart-render-fixture.mjs`; the unused variable is removed. No size limit
+or lint rule changed. The final layout passes all 283 checks twice, in 54.44 and
+55.14 seconds.
+Its test file and fixture both pass Node-script ESLint with no errors or warnings.
+
+### Source and image checks
+
+- **PASS:** installed restart, concurrent-supervisor, assistant and terminal checks
+  twice, six tests per run. They took 46.16 and 40.11 seconds. Every assertion uses
+  the rebuilt image; the assistant check reads the actual upstream model instructions.
+- **PASS:** all six brief checks twice, all 42 chart checks twice and all 11 CI
+  partition checks twice after the rebase.
+- **PASS:** full typecheck, events (176 types), Knip (two existing hints), changelog,
+  Markdown, README checks and changed-file ESLint with no warnings. The chart's
+  JavaScript uses the existing Node-script ESLint policy through stdin because
+  the root configuration ignores infrastructure and its typed parser excludes it.
+- **PASS:** installed source contents, protected execution paths, all 400 licence
+  decisions and all 104 installed notice files. The component reviews equal main's
+  reviewed inventory by their fields. Package licence checks pass for all roles.
+- **PASS:** privacy and secret scans before the product push.
+
+Application approval `46711685561` and scanner approval `46711692597` both pass
+for source `a87d50cb152f32ef2f462ff9728bab158cd77950`. Both approval artifacts and both
+image artifacts are present and unexpired. Hosted CI on that earlier source
+found the old chart comparison described above.
+The repaired comparison passes locally. Final hosted CI runs after this receipt
+is committed; the PR Evidence records its result.
+
+The computer was rebuilt from combined source `65ca8ec049eb3792084df6ba402ff07d2a35ec67`.
+Its digest is
+`sha256:82a297a29a9a088aebb486c94c6af100faeb34b129a6ebdf7fab86bb79802dff`.
+Main's reviewed terminal dependencies are included. No dependency was added by
+these fixes. Installed source files, protected execution paths, licence decisions,
+package pins and source checksums are checked together.
+
+Made right: the existing startup function checks the open file before changing it.
+The chart reuses the development template's volume contract. Capability wording
+stays in the existing tool instructions. No extra service or abstraction was added.
+Access, money and Memory checks are unchanged.
+
+The initial build and typecheck attempts were interrupted by SIGTERM. They were
+not counted as passes. The recorded full typecheck and complete image build then finished.
+The older-image native probe reproduced the missing instruction. An extra
+source-mounted shell case timed out there; it is not evidence for the prompt cause.
+Both native cases subsequently pass twice on the exact rebuilt image.
+
+### Fresh package attempts
+
+Only slot 1 was used. Pilot slot 2 was excluded from the wait and never targeted.
+Each install started with a newly claimed slot, private package preparation and
+private secret creation, then the packaged equivalent of `up.sh --fresh`.
+Every later dev-stack command had `--id 1`. The Compose startup command was not mixed into
+the Helm install. Approval and image artifacts were checked before preparation.
+The recorded host exception was `OPENCRANE_ACCEPT_DEV_HOST_RISK=accepted-dev-box-366`.
+The fleet marker was unset only for real-provider package commands and browser
+commands. Keys were read by the existing setup tools from files, never printed.
+
+1. **FAIL before services started:** the first host-preflight Pod was evicted for
+   `DiskPressure`. No application or computer started and no model call ran.
+   Startup records and the safe failure summary were saved before teardown.
+2. **FAIL during computer startup:** the restart fix exposed `EROFS` creating
+   `/run/computer-web`. Both current and previous computer logs and 23 service logs
+   were saved before teardown. No model call ran.
+3. **FAIL at the capability answer:** approved source `5d8477891` and image
+   `sha256:8707dcf079ebe1222137eec08ec0619e4009f3413600866651fa30a007b15386`
+   started both computers with zero restarts. At 1280 and 390 px, example.com fetches,
+   Activity, saved/reloaded domain restrictions and plain refusals passed.
+   Both capability answers offered online research but omitted the gateway.
+   All six messages kept Memory off. Spend: **17 euro cents**, including one cent
+   for onboarding. The welcome collector initially waited on an old view; a fresh
+   read showed completion. No welcome answer or business request was resubmitted.
+   The first six required requests were retained; the failed capability question
+   was not retried. All 24 service logs and screenshots were saved before teardown.
+4. **NOT RUN after the capability instruction fix:** source `a87d50cb1` has both
+   package approvals, unexpired artifacts and passing installed checks. Slot 1's
+   lock was held by another task during the final wait. Load then stayed too high
+   to establish a new five-minute quiet period within the remaining allowance.
+   No new slot was claimed, package installed or model request sent.
+
+The first three quiet gates passed at 15:54:06, 17:16:22 and 17:37:41 UTC.
+They required slot 1 free, no package in that slot, no disk pressure and load
+below 6 for at least five continuous minutes, sampled every 30 seconds.
+The three waits total about 105 minutes. An intermediate absolute deadline was
+corrected to count waiting time, excluding active installs, tests and fixes.
+The total waiting limit remains two hours.
+The final monitor ran from 18:10:19 to 18:25:19 UTC, using the remaining
+15 minutes. It recorded a held slot lock, then high load. The cumulative resource
+wait is **120 minutes**, and its verdict is **FAIL: wait limit reached**.
+The last continuous quiet period started too late to last five minutes before
+that limit. The final image's fresh capability answer is therefore **NOT RUN**,
+not a pass. No other task's stack was stopped or changed.
+
+Total real-model spend for this round: **17 euro cents**. All three claimed
+installations were removed with `package-down --id 1` and `down.sh --id 1` after
+saving their available logs. The final wait claimed nothing, so it needed no
+teardown. The remaining qualification is explicit; this capability is not done.
+
+Old task build archives and unused build cache were cleared after the first
+DiskPressure failure. No containers, volumes, tagged images or worktrees were
+removed. More host space subsequently became available and disk pressure cleared
+at 16:38:41 UTC. No host, network, runtime or daemon setting was changed.
+
+Raw logs stay outside the repository. Useful filenames include `restart-red.log`,
+`main-full-source-red.log`, `attempt2-computer-*-previous-observed.log`,
+`capability-guidance-red.log`, `capability-native-red.log`,
+`computer-build-rebase.log`, `web-journey-result.json`, `slot-wait-attempt3.log`,
+`main-current-restart-red.log` and `slot-wait.log`.
+
+### Screens and result records
+
+[The completed journey result](fix3-attempt3-result.json) keeps all six replies,
+individual verdicts and the 17-cent total. [The final source result](fix3-result.json)
+records the remaining fresh check and the wait limit. These are separate results.
+
+| Check on the completed fresh package | 1280 px | 390 px |
+| --- | --- | --- |
+| Example page fetched and summarised | [PASS](fix3-attempt3-fetch-1280.png) | [PASS](fix3-attempt3-fetch-390.png) |
+| Fetch shown in Activity | [PASS](fix3-attempt3-activity-fetch-1280.png) | [PASS](fix3-attempt3-activity-fetch-390.png) |
+| Restriction saved and reloaded | [PASS](fix3-attempt3-settings-restricted-1280.png) | [PASS](fix3-attempt3-settings-restricted-390.png) |
+| Same request refused plainly | [PASS](fix3-attempt3-refused-1280.png) | [PASS](fix3-attempt3-refused-390.png) |
+| Refusal shown in Activity | [PASS](fix3-attempt3-activity-refused-1280.png) | [PASS](fix3-attempt3-activity-refused-390.png) |
+| Capability answer names the gateway | [FAIL](fix3-attempt3-capabilities-1280.png) | [FAIL](fix3-attempt3-capabilities-390.png) |
+
+The final instruction fix needs a new fresh check at both widths. It must not
+reuse the failed replies as a pass. The approved package source is `a87d50cb1`;
+later changes affect documents and tests only. A later run can keep a backup of
+the receipt tip, check out that approved source locally, run the fresh package,
+then restore the tip before recording its result.
+
 ## Journey-only run 3 after round two fixes
 
 Journey on a fresh dev stack: FAIL

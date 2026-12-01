@@ -1,0 +1,111 @@
+{
+  "date": "2026-12-01",
+  "verdict": "PARTIAL",
+  "checkedSourceCommit": "1b5a3b0a121d1f54ca43863279fed4ba102d0530",
+  "mainBase": "9ce9e7a524e58e50020d38c3d150950f0e4e9c87",
+  "rebaseFinished": true,
+  "computer": {
+    "image": "sha256:82a297a29a9a088aebb486c94c6af100faeb34b129a6ebdf7fab86bb79802dff",
+    "buildSourceCommit": "65ca8ec049eb3792084df6ba402ff07d2a35ec67",
+    "licenceComponents": 400,
+    "installedNotices": 104,
+    "reviewMatchesMain": true
+  },
+  "mainRestartReproduction": {
+    "verdict": "FAIL",
+    "expectedFailure": "EEXIST",
+    "mainCheckout": "47e74f3efc1a94574378748f7e476819fb28f689",
+    "releasedMainImage": "sha256:2fdaabdbc8beb25b2d3cf9d6722deb1d5473c96c0a2b4c70c792140430a6bd73"
+  },
+  "ownChecks": {
+    "installedRestartAssistantTerminal": {
+      "verdict": "PASS",
+      "runs": 2,
+      "testsPerRun": 6,
+      "seconds": [
+        46.16,
+        40.11
+      ]
+    },
+    "brief": {
+      "verdict": "PASS",
+      "runs": 2,
+      "testsPerRun": 6
+    },
+    "chart": {
+      "verdict": "PASS",
+      "runs": 2,
+      "testsPerRun": 42
+    },
+    "chartRenderAfterCleanup": {
+      "verdict": "PASS",
+      "runs": 2,
+      "testsPerRun": 283,
+      "seconds": [
+        54.44,
+        55.14
+      ]
+    },
+    "ciPartition": {
+      "verdict": "PASS",
+      "runs": 2,
+      "testsPerRun": 11
+    },
+    "latestMainQualificationTest": {
+      "verdict": "PASS",
+      "runs": 2,
+      "testsPerRun": 6
+    },
+    "typecheck": "PASS",
+    "events": "PASS",
+    "eventTypes": 176,
+    "knip": "PASS",
+    "existingKnipHints": 2,
+    "eslint": "PASS",
+    "markdown": "PASS",
+    "readmes": "PASS",
+    "changelog": "PASS",
+    "packageLicences": "PASS",
+    "privacy": "PASS",
+    "secrets": "CLEAN"
+  },
+  "completedFreshJourney": {
+    "sourceCommit": "5d84778915bf4482e25c8108a1c4b3f3e4b1bfd0",
+    "verdict": "FAIL",
+    "fetchBothWidths": "PASS",
+    "activityBothWidths": "PASS",
+    "restrictionSaveReloadBothWidths": "PASS",
+    "refusalBothWidths": "PASS",
+    "capabilityBothWidths": "FAIL",
+    "memoryOff": "PASS",
+    "computerRestarts": 0,
+    "additionalCents": 17
+  },
+  "finalFreshJourney": {
+    "verdict": "NOT RUN",
+    "reason": "Cumulative two-hour resource wait reached before another qualifying five-minute quiet period",
+    "claimedSlot": false,
+    "additionalCents": 0,
+    "widths": [
+      1280,
+      390
+    ],
+    "approvedSourceCommit": "a87d50cb152f32ef2f462ff9728bab158cd77950",
+    "applicationApprovalRun": 46711685561,
+    "scannerApprovalRun": 46711692597,
+    "approvalAndImageArtifactsUnexpired": true,
+    "resourceWaitSeconds": 7200
+  },
+  "totalAdditionalCents": 17,
+  "claimedInstallationsTornDown": 3,
+  "pilotChanged": false,
+  "prRemainsDraft": true,
+  "hostedCI": {
+    "earlierRun": 46711551280,
+    "earlierChecksVerdict": "FAIL",
+    "finding": "Expected chart lacked the intentional web volume",
+    "testFirstCommit": "cd46b42e5",
+    "fixCommit": "76f4a8c8b",
+    "finalResultLocation": "PR 1243 Evidence"
+  }
+}
