@@ -261,3 +261,45 @@ it('shows the admission heading and hides source choices after package submissio
   expect(root.querySelector('fieldset.sources')).toBeNull();
   fixture.destroy();
 });
+
+async function restoreBeforeAnotherServer() {
+  sessionStorage.setItem('mcp-registration', 'https://personal.example.test/mcp');
+  const fetch = vi.spyOn(globalThis, 'fetch');
+  fetch.mockResolvedValueOnce(reply(200, discovery('needs_input', true)));
+  fetch.mockResolvedValueOnce(reply(200, { changeRef: 'no-key-command' }));
+  const fixture = TestBed.createComponent(McpInstall);
+  fixture.detectChanges();
+  const root = screenRoot(fixture);
+  const address = root.querySelector<HTMLInputElement>('#remote-url');
+  if (!address) throw new Error('Expected the server address field');
+  expect(address.disabled).toBe(true);
+  expect(root.textContent).toContain('Outcome unknown. Check status to restore your change.');
+
+  root.querySelector<HTMLButtonElement>('.discovery-actions button')?.click();
+  await vi.waitFor(discoveryRestored);
+  expect(address.disabled).toBe(true);
+  expect(address.value).toBe('https://personal.example.test/mcp');
+  const another = root.querySelector<HTMLButtonElement>('button.secondary:not(.cancel)');
+  expect(another?.textContent).toContain('Add another server');
+  another?.click();
+  fixture.detectChanges();
+  expect(address.disabled).toBe(false);
+  expect(sessionStorage.getItem('mcp-registration')).toBeNull();
+  address.value = 'https://no-key.example.test/mcp';
+  address.dispatchEvent(new Event('input', { bubbles: true }));
+  root.querySelector('form')?.requestSubmit();
+  await vi.waitFor(secondRegistrationSent);
+  expect(registrationLocator(fetch.mock.calls[1])).toBe('https://no-key.example.test/mcp');
+  fixture.destroy();
+
+  function discoveryRestored() {
+    expect(root.textContent).toContain('Pending review. These tools are blocked.');
+  }
+
+  function secondRegistrationSent() {
+    expect(fetch).toHaveBeenCalledTimes(2);
+  }
+}
+
+it('restores an earlier discovery before starting a server that needs no key',
+  restoreBeforeAnotherServer);
