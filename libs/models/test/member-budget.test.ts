@@ -45,7 +45,8 @@ function showsPrivateMonthlyBudget(): void {
     ],
   });
 }
-it('shows only the member’s monthly charges on two models and their assigned limit', showsPrivateMonthlyBudget);
+it('shows only the member’s monthly charges on two models and their assigned limit',
+  showsPrivateMonthlyBudget);
 
 function keepsApproximateMonthlyCosts(): void {
   const state = budget();
@@ -63,7 +64,8 @@ function keepsApproximateMonthlyCosts(): void {
     usedCents: 0, leftCents: 2000, resetAt: '2027-02-01T00:00:00.000Z', models: [],
   });
 }
-it('keeps held and unknown costs approximate and ignores other UTC months', keepsApproximateMonthlyCosts);
+it('keeps held and unknown costs approximate and ignores other UTC months',
+  keepsApproximateMonthlyCosts);
 
 function distinguishesMissingAndZeroLimit(): void {
   const state = budget();
@@ -71,13 +73,17 @@ function distinguishesMissingAndZeroLimit(): void {
   expect(memberBudgetSummary(state, 'charlie', null, now)).toMatchObject({
     limitCents: null, usedCents: 0, leftCents: null, models: [],
   });
-  state.ceilings.push({ scope: 'assistant', scopeId: 'personal-charlie', ceilingCents: 0 });
+  const zeroCeiling = {
+    scope: 'assistant' as const, scopeId: 'personal-charlie', ceilingCents: 0,
+  };
+  state.ceilings.push(zeroCeiling);
   state.reservations = [reservation('charlie', 'gpt-6-luna', 3)];
   expect(memberBudgetSummary(state, 'charlie', 'personal-charlie', now)).toMatchObject({
     limitCents: 0, usedCents: 3, leftCents: 0,
   });
 }
-it('distinguishes an absent assigned limit from a zero limit and never shows negative money', distinguishesMissingAndZeroLimit);
+it('distinguishes an absent assigned limit from a zero limit and never shows negative money',
+  distinguishesMissingAndZeroLimit);
 
 function usesPayingGroupLimit(): void {
   const state = budget();
@@ -107,7 +113,10 @@ function inheritsInstallationLimit(): void {
   expect(memberBudgetSummary(state, 'alice', 'personal-alice', now)).toMatchObject({
     limitCents: 5000, usedCents: 0, leftCents: 5000,
   });
-  state.ceilings.push({ scope: 'assistant', scopeId: 'personal-alice', ceilingCents: 8000 });
+  const largerCeiling = {
+    scope: 'assistant' as const, scopeId: 'personal-alice', ceilingCents: 8000,
+  };
+  state.ceilings.push(largerCeiling);
   expect(memberBudgetSummary(state, 'alice', 'personal-alice', now)).toMatchObject({
     limitCents: 5000, leftCents: 5000,
   });

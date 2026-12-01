@@ -22,7 +22,9 @@ afterEach(cleanup);
 
 function latestBudget(messages: unknown[]): MemberBudget | undefined {
   const parsed = serverMessageSchema.safeParse(messages.at(-1));
-  if (!parsed.success || parsed.data.type !== 'context') return undefined;
+  if (!parsed.success || parsed.data.type !== 'context') {
+    return undefined;
+  }
   return parsed.data.budget;
 }
 

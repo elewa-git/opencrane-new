@@ -128,20 +128,23 @@ function contextEvents(store: EventStore, auth: ReturnType<typeof memberAuthoris
     await append(removed);
   }
   async function budgetLimit(assistantId: string, ceilingCents: number) {
-    await append({ subject: 'budget-test', type: 'budget.ceiling_set',
-      data: { scope: 'assistant', scopeId: assistantId, ceilingCents, setBy: 'owner' } });
+    const ceilingSet = { subject: 'budget-test', type: 'budget.ceiling_set',
+      data: { scope: 'assistant', scopeId: assistantId, ceilingCents, setBy: 'owner' } };
+    await append(ceilingSet);
   }
   async function charge(requesterId: string, model: string, settledCents: number) {
     const reservationId = `${requesterId}-${model}`;
     const modelCall = { requesterId, model, priceTableId, assistantId: `personal-${requesterId}`,
       computerId: 'computer', conversationId: 'chat', turnId: 'turn', threadId: 'thread',
       contextDigest: '0'.repeat(64) };
-    await append({ subject: 'budget-test', type: 'budget.reserved',
+    const reserved = { subject: 'budget-test', type: 'budget.reserved',
       time: new Date().toISOString(),
       data: { reservationId, permitId: reservationId, amountCents: 100, modelCall,
-        payingGroupId: 'installation-default', assistantId: modelCall.assistantId } });
-    await append({ subject: 'budget-test', type: 'budget.settled',
-      data: { reservationId, permitId: reservationId, settledCents } });
+        payingGroupId: 'installation-default', assistantId: modelCall.assistantId } };
+    await append(reserved);
+    const settled = { subject: 'budget-test', type: 'budget.settled',
+      data: { reservationId, permitId: reservationId, settledCents } };
+    await append(settled);
   }
   return { join, assistant, remove, budgetLimit, charge };
 }

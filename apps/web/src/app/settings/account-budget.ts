@@ -42,7 +42,9 @@ export class AccountBudget implements OnDestroy {
   }
 
   protected connect(): void {
-    if (this.accessLost()) return;
+    if (this.accessLost()) {
+      return;
+    }
     this.socket.connect();
   }
 
@@ -57,7 +59,9 @@ export class AccountBudget implements OnDestroy {
   }
 
   private receive(message: ServerMessage): void {
-    if (this.accessLost() || message.type !== 'context') return;
+    if (this.accessLost() || message.type !== 'context') {
+      return;
+    }
     this.budget.set(message.budget);
   }
 
@@ -66,6 +70,7 @@ export class AccountBudget implements OnDestroy {
   }
 
   private clearAccess(): void {
+    // Keep refusal final until the card is reopened so late updates cannot restore amounts.
     this.accessLost.set(true);
     this.clearBudget();
   }

@@ -6,11 +6,14 @@ type Reservation = BudgetState['reservations'][number];
 function monthlyUsage(state: BudgetState, now: Date): number {
   const usage = totals(state, now);
   const usedCents = usage.monthCents + usage.reservedCents;
-  if (!Number.isSafeInteger(usedCents)) throw new Error('Member budget total overflow');
+  if (!Number.isSafeInteger(usedCents)) {
+    throw new Error('Member budget total overflow');
+  }
   return usedCents;
 }
 
 function assignedLimit(state: BudgetState, assistantId: string | null): number | null {
+  // Inherit the installation limit because personal work uses the default paying group.
   let limitCents: number | null = null;
   if (assistantId !== null && state.defaultPayingGroupId !== undefined) {
     limitCents = state.ceilingCents;
@@ -19,7 +22,9 @@ function assignedLimit(state: BudgetState, assistantId: string | null): number |
     const assistantMatches = ceiling.scope === 'assistant' && ceiling.scopeId === assistantId;
     const payerMatches = ceiling.scope === 'paying_group'
       && ceiling.scopeId === state.defaultPayingGroupId;
-    if (!assistantMatches && !payerMatches) continue;
+    if (!assistantMatches && !payerMatches) {
+      continue;
+    }
     if (limitCents === null || ceiling.ceilingCents < limitCents) {
       limitCents = ceiling.ceilingCents;
     }
@@ -40,7 +45,7 @@ export function memberBudgetSummary(state: BudgetState, memberId: string,
   const timestamp = now.toISOString();
   const month = timestamp.slice(0, 7);
   function belongsToMember(reservation: Reservation): boolean {
-    // Filter before calculating or returning any amounts, including pending charges.
+    // Show only this month on the card; spending checks still count earlier holds.
     return reservation.call.requesterId === memberId && reservation.time.startsWith(month);
   }
   const reservations = state.reservations.filter(belongsToMember);
@@ -48,7 +53,9 @@ export function memberBudgetSummary(state: BudgetState, memberId: string,
   const usedCents = monthlyUsage(memberState, now);
   const limitCents = assignedLimit(state, assistantId);
   let leftCents: number | null = null;
-  if (limitCents !== null) leftCents = Math.max(0, limitCents - usedCents);
+  if (limitCents !== null) {
+    leftCents = Math.max(0, limitCents - usedCents);
+  }
   const byModel = new Map<string, Reservation[]>();
   for (const reservation of reservations) {
     const model = reservation.call.model;
