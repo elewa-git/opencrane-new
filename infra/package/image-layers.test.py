@@ -60,7 +60,7 @@ class SourceReviewTests(unittest.TestCase):
                 actual = hashlib.sha256(Path(path).read_bytes()).hexdigest()
                 self.assertEqual(actual, review[hash_field])
 
-    def test_provider_and_memory_runtime_paths_are_permitted(self):
+    def test_provider_memory_and_warm_up_runtime_paths_are_permitted(self):
         checker = ImageLayerTests("test_development_files_stay_within_the_narrow_allowlist")
         checker.paths = {
             "app/infra/package/web-page.mjs", "app/infra/package/provider-secrets.mjs",
@@ -68,6 +68,7 @@ class SourceReviewTests(unittest.TestCase):
             "app/infra/package/pilot-memory-history.ts",
             "app/infra/package/pilot-memory-evidence.ts",
             "app/infra/package/memory-restore-check.ts",
+            "app/infra/package/scheduled-backup-checkpoints.ts",
         }
         checker.test_development_files_stay_within_the_narrow_allowlist()
 
@@ -206,7 +207,8 @@ class ImageLayerTests(unittest.TestCase):
 
     def test_missing_backup_import_refuses_even_with_entry_point_present(self):
         required = ("infra/package/scheduled-backup.ts",
-                    "infra/package/scheduled-backup-source.ts", "infra/package/event-backup.ts",
+                    "infra/package/scheduled-backup-source.ts",
+                    "infra/package/scheduled-backup-checkpoints.ts", "infra/package/event-backup.ts",
                     "infra/package/pilot-file-inventory.ts",
                     "infra/package/object-credentials.mjs", "infra/package/backup-bytes.ts")
         for module in required:
