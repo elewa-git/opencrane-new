@@ -1,16 +1,16 @@
 {
   "date": "2026-12-01",
-  "status": "PARTIAL: restart and native checks pass; fresh packaged journey pending",
-  "sourceCommit": "fb640498b0b9cb45e26d0956f72b9d915074909c",
-  "image": "k3d-ocn-registry:5000/opencrane/computer@sha256:8707dcf079ebe1222137eec08ec0619e4009f3413600866651fa30a007b15386",
-  "releaseDigest": "sha256:8707dcf079ebe1222137eec08ec0619e4009f3413600866651fa30a007b15386",
-  "uncompressedBytes": 2926211970,
+  "status": "PARTIAL: combined source and installed checks pass; fresh gateway journey pending",
+  "sourceCommit": "65ca8ec049eb3792084df6ba402ff07d2a35ec67",
+  "image": "k3d-ocn-registry:5000/opencrane/computer@sha256:82a297a29a9a088aebb486c94c6af100faeb34b129a6ebdf7fab86bb79802dff",
+  "releaseDigest": "sha256:82a297a29a9a088aebb486c94c6af100faeb34b129a6ebdf7fab86bb79802dff",
+  "uncompressedBytes": 2940483068,
   "codexVersion": "0.159.2",
-  "previousImage": "k3d-ocn-registry:5000/opencrane/computer@sha256:c453cc9834218725d939c992dd7089f5692042a6676bd9c40c83a8ad88fce0f3",
+  "previousImage": "k3d-ocn-registry:5000/opencrane/computer@sha256:8707dcf079ebe1222137eec08ec0619e4009f3413600866651fa30a007b15386",
   "checks": {
     "build": {
       "result": "PASS",
-      "record": "computer-build.log"
+      "record": "computer-build-rebase.log"
     },
     "contents": {
       "result": "PASS",
@@ -19,13 +19,13 @@
     "licences": {
       "result": "PASS",
       "runs": 1,
-      "acceptedComponents": 394,
+      "acceptedComponents": 400,
       "installedNotices": 104
     },
     "nativeComputer": {
       "result": "PASS",
       "runs": 2,
-      "detail": "Installed assistant instructions and supervised shell web access pass on the rebuilt image. Direct shell sockets remain blocked."
+      "detail": "Installed capability instructions, resumed personas and supervised shell web access pass. Direct shell sockets remain blocked."
     },
     "settings1280And390": {
       "result": "PARTIAL",
@@ -33,16 +33,21 @@
     },
     "freshPackagedJourney": {
       "result": "NOT RUN",
-      "reason": "The rebuilt image needs fresh package approvals before the slot 1 journey."
+      "reason": "The combined source needs its own approved fresh package journey. The preceding package passed fetches and refusals but failed capability wording."
     },
     "realModel": {
       "result": "NOT RUN",
-      "reason": "These image checks use a free stand-in. The live journey follows."
+      "reason": "Installed image tests use a free stand-in. The fresh package journey uses the real model."
     },
     "supervisorRestart": {
       "result": "PASS",
       "runs": 2,
       "detail": "A real container restart keeps its runtime files, refreshes PID 1 identity and becomes healthy. A concurrent supervisor is refused without changing that identity."
+    },
+    "nativeTerminal": {
+      "result": "PASS",
+      "runs": 2,
+      "testsPerRun": 2
     }
   },
   "sourceFiles": {
@@ -53,7 +58,7 @@
     "apps/computer/src/bridge-gate-authority.ts": "e9b09e28edb1c818a78fcd5712889e9fa63c74c36e8b645e5a985d095a1cf321",
     "apps/computer/src/bridge-gate.ts": "4b218703874b49b97a9cec0a50731237c1f47daea0f73cd267498a6ee75d00a6",
     "apps/computer/src/bridge-socket.ts": "968f3f1b17e538fb20285a236c230632906cd81e1680b9bce32bfeb02c33973f",
-    "apps/computer/src/bridge.ts": "6dc4870e94586ec792ecc8d1ddc4b1c2f149155adcc122d49208e3e60d9e6f6b",
+    "apps/computer/src/bridge.ts": "3d4cc8367d25a3d7747a7623bc5ab4f3209c7ae2fe1b53e6ad3127ba88b64ee3",
     "apps/computer/src/channel.ts": "07bf5ae6db120382d81666811175eda3a04c56f3dfa7e299151ddd690ae4cc57",
     "apps/computer/src/codex-config.ts": "a9fd806eaab095b772823e7a3318d2aa34cf8d58284d928d4cf4c3e6d27e9a5b",
     "apps/computer/src/codex-connection.ts": "b3ad1d74cabc65151eacac402f42a71f779287b1a017ae50e37e0774c6a9f330",
@@ -62,8 +67,9 @@
     "apps/computer/src/credential-identity.ts": "12bdae6b9c32b4413cfaa69fbeaeee9e2293614b66989b34d210974b9e3f5229",
     "apps/computer/src/desktop.ts": "b4b3734d0b44cc9de5ed9f460cea0c1c5ad2cbbb848dfde42611e45b39b22d16",
     "apps/computer/src/display-lock.ts": "b2294deb1dd34bf156b9fddaf3dbf2d9c72969a144f55cd05bd288264302dbd2",
-    "apps/computer/src/entrypoint.ts": "914bed286fded682a3f24d173f935b5bf031c84e9b1048c5bce35d6eaf009f96",
-    "apps/computer/src/execution-inventory.ts": "38f94500489e0b04c6f3c07e65bdbef0def10e69bffb081feea03e00fea1cdd4",
+    "apps/computer/src/entrypoint.ts": "3e43699bf9c56cd5bdf391ac2e68023e76ac283c7f9c57727f90cb7594eb3fae",
+    "apps/computer/src/execution-inventory.ts": "b3900390b30354132d8750d94c402818a1fb5d27e4d3b1f043470a8835ad7b8a",
+    "apps/computer/src/executor-output.ts": "29e64a7980f08631c34f57c14b1f10f064b44c3b7e39141d85ad1c4cbe851e41",
     "apps/computer/src/file-rules.ts": "a001c5c530f8826f55cbe5150dbece617a508dbb5e5977f6aa658aa50794e159",
     "apps/computer/src/files.ts": "e484ca0798cc2ba997e1d2cd228f86bc0c575f58b39afbea4137b90bf98afe42",
     "apps/computer/src/http.ts": "00651afc84257edbd9cb5a784ec2c67a6e1919112a66c47ec7925f7e64da86e6",
@@ -86,7 +92,7 @@
     "apps/computer/src/prompts/agent-routine.md": "a133f848f378e9ef64d668c6ff7af36b880ec298438ab144af51401a7c501bf4",
     "apps/computer/src/prompts/agent-shared.md": "99c0e239c83767f68ac83150db40d6e2167c00e786f4fe1338fea8db2b8edb2b",
     "apps/computer/src/prompts/environment-private.md": "7caab3864bcaaa5fba9e2176dd907dee65df59d2ee52c831d6ccd596e5345bb6",
-    "apps/computer/src/prompts/environment-tools.md": "5dd57fd50899cf3e9a7cae04351d73b016248d7c4763c0582374d311733a46dd",
+    "apps/computer/src/prompts/environment-tools.md": "51b9a1844d0d752d9b7bc75041196e7c15b70db6eabd4f5b73e08c692fe4064b",
     "apps/computer/src/prompts/persona.md": "d12cc10dcf04a4b99f4e6e49359ffdafd36905f3eded450ac12ff4ee9c37f506",
     "apps/computer/src/prompts/soul.md": "7e28fefb947d1798c11e2124786c5b8db8f0ba83bd976bda89d000c668b8506f",
     "apps/computer/src/proxy-control.ts": "8d4319bbe33a83c40b83899090e45742c3fe9734979b37f0c37b9bd55dd7ac9f",
