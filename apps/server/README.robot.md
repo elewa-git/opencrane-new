@@ -1566,6 +1566,11 @@ Multi-replica fan-out over NATS core is **not implemented**.
 
 `test/realtime-replicas.test.ts` starts two `main.ts` processes with distinct PIDs
 and ports. They share real disposable NATS, PostgreSQL projections and OpenFGA.
+The fixture sets `PILOT_RESTORE_READ_ONLY=true`, the existing read-only server
+setting. It starts no chat bridge or child-request recovery worker. It saves its
+own fixture events through the event store. The normal one-second shutdown deadline stays in place.
+`test/realtime-replicas-readers.test.ts` holds an unrelated chat closer open and
+checks that both member readers still deliver records and stop cleanly.
 The existing PostgreSQL feed replays the accepted position and generation on the
 second server after the first stops. A held database read places a saved change
 during reconnect; changes before disconnect and after catch-up are checked too.
