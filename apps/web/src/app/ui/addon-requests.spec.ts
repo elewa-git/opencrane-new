@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import type { MockInstance } from 'vitest';
 import { addonRequestInputSchema, addonDecisionInputSchema } from '@opencrane/protocol';
+import { deferredReply } from '../../../test/support/deferred-reply';
 import { AddonRequests } from './addon-requests';
 
 const requestId = '00000000-0000-4000-8000-000000000001';
@@ -133,3 +134,38 @@ async function memberOutcomes() {
 }
 
 it('shows both outcomes to the member with a link to the added tool', memberOutcomes);
+
+async function ignoresOlderReadsAfterRefusal() {
+  const fetchRequests = vi.spyOn(globalThis, 'fetch');
+  fetchRequests.mockReturnValueOnce(response({ rows: [row], tools }));
+  const { fixture, element, render } = view(true);
+  function loaded() {
+    render();
+    expect(element.querySelector('li')).not.toBeNull();
+  }
+  await vi.waitFor(loaded);
+  const pending = deferredReply();
+  fetchRequests.mockReturnValueOnce(pending.promise);
+  button(element, 'Refresh requests').click();
+  field(element, 'textarea', 'Already available');
+  fetchRequests.mockReturnValueOnce(response({ status: 'refused' }, 403));
+  button(element, 'Decline request').click();
+  function refused() {
+    render();
+    expect(element.textContent).toContain('Access refused.');
+    expect(element.querySelector('li')).toBeNull();
+  }
+  await vi.waitFor(refused);
+  const olderReply = await response({ rows: [row], tools });
+  const readOlder = vi.spyOn(olderReply, 'json');
+  pending.release(olderReply);
+  function olderReadCompleted() {
+    expect(readOlder).toHaveBeenCalledOnce();
+  }
+  await vi.waitFor(olderReadCompleted);
+  await fixture.whenStable();
+  render();
+  expect(element.querySelector('li')).toBeNull();
+}
+
+it('ignores an older queue read after a decision is refused', ignoresOlderReadsAfterRefusal);
