@@ -1,67 +1,14 @@
 import { randomUUID } from 'node:crypto';
 import { readEventAt, type AppendCommand, type AppendResult } from '@opencrane/event-store';
-import { connectMcpCatalogue, addonRequests, members, ProjectionRunner }
-  from '@opencrane/projections';
+import { addonRequests, isToolReviewCurrent } from '@opencrane/projections';
 import { addonRequestsSchema } from '@opencrane/protocol';
-import { createLogger } from '@opencrane/observability';
 import { expect, it, onTestFinished, vi } from 'vitest';
 import { envelope, readToolPolicy } from '@opencrane/models';
-import { isToolReviewCurrent } from '@opencrane/projections';
-import { buildServer } from '../src/server.ts';
-import { personalKeyFixture } from './support/personal-key.ts';
-import { integrationSessionHeaders } from './support/integration-session.ts';
-import { testAuthConfig } from './support/test-auth-config.ts';
-
-const config = testAuthConfig({ expectedOrgId: 'org-acme' });
-const sessionHeaders = integrationSessionHeaders(config);
-function headers(member: string) {
-  return { ...sessionHeaders(member), origin: new URL(config.redirectUri).origin };
-}
-
-async function fixture() {
-  const setup = await personalKeyFixture();
-  if (!setup.databaseUrl) throw new Error('Missing fixture database URL');
-  const catalogue = connectMcpCatalogue(setup.databaseUrl);
-  onTestFinished(catalogue.close);
-  const logger = createLogger('addon-requests-test', { level: 'silent' });
-  const runner = new ProjectionRunner(setup.db, setup.nats.reader, logger);
-  await runner.initialise(members);
-  await runner.initialise(addonRequests);
-  await runner.run(members);
-  function memberId(_silo: string, _issuer: string, subject: string) {
-    return Promise.resolve(subject);
-  }
-  const memberReads = { silo: 'test', store: setup.nats.store, binding: setup.binding,
-    db: setup.db, feed: { memberId } };
-  const app = buildServer(config, { memberReads, integrations: { ...memberReads, catalogue } });
-  async function closeApp() {
-    await app.close();
-  }
-  onTestFinished(closeApp);
-  async function project() {
-    await runner.initialise(addonRequests);
-    await runner.run(addonRequests);
-  }
-  async function submit(member: string, overrides: Record<string, unknown> = {}) {
-    const payload = { requestId: randomUUID(), name: 'Calendar', purpose: 'Plan my week',
-      link: 'https://example.test/calendar', ...overrides };
-    const reply = await app.inject({ method: 'POST', url: '/api/my/addon-requests',
-      headers: headers(member), payload });
-    return { reply, payload };
-  }
-  async function decide(member: string, requestId: string, payload: Record<string, unknown>) {
-    return app.inject({ method: 'POST', url: `/api/org/addon-requests/${requestId}/decision`,
-      headers: headers(member), payload });
-  }
-  async function list(member: string, admin = false) {
-    const url = admin ? '/api/org/addon-requests' : '/api/my/addon-requests';
-    return app.inject({ url, headers: headers(member) });
-  }
-  return { setup, app, project, submit, decide, list };
-}
+import { addonRequestFixture, addonRequestHeaders, addonSessionHeaders }
+  from './support/addon-requests.ts';
 
 async function requestJourney() {
-  const { setup, project, submit, decide, list } = await fixture();
+  const { setup, project, submit, decide, list } = await addonRequestFixture();
   const { reply, payload } = await submit('alice');
   expect(reply.statusCode, reply.body).toBe(201);
   const subject = `addon-${payload.requestId}`;
@@ -120,10 +67,10 @@ it('records private requests, checks admin decisions and replays both outcomes',
   requestJourney, 120_000);
 
 async function refusedInput() {
-  const { app, submit, decide, list } = await fixture();
+  const { app, submit, decide, list } = await addonRequestFixture();
   expect((await app.inject({ url: '/api/my/addon-requests' })).statusCode).toBe(401);
   const wrongOrg = await app.inject({ url: '/api/my/addon-requests',
-    headers: sessionHeaders('alice', 'foreign') });
+    headers: addonSessionHeaders('alice', 'foreign') });
   expect(wrongOrg.statusCode).toBe(403);
   expect((await submit('missing')).reply.statusCode).toBe(403);
   expect((await submit('alice', { requestedBy: 'bob' })).reply.statusCode).toBe(400);
@@ -132,11 +79,11 @@ async function refusedInput() {
   expect((await submit('alice', { name: '\ud800' })).reply.statusCode).toBe(400);
   expect((await submit('alice', { link: 'javascript:alert(1)' })).reply.statusCode).toBe(400);
   const wrongOrigin = await app.inject({ method: 'POST', url: '/api/my/addon-requests',
-    headers: { ...headers('alice'), origin: 'https://foreign.example.test' },
+    headers: { ...addonRequestHeaders('alice'), origin: 'https://foreign.example.test' },
     payload: { requestId: randomUUID(), name: 'Calendar', purpose: 'Plan my week' } });
   expect(wrongOrigin.statusCode).toBe(403);
   const privateQuery = await app.inject({ url: '/api/my/addon-requests?memberId=alice',
-    headers: headers('bob') });
+    headers: addonRequestHeaders('bob') });
   expect(privateQuery.statusCode).toBe(400);
   const { payload } = await submit('alice');
   const blank = await decide('admin', payload.requestId, { outcome: 'declined', reason: ' ' });
@@ -150,7 +97,7 @@ it('refuses forged owners, unsafe input, foreign origins and private-list filter
   refusedInput, 120_000);
 
 async function changedReviewBeforeAppend() {
-  const { setup, submit, decide, project, list } = await fixture();
+  const { setup, submit, decide, project, list } = await addonRequestFixture();
   const { reply, payload } = await submit('alice');
   expect(reply.statusCode, reply.body).toBe(201);
   await setup.review('none');
@@ -173,7 +120,10 @@ async function changedReviewBeforeAppend() {
     return appendResult;
   }
   const appendSpy = vi.spyOn(setup.nats.store, 'append');
-  onTestFinished(appendSpy.mockRestore);
+  function restoreAppend() {
+    appendSpy.mockRestore();
+  }
+  onTestFinished(restoreAppend);
   appendSpy.mockImplementationOnce(changeReviewThenAppend);
   const decision = { outcome: 'added', serverId: setup.serverId };
   const refused = await decide('admin', payload.requestId, decision);
