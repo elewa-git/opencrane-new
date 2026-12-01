@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { parseEventByType } from '../src/index.ts';
+import { parseEventByType, addonRequestInputSchema, addonDecisionInputSchema } from '../src/index.ts';
 
 const requestId = '00000000-0000-4000-8000-000000000001';
 const requested = { id: requestId, source: 'opencrane-server',
@@ -23,3 +23,19 @@ function requestIdentity() {
 }
 
 it('binds each request and decision to its human actor and request stream', requestIdentity);
+
+function storageSafeRequests() {
+  const input = { requestId, name: 'Calendar', purpose: 'Plan my week' };
+  for (const invalid of ['\u0000', '\ud800']) {
+    expect(addonRequestInputSchema.safeParse({ ...input, name: invalid }).success).toBe(false);
+    expect(addonRequestInputSchema.safeParse({ ...input, purpose: invalid }).success).toBe(false);
+    const link = `https://example.test/${invalid}`;
+    expect(addonRequestInputSchema.safeParse({ ...input, link }).success).toBe(false);
+    const decision = { outcome: 'declined', reason: invalid };
+    expect(addonDecisionInputSchema.safeParse(decision).success).toBe(false);
+  }
+  const valid = { ...input, name: 'Calendar 📅', purpose: 'Plan the week\nwith my team' };
+  expect(addonRequestInputSchema.safeParse(valid).success).toBe(true);
+}
+
+it('rejects text that cannot be saved in the request read table', storageSafeRequests);

@@ -126,6 +126,8 @@ async function refusedInput() {
   expect((await submit('missing')).reply.statusCode).toBe(403);
   expect((await submit('alice', { requestedBy: 'bob' })).reply.statusCode).toBe(400);
   expect((await submit('alice', { purpose: ' ' })).reply.statusCode).toBe(400);
+  expect((await submit('alice', { purpose: '\u0000' })).reply.statusCode).toBe(400);
+  expect((await submit('alice', { name: '\ud800' })).reply.statusCode).toBe(400);
   expect((await submit('alice', { link: 'javascript:alert(1)' })).reply.statusCode).toBe(400);
   const wrongOrigin = await app.inject({ method: 'POST', url: '/api/my/addon-requests',
     headers: { ...headers('alice'), origin: 'https://foreign.example.test' },
@@ -137,6 +139,8 @@ async function refusedInput() {
   const { payload } = await submit('alice');
   const blank = await decide('admin', payload.requestId, { outcome: 'declined', reason: ' ' });
   expect(blank.statusCode).toBe(400);
+  const unsafeReason = { outcome: 'declined', reason: '\u0000' };
+  expect((await decide('admin', payload.requestId, unsafeReason)).statusCode).toBe(400);
   expect(addonRequestsSchema.parse((await list('bob')).json<unknown>()).rows).toEqual([]);
 }
 
