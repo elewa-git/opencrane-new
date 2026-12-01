@@ -1,0 +1,1 @@
+- The plan now describes the pilot as it runs today, on the tailnet, with what is done and what remains. It adds a simplification track from the November reviews, and records the owner's direction that security effort belongs at the edge of a silo and that memory does not wait for Forget. Tickets that need the owner's input now go to the Needs input column on the board.
