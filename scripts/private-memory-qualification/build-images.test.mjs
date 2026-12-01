@@ -326,7 +326,11 @@ test('main cancels before and after linking and removes both record files',
 function runningProcess(pid) {
   try {
     const status = readFileSync(`/proc/${pid}/stat`, 'utf8');
-    const state = status.slice(status.lastIndexOf(')') + 2).split(' ')[0];
+    // Split after the last ')' because the command name can contain spaces and parentheses.
+    const fieldsStart = status.lastIndexOf(')') + 2;
+    const fieldsText = status.slice(fieldsStart);
+    const fields = fieldsText.split(' ');
+    const state = fields[0];
     return state !== 'Z';
   } catch (error) {
     if (error.code === 'ENOENT') {
@@ -364,7 +368,10 @@ wait`;
   // Bound the test independently so a broken cancellation path cannot hang the suite.
   let watchdog;
   function testDeadline(_resolve, reject) {
-    function expired() { reject(new Error('Timed-out image build did not finish within 8 seconds')); }
+    function expired() {
+      const error = new Error('Timed-out image build did not finish within 8 seconds');
+      reject(error);
+    }
     watchdog = setTimeout(expired, 8000);
   }
   try {

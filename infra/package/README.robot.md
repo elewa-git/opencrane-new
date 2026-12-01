@@ -1217,14 +1217,18 @@ retaining its evidence.
 
 ## Update the running pilot
 
-The previous fresh-installation journey passed update, manual rollback and
-automatic rollback, including saved chats, file bytes and new replies at both
-screen widths. The current fresh-stack check failed while waiting for the chat's
-streaming cursor, before the package rehearsal could start. This revision still
-needs the complete update and rollback journey, including an operator-triggered
-unsafe-update refusal before Helm changes. The
+The latest fresh-installation journey passed the fresh dev-stack startup and browser checks,
+then updated a populated installation and checked manual and automatic rollback.
+Sign-in, saved chats, byte-identical PDF downloads and new replies passed at
+1280 px and 390 px before teardown. A fleet-marked shell and an update with a
+corrupted backup were refused before Helm changed anything. The
 [journey receipt](../../docs/process/work-pilot-1167-s3/journey.md) records the
-current failure and remaining checks. The live pilot has not been changed.
+passing run for #1167 slice 3, merged in PR #1229.
+
+The run used the stand-in model. It does not prove an update with a real provider
+or a production pilot cutover. The pilot remains tailnet-only on one development
+host, with the documented host-risk exception. The update command supports the
+same chart version only; it does not qualify a move to another host.
 
 `package-upgrade` updates a populated pilot on the same chart version. It keeps
 its volumes, sign-in settings, provider credentials and saved route. The operator
