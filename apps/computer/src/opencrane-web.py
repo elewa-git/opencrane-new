@@ -31,10 +31,8 @@ def fetch_page(directory=Path('/run/computer-web')):
         if time.monotonic() >= deadline:
             raise RuntimeError('The organisation’s gateway did not reply in time.')
         time.sleep(0.05)
-    try:
-        response = json.loads(response_path.read_text())
-    finally:
-        response_path.unlink(missing_ok=True)
+    # Leave deletion to the bridge, which owns the replies directory.
+    response = json.loads(response_path.read_text())
     if 'error' in response:
         raise RuntimeError(response['error'])
     result = response['result']

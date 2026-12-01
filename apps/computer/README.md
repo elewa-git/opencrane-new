@@ -78,7 +78,7 @@ Not built yet:
 6. **A command fetches a website.** In a Memory-free turn, `opencrane-web` asks the bridge
    to fetch it through the organisation’s gateway. The gateway checks the optional
    domain list and current access. Up to four fetches run together; further requests
-   wait for a free place. The command removes each reply after reading it. If reply
+   wait for a free place. The bridge removes replies after one minute. If reply
    storage fills up, it returns a clear error. Other shell commands still cannot open
    network sockets.
 

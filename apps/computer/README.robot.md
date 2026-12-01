@@ -850,14 +850,17 @@ request files again. Replies are counted and written one at a time. Successful r
 files share a 6 MiB allowance, including filesystem pages; the bridge refuses larger
 totals with `storage_full`. All reply files together stay within 7 MiB, leaving room
 for requests in the 8 MiB volume. If unread refusals fill the remaining space, the
-oldest reply is removed to make room for the latest refusal. The command removes each
-reply after reading it; unread replies expire after one minute. A failed write removes
+oldest reply is removed to make room for the latest refusal. The shell reads replies without deleting them because
+the bridge owns the mode-0755 replies directory. The bridge removes replies after one minute. A failed write removes
 its partial file before returning `storage_failed`. Invalid shell files return
 `invalid_request`; failed fetches return `fetch_failed`. These are `WebRefusalReason`
 values from `web-requests.ts`.
 `test/web-storage.test.ts` checks maximum replies, the actual 8 MiB Docker memory
 volume, partial writes after ENOSPC and recovery. `test/web-requests.test.ts` holds
 four fetches open and checks that a fifth finishes after a slot opens.
+`test/web-command-users.test.ts` runs the shell as UID 1001 and a reply writer as
+UID 1000 in a container. It checks two pages and a plain refusal with the same
+folder permissions as the packaged computer.
 The executor's socket and connect blocks stay unchanged. The command appears in
 Activity through the existing shell reports. The instructions explain authorisation
 refusals and offer another source, an admin setting change or an uploaded file.

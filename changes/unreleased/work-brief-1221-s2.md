@@ -14,4 +14,4 @@ reviewed source hashes before approving an install.
 
 Web fetches now report full or failed reply storage and remove partial writes. Stored
 replies stay within the computer's temporary volume, and a waiting fetch runs when
-one of the four active fetches finishes. Commands remove replies after reading them.
+one of the four active fetches finishes. The shell can read replies owned by the bridge, which removes them after one minute.

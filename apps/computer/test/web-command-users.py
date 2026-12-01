@@ -39,7 +39,8 @@ def check_shell_replies():
     DIRECTORY.mkdir(mode=0o755)
     requests = DIRECTORY / 'requests'
     requests.mkdir()
-    requests.chmod(0o777)
+    os.chown(requests, 1001, 1000)
+    requests.chmod(0o770)
     responses = DIRECTORY / 'responses'
     responses.mkdir(mode=0o755)
     os.chown(responses, 1000, 1000)
