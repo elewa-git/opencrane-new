@@ -1097,8 +1097,17 @@ function withoutAccountChanges(pod, name) {
   worker.volumeMounts = entriesWithout(worker.volumeMounts, ['kubeconfig']);
 }
 
+function removeComputerPullHook(resources) {
+  const pull = resources.get('Job/computer-image-prepull');
+  if (pull) {
+    // Compare the Pod fields while the focused pull tests check install and update hooks.
+    delete pull.metadata.annotations['helm.sh/hook'];
+  }
+}
+
 function unchangedResources(render, scannerSecret) {
   const resources = chartResources(render);
+  removeComputerPullHook(resources);
   if (resources.get('ConfigMap/scanner-config').data['approved-manifests']) {
     removeScannerRefreshSettings(resources, scannerSecret);
   }
@@ -1167,7 +1176,7 @@ async function defaultOnlyAddsMemberKeys() {
   values.models = { mode: 'stub' };
   assert.equal(renderChart(values).stdout, original.stdout);
 }
-test('default and explicit stub mode keep the original resources outside member key storage',
+test('default and explicit stub mode keep the expected resources',
   defaultOnlyAddsMemberKeys);
 
 function rendersOnboardingAndMemoryStorage() {
@@ -1632,6 +1641,8 @@ function comparesOtherPartsOfTheKeyDeployments() {
     ['apps/server/src/main.ts', 'apps/server/src/another-entry.ts'],
     ['key: HANDLER_DATABASE_URL', 'key: DIFFERENT_DATABASE_URL'],
     ['key: PROJECTION_DATABASE_URL', 'key: DIFFERENT_DATABASE_URL'],
+    ['helm.sh/hook-delete-policy: before-hook-creation,hook-succeeded',
+      'helm.sh/hook-delete-policy: before-hook-creation'],
   ];
   for (const [existing, changed] of changes) {
     const edited = original.replace(existing, changed);
