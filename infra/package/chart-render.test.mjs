@@ -1164,7 +1164,7 @@ function withoutBackupKeyChanges(pod) {
   }
 }
 
-async function defaultOnlyAddsMemberKeys() {
+async function keepsApprovedStubResources() {
   const values = chartValues();
   const original = renderChart(values);
   assert.equal(original.status, 0, original.stderr);
@@ -1176,8 +1176,8 @@ async function defaultOnlyAddsMemberKeys() {
   values.models = { mode: 'stub' };
   assert.equal(renderChart(values).stdout, original.stdout);
 }
-test('default and explicit stub mode keep the expected resources',
-  defaultOnlyAddsMemberKeys);
+test('default and explicit stub mode keep approved resources including computer web storage',
+  keepsApprovedStubResources);
 
 function rendersOnboardingAndMemoryStorage() {
   const resources = renderedResources(chartValues());
@@ -1643,6 +1643,9 @@ function comparesOtherPartsOfTheKeyDeployments() {
     ['key: PROJECTION_DATABASE_URL', 'key: DIFFERENT_DATABASE_URL'],
     ['helm.sh/hook-delete-policy: before-hook-creation,hook-succeeded',
       'helm.sh/hook-delete-policy: before-hook-creation'],
+    ['"sizeLimit": "8Mi"', '"sizeLimit": "9Mi"'],
+    ['"mountPath": "/run/computer-web"', '"mountPath": "/run/another-web"'],
+    ['"readOnlyRootFilesystem": true', '"readOnlyRootFilesystem": false'],
   ];
   for (const [existing, changed] of changes) {
     const edited = original.replace(existing, changed);
@@ -1651,5 +1654,5 @@ function comparesOtherPartsOfTheKeyDeployments() {
     assert.equal(isDeepStrictEqual(editedResources, comparison), false);
   }
 }
-test('the chart comparison sees an unrelated server change beside the key mounts',
+test('the chart comparison sees server, web storage and root filesystem changes',
   comparesOtherPartsOfTheKeyDeployments);
