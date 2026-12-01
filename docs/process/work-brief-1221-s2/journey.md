@@ -1,5 +1,94 @@
 # Gateway web access receipt
 
+## Journey-only run four after the instruction fix
+
+Date: 1 December 2026. **PASS** at 1280 and 390 px. This was a journey-only
+run for draft PR #1243, not another rework round. It used a fresh slot 1 packaged
+installation. The live pilot in slot 2 and the owner stack were not targeted.
+
+| Required journey | 1280 px | 390 px |
+| --- | --- | --- |
+| Empty domain list: fetch and summarise example.com | PASS | PASS |
+| Fetch appears as a completed command in Activity | PASS | PASS |
+| Admin saves and reloads a list excluding example.com | PASS | PASS |
+| Same fetch is refused and explained plainly | PASS | PASS |
+| Refused command appears in Activity | PASS | PASS |
+| Capability answer names web access through the organisation's gateway | PASS | PASS |
+
+Both capability answers say: “I can reach the web through your organisation’s
+gateway.” The desktop refusal says the gateway “did not allow access to
+example.com” and offers an upload or an admin change. Each of the six required
+requests was sent once in a new conversation. All six kept Memory off.
+The saved command details confirm completed fetches and failed blocked commands.
+
+**Package and resources: PASS.** The receipt tip `00f95ddc9` was kept on a backup
+branch. The local branch temporarily used approved product source `a87d50cb1`,
+then returned to the receipt tip after teardown. Both approval runs and all four
+artifacts were checked present and unexpired before preparation. Application
+approval `46711685561` and scanner approval `46711692597` cover that source.
+The computer digest was
+`sha256:82a297a29a9a088aebb486c94c6af100faeb34b129a6ebdf7fab86bb79802dff`.
+Both computers were ready with zero restarts at the final observation.
+
+The resource wait began at 20:37:38 UTC. Load rose above 6, so the monitor kept
+checking every 30 seconds. A continuous quiet period began at 21:02:08 UTC;
+slot 1 was claimed after five minutes, at about 21:07:15 UTC. The final scheduled
+sample rounded the elapsed period down to 299 seconds; the claim occurred after
+300 seconds. Total waiting was about 30 minutes, within the two-hour allowance.
+Slot 1 was free, its package namespace was absent and disk pressure was clear
+throughout the qualifying quiet period. Pilot slot 2 was excluded as instructed.
+
+Preparation created new ownership and a fresh namespace. The documented host
+exception `OPENCRANE_ACCEPT_DEV_HOST_RISK=accepted-dev-box-366` was used for
+package startup. The fleet marker was unset only on individual real-provider
+package and browser commands. Every stack command selected id 1, and every
+browser invocation set `DEV_STACK_ID=1`. Credentials were supplied by private
+file references. Settings and reload checks made no model calls. Real-model
+answers were used for the fetch, refusal and capability behaviour.
+
+**Spend: 17 euro cents.** The installation started at 0 cents and finished at
+17 cents for both today and the month, with 0 cents reserved. This includes
+provider setup and onboarding. No required prompt was repeated.
+
+**Collector interruptions: PARTIAL, then completed from saved state.** Onboarding
+finished, but its final budget GET lost its socket. A separate read confirmed
+welcome completion while the first browser kept its old view; the welcome answer
+was not sent again. The desktop refusal was correct, but the collector's wording
+assertion omitted “did not allow”. Its saved answer and Activity were checked
+before continuing with only the remaining requests. One continuation also read
+Settings before loading finished; it then waited for the saved-settings label.
+These interruptions did not require a product change or another model answer.
+The result keeps all six original required replies and the final verdicts.
+
+**Own checks: PASS.** Full typecheck (424.34 seconds), event catalogue
+(0.76 seconds), Knip (10.23 seconds, two existing configuration hints), Markdown
+(24.95 seconds) and changelog (0.52 seconds) passed under `nice -n 10`.
+Privacy passed and the secret scan was CLEAN. Product tests and full root lint
+were **NOT RUN** again for this receipt-only change. Changed-code ESLint was
+**NOT RUN** because no code files changed. Earlier source checks remain below.
+Hosted CI on `00f95ddc9` passed; CI for this new receipt commit is separate.
+
+**Cleanup: PASS.** Startup and service logs were saved before teardown.
+`package-down --id 1` and `down.sh --id 1` both completed, the package namespace
+was absent and `status.sh --id 1` reported `free`. The forwarder stopped.
+The worktree remains for review. No product files changed in this run.
+
+[Result and replies](journey4-result.json),
+[desktop capability](journey4-capabilities-1280.png),
+[mobile capability](journey4-capabilities-390.png),
+[desktop fetch and Activity](journey4-activity-fetch-1280.png),
+[mobile fetch and Activity](journey4-activity-fetch-390.png),
+[desktop saved restriction](journey4-settings-restricted-1280.png),
+[mobile saved restriction](journey4-settings-restricted-390.png),
+[desktop refusal](journey4-refused-1280.png) and
+[mobile refusal](journey4-refused-390.png) record the completed paths.
+
+Raw records remain outside the repository. Useful filenames are `slot-wait.log`,
+`package-prepare.log`, `prepare-secrets.log`, `package-up.log`, `onboard.log`,
+`continue-journey.log`, `remaining-journey.log`, `command-details.json`,
+`final-pods.json`, `log-capture-final.log`, `package-down.log` and `down.log`.
+The following sections preserve earlier runs and their verdicts.
+
 ## Round three fixes and fresh package journeys
 
 Date: 1 December 2026. Rework round 7, within the owner's limit of 10.
