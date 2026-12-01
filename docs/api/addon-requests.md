@@ -13,6 +13,9 @@ List replies use `Cache-Control: no-store`. Writes require the website's origin.
 - `purpose`: what the member needs it for, 1–2,000 characters after trimming.
 - `link`: an optional HTTP or HTTPS URL, up to 2,048 characters.
 
+Text may include emoji and line breaks. Characters PostgreSQL cannot store
+are refused before a request or decision is saved.
+
 The server saves `addon.requested`, with the member id from the session, and
 returns HTTP 201 with `status: appended`. It conditionally appends to the new
 `addon-<requestId>` stream. No caller supplies a member id.

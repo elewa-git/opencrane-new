@@ -98,6 +98,7 @@ export class AddonRequests implements OnInit, OnDestroy {
 
   private refused(reply: Response): boolean {
     if (reply.status !== 401 && reply.status !== 403) return false;
+    this.request.abort();
     this.rows.set([]);
     this.tools.set([]);
     this.showForm.set(false);

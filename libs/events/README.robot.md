@@ -1168,4 +1168,6 @@ fields are requestId (UUID), name (1–200 characters), purpose (1–2,000), opt
 HTTP(S) link (up to 2,048) and requestedBy. Decision fields are requestId,
 decidedBy and either outcome `added` with serverId or outcome `declined` with
 reason (1–500). Both records use a human principal and the server writer.
+Request and decision strings reuse `storageSafeTextSchema`, which rejects NUL
+and unpaired UTF-16 characters before an event can reach a JSONB read table.
 No request or decision enables a tool or grants access.
