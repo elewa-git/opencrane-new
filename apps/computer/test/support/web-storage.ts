@@ -1,7 +1,8 @@
 import { randomUUID } from 'node:crypto';
 import { watch } from 'node:fs';
-import { mkdir, readFile, readdir, rename, stat, unlink, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, readdir, stat, unlink, writeFile } from 'node:fs/promises';
 import { webRequests } from '../../src/web-requests.ts';
+import { publishWebRequest } from './publish-web-request.ts';
 
 const directory = '/exchange';
 await mkdir(`${directory}/requests`);
@@ -28,10 +29,7 @@ async function request() {
   try {
     const input = { conversation: 'conversation', url: 'https://example.com/' };
     const requestPath = `${directory}/requests/${name}`;
-    const temporaryPath = `${requestPath}.tmp`;
-    // Publish complete files, as the shell does, before the bridge watches them.
-    await writeFile(temporaryPath, JSON.stringify(input));
-    await rename(temporaryPath, requestPath);
+    await publishWebRequest(requestPath, JSON.stringify(input));
     await ready.promise;
     const text = await readFile(responsePath, 'utf8');
     const response: unknown = JSON.parse(text);

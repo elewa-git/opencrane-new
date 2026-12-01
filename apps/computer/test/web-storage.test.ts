@@ -6,7 +6,8 @@ import { z } from 'zod';
 const exec = promisify(execFile);
 const pageSchema = z.object({ result: z.object({ status: z.literal(200), bytes: z.string() }) });
 async function limitedVolume(mode: string) {
-  const args = ['run', '--rm', '--network', 'none', '--tmpfs', '/exchange:size=8m',
+  const args = ['run', '--rm', '--network', 'none', '--user', '1000:1000',
+    '--tmpfs', '/exchange:size=8m,uid=1000,gid=1000',
     '--volume', `${process.cwd()}:/repo:ro`, '--workdir', '/repo', '--entrypoint', 'nice',
     'node:22.23.1-bookworm-slim', '-n', '10', 'node', '--experimental-strip-types',
     'apps/computer/test/support/web-storage.ts', mode];

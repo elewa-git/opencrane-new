@@ -2,13 +2,14 @@ import { randomUUID } from 'node:crypto';
 import { watch } from 'node:fs';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
-import { mkdir, mkdtemp, rm, readdir, readFile, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, rm, readdir, readFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { expect, it, vi } from 'vitest';
 import { webRequests, type WebRequest, type WebRefusalReason } from '../src/web-requests.ts';
 import { webAccess } from '../src/web-access.ts';
 import { proxy } from '../src/proxy.ts';
 import { proxyControl } from '../src/proxy-control.ts';
+import { publishWebRequest } from './support/publish-web-request.ts';
 
 const exec = promisify(execFile);
 async function directory() {
@@ -148,7 +149,7 @@ async function servesWaitingRequest() {
     const input = JSON.stringify({ conversation: 'conversation', url: 'https://example.com/' });
     for (let index = 0; index < 4; index++) {
       const name = `${randomUUID()}.json`;
-      await writeFile(`${path}/requests/${name}`, input);
+      await publishWebRequest(`${path}/requests/${name}`, input);
     }
     function allBusy() {
       expect(started).toBe(4);
@@ -162,7 +163,7 @@ async function servesWaitingRequest() {
     }
     const observer = watch(`${path}/requests`, changed);
     try {
-      await writeFile(`${path}/requests/${fifth}`, input);
+      await publishWebRequest(`${path}/requests/${fifth}`, input);
       await observed.promise;
     } finally {
       observer.close();
@@ -209,13 +210,13 @@ async function reportsRefusalReasons() {
   }
   try {
     const invalid = `${randomUUID()}.json`;
-    await writeFile(`${path}/requests/${invalid}`, '{}');
+    await publishWebRequest(`${path}/requests/${invalid}`, '{}');
     const invalidReason: WebRefusalReason = 'invalid_request';
     const invalidReply = { reason: invalidReason, error: 'Web request refused.' };
     await expectReply(invalid, invalidReply);
     const valid = `${randomUUID()}.json`;
     const input = { conversation: 'conversation', url: 'https://example.com/' };
-    await writeFile(`${path}/requests/${valid}`, JSON.stringify(input));
+    await publishWebRequest(`${path}/requests/${valid}`, JSON.stringify(input));
     const failureReply = { reason: 'fetch_failed', error: 'Web request failed.' };
     await expectReply(valid, failureReply);
   } finally {

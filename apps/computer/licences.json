@@ -16154,7 +16154,7 @@
   },
   {
     "name": "ws",
-    "version": "8.22.0",
+    "version": "8.23.1",
     "type": "npm",
     "category": "application-osi",
     "licences": [
