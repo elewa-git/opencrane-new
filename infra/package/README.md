@@ -40,9 +40,8 @@ flowchart LR
 - Choose the stand-in model or private storage for a provider connected in Settings.
 - Keep the encryption keys for the welcome survey, persona and Memory on private storage.
 - Set the installation's public organisation name.
-- Give assistant computers the private gateway address and short-lived passes.
-- Give their web requests separate writable temporary storage while keeping
-  the root filesystem read-only.
+- Give computers the private gateway address, short-lived passes and writable web storage.
+  Keep their root filesystem read-only.
 - Save scheduled backups of events, databases, uploaded files and encrypted member keys together.
 - Restore one complete pilot backup into empty storage and keep later Memory deletions.
   Open authenticated reading only after current deletion evidence has passed its checks.
