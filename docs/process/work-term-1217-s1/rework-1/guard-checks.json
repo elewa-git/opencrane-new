@@ -4,44 +4,51 @@
     {
       "guard": "process-match",
       "result": "PASS",
-      "guardRemovalDetected": true,
-      "record": "mutation-process-match.log"
+      "record": "mutation-process-match.log",
+      "mutationDetected": true,
+      "change": "Remove the guard."
     },
     {
       "guard": "process-type",
       "result": "PASS",
-      "guardRemovalDetected": true,
-      "record": "mutation-process-type.log"
+      "record": "mutation-process-type.log",
+      "mutationDetected": true,
+      "change": "Remove the guard."
     },
     {
       "guard": "thread-type",
       "result": "PASS",
-      "guardRemovalDetected": true,
-      "record": "mutation-thread-type.log"
+      "record": "mutation-thread-type.log",
+      "mutationDetected": true,
+      "change": "Remove the guard."
     },
     {
       "guard": "item-type",
       "result": "PASS",
-      "guardRemovalDetected": true,
-      "record": "mutation-item-type.log"
+      "record": "mutation-item-type.log",
+      "mutationDetected": true,
+      "change": "Remove the guard."
     },
     {
       "guard": "delta-turn",
       "result": "PASS",
-      "guardRemovalDetected": true,
-      "record": "mutation-delta-turn.log"
+      "record": "mutation-delta-turn.log",
+      "mutationDetected": true,
+      "change": "Remove the guard."
     },
     {
       "guard": "snapshot-turn",
       "result": "PASS",
-      "guardRemovalDetected": true,
-      "record": "mutation-snapshot-turn.log"
+      "record": "mutation-snapshot-turn.log",
+      "mutationDetected": true,
+      "change": "Remove the guard."
     },
     {
       "guard": "chat-read",
       "result": "PASS",
-      "guardRemovalDetected": true,
-      "record": "mutation-chat-read.log"
+      "record": "mutation-chat-read.log",
+      "mutationDetected": true,
+      "change": "Check the owner instead of the requesting member."
     }
   ]
 }

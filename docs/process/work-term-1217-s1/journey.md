@@ -1,180 +1,111 @@
 # Read-only terminal journey
 
-Journey on a fresh dev stack: PARTIAL
+Journey on a fresh dev stack: PASS
 
-The rework has passed its source and installed-image checks. Its fresh packaged
-journey is NOT RUN while image approvals and a safe spare-slot load window are
-pending. Earlier visual evidence below passed, but its admitted-member refusal
-was NOT RUN. Those earlier runs do not complete the access journey.
+The computer shows masked command labels, live output, results and duration at
+1280 px and 390 px. An admitted member can read their own chat but cannot read
+either chat using the other member's computer or watch that computer.
 
-The earlier fresh packaged install used approved product commit
-`841d98ae12b3f062e89e51f46798348fae5586a2` in slot 1. Installation and package health
-checks passed. The selected screenshots were inspected before assigning PASS.
-The computer image digest is
-`sha256:6f068ca9366e56553850ed6c94570dbb9e227839d4d0efc54b68fdb5c24e5214`.
+The terminal belongs to the whole computer. A person who can read any chat using
+an assistant can see that assistant's computer and all its terminal commands.
+The access check does not separate terminal output by chat.
 
-## Final fresh journey
+## Fresh installation
 
-1. Claim slot 1 after the host and ownership guards pass. Prepare the exact-commit
-   approved artifacts and install a new package namespace and storage.
-2. Sign in through SSO. Save the survey, approve the persona and answer the welcome
-   question. Read completion before entering chat; the answer is not sent again.
-3. Open a new chat, send Hello and watch the computer. See the read-only label,
-   output note and Waiting for your next request.
-4. Ask the assistant to run the command proof. A real unbuffered Python command
-   prints its first line, waits five seconds and prints its final line.
-5. At 1280 px and 390 px, see the masked command label, first line and Running
-   together. Then see both lines, exit code 0, duration and the idle message.
-6. Check that the viewer has no command input. A signed-out view request returns
-   403; the sign-in page has no computer display.
-7. Sign in with the second SSO account. Its identity is checked, but it is not
-   admitted to this silo. Its chat-list and owner-chat viewer requests both return
-   403. An admitted nonparticipant was not checked live.
-8. Copy all screenshots and startup and service logs outside the slot. Stop the
-   browser connection, run package teardown and run slot teardown. Both passed.
+The fresh package used approved commit
+`515704c63bc073a8b331b1a57743d44d744129dc` and computer image
+`sha256:2fdaabdbc8beb25b2d3cf9d6722deb1d5473c96c0a2b4c70c792140430a6bd73`.
+The [application approval](https://github.com/elewa-git/opencrane-new/actions/runs/46648845673)
+and [scanner approval](https://github.com/elewa-git/opencrane-new/actions/runs/46648851890)
+passed. Both artifact sets were present and unexpired before preparation.
+The later test, harness and receipt changes do not change the installed product.
 
-| Width | Idle | First output while Running | Both lines, result and duration |
-| --- | --- | --- | --- |
-| 1280 px | [PASS](idle-1280.png) | [PASS](live-1280.png) | [PASS: 5152 ms](result-1280.png) |
-| 390 px | [PASS](idle-390.png) | [PASS](live-390.png) | [PASS: 5302 ms](result-390.png) |
+1. Wait for the spare slot to be free and for load to stay below 6 for five minutes.
+   The final recorded window was 327 seconds. Claim slot 1 with `claim.sh --id 1`.
+   The pilot slot was excluded from the wait and was left alone.
+2. A preliminary `up.sh --fresh --id 1` run passed all 37 built-in browser checks.
+   Its status and teardown passed. Claim slot 1 again after another quiet window
+   for the feature journey below.
+3. Run `run.sh package-prepare --id 1`, prepare its private values file once,
+   then run `run.sh package-up --id 1` with that file. Use a new namespace and
+   storage. Installation and `run.sh package-check --id 1` passed.
+4. Sign in through real SSO. Save the survey, approve the persona and finish the
+   welcome chat. Read its saved completion before opening the workspace.
+5. At each width, open a new chat and send Hello. Open the read-only computer
+   viewer and capture its idle state. Ask for the terminal proof: an unbuffered
+   command prints a line, waits five seconds and prints its final line.
+6. See the command label, first line and Running together. Then see both lines,
+   exit code 0, elapsed time and Waiting for your next request. The viewer has
+   no command input. The phone's idle picture also shows the desktop's earlier
+   completed command, as expected for the same computer.
+7. Invite the second SSO account through the owner's invitation API. Accept through
+   the join page as an ordinary member and skip welcome setup. Create their own
+   chat through the UI and wait for its completed Hello reply.
+8. At both widths, read that member's own chat with status 200. Requests for each
+   of the owner's two chats return 403. Each computer-view request returns 403
+   without a ticket. The unavailable-chat page has no Watch button or canvas,
+   and opens no desktop connection. A signed-out viewer request also returns 403.
+9. Save screenshots and startup and service logs outside the slot. Run
+   `run.sh package-down --id 1` and `down.sh --id 1`. Both exited 0; the package
+   namespace is absent and slot 1 reports free.
 
-The [sign-in screen](sign-in-required-1280.png),
-[capture results](results.json), [signed-in refusal](signed-in-refusal.json) and
-[visual check record](qualification.json) complete the evidence.
-CAPTURED means images were saved; it is not an automatic visual PASS.
+The documented `OPENCRANE_ACCEPT_DEV_HOST_RISK=accepted-dev-box-366` exception was
+set for `package-up` only. This box has the reported swap and crash-dump conditions;
+no host settings were changed. The free stand-in model ran real computer commands.
+The model cost was **0 cents**.
 
-The short desktop recording sampled idle while its command was still queued.
-One further desktop command was watched with the viewer kept open through
-completion. Its first line and Running appear together in the linked frame.
-No product timeout or five-second command duration was changed. The phone's
-original live frame contains the first output line while Running.
+## Inspected evidence
 
-The documented local exception
-`OPENCRANE_ACCEPT_DEV_HOST_RISK=accepted-dev-box-366` was used because this box has
-swap. Only slot 1 was used. Raw logs and surplus frames remain outside the
-repository. The seven final screenshots were copied before teardown.
+| Width | Idle | Output while Running | Finished command | Own chat | Other computer refused |
+| --- | --- | --- | --- | --- | --- |
+| 1280 px | [PASS](rework-1/idle-1280.png) | [PASS](rework-1/live-1280.png) | [PASS: 5102 ms](rework-1/result-1280.png) | [PASS](rework-1/admitted-member-own-chat-1280.png) | [PASS](rework-1/admitted-member-refused-1280.png) |
+| 390 px | [PASS](rework-1/idle-390.png) | [PASS](rework-1/live-390.png) | [PASS: 5297 ms](rework-1/result-390.png) | [PASS](rework-1/admitted-member-own-chat-390.png) | [PASS](rework-1/admitted-member-refused-390.png) |
 
-[CI](https://github.com/elewa-git/opencrane-new/actions/runs/46297765684),
-[application approval](https://github.com/elewa-git/opencrane-new/actions/runs/46297771020)
-and [scanner approval](https://github.com/elewa-git/opencrane-new/actions/runs/46297773838)
-passed for that exact product commit. Every CI job passed on its first attempt.
-The approval artifacts were present and unexpired before preparation.
-The final receipt commit changes no product code; its CI is not awaited.
+The [sign-in screen](rework-1/sign-in-required-1280.png),
+[request results](rework-1/results.json) and
+[visual check record](rework-1/qualification.json) complete this evidence.
+CAPTURED means an image was saved. Each selected image was inspected before PASS.
 
-The extra signed-in browser check recorded both 403 assertions and printed PASS,
-then exited with code 143. A signal trace completed with code 0 and the same
-assertions. The original exit remains unexplained; no source or timeout change is
-claimed to have fixed it. The required browser journey and the longer desktop
-observation both completed with code 0.
+The first harness run failed while opening the member's directly created chat.
+The creation request returned before the page could read the new chat. A later
+read confirmed membership, the personal assistant and that chat were available.
+The helper now uses normal UI creation and waits for its completed Hello reply.
+The corrected continuation passed on the same fresh install, with exit code 0.
+Its four refusal checks cover both owner chats at both widths.
 
-## Second fresh install
+The desktop's short recording sampled the queue before output arrived. A further
+command in an existing owner chat was watched through completion. Its selected
+frame shows the first output line while Running. No product timeout or five-second
+command duration changed. The original phone recording already showed live output.
 
-PASS for the runtime at approved commit `3972461fa5a58292d1d247928208d126485a580e`.
-It used a new slot-1 package namespace and storage, the free stand-in model and
-real Codex commands. Installation and package health checks passed.
+The outer runner received SIGTERM before finishing teardown. Its cause is not
+established. The corrected browser had exited 0. Explicit package and slot teardown
+both exited 0 afterwards, and the free-slot check passed.
 
-1. Sign in through SSO. Save the welcome survey, approve the persona and answer
-   the final welcome question. Use Check completion to read the saved result.
-2. Open a new chat and send Hello. Open the read-only computer view.
-3. At 1280 px and 390 px, see Waiting for your next request and the output note.
-4. Ask for the command proof. A real unbuffered Python command prints its first
-   line, waits five seconds and prints its final line.
-5. See Activity's masked command label, the first line and Running together.
-   Then see both output lines, exit code 0 and duration. The idle message returns.
-6. Check that the viewer has no command input. A signed-out viewer request
-   returns 403; the sign-in page has no computer display.
-7. Sign in with the second SSO account. It is not admitted to the silo: both its
-   chat-list request and its request to watch the owner's chat return 403.
-8. Save screenshots and service logs before package and slot teardown.
-
-The [desktop live frame](attempt-2/live-1280.png) and
-[phone live frame](attempt-2/live-390.png) show output before exit.
-The [capture results](attempt-2/captures.json) say CAPTURED for each width;
-visual inspection confirmed the checks above.
-The [signed-in refusal](attempt-2/signed-in-refusal.json) records the second
-account's actual status. An admitted nonparticipant was not checked live.
-
-The browser check completed twice after correction, at both widths. Its earlier
-version mistook a changed picture for evidence of live output and looked for the
-sign-in button on the protected workspace page. The corrected version records
-several updates during one command, leaves their visual verdict to a person and
-checks the actual sign-in page. It changes no product timeout or command duration.
-
-The setup script also stopped once before opening the browser because it reused
-a variable name. That name was fixed. A saved welcome answer needed the visible
-Check completion control before entering chat. Neither case changed product code.
-
-The documented local exception
-`OPENCRANE_ACCEPT_DEV_HOST_RISK=accepted-dev-box-366` was used because this box has
-swap. Only slot 1 was used. Screenshots and startup and service logs were copied
-outside the slot before teardown. Both package and slot teardown passed.
-
-The successful CI and approvals for that runtime are
-[CI](https://github.com/elewa-git/opencrane-new/actions/runs/46291785331),
-[application](https://github.com/elewa-git/opencrane-new/actions/runs/46291850825) and
-[scanner](https://github.com/elewa-git/opencrane-new/actions/runs/46291854478).
-Every CI job passed on its first attempt. Both approval artifact sets were present
-and unexpired before preparation.
-
-## First fresh install and the idle fix
-
-FAIL on the earlier approved commit `f09529c9b`. The command, live output and exit
-result appeared at desktop width, but the output widget pushed the idle label off
-screen. The [idle picture](attempt-1/idle-1280.png),
-[live output](attempt-1/live-1280.png) and
-[finished command](attempt-1/result-1280.png) record that attempt.
-
-Test commit `bde0dc2e9` fails against that image with
-Keep the idle message on screen. The fix gives the output widget a small initial
-height, leaving room for its status label. The corrected installed image passes
-the visibility test twice at both widths. Both teardown commands completed after
-the first attempt's screenshots and logs were copied.
+Raw files stay outside the repository: `fresh-dev-up.log`, `fresh-dev-status.log`,
+`fresh-dev-down.log`, `packaged-up.log`, `packaged-services.log`,
+`packaged-terminal-browser.log`, `member-diagnosis.log`, `terminal-followthrough.log`,
+`packaged-down.log` and `packaged-slot-down.log`. Surplus frames stay there too.
 
 ## Source checks
 
-- PASS: 156 focused tests twice before the layout correction. They cover command
-  masking, output, results, idle state, limits, Unicode and two concurrent chats.
-- PASS: two native tests twice against the corrected installed image. They read
-  the real window's first output line before exit, then both lines, result and
-  duration. They check read-only text and the whole idle label at both widths.
-- PASS: enabling text editing makes its test fail; restoring the guard passes.
-- PASS: 16 Stop and terminal identity tests twice. Removing the trusted-parent
-  check fails its test; restoring it passes. No process-inspection rights were added.
-- PASS: installed-source checks and all 400 image component licence checks.
-  The 516 collected notices and reviewed inventory remain unchanged after the
-  layout fix. Package licence checks and four checks of saved file hashes pass.
-- PASS: 11 CI fixture-selection tests twice.
-- PASS: full typecheck, event catalogue (175 types), Knip and changed-file ESLint
-  after the browser correction. Markdown and changelog lint pass. Public privacy
-  and secret scans run before each push.
-- NOT RUN: the Kubernetes-only standalone viewer journey. Its shared desktop start
-  command passes in the Docker runtime fixture. Paid-model qualification is outside
-  this slice.
+- PASS: 59 focused tests twice, including two installed-image native tests per run.
+  They cover a failed turn's controlled 1234 ms duration and sanitised helper errors.
+- PASS: each of six deleted process, identity and turn guards fails its targeted
+  test. Using the wrong member for chat authorisation also fails its refusal test.
+  The [mutation record](rework-1/guard-checks.json) names each check.
+- PASS: the CI replica shutdown failure was reproduced by holding an unrelated
+  chat closer open. The reader fixture now uses the existing read-only server
+  setting. All 10 related tests pass twice with unchanged access assertions and
+  shutdown deadlines.
+- PASS: installed-source checks, 400 image component licence checks, 516 collected
+  notices, notice-file completeness and 85 package licence checks.
+- PASS: typecheck, event catalogue (175 types), Knip, changed-file ESLint,
+  Markdown and changelog lint. Privacy and secret scans run before every push.
+- NOT RUN: paid-model qualification and the Kubernetes-only standalone viewer
+  journey. The standalone desktop passes in the installed Docker runtime fixture.
 
-## Work and clean-up
-
-Failing tests pinned the active-command path, Unicode trimming, the missed first
-output line, standalone desktop launch and overlapping commands before their fixes.
-The first test commit is `c7ece10fc`. The first-line regression is `6bf2ae5a8`, the
-standalone launch regression is `af0fc3bfd` and the overlapping-chat regression is
-`3d6a4741b`.
-
-The implementation shares Activity's command masking and labels, Unicode trimming,
-output limits, pipe writing and fixed terminal launch details. The driver type was
-moved out of the large turn runner. The terminal uses a private pipe and a small Tk
-window. The browser check's weak pixel comparison was deleted. No size limit was
-raised. Shipped code: 653 added plus deleted lines, excluding tests, documents and
-generated image and licence records.
-
-Raw logs and surplus frames stay outside the repository. Relevant names include
-`idle-visible-red.log`, `idle-native-2.log`, `second-package-up.log`,
-`second-live-frame-capture.log`, `second-live-frame-check-2.log`,
-`second-signed-in-refusal.log`, `second-before-down-services.log`,
-`final-package-up.log`, `final-browser-terminal.log`,
-`final-desktop-followthrough.log`, `final-refusal-diagnostic.log`,
-`final-refusal-signal-trace.log` and `final-before-down-services.log`.
-
-An earlier CI commit had an unexplained timeout in an unchanged Stop test. Both
-cases and its full 47-test file passed locally, and the failed job passed on a
-diagnostic rerun without source or timeout changes. That did not prove its cause
-was fixed. The later CI run linked above passed without a rerun.
+The initial CI run for the approved product commit failed in the replica fixture's
+shutdown after its access assertions passed. The fixture regression and fix are
+included in the final source. Earlier incomplete access receipts remain in git
+history; they do not supply the admitted-member PASS above.

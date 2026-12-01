@@ -1,6 +1,6 @@
 {
   "date": "2026-12-01",
-  "status": "PARTIAL: image and fixture checks cover this source; the fresh packaged journey is recorded separately.",
+  "status": "PASS: image, fixture and fresh-install terminal and admitted-member access checks.",
   "sourceCommit": "b5e9f3364a58862e57d6f786c0de78f9531a515b",
   "image": "k3d-ocn-registry:5000/opencrane/computer@sha256:2fdaabdbc8beb25b2d3cf9d6722deb1d5473c96c0a2b4c70c792140430a6bd73",
   "releaseDigest": "sha256:2fdaabdbc8beb25b2d3cf9d6722deb1d5473c96c0a2b4c70c792140430a6bd73",
@@ -40,12 +40,14 @@
     },
     "identityMutations": {
       "result": "PASS",
-      "guards": 7,
-      "record": "docs/process/work-term-1217-s1/rework-1/guard-checks.json"
+      "guards": 6,
+      "record": "docs/process/work-term-1217-s1/rework-1/guard-checks.json",
+      "wrongMemberChecks": 1
     },
     "freshJourney": {
-      "result": "NOT RUN",
-      "record": "docs/process/work-term-1217-s1/journey.md"
+      "result": "PASS",
+      "record": "docs/process/work-term-1217-s1/journey.md",
+      "packageSourceCommit": "515704c63bc073a8b331b1a57743d44d744129dc"
     }
   },
   "sourceFiles": {
