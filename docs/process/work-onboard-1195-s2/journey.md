@@ -53,7 +53,70 @@ after a successful claim. The prepared packaged journey uses the free model
 stand-in. No model calls were made by the new live journey; its cost is 0 cents.
 The development host exception was not used because no package was started.
 
-## Checks
+## Review fixes on 1 December 2026
+
+Restore behaviour is unchanged. The test commit `34619aff0` came before the
+control-flow and comment cleanup in `5767d5285`. No new restore bug was found.
+
+1. **PASS** Real survey, persona, approval and welcome-answer events replay in
+   PostgreSQL with restored personal keys. The saved approval still names the
+   same persona. All four survey answers, the persona and the welcome answer
+   decrypt to their original text. Each encrypted event type is also tested
+   with a missing key and a wrong key. Refusal names the failed database stage,
+   and the restore never calls its open operation.
+2. **PASS** Source-export tests use a real NATS fixture, valid keys and a private
+   output directory. They assert the exact deployment or Pod validation error.
+   Running and terminating writer Pods both refuse. Once the writer is absent,
+   the same fixture exports successfully. Older-history and other-silo cases
+   authenticate their changed metadata and assert the history refusal itself.
+3. **PASS** The cited branches and short helpers use braced blocks. Tests keep
+   the same refusal and content assertions.
+4. **PASS** Callbacks and mount lookups have separate names and statements.
+   The long import is wrapped. The three new schemas use named parts and keep
+   their validation rules.
+5. **PASS** Backup-key setup, main-command inputs and preparation assertions
+   have separate helpers. The large fixture is shorter than before this PR.
+   Both supplied and generated backup keys remain checked. One loop checks
+   both scanner and Memory imports.
+6. **PASS** Comments explain that callers must authenticate decryption with
+   `final()` before using plaintext, that zero replicas can leave a writer Pod
+   running, and that restore must check personal keys because ordinary replay
+   stores ciphertext without reading a key.
+
+Seven temporary guard removals each made their focused tests fail because the
+operation succeeded instead of refusing. They covered survey decryption,
+persona and welcome decryption, the replay check, stopped deployments,
+lingering Pods, older history and another silo. Each edit was restored. The raw
+logs remain outside the repository as `survey-authentication.log`,
+`persona-welcome-authentication.log`, `replay-authentication.log`,
+`stopped-deployment.log`, `lingering-pod.log`, `older-history.log` and
+`other-silo.log`.
+
+The fetched main commit was `f29cb5d1a`. It was already included in the branch;
+no rebase was needed and no rebase remains in progress.
+
+**NOT RUN** No journey, stack startup, slot claim or browser session was run in
+this round. The owner waiver above still applies. Model spend was 0 cents.
+
+### Checks for this round
+
+- **PASS** All 131 focused Vitest tests in eleven files, twice. The first run
+  used batches of 90 and 41 tests (135 and 102 seconds). The second ran all
+  eleven files together (158 seconds).
+- **PASS** All 364 Node checks in the four changed files, twice after source
+  edits finished (116 and 77 seconds). These include the real Docker context, both backup-key
+  choices, rendered key mounts and both copied import families.
+- **PASS** Full workspace, package and dev-stack typecheck.
+- **PASS** Event catalogue, Knip, changelog, Markdown and whole-stream read checks.
+- **PASS** Public privacy and secret scans.
+- **PASS** The scoped ESLint command. Repository configuration excludes these
+  infrastructure files, so ESLint does not check their functions.
+- **FAIL** The first Docker copy check compared a copied comment with an edit
+  made while it was running. The only difference was that comment. Source
+  edits were then finished before repeating the check. The other 363 Node
+  checks in that run passed. The raw log is `rework-node-1.log`.
+
+## Earlier checks
 
 - **PASS** All 104 tests in the seven changed Vitest files, twice. They include
   PostgreSQL replay of a backup containing a fact forgotten afterwards, missing
@@ -112,4 +175,5 @@ The [27 November receipt](https://github.com/elewa-git/opencrane-new/blob/4f947c
 and the existing screenshots show the earlier backup and restore behaviour.
 That run passed at 1280 and 390 px but did not retain a forget recorded after
 the backup. It does not qualify the new rule. The capability remains unqualified.
-The draft PR must wait for green CI and the new fresh-install journey.
+Green CI remains required before landing. The owner waived this PR’s packaged
+journey; follow-up #1245 keeps the live qualification work.
