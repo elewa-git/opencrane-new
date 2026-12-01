@@ -54,6 +54,9 @@ function expectBrief(request: Record<string, unknown>, persona: string) {
   expect(modelInstructions).not.toContain('You are Codex');
   expect(modelInstructions).toContain('personal assistant');
   expect(modelInstructions).toContain("You can reach the web through the organisation's gateway");
+  expect(modelInstructions).toContain('When asked what you can do');
+  expect(modelInstructions).toContain(
+    "say plainly that you can reach the web through the organisation's gateway");
   expect(modelInstructions).toContain('/workspace/artifacts');
   expect(modelInstructions).toContain('server checks and shares new or changed files');
 }
