@@ -326,6 +326,7 @@ test('main cancels before and after linking and removes both record files',
 function runningProcess(pid) {
   try {
     const status = readFileSync(`/proc/${pid}/stat`, 'utf8');
+    // Split after the last ')' because the command name can contain spaces and parentheses.
     const fieldsStart = status.lastIndexOf(')') + 2;
     const fieldsText = status.slice(fieldsStart);
     const fields = fieldsText.split(' ');

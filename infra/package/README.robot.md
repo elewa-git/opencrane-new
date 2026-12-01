@@ -1217,7 +1217,7 @@ retaining its evidence.
 
 ## Update the running pilot
 
-The latest fresh-installation journey passed CORE, the standard browser checks,
+The latest fresh-installation journey passed the fresh dev-stack startup and browser checks,
 then updated a populated installation and checked manual and automatic rollback.
 Sign-in, saved chats, byte-identical PDF downloads and new replies passed at
 1280 px and 390 px before teardown. A fleet-marked shell and an update with a
