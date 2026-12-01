@@ -1,10 +1,12 @@
 import { randomUUID } from 'node:crypto';
-import { readEventAt } from '@opencrane/event-store';
+import { readEventAt, type AppendCommand, type AppendResult } from '@opencrane/event-store';
 import { connectMcpCatalogue, addonRequests, members, ProjectionRunner }
   from '@opencrane/projections';
 import { addonRequestsSchema } from '@opencrane/protocol';
 import { createLogger } from '@opencrane/observability';
-import { expect, it, onTestFinished } from 'vitest';
+import { expect, it, onTestFinished, vi } from 'vitest';
+import { envelope, readToolPolicy } from '@opencrane/models';
+import { isToolReviewCurrent } from '@opencrane/projections';
 import { buildServer } from '../src/server.ts';
 import { personalKeyFixture } from './support/personal-key.ts';
 import { integrationSessionHeaders } from './support/integration-session.ts';
@@ -146,3 +148,45 @@ async function refusedInput() {
 
 it('refuses forged owners, unsafe input, foreign origins and private-list filters',
   refusedInput, 120_000);
+
+async function changedReviewBeforeAppend() {
+  const { setup, submit, decide, project, list } = await fixture();
+  const { reply, payload } = await submit('alice');
+  expect(reply.statusCode, reply.body).toBe(201);
+  await setup.review('none');
+  const policy = await readToolPolicy(setup.nats.store, 'test', setup.serverId);
+  expect(isToolReviewCurrent(policy)).toBe(true);
+  const subject = `addon-${payload.requestId}`;
+  const position = await setup.nats.store.head(subject);
+  const changed = envelope('test', `mcp-${setup.serverId}`, 'mcp.tools_changed', {
+    serverId: setup.serverId,
+    previousSchemaDigest: policy.catalogue!.schemaDigest,
+    newSchemaDigest: 'd'.repeat(64),
+  });
+  const append = setup.nats.store.append.bind(setup.nats.store);
+  let appendResult: AppendResult | undefined;
+  async function changeReviewThenAppend(command: AppendCommand) {
+    expect(command.event).toMatchObject({ type: 'addon.decided', subject });
+    // Save the tool change after the model accepted its review, before the real append.
+    await setup.nats.seed([changed]);
+    appendResult = await append(command);
+    return appendResult;
+  }
+  const appendSpy = vi.spyOn(setup.nats.store, 'append');
+  onTestFinished(appendSpy.mockRestore);
+  appendSpy.mockImplementationOnce(changeReviewThenAppend);
+  const decision = { outcome: 'added', serverId: setup.serverId };
+  const refused = await decide('admin', payload.requestId, decision);
+  expect(refused.statusCode, refused.body).toBe(503);
+  expect(appendResult).toMatchObject({ status: 'unavailable',
+    cause: new Error('Reviewed tool changed') });
+  expect(await setup.nats.store.head(subject)).toBe(position);
+  await project();
+  const response = await list('alice');
+  const requests = addonRequestsSchema.parse(response.json<unknown>());
+  expect(requests.rows).toHaveLength(1);
+  expect(requests.rows[0]?.decision).toBeNull();
+}
+
+it('refuses an added decision when the accepted tool review changes before append',
+  changedReviewBeforeAppend, 120_000);
