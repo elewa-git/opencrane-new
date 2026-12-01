@@ -1,5 +1,85 @@
 # My tools on a fresh dev stack
 
+## Fix round on 1 December 2026
+
+Tested source: `3ddccaf5f035a35438738d1fea2758a63f37c9ea`.
+
+### Disabled Server URL: journey driver mistake
+
+The [earlier failure image](journey2-no-key-form-1280.png) shows the previous
+personal server after Check status restored its discovery. It shows Pending review,
+the tool inventory and Add another server. The driver kept checking status while
+waiting for Server URL to become editable. A status read does not open a new form.
+
+The driver now selects Add another server after restoring the earlier discovery.
+The failing driver test was committed before the fix. All three driver tests pass
+twice. The added web regression confirms that the restored address stays locked
+until Add another server is selected, then submits the new no-key address once.
+All 12 tests in that web file pass twice. No application behaviour changed.
+
+### Fresh slot 1 browser attempt: FAIL
+
+The slot and load wait began at 11:34 UTC. Slot 1 was claimed at 13:09 UTC,
+after the one-minute load stayed below 6 for five minutes and no other journey
+was running. The run used `DEV_STACK_ID=1`, `DEV_OWNER_BOOTSTRAP=0`,
+`DEV_REAL_PROVIDER=0`, a fresh dev stack and both guarded TLS tool fixtures.
+The free model stand-in spent **0 cents**.
+
+| Step | 1280 px | 390 px |
+| --- | --- | --- |
+| Open My tools from Settings and see the empty state | [PASS](fix-empty-1280.png) | [PASS](fix-empty-390.png) |
+| Discover the personal-key server | NOT RUN | PASS |
+| Review and publish the personal-key server | NOT RUN | [FAIL](fix-review-conflict-390.png) |
+| Add and publish the no-key server | NOT RUN | NOT RUN |
+| Read both member tool statuses | NOT RUN | NOT RUN |
+| Verify and select a personal key | NOT RUN | NOT RUN |
+| See the no-access message and refuse direct connection reads | NOT RUN | NOT RUN |
+
+Fresh startup, slot status, both TLS fixtures and the installation claim were **PASS**.
+All three invitation create calls and all three acceptance calls returned
+HTTP 200. The first admin invitation succeeded on its first attempt.
+
+The browser stopped while waiting for the personal account-mode control. The page
+showed **Access changed while you were editing**, with Review again. A catalogue
+check had been recorded while the driver held local tool choices from an earlier
+read. The page refused that stale review; no account-mode control was shown.
+
+The driver now saves the audience first, reloads the current tool list and then
+makes its local tool choices. The existing 16 publication and stale-review tests
+passed, including refusal when the saved event number changes. The guard is unchanged.
+A fresh run of this revised order was **NOT RUN**: the load window reset again
+before the original two-hour slot/load window closed.
+
+Startup, service and browser logs were saved before teardown. The private files
+include `startup.log`, `service-stage-b-server.log`, `browser-diagnostics.log`,
+`wait.log`, `rerun-wait.log` and `review-binding-tests.log`. Teardown passed and slot 1 reported free.
+
+### Package checks
+
+| Step | Verdict |
+| --- | --- |
+| [Exact-source application approval](https://github.com/elewa-git/opencrane-new/actions/runs/46639520734) | PASS |
+| [Exact-source scanner approval](https://github.com/elewa-git/opencrane-new/actions/runs/46639526958) | PASS |
+| Check both runs still have unexpired approval and image artifacts | PASS |
+| Fresh package installation and browser checks in this fix round | NOT RUN |
+
+The guarded TLS fixture is connected through the development launcher. The approved
+package does not have that connection. Package browser checks need a reachable HTTPS
+tool fixture. The earlier package installation results below belong to their stated
+source commit and do not qualify this fix round.
+
+### Local gates
+
+**PASS:** changed tests twice, two focused server tests, 16 publication and stale-review
+tests, typecheck, event catalogue, Knip, changed-file ESLint, changelog lint,
+Markdown lint, public privacy scan and secret scan. Knip returned zero with two
+existing configuration hints.
+
+[Source CI](https://github.com/elewa-git/opencrane-new/actions/runs/46639530535)
+finished **FAIL**. Its checks job and test shards 2, 3 and 4 passed. Test shard 1
+and the browser fixture job failed before their tests ran: downloading the pinned
+NATS server returned HTTP 618. The missing test reports followed that setup failure.
+
 ## Journey-only run 2
 
 **Fresh slot-1 package and dev-stack journey — PARTIAL.** Tested on 29 November
