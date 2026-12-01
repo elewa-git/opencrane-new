@@ -88,18 +88,18 @@ To restructure code safely, first pin what it does with tests, then change the s
 
 | Concern | Rule | How it is checked |
 | --- | --- | --- |
-| Duplication | No new copy of a decision that already exists. Two functions with the same structure and the same rule become one. | Review today. Once #1034 lands: `dryer` reports no duplicate at a similarity of 0.8 or above in changed files. |
+| Duplication | No new copy of a decision that already exists. Two functions with the same structure and the same rule become one. | Review today. When #1034 merges: `dryer` reports no duplicate at a similarity of 0.8 or above in changed files. |
 | Function size | At most 80 counted lines. Split by responsibility, so that each part does a job a reader can name. Do not split a function that is within the limit and reads from top to bottom, and do not declare a named function inside another one to pass the limit. | ESLint `max-lines-per-function` error at 80; existing violations use bulk suppressions. |
 | Parameters | At most five. A function that needs more is usually doing two jobs: split it first. Pass one named object with a named, exported type only for values that belong together; do not bundle unrelated values to pass the limit. | ESLint `max-params` error at five; existing violations use bulk suppressions. |
-| Complexity against tests | Every changed function scores under 10 on CRAP: complexity² × (1 − coverage)³ + complexity. A flat `switch` with one short branch per event type or state may stay whole when every branch is tested. ESLint `complexity` 15 stays the hard limit. | Not checked today. `crapper` on changed files once #1034 lands. |
+| Complexity against tests | Every changed function scores under 10 on CRAP: complexity² × (1 − coverage)³ + complexity. A flat `switch` with one short branch per event type or state may stay whole when every branch is tested. ESLint `complexity` 15 stays the hard limit. | Not checked today. `crapper` on changed files when #1034 merges. |
 | File size | At most 500 counted lines. Never raise or switch off the limit inside a file. A file that needs more is doing two jobs: split it, or ask the owner. | ESLint error today. `lint:debt` refuses a new or raised per-file override. |
 | Module direction | One app never imports another app's source. Product source never imports from `scripts/`. Shared code moves to a library. | Dependency-cruiser; recorded violations can only shrink. |
 | Errors | Follow the Errors row under [Code](#code-strict-where-behaviour-depends-on-it). Keep the cause (`new Error(message, { cause })`) and log it through the structured logger, which hides credentials and private content, before returning the safe message. A refusal carries a `reason` from a named union type, as existing routes do, not only a sentence. | Review. |
 | Tests | Follow [Tests and evidence](#tests-and-evidence): check what the user of the code would see, use the shared test helpers, control time (pass it in, or use Vitest fake timers) instead of sleeping, and delete tests the change makes redundant. | Review and ESLint `max-lines` error at 1,500 counted lines for test files. |
-| Test strength | Tests of access checks, approvals and money must fail when the rule they protect is broken. | Today: when you add or change such a test, break the rule by hand once, see the test fail, restore the code and say so in your report. `mutator` on those packages, on a schedule, once #1034 lands. |
+| Test strength | Tests of access checks, approvals and money must fail when the rule they protect is broken. | Today: when you add or change such a test, break the rule by hand once, see the test fail, restore the code and say so in your report. `mutator` on those packages, on a schedule, when #1034 merges. |
 | READMEs | Describe the package as it is now. Edit the sentence that changed; never append a note per change. | Review today; `npm run lint:readmes` for headings, opening, length and opening-section size. |
 
-A check marked "once … lands" is not enabled yet. The manual clean-code probe below
+A check marked "when … merges" is not enabled yet. The manual clean-code probe below
 installs and measures `dryer`, `crapper` and `mutator`; it enables no check. Outside
 that probe, wait for #1034 before using their scores as gates.
 
