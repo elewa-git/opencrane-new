@@ -443,6 +443,10 @@ function replacementModule(source) {
 }
 
 function load(url, context, nextLoad) {
+  if (condition === 'ownership-without-warm-up' &&
+      url.endsWith('/infra/dev-stack/package-warm-up.ts')) {
+    throw new Error('Warm-up dependencies are unavailable');
+  }
   if (url.endsWith('/infra/package/publish-approved-images.mjs')) {
     return replacementModule(`
       export function publishComputerImage() {

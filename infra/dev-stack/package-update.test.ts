@@ -14,11 +14,13 @@ async function updateFixture(fail: boolean, condition = '', options: FixtureOpti
   const directory = await mkdtemp(join(tmpdir(), 'pilot-update-'));
   try {
     const source = `
-      import { applyPilotUpdate, upgradePackage, rollbackPackage } from
+      import { applyPilotUpdate, upgradePackage, rollbackPackage, verifyPackageOwner } from
         './infra/dev-stack/packaged.ts';
       const condition = process.env.UPDATE_FIXTURE_CONDITION;
       try {
-        if (process.env.UPDATE_FIXTURE_ENTRY === '1') {
+        if (condition === 'ownership-without-warm-up') {
+          await verifyPackageOwner();
+        } else if (process.env.UPDATE_FIXTURE_ENTRY === '1') {
           await upgradePackage();
         } else {
           await applyPilotUpdate(globalThis.packageUpdateOwner, '2', globalThis.packageUpdateSettings,
@@ -424,3 +426,10 @@ async function namesFailedUpdatePull() {
   assert.equal(result.revision, '2', 'Restore the previous release after a failed pull');
 }
 test('an update keeps the image-pull reason after restoring the release', namesFailedUpdatePull);
+
+async function checksOwnershipWithoutWarmUp() {
+  const result = await updateFixture(false, 'ownership-without-warm-up');
+  assert.equal(result.output, '');
+  assert.equal(result.calls.some(isUpgrade), false);
+}
+test('package ownership checks do not load warm-up dependencies', checksOwnershipWithoutWarmUp);
