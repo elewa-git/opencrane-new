@@ -291,7 +291,7 @@ before the server can mount them for reading. The Memory worker remains stopped.
 
 ## Default render regression
 
-`chart-render.test.mjs` extracts the original chart from commit
+`chart-render-fixture.mjs` renders the current chart and extracts the original from commit
 `8b5e2dec78f1ba6769a12662848fa6c640068471` with `git archive` and tar. It compares
 rendered resources with that chart outside member key storage and worker permissions.
 The expected computer adds the separate 8 MiB memory volume at `/run/computer-web`.
