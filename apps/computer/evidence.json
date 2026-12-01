@@ -1,36 +1,37 @@
 {
   "date": "2026-12-01",
   "status": "PARTIAL: image and fixture checks cover this source; the fresh packaged journey is recorded separately.",
-  "sourceCommit": "8c1ee876cec6941d392189a7a56a66d757906433",
-  "image": "k3d-ocn-registry:5000/opencrane/computer@sha256:c413fe355c77cc12844da23f855def2799e97b9af6aeaa340706e78642f706d9",
-  "releaseDigest": "sha256:c413fe355c77cc12844da23f855def2799e97b9af6aeaa340706e78642f706d9",
-  "uncompressedBytes": 2940424298,
+  "sourceCommit": "b5e9f3364a58862e57d6f786c0de78f9531a515b",
+  "image": "k3d-ocn-registry:5000/opencrane/computer@sha256:2fdaabdbc8beb25b2d3cf9d6722deb1d5473c96c0a2b4c70c792140430a6bd73",
+  "releaseDigest": "sha256:2fdaabdbc8beb25b2d3cf9d6722deb1d5473c96c0a2b4c70c792140430a6bd73",
+  "uncompressedBytes": 2940435569,
   "codexVersion": "0.159.2",
-  "previousImage": "k3d-ocn-registry:5000/opencrane/computer@sha256:6f068ca9366e56553850ed6c94570dbb9e227839d4d0efc54b68fdb5c24e5214",
+  "previousImage": "k3d-ocn-registry:5000/opencrane/computer@sha256:c413fe355c77cc12844da23f855def2799e97b9af6aeaa340706e78642f706d9",
   "journeyReceipt": "docs/process/work-term-1217-s1/journey.md",
   "checks": {
     "build": {
       "result": "PASS",
-      "record": "build.log"
+      "record": "final-build.log"
     },
     "contents": {
       "result": "PASS",
-      "record": "contents.log"
+      "record": "checked-contents.log"
     },
     "licences": {
       "result": "PASS",
       "acceptedComponents": 400,
-      "record": "licences.log"
+      "record": "checked-licences.log",
+      "installedNotices": 516
     },
     "noticeCompleteness": {
       "result": "PASS",
-      "record": "notice-completeness.log"
+      "record": "checked-notice-completeness.log"
     },
     "nativeTerminal": {
       "result": "PASS",
       "runs": 2,
       "testsPerRun": 2,
-      "record": "final-tests-2.log"
+      "record": "checked-tests-2.log"
     },
     "focusedTests": {
       "result": "PASS",
@@ -55,7 +56,7 @@
     "apps/computer/src/bridge-gate-authority.ts": "e9b09e28edb1c818a78fcd5712889e9fa63c74c36e8b645e5a985d095a1cf321",
     "apps/computer/src/bridge-gate.ts": "4b218703874b49b97a9cec0a50731237c1f47daea0f73cd267498a6ee75d00a6",
     "apps/computer/src/bridge-socket.ts": "968f3f1b17e538fb20285a236c230632906cd81e1680b9bce32bfeb02c33973f",
-    "apps/computer/src/bridge.ts": "05bacb4f399bc9319a22cb6ff7084d9aa93ce6d03e70a0621859818367a862c6",
+    "apps/computer/src/bridge.ts": "bc80a340439a915fe8a1626ef1f639c1ef750fd1550800132a675de119cd01c8",
     "apps/computer/src/channel.ts": "07bf5ae6db120382d81666811175eda3a04c56f3dfa7e299151ddd690ae4cc57",
     "apps/computer/src/codex-config.ts": "6f2286e1ba4280f9ed9e4e832ec7a8dd029484afbea3a15c97e7dbcc59a2a3de",
     "apps/computer/src/codex-connection.ts": "b3ad1d74cabc65151eacac402f42a71f779287b1a017ae50e37e0774c6a9f330",
@@ -64,7 +65,7 @@
     "apps/computer/src/credential-identity.ts": "12bdae6b9c32b4413cfaa69fbeaeee9e2293614b66989b34d210974b9e3f5229",
     "apps/computer/src/desktop.ts": "b4b3734d0b44cc9de5ed9f460cea0c1c5ad2cbbb848dfde42611e45b39b22d16",
     "apps/computer/src/display-lock.ts": "b2294deb1dd34bf156b9fddaf3dbf2d9c72969a144f55cd05bd288264302dbd2",
-    "apps/computer/src/entrypoint.ts": "a2e8c1bc9f53047086b36e776374fcb5a4021626e8c198a6993acf132a1eeb94",
+    "apps/computer/src/entrypoint.ts": "de30605eef7247b834b2a79765d28da84e23251987172206bc5746eed8d5e1db",
     "apps/computer/src/execution-inventory.ts": "b3900390b30354132d8750d94c402818a1fb5d27e4d3b1f043470a8835ad7b8a",
     "apps/computer/src/executor-output.ts": "29e64a7980f08631c34f57c14b1f10f064b44c3b7e39141d85ad1c4cbe851e41",
     "apps/computer/src/file-rules.ts": "a001c5c530f8826f55cbe5150dbece617a508dbb5e5977f6aa658aa50794e159",

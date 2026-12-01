@@ -181,6 +181,9 @@ async function checkAdmittedMember(): Promise<void> {
       await capture(member, 'admitted-member-refused', width);
       console.log(`PASS admitted member refused the other computer at ${width} px`);
     }
+  } catch (error) {
+    await capture(member, 'admission-failed', member.viewportSize()?.width ?? 1280);
+    throw error;
   } finally {
     await memberContext.close();
     await ownerContext.close();

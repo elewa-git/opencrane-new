@@ -3,12 +3,9 @@ import { randomUUID } from 'node:crypto';
 import { setTimeout as delay } from 'node:timers/promises';
 import type { Page, Response, WebSocket } from 'playwright';
 import { chatContextSchema } from '@opencrane/protocol';
-import { connectEventStore } from '@opencrane/event-store';
 import { decodeSession, loadAuthConfig } from '@opencrane/auth';
-import { envelope } from '@opencrane/models';
-import { getEventDefinition, memberInvitedDataSchema } from '@opencrane/events';
 import { z } from 'zod';
-import { authEnv, readEnv } from './config.ts';
+import { authEnv } from './config.ts';
 import { localOrigin } from './identity.ts';
 import { readJourneyApi, postJourneyCommand } from './browser-api.ts';
 import { testUsers } from './browser-signin.ts';
@@ -34,13 +31,6 @@ async function terminalChatIdentity(page: Page) {
 export async function admitTerminalMember(owner: Page, member: Page): Promise<void> {
   const users = await testUsers();
   const actor = await terminalChatIdentity(owner);
-  const settings = await readEnv('settings');
-  const silo = settings['SILO_ID'];
-  assert(silo);
-  const memberId = 'terminal-journey-member';
-  const invitationId = randomUUID();
-  const invitation = getEventDefinition('member.invited');
-  assert(invitation);
   const authSettings = await authEnv();
   const config = loadAuthConfig(authSettings);
   const context = member.context();
@@ -53,36 +43,31 @@ export async function admitTerminalMember(owner: Page, member: Page): Promise<vo
   const session = decodeSession(config, cookie.value);
   assert.equal(session.sub, users.member.id);
   assert(session.email);
-  const example = memberInvitedDataSchema.parse(invitation.example);
-  const data = { ...example, memberId, invitationId,
-    role: 'member', email: session.email, invitedBy: actor.memberId, personalAssistant: 'provision',
-    invitedIdentity: { issuer: config.issuerUrl,
-      sub: users.member.id },
-    expiresAt: new Date(Date.now() + 3_600_000).toISOString() };
-  const event = envelope(silo, `member-${memberId}`, 'member.invited', data);
-  const commandSettings = await readEnv('command');
-  const events = await connectEventStore(commandSettings);
-  try {
-    const append = { event, expectedSequence: 0 };
-    const saved = await events.store.append(append);
-    assert.equal(saved.status, 'appended');
-  } finally {
-    await events.close();
-  }
-  const join = { memberId, invitationId, commandId: randomUUID(),
-    displayName: 'Terminal journey member' };
-  const joined = await postJourneyCommand(member, localOrigin, '/members/join', join);
-  assert.equal(joined.status(), 200, 'The signed-in person joins this silo through its join command');
-  const identity = await terminalChatIdentity(member);
-  assert.equal(identity.memberId, memberId);
-  assert.equal(identity.role, 'member');
-  await member.goto(`${localOrigin}/welcome/survey`);
+  const memberId = randomUUID();
+  const invitation = { memberId, commandId: randomUUID(), email: session.email,
+    expectedSequence: 0, role: 'member', personalAssistant: 'provision' };
+  const invited = await postJourneyCommand(owner, localOrigin, '/api/invitations', invitation);
+  assert.equal(invited.status(), 200, 'The owner invites the signed-in person as an ordinary member');
+  const receiptSchema = z.object({ status: z.literal('appended'), memberId: z.string(),
+    invitationId: z.string() });
+  const receipt = receiptSchema.parse(await invited.json());
+  assert.equal(receipt.memberId, memberId);
+  await member.goto(`${localOrigin}/join/${memberId}/${receipt.invitationId}`);
+  const nameOptions = { name: 'Display name', exact: true };
+  const name = member.getByRole('textbox', nameOptions);
+  await name.fill('Terminal journey member');
+  const acceptOptions = { name: 'Accept invitation', exact: true };
+  const accept = member.getByRole('button', acceptOptions);
+  await accept.click();
   const skipOptions = { name: 'Skip welcome setup', exact: true };
   const skip = member.getByRole('button', skipOptions);
   await skip.click();
   const composerOptions = { name: 'Message your agent' };
   const composer = member.getByRole('textbox', composerOptions);
   await composer.waitFor();
+  const identity = await terminalChatIdentity(member);
+  assert.equal(identity.memberId, memberId);
+  assert.equal(identity.role, 'member');
   assert.notEqual(identity.assistantId, actor.assistantId);
 }
 
