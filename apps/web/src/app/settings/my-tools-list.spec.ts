@@ -100,7 +100,7 @@ function myToolsList() {
       return url;
     }
     const requestedUrls = fetchTools.mock.calls.map(requestUrl);
-    expect(requestedUrls).toEqual(['/api/my/tools']);
+    expect(requestedUrls).toEqual(['/api/my/tools', '/api/my/addon-requests']);
   }
 
   it('only opens chat links for tools the member can connect', chatLinks);

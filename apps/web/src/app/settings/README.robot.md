@@ -12,7 +12,10 @@ and the member's status. Connect opens the key form for that server. Manage
 connection opens the member's saved profiles, including after a grant is
 removed. A chat link with `?serverId=<id>` opens the matching row when its
 connection can be managed. Saving a choice or revoking a key refreshes the
-tool statuses.
+tool statuses. The shared `ui/addon-requests.*` form sends a generated request id,
+name, purpose and optional HTTP(S) link to `/api/my/addon-requests`. The list
+shows only the signed-in member’s requests and their saved outcomes. Refresh
+requests loads later decisions. Added links return to the matching tool.
 
 `ToolConnections` reads `GET /api/my/tools/:serverId/profiles` with 20 rows
 per page. Profile rows contain safe profile ids and status. Selected is

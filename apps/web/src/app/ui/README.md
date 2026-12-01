@@ -14,6 +14,7 @@ This folder supplies the menus, dialogs and visual details used across the websi
 
 | File | What it does |
 | --- | --- |
+| `addon-requests.*` | Show a member’s requests or the admin queue, and save requests and decisions. |
 | `controls.css` | Sets the shared button touch target for dialogs and chat attachments. |
 | `overlay.ts`, `overlay.css`, `overlay-panel.html` | Manage shared dialog behaviour and layout. |
 | `hinge-drawer.*`, `modal-sheet.*`, `navigation-menu.*` | Provide review drawers, sheets and menus. |
@@ -26,11 +27,14 @@ This folder supplies the menus, dialogs and visual details used across the websi
 [Chat](../chat/README.md), [organisation navigation](../organisation/README.md),
 [personal settings](../settings/README.md) and admin pages reuse these controls.
 [Status messages](../shared-state/README.md) provide the words that explain progress.
-The shared controls do not read or save product data.
+The add-on request panel reads and saves requests for personal settings and
+organisation integrations. Other shared controls do not read or save product data.
 
 ```mermaid
 flowchart LR
   controls[Shared button styles] --> composer[Chat attachments]
   controls --> dialogs[Dialogs]
   chat[Chat and settings] --> dialogs
+  settings[Settings and integrations] --> requests[Add-on requests]
+  requests --> server[Server]
 ```

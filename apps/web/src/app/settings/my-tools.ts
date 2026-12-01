@@ -1,3 +1,4 @@
+import { AddonRequests } from '../ui/addon-requests';
 import { KeyAssistants } from './key-assistants';
 import { PersonalKey } from './personal-key';
 import { myToolsSchema, personalProfileMetadataSchema, recordIdSchema, type MyTool,
@@ -340,7 +341,7 @@ export class ToolConnections implements OnInit, OnDestroy {
 
 @Component({
   selector: 'oc-my-tools',
-  imports: [ToolConnections],
+  imports: [ToolConnections, AddonRequests],
   templateUrl: './my-tools-list.html',
   styleUrl: './my-tools-list.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

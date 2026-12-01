@@ -1160,3 +1160,12 @@ with issuer, subject, actual scopes, expiry and configuration digest. Its existi
 company owner, installation, generation and custody reference fields remain required.
 The reader checks the exact saved credential in custody before using this record.
 No production company confirmation writer is registered in this part.
+
+## Add-on requests
+
+`addon.requested` and `addon.decided` use `addon-<requestId>` streams. Request
+fields are requestId (UUID), name (1–200 characters), purpose (1–2,000), optional
+HTTP(S) link (up to 2,048) and requestedBy. Decision fields are requestId,
+decidedBy and either outcome `added` with serverId or outcome `declined` with
+reason (1–500). Both records use a human principal and the server writer.
+No request or decision enables a tool or grants access.

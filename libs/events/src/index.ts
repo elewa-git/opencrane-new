@@ -160,3 +160,6 @@ export { sessionAssistantSchema, type SessionAssistant } from './session-assista
 
 export { recordIdPattern, recordIdSchema } from './ids.ts';
 export { storageSafeTextSchema, conversationProseSchema, readConversationProse } from './conversation-prose.ts';
+
+export { addonRequestInputSchema, addonDecisionInputSchema,
+  addonRequestedDataSchema, addonDecidedDataSchema } from './addon-requests.ts';

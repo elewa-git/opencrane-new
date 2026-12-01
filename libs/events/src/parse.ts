@@ -1,3 +1,4 @@
+import { validAddonEvent } from './addon-requests.ts';
 import { childActivatedEventSchema } from './child-activation.ts';
 import { validEgressObservation } from './egress-observation.ts';
 import { childRequestedEventSchema, childStartFailedEventSchema,
@@ -80,6 +81,7 @@ function schemaFor(definition: NonNullable<ReturnType<typeof getEventDefinition>
   envelopeSchema = envelopeSchema.refine(validEgressRuleEvent);
   envelopeSchema = envelopeSchema.refine(validEgressObservation);
   envelopeSchema = envelopeSchema.refine(validSurveyEvent);
+  envelopeSchema = envelopeSchema.refine(validAddonEvent);
   envelopeSchema = envelopeSchema.refine(validChildRequest);
   envelopeSchema = envelopeSchema.superRefine(checkRoutineEvent);
   if (definition.type === 'memory.maintenance_recorded') {

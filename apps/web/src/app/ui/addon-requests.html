@@ -1,0 +1,63 @@
+<section aria-label="Add-on requests">
+  <h2>{{ admin() ? 'Open add-on requests' : 'Your add-on requests' }}</h2>
+  <div class="actions">
+    @if (!admin()) {
+      <button type="button" (click)="showForm.set(!showForm())"
+        [attr.aria-expanded]="showForm()">Request an add-on</button>
+    }
+    <button type="button" (click)="refresh()">Refresh requests</button>
+  </div>
+  <p role="status">{{ message() }}</p>
+  @if (showForm()) {
+    <form (submit)="submit($event)">
+      <label for="addon-name">Add-on name</label>
+      <input id="addon-name" name="name" required maxlength="200" />
+      <label for="addon-purpose">What do you need it for?</label>
+      <textarea id="addon-purpose" name="purpose" required maxlength="2000"></textarea>
+      <label for="addon-link">Link (optional)</label>
+      <input id="addon-link" name="link" type="url" maxlength="2048" />
+      <button type="submit" [disabled]="busy()">Send request</button>
+    </form>
+  }
+  <ul>
+    @for (row of rows(); track row.requestId) {
+      <li>
+        <h3>{{ row.name }}</h3>
+        <p>{{ row.purpose }}</p>
+        @if (row.link) {
+          <a [href]="row.link" target="_blank" rel="noopener noreferrer">Suggested link</a>
+        }
+        <p>Requested @if (admin()) { by {{ row.requesterName }} }
+          <time [attr.datetime]="row.requestedAt">{{ requestedTime(row) }}</time></p>
+        @if (row.decision; as decision) {
+          @if (decision.outcome === 'declined') {
+            <p><strong>Declined:</strong> {{ decision.reason }}</p>
+          } @else {
+            <p><strong>Added.</strong>
+              <a [href]="'/account/tools?serverId=' + decision.serverId">View added tool</a>
+            </p>
+          }
+        } @else if (admin()) {
+          <div class="decision">
+            <label [for]="'tool-' + row.requestId">Reviewed tool for {{ row.name }}</label>
+            <select #tool [id]="'tool-' + row.requestId">
+              <option value="">Choose a reviewed tool</option>
+              @for (tool of tools(); track tool.serverId) {
+                <option [value]="tool.serverId">{{ tool.name }}</option>
+              }
+            </select>
+            <button type="button" [disabled]="busy()" (click)="decide(row, 'added', tool.value)">
+              Mark as added
+            </button>
+            <label [for]="'reason-' + row.requestId">Reason to decline {{ row.name }}</label>
+            <textarea #reason [id]="'reason-' + row.requestId" maxlength="500"></textarea>
+            <button type="button" [disabled]="busy()"
+              (click)="decide(row, 'declined', reason.value)">Decline request</button>
+          </div>
+        } @else {
+          <p>Open — waiting for an owner or admin.</p>
+        }
+      </li>
+    }
+  </ul>
+</section>

@@ -47,7 +47,14 @@ function configureAppTestBed(): void {
 }
 
 async function create(reply: Response = response(loaded)): Promise<ComponentFixture<App>> {
-  fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValue(reply);
+  function serve(url: RequestInfo | URL): Promise<Response> {
+    if (url === '/api/org/addon-requests') {
+      return Promise.resolve(response({ rows: [], tools: [] }));
+    }
+    return Promise.resolve(reply);
+  }
+  fetchSpy = vi.spyOn(globalThis, 'fetch');
+  fetchSpy.mockImplementation(serve);
   return renderApp();
 }
 
@@ -199,6 +206,23 @@ async function showsInstallationName(name: string, expected: string): Promise<vo
   } finally {
     meta.remove();
   }
+}
+
+async function keepsSearchAfterEnter() {
+  const fixture = await create();
+  function rowsLoaded() {
+    expect(root(fixture).querySelectorAll('.register-row')).toHaveLength(3);
+  }
+  await vi.waitFor(rowsLoaded);
+  const search = root(fixture).querySelector<HTMLInputElement>('#integration-search');
+  if (!search) throw new Error('Missing integration search');
+  search.value = 'pricing';
+  search.dispatchEvent(new Event('input', { bubbles: true }));
+  search.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+  fixture.detectChanges();
+  expect(search.value).toBe('pricing');
+  expect(root(fixture).querySelectorAll('.register-row')).toHaveLength(1);
+  expect(fetchSpy).toHaveBeenCalledTimes(2);
 }
 
 describe('MCP register', () => {
@@ -432,20 +456,7 @@ describe('MCP register', () => {
     });
 
   it('keeps the search text and current results when Enter is pressed in the search field',
-    async () => {
-      const fixture = await create();
-      await vi.waitFor(() => expect(root(fixture).querySelectorAll('.register-row'))
-        .toHaveLength(3));
-      const search = root(fixture).querySelector<HTMLInputElement>('#integration-search');
-      if (!search) throw new Error('Missing integration search');
-      search.value = 'pricing';
-      search.dispatchEvent(new Event('input', { bubbles: true }));
-      search.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
-      fixture.detectChanges();
-      expect(search.value).toBe('pricing');
-      expect(root(fixture).querySelectorAll('.register-row')).toHaveLength(1);
-      expect(fetchSpy).toHaveBeenCalledTimes(1);
-    });
+    keepsSearchAfterEnter);
 
   it('gives each integration a detail link and only offers review for pending review', async () => {
     const connection = row('protected', 'needs_input',
