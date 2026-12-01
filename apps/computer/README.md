@@ -68,6 +68,8 @@ Not built yet:
 3. **A person uploads a file.** The server scans it and sends accepted bytes to the
    bridge. The bridge places them in the assistant's workspace.
 4. **A computer resumes.** Its disk still holds the assistant's files.
+   A container restart refreshes the supervisor's saved process identity.
+   Only the container's first process can start the supervisor.
    The bridge resends unconfirmed reports without repeating uncertain private work.
 5. **The server asks work to stop.** The computer interrupts the requested work.
    Stopping a private turn clears its buffered reply while other private turns keep

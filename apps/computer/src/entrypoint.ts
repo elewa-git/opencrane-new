@@ -8,7 +8,7 @@ import { prepareTemporaryDirectory } from './display-lock.ts';
 import {
   mkdirSync, lstatSync, openSync, closeSync, fstatSync, fchmodSync, fchownSync,
   constants, symlinkSync, rmSync, readdirSync, writeFileSync, chownSync,
-  readFileSync,
+  readFileSync, ftruncateSync,
 } from 'node:fs';
 import { spawn, type ChildProcess } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
@@ -38,7 +38,22 @@ function recordSupervisorLaunch(): void {
     throw new Error('Supervisor launch identity unavailable');
   }
   const recordPath = '/run/executor/supervisor/supervisor-identity';
-  writeFileSync(recordPath, `${pid} ${startTime}\n`, { flag: 'wx', mode: 0o600 });
+  const flags = constants.O_WRONLY | constants.O_CREAT | constants.O_NOFOLLOW |
+    constants.O_NONBLOCK;
+  const descriptor = openSync(recordPath, flags, 0o600);
+  try {
+    const record = fstatSync(descriptor);
+    if (!record.isFile() || record.uid !== 0 || record.nlink !== 1 ||
+        (record.mode & 0o777) !== 0o600) {
+      throw new Error('Unsafe supervisor launch record');
+    }
+    // Refresh the identity kept by the Pod volume after a container restart.
+    // Require PID 1 above: a concurrent second process must not replace this record.
+    ftruncateSync(descriptor, 0);
+    writeFileSync(descriptor, `${pid} ${startTime}\n`);
+  } finally {
+    closeSync(descriptor);
+  }
 }
 
 function recordBridgeLaunch(child: ChildProcess): void {

@@ -4,5 +4,7 @@ in Organisation settings → Integrations → Web access. A blank list allows ev
 domain. The assistant explains gateway authorisation refusals in plain words.
 Private Memory turns keep web access disabled. The Web access settings buttons
 are at least 44 px high.
+Computers start cleanly after a container restart keeps their supervisor identity
+file. A concurrent second supervisor is still refused.
 The application package checks the current gateway instructions against their
 reviewed source hashes before approving an install.

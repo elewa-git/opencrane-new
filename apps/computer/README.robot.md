@@ -80,10 +80,17 @@ process on every accepted challenge. The checker also measures zero swap in
 the computer container. The proxy check does not make the complete inventory pass.
 
 The root entrypoint saves PID 1 and its Linux start time before starting children.
+The record identifies the current process; it is not a lock. The executor volume
+keeps it when Kubernetes restarts a container in the same Pod. Only PID 1 may
+refresh it. A second supervisor process is refused before writing the record.
+The write checks the open file's owner, permissions and link count before replacing
+its contents. A symbolic link or another unsafe file refuses startup.
 It starts the bridge's native dump-protection service. The collector checks the
 record, process, swap and live protection reply in the owner-selected computer.
 It repeats the check after private memory work; a changed container or root
 process refuses. The packaged-image test uses the production entrypoint.
+`test/supervisor-restart.test.ts` restarts a real container with its runtime files
+kept, checks readiness and the new identity, and checks a concurrent launch refusal.
 
 The image builds the existing native runner protection helper from source. The
 bridge calls it before reading its launch key, starting the proxy or starting
