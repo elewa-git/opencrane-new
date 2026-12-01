@@ -1,4 +1,3 @@
-import { warmUpPackage } from './package-warm-up.ts';
 import type { PackageReview } from './package-review.ts';
 import { execFile } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
@@ -778,7 +777,10 @@ export async function installPackage(valuesFile: string) {
   // Refuse readiness if a computer could now land on a node that missed the pull.
   const latest = computerPullNodes(await checkedKubectl(nodeArgs));
   checkComputerPullCoverage(planned, latest);
-  if (!values.pilotRestore?.enabled) await warmUpPackage(owner, planned);
+  if (!values.pilotRestore?.enabled) {
+    const { warmUpPackage } = await import('./package-warm-up.ts');
+    await warmUpPackage(owner, planned);
+  }
 }
 
 async function waitForPackageDeployments(owner: PackageOwner, providerMode: boolean,
