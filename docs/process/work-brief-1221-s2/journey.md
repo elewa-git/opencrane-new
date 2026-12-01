@@ -1,5 +1,79 @@
 # Gateway web access receipt
 
+## Review fixes for storage and waiting requests
+
+Date: 1 December 2026. Slice 2 of 3; rework round 8 within the owner’s limits
+of 40 hours and 10 rounds. Findings 1, 2, 4 and 5 are addressed in this round.
+Finding 3 remains logged: the admin guards exist and the review showed missing
+coverage, without a demonstrated bypass. The owner excluded those extra tests
+from this round.
+
+**Journey: NOT RUN in this round.** The owner requested focused tests for storage
+and concurrency because the existing journey does not cover those behaviours.
+The earlier fresh-install PASS below remains evidence for that earlier source.
+No dev stack was claimed, and no model calls or extra spending were needed here.
+
+The failing tests were committed first in `78f0eea45`. The fixes are in `e4103c882`.
+Two tests used a disposable Docker container with an actual 8 MiB memory volume. Before the fix, both saw
+`ENOSPC` and no reply. The fifth-request test also failed: four requests finished,
+but the waiting request had no response. Those were expected failures.
+
+The bridge now counts and writes replies one at a time. Successful replies share
+6 MiB; all replies together stay within 7 MiB, including the space reserved for small files.
+The remaining space permits small storage refusals and shell requests. The command
+removes replies after reading them. Unread replies expire after one minute; if
+unread refusals fill the reserve, newer replies replace the oldest ones. A failed
+write removes its partial file before returning a named storage error. A finishing
+fetch also checks for waiting request files, while the four-fetch limit stays in place.
+
+The focused tests cover consecutive and concurrent maximum-size replies, a partial
+write after real storage exhaustion, recovery after space is released, a fifth
+waiting request and named invalid-input and fetch-failure replies. The listed style
+changes expand branches and separate chained calls. Comments explain the shell-file
+checks and the order of replay and final admin checks. README wording describes
+what the settings folder does.
+
+The rebase onto `bfdf8dc11` completed. Both main’s add-on controls and this change’s
+web-domain controls remain in the integration register. The search test checks one
+register read and exactly three requests overall, including the two settings reads.
+
+The first checks also caught an unsupported asynchronous file-stat option and an
+unused exported refusal type. Both were corrected. The first web test run timed
+out while loading the component inside each test. Importing it before the tests
+keeps that loading outside the test clock. Time limits and assertions were retained;
+the search test also checks all three expected requests after the rebase.
+
+Own checks on the fixes:
+
+| Check | Verdict | Evidence |
+| --- | --- | --- |
+| Changed tests twice | PASS | The first broader run passed 105 tests in 495.10 s. The final changed-test run passed 72 tests in 313.73 s. All three storage tests also passed together separately in 5.76 s. |
+| Web tests twice on the committed fixes | PASS | Both final runs passed 63 tests, in 21.76 s and 19.53 s. |
+| Full typecheck | PASS | All workspace, package and dev-stack checks passed. |
+| Event catalogue | PASS | All 178 event types agree. |
+| Knip | PASS | Two existing configuration hints remain. |
+| Changed-file ESLint | PASS | No warnings. |
+| Changelog | PASS | The branch release note is present. |
+| Whole-stream reads | PASS | The recorded counts remain 303 known and 5 rebuild reads. |
+| Focused dependency check | PASS | The request and response modules have no dependency violations. |
+| Markdown | PASS | The complete Markdown check found no issues. |
+| Public privacy and secret scan | PASS | Tracked text is clear of private details; the commit-range secret scan is CLEAN. |
+| Full root suite and full root lint | NOT RUN | Only the requested focused tests and changed-file ESLint ran. |
+| Fresh-install journey for this round | NOT RUN | The owner requested focused proof for the two new behaviours. |
+
+The root runs used `nice -n 10 npx vitest run` with two workers and the shared
+disposable test database. The first run selected `web-storage.test.ts`,
+`web-requests.test.ts`, `web-fetch.test.ts`, `web-template.test.ts`,
+`egress-domains.test.ts`, `egress-admission.test.ts` and `egress-gateway.test.ts`.
+The final changed-test run selected storage, requests and admission. The web runs
+used `nice -n 10 npm run test -w apps/web -- --watch=false` with only `app.spec.ts`
+and `integrations/web-domains.spec.ts` included. Typecheck and lint checks also
+used `nice -n 10`.
+
+Raw gate logs stay outside the repository. Their names include
+`changed-tests-final.log`, `storage-final-1.log`, `web-final.log`,
+`web-final-repeat.log`, `typecheck-final.log`, `eslint.log` and `knip-2.log`.
+
 ## Journey-only run four after the instruction fix
 
 Date: 1 December 2026. **PASS** at 1280 and 390 px. This was a journey-only
