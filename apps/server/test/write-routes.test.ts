@@ -30,13 +30,14 @@ let dbs: Awaited<ReturnType<typeof databases>>;
 
 function collectWriteRoutes(route: RouteOptions) {
   const methods = Array.isArray(route.method) ? route.method : [route.method];
-  for (const method of methods) {
+  for (const registeredMethod of methods) {
+    const method: string = registeredMethod;
     if (readMethods.has(method)) continue;
     // Fail rather than skip a method the request fixture cannot send.
     if (method !== 'POST' && method !== 'PUT' && method !== 'PATCH' && method !== 'DELETE') {
       throw new Error(`The request fixture cannot send ${method} ${route.url}`);
     }
-    const writeRoute = { method, url: route.url };
+    const writeRoute: WriteRoute = { method, url: route.url };
     writeRoutes.push(writeRoute);
   }
 }
