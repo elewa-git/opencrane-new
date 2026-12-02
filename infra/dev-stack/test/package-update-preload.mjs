@@ -72,6 +72,8 @@ originalPod.volumes = originalPod.volumes.filter(withoutWeb);
 originalPod.containers[0].volumeMounts = originalPod.containers[0].volumeMounts.filter(withoutWeb);
 const home = { name: 'home', persistentVolumeClaim: { claimName: 'home-computer-one' } };
 originalPod.volumes[0] = home;
+const homeMount = { name: 'home', mountPath: '/home/agent', subPath: 'member-home' };
+originalPod.containers[0].volumeMounts[0] = homeMount;
 const retiredVolume = { name: 'retired', emptyDir: {} };
 const retiredMount = { name: 'retired', mountPath: '/run/retired' };
 const stalePod = structuredClone(originalPod);
@@ -125,7 +127,10 @@ function snapshot() {
     computerMode: computer.spec.operatingMode, volumes,
     computerPod: computer.spec.podTemplate.spec,
     volumeClaimTemplates: computer.spec.volumeClaimTemplates,
-    expectedPod: { ...targetPod, volumes: [home, ...targetPod.volumes.slice(1)] },
+    expectedPod: {
+      volumes: [home, ...targetPod.volumes.slice(1)],
+      containers: [{ volumeMounts: [homeMount, ...targetPod.containers[0].volumeMounts.slice(1)] }],
+    },
     originalPod,
     locked: existsSync(`${directory}/backup.lock`) };
   writeFileSync(`${directory}/result.json`, JSON.stringify(result));
@@ -202,7 +207,9 @@ function helm(args) {
     installedPod = targetPod;
   }
   if (args.includes('pilotUpdatePaused=false')) {
-    computer.spec.operatingMode = desiredComputerMode;
+    if (condition !== 'worker-does-not-resume') {
+      computer.spec.operatingMode = desiredComputerMode;
+    }
     if (condition === 'added-home' || condition === 'added-home-failed-update') {
       addHome();
     }
@@ -393,6 +400,10 @@ function kubectl(args) {
 }
 
 function checkWorkloadOutcome(args) {
+  if (condition === 'worker-does-not-resume' && args.includes('sandbox/computer-one') &&
+      args.includes('--for=condition=Ready') && computer.spec.operatingMode === 'Suspended') {
+    throw new Error('Fixture computer did not resume');
+  }
   if (condition === 'computer-not-ready' && args.includes('pod/computer-one') &&
       args.includes('--for=condition=Ready') && !failed) {
     failed = true;

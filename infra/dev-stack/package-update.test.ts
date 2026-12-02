@@ -476,3 +476,14 @@ test('the update also replaces volumes on a suspended computer without starting 
   updatesSuspendedComputerVolumes);
 test('a computer readiness failure rolls back its image, volumes and mounts',
   restoresVolumesWhenComputerIsNotReady);
+
+async function failsWhenRunningComputerDoesNotResume() {
+  const result = await updateFixture(false, 'worker-does-not-resume');
+  assert.match(result.output, /revision 2 was restored/u);
+  assert.equal(result.revision, '2');
+  assert.equal(result.computerMode, 'Running');
+  assert.equal(result.locked, false);
+}
+
+test('an update cannot skip readiness while a previously running computer is still suspended',
+  failsWhenRunningComputerDoesNotResume);
