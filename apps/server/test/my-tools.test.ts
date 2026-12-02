@@ -109,43 +109,60 @@ async function ownToolChoices() {
   const { setup, app, profiles } = await listFixture('none');
   const url = `/api/my/tools/${setup.serverId}/permissions`;
   const toolName = setup.before.catalogue!.tools![0]!.name;
-  const anonymous = await app.inject({ url });
+  const anonymousRequest = { url };
+  const anonymous = await app.inject(anonymousRequest);
   expect(anonymous.statusCode).toBe(401);
-  const withoutGrant = await app.inject({ url, headers: headers('bob') });
+  const otherRequest = { url, headers: headers('bob') };
+  const withoutGrant = await app.inject(otherRequest);
   expect(withoutGrant.statusCode).toBe(403);
-  const initial = await app.inject({ url, headers: headers('alice') });
+  const ownRequest = { url, headers: headers('alice') };
+  const initial = await app.inject(ownRequest);
   expect(initial.statusCode, initial.body).toBe(200);
-  expect(personalToolPermissionsSchema.parse(initial.json()).rows).toContainEqual({ toolName, mode: null, sequence: 0 });
+  const initialChoices = personalToolPermissionsSchema.parse(initial.json());
+  const defaultChoice = { toolName, mode: null, sequence: 0 };
+  expect(initialChoices.rows).toContainEqual(defaultChoice);
   const ownHeaders = { ...headers('alice'), origin: new URL(config.redirectUri).origin };
   const otherHeaders = { ...headers('bob'), origin: new URL(config.redirectUri).origin };
   const payload = { toolName, mode: 'block', expectedSequence: 0, commandId: randomUUID() };
-  const wrongOrigin = await app.inject({ method: 'POST', url, headers: headers('alice'), payload });
+  const wrongOriginRequest = { method: 'POST' as const, ...ownRequest, payload };
+  const wrongOrigin = await app.inject(wrongOriginRequest);
   expect(wrongOrigin.statusCode).toBe(403);
-  const saved = await app.inject({ method: 'POST', url, headers: ownHeaders, payload });
+  const saveRequest = { method: 'POST' as const, url, headers: ownHeaders, payload };
+  const saved = await app.inject(saveRequest);
   expect(saved.statusCode, saved.body).toBe(200);
-  expect(saved.json()).toMatchObject({ status: 'appended' });
+  const expectedSave = { status: 'appended' };
+  expect(saved.json()).toMatchObject(expectedSave);
   await profiles.run(personalToolPermissions);
-  const reloaded = await app.inject({ url, headers: headers('alice') });
-  expect(personalToolPermissionsSchema.parse(reloaded.json()).rows).toContainEqual({ toolName, mode: 'block',
-    sequence: receiptSchema.parse(saved.json()).sequence });
+  const reloaded = await app.inject(ownRequest);
+  const reloadedChoices = personalToolPermissionsSchema.parse(reloaded.json());
+  const savedReceipt = receiptSchema.parse(saved.json());
+  const blockedChoice = { toolName, mode: 'block', sequence: savedReceipt.sequence };
+  expect(reloadedChoices.rows).toContainEqual(blockedChoice);
   await setup.grant('bob');
-  const other = await app.inject({ url, headers: headers('bob') });
-  expect(personalToolPermissionsSchema.parse(other.json()).rows).toContainEqual({ toolName, mode: null, sequence: 0 });
-  const snoop = await app.inject({ url: `${url}?memberId=alice`, headers: headers('bob') });
+  const other = await app.inject(otherRequest);
+  const otherChoices = personalToolPermissionsSchema.parse(other.json());
+  expect(otherChoices.rows).toContainEqual(defaultChoice);
+  const snoopRequest = { ...otherRequest, url: `${url}?memberId=alice` };
+  const snoop = await app.inject(snoopRequest);
   expect(snoop.statusCode).toBe(400);
-  const overwrite = await app.inject({ method: 'POST', url, headers: otherHeaders,
-    payload: { ...payload, memberId: 'alice' } });
+  const overwritePayload = { ...payload, memberId: 'alice' };
+  const overwriteRequest = { ...saveRequest, headers: otherHeaders, payload: overwritePayload };
+  const overwrite = await app.inject(overwriteRequest);
   expect(overwrite.statusCode).toBe(400);
-  const ask = { ...payload, mode: 'ask', expectedSequence: receiptSchema.parse(saved.json()).sequence,
+  const ask = { ...payload, mode: 'ask', expectedSequence: savedReceipt.sequence,
     commandId: randomUUID() };
-  const changed = await app.inject({ method: 'POST', url, headers: ownHeaders, payload: ask });
+  const askRequest = { ...saveRequest, payload: ask };
+  const changed = await app.inject(askRequest);
   expect(changed.statusCode, changed.body).toBe(200);
   await profiles.run(personalToolPermissions);
-  const final = await app.inject({ url, headers: headers('alice') });
-  expect(personalToolPermissionsSchema.parse(final.json()).rows).toContainEqual({ toolName, mode: 'ask',
-    sequence: receiptSchema.parse(changed.json()).sequence });
+  const final = await app.inject(ownRequest);
+  const finalChoices = personalToolPermissionsSchema.parse(final.json());
+  const changedReceipt = receiptSchema.parse(changed.json());
+  const askChoice = { toolName, mode: 'ask', sequence: changedReceipt.sequence };
+  expect(finalChoices.rows).toContainEqual(askChoice);
   const stalePayload = { ...payload, commandId: randomUUID() };
-  const stale = await app.inject({ method: 'POST', url, headers: ownHeaders, payload: stalePayload });
+  const staleRequest = { ...saveRequest, payload: stalePayload };
+  const stale = await app.inject(staleRequest);
   expect(stale.statusCode).toBe(409);
 }
 

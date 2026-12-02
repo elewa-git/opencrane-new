@@ -20,9 +20,12 @@ async function personalExecution() {
   const request = { method: 'POST', headers, body };
   const refused = await fetch(url, request);
   expect(refused.status).toBe(403);
-  expect(await refused.json()).toMatchObject({ reason: 'policy_block' });
+  const expectedRefusal = { reason: 'policy_block' };
+  expect(await refused.json()).toMatchObject(expectedRefusal);
   expect(setup.received()).toBe(0);
-  if (blocked.status !== 'appended') throw new Error('Expected saved Block');
+  if (blocked.status !== 'appended') {
+    throw new Error('Expected saved Block');
+  }
   const ask = { ...command, mode: 'ask', expectedSequence: blocked.sequence,
     commandId: randomUUID() };
   const changed = await setPersonalToolChoice(setup.nats.store, setup.binding,
@@ -50,7 +53,8 @@ async function personalExecution() {
   const metadata = { ...parsed.params._meta, callId: 'call_fresh' };
   const argumentsData = { ...parsed.params.arguments, note: 'A different action' };
   const params = { ...parsed.params, arguments: argumentsData, _meta: metadata };
-  const nextBody = JSON.stringify({ ...parsed, id: 'fresh', params });
+  const nextCall = { ...parsed, id: 'fresh', params };
+  const nextBody = JSON.stringify(nextCall);
   const nextRequest = { ...askRequest, body: nextBody };
   const next = await fetch(url, nextRequest);
   const nextApproval = z.object({ approvalId: z.string() }).parse(await next.json());

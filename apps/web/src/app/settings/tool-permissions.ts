@@ -38,7 +38,9 @@ export class ToolPermissions implements OnInit {
   }
 
   protected async save(row: PersonalToolPermission, mode: 'ask' | 'block'): Promise<void> {
-    if (this.saving()) return;
+    if (this.saving()) {
+      return;
+    }
     this.saving.set(true);
     this.message.set('Saving…');
     const command = { toolName: row.toolName, mode, expectedSequence: row.sequence,
@@ -58,8 +60,9 @@ export class ToolPermissions implements OnInit {
         }
         return { ...choice, mode, sequence: receipt.sequence };
       }
-      const rows = this.rows().map(updateChoice);
-      this.rows.set(rows);
+      const currentRows = this.rows();
+      const updatedRows = currentRows.map(updateChoice);
+      this.rows.set(updatedRows);
       this.message.set(`${row.toolName}: ${mode === 'block' ? 'Block' : 'Ask'} saved.`);
     } catch (error) {
       this.failed(error, "We couldn't confirm the change. Reload to check your saved choice.");
@@ -71,6 +74,7 @@ export class ToolPermissions implements OnInit {
   private failed(error: unknown, message: string): void {
     const cause = error instanceof Error ? error.name : 'Unknown';
     console.warn('Tool choices unavailable', { cause });
+    // Prevent another edit until a reload confirms whether the save succeeded.
     this.rows.set([]);
     this.message.set(message);
   }

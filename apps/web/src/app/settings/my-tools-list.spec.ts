@@ -17,7 +17,9 @@ function view(serverId = '') {
   fixture.componentRef.setInput('serverId', serverId);
   fixture.detectChanges();
   const element: unknown = fixture.nativeElement;
-  if (!(element instanceof HTMLElement)) throw new Error('Missing My tools screen');
+  if (!(element instanceof HTMLElement)) {
+    throw new Error('Missing My tools screen');
+  }
   return { fixture, element };
 }
 
@@ -46,7 +48,9 @@ function myToolsList() {
 
   async function toolStatusesAndKeyForm() {
     function read(url: RequestInfo | URL) {
-      if (url === '/api/my/tools') return response({ rows: [personal, ready, unavailable] });
+      if (url === '/api/my/tools') {
+        return response({ rows: [personal, ready, unavailable] });
+      }
       if (url === '/api/my/tools/personal-tool/profiles?limit=20') {
         return response({ rows: [], next: null, complete: true });
       }
@@ -90,8 +94,12 @@ function myToolsList() {
   async function chatLinks() {
     const fetchTools = vi.spyOn(globalThis, 'fetch');
     function read(url: RequestInfo | URL) {
-      if (url === '/api/my/tools') return response({ rows: [personal, unavailable] });
-      return response({ rows: [] });
+      if (url === '/api/my/tools') {
+        const page = { rows: [personal, unavailable] };
+        return response(page);
+      }
+      const emptyPage = { rows: [] };
+      return response(emptyPage);
     }
     fetchTools.mockImplementation(read);
     const { fixture, element } = view('other-tool');
@@ -120,7 +128,9 @@ async function refreshAfterKeySelection() {
       const tool = { ...personal, status: selected ? 'ready' : 'needs_account' };
       return response({ rows: [tool] });
     }
-    if (typeof url !== 'string') return response({}, 404);
+    if (typeof url !== 'string') {
+      return response({}, 404);
+    }
     if (url.endsWith('/profiles?limit=20')) {
       return response({ rows: [], next: null, complete: true });
     }
@@ -150,7 +160,9 @@ async function refreshAfterKeySelection() {
     function keyInput() {
       fixture.detectChanges();
       const input = element.querySelector<HTMLInputElement>('input[type="password"]');
-      if (!input) throw new Error('Missing key form');
+      if (!input) {
+        throw new Error('Missing key form');
+      }
       return input;
     }
     const input = await vi.waitFor(keyInput);
@@ -160,7 +172,9 @@ async function refreshAfterKeySelection() {
       fixture.detectChanges();
       expect(element.textContent).toContain('Needs your account');
       for (const button of element.querySelectorAll('button')) {
-        if (button.textContent?.trim() === 'Use this key') return button;
+        if (button.textContent?.trim() === 'Use this key') {
+          return button;
+        }
       }
       throw new Error('Missing key choice');
     }

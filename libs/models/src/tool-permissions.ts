@@ -33,6 +33,7 @@ export async function setPersonalToolChoice(store: EventStore, binding: Binding,
   memberId: string, serverId: string, raw: unknown) {
   const command = personalToolChoiceSchema.parse(raw);
   const deadline = store.clock.now() + 10_000;
+  // Load tool history before starting the short access check so long histories can finish.
   const policy = await readToolPolicy(store, binding.silo, serverId, deadline);
   function matchesName(tool: { name: string }) {
     return tool.name === command.toolName;
@@ -57,6 +58,7 @@ export async function setPersonalToolChoice(store: EventStore, binding: Binding,
 
 export async function personalToolPolicy(actor: Pick<BudgetActor, 'store' | 'silo'>,
   memberId: string, policy: Awaited<ReturnType<typeof mcpPolicy>>) {
+  // Preserve existing refusals so a personal choice cannot override an admin Block.
   if (policy.outcome === 'deny') {
     return policy;
   }

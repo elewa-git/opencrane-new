@@ -7,23 +7,32 @@ async function savesAndReloads() {
   let sequence = 0;
   function respond(_url: RequestInfo | URL, options?: RequestInit) {
     if (options?.method === 'POST') {
-      if (typeof options.body !== 'string') throw new Error('Expected a JSON command');
+      if (typeof options.body !== 'string') {
+        throw new Error('Expected a JSON command');
+      }
       const command = personalToolChoiceSchema.parse(JSON.parse(options.body));
       expect(command.expectedSequence).toBe(sequence);
       mode = command.mode;
       sequence += 1;
-      return Promise.resolve(new Response(JSON.stringify({ status: 'appended', sequence })));
+      const receipt = { status: 'appended', sequence };
+      const response = new Response(JSON.stringify(receipt));
+      return Promise.resolve(response);
     }
     const rows = [{ toolName: 'search', mode, sequence }];
-    return Promise.resolve(new Response(JSON.stringify({ rows })));
+    const page = { rows };
+    const response = new Response(JSON.stringify(page));
+    return Promise.resolve(response);
   }
-  vi.spyOn(globalThis, 'fetch').mockImplementation(respond);
+  const fetchChoices = vi.spyOn(globalThis, 'fetch');
+  fetchChoices.mockImplementation(respond);
   function open() {
     const fixture = TestBed.createComponent(ToolPermissions);
     fixture.componentRef.setInput('serverId', 'calendar');
     fixture.detectChanges();
     const element: unknown = fixture.nativeElement;
-    if (!(element instanceof HTMLElement)) throw new Error('Missing tool choices');
+    if (!(element instanceof HTMLElement)) {
+      throw new Error('Missing tool choices');
+    }
     return { fixture, element };
   }
   let view = open();

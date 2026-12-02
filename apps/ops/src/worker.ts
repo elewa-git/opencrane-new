@@ -170,7 +170,8 @@ async function runProjectionWorker(projection: Projection, store: EventStore) {
     if (mode === 'mcp-catalogue') {
       await runner.run(connectionProfiles, { signal: stop.signal });
       await runner.run(addonRequests, { signal: stop.signal });
-      await runner.run(personalToolPermissions, { signal: stop.signal });
+      const personalToolOptions = { signal: stop.signal };
+      await runner.run(personalToolPermissions, personalToolOptions);
     }
     if (mode === 'conversations') {
       await runner.run(childRequests, { signal: stop.signal });

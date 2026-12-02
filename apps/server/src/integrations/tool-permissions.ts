@@ -38,19 +38,22 @@ export function registerToolPermissions(app: FastifyInstance, config: AuthConfig
         const result = await setPersonalToolChoice(available.store, available.binding,
           memberId, serverId, request.body);
         if (result.status === 'conflict') {
-          return reply.code(409).send(result);
+          reply.code(409);
+          return reply.send(result);
         }
         if (result.status === 'unavailable') {
           logPersonalConnectionFailure(request, result.cause, 'connection.save');
         }
         if (result.status !== 'appended') {
-          return reply.code(503).send(unavailable);
+          reply.code(503);
+          return reply.send(unavailable);
         }
         return reply.send(result);
       }
       await requirePersonalConnectionAccess(available.store, available.binding, memberId, serverId);
       if (!catalogue) {
-        return reply.code(503).send(unavailable);
+        reply.code(503);
+        return reply.send(unavailable);
       }
       const policy = await catalogue.tools(available.silo, serverId);
       const saved = await readPersonalToolPermissions(available.db, available.silo, memberId, serverId);
@@ -69,16 +72,20 @@ export function registerToolPermissions(app: FastifyInstance, config: AuthConfig
     } catch (error) {
       if (error instanceof MemberRefusal) {
         const refusal = { status: error.status, reason: error.status };
-        return reply.code(error.statusCode).send(refusal);
+        reply.code(error.statusCode);
+        return reply.send(refusal);
       }
       if (error instanceof MemberAccessRefused) {
-        return reply.code(403).send(accessRequired);
+        reply.code(403);
+        return reply.send(accessRequired);
       }
       if (error instanceof z.ZodError) {
-        return reply.code(400).send(invalidInput);
+        reply.code(400);
+        return reply.send(invalidInput);
       }
       logPersonalConnectionFailure(request, error, 'connection.list');
-      return reply.code(503).send(unavailable);
+      reply.code(503);
+      return reply.send(unavailable);
     }
   }
 }

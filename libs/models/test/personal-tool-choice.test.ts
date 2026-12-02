@@ -5,14 +5,17 @@ const tool = { name: 'search', revision: 'a'.repeat(64), reviewed: true,
   costCents: 0 as const, readOnly: true, suggestion: 'allow' as const, mode: 'allow' as const };
 
 function personalBlock() {
-  expect(toolDecision(tool, 'block')).toEqual({ outcome: 'deny', reason: 'policy_block' });
+  const expectedDecision = { outcome: 'deny', reason: 'policy_block' };
+  expect(toolDecision(tool, 'block')).toEqual(expectedDecision);
 }
 function personalAsk() {
-  expect(toolDecision(tool, 'ask')).toEqual({ outcome: 'ask', reason: 'approval_required' });
+  const expectedDecision = { outcome: 'ask', reason: 'approval_required' };
+  expect(toolDecision(tool, 'ask')).toEqual(expectedDecision);
 }
 function adminBlock() {
   const blocked = { ...tool, mode: 'block' as const };
-  expect(toolDecision(blocked, 'ask')).toEqual({ outcome: 'deny', reason: 'policy_block' });
+  const expectedDecision = { outcome: 'deny', reason: 'policy_block' };
+  expect(toolDecision(blocked, 'ask')).toEqual(expectedDecision);
 }
 
 it('refuses a personally blocked tool', personalBlock);

@@ -17,8 +17,8 @@ Assistant computers run in [Kubernetes](../../GLOSSARY.md#kubernetes).
 
 ```mermaid
 flowchart LR
-  ops["apps/ops<br/>background workers"] -->|updates requests and personal tool choices| nats["NATS<br/>event log"]
-  ops -->|keeps jobs and read tables| pg["PostgreSQL<br/>jobs and content"]
+  nats["NATS<br/>event log"] -->|supplies saved changes and personal tool choices| ops["apps/ops<br/>background workers"]
+  ops -->|updates jobs and read tables, including personal tool choices| pg["PostgreSQL<br/>jobs and content"]
   ops -->|checks and updates permissions| fga["OpenFGA<br/>access checks"]
   ops -->|starts and pauses| computer["apps/computer<br/>assistant computers"]
   ops -.-> handlers["libs/handlers<br/>background reactions"]

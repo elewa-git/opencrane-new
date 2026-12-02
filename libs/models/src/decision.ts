@@ -271,7 +271,8 @@ export async function startDecision(
         const reviewedPolicy = await mcpPolicy(
           actor.store, actor.silo, match[1]!, match[2]!, parsed, req.headers, fresh.deadline,
           mcpSender.acknowledged, preparedPersonal);
-        const policy = mcpSender.bindPolicy(await personalToolPolicy(actor, turnToken.requester, reviewedPolicy));
+        const personalPolicy = await personalToolPolicy(actor, turnToken.requester, reviewedPolicy);
+        const policy = mcpSender.bindPolicy(personalPolicy);
         const logicalRequestId = digestContext([actor.silo, turnToken.conversation,
           turnToken.turn, turnToken.thread, callId, match[1], match[2],
           policy.name, policy.args.canonical, policy.revision]);

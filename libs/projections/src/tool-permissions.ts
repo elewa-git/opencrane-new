@@ -13,7 +13,9 @@ async function drop(db: Query) {
   await db.query('DROP TABLE IF EXISTS personal_tool_permissions');
 }
 async function apply(db: Query, event: EventEnvelope, position: number) {
-  if (event.type !== 'permission.tool_mode_set') return;
+  if (event.type !== 'permission.tool_mode_set') {
+    return;
+  }
   const choice = personalToolChoiceDataSchema.parse(event.data);
   await db.query(`INSERT INTO personal_tool_permissions VALUES ($1,$2,$3,$4,$5,$6,$7)
     ON CONFLICT (silo, member_id, server_id, tool_name)
@@ -32,7 +34,8 @@ export async function readPersonalToolPermissions(db: Query, silo: string,
     WHERE silo = $1 AND member_id = $2 AND server_id = $3`, [silo, memberId, serverId]);
   const choices: PersonalToolPermission[] = [];
   for (const row of result.rows) {
-    choices.push({ ...row, sequence: Number(row.sequence) });
+    const choice = { ...row, sequence: Number(row.sequence) };
+    choices.push(choice);
   }
   return choices;
 }
