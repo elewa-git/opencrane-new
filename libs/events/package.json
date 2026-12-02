@@ -16,7 +16,8 @@
     "./lossless-json": "./src/lossless-json.ts",
     "./mcp-catalogue": "./src/mcp-catalogue.ts",
     "./routine-schedule": "./src/routine-schedule.ts",
-    "./session-configuration": "./src/session-configuration.ts"
+    "./session-configuration": "./src/session-configuration.ts",
+    "./bridge-failure-reason": "./src/bridge-failure-reason.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"

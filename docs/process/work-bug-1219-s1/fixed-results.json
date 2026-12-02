@@ -1,0 +1,106 @@
+{
+  "verdict": "PASS",
+  "testedCommit": "b0d800b3480542fe4c76a71fefdd9b07cb71d88e",
+  "slot": 1,
+  "realModel": true,
+  "chargedCentsIncludingOnboarding": 21,
+  "reservedCentsBeforeTeardown": 24,
+  "earlierGatewayAttempt": {
+    "verdict": "FAIL",
+    "chargedCents": 0,
+    "commands": 0,
+    "reason": "Gateway access-and-budget check timed out before a provider call"
+  },
+  "attempts": [
+    {
+      "name": "round-1-1280",
+      "width": 1280,
+      "round": 1,
+      "verdict": "PASS",
+      "executionMode": "memory_free",
+      "completedCommands": 2,
+      "files": [
+        {
+          "name": "Meet_Aster.pptx",
+          "openedInFiles": true,
+          "bytes": 33433,
+          "slides": 4,
+          "deckChecked": true
+        }
+      ]
+    },
+    {
+      "name": "round-1-390",
+      "width": 390,
+      "round": 1,
+      "verdict": "PASS",
+      "executionMode": "memory_free",
+      "completedCommands": 2,
+      "files": [
+        {
+          "name": "meet-aster.pptx",
+          "openedInFiles": true,
+          "bytes": 33686,
+          "slides": 4,
+          "deckChecked": true
+        }
+      ]
+    },
+    {
+      "name": "round-2-1280",
+      "width": 1280,
+      "round": 2,
+      "verdict": "PASS",
+      "executionMode": "memory_free",
+      "completedCommands": 2,
+      "files": [
+        {
+          "name": "meet-aster.pptx",
+          "openedInFiles": true,
+          "bytes": 33843,
+          "slides": 4,
+          "deckChecked": true
+        }
+      ]
+    },
+    {
+      "name": "round-2-390",
+      "width": 390,
+      "round": 2,
+      "verdict": "PASS",
+      "executionMode": "memory_free",
+      "completedCommands": 2,
+      "files": [
+        {
+          "name": "Meet_Aster.pptx",
+          "openedInFiles": true,
+          "bytes": 34016,
+          "slides": 4,
+          "deckChecked": true
+        }
+      ]
+    },
+    {
+      "name": "round-limit-1280",
+      "width": 1280,
+      "round": "limit",
+      "verdict": "PASS",
+      "executionMode": "memory_free",
+      "completedCommands": 0,
+      "clearFailure": true,
+      "failureDetail": "The model reached its response length limit before it could finish. Ask for a smaller reply.",
+      "reasonAfterReload": true
+    },
+    {
+      "name": "round-limit-390",
+      "width": 390,
+      "round": "limit",
+      "verdict": "PASS",
+      "executionMode": "memory_free",
+      "completedCommands": 0,
+      "clearFailure": true,
+      "failureDetail": "The model reached its response length limit before it could finish. Ask for a smaller reply.",
+      "reasonAfterReload": true
+    }
+  ]
+}

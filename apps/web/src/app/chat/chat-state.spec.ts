@@ -513,3 +513,19 @@ function showsAssistantFileOnce() {
   expect(turns[1]?.tools[0]?.detail).toContain('contains macros');
 }
 it('shows one assistant file card and a plain refusal', showsAssistantFileOnce);
+
+function explainsTheModelOutputLimit() {
+  const rows: ChatRow[] = [
+    { id: 'message', position: 1, type: 'message.posted', time: '2026-12-02T08:00:00Z',
+      data: { authorId: 'me', text: 'Make a slide deck' } },
+    { id: 'failed', position: 2, type: 'agent.turn_failed', time: '2026-12-02T08:01:00Z',
+      data: { turnId: 'message', reason: 'model_output_limit' } },
+  ];
+  const turn = transcript(rows, 'me').at(-1);
+  expect(turn?.state).toBe('failed');
+  expect(turn?.tools[0]?.detail).toBe(
+    'The model reached its response length limit before it could finish. Ask for a smaller reply.',
+  );
+}
+
+it('explains the model response length limit in a saved failed turn', explainsTheModelOutputLimit);

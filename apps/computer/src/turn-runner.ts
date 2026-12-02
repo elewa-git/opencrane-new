@@ -1,3 +1,5 @@
+import type { BridgeFailureReason } from '@opencrane/events/bridge-failure-reason';
+import { nativeTurnFailure, nativeTurnTermination, logTurnFailure } from './turn-outcome.ts';
 /* eslint max-lines: ["error", { max: 1001, skipBlankLines: true, skipComments: true }] */
 import { computerSessionConfiguration } from './codex-config.ts';
 import { privateRecall } from './private-recall.ts';
@@ -486,7 +488,7 @@ class TurnRunner {
     return true;
   }
 
-  private failTurn(input: Turn, reason: 'model_error' | 'stop_interrupted' = 'model_error',
+  private failTurn(input: Turn, reason: BridgeFailureReason = 'model_error',
     nativeTermination?: 'turn_completed') {
     if (computerSessionConfiguration(input).process === 'fresh_isolated') this.cancelTurn(input);
     if (!this.isFinished(input.id)) {
@@ -499,6 +501,7 @@ class TurnRunner {
         extra.nativeTermination = nativeTermination;
       }
       if (this.state.refusedTools.has(input.id)) extra.reason = 'restricted_tool_refused';
+      logTurnFailure(input.id, extra.reason ?? reason);
       this.appendReport(input, 'agent.turn_failed', extra);
     }
     this.releaseTurn(input.id);
@@ -1008,8 +1011,7 @@ class TurnRunner {
   private confirmedTerminal(input: Turn, terminal: Record<string, unknown>) {
     const expected = this.state.codexTurns.get(input.id);
     const routineStopping = input.senderAttemptId && this.stoppedTurns.has(input.id);
-    if ((this.gate.closed || routineStopping) && (terminal['id'] !== expected
-      || !['completed', 'interrupted', 'failed'].includes(String(terminal['status'])))) {
+    if ((this.gate.closed || routineStopping) && !nativeTurnTermination(terminal, expected)) {
       return false;
     }
     this.gate.awaitingTerminal.delete(input.id);
@@ -1052,12 +1054,10 @@ class TurnRunner {
     if (!this.confirmedTerminal(input, turn)) return;
     // Retain matched native evidence even when completion arrives before Stop.
     const expected = this.state.codexTurns.get(input.id);
-    const terminalStatus = ['completed', 'interrupted', 'failed'].includes(String(turn['status']));
-    const nativeTermination = expected && turn['id'] === expected && terminalStatus
-      ? 'turn_completed' : undefined;
+    const nativeTermination = nativeTurnTermination(turn, expected);
     if (this.stoppedTurns.has(input.id) || this.state.refusedTools.has(input.id)
       || turn['status'] !== 'completed') {
-      let reason: 'model_error' | 'stop_interrupted' = 'model_error';
+      let reason: BridgeFailureReason = nativeTurnFailure(turn);
       // Keep the existing interrupted outcome for a computer-wide stop as well.
       if (turn['status'] === 'interrupted' && this.state.cancelled.has(input.id)) {
         reason = 'stop_interrupted';

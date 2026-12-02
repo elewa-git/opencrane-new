@@ -46,6 +46,12 @@ as the other computer fixtures do.
 
 ## Command activity reports
 
+Turn failure reports use the shared reasons in
+`@opencrane/events/bridge-failure-reason`. The server saves `model_output_limit`
+when Codex reaches its response length limit. Older `bridge_interrupted` reports
+remain readable. Reports cannot carry raw native errors.
+`test/turn-failure-report.test.ts` checks recording, duplicate reports and history.
+
 The server checks the bridge's optional command activity label against the event
 catalogue before saving it. Older bridge reports without a label remain valid.
 The conversation feed sends the same fixed label to authorised chat readers.
