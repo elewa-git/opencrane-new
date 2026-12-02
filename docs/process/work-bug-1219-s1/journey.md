@@ -98,3 +98,10 @@ copied terminal-status check and the copied reason lists. The runner's existing
 file limit was not raised, and its counted length did not grow. The native test
 uses the existing container helper and a separate probe in the test folder.
 No independent review was run or claimed.
+
+CI on the first pushed commit found that the dependency checker’s separate list
+of public event entry points did not include the newly exported failure reasons.
+A regression test failed for that omission. The checker now allows that declared
+entry and still refuses private event modules. The new test passed twice, and
+`lint:deps` passed. CI and package approvals are being rerun for the corrected
+commit. The failed job log is retained outside Git as `ci-checks-failed.log`.
