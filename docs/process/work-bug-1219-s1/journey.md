@@ -1,8 +1,8 @@
 # Slide deck commands and failure reasons
 
-Date: 2 December 2026. **Journey on a fresh dev stack: NOT RUN.**
-The baseline reproduction is complete. The fixed package is awaiting its image
-checks and exact-commit CI approvals before the acceptance journey.
+Date: 2 December 2026. **Journey on a fresh dev stack: PASS.**
+The fixed package produced four valid decks through the browser. The response
+length explanation also passed at both widths, including after reload.
 
 ## Baseline reproduction
 
@@ -33,7 +33,7 @@ The first turn reproduced command exits 127, 0 and 1. Computer records showed:
 Four requests recovered and made a deck. The fifth, at 390 px, reproduced
 **Reply did not complete · partial reply kept** and **Run interrupted**.
 Codex recorded: `Incomplete response returned, reason: max_output_tokens`.
-Its next tool call was incomplete after 5,942 input bytes. No deck was published
+Its next tool call was incomplete after 5,942 characters, or 5,952 UTF-8 bytes. No deck was published
 for that turn. Failed shell commands had not ended the turn: the next model
 response reached OpenCrane's 2,000-token limit while writing a command.
 The runner discarded the native error and reported `model_error`.
@@ -63,10 +63,77 @@ Package removal and `down.sh --id 1` completed; slot 1 reported `free`.
 
 ## Fixed-package acceptance journey
 
-NOT RUN. The planned browser checks send the same request twice at 1280 px and
-twice at 390 px. Each must open a produced deck in Files, or show a specific,
-plain explanation. A user-triggered response length limit must show its reason
-and keep that reason after reload.
+Tested product commit: `b0d800b3480542fe4c76a71fefdd9b07cb71d88e`.
+[CI](https://github.com/elewa-git/opencrane-new/actions/runs/46851129315),
+[application approval](https://github.com/elewa-git/opencrane-new/actions/runs/46851117383)
+and [scanner approval](https://github.com/elewa-git/opencrane-new/actions/runs/46851124496)
+were green for that exact commit before preparation. Both approval runs still had
+unexpired artifacts. The later receipt commit does not change the tested product.
+
+Slot 1 was free, with no package namespace. Load remained below 6 for over five
+minutes before claiming it. The first claim attempt had returned the generic
+directory refusal without claiming a slot. Port and directory checks passed;
+claiming after the completed wait succeeded. The pilot in slot 2 was left alone.
+Package preparation created a new installation with fresh data. The real-provider
+commands used the same documented fleet-marker and dev-host exceptions as the
+baseline. Installation and `package-check` passed before the browser started.
+The ordinary `status.sh` lists Compose processes as stopped for this Kubernetes
+package; its exit was 1. The package check, not that Compose list, checked the install.
+
+Browser steps:
+
+1. Sign in as the slot owner and configure the real provider. Invite a new member.
+2. As that member, accept the invitation, complete the survey and approve Aster.
+3. Complete welcome onboarding. Open a new conversation for each request below.
+4. Send exactly `make a short slide deck introducing yourself` twice at each width.
+5. Open each deck from Files, download it and check its ZIP integrity and slide XML.
+   All four files contain four slides introducing Aster. All eight commands completed.
+6. At each width, request 1,500 numbered introduction sentences directly in chat.
+   Expand Reply failed, read the response length explanation, reload and read it again.
+   The saved feed and computer logs name `model_output_limit` in both cases.
+
+| Request | Width | Result | Evidence |
+| --- | --- | --- | --- |
+| Deck 1 | 1280 px | PASS: 4 slides, 33,433 bytes | [Files](round-1-1280-preview-0.png) |
+| Deck 1 | 390 px | PASS: 4 slides, 33,686 bytes | [Files](round-1-390-preview-0.png) |
+| Deck 2 | 1280 px | PASS: 4 slides, 33,843 bytes | [Files](round-2-1280-preview-0.png) |
+| Deck 2 | 390 px | PASS: 4 slides, 34,016 bytes | [Files](round-2-390-preview-0.png) |
+| Response limit | 1280 px | PASS: reason retained after reload | [Failure](round-limit-1280-failure-reloaded.png) |
+| Response limit | 390 px | PASS: reason retained after reload | [Failure](round-limit-390-failure-reloaded.png) |
+
+PowerPoint files open in the Files dialog with its existing message to download
+the original file. Rendered PowerPoint slides were not shown or claimed.
+The limit explanation reads: “The model reached its response length limit before
+it could finish. Ask for a smaller reply.” Unknown provider errors still use the
+existing generic failure; private provider text is never shown.
+
+An earlier acceptance attempt failed before running any command. Codex recorded
+a gateway 503, `upstream call timeout`. The gateway recorded that its access-and-budget
+check lost the client after 2,035 ms. Host load had risen above 13. No model call
+was charged. Saved [that failed attempt](earlier-gateway-failure-1280.png) and its
+logs separately, waited for the host to settle, then sent the four deck requests
+in new conversations. The earlier failure is not counted as a passing request.
+No product timeout or retry behaviour changed.
+
+The desktop limit check passed in the UI and after reload. Its extra saved-event
+check initially read only the first 100 rows, before the terminal event. The
+receipt script was corrected to read every page. It confirmed the desktop event
+without another model call, then ran the phone check. The stopped script result
+is retained separately; no failed product condition was changed into a pass.
+
+The [small result file](fixed-results.json) records the six completed checks.
+This fresh package recorded **21 euro cents charged**, including onboarding and
+5 cents for each deck. **24 cents remained reserved** after the two intentional
+response-limit failures. Release of those holds was not observed. Across both
+fresh packages, the recorded charge was **59 cents**, with **38 cents still
+reserved at their respective teardowns**. These are application budget records;
+provider settlement after an incomplete response is outside this change.
+
+Saved startup, service and computer logs, and copied these screenshots before
+teardown. Raw files stay outside Git: `package-up.log`, `*-package.log`,
+`computer-*-codex.jsonl`, `slide-result.json`, `continue-limits.log` and the downloaded
+decks. Package removal and `down.sh --id 1` completed. Slot 1 reported `free`,
+and the temporary slot-1 forwarder was stopped.
 
 ## Own checks
 
@@ -103,8 +170,8 @@ CI on the first pushed commit found that the dependency checker’s separate lis
 of public event entry points did not include the newly exported failure reasons.
 A regression test failed for that omission. The checker now allows that declared
 entry and still refuses private event modules. The new test passed twice, and
-`lint:deps` passed. CI and package approvals are being rerun for the corrected
-commit. The failed job log is retained outside Git as `ci-checks-failed.log`.
+`lint:deps` passed. The final CI and both approvals passed for the corrected
+commit listed above. The failed job log is retained outside Git as `ci-checks-failed.log`.
 
 The next CI run found that the new document tests had not been assigned to the
 computer-image job. An ordinary shard had no computer image, so Docker refused
@@ -113,3 +180,7 @@ missing assignment. The document tests now run in the existing image job and
 are excluded from ordinary shards. The failed job log stays outside Git as
 `ci-test-1-failed.log`. The installed-image checks themselves already passed
 locally; no product change, timeout increase or test skip was needed.
+
+The final CI run passed every job, including both installed document tests in the
+computer-image job. The local dependency-entry test and the 11 CI-selection tests
+passed twice. The change contains 89 added plus deleted lines of shipped code.

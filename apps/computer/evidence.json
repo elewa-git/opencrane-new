@@ -1,6 +1,6 @@
 {
   "date": "2026-12-02",
-  "status": "PARTIAL: image content, licences and installed document tools passed; fresh journey NOT RUN",
+  "status": "PASS: image content, licences, installed document tools and fresh packaged journey",
   "sourceCommit": "a9a7e68542494f60b74d2e073931111caef3fb42",
   "image": "k3d-ocn-registry:5000/opencrane/computer@sha256:78cb7a2d33a2a3af6f287dc6616d278d75657fe05d4bfe6be782bacdef6bff30",
   "releaseDigest": "sha256:78cb7a2d33a2a3af6f287dc6616d278d75657fe05d4bfe6be782bacdef6bff30",
@@ -31,8 +31,15 @@
       "detail": "Both Python names create and reopen a PowerPoint deck through native login-shell commands; Pillow and openpyxl imports also pass."
     },
     "freshPackagedJourney": {
-      "result": "NOT RUN",
-      "receipt": "docs/process/work-bug-1219-s1/journey.md"
+      "result": "PASS",
+      "receipt": "docs/process/work-bug-1219-s1/journey.md",
+      "testedCommit": "b0d800b3480542fe4c76a71fefdd9b07cb71d88e",
+      "deckRequests": 4,
+      "responseLimitChecks": 2,
+      "widths": [
+        1280,
+        390
+      ]
     }
   },
   "sourceFiles": {

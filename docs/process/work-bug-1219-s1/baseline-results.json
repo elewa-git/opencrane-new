@@ -37,6 +37,6 @@
   "missingProgram": "python",
   "hiddenPythonDirectory": "/opt/python/bin",
   "nativeFailure": "Incomplete response returned, reason: max_output_tokens",
-  "truncatedToolCallBytes": 5942,
-  "finalJourney": "NOT RUN"
+  "truncatedToolCallBytes": 5952,
+  "fixedPackageResults": "fixed-results.json"
 }
