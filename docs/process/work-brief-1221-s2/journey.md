@@ -1,5 +1,121 @@
 # Gateway web access receipt
 
+## Packaged fetch replies and current image
+
+Date: 2 December 2026. Rework round 9 within the owner’s limits of 40 hours and
+10 rounds. **Fresh journey: PASS at 1280 and 390 px. Total spend: 26 euro cents.**
+The qualifying fresh installation spent 25 cents. An earlier browser run spent
+1 cent before stopping on an old welcome view. Neither installation retained
+reserved money at its final budget check.
+
+### What changed and what was checked
+
+The shell runs as UID 1001 and reads replies written by the bridge as UID 1000.
+The replies folder has mode 0755, so the shell can read a reply but cannot delete
+it. The failing container test was committed first in `f14f3e6be`; it failed with
+Permission denied. The fix in `fa99863e2` leaves deletion to the bridge’s existing
+one-minute cleanup. The same test returns two pages and a plain refusal.
+It also passed twice using the installed command, without replacement command
+source mounted into the container.
+
+The computer was rebuilt and pinned at
+`sha256:40141ff0e65660e4c1130daae8e9aca712bfe8179abe254a7600401ddfa66d96`.
+It includes the waiting-request scan, bounded reply storage and named refusals.
+The installed content and licence checks passed for all 400 computer components.
+The running computers matched that pin. The command, request handler and response
+module each matched the saved source hash in both computers before chat began.
+
+The final rebase onto main `6dc865eff` completed. Both the gateway and member-budget
+exports remain available. Main’s `ws` security update also needed an image licence
+record update: a real scan found exactly one component change, from ws 8.22.0 to
+8.23.1, still under MIT. All 583 application components passed. Every scanned Debian
+package matched the authenticated Debian main indexes. Exact pins, source labels,
+image identities, scan checksums and licence rules remain required.
+
+The test fixtures now publish complete request files with an atomic rename, as the
+shell does. This removes the observed incomplete-file race. Storage tests run as
+bridge UID 1000 and keep the same 8 MiB volume and storage assertions.
+The permission test runs in CI’s image job, which builds its computer fixture.
+
+### Fresh package and browser journey
+
+The qualifying product source was `09fa2d7c4`. Application approval
+[46776749412](https://github.com/elewa-git/opencrane-new/actions/runs/46776749412)
+and scanner approval
+[46776755315](https://github.com/elewa-git/opencrane-new/actions/runs/46776755315)
+both passed for that exact commit. All four artifacts were checked present and
+unexpired before each package preparation. The installed application digest was
+`sha256:f3f6bae3c6ae5105dcd2d0f2d18cc4ec36630bbe90a634e02a632175c94a977d`.
+
+Only slot 1 was claimed. The resource monitor checked every 30 seconds through busy
+periods and high load. The first claim followed a quiet period ending at 00:41:35 UTC.
+After that installation was removed, the next quiet period began at 01:02:09 UTC;
+the second claim followed its completed five-minute check at 01:07:39 UTC.
+Each package used a new namespace and claims through `package-prepare --id 1`,
+private preparation with the values file given once, and `package-up --id 1`.
+
+The installer used the documented
+`OPENCRANE_ACCEPT_DEV_HOST_RISK=accepted-dev-box-366` exception.
+The fleet marker was unset for individual authorised real-provider package and
+browser commands. The real model checked the replies; settings checks made no
+model calls. All eight required chat prompts were sent once in new conversations
+and kept Memory off. Each consecutive-fetch prompt ran two separate commands;
+each command completed, and both downloaded page titles were “Example Domain”.
+
+| Required check | 1280 px | 390 px |
+| --- | --- | --- |
+| Empty list: fetch and summarise example.com | [PASS](fix5-fetch-1280.png) | [PASS](fix5-fetch-390.png) |
+| Completed fetch appears in Activity | [PASS](fix5-activity-fetch-1280.png) | [PASS](fix5-activity-fetch-390.png) |
+| Admin saves and reloads a list excluding example.com | [PASS](fix5-settings-restricted-1280.png) | [PASS](fix5-settings-restricted-390.png) |
+| Same fetch is refused and explained plainly | [PASS](fix5-refused-1280.png) | [PASS](fix5-refused-390.png) |
+| Refused command appears in Activity | [PASS](fix5-activity-refused-1280.png) | [PASS](fix5-activity-refused-390.png) |
+| Capability answer names web access through the organisation’s gateway | [PASS](fix5-capabilities-1280.png) | [PASS](fix5-capabilities-390.png) |
+| Two fetches in a row both return their pages | [PASS](fix5-consecutive-1280.png) | [PASS](fix5-consecutive-390.png) |
+| Both consecutive commands complete | [PASS](fix5-consecutive-1280-commands.png) | [PASS](fix5-consecutive-390-commands.png) |
+
+**Earlier browser run: FAIL before the required chat prompts.** The saved welcome
+was complete with one saved answer, but the browser script waited on its earlier
+view. A separate read-only browser check showed the completed welcome. The script
+was corrected to reload that completed saved view and keep the completed-page
+assertion. No timeout or assertion was loosened. That installation was removed
+before the qualifying fresh run. The required chat prompt count in the earlier
+run was zero. Its logs and screenshots remain private; examples are
+`attempt1-web-journey-result.json`, `attempt1-journey.log` and
+`attempt1-welcome-observed-390.png`.
+
+**Teardown: PASS.** Each installation saved 25 sanitised service logs before
+`package-down --id 1` and `down.sh --id 1`; both commands exited zero.
+The final slot status is `free`, the package namespace is absent, and the owned
+forwarder stopped. Both computers ended ready with zero restarts. The memory
+worker recorded three restarts during the qualifying run and was ready at final
+collection. Its current log was empty; this journey did not establish their cause.
+
+### Checks for the packaged fetch fix
+
+| Check | Verdict | Evidence |
+| --- | --- | --- |
+| Affected tests after the final rebase, twice | PASS | 28 tests in each run, including the two-user command and member-budget contracts. |
+| Installed computer checks | PASS | Six bridge, supervisor and terminal tests; the separate-user installed-command probe also passed twice. |
+| Chart comparison after the first rebase, twice | PASS | 283 tests per run; the later main change did not alter those files. |
+| CI image-job assignment, twice | PASS | All 11 grouping tests passed in each run. |
+| Package licence tests, twice | PASS | 85 tests per run; five application-approval tests also passed. |
+| Full typecheck after the final rebase | PASS | All workspace, package and dev-stack checks passed. |
+| Events, Knip, changelog and changed-file ESLint | PASS | 178 event types agree; two existing Knip hints; no ESLint warnings. |
+| Package licences and image scan | PASS | All eight roles pass; 400 computer and 583 application components. |
+| Markdown, public privacy and secret scan | PASS | Checked again for this receipt before pushing. |
+| Hosted source CI | PASS | [46776759041](https://github.com/elewa-git/opencrane-new/actions/runs/46776759041) passed on `09fa2d7c4`. |
+| Full local root suite and full local root lint | NOT RUN | Focused tests and changed-file ESLint were used. |
+
+All tests, typechecks, builds and lint commands used `nice -n 10`.
+The focused service tests used the shared disposable test database. Raw logs,
+scans and captures remain outside Git. Relevant files include `permission-red.log`,
+`rebase-tests-1.log`, `rebase-tests-2.log`, `application-inventory-red.log`,
+`application-debian-main.log`, `image-licences-final.log`, `typecheck-rebase.log`,
+`journey.log`, `spending-final.json`, `run-exit.log` and `slot-wait.log`.
+[The small result file](fix5-result.json) records the final checks and integer cents.
+Finding 3’s extra guard-strength tests remain logged under the owner’s instruction.
+The PR remains draft. Earlier runs below are historical.
+
 ## Review fixes for storage and waiting requests
 
 Date: 1 December 2026. Slice 2 of 3; rework round 8 within the owner’s limits

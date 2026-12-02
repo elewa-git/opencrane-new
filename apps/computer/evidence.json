@@ -1,6 +1,6 @@
 {
-  "date": "2026-12-01",
-  "status": "PARTIAL: rebuilt image passes content, licence and separate-user command checks; fresh journey pending",
+  "date": "2026-12-02",
+  "status": "PASS: current image content, licences, installed checks and fresh gateway journey at both widths",
   "sourceCommit": "828af4ba07c3c937996f3da4f04c257dbc790051",
   "image": "k3d-ocn-registry:5000/opencrane/computer@sha256:40141ff0e65660e4c1130daae8e9aca712bfe8179abe254a7600401ddfa66d96",
   "releaseDigest": "sha256:40141ff0e65660e4c1130daae8e9aca712bfe8179abe254a7600401ddfa66d96",
@@ -29,16 +29,22 @@
       "detail": "Installed bridge, capability instructions, resumed personas and supervised web fetch pass; direct shell sockets remain blocked."
     },
     "settings1280And390": {
-      "result": "PARTIAL",
-      "detail": "Earlier screen captures; the current accessible refresh file passed twice. Fresh screens remain NOT RUN."
+      "result": "PASS",
+      "detail": "An admin saved and reloaded the domain restriction at 1280 and 390 px on the fresh package."
     },
     "freshPackagedJourney": {
-      "result": "NOT RUN",
-      "reason": "Waiting for slot 1 and exact-source image approvals."
+      "result": "PASS",
+      "sourceCommit": "09fa2d7c4ed4a256696493bcda0abd6a9c035f44",
+      "receipt": "docs/process/work-brief-1221-s2/fix5-result.json",
+      "detail": "Fetches, Activity, saved domain restrictions, plain refusals, gateway capability wording and two consecutive fetches passed at 1280 and 390 px. Both computers were ready with zero restarts."
     },
     "realModel": {
-      "result": "NOT RUN",
-      "reason": "The fresh packaged journey is pending."
+      "result": "PASS",
+      "qualifiedInstallCents": 25,
+      "firstAttemptCents": 1,
+      "totalCents": 26,
+      "reservedCents": 0,
+      "detail": "The real provider qualified the answers. Settings reads and writes made no model calls. The first browser run stopped on an old welcome view before required chat prompts."
     },
     "supervisorRestart": {
       "result": "PASS",

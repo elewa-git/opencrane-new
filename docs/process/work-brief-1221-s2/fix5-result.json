@@ -1,0 +1,135 @@
+{
+  "verdict": "PASS",
+  "date": "2026-12-02",
+  "sourceCommit": "09fa2d7c4ed4a256696493bcda0abd6a9c035f44",
+  "baseCommit": "6dc865eff6e9038396b02ecda60a507b7151de69",
+  "slot": 1,
+  "freshInstall": true,
+  "widths": [
+    1280,
+    390
+  ],
+  "steps": {
+    "emptyDomainList": "PASS",
+    "welcome": "PASS",
+    "welcomeReload": "PASS",
+    "preChatComputer": "PASS",
+    "fetch-1280": "PASS",
+    "activity-fetch-1280": "PASS",
+    "fetch-390": "PASS",
+    "activity-fetch-390": "PASS",
+    "consecutive-1280": "PASS",
+    "consecutive-390": "PASS",
+    "adminSavedRestriction-1280": "PASS",
+    "adminSavedRestriction-390": "PASS",
+    "adminSavedRestriction": "PASS",
+    "refused-1280": "PASS",
+    "activity-refused-1280": "PASS",
+    "refused-390": "PASS",
+    "activity-refused-390": "PASS",
+    "capabilities-1280": "PASS",
+    "capabilities-390": "PASS",
+    "memoryOff": "PASS"
+  },
+  "requiredPrompts": 8,
+  "executionModes": [
+    "default",
+    "default",
+    "default",
+    "default",
+    "default",
+    "default",
+    "default",
+    "default"
+  ],
+  "computer": {
+    "pin": "k3d-ocn-registry:5000/opencrane/computer@sha256:40141ff0e65660e4c1130daae8e9aca712bfe8179abe254a7600401ddfa66d96",
+    "checkedPods": 2,
+    "assistantBriefExists": true,
+    "installedSourceFilesChecked": 3
+  },
+  "applicationImage": "k3d-ocn-registry:5000/opencrane/package@sha256:f3f6bae3c6ae5105dcd2d0f2d18cc4ec36630bbe90a634e02a632175c94a977d",
+  "approvals": {
+    "applicationRun": 46776749412,
+    "scannerRun": 46776755315,
+    "unexpiredArtifacts": 4,
+    "sourceCiRun": 46776759041,
+    "sourceCi": "PASS"
+  },
+  "consecutiveFetches": {
+    "1280": {
+      "completedCommands": 2,
+      "pageTitles": [
+        "Example Domain",
+        "Example Domain"
+      ]
+    },
+    "390": {
+      "completedCommands": 2,
+      "pageTitles": [
+        "Example Domain",
+        "Example Domain"
+      ]
+    }
+  },
+  "cost": {
+    "firstAttemptCents": 1,
+    "qualifiedInstallCents": 25,
+    "totalCents": 26,
+    "reservedCents": 0
+  },
+  "firstAttempt": {
+    "verdict": "FAIL",
+    "stage": "browser waited on an old welcome view",
+    "requiredPrompts": 0,
+    "savedWelcome": "completed",
+    "teardown": "PASS"
+  },
+  "finalComputers": [
+    {
+      "ready": true,
+      "restarts": 0
+    },
+    {
+      "ready": true,
+      "restarts": 0
+    }
+  ],
+  "otherWorkloadRestarts": [
+    {
+      "workload": "worker-members",
+      "container": "memory",
+      "ready": true,
+      "restarts": 3,
+      "lastExitCode": 1,
+      "lastRestartAt": "2026-12-02T01:18:17Z"
+    }
+  ],
+  "teardown": {
+    "packageDown": "PASS",
+    "slotDown": "PASS",
+    "slotFree": true,
+    "namespaceAbsent": true,
+    "serviceLogsSavedBeforeDown": 25
+  },
+  "screenshots": [
+    "fix5-fetch-1280.png",
+    "fix5-activity-fetch-1280.png",
+    "fix5-settings-unrestricted-1280.png",
+    "fix5-settings-restricted-1280.png",
+    "fix5-refused-1280.png",
+    "fix5-activity-refused-1280.png",
+    "fix5-capabilities-1280.png",
+    "fix5-consecutive-1280.png",
+    "fix5-consecutive-1280-commands.png",
+    "fix5-fetch-390.png",
+    "fix5-activity-fetch-390.png",
+    "fix5-settings-unrestricted-390.png",
+    "fix5-settings-restricted-390.png",
+    "fix5-refused-390.png",
+    "fix5-activity-refused-390.png",
+    "fix5-capabilities-390.png",
+    "fix5-consecutive-390.png",
+    "fix5-consecutive-390-commands.png"
+  ]
+}
