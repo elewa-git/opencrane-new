@@ -49,6 +49,9 @@
               </button>
             }
           </div>
+          @if (tool.status !== 'unavailable') {
+            <oc-tool-permissions [serverId]="tool.serverId" />
+          }
           @if (tool.canManageConnection && activeServerId() === tool.serverId) {
             <oc-tool-connections [serverId]="tool.serverId" [name]="tool.name"
               [canConnect]="tool.status !== 'unavailable'"

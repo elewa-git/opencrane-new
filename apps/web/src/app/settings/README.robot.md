@@ -19,7 +19,10 @@ and the member's status. Connect opens the key form for that server. Manage
 connection opens the member's saved profiles, including after a grant is
 removed. A chat link with `?serverId=<id>` opens the matching row when its
 connection can be managed. Saving a choice or revoking a key refreshes the
-tool statuses. The shared `ui/addon-requests.*` form sends a generated request id,
+tool statuses. `tool-permissions.*` reads and saves the member’s Ask or Block
+choices through `/api/my/tools/:serverId/permissions`. A missing choice shows
+Organisation default. Each save uses the last saved position; a conflict or lost
+reply asks the person to reload before another change. The shared `ui/addon-requests.*` form sends a generated request id,
 name, purpose and optional HTTP(S) link to `/api/my/addon-requests`. The list
 shows only the signed-in member’s requests and their saved outcomes. Refresh
 requests loads later decisions. Added links return to the matching tool.

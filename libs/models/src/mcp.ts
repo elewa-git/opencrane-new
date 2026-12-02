@@ -1,4 +1,4 @@
-import { recordIdSchema } from '@opencrane/events';
+import { effectiveToolMode, recordIdSchema } from '@opencrane/events';
 import { isToolPolicyAvailable } from '@opencrane/projections';
 import { gatewayAdmission } from './gateway-admission.ts';
 import type { GatewayAcknowledgement } from './gateway-delivery.ts';
@@ -97,12 +97,20 @@ function matchesPersonalPolicy(policy: ReturnType<typeof toolPolicyFromRows>,
 }
 export function toolDecision(
   tool: ReturnType<typeof toolPolicyFromRows>['tools'][number] | undefined,
+  personalMode?: 'ask' | 'block' | null,
 ) {
-  const mode = tool?.reviewed ? tool.mode : 'block';
-  if (mode !== 'block' && tool?.costCents !== 0) return { outcome: 'deny', reason: 'unknown_cost' } as const;
-  const outcome = mode === 'block' ? 'deny' : mode;
-  const reason = mode === 'ask' ? 'approval_required' : mode === 'allow' ? 'policy_allow' : 'policy_block';
-  return { outcome, reason } as const;
+  const adminMode = tool?.reviewed ? tool.mode : 'block';
+  const mode = effectiveToolMode(adminMode, personalMode);
+  if (mode === 'block') {
+    return { outcome: 'deny', reason: 'policy_block' } as const;
+  }
+  if (tool?.costCents !== 0) {
+    return { outcome: 'deny', reason: 'unknown_cost' } as const;
+  }
+  if (mode === 'ask') {
+    return { outcome: 'ask', reason: 'approval_required' } as const;
+  }
+  return { outcome: 'allow', reason: 'policy_allow' } as const;
 }
 function reviewMetadata(rows: StoredEvent[], name: string,
   catalogue: ReturnType<typeof mcpServerDiscoveredDataSchema.parse> | null) {

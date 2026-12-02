@@ -1,12 +1,16 @@
+import { z } from 'zod';
+import { personalToolPermissionsSchema } from '@opencrane/protocol';
 import { randomUUID } from 'node:crypto';
 import { changeConnectionSelection, savePersonalKey } from '@opencrane/models';
 import { createLogger } from '@opencrane/observability';
-import { connectMcpCatalogue, connectionProfiles, ProjectionRunner } from '@opencrane/projections';
+import { connectMcpCatalogue, connectionProfiles, personalToolPermissions, ProjectionRunner } from '@opencrane/projections';
 import { expect, it, onTestFinished } from 'vitest';
 import { buildServer } from '../src/server.ts';
 import { integrationSessionHeaders } from './support/integration-session.ts';
 import { personalKeyFixture } from './support/personal-key.ts';
 import { testAuthConfig } from './support/test-auth-config.ts';
+
+const receiptSchema = z.object({ sequence: z.int().positive() });
 
 const config = testAuthConfig({ expectedOrgId: 'org-acme' });
 const headers = integrationSessionHeaders(config);
@@ -23,6 +27,7 @@ async function listFixture(mode: 'personal' | 'none') {
   const logger = createLogger('my-tools-test', { level: 'silent' });
   const profiles = new ProjectionRunner(setup.db, setup.nats.reader, logger);
   await profiles.initialise(connectionProfiles);
+  await profiles.initialise(personalToolPermissions);
   function memberId(_silo: string, _issuer: string, subject: string) {
     return Promise.resolve(subject);
   }
@@ -99,3 +104,66 @@ async function noAccountNeeded() {
 }
 
 it('marks granted tools as ready when no account is needed', noAccountNeeded, 120_000);
+
+async function ownToolChoices() {
+  const { setup, app, profiles } = await listFixture('none');
+  const url = `/api/my/tools/${setup.serverId}/permissions`;
+  const toolName = setup.before.catalogue!.tools![0]!.name;
+  const anonymousRequest = { url };
+  const anonymous = await app.inject(anonymousRequest);
+  expect(anonymous.statusCode).toBe(401);
+  const otherRequest = { url, headers: headers('bob') };
+  const withoutGrant = await app.inject(otherRequest);
+  expect(withoutGrant.statusCode).toBe(403);
+  const ownRequest = { url, headers: headers('alice') };
+  const initial = await app.inject(ownRequest);
+  expect(initial.statusCode, initial.body).toBe(200);
+  const initialChoices = personalToolPermissionsSchema.parse(initial.json());
+  const defaultChoice = { toolName, mode: null, sequence: 0 };
+  expect(initialChoices.rows).toContainEqual(defaultChoice);
+  const ownHeaders = { ...headers('alice'), origin: new URL(config.redirectUri).origin };
+  const otherHeaders = { ...headers('bob'), origin: new URL(config.redirectUri).origin };
+  const payload = { toolName, mode: 'block', expectedSequence: 0, commandId: randomUUID() };
+  const wrongOriginRequest = { method: 'POST' as const, ...ownRequest, payload };
+  const wrongOrigin = await app.inject(wrongOriginRequest);
+  expect(wrongOrigin.statusCode).toBe(403);
+  const saveRequest = { method: 'POST' as const, url, headers: ownHeaders, payload };
+  const saved = await app.inject(saveRequest);
+  expect(saved.statusCode, saved.body).toBe(200);
+  const expectedSave = { status: 'appended' };
+  expect(saved.json()).toMatchObject(expectedSave);
+  await profiles.run(personalToolPermissions);
+  const reloaded = await app.inject(ownRequest);
+  const reloadedChoices = personalToolPermissionsSchema.parse(reloaded.json());
+  const savedReceipt = receiptSchema.parse(saved.json());
+  const blockedChoice = { toolName, mode: 'block', sequence: savedReceipt.sequence };
+  expect(reloadedChoices.rows).toContainEqual(blockedChoice);
+  await setup.grant('bob');
+  const other = await app.inject(otherRequest);
+  const otherChoices = personalToolPermissionsSchema.parse(other.json());
+  expect(otherChoices.rows).toContainEqual(defaultChoice);
+  const snoopRequest = { ...otherRequest, url: `${url}?memberId=alice` };
+  const snoop = await app.inject(snoopRequest);
+  expect(snoop.statusCode).toBe(400);
+  const overwritePayload = { ...payload, memberId: 'alice' };
+  const overwriteRequest = { ...saveRequest, headers: otherHeaders, payload: overwritePayload };
+  const overwrite = await app.inject(overwriteRequest);
+  expect(overwrite.statusCode).toBe(400);
+  const ask = { ...payload, mode: 'ask', expectedSequence: savedReceipt.sequence,
+    commandId: randomUUID() };
+  const askRequest = { ...saveRequest, payload: ask };
+  const changed = await app.inject(askRequest);
+  expect(changed.statusCode, changed.body).toBe(200);
+  await profiles.run(personalToolPermissions);
+  const final = await app.inject(ownRequest);
+  const finalChoices = personalToolPermissionsSchema.parse(final.json());
+  const changedReceipt = receiptSchema.parse(changed.json());
+  const askChoice = { toolName, mode: 'ask', sequence: changedReceipt.sequence };
+  expect(finalChoices.rows).toContainEqual(askChoice);
+  const stalePayload = { ...payload, commandId: randomUUID() };
+  const staleRequest = { ...saveRequest, payload: stalePayload };
+  const stale = await app.inject(staleRequest);
+  expect(stale.statusCode).toBe(409);
+}
+
+it('saves only the signed-in person’s Block or Ask choice', ownToolChoices, 120_000);

@@ -4,7 +4,7 @@
 
 The AI access and spending library for OpenCrane.
 It checks whether an assistant may use an AI model or tool and whether there is enough
-money for the call. It keeps spending limits, tool rules and approvals.
+money for the call. It keeps spending limits, organisation and personal tool rules, and approvals.
 Its running part is the [models process](../../GLOSSARY.md#models-process),
 a separate program started from `apps/server`.
 
@@ -26,7 +26,7 @@ flowchart LR
   computer["apps/computer<br/>assistant computers"] -.-> models
   models <-->|call checks and usage| gateway["agentgateway<br/>AI gateway"]
   models -.-> auth["libs/auth and libs/authz<br/>passes and permissions"]
-  models -.->|saves provider choices and tool checks| store["libs/event-store<br/>saved event log"]
+  models -.->|saves provider choices, tool checks and personal tool rules| store["libs/event-store<br/>saved event log"]
   models -.->|reads spending and decision records| projections["libs/projections<br/>read tables"]
 ```
 
@@ -73,7 +73,8 @@ decline with a reason. These commands save events without granting tool access.
 3. **An admin changes access or spending.** The library checks their rights and saves
    the change as an [event](../../GLOSSARY.md#event). Background workers update
    the permission service and spending read tables from those saved changes.
-4. **An assistant uses a tool.** The library checks the reviewed tool and its rule.
+4. **An assistant uses a tool.** The library checks the reviewed tool, the admin rule
+   and the requester’s own Ask or Block choice. Admin Block always wins.
    A tool that needs approval saves a readable review and can use only its own approval, once.
    Changed access or a blocked tool prevents a new send.
 5. **A person chooses a personal account.** The library checks the saved account and

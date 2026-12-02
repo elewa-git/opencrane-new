@@ -163,3 +163,6 @@ export { storageSafeTextSchema, conversationProseSchema, readConversationProse }
 
 export { addonRequestInputSchema, addonDecisionInputSchema,
   addonRequestedDataSchema, addonDecidedDataSchema } from './addon-requests.ts';
+
+export { personalToolChoiceSchema, personalToolChoiceDataSchema, effectiveToolMode }
+  from './tool-permissions.ts';

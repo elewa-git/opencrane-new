@@ -168,7 +168,7 @@ async function selectsRecall() {
   expect(tools[0]).toMatchObject({ serverId: 'memory', connectionId: 'server',
     serverInfo: { name: 'OpenCrane memory', version: '1' },
     definitions: [definition], modes: { recall: 'allow' } });
-  expect(input.readServer).toHaveBeenCalledExactlyOnceWith('memory');
+  expect(input.readServer).toHaveBeenCalledExactlyOnceWith('memory', 'alice');
   expect(input.canUse.mock.calls).toEqual([
     ['memory', 'person', 'alice'], ['memory', 'assistant', 'assistant'],
   ]);

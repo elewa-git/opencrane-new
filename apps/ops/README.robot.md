@@ -1285,6 +1285,8 @@ See the [server contract](../server/README.robot.md#saved-routine-stop-recovery)
 
 ## Add-on request worker
 
-The `mcp-catalogue` worker also initialises and runs `addonRequests`. Its read
+The `mcp-catalogue` worker also initialises and runs `addonRequests` and
+`personalToolPermissions`. Personal choices are keyed by silo, member, server
+and tool. The table keeps the latest mode, event position and saved time. Its read
 table records requests and their final decisions; replay does not add tools or
 grant access. The server has read-only access to this table.

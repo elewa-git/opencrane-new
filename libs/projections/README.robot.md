@@ -1,5 +1,13 @@
 # Projections
 
+## Personal tool choices
+
+`personalToolPermissions` stores `permission.tool_mode_set` in
+`personal_tool_permissions`, keyed by silo, member, server and tool. The normal
+projection runner applies changes in event order and saves its position with them.
+`readPersonalToolPermissions` returns only one member’s choices for one server.
+Settings reads this table; call decisions read the latest choice event directly.
+
 For people, read [README.md](README.md) first.
 
 The audit read accepts one `family` key and expands it to all event prefixes

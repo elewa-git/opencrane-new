@@ -1,3 +1,4 @@
+import { personalToolChoiceDataSchema } from './tool-permissions.ts';
 import { recordIdSchema } from './ids.ts';
 import { z } from 'zod';
 import * as connections from './connections.ts';
@@ -27,6 +28,10 @@ export const mcpOAuthConfigurationDataSchema = z.discriminatedUnion('status', [
 ]);
 
 export const mcpEvents = [
+  event('permission.tool_mode_set', 'permission',
+    'A person chose Ask or Block for one tool in all their chats.',
+    personalToolChoiceDataSchema, { memberId: 'alice', serverId: 'mcp_1',
+      toolName: 'search', mode: 'ask', expectedSequence: 0 }),
   event('mcp.oauth_configuration_recorded', 'mcp',
     'A trusted settings editor started or finished one OAuth configuration change.',
     mcpOAuthConfigurationDataSchema,

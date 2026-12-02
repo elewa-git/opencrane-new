@@ -24,7 +24,7 @@ flowchart LR
   server -->|reads tables| postgres["PostgreSQL<br/>read tables"]
   server -->|signs people in| zitadel["Zitadel<br/>sign-in service"]
   server -->|checks chat and other permissions| openfga["OpenFGA<br/>permissions service"]
-  server -.->|checks calls, approvals and chat default choices| models["libs/models<br/>AI access rules"]
+  server -.->|checks calls, approvals and personal tool choices| models["libs/models<br/>AI access rules"]
 ```
 
 ## What it is responsible for
@@ -35,6 +35,7 @@ flowchart LR
 - Carry personal assistant assignments, chat messages, live replies, stops and tool approvals.
 - Deliver the owner's approved onboarding persona to their personal Memory-free assistant.
 - Show each signed-in member their own budget and model use, tools and connection status.
+- Save their own Ask or Block choice for each tool and apply it to later chat calls.
 - Check and scan files before storing them or passing them to a computer.
 - Check chat access before opening a desktop view or saving a screenshot.
   Refuse signed-out view requests without adding events, and audit signed-in refusals.

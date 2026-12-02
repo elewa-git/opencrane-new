@@ -1,0 +1,91 @@
+import type { AuthConfig } from '@opencrane/auth';
+import { MemberAccessRefused, requirePersonalConnectionAccess, setPersonalToolChoice }
+  from '@opencrane/models';
+import { readPersonalToolPermissions } from '@opencrane/projections';
+import { personalToolPermissionsSchema, recordIdSchema }
+  from '@opencrane/protocol';
+import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
+import { z } from 'zod';
+import { requireMember, MemberRefusal } from '../members/guard.ts';
+import type { GroupOptions } from '../members/group-routes.ts';
+import type { IntegrationOptions } from './routes.ts';
+import { invalidBody } from './instance-routes.ts';
+import { personalConnectionRefusal, logPersonalConnectionFailure }
+  from './personal-connection-failure.ts';
+
+const parameters = z.strictObject({ serverId: recordIdSchema });
+const emptyQuery = z.strictObject({});
+const unavailable = personalConnectionRefusal('unavailable', 'unavailable');
+const accessRequired = personalConnectionRefusal('access_required');
+const invalidInput = personalConnectionRefusal('invalid_input');
+
+export function registerToolPermissions(app: FastifyInstance, config: AuthConfig,
+  options?: GroupOptions, catalogue?: IntegrationOptions['catalogue']) {
+  const url = '/api/my/tools/:serverId/permissions';
+  app.get(url, handler);
+  const postOptions = { bodyLimit: 4096, errorHandler: invalidBody };
+  app.post(url, postOptions, handler);
+
+  async function handler(request: FastifyRequest, reply: FastifyReply) {
+    try {
+      const write = request.method === 'POST';
+      const checks = { write };
+      const context = await requireMember(request, reply, config, options, checks);
+      const { memberId, options: available } = context;
+      const { serverId } = parameters.parse(request.params);
+      emptyQuery.parse(request.query);
+      if (write) {
+        const result = await setPersonalToolChoice(available.store, available.binding,
+          memberId, serverId, request.body);
+        if (result.status === 'conflict') {
+          reply.code(409);
+          return reply.send(result);
+        }
+        if (result.status === 'unavailable') {
+          logPersonalConnectionFailure(request, result.cause, 'connection.save');
+        }
+        if (result.status !== 'appended') {
+          reply.code(503);
+          return reply.send(unavailable);
+        }
+        return reply.send(result);
+      }
+      await requirePersonalConnectionAccess(available.store, available.binding, memberId, serverId);
+      if (!catalogue) {
+        reply.code(503);
+        return reply.send(unavailable);
+      }
+      const policy = await catalogue.tools(available.silo, serverId);
+      const saved = await readPersonalToolPermissions(available.db, available.silo, memberId, serverId);
+      const rows = [];
+      for (const tool of policy?.tools ?? []) {
+        function matchesTool(choice: { toolName: string }) {
+          return choice.toolName === tool.name;
+        }
+        const choice = saved.find(matchesTool);
+        const selected = choice ?? { toolName: tool.name, mode: null, sequence: 0 };
+        rows.push(selected);
+      }
+      const page = { rows };
+      const result = personalToolPermissionsSchema.parse(page);
+      return reply.send(result);
+    } catch (error) {
+      if (error instanceof MemberRefusal) {
+        const refusal = { status: error.status, reason: error.status };
+        reply.code(error.statusCode);
+        return reply.send(refusal);
+      }
+      if (error instanceof MemberAccessRefused) {
+        reply.code(403);
+        return reply.send(accessRequired);
+      }
+      if (error instanceof z.ZodError) {
+        reply.code(400);
+        return reply.send(invalidInput);
+      }
+      logPersonalConnectionFailure(request, error, 'connection.list');
+      reply.code(503);
+      return reply.send(unavailable);
+    }
+  }
+}

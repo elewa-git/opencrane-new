@@ -33,6 +33,7 @@ import { requireCurrentComputer, requireRecordedActiveTurn, requireSharedTurnToo
 import { legacyTurnSchema, requireManagedTurnClaims,
   requireModelRoute, knownDecisionRoute }
   from './decision-turn-token.ts';
+import { personalToolPolicy } from './tool-permissions.ts';
 import { mcpPolicy, parseMcpCall, requireMcpThread } from './mcp.ts';
 import { preparePersonalCall, type PersonalToolContext } from './personal-tool-context.ts';
 import type { toolCredentialReleaseSchema } from '@opencrane/events';
@@ -270,7 +271,8 @@ export async function startDecision(
         const reviewedPolicy = await mcpPolicy(
           actor.store, actor.silo, match[1]!, match[2]!, parsed, req.headers, fresh.deadline,
           mcpSender.acknowledged, preparedPersonal);
-        const policy = mcpSender.bindPolicy(reviewedPolicy);
+        const personalPolicy = await personalToolPolicy(actor, turnToken.requester, reviewedPolicy);
+        const policy = mcpSender.bindPolicy(personalPolicy);
         const logicalRequestId = digestContext([actor.silo, turnToken.conversation,
           turnToken.turn, turnToken.thread, callId, match[1], match[2],
           policy.name, policy.args.canonical, policy.revision]);
