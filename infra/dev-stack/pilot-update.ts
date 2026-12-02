@@ -165,6 +165,8 @@ async function applyUpdateImages(owner: PackageOwner, record: UpdateRecord,
   await releaseCommand(owner, [...upgradeArguments, '--set', 'pilotUpdatePaused=true'], timeout);
   await ownedKubectl(owner, ['-n', owner.namespace, 'wait', '--for=delete', 'pod',
     '-l', 'app in (server,worker-dispatcher,worker-computers)', '--timeout=60s'], 70_000);
+  // Wait until writers have stopped before recording the final computer list.
+  // Save their original images before replacing templates so rollback can restore them.
   await refreshComputers(owner, record.computers);
   await saveUpdateRecord(record);
   await configureComputerGateway(owner);

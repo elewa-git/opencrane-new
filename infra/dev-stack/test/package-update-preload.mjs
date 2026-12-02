@@ -61,7 +61,9 @@ if (condition === 'recovery') {
   values.pilotRestore = { enabled: true };
 }
 const chartText = readFileSync('infra/package/chart/templates/computer.yaml', 'utf8');
-const templateText = chartText.split('\n---')[0].replace(/\{\{.*?\}\}/gu, 'fixture');
+const chartDocuments = chartText.split('\n---');
+const firstChartDocument = chartDocuments[0];
+const templateText = firstChartDocument.replace(/\{\{.*?\}\}/gu, 'fixture');
 const template = JSON.parse(templateText);
 const targetPod = template.spec.podTemplate.spec;
 const originalPod = structuredClone(targetPod);

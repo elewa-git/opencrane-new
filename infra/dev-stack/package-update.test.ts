@@ -66,10 +66,20 @@ async function updateFixture(fail: boolean, condition = '', options: FixtureOpti
     }
     const output = await execute(process.execPath, args, { env, timeout: 30_000 });
     const text = await readFile(join(directory, 'result.json'), 'utf8');
-    const result = JSON.parse(text) as { gateway: string; revision: string;
-      computerImage: string; computerMode: string; computerPod: PodVolumes; computerPods: PodVolumes[];
-      expectedPod: PodVolumes; originalPod: PodVolumes; volumeClaimTemplates: object[]; calls: string[][]; locked: boolean;
-      volumes: Array<{ metadata: { name: string; uid: string } }> };
+    const result = JSON.parse(text) as {
+      gateway: string;
+      revision: string;
+      computerImage: string;
+      computerMode: string;
+      computerPod: PodVolumes;
+      computerPods: PodVolumes[];
+      expectedPod: PodVolumes;
+      originalPod: PodVolumes;
+      volumeClaimTemplates: object[];
+      calls: string[][];
+      locked: boolean;
+      volumes: Array<{ metadata: { name: string; uid: string } }>;
+    };
     return { ...result, output: output.stdout };
   } finally {
     await rm(directory, { recursive: true, force: true });
