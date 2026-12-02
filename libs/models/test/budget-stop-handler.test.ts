@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { conversations } from '@opencrane/projections';
+import { conversations, type Query } from '@opencrane/projections';
 import { z } from 'zod';
 import type { EventEnvelope } from '@opencrane/events';
 import { budgetStopHandler, history, priceTableId } from '../src/index.ts';
@@ -77,6 +77,20 @@ async function waitsForIndex() {
   expect(await records()).toHaveLength(1);
 }
 it('retries while the conversation index has not passed the stop', waitsForIndex);
+
+async function usesContentDatabase() {
+  const event = await stop();
+  await setup.runner.run(conversations);
+  async function refuseQueueRead() {
+    throw new Error('The handler queue cannot read conversations');
+  }
+  const queue: Query = { query: refuseQueueRead };
+  const handler = budgetStopHandler(setup.nats.store, setup.db);
+  await handler.handle(event, queue);
+  expect(await records()).toHaveLength(1);
+}
+
+it('reads conversations from the content database instead of the handler queue', usesContentDatabase);
 
 async function queuesAndRecovers() {
   const queued = await setup.append('conversation-conversation', 'message.posted', {
