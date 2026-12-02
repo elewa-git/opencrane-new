@@ -18,7 +18,7 @@ in the recorded Kubernetes cluster.
 flowchart LR
   stack["infra/dev-stack<br/>slot ownership and host timer"] --> package["infra/package<br/>Helm install, update and rollback"]
   ci["GitHub packaging job<br/>approved images"] --> package
-  package --> apps["Apps and assistant computers<br/>sign-in, chat, web requests and spending"]
+  package -->|installs apps and updates computer volumes| apps["Apps and assistant computers<br/>sign-in, chat, web requests and spending"]
   tailnet["Pilot users<br/>Tailscale Serve"] -->|through the loopback forwarder| apps
   package -->|starts services, warms the install and refreshes the scanner| services["Private databases, event log,<br/>keys, file store and scanner"]
   apps --> models["Model gateway"]
@@ -106,9 +106,11 @@ Not built yet:
    personas, surviving facts and files. Missing keys or current deletion evidence
    keep the site closed. Workers and effects remain stopped.
 10. **An operator updates a pilot.** A new verified backup comes first. The approved
-   images replace the running images and restart computers with their saved files.
+   images replace the running images. Existing computers receive the current temporary
+   volumes and mounts, then restart with their saved home files.
    Warm-up runs again before the update reports ready. A failed warm-up reports its step.
-   A failed health check restores the previous images while their scanner approval is valid.
+   A computer that cannot become ready fails the update. A failed health check restores
+   the previous images, volumes and mounts while their scanner approval is valid.
    An operator can resume an interrupted rollback using the saved update record.
    New computer homes are kept. Fleet tasks cannot run either command.
    An older pilot is updated before its scanner timer is installed.

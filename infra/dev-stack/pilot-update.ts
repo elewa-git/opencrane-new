@@ -12,7 +12,7 @@ import { directory, root } from './config.ts';
 import { readBoundedJson, readBoundedText } from './bounded-input.ts';
 import { backupBeforeUpdate, requireIdleBackup, updateBackupLock } from './pilot-update-backup.ts';
 import { checkScanner, checkUpdateScanners } from './pilot-update-scanner.ts';
-import { checkComputerImages, recordComputers, replaceComputerImages,
+import { checkComputerImages, recordComputers, refreshComputers, replaceComputerTemplates,
   type SavedComputer } from './pilot-computers.ts';
 import { command, configureComputerGateway, installedValues, ownedKubectl,
   releaseCommand, waitForPilot, type PackageOwner } from './packaged.ts';
@@ -131,7 +131,7 @@ async function restoreRelease(owner: PackageOwner, record: UpdateRecord) {
   await releaseCommand(owner, ['rollback', owner.release, record.revision, '--history-max', '0',
     '--wait=false'], 180_000);
   await configureComputerGateway(owner);
-  await replaceComputerImages(owner, record.computers);
+  await replaceComputerTemplates(owner, record.computers);
   await ownedKubectl(owner, ['-n', owner.namespace, 'scale', 'deployment/worker-computers',
     '--replicas=1']);
   await checkPilotHealth(owner);
@@ -165,8 +165,10 @@ async function applyUpdateImages(owner: PackageOwner, record: UpdateRecord,
   await releaseCommand(owner, [...upgradeArguments, '--set', 'pilotUpdatePaused=true'], timeout);
   await ownedKubectl(owner, ['-n', owner.namespace, 'wait', '--for=delete', 'pod',
     '-l', 'app in (server,worker-dispatcher,worker-computers)', '--timeout=60s'], 70_000);
+  await refreshComputers(owner, record.computers);
+  await saveUpdateRecord(record);
   await configureComputerGateway(owner);
-  await replaceComputerImages(owner, record.computers, image);
+  await replaceComputerTemplates(owner, record.computers, image);
   await releaseCommand(owner, [...upgradeArguments, '--set', 'pilotUpdatePaused=false'], timeout);
   await configureComputerGateway(owner);
   await checkPilotHealth(owner);
@@ -213,7 +215,12 @@ export async function updatePilot(owner: PackageOwner, previous: string, setting
         await restoreRelease(owner, record);
         releaseBackupLock = true;
       } catch (rollback) {
-        throw new AggregateError([cause, rollback], 'Pilot update and rollback could not be confirmed');
+        const rollbackFailure = { err: rollback };
+        logger.error(rollbackFailure, 'Pilot rollback failed');
+        const errors = [cause, rollback];
+        const errorOptions = { cause: rollback };
+        throw new AggregateError(errors, 'Pilot update and rollback could not be confirmed',
+          errorOptions);
       }
       if (cause instanceof ComputerImagePullRefused) {
         throw cause;

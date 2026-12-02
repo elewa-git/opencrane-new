@@ -42,6 +42,16 @@ publication described in the [package notes](../package/README.robot.md#packaged
 `package-upgrade` verifies a new copied backup before applying the exact-source
 approved images. It records the installation IDs, volumes, earlier images and
 computers, holds the backup lock, repairs the gateway and checks health.
+After Helm installs the new SandboxTemplate, `replaceComputerTemplates` stops each
+recorded Sandbox and replaces its pod template's volumes and container mounts from
+that template. Entries named `home` retain their existing values; the command never
+patches `volumeClaimTemplates`. It updates suspended computers too and leaves the
+worker to choose their operating mode from the saved events. Once the new release
+has stopped the server and workers, the command adds any computers created during
+the build and records which are still running. Those Sandboxes and their
+replacement Pods must become Ready and pass the image-digest check or the update
+fails, even if the worker has not resumed them when the checks start. Rollback uses the
+same replacement function with the restored release's SandboxTemplate.
 A failed update returns automatically to those recorded images while their scanner
 approval is valid. The update allows an expired installed scanner only when every
 other check passes and the target has a fresh approval and the refresh layout.

@@ -1309,16 +1309,23 @@ The command checks scheduled and manual backup Jobs. It then holds the backup
 volume's exclusive lock so a new manual or scheduled backup cannot overlap Helm.
 A Job that starts while this update holds the lock cannot capture data and does
 not block recovery. A real capture or another operation's lock still refuses it.
-The first Helm update keeps the server and workers stopped. Computers stop,
-receive the new image and retain their home volume. The second Helm update starts
-services. Both updates reapply the private computer gateway address, because Helm
+The first Helm update keeps the server and workers stopped. The command then adds
+computers created during the image build and records which are running. A computer
+that became idle during the build can stay asleep. Computers stop, then receive
+the new image, volumes and mounts from the installed SandboxTemplate.
+Each computer keeps its own home volume and mount. Its `volumeClaimTemplates`
+are never patched. Suspended computers receive the new template too.
+The second Helm update starts services. Both updates reapply the private computer gateway address, because Helm
 otherwise resets it to the chart placeholder. The command checks deployment
 readiness, server and model health, actual running computer digests and the IDs
 of every recorded volume. New computer homes created after restart are retained
 and do not change the recorded installation.
 
 If applying an image or checking readiness fails, the command automatically
-returns to the recorded revision and each computer's earlier image. The restarted
+returns to the recorded revision and each computer's earlier image. It also restores
+the volumes and mounts from that release's SandboxTemplate, keeping the home.
+It waits for the recorded running Sandboxes and their replacement Pods to become Ready. A computer that stays suspended or
+cannot become Ready fails the update like any other failed health check. The restarted
 computer worker uses the saved events to decide which computers should run or sleep.
 It reapplies the gateway and checks health and the recorded identities again.
 An unconfirmed return keeps the backup lock and reports failure. Preserve the
