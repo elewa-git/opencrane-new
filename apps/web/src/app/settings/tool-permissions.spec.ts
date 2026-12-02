@@ -74,16 +74,21 @@ it('saves Block and Ask and shows each choice after returning', savesAndReloads)
 async function showsSavedAllow() {
   const rows = [{ toolName: 'search', mode: 'allow', sequence: 10 }];
   function respond() {
-    return Promise.resolve(Response.json({ rows }));
+    const page = { rows };
+    const response = Response.json(page);
+    return Promise.resolve(response);
   }
-  vi.spyOn(globalThis, 'fetch').mockImplementation(respond);
+  const fetchChoices = vi.spyOn(globalThis, 'fetch');
+  fetchChoices.mockImplementation(respond);
   const fixture = TestBed.createComponent(ToolPermissions);
   fixture.componentRef.setInput('serverId', 'calendar');
   fixture.detectChanges();
   await fixture.whenStable();
   fixture.detectChanges();
   const element: unknown = fixture.nativeElement;
-  if (!(element instanceof HTMLElement)) throw new Error('Missing tool choices');
+  if (!(element instanceof HTMLElement)) {
+    throw new Error('Missing tool choices');
+  }
   const root = element;
   function loaded() {
     fixture.detectChanges();

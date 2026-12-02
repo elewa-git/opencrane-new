@@ -144,7 +144,9 @@ export class ApprovalCards implements OnDestroy {
     mode?: 'allow' | 'block'): Promise<void> {
     // A poll may have replaced the card after its click handler was created.
     const card = this.findCard(heldCard.approvalId);
-    if (!card || !this.canStartDecision(card, decision, mode)) return;
+    if (!card || !this.canStartDecision(card, decision, mode)) {
+      return;
+    }
     const conversationId = this.conversationId();
     const submitting: LocalState = { kind: 'submitting', decision };
     this.setState(card.approvalId, submitting);
@@ -152,9 +154,13 @@ export class ApprovalCards implements OnDestroy {
     const version = this.conversationVersion;
     try {
       if (mode) {
+        // Save the lasting choice before deciding this action so an unconfirmed save
+        // cannot approve it.
         const saved = await saveApprovalToolChoice(card, mode);
         if (!isCurrentConversation(conversationId, this.conversationId(), version,
-          this.conversationVersion)) return;
+          this.conversationVersion)) {
+          return;
+        }
         if (!saved.ok) {
           await this.applyDecisionResponse(saved, card, decision, fromDrawer, conversationId);
           return;
@@ -166,7 +172,9 @@ export class ApprovalCards implements OnDestroy {
         body: JSON.stringify(command) };
       const response = await fetch(`/api/conversations/${conversationId}/approvals`, request);
       if (!isCurrentConversation(conversationId, this.conversationId(), version,
-        this.conversationVersion)) return;
+        this.conversationVersion)) {
+        return;
+      }
       await this.applyDecisionResponse(response, card, decision, fromDrawer, conversationId);
     } catch (error) {
       const cause = error instanceof Error ? error.name : 'Unknown';
@@ -177,13 +185,25 @@ export class ApprovalCards implements OnDestroy {
   }
 
   private canStartDecision(card: ApprovalCard, decision: Decision, mode?: 'allow' | 'block'): boolean {
-    if (mode && !canSaveApprovalToolChoice(card, mode)) return false;
-    if (decision === 'approved' && !this.canApprove(card)) return false;
-    if (decision === 'rejected' && !this.canDeny(card)) return false;
+    if (mode && !canSaveApprovalToolChoice(card, mode)) {
+      return false;
+    }
+    if (decision === 'approved' && !this.canApprove(card)) {
+      return false;
+    }
+    if (decision === 'rejected' && !this.canDeny(card)) {
+      return false;
+    }
     const state = this.localState(card);
-    if (this.isBlocked(card) || card.state !== 'requested') return false;
-    if (!state) return true;
-    if (state.kind === 'step_up') return decision === 'rejected';
+    if (this.isBlocked(card) || card.state !== 'requested') {
+      return false;
+    }
+    if (!state) {
+      return true;
+    }
+    if (state.kind === 'step_up') {
+      return decision === 'rejected';
+    }
     return state.kind === 'not_recorded' || state.kind === 'conflict'
       || state.kind === 'still_open' || state.kind === 'conflict_still_open';
   }

@@ -20,21 +20,32 @@ async function openPrompt(canAllowAlways = true, saveStatus = 200) {
       data: '{}', destination: 'Delivery service', account: 'No account', consequence: 'Changes it.' } };
   function respond(input: RequestInfo | URL, options?: RequestInit) {
     if (options?.method === 'POST') {
-      if (typeof options.body !== 'string') throw new Error('Expected a JSON command');
+      if (typeof options.body !== 'string') {
+        throw new Error('Expected a JSON command');
+      }
       const raw: unknown = JSON.parse(options.body);
-      const body = z.record(z.string(), z.unknown()).parse(raw);
+      const bodySchema = z.record(z.string(), z.unknown());
+      const body = bodySchema.parse(raw);
       const url = input instanceof Request ? input.url : input.toString();
-      posts.push({ url, body });
+      const post = { url, body };
+      posts.push(post);
       if (url.endsWith('/permissions')) {
         const receipt = { status: 'appended', sequence: 13 };
-        return Promise.resolve(Response.json(receipt, { status: saveStatus }));
+        const responseOptions = { status: saveStatus };
+        const response = Response.json(receipt, responseOptions);
+        return Promise.resolve(response);
       }
       card.state = body['decision'] === 'approved' ? 'approved' : 'denied';
-      return Promise.resolve(Response.json({ status: 'appended' }));
+      const receipt = { status: 'appended' };
+      const response = Response.json(receipt);
+      return Promise.resolve(response);
     }
-    return Promise.resolve(Response.json({ cards: [card], csrf: 'token' }));
+    const page = { cards: [card], csrf: 'token' };
+    const response = Response.json(page);
+    return Promise.resolve(response);
   }
-  vi.spyOn(globalThis, 'fetch').mockImplementation(respond);
+  const fetchChoices = vi.spyOn(globalThis, 'fetch');
+  fetchChoices.mockImplementation(respond);
   const fixture = TestBed.createComponent(ApprovalCards);
   fixture.componentRef.setInput('conversationId', 'chat');
   fixture.componentRef.setInput('viewerId', 'me');
@@ -49,7 +60,9 @@ async function openPrompt(canAllowAlways = true, saveStatus = 200) {
   await vi.waitFor(loaded);
   function button(label: string): HTMLButtonElement {
     for (const element of root.querySelectorAll('button')) {
-      if (element.textContent?.trim() === label) return element;
+      if (element.textContent?.trim() === label) {
+        return element;
+      }
     }
     throw new Error(`Missing ${label} button`);
   }
@@ -57,13 +70,16 @@ async function openPrompt(canAllowAlways = true, saveStatus = 200) {
 }
 
 function htmlRoot(element: unknown): HTMLElement {
-  if (!(element instanceof HTMLElement)) throw new Error('Missing approval card');
+  if (!(element instanceof HTMLElement)) {
+    throw new Error('Missing approval card');
+  }
   return element;
 }
 
 async function choosesAction(choice: typeof choiceCases[number]) {
   const view = await openPrompt();
-  view.button(choice.label).click();
+  const choiceButton = view.button(choice.label);
+  choiceButton.click();
   function decided() {
     expect(view.posts.at(-1)?.url).toBe('/api/conversations/chat/approvals');
   }
@@ -91,7 +107,8 @@ async function hidesAlways() {
 
 async function unconfirmedSave() {
   const view = await openPrompt(true, 503);
-  view.button('Allow always').click();
+  const allowAlwaysButton = view.button('Allow always');
+  allowAlwaysButton.click();
   function unknown() {
     view.fixture.detectChanges();
     expect(view.root.textContent).toContain('Decision not confirmed');
