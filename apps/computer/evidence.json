@@ -1,65 +1,38 @@
 {
   "date": "2026-12-02",
-  "status": "PASS: current image content, licences, installed checks and fresh gateway journey at both widths",
-  "sourceCommit": "828af4ba07c3c937996f3da4f04c257dbc790051",
-  "image": "k3d-ocn-registry:5000/opencrane/computer@sha256:40141ff0e65660e4c1130daae8e9aca712bfe8179abe254a7600401ddfa66d96",
-  "releaseDigest": "sha256:40141ff0e65660e4c1130daae8e9aca712bfe8179abe254a7600401ddfa66d96",
-  "uncompressedBytes": 2940527769,
+  "status": "PARTIAL: image content, licences and installed document tools passed; fresh journey NOT RUN",
+  "sourceCommit": "a9a7e68542494f60b74d2e073931111caef3fb42",
+  "image": "k3d-ocn-registry:5000/opencrane/computer@sha256:78cb7a2d33a2a3af6f287dc6616d278d75657fe05d4bfe6be782bacdef6bff30",
+  "releaseDigest": "sha256:78cb7a2d33a2a3af6f287dc6616d278d75657fe05d4bfe6be782bacdef6bff30",
+  "uncompressedBytes": 2940555103,
   "codexVersion": "0.159.2",
-  "previousImage": "k3d-ocn-registry:5000/opencrane/computer@sha256:82a297a29a9a088aebb486c94c6af100faeb34b129a6ebdf7fab86bb79802dff",
+  "previousImage": "k3d-ocn-registry:5000/opencrane/computer@sha256:40141ff0e65660e4c1130daae8e9aca712bfe8179abe254a7600401ddfa66d96",
   "checks": {
     "build": {
       "result": "PASS",
-      "record": "computer-build.log"
+      "record": "build-complete.log",
+      "earlierAttempt": "Export interrupted with exit 143; cached build then completed."
     },
     "contents": {
       "result": "PASS",
-      "runs": 1
+      "runs": 1,
+      "record": "contents.log"
     },
     "licences": {
       "result": "PASS",
-      "runs": 1,
       "acceptedComponents": 400,
       "installedNotices": 104,
-      "record": "image-licences-final.log"
+      "record": "licences.log"
     },
-    "nativeComputer": {
-      "result": "PASS",
-      "runs": 1,
-      "detail": "Installed bridge, capability instructions, resumed personas and supervised web fetch pass; direct shell sockets remain blocked."
-    },
-    "settings1280And390": {
-      "result": "PASS",
-      "detail": "An admin saved and reloaded the domain restriction at 1280 and 390 px on the fresh package."
-    },
-    "freshPackagedJourney": {
-      "result": "PASS",
-      "sourceCommit": "09fa2d7c4ed4a256696493bcda0abd6a9c035f44",
-      "receipt": "docs/process/work-brief-1221-s2/fix5-result.json",
-      "detail": "Fetches, Activity, saved domain restrictions, plain refusals, gateway capability wording and two consecutive fetches passed at 1280 and 390 px. Both computers were ready with zero restarts."
-    },
-    "realModel": {
-      "result": "PASS",
-      "qualifiedInstallCents": 25,
-      "firstAttemptCents": 1,
-      "totalCents": 26,
-      "reservedCents": 0,
-      "detail": "The real provider qualified the answers. Settings reads and writes made no model calls. The first browser run stopped on an old welcome view before required chat prompts."
-    },
-    "supervisorRestart": {
-      "result": "PASS",
-      "runs": 1,
-      "detail": "The installed computer restarts with retained runtime files and refuses a concurrent supervisor."
-    },
-    "nativeTerminal": {
-      "result": "PASS",
-      "runs": 1,
-      "testsPerRun": 2
-    },
-    "separateUserCommand": {
+    "nativeDocumentTools": {
       "result": "PASS",
       "runs": 2,
-      "detail": "Installed command returns two pages and a plain refusal as UID 1001 from replies owned by UID 1000 in a mode-0755 directory. No replacement command source is mounted."
+      "testsPerRun": 2,
+      "detail": "Both Python names create and reopen a PowerPoint deck through native login-shell commands; Pillow and openpyxl imports also pass."
+    },
+    "freshPackagedJourney": {
+      "result": "NOT RUN",
+      "receipt": "docs/process/work-bug-1219-s1/journey.md"
     }
   },
   "sourceFiles": {
@@ -112,7 +85,7 @@
     "apps/computer/src/proxy.ts": "3a0690642a0c5d600d93a13e99f964c62b1b9853592af5259934f08169864215",
     "apps/computer/src/read-attachment.py": "ac3ec8f5fdfc520780b45c95b64647419f8977727d44fd8303022dfb29b7ab6b",
     "apps/computer/src/receive-file.py": "53748c002363fa58390b8447105ee7e42aae4add81a77e03b1ef883fe26533bf",
-    "apps/computer/src/report-journal.ts": "dcea477481ede5e4421a59398354570f0af1230a31c50383af096aa16e2a6532",
+    "apps/computer/src/report-journal.ts": "5f7ca479aef773b2885c1e76ca31a0f4fffefb645bae5f3f95ff0ff0e9b1da4f",
     "apps/computer/src/routine-threads.ts": "a45095353113990b6a7ebd5dadc5edf21bd93e7cb8226d7601f4c6fc95736d4f",
     "apps/computer/src/stop-executor.ts": "52c9a60ef4727dcb3f6597983d3136842a1c3e0bf42c8c2ce3344a393757c6ac",
     "apps/computer/src/stop-processes.py": "9dc843c3972db6ae0a59801cb1d93873bd358a18fb56fbf6451e9f50c48353a9",
@@ -128,7 +101,8 @@
     "apps/computer/src/turn-driver.ts": "177579df38c9831b8cfb3ac2c8e0837bbc03cd6332d5506bcba147db6d813b8f",
     "apps/computer/src/turn-frame.ts": "b2b40d50c5c5ea0f9a4fea83d9b0e73724e0db8b8683b0dbe667a2c97254d4c5",
     "apps/computer/src/turn-input.ts": "73749a76984d6f3342724f69992b846546c78196fe6e5f7b9da6d93ae3f22a07",
-    "apps/computer/src/turn-runner.ts": "53feea81b981953d4089d6e889328f12e7d710d48212a394afe46cf105a38966",
+    "apps/computer/src/turn-outcome.ts": "57e6f289e074ee7f144337e2aab731ce3c29a9326e2c2163992b075fe685bda7",
+    "apps/computer/src/turn-runner.ts": "01f8347a25d9c49d8372e1861ef810f3c74c7293e25f50ff71e8f5fe661fa342",
     "apps/computer/src/turn-stop.ts": "9a3a79d89ca95ea60f401e81e9a6406ff2c318f06d5b17bc740ae4cd4e2ae4e2",
     "apps/computer/src/web-access.ts": "28595cd695396897fda07786fd58887dc131bbc0c8a1a8fc424445d6efe105dc",
     "apps/computer/src/web-fetch.ts": "94a2965da2739c2df3acc9be00d07fafb0b428edb63f2632e1cdc87700975b34",
@@ -139,5 +113,13 @@
     "apps/computer/src/worker-input.ts": "66a9fd041bf59ada5af07b52d2cdf9d749c1a1f4947096a23e1f4716e864d150",
     "apps/computer/src/worker-registrations.ts": "d3152f0cf236830db5398b5245d707303c6e99c7ecef50cd93fe86e3440dbc3d",
     "apps/computer/src/worker-request.ts": "cc79b914316b6ecc59110baaea4258ed1bd4a40c3be643f877fa5b270a8f428f"
+  },
+  "buildFiles": {
+    "apps/computer/Dockerfile": "fe08afbc7619d943d32e4ace1c367e6cea4acc665f8844d61cfbe7390bea630e",
+    "apps/computer/tool-user.c": "2b72ab0becbdf7661b6977d14b453692cc87aec6c58f11a33620ab5b62ad0692",
+    "apps/computer/apt.lock": "b22a2dcf251843132490706b8f0d4245930234154e2c4bd26e1ba10503b6f37b",
+    "apps/computer/requirements.lock": "6a48196879393de636457b757c8a6784f90c672d76e15acc78ab376ac1c8e019",
+    "libs/events/package.json": "6f6f099df82a3e52ebbdbd378511ec7c296837f58a3d73b07fc8c6204d3f26a4",
+    "libs/events/src/bridge-failure-reason.ts": "6fd26fe431ceb673340b55da9c00ea9298ff9476d44208d597d0fbd7856ce682"
   }
 }

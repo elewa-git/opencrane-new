@@ -1,0 +1,42 @@
+{
+  "sourceCommit": "9de885b0ba56a5f046366b84a9f4a5e7c8f6f9cf",
+  "attempts": [
+    {
+      "width": 1280,
+      "outcome": "Done",
+      "chargedCentsAfter": 10,
+      "reservedCentsAfter": 0
+    },
+    {
+      "width": 1280,
+      "outcome": "Done",
+      "chargedCentsAfter": 19,
+      "reservedCentsAfter": 0
+    },
+    {
+      "width": 390,
+      "outcome": "Done",
+      "chargedCentsAfter": 27,
+      "reservedCentsAfter": 0
+    },
+    {
+      "width": 1280,
+      "outcome": "Done",
+      "chargedCentsAfter": 34,
+      "reservedCentsAfter": 0
+    },
+    {
+      "width": 390,
+      "outcome": "Reply did not complete \u00b7 partial reply kept",
+      "chargedCentsAfter": 38,
+      "reservedCentsAfter": 14
+    }
+  ],
+  "totalChargedCents": 38,
+  "reservedCentsBeforeTeardown": 14,
+  "missingProgram": "python",
+  "hiddenPythonDirectory": "/opt/python/bin",
+  "nativeFailure": "Incomplete response returned, reason: max_output_tokens",
+  "truncatedToolCallBytes": 5942,
+  "finalJourney": "NOT RUN"
+}

@@ -1,14 +1,13 @@
-import { readFile } from 'node:fs/promises';
 import { expect, it } from 'vitest';
 import { uploadComputer } from '../../server/test/support/upload-computer.ts';
+import { documentToolsProbe } from './support/document-tools-probe.ts';
 
 async function createsDeckWithInstalledPython(shellFlag: string, interpreter: string) {
-  const computer = await uploadComputer();
+  const options = { installedSource: true };
+  const computer = await uploadComputer(true, '', options);
   try {
-    const probeUrl = new URL('./support/document-tools-probe.mjs', import.meta.url);
-    const probe = await readFile(probeUrl, 'utf8');
     const output = await computer.exec('node', '--experimental-strip-types',
-      '--input-type=module', '-e', probe, '--', shellFlag, interpreter);
+      '--input-type=module', '-e', documentToolsProbe, '--', shellFlag, interpreter);
     expect(JSON.parse(output)).toEqual({ exitCode: 0, text: 'Deck opened: 1 slide\n' });
   } finally {
     await computer.close();
