@@ -4,6 +4,9 @@ const outputLimitMessage = 'stream disconnected before completion: '
   + 'Incomplete response returned, reason: max_output_tokens';
 
 export function nativeTurnFailure(turn: Record<string, unknown>) {
+  // This exact marker identifies the pinned Codex response-length failure. Map every other native
+  // failure to model_error so provider text stays private; changing this match needs a test with
+  // the new Codex version.
   const error = turn['error'];
   if (error && typeof error === 'object' && 'message' in error
     && error.message === outputLimitMessage) {
