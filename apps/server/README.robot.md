@@ -3,9 +3,9 @@
 ## Personal tool choices
 
 The [personal tool API](../../docs/api/tool-permissions.md) reads and changes
-only the signed-in member’s choices. The bridge applies their Ask or Block choice
+only the signed-in member’s choices. The bridge applies their Allow, Ask or Block choice
 before offering tools. The models process checks that choice when deciding calls.
-Admin Block and person/assistant grants remain required.
+Admin Ask and Block still apply, and person/assistant grants remain required.
 
 ## Approved assistant identity
 

@@ -815,8 +815,9 @@ Fresh-install departure and return qualification: NOT RUN.
 ## Durable spending stop jobs
 
 The dispatcher always registers `stop-budget-turns` from `libs/models`.
-The handler uses the existing conversations projection checkpoint and exact saved
-histories; missing or delayed projection data fails the job for retry. Deployments
+The dispatcher passes its content database to the handler. The handler reads the
+conversations checkpoint and conversation list there, while its job database keeps
+job progress. It uses exact saved histories; missing or delayed projection data fails the job for retry. Deployments
 must upgrade dispatcher subscriptions using the existing handler upgrade command.
 Conversation rebuild still requires readers and workers to be stopped.
 Bridge delivery ordering is separate follow-up work.

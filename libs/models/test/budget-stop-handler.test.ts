@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { conversations } from '@opencrane/projections';
+import { conversations, type Query } from '@opencrane/projections';
 import { z } from 'zod';
 import type { EventEnvelope } from '@opencrane/events';
 import { budgetStopHandler, history, priceTableId } from '../src/index.ts';
@@ -27,7 +27,7 @@ async function stop(scope = 'paying_group', scopeId = 'personal-default') {
 }
 async function deliver(event: EventEnvelope) {
   await setup.runner.run(conversations);
-  await budgetStopHandler(setup.nats.store).handle(event, setup.db);
+  await budgetStopHandler(setup.nats.store, setup.db).handle(event, setup.db);
 }
 async function records(conversationId = 'conversation') {
   const rows = await history(setup.nats.store, `conversation-${conversationId}`, 'test');
@@ -70,13 +70,28 @@ it.each(scopes)('records only unfinished turns affected by a %s stop', isolatesS
 
 async function waitsForIndex() {
   const event = await stop();
-  await expect(budgetStopHandler(setup.nats.store).handle(event, setup.db))
+  await expect(budgetStopHandler(setup.nats.store, setup.db).handle(event, setup.db))
     .rejects.toThrow('index');
   expect(await records()).toHaveLength(0);
   await deliver(event);
   expect(await records()).toHaveLength(1);
 }
 it('retries while the conversation index has not passed the stop', waitsForIndex);
+
+async function usesContentDatabase() {
+  const event = await stop();
+  await setup.runner.run(conversations);
+  function refuseQueueRead() {
+    const error = new Error('The handler queue cannot read conversations');
+    return Promise.reject(error);
+  }
+  const queue: Query = { query: refuseQueueRead };
+  const handler = budgetStopHandler(setup.nats.store, setup.db);
+  await handler.handle(event, queue);
+  expect(await records()).toHaveLength(1);
+}
+
+it('reads conversations from the content database instead of the handler queue', usesContentDatabase);
 
 async function queuesAndRecovers() {
   const queued = await setup.append('conversation-conversation', 'message.posted', {
@@ -128,7 +143,7 @@ async function handlesRaces(race: typeof races[number]) {
   }
   const appendSpy = vi.spyOn(setup.nats.store, 'append');
   appendSpy.mockImplementation(raceAppend);
-  const handler = budgetStopHandler(setup.nats.store);
+  const handler = budgetStopHandler(setup.nats.store, setup.db);
   if (race === 'lost-reply') {
     await expect(handler.handle(event, setup.db)).rejects.toThrow('Reply lost');
   } else {

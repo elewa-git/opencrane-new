@@ -12,7 +12,7 @@ export async function captureWaitingApproval(page: Page, output: string, name: s
       const card = page.getByRole('region', { name: 'Approval needed', exact: true });
       await card.waitFor();
       await showWholeCard(page, card);
-      await card.getByRole('button', { name: /^Approve:/u }).waitFor();
+      await card.getByRole('button', { name: /^Allow once:/u }).waitFor();
       await card.getByRole('button', { name: /^Deny:/u }).waitFor();
       const addresses = page.getByText(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/iu);
       const options = { path: `${output}/${name}-${width}.png`,

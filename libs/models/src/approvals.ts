@@ -1,6 +1,7 @@
 import { serverEvent } from '@opencrane/event-store';
 import { sha256Hex } from '@opencrane/events/digest';
 import { z } from 'zod';
+import { approvalPersonalChoice } from './tool-permissions.ts';
 import { toolApprovalRequestedDataSchema, toolDispatchRecordedDataSchema,
   type EventEnvelope } from '@opencrane/events';
 import type { AppendCommand, EventStore, StoredEvent } from '@opencrane/event-store';
@@ -355,6 +356,9 @@ export async function approvalCards(store: EventStore, silo: string, conversatio
     const text = request.review;
     if (sha256Hex(text) !== request.reviewDigest) throw new Error('Review digest mismatch');
     const card = approvalCard(current, memberId, text);
+    if (card.canDeny) {
+      card.personalChoice = await approvalPersonalChoice(store, silo, request);
+    }
     cards.push(card);
   }
   return cards;

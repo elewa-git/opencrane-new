@@ -1063,7 +1063,7 @@ async function budgetHandlerEndsApproval() {
     const stop = rows.at(-1)!.event;
     await setup.runner.initialise(conversations);
     await setup.runner.run(conversations);
-    await budgetStopHandler(setup.nats.store).handle(stop, setup.db);
+    await budgetStopHandler(setup.nats.store, setup.db).handle(stop, setup.db);
     await setup.actor.configure({ scope: 'paying_group', scopeId: 'personal-default',
       ceilingCents: 20000, setBy: 'alice' });
     const approval = await readApproval(setup.nats.store, 'test', approvalId);

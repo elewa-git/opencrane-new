@@ -63,7 +63,7 @@ async function stop(deliver = true) {
   const event = rows.at(-1)!.event;
   if (deliver) {
     await setup.runner.run(conversations);
-    await budgetStopHandler(setup.nats.store).handle(event, setup.db);
+    await budgetStopHandler(setup.nats.store, setup.db).handle(event, setup.db);
   }
   return event.id;
 }
@@ -84,7 +84,7 @@ it('reads the saved queued stop with its reason and requester limit', reportsQue
 async function deliverLatest() {
   const rows = await history(setup.nats.store, 'budget-test', 'test');
   await setup.runner.run(conversations);
-  await budgetStopHandler(setup.nats.store).handle(rows.at(-1)!.event, setup.db);
+  await budgetStopHandler(setup.nats.store, setup.db).handle(rows.at(-1)!.event, setup.db);
 }
 async function start(id = turnId, payer = 'personal-default') {
   await setup.append('computer-assistant', 'computer.turn_started', {

@@ -6,8 +6,12 @@
 grant, then makes one conditional append to a stream for that silo, member, server
 and tool. `readPersonalToolChoice` reads only the latest event. Turn offers apply
 `effectiveToolMode`; gateway decisions use the same rule through `toolDecision`.
-Ask uses the existing exact-action approval flow. Already-offered calls keep the
-existing handling; no new approval invalidation or send-time machinery is added.
+Ask uses the existing exact-action approval flow. Approval cards offer a saved Allow
+only when the admin allows the tool and the person's own choice requires Ask.
+The personal choice command refuses Allow under admin Ask or Block and checks that
+the admin rule did not change before saving. A held call with an approval id still
+needs its exact single-use approval after a personal Allow is saved. Later calls
+without that id use the current personal choice.
 
 ## Access timing
 
@@ -3160,8 +3164,9 @@ Fresh-install qualification: NOT RUN.
 ## Durable budget turn stops (P3-14 PR 4a; Part of #55)
 
 `stop-budget-turns` subscribes to `budget.ceiling_set` and `budget.exhausted`.
-It folds through the source event and requires the conversations checkpoint to
-reach that position. It reads saved computer admissions with their original payer
+The caller supplies the content database separately from the handler job database.
+It folds through the source event and requires the conversations checkpoint in that
+content database to reach the event position. It reads saved computer admissions with their original payer
 and position. Queued human messages use the personal default from before their saved
 message position, or the session payer. The provider summary retains default changes
 and their positions, so delayed handling and admission choose the same payer. Work

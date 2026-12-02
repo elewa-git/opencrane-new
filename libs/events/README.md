@@ -5,7 +5,7 @@
 The list of every kind of event OpenCrane records, and the exact data each one carries.
 An [event](../../GLOSSARY.md#event) is a saved record of something that happened.
 This library checks those records and keeps older records readable.
-It includes add-on requests and each person’s Ask or Block choices for tools.
+It includes add-on requests and each person’s Allow, Ask or Block choices for tools.
 It does not save events or decide who may act.
 
 ## Where it fits
@@ -17,7 +17,7 @@ Node callers also share SHA-256 hex digests.
 
 ```mermaid
 flowchart LR
-  store["libs/event-store<br/>saved event log"] -.-> events["libs/events<br/>event definitions"]
+  store["libs/event-store<br/>saved event log"] -.->|checks events and tool choices| events["libs/events<br/>event definitions"]
   projections["libs/projections<br/>read tables"] -.-> events
   handlers["libs/handlers<br/>background jobs"] -.-> events
   server["apps/server<br/>back end"] -.->|events and Node digests| events

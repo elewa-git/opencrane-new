@@ -245,7 +245,7 @@ try {
       hostedImageCheckHandler(commands.store, silo, runAndWriteHostedImageCheck,
         readHostedInputs),
       authorisation.handler, ownershipSeedHandler(commands.store),
-      ownershipConfirmationHandler(commands.store), budgetStopHandler(commands.store),
+      ownershipConfirmationHandler(commands.store), budgetStopHandler(commands.store, content!.db),
       providerDefaultHandler(commands.store, binding), modelGrantHandler(commands.store),
       ...lifecycleHandlers(commands.store), departureCleanupHandler(commands.store, authorisation),
       welcomeCompletionHandler(commands.store)];

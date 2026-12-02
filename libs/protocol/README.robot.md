@@ -45,6 +45,15 @@ or event business rules. Both [web](../../apps/web/README.md) and
 Command activity rows carry an optional label from the closed event list. Older rows
 without it still parse; other label text is refused before the website shows it.
 
+## Personal tool choices
+
+Tool permission rows accept Allow, Ask, Block or no saved choice. The saved-choice
+receipt schema is shared by Settings and chat. Only the requester's pending
+approval card includes `personalChoice`, with its server id, latest saved position
+and `canAllowAlways`. That flag requires admin Allow and personal Ask. It is a
+display hint; the save and dispatch commands check the current rules again.
+The [approval API](../../docs/api/approvals.md) describes the two separate commands.
+
 ## Takeover approval cancellation
 
 The fixed `takeover` cancellation cause is shared by event and approval reply

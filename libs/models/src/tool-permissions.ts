@@ -6,6 +6,8 @@ import { personalToolChoiceSchema, personalToolChoiceDataSchema } from '@opencra
 import { sha256HexOfJson } from '@opencrane/events/digest';
 import { requirePersonalConnectionAccess } from './connection-selection.ts';
 import { readToolPolicy } from './tool-policy.ts';
+import type { toolApprovalRequestedDataSchema } from '@opencrane/events';
+import type { z } from 'zod';
 
 function choiceSubject(silo: string, memberId: string, serverId: string, toolName: string) {
   return `permission-${sha256HexOfJson([silo, memberId, serverId, toolName])}`;
@@ -38,7 +40,9 @@ export async function setPersonalToolChoice(store: EventStore, binding: Binding,
   function matchesName(tool: { name: string }) {
     return tool.name === command.toolName;
   }
-  if (!policy.published || !policy.tools.some(matchesName)) {
+  const tool = policy.tools.find(matchesName);
+  if (!policy.published || !tool ||
+      (command.mode === 'allow' && toolDecision(tool).outcome !== 'allow')) {
     return { status: 'conflict' as const };
   }
   const subject = choiceSubject(binding.silo, memberId, serverId, command.toolName);
@@ -51,8 +55,17 @@ export async function setPersonalToolChoice(store: EventStore, binding: Binding,
   if (!fresh) {
     throw new Error('Tool choice access unavailable');
   }
+  const authority = fresh;
+  async function checkAccess() {
+    await authority();
+    // Refuse a saved Allow if the admin changed the rule while this command waited.
+    if (command.mode === 'allow' &&
+        await store.head(`mcp-${serverId}`, authority.deadline) !== policy.sequence) {
+      throw new Error('Tool policy changed');
+    }
+  }
   const append = { event, expectedSequence: command.expectedSequence,
-    checkAccess: fresh, deadline: fresh.deadline };
+    checkAccess, deadline: fresh.deadline };
   return store.append(append);
 }
 
@@ -68,6 +81,24 @@ export async function personalToolPolicy(actor: Pick<BudgetActor, 'store' | 'sil
     return tool.name === policy.name;
   }
   const tool = policy.policy.tools.find(matchesTool);
-  const decision = toolDecision(tool, choice.mode);
+  let decision = toolDecision(tool, choice.mode);
+  // Keep a held action bound to its single-use approval after saving personal Allow.
+  if (decision.outcome === 'allow' && policy.expectedApproval) {
+    decision = { outcome: 'ask', reason: 'approval_required' };
+  }
   return { ...policy, ...decision };
+}
+
+export async function approvalPersonalChoice(store: EventStore, silo: string,
+  request: z.infer<typeof toolApprovalRequestedDataSchema>) {
+  const policy = await readToolPolicy(store, silo, request.serverId, performance.now() + 10_000);
+  const choice = await readPersonalToolChoice(store, silo, request.requesterId,
+    request.serverId, request.tool);
+  function matchesTool(tool: { name: string }) {
+    return tool.name === request.tool;
+  }
+  const tool = policy.tools.find(matchesTool);
+  const canAllowAlways = policy.published && choice.mode === 'ask' &&
+    toolDecision(tool).outcome === 'allow';
+  return { serverId: request.serverId, sequence: choice.sequence, canAllowAlways };
 }

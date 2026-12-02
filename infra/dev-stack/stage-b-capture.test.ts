@@ -25,7 +25,7 @@ async function capturesWholePendingCard() {
       <main><div class="earlier">Earlier conversation</div>
         <article role="region" aria-label="Approval needed">
           <h2>Change delivery slot</h2><p>Target: DEMO-001. New slot: afternoon.</p>
-          <footer><button aria-label="Approve: Change delivery slot">Approve</button>
+          <footer><button aria-label="Allow once: Change delivery slot">Allow once</button>
             <button aria-label="Deny: Change delivery slot">Deny</button></footer>
         </article>
       </main>`);

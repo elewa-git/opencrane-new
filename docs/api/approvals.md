@@ -43,6 +43,20 @@ Saved denial, expiry and cancellation remain final. No scheduler scans offline w
 any required recent sign-in checks still apply. Missing fields block approval
 and permit consumption, while requester denial remains available.
 
+Requested cards carry `personalChoice` only for their requester. It contains
+`serverId`, the current personal choice's `sequence`, and `canAllowAlways`.
+The last field is true only when the admin allows the tool and a personal Ask
+requires this prompt. Admin Ask never offers Allow always. Admin Block refuses
+the call before creating a prompt.
+
+Allow once and Deny send the ordinary `approved` and `rejected` commands and
+save no personal choice. Block and Allow always first save `block` or `allow`
+through the [personal choice API](tool-permissions.md), then deny or approve
+this action. Each command makes one conditional append to its own stream.
+An unconfirmed choice save prevents the second command. A held action still
+needs its original exact-action approval after saving Allow. Later calls use
+the saved choice, within the admin rule.
+
 `canRetry` requires recorded proof of failure before dispatch. A `retry` command
 records `approval.retry_requested` and allows one replacement permit. The original
 live turn must submit the unchanged call again. Access, tool policy, expiry and

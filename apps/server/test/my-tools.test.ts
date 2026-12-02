@@ -149,6 +149,14 @@ async function ownToolChoices() {
   const overwriteRequest = { ...saveRequest, headers: otherHeaders, payload: overwritePayload };
   const overwrite = await app.inject(overwriteRequest);
   expect(overwrite.statusCode).toBe(400);
+  const ownOtherChoice = { ...payload, mode: 'ask', commandId: randomUUID() };
+  const otherSave = { ...saveRequest, headers: otherHeaders, payload: ownOtherChoice };
+  const otherSaved = await app.inject(otherSave);
+  expect(otherSaved.statusCode, otherSaved.body).toBe(200);
+  await profiles.run(personalToolPermissions);
+  const stillBlocked = await app.inject(ownRequest);
+  const stillOwnChoices = personalToolPermissionsSchema.parse(stillBlocked.json());
+  expect(stillOwnChoices.rows).toContainEqual(blockedChoice);
   const ask = { ...payload, mode: 'ask', expectedSequence: savedReceipt.sequence,
     commandId: randomUUID() };
   const askRequest = { ...saveRequest, payload: ask };
@@ -167,3 +175,27 @@ async function ownToolChoices() {
 }
 
 it('saves only the signed-in person’s Block or Ask choice', ownToolChoices, 120_000);
+
+async function savedAllowChoice() {
+  const { setup, app, profiles } = await listFixture('none');
+  const url = `/api/my/tools/${setup.serverId}/permissions`;
+  const toolName = setup.before.catalogue!.tools![0]!.name;
+  const ownHeaders = { ...headers('alice'), origin: new URL(config.redirectUri).origin };
+  let expectedSequence = 0;
+  for (const mode of ['ask', 'allow', 'block']) {
+    const payload = { toolName, mode, expectedSequence, commandId: randomUUID() };
+    const request = { method: 'POST' as const, url, headers: ownHeaders, payload };
+    const saved = await app.inject(request);
+    expect(saved.statusCode, saved.body).toBe(200);
+    expectedSequence = receiptSchema.parse(saved.json()).sequence;
+    await profiles.run(personalToolPermissions);
+    const ownRequest = { url, headers: headers('alice') };
+    const loaded = await app.inject(ownRequest);
+    const choices = personalToolPermissionsSchema.parse(loaded.json());
+    const expectedChoice = { toolName, mode, sequence: expectedSequence };
+    expect(choices.rows).toContainEqual(expectedChoice);
+  }
+}
+
+it('shows saved Allow in personal settings and lets Ask or Block replace it',
+  savedAllowChoice, 120_000);

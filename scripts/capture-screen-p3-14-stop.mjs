@@ -135,7 +135,7 @@ async function capture(browser, frame, width) {
       assert((await page.locator('.approval-ledger').innerText()).includes('Draft order SO-1042'));
       assert((await page.locator('oc-approval-cards').innerText()).includes(
         "This work stopped at the limit. Approving now wouldn't restart it."));
-      assert.equal(await page.getByRole('button', { name: /^Approve/ }).count(), 0);
+      assert.equal(await page.getByRole('button', { name: /^Allow once:/ }).count(), 0);
       assert.equal(await page.getByRole('button', { name: /^Deny/ }).count(), 0);
     }
     if (callsSet) await checkSavedCalls(page, notice, frame, budgetReads);

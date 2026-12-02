@@ -42,11 +42,11 @@
               } @else {
                 <button class="approve" type="button" [disabled]="approveBlocked(card)"
                   [attr.aria-disabled]="approveBlocked(card)"
-                  [attr.aria-label]="'Approve: ' + card.review.action"
+                  [attr.aria-label]="'Allow once: ' + card.review.action"
                   (click)="decide(card, 'approved')">
                   @if (isSubmitting(card) && localState(card)?.decision === 'approved') {
                     <span class="spinner" aria-hidden="true"></span> Approving…
-                  } @else { Approve }
+                  } @else { Allow once }
                 </button>
               }
               @if (canDeny(card)) {
@@ -59,8 +59,20 @@
                   } @else { Deny }
                 </button>
               }
+              @if (card.personalChoice && canDeny(card)) {
+                <button type="button" [disabled]="denyBlocked(card)"
+                  (click)="decide(card, 'rejected', false, 'block')">Block</button>
+                @if (card.personalChoice.canAllowAlways) {
+                  <button type="button" [disabled]="approveBlocked(card)"
+                    (click)="decide(card, 'approved', false, 'allow')">Allow always</button>
+                }
+              }
               <button class="details" type="button" (click)="openDrawerFromEvent(card, $event)">Details</button>
             </div>
+            <p>Allow once and Deny apply only to this action. Block saves your choice for this tool.</p>
+            @if (card.personalChoice?.canAllowAlways) {
+              <p>Allow always saves Allow for this tool. You can change saved choices in My tools.</p>
+            }
           } @else {
             <p class="only-requester"><strong>Waiting for the requester</strong><br>
               Only the requester can decide.</p>
@@ -138,14 +150,22 @@
           } @else {
             <button class="approve" type="button" [disabled]="approveBlocked(card)"
               [attr.aria-disabled]="approveBlocked(card)"
-              [attr.aria-label]="'Approve: ' + card.review.action"
-              (click)="decideFromDrawer(card, 'approved')">Approve</button>
+              [attr.aria-label]="'Allow once: ' + card.review.action"
+              (click)="decideFromDrawer(card, 'approved')">Allow once</button>
           }
           @if (canDeny(card)) {
             <button type="button" [disabled]="denyBlocked(card)"
               [attr.aria-disabled]="denyBlocked(card)"
               [attr.aria-label]="'Deny: ' + card.review.action"
               (click)="decideFromDrawer(card, 'rejected')">Deny</button>
+          }
+          @if (card.personalChoice && canDeny(card)) {
+            <button type="button" [disabled]="denyBlocked(card)"
+              (click)="decide(card, 'rejected', true, 'block')">Block</button>
+            @if (card.personalChoice.canAllowAlways) {
+              <button type="button" [disabled]="approveBlocked(card)"
+                (click)="decide(card, 'approved', true, 'allow')">Allow always</button>
+            }
           }
         </div>
       }
