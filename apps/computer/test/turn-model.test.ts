@@ -196,13 +196,23 @@ function keepsSharedOutputThread() {
 it('keeps the admitted thread on shared output and lost-output recovery', keepsSharedOutputThread);
 
 interface TerminalReasonCase {
+  nativeError?: string;
   stop: boolean;
   status: string;
   refusedTool: boolean;
   reason: string;
 }
 
+const outputLimitError = 'stream disconnected before completion: '
+  + 'Incomplete response returned, reason: max_output_tokens';
+
 const terminalReasonCases: TerminalReasonCase[] = [
+  { stop: false, status: 'failed', refusedTool: false, reason: 'model_output_limit',
+    nativeError: outputLimitError },
+  { stop: true, status: 'failed', refusedTool: false, reason: 'stop_interrupted',
+    nativeError: outputLimitError },
+  { stop: false, status: 'failed', refusedTool: false, reason: 'model_error',
+    nativeError: 'Private provider text must not be saved' },
   { stop: true, status: 'interrupted', refusedTool: false, reason: 'stop_interrupted' },
   { stop: true, status: 'failed', refusedTool: false, reason: 'stop_interrupted' },
   { stop: true, status: 'completed', refusedTool: false, reason: 'stop_interrupted' },
@@ -226,11 +236,15 @@ async function recordsTerminalReason(testCase: TerminalReasonCase) {
       } });
     }
     test.runner.complete({ method: 'turn/completed', params: {
-      threadId: 'thread', turn: { id: 'codex-turn', status: testCase.status },
+      threadId: 'thread', turn: { id: 'codex-turn', status: testCase.status,
+        error: { message: testCase.nativeError } },
     } });
     const terminal = test.reports.at(-1)!;
     expect(terminal).toMatchObject({ type: 'agent.turn_failed', reason: testCase.reason,
       nativeTermination: 'turn_completed' });
+    if (testCase.nativeError) {
+      expect(JSON.stringify(terminal)).not.toContain(testCase.nativeError);
+    }
     const reopened = reportJournal(test.driver);
     reopened.load();
     const replayed: BridgeReport[] = [];
