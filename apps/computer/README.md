@@ -16,7 +16,8 @@ This package belongs to the personal computers layer.
 [Kubernetes](../../GLOSSARY.md#kubernetes).
 [apps/server](../server/README.md) sends chat turns, approved personas and files,
 and forwards the desktop view.
-AI and reviewed tool calls go through the gateway.
+AI calls, reviewed tool calls and supervised HTTPS requests go through the gateway.
+The assistant names this gateway when explaining what it can do.
 
 ```mermaid
 flowchart LR
@@ -24,7 +25,7 @@ flowchart LR
   server["apps/server<br/>back end"] -->|sends work, persona and files| computer
   computer -->|reports results| server
   computer -->|runs assistant work| desktop["Codex, shell and terminal<br/>working tools"]
-  computer -->|sends checked calls| gateway["agentgateway<br/>AI gateway"]
+  computer -->|sends checked calls and web requests| gateway["agentgateway<br/>AI gateway"]
   computer -.->|reads shared checks| events["libs/events<br/>session settings, IDs and digests"]
   computer -.-> models["libs/models<br/>private caller checks"]
 ```
@@ -52,7 +53,7 @@ Not built yet:
 - Let people take control of the desktop.
 - Enable live private memory tools or automatic routines.
 - Enable native child tasks or approvals in ordinary turns.
-- Allow outside network access for assistant commands.
+- Open a browser window for the member to watch.
 
 ## Processes it handles
 
@@ -68,12 +69,18 @@ Not built yet:
 3. **A person uploads a file.** The server scans it and sends accepted bytes to the
    bridge. The bridge places them in the assistant's workspace.
 4. **A computer resumes.** Its disk still holds the assistant's files.
+   A container restart refreshes the supervisor's saved process identity.
+   Only the container's first process can start the supervisor.
    The bridge resends unconfirmed reports without repeating uncertain private work.
 5. **The server asks work to stop.** The computer interrupts the requested work.
    Stopping a private turn clears its buffered reply while other private turns keep
    running; losing the server connection clears all private turns and replies.
-6. **A command requests network access.** The executor refuses it.
-   Ordinary commands run as a separate user that cannot open network sockets.
+6. **A command fetches a website.** In a Memory-free turn, `opencrane-web` asks the bridge
+   to fetch it through the organisation’s gateway. The gateway checks the optional
+   domain list and current access. Up to four fetches run together; further requests
+   wait for a free place. The bridge removes replies after one minute. If reply
+   storage fills up, it returns a clear error. Other shell commands still cannot open
+   network sockets.
 
 ## How to run or test it
 

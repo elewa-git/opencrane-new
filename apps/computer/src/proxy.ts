@@ -1,3 +1,4 @@
+import { webAccess } from './web-access.ts';
 // Give Codex one credential for this computer and a separate grant for each thread.
 import { createServer, request } from 'node:http';
 import { pipeline } from 'node:stream';
@@ -16,12 +17,27 @@ const MAX_TURN_GRANT_LIFETIME_MS = 120_000;
 // Close a model request after two minutes without activity on its connection.
 const UPSTREAM_REQUEST_TIMEOUT_MS = 120_000;
 
-const DEFAULT_PROXY_OPTIONS = {
+interface ProxyOptions {
+  callerPath: string; controlSocket: string; port: number; webDirectory?: string;
+}
+const DEFAULT_PROXY_OPTIONS: ProxyOptions = {
   callerPath: '/home/codex/caller', controlSocket: '/run/codex/control.sock', port: 8080,
 };
 function unavailableWaiting() { return false; }
 function unavailableRenewal() { return Promise.reject(new Error('Approval unavailable')); }
 const UNAVAILABLE_APPROVALS = { waiting: unavailableWaiting, renew: unavailableRenewal };
+
+function startWebAccess(directory: string | undefined, gateway: string,
+  turns: Map<string, ProxyGrant>, callers: ReturnType<typeof privateCallers>) {
+  if (!directory) {
+    return undefined;
+  }
+  function permitsWeb(turnId: string) {
+    // Keep private grants out of the shell web exchange, including renewed grants.
+    return callers.permits(undefined, turnId);
+  }
+  return webAccess(directory, gateway, turns, permitsWeb);
+}
 
 export async function proxy(gateway: string, options = DEFAULT_PROXY_OPTIONS,
   caller = randomBytes(32).toString('hex'),
@@ -32,13 +48,15 @@ export async function proxy(gateway: string, options = DEFAULT_PROXY_OPTIONS,
   const requests = proxyRequests();
   const approvals = approvalHolds(approvalDriver);
   const mcp = mcpProxy(gateway, turns, approvals);
-  function dropPrivate(turnId: string, thread?: string) {
+  function dropTurnAccess(turnId: string, thread?: string) {
     cancelledTurns.add(turnId);
     if (thread && turns.get(thread)?.turnId === turnId) turns.delete(thread);
     mcp.dropTurn(turnId);
     requests.drop(turnId);
+    web?.drop(turnId);
   }
-  const privateAuthority = privateCallers(dropPrivate);
+  const privateAuthority = privateCallers(dropTurnAccess);
+  const web = startWebAccess(options.webDirectory, gateway, turns, privateAuthority);
   function privateCaller(binding: Parameters<typeof privateAuthority.register>[0]) {
     if (cancelledTurns.has(binding.turnId)) throw new Error('Turn ended');
     for (const grant of turns.values()) {
@@ -86,14 +104,10 @@ export async function proxy(gateway: string, options = DEFAULT_PROXY_OPTIONS,
         throw new Error('Bad request');
       }
       if (req.url === '/drop') {
-        // Remember cancelled turns before acknowledging Stop or accepting another pass.
-        cancelledTurns.add(input['turnId']);
         privateAuthority.remove(input['turnId']);
-        const grant = turns.get(input['thread']);
-        // Leave a newer turn's pass alone while closing the old turn's requests.
-        if (grant?.turnId === input['turnId']) turns.delete(input['thread']);
+        // Remove access before acknowledging Stop, including work that is still fetching a page.
+        dropTurnAccess(input['turnId'], input['thread']);
         mcp.dropThread(input['thread'], input['turnId']);
-        requests.drop(input['turnId']);
       }
       else if (req.url === '/grant') {
         if (cancelledTurns.has(input['turnId'])) throw new Error('Turn ended');
@@ -166,6 +180,7 @@ export async function proxy(gateway: string, options = DEFAULT_PROXY_OPTIONS,
   return { caller, approvals, retainedCall: mcp.retainedCall, privateCaller, privateAuthority,
     hasHeldPrivateCall: () => mcp.hasHeldPrivateCall,
     url: `http://127.0.0.1:${address.port}`, close: async () => {
+    web?.close();
     privateAuthority.close();
     server.closeAllConnections(); control.closeAllConnections();
     await Promise.all([server, control].map(listener => new Promise<void>((resolve, reject) => listener.close(error => error ? reject(error) : resolve()))));

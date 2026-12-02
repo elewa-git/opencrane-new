@@ -863,7 +863,8 @@ Own checks are in [the relay receipt](../../docs/process/p3-20-pr2c-relays.md).
 NOT BUILT: checked-set fallback. Startup wiring is described below.
 Capabilities, admission rules and outage watchdogs are described below.
 Durable closure receipts are described below.
-CONNECT stays off at startup. Fresh-install egress qualification remains NOT RUN.
+Production startup enables CONNECT for supervised web requests. Fresh-install evidence
+is recorded with the feature’s journey.
 Own checks are recorded in [the receipt](../../docs/process/p3-20-pr2b-guard.md).
 
 ## Durable relay closure receipts (P3-20 PR 2d; Part of #61)
@@ -900,8 +901,8 @@ Production CONNECT and command networking stay off. Fresh-install qualification:
 ## Native egress route qualification
 
 P3-20 #61 PR 2 is split at the gateway prerequisite to stay below 600 changed lines.
-This first part adds `startGateway.egressDecisionUrl`. No process entrypoint sets it;
-ordinary startup leaves CONNECT disabled. The opt-in control URL accepts only HTTP
+Production `models-main.ts` supplies `startGateway.egressDecisionUrl` using its private
+decision listener, enabling CONNECT and `/egress/capability`. The opt-in control URL accepts only HTTP
 on `127.0.0.1` with an explicit port and no credentials, path, query or fragment.
 Only the `computer-egress` JWT audience can reach this route. Model, MCP and provider
 routes retain their separate audiences.
@@ -916,7 +917,7 @@ headers are replaced before relay forwarding. No retries are configured.
 without a money hold. It uses the existing queue, saved stops, current-access
 callback and single-use dispatch event. Paid model calls still require a matching
 open hold. The fixture saves a decision first and consumes this gate before replying
-to extAuthz. The production admission handler is described below; startup keeps it off.
+to extAuthz. The production admission handler is described below.
 
 `test/egress-gateway.test.ts` uses real disposable NATS and the checksum-verified
 gateway with a recording loopback relay. The control service is a test fixture.
@@ -928,7 +929,7 @@ Remaining PR 2 work: authorised receipt reads and open receipts. Durable close/o
 are described above. The binary removes raw Host before extAuthz;
 authority/Host disagreement still needs proof or the accepted broker fallback.
 The first routing-only receipt did not cover DNS or TLS checks. Open-tunnel expiry
-is now tested through the real gateway. Fresh-install journeys remain NOT RUN. No worker or browser uses this route.
+is now tested through the real gateway. Fresh-install journeys remain NOT RUN. The computer bridge uses this route for supervised shell web requests.
 The [receipt](../../docs/process/p3-20-pr2-gateway.md) records this limited proof.
 
 ## Dated MCP catalogue evidence
@@ -3724,20 +3725,29 @@ Evidence storage, leases and evidence GET remain for P3-6 PR 4d.
 ## Private egress admission (Part of #61)
 
 `startDecision` accepts an optional `EgressRelayRegistry` for `/authorize/egress`.
-The handler lives in `egress-admission.ts`. It reads turn facts within ten seconds,
-then checks membership, assistant activity, IAM receipts and the three exact
-host/port grant streams within two seconds. Team-owned assistants also check their
+The handler lives in `egress-admission.ts`. The `/egress/capability` route
+checks both computer and turn passes before signing one destination and a web-fetch
+operation digest. Pass issuance does not authorise a send; CONNECT performs admission.
+`readEgressDomains` reads only the latest event on `egress-policy-<silo>`.
+An absent or empty list allows every public domain. A non-empty list permits exact
+normalised domain names only, on any HTTPS port. Old person and assistant destination
+grants no longer decide admission. The saved list position is signed with the pass;
+a changed list invalidates that pass. `domain_not_allowed` and `domain_setting_changed`
+are explicit refusals. A redirect needs another capability and CONNECT decision. It reads turn facts within ten seconds,
+then checks membership, assistant activity, IAM receipts and the organisation’s
+domain-setting stream within two seconds. Team-owned assistants also check their
 small team stream. Conversation and computer activity use summaries and later rows,
-never whole histories inside the short check. Grant positions must match the pass.
-Only command passes for active chat turns are admitted. Desktop passes stay refused.
+never whole histories inside the short check. The domain-setting position must match the pass.
+Only command passes for active Memory-free chat turns are admitted. Both pass issuance
+and CONNECT check the saved turn mode. Private Memory turns and desktop passes stay refused.
 One conditional `decision.recorded` precedes the serialised zero-cost dispatch check
 and relay registration. The saved decision and dispatch prevent pass reuse after
 restart. Audit uncertainty refuses connection. Replay registers no listener.
 
 After the dispatch append succeeds, the handler checks current authority once more,
 using what remains of the original two seconds. This checks the small member and
-assistant streams, any relevant team stream, the three exact destination grant
-streams, new turn activity and the turn, grant and optional lease expiry. It never
+assistant streams, any relevant team stream, the organisation domain-setting
+stream, new turn activity and the turn, grant and optional lease expiry. It never
 rereads a whole conversation. A changed authority, expired pass or missed deadline
 returns the fixed `egress_refused` response without registering a relay. The existing
 `egress.observed` error outcome closes the saved zero-cost dispatch. It has no relay
@@ -3755,7 +3765,7 @@ the later registration and error-outcome checks.
 
 Tests use real NATS, PostgreSQL, OpenFGA and the pinned gateway with a recording
 upstream. The initial failing test is in commit `98ba6b80`.
-Authorised receipt reads, crash recovery and live qualification remain deferred. CONNECT and command-worker networking stay off.
+Authorised receipt reads, crash recovery and live qualification remain deferred. CONNECT is enabled for supervised web requests; general command-worker networking stays off.
 
 ## Automatic connection cleanup
 
@@ -4036,8 +4046,8 @@ Closing captures the record through that receipt. Shutdown closes all relays as 
 for receipt saves. Restart scans evidence only; it never registers a relay.
 
 Each relay checks every 500 ms, with no overlapping check. It retains its admitted
-claims and the histories and positions of the exact member, assistant, team and three
-destination streams. Later checks read their heads and new events only. They reuse
+claims and the histories and positions of the exact member, assistant and team streams.
+The organisation domain setting is read from its latest event, without replaying its history. Later checks read their heads and new events only. They reuse
 admission checks under a fresh two-second authority fence. Turn and generation changes
 use the original `approvalActivity.confirm` tails; conversation history is never reloaded.
 Saved spending stops use `requireBudget` on the actor state, without a reservation.
@@ -4077,11 +4087,9 @@ receipt retries, access checks, the proof watchdog and permit expiry. It require
 after shutdown and again after a waiting access check finishes.
 
 Scope cutoff for PR 2g: crash markers, crash reconciliation and authorised receipt reads
-remain for the next part. No crash proves zero bytes. No live egress capability is claimed:
-`models-main.ts` still supplies no `egressDecisionUrl`, so CONNECT stays off.
+remain for the next part. No crash proves zero bytes. `models-main.ts` supplies its private decision URL and enables supervised web requests.
 
-Own checks use real NATS, PostgreSQL, OpenFGA and the pinned gateway. Tests cover each
-of the three destination revocations, member removal, assistant inactivity, ended turns,
+Own checks use real NATS, PostgreSQL, OpenFGA and the pinned gateway. Tests cover organisation domain-list changes, member removal, assistant inactivity, ended turns,
 conversation closure, changed generation, spending stops, harmless updates, narrow reads,
 private directories, retained-file refusal, restart deduplication and permit reuse.
 Fresh-install qualification: NOT RUN. Outage tests use recording sockets, fake clocks,

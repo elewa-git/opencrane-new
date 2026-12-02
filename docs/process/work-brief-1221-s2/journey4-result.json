@@ -1,0 +1,122 @@
+{
+  "verdict": "PASS",
+  "executionModes": [
+    "default",
+    "default",
+    "default",
+    "default",
+    "default",
+    "default"
+  ],
+  "steps": {
+    "emptyDomainList": "PASS",
+    "welcomeReload": "PASS",
+    "preChatComputer": "PASS",
+    "fetch-1280": "PASS",
+    "activity-fetch-1280": "PASS",
+    "fetch-390": "PASS",
+    "activity-fetch-390": "PASS",
+    "adminSavedRestriction-1280": "PASS",
+    "adminSavedRestriction-390": "PASS",
+    "adminSavedRestriction": "PASS",
+    "refused-1280": "PASS",
+    "activity-refused-1280": "PASS",
+    "refused-390": "PASS",
+    "activity-refused-390": "PASS",
+    "capabilities-1280": "PASS",
+    "capabilities-390": "PASS",
+    "memoryOff": "PASS"
+  },
+  "computer": {
+    "pin": "k3d-ocn-registry:5000/opencrane/computer@sha256:82a297a29a9a088aebb486c94c6af100faeb34b129a6ebdf7fab86bb79802dff",
+    "checkedPods": 2,
+    "assistantBriefExists": true
+  },
+  "gateway": "http://10.43.161.101:43000",
+  "fetch-1280": "Example.com is a placeholder domain for documentation examples, usable without permission. It is not a service and should not be relied on for testing or monitoring.",
+  "activity-fetch-1280": "21:17\nRan a command\nCompleted",
+  "fetch-390": "Example.com is a placeholder domain for documentation examples, usable without permission. The page warns that it is not a service and should not be relied on for testing or monitoring.",
+  "activity-fetch-390": "21:17\nRan a command\nCompleted",
+  "refused-1280": "I couldn\u2019t fetch the page because your organisation\u2019s gateway did not allow access to example.com.\n\nYou can paste or upload the page content for me to summarise, or ask your admin to allow the domain.",
+  "spending": {
+    "todayCents": 17,
+    "monthCents": 17,
+    "reservedCents": 0,
+    "dailyCeilingCents": 2000,
+    "ceilingCents": 20000,
+    "stops": [],
+    "stoppedWork": [],
+    "sequence": 377,
+    "defaultPayingGroupId": "installation-default",
+    "periodStart": "2026-12-01T00:00:00.000Z",
+    "ceilings": []
+  },
+  "activity-refused-1280": "21:18\nRan a command\nFailed (exit code 1)",
+  "refused-390": "Your organisation\u2019s gateway did not allow access to https://example.com, so I couldn\u2019t fetch or summarise it.\n\nYou can paste the page text here, or ask your admin to allow the domain.",
+  "activity-refused-390": "21:20\nRan a command\nFailed (exit code 1)",
+  "capabilities-1280": "I\u2019m Aster, your personal assistant. Here I can help you:\n\nDraft and edit emails, reports, briefs and project documents.\nWork with uploaded files, summarising, analysing or reformatting them.\nCreate downloadable files, including documents, spreadsheets and presentations.\nResearch online \u2014 I can reach the web through your organisation\u2019s gateway.\nHandle practical technical work, such as calculations, scripts and data clean-up.\n\nI don\u2019t currently have direct access to your email, calendar or shared drives. You can upload files or give me a web link to work from.\n\nWould you like to start with a draft, a file or a research question?",
+  "capabilities-390": "I\u2019m Aster, your personal assistant. Here I can help you:\n\nDraft and polish emails, reports, briefs and other documents.\nReview uploaded files, summarise information and analyse data.\nCreate downloadable documents, spreadsheets and other files.\nResearch online \u2014 I can reach the web through your organisation\u2019s gateway.\nRun code and work with files in my sandbox.\n\nI don\u2019t have direct access to your email, calendar or shared drives here, but you can upload files or share links.\n\nA useful starting point: send me a draft to improve or a document you need created.",
+  "collectorNotes": [
+    "Onboarding completed; its final budget GET lost its socket. No onboarding command was repeated.",
+    "A separate welcome read confirmed completion while the original browser retained its old view. Continued from saved welcome without another answer.",
+    "The first refusal assertion omitted the valid words did not allow. Retained that answer and checked the saved refusal and Activity before sending only remaining prompts.",
+    "A continuation read checked Settings before loading finished. Waited for the saved-settings label before reading; no required prompt was repeated."
+  ],
+  "sourceCommit": "a87d50cb152f32ef2f462ff9728bab158cd77950",
+  "receiptBaseCommit": "00f95ddc96111ccb6b55a7ba7c35c8672a41239a",
+  "spendCents": 17,
+  "requestedPrompts": 6,
+  "repeatedRequestedPrompts": 0,
+  "computers": {
+    "checkedPods": 2,
+    "readyPods": 2,
+    "restartCount": 0
+  },
+  "teardown": "PASS",
+  "hostException": "accepted-dev-box-366",
+  "ownChecks": {
+    "typecheck": {
+      "verdict": "PASS",
+      "seconds": 424.34,
+      "exitCode": 0
+    },
+    "events": {
+      "verdict": "PASS",
+      "seconds": 0.76,
+      "exitCode": 0
+    },
+    "knip": {
+      "verdict": "PASS",
+      "seconds": 10.23,
+      "exitCode": 0
+    },
+    "markdown": {
+      "verdict": "PASS",
+      "seconds": 24.95,
+      "exitCode": 0
+    },
+    "changelog": {
+      "verdict": "PASS",
+      "seconds": 0.52,
+      "exitCode": 0
+    },
+    "privacy": {
+      "verdict": "PASS"
+    },
+    "secrets": {
+      "verdict": "PASS"
+    },
+    "productTests": {
+      "verdict": "NOT RUN",
+      "reason": "Journey-only receipt update; no product code changed."
+    },
+    "eslint": {
+      "verdict": "NOT RUN",
+      "reason": "No code files changed."
+    },
+    "fullRootLint": {
+      "verdict": "NOT RUN",
+      "reason": "Local lint scope is changed code files only."
+    }
+  }
+}

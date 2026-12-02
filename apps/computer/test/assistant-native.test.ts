@@ -53,7 +53,10 @@ function expectBrief(request: Record<string, unknown>, persona: string) {
   expect(modelInstructions).toContain(persona);
   expect(modelInstructions).not.toContain('You are Codex');
   expect(modelInstructions).toContain('personal assistant');
-  expect(modelInstructions).toContain('cannot reach the internet from your computer yet');
+  expect(modelInstructions).toContain("You can reach the web through the organisation's gateway");
+  expect(modelInstructions).toContain('When asked what you can do');
+  expect(modelInstructions).toContain(
+    "say plainly that you can reach the web through the organisation's gateway");
   expect(modelInstructions).toContain('/workspace/artifacts');
   expect(modelInstructions).toContain('server checks and shares new or changed files');
 }
@@ -177,3 +180,30 @@ async function usesToolsWithTheReplacementSoul() {
 }
 it('delivers the installed brief to new, loaded and resumed model turns',
   usesToolsWithTheReplacementSoul, 60_000);
+
+async function keepsShellSocketBlockWithWebExchange() {
+  const computer = await uploadComputer();
+  const script = `
+import { workspaceProcess } from '/app/src/files.ts';
+const command = ['/opt/python/bin/python', '/app/src/opencrane-web.py', '--session',
+  'conversation', 'https://example.com'];
+const refused = await workspaceProcess(command, Buffer.alloc(0));
+const probe = ['import socket', 'try:', '    socket.socket()', '    print("opened")',
+  'except PermissionError:', '    print("blocked")'].join('\\n');
+const directArgv = ['/opt/python/bin/python', '-c', probe];
+const direct = await workspaceProcess(directArgv, Buffer.alloc(0));
+const result = { webExit: refused.exitCode, socketExit: direct.exitCode,
+  socketOutput: direct.output.toString('utf8') };
+process.stdout.write(JSON.stringify(result));
+`;
+  try {
+    const output = await computer.exec('node', '--experimental-strip-types',
+      '--input-type=module', '-e', script);
+    const result: unknown = JSON.parse(output);
+    expect(result).toEqual({ webExit: 1, socketExit: 0, socketOutput: 'blocked\n' });
+    const responseNames = await computer.exec('ls', '/run/computer-web/responses');
+    expect(responseNames).toMatch(/^[a-f0-9-]{36}\.json$/u);
+  } finally { await computer.close(); }
+}
+it('keeps direct shell sockets blocked while a supervised web request reaches the bridge',
+  keepsShellSocketBlockWithWebExchange, 60_000);

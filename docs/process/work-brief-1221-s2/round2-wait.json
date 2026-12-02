@@ -1,0 +1,23 @@
+{
+  "result": "NOT RUN",
+  "waitGate": "FAIL",
+  "sourceCommit": "2ec7ee47986da0dc1afabe15f05ca29d252c134c",
+  "startedAt": "2026-12-01T11:39:10+00:00",
+  "deadline": "2026-12-01T13:39:10+00:00",
+  "waitSeconds": 7200,
+  "observations": 222,
+  "freeSlotObservations": 175,
+  "busyOrUnavailableSlotObservations": 47,
+  "minimumOneMinuteLoad": 3.15,
+  "maximumOneMinuteLoad": 28.62,
+  "longestObservedQualifyingPeriodSeconds": 269,
+  "slotClaimed": false,
+  "packageInstalled": false,
+  "browserWidths": {
+    "1280": "NOT RUN",
+    "390": "NOT RUN"
+  },
+  "realModelSpendCents": 0,
+  "fleetMarkerExceptionUsed": false,
+  "developmentHostRiskExceptionUsed": false
+}

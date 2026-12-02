@@ -472,6 +472,11 @@ or model choice and reserves no money. A drain command cannot reverse switch-on.
 
 ## Destination rule records
 
+`egress.domains_set` replaces the organisation’s entire domain list on
+`egress-policy-<silo>`. Empty allows all public domains. The gateway reads the
+latest event, so no projection lag can decide policy. Names use the shared public
+hostname check; the event records the saving admin and expected prior position.
+
 `egress.destination_allowed` and `egress.destination_revoked` save one subject's exact
 HTTPS hostname and integer port. Commands convert IDNA names to lower-case ASCII;
 records require that saved form. Port defaults to 443 in commands. Wildcards, URLs,

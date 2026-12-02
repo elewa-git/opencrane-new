@@ -77,7 +77,7 @@ flowchart LR
   models -->|reads tables and records budget events| data
   models -->|checks permissions through OpenFGA| access
   models -->|starts| gateway["agentgateway<br/>checks and forwards AI and tool calls"]
-  computer -->|AI and reviewed tools| gateway
+  computer -->|AI, tools and web requests| gateway
   gateway -->|asks permission| models
   workers["apps/ops<br/>background workers"] -->|reads and saves data| data
   workers -->|updates permissions| access
@@ -97,8 +97,9 @@ agentgateway checks every AI model call and every call to reviewed,
 calls, it sends the dispatch back through the models process, which forwards the
 call to the selected tool server. The current chat connection offers reviewed
 tools that need no account credentials, on personal assistants. Local shell and
-file tools run inside the computer and do not pass through the gateway. Routing
-all browser and other outside traffic through it remains planned. Tests can use a
+file tools run inside the computer. The supervised `opencrane-web` shell command
+fetches HTTPS through the gateway, which checks the organisation’s optional domain
+list. Other shell commands still cannot open network sockets. Tests can use a
 fake model provider.
 
 ## What it is responsible for
@@ -125,7 +126,7 @@ memory recall for assistants, but memory is still disabled in ordinary assistant
 
 Live viewing still fails sometimes when the system is busy. Three things still need
 work: starting every tool server reliably, letting a person take control of the
-assistant's screen, and sending all of a computer's outside traffic through the
+assistant's screen, and letting a browser window fetch pages through the
 gateway. Each must also be proven on a fresh installation. Some file previews and
 browsers have not been tried on real devices.
 Read the [changelog](CHANGELOG.md) for current limits.

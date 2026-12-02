@@ -18,7 +18,7 @@ in the recorded Kubernetes cluster.
 flowchart LR
   stack["infra/dev-stack<br/>slot ownership and host timer"] --> package["infra/package<br/>Helm install, update and rollback"]
   ci["GitHub packaging job<br/>approved images"] --> package
-  package --> apps["Apps and assistant computers<br/>sign-in, chat, history and spending"]
+  package --> apps["Apps and assistant computers<br/>sign-in, chat, web requests and spending"]
   tailnet["Pilot users<br/>Tailscale Serve"] -->|through the loopback forwarder| apps
   package -->|starts services, warms the install and refreshes the scanner| services["Private databases, event log,<br/>keys, file store and scanner"]
   apps --> models["Model gateway"]
@@ -40,7 +40,8 @@ flowchart LR
 - Choose the stand-in model or private storage for a provider connected in Settings.
 - Keep the encryption keys for the welcome survey, persona and Memory on private storage.
 - Set the installation's public organisation name.
-- Give assistant computers the private gateway address and short-lived passes.
+- Give computers the private gateway address, short-lived passes and writable web storage.
+  Keep their root filesystem read-only.
 - Save scheduled backups of events, databases, uploaded files and encrypted member keys together.
 - Restore one complete pilot backup into empty storage and keep later Memory deletions.
   Open authenticated reading only after current deletion evidence has passed its checks.
@@ -120,12 +121,8 @@ Not built yet:
 
 ## How to run or test it
 
-Run the chart checks from the repository root. The render check needs Helm, tar and the original chart in Git history:
-
-```sh
-nice -n 10 node --experimental-strip-types --test infra/package/chart.test.mjs
-nice -n 10 node --test infra/package/chart-render.test.mjs
-```
+The [test commands](README.robot.md) cover chart settings and rendered Kubernetes files.
+They use Helm, tar and the original chart in Git history.
 
 For a running install, follow the [operator commands](README.robot.md) to claim a
 spare stack, prepare private values, start Helm, forward the website and clean up.

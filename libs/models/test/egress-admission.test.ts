@@ -9,57 +9,51 @@ import { egressObservationId, parseEventByType } from '@opencrane/events';
 import { startEgress } from '../src/egress-startup.ts';
 import { randomUUID } from 'node:crypto';
 import { expect, it, onTestFinished, vi } from 'vitest';
-import { egressGrantStream } from '@opencrane/projections';
+import { egressPolicySubject } from '@opencrane/events';
 import { z } from 'zod';
 import { decodeJwt } from 'jose';
 import { verifyEgressCapability } from '@opencrane/auth';
 import { failingPublishStore } from '@opencrane/event-store/testing';
 import { history } from '../src/event-history.ts';
+import { serverEvent } from '@opencrane/event-store';
 import { BudgetActor } from '../src/actor.ts';
 import { fixture } from './fixture.ts';
 import { egressFixture } from './egress-fixture.ts';
 import { clientHello } from './egress-hello-fixture.ts';
 
 const destination = { host: 'registry.npmjs.org', port: 443 };
-async function setup(missing?: string, problem = 'missing', team = false) {
-  const facts = await fixture(2000, 20000, false, 'gpt-6-luna', team);
+async function setup(policy: 'absent' | 'allowed' | 'blocked' | 'empty' = 'absent', team = false,
+  executionMode?: 'restricted' | 'memory_free') {
+  const facts = await fixture(2000, 20000, false, 'gpt-6-luna', team,
+    'manual', 'sales', executionMode);
   // Allow the test services to drain before removing their temporary data.
   onTestFinished(facts.close.bind(facts), 30_000);
   await facts.stopDispatch();
   // Stop job polling too, so its database and retry timers cannot outlive egress shutdown.
   await facts.runtime.stop();
-  const positions: number[] = [];
-  for (const [scope, subjectId] of [['silo', 'test'], ['person', 'alice'],
-    ['assistant', 'assistant']] as const) {
-    const changed = scope === missing;
-    let silo = 'test';
-    const rule = { ...destination, scope, subjectId: String(subjectId) };
-    if (changed && problem === 'port') rule.port = 8443;
-    if (changed && problem === 'foreign') {
-      silo = 'other';
-      if (scope === 'silo') rule.subjectId = 'other';
+  const subject = egressPolicySubject('test');
+  if (policy !== 'absent') {
+    let domains: string[] = [];
+    if (policy === 'allowed') {
+      domains = [destination.host];
     }
-    const subject = egressGrantStream(silo, rule);
-    const eventId = randomUUID();
-    const event = { id: eventId, commandId: eventId, subject, silo,
-      type: changed && problem === 'revoked' ? 'egress.destination_revoked'
-        : 'egress.destination_allowed', source: 'opencrane-server',
-      time: new Date().toISOString(), principal: { kind: 'human' as const, id: 'alice' },
-      correlation: {}, data: { ...rule, changedBy: 'alice', expectedSequence: 0 } };
-    if (!changed || problem !== 'missing') {
-      const saved = await facts.nats.store.append({ event, expectedSequence: 0 });
-      expect(saved.status).toBe('appended');
+    if (policy === 'blocked') {
+      domains = ['example.com'];
     }
-    positions.push(await facts.nats.store.head(subject) || 1);
+    const saved = serverEvent({ silo: 'test', subject, commandId: randomUUID(), type: 'egress.domains_set',
+      data: { domains, expectedSequence: 0, changedBy: 'alice' },
+      principal: { kind: 'human', id: 'alice' } });
+    expect((await facts.nats.store.append({ event: saved, expectedSequence: 0 })).status)
+      .toBe('appended');
   }
-  const production = { actor: facts.actor, identity: facts.identity, binding: facts.binding };
+  const siloPosition = await facts.nats.store.head(subject);
+  const production = { actor: facts.actor, identity: { ...facts.identity, egress: facts.tokens }, binding: facts.binding };
   const gateway = await egressFixture(true, true, { production });
   const expires = Date.now() + 60_000;
   const claims = { silo: 'test', requester: 'alice', assistant: 'assistant', computer: 'computer',
     generation: 1, conversation: 'conversation', thread: 'thread', turn: 'turn',
     operationId: 'operation', operationKind: 'npm-install', operationDigest: '0'.repeat(64),
-    ...destination, channel: 'command' as const, siloPosition: positions[0]!,
-    personPosition: positions[1]!, assistantPosition: positions[2]!,
+    ...destination, channel: 'command' as const, siloPosition,
     turnExpiresAt: expires, grantExpiresAt: expires };
   async function token(patch = {}) {
     const input = { ...claims, ...patch };
@@ -88,23 +82,23 @@ async function admitsOnce() {
 
 it('admits one recorded zero-cost connection through the production decision route', admitsOnce);
 
-async function refusesMissingRule(scope: string, problem: string) {
-  const test = await setup(scope, problem);
+async function refusesExcludedDomain() {
+  const test = await setup('blocked');
   const bearer = await test.token();
   expect(await test.tunnel(bearer)).toBe(403);
   const id = decodeJwt(bearer).jti!;
   const saved = await history(test.facts.nats.store, `decision-${id}`, 'test');
-  expect(saved).toHaveLength(1);
-  expect(saved[0]!.event.data).toMatchObject({ outcome: 'deny', reason: `missing_${scope}_rule` });
+  expect(saved[0]!.event.data).toMatchObject({ outcome: 'deny', reason: 'domain_not_allowed' });
   expect(test.gateway.connected()).toBe(0);
 }
-const ruleCases: [string, string][] = [];
-for (const scope of ['silo', 'person', 'assistant']) {
-  for (const problem of ['missing', 'revoked', 'foreign', 'port']) {
-    ruleCases.push([scope, problem]);
-  }
+it('refuses a domain excluded by the organisation list', refusesExcludedDomain);
+
+async function allowsListedDomain(policy: 'allowed' | 'empty') {
+  const test = await setup(policy);
+  expect(await test.tunnel(await test.token())).toBe(200);
 }
-it.each(ruleCases)('refuses the %s rule when it is %s', refusesMissingRule);
+it.each(['allowed', 'empty'] as const)(
+  'allows a domain with an %s organisation list and no person or assistant grants', allowsListedDomain);
 
 async function refusesChangedCapabilities() {
   const test = await setup();
@@ -113,7 +107,7 @@ async function refusesChangedCapabilities() {
     { channel: 'desktop', leaseExpiresAt: Date.now() + 60_000 },
     { port: 8443 }, { host: 'github.com' }, { turn: 'ended' },
     { conversation: 'other' }, { thread: 'other' }, { requester: 'other' },
-    { personPosition: 1 }, { assistantPosition: 1 }, { siloPosition: 1 },
+    { siloPosition: 1 },
   ];
   for (const patch of cases) {
     expect(await test.tunnel(await test.token(patch))).toBe(403);
@@ -262,15 +256,11 @@ async function changesDuringDispatchRetry(change: string, timing: string) {
     expect(registration).not.toHaveBeenCalled();
     expect(test.gateway.connected()).toBe(0);
     if (change === 'destination') {
-      const rule = { ...destination, scope: 'person' as const, subjectId: 'alice' };
-      const subject = egressGrantStream('test', rule);
+      const subject = egressPolicySubject('test');
       const expectedSequence = await test.facts.nats.store.head(subject);
-      const payload = { ...rule, changedBy: 'alice', expectedSequence };
-      const eventId = randomUUID();
-      const event = { id: eventId, commandId: eventId, subject, silo: 'test',
-        type: 'egress.destination_revoked', source: 'opencrane-server',
-        time: new Date().toISOString(), principal: { kind: 'human' as const, id: 'alice' },
-        correlation: {}, data: payload };
+      const event = serverEvent({ silo: 'test', subject, commandId: randomUUID(),
+        type: 'egress.domains_set', principal: { kind: 'human', id: 'alice' },
+        data: { domains: ['example.com'], changedBy: 'alice', expectedSequence } });
       const command = { event, expectedSequence };
       expect(await append(command)).toMatchObject({ status: 'appended' });
     } else if (change === 'turn') {
@@ -409,25 +399,18 @@ async function callerReceipt() {
 it('saves one caller close through startup and refuses permit reuse across restart', callerReceipt);
 
 async function revokeLive(change: string) {
-  const test = await setup(undefined, 'missing', change === 'team');
+  const test = await setup('absent', change === 'team');
   const bearer = await test.token();
   async function duringRelay(socket: import('node:net').Socket) {
     const closed = once(socket, 'close', { signal: AbortSignal.timeout(2000) });
     const started = performance.now();
-    if (['silo', 'person', 'assistant-rule'].includes(change)) {
-      const scope = z.enum(['silo', 'person', 'assistant']).parse(
-        change === 'assistant-rule' ? 'assistant' : change);
-      const subjects = { silo: 'test', person: 'alice', assistant: 'assistant' };
-      const subjectId = subjects[scope];
-      const rule = { ...destination, scope, subjectId };
-      const subject = egressGrantStream('test', rule);
+    if (change === 'domains') {
+      const subject = egressPolicySubject('test');
       const expectedSequence = await test.facts.nats.store.head(subject);
-      const id = randomUUID();
-      const event = { id, commandId: id, subject, silo: 'test',
-        type: 'egress.destination_revoked', source: 'opencrane-server',
-        time: new Date().toISOString(), principal: { kind: 'human' as const, id: 'alice' },
-        correlation: {}, data: { ...rule, changedBy: 'alice', expectedSequence } };
-      expect(await test.facts.nats.store.append({ event, expectedSequence }))
+      const saved = serverEvent({ silo: 'test', subject, commandId: randomUUID(), type: 'egress.domains_set',
+        data: { domains: ['example.com'], changedBy: 'alice', expectedSequence },
+        principal: { kind: 'human', id: 'alice' } });
+      expect(await test.facts.nats.store.append({ event: saved, expectedSequence }))
         .toMatchObject({ status: 'appended' });
     } else if (change === 'team') {
       await test.facts.append('team-sales', 'team.member_removed',
@@ -465,7 +448,7 @@ async function revokeLive(change: string) {
   expect(await closeObservation(test, bearer)).toMatchObject({ relay: { reason: 'revoked' } });
   expect(test.gateway.activeConnections()).toBe(0);
 }
-it.each(['silo', 'person', 'assistant-rule', 'member', 'assistant', 'generation', 'turn',
+it.each(['domains', 'member', 'assistant', 'generation', 'turn',
   'conversation', 'spending', 'group-stop', 'silo-stop', 'team'])('closes a live relay within two seconds after %s revocation', revokeLive);
 
 async function harmlessChange() {
@@ -571,7 +554,7 @@ function refusedDirectory() {
 it('creates a private receipt directory and refuses existing wider access', privateDirectory);
 
 async function unrelatedTeamRemoval() {
-  const test = await setup(undefined, 'missing', true);
+  const test = await setup('absent', true);
   await test.facts.append('team-sales', 'team.member_added',
     { teamId: 'sales', memberId: 'bob', addedBy: 'alice' });
   const bearer = await test.token();
@@ -993,3 +976,36 @@ async function delayedDispatchProof() {
     relay: { reason: 'unavailable' } });
 }
 it('counts delayed dispatch replies against the initial IAM proof lifetime', delayedDispatchProof);
+
+async function issuesBoundWebCapability() {
+  const test = await setup();
+  const options = { method: 'POST', headers: test.facts.headers,
+    body: JSON.stringify(destination) };
+  const response = await fetch(`http://127.0.0.1:${test.gateway.port}/egress/capability`, options);
+  expect(response.status).toBe(200);
+  const pass = z.object({ value: z.string() }).parse(await response.json());
+  const claims = decodeJwt(pass.value);
+  expect(claims).toMatchObject({ host: destination.host, port: 443, siloPosition: 0,
+    computer: 'computer', assistant: 'assistant', requester: 'alice', turn: 'turn' });
+  expect(await test.tunnel(pass.value)).toBe(200);
+  const foreign = { ...options, headers: { ...options.headers, 'session-id': 'foreign' } };
+  const refused = await fetch(`http://127.0.0.1:${test.gateway.port}/egress/capability`, foreign);
+  expect(refused.status).toBe(403);
+}
+it('issues a destination-bound web pass only for a current computer and turn',
+  issuesBoundWebCapability);
+
+async function refusesPrivateWebAccess() {
+  const test = await setup('empty', false, 'restricted');
+  const options = { method: 'POST', headers: test.facts.headers,
+    body: JSON.stringify(destination) };
+  const response = await fetch(`http://127.0.0.1:${test.gateway.port}/egress/capability`, options);
+  expect.soft(response.status).toBe(403);
+  expect.soft(await response.json()).toEqual({ reason: 'egress_refused' });
+  const bearer = await test.token();
+  expect(await test.tunnel(bearer)).toBe(403);
+  expect(test.gateway.connected()).toBe(0);
+  expect(test.facts.actor.state.dispatches).toHaveLength(0);
+}
+it('refuses web passes and connections for private Memory turns with every domain allowed',
+  refusesPrivateWebAccess);

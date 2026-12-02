@@ -19,7 +19,7 @@
         "containers": [
           {
             "name": "computer",
-            "image": "k3d-ocn-registry:5000/opencrane/computer@sha256:2fdaabdbc8beb25b2d3cf9d6722deb1d5473c96c0a2b4c70c792140430a6bd73",
+            "image": "k3d-ocn-registry:5000/opencrane/computer@sha256:40141ff0e65660e4c1130daae8e9aca712bfe8179abe254a7600401ddfa66d96",
             "env": [
               {
                 "name": "GATEWAY",
@@ -103,6 +103,10 @@
               {
                 "name": "executor",
                 "mountPath": "/run/executor"
+              },
+              {
+                "name": "web",
+                "mountPath": "/run/computer-web"
               }
             ]
           }
@@ -151,6 +155,13 @@
           {
             "name": "executor",
             "emptyDir": {}
+          },
+          {
+            "name": "web",
+            "emptyDir": {
+              "medium": "Memory",
+              "sizeLimit": "8Mi"
+            }
           }
         ]
       }

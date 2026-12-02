@@ -58,7 +58,7 @@ export { memoryErasureHistory } from './memory-erasure.ts';
 export { selectMaintenanceInputs, type MaintenanceFact } from './memory-maintenance.ts';
 export { delegations } from './delegations.ts';
 
-export { egressPolicy, readEgressRule, egressRulesAllow, egressGrantStream } from './egress-policy.ts';
+export { egressPolicy, readEgressRule, egressGrantStream } from './egress-policy.ts';
 
 export { personalSettings, readSurvey, surveyCanBeSkipped } from './personal-settings.ts';
 export { readInventoryReferences, inventoryCategoryPositions, inventoryIndexState,

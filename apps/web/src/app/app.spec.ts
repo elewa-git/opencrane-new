@@ -23,6 +23,11 @@ function response(body: unknown, status = 200): Response {
 
 let fetchSpy: MockInstance<typeof fetch>;
 
+function isIntegrationRegisterRead(call: Parameters<typeof fetch>) {
+  return call[0] === '/api/org/integrations';
+}
+
+
 function webSocketIsConnected(): boolean {
   return false;
 }
@@ -222,7 +227,9 @@ async function keepsSearchAfterEnter() {
   fixture.detectChanges();
   expect(search.value).toBe('pricing');
   expect(root(fixture).querySelectorAll('.register-row')).toHaveLength(1);
-  expect(fetchSpy).toHaveBeenCalledTimes(2);
+  const registerReads = fetchSpy.mock.calls.filter(isIntegrationRegisterRead);
+  expect(registerReads).toHaveLength(1);
+  expect(fetchSpy).toHaveBeenCalledTimes(3);
 }
 
 describe('MCP register', () => {

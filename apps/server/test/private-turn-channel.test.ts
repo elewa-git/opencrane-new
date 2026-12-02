@@ -488,7 +488,8 @@ const resumesOnlyEarlierMemoryFreeWorkAfterA = async () => {
       threadId: 'persistent-thread' });
     expect(test.persistentRpc).toHaveBeenCalledWith('thread/resume', {
       threadId: 'persistent-thread', config: {
-        ...computerSessionInstructions({ executionMode: 'memory_free' }), mcp_servers: {},
+        ...computerSessionInstructions({ executionMode: 'memory_free', conversationId: 'alice' }),
+        mcp_servers: {},
       } });
   } finally {
     await test.close();

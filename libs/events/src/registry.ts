@@ -1,4 +1,5 @@
 import { addonRequestEvents } from './addon-requests.ts';
+import { egressDomainsEvent } from './egress-domains.ts';
 import { agentNativeRequestRefusedDataSchema } from './native-request.ts';
 import { agentCommandRanDataSchema } from './command-activity.ts';
 import { approvalCancelledDataSchema } from './approval-cancellation.ts';
@@ -97,6 +98,7 @@ export const eventRegistry: readonly EventDefinition[] = [
   ...decisionEvents,
   ...auditEvents,
   ...egressEvents,
+  egressDomainsEvent,
 
   ...bridgeEvents,
   ...takeoverEvents,

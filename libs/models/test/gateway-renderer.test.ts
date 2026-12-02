@@ -83,7 +83,12 @@ it('renders identical bytes and their SHA-256 from a saved or replayed record', 
 function completeRoutes() {
   const saved = record();
   const renderedRoutes = routes(saved);
-  expect(renderedRoutes).toHaveLength(8);
+  expect(renderedRoutes).toHaveLength(9);
+  expect(route(saved, 'egress-capability')).toMatchObject({
+    matches: [{ path: { exact: '/egress/capability' }, method: 'POST' }],
+    policies: { jwtAuth: { audiences: ['agentgateway'] } },
+    backends: [{ host: '127.0.0.1:3104' }],
+  });
   expect(route(saved, 'models')).toMatchObject({
     matches: [{ path: { exact: '/v1/responses' }, method: 'POST' }],
     backends: [{ policies: { backendAuth: { key: { file: settings.keyFile } } } }],

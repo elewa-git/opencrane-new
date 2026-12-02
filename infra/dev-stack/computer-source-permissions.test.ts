@@ -12,7 +12,7 @@ const execute = promisify(execFile);
 async function sourceRemainsReadableAfterPrivateExtraction() {
   const directory = await mkdtemp(join(tmpdir(), 'computer-permissions-'));
   const tag = `opencrane-computer-permissions:${randomUUID()}`;
-  const files = ['app/src/example.ts', 'app/src/prompts/example.md',
+  const files = ['app/src/example.ts', 'app/src/opencrane-web.py', 'app/src/prompts/example.md',
     'app/libs/events/src/example.ts', 'app/package.json', 'app/package-lock.json', 'app/LICENSE',
     'scripts/private-memory-qualification/example.ts', 'apps/computer/src/private-codex.ts',
     'usr/local/bin/tool-user'];
@@ -39,9 +39,13 @@ async function sourceRemainsReadableAfterPrivateExtraction() {
     await writeFile(join(directory, 'Dockerfile'), dockerfile);
     await execute('docker', ['build', '--quiet', '-t', tag, directory], { timeout: 120_000 });
     const script = `const fs = require('node:fs');
+      const assert = require('node:assert/strict');
       for (const file of ${JSON.stringify(files)}) {
         fs.readFileSync('/' + file);
-      }`;
+      }
+      const webCommand = '/usr/local/bin/opencrane-web';
+      assert.equal(fs.realpathSync(webCommand), '/app/src/opencrane-web.py');
+      fs.accessSync(webCommand, fs.constants.R_OK | fs.constants.X_OK);`;
     const args = ['run', '--rm', '--network', 'none', '--read-only', '--user', '1000:1000',
       '--entrypoint', 'node', tag, '-e', script];
     await execute('docker', args, { timeout: 30_000 });
@@ -51,5 +55,5 @@ async function sourceRemainsReadableAfterPrivateExtraction() {
   }
 }
 
-test('the computer can read source extracted with private file permissions',
+await test('the computer can read source extracted with private file permissions',
   sourceRemainsReadableAfterPrivateExtraction);

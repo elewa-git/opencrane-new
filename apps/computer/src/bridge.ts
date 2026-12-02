@@ -47,7 +47,9 @@ if (!/^[a-f0-9]{64}$/u.test(launchKey)) throw new Error('Private launch unavaila
 function control(path: string, input: unknown) {
   return proxyControl(path, input, '/run/codex/control.sock', launchKey);
 }
-const runtimeProxy = await proxy(gateway.origin, undefined,
+const proxyOptions = { callerPath: '/home/codex/caller',
+  controlSocket: '/run/codex/control.sock', port: 8080, webDirectory: '/run/computer-web' };
+const runtimeProxy = await proxy(gateway.origin, proxyOptions,
   process.env['PROXY_CALLER_TOKEN'], approvalDriver, launchKey);
 await startServiceProtection('proxy', runtimeProxy.hasHeldPrivateCall);
 const { caller } = runtimeProxy;

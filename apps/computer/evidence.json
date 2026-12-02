@@ -1,53 +1,65 @@
 {
-  "date": "2026-12-01",
-  "status": "PASS: image, fixture and fresh-install terminal and admitted-member access checks.",
-  "sourceCommit": "b5e9f3364a58862e57d6f786c0de78f9531a515b",
-  "image": "k3d-ocn-registry:5000/opencrane/computer@sha256:2fdaabdbc8beb25b2d3cf9d6722deb1d5473c96c0a2b4c70c792140430a6bd73",
-  "releaseDigest": "sha256:2fdaabdbc8beb25b2d3cf9d6722deb1d5473c96c0a2b4c70c792140430a6bd73",
-  "uncompressedBytes": 2940435569,
+  "date": "2026-12-02",
+  "status": "PASS: current image content, licences, installed checks and fresh gateway journey at both widths",
+  "sourceCommit": "828af4ba07c3c937996f3da4f04c257dbc790051",
+  "image": "k3d-ocn-registry:5000/opencrane/computer@sha256:40141ff0e65660e4c1130daae8e9aca712bfe8179abe254a7600401ddfa66d96",
+  "releaseDigest": "sha256:40141ff0e65660e4c1130daae8e9aca712bfe8179abe254a7600401ddfa66d96",
+  "uncompressedBytes": 2940527769,
   "codexVersion": "0.159.2",
-  "previousImage": "k3d-ocn-registry:5000/opencrane/computer@sha256:c413fe355c77cc12844da23f855def2799e97b9af6aeaa340706e78642f706d9",
-  "journeyReceipt": "docs/process/work-term-1217-s1/journey.md",
+  "previousImage": "k3d-ocn-registry:5000/opencrane/computer@sha256:82a297a29a9a088aebb486c94c6af100faeb34b129a6ebdf7fab86bb79802dff",
   "checks": {
     "build": {
       "result": "PASS",
-      "record": "final-build.log"
+      "record": "computer-build.log"
     },
     "contents": {
       "result": "PASS",
-      "record": "checked-contents.log"
+      "runs": 1
     },
     "licences": {
       "result": "PASS",
+      "runs": 1,
       "acceptedComponents": 400,
-      "record": "checked-licences.log",
-      "installedNotices": 516
+      "installedNotices": 104,
+      "record": "image-licences-final.log"
     },
-    "noticeCompleteness": {
+    "nativeComputer": {
       "result": "PASS",
-      "record": "checked-notice-completeness.log"
+      "runs": 1,
+      "detail": "Installed bridge, capability instructions, resumed personas and supervised web fetch pass; direct shell sockets remain blocked."
+    },
+    "settings1280And390": {
+      "result": "PASS",
+      "detail": "An admin saved and reloaded the domain restriction at 1280 and 390 px on the fresh package."
+    },
+    "freshPackagedJourney": {
+      "result": "PASS",
+      "sourceCommit": "09fa2d7c4ed4a256696493bcda0abd6a9c035f44",
+      "receipt": "docs/process/work-brief-1221-s2/fix5-result.json",
+      "detail": "Fetches, Activity, saved domain restrictions, plain refusals, gateway capability wording and two consecutive fetches passed at 1280 and 390 px. Both computers were ready with zero restarts."
+    },
+    "realModel": {
+      "result": "PASS",
+      "qualifiedInstallCents": 25,
+      "firstAttemptCents": 1,
+      "totalCents": 26,
+      "reservedCents": 0,
+      "detail": "The real provider qualified the answers. Settings reads and writes made no model calls. The first browser run stopped on an old welcome view before required chat prompts."
+    },
+    "supervisorRestart": {
+      "result": "PASS",
+      "runs": 1,
+      "detail": "The installed computer restarts with retained runtime files and refuses a concurrent supervisor."
     },
     "nativeTerminal": {
       "result": "PASS",
+      "runs": 1,
+      "testsPerRun": 2
+    },
+    "separateUserCommand": {
+      "result": "PASS",
       "runs": 2,
-      "testsPerRun": 2,
-      "record": "checked-tests-2.log"
-    },
-    "focusedTests": {
-      "result": "PASS",
-      "testsPerRun": 59,
-      "runs": 2
-    },
-    "identityMutations": {
-      "result": "PASS",
-      "guards": 6,
-      "record": "docs/process/work-term-1217-s1/rework-1/guard-checks.json",
-      "wrongMemberChecks": 1
-    },
-    "freshJourney": {
-      "result": "PASS",
-      "record": "docs/process/work-term-1217-s1/journey.md",
-      "packageSourceCommit": "515704c63bc073a8b331b1a57743d44d744129dc"
+      "detail": "Installed command returns two pages and a plain refusal as UID 1001 from replies owned by UID 1000 in a mode-0755 directory. No replacement command source is mounted."
     }
   },
   "sourceFiles": {
@@ -58,16 +70,16 @@
     "apps/computer/src/bridge-gate-authority.ts": "e9b09e28edb1c818a78fcd5712889e9fa63c74c36e8b645e5a985d095a1cf321",
     "apps/computer/src/bridge-gate.ts": "4b218703874b49b97a9cec0a50731237c1f47daea0f73cd267498a6ee75d00a6",
     "apps/computer/src/bridge-socket.ts": "968f3f1b17e538fb20285a236c230632906cd81e1680b9bce32bfeb02c33973f",
-    "apps/computer/src/bridge.ts": "bc80a340439a915fe8a1626ef1f639c1ef750fd1550800132a675de119cd01c8",
+    "apps/computer/src/bridge.ts": "3d4cc8367d25a3d7747a7623bc5ab4f3209c7ae2fe1b53e6ad3127ba88b64ee3",
     "apps/computer/src/channel.ts": "07bf5ae6db120382d81666811175eda3a04c56f3dfa7e299151ddd690ae4cc57",
-    "apps/computer/src/codex-config.ts": "6f2286e1ba4280f9ed9e4e832ec7a8dd029484afbea3a15c97e7dbcc59a2a3de",
+    "apps/computer/src/codex-config.ts": "a9fd806eaab095b772823e7a3318d2aa34cf8d58284d928d4cf4c3e6d27e9a5b",
     "apps/computer/src/codex-connection.ts": "b3ad1d74cabc65151eacac402f42a71f779287b1a017ae50e37e0774c6a9f330",
     "apps/computer/src/command-label.ts": "2da743a742314877328f3bf3973437d5e7a69e6e461c19ce83f9e54190b548dd",
     "apps/computer/src/command-redaction.ts": "f3d448e9f84f33acf3cf2840bcd07dd8b59e866fad572b4e41870be026df1f37",
     "apps/computer/src/credential-identity.ts": "12bdae6b9c32b4413cfaa69fbeaeee9e2293614b66989b34d210974b9e3f5229",
     "apps/computer/src/desktop.ts": "b4b3734d0b44cc9de5ed9f460cea0c1c5ad2cbbb848dfde42611e45b39b22d16",
     "apps/computer/src/display-lock.ts": "b2294deb1dd34bf156b9fddaf3dbf2d9c72969a144f55cd05bd288264302dbd2",
-    "apps/computer/src/entrypoint.ts": "de30605eef7247b834b2a79765d28da84e23251987172206bc5746eed8d5e1db",
+    "apps/computer/src/entrypoint.ts": "3e43699bf9c56cd5bdf391ac2e68023e76ac283c7f9c57727f90cb7594eb3fae",
     "apps/computer/src/execution-inventory.ts": "b3900390b30354132d8750d94c402818a1fb5d27e4d3b1f043470a8835ad7b8a",
     "apps/computer/src/executor-output.ts": "29e64a7980f08631c34f57c14b1f10f064b44c3b7e39141d85ad1c4cbe851e41",
     "apps/computer/src/file-rules.ts": "a001c5c530f8826f55cbe5150dbece617a508dbb5e5977f6aa658aa50794e159",
@@ -77,6 +89,7 @@
     "apps/computer/src/item-reports.ts": "efcb55af31f8f77e99ba2b7f703d162029c1e12dfd612a8d142b6ea5c7de4020",
     "apps/computer/src/mcp-proxy.ts": "00cf55c4e8afee0ebbb63178b52237fe6e4233e41b41a22fe6a9806c8b603192",
     "apps/computer/src/native-requests.ts": "7d298b4fdc948175a06f226003033b21be7d5940939c4c607991092f30aadda8",
+    "apps/computer/src/opencrane-web.py": "cb073aec7f1e9353ab0d910edeb1231459c5a54ba494ae55513a03c71f44d12b",
     "apps/computer/src/private-codex.ts": "97f8dfee3ca713a5b759d62c9d0adfa4a99eff78c383a658b8f3726ec63b62c9",
     "apps/computer/src/private-launch-context.ts": "f5a0112514410397cddc4468fbabeed13c4499018f7d1faf74b2e900ddd9c32b",
     "apps/computer/src/private-launch.ts": "64b22d921d3df32db847b34a259e7f3ba09cf839c9e4f1548a3812d73dd58167",
@@ -91,12 +104,12 @@
     "apps/computer/src/prompts/agent-routine.md": "a133f848f378e9ef64d668c6ff7af36b880ec298438ab144af51401a7c501bf4",
     "apps/computer/src/prompts/agent-shared.md": "99c0e239c83767f68ac83150db40d6e2167c00e786f4fe1338fea8db2b8edb2b",
     "apps/computer/src/prompts/environment-private.md": "7caab3864bcaaa5fba9e2176dd907dee65df59d2ee52c831d6ccd596e5345bb6",
-    "apps/computer/src/prompts/environment-tools.md": "b63b9904fbe4c1df56167c8cbd2bf6b6b433482d884d7645a4a309a4250662a7",
+    "apps/computer/src/prompts/environment-tools.md": "51b9a1844d0d752d9b7bc75041196e7c15b70db6eabd4f5b73e08c692fe4064b",
     "apps/computer/src/prompts/persona.md": "d12cc10dcf04a4b99f4e6e49359ffdafd36905f3eded450ac12ff4ee9c37f506",
     "apps/computer/src/prompts/soul.md": "7e28fefb947d1798c11e2124786c5b8db8f0ba83bd976bda89d000c668b8506f",
     "apps/computer/src/proxy-control.ts": "8d4319bbe33a83c40b83899090e45742c3fe9734979b37f0c37b9bd55dd7ac9f",
     "apps/computer/src/proxy-requests.ts": "daaedd600d23e3e0a9a8b0072a57b64d652f1097e66613a14d319e2d2139e11b",
-    "apps/computer/src/proxy.ts": "fe506a044cbb90af61eb26dca47ce573f2f5b1cb10f3a3caee3c46a847936292",
+    "apps/computer/src/proxy.ts": "3a0690642a0c5d600d93a13e99f964c62b1b9853592af5259934f08169864215",
     "apps/computer/src/read-attachment.py": "ac3ec8f5fdfc520780b45c95b64647419f8977727d44fd8303022dfb29b7ab6b",
     "apps/computer/src/receive-file.py": "53748c002363fa58390b8447105ee7e42aae4add81a77e03b1ef883fe26533bf",
     "apps/computer/src/report-journal.ts": "dcea477481ede5e4421a59398354570f0af1230a31c50383af096aa16e2a6532",
@@ -117,6 +130,10 @@
     "apps/computer/src/turn-input.ts": "73749a76984d6f3342724f69992b846546c78196fe6e5f7b9da6d93ae3f22a07",
     "apps/computer/src/turn-runner.ts": "53feea81b981953d4089d6e889328f12e7d710d48212a394afe46cf105a38966",
     "apps/computer/src/turn-stop.ts": "9a3a79d89ca95ea60f401e81e9a6406ff2c318f06d5b17bc740ae4cd4e2ae4e2",
+    "apps/computer/src/web-access.ts": "28595cd695396897fda07786fd58887dc131bbc0c8a1a8fc424445d6efe105dc",
+    "apps/computer/src/web-fetch.ts": "94a2965da2739c2df3acc9be00d07fafb0b428edb63f2632e1cdc87700975b34",
+    "apps/computer/src/web-requests.ts": "4b524f3d16c15a2b31d107f35c25fbd92cd13c12f60cd82b22f40b7cf8c94122",
+    "apps/computer/src/web-responses.ts": "8bdd49c2f6ad5401903393a9ee327dfccc0c40af6d0d3613134ef3f48f6c268d",
     "apps/computer/src/worker-dispatch.ts": "373e34c16c3813ac3a525a4cffd7b7890f7e9ffcdba6b503780bb61ee14e0f77",
     "apps/computer/src/worker-executor.ts": "1ba9164a8d85a80c64a15db3d8e415d3d848a8015268eb523c9a715307f18128",
     "apps/computer/src/worker-input.ts": "66a9fd041bf59ada5af07b52d2cdf9d749c1a1f4947096a23e1f4716e864d150",

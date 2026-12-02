@@ -41,3 +41,22 @@ function keepsUnsafeRetriesDisabled() {
   }
 }
 it('keeps model retries off while ordinary chat replays can charge again', keepsUnsafeRetriesDisabled);
+
+function explainsGatewayInternet() {
+  const config = memoryFreeConfig('test-model');
+  expect(config).toContain('You can reach the web through the organisation');
+  expect(config).toContain('opencrane-web');
+  expect(config).toContain('authorisation');
+  expect(config).not.toContain('cannot reach the internet');
+}
+it('describes supervised web access and explains gateway authorisation refusals',
+  explainsGatewayInternet);
+
+function explainsWebWhenAskedAboutCapabilities() {
+  const config = memoryFreeConfig('test-model');
+  expect(config).toContain('When asked what you can do');
+  const explanation = "say plainly that you can reach the web through the organisation's gateway";
+  expect(config).toContain(explanation);
+}
+it('asks the assistant to name the gateway when describing its capabilities',
+  explainsWebWhenAskedAboutCapabilities);

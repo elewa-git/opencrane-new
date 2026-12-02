@@ -1,0 +1,17 @@
+<section aria-labelledby="web-access-title">
+  <h2 id="web-access-title">Web access</h2>
+  <p>Assistants fetch web pages and downloads through your organisation’s gateway.</p>
+  <p>Leave the list blank to allow every domain. To restrict access, enter one domain per line.
+    Each entry allows that exact domain; add subdomains separately.</p>
+  <form (submit)="save($event)">
+    <label for="web-domains">Allowed domains</label>
+    <textarea id="web-domains" [value]="text()" (input)="edit($event)"
+      [disabled]="!loaded() || busy()" spellcheck="false" autocapitalize="none"
+      placeholder="example.com"></textarea>
+    <div class="actions">
+      <button class="primary" type="submit" [disabled]="!loaded() || busy()">Save web access</button>
+      <button class="secondary" type="button" (click)="load()" [disabled]="busy()">Reload saved list</button>
+    </div>
+    <p role="status" aria-live="polite">{{ message() }}</p>
+  </form>
+</section>

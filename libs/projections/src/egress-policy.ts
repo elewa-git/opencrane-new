@@ -9,20 +9,6 @@ export function egressGrantStream(silo: string, rule: EgressRule) {
   const destinationDigest = sha256HexOfJson([rule.host, rule.port]);
   return `egress-grant-${subjectDigest}-${destinationDigest}`;
 }
-type RuleState = EgressRule & { silo: string; allowed: boolean };
-// Check policy agreement only. Membership, live work and dispatch checks still decide admission.
-export function egressRulesAllow(rules: readonly RuleState[], silo: string,
-  requesterId: string, assistantId: string, destination: { host: string; port: number }) {
-  const required = [['silo', silo], ['person', requesterId], ['assistant', assistantId]];
-  for (const [scope, subjectId] of required) {
-    function matchesRule(rule: RuleState) {
-      return rule.silo === silo && rule.scope === scope && rule.subjectId === subjectId &&
-        rule.host === destination.host && rule.port === destination.port && rule.allowed;
-    }
-    if (!rules.some(matchesRule)) return false;
-  }
-  return true;
-}
 export const egressPolicy: Projection = {
   name: 'egress-policy',
   async create(db) {

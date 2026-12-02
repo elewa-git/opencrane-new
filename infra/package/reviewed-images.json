@@ -11,12 +11,12 @@
     "scanner"
   ],
   "images": {
-    "server": "k3d-ocn-registry:5000/opencrane/package@sha256:80c2433e8644f5fd01f5deaf912ecab9ca93ed2475187c1f4467196a4def8c17",
-    "web": "k3d-ocn-registry:5000/opencrane/package@sha256:80c2433e8644f5fd01f5deaf912ecab9ca93ed2475187c1f4467196a4def8c17",
+    "server": "k3d-ocn-registry:5000/opencrane/package@sha256:731118b98629552cbc52ad53d3ae345d1c39129281cab368c26fbf76de5eee2f",
+    "web": "k3d-ocn-registry:5000/opencrane/package@sha256:731118b98629552cbc52ad53d3ae345d1c39129281cab368c26fbf76de5eee2f",
     "postgres": "postgres:17@sha256:d74eeac9a635390a49bc21bd49fccd973de707e2a53a76ac49b552b8712ec46f",
     "nats": "k3d-ocn-registry:5000/opencrane/nats@sha256:301a9c3b2784494116e94ad6ad108e2b20fd9655c4e3d4b59106b031f5c59ef3",
     "openfga": "k3d-ocn-registry:5000/opencrane/openfga@sha256:53b782878ca260da1118ba36b6b9a7cf0cc376c4522755bafd036abed0e09796",
-    "computer": "k3d-ocn-registry:5000/opencrane/computer@sha256:2fdaabdbc8beb25b2d3cf9d6722deb1d5473c96c0a2b4c70c792140430a6bd73",
+    "computer": "k3d-ocn-registry:5000/opencrane/computer@sha256:40141ff0e65660e4c1130daae8e9aca712bfe8179abe254a7600401ddfa66d96",
     "scanner": "k3d-ocn-registry:5000/opencrane/scanner@sha256:126d7e9292b6c260c60d4fc945bb74698ddd387da474b73bca78d3b0ad2becfb",
     "objects": "k3d-ocn-registry:5000/opencrane/objects@sha256:adf12617265bc7ff63369b81854605493964424a90d9e713c14ae62a8cd3e31c"
   },
@@ -24,10 +24,10 @@
     "approvedSha": "6cbd70a9814fb2860aa30dccc32d9e97b8efc990f355637c0231d867f70108ee"
   },
   "packageImage": {
-    "sourceRevision": "8601e8b4351d65f324d07bcb04cedcf8441f4354",
-    "server": "k3d-ocn-registry:5000/opencrane/package@sha256:80c2433e8644f5fd01f5deaf912ecab9ca93ed2475187c1f4467196a4def8c17",
-    "web": "k3d-ocn-registry:5000/opencrane/package@sha256:80c2433e8644f5fd01f5deaf912ecab9ca93ed2475187c1f4467196a4def8c17",
-    "imageId": "sha256:af6c226d04f253a459f28e5bf8367a3293cb77cc218d11f99597b20347eaa0c2",
-    "scanSha256": "14de07996a41106f2c327445f30b329e082cb37a31ac9abef56c816cff94746e"
+    "sourceRevision": "b2ed7352624a23f8571dbb26d6f5b703804865a5",
+    "server": "k3d-ocn-registry:5000/opencrane/package@sha256:731118b98629552cbc52ad53d3ae345d1c39129281cab368c26fbf76de5eee2f",
+    "web": "k3d-ocn-registry:5000/opencrane/package@sha256:731118b98629552cbc52ad53d3ae345d1c39129281cab368c26fbf76de5eee2f",
+    "imageId": "sha256:97b1f12e82fbabf6f0d466ef9d3f59de522b500eefdbfe6388fa50832587977c",
+    "scanSha256": "7b3fa3b8c304da4fa8f0b01a104b513b328c8cbc1a9706778ae6813b31d07331"
   }
 }

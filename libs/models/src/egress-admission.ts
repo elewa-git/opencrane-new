@@ -4,9 +4,9 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { JSONWebKeySet } from 'jose';
 import { tokenVerifier, verifyEgressCapability, type EgressCapability } from '@opencrane/auth';
 import { memberAuthorisation, type Binding } from '@opencrane/authz';
-import { egressDestinationDataSchema, egressObservationId, legacyMemberRole }
+import { egressPolicySubject, egressObservationId, legacyMemberRole }
   from '@opencrane/events';
-import { egressGrantStream } from '@opencrane/projections';
+import { readEgressDomains } from './egress-domains.ts';
 import { egressHistory } from './egress-history.ts';
 import { BudgetRefused, requireBudget } from './budget-refusal.ts';
 import { BudgetActor, envelope } from './actor.ts';
@@ -58,12 +58,21 @@ function activeWork(claims: EgressCapability, activity: Activity) {
 
 function requireWorkBinding(ready: Record<string, unknown>, started: Record<string, unknown>,
   claims: EgressCapability) {
+  requireEgressTurn(started);
   if (ready['assistantId'] !== claims.assistant || started['assistantId'] !== claims.assistant ||
       ready['computerId'] !== claims.computer || ready['generation'] !== claims.generation ||
       started['computerId'] !== claims.computer || started['requesterId'] !== claims.requester ||
-      started['conversationId'] !== claims.conversation || started['threadId'] !== claims.thread ||
-      started['task'] !== 'chat_turn' || started['sharingClass'] !== undefined) {
+      started['conversationId'] !== claims.conversation || started['threadId'] !== claims.thread) {
     throw new Error('Egress refused');
+  }
+}
+
+export function requireEgressTurn(started: Record<string, unknown>) {
+  const executionMode = started['executionMode'];
+  // Check saved turn settings because turn tokens do not carry the Memory mode.
+  if (started['task'] !== 'chat_turn' || started['sharingClass'] !== undefined
+    || (executionMode !== undefined && executionMode !== 'memory_free')) {
+    throw new Error('Web access unavailable for this turn');
   }
 }
 
@@ -130,26 +139,14 @@ async function checkAccess(actor: BudgetActor, binding: Binding, claims: EgressC
   }
 }
 
-async function checkRules(actor: BudgetActor, claims: EgressCapability, fresh: Fresh, read: Read) {
-  const required = [
-    ['silo', claims.silo, claims.siloPosition],
-    ['person', claims.requester, claims.personPosition],
-    ['assistant', claims.assistant, claims.assistantPosition],
-  ] as const;
-  for (const [scope, subjectId, position] of required) {
-    const rule = { host: claims.host, port: claims.port, scope, subjectId };
-    const subject = egressGrantStream(actor.silo, rule);
-    fresh.include(subject);
-    const rows = await read(subject, fresh.deadline);
-    const last = rows.at(-1);
-    if (!last || last.event.type !== 'egress.destination_allowed') {
-      throw new MissingRule(`missing_${scope}_rule`);
-    }
-    const saved = egressDestinationDataSchema.parse(last.event.data);
-    if (saved.scope !== scope || saved.subjectId !== subjectId || saved.host !== claims.host ||
-        saved.port !== claims.port || last.sequence !== position) {
-      throw new MissingRule(`missing_${scope}_rule`);
-    }
+async function checkRules(actor: BudgetActor, claims: EgressCapability, fresh: Fresh) {
+  fresh.include(egressPolicySubject(actor.silo));
+  const policy = await readEgressDomains(actor.store, actor.silo, fresh.deadline);
+  if (policy.sequence !== claims.siloPosition) {
+    throw new MissingRule('domain_setting_changed');
+  }
+  if (policy.domains.length > 0 && !policy.domains.includes(claims.host)) {
+    throw new MissingRule('domain_not_allowed');
   }
 }
 
@@ -217,7 +214,7 @@ export async function authoriseEgress(req: IncomingMessage, res: ServerResponse,
     const fresh = await authorityFence(actor.store, proofStartedAt, subjects);
     const access = egressHistory(actor.store, actor.silo);
     await checkAccess(actor, binding, checked, activity, fresh, access.read);
-    await checkRules(actor, checked, fresh, access.read);
+    await checkRules(actor, checked, fresh);
     const expiresAt = Math.min(checked.exp * 1000, checked.turnExpiresAt,
       checked.grantExpiresAt, checked.leaseExpiresAt ?? Infinity);
     async function confirm() {
@@ -266,7 +263,7 @@ export async function authoriseEgress(req: IncomingMessage, res: ServerResponse,
           throw error;
         }
         await checkAccess(actor, binding, checked, activity, current, access.read);
-        await checkRules(actor, checked, current, access.read);
+        await checkRules(actor, checked, current);
         await actor.requireCurrent(current.deadline);
         requireBudget(actor.state, modelCall, actor.now(), work.admittedAt);
         try {

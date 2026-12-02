@@ -1,13 +1,13 @@
 {
   "images": {
     "computer": {
-      "pin": "k3d-ocn-registry:5000/opencrane/computer@sha256:2fdaabdbc8beb25b2d3cf9d6722deb1d5473c96c0a2b4c70c792140430a6bd73",
+      "pin": "k3d-ocn-registry:5000/opencrane/computer@sha256:40141ff0e65660e4c1130daae8e9aca712bfe8179abe254a7600401ddfa66d96",
       "reviewedInventory": "apps/computer/licences.json",
-      "reviewedInventorySha256": "c495274f725b160f735d32d65e6ac80364d1586846e03d7ec605fc5d11837440"
+      "reviewedInventorySha256": "d83c8053fd550d7a909abe91c27f5aed35a179c1867d6a628fde861fdf54a48f"
     },
     "server": {
-      "pin": "k3d-ocn-registry:5000/opencrane/package@sha256:80c2433e8644f5fd01f5deaf912ecab9ca93ed2475187c1f4467196a4def8c17",
-      "sourceRevision": "8601e8b4351d65f324d07bcb04cedcf8441f4354",
+      "pin": "k3d-ocn-registry:5000/opencrane/package@sha256:731118b98629552cbc52ad53d3ae345d1c39129281cab368c26fbf76de5eee2f",
+      "sourceRevision": "b2ed7352624a23f8571dbb26d6f5b703804865a5",
       "debianMainReview": "infra/package/package-debian-main.json",
       "bundled": [
         ["Node libraries", ["MIT", "Apache-2.0", "BSD-2-Clause", "BSD-3-Clause", "Zlib", "Unicode-3.0", "ICU"], "/usr/local/LICENSE", "Named library sections keep their OSI notices; HdrHistogram offers BSD-2-Clause alongside CC0."],
@@ -589,7 +589,7 @@
         ["deb", "util-linux-extra", "2.38.1-5+deb12u3", "Debian-main", "Signed Debian main package index: bookworm 2026-07-13"],
         ["npm", "uuid", "14.0.3", "MIT", "Installed package licence declaration in the all-layer image scan"],
         ["npm", "wrap-ansi", "7.0.0", "MIT", "Declared npm package licence"],
-        ["npm", "ws", "8.22.0", "MIT", "Declared npm package licence"],
+        ["npm", "ws", "8.23.1", "MIT", "Declared npm package licence"],
         ["npm", "xml-naming", "0.3.0", "MIT", "Declared npm package licence"],
         ["npm", "xml2js", "0.6.2", "MIT", "Declared npm package licence"],
         ["npm", "xmlbuilder", "11.0.1", "MIT", "Declared npm package licence"],
@@ -605,7 +605,7 @@
       ]
     },
     "web": {
-      "pin": "k3d-ocn-registry:5000/opencrane/package@sha256:80c2433e8644f5fd01f5deaf912ecab9ca93ed2475187c1f4467196a4def8c17",
+      "pin": "k3d-ocn-registry:5000/opencrane/package@sha256:731118b98629552cbc52ad53d3ae345d1c39129281cab368c26fbf76de5eee2f",
       "sameAs": "server"
     },
     "postgres": {

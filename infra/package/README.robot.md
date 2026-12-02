@@ -241,6 +241,9 @@ The chart runs the member, catalogue, computer, conversation, file, budget and
 audit workers, plus the dispatcher. It starts the model gateway beside the server
 and installs the checked computer template and a zero-size warm pool. One computer
 is claimed per assistant, including shared group assistants, and starts when needed.
+The packaged computer keeps the development template's complete volume list and mounts.
+Its web exchange uses an 8 MiB memory volume at `/run/computer-web`. Private, Codex,
+control and desktop memory volumes remain 16 MiB each. The root filesystem stays read-only.
 On a fresh install, Helm waits for a Job on each uncordoned node without a
 `NoSchedule` or `NoExecute` taint. The Jobs use the same gVisor runtime
 class and the same `images.computer` digest as the computer template. The digest gives
@@ -288,9 +291,13 @@ before the server can mount them for reading. The Memory worker remains stopped.
 
 ## Default render regression
 
-`chart-render.test.mjs` extracts the original chart from commit
-`3bf5b9c1639b9bd3c56b3edf417210f3625864ba` with `git archive` and tar. It compares
+`chart-render-fixture.mjs` renders the current chart and extracts the original from commit
+`8b5e2dec78f1ba6769a12662848fa6c640068471` with `git archive` and tar. It compares
 rendered resources with that chart outside member key storage and worker permissions.
+The expected computer adds the separate 8 MiB memory volume at `/run/computer-web`.
+The comparison still checks every field of that computer, including all other
+volumes and its read-only root filesystem. Mutation checks change the web mount,
+volume size, root filesystem and server settings; each change is detected.
 Separate checks cover the claims, mounts, roles and policies. The explicit stub
 render matches the current default byte for byte. Keep the original commit
 available when running the package tests.

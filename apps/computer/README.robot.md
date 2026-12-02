@@ -80,10 +80,17 @@ process on every accepted challenge. The checker also measures zero swap in
 the computer container. The proxy check does not make the complete inventory pass.
 
 The root entrypoint saves PID 1 and its Linux start time before starting children.
+The record identifies the current process; it is not a lock. The executor volume
+keeps it when Kubernetes restarts a container in the same Pod. Only PID 1 may
+refresh it. A second supervisor process is refused before writing the record.
+The write checks the open file's owner, permissions and link count before replacing
+its contents. A symbolic link or another unsafe file refuses startup.
 It starts the bridge's native dump-protection service. The collector checks the
 record, process, swap and live protection reply in the owner-selected computer.
 It repeats the check after private memory work; a changed container or root
 process refuses. The packaged-image test uses the production entrypoint.
+`test/supervisor-restart.test.ts` restarts a real container with its runtime files
+kept, checks readiness and the new identity, and checks a concurrent launch refusal.
 
 The image builds the existing native runner protection helper from source. The
 bridge calls it before reading its launch key, starting the proxy or starting
@@ -824,9 +831,40 @@ Restricted turns keep their existing isolation, tool refusals and Memory admissi
 They receive neither the new instructions nor a personal onboarding persona.
 The routine templates enable no routine.
 
-Network access and desktop launching remain unavailable to shell commands. The
-instructions allow attempts, installations and any deliverable format, but explain
-these current tool limits and ask for an honest failure report and an alternative.
+When asked about capabilities, the instructions require a plain statement that web
+access goes through the organisation’s gateway.
+The instructions name `opencrane-web --session <conversation-id> <https-url>` as the
+supervised web command. `--output <workspace-file>` saves bytes instead of printing them.
+The command exchanges bounded request and response files beneath `/run/computer-web`.
+The packaged template mounts an 8 MiB temporary memory volume at that path so the
+exchange works with a read-only root filesystem.
+The root entrypoint creates the folders; the bridge owns replies and keeps credentials
+out of the tool user. Atomic renames prevent partial requests or replies being read.
+The bridge selects a live Memory-free conversation grant, obtains a destination-bound pass at
+`/egress/capability`, then makes CONNECT through the configured gateway. HTTPS checks
+the website certificate. Each redirect obtains a new pass and gateway decision.
+Requests allow at most five redirects, 4 MiB of reply bytes and 30 seconds, bounded
+also by the turn grant. Stop, expiry and proxy shutdown cancel pending requests.
+Four file requests may run together. When one finishes, the bridge checks for waiting
+request files again. Replies are counted and written one at a time. Successful reply
+files share a 6 MiB allowance, including filesystem pages; the bridge refuses larger
+totals with `storage_full`. All reply files together stay within 7 MiB, leaving room
+for requests in the 8 MiB volume. If unread refusals fill the remaining space, the
+oldest reply is removed to make room for the latest refusal. The shell reads replies without deleting them because
+the bridge owns the mode-0755 replies directory. The bridge removes replies after one minute. A failed write removes
+its partial file before returning `storage_failed`. Invalid shell files return
+`invalid_request`; failed fetches return `fetch_failed`. These are `WebRefusalReason`
+values from `web-requests.ts`.
+`test/web-storage.test.ts` checks maximum replies, the actual 8 MiB Docker memory
+volume, partial writes after ENOSPC and recovery. `test/web-requests.test.ts` holds
+four fetches open and checks that a fifth finishes after a slot opens.
+`test/web-command-users.test.ts` runs the shell as UID 1001 and a reply writer as
+UID 1000 in a container. It checks two pages and a plain refusal with the same
+folder permissions as the packaged computer.
+The executor's socket and connect blocks stay unchanged. The command appears in
+Activity through the existing shell reports. The instructions explain authorisation
+refusals and offer another source, an admin setting change or an uploaded file.
+Desktop launching remains unavailable.
 Both model retry limits remain zero: the real gateway fixture in
 `libs/models/test/chat-retry-cost.test.ts` sends an identical ordinary chat request
 twice and records two dispatches and two one-cent settlements. Automatic stream

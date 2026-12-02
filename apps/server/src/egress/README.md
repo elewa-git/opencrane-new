@@ -1,27 +1,25 @@
-# Egress
+# Web access settings
 
-Egress means connections from OpenCrane to outside services. This folder lets owners and admins save which destinations are allowed, and check whether a particular change was saved after its reply was lost.
+This folder lets owners and admins choose which domains assistants may fetch
+through the organisation’s gateway. A blank list allows every domain.
 
 ## What it is responsible for
 
-- Records an allow or revoke choice for an exact host, port and the person, assistant or installation it applies to.
-- Checks the installation and the caller's current admin rights.
-- Rejects a change based on an old saved position.
-- Keeps a request id tied to its original rule, arguments and caller.
-- Returns the caller's original saved confirmation without sending the change again.
-
-The server reads destination history before its short final write check. It saves one change only if the stored position still matches the history checked in the [event log](../../../../GLOSSARY.md#event-log-event-store), the permanent record of changes. A racing destination edit requires the caller to reload. An uncertain save remains unknown until the saved record can be checked.
+- Reads the organisation’s current saved domain list.
+- Checks the caller’s admin rights before reading or saving settings.
+- Saves one event when the list changes and rejects an edit based on an old version.
+- Returns the saved result when the latest command is repeated with the same fields.
 
 ## Main files
 
 | File | What it does |
 | --- | --- |
-| [changes.ts](changes.ts) | Validates destination choices, saves them and reads original results. |
+| [domains.ts](domains.ts) | Checks admin access, reads the list and saves changes. |
 
 ## How it connects
 
-[Models](../models/README.md) registers these organisation requests. [Members](../members/README.md) and the [models library](../../../../libs/models/README.md) supply access checks. The separate models process prepares connection relays under its single-worker lock, restores saved closure records at startup and closes relays when stopping.
-
-## Not done here
-
-Saving a destination does not open a connection. Normal startup leaves gateway and command-worker outside networking switched off while outage and crash handling await live checks.
+[Models](../models/README.md) registers the organisation requests.
+The [models library](../../../../libs/models/README.md) checks access and uses the
+saved list when the gateway admits a web connection. Settings are events in the
+[event log](../../../../GLOSSARY.md#event-log-event-store). Reading or replaying
+settings never opens a connection.

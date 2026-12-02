@@ -1,0 +1,67 @@
+{
+  "sourceCommit": "2ec7ee47986da0dc1afabe15f05ca29d252c134c",
+  "rebase": {
+    "result": "PASS",
+    "baseCommit": "f29cb5d1a"
+  },
+  "sourceReview": {
+    "result": "PASS",
+    "testsPerRun": 4,
+    "runs": 2
+  },
+  "nativeSource": {
+    "result": "PASS",
+    "testsPerRun": 14,
+    "runs": 2
+  },
+  "imageLayers": {
+    "result": "PASS",
+    "testsPerRun": 23,
+    "runs": 2,
+    "durationSeconds": [
+      368.533,
+      400.986
+    ],
+    "oldRecordFailures": 3,
+    "localImageSourceRevision": "19b1388c4f18d9d296617764d409fe313f4d5969"
+  },
+  "computerContents": {
+    "result": "PASS",
+    "sourceFilesMatchCheckout": true
+  },
+  "computerLicences": {
+    "result": "PASS",
+    "reviewedComponents": 394
+  },
+  "typecheck": "PASS",
+  "eventCatalogue": {
+    "result": "PASS",
+    "types": 176
+  },
+  "knip": {
+    "result": "PASS",
+    "existingHints": 2
+  },
+  "changelog": "PASS",
+  "markdown": "PASS",
+  "changedCodeEslint": {
+    "result": "NOT RUN",
+    "reason": "Only JSON and Markdown changed."
+  },
+  "applicationApproval": {
+    "result": "PASS",
+    "runId": 46638742096
+  },
+  "scannerApproval": {
+    "result": "PASS",
+    "runId": 46638748185
+  },
+  "hostedCi": {
+    "result": "PASS",
+    "runId": 46638705435,
+    "attempt": 2
+  },
+  "shippedLinesAddedPlusDeleted": 1035,
+  "roundTwoChangedProductRecordLines": 4,
+  "finalReceiptMarkdown": "PASS"
+}

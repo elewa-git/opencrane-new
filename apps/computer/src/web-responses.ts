@@ -1,0 +1,125 @@
+import { statSync } from 'node:fs';
+import { open, readdir, rename, rm } from 'node:fs/promises';
+import type { WebFetchResult } from './web-fetch.ts';
+
+export type WebRefusalReason = 'invalid_request' | 'fetch_failed' | 'storage_full' | 'storage_failed';
+export type WebReply = { result: WebFetchResult } | { reason: WebRefusalReason; error: string };
+
+const DATA_LIMIT = 6 * 1024 * 1024;
+const TOTAL_LIMIT = 7 * 1024 * 1024;
+interface StoredResponse {
+  path: string;
+  size: number;
+  modified: number;
+}
+async function storedResponses(directory: string) {
+  const names = await readdir(directory);
+  const responses: StoredResponse[] = [];
+  for (const name of names) {
+    const path = `${directory}/${name}`;
+    const options = { throwIfNoEntry: false as const };
+    const details = statSync(path, options);
+    if (details) {
+      // Count allocated pages too: small replies still take a page in the memory volume.
+      const size = Math.max(details.size, details.blocks * 512);
+      const stored = { path, size, modified: details.mtimeMs };
+      responses.push(stored);
+    }
+  }
+  return responses;
+}
+function oldestFirst(left: StoredResponse, right: StoredResponse) {
+  return left.modified - right.modified;
+}
+function allocatedBytes(text: string) {
+  const bytes = Buffer.byteLength(text);
+  return Math.ceil(bytes / 4096) * 4096;
+}
+async function boundedReply(directory: string, reply: WebReply) {
+  const responses = await storedResponses(directory);
+  let total = 0;
+  for (const response of responses) {
+    total += response.size;
+  }
+  let text = JSON.stringify(reply);
+  // Leave space for plain refusals and shell request files in the 8 MiB volume.
+  if ('result' in reply && total + allocatedBytes(text) > DATA_LIMIT) {
+    const refusal: WebReply = { reason: 'storage_full',
+      error: 'Web response storage is full. Read earlier replies or let them expire.' };
+    text = JSON.stringify(refusal);
+  }
+  responses.sort(oldestFirst);
+  // Bound even a flood of unread refusals. Retain newer replies when the reserve fills.
+  while (total + allocatedBytes(text) > TOTAL_LIMIT) {
+    const oldest = responses.shift();
+    if (!oldest) {
+      throw new Error('Web response storage unavailable');
+    }
+    await rm(oldest.path, { force: true });
+    total -= oldest.size;
+  }
+  return text;
+}
+async function writeResponse(path: string, text: string) {
+  const temporaryPath = `${path}.tmp`;
+  try {
+    const response = await open(temporaryPath, 'wx', 0o644);
+    try {
+      await response.writeFile(text);
+      await response.chmod(0o644);
+    } finally {
+      await response.close();
+    }
+    await rename(temporaryPath, path);
+  } finally {
+    // Release partial bytes before writing a storage refusal after a failed download.
+    await rm(temporaryPath, { force: true });
+  }
+}
+export function webResponses(directory: string, failed: (error: unknown) => void) {
+  const removals = new Set<NodeJS.Timeout>();
+  let previous = Promise.resolve();
+  let closed = false;
+  async function save(name: string, reply: WebReply) {
+    if (closed) {
+      return;
+    }
+    const path = `${directory}/${name}`;
+    try {
+      const text = await boundedReply(directory, reply);
+      await writeResponse(path, text);
+    } catch (error) {
+      failed(error);
+      const refusal: WebReply = { reason: 'storage_failed',
+        error: 'Web response storage failed. Free storage before fetching again.' };
+      const text = await boundedReply(directory, refusal);
+      await writeResponse(path, text);
+    }
+    if (closed) {
+      return;
+    }
+    function removeResponse() {
+      removals.delete(timer);
+      const removal = rm(path, { force: true });
+      void removal.catch(failed);
+    }
+    const timer = setTimeout(removeResponse, 60_000);
+    removals.add(timer);
+  }
+  function write(name: string, reply: WebReply) {
+    async function saveNext() {
+      await save(name, reply);
+    }
+    // Count and write replies one at a time so concurrent fetches cannot overbook storage.
+    const work = previous.then(saveNext);
+    previous = work.catch(failed);
+    return work;
+  }
+  function close() {
+    closed = true;
+    for (const timer of removals) {
+      clearTimeout(timer);
+    }
+  }
+  return { write, close };
+}

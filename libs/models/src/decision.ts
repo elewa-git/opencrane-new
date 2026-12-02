@@ -1,3 +1,4 @@
+import { egressRequests, type EgressServiceIdentity } from './egress-capability.ts';
 import { sha256Hex } from '@opencrane/events/digest';
 import type { DecisionConversationReader } from './decision-conversation.ts';
 import { decisionContext, decisionIdentity, digestContext, type DecisionIdentity }
@@ -8,7 +9,6 @@ import { prepareRoutineDispatch, RoutineDispatchRefused } from './routine-dispat
 import { privateDecisionReason, decisionError, respondDecisionUnavailable } from './decision-refusal.ts';
 import { prepareMemoryDecision, memoryAccessStarted } from './memory-prepare-request.ts';
 import { requestSchema } from './model-request.ts';
-import { authoriseEgress } from './egress-admission.ts';
 import type { EgressRelayRegistry } from './egress-relay.ts';
 import { refuseCallRetry, grantModelCall } from './call-retry.ts';
 import { turnRootBinding } from './root-budget.ts';
@@ -84,8 +84,8 @@ function linkApprovalAttempt(tool: { logicalRequestId: string }, approvalId: str
   if (approvalId) tool.logicalRequestId = approvalId;
 }
 
-export type DecisionServiceIdentity = {
-  jwks: JSONWebKeySet; issuer: string; conversationHistory: DecisionConversationReader;
+export type DecisionServiceIdentity = EgressServiceIdentity & {
+  conversationHistory: DecisionConversationReader;
   memory?: Pick<Awaited<ReturnType<typeof tokenIssuer>>, 'memoryContext'>;
 };
 
@@ -109,9 +109,9 @@ export async function startDecision(
   const childStart = dispatchOptions?.childStart;
   const maintenancePrepare = dispatchOptions?.maintenancePrepare;
   const credentials = computerCredentials(actor.store, tokenVerifier(identity.jwks, identity.issuer), actor.silo);
+  const handleEgress = egressRequests(actor, identity, binding, egress);
   const server = createServer((req, res) => {
-    if (req.url === '/authorize/egress') {
-      void authoriseEgress(req, res, actor, identity, binding, egress);
+    if (handleEgress(req, res)) {
       return;
     }
     if (req.url?.startsWith('/dispatch/mcp/')) {

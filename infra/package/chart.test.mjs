@@ -64,6 +64,23 @@ function privateFileMount(mount) {
     mount.mountPath === '/run/opencrane/files';
 }
 
+function keepsComputerRuntimeVolumes() {
+  const developmentPath = 'apps/computer/sandbox-template.json';
+  const developmentTemplate = JSON.parse(readFileSync(developmentPath, 'utf8'));
+  const developmentPod = developmentTemplate.spec.podTemplate.spec;
+  const developmentComputer = developmentPod.containers[0];
+  const packagedTemplate = namedResource('SandboxTemplate', 'computer');
+  const packagedPod = packagedTemplate.spec.podTemplate.spec;
+  const packagedComputer = packagedPod.containers[0];
+
+  assert.equal(packagedComputer.securityContext.readOnlyRootFilesystem, true);
+  assert.deepEqual(packagedComputer.volumeMounts, developmentComputer.volumeMounts);
+  assert.deepEqual(packagedPod.volumes, developmentPod.volumes);
+}
+
+test('keeps every computer runtime mount and volume in the packaged template',
+  keepsComputerRuntimeVolumes);
+
 function privateFileVolume(volume) {
   return volume.name === 'runtime-files';
 }

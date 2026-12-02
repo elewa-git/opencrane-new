@@ -1,4 +1,5 @@
 import { validAddonEvent } from './addon-requests.ts';
+import { egressDomainsDataSchema, egressPolicySubject } from './egress-domains.ts';
 import { childActivatedEventSchema } from './child-activation.ts';
 import { validEgressObservation } from './egress-observation.ts';
 import { childRequestedEventSchema, childStartFailedEventSchema,
@@ -79,6 +80,7 @@ function schemaFor(definition: NonNullable<ReturnType<typeof getEventDefinition>
   let envelopeSchema = eventEnvelopeSchema(definition.dataSchema);
   envelopeSchema = envelopeSchema.superRefine(checkDelegationEvent);
   envelopeSchema = envelopeSchema.refine(validEgressRuleEvent);
+  envelopeSchema = envelopeSchema.refine(validDomainPolicyEvent);
   envelopeSchema = envelopeSchema.refine(validEgressObservation);
   envelopeSchema = envelopeSchema.refine(validSurveyEvent);
   envelopeSchema = envelopeSchema.refine(validAddonEvent);
@@ -165,4 +167,13 @@ function validChildRequest(event: EventEnvelope) {
   }
   return event.type !== 'conversation.child_requested' ||
     childRequestedEventSchema.safeParse(event).success;
+}
+
+function validDomainPolicyEvent(record: EventEnvelope) {
+  if (record.type === 'egress.domains_set') {
+    const parsed = egressDomainsDataSchema.safeParse(record.data);
+    return parsed.success && record.subject === egressPolicySubject(record.silo) &&
+      record.principal?.kind === 'human' && record.principal.id === parsed.data.changedBy;
+  }
+  return true;
 }
