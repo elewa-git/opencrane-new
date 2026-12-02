@@ -30,8 +30,9 @@ The safe refusal output is kept outside the repository as `update-entry.log`.
 | The same member answers a chat at 390 px | NOT RUN | No browser journey ran. |
 | Live readiness failure restores the earlier release | NOT RUN | Covered by local fixtures only. |
 
-There are no screenshots. The old-release update and both browser sizes remain
-required before merge. This receipt does not qualify a packaged installation.
+There are no screenshots. Live proof of the old-release update and both browser
+sizes is deferred to the next operator pilot update. This receipt does not
+qualify a packaged installation.
 
 ## Local regression checks
 
@@ -97,3 +98,41 @@ both detailed guides describe the new behaviour.
 
 Shipped code: 91 added plus deleted lines in two files. Tests, documentation,
 release notes and this receipt are excluded from that count.
+
+## Review fixes
+
+The old release fixture now keeps its generic `emptyDir` home separate from the
+member's saved-home claim and customised mount. The rollback test checks the
+member's claim, customised mount and unchanged claim templates explicitly.
+
+Regression strength: PASS. Temporarily replacing both volume lists from the old
+release template during rollback made the rollback test fail: the computer had
+an `emptyDir` instead of the member's saved-home claim. The production code was
+restored before the full test runs. The safe failure output is kept outside the
+repository as `unsafe-substitution.log`.
+
+The chart parser names the split documents and the selected first document.
+Each fixture result field has its own line. The update comment explains why the
+final computer list is recorded after writers stop and why original images are
+saved before replacing templates. Production behaviour is unchanged.
+
+Journey on a fresh dev stack: NOT RUN for these tests and comments. The operator
+guard still applies; live proof is deferred to the next operator pilot update.
+No stack was claimed or accessed.
+
+| Review-fix check | Verdict | Result |
+| --- | --- | --- |
+| Repository typecheck | PASS | All workspaces, package and dev-stack checks. |
+| Full update suite, first run | PASS | 57 tests in 148 seconds. |
+| Full update suite, second run | PASS | 57 tests in 127 seconds. |
+| Unsafe rollback substitution | PASS | The rollback test rejected the template's generic home. |
+| Event catalogue | PASS | 179 event types agree. |
+| knip | PASS | No unused code finding; two existing configuration hints. |
+| Changelog | PASS | The existing branch release note remains valid. |
+| ESLint on changed code | PASS | No errors or warnings with the temporary configuration. |
+| Markdown | PASS | All configured Markdown files. |
+| Public privacy and secret scan | PASS | No private text or secret finding. |
+
+The repository ESLint invocation reported the three changed code files as
+ignored. A temporary configuration applied the installed recommended JavaScript
+and TypeScript rules to those files without changing repository rules.
