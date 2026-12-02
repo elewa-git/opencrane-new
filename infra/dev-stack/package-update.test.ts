@@ -8,6 +8,11 @@ import { promisify } from 'node:util';
 
 const execute = promisify(execFile);
 
+type PodVolumes = {
+  volumes: object[];
+  containers: Array<{ volumeMounts: object[] }>;
+};
+
 type FixtureOptions = { slot?: string; entry?: boolean; fleet?: string };
 
 async function updateFixture(fail: boolean, condition = '', options: FixtureOptions = {}) {
@@ -58,7 +63,8 @@ async function updateFixture(fail: boolean, condition = '', options: FixtureOpti
     const output = await execute(process.execPath, args, { env, timeout: 30_000 });
     const text = await readFile(join(directory, 'result.json'), 'utf8');
     const result = JSON.parse(text) as { gateway: string; revision: string;
-      computerImage: string; computerMode: string; calls: string[][]; locked: boolean;
+      computerImage: string; computerMode: string; computerPod: PodVolumes;
+      expectedPod: PodVolumes; originalPod: PodVolumes; volumeClaimTemplates: object[]; calls: string[][]; locked: boolean;
       volumes: Array<{ metadata: { name: string; uid: string } }> };
     return { ...result, output: output.stdout };
   } finally {
@@ -433,3 +439,40 @@ async function checksOwnershipWithoutWarmUp() {
   assert.equal(result.calls.some(isUpgrade), false);
 }
 test('package ownership checks do not load warm-up dependencies', checksOwnershipWithoutWarmUp);
+
+function assertComputerVolumes(actual: PodVolumes, expected: PodVolumes) {
+  assert.deepEqual(actual.volumes, expected.volumes);
+  assert.deepEqual(actual.containers[0]?.volumeMounts, expected.containers[0]?.volumeMounts);
+}
+
+async function replacesStaleComputerVolumes() {
+  const result = await updateFixture(false);
+  assert.equal(result.output, '');
+  assertComputerVolumes(result.computerPod, result.expectedPod);
+  const claims = [{ metadata: { name: 'home' }, spec: { retained: true } }];
+  assert.deepEqual(result.volumeClaimTemplates, claims);
+  assert.equal(result.computerMode, 'Running');
+}
+
+async function updatesSuspendedComputerVolumes() {
+  const result = await updateFixture(false, 'suspended-computer');
+  assert.equal(result.output, '');
+  assertComputerVolumes(result.computerPod, result.expectedPod);
+  assert.equal(result.computerMode, 'Suspended');
+}
+
+async function restoresVolumesWhenComputerIsNotReady() {
+  const result = await updateFixture(false, 'computer-not-ready');
+  assert.match(result.output, /revision 2 was restored/u);
+  assert.equal(result.revision, '2');
+  assertComputerVolumes(result.computerPod, result.originalPod);
+  assert.equal(result.computerMode, 'Running');
+  assert.equal(result.locked, false);
+}
+
+test('the update replaces stale volumes and mounts while keeping the member home and claims',
+  replacesStaleComputerVolumes);
+test('the update also replaces volumes on a suspended computer without starting it',
+  updatesSuspendedComputerVolumes);
+test('a computer readiness failure rolls back its image, volumes and mounts',
+  restoresVolumesWhenComputerIsNotReady);

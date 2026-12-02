@@ -60,16 +60,37 @@ let values = structuredClone(previousValues);
 if (condition === 'recovery') {
   values.pilotRestore = { enabled: true };
 }
+const chartText = readFileSync('infra/package/chart/templates/computer.yaml', 'utf8');
+const templateText = chartText.split('\n---')[0].replace(/\{\{.*?\}\}/gu, 'fixture');
+const template = JSON.parse(templateText);
+const targetPod = template.spec.podTemplate.spec;
+const originalPod = structuredClone(targetPod);
+function withoutWeb(entry) {
+  return entry.name !== 'web';
+}
+originalPod.volumes = originalPod.volumes.filter(withoutWeb);
+originalPod.containers[0].volumeMounts = originalPod.containers[0].volumeMounts.filter(withoutWeb);
+const home = { name: 'home', persistentVolumeClaim: { claimName: 'home-computer-one' } };
+originalPod.volumes[0] = home;
+const retiredVolume = { name: 'retired', emptyDir: {} };
+const retiredMount = { name: 'retired', mountPath: '/run/retired' };
+const stalePod = structuredClone(originalPod);
+stalePod.volumes.push(retiredVolume);
+stalePod.containers[0].volumeMounts.push(retiredMount);
+stalePod.containers[0].image = oldImage;
+let installedPod = originalPod;
+const initialMode = condition === 'suspended-computer' ? 'Suspended' : 'Running';
 const computer = {
   metadata: { name: 'computer-one', uid: 'computer-id', resourceVersion: '1', generation: 1 },
   spec: {
-    operatingMode: 'Running',
+    volumeClaimTemplates: [{ metadata: { name: 'home' }, spec: { retained: true } }],
+    operatingMode: initialMode,
     podTemplate: {
       metadata: { labels: {
         'sandbox.users.io/computer': 'computer-one',
         'sandbox.users.io/assistant': 'assistant-one',
       } },
-      spec: { containers: [{ name: 'computer', image: oldImage }] },
+      spec: stalePod,
     },
   },
   status: { conditions: [] },
@@ -91,7 +112,7 @@ let failed = false;
 let rollbackFailed = false;
 let sourceReads = 0;
 let lockPod = '';
-let desiredComputerMode = 'Running';
+let desiredComputerMode = initialMode;
 const fixtureTime = Date.now();
 
 function expiredClock() {
@@ -102,6 +123,10 @@ function snapshot() {
   const result = { calls, gateway, revision,
     computerImage: computer.spec.podTemplate.spec.containers[0].image,
     computerMode: computer.spec.operatingMode, volumes,
+    computerPod: computer.spec.podTemplate.spec,
+    volumeClaimTemplates: computer.spec.volumeClaimTemplates,
+    expectedPod: { ...targetPod, volumes: [home, ...targetPod.volumes.slice(1)] },
+    originalPod,
     locked: existsSync(`${directory}/backup.lock`) };
   writeFileSync(`${directory}/result.json`, JSON.stringify(result));
 }
@@ -171,8 +196,10 @@ function helm(args) {
   revision = args[0] === 'rollback' ? args[2] : '3';
   if (args[0] === 'rollback') {
     values = structuredClone(previousValues);
+    installedPod = originalPod;
   } else {
     values.images.computer = newImage;
+    installedPod = targetPod;
   }
   if (args.includes('pilotUpdatePaused=false')) {
     computer.spec.operatingMode = desiredComputerMode;
@@ -283,6 +310,10 @@ function kubectlRead(args) {
   if (cluster !== undefined) {
     return cluster;
   }
+  if (args.includes('sandboxtemplate')) {
+    const result = { spec: { podTemplate: { spec: installedPod } } };
+    return JSON.stringify(result);
+  }
   if (args.includes('sandboxes')) {
     if (condition === 'computer-labels') {
       computer.spec.podTemplate.metadata.labels['sandbox.users.io/computer'] = 'someone-else';
@@ -362,6 +393,11 @@ function kubectl(args) {
 }
 
 function checkWorkloadOutcome(args) {
+  if (condition === 'computer-not-ready' && args.includes('pod/computer-one') &&
+      args.includes('--for=condition=Ready') && !failed) {
+    failed = true;
+    throw new Error('Fixture computer did not become ready');
+  }
   if (condition === 'warm-up-catch-up' &&
       args.includes('infra/package/scheduled-backup-checkpoints.ts')) {
     throw new Error('Fixture catch-up failed');
