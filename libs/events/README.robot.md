@@ -2,9 +2,9 @@
 
 ## Personal tool choices
 
-`permission.tool_mode_set` saves a member id, server id, tool name, Ask or Block,
+`permission.tool_mode_set` saves a member id, server id, tool name, Allow, Ask or Block,
 and expected event position. The event actor and time identify who saved it and when.
-It grants no access. `effectiveToolMode` applies admin Block before personal choices.
+It grants no access. `effectiveToolMode` keeps admin Ask and Block above personal Allow.
 
 `@opencrane/events/memory-text` exports the existing `memoryTextSchema` without the
 event registry. The computer uses it to check an approved persona at its bridge

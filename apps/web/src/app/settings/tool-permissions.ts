@@ -1,6 +1,6 @@
-import { z } from 'zod';
 import { ChangeDetectionStrategy, Component, input, signal, type OnInit } from '@angular/core';
-import { personalToolPermissionsSchema, type PersonalToolPermission } from '@opencrane/protocol';
+import { personalToolPermissionsSchema, personalToolChoiceReceiptSchema,
+  type PersonalToolPermission } from '@opencrane/protocol';
 
 @Component({
   selector: 'oc-tool-permissions',
@@ -53,7 +53,7 @@ export class ToolPermissions implements OnInit {
         throw new Error('Tool choice not confirmed');
       }
       const body: unknown = await reply.json();
-      const receipt = savedChoiceSchema.parse(body);
+      const receipt = personalToolChoiceReceiptSchema.parse(body);
       function updateChoice(choice: PersonalToolPermission) {
         if (choice.toolName !== row.toolName) {
           return choice;
@@ -79,5 +79,3 @@ export class ToolPermissions implements OnInit {
     this.message.set(message);
   }
 }
-
-const savedChoiceSchema = z.object({ status: z.literal('appended'), sequence: z.int().positive() });

@@ -97,7 +97,7 @@ function matchesPersonalPolicy(policy: ReturnType<typeof toolPolicyFromRows>,
 }
 export function toolDecision(
   tool: ReturnType<typeof toolPolicyFromRows>['tools'][number] | undefined,
-  personalMode?: 'ask' | 'block' | null,
+  personalMode?: 'allow' | 'ask' | 'block' | null,
 ) {
   const adminMode = tool?.reviewed ? tool.mode : 'block';
   const mode = effectiveToolMode(adminMode, personalMode);

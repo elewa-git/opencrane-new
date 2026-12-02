@@ -20,7 +20,8 @@ This folder contains the workspace where people talk to their assistant, exchang
   the visible message in place. Reconnecting starts after the newest saved position.
 - Opens new assistant drafts after the member's identity and session list first load successfully. Keeps the requested session address through retries. A draft can show live replies while an earlier transcript read finishes. An assistant assigned later appears without a reload. Keeps drafts with their conversations, resumes live updates from the last saved position and records the read place in colleague chats once new messages are visible. Lost access clears messages, drafts, names and files, including late replies.
 - Reviews recipients and participants. More than three recipients require a full review before sending. A group chat's creator manages other participants and stays in the chat; others can leave. Company group membership and chat participants are separate lists.
-- Shows tool reviews to participants while only the requester can approve or deny. Missing review fields are named. Saved decision, use and end times remain visible; closing a session clears its approval cards. Native consent refusals show their saved reference and grant no permission.
+- Shows tool reviews to participants while only the requester can allow once, deny, or save Block. A personal Ask under an
+  admin Allow also offers Allow always. Saved choices appear in My tools. Missing review fields are named. Saved decision, use and end times remain visible; closing a session clears its approval cards. Native consent refusals show their saved reference and grant no permission.
 - Shows plain labels for recognised computer commands and a neutral label for older or unknown commands. A current member can expand a line in the transcript or Activity panel to see its masked command when one was saved. Older lines show only their label. The Activity panel puts the newest action first while the chat stays in time order. Expanded details show the saved result, time and technical reference. Approval reviews and native consent refusals keep their drawers.
 - Opens private sessions with a group's shared assistant at `/workspace/shared`. The person confirms the paying group, whose budget pays for the work. Group membership gives no desktop access. Team work is private by default; the [memory-free](../../../../../GLOSSARY.md#memory-free-turn) choice applies to one turn, uses shared disk and receives no earlier private context.
 
@@ -33,7 +34,7 @@ This folder contains the workspace where people talk to their assistant, exchang
 | `direct-chat*.ts`, `direct-chat.html`, `recipient-picker.*` | Handle colleague chats, recipients, participant changes, archives and drafts. |
 | `close-review*` | Review closing and check a saved close with its original request id. |
 | `conversations.*`, `conversations-data.ts`, `read-marker.ts` | Load conversation lists, find saved links and save the read place. |
-| `approvals.*`, `approval-*.ts`, `tool-activity-line.*` | Show tool reviews, decisions, saved times and safe activity details. |
+| `approvals.*`, `approval-*.ts`, `tool-activity-line.*` | Show tool reviews, personal choices, decisions, saved times and safe activity details. |
 | `upload.ts`, `upload-batch.ts`, `file-*.ts`, `conversation-file-card.*`, `screenshot-capture.ts`, `capture-status.*` | Upload attached and dropped files, retry failures, preview and download files, and track screenshot saves. |
 | `shared-assistant-picker.*`, `recovery-notice.*`, `memory-free-notice.*`, `budget-stop-notice.*` | Explain shared sessions, recovery, privacy choices and spending stops. |
 

@@ -3,7 +3,7 @@ import { personalToolChoiceSchema } from '@opencrane/protocol';
 import { ToolPermissions } from './tool-permissions';
 
 async function savesAndReloads() {
-  let mode: 'ask' | 'block' | null = null;
+  let mode: 'allow' | 'ask' | 'block' | null = null;
   let sequence = 0;
   function respond(_url: RequestInfo | URL, options?: RequestInit) {
     if (options?.method === 'POST') {
@@ -70,3 +70,33 @@ function cleanup() {
 }
 afterEach(cleanup);
 it('saves Block and Ask and shows each choice after returning', savesAndReloads);
+
+async function showsSavedAllow() {
+  const rows = [{ toolName: 'search', mode: 'allow', sequence: 10 }];
+  function respond() {
+    return Promise.resolve(Response.json({ rows }));
+  }
+  vi.spyOn(globalThis, 'fetch').mockImplementation(respond);
+  const fixture = TestBed.createComponent(ToolPermissions);
+  fixture.componentRef.setInput('serverId', 'calendar');
+  fixture.detectChanges();
+  await fixture.whenStable();
+  fixture.detectChanges();
+  const element: unknown = fixture.nativeElement;
+  if (!(element instanceof HTMLElement)) throw new Error('Missing tool choices');
+  const root = element;
+  function loaded() {
+    fixture.detectChanges();
+    expect(root.textContent).toContain('Current choice: allow');
+  }
+  await vi.waitFor(loaded);
+  const buttons = root.querySelectorAll('button');
+  expect(Array.from(buttons, buttonLabel)).toEqual(['Ask', 'Block']);
+  fixture.destroy();
+}
+
+function buttonLabel(button: HTMLButtonElement) {
+  return button.textContent?.trim();
+}
+
+it('shows a saved Allow with only Ask and Block controls', showsSavedAllow);

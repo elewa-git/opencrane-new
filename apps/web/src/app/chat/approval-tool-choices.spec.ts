@@ -1,5 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { ApprovalCards } from './approvals';
+import { personalToolChoiceSchema } from '@opencrane/protocol';
+import { z } from 'zod';
 
 const approvalId = 'a'.repeat(64);
 const choiceCases = [
@@ -18,8 +20,10 @@ async function openPrompt(canAllowAlways = true, saveStatus = 200) {
       data: '{}', destination: 'Delivery service', account: 'No account', consequence: 'Changes it.' } };
   function respond(input: RequestInfo | URL, options?: RequestInit) {
     if (options?.method === 'POST') {
-      const body = JSON.parse(String(options.body)) as Record<string, unknown>;
-      const url = String(input);
+      if (typeof options.body !== 'string') throw new Error('Expected a JSON command');
+      const raw: unknown = JSON.parse(options.body);
+      const body = z.record(z.string(), z.unknown()).parse(raw);
+      const url = input instanceof Request ? input.url : input.toString();
       posts.push({ url, body });
       if (url.endsWith('/permissions')) {
         const receipt = { status: 'appended', sequence: 13 };
@@ -37,8 +41,13 @@ async function openPrompt(canAllowAlways = true, saveStatus = 200) {
   fixture.detectChanges();
   await fixture.whenStable();
   fixture.detectChanges();
-  const root: HTMLElement = fixture.nativeElement;
-  function button(label: string) {
+  const root = htmlRoot(fixture.nativeElement);
+  function loaded() {
+    fixture.detectChanges();
+    expect(root.getAttribute('aria-busy')).toBe('false');
+  }
+  await vi.waitFor(loaded);
+  function button(label: string): HTMLButtonElement {
     for (const element of root.querySelectorAll('button')) {
       if (element.textContent?.trim() === label) return element;
     }
@@ -47,19 +56,27 @@ async function openPrompt(canAllowAlways = true, saveStatus = 200) {
   return { fixture, root, button, posts };
 }
 
+function htmlRoot(element: unknown): HTMLElement {
+  if (!(element instanceof HTMLElement)) throw new Error('Missing approval card');
+  return element;
+}
+
 async function choosesAction(choice: typeof choiceCases[number]) {
   const view = await openPrompt();
   view.button(choice.label).click();
-  await view.fixture.whenStable();
-  view.fixture.detectChanges();
+  function decided() {
+    expect(view.posts.at(-1)?.url).toBe('/api/conversations/chat/approvals');
+  }
+  await vi.waitFor(decided);
   const approval = view.posts.at(-1);
   expect(approval?.url).toBe('/api/conversations/chat/approvals');
   expect(approval?.body).toEqual({ approvalId, decision: choice.decision });
   expect(view.posts).toHaveLength(choice.mode ? 2 : 1);
   if (choice.mode) {
     expect(view.posts[0]?.url).toBe('/api/my/tools/delivery/permissions');
-    expect(view.posts[0]?.body).toEqual({ toolName: 'change_delivery_slot', mode: choice.mode,
-      expectedSequence: 12, commandId: expect.any(String) });
+    const command = personalToolChoiceSchema.parse(view.posts[0]?.body);
+    expect(command).toMatchObject({ toolName: 'change_delivery_slot', mode: choice.mode,
+      expectedSequence: 12 });
   }
   view.fixture.destroy();
 }
@@ -75,18 +92,22 @@ async function hidesAlways() {
 async function unconfirmedSave() {
   const view = await openPrompt(true, 503);
   view.button('Allow always').click();
-  await view.fixture.whenStable();
-  view.fixture.detectChanges();
+  function unknown() {
+    view.fixture.detectChanges();
+    expect(view.root.textContent).toContain('Decision not confirmed');
+  }
+  await vi.waitFor(unknown);
   expect(view.posts).toHaveLength(1);
   expect(view.root.textContent).toContain('Decision not confirmed');
   expect(view.button('Block').disabled).toBe(true);
   view.fixture.destroy();
 }
 
-afterEach(function cleanup() {
+function cleanup() {
   vi.restoreAllMocks();
   TestBed.resetTestingModule();
-});
+}
+afterEach(cleanup);
 it.each(choiceCases)('sends only the requested commands for $label', choosesAction);
 it('does not offer Allow always when the admin rule requires Ask', hidesAlways);
 it('does not approve after an unconfirmed personal choice save', unconfirmedSave);

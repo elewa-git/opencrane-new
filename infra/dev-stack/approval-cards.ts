@@ -38,7 +38,7 @@ export async function decideJourneyApproval(page: Page, requested: Locator,
       postedRequestField(response, 'approvalId') === approvalId;
   }
   const response = page.waitForResponse(isDecisionResponse);
-  const decisionPattern = button === 'Approve' ? /^Approve:/ : /^Deny:/;
+  const decisionPattern = button === 'Approve' ? /^Allow once:/ : /^Deny:/;
   await requested.getByRole('button', { name: decisionPattern }).click();
   assert.equal((await response).status(), 200, 'One decision submission succeeds');
   await approvalTerminal(page, approvalId, label).waitFor();

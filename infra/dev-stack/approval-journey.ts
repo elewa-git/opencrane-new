@@ -185,7 +185,7 @@ export async function approvalJourney(ownerPage: Page, pages: Page[], store: Eve
       await page.reload();
       await approvalTerminal(page, deniedId, /Denied by you/).waitFor();
       await approvalTerminal(page, approvalId, /Approved by you.*used once/).waitFor();
-      assert.equal(await page.getByRole('button', { name: /^Approve:/ }).count(), 0);
+      assert.equal(await page.getByRole('button', { name: /^Allow once:/ }).count(), 0);
       await captureApprovalState(page, 'denied');
       await requireSingleApprovalUse(store, input.silo, approvalId, turnId, callId);
       console.log(`PASS approvals ${width}px after 500 saved messages: Ask → live 8g card → requester approval → exactly one recorded upstream call; second retry and denial refused; requested/approved/used/denied restored after reload; decision submissions approve=${approveAttempts}, deny=${denyAttempts}`);

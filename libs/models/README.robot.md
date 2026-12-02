@@ -6,8 +6,12 @@
 grant, then makes one conditional append to a stream for that silo, member, server
 and tool. `readPersonalToolChoice` reads only the latest event. Turn offers apply
 `effectiveToolMode`; gateway decisions use the same rule through `toolDecision`.
-Ask uses the existing exact-action approval flow. Already-offered calls keep the
-existing handling; no new approval invalidation or send-time machinery is added.
+Ask uses the existing exact-action approval flow. Approval cards offer a saved Allow
+only when the admin allows the tool and the person's own choice requires Ask.
+The personal choice command refuses Allow under admin Ask or Block and checks that
+the admin rule did not change before saving. A held call with an approval id still
+needs its exact single-use approval after a personal Allow is saved. Later calls
+without that id use the current personal choice.
 
 ## Access timing
 

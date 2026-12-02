@@ -137,7 +137,7 @@ export { addonRequestInputSchema, addonDecisionInputSchema, addonRequestsSchema,
   type AddonRequestRow } from './addon-requests.ts';
 
 export { memberBudgetSchema, type MemberBudget } from './member-budget.ts';
-export { personalToolPermissionsSchema, personalToolChoiceSchema,
+export { personalToolPermissionsSchema, personalToolChoiceSchema, personalToolChoiceReceiptSchema,
   type PersonalToolPermission } from './tool-permissions.ts';
 export { egressDomainsSchema, egressDomainsCommandSchema, egressDomainsStateSchema }
   from '@opencrane/events';

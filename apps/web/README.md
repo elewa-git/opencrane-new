@@ -42,7 +42,8 @@ flowchart LR
 - Show the organisation's tools, each member's access and their add-on requests.
   Owners and admins can add or decline requests. Members can connect
   their own keys and choose which assistants may use them. Each person can save Ask
-  or Block for a tool in My tools.
+  or Block for a tool in My tools. Approval prompts also offer a saved Allow when
+  the organisation permits it.
 - Let admins manage people, groups, assistants, model providers and tool servers.
 - Connect and test providers, choose the chat default and switch on member chats through Settings.
 - Show personal monthly budgets and model use in Account, and spending and history to admins.

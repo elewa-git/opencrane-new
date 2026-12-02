@@ -136,7 +136,7 @@ it('shows a cancelled approval stopped by its turn with its ledger and no decisi
   expect(root.textContent).toContain("Can't continue");
   expect(root.textContent).toContain("This work stopped at the limit. Approving now wouldn't restart it.");
   expect(root.querySelector('.approval-ledger')?.textContent).toContain('Draft order SO-1042');
-  expect(root.querySelector('[aria-label^="Approve:"]')).toBeNull();
+  expect(root.querySelector('[aria-label^="Allow once:"]')).toBeNull();
   expect(root.querySelector('[aria-label^="Deny:"]')).toBeNull();
   expect(root.querySelector('.approval-terminal')).toBeNull();
   expect(fetchImplementation).toHaveBeenCalledTimes(1);
@@ -151,7 +151,7 @@ it('keeps a separately recorded approval outcome when its turn has a budget stop
   const root = rootOf(fixture);
   expect(root.querySelector('.approval-terminal')?.textContent).toContain('Approved by the requester');
   expect(root.querySelector('.approval-ledger')).toBeNull();
-  expect(root.querySelector('[aria-label^="Approve:"]')).toBeNull();
+  expect(root.querySelector('[aria-label^="Allow once:"]')).toBeNull();
   fixture.destroy();
 });
 
@@ -465,7 +465,7 @@ it('shows requester fields in order and posts one named decision', async () => {
   expect(labels).toEqual(['Tool', 'Target', 'Data sent', 'Where', 'Account', 'Requested by', 'Expires']);
   expect(root.textContent).toContain('What happens');
   expect(root.querySelector<HTMLButtonElement>('.approve')?.getAttribute('aria-label'))
-    .toBe('Approve: Change the note on SO-1042');
+    .toBe('Allow once: Change the note on SO-1042');
   expect(root.querySelector<HTMLButtonElement>('[aria-label^="Deny:"]')).not.toBeNull();
   requiredElement<HTMLButtonElement>(root, '.approve').click();
   await vi.waitFor(() => expect(root.querySelector('.approval-terminal')).not.toBeNull());
@@ -479,7 +479,7 @@ it('shows the WRK-12 waiting card without decision buttons', async () => {
   expect(root.textContent).toContain('Only the requester can decide.');
   expect(root.querySelector('.approval-ledger')?.textContent).toContain('Draft order SO-1042');
   expect(root.textContent).toContain('Changes the draft note immediately.');
-  expect(root.querySelector('[aria-label^="Approve:"]')).toBeNull();
+  expect(root.querySelector('[aria-label^="Allow once:"]')).toBeNull();
   expect(root.querySelector('[aria-label^="Deny:"]')).toBeNull();
   fixture.destroy();
 });
@@ -527,7 +527,7 @@ it('keeps complete requester controls and hides participant decisions for incomp
   const participantFixture = await mount(() => Promise.resolve(response([participant])));
   const participantRoot = rootOf(participantFixture);
   expect(participantRoot.textContent).toContain('orderId');
-  expect(participantRoot.querySelector('[aria-label^="Approve:"]')).toBeNull();
+  expect(participantRoot.querySelector('[aria-label^="Allow once:"]')).toBeNull();
   expect(participantRoot.querySelector('[aria-label^="Deny:"]')).toBeNull();
   participantFixture.destroy();
 });
@@ -1169,7 +1169,7 @@ it.each([
   if (!button) throw new Error('Terminal approval button is missing');
   expect(button.textContent).toContain(words);
   expect(button.textContent?.toLowerCase()).toContain(detail.toLowerCase());
-  expect(root.querySelector('[aria-label^="Approve:"]')).toBeNull();
+  expect(root.querySelector('[aria-label^="Allow once:"]')).toBeNull();
   expect(root.querySelector('[aria-label^="Deny:"]')).toBeNull();
   expect(root.textContent).not.toMatch(/try again|retry/i);
   button.click();
@@ -1179,7 +1179,7 @@ it.each([
   await fixture.whenStable();
   if (!dialog) throw new Error('Terminal approval drawer is missing');
   expect(document.activeElement).toBe(dialog.querySelector('h2'));
-  expect(dialog.querySelector('[aria-label^="Approve:"]')).toBeNull();
+  expect(dialog.querySelector('[aria-label^="Allow once:"]')).toBeNull();
   dialog.dispatchEvent(new Event('cancel', { cancelable: true }));
   await fixture.whenStable();
   expect(document.activeElement).toBe(button);
@@ -1201,14 +1201,14 @@ it('keeps a folded card read-only after remount and hides sign-in for a non-requ
   const firstRoot = rootOf(firstFixture);
   expect(firstRoot.querySelector('.approval-ledger')).toBeNull();
   expect(firstRoot.querySelector('a.sign-in')).toBeNull();
-  expect(firstRoot.querySelector('[aria-label^="Approve:"]')).toBeNull();
+  expect(firstRoot.querySelector('[aria-label^="Allow once:"]')).toBeNull();
   firstFixture.destroy();
 
   const secondFixture = await mount(() => Promise.resolve(response([folded])));
   const secondRoot = rootOf(secondFixture);
   expect(secondRoot.querySelector('.approval-ledger')).toBeNull();
   expect(secondRoot.querySelector('a.sign-in')).toBeNull();
-  expect(secondRoot.querySelector('[aria-label^="Approve:"]')).toBeNull();
+  expect(secondRoot.querySelector('[aria-label^="Allow once:"]')).toBeNull();
   secondFixture.destroy();
 });
 

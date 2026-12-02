@@ -21,3 +21,16 @@ function adminBlock() {
 it('refuses a personally blocked tool', personalBlock);
 it('requires approval for a personal Ask choice', personalAsk);
 it('keeps an administrator Block above a personal Ask choice', adminBlock);
+
+const allowCases = [
+  { mode: 'allow', outcome: 'allow' },
+  { mode: 'ask', outcome: 'ask' },
+  { mode: 'block', outcome: 'deny' },
+] as const;
+
+function personalAllow(choice: typeof allowCases[number]) {
+  const adminTool = { ...tool, mode: choice.mode };
+  expect(toolDecision(adminTool, 'allow').outcome).toBe(choice.outcome);
+}
+
+it.each(allowCases)('keeps admin $mode above a personal Allow', personalAllow);

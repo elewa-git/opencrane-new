@@ -40,6 +40,9 @@ async function allowsAlways() {
   expect((await setup.decide()).statusCode).toBe(200);
   const headers = { 'x-opencrane-approval-id': cards[0]!.approvalId };
   expect((await setup.call(undefined, headers)).status).toBe(200);
+  const changedAction = '{"order":9,"note":"Changed held action","amount":1}';
+  expect((await setup.call(changedAction, headers)).status).toBe(403);
+  expect((await setup.call(undefined, headers)).status).toBe(403);
   expect((await setup.call('{"order":2,"note":"Next action","amount":1}')).status).toBe(200);
   expect(setup.received()).toBe(2);
   const other = await readPersonalToolChoice(setup.nats.store, 'test', 'bob', 'fixture', 'write');

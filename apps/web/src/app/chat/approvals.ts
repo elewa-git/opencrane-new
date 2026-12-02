@@ -12,6 +12,7 @@ import { ApprovalPresentation } from './approval-presentation';
 import { ApprovalDecisionStatus } from './approval-decision-status';
 import { ApprovalFocus, type ApprovalDrawerState } from './approval-focus';
 import { approvalReadSignal, type ApprovalReadPurpose } from './approval-read-signal';
+import { canSaveApprovalToolChoice, saveApprovalToolChoice } from './approval-tool-choice';
 
 import {
   canDenyCard, checkedState, findApprovalCard, hasApprovalWaitingOnViewer, isCurrentConversation,
@@ -139,30 +140,44 @@ export class ApprovalCards implements OnDestroy {
 
   protected readonly missingFieldReason = missingFieldReason;
 
-  protected async decide(heldCard: ApprovalCard, decision: Decision, fromDrawer = false): Promise<void> {
+  protected async decide(heldCard: ApprovalCard, decision: Decision, fromDrawer = false,
+    mode?: 'allow' | 'block'): Promise<void> {
     // A poll may have replaced the card after its click handler was created.
     const card = this.findCard(heldCard.approvalId);
-    if (!card || !this.canStartDecision(card, decision)) return;
+    if (!card || !this.canStartDecision(card, decision, mode)) return;
     const conversationId = this.conversationId();
-    this.setState(card.approvalId, { kind: 'submitting', decision });
+    const submitting: LocalState = { kind: 'submitting', decision };
+    this.setState(card.approvalId, submitting);
     this.announced.set(decision === 'approved' ? 'Sending your approval…' : 'Sending your denial…');
     const version = this.conversationVersion;
     try {
-      const response = await fetch(`/api/conversations/${conversationId}/approvals`, {
-        method: 'POST',
-        signal: AbortSignal.timeout(15000),
-        headers: { 'content-type': 'application/json', 'x-csrf-token': this.csrf },
-        body: JSON.stringify({ approvalId: card.approvalId, decision }),
-      });
+      if (mode) {
+        const saved = await saveApprovalToolChoice(card, mode);
+        if (!isCurrentConversation(conversationId, this.conversationId(), version,
+          this.conversationVersion)) return;
+        if (!saved.ok) {
+          await this.applyDecisionResponse(saved, card, decision, fromDrawer, conversationId);
+          return;
+        }
+      }
+      const command = { approvalId: card.approvalId, decision };
+      const headers = { 'content-type': 'application/json', 'x-csrf-token': this.csrf };
+      const request = { method: 'POST', signal: AbortSignal.timeout(15000), headers,
+        body: JSON.stringify(command) };
+      const response = await fetch(`/api/conversations/${conversationId}/approvals`, request);
       if (!isCurrentConversation(conversationId, this.conversationId(), version,
         this.conversationVersion)) return;
       await this.applyDecisionResponse(response, card, decision, fromDrawer, conversationId);
-    } catch {
+    } catch (error) {
+      const cause = error instanceof Error ? error.name : 'Unknown';
+      const failure = { cause };
+      console.warn('Approval decision unavailable', failure);
       this.applyUnknownDecisionReply(card, decision, conversationId, version);
     }
   }
 
-  private canStartDecision(card: ApprovalCard, decision: Decision): boolean {
+  private canStartDecision(card: ApprovalCard, decision: Decision, mode?: 'allow' | 'block'): boolean {
+    if (mode && !canSaveApprovalToolChoice(card, mode)) return false;
     if (decision === 'approved' && !this.canApprove(card)) return false;
     if (decision === 'rejected' && !this.canDeny(card)) return false;
     const state = this.localState(card);

@@ -108,11 +108,11 @@ async function capture(browser, scene, width) {
     await page.goto(`${origin}/workspace?conversation=chat`);
     if (scene === 'WRK-13') {
       await page.getByText('Missing reviewed fields: orderId', { exact: false }).waitFor();
-      assert(await page.getByRole('button', { name: 'Approve:', exact: false }).isDisabled());
+      assert(await page.getByRole('button', { name: 'Allow once:', exact: false }).isDisabled());
       assert(await page.getByRole('button', { name: 'Deny:', exact: false }).isEnabled());
     } else {
       await page.getByText(`Request ${nativeRequestId}`, { exact: false }).waitFor();
-      assert.equal(await page.getByRole('button', { name: 'Approve:', exact: false }).count(), 0);
+      assert.equal(await page.getByRole('button', { name: 'Allow once:', exact: false }).count(), 0);
     }
     await page.evaluate(waitForFonts);
     assert(await page.evaluate(pageHasNoOverflow), `${scene} overflows at ${width}px`);
@@ -158,7 +158,7 @@ try {
   }
   await writeFile(`${output}/receipt.md`, '# Chat refusal and incomplete approval\n\n'
     + 'PASS: Captured example server replies at 1280 px and 390 px with reduced motion. '
-    + 'The refusal uses its saved request reference. The incomplete review keeps Approve '
+    + 'The refusal uses its saved request reference. The incomplete review keeps Allow once '
     + 'disabled and Deny available. The visible actions meet 44 px, the composer stays docked, '
     + 'a long request reference wraps without horizontal overflow, and Back returns '
     + 'focus to the refusal.\n\n'

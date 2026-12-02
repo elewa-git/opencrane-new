@@ -3,7 +3,7 @@ import { recordIdSchema } from './ids.ts';
 
 export const personalToolChoiceSchema = z.strictObject({
   toolName: z.string().min(1).max(200),
-  mode: z.enum(['ask', 'block']),
+  mode: z.enum(['allow', 'ask', 'block']),
   expectedSequence: z.int().nonnegative(),
   commandId: z.uuid(),
 });
@@ -13,7 +13,7 @@ export const personalToolChoiceDataSchema = savedChoiceSchema.extend({
 });
 
 export function effectiveToolMode(adminMode: 'allow' | 'ask' | 'block',
-  personalMode?: 'ask' | 'block' | null): 'allow' | 'ask' | 'block' {
+  personalMode?: 'allow' | 'ask' | 'block' | null): 'allow' | 'ask' | 'block' {
   if (adminMode === 'block' || personalMode === 'block') {
     return 'block';
   }

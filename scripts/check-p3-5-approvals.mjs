@@ -175,7 +175,7 @@ async function captureScene(browser, scene, width, motion) {
       const approval = page.getByRole('region', { name: 'Approval needed' });
       await approval.waitFor();
       await approval.scrollIntoViewIfNeeded();
-      await checkFocusedOutline(page.getByRole('button', { name: /^Approve:/ }).first());
+      await checkFocusedOutline(page.getByRole('button', { name: /^Allow once:/ }).first());
       assert(await page.getByText('Waiting on you', { exact: true }).isVisible());
     } else if (scene === 'approval-waiting') {
       const card = page.getByRole('region', { name: 'Approval needed' });
@@ -183,7 +183,7 @@ async function captureScene(browser, scene, width, motion) {
       assert(await card.locator('.approval-ledger').isVisible());
       assert(await card.getByText('Changes the draft note immediately; does not confirm the order.')
         .isVisible());
-      assert.equal(await card.getByRole('button', { name: /^Approve:/ }).count(), 1);
+      assert.equal(await card.getByRole('button', { name: /^Allow once:/ }).count(), 1);
       assert.equal(await card.getByRole('button', { name: /^Deny:/ }).count(), 1);
       if (width < 700) await checkPhoneTargets(page, scene);
       await page.evaluate(scrollPageToTop);
@@ -202,13 +202,13 @@ async function captureScene(browser, scene, width, motion) {
         .first().evaluate(node => node.ownerDocument.activeElement === node));
       return;
     } else if (scene === 'approval-submitting') {
-      await page.getByRole('button', { name: /^Approve:/ }).click();
+      await page.getByRole('button', { name: /^Allow once:/ }).click();
       const sendingHeading = page.locator('.approval.pending header strong');
       await sendingHeading.waitFor();
       assert.equal(await sendingHeading.innerText(), 'Sending your approval…');
       assert.equal(await page.getByText('Waiting on you', { exact: true }).count(), 0);
     } else if (scene === 'approval-step-up') {
-      await page.getByRole('button', { name: /^Approve:/ }).click();
+      await page.getByRole('button', { name: /^Allow once:/ }).click();
       await page.getByRole('link', { name: 'Sign in again to approve' }).waitFor();
     } else if (scene === 'approval-terminal') {
       await page.locator('oc-approval-terminal-line').first().waitFor();
@@ -371,7 +371,7 @@ function checksForCapture(scene, width) {
     checks.push('Drawer animation ended before the capture');
   }
   if (scene === 'approval-details' && width < 700) {
-    checks.push('Measured the drawer Back, Approve and Deny controls');
+    checks.push('Measured the drawer Back, Allow once and Deny controls');
   }
   if (scene === 'tool-details' && width < 700) {
     checks.push('Measured the drawer Back control');
@@ -415,7 +415,7 @@ function successfulPost() {
 async function checkDecisionRequests(browser) {
   const { page, approvals } = await openPage(browser, 390, 'reduce', 'tools', [approvalCard(0)], holdPostOpen);
   try {
-    const button = page.getByRole('button', { name: /^Approve:/ }).first();
+    const button = page.getByRole('button', { name: /^Allow once:/ }).first();
     await page.locator('#message').press('Enter');
     assert.equal(approvals.requests.filter(request => request.method === 'POST').length, 0);
     await button.click({ clickCount: 2, delay: 20 });
@@ -439,7 +439,7 @@ async function checkDecisionFocus(browser) {
     browser, 390, 'reduce', 'tools', [approvalCard(0)], onPost,
   );
   try {
-    const approve = page.getByRole('button', { name: /^Approve:/ }).first();
+    const approve = page.getByRole('button', { name: /^Allow once:/ }).first();
     await approve.click();
     const terminal = page.locator('.approval-terminal');
     await terminal.waitFor();

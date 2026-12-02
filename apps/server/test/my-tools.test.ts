@@ -175,3 +175,27 @@ async function ownToolChoices() {
 }
 
 it('saves only the signed-in person’s Block or Ask choice', ownToolChoices, 120_000);
+
+async function savedAllowChoice() {
+  const { setup, app, profiles } = await listFixture('none');
+  const url = `/api/my/tools/${setup.serverId}/permissions`;
+  const toolName = setup.before.catalogue!.tools![0]!.name;
+  const ownHeaders = { ...headers('alice'), origin: new URL(config.redirectUri).origin };
+  let expectedSequence = 0;
+  for (const mode of ['ask', 'allow', 'block']) {
+    const payload = { toolName, mode, expectedSequence, commandId: randomUUID() };
+    const request = { method: 'POST' as const, url, headers: ownHeaders, payload };
+    const saved = await app.inject(request);
+    expect(saved.statusCode, saved.body).toBe(200);
+    expectedSequence = receiptSchema.parse(saved.json()).sequence;
+    await profiles.run(personalToolPermissions);
+    const ownRequest = { url, headers: headers('alice') };
+    const loaded = await app.inject(ownRequest);
+    const choices = personalToolPermissionsSchema.parse(loaded.json());
+    const expectedChoice = { toolName, mode, sequence: expectedSequence };
+    expect(choices.rows).toContainEqual(expectedChoice);
+  }
+}
+
+it('shows saved Allow in personal settings and lets Ask or Block replace it',
+  savedAllowChoice, 120_000);
