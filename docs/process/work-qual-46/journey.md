@@ -53,7 +53,9 @@ quote”, and the visible “Denied by you” record said nothing was sent.
 
 [Desktop records](evidence-1280.json) and [phone records](evidence-390.json) retain
 original request, decision, approval use, dispatch and turn-completion events with
-fixture readbacks. The existing `checkStageBApproval` accepted the first approval.
+fixture readbacks. The desktop approved write is shown by its saved dispatch and
+readback evidence; the 390 px screenshot also shows the approved write. The existing
+`checkStageBApproval` accepted the first approval.
 The phone check verified the one-write increment, event order, permit/dispatch
 links and the same turn. Both received request-body hashes and matching call ids
 are in [results](results.json). Tool spending and paid-provider spending were
@@ -65,8 +67,8 @@ All six selected screenshots were inspected. The phone waiting card needed a
 
 | View | 1280 px | 390 px |
 | --- | --- | --- |
-| Read and approved same-turn answer | [PASS](read-approved-1280.png) | [PASS](read-approved-390.png) |
-| Whole Ask card before consent | [PASS](ask-1280.png) | [PASS](ask-390.png) |
+| Read and approved same-turn answer | Saved dispatch/readback evidence | [PASS](read-approved-390.png) |
+| Pending Ask card before consent | [PASS](ask-1280.png) and [shown again](read-approved-1280.png) | [PASS](ask-390.png) |
 | Denied action ended with a plain reply | [PASS](denied-1280.png) | [PASS](denied-390.png) |
 
 ## Collection limits and privacy
