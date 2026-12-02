@@ -16,11 +16,11 @@ APPLICATION_TYPES = {"npm", "go-module", "binary"}
 INDEX_IMAGE_PINS = {
     "server": (
         "k3d-ocn-registry:5000/opencrane/package@sha256:"
-        "80c2433e8644f5fd01f5deaf912ecab9ca93ed2475187c1f4467196a4def8c17"
+        "731118b98629552cbc52ad53d3ae345d1c39129281cab368c26fbf76de5eee2f"
     ),
     "web": (
         "k3d-ocn-registry:5000/opencrane/package@sha256:"
-        "80c2433e8644f5fd01f5deaf912ecab9ca93ed2475187c1f4467196a4def8c17"
+        "731118b98629552cbc52ad53d3ae345d1c39129281cab368c26fbf76de5eee2f"
     ),
     "postgres": (
         "postgres:17@sha256:"
