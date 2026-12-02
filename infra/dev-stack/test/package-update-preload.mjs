@@ -97,6 +97,7 @@ const computer = {
   },
   status: { conditions: [] },
 };
+const computers = [computer];
 const pvc = { metadata: {
   name: 'home-computer-one', uid: 'home-id',
   labels: { 'sandbox.users.io/computer': 'computer-one' },
@@ -121,11 +122,22 @@ function expiredClock() {
   return fixtureTime + 90_000_000;
 }
 
+function computerPod(current) {
+  return current.spec.podTemplate.spec;
+}
+
+function resumeComputers() {
+  for (const current of computers) {
+    current.spec.operatingMode = desiredComputerMode;
+  }
+}
+
 function snapshot() {
   const result = { calls, gateway, revision,
     computerImage: computer.spec.podTemplate.spec.containers[0].image,
     computerMode: computer.spec.operatingMode, volumes,
     computerPod: computer.spec.podTemplate.spec,
+    computerPods: computers.map(computerPod),
     volumeClaimTemplates: computer.spec.volumeClaimTemplates,
     expectedPod: {
       volumes: [home, ...targetPod.volumes.slice(1)],
@@ -208,7 +220,7 @@ function helm(args) {
   }
   if (args.includes('pilotUpdatePaused=false')) {
     if (condition !== 'worker-does-not-resume') {
-      computer.spec.operatingMode = desiredComputerMode;
+      resumeComputers();
     }
     if (condition === 'added-home' || condition === 'added-home-failed-update') {
       addHome();
@@ -230,19 +242,27 @@ function secret(args) {
 }
 
 function sandbox(args) {
+  const name = args[args.indexOf('sandbox') + 1];
+  function hasName(current) {
+    return current.metadata.name === name;
+  }
+  const selected = computers.find(hasName);
+  if (!selected) {
+    throw new Error('Fixture Sandbox missing');
+  }
   if (args.includes('patch')) {
     const patch = JSON.parse(args[args.indexOf('-p') + 1]);
-    Object.assign(computer.spec, patch.spec);
+    Object.assign(selected.spec, patch.spec);
     const suspended = { type: 'Suspended', status: 'True', reason: 'PodTerminated',
-      observedGeneration: computer.metadata.generation };
-    computer.status.conditions = [suspended];
+      observedGeneration: selected.metadata.generation };
+    selected.status.conditions = [suspended];
   }
   if (condition === 'computer-uid' && lockPod) {
-    const changed = structuredClone(computer);
+    const changed = structuredClone(selected);
     changed.metadata.uid = 'replacement-computer';
     return JSON.stringify(changed);
   }
-  return JSON.stringify(computer);
+  return JSON.stringify(selected);
 }
 
 function jobs() {
@@ -325,14 +345,18 @@ function kubectlRead(args) {
     if (condition === 'computer-labels') {
       computer.spec.podTemplate.metadata.labels['sandbox.users.io/computer'] = 'someone-else';
     }
-    const result = { items: [computer] };
+    const result = { items: computers };
     return JSON.stringify(result);
   }
   if (args.includes('sandbox')) {
     return sandbox(args);
   }
   if (args.includes('pvc')) {
-    const result = args.includes('home-computer-one') ? pvc : { items: volumes };
+    function requestedHome(volume) {
+      return args.includes(volume.metadata.name);
+    }
+    const home = volumes.find(requestedHome);
+    const result = home ?? { items: volumes };
     if (condition === 'home-owner' && args.includes('home-computer-one')) {
       pvc.metadata.ownerReferences[0].uid = 'another-computer';
     }
@@ -342,6 +366,15 @@ function kubectlRead(args) {
 }
 
 function workloadRead(args) {
+  if (args.includes('pod') && args.includes('computer-two')) {
+    const second = computers[1];
+    if (args.includes('jsonpath={.status.containerStatuses[0].imageID}')) {
+      return second.spec.podTemplate.spec.containers[0].image;
+    }
+    if (second.spec.operatingMode !== 'Suspended') {
+      return 'pod/computer-two';
+    }
+  }
   if (args.includes('jobs')) {
     return jobs();
   }
@@ -390,7 +423,7 @@ function kubectl(args) {
   }
   if (args.includes('scale') && args.includes('deployment/worker-computers') &&
       args.includes('--replicas=1')) {
-    computer.spec.operatingMode = desiredComputerMode;
+    resumeComputers();
   }
   checkWorkloadOutcome(args);
   if (args.includes('delete') && args.includes(lockPod)) {
@@ -441,7 +474,28 @@ function git(args) {
   return '';
 }
 
+function addComputerDuringBuild() {
+  const next = structuredClone(computer);
+  next.metadata.name = 'computer-two';
+  next.metadata.uid = 'computer-two-id';
+  const labels = next.spec.podTemplate.metadata.labels;
+  labels['sandbox.users.io/computer'] = 'computer-two';
+  labels['sandbox.users.io/assistant'] = 'assistant-two';
+  next.spec.podTemplate.spec.volumes[0].persistentVolumeClaim.claimName = 'home-computer-two';
+  const nextHome = structuredClone(pvc);
+  nextHome.metadata.name = 'home-computer-two';
+  nextHome.metadata.uid = 'home-two-id';
+  nextHome.metadata.labels['sandbox.users.io/computer'] = 'computer-two';
+  nextHome.metadata.ownerReferences[0].name = 'computer-two';
+  nextHome.metadata.ownerReferences[0].uid = 'computer-two-id';
+  computers.push(next);
+  volumes.push(nextHome);
+}
+
 function build(args) {
+  if (condition === 'computer-created-during-build') {
+    addComputerDuringBuild();
+  }
   if (condition === 'expired-target-after-build') {
     Date.now = expiredClock;
   }

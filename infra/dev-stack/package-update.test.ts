@@ -63,7 +63,7 @@ async function updateFixture(fail: boolean, condition = '', options: FixtureOpti
     const output = await execute(process.execPath, args, { env, timeout: 30_000 });
     const text = await readFile(join(directory, 'result.json'), 'utf8');
     const result = JSON.parse(text) as { gateway: string; revision: string;
-      computerImage: string; computerMode: string; computerPod: PodVolumes;
+      computerImage: string; computerMode: string; computerPod: PodVolumes; computerPods: PodVolumes[];
       expectedPod: PodVolumes; originalPod: PodVolumes; volumeClaimTemplates: object[]; calls: string[][]; locked: boolean;
       volumes: Array<{ metadata: { name: string; uid: string } }> };
     return { ...result, output: output.stdout };
@@ -487,3 +487,17 @@ async function failsWhenRunningComputerDoesNotResume() {
 
 test('an update cannot skip readiness while a previously running computer is still suspended',
   failsWhenRunningComputerDoesNotResume);
+
+async function updatesComputerCreatedDuringBuild() {
+  const result = await updateFixture(false, 'computer-created-during-build');
+  assert.equal(result.output, '');
+  assert.equal(result.computerPods.length, 2);
+  const expected = structuredClone(result.expectedPod);
+  expected.volumes[0] = {
+    name: 'home', persistentVolumeClaim: { claimName: 'home-computer-two' },
+  };
+  assertComputerVolumes(result.computerPods[1]!, expected);
+}
+
+test('a computer created during the image build receives the new volumes too',
+  updatesComputerCreatedDuringBuild);
