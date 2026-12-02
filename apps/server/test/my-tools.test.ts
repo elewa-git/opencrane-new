@@ -149,6 +149,14 @@ async function ownToolChoices() {
   const overwriteRequest = { ...saveRequest, headers: otherHeaders, payload: overwritePayload };
   const overwrite = await app.inject(overwriteRequest);
   expect(overwrite.statusCode).toBe(400);
+  const ownOtherChoice = { ...payload, mode: 'ask', commandId: randomUUID() };
+  const otherSave = { ...saveRequest, headers: otherHeaders, payload: ownOtherChoice };
+  const otherSaved = await app.inject(otherSave);
+  expect(otherSaved.statusCode, otherSaved.body).toBe(200);
+  await profiles.run(personalToolPermissions);
+  const stillBlocked = await app.inject(ownRequest);
+  const stillOwnChoices = personalToolPermissionsSchema.parse(stillBlocked.json());
+  expect(stillOwnChoices.rows).toContainEqual(blockedChoice);
   const ask = { ...payload, mode: 'ask', expectedSequence: savedReceipt.sequence,
     commandId: randomUUID() };
   const askRequest = { ...saveRequest, payload: ask };
