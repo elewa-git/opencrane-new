@@ -8,6 +8,11 @@ import { promisify } from 'node:util';
 
 const execute = promisify(execFile);
 
+type PodVolumes = {
+  volumes: object[];
+  containers: Array<{ volumeMounts: object[] }>;
+};
+
 type FixtureOptions = { slot?: string; entry?: boolean; fleet?: string };
 
 async function updateFixture(fail: boolean, condition = '', options: FixtureOptions = {}) {
@@ -28,6 +33,10 @@ async function updateFixture(fail: boolean, condition = '', options: FixtureOpti
         }
       } catch (error) {
         console.log(error.message);
+        if (condition === 'rollback-error' && error instanceof AggregateError &&
+            error.errors.includes(error.cause)) {
+          console.log('Rollback cause retained');
+        }
       }
       const manual = condition?.startsWith('wrong-') || [
         'manual-rollback', 'rollback-error', 'rollback-recovery', 'added-home-manual',
@@ -57,9 +66,20 @@ async function updateFixture(fail: boolean, condition = '', options: FixtureOpti
     }
     const output = await execute(process.execPath, args, { env, timeout: 30_000 });
     const text = await readFile(join(directory, 'result.json'), 'utf8');
-    const result = JSON.parse(text) as { gateway: string; revision: string;
-      computerImage: string; computerMode: string; calls: string[][]; locked: boolean;
-      volumes: Array<{ metadata: { name: string; uid: string } }> };
+    const result = JSON.parse(text) as {
+      gateway: string;
+      revision: string;
+      computerImage: string;
+      computerMode: string;
+      computerPod: PodVolumes;
+      computerPods: PodVolumes[];
+      expectedPod: PodVolumes;
+      originalPod: PodVolumes;
+      volumeClaimTemplates: object[];
+      calls: string[][];
+      locked: boolean;
+      volumes: Array<{ metadata: { name: string; uid: string } }>;
+    };
     return { ...result, output: output.stdout };
   } finally {
     await rm(directory, { recursive: true, force: true });
@@ -257,6 +277,7 @@ async function rollsBackWithExcludedBackupJob() {
 async function resumesTheSavedRollback() {
   const result = await updateFixture(true, 'rollback-error');
   assert.match(result.output, /rollback could not be confirmed/u);
+  assert.match(result.output, /Rollback cause retained/u);
   assert.doesNotMatch(result.output, /unfinished maintenance/u);
   const rollbacks = result.calls.filter(isRollback);
   assert.equal(rollbacks.length, 2);
@@ -433,3 +454,75 @@ async function checksOwnershipWithoutWarmUp() {
   assert.equal(result.calls.some(isUpgrade), false);
 }
 test('package ownership checks do not load warm-up dependencies', checksOwnershipWithoutWarmUp);
+
+function assertComputerVolumes(actual: PodVolumes, expected: PodVolumes) {
+  assert.deepEqual(actual.volumes, expected.volumes);
+  assert.deepEqual(actual.containers[0]?.volumeMounts, expected.containers[0]?.volumeMounts);
+}
+
+async function replacesStaleComputerVolumes() {
+  const result = await updateFixture(false);
+  assert.equal(result.output, '');
+  assertComputerVolumes(result.computerPod, result.expectedPod);
+  const claims = [{ metadata: { name: 'home' }, spec: { retained: true } }];
+  assert.deepEqual(result.volumeClaimTemplates, claims);
+  assert.equal(result.computerMode, 'Running');
+}
+
+async function updatesSuspendedComputerVolumes() {
+  const result = await updateFixture(false, 'suspended-computer');
+  assert.equal(result.output, '');
+  assertComputerVolumes(result.computerPod, result.expectedPod);
+  assert.equal(result.computerMode, 'Suspended');
+}
+
+async function restoresVolumesWhenComputerIsNotReady() {
+  const result = await updateFixture(false, 'computer-not-ready');
+  assert.match(result.output, /revision 2 was restored/u);
+  assert.equal(result.revision, '2');
+  assertComputerVolumes(result.computerPod, result.originalPod);
+  const memberHome = {
+    name: 'home', persistentVolumeClaim: { claimName: 'home-computer-one' },
+  };
+  const memberHomeMount = {
+    name: 'home', mountPath: '/home/agent', subPath: 'member-home',
+  };
+  assert.deepEqual(result.computerPod.volumes[0], memberHome);
+  assert.deepEqual(result.computerPod.containers[0]?.volumeMounts[0], memberHomeMount);
+  const claims = [{ metadata: { name: 'home' }, spec: { retained: true } }];
+  assert.deepEqual(result.volumeClaimTemplates, claims);
+  assert.equal(result.computerMode, 'Running');
+  assert.equal(result.locked, false);
+}
+
+test('the update replaces stale volumes and mounts while keeping the member home and claims',
+  replacesStaleComputerVolumes);
+test('the update also replaces volumes on a suspended computer without starting it',
+  updatesSuspendedComputerVolumes);
+test('a computer readiness failure rolls back its image, volumes and mounts',
+  restoresVolumesWhenComputerIsNotReady);
+
+async function failsWhenRunningComputerDoesNotResume() {
+  const result = await updateFixture(false, 'worker-does-not-resume');
+  assert.match(result.output, /revision 2 was restored/u);
+  assert.equal(result.revision, '2');
+  assert.equal(result.computerMode, 'Running');
+  assert.equal(result.locked, false);
+}
+
+test('an update cannot skip readiness while a previously running computer is still suspended',
+  failsWhenRunningComputerDoesNotResume);
+
+async function updatesComputerCreatedDuringBuild() {
+  const result = await updateFixture(false, 'computer-created-during-build');
+  assert.equal(result.output, '');
+  assert.equal(result.computerPods.length, 2);
+  const expected = structuredClone(result.expectedPod);
+  expected.volumes[0] = {
+    name: 'home', persistentVolumeClaim: { claimName: 'home-computer-two' },
+  };
+  assertComputerVolumes(result.computerPods[1]!, expected);
+}
+
+test('a computer created during the image build receives the new volumes too',
+  updatesComputerCreatedDuringBuild);

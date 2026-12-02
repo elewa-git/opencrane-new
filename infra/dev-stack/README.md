@@ -29,7 +29,7 @@ flowchart LR
   stack -->|prepares test sign-in| zitadel["Zitadel<br/>sign-in service"]
   stack -->|checks reviewed tool calls through TLS| demo["Demo tool server<br/>synthetic effects"]
   stack -.->|reuses website proxy handling| package
-  stack -->|installs, warms, updates and restores owned releases| package["infra/package<br/>Helm install"]
+  stack -->|installs, warms, updates computer templates and restores releases| package["infra/package<br/>Helm install"]
 ```
 
 ## What it is responsible for
@@ -50,7 +50,9 @@ flowchart LR
   interrupted rollback. Refuse fleet maintenance. Replace an expired scanner during
   an approved pilot update before installing its refresh timer. Wait for read tables
   and event delivery, run one backup, warm sign-in and check computer images before
-  a package install or update reports ready.
+  a package install or update reports ready. Updates copy temporary volumes
+  and mounts from the installed computer template and keep each member's home.
+  They check running computers are ready and restore the previous template on failure.
 - Provide guarded demo checks and a daily fresh-stack check.
 - Schedule scanner updates for a running package on the host.
 

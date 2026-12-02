@@ -60,20 +60,47 @@ let values = structuredClone(previousValues);
 if (condition === 'recovery') {
   values.pilotRestore = { enabled: true };
 }
+const chartText = readFileSync('infra/package/chart/templates/computer.yaml', 'utf8');
+const chartDocuments = chartText.split('\n---');
+const firstChartDocument = chartDocuments[0];
+const templateText = firstChartDocument.replace(/\{\{.*?\}\}/gu, 'fixture');
+const template = JSON.parse(templateText);
+const targetPod = template.spec.podTemplate.spec;
+const originalPod = structuredClone(targetPod);
+function withoutWeb(entry) {
+  return entry.name !== 'web';
+}
+originalPod.volumes = originalPod.volumes.filter(withoutWeb);
+originalPod.containers[0].volumeMounts = originalPod.containers[0].volumeMounts.filter(withoutWeb);
+const oldReleasePod = structuredClone(originalPod);
+const home = { name: 'home', persistentVolumeClaim: { claimName: 'home-computer-one' } };
+originalPod.volumes[0] = home;
+const homeMount = { name: 'home', mountPath: '/home/agent', subPath: 'member-home' };
+originalPod.containers[0].volumeMounts[0] = homeMount;
+const retiredVolume = { name: 'retired', emptyDir: {} };
+const retiredMount = { name: 'retired', mountPath: '/run/retired' };
+const stalePod = structuredClone(originalPod);
+stalePod.volumes.push(retiredVolume);
+stalePod.containers[0].volumeMounts.push(retiredMount);
+stalePod.containers[0].image = oldImage;
+let installedPod = oldReleasePod;
+const initialMode = condition === 'suspended-computer' ? 'Suspended' : 'Running';
 const computer = {
   metadata: { name: 'computer-one', uid: 'computer-id', resourceVersion: '1', generation: 1 },
   spec: {
-    operatingMode: 'Running',
+    volumeClaimTemplates: [{ metadata: { name: 'home' }, spec: { retained: true } }],
+    operatingMode: initialMode,
     podTemplate: {
       metadata: { labels: {
         'sandbox.users.io/computer': 'computer-one',
         'sandbox.users.io/assistant': 'assistant-one',
       } },
-      spec: { containers: [{ name: 'computer', image: oldImage }] },
+      spec: stalePod,
     },
   },
   status: { conditions: [] },
 };
+const computers = [computer];
 const pvc = { metadata: {
   name: 'home-computer-one', uid: 'home-id',
   labels: { 'sandbox.users.io/computer': 'computer-one' },
@@ -91,17 +118,35 @@ let failed = false;
 let rollbackFailed = false;
 let sourceReads = 0;
 let lockPod = '';
-let desiredComputerMode = 'Running';
+let desiredComputerMode = initialMode;
 const fixtureTime = Date.now();
 
 function expiredClock() {
   return fixtureTime + 90_000_000;
 }
 
+function computerPod(current) {
+  return current.spec.podTemplate.spec;
+}
+
+function resumeComputers() {
+  for (const current of computers) {
+    current.spec.operatingMode = desiredComputerMode;
+  }
+}
+
 function snapshot() {
   const result = { calls, gateway, revision,
     computerImage: computer.spec.podTemplate.spec.containers[0].image,
     computerMode: computer.spec.operatingMode, volumes,
+    computerPod: computer.spec.podTemplate.spec,
+    computerPods: computers.map(computerPod),
+    volumeClaimTemplates: computer.spec.volumeClaimTemplates,
+    expectedPod: {
+      volumes: [home, ...targetPod.volumes.slice(1)],
+      containers: [{ volumeMounts: [homeMount, ...targetPod.containers[0].volumeMounts.slice(1)] }],
+    },
+    originalPod,
     locked: existsSync(`${directory}/backup.lock`) };
   writeFileSync(`${directory}/result.json`, JSON.stringify(result));
 }
@@ -171,11 +216,15 @@ function helm(args) {
   revision = args[0] === 'rollback' ? args[2] : '3';
   if (args[0] === 'rollback') {
     values = structuredClone(previousValues);
+    installedPod = oldReleasePod;
   } else {
     values.images.computer = newImage;
+    installedPod = targetPod;
   }
   if (args.includes('pilotUpdatePaused=false')) {
-    computer.spec.operatingMode = desiredComputerMode;
+    if (condition !== 'worker-does-not-resume') {
+      resumeComputers();
+    }
     if (condition === 'added-home' || condition === 'added-home-failed-update') {
       addHome();
     }
@@ -196,19 +245,27 @@ function secret(args) {
 }
 
 function sandbox(args) {
+  const name = args[args.indexOf('sandbox') + 1];
+  function hasName(current) {
+    return current.metadata.name === name;
+  }
+  const selected = computers.find(hasName);
+  if (!selected) {
+    throw new Error('Fixture Sandbox missing');
+  }
   if (args.includes('patch')) {
     const patch = JSON.parse(args[args.indexOf('-p') + 1]);
-    Object.assign(computer.spec, patch.spec);
+    Object.assign(selected.spec, patch.spec);
     const suspended = { type: 'Suspended', status: 'True', reason: 'PodTerminated',
-      observedGeneration: computer.metadata.generation };
-    computer.status.conditions = [suspended];
+      observedGeneration: selected.metadata.generation };
+    selected.status.conditions = [suspended];
   }
   if (condition === 'computer-uid' && lockPod) {
-    const changed = structuredClone(computer);
+    const changed = structuredClone(selected);
     changed.metadata.uid = 'replacement-computer';
     return JSON.stringify(changed);
   }
-  return JSON.stringify(computer);
+  return JSON.stringify(selected);
 }
 
 function jobs() {
@@ -283,18 +340,26 @@ function kubectlRead(args) {
   if (cluster !== undefined) {
     return cluster;
   }
+  if (args.includes('sandboxtemplate')) {
+    const result = { spec: { podTemplate: { spec: installedPod } } };
+    return JSON.stringify(result);
+  }
   if (args.includes('sandboxes')) {
     if (condition === 'computer-labels') {
       computer.spec.podTemplate.metadata.labels['sandbox.users.io/computer'] = 'someone-else';
     }
-    const result = { items: [computer] };
+    const result = { items: computers };
     return JSON.stringify(result);
   }
   if (args.includes('sandbox')) {
     return sandbox(args);
   }
   if (args.includes('pvc')) {
-    const result = args.includes('home-computer-one') ? pvc : { items: volumes };
+    function requestedHome(volume) {
+      return args.includes(volume.metadata.name);
+    }
+    const home = volumes.find(requestedHome);
+    const result = home ?? { items: volumes };
     if (condition === 'home-owner' && args.includes('home-computer-one')) {
       pvc.metadata.ownerReferences[0].uid = 'another-computer';
     }
@@ -304,6 +369,15 @@ function kubectlRead(args) {
 }
 
 function workloadRead(args) {
+  if (args.includes('pod') && args.includes('computer-two')) {
+    const second = computers[1];
+    if (args.includes('jsonpath={.status.containerStatuses[0].imageID}')) {
+      return second.spec.podTemplate.spec.containers[0].image;
+    }
+    if (second.spec.operatingMode !== 'Suspended') {
+      return 'pod/computer-two';
+    }
+  }
   if (args.includes('jobs')) {
     return jobs();
   }
@@ -352,7 +426,7 @@ function kubectl(args) {
   }
   if (args.includes('scale') && args.includes('deployment/worker-computers') &&
       args.includes('--replicas=1')) {
-    computer.spec.operatingMode = desiredComputerMode;
+    resumeComputers();
   }
   checkWorkloadOutcome(args);
   if (args.includes('delete') && args.includes(lockPod)) {
@@ -362,6 +436,15 @@ function kubectl(args) {
 }
 
 function checkWorkloadOutcome(args) {
+  if (condition === 'worker-does-not-resume' && args.includes('sandbox/computer-one') &&
+      args.includes('--for=condition=Ready') && computer.spec.operatingMode === 'Suspended') {
+    throw new Error('Fixture computer did not resume');
+  }
+  if (condition === 'computer-not-ready' && args.includes('pod/computer-one') &&
+      args.includes('--for=condition=Ready') && !failed) {
+    failed = true;
+    throw new Error('Fixture computer did not become ready');
+  }
   if (condition === 'warm-up-catch-up' &&
       args.includes('infra/package/scheduled-backup-checkpoints.ts')) {
     throw new Error('Fixture catch-up failed');
@@ -394,7 +477,28 @@ function git(args) {
   return '';
 }
 
+function addComputerDuringBuild() {
+  const next = structuredClone(computer);
+  next.metadata.name = 'computer-two';
+  next.metadata.uid = 'computer-two-id';
+  const labels = next.spec.podTemplate.metadata.labels;
+  labels['sandbox.users.io/computer'] = 'computer-two';
+  labels['sandbox.users.io/assistant'] = 'assistant-two';
+  next.spec.podTemplate.spec.volumes[0].persistentVolumeClaim.claimName = 'home-computer-two';
+  const nextHome = structuredClone(pvc);
+  nextHome.metadata.name = 'home-computer-two';
+  nextHome.metadata.uid = 'home-two-id';
+  nextHome.metadata.labels['sandbox.users.io/computer'] = 'computer-two';
+  nextHome.metadata.ownerReferences[0].name = 'computer-two';
+  nextHome.metadata.ownerReferences[0].uid = 'computer-two-id';
+  computers.push(next);
+  volumes.push(nextHome);
+}
+
 function build(args) {
+  if (condition === 'computer-created-during-build') {
+    addComputerDuringBuild();
+  }
   if (condition === 'expired-target-after-build') {
     Date.now = expiredClock;
   }
