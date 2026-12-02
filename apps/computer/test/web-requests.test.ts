@@ -49,8 +49,10 @@ async function exchangesFilesWithoutSockets() {
     const replies = await readdir(`${path}/responses`);
     expect(replies).toHaveLength(1);
     const reply = await readFile(`${path}/responses/${replies[0]!}`, 'utf8');
-    expect(JSON.parse(reply)).toEqual({ result: { status: 200, contentType: 'text/plain',
-      bytes: Buffer.from('Fetched through the gateway.').toString('base64') } });
+    const decodedText = Buffer.from('Fetched through the gateway.').toString('base64');
+    const expectedReply = { result: { status: 200, contentType: 'text/plain',
+      bytes: decodedText } };
+    expect(JSON.parse(reply)).toEqual(expectedReply);
     expect(received).toEqual([{ conversation: 'conversation', url: 'https://example.com/' }]);
     expect(await readdir(`${path}/requests`)).toEqual([]);
   } finally {
