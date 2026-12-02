@@ -511,6 +511,20 @@ operator test helpers. The demo tool tests use `test/inventory.ts` to check thei
 public catalogue with the real inventory parser. Tests cannot import another
 application’s source directly.
 
+`test/write-routes.test.ts` records routes through Fastify's `onRoute` hook and
+waits for `ready()` to include routes declared inside plugins. It calls the same
+`registerRoutes` function as `buildServer`. Each session write route is tried
+without a session, with another organisation's session and as a signed-in
+non-member. The request body fills required fields from the route's Fastify JSON
+schema, or stays empty when no schema is declared. A schema-required test route
+checks that body validation lets the request reach its access refusal.
+Every covered request must return 401 or 403 and leave the latest event log
+position unchanged. Commented lists name excluded routes and requests: public and
+service-token routes, live viewing without a desktop connection, signed-in requests
+without memory or file services, and non-member requests whose bodies are parsed
+before membership without a Fastify schema. These exclusions do not prove access.
+The last group still checks missing sessions and wrong-organisation sessions.
+
 ### Provider drain replay checks
 
 The drain replay test compares every provider row and field in primary-key order.
