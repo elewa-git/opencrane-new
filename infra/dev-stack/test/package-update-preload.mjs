@@ -70,6 +70,7 @@ function withoutWeb(entry) {
 }
 originalPod.volumes = originalPod.volumes.filter(withoutWeb);
 originalPod.containers[0].volumeMounts = originalPod.containers[0].volumeMounts.filter(withoutWeb);
+const oldReleasePod = structuredClone(originalPod);
 const home = { name: 'home', persistentVolumeClaim: { claimName: 'home-computer-one' } };
 originalPod.volumes[0] = home;
 const homeMount = { name: 'home', mountPath: '/home/agent', subPath: 'member-home' };
@@ -80,7 +81,7 @@ const stalePod = structuredClone(originalPod);
 stalePod.volumes.push(retiredVolume);
 stalePod.containers[0].volumeMounts.push(retiredMount);
 stalePod.containers[0].image = oldImage;
-let installedPod = originalPod;
+let installedPod = oldReleasePod;
 const initialMode = condition === 'suspended-computer' ? 'Suspended' : 'Running';
 const computer = {
   metadata: { name: 'computer-one', uid: 'computer-id', resourceVersion: '1', generation: 1 },
@@ -213,7 +214,7 @@ function helm(args) {
   revision = args[0] === 'rollback' ? args[2] : '3';
   if (args[0] === 'rollback') {
     values = structuredClone(previousValues);
-    installedPod = originalPod;
+    installedPod = oldReleasePod;
   } else {
     values.images.computer = newImage;
     installedPod = targetPod;

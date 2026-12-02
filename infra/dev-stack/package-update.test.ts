@@ -471,6 +471,16 @@ async function restoresVolumesWhenComputerIsNotReady() {
   assert.match(result.output, /revision 2 was restored/u);
   assert.equal(result.revision, '2');
   assertComputerVolumes(result.computerPod, result.originalPod);
+  const memberHome = {
+    name: 'home', persistentVolumeClaim: { claimName: 'home-computer-one' },
+  };
+  const memberHomeMount = {
+    name: 'home', mountPath: '/home/agent', subPath: 'member-home',
+  };
+  assert.deepEqual(result.computerPod.volumes[0], memberHome);
+  assert.deepEqual(result.computerPod.containers[0]?.volumeMounts[0], memberHomeMount);
+  const claims = [{ metadata: { name: 'home' }, spec: { retained: true } }];
+  assert.deepEqual(result.volumeClaimTemplates, claims);
   assert.equal(result.computerMode, 'Running');
   assert.equal(result.locked, false);
 }
