@@ -33,6 +33,10 @@ async function updateFixture(fail: boolean, condition = '', options: FixtureOpti
         }
       } catch (error) {
         console.log(error.message);
+        if (condition === 'rollback-error' && error instanceof AggregateError &&
+            error.errors.includes(error.cause)) {
+          console.log('Rollback cause retained');
+        }
       }
       const manual = condition?.startsWith('wrong-') || [
         'manual-rollback', 'rollback-error', 'rollback-recovery', 'added-home-manual',
@@ -263,6 +267,7 @@ async function rollsBackWithExcludedBackupJob() {
 async function resumesTheSavedRollback() {
   const result = await updateFixture(true, 'rollback-error');
   assert.match(result.output, /rollback could not be confirmed/u);
+  assert.match(result.output, /Rollback cause retained/u);
   assert.doesNotMatch(result.output, /unfinished maintenance/u);
   const rollbacks = result.calls.filter(isRollback);
   assert.equal(rollbacks.length, 2);
