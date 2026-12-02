@@ -511,6 +511,14 @@ operator test helpers. The demo tool tests use `test/inventory.ts` to check thei
 public catalogue with the real inventory parser. Tests cannot import another
 application’s source directly.
 
+`test/write-routes.test.ts` records routes through Fastify's `onRoute` hook and
+waits for `ready()` to include routes declared inside plugins. It calls the same
+`registerRoutes` function as `buildServer`. Each session write route is tried
+without a session, with another organisation's session and as a signed-in
+non-member. Every request must return a non-2xx response and leave the event log
+head unchanged. Public and token-authenticated routes have one short allowlist.
+Optional services can stay unset; this test accepts their unavailable responses.
+
 ### Provider drain replay checks
 
 The drain replay test compares every provider row and field in primary-key order.

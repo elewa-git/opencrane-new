@@ -1,4 +1,4 @@
-import Fastify, { type HTTPMethods, type RouteOptions } from 'fastify';
+import Fastify, { type InjectOptions, type RouteOptions } from 'fastify';
 import { sessionCookie, testAuthConfig } from '@opencrane/auth/testing';
 import { databases, openfga, permissionStore } from '@opencrane/authz/testing';
 import { natsFixture } from '@opencrane/event-store/testing';
@@ -7,7 +7,7 @@ import { afterAll, beforeAll, expect, it } from 'vitest';
 import { registerRoutes } from '../src/server.ts';
 
 interface WriteRoute {
-  method: HTTPMethods;
+  method: NonNullable<InjectOptions['method']>;
   url: string;
 }
 
@@ -22,7 +22,8 @@ const otherCredentials = new Set([
 const readMethods = new Set(['GET', 'HEAD', 'OPTIONS']);
 const writeRoutes: WriteRoute[] = [];
 const app = Fastify();
-const config = testAuthConfig({ expectedOrgId: 'org-test' });
+const authOptions = { expectedOrgId: 'org-test' };
+const config = testAuthConfig(authOptions);
 let nats: Awaited<ReturnType<typeof natsFixture>>;
 let fga: Awaited<ReturnType<typeof openfga>>;
 let dbs: Awaited<ReturnType<typeof databases>>;
@@ -30,14 +31,18 @@ let dbs: Awaited<ReturnType<typeof databases>>;
 function collectWriteRoutes(route: RouteOptions) {
   const methods = Array.isArray(route.method) ? route.method : [route.method];
   for (const method of methods) {
-    if (!readMethods.has(method)) {
-      writeRoutes.push({ method, url: route.url });
+    if (readMethods.has(method)) continue;
+    // Fail rather than skip a method the request fixture cannot send.
+    if (method !== 'POST' && method !== 'PUT' && method !== 'PATCH' && method !== 'DELETE') {
+      throw new Error(`The request fixture cannot send ${method} ${route.url}`);
     }
+    const writeRoute = { method, url: route.url };
+    writeRoutes.push(writeRoute);
   }
 }
 
 function missingMember() {
-  return Promise.resolve(null);
+  return Promise.resolve(undefined);
 }
 
 async function start() {
@@ -69,8 +74,10 @@ async function close() {
 afterAll(close);
 
 function outsiders() {
-  const wrongOrganisation = sessionCookie(config, { sub: 'outsider', orgId: 'other-org' });
-  const nonMember = sessionCookie(config, { sub: 'outsider', orgId: 'org-test' });
+  const wrongOrganisationSession = { sub: 'outsider', orgId: 'other-org' };
+  const nonMemberSession = { sub: 'outsider', orgId: 'org-test' };
+  const wrongOrganisation = sessionCookie(config, wrongOrganisationSession);
+  const nonMember = sessionCookie(config, nonMemberSession);
   return [
     { name: 'no session', headers: {} },
     { name: 'another organisation', headers: wrongOrganisation },
@@ -89,7 +96,7 @@ async function refusesOutsiders() {
     for (const identity of identities) {
       const description = `${routeName}: ${identity.name}`;
       const before = await nats.store.head();
-      const request = {
+      const request: InjectOptions = {
         method: route.method, url, payload: {}, headers: { ...identity.headers, origin },
       };
       const response = await app.inject(request);
