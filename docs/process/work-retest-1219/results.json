@@ -1,0 +1,70 @@
+{
+  "verdict": "FAIL",
+  "source": "9de885b0ba56a5f046366b84a9f4a5e7c8f6f9cf",
+  "slot": 1,
+  "prompt": "make a short slide deck introducing yourself",
+  "newMemberOnboarding": "PASS",
+  "realModel": true,
+  "attempts": [
+    {
+      "round": 1,
+      "width": 1280,
+      "verdict": "FAIL"
+    },
+    {
+      "round": 1,
+      "width": 390,
+      "verdict": "NOT RUN"
+    },
+    {
+      "round": 2,
+      "width": 1280,
+      "verdict": "NOT RUN"
+    },
+    {
+      "round": 2,
+      "width": 390,
+      "verdict": "NOT RUN"
+    }
+  ],
+  "turnId": "4efb6653-1d54-44be-b980-3fb43de957b1",
+  "conversationId": "26e66c51-caee-40c3-af26-74bb898fe07c",
+  "finalEvent": "agent.turn_failed",
+  "reason": "model_error",
+  "finalStatus": "Reply did not complete \u00b7 partial reply kept",
+  "expandedFailure": "Failed \u00b7 Run interrupted",
+  "commands": [
+    {
+      "time": "2026-12-02T07:09:48.403Z",
+      "exitCode": 127,
+      "commandDigest": "e769a7b3931c6e6ff937146308cf261eee958dd1934ed8760642e0a794be07b2",
+      "message": "The program is not installed on the computer"
+    },
+    {
+      "time": "2026-12-02T07:09:52.891Z",
+      "exitCode": 0,
+      "commandDigest": "38d2428ecc41e57213666316cad386d02ac90fda1dfba7996bbc31ee05db3f88",
+      "message": "Completed"
+    },
+    {
+      "time": "2026-12-02T07:09:56.790Z",
+      "exitCode": 1,
+      "commandDigest": "72c67edc83b32eb43dc0ddbc4325eea99d2bc61f431a7b84571eac09315ac163",
+      "message": "Failed (exit code 1)"
+    }
+  ],
+  "exactCommandText": "NOT AVAILABLE",
+  "rawCommandOutput": "NOT AVAILABLE",
+  "filesProduced": [],
+  "filesOpen": "NOT RUN",
+  "setupChargedCents": 1,
+  "requestChargedCents": 4,
+  "totalChargedCents": 5,
+  "finalReservedCents": 14,
+  "reservedMoneyRelease": "NOT OBSERVED",
+  "savedServiceLogs": 25,
+  "namespaceRemoved": true,
+  "slotReleased": true,
+  "productChanges": false,
+  "mobileImages": "Read-only inspection of the saved failed desktop turn; no mobile prompt sent"
+}
