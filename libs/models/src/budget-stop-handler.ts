@@ -100,13 +100,13 @@ async function saveStop(store: EventStore, trigger: EventEnvelope, work: Work,
   throw new Error('Budget turn stop kept changing; retry');
 }
 
-export function budgetStopHandler(store: EventStore) {
-  async function stopBudgetTurns(event: EventEnvelope, db: Query) {
+export function budgetStopHandler(store: EventStore, content: Query) {
+  async function stopBudgetTurns(event: EventEnvelope) {
     const deadline = performance.now() + 10_000;
     const state = await budgetAtStop(store, event, deadline);
     if (state.stops.length === 0) return;
-    await requireIndex(db, state.sequence);
-    const sessions = await listOpenConversations(db, event.silo);
+    await requireIndex(content, state.sequence);
+    const sessions = await listOpenConversations(content, event.silo);
     for (const session of sessions) {
       if (session.mode !== 'agent_session') continue;
       const works = await affectedWork(store, event, session, state, deadline);

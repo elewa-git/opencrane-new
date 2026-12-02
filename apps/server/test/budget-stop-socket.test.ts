@@ -86,7 +86,7 @@ async function stop() {
   const rows = await history(setup.nats.store, 'budget-test', 'test');
   const saved = rows.at(-1)!.event;
   await setup.runner.run(conversations);
-  const handler = budgetStopHandler(setup.nats.store);
+  const handler = budgetStopHandler(setup.nats.store, setup.db);
   await handler.handle(saved, setup.db);
   await handler.handle(saved, setup.db);
   await setup.runner.run(conversations);

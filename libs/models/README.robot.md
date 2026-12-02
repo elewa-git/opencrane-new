@@ -3164,8 +3164,9 @@ Fresh-install qualification: NOT RUN.
 ## Durable budget turn stops (P3-14 PR 4a; Part of #55)
 
 `stop-budget-turns` subscribes to `budget.ceiling_set` and `budget.exhausted`.
-It folds through the source event and requires the conversations checkpoint to
-reach that position. It reads saved computer admissions with their original payer
+The caller supplies the content database separately from the handler job database.
+It folds through the source event and requires the conversations checkpoint in that
+content database to reach the event position. It reads saved computer admissions with their original payer
 and position. Queued human messages use the personal default from before their saved
 message position, or the session payer. The provider summary retains default changes
 and their positions, so delayed handling and admission choose the same payer. Work

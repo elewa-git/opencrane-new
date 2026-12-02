@@ -27,7 +27,7 @@ async function stop(scope = 'paying_group', scopeId = 'personal-default') {
 }
 async function deliver(event: EventEnvelope) {
   await setup.runner.run(conversations);
-  await budgetStopHandler(setup.nats.store).handle(event, setup.db);
+  await budgetStopHandler(setup.nats.store, setup.db).handle(event, setup.db);
 }
 async function records(conversationId = 'conversation') {
   const rows = await history(setup.nats.store, `conversation-${conversationId}`, 'test');
@@ -70,7 +70,7 @@ it.each(scopes)('records only unfinished turns affected by a %s stop', isolatesS
 
 async function waitsForIndex() {
   const event = await stop();
-  await expect(budgetStopHandler(setup.nats.store).handle(event, setup.db))
+  await expect(budgetStopHandler(setup.nats.store, setup.db).handle(event, setup.db))
     .rejects.toThrow('index');
   expect(await records()).toHaveLength(0);
   await deliver(event);
@@ -81,8 +81,9 @@ it('retries while the conversation index has not passed the stop', waitsForIndex
 async function usesContentDatabase() {
   const event = await stop();
   await setup.runner.run(conversations);
-  async function refuseQueueRead() {
-    throw new Error('The handler queue cannot read conversations');
+  function refuseQueueRead() {
+    const error = new Error('The handler queue cannot read conversations');
+    return Promise.reject(error);
   }
   const queue: Query = { query: refuseQueueRead };
   const handler = budgetStopHandler(setup.nats.store, setup.db);
@@ -142,7 +143,7 @@ async function handlesRaces(race: typeof races[number]) {
   }
   const appendSpy = vi.spyOn(setup.nats.store, 'append');
   appendSpy.mockImplementation(raceAppend);
-  const handler = budgetStopHandler(setup.nats.store);
+  const handler = budgetStopHandler(setup.nats.store, setup.db);
   if (race === 'lost-reply') {
     await expect(handler.handle(event, setup.db)).rejects.toThrow('Reply lost');
   } else {
