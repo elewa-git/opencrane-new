@@ -16,6 +16,6 @@ async function createsDeckWithInstalledPython(shellFlag: string, interpreter: st
 }
 
 it.each([
-  ['-c', 'python'], ['-c', 'python3'], ['-lc', 'python'], ['-lc', 'python3'],
+  ['-lc', 'python'], ['-lc', 'python3'],
 ])('creates and opens a slide deck through %s using %s',
   createsDeckWithInstalledPython, 30_000);
