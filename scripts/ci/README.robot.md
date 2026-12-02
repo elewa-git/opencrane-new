@@ -10,6 +10,8 @@ stand-in model in the image job, where the computer image is built.
 with its runtime files kept, and refusal of a concurrent second supervisor.
 It also runs `codex-config.test.ts` with pinned native Codex, the generated private
 configuration and the real MCP proxy inside a disposable container.
+`document-tools-native.test.ts` runs in the image group. It creates and reopens
+a PowerPoint deck using both installed Python names through native shell commands.
 `workspace-native-output.test.ts` checks stdout arriving after an empty native
 executor poll, using the same disposable computer image.
 `terminal-native.test.ts` checks the read-only Tk window and live command

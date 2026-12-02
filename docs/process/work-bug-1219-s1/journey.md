@@ -105,3 +105,11 @@ A regression test failed for that omission. The checker now allows that declared
 entry and still refuses private event modules. The new test passed twice, and
 `lint:deps` passed. CI and package approvals are being rerun for the corrected
 commit. The failed job log is retained outside Git as `ci-checks-failed.log`.
+
+The next CI run found that the new document tests had not been assigned to the
+computer-image job. An ordinary shard had no computer image, so Docker refused
+to start the test container. The fixture-group regression test reproduced that
+missing assignment. The document tests now run in the existing image job and
+are excluded from ordinary shards. The failed job log stays outside Git as
+`ci-test-1-failed.log`. The installed-image checks themselves already passed
+locally; no product change, timeout increase or test skip was needed.
