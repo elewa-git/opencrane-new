@@ -4,22 +4,51 @@ import Fastify, {
 import { sessionCookie, testAuthConfig } from '@opencrane/auth/testing';
 import { databases, openfga, permissionStore } from '@opencrane/authz/testing';
 import { natsFixture } from '@opencrane/event-store/testing';
-import { pgDb } from '@opencrane/projections';
+import { connectMcpCatalogue, conversationKeys, pgDb } from '@opencrane/projections';
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import { registerRoutes } from '../src/server.ts';
+import { minimalWriteBody } from './support/write-route-body.ts';
 
 interface WriteRoute {
   method: NonNullable<InjectOptions['method']>;
   url: string;
+  payload: string;
 }
 
-// Leave sign-in, the first-owner claim and token-authenticated routes to their own tests.
-const otherCredentials = new Set([
+const excludedRoutes = new Set([
+  // Leave ending one's own session to the sign-in tests; membership is not required.
   'POST /auth/logout',
+  // Leave the first-owner claim to bootstrap tests; it needs the bootstrap token.
   'POST /api/silo/claim',
+  // Leave service-token checks to the instance-worker and memory MCP tests.
   'POST /internal/mcp/instances/:instanceId/observations',
   'POST /mcp/memory/server',
   'POST /mcp/memory/server/prepare',
+  // Leave live viewing to its service tests: this fixture has no desktop connection.
+  'POST /api/conversations/:conversationId/view',
+]);
+// Keep the earlier session and organisation checks for these routes. Their handlers
+// parse bodies before membership but do not publish those schemas through Fastify.
+const nonMemberBodyNotProbed = new Set([
+  // Allow invited people to join before they have membership.
+  'POST /members/join',
+  'POST /api/my/tools/:serverId/selection',
+  'POST /api/my/tools/:serverId/profiles/:profileId/revoke',
+  'POST /api/integrations/:serverId/members/:userId/profiles/:profileId/disable',
+  'POST /api/invitations/identity',
+]);
+// Leave signed-in checks to service tests where the required service is configured.
+const serviceNotConfigured = new Set([
+  // Leave private-memory keys and dispatch unset in this fixture.
+  'POST /api/memory/:scopeId/facts',
+  'POST /api/memory/:scopeId/facts/:memoryId/forget',
+  'POST /api/memory/:scopeId/facts/:memoryId/correct',
+  'POST /api/memory/:scopeId/maintenance/binding',
+  // Leave object storage, scanning and the desktop connection unset.
+  'POST /api/conversations/:conversationId/files',
+  'POST /api/conversations/:conversationId/screenshots',
 ]);
 const readMethods = new Set(['GET', 'HEAD', 'OPTIONS']);
 const writeRoutes: WriteRoute[] = [];
@@ -29,17 +58,24 @@ const config = testAuthConfig(authOptions);
 let nats: Awaited<ReturnType<typeof natsFixture>>;
 let fga: Awaited<ReturnType<typeof openfga>>;
 let dbs: Awaited<ReturnType<typeof databases>>;
+let directory: string;
+let catalogue: ReturnType<typeof connectMcpCatalogue>;
 
 function collectWriteRoutes(route: RouteOptions) {
   const methods = Array.isArray(route.method) ? route.method : [route.method];
   for (const registeredMethod of methods) {
     const method: string = registeredMethod;
-    if (readMethods.has(method)) continue;
+    if (readMethods.has(method)) {
+      // Exclude reads because this test protects routes that can save changes.
+      continue;
+    }
     // Fail rather than skip a method the request fixture cannot send.
     if (method !== 'POST' && method !== 'PUT' && method !== 'PATCH' && method !== 'DELETE') {
       throw new Error(`The request fixture cannot send ${method} ${route.url}`);
     }
-    const writeRoute: WriteRoute = { method, url: route.url };
+    const bodySchema = route.schema?.body;
+    const payload = JSON.stringify(minimalWriteBody(bodySchema));
+    const writeRoute: WriteRoute = { method, url: route.url, payload };
     writeRoutes.push(writeRoute);
   }
 }
@@ -56,6 +92,8 @@ async function start() {
   nats = await natsFixture();
   fga = await openfga();
   dbs = await databases();
+  directory = await mkdtemp(`${tmpdir()}/write-routes-`);
+  catalogue = connectMcpCatalogue(String(dbs.queue.options.connectionString));
   const { binding } = await permissionStore(fga, 'test');
   const memberOptions = {
     silo: 'test', store: nats.store, db: pgDb(dbs.queue), binding,
@@ -65,6 +103,9 @@ async function start() {
     membership: memberOptions, groups: memberOptions, memberReads: memberOptions,
     ownership: memberOptions, modelAccess: memberOptions, chat: memberOptions,
     mcpInstances: memberOptions,
+    providers: memberOptions, invitationEmail: memberOptions,
+    integrations: { ...memberOptions, catalogue },
+    onboarding: { ...memberOptions, keys: conversationKeys(directory) },
   };
   app.addHook('onRoute', collectWriteRoutes);
   const schemaProbeOptions = {
@@ -85,9 +126,13 @@ beforeAll(start);
 
 async function close() {
   await app.close();
+  await catalogue?.close();
   await dbs?.close();
   await fga?.close();
   await nats?.close();
+  if (directory) {
+    await rm(directory, { recursive: true, force: true });
+  }
 }
 afterAll(close);
 
@@ -109,13 +154,25 @@ async function refusesOutsiders() {
   const identities = outsiders();
   for (const route of writeRoutes) {
     const routeName = `${route.method} ${route.url}`;
-    if (otherCredentials.has(routeName)) continue;
+    if (excludedRoutes.has(routeName)) {
+      // Keep routes needing other credentials or a desktop out of session checks.
+      continue;
+    }
     const url = route.url.replace(/:[A-Za-z][A-Za-z0-9_]*/gu, 'a'.repeat(64));
     for (const identity of identities) {
+      if (identity.name !== 'no session' && serviceNotConfigured.has(routeName)) {
+        // Avoid claiming membership coverage when the required service is unset.
+        continue;
+      }
+      if (identity.name === 'signed-in non-member' && nonMemberBodyNotProbed.has(routeName)) {
+        // Keep malformed input from counting as a successful membership check.
+        continue;
+      }
       const description = `${routeName}: ${identity.name}`;
       const before = await nats.store.head();
       const request: InjectOptions = {
-        method: route.method, url, payload: {}, headers: { ...identity.headers, origin },
+        method: route.method, url, payload: route.payload,
+        headers: { ...identity.headers, origin, 'content-type': 'application/json' },
       };
       const response = await app.inject(request);
       expect.soft([401, 403], `${description}: HTTP ${response.statusCode}`)
