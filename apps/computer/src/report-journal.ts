@@ -1,3 +1,5 @@
+import { isBridgeFailureReason,
+  type BridgeFailureReason } from '@opencrane/events/bridge-failure-reason';
 import { parseArtifacts, type Artifact } from './artifacts.ts';
 import { appendFileSync, existsSync, readFileSync } from 'node:fs';
 import { record } from './http.ts';
@@ -33,8 +35,7 @@ export interface BridgeReport {
   text?: string;
   executionMode?: 'restricted' | 'memory_free';
   sharingClass?: 'shared_only';
-  reason?: 'restricted_tool_refused' | 'unsupported_native_consent'
-    | 'stop_interrupted' | 'model_error' | 'bridge_restarted';
+  reason?: BridgeFailureReason;
   nativeTermination?: 'turn_completed';
   memoryOnly?: boolean;
 }
@@ -323,9 +324,7 @@ function readStorageDetails(value: Record<string, unknown>, report: BridgeReport
   }
   const reason = value['reason'];
   if (reason !== undefined) {
-    if (reason !== 'restricted_tool_refused' && reason !== 'unsupported_native_consent'
-      && reason !== 'stop_interrupted' && reason !== 'model_error'
-      && reason !== 'bridge_restarted') {
+    if (!isBridgeFailureReason(reason)) {
       throw new Error('Invalid journal reason');
     }
     report.reason = reason;

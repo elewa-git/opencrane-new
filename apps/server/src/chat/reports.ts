@@ -1,3 +1,4 @@
+import { turnFailureReasons } from '@opencrane/events/bridge-failure-reason';
 import { sha256Hex, sha256HexOfJson } from '@opencrane/events/digest';
 import { recordIdSchema, storageSafeTextSchema } from '@opencrane/events';
 import { FileRefusal } from '../files/refusals.ts';
@@ -29,8 +30,7 @@ const existingReportSchema = z.object({
   executionMode: z.enum(['restricted', 'memory_free']).optional(),
   sharingClass: z.literal('shared_only').optional(),
   nativeTermination: z.literal('turn_completed').optional(),
-  reason: z.enum(['bridge_interrupted', 'restricted_tool_refused',
-    'stop_interrupted', 'model_error', 'bridge_restarted']).optional(),
+  reason: z.enum(['bridge_interrupted', ...turnFailureReasons]).optional(),
   type: z.enum(['agent.output_lost', 'agent.private_exited', 'agent.command_ran',
     'agent.reasoning_summarised', 'agent.turn_started', 'agent.turn_completed',
     'agent.turn_failed', 'agent.message_delta', 'agent.message_completed']),

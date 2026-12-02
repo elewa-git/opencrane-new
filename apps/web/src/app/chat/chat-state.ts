@@ -351,6 +351,10 @@ function markRunningCallsUnconfirmed(turn: Turn): void {
 function failureDetail(reason: string | undefined): string {
   if (reason === 'computer_lost') return 'Computer was lost';
   if (reason === 'restricted_tool_refused') return 'Tool access refused';
+  if (reason === 'model_output_limit') {
+    return 'The model reached its response length limit before it could finish. '
+      + 'Ask for a smaller reply.';
+  }
   return 'Run interrupted';
 }
 

@@ -185,6 +185,11 @@ A gateway call with a different current transport binding cannot use that old ap
 
 ## Public contract
 
+`bridge-failure-reason` exports the allowed turn failure reasons, their TypeScript
+type and a guard for saved computer reports. The server reuses the list when
+checking reports. `model_output_limit` means Codex stopped because the model
+reached its response length limit; it carries no provider error text.
+
 Delegation version 1 records one computer generation, root, requester, payer,
 parent/child turns and threads, spawn item and narrowed scopes. `dataClass` records
 whether the task uses shared or private data; it grants no audience access.

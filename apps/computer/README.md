@@ -4,6 +4,7 @@
 
 A private cloud computer where each person's assistant does its work.
 It contains an AI agent, a desktop with a read-only terminal, and document tools.
+Assistant commands use the installed Python tools to create slide decks and spreadsheets.
 The assistant uses the member's approved onboarding persona in personal Memory-free chats.
 Each assistant keeps one computer across its chats, including a group's shared assistant.
 Anyone who can read a chat using that computer can watch its whole desktop and terminal.
@@ -23,7 +24,7 @@ The assistant names this gateway when explaining what it can do.
 flowchart LR
   ops["apps/ops<br/>background workers"] -->|starts and pauses| computer["apps/computer<br/>assistant computer"]
   server["apps/server<br/>back end"] -->|sends work, persona and files| computer
-  computer -->|reports results| server
+  computer -->|reports results and short failure reasons| server
   computer -->|runs assistant work| desktop["Codex, shell and terminal<br/>working tools"]
   computer -->|sends checked calls and web requests| gateway["agentgateway<br/>AI gateway"]
   computer -.->|reads shared checks| events["libs/events<br/>session settings, IDs and digests"]
@@ -66,6 +67,8 @@ Not built yet:
    output chunk, including when a slow process first returns no output.
    The terminal shows live command output and a clear message while no command runs.
    Interrupted commands keep their elapsed duration.
+   If the model reaches its response length limit, the bridge reports that reason
+   without saving the provider’s error text.
 3. **A person uploads a file.** The server scans it and sends accepted bytes to the
    bridge. The bridge places them in the assistant's workspace.
 4. **A computer resumes.** Its disk still holds the assistant's files.

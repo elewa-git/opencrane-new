@@ -18,7 +18,7 @@ The browser uses the website's own address for server connections.
 flowchart LR
   browser["Person's browser<br/>pages and controls"] -->|opens pages| web["apps/web<br/>the website"]
   web -->|checks welcome, invitations, personal choices, web settings, messages and requests| server["apps/server<br/>back end"]
-  server -->|returns saved results, live replies, assignments and personal budgets| web
+  server -->|returns saved results, failure reasons, assignments and budgets| web
   web -.-> protocol["libs/protocol<br/>shared messages"]
 ```
 
@@ -66,6 +66,7 @@ Not built yet:
 2. **A person chats.** They press Enter or Send to send their current text and watch the assistant's reply
    arrive.
    Stop requests an end to the reply; a spending stop explains the relevant limit.
+   If the model reaches its response length limit, the page explains why the reply stopped.
    Colleague chats save human messages without starting assistant work.
 3. **A person asks a shared assistant for work.** They review the audience, paying
    group and allowance from their own group-chat message. The server checks the

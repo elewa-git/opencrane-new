@@ -47,6 +47,14 @@ stdout while it keeps running. These are fixture checks, not a live process qual
 
 For people, read [README.md](README.md) first.
 
+Codex 0.159.2 reports an incomplete response caused by `max_output_tokens`
+in the failed turn’s `error.message`. The runner recognises that exact message
+and reports `model_output_limit`. It records a structured log with the turn id
+and the short reason. The journal and server share the allowed reason checks
+from `@opencrane/events/bridge-failure-reason`. Raw error text is never reported
+or logged. Other native errors keep `model_error`; Stop and tool refusals keep
+their existing priority. The proxy’s 2,000-token response limit is unchanged.
+
 The private loader and proxy can list and call Recall, Remember, Correct and Forget
 on the admitted personal thread. Each session keeps its own catalogue and caller.
 The server checks the current turn and memory rights again before a write. A lost
@@ -694,6 +702,12 @@ When both recorded values match, CI uses the public saved base and skips the sna
 stages in the computer Dockerfile.
 The default production build still installs its own apt packages and launcher
 from the snapshot on its local base image.
+
+The command launcher includes `/opt/python/bin` in `PATH`. Login shells also load
+that directory from `/etc/profile.d/opencrane-python.sh`. Both `python` and
+`python3` use the reviewed document libraries in that environment.
+`test/document-tools-native.test.ts` creates and reopens a PowerPoint deck through
+the native executor and checks Pillow and openpyxl imports.
 
 The image retains Node 22.23.1, Codex 0.159.2, Chromium 154 and KasmVNC 1.5.0
 from the pinned S0.5 digest. Added apt packages use the signed 1 October 2026
