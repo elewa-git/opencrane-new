@@ -1,4 +1,6 @@
-import Fastify, { type InjectOptions, type RouteOptions } from 'fastify';
+import Fastify, {
+  type FastifyReply, type FastifyRequest, type InjectOptions, type RouteOptions,
+} from 'fastify';
 import { sessionCookie, testAuthConfig } from '@opencrane/auth/testing';
 import { databases, openfga, permissionStore } from '@opencrane/authz/testing';
 import { natsFixture } from '@opencrane/event-store/testing';
@@ -46,6 +48,10 @@ function missingMember() {
   return Promise.resolve(undefined);
 }
 
+function refuseSchemaProbe(_request: FastifyRequest, reply: FastifyReply) {
+  return reply.code(401).send({ status: 'refused' });
+}
+
 async function start() {
   nats = await natsFixture();
   fga = await openfga();
@@ -61,6 +67,17 @@ async function start() {
     mcpInstances: memberOptions,
   };
   app.addHook('onRoute', collectWriteRoutes);
+  const schemaProbeOptions = {
+    schema: {
+      body: {
+        type: 'object',
+        required: ['commandId'],
+        properties: { commandId: { type: 'string', format: 'uuid' } },
+        additionalProperties: false,
+      },
+    },
+  };
+  app.post('/test/required-body', schemaProbeOptions, refuseSchemaProbe);
   registerRoutes(app, config, options);
   await app.ready();
 }
@@ -101,8 +118,8 @@ async function refusesOutsiders() {
         method: route.method, url, payload: {}, headers: { ...identity.headers, origin },
       };
       const response = await app.inject(request);
-      const succeeded = response.statusCode >= 200 && response.statusCode < 300;
-      expect(succeeded, `${description}: HTTP ${response.statusCode}`).toBe(false);
+      expect.soft([401, 403], `${description}: HTTP ${response.statusCode}`)
+        .toContain(response.statusCode);
       expect(await nats.store.head(), description).toBe(before);
     }
   }
