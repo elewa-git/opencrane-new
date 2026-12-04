@@ -1,0 +1,45 @@
+{
+  "status": "PARTIAL",
+  "sourceCommit": "edc5c6c49d52aace53250db31d1b32f59d6db61d",
+  "widths": [
+    1280,
+    390
+  ],
+  "source": {
+    "freshInstall": "PASS",
+    "onboardingAndApproval": "PASS",
+    "scheduledBackup": "PASS",
+    "forgetAfterBackup": "PASS",
+    "currentDeletionEvidenceExport": "PASS",
+    "teardown": "PASS"
+  },
+  "backup": {
+    "eventPosition": 108,
+    "checkpointCount": 19,
+    "encryptedMemberKeyBytes": 857,
+    "partCount": 4
+  },
+  "recovery": {
+    "freshNamespaceAndVolumes": "PASS",
+    "missingKeyRefusal": {
+      "status": "PASS",
+      "reason": "member_keys_unavailable",
+      "stage": "backup"
+    },
+    "serverPodsBefore": 0,
+    "serverPodsAfter": 0,
+    "readyEndpointsBefore": 0,
+    "readyEndpointsAfter": 0,
+    "continuousPodObservation": "NOT RUN",
+    "completeRestore": "NOT RUN",
+    "restoredContentAtBothWidths": "NOT RUN",
+    "teardown": "PASS"
+  },
+  "stopReason": "Evidence harness used an unsupported kubectl watch flag; rework limit reached",
+  "sourceScreenshotCount": 8,
+  "restoredScreenshotCount": 0,
+  "modelSpendCents": 0,
+  "slicesUsed": 1,
+  "reworksUsed": 1,
+  "finalSlotStatus": "free"
+}
