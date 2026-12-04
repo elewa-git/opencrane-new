@@ -1,5 +1,7 @@
 import { expect, it } from 'vitest';
 import { natsFixture } from '@opencrane/event-store/testing';
+import { serverEvent } from '@opencrane/event-store';
+import { parseEventByType } from '@opencrane/events';
 import { database } from '@opencrane/projections/testing';
 import { readConversation, readPersonalToolPermissions } from '@opencrane/projections';
 import { envelope } from '@opencrane/models';
@@ -63,13 +65,22 @@ async function restoresSecondaryCatalogueTables() {
   const content = await database('pg');
   try {
     const requestId = '00000000-0000-4000-8000-000000000001';
-    const requested = envelope('test', `addon-${requestId}`, 'addon.requested', {
+    const requestData = {
       requestId, requestedBy: 'alice', name: 'Notes', purpose: 'Read team notes',
-    });
-    const choice = envelope('test', 'personal-alice', 'permission.tool_mode_set', {
+    };
+    const principal = { kind: 'human' as const, id: 'alice' };
+    const requestFields = { silo: 'test', subject: `addon-${requestId}`, principal,
+      type: 'addon.requested', commandId: requestId, data: requestData };
+    const requested = serverEvent(requestFields);
+    const choiceData = {
       memberId: 'alice', serverId: 'notes', toolName: 'read_notes', mode: 'block',
       expectedSequence: 0,
-    });
+    };
+    const choiceFields = { silo: 'test', subject: 'personal-alice', principal,
+      type: 'permission.tool_mode_set', commandId: requestId, data: choiceData };
+    const choice = serverEvent(choiceFields);
+    expect(parseEventByType(requested).success).toBe(true);
+    expect(parseEventByType(choice).success).toBe(true);
     await events.seed([requested, choice]);
     await replayPilotTables(content.db, events.store, 2);
     const requests = await content.db.query<{ details: unknown }>(

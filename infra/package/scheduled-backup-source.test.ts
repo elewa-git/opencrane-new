@@ -11,7 +11,6 @@ import { members, mcpCatalogue, computers, conversations, files, auditTrail,
 import { packageBackupSource } from './scheduled-backup-source.ts';
 import { captureScheduledBackup, listBackups, showBackup } from './scheduled-backup.ts';
 import { checkPilotBackup } from './pilot-backup-contract.ts';
-import { captureMemoryHistory } from './pilot-memory-history.ts';
 import { captureMemberKeys, currentMemoryArchiveIdentity } from './pilot-member-keys.ts';
 
 type CheckpointReader = 'projection' | 'handler';
@@ -200,7 +199,8 @@ if (args[0] === 'rollout' && process.env.BACKUP_TEST_READY === 'no') process.exi
 }
 
 async function saveCurrentMemoryEvidence(test: Awaited<ReturnType<typeof backupFixture>>) {
-  const history = await captureMemoryHistory(test.nats.store, test.options.silo);
+  // Seed only a member event, so this source has no Memory changes to export.
+  const history = { silo: test.options.silo, sequence: 1, events: [] };
   const metadata = Buffer.from(JSON.stringify(history));
   const historyFile = join(test.directory, 'current-memory-events.json');
   await writeFile(historyFile, metadata, { mode: 0o600 });
