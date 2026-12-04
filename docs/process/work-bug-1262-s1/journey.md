@@ -1,7 +1,8 @@
 # Restore a verified scheduled backup
 
-Journey on a fresh dev stack: **NOT RUN**. Waiting for CI and exact-commit
-application and scanner approvals before the packaged journey.
+Journey on a fresh dev stack: **FAIL** on the first attempt. Complete restore and
+the withheld-key refusal passed. Reopening the saved survey failed in the browser.
+The parser fix and a fresh repeat are in progress.
 
 ## Why restore refused the backup
 
@@ -61,7 +62,8 @@ Own checks only; no independent review is claimed.
   infra, so the same rules were run with the package TypeScript project.
 - **NOT RUN** Web tests and build are in progress for the dependency update below.
   No full root test suite was run.
-- **NOT RUN** Restored browser checks and screenshots await approved images.
+- **PARTIAL** First packaged attempt: restore and approved persona passed; the
+  survey screen failed before restored Memory collection. See the step results below.
 
 Raw logs and archives remain outside the repository. Relevant file names are
 `tests-red-corrected.log`, `old-archive-before.log`, `old-archive-after.log` and
@@ -87,3 +89,45 @@ licence inventory. Its exact version now matches the updated package. The
 Apache-2.0 licence choice is unchanged. The approval checks, image pins and
 published approval records were not changed. CI must approve this new commit
 before installation.
+
+## First packaged attempt
+
+Used product commit `4eb08dbd7e55a97b6bc184e7c3b010b423f05259`, with green
+[CI](https://github.com/elewa-git/opencrane-new/actions/runs/47304830226),
+[application approval](https://github.com/elewa-git/opencrane-new/actions/runs/47304816820)
+and [scanner approval](https://github.com/elewa-git/opencrane-new/actions/runs/47304822465).
+Both approvals had unexpired image and approval artifacts before each claim.
+
+| Step | Result | Evidence |
+| --- | --- | --- |
+| Fresh source gate | PASS | Slot 1 free; 327 quiet seconds, 64 GB free and DiskPressure False. Claimed at 09:47:10 UTC. |
+| Source package and desktop onboarding | PASS | Fresh storage, package-check, four saved answers, persona r1 approval, welcome completion and two facts after reload at 1280 px. |
+| Scheduled verified backup | PASS | CronJob-created Job; its backup ID matched catalogue list and show. All four parts, 70 events, 19 checkpoints and 455 encrypted key bytes. |
+| Later forget and deletion evidence | PASS | Forgot Maple after backup, confirmed cleanup and its absence after reload, then exported current evidence while source writes were stopped. |
+| Source teardown | PASS | Saved screenshots and logs first. Package-down and down exited zero. |
+| Fresh recovery gate | PASS | Slot 1 free; 328 quiet seconds, 59 GB free and DiskPressure False. Claimed at 10:05:33 UTC. Different namespace and volume identities. |
+| Withheld-key refusal | PASS | `member_keys_unavailable`, stage `backup`; zero server Pods and ready endpoints before and after, and an uninterrupted Pod watch with no events. |
+| Complete restore | PASS | The complete archive imported, the restore Job completed at sequence 70 and the server became ready for reading. |
+| Restored setup and persona | PASS | The four answers and approved persona matched the source. Approved persona screenshots at 1280 and 390 px. |
+| Saved survey screen | FAIL | The API returned HTTP 200, but the browser rejected its `completed` state and showed a load failure. |
+| Restored survey screenshots and Memory | NOT RUN | Collection stopped at that failed survey read. |
+| Recovery teardown | PASS | Startup and service logs retained before cleanup. Package-down and down exited zero; slot 1 was free. |
+
+Screenshots: [initial survey](attempt-1/survey-1280.png),
+[persona before approval](attempt-1/persona-1280.png),
+[two facts](attempt-1/memory-1280.png), [later forget](attempt-1/forgotten-1280.png),
+[restored persona at 1280 px](attempt-1/restored-persona-1280.png),
+[restored persona at 390 px](attempt-1/restored-persona-390.png), and
+[survey load failure](attempt-1/survey-load-failed-1280.png).
+
+The survey screen accepted only the states before welcome started. The server
+also returns `welcome_active`, `completion_pending` and `completed`. The failing
+regression opens all four saved answers in each of those states, without posting
+commands. The fix adds those existing states to the screen's parser. The server's
+recovery write refusal remains unchanged.
+
+Both installs used the documented development-host risk exception for swap and
+crash dumps. Model spend was 0 cents with the free stand-in; the fleet marker
+remained set. No phone onboarding was repeated. Raw logs, browser sessions and
+archives remain private. Names include `journey-driver.log`, `restores.log`,
+`restore-without-keys.log`, `restore-complete-set.log` and `browser.log`.

@@ -17,7 +17,8 @@ const savedStep = z.object({
   answers: z.object({ step: z.number() }).passthrough(),
 });
 const progressSchema = z.object({
-  state: z.enum(['not_started', 'survey', 'review']),
+  state: z.enum(['not_started', 'survey', 'review', 'welcome_active',
+    'completion_pending', 'completed']),
   allowedActions: z.array(z.string()).optional(),
   survey: z.object({
     generation: z.number().int().positive(),

@@ -10,6 +10,9 @@ once setup is finished or skipped.
 `POST /api/onboarding/survey`. Skip welcome setup uses the same endpoint and
 checks the original command status after an uncertain reply. A confirmed skip
 opens `/workspace`. The completed survey links to `/welcome/persona`.
+The survey accepts `welcome_active`, `completion_pending` and `completed` progress
+as well as the earlier survey states. Reopening those saved answers reads progress
+without sending a command. A recovery installation still refuses writes at the server.
 When all four steps are saved but `currentRevision` is null, the review route
 sends `POST /api/onboarding/persona` with `operation: revise`, `mode: generate`,
 the survey generation and expected position. A confirmed creation reloads progress.
