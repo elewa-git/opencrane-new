@@ -2,7 +2,8 @@
 
 Overall: **PARTIAL**. The source journey passed and the missing-key restore
 refused. The complete restore is **NOT RUN** after an evidence-harness failure.
-The single allowed rework is used. No product defect was established.
+Journey-only run 2 also stopped in the browser harness before backup.
+No product defect was established. See [run 2](#journey-only-run-2).
 
 The 4 December 2026 run uses
 `edc5c6c49d52aace53250db31d1b32f59d6db61d`, following
@@ -13,7 +14,7 @@ CI approved the exact branch and commit:
 and [scanner](https://github.com/elewa-git/opencrane-new/actions/runs/47280601788).
 Both had unexpired approval and image artifacts before preparation.
 
-## Packaged journey
+## Packaged journey — run 1
 
 1. **PASS** Waited for free slot 1 and five minutes with one-minute load below six.
    The source claim showed 59 GB free and k3d `DiskPressure=False`.
@@ -98,3 +99,54 @@ They include `journey-driver-rework.log`, `browser.raw.log`,
 `scheduled-backup.raw.log`, `forget.raw.log`, `current-memory.raw.log`,
 `package-prepare.log`, `diagnose-scanner.log`, `restores.log`,
 `restore-without-keys.log` and `server-pod-watch.log`.
+
+## Journey-only run 2
+
+Overall: **FAIL** for the attempted journey, **NOT RUN** for complete restore.
+The owner authorised this as journey-only run 2, outside the rework count.
+One slice and one rework remain recorded; no product code changed.
+
+Used the same approved product commit and unexpired application and scanner
+artifacts as run 1. Saved the receipt tip on a backup branch, ran from the
+approved product commit, then restored the receipt tip.
+
+| Step | Result | Evidence |
+| --- | --- | --- |
+| kubectl command correction | PASS | Client v1.37.1 and server v1.37.0+k3s1. Checked version and help. Replaced unsupported `get --resource-version` with `get --raw` and an API watch query containing `resourceVersion`. A one-second live watch command succeeded. |
+| Slot gate | PASS | Sampled slot 1 and load every 30 seconds. Restarted the quiet interval when load reached six. Claimed after 329 consecutive quiet seconds, with 64 GB free and DiskPressure False. Pilot slot 2 was excluded as instructed. |
+| Fresh package | PASS | Prepared approved images, installed empty storage and passed package-check. Used the documented development-host exception for swap and crash dumps. |
+| Survey and persona at 1280 px | PASS | Saved all four survey steps, approved persona r1, completed welcome, read back setup and saved two Memory facts with reload. |
+| Survey and persona at 390 px | PASS | Saved all four survey steps and approved persona r1. |
+| Welcome completion collector at 390 px | FAIL | Timed out clicking “Check completion” at browser.mjs:139. The captured page already showed “Completed” and “Welcome complete”; that button had disappeared. The screenshot also showed “List choice unavailable”. No cause for that message was established. |
+| Verified backup in run 2 | NOT RUN | The browser process exited before the scheduled-backup step. The installer's startup backup does not qualify this step. |
+| Forget after backup in run 2 | NOT RUN | No journey backup was selected. |
+| Complete restore in run 2 | NOT RUN | Recovery installation and restore Job were never started. |
+| Restored survey, persona and forgotten-fact checks at both widths | NOT RUN | No restored-content screenshots exist. |
+| Log preservation | PASS | Saved startup and service logs before package teardown. Raw files remain private. |
+| Final teardown | PASS | The driver terminated during its initial cleanup. Ran an explicit final down command successfully; slot 1 was free, its package namespace absent, 60 GB free and DiskPressure False. |
+
+[Captured 390 px page after the collector timed out](run-2/welcome-completed-390.png).
+The page demonstrates completion appeared; the collector failure does not establish
+an onboarding or restore product defect. Stopped without retries, longer timeouts,
+product edits or another harness correction. The requested kubectl correction is
+in the private harness only. Its recovery use was **NOT RUN**.
+
+The source claim began at 07:36:58 UTC on 4 December 2026. Package startup ran from
+07:38:04 to 07:43:47; the browser began at 07:43:54 and entered failure cleanup at
+07:45:45. Logs were retained before teardown, and final slot release was verified
+before 07:48 UTC. This run used about 0.5 agent-hours, bringing the
+reported ticket usage from 0.9 to about 1.4 hours of its four-hour limit.
+Model spend was 0 cents. The real-provider guard was not unset.
+The owner stack and live pilot were not touched.
+
+Own checks: **PASS** typecheck, event catalogue (179 types) and Knip.
+Changelog and process-receipt privacy checks also **PASS**.
+**PASS** Markdown lint, public privacy and secret scan. Visually inspected the
+new failure screenshot before publication. **NOT RUN** root tests, scoped ESLint
+(no repository code changed), ordinary development-stack journey and an independent
+review of this receipt-only update.
+
+Private raw evidence for this attempt is grouped under `journey-run-2`:
+`journey-driver-run-2.log`, `slot-wait-run-2-source.log`, `browser.log`,
+`failure-source.json`, `package-up.log`, `pods.log`, `events.log`,
+service logs, `package-down.log` and `down-final.log`.

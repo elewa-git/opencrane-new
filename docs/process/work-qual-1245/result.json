@@ -35,11 +35,30 @@
     "restoredContentAtBothWidths": "NOT RUN",
     "teardown": "PASS"
   },
-  "stopReason": "Evidence harness used an unsupported kubectl watch flag; rework limit reached",
+  "stopReason": "Run 1: unsupported kubectl flag. Run 2: welcome completion collector clicked a control that disappeared; complete restore not reached",
   "sourceScreenshotCount": 8,
   "restoredScreenshotCount": 0,
   "modelSpendCents": 0,
   "slicesUsed": 1,
   "reworksUsed": 1,
-  "finalSlotStatus": "free"
+  "finalSlotStatus": "free",
+  "journeyRun2": {
+    "status": "FAIL",
+    "harnessKubectlCorrection": "PASS",
+    "freshInstall": "PASS",
+    "surveyAndPersonaAtBothWidths": "PASS",
+    "desktopMemory": "PASS",
+    "mobileWelcomeCollector": "FAIL",
+    "mobileWelcomeScreenshotShowsCompletion": true,
+    "verifiedJourneyBackup": "NOT RUN",
+    "forgetAfterBackup": "NOT RUN",
+    "completeRestore": "NOT RUN",
+    "restoredContentAtBothWidths": "NOT RUN",
+    "teardown": "PASS",
+    "finalSlotStatus": "free",
+    "finalFreeGiB": 60,
+    "diskPressure": false,
+    "modelSpendCents": 0,
+    "reworkRound": false
+  }
 }
