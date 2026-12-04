@@ -103,7 +103,17 @@ function ignoreWarning(): void {
 }
 beforeEach(setup);
 
+const localFixtureKey = 'private-reply-test-preference';
+const sessionFixtureKey = 'private-reply-test-pending';
+function removeFixtureStorage(): void {
+  localStorage.removeItem(localFixtureKey);
+  sessionStorage.removeItem(sessionFixtureKey);
+}
+afterEach(removeFixtureStorage);
+
 function deliverOnce(): void {
+  localStorage.setItem(localFixtureKey, 'compact');
+  sessionStorage.setItem(sessionFixtureKey, 'pending-action');
   const received = vi.fn();
   const subscription = service.received.subscribe(received);
   send(reply);
