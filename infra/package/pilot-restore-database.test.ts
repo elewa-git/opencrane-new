@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import { natsFixture } from '@opencrane/event-store/testing';
 import { database } from '@opencrane/projections/testing';
-import { readConversation } from '@opencrane/projections';
+import { readConversation, readPersonalToolPermissions } from '@opencrane/projections';
 import { envelope } from '@opencrane/models';
 import { replayPilotTables, checkPilotCheckpoints } from './pilot-restore-database.ts';
 
@@ -57,3 +57,32 @@ async function replaysTheProviderRoutinesProjection() {
 }
 it('rebuilds the provider-mode routines tables at the saved event position',
   replaysTheProviderRoutinesProjection);
+
+async function restoresSecondaryCatalogueTables() {
+  const events = await natsFixture();
+  const content = await database('pg');
+  try {
+    const requestId = '00000000-0000-4000-8000-000000000001';
+    const requested = envelope('test', `addon-${requestId}`, 'addon.requested', {
+      requestId, requestedBy: 'alice', name: 'Notes', purpose: 'Read team notes',
+    });
+    const choice = envelope('test', 'personal-alice', 'permission.tool_mode_set', {
+      memberId: 'alice', serverId: 'notes', toolName: 'read_notes', mode: 'block',
+      expectedSequence: 0,
+    });
+    await events.seed([requested, choice]);
+    await replayPilotTables(content.db, events.store, 2);
+    const requests = await content.db.query<{ details: unknown }>(
+      'SELECT details FROM addon_requests');
+    expect(requests.rows).toEqual([{ details: requested.data }]);
+    const permissions = await readPersonalToolPermissions(content.db, 'test', 'alice', 'notes');
+    expect(permissions).toEqual([{ toolName: 'read_notes', mode: 'block', sequence: 2 }]);
+    await checkPilotCheckpoints(content.db, 2);
+    expect(await events.store.head()).toBe(2);
+  } finally {
+    await content.close();
+    await events.close();
+  }
+}
+it('rebuilds saved add-on requests and personal tool choices from their events',
+  restoresSecondaryCatalogueTables);

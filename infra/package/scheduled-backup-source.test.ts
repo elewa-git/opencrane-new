@@ -7,9 +7,12 @@ import { event, natsFixture } from '@opencrane/event-store/testing';
 import { budgets } from '@opencrane/models';
 import { members, mcpCatalogue, computers, conversations, files, auditTrail,
   personalSettings, groups, providers, modelAccess, egressPolicy, connectionProfiles,
-  childRequests, routines } from '@opencrane/projections';
+  childRequests, routines, addonRequests, personalToolPermissions } from '@opencrane/projections';
 import { packageBackupSource } from './scheduled-backup-source.ts';
-import { captureScheduledBackup, listBackups } from './scheduled-backup.ts';
+import { captureScheduledBackup, listBackups, showBackup } from './scheduled-backup.ts';
+import { checkPilotBackup } from './pilot-backup-contract.ts';
+import { captureMemoryHistory } from './pilot-memory-history.ts';
+import { captureMemberKeys, currentMemoryArchiveIdentity } from './pilot-member-keys.ts';
 
 type CheckpointReader = 'projection' | 'handler';
 
@@ -114,7 +117,8 @@ vi.mock('node:timers/promises', async function pollingClock(importOriginal) {
 });
 const projectionNames = [members.name, mcpCatalogue.name, computers.name, conversations.name,
   files.name, budgets.name, auditTrail.name, personalSettings.name, groups.name, providers.name,
-  modelAccess.name, egressPolicy.name, connectionProfiles.name, childRequests.name, 'memory'];
+  modelAccess.name, egressPolicy.name, connectionProfiles.name, childRequests.name,
+  addonRequests.name, personalToolPermissions.name, 'memory'];
 const services = ['server', 'worker-dispatcher', 'worker-members', 'worker-mcp-catalogue',
   'worker-computers', 'worker-conversations', 'worker-files', 'worker-budgets', 'worker-audit',
   'openfga'];
@@ -192,8 +196,44 @@ if (args[0] === 'rollout' && process.env.BACKUP_TEST_READY === 'no') process.exi
   }
   onTestFinished(close);
   return { directory: backupDirectory, options, source: runtime.source,
-    calls, kube, nats, captureDatabase };
+    calls, kube, nats, captureDatabase, keyStorage: { file, directories } };
 }
+
+async function saveCurrentMemoryEvidence(test: Awaited<ReturnType<typeof backupFixture>>) {
+  const history = await captureMemoryHistory(test.nats.store, test.options.silo);
+  const metadata = Buffer.from(JSON.stringify(history));
+  const historyFile = join(test.directory, 'current-memory-events.json');
+  await writeFile(historyFile, metadata, { mode: 0o600 });
+  const identity = currentMemoryArchiveIdentity(history, metadata);
+  const archiveFile = join(test.directory, 'current-member-keys');
+  await captureMemberKeys(archiveFile, identity, test.keyStorage.file, test.keyStorage.directories);
+}
+
+async function acceptsScheduledBackupForRestore(providerMode: boolean) {
+  const test = await backupFixture(true, providerMode, true);
+  database.names = [...projectionNames];
+  if (providerMode) database.names.push(routines.name);
+  for (const name of ['server', 'web', 'postgres', 'nats', 'openfga', 'computer',
+    'objects', 'scanner']) {
+    const image = { [name]: `registry.example.test/${name}@sha256:${'a'.repeat(64)}` };
+    Object.assign(test.options.images, image);
+  }
+  async function captureDatabase(destination: string) {
+    await writeFile(destination, '-- stopped database dump', { mode: 0o600 });
+    return { databases: ['handlers', 'openfga', 'postgres', 'projections'], lsn: '0/123',
+      access: { storeId: 'saved-store', modelId: 'saved-model' } };
+  }
+  test.source.parts.database = captureDatabase;
+  const manifest = await captureScheduledBackup(test.options, test.source);
+  expect(await showBackup(test.directory, test.options.id)).toEqual(manifest);
+  await saveCurrentMemoryEvidence(test);
+  const options = { ...test.options, stateDirectory: join(test.directory, 'restore-state'),
+    backupKeyFile: test.keyStorage.file, keyDirectories: test.keyStorage.directories };
+  await expect(checkPilotBackup(options)).resolves.toMatchObject({ manifest });
+}
+it.each([false, true])(
+  'accepts the scheduled archive with every installed checkpoint for restore (provider=%s)',
+  acceptsScheduledBackupForRestore);
 
 const upload = {
   conversationId: 'conv_1', fileId: 'file_1', uploadedBy: 'mem_1', name: 'notes.txt',
