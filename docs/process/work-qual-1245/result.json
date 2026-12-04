@@ -1,5 +1,5 @@
 {
-  "status": "PARTIAL",
+  "status": "FAIL",
   "sourceCommit": "edc5c6c49d52aace53250db31d1b32f59d6db61d",
   "widths": [
     1280,
@@ -31,11 +31,11 @@
     "readyEndpointsBefore": 0,
     "readyEndpointsAfter": 0,
     "continuousPodObservation": "NOT RUN",
-    "completeRestore": "NOT RUN",
+    "completeRestore": "FAIL",
     "restoredContentAtBothWidths": "NOT RUN",
     "teardown": "PASS"
   },
-  "stopReason": "Run 1: unsupported kubectl flag. Run 2: welcome completion collector clicked a control that disappeared; complete restore not reached",
+  "stopReason": "Run 3: complete restore refused with invalid_backup at stage backup; stopped without retry",
   "sourceScreenshotCount": 8,
   "restoredScreenshotCount": 0,
   "modelSpendCents": 0,
@@ -60,5 +60,42 @@
     "diskPressure": false,
     "modelSpendCents": 0,
     "reworkRound": false
+  },
+  "journeyRun3": {
+    "status": "FAIL",
+    "reworkRound": false,
+    "sourceCommit": "edc5c6c49d52aace53250db31d1b32f59d6db61d",
+    "sourceGate": "PASS",
+    "freshSourcePackage": "PASS",
+    "onboarding1280": "PASS",
+    "twoMemoryFacts1280": "PASS",
+    "scheduledVerifiedBackup": "PASS",
+    "backup": {
+      "eventPosition": 70,
+      "checkpointCount": 19,
+      "encryptedMemberKeyBytes": 455,
+      "partCount": 4
+    },
+    "forgetAfterBackup": "PASS",
+    "currentDeletionEvidenceExport": "PASS",
+    "sourceTeardown": "PASS",
+    "recoveryGate": "PASS",
+    "freshRecoveryNamespaceAndVolumes": "PASS",
+    "completeArchiveImport": "PASS",
+    "completeRestore": {
+      "status": "FAIL",
+      "reason": "invalid_backup",
+      "stage": "backup"
+    },
+    "restoredContentAtBothWidths": "NOT RUN",
+    "restoredScreenshotCount": 0,
+    "failureLogsPreserved": "PASS",
+    "recoveryTeardown": "PASS",
+    "finalSlotStatus": "free",
+    "finalFreeGiB": 60,
+    "diskPressure": false,
+    "modelSpendCents": 0,
+    "ticketHoursApproximately": 2.1,
+    "sourceScreenshotCount": 4
   }
 }

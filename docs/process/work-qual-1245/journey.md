@@ -1,9 +1,9 @@
 # Restore onboarding and Memory from a pilot backup
 
-Overall: **PARTIAL**. The source journey passed and the missing-key restore
-refused. The complete restore is **NOT RUN** after an evidence-harness failure.
-Journey-only run 2 also stopped in the browser harness before backup.
-No product defect was established. See [run 2](#journey-only-run-2).
+Overall: **FAIL**. Journey-only run 3 reached the complete restore on fresh
+storage. The restore Job refused with `invalid_backup` at stage `backup`.
+Restored-content checks and screenshots are **NOT RUN**. No product code changed.
+See [run 3](#journey-only-run-3). Earlier runs remain below as historical evidence.
 
 The 4 December 2026 run uses
 `edc5c6c49d52aace53250db31d1b32f59d6db61d`, following
@@ -150,3 +150,61 @@ Private raw evidence for this attempt is grouped under `journey-run-2`:
 `journey-driver-run-2.log`, `slot-wait-run-2-source.log`, `browser.log`,
 `failure-source.json`, `package-up.log`, `pods.log`, `events.log`,
 service logs, `package-down.log` and `down-final.log`.
+
+## Journey-only run 3
+
+Overall: **FAIL**. The owner authorised this journey-only attempt outside the
+rework count. One slice and one rework remain recorded. No product code changed
+and no restore retry was attempted after the failure.
+
+Used approved product commit `edc5c6c49d52aace53250db31d1b32f59d6db61d`.
+Both approval runs named above still had unexpired image and approval artifacts.
+Saved the receipt tip on a backup branch, ran with the branch at that approved
+product commit, then restored the receipt tip before this update.
+
+| Step | Result | Evidence |
+| --- | --- | --- |
+| Source slot gate | PASS | Slot 1 free and package namespace absent; 328 consecutive quiet seconds sampled every 30 seconds. Claimed at 07:59:56 UTC with 60 GB free and DiskPressure False. Pilot slot 2 excluded as instructed. |
+| Fresh source package | PASS | Empty storage, approved images and successful package-check. |
+| Desktop onboarding | PASS | One invited member saved four survey steps, approved persona r1 and completed welcome. The collector observed saved completion before reloading, without clicking the disappearing completion control. |
+| Desktop Memory before backup | PASS | Saved two different facts and read both after reloading. |
+| Scheduled verified backup | PASS | Confirmed the normal unsuspended nightly schedule, then advanced its next run on this disposable install. Kubernetes created the scheduled Job. Its exact backup ID matched catalogue list and show. All four parts verified: events, database, files and encrypted member keys. The set held 70 events, 19 checkpoints and a 455-byte encrypted key archive; the Memory checkpoint matched position 70. Startup backup excluded. |
+| Forget after backup | PASS | Forgot the temporary Maple project fact, checked cleanup to completion and reloaded. Only the short-agenda fact remained. |
+| Current deletion evidence and source teardown | PASS | Suspended backups, stopped server and dispatcher, exported current deletion evidence and retained the complete set privately. Saved service logs; package-down and down both exited zero. |
+| Recovery slot gate | PASS | Waited another 328 quiet seconds after a load-six sample reset the interval. Claimed at 08:18:10 UTC with 60 GB free and DiskPressure False. |
+| Fresh recovery package | PASS | Same image pins and backup key; namespace and volume identities differed from the source installation. |
+| Complete backup import | PASS | Archive importer confirmed import into the checked recovery namespace. Included the encrypted member-key part and later deletion evidence. |
+| Complete restore | FAIL | Job `restore-complete-set` failed. Its log reports `Pilot restore FAIL; keep the installation isolated`, reason `invalid_backup`, stage `backup`. The underlying validation cause was not established. |
+| Restored survey, persona and Memory at 1280 and 390 px | NOT RUN | Restore failed before browser collection. No restored-content screenshots exist. Forgotten-fact absence after restore is unproven. No phone onboarding flow was attempted. |
+| Failure log preservation | PASS | Saved startup, restore and service logs before teardown. The saved Pod snapshot had no server Pod; this is a snapshot, not continuous observation. |
+| Final teardown | PASS | Recovery package-down and down both exited zero. Verified slot 1 free, its namespace absent, 60 GB free and DiskPressure False. |
+
+Source screenshots: [survey](run-3/survey-1280.png),
+[persona review](run-3/persona-1280.png), [two facts](run-3/memory-1280.png)
+and [remaining fact after forget](run-3/forgotten-1280.png).
+Visually checked all four before publication. They contain disposable fixture data.
+
+Source installation began at 07:59:56 UTC; onboarding began at 08:06:09,
+backup verification finished at 08:10:07 and forget finished at 08:10:21.
+Source teardown finished before 08:12:05. Recovery installation began at 08:18:10;
+restore started at 08:20:24 and failure cleanup began at 08:21:23.
+Final release was verified before 08:24 UTC. This run used about 0.7 agent-hours,
+bringing ticket usage to about 2.1 of four hours. This is not a rework round.
+
+Both installations used `OPENCRANE_ACCEPT_DEV_HOST_RISK=accepted-dev-box-366`
+for the documented development-host swap and crash-dump exception. The free
+qualification model cost 0 cents; the real-provider guard was not unset.
+The owner stack and live pilot were not touched.
+
+Raw evidence remains private, grouped under `journey-run-3`: `package-up.log`,
+`browser.log`, `scheduled-backup.log`, `forget.log`, `current-memory.log`,
+`fresh-storage.log`, `restores.log`, `restore-complete-set.log`, `pods.log`,
+`events.log`, service logs, `package-down.log` and `down.log`.
+The driver log is `journey-driver-run-3.log`; gate logs are
+`slot-wait-run-3-source.log` and `slot-wait-run-3-restore.log`.
+
+Own checks: **PASS** full typecheck, event catalogue (179 types), Knip,
+changelog, Markdown lint, process-receipt privacy, public privacy and secret scan.
+Markdown lint initially found one extra blank line; removed it and the rerun passed.
+Root tests, scoped ESLint (no repository code changed), the ordinary development
+stack journey and restored-content qualification are **NOT RUN**.

@@ -1,5 +1,5 @@
-Record the partial pilot-backup qualification: onboarding, the scheduled backup,
-later Memory forgets and current deletion-evidence export passed at both widths
-in run 1, and the missing-key restore refused. Complete restore remains untested.
-Journey-only run 2 corrected the unsupported kubectl command but stopped on a
-welcome-completion collector race before backup. No product code changed.
+Record the failed complete-restore qualification: journey-only run 3 passed
+desktop onboarding, a scheduled verified backup and the later Memory forget,
+then the restore refused with `invalid_backup` at stage `backup` on fresh storage.
+Restored-content checks at both widths remain untested. Earlier runs passed
+phone onboarding and the missing-key refusal. No product code changed.
