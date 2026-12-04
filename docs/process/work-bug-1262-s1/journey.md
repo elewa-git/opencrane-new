@@ -59,9 +59,25 @@ Own checks only; no independent review is claimed.
   (179 types); Knip; changelog; scoped ESLint; Markdown lint; public privacy;
   process receipt privacy; secret scan. The normal ESLint configuration excludes
   infra, so the same rules were run with the package TypeScript project.
-- **NOT RUN** Web tests and build; no web source changed. No full root test suite.
+- **NOT RUN** Web tests and build are in progress for the dependency update below.
+  No full root test suite was run.
 - **NOT RUN** Restored browser checks and screenshots await approved images.
 
 Raw logs and archives remain outside the repository. Relevant file names are
 `tests-red-corrected.log`, `old-archive-before.log`, `old-archive-after.log` and
 `tests-green-1.log`.
+
+## Dependency audit before image approval
+
+The first pushed commit's CI stopped at the shipped dependency audit. Two
+DOMPurify template-sanitising advisories now affect the locked version 3.4.17.
+Updated only that lockfile entry to 3.5.1, within Mermaid's existing version range.
+Its declared licence remains `MPL-2.0 OR Apache-2.0`; both are OSI-approved.
+No dependency was added and no audit rule changed.
+
+The audit now passes the required high-severity threshold. Three existing
+moderate findings remain outside this fix. Web build, web tests and full
+typecheck are rerunning with the updated package. A stale local npm package cache
+was corrected before those runs; the earlier web runs were stopped and are not
+counted. Relevant private log names are `ci-checks.log`, `audit-red.log` and
+`audit-green.log`.
