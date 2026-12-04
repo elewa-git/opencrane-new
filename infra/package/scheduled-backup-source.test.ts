@@ -215,7 +215,9 @@ async function saveCurrentMemoryEvidence(test: Awaited<ReturnType<typeof backupF
 async function acceptsScheduledBackupForRestore(providerMode: boolean) {
   const test = await backupFixture(true, providerMode, true);
   database.names = [...projectionNames];
-  if (providerMode) database.names.push(routines.name);
+  if (providerMode) {
+    database.names.push(routines.name);
+  }
   for (const name of ['server', 'web', 'postgres', 'nats', 'openfga', 'computer',
     'objects', 'scanner']) {
     const image = { [name]: `registry.example.test/${name}@sha256:${'a'.repeat(64)}` };
