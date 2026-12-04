@@ -126,6 +126,13 @@ regression opens all four saved answers in each of those states, without posting
 commands. The fix adds those existing states to the screen's parser. The server's
 recovery write refusal remains unchanged.
 
+The full web suite also exposed an old test assumption: the private-reply check
+expected all browser storage to be empty, including unrelated saved settings.
+Seeding one local and one session setting reproduced that failure by itself.
+The test now checks every stored key and value before and after reply delivery
+and its duplicate. It removes only its own fixture settings afterwards. No chat
+product code changed, and a private reply writing any storage still fails the test.
+
 Both installs used the documented development-host risk exception for swap and
 crash dumps. Model spend was 0 cents with the free stand-in; the fleet marker
 remained set. No phone onboarding was repeated. Raw logs, browser sessions and
