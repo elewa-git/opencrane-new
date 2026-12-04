@@ -251,7 +251,7 @@
         ["npm", "delayed-stream", "1.0.0", "MIT", "Declared npm package licence"],
         ["npm", "dequal", "2.0.3", "MIT", "Declared npm package licence"],
         ["deb", "diffutils", "1:3.8-4", "Debian-main", "Signed Debian main package index: bookworm 2026-07-13"],
-        ["npm", "dompurify", "3.4.17", "Apache-2.0", "Installed package licence declaration in the all-layer image scan"],
+        ["npm", "dompurify", "3.5.1", "Apache-2.0", "Installed package licence declaration in the all-layer image scan"],
         ["deb", "dpkg", "1.21.23", "Debian-main", "Signed Debian main package index: bookworm 2026-07-13"],
         ["npm", "dunder-proto", "1.0.1", "MIT", "Declared npm package licence"],
         ["deb", "e2fsprogs", "1.47.0-2+b2", "Debian-main", "Signed Debian main package index: bookworm 2026-07-13"],

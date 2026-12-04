@@ -3071,8 +3071,9 @@ It replaces archived Memory keys with every current empty marker, including mark
 for unpublished revisions. It installs those checked key folders, then transfers the native event
 snapshot and verifies event identities, subjects, positions and retained range.
 It then loads all four databases with SQL
-errors fatal and renews application role credentials. It rebuilds the fourteen
-base projections and, in provider mode, the routines projection in a separate
+errors fatal and renews application role credentials. It rebuilds the sixteen
+base projections, including add-on requests and personal tool permissions, and,
+in provider mode, the routines projection in a separate
 database. Backup and restore use the same projection list. Restore checks that
 the set has exactly those checkpoints, plus Memory and the dispatcher, and compares
 public content tables with the dump. It authenticates saved onboarding data and

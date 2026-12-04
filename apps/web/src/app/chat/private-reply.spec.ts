@@ -103,7 +103,31 @@ function ignoreWarning(): void {
 }
 beforeEach(setup);
 
+const localFixtureKey = 'private-reply-test-preference';
+const sessionFixtureKey = 'private-reply-test-pending';
+function removeFixtureStorage(): void {
+  localStorage.removeItem(localFixtureKey);
+  sessionStorage.removeItem(sessionFixtureKey);
+}
+afterEach(removeFixtureStorage);
+
+function storedEntries(storage: Storage): Map<string, string | null> {
+  const entries = new Map<string, string | null>();
+  for (let index = 0; index < storage.length; index++) {
+    const key = storage.key(index);
+    if (key !== null) {
+      entries.set(key, storage.getItem(key));
+    }
+  }
+  return entries;
+}
+
 function deliverOnce(): void {
+  localStorage.setItem(localFixtureKey, 'compact');
+  sessionStorage.setItem(sessionFixtureKey, 'pending-action');
+  // Preserve unrelated settings while checking that private output writes nothing to storage.
+  const localBefore = storedEntries(localStorage);
+  const sessionBefore = storedEntries(sessionStorage);
   const received = vi.fn();
   const subscription = service.received.subscribe(received);
   send(reply);
@@ -114,9 +138,12 @@ function deliverOnce(): void {
   expect(JSON.stringify(chat.rows())).not.toContain('Synthetic reply');
   expect(JSON.stringify(chat.conversations())).not.toContain('Synthetic reply');
   expect(chat.announcement()).not.toContain('Synthetic reply');
-  expect(localStorage.length + sessionStorage.length).toBe(0);
+  expect(storedEntries(localStorage)).toEqual(localBefore);
+  expect(storedEntries(sessionStorage)).toEqual(sessionBefore);
   send(duplicateReply);
   expect(chat.privateReply()).toEqual(reply);
+  expect(storedEntries(localStorage)).toEqual(localBefore);
+  expect(storedEntries(sessionStorage)).toEqual(sessionBefore);
   subscription.unsubscribe();
 }
 it('delivers once outside history, rows, titles, announcements and browser storage', deliverOnce);

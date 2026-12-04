@@ -102,7 +102,8 @@ Not built yet:
    Operators keep readable Memory search text from the database backup in private storage.
 9. **A developer restores a pilot.** An empty installation checks the backup and current
    Memory deletion evidence, returns the encrypted keys to private storage, and
-   rebuilds tables and permissions. Members can read saved survey answers,
+   rebuilds tables and permissions, including add-on requests and personal tool choices.
+   Members can read saved survey answers,
    personas, surviving facts and files. Missing keys or current deletion evidence
    keep the site closed. Workers and effects remain stopped.
 10. **An operator updates a pilot.** A new verified backup comes first. The approved

@@ -21,7 +21,8 @@ flowchart LR
 
 ## What it is responsible for
 
-- Show four saved survey steps and let people continue from their confirmed answers.
+- Show four saved survey steps, including after welcome starts or finishes,
+  and let people continue from their confirmed answers.
 - Save the person’s choice to skip setup and go to the workspace.
 - Create the first persona after the survey, then read and show its private text
   only after access checks.

@@ -87,6 +87,47 @@ describe('welcome survey', () => {
     expect(element.querySelector('time')?.dateTime).toBe('2026-10-14T09:30:00.000Z');
   });
 
+  async function readsAnswersAfterWelcome(state: string) {
+    const time = '2026-10-14T09:30:00.000Z';
+    const steps = [
+      { time, answers: { step: 1, preferredName: 'Alex', pronouns: null } },
+      { time, answers: { step: 2, workDescription: 'Teach maths', groupIds: [] } },
+      { time, answers: { step: 3, tone: 'warm', length: 'brief', citations: true } },
+      { time, answers: { step: 4, tasks: ['draft_documents'], ownTask: null } },
+    ];
+    const progress = { state,
+      survey: { generation: 1, position: 8, nextStep: null, steps } };
+    const { fixture, element, fetchSpy } = open(progress);
+    function showsSavedTasks() {
+      fixture.detectChanges();
+      expect(element.textContent).toContain('Step 4 of 4');
+      expect(element.textContent).toContain('Step 4 saved');
+    }
+    await vi.waitFor(showsSavedTasks);
+    const draftDocuments = buttonNamed(element, 'Draft documents');
+    expect(draftDocuments.getAttribute('aria-pressed')).toBe('true');
+    const tasksBack = buttonNamed(element, 'Back');
+    tasksBack.click();
+    fixture.detectChanges();
+    const warm = buttonNamed(element, 'Warm');
+    expect(warm.getAttribute('aria-checked')).toBe('true');
+    const styleBack = buttonNamed(element, 'Back');
+    styleBack.click();
+    fixture.detectChanges();
+    const work = element.querySelector<HTMLTextAreaElement>('#survey-work');
+    expect(work?.value).toBe('Teach maths');
+    const workBack = buttonNamed(element, 'Back');
+    workBack.click();
+    fixture.detectChanges();
+    const name = element.querySelector<HTMLInputElement>('#survey-name');
+    expect(name?.value).toBe('Alex');
+    for (const [, options] of fetchSpy.mock.calls) {
+      expect(options?.method).not.toBe('POST');
+    }
+  }
+  it.each(['welcome_active', 'completion_pending', 'completed'])(
+    'reads all saved survey answers when welcome is %s', readsAnswersAfterWelcome);
+
   it('opens step one for a new person and rejects invalid names without posting', async () => {
     const { fixture, element, fetchSpy } = open();
     await ready(fixture, element);

@@ -1,11 +1,13 @@
 import { budgets } from '@opencrane/models';
 import { members, mcpCatalogue, computers, conversations, files, auditTrail,
   personalSettings, groups, providers, modelAccess, egressPolicy, connectionProfiles,
-  childRequests, routines, type Projection } from '@opencrane/projections';
+  childRequests, addonRequests, personalToolPermissions, routines, type Projection }
+  from '@opencrane/projections';
 
 const pilotProjections: readonly Projection[] = [members, mcpCatalogue, computers,
   conversations, files, budgets, auditTrail, personalSettings, groups, providers,
-  modelAccess, egressPolicy, connectionProfiles, childRequests];
+  modelAccess, egressPolicy, connectionProfiles, childRequests, addonRequests,
+  personalToolPermissions];
 
 export function pilotProjectionsFor(providerMode = false): readonly Projection[] {
   return providerMode ? [...pilotProjections, routines] : pilotProjections;
