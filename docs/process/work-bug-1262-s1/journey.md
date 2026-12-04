@@ -76,8 +76,14 @@ Its declared licence remains `MPL-2.0 OR Apache-2.0`; both are OSI-approved.
 No dependency was added and no audit rule changed.
 
 The audit now passes the required high-severity threshold. Three existing
-moderate findings remain outside this fix. Web build, web tests and full
-typecheck are rerunning with the updated package. A stale local npm package cache
+moderate findings remain outside this fix. Web build, all 1,726 web tests and full
+typecheck pass with the updated package. A stale local npm package cache
 was corrected before those runs; the earlier web runs were stopped and are not
 counted. Relevant private log names are `ci-checks.log`, `audit-red.log` and
 `audit-green.log`.
+
+The first updated application approval refused the old DOMPurify version in the
+licence inventory. Its exact version now matches the updated package. The
+Apache-2.0 licence choice is unchanged. The approval checks, image pins and
+published approval records were not changed. CI must approve this new commit
+before installation.
