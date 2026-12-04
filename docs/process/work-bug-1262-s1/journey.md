@@ -1,8 +1,11 @@
 # Restore a verified scheduled backup
 
-Journey on a fresh dev stack: **FAIL** on the first attempt. Complete restore and
-the withheld-key refusal passed. Reopening the saved survey failed in the browser.
-The parser fix and a fresh repeat are in progress.
+Journey on a fresh dev stack: **PASS**. The fresh source backup restored into
+fresh recovery storage. All four survey answers, approved persona and surviving
+Memory fact were read at 1280 and 390 px. The later forgotten fact stayed absent
+from lists and search. Withholding the encrypted key part kept the server closed.
+The earlier survey failure and phone collection gap remain recorded below.
+See [the final fresh recovery](#final-fresh-recovery-and-screenshots).
 
 ## Why restore refused the backup
 
@@ -28,6 +31,12 @@ The saved archive and current code were compared as follows:
 | Package and data metadata | Eight image pins, timestamps, stream configuration and positions, four database names, LSN, OpenFGA references and file inventory. | Matching pins, ordered dates and complete data inventories. | PASS after correcting the projection list. |
 | Checkpoints | All installed readers, Memory and dispatcher: 19 in provider mode. | The shared list previously named only 17 of those readers. | FAIL before the fix; PASS afterwards. |
 
+Set directories use mode 0700 and part files mode 0600, owned by the package's
+node user. The encrypted member-key file holds a 12-byte random nonce, encrypted
+JSON and a 16-byte authentication tag. The JSON has personal and Memory key maps;
+an empty Memory value records a deleted key. Current evidence files remain beside
+the set, and their exact metadata bytes are bound to the current encrypted keys.
+
 The 2 December operator receipt records that the missing `pilot-backup-key`
 Secret was supplied before the pilot update proceeded. The Jobs use its
 `credential` field as a raw 32-byte encryption key. This failure is separate:
@@ -42,7 +51,8 @@ private files were read. A restore of the pilot's own archive is **NOT RUN**.
 The saved run-3 set passed the corrected validator with its original image pins:
 70 events, 19 checkpoints, all four parts, one personal key and three checked
 Memory keys. This checks compatibility with the existing archive, without editing
-its manifest or weakening recovery checks.
+its manifest or weakening recovery checks. Recovery still requires the recorded
+image pins; the live pilot was not updated or restored.
 
 ## Checks
 
@@ -60,10 +70,13 @@ Own checks only; no independent review is claimed.
   (179 types); Knip; changelog; scoped ESLint; Markdown lint; public privacy;
   process receipt privacy; secret scan. The normal ESLint configuration excludes
   infra, so the same rules were run with the package TypeScript project.
-- **NOT RUN** Web tests and build are in progress for the dependency update below.
-  No full root test suite was run.
-- **PARTIAL** First packaged attempt: restore and approved persona passed; the
-  survey screen failed before restored Memory collection. See the step results below.
+- **PASS** Web build, all 1,729 web tests, and the 70 changed survey/private-reply
+  tests in a focused run and again in that full web run. Both new regressions were
+  seen failing and committed before their fixes.
+- **PASS** Licence checker, 85 licence tests and five application-approval tests.
+- **NOT RUN** A local full root test suite. Exact-head CI passed the full suite.
+- **PASS** Final packaged journey, including visible Memory and search at both
+  widths. The first attempt failed and the second had incomplete phone evidence.
 
 Raw logs and archives remain outside the repository. Relevant file names are
 `tests-red-corrected.log`, `old-archive-before.log`, `old-archive-after.log` and
@@ -71,14 +84,14 @@ Raw logs and archives remain outside the repository. Relevant file names are
 
 ## Dependency audit before image approval
 
-The first pushed commit's CI stopped at the shipped dependency audit. Two
-DOMPurify template-sanitising advisories now affect the locked version 3.4.17.
+The first pushed commit's CI stopped at the shipped dependency audit. The audit reported security advisories against the locked DOMPurify version
+3.4.17, including [the template protection bypass](https://github.com/advisories/GHSA-hrxw-jjj6-2g2j).
 Updated only that lockfile entry to 3.5.1, within Mermaid's existing version range.
 Its declared licence remains `MPL-2.0 OR Apache-2.0`; both are OSI-approved.
 No dependency was added and no audit rule changed.
 
 The audit now passes the required high-severity threshold. Three existing
-moderate findings remain outside this fix. Web build, all 1,726 web tests and full
+moderate findings remain outside this fix. Web build, all 1,729 web tests and full
 typecheck pass with the updated package. A stale local npm package cache
 was corrected before those runs; the earlier web runs were stopped and are not
 counted. Relevant private log names are `ci-checks.log`, `audit-red.log` and
@@ -87,8 +100,7 @@ counted. Relevant private log names are `ci-checks.log`, `audit-red.log` and
 The first updated application approval refused the old DOMPurify version in the
 licence inventory. Its exact version now matches the updated package. The
 Apache-2.0 licence choice is unchanged. The approval checks, image pins and
-published approval records were not changed. CI must approve this new commit
-before installation.
+published approval records were not changed. CI approved the exact tested commit below before installation.
 
 ## First packaged attempt
 
@@ -138,3 +150,90 @@ crash dumps. Model spend was 0 cents with the free stand-in; the fleet marker
 remained set. No phone onboarding was repeated. Raw logs, browser sessions and
 archives remain private. Names include `journey-driver.log`, `restores.log`,
 `restore-without-keys.log`, `restore-complete-set.log` and `browser.log`.
+
+## Second source and recovery
+
+Used `88bb014e7a91062fdbf0687c7d4a3fd02d6650b7`, with green
+[CI](https://github.com/elewa-git/opencrane-new/actions/runs/47315861092),
+[application approval](https://github.com/elewa-git/opencrane-new/actions/runs/47315851055)
+and [scanner approval](https://github.com/elewa-git/opencrane-new/actions/runs/47315857210).
+Each claim checked the exact branch and commit, successful runs and two unexpired
+artifacts per approval. The same images and backup encryption key were used throughout.
+
+1. **PASS** Claimed fresh source storage at 10:57:25 UTC after 1,441 quiet seconds,
+   with 59 GB free and DiskPressure False. Package-check and desktop onboarding passed.
+   [Survey](attempt-2/survey-1280.png), [persona](attempt-2/persona-1280.png),
+   [two facts](attempt-2/memory-1280.png).
+2. **PASS** The CronJob-created backup matched catalogue list and show: 70 events,
+   19 checkpoints, all four parts and 455 encrypted key bytes. Memory reached
+   position 70. The startup backup was excluded.
+3. **PASS** Forgot Maple after that backup. Cleanup completed and reload showed
+   only the agenda fact: [later forget](attempt-2/forgotten-1280.png).
+   Exported current evidence at position 73, including the forget at position 72.
+   Saved screenshots and logs before both source teardown commands exited zero.
+4. **PASS** Claimed fresh recovery storage at 11:15:30 UTC after 327 quiet seconds,
+   with 56 GB free and DiskPressure False. Namespace and volumes differed from source.
+   The withheld-key refusal and complete restore passed again.
+5. **PASS** All four survey answers and approved persona matched the source at
+   both widths. Desktop Memory survived reload, and the forgotten fact was absent
+   from lists and search.
+6. **PARTIAL** Screenshot inspection found that resizing closed the responsive
+   Memory drawer. The phone [Memory](attempt-2/restored-memory-390.png) and
+   [search](attempt-2/restored-search-390.png) images show the workspace instead.
+   These images do not qualify phone Memory. Both recovery teardown commands
+   exited zero before another fresh recovery was prepared.
+
+## Final fresh recovery and screenshots
+
+The collector now loads the workspace at each width, opens its Memory drawer,
+reloads and opens it again, checks visibility and the surviving fact, then checks
+that search cannot find Maple. These are read-only actions. No phone onboarding
+or Memory write was repeated. No product code or approved image changed.
+
+| Step | Result | Evidence |
+| --- | --- | --- |
+| Fresh recovery gate | PASS | Claimed slot 1 at 11:31:49 UTC after 330 quiet seconds, with 56 GB free and DiskPressure False. Exact-head approvals and artifacts checked again. |
+| Fresh storage and complete set | PASS | Different namespace and volume identities from the fresh source; the same verified archive and later deletion evidence imported. |
+| Withheld encrypted key part | PASS | `member_keys_unavailable` at stage `backup`. Zero server Pods and ready endpoints before and after; continuous watch stayed alive and captured zero events. |
+| Complete restore | PASS | Restore Job completed at sequence 70. Reading opened; effects stayed held. |
+| Survey and persona | PASS | Four answers and approved revision r1 matched the source. Saved survey pages opened successfully at 1280 and 390 px. |
+| Memory lists and search | PASS | The agenda fact remained after reload at each width. Maple was absent from each list and search. The phone Memory drawer is visible in the final images. |
+| Screenshots, logs and teardown | PASS | Copied images and retained startup/service logs before cleanup. Browser, package-down and down recorded exit zero. Final check: slot 1 free, namespace absent, 56 GB free and DiskPressure False. |
+
+The short outer launcher returned 143 after the child recorded successful browser
+checks and cleanup. The separate final slot and namespace checks above confirmed
+release. The raw launcher result is retained privately; it is not reported as exit zero.
+
+| Restored view | 1280 px | 390 px |
+| --- | --- | --- |
+| Survey: name | [Screenshot](attempt-3/restored-survey-step-1-1280.png) | [Screenshot](attempt-3/restored-survey-step-1-390.png) |
+| Survey: work | [Screenshot](attempt-3/restored-survey-step-2-1280.png) | [Screenshot](attempt-3/restored-survey-step-2-390.png) |
+| Survey: style | [Screenshot](attempt-3/restored-survey-step-3-1280.png) | [Screenshot](attempt-3/restored-survey-step-3-390.png) |
+| Survey: tasks | [Screenshot](attempt-3/restored-survey-step-4-1280.png) | [Screenshot](attempt-3/restored-survey-step-4-390.png) |
+| Approved persona | [Screenshot](attempt-3/restored-persona-1280.png) | [Screenshot](attempt-3/restored-persona-390.png) |
+| Surviving Memory | [Screenshot](attempt-3/restored-memory-1280.png) | [Screenshot](attempt-3/restored-memory-390.png) |
+| Forgotten-fact search | [Screenshot](attempt-3/restored-search-1280.png) | [Screenshot](attempt-3/restored-search-390.png) |
+
+[Small result summary](result.json). All published images were checked, including
+byte comparisons for identical captures. They show disposable accounts and
+fictional answers and facts. Every install used the documented host-risk exception
+`OPENCRANE_ACCEPT_DEV_HOST_RISK=accepted-dev-box-366`. Real-provider spend was
+0 cents; the fleet marker remained set. The live pilot and owner stack were untouched.
+
+Raw evidence stays outside the repository. Final groups are `journey-attempt-2`
+and `journey-phone-recovery`; names include `journey-driver-attempt-2.log`,
+`journey-driver-phone-recovery.log`, `restore-complete-set.log`,
+`restore-without-keys.log`, `server-pod-watch.json`, `browser.log` and `status.log`.
+
+## Code cleanup and size
+
+Reused the shared projection list for backup waiting, validation and replay.
+Extended the existing survey parser with the server's three welcome states.
+Removed unnecessary async test wrappers and unbound mock references. Replaced the
+empty-storage assertion with comparisons of every stored key and value. No new
+production function, dependency, abstraction or size exception was added.
+
+Shipped-code change: 11 added plus deleted lines across the projection list,
+survey parser and licence-inventory version. The root lockfile has six additional
+metadata lines changed. Tests, guides, release note, receipts and screenshots are
+excluded. One slice stayed within the six-hour limit. No independent review was run.

@@ -5,5 +5,5 @@ still keep recovery closed.
 Saved survey answers also open after welcome has started or completed, including
 on a restored installation.
 
-Update the website's DOMPurify dependency to 3.5.1 to pass the shipped dependency
-audit after new template-sanitising advisories.
+Update the website's DOMPurify dependency to 3.5.1 after security advisories
+blocked package checks.
