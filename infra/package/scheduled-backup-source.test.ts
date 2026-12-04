@@ -25,14 +25,16 @@ const storage = vi.hoisted(function storageState() {
   return new Map<string, Buffer>();
 });
 vi.mock('./pilot-storage.ts', function objectStoreBoundary() {
-  async function* listObjectsV2() {
+  function* listObjectsV2() {
     for (const name of storage.keys()) yield { name };
   }
-  async function getObject(_bucket: string, key: string) {
-    return Readable.from([storage.get(key)!]);
+  function getObject(_bucket: string, key: string) {
+    const stream = Readable.from([storage.get(key)!]);
+    return Promise.resolve(stream);
   }
-  async function pilotStorage() {
-    return { listObjectsV2, getObject };
+  function pilotStorage() {
+    const client = { listObjectsV2, getObject };
+    return Promise.resolve(client);
   }
   return { pilotStorage };
 });
@@ -51,8 +53,9 @@ vi.mock('pg', function databaseBoundary() {
       if (options.connectionString?.endsWith('/handler')) this.reader = 'handler';
     }
 
-    async connect() {
+    connect() {
       if (this.reader) database.activeReaders.add(this);
+      return Promise.resolve();
     }
 
     query(sql: string) {
@@ -396,7 +399,7 @@ for (const violation of violations) {
 async function pausesProviderSelectionProjection() {
   const test = await backupFixture(true, true);
   database.names = [...projectionNames, routines.name];
-  const command = vi.mocked(test.source.kube);
+  const command = vi.spyOn(test.source, 'kube');
   await test.source.pause();
   expect(command).toHaveBeenCalledWith([
     'scale', 'deployment/worker-routines', '--replicas=0', '--current-replicas=1',
@@ -413,7 +416,7 @@ async function refusesLaggingProviderProjection() {
   database.names = [...projectionNames, routines.name];
   database.behind = routines.name;
   await expect(test.source.pause()).rejects.toThrow('Backup deadline');
-  const command = vi.mocked(test.source.kube);
+  const command = vi.spyOn(test.source, 'kube');
   expect(command).not.toHaveBeenCalledWith([
     'scale', 'deployment/worker-routines', '--replicas=0', '--current-replicas=1',
   ]);
