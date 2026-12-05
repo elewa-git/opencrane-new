@@ -1,3 +1,7 @@
+Completing onboarding gives a member and their own personal assistant access to that
+member’s personal Memory. Installation publishes its recall policy. Other members,
+shared assistants and admins get none of that member’s access.
+
 Personal chats with Memory keep their approved persona and can use the assistant's shell
 and files. Saved facts remain labelled as untrusted data. Missing or non-private Memory
 keys keep Memory off. The Forget screen explains that files the assistant already made stay.

@@ -1,9 +1,13 @@
 import { sha256HexOfJson } from '@opencrane/events/digest';
 import { z } from 'zod';
-import type { EventStore } from '@opencrane/event-store';
-import { assistantCreatedDataSchema, type EventEnvelope } from '@opencrane/events';
+import { readFirstEvent, readStreamSummary, type EventStore, type StoredEvent,
+  type SummaryKind } from '@opencrane/event-store';
+import { memoryScopeId, readEvents } from '@opencrane/projections';
+import { currentMembership } from './ownership.ts';
+import { personalAssistantId } from './personal-assistant-id.ts';
+import { assistantCreatedDataSchema, onboardingCompletedDataSchema, parseEventByType,
+  type EventEnvelope } from '@opencrane/events';
 import { grantStream } from '@opencrane/authz';
-import { readEvents } from '@opencrane/projections';
 import { registerHandler } from '@opencrane/handlers';
 import { envelope, history } from './actor.ts';
 import { data, models } from './state.ts';
@@ -47,6 +51,10 @@ async function seedGrant(store: EventStore, trigger: EventEnvelope, resourceId: 
 
 export function modelGrantHandler(store: EventStore) {
   async function seedSelection(event: EventEnvelope) {
+    if (event.type === 'onboarding.completed') {
+      await seedPersonalMemory(store, event);
+      return;
+    }
     let memberId: string | undefined;
     if (['member.joined', 'silo.owner_bootstrapped'].includes(event.type)) {
       memberId = z.string().parse(data(event)['memberId']);
@@ -82,6 +90,7 @@ export function modelGrantHandler(store: EventStore) {
     }
     const activeModels = models.filter(activeModel);
     for (const model of activeModels) await seedGrant(store, event, model.id);
+    if (event.type === 'assistant.created') await seedPersonalMemory(store, event);
   }
   return registerHandler('seed-model-grants', seedSelection);
 }
@@ -99,4 +108,73 @@ export async function migrateModelGrants(store: EventStore, silo: string) {
   const handler = modelGrantHandler(store);
   const noSql = { query: () => Promise.reject(new Error('Model grants cannot write SQL')) };
   for (const event of entities.values()) await handler.handle(event, noSql);
+}
+
+type MemoryOnboarding = { completed: boolean };
+
+function emptyMemoryOnboarding(): MemoryOnboarding {
+  return { completed: false };
+}
+
+function addMemoryOnboarding(state: MemoryOnboarding, row: StoredEvent) {
+  if (row.event.type !== 'onboarding.completed') return;
+  if (!parseEventByType(row.event).success) throw new Error('Invalid onboarding completion');
+  const completed = onboardingCompletedDataSchema.parse(row.event.data);
+  if (row.event.subject !== `personal-${completed.memberId}`) {
+    throw new Error('Memory onboarding member mismatch');
+  }
+  state.completed = true;
+}
+
+function completedMemoryOnboarding(state: MemoryOnboarding) {
+  return state.completed;
+}
+
+const memoryOnboarding: SummaryKind<MemoryOnboarding> = {
+  name: 'memory-onboarding', keep: 64,
+  empty: emptyMemoryOnboarding, add: addMemoryOnboarding,
+};
+
+async function seedPersonalMemory(store: EventStore, trigger: EventEnvelope) {
+  let memberId: string;
+  if (trigger.type === 'onboarding.completed') {
+    if (!parseEventByType(trigger).success) throw new Error('Invalid onboarding completion');
+    memberId = onboardingCompletedDataSchema.parse(trigger.data).memberId;
+  } else {
+    const assistant = assistantCreatedDataSchema.parse(trigger.data);
+    if (assistant.kind !== 'personal') return;
+    memberId = assistant.ownerId;
+    if (assistant.assistantId !== personalAssistantId(trigger.silo, memberId)) return;
+  }
+  const deadline = store.clock.now() + 10_000;
+  const completed = await readStreamSummary(store, trigger.silo, `personal-${memberId}`,
+    memoryOnboarding, deadline, completedMemoryOnboarding);
+  if (!completed) return;
+  const membership = await currentMembership(store, trigger.silo, memberId, undefined, deadline);
+  if (!membership.role) return;
+  const resources = [
+    { resourceType: 'mcp_server', resourceId: 'memory' },
+    { resourceType: 'memory_read', resourceId: memoryScopeId(trigger.silo, 'person', memberId) },
+  ];
+  const member = { granteeId: memberId, granteeKind: 'member' };
+  const assistantId = personalAssistantId(trigger.silo, memberId);
+  const assistantSubject = `assistant-${assistantId}`;
+  const assistantPosition = await store.head(assistantSubject, deadline);
+  let hasOwnAssistant = false;
+  if (assistantPosition > 0) {
+    const request = { silo: trigger.silo, subject: assistantSubject,
+      type: 'assistant.created', deadline };
+    const created = await readFirstEvent(store, request);
+    const assistant = assistantCreatedDataSchema.parse(created.event.data);
+    hasOwnAssistant = assistant.kind === 'personal' && assistant.ownerId === memberId &&
+      assistant.assistantId === assistantId;
+  }
+  for (const resource of resources) {
+    const memberGrant = { ...resource, ...member };
+    await seedGrant(store, trigger, resource.resourceId, memberGrant);
+    if (hasOwnAssistant) {
+      const assistant = { ...resource, granteeId: assistantId, granteeKind: 'assistant' };
+      await seedGrant(store, trigger, resource.resourceId, assistant);
+    }
+  }
 }

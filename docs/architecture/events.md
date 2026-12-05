@@ -105,7 +105,7 @@ If a stale read slips past validation, the expected-version check rejects the ap
 | `onboarding.persona_approved` | admitted member, exact current revision id and number, expected personal position and generation | personal-settings: approved revision and approval time; older approval remains until another approval | none |
 | `onboarding.welcome_started` | admitted member, checked assignment and approved persona when assigned, exact personal position and generation | personal-settings: frozen script, variant, assignment and revision reference | none |
 | `onboarding.welcome_answer_recorded` | admitted member, exact next scripted step and expected personal position | personal-settings: encrypted answer and pending completion progress | complete-welcome |
-| `onboarding.completed` | onboarding-completion system command, saved final answer and current member | personal-settings: permanent read-only welcome with original answer reference | none |
+| `onboarding.completed` | onboarding-completion system command, saved final answer and current member | personal-settings: permanent read-only welcome with original answer reference | seed-model-grants: personal Memory read grants for the member and their own assistant |
 | `onboarding.welcome_archive_set` | admitted member, own completed welcome and expected archive position | personal-settings: member's welcome archive choice, separate from conversations | none |
 
 These events require schema version 1, the member's exact personal subject and a command id.
@@ -893,7 +893,7 @@ check as reading the chat. Taking control has its own permission check.
 | `confirm-ownership` | `ownership.transferred` |
 | `seed-ownership` | `silo.owner_bootstrapped` |
 | `seed-provider-default` | `provider.verification_recorded`, `provider.models_selected` |
-| `seed-model-grants` | `member.joined`, `silo.owner_bootstrapped`, `assistant.created` |
+| `seed-model-grants` | `member.joined`, `silo.owner_bootstrapped`, `assistant.created`, `onboarding.completed` |
 | `prepare-personal-key` | `member.joined`, `silo.owner_bootstrapped` |
 | `complete-welcome` | `onboarding.welcome_answer_recorded` |
 | `create-assistant` | `member.joined`, `silo.owner_bootstrapped` |

@@ -17,6 +17,7 @@ import { clusterFixture, waitForClusterStream }
 
 type Bootstrap = {
   provisionEvents(): Promise<void>;
+  provisionMemoryPolicy(): Promise<void>;
   bootstrapOwner(owner: typeof binding): Promise<void>;
   main(): Promise<void>;
 };
@@ -52,6 +53,7 @@ type PlacementFixture = { failure: Error; refusals: number; attempts: number };
 
 async function bootstrapFixture(env: NodeJS.ProcessEnv, readiness?: ReadinessFixture,
   placement?: PlacementFixture) {
+  env = { SILO_ID: 'test', ...env };
   const files = new Map<string, string>();
   const actions: string[] = [];
   const requests: { subject: string; timeout: number | undefined; elapsed: number }[] = [];
@@ -144,7 +146,7 @@ async function bootstrapFixture(env: NodeJS.ProcessEnv, readiness?: ReadinessFix
   const source = await readFile(file, 'utf8');
   const body = source.slice(0, source.indexOf('await main().catch('));
   const compiled = ts.transpileModule(
-    `${body}\nexport { provisionEvents, bootstrapOwner, main };`,
+    `${body}\nexport { provisionEvents, provisionMemoryPolicy, bootstrapOwner, main };`,
     { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } });
   const exports = {} as Bootstrap;
   const nativeRequire = createRequire(resolve(file));
@@ -176,6 +178,7 @@ for (const replicas of ['1', '3']) {
       expect(consumer.config.num_replicas ?? 0).toBe(0);
       expect(consumer.cluster?.replicas?.length ?? 0).toBe(Number(replicas) - 1);
       const store = await createEventStore(connection);
+      await bootstrap.provisionMemoryPolicy();
       const memory = await readToolPolicy(store, 'test', 'memory');
       expect(memory.published).toBe(true);
       expect(memory.tools).toMatchObject([{ name: 'recall', reviewed: true, mode: 'allow' }]);

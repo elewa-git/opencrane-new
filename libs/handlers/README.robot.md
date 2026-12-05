@@ -216,7 +216,8 @@ NATS, PostgreSQL and OpenFGA where those services hold the result.
 | seed-ownership | silo.owner_bootstrapped | Read current members and existing ownership before seeding. | ownership-migration |
 | seed-model-grants | member.joined | Skip removed members; keep later grants and revocations. | grants-backfill |
 | seed-model-grants | silo.owner_bootstrapped | Skip removed owners; keep later grants and revocations. | grants-backfill |
-| seed-model-grants | assistant.created | Check the personal owner's membership; keep later revocations. | grants-backfill |
+| seed-model-grants | assistant.created | Check the personal owner's membership; give personal Memory read grants only after onboarding; keep later revocations. | grants-backfill, onboarding-memory-access |
+| seed-model-grants | onboarding.completed | Give the member and their own personal assistant personal Memory read grants; keep later revocations. | onboarding-memory-access |
 | seed-provider-default | provider.verification_recorded | Keep a saved binding or pause; use only the first verified default. | provider-bindings |
 | seed-provider-default | provider.models_selected | Keep a saved binding or pause; use only the first verified default. | provider-bindings |
 | stop-budget-turns | budget.ceiling_set | Require the conversation index through the stop; keep saved Stop and final reports. | budget-stop-handler |
