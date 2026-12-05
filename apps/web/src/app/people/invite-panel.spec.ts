@@ -171,6 +171,13 @@ it('sends one exact command for two Create clicks and shows the link', async () 
   expect(root.textContent).toContain('22 October 2026');
 });
 
+it('explains that every invitation includes a personal assistant without offering a choice', () => {
+  const { root, fixture } = mount();
+  open(fixture);
+  expect(root.querySelector('#invite-assistant')).toBeNull();
+  expect(root.textContent).toContain('A personal assistant is created when this person joins.');
+});
+
 it('keeps an unknown command for GET-only status checks', async () => {
   createStatus = 503;
   const { root, fixture } = mount();
