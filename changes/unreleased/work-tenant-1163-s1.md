@@ -2,3 +2,5 @@ A prepared host can set up customer sign-in and a first-owner claim with one com
 The command pins the organisation's HTTPS sign-in settings, prints the claim link
 and token separately once, and keeps credentials on an identical rerun. DNS and
 the HTTPS certificate are configured by hand.
+
+Shared provider journeys recognise the current chat-default confirmation in Settings.
