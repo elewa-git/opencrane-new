@@ -26,7 +26,7 @@ flowchart LR
   computer["apps/computer<br/>assistant computers"] -.-> models
   models <-->|AI, tool and web checks| gateway["agentgateway<br/>AI gateway"]
   models -.-> auth["libs/auth and libs/authz<br/>passes and permissions"]
-  models -.->|saves provider choices, tool checks and personal tool rules| store["libs/event-store<br/>saved event log"]
+  models -.->|saves provider choices, tool rules and personal Memory grants| store["libs/event-store<br/>saved event log"]
   models -.->|reads spending and decision records| projections["libs/projections<br/>read tables"]
 ```
 
@@ -47,7 +47,7 @@ flowchart LR
 - Check access to saved memory and refuse calls that rely on facts no longer usable.
 - Prepare gateway settings while unchanged tool checks run, and check that the running
   gateway has accepted them.
-- Record ownership and model grants, and provide safe spending and account records.
+- Record ownership, model grants and personal Memory grants, and provide safe account records.
   Ownership setup rereads the owners if another event arrives before the first
   ownership record is saved. This covers both development startup and token claims.
 - Check private image scan results and support cleanup of stored credentials.
@@ -81,7 +81,9 @@ decline with a reason. These commands save events without granting tool access.
 5. **A person chooses a personal account.** The library checks the saved account and
    which assistants may use it. Each call checks access again before releasing its key;
    revoking the account prevents later releases.
-6. **An assistant uses saved memory.** The library checks the facts loaded by its turn.
+6. **An assistant uses saved memory.** Completing onboarding gives the member and their
+   own personal assistant permission to read that member’s Memory. Shared assistants,
+   other members and admins receive none of that access. The library checks the facts loaded by each turn.
    A correction, expiry or loss of access prevents a later call using those facts.
 
 ## How to run or test it

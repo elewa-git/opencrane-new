@@ -20,7 +20,7 @@ flowchart LR
   ci["GitHub packaging job<br/>approved images"] --> package
   package -->|installs apps, read-table workers and computer volumes| apps["Apps and assistant computers<br/>sign-in, chat, web requests and spending"]
   tailnet["Pilot users<br/>Tailscale Serve"] -->|through the loopback forwarder| apps
-  package -->|starts services, warms the install and refreshes the scanner| services["Private databases, event log,<br/>keys, file store and scanner"]
+  package -->|starts services and Memory policy, warms sign-in and refreshes the scanner| services["Private databases, event log,<br/>keys, file store and scanner"]
   apps --> models["Model gateway"]
   package -->|backup and current Memory deletions| recovery["Empty recovery install"]
 ```
@@ -30,7 +30,7 @@ flowchart LR
 - Install approved apps, computers, core services, file storage and upload scanning.
 - Check image licences, host protection, production sign-in and cluster ownership.
 - Keep listeners private and check the pilot route before switching HTTPS.
-- Prepare databases, the event log, sign-in settings and first-owner claims.
+- Prepare databases, the event log, the personal Memory tool policy and first-owner claims.
 - Wait for events, run a backup and check sign-in before reporting ready.
 - Keep member encryption keys and model provider credentials on private storage.
 - Give computers short-lived access, writable storage and read-only system files.
@@ -51,14 +51,14 @@ Not built yet:
 1. **A developer prepares an install.** They claim a spare stack and stop its local services.
    Preparation records ownership and creates private settings in the chosen cluster.
 2. **The package starts.** Host, image and settings checks run before Helm installs.
-   The separately released computer image must match its approved template and reach
-   every eligible node; failed pulls stop installation or update. Setup prepares the
-   databases, event log and development owner;
+   The approved computer image must reach every eligible node. Failed pulls stop setup or update.
+   Setup prepares the databases, event log and development owner;
    public-address mode waits for a signed-in person to claim with a one-time token.
    Workers start computers when needed. Routine read tables support removal reviews;
    routine execution stays off. Readiness checks events, backup, sign-in and images.
    Survey, persona and Memory keys survive restarts on private storage.
-   The Memory worker uses its keys to build the list of saved facts.
+   Installation publishes the built-in Memory recall policy. Completing onboarding
+   gives only the member and their own personal assistant permission to read their Memory.
 3. **An owner connects a model provider.** With `models.mode: provider`, they save
    its key in Settings, run the quoted test, select the chat model and switch on.
    Members can then get real replies. The default install keeps the stand-in.

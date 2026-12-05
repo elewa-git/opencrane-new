@@ -1,3 +1,5 @@
+import { isMemoryPolicyInstallation, memoryPolicyLocator, memoryRecallCatalogue }
+  from '@opencrane/events/memory-recall';
 import { recordIdSchema } from '@opencrane/events';
 import type { EventStore } from '@opencrane/event-store';
 import type { Query } from '@opencrane/projections';
@@ -105,6 +107,14 @@ async function captureRemoteCatalogue(store: EventStore, silo: string, network: 
   }
   const saved = rows.findLast(registered);
   const source = registration.parse(saved?.event.data);
+  if (serverId === 'memory') {
+    if (!saved || !isMemoryPolicyInstallation(saved.event) ||
+        source.locator !== memoryPolicyLocator) {
+      throw new Error('Memory policy registration unavailable');
+    }
+    signal.throwIfAborted();
+    return memoryRecallCatalogue();
+  }
   const policy = toolPolicyFromRows(rows);
   const accountMode = policy.accountMode;
   if (source.serverId !== serverId || !policy.connectionId ||

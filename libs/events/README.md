@@ -20,7 +20,7 @@ flowchart LR
   store["libs/event-store<br/>saved event log"] -.->|checks events and tool choices| events["libs/events<br/>event definitions"]
   projections["libs/projections<br/>read tables"] -.-> events
   handlers["libs/handlers<br/>background jobs"] -.-> events
-  server["apps/server<br/>back end"] -.->|events and Node digests| events
+  server["apps/server<br/>back end"] -.->|events, Memory definition and Node digests| events
   models["libs/models<br/>AI access rules"] -.-> events
   computer["apps/computer<br/>assistant computers"] -.->|session, persona and failure checks| events
   protocol["libs/protocol<br/>browser contracts"] -.->|IDs, add-on fields, personal choices and web domains| events
@@ -36,6 +36,7 @@ flowchart LR
 - Reject unknown event types and badly formed records.
 - Keep older records readable during [replay](../../GLOSSARY.md#replay).
 - Name the background jobs that follow each kind of saved change.
+- Share the built-in Memory recall definition used by installation and the server.
 - Rebuild routine definitions and preview their scheduled dates without starting work.
 - Derive session settings and tool choices from saved facts.
 - Bound conversation prose to text PostgreSQL can store, keep memory and personal answers encrypted, and exclude credentials.

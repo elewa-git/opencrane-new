@@ -39,6 +39,20 @@ Retries read the original outcome. The no-assistant variant uses its verified
 saved start; later provisioning does not change its completion. Projection
 replay never calls this handler.
 
+`seed-model-grants` also handles `onboarding.completed`. It uses the existing
+conditional grant writer to save `mcp_server/memory` and the member’s personal
+`memory_read` grants for that member and their own personal assistant. It checks
+saved membership and onboarding completion. A personal assistant created later
+gets its grants only after the same checks. Existing grants and revocations win.
+Permission replay consumes the saved grants and creates no new ones.
+
+`installMemoryPolicy` saves registration, discovery, review and publication for
+the bundled recall definition. Installation grants nobody access by itself.
+Only this exact definition and review details accept the installation system
+principal. The catalogue watcher renews its five-minute checks from the bundled
+definition, without a network request. Installation can resume after interruption
+and keeps later Block and unpublish choices.
+
 ## Original Ask call status
 
 `readOriginalCallStatus` reads saved approval, decision, dispatch and computer

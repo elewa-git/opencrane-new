@@ -1,10 +1,9 @@
 import { randomUUID } from 'node:crypto';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { createStore, grantStream, memberAuthorisation } from '@opencrane/authz';
+import { grantStream, memberAuthorisation, rebuildMembers } from '@opencrane/authz';
 import { createEventStore } from '@opencrane/event-store';
-import { history, modelGrantHandler, personalAssistantId } from '@opencrane/models';
-import { catalogueEvidence, fga, fixture, reviewCatalogue, toolEvidence }
-  from '@opencrane/models/testing';
+import { history, installMemoryPolicy, modelGrantHandler, personalAssistantId } from '@opencrane/models';
+import { fga, fixture } from '@opencrane/models/testing';
 import { computers, groups, memoryKeys, memoryProjection, memoryScopeId } from '@opencrane/projections';
 import { prepareInitialMemory } from '../src/memory/initial-delivery.ts';
 import type { MemoryOptions } from '../src/memory/access.ts';
@@ -25,9 +24,12 @@ function memberId() {
 }
 
 async function addTurn(requester: string, assistant: string, kind = 'personal') {
-  await setup.append(`assistant-${assistant}`, 'assistant.created', {
-    assistantId: assistant, ownerId: requester, kind,
+  let ownerId = requester;
+  if (kind === 'team') ownerId = 'memory-team';
+  const created = await setup.append(`assistant-${assistant}`, 'assistant.created', {
+    assistantId: assistant, ownerId, kind,
   });
+  await modelGrantHandler(setup.nats.store).handle(created, noSql);
   const conversationId = `${assistant}-chat`;
   const computerId = `${assistant}-computer`;
   const turnId = `${assistant}-turn`;
@@ -56,27 +58,29 @@ async function start() {
   setup = await fixture();
   await setup.stopDispatch();
   await setup.runtime.stop();
+  const role = await setup.append('member-alice', 'member.role_changed', {
+    memberId: 'alice', previousRole: 'owner', newRole: 'member', changedBy: 'alice',
+  });
+  await setup.auth.handler.handle(role, setup.db);
   keys = personalMemoryKeysFixture();
   options = { silo: 'test', store: setup.nats.store, db: setup.db, binding: setup.binding,
     keyDirectory: keys.directory, feed: { memberId } };
-  const tool = toolEvidence({ name: 'recall', reviewed: true, costCents: 0 });
-  await setup.append('mcp-memory', 'mcp.server_registered', { serverId: 'memory',
-    kind: 'remote', locator: 'http://server:3000/mcp/memory/server', registeredBy: 'alice' });
-  await setup.append('mcp-memory', 'mcp.server_discovered', { serverId: 'memory',
-    connectionId: 'server', accountMode: 'none', ...catalogueEvidence([tool]) });
-  await reviewCatalogue(setup, 'memory');
-  await setup.append('mcp-memory', 'mcp.tool_mode_set', { serverId: 'memory',
-    connectionId: 'server', toolName: 'recall', toolRevision: tool.revision,
-    mode: 'allow', setBy: 'alice' });
-  await setup.append('mcp-memory', 'mcp.server_published', {
-    serverId: 'memory', publishedBy: 'alice',
-  });
+  await installMemoryPolicy(setup.nats.store, 'test');
   Object.assign(claims, await addTurn('alice', assistantId));
   const memory = memoryKeys(keys.directory);
   for (const projection of [groups, computers, memoryProjection({ decrypt: memory.decrypt })]) {
     await setup.runner.initialise(projection);
     await setup.runner.run(projection);
   }
+  const identity = { silo: 'test', scopeId, scopeKind: 'person' as const,
+    ownerId: 'alice', memoryId: 'preferred-label', revision: 1 };
+  memory.provision(identity);
+  const fact = { ...identity, schemaVersion: 1, kind: 'preference', pinned: true,
+    expiresAt: null, sources: [], dependsOn: [],
+    ...memory.encrypt(identity, 'My preferred note label is Juniper-742.') };
+  const { silo: _silo, ...payload } = fact;
+  await setup.append(`scope-${scopeId}`, 'memory.written', payload);
+  await setup.runner.run(memoryProjection({ decrypt: memory.decrypt }));
 }
 
 async function close() {
@@ -86,14 +90,14 @@ async function close() {
 beforeEach(start, 120_000);
 afterEach(close);
 
-async function completeOnboarding() {
+async function completeOnboarding(memberId = 'alice') {
   const payload = {
-    schemaVersion: 1, memberId: 'alice', generation: 1, welcomeId: 'welcome',
+    schemaVersion: 1, memberId, generation: 1, welcomeId: 'welcome',
     scriptVersion: 'welcome-v1', variant: 'assistant', finalAnswerId: 'answer',
     confirmationRef: 'welcome-v1-complete',
   };
   const id = randomUUID();
-  const completed = { id, commandId: id, silo: 'test', subject: 'personal-alice',
+  const completed = { id, commandId: id, silo: 'test', subject: `personal-${memberId}`,
     time: new Date().toISOString(), correlation: {},
     type: 'onboarding.completed', data: payload, source: 'opencrane-ops',
     principal: { kind: 'system' as const, id: 'onboarding-completion' } };
@@ -110,8 +114,24 @@ async function completeOnboarding() {
 
 async function ownAssistantLoads() {
   await completeOnboarding();
+  const rows = await history(setup.nats.store, grantStream('memory_read', scopeId), 'test');
+  expect(rows).toHaveLength(2);
+  const grantees = [];
+  for (const row of rows) grantees.push(row.event.data);
+  expect(grantees).toMatchObject([
+    { resourceType: 'memory_read', resourceId: scopeId, granteeKind: 'member', granteeId: 'alice' },
+    { resourceType: 'memory_read', resourceId: scopeId,
+      granteeKind: 'assistant', granteeId: assistantId },
+  ]);
   const pending = await prepareInitialMemory(options, claims);
   await expect(pending.load()).resolves.toEqual({ status: 'loaded', dispatch: 'disabled' });
+  const delivered: string[] = [];
+  function receive(block: string) {
+    delivered.push(block);
+  }
+  await pending.consume(receive);
+  expect(delivered).toHaveLength(1);
+  expect(delivered[0]).toContain('Juniper-742');
 }
 it('loads personal Memory after onboarding without manually supplied Memory grants',
   ownAssistantLoads);
@@ -133,11 +153,10 @@ async function replayAccess() {
   const cold = await createEventStore(setup.nats.connection);
   await modelGrantHandler(cold).handle(completed, noSql);
   expect(await cold.head()).toBe(before);
-  const binding = await createStore(fga.apiUrl, 'test');
-  const replayed = memberAuthorisation(binding);
-  const rows = await history(cold, '>', 'test');
-  for (const row of rows) await replayed.handler.handle(row.event, setup.db);
-  const replayOptions = { ...options, store: cold, binding };
+  const verification = { verifyAgainst: setup.binding };
+  const replayed = await rebuildMembers(fga.apiUrl, 'test', cold, verification);
+  expect(replayed.verified).toBe(true);
+  const replayOptions = { ...options, store: cold, binding: replayed.binding };
   const pending = await prepareInitialMemory(replayOptions, claims);
   await expect(pending.load()).resolves.toEqual({ status: 'loaded', dispatch: 'disabled' });
 }
@@ -152,11 +171,32 @@ async function refusedIdentity(identity: string) {
   await setup.auth.handler.handle(joined, setup.db);
   let otherClaims;
   if (identity === 'shared') {
+    await setup.append('team-memory-team', 'team.created', {
+      teamId: 'memory-team', name: 'Shared work', createdBy: 'alice',
+    });
+    await setup.append('team-memory-team', 'team.member_added', {
+      teamId: 'memory-team', memberId: 'alice', addedBy: 'alice',
+    });
     otherClaims = await addTurn('alice', 'shared-assistant', 'team');
   } else {
     otherClaims = await addTurn('bob', personalAssistantId('test', 'bob'));
+    await completeOnboarding('bob');
+    const ownMemory = await prepareInitialMemory(options, otherClaims);
+    await expect(ownMemory.load()).resolves
+      .toEqual({ status: 'loaded', dispatch: 'disabled' });
+    const delivered: string[] = [];
+    function receiveOwnFacts(block: string) {
+      delivered.push(block);
+    }
+    await ownMemory.consume(receiveOwnFacts);
+    for (const block of delivered) expect(block).not.toContain('Juniper-742');
   }
-  await expect(prepareInitialMemory(options, otherClaims)).rejects
+  if (identity === 'shared') {
+    await expect(prepareInitialMemory(options, otherClaims)).rejects
+      .toThrow('memory_context_unavailable');
+  }
+  const substitutedRequester = { ...otherClaims, requester: 'alice' };
+  await expect(prepareInitialMemory(options, substitutedRequester)).rejects
     .toThrow('memory_context_unavailable');
   const auth = memberAuthorisation(options.binding);
   expect((await auth.use('assistant', otherClaims.assistant, 'memory_read', scopeId)).allowed)
