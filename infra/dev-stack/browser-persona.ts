@@ -45,4 +45,3 @@ export async function approvePersona(page: Page): Promise<void> {
   const approved = page.getByText('Approved revision r2', approvedOptions);
   await approved.waitFor();
 }
-

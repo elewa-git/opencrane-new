@@ -116,26 +116,26 @@ a remote host.
 
 ### A customer address on a prepared host
 
-The host already has the package installer and a registered Zitadel web app in the
-customer's organisation. Its private files identify the app, credential and organisation.
-The [settings contract](README.robot.md#customer-sign-in-setup) describes these files.
+The prepared host has the package installer and a Zitadel web app registered in the
+customer's organisation. The
+[settings contract](README.robot.md#customer-sign-in-setup) describes its private files.
 
-1. The domain's DNS record points to the host's public address.
-2. The host has a certificate for that domain. Its HTTPS proxy forwards the website,
-   `/auth`, `/api` and WebSocket requests to the package. The proxy and certificate
-   are set up by hand. The package does not create them.
-3. In a private terminal with recording disabled, the setup command prepares sign-in:
+1. The [manual HTTPS guide](HTTPS.md) connects the domain to the
+   host, obtains a certificate and forwards requests to the package. It uses Debian,
+   Nginx and Certbot. The package does not configure these parts.
+2. The sign-in app's callback and sign-out addresses match the domain exactly,
+   as shown in the settings contract.
+3. In a private terminal with recording disabled, setup prepares sign-in:
 
    ```sh
    node --experimental-strip-types infra/package/setup.ts "$PACKAGE_VALUES_FILE" \
      "$PACKAGE_PUBLIC_SETTINGS_FILE"
    ```
 
-   The command sets production mode, Secure cookies and the exact HTTPS callback.
-   The existing host installer consumes these files during package preparation and
-   installation. The command prints a claim link and a separate one-time token.
-   Redirected output is refused. An identical rerun keeps the settings and credentials;
-   it does not print another token or change stored conversations or credentials.
+   Setup sets production mode, Secure cookies and the exact HTTPS callback.
+   Setup prints a claim link and a separate one-time token.
+   Redirected output is refused. An identical rerun keeps settings and conversations
+   and prints no new token.
 4. A member of the customer's organisation opens the printed `/claim` link, signs in
    and enters the token in the form. The token lasts for 24 hours and works once.
    It never belongs in a URL, a log, a saved transcript or a screenshot.

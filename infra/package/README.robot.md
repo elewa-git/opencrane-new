@@ -980,7 +980,8 @@ Source tests do not qualify this journey. Keep screenshots and safe logs before
 `setup.ts <values-file> <settings-file>` prepares the files consumed by `prepare.ts`
 and package preflight. It does not install a host, configure DNS, obtain a certificate
 or register an OIDC app. The prepared host supplies those parts and its existing
-package launcher. The command uses no development-stack imports or provider APIs.
+package launcher. The [manual HTTPS guide](HTTPS.md) gives
+one Debian Nginx and Certbot path, using the private web forwarder as its upstream. The command uses no development-stack imports or provider APIs.
 
 The private JSON values already select `exposure.public.enabled: true`, the customer
 hostname and the manually managed TLS Secret name. Public Services remain refused.
@@ -1026,7 +1027,12 @@ these commands; the qualification browser uses the existing local HTTPS stand-in
 
 The source checks run with `nice -n 10 node --experimental-strip-types --test
 infra/package/setup.test.ts`. They cover the pins, refused exceptions, safe reruns,
-changed settings, interruption and output capture.
+changed settings, interruption and output capture. Terminal refusal tests check
+`organisation_missing`, `settings_file` and `setup_running` reason codes and safe
+messages. Each typed refusal retains its original cause. The structured logger
+writes to stderr and serialises only fixed classifications and system error codes;
+validation messages, stacks, private paths and settings are never logged. A setup
+lock left by an interrupted process needs operator inspection before removal.
 
 ## Pilot switch-over
 

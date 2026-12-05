@@ -33,15 +33,20 @@ export async function readBootstrapToken(path: string) {
 }
 
 export async function createBootstrapToken(tokenFile: string, silo: string) {
-  await mkdir(dirname(tokenFile), { recursive: true, mode: 0o700 });
+  const directoryOptions = { recursive: true, mode: 0o700 };
+  await mkdir(dirname(tokenFile), directoryOptions);
   await privateDirectory(tokenFile);
-  const token = randomBytes(32).toString('base64url');
+  const tokenBytes = randomBytes(32);
+  const token = tokenBytes.toString('base64url');
   const flags = constants.O_WRONLY | constants.O_CREAT | constants.O_EXCL | constants.O_NOFOLLOW;
   const file = await open(tokenFile, flags, 0o600);
   try {
-    const record = { silo, hash: sha256Hex(token),
-      expiresAt: new Date(Date.now() + 86_400_000).toISOString() };
-    await file.writeFile(JSON.stringify(record));
+    const expiry = new Date(Date.now() + 86_400_000);
+    const expiresAt = expiry.toISOString();
+    const record = { silo, hash: sha256Hex(token), expiresAt };
+    // Save and sync only the hash before showing the token, so a crash cannot lose its record.
+    const recordText = JSON.stringify(record);
+    await file.writeFile(recordText);
     await file.sync();
   } finally {
     await file.close();
