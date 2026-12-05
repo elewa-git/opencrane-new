@@ -1389,6 +1389,9 @@ function includesRoutineReadTables() {
   const ordinary = renderedResources(values);
   assert.ok(ordinary.has('Deployment/worker-routines'),
     'Departure reviews need the routines checkpoint in stand-in mode');
+  const ordinaryWorker = ordinary.get('Deployment/worker-routines');
+  assert.deepEqual(ordinaryWorker.spec.template.spec.containers[0].command,
+    ['node', 'infra/package/worker.mjs', 'routines']);
   const ordinaryBackup = ordinary.get('Role/package-backup');
   for (const rule of ordinaryBackup.rules) {
     if (rule.resources.includes('deployments') || rule.resources.includes('deployments/scale')) {
