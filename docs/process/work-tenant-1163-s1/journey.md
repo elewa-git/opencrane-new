@@ -2,80 +2,96 @@
 
 Journey on a fresh dev stack: FAIL.
 
-One corrected journey ran on a fresh slot-1 package. Setup printed the claim link
-and separate token once. The member claimed ownership, and a second claim was
-refused. The harness then stopped at the welcome survey while expecting the
-Settings link. Chats at both widths and live setup rerun checks remain NOT RUN.
-No product bug was demonstrated. This capability is not qualified for merge.
+The single fresh packaged journey passed setup, sign-in, the first owner claim,
+refusal of a second claim, the survey and persona approval. It saved the welcome
+answer. A direct server read then reported completion, but the browser still
+showed “Check completion”. The harness timed out waiting for “Start a new chat”.
+Provider setup, chats at both widths and setup rerun preservation remain NOT RUN.
+No product bug was demonstrated. The PR remains unqualified for merge.
+
+This was the last authorised rework round. The assumption that failed was that a
+resumed welcome page proved the same navigation as a newly saved answer. Further
+rework and another packaged journey need an owner decision.
 
 ## Source and admission
 
-The tested product commit is `e90a79b56c81b377f573d699ce66470d9b6158a6`.
-[CI](https://github.com/elewa-git/opencrane-new/actions/runs/47510651114),
-[application approval](https://github.com/elewa-git/opencrane-new/actions/runs/47510649590)
-and [scanner approval](https://github.com/elewa-git/opencrane-new/actions/runs/47510652807)
-passed for that commit. Both approval artifact sets were present and unexpired
-before preparation.
+The tested source commit is `0dc6c3b6c8fed5555b5c7b5570200da7580777a7`.
+[CI](https://github.com/elewa-git/opencrane-new/actions/runs/47536743626),
+[application approval](https://github.com/elewa-git/opencrane-new/actions/runs/47536738398)
+and [scanner approval](https://github.com/elewa-git/opencrane-new/actions/runs/47536741414)
+passed for that exact commit. Both approval artifact sets were present and
+unexpired before package preparation. No local image approval was substituted.
 
 Fetching main found no change: `origin/main` remained `e8b167718` and was already
-an ancestor of this branch. No rebase was needed or left unfinished. The receipt
-commit was saved on a backup branch. The checkout temporarily used the approved
-product commit for the package run, then returned to the receipt commit.
+an ancestor of this branch. No rebase was needed or left unfinished. The browser
+helper change received its own image approvals, so no checkout reset was needed.
 
-Admission waited from 13:26 to 14:52 UTC on 5 December 2026, about 86 minutes.
-Directory ownership refusals and another task's claims were treated as busy.
-No other task's directory was changed. Load and slot status were checked every
-30 seconds when the shared lock allowed it; ownership-refused claims were retried
-about every two minutes. Slot 1 was claimed only after it reported free, no other
-non-pilot package was running, and load stayed below six for more than five
-minutes. Free disk space was 116,971,167,744 bytes; DiskPressure was False.
-Slot 2, its permanent forwarder and Tailscale Serve were untouched.
+Admission checks ran from 15:28 UTC on 5 December 2026. They waited for the other
+slot-1 task and for load below six for five continuous minutes before each claim.
+The four admission periods totalled about 74 minutes. The final package claim
+passed at 17:10 UTC with 112,934,764,544 free disk bytes and DiskPressure False.
+Other tasks' directories were untouched. Slot 2, its permanent forwarder and
+Tailscale Serve were untouched.
 
-## Corrected fresh package journey
+## Dry-run preparation
 
-The run started at 14:52 UTC and teardown finished at 15:00 UTC. It used a new
-slot-1 namespace and the approved images. Exactly one journey ran this round.
+Dry-run result: PARTIAL. The requested check on the first stack was missed.
+Three disposable normal-stack starts were used before the one packaged run:
 
-1. Package preparation created private production settings for the permitted
-   development organisation and exact HTTPS callback. Setup ran through a terminal
-   and printed the claim link and token on separate lines once. The harness held
-   the token in memory. No token entered a URL, log, screenshot or saved output.
-2. The fresh package installed, completed its first backup and warmed sign-in.
-   The corrected forwarder check included the recorded target identity. A local
-   HTTPS stand-in forwarded the browser to this package.
+1. The first start ran the launcher's broad startup journey. Its native logout
+   check timed out before the survey dry-run. This launcher choice was my mistake.
+   Startup and service logs were saved before teardown.
+2. The focused start returned successfully, but the test sign-in account had no
+   silo membership. The onboarding read correctly returned 403, so the first
+   survey field never appeared. The stack was torn down. This was another setup
+   mistake, not evidence of a bad survey selector.
+3. The next start used token bootstrap. The browser claimed ownership and the
+   onboarding read returned 200. The shared helper completed all survey steps and
+   approved persona revision r2. Navigation then reached the saved welcome page.
+   The stack was retained while the welcome conversation steps were added.
+   A later browser session confirmed the approved persona, completed the saved
+   welcome and reached Models Settings. That check passed, but it used resumed
+   progress. It did not prove the immediate transition after saving a new answer.
+
+The last normal stack was removed with `down.sh --id 1`; status reported free.
+All preparation used the free stand-in. No paid model call was made.
+
+## Single fresh packaged journey
+
+The package run started at 17:10 UTC and teardown finished at 17:19 UTC.
+Exactly one packaged journey ran this round, using a new slot-1 namespace.
+
+1. Setup prepared production sign-in for the permitted development organisation
+   and exact HTTPS callback. It printed the claim link and token on separate lines
+   once. The token stayed in memory and did not enter a URL or saved output.
+2. The approved package installed, completed its initial checks and warmed
+   sign-in. A local HTTPS fixture forwarded the browser to that package.
 3. Real sign-in was refused against a different organisation pin at 1280 px and
-   390 px. The probe used packaged auth code and changed no other organisation.
-   Normal sign-in passed the current `__Host-` cookie check, including Secure and
-   HttpOnly attributes.
-4. The signed-in member submitted the setup token and became the silo owner.
-   Submitting it again showed “This token has already been used.” The form cleared
-   the token. People and groups confirmed the owner and applied permissions.
-5. The harness opened the workspace and tried to click Settings. The product
-   correctly showed the welcome survey for this new account. The Settings link
-   was unavailable there, so the browser timed out. Existing chat journeys handle
-   the “Skip welcome setup” button; this private harness omitted that step.
-   No provider was connected and no chat was sent.
-6. Startup output and 21 service log files were saved before teardown. The
-   temporary sign-in app was removed from the permitted development organisation.
-   Package-down and down both completed, and slot status reported free. The
-   one-run limit was honoured; no further fresh journey was attempted.
-
-The previous two installations stopped before claiming ownership: first at the
-old forwarder check, then at the old cookie-name assertion. Their corrected
-repeat had been NOT RUN after its admission budget expired. Those two corrections
-were retained and both checks passed in this run.
+   390 px. Normal sign-in passed the current Secure and HttpOnly cookie check.
+4. The signed-in member claimed ownership. A second claim was refused and cleared
+   the token field. People and groups confirmed the owner and applied permissions.
+5. The harness imported `approvePersona()` from the shared browser helper.
+   The person-facing survey steps and persona revision r2 approval passed.
+6. The browser continued with the assistant and saved a welcome answer. The
+   harness's direct read observed `completed`. The captured page still showed
+   “Checking completion of your saved answer…” and “Check completion”. The next
+   chat link did not appear before the existing browser timeout. The cause of
+   this fresh-page transition failure has not been proved.
+7. No provider was connected and no chat was sent. Setup was not rerun.
+8. Startup output and 21 service logs were saved before teardown. The temporary
+   sign-in app was removed from the permitted development organisation.
+   Package-down and down completed; slot status reported free.
 
 The package-up command used the documented local-only
 `OPENCRANE_ACCEPT_DEV_HOST_RISK=accepted-dev-box-366` switch. This accepts the
 known dev-box host protection gap; it is not a production host protection PASS.
-The free model stand-in was selected. No paid model call ran; external spending
-was zero euro cents. The fleet marker stayed set.
+The fleet marker stayed set. External model spending was zero euro cents.
 
 ## Observed conditions
 
 | Condition | Result |
 | --- | --- |
-| Fresh package installation and normal warm-up | PASS |
+| Fresh approved package installation and warm-up | PASS |
 | Organisation, exact callback and production settings | PASS |
 | Secure and HttpOnly session cookie with the current name | PASS |
 | Claim link and separate token printed once | PASS |
@@ -83,44 +99,54 @@ was zero euro cents. The fleet marker stayed set.
 | Member claims ownership once | PASS |
 | Second claim is refused and clears the token field | PASS |
 | Owner and applied permissions shown in People and groups | PASS |
+| Survey completed and persona revision r2 approved | PASS |
+| Welcome answer saved and direct read reports completion | PASS |
+| Newly saved welcome opens a new chat through the UI | FAIL |
+| Provider connected for member chats | NOT RUN |
 | Chat at 1280 px and 390 px | NOT RUN |
 | Rerun preserves live conversations and credentials | NOT RUN |
 | Owned package teardown and slot release | PASS |
 
-The unit tests cover identical reruns, but do not replace the missing live rerun
-and chat checks. Another authorised journey needs to handle the normal welcome
-survey before opening Settings. This run does not establish that it will pass.
+The previous packaged run stopped at the survey before these new steps.
+The earlier forwarder and cookie-name corrections were retained and passed again.
+No additional packaged attempt was made after this failure.
 
 ## Screenshots and logs
 
-These PNGs were visually checked for private content:
+These new PNGs were visually checked for private content:
 
-- [Organisation refusal at 1280 px](screenshots/wrong-organisation-1280.png).
-- [Organisation refusal at 390 px](screenshots/wrong-organisation-390.png).
-- [First owner claim accepted](screenshots/owner-claimed-1280.png).
-- [Second claim refused](screenshots/claim-reused-1280.png).
-- [Welcome survey where the harness stopped](screenshots/welcome-survey-1280.png).
+- [Approved persona at 1280 px](screenshots/approved-persona-1280.png).
+- [Welcome page where the packaged run stopped](screenshots/failed-first-owner.png).
+
+The [claim](screenshots/owner-claimed-1280.png),
+[second-claim refusal](screenshots/claim-reused-1280.png) and organisation refusals
+at [1280 px](screenshots/wrong-organisation-1280.png) and
+[390 px](screenshots/wrong-organisation-390.png) were captured again.
+The earlier [survey stop](screenshots/welcome-survey-1280.png) remains as history.
 
 [Small result summary](result.json). Raw files remain outside the repository:
-`package-prepare.log`, `package-up.log`, `package-check.log`, `live.log`,
-`package-down.log`, `down.log`, `status-after.log`, `admission.log`,
-`private-error.json` and the per-service log files. No failure.log was produced.
+`admission.log`, `dryrun-up.log`, `dryrun-browser.log`, `resume-dryrun.log`,
+`pending-attempt-resume-dryrun.log`, `package-prepare.log`, `package-up.log`,
+`package-check.log`, `live.log`, `private-error.json`, `package-down.log`,
+`down.log`, `status-after.log` and service logs. Earlier dry-run startup and
+membership failures have separate logs. No package failure.log was produced.
 
 ## Source checks and code cleanup
 
-This round changed evidence only. No product fix, dependency, event type,
-whole-stream read or lint limit was added. No assertion was weakened.
+The survey steps moved from `file-sharing-journey.ts` to `browser-persona.ts`.
+Both journeys reuse that helper. Its import starts no stack. The file-sharing
+journey keeps its screenshot check after approval. No application behaviour,
+dependency, event type, whole-stream read or lint limit changed this round.
+No assertion was weakened.
 
 - PASS: setup tests twice, 13 tests per run.
 - PASS: token and claim tests twice, 24 tests per run.
-- PASS: workspace, package and development-stack typechecks; event catalogue;
-  Knip; changelog. Knip reported two existing configuration hints.
-- PASS: ESLint on the changed server source. Package files were also supplied,
-  but the repository configuration ignores `infra`; those files were not linted.
-- PASS: Markdown; public privacy; secret scan; diff whitespace checks.
-- Local web build and tests: NOT RUN. No web source changed.
-
-Earlier source checks passed 135 package tests and the guard-strength probe:
-bypassing the shared public-settings guard failed all five development exception
-tests. The guard was restored and setup tests passed again. Those checks were
-not repeated this round. Hosted CI passed for the tested product commit.
+- PASS: workspace, package and dev-stack typechecks; event catalogue; Knip;
+  changelog. Knip reported two existing configuration hints.
+- PASS: ESLint on the changed server source. The repository configuration ignores
+  the changed infrastructure files, so ESLint on those files is NOT RUN.
+- PASS: Markdown, public privacy, secret scan and diff whitespace checks.
+- PASS: hosted CI for the tested source, including its web checks.
+- Local web build and web tests: NOT RUN as separate gates. The disposable normal
+  stack startup built the web app. The earlier 135 package tests and guard-strength
+  checks were not repeated this round.

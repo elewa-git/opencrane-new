@@ -1,70 +1,30 @@
 {
-  "journey": "FAIL",
-  "sourceSha": "e90a79b56c81b377f573d699ce66470d9b6158a6",
-  "slot": 1,
+  "result": "FAIL",
+  "source": "0dc6c3b6c8fed5555b5c7b5570200da7580777a7",
+  "packagedJourneys": 1,
+  "normalDryRunStarts": 3,
+  "dryRun": "PARTIAL",
   "conditions": {
-    "freshPackageInstall": "PASS",
-    "organisationAndProductionSettings": "PASS",
-    "separateClaimLinkAndTokenPrintedOnce": "PASS",
-    "differentOrganisationPin1280": "PASS",
-    "differentOrganisationPin390": "PASS",
-    "firstOwnerClaim": "PASS",
-    "secondClaimRefusal": "PASS",
+    "setup": "PASS",
+    "freshPackage": "PASS",
+    "organisationRefusalsBothWidths": "PASS",
+    "secureCookie": "PASS",
+    "ownerClaim": "PASS",
+    "secondClaimRefused": "PASS",
+    "ownerPermissions": "PASS",
+    "surveyAndPersonaApproval": "PASS",
+    "welcomeAnswerSaved": "PASS",
+    "serverWelcomeCompletion": "PASS",
+    "freshWelcomeUiTransition": "FAIL",
+    "providerConnection": "NOT RUN",
     "chat1280": "NOT RUN",
     "chat390": "NOT RUN",
-    "liveRerunPreservesDataAndCredentials": "NOT RUN",
-    "secureHostSessionCookie": "PASS",
-    "appliedOwnerPermissions": "PASS"
+    "setupRerunPreservation": "NOT RUN",
+    "temporarySignInAppRemoved": "PASS",
+    "packageRemoved": "PASS",
+    "slotReleased": "PASS"
   },
-  "attempts": [
-    {
-      "number": 1,
-      "journey": "FAIL",
-      "reason": "Harness omitted the forwarder target identity",
-      "browser": "NOT RUN",
-      "teardown": "PASS"
-    },
-    {
-      "number": 2,
-      "journey": "FAIL",
-      "reason": "Harness sign-in assertion; legacy cookie name assumption",
-      "teardown": "PASS"
-    },
-    {
-      "number": 3,
-      "journey": "NOT RUN",
-      "reason": "DEV_STACK_DIR ownership refusals; combined admission wait reached two hours"
-    },
-    {
-      "number": 4,
-      "journey": "FAIL",
-      "reason": "Harness expected Settings before completing or skipping the welcome survey",
-      "firstOwnerClaim": "PASS",
-      "secondClaimRefusal": "PASS",
-      "chat1280": "NOT RUN",
-      "chat390": "NOT RUN",
-      "liveRerun": "NOT RUN",
-      "teardown": "PASS"
-    }
-  ],
-  "hostChecks": [
-    {
-      "freeDiskBytes": 124021280768,
-      "diskPressure": false
-    },
-    {
-      "freeDiskBytes": 119445786624,
-      "diskPressure": false
-    },
-    {
-      "freeDiskBytes": 116971167744,
-      "diskPressure": false
-    }
-  ],
-  "localHostRiskOverride": "accepted-dev-box-366",
-  "externalModelSpendCents": 0,
-  "publishedScreenshotsVisuallyChecked": true,
-  "correctedJourneysThisRound": 1,
-  "admissionWaitMinutes": 86,
-  "serviceLogFilesSavedBeforeTeardown": 21
+  "modelSpendCents": 0,
+  "serviceLogFilesSaved": 21,
+  "stopReason": "The single packaged run failed; the last rework round is exhausted."
 }
