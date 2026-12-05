@@ -1,4 +1,4 @@
-import { initialQualificationFixture } from './support/initial-qualification.ts';
+import { personalMemoryKeysFixture } from './support/personal-memory-keys.ts';
 import { afterEach, expect, it, vi } from 'vitest';
 import { readEventAt, type AppendCommand, type StoredEvent } from '@opencrane/event-store';
 import { event as fixtureEvent, countReads, expectNoWholeReads, natsFixture } from '@opencrane/event-store/testing';
@@ -323,11 +323,11 @@ vi.mock('node:fs', filesystem);
 vi.mock('node:child_process', processes);
 async function qualifiedStart(change: string) {
   await setup();
-  const deployment = await initialQualificationFixture();
+  const keys = personalMemoryKeysFixture();
   const selected = await requiredExecutionMode('personal', undefined, 'test');
   expect(selected).toBe('restricted');
-  if (change === 'withdrawn') deployment.remove();
-  if (change === 'foreign') deployment.changeInstallation();
+  if (change === 'withdrawn') keys.remove();
+  if (change === 'public') keys.remove();
   const mode = change === 'disagreement' ? 'memory_free' : selected;
   const request = { ...input, executionMode: mode };
   if (change !== 'none') {
@@ -341,16 +341,16 @@ async function qualifiedStart(change: string) {
     data: { ...event('next-private', 'conversation-chat', 'message.posted').data,
       conversationId: 'chat', authorId: 'alice', authorKind: 'human', contentType: 'text' } };
   await nats.seed([next]);
-  await expect(turnCommand(nats.store, context, { ...request, turnId: 'next-private' }))
-    .rejects.toThrow('Private thread reused');
+  expect(await turnCommand(nats.store, context, { ...request, turnId: 'next-private' }))
+    .toMatchObject({ executionMode: 'restricted', threadId: 'thread' });
 }
-it.each(['none', 'withdrawn', 'foreign', 'disagreement'])(
-  'checks personal qualification at selection and admission: %s', qualifiedStart);
+it.each(['none', 'withdrawn', 'public', 'disagreement'])(
+  'checks private Memory keys at selection and admission: %s', qualifiedStart);
 async function explicitMemoryFree() {
   await setup();
-  const deployment = await initialQualificationFixture();
+  const keys = personalMemoryKeysFixture();
   expect(await requiredExecutionMode('personal', 'memory_free', 'test')).toBe('memory_free');
-  deployment.remove();
+  keys.remove();
   expect(await requiredExecutionMode('personal', undefined, 'test')).toBe('memory_free');
   await expect(turnCommand(nats.store, context, { ...input, executionMode: 'restricted' }))
     .rejects.toThrow('Execution mode mismatch');

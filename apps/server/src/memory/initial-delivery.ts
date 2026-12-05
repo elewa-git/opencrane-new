@@ -10,8 +10,7 @@ import { approvalActivity, changesDecisionActivity, confirmDecisionAccess,
   type MemoryContext } from '@opencrane/models';
 import { readChatFacts } from '../chat/chat-summary.ts';
 import { creationEvent } from '../chat/private-session.ts';
-import { readDeploymentQualification } from
-  '../../../../scripts/private-memory-qualification/deployment.ts';
+import { personalMemoryReadiness } from './package-readiness.ts';
 import { scopeFor, type MemoryOptions } from './access.ts';
 import { initialMemoryAccess, refuseInitialMemory } from './initial-access.ts';
 import { memorySnapshot } from './reads.ts';
@@ -21,9 +20,9 @@ type Identity = Pick<MemoryContext, 'silo' | 'requester' | 'assistant' | 'comput
   'generation' | 'conversation' | 'turn' | 'thread'>;
 type RecordEvent = z.infer<typeof memoryContextRecordedEventSchema>;
 
-async function requireQualification(silo: string, runId: string) {
-  const current = await readDeploymentQualification(silo);
-  if (current.runId !== runId) {
+async function requirePrivateKeys(options: MemoryOptions, directoryId: string) {
+  const current = await personalMemoryReadiness(options.keyDirectory);
+  if (current.directoryId !== directoryId) {
     throw new LoadedMemoryRefused();
   }
   return current.confirm;
@@ -54,8 +53,8 @@ export async function prepareInitialMemory(options: MemoryOptions, identity: Ide
   try {
     const access = await initialMemoryAccess(options, identity.requester, deadline);
     if (unexpectedArguments.length !== 0) throw new LoadedMemoryRefused();
-    const measured = await readDeploymentQualification(options.silo);
-    const qualification = measured.runId;
+    const measured = await personalMemoryReadiness(options.keyDirectory);
+    const keyDirectoryId = measured.directoryId;
     const scope = scopeFor(options.silo, 'person', identity.requester);
     const parsed = requestFor(identity, scope.scopeId);
     await memoryRights(options.store, options.binding, identity, parsed, deadline,
@@ -95,7 +94,7 @@ export async function prepareInitialMemory(options: MemoryOptions, identity: Ide
       additions: preview.references, byteCount: preview.bytes, hasOmissions: preview.hasOmissions };
     const loaded = recordEvent(options.silo, loadedData);
     const binding = structuredClone(identity);
-    const selection = { scope, snapshot, loaded, qualification, binding };
+    const selection = { scope, snapshot, loaded, keyDirectoryId, binding };
     await appendInitialRecord(options, selection, prepared, access, deadline);
     const commands = initialCommands(options, selection, prepared.id, preview.block);
     preview.block = '';
@@ -107,7 +106,7 @@ export async function prepareInitialMemory(options: MemoryOptions, identity: Ide
 
 type Selection = { scope: ReturnType<typeof scopeFor>;
   snapshot: Awaited<ReturnType<typeof memorySnapshot>>; loaded: RecordEvent;
-  qualification: string; binding: Identity };
+  keyDirectoryId: string; binding: Identity };
 
 function initialCommands(options: MemoryOptions, selection: Selection, preparedId: string,
   retainedBlock: string | undefined) {
@@ -169,8 +168,8 @@ function initialCommands(options: MemoryOptions, selection: Selection, preparedI
 async function appendInitialRecord(options: MemoryOptions, selection: Selection,
   event: RecordEvent, permissions: Awaited<ReturnType<typeof initialMemoryAccess>>,
   deadline: number, preparedId?: string) {
-  const { binding, scope, snapshot, loaded, qualification } = selection;
-  await requireQualification(options.silo, qualification);
+  const { binding, scope, snapshot, loaded, keyDirectoryId } = selection;
+  await requirePrivateKeys(options, keyDirectoryId);
   // Load conversation and supporting history before starting the short write check.
   const parsed = requestFor(binding, scope.scopeId);
   const activity = await approvalActivity(options.store, options.silo, binding.assistant,
@@ -212,7 +211,7 @@ async function appendInitialRecord(options: MemoryOptions, selection: Selection,
   const fresh = Object.assign(confirmAccess, access);
   async function confirm() {
     await permissions.confirm();
-    await requireQualification(options.silo, qualification);
+    await requirePrivateKeys(options, keyDirectoryId);
     await rights.confirm(fresh.deadline);
     await memory.confirm(fresh);
     const current = await memorySnapshot(options, scope);
@@ -221,11 +220,11 @@ async function appendInitialRecord(options: MemoryOptions, selection: Selection,
     }
     await fresh();
     await permissions.confirm();
-    const confirmQualification = await requireQualification(options.silo, qualification);
-    // Check access after the deployment read, then check its protected files without waiting.
+    const confirmKeys = await requirePrivateKeys(options, keyDirectoryId);
+    // Check access after the key check, then check the private key files without waiting.
     await permissions.confirm();
     await fresh();
-    confirmQualification();
+    confirmKeys();
   }
   await confirm();
   event.time = new Date().toISOString();
@@ -241,7 +240,7 @@ async function appendInitialRecord(options: MemoryOptions, selection: Selection,
 async function confirmInitialRelease(options: MemoryOptions, selection: Selection,
   permissions: Awaited<ReturnType<typeof initialMemoryAccess>>, deadline: number,
   release: () => void | Promise<void>) {
-  const { binding, scope, loaded, qualification } = selection;
+  const { binding, scope, loaded, keyDirectoryId } = selection;
   const activity = await approvalActivity(options.store, options.silo, binding.assistant,
     binding.conversation, binding.turn, deadline);
   const chat = await readChatFacts(options.store, options.silo, binding.conversation, binding.turn);
@@ -274,7 +273,7 @@ async function confirmInitialRelease(options: MemoryOptions, selection: Selectio
   const access = { include: includeAccess, head: authority.head, deadline: authority.deadline };
   const fresh = Object.assign(confirmAccess, access);
   const before = await options.store.head(undefined, fresh.deadline);
-  const confirmQualification = await requireQualification(options.silo, qualification);
+  const confirmKeys = await requirePrivateKeys(options, keyDirectoryId);
   await permissions.confirm();
   await rights.confirm(fresh.deadline);
   await memory.confirm(fresh);
@@ -284,7 +283,7 @@ async function confirmInitialRelease(options: MemoryOptions, selection: Selectio
   if (changed) {
     throw new LoadedMemoryRefused();
   }
-  confirmQualification();
+  confirmKeys();
   if (performance.now() >= fresh.deadline) {
     throw new LoadedMemoryRefused();
   }

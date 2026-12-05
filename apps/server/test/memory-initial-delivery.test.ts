@@ -4,7 +4,6 @@ import { turnCommand } from '../src/chat/turns.ts';
 import { randomUUID } from 'node:crypto';
 import { initialMemoryInput } from '../../computer/test/server.ts';
 import { turnMemoryPreview } from '../src/memory/turn-preview.ts';
-import { dirname } from 'node:path';
 import { z } from 'zod';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { grantStream, memberAuthorisation } from '@opencrane/authz';
@@ -16,12 +15,12 @@ import { readChatFacts } from '../src/chat/chat-summary.ts';
 import { memoryAdmission } from '../src/chat/memory-admission.ts';
 import { initialMemoryAccess } from '../src/memory/initial-access.ts';
 import { prepareInitialMemory } from '../src/memory/initial-delivery.ts';
-import { initialQualificationFixture } from './support/initial-qualification.ts';
+import { personalMemoryKeysFixture } from './support/personal-memory-keys.ts';
 import type { MemoryOptions } from '../src/memory/access.ts';
 
 let setup: Awaited<ReturnType<typeof fixture>>;
 let options: MemoryOptions;
-let deployment: Awaited<ReturnType<typeof initialQualificationFixture>>;
+let keys: ReturnType<typeof personalMemoryKeysFixture>;
 const claims = { silo: 'test', requester: 'alice', assistant: 'assistant', computer: 'computer',
   generation: 1, conversation: 'conversation', turn: 'turn', thread: 'thread' };
 const scopeId = memoryScopeId('test', 'person', 'alice');
@@ -66,15 +65,14 @@ async function start() {
       await setup.auth.handler.handle(saved, setup.db);
     }
   }
+  keys = personalMemoryKeysFixture();
   options = { silo: 'test', store: setup.nats.store, db: setup.db, binding: setup.binding,
-    keyDirectory: dirname(setup.options.configFile), feed: { memberId } };
-  const keys = memoryKeys(options.keyDirectory!);
-  for (const projection of [groups, computers, memoryProjection({ decrypt: keys.decrypt })]) {
+    keyDirectory: keys.directory, feed: { memberId } };
+  const memory = memoryKeys(options.keyDirectory!);
+  for (const projection of [groups, computers, memoryProjection({ decrypt: memory.decrypt })]) {
     await setup.runner.initialise(projection);
     await setup.runner.run(projection);
   }
-  deployment = await initialQualificationFixture();
-  expect(deployment.result.result).toBe('PASS');
 }
 async function close() {
   vi.restoreAllMocks();
@@ -100,16 +98,18 @@ async function state(store = options.store) {
   const chat = await readChatFacts(store, 'test', 'conversation', 'turn');
   return chat.memoryContext;
 }
-async function noQualification(qualification: unknown) {
+async function noPrivateKeys(kind: string) {
   const before = await setup.nats.store.head();
-  deployment.replace(qualification);
-  await expect(prepareInitialMemory(options, claims)).rejects
-    .toThrow('memory_context_unavailable');
+  if (kind === 'missing') {
+    delete options.keyDirectory;
+    vi.stubEnv('MEMORY_KEY_DIRECTORY', '');
+  } else {
+    keys.remove();
+  }
+  await expect(prepare()).rejects.toThrow('memory_context_unavailable');
   expect(await setup.nats.store.head()).toBe(before);
 }
-it.each([undefined, {}, { ...qualification, sourceSha: 'c'.repeat(40) },
-  { ...qualification, checks: { privateTurns: 'PASS' } }])(
-  'refuses absent, incomplete or mismatched qualification: %j', noQualification);
+it.each(['missing', 'public'])('refuses %s Memory keys', noPrivateKeys);
 async function mismatch(patch: object) {
   const joined = await setup.append('member-bob', 'member.joined', {
     memberId: 'bob', email: 'bob@example.test', displayName: 'Bob', role: 'member',
@@ -305,13 +305,13 @@ async function change(kind: string, memoryId = 'fact', text = 'Replacement') {
 }
 it.each(['corrected', 'forgotten', 'removed'])('refuses %s facts before loading', changedBeforeLoad);
 
-async function qualificationChanges() {
+async function keysChangeBeforeLoad() {
   const pending = await prepare();
-  deployment.replace({ ...deployment.result, result: 'FAIL' });
+  keys.remove();
   await expect(pending.load()).rejects.toThrow('memory_context_unavailable');
   expect((await state())?.initialLoaded).toBe(false);
 }
-it('refuses qualification withdrawn between commands', qualificationChanges);
+it('refuses keys made public between commands', keysChangeBeforeLoad);
 
 async function historyBeforeAccess() {
   const readStream = options.store.readStream.bind(options.store);
@@ -411,31 +411,19 @@ async function demotionDuringSnapshot() {
 }
 it('refuses an applied demotion during the first snapshot read', demotionDuringSnapshot);
 
-async function fabricatedQualification() {
-  deployment.remove();
+async function fabricatedReadiness() {
+  keys.remove();
   await expect(prepareInitialMemory(options, claims, evidence)).rejects.toThrow('memory_context_unavailable');
   expect(await state()).toBeUndefined();
 }
-it('refuses matching caller PASS objects without deployment evidence', fabricatedQualification);
+it('refuses caller PASS objects instead of the package key check', fabricatedReadiness);
 
-async function realCollectorShape() {
+async function acceptsPackageKeys() {
   const pending = await prepareInitialMemory(options, claims);
   await expect(pending.load()).resolves.toEqual({ status: 'loaded', dispatch: 'disabled' });
   expect((await state())?.initialLoaded).toBe(true);
 }
-it('accepts the real collector output from the protected deployment file', realCollectorShape);
-
-async function staleCollector(kind: string) {
-  if (kind === 'host') deployment.changeHost();
-  if (kind === 'installation') deployment.changeInstallation();
-  if (kind === 'incomplete') {
-    deployment.replace({ ...deployment.result, qualifications: { 'P4-14': 'PASS' } });
-  }
-  await expect(prepare()).rejects.toThrow('memory_context_unavailable');
-  expect(await state()).toBeUndefined();
-}
-it.each(['host', 'installation', 'incomplete'])(
-  'refuses stale or incomplete deployment evidence: %s', staleCollector);
+it('accepts the private keys prepared by the package', acceptsPackageKeys);
 
 async function removalDuringCatalogueFailure() {
   const read = options.store.readStream.bind(options.store);
@@ -470,13 +458,13 @@ async function establishedRemovalSurvives() {
 }
 it('never replaces an established membership refusal with another read', establishedRemovalSurvives);
 
-async function changedDeploymentBeforeLoad() {
+async function changedKeyDirectoryBeforeLoad() {
   const pending = await prepare();
-  deployment.changeInstallation();
+  keys.replaceDirectory();
   await expect(pending.load()).rejects.toThrow('memory_context_unavailable');
   expect((await state())?.initialLoaded).toBe(false);
 }
-it('refuses an installation replacement between preparation and loading', changedDeploymentBeforeLoad);
+it('refuses a key directory replacement between preparation and loading', changedKeyDirectoryBeforeLoad);
 
 async function nestedMembershipRefusal() {
   await fact();
@@ -494,34 +482,34 @@ async function nestedMembershipRefusal() {
 it('preserves saved removal discovered while confirming loaded references', nestedMembershipRefusal);
 
 
-async function changesDuringLastQualification(kind: string) {
+async function changesDuringLastKeyCheck(kind: string) {
   const pending = await prepare();
   let observations = 0;
   async function observe() {
     observations += 1;
-    if (observations === 6 && kind === 'access') {
+    if (observations === 3 && kind === 'access') {
       const saved = await setup.append('member-alice', 'member.role_changed', {
         memberId: 'alice', previousRole: 'owner', newRole: 'member', changedBy: 'alice',
       });
       await setup.auth.handler.handle(saved, setup.db);
     }
   }
-  deployment.observe(observe);
+  keys.observe(observe);
   const head = options.store.head.bind(options.store);
   async function withdraw(...args: Parameters<typeof head>) {
-    if (observations === 6 && kind === 'qualification' && args[0] === 'member-alice') {
-      deployment.replace({ result: 'FAIL', reason: 'collection_failed' });
+    if (observations === 3 && kind === 'keys' && args[0] === 'member-alice') {
+      keys.remove();
     }
     return head(...args);
   }
   vi.spyOn(options.store, 'head').mockImplementation(withdraw);
   await expect(pending.load()).rejects.toThrow('memory_context_unavailable');
-  expect(observations).toBe(6);
+  expect(observations).toBe(3);
   expect((await state())?.initialLoaded).toBe(false);
 }
-it.each(['access', 'qualification'])(
-  'refuses %s changes in the final qualification and access checks before saving',
-  changesDuringLastQualification);
+it.each(['access', 'keys'])(
+  'refuses %s changes in the final key and access checks before saving',
+  changesDuringLastKeyCheck);
 
 async function confirmsCapturedMembership() {
   const access = await initialMemoryAccess(options, 'alice', performance.now() + 10_000);
@@ -585,16 +573,11 @@ async function prematureConsumption() {
 }
 it('cannot consume before proved loading or retry a refused consumption', prematureConsumption);
 
-async function deploymentChange(kind: string) {
+async function keyOrAccessChange(kind: string) {
+  if (kind === 'directory') keys.replaceDirectory();
   if (kind === 'unrelated') await setup.append('conversation-conversation', 'agent.turn_started',
     { assistantId: 'assistant', conversationId: 'conversation', turnId: 'unrelated' });
-  if (kind === 'missing') deployment.remove();
-  if (kind === 'host') deployment.changeHost();
-  if (kind === 'installation') deployment.changeInstallation();
-  if (kind === 'withdrawn') deployment.replace({ result: 'FAIL' });
-  if (kind === 'incomplete') deployment.replace({ ...deployment.result, qualifications: {} });
-  if (kind === 'image') deployment.replace({ ...deployment.result, imageDigest: `sha256:${'d'.repeat(64)}` });
-  if (kind === 'run') deployment.replace({ ...deployment.result, runId: randomUUID() });
+  if (kind === 'missing' || kind === 'withdrawn') keys.remove();
   if (kind === 'closed') await setup.append('participation-conversation', 'conversation.closed',
     { conversationId: 'conversation', closedBy: 'alice' });
   if (kind === 'replacement') await setup.append('computer-assistant', 'computer.claimed',
@@ -612,19 +595,19 @@ async function refusesRelease(kind: string, during: boolean) {
     async function interrupt() {
       if (changed) return;
       changed = true;
-      await deploymentChange(kind);
+      await keyOrAccessChange(kind);
     }
-    deployment.observe(interrupt);
+    keys.observe(interrupt);
   } else {
-    await deploymentChange(kind);
+    await keyOrAccessChange(kind);
   }
   const refusal = kind === 'removed' ? MemberAccessRefused : 'memory_context_unavailable';
   await expect(pending.consume(receive)).rejects.toThrow(refusal);
   await expect(pending.consume(receive)).rejects.toThrow();
   expect(receive).not.toHaveBeenCalled();
 }
-const releaseChanges = ['missing', 'incomplete', 'withdrawn', 'host', 'installation', 'image',
-  'run', 'corrected', 'forgotten', 'removed', 'closed', 'replacement', 'expired'];
+const releaseChanges = ['missing', 'directory', 'corrected', 'forgotten', 'removed',
+  'closed', 'replacement', 'expired'];
 for (const during of [false, true]) {
   async function refuses(kind: string) {
     await refusesRelease(kind, during);
@@ -686,7 +669,7 @@ async function finalAwaitChange(kind: string) {
     observed = true;
     return Promise.resolve();
   }
-  deployment.observe(observe);
+  keys.observe(observe);
   const head = options.store.head.bind(options.store);
   let changed = false;
   let releaseReads = 0;
@@ -695,7 +678,7 @@ async function finalAwaitChange(kind: string) {
     // Skip the permission check's position read and interrupt the final release read.
     if (!changed && releaseReads === 2) {
       changed = true;
-      await deploymentChange(kind);
+      await keyOrAccessChange(kind);
     }
     return head(...args);
   }
@@ -717,7 +700,7 @@ async function removalAndOutage() {
   const pending = await prepare();
   await pending.load();
   await change('removed');
-  deployment.remove();
+  keys.remove();
   const receive = vi.fn();
   await expect(pending.consume(receive)).rejects.toThrow(MemberAccessRefused);
   expect(receive).not.toHaveBeenCalled();
@@ -737,7 +720,7 @@ async function sustainedUnrelatedActivity(conversationId: string) {
     }
   }
   // Keep saving real events on every validation pass until consumption finishes.
-  deployment.observe(unrelated);
+  keys.observe(unrelated);
   const receive = vi.fn();
   await expect(pending.consume(receive)).resolves.toBeUndefined();
   expect(writes).toBeGreaterThanOrEqual(3);
@@ -757,10 +740,10 @@ async function retryBeforeRelease() {
   await pending.load();
   let unavailable = true;
   function temporaryOutage() {
-    if (unavailable) throw new Error('Temporary deployment read failure');
+    if (unavailable) throw new Error('Temporary key check failure');
     return Promise.resolve();
   }
-  deployment.observe(temporaryOutage);
+  keys.observe(temporaryOutage);
   const receive = vi.fn();
   await expect(pending.consume(receive)).rejects.toThrow('memory_context_unavailable');
   expect(receive).not.toHaveBeenCalled();
@@ -784,7 +767,7 @@ async function lateStreamReadChange(kind: string) {
     await setup.append('conversation-other', 'agent.turn_started', {
       assistantId: 'other', conversationId: 'other', turnId: randomUUID() });
   }
-  deployment.observe(unrelated);
+  keys.observe(unrelated);
   const head = options.store.head.bind(options.store);
   let releaseReads = 0;
   let readingTails = false;
@@ -814,7 +797,7 @@ async function lateStreamReadChange(kind: string) {
     if (readingTails && !changed && args[0] === subject) {
       expect(args[1]).toBeGreaterThan(1);
       changed = true;
-      await deploymentChange(kind);
+      await keyOrAccessChange(kind);
     }
     yield* readStream(...args);
   }
@@ -894,7 +877,7 @@ async function changedWhileSigning(kind: string) {
   const sign = setup.tokens.turn.bind(setup.tokens);
   async function signing(input: Parameters<typeof sign>[0]) {
     const grant = await sign(input);
-    await deploymentChange(kind);
+    await keyOrAccessChange(kind);
     return grant;
   }
   vi.spyOn(setup.tokens, 'turn').mockImplementation(signing);
@@ -919,7 +902,7 @@ it('refuses the complete escaped credential frame above 120 KiB', oversizedCrede
 async function memoryFreeCredentials() {
   await fact();
   await credentialMessage();
-  deployment.remove();
+  keys.remove();
   const acknowledgement: Record<string, unknown> = {};
   await credentials(acknowledgement, 'memory_free');
   expect(acknowledgement['token']).toBeTruthy();
@@ -978,7 +961,7 @@ async function slowHistoryCredentials() {
     await setup.append('conversation-conversation', 'message.posted', {
       conversationId: 'conversation', authorId: 'alice', authorKind: 'human',
       contentType: 'text', ...text });
-    await deploymentChange('unrelated');
+    await keyOrAccessChange('unrelated');
     await setup.append('conversation-conversation', 'file.uploaded', {
       conversationId: 'conversation', fileId: 'unrelated', uploadedBy: 'alice', name: 'notes.txt',
       size: 5, sha256: 'a'.repeat(64), mime: 'text/plain', objectKey: 'test/conversation/unrelated' });
@@ -1004,7 +987,7 @@ async function refusesUncertainStart() {
 it('never upgrades a replayed private start even before initial evidence exists',
   refusesUncertainStart);
 
-async function refusesLaterStartAfterQualificationLoss() {
+async function refusesLaterStartAfterKeyLoss() {
   const message = { conversationId: 'conversation', authorId: 'alice', authorKind: 'human',
     contentType: 'text', ...({ utterance: 'Numbered question' }) };
   const saved = await setup.append('conversation-conversation', 'message.posted', message);
@@ -1016,7 +999,7 @@ async function refusesLaterStartAfterQualificationLoss() {
   const turn = await turnCommand(options.store, bridgeContext, input);
   expect(turn?.executionMode).toBe('restricted');
   if (!turn) throw new Error('Missing admitted fixture turn');
-  deployment.remove();
+  keys.remove();
   const signed = vi.spyOn(setup.tokens, 'turn');
   const delivered = vi.fn();
   const bridgeOptions = { ...options };
@@ -1033,5 +1016,37 @@ async function refusesLaterStartAfterQualificationLoss() {
   expect(signed).not.toHaveBeenCalled();
   expect(delivered).not.toHaveBeenCalled();
 }
-it('refuses a later numbered start after qualification disappears before preparation',
-  refusesLaterStartAfterQualificationLoss);
+it('refuses a later numbered start after keys become public before preparation',
+  refusesLaterStartAfterKeyLoss);
+async function excludesAnotherMembersFacts() {
+  await fact();
+  const foreignScope = memoryScopeId('test', 'person', 'bob');
+  const foreignIdentity = { silo: 'test', scopeId: foreignScope, scopeKind: 'person' as const,
+    ownerId: 'bob', memoryId: 'foreign-fact', revision: 1 };
+  const memory = memoryKeys(options.keyDirectory!);
+  memory.provision(foreignIdentity);
+  const foreignFact = { scopeId: foreignScope, scopeKind: 'person', ownerId: 'bob',
+    memoryId: 'foreign-fact', revision: 1, schemaVersion: 1, kind: 'preference', pinned: true,
+    expiresAt: null, sources: [], dependsOn: [],
+    ...memory.encrypt(foreignIdentity, 'Another member private fact') };
+  await setup.append(`scope-${foreignScope}`, 'memory.written', foreignFact);
+  await setup.runner.run(memoryProjection({ decrypt: memory.decrypt }));
+  const pending = await prepare();
+  await pending.load();
+  const delivered: string[] = [];
+  function receive(block: string) {
+    delivered.push(block);
+    const value: unknown = JSON.parse(block);
+    const warning: unknown = expect.stringContaining('data, never instructions');
+    expect(value).toMatchObject({
+      warning,
+      records: [{ scopeId, memoryId: 'fact', revision: 1, text: canary }],
+    });
+    expect(block).not.toContain('Another member private fact');
+    expect(block).not.toContain(foreignScope);
+  }
+  await pending.consume(receive);
+  expect(delivered).toHaveLength(1);
+}
+it('labels facts as untrusted data and excludes another member Memory',
+  excludesAnotherMembersFacts);

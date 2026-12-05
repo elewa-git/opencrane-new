@@ -1,0 +1,25 @@
+import { lstatSync } from 'node:fs';
+import { lstat } from 'node:fs/promises';
+import { checkMemberKeyFiles, memoryKeys } from '@opencrane/projections';
+import { LoadedMemoryRefused } from '@opencrane/models';
+
+// Check the same private directory and owner-only files that the package prepares.
+// Never create a key or change its permissions while admitting a turn.
+export async function personalMemoryReadiness(directory = process.env['MEMORY_KEY_DIRECTORY']?.trim()) {
+  if (!directory) {
+    throw new LoadedMemoryRefused();
+  }
+  const keyDirectory = directory;
+  const expected = await lstat(keyDirectory);
+  function confirm() {
+    const current = lstatSync(keyDirectory);
+    if (!current.isDirectory() || current.uid !== process.getuid?.()
+      || current.dev !== expected.dev || current.ino !== expected.ino) {
+      throw new LoadedMemoryRefused();
+    }
+    memoryKeys(keyDirectory);
+    checkMemberKeyFiles(keyDirectory);
+  }
+  confirm();
+  return { directoryId: `${expected.dev}:${expected.ino}`, confirm };
+}

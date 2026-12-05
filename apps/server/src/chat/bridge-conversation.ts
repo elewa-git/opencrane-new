@@ -21,7 +21,7 @@ import { requiredExecutionMode, TurnAdmissionRejected, type ExecutionMode } from
 import { chatHistory } from './commands.ts';
 import { agentSession } from './reports.ts';
 import type { ChatOptions } from './routes.ts';
-import { buildTurnTools, buildRecallOffer, mayOfferTurnTools, toolsForMessage, type TurnDelivery }
+import { buildTurnTools, toolsForMessage, type TurnDelivery }
   from './turn-tools.ts';
 import { cleanClosedConversation, recoverTerminalTurns,
   type CloseCleanupCursor } from './close-cleanup.ts';
@@ -429,15 +429,14 @@ async function toolsForTurn(options: WatchOptions, turn: ReturnType<typeof turnM
   const conversation = { contextKind };
   const configuration = sessionConfiguration({ conversation, assistantKind: kind,
     requestedMode: mode, memoryEnabled: mode === 'restricted' });
-  const recall = configuration.tools === 'memory_only';
   if (!options.binding || typeof turn.requesterId !== 'string') {
     return [];
   }
-  if (!recall && (!mayOfferTurnTools(kind, mode, true) || !options.catalogue)) {
+  if (configuration.tools !== 'reviewed_mcp' || !options.catalogue) {
     return [];
   }
 
-  const catalogueRows = recall ? [] : await options.catalogue!.rows(options.silo);
+  const catalogueRows = await options.catalogue.rows(options.silo);
   const readers = turnToolReaders({ ...options, binding: options.binding });
   const serializedMessageBytes = Buffer.byteLength(JSON.stringify(turn), 'utf8');
   function serverReference(row: (typeof catalogueRows)[number]) {
@@ -453,9 +452,6 @@ async function toolsForTurn(options: WatchOptions, turn: ReturnType<typeof turnM
     approvalWaiting,
     ...readers,
   };
-  if (recall) {
-    return buildRecallOffer(toolInput);
-  }
   return buildTurnTools(toolInput);
 }
 
