@@ -149,7 +149,8 @@
         </div>
       } @else if (state() === 'pending') {
         <div class="dock" role="status">
-          <p>Checking completion of your saved answer…</p>
+          <p>{{ stillSaving() ? 'Your answer is still saving. You can check again.'
+            : 'Checking completion of your saved answer…' }}</p>
           <button type="button" (click)="refresh()">Check completion</button>
         </div>
       } @else if (state() === 'completed') {

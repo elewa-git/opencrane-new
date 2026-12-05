@@ -49,6 +49,9 @@ export class WelcomeChat implements OnDestroy {
   protected readonly navigationOpener = viewChild<ElementRef<HTMLButtonElement>>('menuOpener');
   protected readonly assigned = signal<boolean | null>(null);
   protected readonly resumed = signal(false);
+  protected readonly stillSaving = signal(false);
+  private completionTimer: ReturnType<typeof setTimeout> | null = null;
+  private completionChecks = 0;
   private startedHere = false;
   private request = new AbortController();
   private commandId: string | null = null;
@@ -69,6 +72,7 @@ export class WelcomeChat implements OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.clearCompletionTimer();
     this.request.abort();
     this.clearPrivateWords();
   }
@@ -87,6 +91,7 @@ export class WelcomeChat implements OnDestroy {
 
   private denied(status: number): boolean {
     if (status !== 401 && status !== 403) return false;
+    this.clearCompletionTimer();
     this.request.abort();
     this.clearPrivateWords();
     this.commandId = null;
@@ -96,6 +101,7 @@ export class WelcomeChat implements OnDestroy {
   }
 
   private async load(changed = false): Promise<void> {
+    this.clearCompletionTimer();
     this.request.abort();
     const request = new AbortController();
     this.request = request;
@@ -146,9 +152,34 @@ export class WelcomeChat implements OnDestroy {
     else if (saved.status === 'completed') this.state.set('completed');
     else if (saved.status === 'completion_pending') this.state.set('pending');
     else this.state.set('active');
+    if (this.state() === 'pending') this.scheduleCompletionCheck();
+    else {
+      this.clearCompletionTimer();
+      this.completionChecks = 0;
+      this.stillSaving.set(false);
+    }
     if (saved.status === 'completed') {
       void this.archive.load(saved.welcomeId, this.request.signal);
     }
+  }
+
+  private scheduleCompletionCheck(): void {
+    if (this.completionChecks >= 6) {
+      this.stillSaving.set(true);
+      return;
+    }
+    this.completionTimer = setTimeout(this.checkCompletion.bind(this), 2500);
+  }
+
+  private checkCompletion(): void {
+    this.completionChecks += 1;
+    void this.load();
+  }
+
+  private clearCompletionTimer(): void {
+    if (this.completionTimer === null) return;
+    clearTimeout(this.completionTimer);
+    this.completionTimer = null;
   }
 
   protected listHref(): string {
@@ -293,6 +324,7 @@ export class WelcomeChat implements OnDestroy {
   }
 
   protected refresh(): void {
+    this.clearCompletionTimer();
     void this.load();
   }
 }
