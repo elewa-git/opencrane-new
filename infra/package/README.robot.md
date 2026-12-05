@@ -923,7 +923,7 @@ No promotion gate, approved inventory, runtime dependency or pin changes.
 `enabled: true` requires a plain DNS hostname and a Kubernetes TLS Secret name.
 This mode prepares production sign-in and token ownership only. It creates no
 Ingress, Gateway, LoadBalancer, NodePort or public listener. Every Service remains
-ClusterIP. The real address and certificate installer is deferred. The legacy
+ClusterIP. DNS, the HTTPS proxy and its certificate are configured by hand on the prepared host. The legacy
 `ingress`, `loadBalancer` and `funnel` flags always refuse, including in this mode.
 Never use Tailscale Funnel.
 
@@ -974,6 +974,65 @@ test hostname and a self-signed certificate, real sign-in in the test organisati
 chat at 1280 and 390 px, a wrong-organisation refusal and token reuse refusal.
 Source tests do not qualify this journey. Keep screenshots and safe logs before
 `package-down` and `down.sh` remove the slot.
+
+## Customer sign-in setup
+
+`setup.ts <values-file> <settings-file>` prepares the files consumed by `prepare.ts`
+and package preflight. It does not install a host, configure DNS, obtain a certificate
+or register an OIDC app. The prepared host supplies those parts and its existing
+package launcher. The [manual HTTPS guide](HTTPS.md) gives
+one Debian Nginx and Certbot path, using the private web forwarder as its upstream. The command uses no development-stack imports or provider APIs.
+
+The private JSON values already select `exposure.public.enabled: true`, the customer
+hostname and the manually managed TLS Secret name. Public Services remain refused.
+The settings JSON is an owned, regular mode-0600 file in an owned mode-0700 directory
+outside the checkout. It contains these existing package settings:
+
+```json
+{
+  "OIDC_ISSUER_URL": "https://identity.example.test",
+  "OIDC_EXPECTED_ORG_ID": "CUSTOMER_ORGANISATION_ID",
+  "OIDC_CLIENT_ID": "CUSTOMER_WEB_APP_ID",
+  "PACKAGE_OIDC_CLIENT_SECRET_FILE": "/private/customer-client-secret"
+}
+```
+
+The sign-in app registers exactly `https://<customer-host>/auth/callback` and
+`https://<customer-host>/` as its callback and sign-out addresses. Its private
+credential stays in the separate file; preparation applies the existing ownership
+and mode checks. Local qualification uses silo `dev`; another prepared host includes
+its `SILO_ID` in the settings JSON.
+
+Setup writes production mode, Secure cookies, both exact redirect addresses and
+`BOOTSTRAP_TOKEN_FILE` into the settings. The existing public-settings guard refuses
+development identity exceptions, even empty ones. Setup reuses the server's token
+generator. Only its expiring hash is saved as `bootstrap-token.json`, beside the
+settings file. `tenant-setup.json` records the checked settings for safe reruns.
+Neither file contains the token. Only a terminal receives the token and claim link,
+on separate lines, once. Capture and terminal recording must be disabled.
+
+An identical rerun reads and checks the existing files without rewriting them.
+Changed settings, concurrent setup and an incomplete setup with an existing hash
+are refused. No rerun rotates credentials or resets application data. If the first
+run is interrupted after token creation, an operator must investigate; setup does
+not replace that credential. Lost and expired tokens follow the existing server
+bootstrap procedure, and an existing owner always prevents another claim.
+
+On a claimed local slot, the ordinary package commands consume the generated files:
+`PACKAGE_PUBLIC_SETTINGS_FILE` names the same settings file for `prepare.ts` and
+`run.sh package-up --id <slot>`. Private preparation receives the values filename
+once, either as its argument or through `PACKAGE_VALUES_FILE`. A fresh package
+still requires exact-source CI image approvals. No public listener is added by
+these commands; the qualification browser uses the existing local HTTPS stand-in.
+
+The source checks run with `nice -n 10 node --experimental-strip-types --test
+infra/package/setup.test.ts`. They cover the pins, refused exceptions, safe reruns,
+changed settings, interruption and output capture. Terminal refusal tests check
+`organisation_missing`, `settings_file` and `setup_running` reason codes and safe
+messages. Each typed refusal retains its original cause. The structured logger
+writes to stderr and serialises only fixed classifications and system error codes;
+validation messages, stacks, private paths and settings are never logged. A setup
+lock left by an interrupted process needs operator inspection before removal.
 
 ## Pilot switch-over
 

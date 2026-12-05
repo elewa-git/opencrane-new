@@ -84,7 +84,7 @@ const chatDefaultFixture = `
 async function selectDefault() {
   const response = await fetch('/select-default', { method: 'POST' });
   document.querySelector('#status').textContent = response.ok
-    ? 'Change recorded. Check chat setup to read its current status.'
+    ? 'Chat default saved.'
     : 'The chat default is still applying. Select chat default again.';
 }
 </script>`;

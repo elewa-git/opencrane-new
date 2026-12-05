@@ -93,7 +93,7 @@ export async function selectChatDefault(page: Page, origin: string, providerId: 
   const chat = page.getByRole('region', { name: 'Member chat setup' });
   await chat.getByLabel('Chat model').selectOption(model);
   await chat.getByRole('button', { name: 'Select chat default', exact: true }).click();
-  const recorded = 'Change recorded. Check chat setup to read its current status.';
+  const recorded = 'Chat default saved.';
   await chat.getByText(recorded, { exact: true }).waitFor();
   return chat;
 }

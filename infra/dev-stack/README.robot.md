@@ -90,7 +90,8 @@ The wake fixture includes both helpers needed for an ordinary stand-in reply.
 With a fresh claimed slot 1 running, `DEV_STACK_ID=1 nice -n 10 xvfb-run --auto-servernum node
 --experimental-strip-types infra/dev-stack/file-sharing-journey.ts` checks both widths through Playwright.
 It uses headed Chromium on an isolated virtual display and waits for its PDF viewer
-to finish loading. It approves Aster through the survey page, or checks that the
+to finish loading. `browser-persona.ts` shares the survey and persona approval steps without starting a stack.
+The journey approves Aster through the survey page, or checks that the
 approved Aster persona remains in use after an interrupted run. It previews and
 downloads the deck and notes,
 and checks that sharing the antivirus test file produces a refusal. The script writes

@@ -27,25 +27,16 @@ flowchart LR
 
 ## What it is responsible for
 
-- Install the apps, core services, file store and private upload scanner together.
-- Replace the scanner with a newer approved virus list while the install runs.
-- Require reviewed images, matching source and accepted runtime licences.
-- Refuse unsafe host swap and crash dumps before Helm runs on any target node.
-- Check production sign-in before installation. Only the server reads its credential.
-- Keep package listeners private and check the demo route and listening process before switching pilot HTTPS.
-- Check ownership and the recorded cluster before installation, forwarding or cleanup.
-- Prepare databases, the event log and development sign-in.
-- Wait for events to be applied, test a backup and open sign-in before reporting ready.
-- Let the first person claim ownership with a one-time token in public-address mode.
-- Choose the stand-in model or private storage for a provider connected in Settings.
-- Keep the encryption keys for the welcome survey, persona and Memory on private storage.
-- Set the installation's public organisation name.
-- Give computers the private gateway address, short-lived passes and writable web storage.
-  Keep their root filesystem read-only.
-- Save scheduled backups of events, databases, uploaded files and encrypted member keys together.
-- Restore one complete pilot backup into empty storage and keep later Memory deletions.
-  Open authenticated reading only after current deletion evidence has passed its checks.
-- Update an owned pilot release and keep its storage and sign-in.
+- Install approved apps, computers, core services, file storage and upload scanning.
+- Check image licences, host protection, production sign-in and cluster ownership.
+- Keep listeners private and check the pilot route before switching HTTPS.
+- Prepare databases, the event log, sign-in settings and first-owner claims.
+- Wait for events, run a backup and check sign-in before reporting ready.
+- Keep member encryption keys and model provider credentials on private storage.
+- Give computers short-lived access, writable storage and read-only system files.
+- Refresh the scanner and update an owned pilot without losing data or sign-in.
+- Back up events, databases, files and encrypted keys together.
+- Restore into empty storage, applying later Memory deletions before opening reading.
 - Remove only the install owned by the claimed stack, including after interruption.
 
 Not built yet:
@@ -57,23 +48,17 @@ Not built yet:
 
 ## Processes it handles
 
-1. **A developer prepares an install.** They claim a spare stack and stop its ordinary
-   local services. Preparation records ownership and creates private settings for
-   the package in the chosen cluster.
-2. **The package starts.** Host, image and settings checks run before Helm installs anything.
-   The computer image is released separately from the website and server. Its
-   package pin must match the released computer template. On install and update,
-   Helm pulls the approved assistant computer image onto each
-   node that can run computers before it installs the apps. A failed pull stops the
-   install or update. A setup job prepares the databases and event log. Private development installs
-   create the test owner; public-address mode waits for a signed-in person to claim
-   ownership with a one-time token. Workers start an assistant's computer when needed.
-   Every install keeps routine read tables current so an admin can review a removal.
-   This does not turn on routine execution.
-   Before reporting ready, it waits for tables filled from events to catch up and for event delivery.
-   It runs one nightly backup, opens sign-in once and checks the computer image on every eligible node.
-   The server keeps survey, persona and Memory keys across restarts. The Memory
-   worker reads its keys to build the list of saved facts.
+1. **A developer prepares an install.** They claim a spare stack and stop its local services.
+   Preparation records ownership and creates private settings in the chosen cluster.
+2. **The package starts.** Host, image and settings checks run before Helm installs.
+   The separately released computer image must match its approved template and reach
+   every eligible node; failed pulls stop installation or update. Setup prepares the
+   databases, event log and development owner;
+   public-address mode waits for a signed-in person to claim with a one-time token.
+   Workers start computers when needed. Routine read tables support removal reviews;
+   routine execution stays off. Readiness checks events, backup, sign-in and images.
+   Survey, persona and Memory keys survive restarts on private storage.
+   The Memory worker uses its keys to build the list of saved facts.
 3. **An owner connects a model provider.** With `models.mode: provider`, they save
    its key in Settings, run the quoted test, select the chat model and switch on.
    Members can then get real replies. The default install keeps the stand-in.
@@ -88,35 +73,24 @@ Not built yet:
    A missing or changed cluster target stops forwarding.
 6. **A person uploads a file.** The server scans it before saving and sending it
    to the assistant. Infected files and files without a verified scan stay unavailable.
-7. **A host timer refreshes the scanner each day.** The operator installs the
-   timer for the running package. It checks the latest scanner image approved on
-   `main` and starts it alongside the old one. The old
-   scanner stays available while the replacement gets ready. The command reports
-   which image is serving or why the refresh stopped. The 24-hour limit still applies.
-8. **A backup runs.** The job stops writes, drains read tables and saves matching
-   events, databases and files. It waits for the read tables to catch up and checks
-   that saved events account for every stored file. It checks that writers stayed
-   stopped before services restart. It publishes the backup only after the stopped
-   services are ready again; a failed restart keeps maintenance active.
-   It encrypts the survey, persona and Memory keys with a separate backup key.
-   Operators keep readable Memory search text from the database backup in private storage.
+7. **A host timer refreshes the scanner each day.** It starts the latest approved
+   scanner beside the running one, then switches when the replacement is ready.
+   It reports the serving image or why the refresh stopped. The 24-hour limit still applies.
+8. **A backup runs.** It stops writes and saves matching events, databases, files and
+   encrypted member keys. It checks that every saved object has an event reference.
+   The backup becomes available only after services restart successfully.
+   Operators keep database backups, including readable Memory search text, private.
 9. **A developer restores a pilot.** An empty installation checks the backup and current
    Memory deletion evidence, returns the encrypted keys to private storage, and
    rebuilds tables and permissions, including add-on requests and personal tool choices.
    Members can read saved survey answers,
    personas, surviving facts and files. Missing keys or current deletion evidence
    keep the site closed. Workers and effects remain stopped.
-10. **An operator updates a pilot.** A new verified backup comes first. The approved
-   images replace the running images. Existing computers receive the current temporary
-   volumes and mounts, then restart with their saved home files.
-   Warm-up runs again before the update reports ready. A failed warm-up reports its step.
-   A computer that cannot become ready fails the update. A failed health check restores
-   the previous images, volumes and mounts while their scanner approval is valid.
-   An operator can resume an interrupted rollback using the saved update record.
-   New computer homes are kept. Fleet tasks cannot run either command.
-   An older pilot is updated before its scanner timer is installed.
-   An expired scanner can be replaced when its other approval checks pass and the
-   update brings a fresh scanner and the required file mount. Storage and sign-in stay in place.
+10. **An operator updates a pilot.** A verified backup comes first. Approved images
+   replace the apps and computers while storage and sign-in stay in place.
+   Every computer must become ready. A failed health check restores the previous
+   release while its scanner approval remains valid. Interrupted rollback can resume.
+   Fleet tasks cannot update or roll back the pilot.
 11. **A developer checks or removes an install.** Fresh checks verify chat, spending
    and unauthenticated refusal; cleanup checks ownership before removing a package.
    Provider journeys name failed steps and expected conditions, and refuse unreadable
@@ -139,6 +113,32 @@ Host crash dumps must never be saved. The checks only read host settings.
 The [host protection guide](README.robot.md#host-disk-protection) gives the exact
 settings, commands and explicit dev-box exception. That exception cannot authorise
 a remote host.
+
+### A customer address on a prepared host
+
+The prepared host has the package installer and a Zitadel web app registered in the
+customer's organisation. The
+[settings contract](README.robot.md#customer-sign-in-setup) describes its private files.
+
+1. The [manual HTTPS guide](HTTPS.md) connects the domain to the
+   host, obtains a certificate and forwards requests to the package. It uses Debian,
+   Nginx and Certbot. The package does not configure these parts.
+2. The sign-in app's callback and sign-out addresses match the domain exactly,
+   as shown in the settings contract.
+3. In a private terminal with recording disabled, setup prepares sign-in:
+
+   ```sh
+   node --experimental-strip-types infra/package/setup.ts "$PACKAGE_VALUES_FILE" \
+     "$PACKAGE_PUBLIC_SETTINGS_FILE"
+   ```
+
+   Setup sets production mode, Secure cookies and the exact HTTPS callback.
+   Setup prints a claim link and a separate one-time token.
+   Redirected output is refused. An identical rerun keeps settings and conversations
+   and prints no new token.
+4. A member of the customer's organisation opens the printed `/claim` link, signs in
+   and enters the token in the form. The token lasts for 24 hours and works once.
+   It never belongs in a URL, a log, a saved transcript or a screenshot.
 
 ## Where to read more
 

@@ -32,25 +32,44 @@ export async function readBootstrapToken(path: string) {
   } finally { await file.close(); }
 }
 
+export async function createBootstrapToken(tokenFile: string, silo: string) {
+  const directoryOptions = { recursive: true, mode: 0o700 };
+  await mkdir(dirname(tokenFile), directoryOptions);
+  await privateDirectory(tokenFile);
+  const tokenBytes = randomBytes(32);
+  const token = tokenBytes.toString('base64url');
+  const flags = constants.O_WRONLY | constants.O_CREAT | constants.O_EXCL | constants.O_NOFOLLOW;
+  const file = await open(tokenFile, flags, 0o600);
+  try {
+    const expiry = new Date(Date.now() + 86_400_000);
+    const expiresAt = expiry.toISOString();
+    const record = { silo, hash: sha256Hex(token), expiresAt };
+    // Save and sync only the hash before showing the token, so a crash cannot lose its record.
+    const recordText = JSON.stringify(record);
+    await file.writeFile(recordText);
+    await file.sync();
+  } finally {
+    await file.close();
+  }
+  return token;
+}
+
 async function installToken() {
   const path = process.env['BOOTSTRAP_TOKEN_FILE'];
   const silo = process.env['SILO_ID']?.trim();
-  if (!path || !silo || process.argv.length !== 2) throw new Error('Set BOOTSTRAP_TOKEN_FILE and SILO_ID; no arguments are accepted');
-  await mkdir(dirname(path), { recursive: true, mode: 0o700 });
-  await privateDirectory(path);
-  const token = randomBytes(32).toString('base64url');
-  const file = await open(path, constants.O_WRONLY | constants.O_CREAT | constants.O_EXCL | constants.O_NOFOLLOW, 0o600);
-  try {
-    await file.writeFile(JSON.stringify({ silo, hash: sha256Hex(token),
-      expiresAt: new Date(Date.now() + 86_400_000).toISOString() }));
-    await file.sync();
-  } finally { await file.close(); }
+  if (!path || !silo || process.argv.length !== 2) {
+    throw new Error('Set BOOTSTRAP_TOKEN_FILE and SILO_ID; no arguments are accepted');
+  }
+  const token = await createBootstrapToken(path, silo);
   process.stdout.write(`${token}\n`);
 }
 
+function refusedTokenGeneration() {
+  process.stderr.write('Bootstrap token generation refused. '
+    + 'Check the private path, silo and existing file.\n');
+  process.exitCode = 1;
+}
+
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  await installToken().catch(() => {
-    process.stderr.write('Bootstrap token generation refused. Check the private path, silo and existing file.\n');
-    process.exitCode = 1;
-  });
+  await installToken().catch(refusedTokenGeneration);
 }
