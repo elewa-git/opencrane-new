@@ -40,11 +40,7 @@
         <option value="member">Member</option><option value="admin">Admin</option>
       </select>
       <p>Owners are appointed through the owner flow.</p>
-      <label for="invite-assistant">Personal assistant</label>
-      <select id="invite-assistant" [value]="assistant()"
-        (change)="assistantChanged($event)">
-        <option value="provision">Provision</option><option value="none">None</option>
-      </select>
+      <p>A personal assistant is created when this person joins.</p>
       <p>Expires seven days after creation.</p>
       @if (stage() === 'refused') {
         <oc-shared-state kind="refused" [message]="refusal()"
