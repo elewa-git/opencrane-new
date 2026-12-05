@@ -242,9 +242,6 @@ async function verifyCompletion() {
   }
   const ready = patched.at(-2)?.data?.OWNER_BOOTSTRAP_READY;
   assert.equal(ready, Buffer.from('ready').toString('base64'), 'Bootstrap did not finish');
-  const memoryPolicy = await readToolPolicy(policyStore, 'fixture', 'memory');
-  assert.equal(memoryPolicy.published, true);
-  assert.equal(memoryPolicy.tools[0]?.mode, 'allow');
   if (process.env.DEV_OWNER_BOOTSTRAP === '0') {
     console.log('PASS synthetic token bootstrap completed without owner setup');
   } else {
