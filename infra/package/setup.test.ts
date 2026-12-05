@@ -1,0 +1,139 @@
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { chmod, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { test } from 'node:test';
+import { sha256Hex } from '@opencrane/events/digest';
+import { setupTenant } from './setup.ts';
+
+async function fixture() {
+  const directory = await mkdtemp(join(tmpdir(), 'tenant-setup-'));
+  await chmod(directory, 0o700);
+  const valuesFile = join(directory, 'values.json');
+  const settingsFile = join(directory, 'settings.json');
+  const values = { exposure: { ingress: false, loadBalancer: false, funnel: false,
+    public: { enabled: true, host: 'chat.example.test', tlsSecret: 'manual-tls' } } };
+  const settings = { OIDC_EXPECTED_ORG_ID: 'customer-org', OIDC_ISSUER_URL: 'https://id.example.test',
+    OIDC_CLIENT_ID: 'customer-app', PACKAGE_OIDC_CLIENT_SECRET_FILE: '/private/client-secret' };
+  await writeFile(valuesFile, JSON.stringify(values), { mode: 0o600 });
+  await writeFile(settingsFile, JSON.stringify(settings), { mode: 0o600 });
+  return { directory, valuesFile, settingsFile, settings };
+}
+
+async function preparesTenant() {
+  const files = await fixture();
+  try {
+    const result = await setupTenant(files);
+    assert.equal(result.claimLink, 'https://chat.example.test/claim');
+    assert.match(result.token!, /^[A-Za-z0-9_-]{43}$/u);
+    const settings = JSON.parse(await readFile(files.settingsFile, 'utf8'));
+    assert.equal(settings.NODE_ENV, 'production');
+    assert.equal(settings.OIDC_COOKIE_SECURE, 'true');
+    assert.equal(settings.OIDC_REDIRECT_URI, 'https://chat.example.test/auth/callback');
+    assert.equal(settings.OIDC_POST_LOGOUT_REDIRECT_URI, 'https://chat.example.test/');
+    assert.equal(settings.OIDC_EXPECTED_ORG_ID, 'customer-org');
+    assert.equal(settings.OIDC_CLIENT_ID, 'customer-app');
+    const record = JSON.parse(await readFile(settings.BOOTSTRAP_TOKEN_FILE, 'utf8'));
+    assert.equal(record.hash, sha256Hex(result.token!));
+    assert.equal(record.silo, 'dev');
+    assert.equal(JSON.stringify(settings).includes(result.token!), false);
+    assert.equal(JSON.stringify(record).includes(result.token!), false);
+    const before = await readFile(files.settingsFile, 'utf8');
+    const repeated = await setupTenant(files);
+    assert.equal(repeated.token, undefined);
+    assert.equal(await readFile(files.settingsFile, 'utf8'), before);
+    assert.deepEqual(JSON.parse(await readFile(settings.BOOTSTRAP_TOKEN_FILE, 'utf8')), record);
+  } finally {
+    await rm(files.directory, { recursive: true, force: true });
+  }
+}
+test('pins customer sign-in and prints no new token on an identical rerun', preparesTenant);
+
+for (const name of ['OIDC_EXTRA_IDENTITIES', 'DEV_OWNER_EMAIL', 'DEV_OIDC_CLIENT_SECRET',
+  'OIDC_CLIENT_SECRET_ENV_VAR', 'OIDC_CLIENT_SECRET_FILE']) {
+  async function refusesException() {
+    const files = await fixture();
+    try {
+      const settings = { ...files.settings, [name]: '' };
+      await writeFile(files.settingsFile, JSON.stringify(settings), { mode: 0o600 });
+      await assert.rejects(setupTenant(files), /Public address refuses/u);
+    } finally {
+      await rm(files.directory, { recursive: true, force: true });
+    }
+  }
+  test(`refuses the development setting ${name}`, refusesException);
+}
+
+async function refusesChangedOrganisation() {
+  const files = await fixture();
+  try {
+    await setupTenant(files);
+    const settings = JSON.parse(await readFile(files.settingsFile, 'utf8'));
+    settings.OIDC_EXPECTED_ORG_ID = 'another-org';
+    await writeFile(files.settingsFile, JSON.stringify(settings), { mode: 0o600 });
+    await assert.rejects(setupTenant(files), /changed/u);
+  } finally {
+    await rm(files.directory, { recursive: true, force: true });
+  }
+}
+test('refuses changing the organisation after setup', refusesChangedOrganisation);
+
+function refusesSavedOutput() {
+  assert.throws(function runCapturedCommand() {
+    execFileSync(process.execPath, ['--experimental-strip-types', 'infra/package/setup.ts'],
+      { encoding: 'utf8', stdio: 'pipe' });
+  }, /private terminal/u);
+}
+test('refuses redirected output before reading or changing files', refusesSavedOutput);
+
+for (const [name, value] of [['NODE_ENV', 'development'], ['OIDC_COOKIE_SECURE', 'false'],
+  ['OIDC_REDIRECT_URI', 'https://another.example.test/auth/callback']]) {
+  async function refusesChangedPin() {
+    const files = await fixture();
+    try {
+      await setupTenant(files);
+      const settings = JSON.parse(await readFile(files.settingsFile, 'utf8'));
+      settings[name!] = value;
+      await writeFile(files.settingsFile, JSON.stringify(settings), { mode: 0o600 });
+      await assert.rejects(setupTenant(files), /changed/u);
+    } finally {
+      await rm(files.directory, { recursive: true, force: true });
+    }
+  }
+  test(`refuses changing ${name} after setup`, refusesChangedPin);
+}
+
+async function refusesPartialSetup() {
+  const files = await fixture();
+  try {
+    await writeFile(join(files.directory, 'bootstrap-token.json'), 'existing record', { mode: 0o600 });
+    await assert.rejects(setupTenant(files), /EEXIST/u);
+    assert.equal(await readFile(join(files.directory, 'bootstrap-token.json'), 'utf8'), 'existing record');
+  } finally {
+    await rm(files.directory, { recursive: true, force: true });
+  }
+}
+test('keeps the owner credential after an interrupted setup', refusesPartialSetup);
+
+async function printsOnceInTerminal() {
+  const files = await fixture();
+  const command = 'node --experimental-strip-types infra/package/setup.ts '
+    + '"$TENANT_VALUES_FILE" "$TENANT_SETTINGS_FILE"';
+  const options = { encoding: 'utf8' as const, env: { ...process.env,
+    TENANT_VALUES_FILE: files.valuesFile, TENANT_SETTINGS_FILE: files.settingsFile } };
+  try {
+    const first = execFileSync('script', ['-q', '-e', '-c', command, '/dev/null'], options);
+    const lines = first.split(/\r?\n/u);
+    assert.equal(lines[0], 'First-owner claim link: https://chat.example.test/claim');
+    assert.equal(lines[1], 'One-time owner token (enter it separately on the claim page):');
+    assert.equal(/^[A-Za-z0-9_-]{43}$/u.test(lines[2] ?? ''), true);
+    const second = execFileSync('script', ['-q', '-e', '-c', command, '/dev/null'], options);
+    assert.equal(second.includes(lines[2]!), false);
+    assert.equal(second.includes('/claim'), false);
+    assert.equal(second.includes('credentials are unchanged'), true);
+  } finally {
+    await rm(files.directory, { recursive: true, force: true });
+  }
+}
+test('prints the link and token separately once through the terminal command', printsOnceInTerminal);

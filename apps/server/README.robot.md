@@ -2230,6 +2230,9 @@ SILO_ID=acme BOOTSTRAP_TOKEN_FILE=/var/lib/opencrane/bootstrap/token.json \
   npm run bootstrap-token -w apps/server
 ```
 
+The customer package's `setup.ts` command uses the same `createBootstrapToken`
+function and the same hash-file contract.
+
 Run under the server's Unix account. The command creates a private directory
 (0700) and file (0600) outside the repository, writes only a SHA-256 hash, silo
 and expiry, syncs it, then prints the token once to stdout. Run in a private
