@@ -46,6 +46,104 @@ describe('saved welcome chat', () => {
   afterEach(() => {
     vi.restoreAllMocks();
     TestBed.resetTestingModule();
+    vi.useRealTimers();
+  });
+
+  it('checks a pending answer automatically and shows the completed next step', async () => {
+    vi.useFakeTimers();
+    let reads = 0;
+    function read(url: string): Promise<Response> {
+      if (url !== '/api/onboarding/welcome') return reply({ rows: [], nextCursor: null });
+      reads += 1;
+      const status = reads === 1 ? 'completion_pending' : 'completed';
+      return reply({ ...active, status, answered: 1, nextStep: null,
+        question: null, answer: 'Help with planning',
+        completedAt: status === 'completed' ? '2026-10-14T09:03:00.000Z' : null });
+    }
+    const screen = mount(read);
+    await vi.advanceTimersByTimeAsync(0);
+    screen.fixture.detectChanges();
+    expect(screen.root.textContent).toContain('Checking completion');
+    await vi.advanceTimersByTimeAsync(2499);
+    expect(reads).toBe(1);
+    await vi.advanceTimersByTimeAsync(1);
+    screen.fixture.detectChanges();
+    expect(screen.root.textContent).toContain('Welcome complete');
+    expect(screen.root.textContent).toContain('Start a new chat');
+    await vi.advanceTimersByTimeAsync(20_000);
+    expect(reads).toBe(2);
+  });
+
+  it('stops after six checks and keeps a manual check with plain saving text', async () => {
+    vi.useFakeTimers();
+    function read(): Promise<Response> {
+      return reply({ ...active, status: 'completion_pending', answered: 1 });
+    }
+    const screen = mount(read);
+    await vi.advanceTimersByTimeAsync(0);
+    await vi.advanceTimersByTimeAsync(15_000);
+    screen.fixture.detectChanges();
+    expect(screen.fetchSpy).toHaveBeenCalledTimes(7);
+    expect(screen.root.textContent).toContain('Your answer is still saving.');
+    expect(screen.root.textContent).toContain('Check completion');
+    await vi.advanceTimersByTimeAsync(20_000);
+    expect(screen.fetchSpy).toHaveBeenCalledTimes(7);
+    const button = screen.root.querySelector('.dock button');
+    if (!(button instanceof HTMLButtonElement)) throw new Error('Missing completion button');
+    button.click();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(screen.fetchSpy).toHaveBeenCalledTimes(8);
+    await vi.advanceTimersByTimeAsync(20_000);
+    expect(screen.fetchSpy).toHaveBeenCalledTimes(8);
+  });
+
+  it('replaces the scheduled check when the member checks sooner', async () => {
+    vi.useFakeTimers();
+    function read(): Promise<Response> {
+      return reply({ ...active, status: 'completion_pending', answered: 1 });
+    }
+    const screen = mount(read);
+    await vi.advanceTimersByTimeAsync(0);
+    screen.fixture.detectChanges();
+    await vi.advanceTimersByTimeAsync(1000);
+    const button = screen.root.querySelector('.dock button');
+    if (!(button instanceof HTMLButtonElement)) throw new Error('Missing completion button');
+    button.click();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(screen.fetchSpy).toHaveBeenCalledTimes(2);
+    await vi.advanceTimersByTimeAsync(1500);
+    expect(screen.fetchSpy).toHaveBeenCalledTimes(2);
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(screen.fetchSpy).toHaveBeenCalledTimes(3);
+  });
+
+  it('clears the scheduled check when the page is destroyed', async () => {
+    vi.useFakeTimers();
+    function read(): Promise<Response> {
+      return reply({ ...active, status: 'completion_pending', answered: 1 });
+    }
+    const screen = mount(read);
+    await vi.advanceTimersByTimeAsync(0);
+    screen.fixture.destroy();
+    await vi.advanceTimersByTimeAsync(20_000);
+    expect(screen.fetchSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([401, 403, 503])('stops automatic checks after HTTP %s', async (status) => {
+    vi.useFakeTimers();
+    let reads = 0;
+    function read(): Promise<Response> {
+      reads += 1;
+      if (reads > 1) return reply({}, status);
+      return reply({ ...active, status: 'completion_pending', answered: 1 });
+    }
+    const screen = mount(read);
+    await vi.advanceTimersByTimeAsync(0);
+    await vi.advanceTimersByTimeAsync(2500);
+    screen.fixture.detectChanges();
+    expect(screen.root.textContent).not.toContain('Check completion');
+    await vi.advanceTimersByTimeAsync(20_000);
+    expect(reads).toBe(2);
   });
 
   it('shows the saved script question and sends one ordered answer on duplicate clicks', async () => {
