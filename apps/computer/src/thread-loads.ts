@@ -5,7 +5,7 @@ import { record } from './http.ts';
 import { parseTools, type Turn } from './turn-frame.ts';
 import type { privateCallers } from '@opencrane/models/private-callers';
 import { modelForTask } from '@opencrane/models/routing';
-import { computerSessionInstructions } from './codex-config.ts';
+import { computerSessionConfiguration, computerSessionInstructions } from './codex-config.ts';
 
 export interface ThreadLoadDriver {
   instructions?(turn: Turn): ReturnType<typeof computerSessionInstructions>;
@@ -268,7 +268,10 @@ export function threadLoads(driver: ThreadLoadDriver, cancelled: ReadonlySet<str
   async function load(input: Turn, previousThread: string | undefined,
     startParams: Record<string, unknown>) {
     try {
-      if (input.executionMode !== 'memory_free') throw new Error('Private binding required');
+      const configuration = computerSessionConfiguration(input);
+      if (configuration.process !== 'persistent_thread') {
+        throw new Error('Private binding required');
+      }
       return await prepare(input, previousThread, startParams);
     } catch (error) {
       throw new ThreadLoadFailed('Tools could not be reloaded', { cause: error });

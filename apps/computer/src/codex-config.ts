@@ -16,7 +16,7 @@ export function computerSessionConfiguration(turn: ComputerSessionFacts) {
   // Keep shared-input refusals even when a frame also carries routine identifiers.
   const routine = turn.senderAttemptId && !turn.sharingClass;
   const conversation = routine ? { routinePreparation: {} } : {};
-  const input = { conversation, sharingClass: turn.sharingClass,
+  const input = { conversation, sharingClass: turn.sharingClass, assistantKind: turn.assistantKind,
     requestedMode: turn.executionMode ?? 'memory_free',
     memoryEnabled: turn.executionMode === 'restricted' };
   return sessionConfiguration(input);
