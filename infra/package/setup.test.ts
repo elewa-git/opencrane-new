@@ -86,3 +86,54 @@ function refusesSavedOutput() {
   }, /private terminal/u);
 }
 test('refuses redirected output before reading or changing files', refusesSavedOutput);
+
+for (const [name, value] of [['NODE_ENV', 'development'], ['OIDC_COOKIE_SECURE', 'false'],
+  ['OIDC_REDIRECT_URI', 'https://another.example.test/auth/callback']]) {
+  async function refusesChangedPin() {
+    const files = await fixture();
+    try {
+      await setupTenant(files);
+      const settings = JSON.parse(await readFile(files.settingsFile, 'utf8'));
+      settings[name!] = value;
+      await writeFile(files.settingsFile, JSON.stringify(settings), { mode: 0o600 });
+      await assert.rejects(setupTenant(files), /changed/u);
+    } finally {
+      await rm(files.directory, { recursive: true, force: true });
+    }
+  }
+  test(`refuses changing ${name} after setup`, refusesChangedPin);
+}
+
+async function refusesPartialSetup() {
+  const files = await fixture();
+  try {
+    await writeFile(join(files.directory, 'bootstrap-token.json'), 'existing record', { mode: 0o600 });
+    await assert.rejects(setupTenant(files), /EEXIST/u);
+    assert.equal(await readFile(join(files.directory, 'bootstrap-token.json'), 'utf8'), 'existing record');
+  } finally {
+    await rm(files.directory, { recursive: true, force: true });
+  }
+}
+test('keeps the owner credential after an interrupted setup', refusesPartialSetup);
+
+async function printsOnceInTerminal() {
+  const files = await fixture();
+  const command = 'node --experimental-strip-types infra/package/setup.ts '
+    + '"$TENANT_VALUES_FILE" "$TENANT_SETTINGS_FILE"';
+  const options = { encoding: 'utf8' as const, env: { ...process.env,
+    TENANT_VALUES_FILE: files.valuesFile, TENANT_SETTINGS_FILE: files.settingsFile } };
+  try {
+    const first = execFileSync('script', ['-q', '-e', '-c', command, '/dev/null'], options);
+    const lines = first.split(/\r?\n/u);
+    assert.equal(lines[0], 'First-owner claim link: https://chat.example.test/claim');
+    assert.equal(lines[1], 'One-time owner token (enter it separately on the claim page):');
+    assert.equal(/^[A-Za-z0-9_-]{43}$/u.test(lines[2] ?? ''), true);
+    const second = execFileSync('script', ['-q', '-e', '-c', command, '/dev/null'], options);
+    assert.equal(second.includes(lines[2]!), false);
+    assert.equal(second.includes('/claim'), false);
+    assert.equal(second.includes('credentials are unchanged'), true);
+  } finally {
+    await rm(files.directory, { recursive: true, force: true });
+  }
+}
+test('prints the link and token separately once through the terminal command', printsOnceInTerminal);
