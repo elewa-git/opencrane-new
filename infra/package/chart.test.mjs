@@ -1043,7 +1043,8 @@ function restoreScalingIsRestricted() {
   assert.deepEqual([...scalable].sort(), ['openfga', 'server']);
   assert.deepEqual([...readable].sort(), ['backup-catalogue', 'openfga', 'server',
     'worker-audit', 'worker-budgets', 'worker-computers', 'worker-conversations',
-    'worker-dispatcher', 'worker-files', 'worker-mcp-catalogue', 'worker-members']);
+    'worker-dispatcher', 'worker-files', 'worker-mcp-catalogue', 'worker-members',
+    'worker-routines']);
   assert.ok(permissions.rules.find(isPodRule).verbs.includes('watch'));
   for (const resource of ['persistentvolumeclaims', 'serviceaccounts', 'secrets']) {
     function readsResource(rule) {
