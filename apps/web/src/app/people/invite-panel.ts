@@ -29,7 +29,6 @@ export class InvitePanel implements OnDestroy {
   protected readonly stage = signal<Stage>('form');
   protected readonly email = signal('');
   protected readonly role = signal<'member' | 'admin'>('member');
-  protected readonly assistant = signal<'provision' | 'none'>('provision');
   protected readonly error = signal('');
   protected readonly refusal = signal('');
   protected readonly link = signal('');
@@ -70,7 +69,6 @@ export class InvitePanel implements OnDestroy {
     this.error.set('');
     this.refusal.set('');
     this.role.set('member');
-    this.assistant.set('provision');
     this.opened.set(true);
     requestAnimationFrame(this.focusForm.bind(this));
   }
@@ -114,12 +112,6 @@ export class InvitePanel implements OnDestroy {
     if (target.value === 'member' || target.value === 'admin') this.role.set(target.value);
   }
 
-  protected assistantChanged(event: Event): void {
-    const target = event.target;
-    if (!(target instanceof HTMLSelectElement)) return;
-    if (target.value === 'provision' || target.value === 'none') this.assistant.set(target.value);
-  }
-
   protected async create(): Promise<void> {
     if (!this.opened() || !this.allowed() || this.sending() || this.pending) return;
     const normalisedEmail = this.email().trim().toLowerCase();
@@ -151,7 +143,7 @@ export class InvitePanel implements OnDestroy {
   private async sendInvitation(normalisedEmail: string, generation: number): Promise<void> {
     const command = invitationCommandSchema.parse({
       commandId: crypto.randomUUID(), memberId: crypto.randomUUID(), email: normalisedEmail,
-      expectedSequence: 0, role: this.role(), personalAssistant: this.assistant(),
+      expectedSequence: 0, role: this.role(), personalAssistant: 'provision',
     });
     this.pending = { commandId: command.commandId, memberId: command.memberId };
     const created = await this.request('/api/invitations', 'POST', command);

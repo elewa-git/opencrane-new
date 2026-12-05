@@ -150,6 +150,7 @@ it('names organisation and group membership even when no resources are listed', 
   await vi.waitFor(() => expect(page(fixture).textContent).toContain('No shared work'));
   const drawer = page(fixture).querySelector('dialog');
   expect(drawer?.textContent).toContain('Organisation membership ends');
+  expect(drawer?.textContent).toContain('This cannot be undone.');
   expect(drawer?.textContent).toContain('Design');
   expect(drawer?.textContent).toContain('No tools or shared assistants to hand over');
   expect(drawer?.textContent).not.toContain('No recorded access to lose');

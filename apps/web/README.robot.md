@@ -371,7 +371,9 @@ only one read succeeds. Grants use three columns on desktop and labelled cards o
 Tool explanations are not shown in this part. Screen captures use intercepted reads;
 see [the receipt](../../docs/process/screen-p4-3-detail/receipt.md).
 The Members read also supplies `permissions.invite`. When true, People & groups shows
-Invite people. The drawer checks the email with `/api/invitations/identity`, creates
+Invite people. The drawer always requests `personalAssistant: provision`; it offers
+no assistant choice. Older saved invitations with `none` remain readable.
+The drawer checks the email with `/api/invitations/identity`, creates
 one invitation command and reads `/api/invitations/:memberId/command-changes/:commandId`
 for the link and exact expiry. A lost create reply keeps both random ids in memory and
 offers GET-only Check status on the Invitations tab. The tab's list remains unavailable.
@@ -427,7 +429,8 @@ The member detail page opens a departure drawer for a non-owner when the detail 
 allows removal. GET `/api/members/:memberId/departure` supplies the reviewed access,
 shared work, version-specific routine and connection states, retained history and
 `memberSequence`/`reviewRevision`. The review lists organisation and group membership
-separately from resource access, and shows any recorded personal computer. The Remove
+separately from resource access, shows any recorded personal computer and says removal
+cannot be undone. The Remove
 button requires `complete` and `permissions.remove`, with no unresolved shared work.
 POST `/remove` sends only
 `commandId`, `expectedSequence` and `reviewRevision`. A lost reply keeps that command id

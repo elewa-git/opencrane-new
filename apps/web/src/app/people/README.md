@@ -21,10 +21,14 @@ flowchart LR
   offers **Check access** if access is still being set up. Ordinary temporary failures
   keep earlier rows. Access refusals clear both lists.
 - Shows a member's role, groups, assistant and granted access. Phone layouts use labelled cards. Restricted readers see only the permitted name and role.
-- Changes Member and Admin roles, and reviews departures before removal. The review names lost access, affected personal [computers](../../../../../GLOSSARY.md#computer), shared work needing a decision and retained history. Pending role and removal requests cannot overlap.
+- Changes Member and Admin roles, and reviews departures before removal. The review
+  says removal cannot be undone. It names lost access, affected personal
+  [computers](../../../../../GLOSSARY.md#computer), shared work needing a decision and
+  retained history. Pending role and removal requests cannot overlap.
 - Adds active members to local groups and reviews removals. Changes wait for both saved data and permissions to catch up. Groups managed by a company sign-in service keep their membership controls separate.
 - Creates a group's shared assistant with selected model and tool permissions and a fixed paying group, whose budget pays for it. Group membership does not grant desktop access.
-- Creates email invitation links and shows when they expire. A person can sign in
+- Creates email invitation links with a personal assistant and shows when they expire.
+  The assistant is created when the person joins. A person can sign in
   again if their session is old and retry acceptance if the reply is lost.
   The operator sends the link and the Invitations list is unavailable.
 - Lists owners and lets an owner appoint an active successor by member ID or step down. Appointment keeps the current owner; stepping down is separate. The server prevents removal of the last owner.
