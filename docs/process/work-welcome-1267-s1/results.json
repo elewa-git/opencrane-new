@@ -1,0 +1,34 @@
+[
+  {
+    "width": 1280,
+    "journey": "PASS",
+    "pendingReads": 1,
+    "statusesAfterAnswer": [
+      "completion_pending",
+      "completed"
+    ],
+    "completionButtonClicks": 0
+  },
+  {
+    "width": 1280,
+    "controlledLongSaveDisplay": "PASS",
+    "interceptedPendingReads": 7,
+    "manualCompletionCheck": "PASS"
+  },
+  {
+    "width": 390,
+    "journey": "PASS",
+    "pendingReads": 1,
+    "statusesAfterAnswer": [
+      "completion_pending",
+      "completed"
+    ],
+    "completionButtonClicks": 0
+  },
+  {
+    "width": 390,
+    "controlledLongSaveDisplay": "PASS",
+    "interceptedPendingReads": 7,
+    "manualCompletionCheck": "PASS"
+  }
+]
