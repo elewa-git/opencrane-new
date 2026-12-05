@@ -177,7 +177,9 @@ export class WelcomeChat implements OnDestroy {
   }
 
   private clearCompletionTimer(): void {
-    if (this.completionTimer === null) return;
+    if (this.completionTimer === null) {
+      return;
+    }
     clearTimeout(this.completionTimer);
     this.completionTimer = null;
   }
