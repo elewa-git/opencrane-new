@@ -219,16 +219,24 @@ function requirePersonalInput(turn: Turn, identity: MemoryIdentity, block: strin
   }
 }
 
-export function grantedTurnInput(input: Turn, context: unknown, initialInput: unknown) {
+function grantedMemoryInput(input: Turn, context: unknown, initialInput: unknown) {
   const configuration = computerSessionConfiguration(input);
-  if (initialInput !== undefined) {
-    if (configuration.process !== 'fresh_isolated'
-      || configuration.context === 'shared_exchanges' || context !== undefined ||
-        typeof initialInput !== 'string' || Buffer.byteLength(initialInput) > 120 * 1024) {
-      throw new Error('memory_context_unavailable');
-    }
-    return initialInput;
+  const personalMemory = configuration.memory === 'personal';
+  if ((!personalMemory && configuration.process !== 'fresh_isolated')
+    || configuration.context === 'shared_exchanges' || context !== undefined ||
+      typeof initialInput !== 'string' || Buffer.byteLength(initialInput) > 120 * 1024) {
+    throw new Error('memory_context_unavailable');
   }
+  if (personalMemory) {
+    return turnInput(initialInput, input.conversationId, input.attachments,
+      undefined, input.omittedAttachments);
+  }
+  return initialInput;
+}
+
+export function grantedTurnInput(input: Turn, context: unknown, initialInput: unknown) {
+  if (initialInput !== undefined) return grantedMemoryInput(input, context, initialInput);
+  const configuration = computerSessionConfiguration(input);
   if (configuration.context !== 'thread') {
     if (!configuration.attachments && ((input.attachments !== undefined
       && (!Array.isArray(input.attachments) || input.attachments.length > 0))

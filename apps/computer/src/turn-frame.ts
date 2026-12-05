@@ -76,8 +76,8 @@ export function parseTurn(value: Record<string, unknown>): Turn {
     omittedAttachments,
   };
   readRoutineTurn(value, turn);
-  readAssistantIdentity(value, turn);
   if (sharingClass) turn.sharingClass = sharingClass;
+  readAssistantIdentity(value, turn);
   if (typeof requesterId === 'string') turn.requesterId = requesterId;
   if (value['tools'] !== undefined) turn.tools = parseTools(value['tools']);
   return turn;
@@ -92,9 +92,8 @@ function readAssistantIdentity(value: Record<string, unknown>, turn: Turn) {
     turn.assistantKind = kind;
   }
   if (value['approvedPersona'] !== undefined) {
-    // Keep personal identity off shared, routine and private Memory turns.
-    // Require restricted mode for shared and routine input before reaching this check.
-    if (kind !== 'personal' || turn.executionMode !== 'memory_free') {
+    // Keep the member's approved persona out of shared and routine input.
+    if (kind !== 'personal' || turn.sharingClass || turn.senderAttemptId) {
       throw new Error('Persona not allowed');
     }
     turn.approvedPersona = memoryTextSchema.parse(value['approvedPersona']);
