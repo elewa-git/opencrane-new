@@ -120,10 +120,10 @@ vi.mock('node:timers/promises', async function pollingClock(importOriginal) {
 const projectionNames = [members.name, mcpCatalogue.name, computers.name, conversations.name,
   files.name, budgets.name, auditTrail.name, personalSettings.name, groups.name, providers.name,
   modelAccess.name, egressPolicy.name, connectionProfiles.name, childRequests.name,
-  addonRequests.name, personalToolPermissions.name, 'memory'];
+  addonRequests.name, personalToolPermissions.name, routines.name, 'memory'];
 const services = ['server', 'worker-dispatcher', 'worker-members', 'worker-mcp-catalogue',
   'worker-computers', 'worker-conversations', 'worker-files', 'worker-budgets', 'worker-audit',
-  'openfga'];
+  'worker-routines', 'openfga'];
 
 afterEach(function reset() {
   vi.restoreAllMocks();
@@ -215,9 +215,6 @@ async function saveCurrentMemoryEvidence(test: Awaited<ReturnType<typeof backupF
 async function acceptsScheduledBackupForRestore(providerMode: boolean) {
   const test = await backupFixture(true, providerMode, true);
   database.names = [...projectionNames];
-  if (providerMode) {
-    database.names.push(routines.name);
-  }
   for (const name of ['server', 'web', 'postgres', 'nats', 'openfga', 'computer',
     'objects', 'scanner']) {
     const image = { [name]: `registry.example.test/${name}@sha256:${'a'.repeat(64)}` };
@@ -398,24 +395,25 @@ for (const violation of violations) {
     });
 }
 
-async function pausesProviderSelectionProjection() {
-  const test = await backupFixture(true, true);
-  database.names = [...projectionNames, routines.name];
-  const command = vi.spyOn(test.source, 'kube');
-  await test.source.pause();
-  expect(command).toHaveBeenCalledWith([
-    'scale', 'deployment/worker-routines', '--replicas=0', '--current-replicas=1',
-  ]);
-  await test.source.resume();
-  const calls = await readFile(test.calls, 'utf8');
-  expect(calls).toContain('scale deployment/worker-routines --replicas=1');
+for (const providerMode of [false, true]) {
+  async function pausesAndResumesRoutineProjection() {
+    const test = await backupFixture(true, providerMode);
+    const command = vi.spyOn(test.source, 'kube');
+    await test.source.pause();
+    expect(command).toHaveBeenCalledWith([
+      'scale', 'deployment/worker-routines', '--replicas=0', '--current-replicas=1',
+    ]);
+    await test.source.resume();
+    const calls = await readFile(test.calls, 'utf8');
+    expect(calls).toContain('scale deployment/worker-routines --replicas=1');
+  }
+  const mode = providerMode ? 'provider' : 'stand-in';
+  it(`${mode} backups pause and resume the routines projection`,
+    pausesAndResumesRoutineProjection);
 }
-it('provider backups pause and resume the model-selection projection',
-  pausesProviderSelectionProjection);
 
 async function refusesLaggingProviderProjection() {
   const test = await backupFixture(true, true);
-  database.names = [...projectionNames, routines.name];
   database.behind = routines.name;
   await expect(test.source.pause()).rejects.toThrow('Backup deadline');
   const command = vi.spyOn(test.source, 'kube');

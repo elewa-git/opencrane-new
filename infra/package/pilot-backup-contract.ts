@@ -7,7 +7,7 @@ import { readPrivateFile } from './event-restore.ts';
 import { manifestSchema, maximumManifestBytes, readBackupPart, showBackup }
   from './scheduled-backup.ts';
 import { pilotFileDetailsSchema, pilotFileEntrySchema } from './pilot-file-inventory.ts';
-import { pilotProjectionNames } from './pilot-projections.ts';
+import { pilotProjectionNames, requiresRoutineProjection } from './pilot-projections.ts';
 import { MemberKeysUnavailable, openMemberKeyArchive, withCurrentMemoryErasures, type MemberKeyArchive }
   from './pilot-member-keys.ts';
 import type { PilotRestoreOptions } from './pilot-restore.ts';
@@ -41,7 +41,8 @@ export type CheckedPilotBackup = {
 function validatePositions(manifest: CheckedPilotBackup['manifest'], providerMode?: boolean) {
   const actualNames = Object.keys(manifest.point.checkpoints);
   actualNames.sort();
-  const expectedNames = pilotProjectionNames(providerMode);
+  const includeRoutines = requiresRoutineProjection(manifest.point.checkpoints, providerMode);
+  const expectedNames = pilotProjectionNames(includeRoutines);
   const names = [...expectedNames, 'dispatcher', 'memory'];
   names.sort();
   if (!isDeepStrictEqual(actualNames, names)) {

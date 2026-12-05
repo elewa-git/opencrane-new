@@ -11,6 +11,7 @@ import { checkHistory, restoreOfflineEventBackup } from './event-restore.ts';
 import { pilotDatabaseDetailsSchema, type CheckedPilotBackup } from './pilot-backup-contract.ts';
 import { checkPilotFileInventory, readPilotFileReferences } from './pilot-file-inventory.ts';
 import { checkPilotCheckpoints, replayPilotDatabase } from './pilot-restore-database.ts';
+import { requiresRoutineProjection } from './pilot-projections.ts';
 import { restoreKube } from './pilot-restore-kube.ts';
 import { packageDatabaseRoles } from './package-database.ts';
 import { pilotStorage } from './pilot-storage.ts';
@@ -28,7 +29,7 @@ const resource = z.object({ metadata });
 const inventory = z.object({ items: z.array(resource) });
 const held = ['server', 'worker-dispatcher', 'worker-members', 'worker-mcp-catalogue',
   'worker-computers', 'worker-conversations', 'worker-files', 'worker-budgets',
-  'worker-audit', 'backup-catalogue'];
+  'worker-audit', 'worker-routines', 'backup-catalogue'];
 const claimNames = ['backups', 'pilot-restore', 'data-nats-0', 'data-postgres-0', 'data-objects-0',
   'personal-secrets', 'memory-secrets'];
 
@@ -198,8 +199,10 @@ class PackageRestoreTarget implements PilotRestoreTarget {
       OPENFGA_MODEL_ID: replayed.binding.authorizationModelId });
   }
   private async rebuildReadTables(backup: CheckedPilotBackup, replace: boolean) {
+    const providerMode = requiresRoutineProjection(backup.manifest.point.checkpoints,
+      this.options.providerMode);
     const replay = { sequence: backup.manifest.point.sequence, replace,
-      providerMode: this.options.providerMode ?? false, keyDirectories: this.options.keyDirectories,
+      providerMode, keyDirectories: this.options.keyDirectories,
       keys: backup.keys };
     await replayPilotDatabase(this.admin, this.env.PROJECTION_DATABASE_URL, this.store, replay);
   }
@@ -271,8 +274,9 @@ class PackageRestoreTarget implements PilotRestoreTarget {
     const handlers = new Pool({ connectionString: this.env.HANDLER_DATABASE_URL,
       connectionTimeoutMillis: 2000, query_timeout: 5000 });
     try {
-      await checkPilotCheckpoints(content.db, backup.manifest.point.sequence,
+      const includeRoutines = requiresRoutineProjection(backup.manifest.point.checkpoints,
         this.options.providerMode);
+      await checkPilotCheckpoints(content.db, backup.manifest.point.sequence, includeRoutines);
       const dispatcher = await handlers.query<{ sequence: string }>(
         'SELECT sequence::text FROM handler_dispatcher WHERE id=1');
       if (Number(dispatcher.rows[0]?.sequence) !== backup.manifest.point.checkpoints['dispatcher']) {

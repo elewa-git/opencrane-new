@@ -44,7 +44,9 @@ flowchart LR
   their own keys and choose which assistants may use them. Each person can save Ask
   or Block for a tool in My tools. Approval prompts also offer a saved Allow when
   the organisation permits it.
-- Let admins manage people, groups, assistants, model providers and tool servers.
+- Let admins invite people with personal assistants, change roles and review removal.
+  The review says removal cannot be undone.
+- Let admins manage groups, assistants, model providers and tool servers.
 - Connect and test providers, choose the chat default and switch on member chats through Settings.
 - Show personal monthly budgets and model use in Account, and spending and history to admins.
 - Keep unknown save results tied to their original reference while checking status.

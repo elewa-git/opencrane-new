@@ -18,7 +18,7 @@ in the recorded Kubernetes cluster.
 flowchart LR
   stack["infra/dev-stack<br/>slot ownership and host timer"] --> package["infra/package<br/>Helm install, update and rollback"]
   ci["GitHub packaging job<br/>approved images"] --> package
-  package -->|installs apps and updates computer volumes| apps["Apps and assistant computers<br/>sign-in, chat, web requests and spending"]
+  package -->|installs apps, read-table workers and computer volumes| apps["Apps and assistant computers<br/>sign-in, chat, web requests and spending"]
   tailnet["Pilot users<br/>Tailscale Serve"] -->|through the loopback forwarder| apps
   package -->|starts services, warms the install and refreshes the scanner| services["Private databases, event log,<br/>keys, file store and scanner"]
   apps --> models["Model gateway"]
@@ -68,6 +68,8 @@ Not built yet:
    install or update. A setup job prepares the databases and event log. Private development installs
    create the test owner; public-address mode waits for a signed-in person to claim
    ownership with a one-time token. Workers start an assistant's computer when needed.
+   Every install keeps routine read tables current so an admin can review a removal.
+   This does not turn on routine execution.
    Before reporting ready, it waits for tables filled from events to catch up and for event delivery.
    It runs one nightly backup, opens sign-in once and checks the computer image on every eligible node.
    The server keeps survey, persona and Memory keys across restarts. The Memory
@@ -82,9 +84,7 @@ Not built yet:
    If the admin lowers the ceiling below current spending,
    chat explains the limit and stops the next turn before it reaches the provider.
 5. **A developer opens the website.** A local port forward connects their browser
-   to the private website. The website tells the browser how long it keeps idle
-   HTTP connections open. It opens a fresh connection to the server for each
-   HTTP request it forwards. A closed desktop connection leaves other requests available.
+   to the private website. Closing a desktop connection leaves other requests available.
    A missing or changed cluster target stops forwarding.
 6. **A person uploads a file.** The server scans it before saving and sending it
    to the assistant. Infected files and files without a verified scan stay unavailable.

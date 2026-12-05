@@ -1,8 +1,5 @@
 {{- $root := . -}}
-{{- $modes := list "members" "mcp-catalogue" "computers" "conversations" "files" "budgets" "audit" "dispatcher" -}}
-{{- if eq (toString .Values.models.mode) "provider" -}}
-{{- $modes = append $modes "routines" -}}
-{{- end -}}
+{{- $modes := list "members" "mcp-catalogue" "computers" "conversations" "files" "budgets" "audit" "dispatcher" "routines" -}}
 {{- range $mode := $modes }}
 {{- $dispatcher := eq $mode "dispatcher" }}
 {{- $memoryReader := and (eq $mode "members") (not $root.Values.pilotRestore.enabled) }}

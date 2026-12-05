@@ -37,7 +37,7 @@ export async function readPackageCheckpoints() {
   }
 }
 
-export async function waitForPackageCatchUp(providerMode: boolean) {
+export async function waitForPackageCatchUp() {
   const connection = await connectNats();
   try {
     const requestOptions = { timeout: 2000 };
@@ -45,7 +45,7 @@ export async function waitForPackageCatchUp(providerMode: boolean) {
     const payload = reply.json();
     const info = infoSchema.parse(payload);
     const sequence = info.state.last_seq;
-    const names = [...pilotProjectionNames(providerMode), 'memory', 'dispatcher'];
+    const names = [...pilotProjectionNames(true), 'memory', 'dispatcher'];
     const deadline = Date.now() + 120_000;
     while (true) {
       const positions = await readPackageCheckpoints();
@@ -66,8 +66,7 @@ export async function waitForPackageCatchUp(providerMode: boolean) {
 }
 
 async function run() {
-  const providerMode = process.argv[2] === 'provider';
-  await waitForPackageCatchUp(providerMode);
+  await waitForPackageCatchUp();
 }
 
 function failed(cause: unknown) {
