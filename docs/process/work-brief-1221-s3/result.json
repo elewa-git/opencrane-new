@@ -1,0 +1,39 @@
+{
+  "verdict": "FAIL",
+  "sourceSha": "055543d58841186935e42bf12fe8b866c11015dc",
+  "onboarding": "PASS",
+  "savedFactAtBothWidths": "PASS",
+  "initialMemoryLoading": "PASS",
+  "memoryEvents": {
+    "prepared": 1,
+    "loaded": 1,
+    "factReferences": 1,
+    "restrictedStarts": 1,
+    "memoryReadMemberGrants": 1,
+    "memoryReadAssistantGrants": 1,
+    "otherMemoryReadGrants": 0,
+    "memoryToolMemberGrants": 1,
+    "memoryToolAssistantGrants": 1,
+    "otherMemoryToolGrants": 0
+  },
+  "personalReply1280": "FAIL",
+  "personalTurn390": "NOT RUN",
+  "replyAfterReload1280": "FAIL",
+  "replyAfterReload390": "FAIL",
+  "nonPrivateKeyDetailRefusal1280": "PASS",
+  "nonPrivateKeyDetailRefusal390": "PASS",
+  "executionModes": [
+    "default"
+  ],
+  "realModelCents": 4,
+  "reservedCents": 0,
+  "freshInstalls": 1,
+  "modelTurns": 1,
+  "harnessContinuations": 2,
+  "slot1Released": true,
+  "pilotTouched": false,
+  "sourceCiRun": 47581001276,
+  "applicationApprovalRun": 47581031769,
+  "scannerApprovalRun": 47581034828,
+  "failure": "The server refused Memory-bearing report content after initial loading"
+}
