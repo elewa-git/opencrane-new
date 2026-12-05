@@ -38,12 +38,13 @@ export type AssistantIdentityRequest = {
   requesterId: string;
   assistantId: string;
   executionMode: 'restricted' | 'memory_free';
+  sharingClass?: 'shared_only';
 };
 
 export async function assistantTurnIdentity(read: ChatOptions['readApprovedPersona'],
   turn: AssistantIdentityRequest, kind: string) {
   let approvedPersona: string | undefined;
-  if (kind === 'personal' && turn.executionMode === 'memory_free') {
+  if (kind === 'personal' && turn.sharingClass !== 'shared_only') {
     approvedPersona = await read?.(turn.requesterId, turn.assistantId);
   }
   return { assistantKind: kind, approvedPersona };

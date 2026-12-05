@@ -53,3 +53,14 @@ async function explicitMemoryFree() {
   expect(mayOfferTurnTools('team', 'restricted', true)).toBe(false);
 }
 it('keeps explicit Memory-free and shared turns as before', explicitMemoryFree);
+
+async function keepsSharedPersonaPrivate() {
+  const read = vi.fn().mockResolvedValue('Your name is Aster.');
+  const shared = { requesterId: 'alice', assistantId: 'assistant',
+    executionMode: 'restricted' as const, sharingClass: 'shared_only' as const };
+  expect(await assistantTurnIdentity(read, shared, 'personal')).toEqual({
+    assistantKind: 'personal', approvedPersona: undefined,
+  });
+  expect(read).not.toHaveBeenCalled();
+}
+it('keeps the personal persona out of shared input', keepsSharedPersonaPrivate);

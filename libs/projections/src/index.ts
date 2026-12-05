@@ -81,3 +81,4 @@ export { decisionConversationPositions, type DecisionConversationLookup }
 export { addonRequests, readAddonRequests } from './addon-requests.ts';
 
 export { personalToolPermissions, readPersonalToolPermissions } from './tool-permissions.ts';
+export { checkMemberKeyFiles } from './member-key-custody.ts';

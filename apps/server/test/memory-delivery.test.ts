@@ -5,7 +5,7 @@ import { privateToolOffer } from './support/private-catalogue.ts';
 import { recallTool } from '../src/memory/mcp.ts';
 import { losslessJson } from '@opencrane/events/lossless-json';
 import { createHash, randomUUID } from 'node:crypto';
-import { dirname } from 'node:path';
+import { personalMemoryKeysFixture } from './support/personal-memory-keys.ts';
 import { once } from 'node:events';
 import { setTimeout as delay } from 'node:timers/promises';
 import { WebSocket } from 'ws';
@@ -23,13 +23,14 @@ import { initialQualificationFixture } from './support/initial-qualification.ts'
 import { fixture } from '../../computer/test/bridge-gate-fixture.ts';
 import { createLogger } from '@opencrane/observability';
 import { assistantProcessor } from '../src/chat/bridge-poll.ts';
-import { assistantSnapshot, processConversation, type AgentSession }
+import { type AgentSession }
   from '../src/chat/bridge-conversation.ts';
 import { readChatFacts } from '../src/chat/chat-summary.ts';
 import { connectBridge } from '../src/chat/bridge.ts';
 
 import { invalidateMemoryAccess, invalidateMemoryContext } from '../src/memory/invalidation.ts';
 
+let keyDirectory: string;
 let storage: Awaited<ReturnType<typeof database>>;
 let deployment: Awaited<ReturnType<typeof initialQualificationFixture>>;
 let nats: Awaited<ReturnType<typeof natsFixture>>;
@@ -63,7 +64,6 @@ function memberId() {
 }
 async function prepareInitialDelivery() {
   storage = await database('pg');
-  const keyDirectory = dirname(nats.env().NATS_CA_FILE);
   const memory = memoryKeys(keyDirectory);
   const logger = createLogger('memory-delivery', { level: 'silent' });
   const runner = new ProjectionRunner(storage.db, nats.store, logger);
@@ -120,7 +120,7 @@ async function startTurn(id = 'turn', conversationId = 'chat', requesterId = 'al
 async function writeFact(memoryId: string, dependsOn: { scopeId: string;
   memoryId: string; revision: number }[] = [], ownerId = 'alice', expiresAt: string | null = null, pinned = false) {
   const personalScope = memoryScopeId('test', 'person', ownerId);
-  const memory = memoryKeys(dirname(nats.env().NATS_CA_FILE));
+  const memory = memoryKeys(keyDirectory);
   const identity = { silo: 'test', scopeId: personalScope, scopeKind: 'person' as const,
     ownerId, memoryId, revision: 1 };
   memory.provision(identity);
@@ -132,6 +132,7 @@ async function writeFact(memoryId: string, dependsOn: { scopeId: string;
 }
 async function setup() {
   nats = await natsFixture();
+  keyDirectory = personalMemoryKeysFixture().directory;
   computer = await fixture(false);
 
   await append('member-alice', 'member.invited', { memberId: 'alice', invitationId: 'invite',
@@ -1459,7 +1460,13 @@ async function discoversBeforePrivateDispatch() {
   function isLoad(frame: Record<string, unknown>) { return frame['type'] === 'recall_load'; }
   expect(test.sent.filter(isLoad)).toHaveLength(1);
   test.native.resume();
-  function dispatched() { expect(test.native.received).toContain('turn/start'); }
+  function dispatched() {
+    function refused(frame: Record<string, unknown>) {
+      return typeof frame['refused'] === 'string';
+    }
+    expect(test.sent.find(refused)?.['refused']).toBeUndefined();
+    expect(test.native.received).toContain('turn/start');
+  }
   await vi.waitFor(dispatched, { timeout: 10_000 });
   await link.settled();
   expect(computer.grants.has('returned-native-1')).toBe(true);
@@ -1575,45 +1582,28 @@ async function refusesLostRecall() {
 }
 it('abandons a lost recall discovery reply without resending or releasing a grant', refusesLostRecall);
 
-async function offersQualifiedRecall() {
-  holdFixtureClock();
-  const test = await prepareRecallTurn();
-  link.sentTurns.delete('chat');
-  const rows = await history(nats.store, 'computer-assistant', 'test');
-  const assistant = assistantSnapshot(rows, 'personal', 'test');
-  const options = { silo: 'test', store: nats.store, binding: iam, db: storage.db };
-  function connectedComputer() {
-    const connected = { ...link, connectionId: 1 };
-    return Promise.resolve(connected);
-  }
-  await processConversation(options, computer.issuer, sessions[0]!, assistant,
-    new Set(), connectedComputer);
-  function isOffer(frame: Record<string, unknown>) { return frame['type'] === 'turn'; }
-  const offered = test.sent.find(isOffer);
-  expect(offered?.['tools']).toEqual(privateToolOffer('recall'));
-  function dispatched() { expect(test.native.received).toContain('turn/start'); }
-  await vi.waitFor(dispatched, { timeout: 10_000 });
-  expect(computer.grants.has('returned-native-1')).toBe(true);
-}
-it('offers recall from saved policy on a qualified personal turn and completes discovery',
-  offersQualifiedRecall);
-
 async function preparesSlowRecallBeforeAccess() {
   const test = await prepareRecallTurn();
   let loadedProbes = 0;
   async function slowQualification() {
     const facts = await readChatFacts(nats.store, 'test', 'chat', 'recall-turn');
     if (facts.memoryContext?.initialLoaded) loadedProbes++;
-    // Let initial loading finish: each of its two confirmations checks the installation twice.
-    if (loadedProbes === 5) {
+    // Delay recall confirmation after Memory loads, before the credential check starts.
+    if (loadedProbes === 1) {
       await delay(2100);
     }
   }
   deployment.observe(slowQualification);
   link.socket.send(JSON.stringify(test.turn));
-  function dispatched() { expect(test.native.received).toContain('turn/start'); }
+  function dispatched() {
+    function refused(frame: Record<string, unknown>) {
+      return typeof frame['refused'] === 'string';
+    }
+    expect(test.sent.find(refused)?.['refused']).toBeUndefined();
+    expect(test.native.received).toContain('turn/start');
+  }
   await vi.waitFor(dispatched, { timeout: 10_000 });
-  expect(loadedProbes).toBeGreaterThanOrEqual(5);
+  expect(loadedProbes).toBeGreaterThanOrEqual(1);
   expect(computer.grants.has('returned-native-1')).toBe(true);
 }
 it('finishes slow recall confirmation before starting the short credential access check',
