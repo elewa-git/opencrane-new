@@ -1,6 +1,6 @@
 {
   "date": "2026-12-05",
-  "status": "Build, contents and licence checks passed. Fresh package journey NOT RUN.",
+  "status": "Build, contents and licence checks passed. Fresh package journey FAIL before model execution.",
   "sourceCommit": "3817df415a120f0d78da88e149acedc600d8821a",
   "image": "k3d-ocn-registry:5000/opencrane/computer@sha256:f98e475c36502f923560106e9a38aea80311c2e33044e7b4256ce2b0221873ea",
   "releaseDigest": "sha256:f98e475c36502f923560106e9a38aea80311c2e33044e7b4256ce2b0221873ea",
@@ -30,8 +30,9 @@
       "record": "computer-memory-config.log"
     },
     "freshPackagedJourney": {
-      "result": "NOT RUN",
-      "receipt": "docs/process/work-brief-1221-s3/journey.md"
+      "result": "FAIL",
+      "receipt": "docs/process/work-brief-1221-s3/journey.md",
+      "testedCommit": "d552357796aba61ff0891b9142fd9bf42dc67118"
     }
   },
   "sourceFiles": {
