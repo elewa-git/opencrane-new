@@ -134,7 +134,7 @@ The [settings contract](README.robot.md#customer-sign-in-setup) describes these 
    The command sets production mode, Secure cookies and the exact HTTPS callback.
    The existing host installer consumes these files during package preparation and
    installation. The command prints a claim link and a separate one-time token.
-   Redirected output is refused. An identical rerun keeps the settings and token hash;
+   Redirected output is refused. An identical rerun keeps the settings and credentials;
    it does not print another token or change stored conversations or credentials.
 4. A member of the customer's organisation opens the printed `/claim` link, signs in
    and enters the token in the form. The token lasts for 24 hours and works once.

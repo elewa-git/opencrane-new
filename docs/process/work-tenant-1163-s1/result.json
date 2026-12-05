@@ -1,0 +1,50 @@
+{
+  "journey": "FAIL",
+  "sourceSha": "e90a79b56c81b377f573d699ce66470d9b6158a6",
+  "slot": 1,
+  "conditions": {
+    "freshPackageInstall": "PASS",
+    "organisationAndProductionSettings": "PASS",
+    "separateClaimLinkAndTokenPrintedOnce": "PASS",
+    "differentOrganisationPin1280": "PASS",
+    "differentOrganisationPin390": "PASS",
+    "firstOwnerClaim": "NOT RUN",
+    "secondClaimRefusal": "NOT RUN",
+    "chat1280": "NOT RUN",
+    "chat390": "NOT RUN",
+    "liveRerunPreservesDataAndCredentials": "NOT RUN"
+  },
+  "attempts": [
+    {
+      "number": 1,
+      "journey": "FAIL",
+      "reason": "Harness omitted the forwarder target identity",
+      "browser": "NOT RUN",
+      "teardown": "PASS"
+    },
+    {
+      "number": 2,
+      "journey": "FAIL",
+      "reason": "Harness sign-in assertion; legacy cookie name assumption",
+      "teardown": "PASS"
+    },
+    {
+      "number": 3,
+      "journey": "NOT RUN",
+      "reason": "DEV_STACK_DIR ownership refusals; combined admission wait reached two hours"
+    }
+  ],
+  "hostChecks": [
+    {
+      "freeDiskBytes": 124021280768,
+      "diskPressure": false
+    },
+    {
+      "freeDiskBytes": 119445786624,
+      "diskPressure": false
+    }
+  ],
+  "localHostRiskOverride": "accepted-dev-box-366",
+  "externalModelSpendCents": 0,
+  "publishedScreenshotsVisuallyChecked": true
+}

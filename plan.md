@@ -54,7 +54,7 @@ After the pilot is live, the code merged from 12 to 25 November is brought up to
 **Off the critical path.**
 
 - The one-night installation on a hosted cluster (#1109): it "should not be a blocker" (owner, 19 November 2026).
-- A public address: one command sets up each tenant's domain, certificate, customer sign-in and first owner (#1163). It took over the second slice of #1113.
+- Customer sign-in on a prepared host: one script prepares the organisation's production sign-in and first-owner claim (#1163). DNS, the HTTPS proxy and its certificate are set up by hand. It took over the second slice of #1113.
 - An EU server for the pilot: proposed on 25 November 2026 (#1167) and waiting for the owner.
 
 **Parked until the pilot journey passes.** Each of these is parked as the delivery rules describe: it carries the `parked` label, loses `ready-for-agent`, gets no builder time, and its code stays switched off.
