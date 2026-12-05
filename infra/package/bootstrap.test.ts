@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
 import { readFile } from 'node:fs/promises';
 import { setTimeout as delay } from 'node:timers/promises';
 import { runInNewContext } from 'node:vm';
@@ -741,3 +742,13 @@ async function waitsForOwnershipPermission(): Promise<void> {
 
 it('keeps bootstrap incomplete until seeded ownership permissions are applied',
   waitsForOwnershipPermission);
+
+
+function bootstrapFixtureParses() {
+  const argumentsList = ['--check', 'infra/package/bootstrap-runtime-fixture.mjs'];
+  function check() {
+    execFileSync(process.execPath, argumentsList, { stdio: 'pipe' });
+  }
+  expect(check).not.toThrow();
+}
+it('parses the isolated bootstrap fixture before building an image', bootstrapFixtureParses);
