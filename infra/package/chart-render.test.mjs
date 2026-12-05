@@ -1039,6 +1039,9 @@ function unchangedResources(render, scannerSecret) {
     resources.delete(name);
   }
   for (const resource of resources.values()) {
+    // Exclude worker-routines because the saved chart predates it running in every model mode.
+    // Check backup permissions in includesRoutineReadTables and scheduledPilotBackup here.
+    // Check restore permissions in restoreScalingIsRestricted in chart.test.mjs.
     if (resource.kind === 'Role') {
       for (const rule of resource.rules) {
         if (rule.resourceNames) {
@@ -1384,37 +1387,30 @@ for (const mode of ['unknown', '', 42, true]) {
   test(`Helm refuses models mode ${mode}`, refusesModelMode);
 }
 
-function includesRoutineReadTables() {
-  const values = chartValues();
-  const ordinary = renderedResources(values);
-  assert.ok(ordinary.has('Deployment/worker-routines'),
-    'Departure reviews need the routines checkpoint in stand-in mode');
-  const ordinaryWorker = ordinary.get('Deployment/worker-routines');
-  assert.deepEqual(ordinaryWorker.spec.template.spec.containers[0].command,
-    ['node', 'infra/package/worker.mjs', 'routines']);
-  const ordinaryBackup = ordinary.get('Role/package-backup');
-  for (const rule of ordinaryBackup.rules) {
-    if (rule.resources.includes('deployments') || rule.resources.includes('deployments/scale')) {
-      assert.ok(rule.resourceNames.includes('worker-routines'));
+for (const mode of ['stub', 'provider']) {
+  function includesRoutineReadTables() {
+    const values = chartValues();
+    const models = { mode };
+    values.models = models;
+    const resources = renderedResources(values);
+    const routines = resources.get('Deployment/worker-routines');
+    assert.ok(routines, 'Removal reviews and model selection need the routines checkpoint');
+    assert.deepEqual(routines.spec.template.spec.containers[0].command,
+      ['node', 'infra/package/worker.mjs', 'routines']);
+    const backupRole = resources.get('Role/package-backup');
+    for (const rule of backupRole.rules) {
+      if (rule.resources.includes('deployments') || rule.resources.includes('deployments/scale')) {
+        assert.ok(rule.resourceNames.includes('worker-routines'));
+      }
+    }
+    if (mode === 'provider') {
+      const backup = resources.get('CronJob/pilot-backup').spec.jobTemplate.spec.template.spec;
+      assert.ok(backup.containers[0].env.some(providerBackupMode));
     }
   }
-  values.models = { mode: 'provider' };
-  const resources = renderedResources(values);
-  const routines = resources.get('Deployment/worker-routines');
-  assert.ok(routines, 'Provider selection needs the routines checkpoint');
-  assert.deepEqual(routines.spec.template.spec.containers[0].command,
-    ['node', 'infra/package/worker.mjs', 'routines']);
-  const backupRole = resources.get('Role/package-backup');
-  for (const rule of backupRole.rules) {
-    if (rule.resources.includes('deployments') || rule.resources.includes('deployments/scale')) {
-      assert.ok(rule.resourceNames.includes('worker-routines'));
-    }
-  }
-  const backup = resources.get('CronJob/pilot-backup').spec.jobTemplate.spec.template.spec;
-  assert.ok(backup.containers[0].env.some(providerBackupMode));
+  test(`${mode} mode runs the routines projection with backup permissions`,
+    includesRoutineReadTables);
 }
-test('every model mode runs the projection required by removal reviews and model selection',
-  includesRoutineReadTables);
 
 function providerBackupMode(setting) {
   return setting.name === 'BACKUP_PROVIDER_MODE' && setting.value === 'true';

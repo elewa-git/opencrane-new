@@ -44,7 +44,8 @@ vi.mock('pg', function databaseBoundary() {
         const row = { name, sequence };
         rows.push(row);
       }
-      return Promise.resolve({ rows });
+      const result = { rows };
+      return Promise.resolve(result);
     }
     async end() {
       state.closes++;
