@@ -413,6 +413,21 @@ async function pausesProviderSelectionProjection() {
 it('provider backups pause and resume the model-selection projection',
   pausesProviderSelectionProjection);
 
+async function pausesRoutineProjectionWithoutProvider() {
+  const test = await backupFixture();
+  database.names = [...projectionNames, routines.name];
+  const command = vi.spyOn(test.source, 'kube');
+  await test.source.pause();
+  expect(command).toHaveBeenCalledWith([
+    'scale', 'deployment/worker-routines', '--replicas=0', '--current-replicas=1',
+  ]);
+  await test.source.resume();
+  const calls = await readFile(test.calls, 'utf8');
+  expect(calls).toContain('scale deployment/worker-routines --replicas=1');
+}
+it('stand-in backups pause and resume the routines projection',
+  pausesRoutineProjectionWithoutProvider);
+
 async function refusesLaggingProviderProjection() {
   const test = await backupFixture(true, true);
   database.names = [...projectionNames, routines.name];

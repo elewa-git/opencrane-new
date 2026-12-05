@@ -1372,7 +1372,14 @@ for (const mode of ['unknown', '', 42, true]) {
 function providerIncludesSelectionProjection() {
   const values = chartValues();
   const ordinary = renderedResources(values);
-  assert.equal(ordinary.has('Deployment/worker-routines'), false);
+  assert.ok(ordinary.has('Deployment/worker-routines'),
+    'Departure reviews need the routines checkpoint in stand-in mode');
+  const ordinaryBackup = ordinary.get('Role/package-backup');
+  for (const rule of ordinaryBackup.rules) {
+    if (rule.resources.includes('deployments') || rule.resources.includes('deployments/scale')) {
+      assert.ok(rule.resourceNames.includes('worker-routines'));
+    }
+  }
   values.models = { mode: 'provider' };
   const resources = renderedResources(values);
   const routines = resources.get('Deployment/worker-routines');

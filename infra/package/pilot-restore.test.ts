@@ -118,17 +118,17 @@ async function restoresProviderCheckpointInventory() {
   manifest.point.checkpoints['routines'] = manifest.point.sequence;
   await writeFile(path, JSON.stringify(manifest), { mode: 0o600 });
   const runtime = emptyTarget();
-  await expect(restorePilotBackup(options, runtime.target)).rejects.toMatchObject({
-    reason: 'invalid_backup', stage: 'backup',
+  await expect(restorePilotBackup(options, runtime.target)).resolves.toMatchObject({
+    status: 'complete', backupId: options.id, sequence: manifest.point.sequence,
   });
-  expect(runtime.stages).toEqual([]);
   const providerOptions = { ...options, providerMode: true };
-  await expect(restorePilotBackup(providerOptions, runtime.target)).resolves.toMatchObject({
+  const providerRuntime = emptyTarget();
+  await expect(restorePilotBackup(providerOptions, providerRuntime.target)).resolves.toMatchObject({
     status: 'complete', backupId: options.id, sequence: manifest.point.sequence,
   });
   expect(runtime.admitted()).toBe(true);
 }
-it('restores the provider backup only when the matching routines projection is selected',
+it('restores routine checkpoints in both ordinary and provider packages',
   restoresProviderCheckpointInventory);
 
 async function refusesAnUnboundAccessStore() {
