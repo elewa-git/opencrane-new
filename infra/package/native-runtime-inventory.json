@@ -12,7 +12,7 @@
     "opt/native/node_modules/@openai/codex-linux-x64/package.json": "64bcf4ada80b1236fbc20de2a41f10cd91ede666e50350148a931e221eb5c25f",
     "opt/native/node_modules/@openai/codex-linux-x64/vendor/x86_64-unknown-linux-musl/bin/codex": "1748767b230ebfc3d4ab7e4e254920d0c0ad9691fd8c11f190e7d44511a4a92e",
     "app/apps/computer/src/private-codex.ts": "97f8dfee3ca713a5b759d62c9d0adfa4a99eff78c383a658b8f3726ec63b62c9",
-    "app/apps/computer/src/codex-config.ts": "a9fd806eaab095b772823e7a3318d2aa34cf8d58284d928d4cf4c3e6d27e9a5b",
+    "app/apps/computer/src/codex-config.ts": "bb10ab1cf955cf19658abc4039d52a23c7014d3f099ae4f0c29ed7c2ed3f7bf1",
     "app/apps/computer/src/codex-connection.ts": "b3ad1d74cabc65151eacac402f42a71f779287b1a017ae50e37e0774c6a9f330",
     "app/apps/computer/src/http.ts": "00651afc84257edbd9cb5a784ec2c67a6e1919112a66c47ec7925f7e64da86e6",
     "app/apps/computer/src/assistant-brief.ts": "ee0cccff8d0d3b1d28f488cc45ba56603190a53ab6cd915b4332036bbbf623e6",
