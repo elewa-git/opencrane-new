@@ -9,6 +9,7 @@ import { JetStreamApiError, jetstreamManager } from '@nats-io/jetstream';
 import { expect, it, vi } from 'vitest';
 import { connectNats, createEventStore, isEventStoreUnavailable } from '@opencrane/event-store';
 import { provisionDispatcher } from '@opencrane/handlers';
+import { readToolPolicy } from '@opencrane/models';
 import { appendEvent, natsFixture } from '@opencrane/event-store/testing';
 import { openfga, permissionStore, until } from '@opencrane/authz/testing';
 import { clusterFixture, waitForClusterStream }
@@ -160,7 +161,8 @@ for (const replicas of ['1', '3']) {
     const cluster = await bootstrapClusterFixture();
     try {
       const env = { ...clusterSettings(cluster), NATS_REPLICAS: replicas,
-        COMMAND_NATS_REPLICAS: replicas, PROJECTION_DATABASE_URL: 'postgres://fixture' };
+        COMMAND_NATS_REPLICAS: replicas, SILO_ID: 'test',
+        PROJECTION_DATABASE_URL: 'postgres://fixture' };
       const bootstrap = await bootstrapFixture(env);
       await bootstrap.provisionEvents();
       const connection = await cluster.client(cluster.peers[0]!);
@@ -173,6 +175,10 @@ for (const replicas of ['1', '3']) {
         cluster?: { replicas?: unknown[] } }>();
       expect(consumer.config.num_replicas ?? 0).toBe(0);
       expect(consumer.cluster?.replicas?.length ?? 0).toBe(Number(replicas) - 1);
+      const store = await createEventStore(connection);
+      const memory = await readToolPolicy(store, 'test', 'memory');
+      expect(memory.published).toBe(true);
+      expect(memory.tools).toMatchObject([{ name: 'recall', reviewed: true, mode: 'allow' }]);
     } finally {
       await cluster.close();
     }
