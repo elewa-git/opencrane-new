@@ -1,65 +1,41 @@
 {
-  "journey": "FAIL",
-  "sourceSha": "dfe123dcf59456d95546445d7cd2cdb4b63c7b7c",
-  "baseSha": "50adcd4f0",
-  "slot": 1,
-  "freshPackagesThisRound": 1,
-  "completionClickLimit": 12,
-  "completionClickIntervalSeconds": 5,
-  "completionClicks": 1,
-  "pageAdvancedByItself": false,
-  "conditions": {
-    "freshPackageInstall": "PASS",
-    "productionSignInAndSeparateToken": "PASS",
-    "differentOrganisationPin1280": "PASS",
-    "differentOrganisationPin390": "PASS",
-    "secureHttpOnlySessionCookie": "PASS",
-    "firstOwnerClaim": "PASS",
-    "secondClaimRefusal": "PASS",
-    "appliedOwnerPermissions": "PASS",
-    "surveyAndApprovedPersona": "PASS",
-    "welcomeAfterCompletionClick": "PASS",
-    "automaticWelcomeAdvance": "FAIL",
-    "freeProviderCredentialAndModelAnswer": "PASS",
-    "providerConfirmationHelper": "FAIL",
-    "memberChatsSwitchedOn": "NOT RUN",
-    "chat1280": "NOT RUN",
-    "chat390": "NOT RUN",
-    "liveRerunPreservesDataAndCredentials": "NOT RUN",
-    "teardownAndSlotRelease": "PASS"
-  },
-  "failure": {
-    "helper": "selectChatDefault",
-    "expectedConfirmation": "Change recorded. Check chat setup to read its current status.",
-    "observedConfirmation": "Chat default saved.",
-    "stoppedBefore": "Pause new calls and Switch on member chats"
-  },
-  "approvalRuns": {
-    "ci": 47550234260,
-    "application": 47550227781,
-    "scanner": 47550230418
-  },
-  "approvalArtifactsPresentAndUnexpired": true,
-  "admissionWaitMinutes": 47,
-  "freeDiskBytes": 107860185088,
-  "diskPressure": false,
-  "localHostRiskOverride": "accepted-dev-box-366",
-  "externalModelSpendCents": 0,
-  "serviceLogFilesSavedBeforeTeardown": 21,
-  "currentScreenshotsVisuallyChecked": 7,
-  "slot2AndTailscaleUntouched": true,
-  "rebaseFinished": true,
-  "sourceChecks": {
-    "setupTestsTwice": 13,
-    "tokenAndClaimTestsTwice": 24,
-    "typecheck": "PASS",
-    "events": "PASS",
-    "knip": "PASS",
-    "changelog": "PASS",
-    "changedServerEslint": "PASS",
-    "infrastructureEslint": "NOT RUN",
-    "markdown": "PASS",
-    "readmes": "PASS",
-    "wholeStreamReads": "PASS"
-  }
+  "result": "PASS",
+  "outcomes": [
+    {
+      "step": "setup printed the HTTPS claim link and separate token once",
+      "result": "PASS"
+    },
+    {
+      "step": "fresh package installed with production sign-in and the free provider",
+      "result": "PASS"
+    },
+    {
+      "step": "real sign-in refused by another organisation pin at both widths; no other organisation changed",
+      "result": "PASS"
+    },
+    {
+      "step": "rerun kept credentials, the token hash and both saved chats",
+      "result": "PASS"
+    }
+  ],
+  "modelSpendCents": 0,
+  "organisationRefusal": "real development token against a different pin",
+  "sourceCommit": "26f64908ac692e1f599ead4d860fb9efa211304f",
+  "freshPackages": 1,
+  "harnessContinuationRetries": 0,
+  "welcomeCompletionClicks": 2,
+  "chatWidths": [
+    1280,
+    390
+  ],
+  "providerConfirmation": "PASS",
+  "ownerClaim": "PASS",
+  "secondClaimRefusal": "PASS",
+  "welcomeSurvey": "PASS",
+  "personaApproval": "PASS",
+  "completedChats": "PASS",
+  "setupRerunPreservation": "PASS",
+  "automaticWelcomeCompletion": "FAIL: separate bug #1267",
+  "teardown": "PASS",
+  "finalSlotStatus": "free"
 }
