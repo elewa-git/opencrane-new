@@ -174,3 +174,44 @@ Final receipt checks: PASS for Markdown, changelog, public privacy, secret scan
 and diff whitespace. The PR remains in draft. This round took about 41 minutes;
 slice 1 of 1 · agent: about 8.0 h total · rework rounds: 1 as counted
 (four fix rounds ran). The owner-extended limits are 12 h and 3 counted rework rounds.
+
+## Setup refusal and guide fixes
+
+Journey: NOT RUN in this fix round. The successful setup and rerun paths keep the
+same writes, return values and token handling. Only refusal reporting changes.
+The earlier fresh-install journey remains the recorded live evidence. No stack
+was claimed or changed in this round. The public DNS and certificate guide has
+not been run against a public host; that manual check is NOT RUN.
+
+The package README now links one Debian Nginx and Certbot guide. It shows DNS
+records, the package web service's loopback upstream, WebSocket forwarding,
+certificate installation, renewal and browser checks. The commands were compared
+with the Nginx and Debian Certbot manuals. No host installer or public listener
+was added.
+
+Three terminal-command tests first failed because every refusal had the same
+message. They were committed before the fix. Missing organisation, private-file
+permissions and an existing setup lock now have separate reason codes and safe
+messages. The tests also check that private values and paths stay out of output
+and the settings file stays unchanged. Each refusal keeps the original cause;
+the logger writes only fixed classifications and system error codes.
+
+Source checks: PASS for setup tests twice (16 per run) and bootstrap token,
+claim and browser tests twice (25 per run). PASS for event catalogue checks
+(179 types), Knip, changelog, Markdown, README limits and diff whitespace.
+The new HTTPS guide also passed Markdown checks directly through the same
+linter's library. ESLint passed for the changed server file. Infrastructure
+ESLint rules remain NOT RUN because the repository configuration ignores those
+files; their changed code received a manual style check. The whitespace check
+reproduced the old extra line at the end of browser-persona.ts and passes after
+its removal.
+
+The redirected-output test still does not prove the terminal guard. The operator
+explicitly deferred that finding. Its only change here declares the callback and
+options before use, as required by the style finding. No guard or assertion was
+weakened. Documentation and style findings were checked by reading the diff and
+running the relevant format checks; no behaviour test was invented for them.
+
+Workspace, package and dev-stack typechecks: PASS. Main had moved to `4bc9911f3`;
+the rebase completed successfully before the fix. Public privacy and secret scan:
+PASS before pushing. The PR stays in draft for the final review.
