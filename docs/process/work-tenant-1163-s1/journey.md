@@ -2,151 +2,152 @@
 
 Journey on a fresh dev stack: FAIL.
 
-The single fresh packaged journey passed setup, sign-in, the first owner claim,
-refusal of a second claim, the survey and persona approval. It saved the welcome
-answer. A direct server read then reported completion, but the browser still
-showed “Check completion”. The harness timed out waiting for “Start a new chat”.
-Provider setup, chats at both widths and setup rerun preservation remain NOT RUN.
-No product bug was demonstrated. The PR remains unqualified for merge.
+Exactly one fresh slot-1 package ran. Setup, sign-in, the first owner claim,
+refusal of a second claim, the survey and the welcome conversation passed.
+The welcome page did not advance by itself. One click on “Check completion”
+opened the new-chat link.
 
-This was the last authorised rework round. The assumption that failed was that a
-resumed welcome page proved the same navigation as a newly saved answer. Further
-rework and another packaged journey need an owner decision.
+The run then stopped at a new harness failure in Models Settings. After selecting
+the chat default, the page showed “Chat default saved.” The shared helper waited
+for the older sentence “Change recorded. Check chat setup to read its current status.”
+and timed out. It never reached the member-chat switch-on click. Chats at
+1280 px and 390 px, and live setup-rerun preservation, are NOT RUN.
 
-## Source and admission
+No helper fix or second installation followed. This was the last authorised
+rework round. The PR remains in draft and is not qualified for merge.
 
-The tested source commit is `0dc6c3b6c8fed5555b5c7b5570200da7580777a7`.
-[CI](https://github.com/elewa-git/opencrane-new/actions/runs/47536743626),
-[application approval](https://github.com/elewa-git/opencrane-new/actions/runs/47536738398)
-and [scanner approval](https://github.com/elewa-git/opencrane-new/actions/runs/47536741414)
+## Source and checks
+
+The branch was rebased onto `origin/main` at `50adcd4f0`, which includes the
+colleague-management change. The rebase finished. The package README conflict
+was resolved and its length check passed. No change was made to
+`apps/web/src/app/welcome/welcome-chat.ts`.
+
+The product commit is `dfe123dcf59456d95546445d7cd2cdb4b63c7b7c`.
+[CI](https://github.com/elewa-git/opencrane-new/actions/runs/47550234260),
+[application approval](https://github.com/elewa-git/opencrane-new/actions/runs/47550227781)
+and [scanner approval](https://github.com/elewa-git/opencrane-new/actions/runs/47550230418)
 passed for that exact commit. Both approval artifact sets were present and
-unexpired before package preparation. No local image approval was substituted.
+unexpired. The receipt-only tip was saved before checking out that product commit.
 
-Fetching main found no change: `origin/main` remained `e8b167718` and was already
-an ancestor of this branch. No rebase was needed or left unfinished. The browser
-helper change received its own image approvals, so no checkout reset was needed.
+- PASS: setup tests twice, 13 tests per run.
+- PASS: token and claim tests twice, 24 tests per run, using the shared test database.
+- PASS: workspace, package and dev-stack typechecks; event catalogue; Knip;
+  changelog; Markdown; README contracts; recorded whole-stream reads.
+- PASS: ESLint on the changed server source. Infrastructure ESLint is NOT RUN:
+  the repository configuration ignores those files.
+- PASS: public privacy and secret checks before pushing the rebased source.
+  Final receipt checks are recorded below.
 
-Admission checks ran from 15:28 UTC on 5 December 2026. They waited for the other
-slot-1 task and for load below six for five continuous minutes before each claim.
-The four admission periods totalled about 74 minutes. The final package claim
-passed at 17:10 UTC with 112,934,764,544 free disk bytes and DiskPressure False.
-Other tasks' directories were untouched. Slot 2, its permanent forwarder and
-Tailscale Serve were untouched.
+The changed harness uses the existing page button. It clicks “Check completion”
+at five-second intervals, at most twelve times, until the new-chat link appears.
+It records when the page needs that click. The automatic re-check defect remains
+for the separate bug fix requested by the owner. No access, money or memory
+assertion was loosened. This rework added no dependency, event type or product behaviour.
 
-## Dry-run preparation
+## Admission
 
-Dry-run result: PARTIAL. The requested check on the first stack was missed.
-Three disposable normal-stack starts were used before the one packaged run:
+Monitoring began at 17:46 UTC on 5 December 2026. Slot 1 was shared with another
+worktree. The first quiet period passed while CI was running. A later final
+admission check found the slot busy before any claim or package command ran.
+The task continued waiting. Slot 1 was claimed at 18:33 UTC after another quiet
+period. Admission had 107,860,185,088 free disk bytes and DiskPressure False.
+Monitoring and the shared-slot wait lasted about 47 minutes before the claim.
+Other tasks' directories were untouched. Slot 2,
+its permanent forwarder and Tailscale Serve were untouched.
 
-1. The first start ran the launcher's broad startup journey. Its native logout
-   check timed out before the survey dry-run. This launcher choice was my mistake.
-   Startup and service logs were saved before teardown.
-2. The focused start returned successfully, but the test sign-in account had no
-   silo membership. The onboarding read correctly returned 403, so the first
-   survey field never appeared. The stack was torn down. This was another setup
-   mistake, not evidence of a bad survey selector.
-3. The next start used token bootstrap. The browser claimed ownership and the
-   onboarding read returned 200. The shared helper completed all survey steps and
-   approved persona revision r2. Navigation then reached the saved welcome page.
-   The stack was retained while the welcome conversation steps were added.
-   A later browser session confirmed the approved persona, completed the saved
-   welcome and reached Models Settings. That check passed, but it used resumed
-   progress. It did not prove the immediate transition after saving a new answer.
+## Fresh package journey
 
-The last normal stack was removed with `down.sh --id 1`; status reported free.
-All preparation used the free stand-in. No paid model call was made.
+The single package run started at 18:33 UTC. Teardown finished at 18:42 UTC.
 
-## Single fresh packaged journey
-
-The package run started at 17:10 UTC and teardown finished at 17:19 UTC.
-Exactly one packaged journey ran this round, using a new slot-1 namespace.
-
-1. Setup prepared production sign-in for the permitted development organisation
-   and exact HTTPS callback. It printed the claim link and token on separate lines
-   once. The token stayed in memory and did not enter a URL or saved output.
-2. The approved package installed, completed its initial checks and warmed
-   sign-in. A local HTTPS fixture forwarded the browser to that package.
-3. Real sign-in was refused against a different organisation pin at 1280 px and
-   390 px. Normal sign-in passed the current Secure and HttpOnly cookie check.
-4. The signed-in member claimed ownership. A second claim was refused and cleared
-   the token field. People and groups confirmed the owner and applied permissions.
-5. The harness imported `approvePersona()` from the shared browser helper.
-   The person-facing survey steps and persona revision r2 approval passed.
-6. The browser continued with the assistant and saved a welcome answer. The
-   harness's direct read observed `completed`. The captured page still showed
-   “Checking completion of your saved answer…” and “Check completion”. The next
-   chat link did not appear before the existing browser timeout. The cause of
-   this fresh-page transition failure has not been proved.
-7. No provider was connected and no chat was sent. Setup was not rerun.
+1. `infra/dev-stack/claim.sh --id 1` claimed a new owned slot. Exact-source CI
+   approval artifacts were checked again before package preparation.
+2. `infra/dev-stack/run.sh package-prepare --id 1` passed. Setup ran in a private
+   terminal and printed the claim link and separate token once. The token stayed
+   in memory. Production mode, Secure cookies, the organisation and the exact
+   HTTPS return address were checked. Private preparation received the values
+   file once, with `PACKAGE_VALUES_FILE` unset.
+3. `infra/dev-stack/run.sh package-up --id 1 --values "$values_file"` and
+   `infra/dev-stack/run.sh package-check --id 1` passed. The package used the free
+   stand-in and a local HTTPS fixture.
+4. Real sign-in refused another organisation pin at 1280 px and 390 px. Normal
+   sign-in passed the Secure and HttpOnly cookie check. The member claimed
+   ownership once. A second claim was refused and cleared the token field.
+   People and groups confirmed the owner and applied permissions.
+5. The shared survey helper completed the survey and approved persona revision 2.
+   The browser saved the welcome answer. The page remained on “Checking completion
+   of your saved answer…” with “Check completion” visible. The harness clicked it
+   once and waited five seconds. The new-chat link appeared and opened the workspace.
+6. The browser saved the free provider credential, verified reachability and got
+   a model answer in the quoted test. It enabled the selected model and selected
+   the chat default. The shared `selectChatDefault()` helper then timed out waiting
+   for the older confirmation text. The screenshot shows “Chat default saved.”
+   This timeout happened before pausing calls or switching on member chats.
+7. Chats at both widths and the setup rerun were NOT RUN. The run stopped at the
+   new failure as instructed. No additional package was prepared or installed.
 8. Startup output and 21 service logs were saved before teardown. The temporary
    sign-in app was removed from the permitted development organisation.
-   Package-down and down completed; slot status reported free.
+   `infra/dev-stack/run.sh package-down --id 1` and `infra/dev-stack/down.sh --id 1`
+   completed. `infra/dev-stack/status.sh --id 1` reported `free`.
 
-The package-up command used the documented local-only
+Package-up used the documented local-only
 `OPENCRANE_ACCEPT_DEV_HOST_RISK=accepted-dev-box-366` switch. This accepts the
-known dev-box host protection gap; it is not a production host protection PASS.
-The fleet marker stayed set. External model spending was zero euro cents.
+known dev-box host protection gap; it does not qualify production host protection.
+The fleet marker stayed set. The free stand-in made no paid model call.
 
 ## Observed conditions
 
 | Condition | Result |
 | --- | --- |
-| Fresh approved package installation and warm-up | PASS |
-| Organisation, exact callback and production settings | PASS |
-| Secure and HttpOnly session cookie with the current name | PASS |
-| Claim link and separate token printed once | PASS |
-| Different organisation pin refused at 1280 px and 390 px | PASS |
-| Member claims ownership once | PASS |
-| Second claim is refused and clears the token field | PASS |
-| Owner and applied permissions shown in People and groups | PASS |
-| Survey completed and persona revision r2 approved | PASS |
-| Welcome answer saved and direct read reports completion | PASS |
-| Newly saved welcome opens a new chat through the UI | FAIL |
-| Provider connected for member chats | NOT RUN |
-| Chat at 1280 px and 390 px | NOT RUN |
-| Rerun preserves live conversations and credentials | NOT RUN |
+| Exact-source package installation and initial checks | PASS |
+| Production sign-in, separate claim link and token printed once | PASS |
+| Organisation refusal at 1280 px and 390 px | PASS |
+| Secure and HttpOnly session cookie | PASS |
+| First owner claim and refused second claim | PASS |
+| Survey and approved persona revision 2 | PASS |
+| Welcome answer saved; workspace opened after one completion click | PASS |
+| Welcome page advances by itself | FAIL |
+| Free provider credential, reachability and model answer | PASS |
+| Shared helper recognises the chat-default confirmation | FAIL |
+| Member chats switched on | NOT RUN |
+| Completed chats at 1280 px and 390 px | NOT RUN |
+| Setup rerun keeps live conversations and credentials | NOT RUN |
 | Owned package teardown and slot release | PASS |
 
-The previous packaged run stopped at the survey before these new steps.
-The earlier forwarder and cookie-name corrections were retained and passed again.
-No additional packaged attempt was made after this failure.
+The automatic welcome re-check remains the separate bug requested by the owner.
+The remaining harness assumption was that the shared provider helper recognised
+its current confirmation text. The screenshot and timeout show that it does not.
+This failure does not test whether the later member-chat switch-on works.
+No product change was made in response. Further work needs the owner's decision.
+External model spending was zero euro cents.
 
-## Screenshots and logs
+## Evidence
 
-These new PNGs were visually checked for private content:
+Seven current PNGs were visually checked for private content:
 
-- [Approved persona at 1280 px](screenshots/approved-persona-1280.png).
-- [Welcome page where the packaged run stopped](screenshots/failed-first-owner.png).
+- [Owner claim](screenshots/owner-claimed-1280.png) and
+  [second-claim refusal](screenshots/claim-reused-1280.png).
+- Organisation refusal at [1280 px](screenshots/wrong-organisation-1280.png) and
+  [390 px](screenshots/wrong-organisation-390.png).
+- [Approved persona](screenshots/approved-persona-1280.png).
+- [Welcome page that needed the completion click](screenshots/completion-needs-click.png).
+- [Provider confirmation where the shared helper timed out](screenshots/provider-default-timeout.png).
 
-The [claim](screenshots/owner-claimed-1280.png),
-[second-claim refusal](screenshots/claim-reused-1280.png) and organisation refusals
-at [1280 px](screenshots/wrong-organisation-1280.png) and
-[390 px](screenshots/wrong-organisation-390.png) were captured again.
-The earlier [survey stop](screenshots/welcome-survey-1280.png) remains as history.
+[Small result summary](result.json). The older survey screenshot remains as history.
 
-[Small result summary](result.json). Raw files remain outside the repository:
-`admission.log`, `dryrun-up.log`, `dryrun-browser.log`, `resume-dryrun.log`,
-`pending-attempt-resume-dryrun.log`, `package-prepare.log`, `package-up.log`,
-`package-check.log`, `live.log`, `private-error.json`, `package-down.log`,
-`down.log`, `status-after.log` and service logs. Earlier dry-run startup and
-membership failures have separate logs. No package failure.log was produced.
+Raw logs and the private harness remain outside the repository. Their names are
+`admission.log`, `admission-race.log`, `journey-run.log`, `package-prepare.log`,
+`package-up.log`, `package-check.log`, `live.log`, `package-down.log`, `down.log`
+and `status-after.log`. `private-error.json` records the failed helper location.
+Service logs are kept separately. No package `failure.log` was produced. No token, credential,
+private path or real email address belongs in this receipt.
 
-## Source checks and code cleanup
+## Work log
 
-The survey steps moved from `file-sharing-journey.ts` to `browser-persona.ts`.
-Both journeys reuse that helper. Its import starts no stack. The file-sharing
-journey keeps its screenshot check after approval. No application behaviour,
-dependency, event type, whole-stream read or lint limit changed this round.
-No assertion was weakened.
+Rebased onto main and resolved the README conflict. Changed the private harness to
+use the completion button with the requested five-second interval and twelve-click
+limit. Ran the source checks, waited for CI and the shared slot, then ran one fresh
+package. Stopped at the new provider-confirmation timeout, saved logs and released
+the slot. Restored the saved receipt-only tip before updating this receipt.
 
-- PASS: setup tests twice, 13 tests per run.
-- PASS: token and claim tests twice, 24 tests per run.
-- PASS: workspace, package and dev-stack typechecks; event catalogue; Knip;
-  changelog. Knip reported two existing configuration hints.
-- PASS: ESLint on the changed server source. The repository configuration ignores
-  the changed infrastructure files, so ESLint on those files is NOT RUN.
-- PASS: Markdown, public privacy, secret scan and diff whitespace checks.
-- PASS: hosted CI for the tested source, including its web checks.
-- Local web build and web tests: NOT RUN as separate gates. The disposable normal
-  stack startup built the web app. The earlier 135 package tests and guard-strength
-  checks were not repeated this round.
+Final receipt checks: PASS for Markdown, public privacy, secret scan and diff whitespace.
