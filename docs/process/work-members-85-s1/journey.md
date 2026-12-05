@@ -1,9 +1,25 @@
 # Invite and manage a colleague
 
-Journey on a fresh dev stack: NOT RUN
+Journey on a fresh dev stack: FAIL
 
-The packaged browser journey is waiting for CI and image approval for the pushed
-product commit. Source tests do not qualify the live journey.
+Two fresh slot-1 packages ran against product commit `7e8c6088d`. Both used
+CI-approved application and scanner images. Both slots were torn down after logs
+and screenshots were saved. The dev-box host-risk switch was recorded for each
+install because this host has swap.
+
+The first attempt failed in the browser driver: it navigated away before the join
+page finished checking membership. The corrected driver waited for that page.
+
+The second attempt passed the desktop invitation, account refusal, assistant chat,
+role changes, ordinary-member refusal, owner protection and private-history checks.
+It opened a live computer viewer. Removal then refused to proceed because the
+stand-in package lacked the routines read table. Its checkpoint was missing, so
+the departure review correctly stayed incomplete. No removal event was saved.
+Mobile checks and expired invitations were not reached.
+
+The package fix starts the existing routines read-table worker in every model
+mode. Routine execution stays disabled. A new fresh run will use images approved
+for the exact pushed fix. Source tests do not qualify that live journey.
 
 ## Required browser steps
 
@@ -27,7 +43,8 @@ changed files passed all 39 tests.
 
 The implementation removes the assistant selector, its signal and its change
 handler. It reuses the existing invitation command, member role controls,
-departure review and server authority checks. It adds no dependency or event type.
+departure review and server authority checks. It adds no dependency or event type. Package backup and restore keep the routines
+read table with the other projections; older stand-in backups remain readable.
 
 ## Limits
 

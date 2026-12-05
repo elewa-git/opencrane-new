@@ -16,7 +16,7 @@ rules:
     resources: [deployments]
     resourceNames: [server, worker-members, worker-mcp-catalogue, worker-computers,
       worker-conversations, worker-files, worker-budgets, worker-audit,
-      worker-dispatcher]
+      worker-dispatcher, worker-routines]
     verbs: [patch]
 ---
 apiVersion: rbac.authorization.k8s.io/v1

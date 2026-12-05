@@ -271,7 +271,7 @@ async function restartDeployment(name: string) {
 
 async function startWorkers() {
   const modes = ['members', 'mcp-catalogue', 'computers', 'conversations',
-    'files', 'budgets', 'audit', 'dispatcher'];
+    'files', 'budgets', 'audit', 'dispatcher', 'routines'];
   for (const mode of modes) await restartDeployment(`worker-${mode}`);
 }
 

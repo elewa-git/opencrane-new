@@ -237,8 +237,8 @@ owned `package-down`; inspect the claim before trying again. The operator
 records the bridge probe, other-resource comparison and mobile screen review
 in `docs/process/p5-1-local.md`.
 
-The chart runs the member, catalogue, computer, conversation, file, budget and
-audit workers, plus the dispatcher. It starts the model gateway beside the server
+The chart runs the member, catalogue, computer, conversation, file, budget,
+audit and routine read-table workers, plus the dispatcher. It starts the model gateway beside the server
 and installs the checked computer template and a zero-size warm pool. One computer
 is claimed per assistant, including shared group assistants, and starts when needed.
 The packaged computer keeps the development template's complete volume list and mounts.
@@ -324,9 +324,10 @@ website, scanner and backup Jobs never mount this volume. Key backup and recover
 remain outside this slice; restoring events alone does not restore credentials.
 
 The models container receives `PACKAGE_PROVIDER_MODE=1` and skips its local stand-in.
-Provider mode also runs the routines projection, which default-model selection
-needs. Scheduled backups wait for its checkpoint and pause and resume it with the
-other read tables.
+Every model mode runs the routines projection, which keeps the routine read tables
+current for removal reviews and default-model selection. Routine execution stays
+disabled unless explicitly enabled. Scheduled backups wait for its checkpoint
+and pause and resume it with the other read tables.
 
 Sign in as an admin or owner and open Settings, then Models. Create an OpenAI
 connection, save its private key, check reachability and accept the quoted test.
@@ -3072,10 +3073,11 @@ for unpublished revisions. It installs those checked key folders, then transfers
 snapshot and verifies event identities, subjects, positions and retained range.
 It then loads all four databases with SQL
 errors fatal and renews application role credentials. It rebuilds the sixteen
-base projections, including add-on requests and personal tool permissions, and,
-in provider mode, the routines projection in a separate
-database. Backup and restore use the same projection list. Restore checks that
-the set has exactly those checkpoints, plus Memory and the dispatcher, and compares
+base projections, including add-on requests and personal tool permissions. New
+backups also include the routines projection in a separate database. Older stand-in
+backups without that checkpoint remain readable. Provider restores require it.
+Restore checks that the set has exactly the recorded checkpoints, plus Memory and
+the dispatcher, and compares
 public content tables with the dump. It authenticates saved onboarding data and
 rebuilds Memory using the restored keys. Only replayed content becomes readable.
 The saved dispatcher checkpoint stays held.

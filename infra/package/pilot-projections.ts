@@ -21,3 +21,9 @@ export function pilotProjectionNames(providerMode = false) {
   const selected = pilotProjectionsFor(providerMode);
   return selected.map(projectionName);
 }
+
+export function requiresRoutineProjection(checkpoints: Readonly<Record<string, number>>,
+  providerMode = false): boolean {
+  // Keep older stand-in backups readable when they do not contain routine read tables.
+  return providerMode || Object.hasOwn(checkpoints, routines.name);
+}

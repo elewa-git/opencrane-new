@@ -111,25 +111,21 @@ async function refusesMissingKeyFile(missing: 'encrypted part' | 'encryption key
 it.each(['encrypted part', 'encryption key'] as const)(
   'refuses without the %s before restoring any data', refusesMissingKeyFile);
 
-async function restoresProviderCheckpointInventory() {
+async function restoresRoutineCheckpointInventory(providerMode: boolean) {
   const options = await pilotBackupFixture();
   const path = join(options.directory, options.id, 'manifest.json');
   const manifest = manifestSchema.parse(JSON.parse(await readFile(path, 'utf8')));
   manifest.point.checkpoints['routines'] = manifest.point.sequence;
   await writeFile(path, JSON.stringify(manifest), { mode: 0o600 });
+  const restoreOptions = { ...options, providerMode };
   const runtime = emptyTarget();
-  await expect(restorePilotBackup(options, runtime.target)).resolves.toMatchObject({
-    status: 'complete', backupId: options.id, sequence: manifest.point.sequence,
-  });
-  const providerOptions = { ...options, providerMode: true };
-  const providerRuntime = emptyTarget();
-  await expect(restorePilotBackup(providerOptions, providerRuntime.target)).resolves.toMatchObject({
+  await expect(restorePilotBackup(restoreOptions, runtime.target)).resolves.toMatchObject({
     status: 'complete', backupId: options.id, sequence: manifest.point.sequence,
   });
   expect(runtime.admitted()).toBe(true);
 }
-it('restores routine checkpoints in both ordinary and provider packages',
-  restoresProviderCheckpointInventory);
+it.each([false, true])('restores routine checkpoints with provider mode %s',
+  restoresRoutineCheckpointInventory);
 
 async function refusesAnUnboundAccessStore() {
   const options = await pilotBackupFixture();

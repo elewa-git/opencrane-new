@@ -3,7 +3,7 @@ import { pilotProjectionNames } from './pilot-projections.ts';
 import { waitForPackageCatchUp } from './scheduled-backup-checkpoints.ts';
 
 const state = vi.hoisted(function checkpointState() {
-  return { behind: '', reads: 0, closes: 0, stopped: false, providerMode: false };
+  return { behind: '', reads: 0, closes: 0, stopped: false };
 });
 
 vi.mock('@opencrane/event-store', function eventBoundary() {
@@ -30,19 +30,21 @@ vi.mock('@opencrane/event-store', function eventBoundary() {
 vi.mock('pg', function databaseBoundary() {
   class Client {
     async connect() {}
-    async query(sql: string) {
+    query(sql: string) {
       if (sql.includes('handler_dispatcher')) {
-        return { rows: [{ sequence: state.behind === 'dispatcher' ? '6' : '7' }] };
+        const sequence = state.behind === 'dispatcher' ? '6' : '7';
+        const result = { rows: [{ sequence }] };
+        return Promise.resolve(result);
       }
       state.reads++;
-      const names = [...pilotProjectionNames(state.providerMode), 'memory'];
+      const names = [...pilotProjectionNames(true), 'memory'];
       const rows = [];
       for (const name of names) {
         const sequence = state.behind === name ? '6' : '7';
         const row = { name, sequence };
         rows.push(row);
       }
-      return { rows };
+      return Promise.resolve({ rows });
     }
     async end() {
       state.closes++;
@@ -57,12 +59,11 @@ function reset() {
   state.reads = 0;
   state.closes = 0;
   state.stopped = false;
-  state.providerMode = false;
 }
 afterEach(reset);
 
 async function acceptsCurrentReaders() {
-  await waitForPackageCatchUp(false);
+  await waitForPackageCatchUp();
   expect(state.reads).toBe(1);
   expect(state.closes).toBe(2);
   expect(state.stopped).toBe(true);
@@ -73,8 +74,7 @@ for (const name of ['members', 'memory', 'dispatcher', 'routines']) {
   async function waitsForReader() {
     vi.useFakeTimers();
     state.behind = name;
-    state.providerMode = true;
-    const waiting = waitForPackageCatchUp(true);
+    const waiting = waitForPackageCatchUp();
     await vi.advanceTimersByTimeAsync(1000);
     expect(state.stopped).toBe(false);
     state.behind = '';
@@ -88,7 +88,7 @@ for (const name of ['members', 'memory', 'dispatcher', 'routines']) {
 async function refusesStalledReader() {
   vi.useFakeTimers();
   state.behind = 'dispatcher';
-  const waiting = waitForPackageCatchUp(false);
+  const waiting = waitForPackageCatchUp();
   const refusal = expect(waiting).rejects.toThrow('dispatcher');
   await vi.advanceTimersByTimeAsync(120_000);
   await refusal;

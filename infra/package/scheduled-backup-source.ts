@@ -25,7 +25,8 @@ const deploymentSchema = z.object({ spec: z.object({ replicas: z.literal(1) }) }
 const podsSchema = z.object({ items: z.array(z.unknown()) });
 const admission = ['server', 'worker-dispatcher'];
 const readers = ['worker-members', 'worker-mcp-catalogue', 'worker-computers',
-  'worker-conversations', 'worker-files', 'worker-budgets', 'worker-audit', 'openfga'];
+  'worker-conversations', 'worker-files', 'worker-budgets', 'worker-audit', 'worker-routines',
+  'openfga'];
 
 type BackupKeyStorage = { file: string; directories: MemberKeyDirectories };
 const installedBackupKeys = { file: pilotBackupKeyFile, directories: pilotKeyDirectories };
@@ -104,11 +105,7 @@ class PilotBackupSource implements BackupSource {
     this.info = await this.eventInfo();
     let positions = await this.checkpoints();
     const sequence = this.info.state.last_seq;
-    const projectionNames = [...pilotProjectionNames(this.options.providerMode), 'memory'];
-    const readerNames = [...readers];
-    if (this.options.providerMode) {
-      readerNames.push('worker-routines');
-    }
+    const projectionNames = [...pilotProjectionNames(true), 'memory'];
     function caughtUp(name: string) {
       return positions[name] === sequence;
     }
@@ -117,7 +114,7 @@ class PilotBackupSource implements BackupSource {
       this.remaining();
       positions = await this.checkpoints();
     }
-    await this.stop(readerNames);
+    await this.stop(readers);
     const lsn = await this.db.query<{ lsn: string }>('SELECT pg_current_wal_lsn()::text AS lsn');
     this.point = { sequence: this.info.state.last_seq, lsn: lsn.rows[0]!.lsn,
       checkpoints: await this.checkpoints() };

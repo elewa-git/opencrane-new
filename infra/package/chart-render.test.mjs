@@ -887,7 +887,7 @@ function scheduledPilotBackup() {
   assert.deepEqual(readiness.verbs, ['get', 'list', 'watch']);
   assert.deepEqual(readiness.resourceNames, ['server', 'openfga', 'worker-dispatcher',
     'worker-members', 'worker-mcp-catalogue', 'worker-computers', 'worker-conversations',
-    'worker-files', 'worker-budgets', 'worker-audit']);
+    'worker-files', 'worker-budgets', 'worker-audit', 'worker-routines']);
   for (const rule of role.rules) assert.ok(!rule.resources.includes('secrets'));
 }
 
@@ -975,6 +975,7 @@ for (const [name, field, value] of [
 const keyVolumes = ['personal-secrets', 'memory-secrets'];
 const keySettings = ['PERSONAL_KEY_DIRECTORY', 'MEMORY_KEY_DIRECTORY', 'MEMORY_PROJECTION_SCHEMA'];
 const changedResources = [
+  'Deployment/worker-routines',
   'PersistentVolumeClaim/personal-secrets', 'PersistentVolumeClaim/memory-secrets',
   'ServiceAccount/package-worker', 'Role/package-worker', 'RoleBinding/package-worker',
   'ServiceAccount/package-server', 'Role/package-server', 'RoleBinding/package-server',
@@ -1038,6 +1039,13 @@ function unchangedResources(render, scannerSecret) {
     resources.delete(name);
   }
   for (const resource of resources.values()) {
+    if (resource.kind === 'Role') {
+      for (const rule of resource.rules) {
+        if (rule.resourceNames) {
+          rule.resourceNames = entriesWithoutRoutineWorker(rule.resourceNames);
+        }
+      }
+    }
     if (resource.kind === 'CronJob' &&
         ['pilot-backup', 'pilot-restore'].includes(resource.metadata.name)) {
       withoutBackupKeyChanges(resource.spec.jobTemplate.spec.template.spec);
@@ -1069,6 +1077,13 @@ function unchangedResources(render, scannerSecret) {
     }
   }
   return resources;
+}
+
+function entriesWithoutRoutineWorker(names) {
+  function keep(name) {
+    return name !== 'worker-routines';
+  }
+  return names.filter(keep);
 }
 
 function withoutBackupKeyChanges(pod) {
@@ -1369,7 +1384,7 @@ for (const mode of ['unknown', '', 42, true]) {
   test(`Helm refuses models mode ${mode}`, refusesModelMode);
 }
 
-function providerIncludesSelectionProjection() {
+function includesRoutineReadTables() {
   const values = chartValues();
   const ordinary = renderedResources(values);
   assert.ok(ordinary.has('Deployment/worker-routines'),
@@ -1395,8 +1410,8 @@ function providerIncludesSelectionProjection() {
   const backup = resources.get('CronJob/pilot-backup').spec.jobTemplate.spec.template.spec;
   assert.ok(backup.containers[0].env.some(providerBackupMode));
 }
-test('provider mode runs the projection required by default-model selection',
-  providerIncludesSelectionProjection);
+test('every model mode runs the projection required by removal reviews and model selection',
+  includesRoutineReadTables);
 
 function providerBackupMode(setting) {
   return setting.name === 'BACKUP_PROVIDER_MODE' && setting.value === 'true';
