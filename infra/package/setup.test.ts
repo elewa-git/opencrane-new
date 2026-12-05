@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { chmod, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -137,3 +137,51 @@ async function printsOnceInTerminal() {
   }
 }
 test('prints the link and token separately once through the terminal command', printsOnceInTerminal);
+
+const refusalCases = [
+  { kind: 'organisation', reason: 'organisation_missing', message: 'Supply OIDC_EXPECTED_ORG_ID' },
+  { kind: 'permissions', reason: 'settings_file', message: 'owned mode-0600 file' },
+  { kind: 'lock', reason: 'setup_running', message: 'Setup is already running' },
+] as const;
+
+for (const refusal of refusalCases) {
+  async function explainsRefusal() {
+    const files = await fixture();
+    const privateMarker = 'private-fixture-value-must-not-appear';
+    const settings: Record<string, string> = { ...files.settings, OIDC_CLIENT_ID: privateMarker };
+    const writeOptions = { mode: 0o600 };
+    const removeOptions = { recursive: true, force: true };
+    try {
+      if (refusal.kind === 'organisation') {
+        delete settings['OIDC_EXPECTED_ORG_ID'];
+      }
+      const settingsText = JSON.stringify(settings);
+      await writeFile(files.settingsFile, settingsText, writeOptions);
+      if (refusal.kind === 'permissions') {
+        await chmod(files.settingsFile, 0o644);
+      }
+      if (refusal.kind === 'lock') {
+        const lockFile = join(files.directory, 'tenant-setup.lock');
+        await writeFile(lockFile, privateMarker, writeOptions);
+      }
+      const command = 'node --experimental-strip-types infra/package/setup.ts '
+        + '"$TENANT_VALUES_FILE" "$TENANT_SETTINGS_FILE"';
+      const environment = { ...process.env, LOG_LEVEL: 'error',
+        TENANT_VALUES_FILE: files.valuesFile, TENANT_SETTINGS_FILE: files.settingsFile };
+      const options = { encoding: 'utf8' as const, env: environment };
+      const result = spawnSync('script', ['-q', '-e', '-c', command, '/dev/null'], options);
+      assert.equal(result.status, 1);
+      const output = result.stdout + result.stderr;
+      assert.ok(output.includes(`"reason":"${refusal.reason}"`), output);
+      assert.ok(output.includes(refusal.message), output);
+      assert.ok(output.includes('"cause":'), output);
+      assert.equal(output.includes(privateMarker), false);
+      assert.equal(output.includes(files.directory), false);
+      assert.equal(output.includes('/claim'), false);
+      assert.equal(await readFile(files.settingsFile, 'utf8'), settingsText);
+    } finally {
+      await rm(files.directory, removeOptions);
+    }
+  }
+  test(`explains the ${refusal.kind} refusal without private content`, explainsRefusal);
+}
