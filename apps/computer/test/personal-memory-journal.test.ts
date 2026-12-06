@@ -1,4 +1,4 @@
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, it } from 'vitest';
@@ -92,3 +92,33 @@ function clearsWithdrawnPersonalReply() {
   }
 }
 it('clears withdrawn personal Memory replies from replay and disk', clearsWithdrawnPersonalReply);
+
+function keepsWithdrawalUnconfirmedAfterDiskFailure() {
+  const directory = mkdtempSync(join(tmpdir(), 'failed-memory-clearance-'));
+  try {
+    const driver = { journal: join(directory, 'reports') };
+    const journal = reportJournal(driver);
+    const input = { id: 'turn', conversationId: 'chat', assistantId: 'assistant',
+      requesterId: 'alice', assistantKind: 'personal' as const,
+      executionMode: 'restricted' as const };
+    journal.append(input, 'agent.turn_started');
+    const extra = { text: 'disk-failure-canary', messageId: 'reply' };
+    const reply = journal.append(input, 'agent.message_completed', extra);
+    const replacement = `${driver.journal}.clearing`;
+    mkdirSync(replacement);
+    function clear() {
+      journal.forgetTurnText('chat', 'turn');
+    }
+    expect(clear).toThrow();
+    expect(wireReport(reply)).toHaveProperty('text', extra.text);
+    expect(readFileSync(driver.journal, 'utf8')).toContain(extra.text);
+    rmSync(replacement, { recursive: true });
+    clear();
+    expect(wireReport(reply)).not.toHaveProperty('text');
+    expect(readFileSync(driver.journal, 'utf8')).not.toContain(extra.text);
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
+}
+it('keeps failed disk clearance unconfirmed until removal succeeds',
+  keepsWithdrawalUnconfirmedAfterDiskFailure);
