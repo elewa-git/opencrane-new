@@ -1042,7 +1042,9 @@ memory-free Codex and its connectors; this socket is not exclusive to the bridge
 Codex uses its RAM `TMPDIR`, but the kernel still permits writes to `/tmp` and
 `/dev/shm`. The live probe checks both paths and every other writable directory.
 
-The PVC journal stores a text-free line for each private text report, marked
+Personal Memory chats save reply text in the PVC journal, just like Memory-free chats.
+Their reports keep their original sequence numbers after acknowledgement, Stop and restart.
+Shared and routine turns keep a text-free line for each private text report, marked
 `memoryOnly: true`. Its text remains in bridge memory until acknowledged,
 covered by `resume.since` or cleared on Stop, failure or connection loss. Replay with
 missing text sends `agent.output_lost`.

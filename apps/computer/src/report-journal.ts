@@ -1,5 +1,6 @@
 import { isBridgeFailureReason,
   type BridgeFailureReason } from '@opencrane/events/bridge-failure-reason';
+import { computerSessionConfiguration, type ComputerSessionFacts } from './codex-config.ts';
 import { parseArtifacts, type Artifact } from './artifacts.ts';
 import { appendFileSync, existsSync, readFileSync } from 'node:fs';
 import { record } from './http.ts';
@@ -41,6 +42,7 @@ export interface BridgeReport {
 }
 
 interface ReportInput {
+  assistantKind?: ComputerSessionFacts['assistantKind'];
   messageId?: string;
   rootId?: string;
   senderAttemptId?: string;
@@ -189,6 +191,14 @@ function loadJournal(driver: JournalDriver, reports: BridgeReport[], executions:
   }
 }
 
+function markTemporaryText(report: BridgeReport, input: ReportInput | BridgeReport) {
+  if (input.executionMode !== 'restricted' || report.text === undefined) return;
+  const configuration = computerSessionConfiguration(input);
+  if (configuration.memory !== 'personal') {
+    report.memoryOnly = true;
+  }
+}
+
 function forgetReportText(reports: BridgeReport[], sequence: number): void {
   const report = reports[sequence - 1];
   if (report?.memoryOnly) delete report.text;
@@ -245,7 +255,7 @@ export function reportJournal(driver: JournalDriver) {
         if (start?.threadId) report.threadId = start.threadId;
       }
     }
-    if (input.executionMode === 'restricted' && report.text !== undefined) report.memoryOnly = true;
+    markTemporaryText(report, input);
     const serializedReport = storedLine(report);
     const reportLine = `${serializedReport}\n`;
     appendFileSync(driver.journal, reportLine, { mode: 0o600, flush: true });
