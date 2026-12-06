@@ -69,6 +69,7 @@ class SourceReviewTests(unittest.TestCase):
             "app/infra/package/pilot-memory-evidence.ts",
             "app/infra/package/memory-restore-check.ts",
             "app/infra/package/scheduled-backup-checkpoints.ts",
+            "app/infra/dev-stack/terminal-masking-example.ts",
         }
         checker.test_development_files_stay_within_the_narrow_allowlist()
 
