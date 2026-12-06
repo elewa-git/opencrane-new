@@ -137,8 +137,13 @@ function isToolReport(report: BridgeReport) {
   return report.type === 'agent.tool_call_started' || report.type === 'agent.tool_call_finished';
 }
 
-it('sends a masked preview beside the label without saving it in the journal', async () => {
-  const setup = await fixture();
+const previewContexts = [
+  { name: 'memory-free', executionMode: 'memory_free', assistantKind: undefined },
+  { name: 'personal Memory', executionMode: 'restricted', assistantKind: 'personal' as const },
+];
+
+async function clearsAcknowledgedPreview(context: typeof previewContexts[number]) {
+  const setup = await fixture(context.executionMode, context.assistantKind);
   try {
     const secret = 'PRIVATE_COMMAND_ARGUMENT';
     const command = `rg ${secret} /workspace`;
@@ -163,7 +168,10 @@ it('sends a masked preview beside the label without saving it in the journal', a
   } finally {
     setup.close();
   }
-});
+}
+it.each(previewContexts)(
+  'sends and clears a masked $name preview without saving it in the journal',
+  clearsAcknowledgedPreview);
 
 it('keeps a command report before the turn end while masking runs', async () => {
   const setup = await fixture();
