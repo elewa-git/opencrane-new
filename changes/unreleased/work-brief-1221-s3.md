@@ -6,6 +6,8 @@ Personal chats with Memory keep their approved persona and can use the assistant
 and files, and fetch allowed websites through the gateway. Their replies, command results
 and shared files stay saved after a reload. Completed personal turns release their
 computer for sleep, and later messages reuse the saved conversation thread.
+Messages after a page reload reuse checked Memory permissions and keep the same
+access deadline. Refusals log a safe reason without facts or credentials.
 Saved facts remain labelled as untrusted data. Missing or non-private Memory
 keys keep Memory off. Forget removes facts from future Memory reads; saved replies,
 command results and files stay.

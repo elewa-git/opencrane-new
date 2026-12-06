@@ -7308,6 +7308,10 @@ See the [runner contract](../../scripts/private-memory-qualification/README.robo
 
 ## Initial personal memory release
 
+Initial-load refusals log `memory.initial_refused` with a fixed reason and the delivery
+stage. The log excludes exception text, facts and credentials. Wrapped refusals keep
+their underlying cause internally.
+
 `prepareInitialMemory().consume` checks only new access, scope and turn events through
 each relevant stream’s final read, including events saved after the global position
 was captured. A relevant access or turn change refuses delivery. Scope changes

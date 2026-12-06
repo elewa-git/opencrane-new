@@ -5302,6 +5302,11 @@ original small access-stream positions after waits. The server establishes saved
 first. Existing callers retain their original live permission checks. Full conversation
 history still loads before the two-second access check.
 
+Read-only initial Memory confirmations reuse that command's checked permissions. They
+check the original access positions and current turn activity within the caller's
+unchanged deadline. This avoids preparing the same grants again after a Memory record
+is saved. Memory writes retain their full permission checks.
+
 `memoryRights` and `loadedMemoryRights` reuse `authorityHistoryReader` across the
 MCP and memory `currentAuthority` calls, scope selection and recorded-grant checks
 in one snapshot. The reader retains only rows
