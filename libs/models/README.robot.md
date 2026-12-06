@@ -39,6 +39,20 @@ Retries read the original outcome. The no-assistant variant uses its verified
 saved start; later provisioning does not change its completion. Projection
 replay never calls this handler.
 
+`seed-model-grants` also handles `onboarding.completed`. It uses the existing
+conditional grant writer to save `mcp_server/memory` and the member’s personal
+`memory_read` grants for that member and their own personal assistant. It checks
+saved membership and onboarding completion. A personal assistant created later
+gets its grants only after the same checks. Existing grants and revocations win.
+Permission replay consumes the saved grants and creates no new ones.
+
+`installMemoryPolicy` saves registration, discovery, review and publication for
+the bundled recall definition. Installation grants nobody access by itself.
+Only this exact definition and review details accept the installation system
+principal. The catalogue watcher renews its five-minute checks from the bundled
+definition, without a network request. Installation can resume after interruption
+and keeps later Block and unpublish choices.
+
 ## Original Ask call status
 
 `readOriginalCallStatus` reads saved approval, decision, dispatch and computer
@@ -900,7 +914,9 @@ Native enablement remains a later part. Outage detection, admission,
 capability binding, revocation checks and restart scanning are described below. The authorised original-receipt API
 is deferred to keep this part below about 600 changed lines. The existing audit table
 rebuilds receipt ids and outcomes; richer safe connection detail reads are still deferred.
-Production CONNECT and command networking stay off. Fresh-install qualification: NOT RUN.
+Production CONNECT is enabled for supervised web requests. General command-worker
+networking stays off. The personal Memory web journey is recorded below;
+wider native qualification remains NOT RUN.
 
 ## Native egress route qualification
 
@@ -909,7 +925,10 @@ Production `models-main.ts` supplies `startGateway.egressDecisionUrl` using its 
 decision listener, enabling CONNECT and `/egress/capability`. The opt-in control URL accepts only HTTP
 on `127.0.0.1` with an explicit port and no credentials, path, query or fragment.
 Only the `computer-egress` JWT audience can reach this route. Model, MCP and provider
-routes retain their separate audiences.
+routes retain their separate audiences. Personal Memory-on turns use the same domain
+list, current-access checks and saved egress Activity as ordinary personal turns.
+The saved assistant kind must be personal. Shared, team Memory and routine turns
+keep their existing refusals.
 
 HTTP extAuthz copies the incoming method in agentgateway v1.5.0. The control call
 overrides `:method` to POST and passes the CONNECT authority and verified bearer.
@@ -933,7 +952,10 @@ Remaining PR 2 work: authorised receipt reads and open receipts. Durable close/o
 are described above. The binary removes raw Host before extAuthz;
 authority/Host disagreement still needs proof or the accepted broker fallback.
 The first routing-only receipt did not cover DNS or TLS checks. Open-tunnel expiry
-is now tested through the real gateway. Fresh-install journeys remain NOT RUN. The computer bridge uses this route for supervised shell web requests.
+is now tested through the real gateway. The computer bridge uses this route for
+supervised shell web requests. The [personal Memory web journey](../../docs/process/work-brief-1221-s3/journey.md)
+passed on one fresh package at both browser widths. Wider native qualification
+remains NOT RUN.
 The [receipt](../../docs/process/p3-20-pr2-gateway.md) records this limited proof.
 
 ## Dated MCP catalogue evidence
@@ -3743,8 +3765,10 @@ then checks membership, assistant activity, IAM receipts and the organisation’
 domain-setting stream within two seconds. Team-owned assistants also check their
 small team stream. Conversation and computer activity use summaries and later rows,
 never whole histories inside the short check. The domain-setting position must match the pass.
-Only command passes for active Memory-free chat turns are admitted. Both pass issuance
-and CONNECT check the saved turn mode. Private Memory turns and desktop passes stay refused.
+Command passes for active Memory-free chat turns and personal Memory-on chat turns
+are admitted. Both pass issuance and CONNECT check the saved turn settings and
+assistant kind. The personal Memory exception requires no sharing class or shared
+spending root. Other Memory-on turns and desktop passes stay refused.
 One conditional `decision.recorded` precedes the serialised zero-cost dispatch check
 and relay registration. The saved decision and dispatch prevent pass reuse after
 restart. Audit uncertainty refuses connection. Replay registers no listener.
@@ -3770,7 +3794,9 @@ the later registration and error-outcome checks.
 
 Tests use real NATS, PostgreSQL, OpenFGA and the pinned gateway with a recording
 upstream. The initial failing test is in commit `98ba6b80`.
-Authorised receipt reads, crash recovery and live qualification remain deferred. CONNECT is enabled for supervised web requests; general command-worker networking stays off.
+Authorised receipt reads, crash recovery and wider native qualification remain deferred.
+The personal Memory web journey passed on a fresh package, as linked above.
+CONNECT is enabled for supervised web requests; general command-worker networking stays off.
 
 ## Automatic connection cleanup
 
@@ -5275,6 +5301,11 @@ The internal initial-load workflow can pass command-owned `AuthorityPermissions`
 original small access-stream positions after waits. The server establishes saved membership
 first. Existing callers retain their original live permission checks. Full conversation
 history still loads before the two-second access check.
+
+Read-only initial Memory confirmations reuse that command's checked permissions. They
+check the original access positions and current turn activity within the caller's
+unchanged deadline. This avoids preparing the same grants again after a Memory record
+is saved. Memory writes retain their full permission checks.
 
 `memoryRights` and `loadedMemoryRights` reuse `authorityHistoryReader` across the
 MCP and memory `currentAuthority` calls, scope selection and recorded-grant checks

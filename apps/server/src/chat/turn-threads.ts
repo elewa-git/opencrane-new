@@ -30,7 +30,7 @@ function hasOtherValue(values: Set<string>, current: string) {
 }
 
 export function requireFreshPrivateThread(threads: Map<string, ThreadSummary>, input: ThreadBinding,
-  configuration: Pick<SessionConfiguration, 'process'>) {
+  configuration: Pick<SessionConfiguration, 'process' | 'memory'>) {
   if (input.threadId === undefined) {
     return;
   }
@@ -39,7 +39,9 @@ export function requireFreshPrivateThread(threads: Map<string, ThreadSummary>, i
     return;
   }
   const otherStarted = hasOtherValue(thread.startedTurnIds, input.turnId);
-  const otherRestricted = hasOtherValue(thread.restrictedTurnIds, input.turnId);
+  const personalMemory = configuration.memory === 'personal';
+  const otherRestricted = !personalMemory
+    && hasOtherValue(thread.restrictedTurnIds, input.turnId);
   if ((configuration.process === 'fresh_isolated' && otherStarted) || otherRestricted) {
     throw new TurnAdmissionRejected('Private thread reused');
   }

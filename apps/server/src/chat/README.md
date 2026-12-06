@@ -20,7 +20,14 @@ This folder handles conversations between people and with assistants. It saves m
 One message can name clean uploads from its author. The command checks each file before
 saving the message. Older messages still open without file references.
 
-After sending a completed private reply, the server keeps only its identity. It can ask
+Personal chats with Memory on save replies, command results and checked files.
+They remain readable after a reload. Their completed turns let the computer sleep again.
+Forget removes the saved fact from Memory so
+future Memory reads cannot use it. Saved chat replies and command results stay,
+including any text that quoted the fact. Files the assistant already made stay too.
+
+For shared and routine work, after sending a completed private reply,
+the server keeps only its identity. It can ask
 the original browser to clear it when loaded memory changes or its computer connection
 closes. Another tab or session receives no copy. Browser display and removal are not
 connected yet.
@@ -79,10 +86,10 @@ that row between recent and archived without changing a conversation.
 
 **Assistant replies.** A turn is one message and the assistant's reply. The [bridge](../../../../GLOSSARY.md#bridge), the computer's connection to the server, receives work and returns progress. Waiting work is retried through short service outages until accepted, including after reconnecting. Finished chats are left alone while another reply is pending. Computer history is reused while unchanged and checked again before sending work or files, so new control intent holds waiting delivery. Each file is sent once per connection; its receipt, meaning confirmation of arrival, must come before that chat's turn. Waiting files leave spending stops and approval checks available. A slow chat read delays that chat rather than every chat. Shutdown waits for unfinished checks.
 
-For turns without memory, the server combines adjacent pieces of the same reply before saving them. It checks each piece against saved text before confirming it to the computer. Repeats are recognised without another save, including after reconnection. Accepted reports keep saving after the connection drops. Chat and computer summaries read new changes after their first load and save only if the stored position still matches the history checked. Each summary has a memory budget: a large one is dropped on its own, leaving others available. Saved failure reasons distinguish a person's stop request from a computer restart, model error or tool refusal. Message and stop requests refuse ids already used by another saved record, including a report.
+For personal Memory chats and turns without Memory, the server combines adjacent pieces of the same reply before saving them. It checks each piece against saved text before confirming it to the computer. Repeats are recognised without another save, including after reconnection. Accepted reports keep saving after the connection drops. Chat and computer summaries read new changes after their first load and save only if the stored position still matches the history checked. Each summary has a memory budget: a large one is dropped on its own, leaving others available. Saved failure reasons distinguish a person's stop request from a computer restart, model error or tool refusal. Message and stop requests refuse ids already used by another saved record, including a report.
 
-Saved memory evidence prevents a turn's reply text, reasoning and command hashes from
-becoming saved chat content, even after the turn ends. The bridge discards reply and
+For shared and routine turns, saved Memory evidence prevents reply text, reasoning and
+command hashes from becoming saved chat content, even after the turn ends. The bridge discards reply and
 reasoning text, saves an unavailable status and confirms it to the computer. Repeating
 a report returns the same confirmation; reconnecting restores only that status.
 Command hashes and text hidden on status reports remain refused. Rebuilt private
@@ -164,7 +171,7 @@ flowchart LR
   reader[Signed-in member] -->|sends messages with files, closes and reads| chat[Chat]
   chat -.->|shared session settings| events[libs/events]
   chat -->|saved events| store[Event store]
-  chat -->|ends work in closed chats| computer[Assistant computer]
+  chat -->|records turn endings and ends closed work| computer[Assistant computer]
   chat -->|wakes a checked Ask replacement| computer
   chat -->|checks access, personal key consent and spending| models[Models process]
   chat -->|checks remembered facts| memory[Memory]
@@ -174,7 +181,7 @@ flowchart LR
   models -->|checks the saved root and turn| chat
   computer -->|reports routine start, retained call status and pass renewal| chat
   chat -->|checks lease, deadline and cancellation before routine credentials| computer
-  computer -->|completed private reply| chat
+  computer -->|personal replies and checked files| chat
   chat -->|private reply, clearance, call status and service readiness| reader[Authenticated reader]
   chat -->|checks access, spending and loaded references| models[Models process]
   collector["private-memory-qualification<br/>checks deployment results"]

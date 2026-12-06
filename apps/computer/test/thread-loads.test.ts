@@ -61,10 +61,12 @@ function fixture() {
   function send(report: BridgeReport) { reports.push(report); }
   function closeSocket() { throw new Error('Unexpected socket closure'); }
   let runner = turnRunner(driver, journal, send, closeSocket);
-  async function start(id: string, list = tools, conversation = 'chat-A') {
+  async function start(id: string, list = tools, conversation = 'chat-A', personalMemory = false) {
+    const settings = personalMemory
+      ? { assistantKind: 'personal' as const, executionMode: 'restricted' } : {};
     const frame = { id, conversationId: conversation, assistantId: 'assistant',
       requesterId: 'alice', text: 'Local turn', token: 'frame', expiresAt: Date.now() + 60_000,
-      tools: list };
+      tools: list, ...settings };
     const input = parseTurn(frame);
     const started = runner.start(input);
     function awaitingGrant() { expect(runner.waiting.size).toBe(1); }
@@ -82,10 +84,38 @@ function fixture() {
   function refuseNextBinding() { refuseBinding = true; }
   function refuseDiscovery() { missingDiscovery = true; }
   function restart() { runner = turnRunner(driver, journal, send, closeSocket); }
+  function restartFromDisk() {
+    const restored = reportJournal(driver);
+    restored.load();
+    runner = turnRunner(driver, restored, send, closeSocket);
+  }
   function close() { vi.restoreAllMocks(); rmSync(directory, { recursive: true, force: true }); }
   return { start, finish, stuck, unstuck, refuseNextBinding, refuseDiscovery, restart, close, operations, reports,
-    get runner() { return runner; } };
+    restartFromDisk, get runner() { return runner; } };
 }
+
+async function reusesPersonalMemoryThread(restarted: boolean) {
+  const test = fixture();
+  try {
+    await test.start('first', [], 'chat-A', true);
+    test.finish();
+    if (restarted) {
+      test.restartFromDisk();
+    }
+    const previousCount = test.operations.length;
+    await test.start('second', [], 'chat-A', true);
+    const later = test.operations.slice(previousCount);
+    const resumes = later.filter(isThreadResume);
+    const starts = later.filter(isThreadStart);
+    expect(resumes).toHaveLength(1);
+    expect(resumes[0]?.params['threadId']).toBe('thread-chat-A');
+    expect(starts).toHaveLength(0);
+  } finally {
+    test.close();
+  }
+}
+it.each([false, true])('resumes personal Memory after completion (restart: %s)',
+  reusesPersonalMemoryThread);
 
 async function startsAndReloadsAfterCompletion() {
   const test = fixture();

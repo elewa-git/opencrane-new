@@ -40,8 +40,8 @@ async function cleanup() {
 }
 afterEach(cleanup);
 
-async function bridgeFixture(cachedControl = false) {
-  const view = await viewFixture(noDesktop);
+async function bridgeFixture(cachedControl = false, kind: 'personal' | 'team' = 'personal') {
+  const view = await viewFixture(noDesktop, undefined, undefined, kind);
 
   const encrypted = ({ utterance: 'Keep working' });
   const message = await view.append('conversation-chat', 'message.posted', {
@@ -82,7 +82,7 @@ async function bridgeFixture(cachedControl = false) {
   const link = { ...await connectBridge(options, bridge), connectionId: 1 };
   const conversation: AgentSession = {
     conversationId: 'chat', assistantId: 'assistant', createdBy: 'alice',
-    mode: 'agent_session', createdAt: message.time, assistantKind: 'personal',
+    mode: 'agent_session', createdAt: message.time, assistantKind: kind,
   };
   const objects = new Client({ endPoint: '127.0.0.1', useSSL: false });
   let online = true;
@@ -107,7 +107,7 @@ async function bridgeFixture(cachedControl = false) {
     for await (const row of options.store.readStream('computer-assistant')) {
       lifecycle.push(row);
     }
-    const assistant = assistantSnapshot(lifecycle, 'personal', 'test');
+    const assistant = assistantSnapshot(lifecycle, kind, 'test');
     return processConversation({ ...options, objects }, tokens, conversation,
       assistant, new Set(), connection);
   }
@@ -338,7 +338,7 @@ it('does not release computer suspend protection before private exit', async () 
 });
 
 it('defers a reported computer ending until the private exit report arrives', async () => {
-  fixture = await bridgeFixture(true);
+  fixture = await bridgeFixture(true, 'team');
   const test = fixture;
   const turn = await startFixtureTurn(test, 'restricted');
   await test.append('conversation-chat', 'conversation.closed', {

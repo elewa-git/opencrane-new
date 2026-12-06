@@ -4,6 +4,7 @@ import { Server } from 'node:net';
 import { once } from 'node:events';
 import { chmod, copyFile, readFile, readdir, stat, writeFile, rename, symlink } from 'node:fs/promises';
 import { join } from 'node:path';
+import { requireEgressTurn } from '../src/egress-admission.ts';
 import { recoverEgressReceipt } from '../src/egress-receipt.ts';
 import { egressObservationId, parseEventByType } from '@opencrane/events';
 import { startEgress } from '../src/egress-startup.ts';
@@ -20,6 +21,9 @@ import { BudgetActor } from '../src/actor.ts';
 import { fixture } from './fixture.ts';
 import { egressFixture } from './egress-fixture.ts';
 import { clientHello } from './egress-hello-fixture.ts';
+
+const webPassFields = { value: z.string() };
+const webPassSchema = z.object(webPassFields);
 
 const destination = { host: 'registry.npmjs.org', port: 443 };
 async function setup(policy: 'absent' | 'allowed' | 'blocked' | 'empty' = 'absent', team = false,
@@ -983,7 +987,8 @@ async function issuesBoundWebCapability() {
     body: JSON.stringify(destination) };
   const response = await fetch(`http://127.0.0.1:${test.gateway.port}/egress/capability`, options);
   expect(response.status).toBe(200);
-  const pass = z.object({ value: z.string() }).parse(await response.json());
+  const reply: unknown = await response.json();
+  const pass = webPassSchema.parse(reply);
   const claims = decodeJwt(pass.value);
   expect(claims).toMatchObject({ host: destination.host, port: 443, siloPosition: 0,
     computer: 'computer', assistant: 'assistant', requester: 'alice', turn: 'turn' });
@@ -995,17 +1000,68 @@ async function issuesBoundWebCapability() {
 it('issues a destination-bound web pass only for a current computer and turn',
   issuesBoundWebCapability);
 
-async function refusesPrivateWebAccess() {
-  const test = await setup('empty', false, 'restricted');
+async function allowsPersonalMemoryWebAccess(policy: 'allowed' | 'empty') {
+  const test = await setup(policy, false, 'restricted');
   const options = { method: 'POST', headers: test.facts.headers,
     body: JSON.stringify(destination) };
   const response = await fetch(`http://127.0.0.1:${test.gateway.port}/egress/capability`, options);
-  expect.soft(response.status).toBe(403);
-  expect.soft(await response.json()).toEqual({ reason: 'egress_refused' });
+  expect(response.status).toBe(200);
+  const reply: unknown = await response.json();
+  const pass = webPassSchema.parse(reply);
+  expect(await test.tunnel(pass.value)).toBe(200);
+  expect(test.gateway.connected()).toBe(1);
+  expect(test.facts.actor.state.dispatches).toHaveLength(1);
+  expect(test.facts.actor.state.reservations).toHaveLength(0);
+  const claims = decodeJwt(pass.value);
+  const requestId = claims.jti!;
+  const decision = await history(test.facts.nats.store, `decision-${requestId}`, 'test');
+  expect(decision[0]!.event.data).toMatchObject({ route: 'egress', outcome: 'allow',
+    permitId: requestId });
+  const observed = await closeObservation(test, pass.value);
+  expect(observed).toMatchObject({ requestId, outcome: 'unknown', relay: { reason: 'finished' } });
+}
+const personalMemoryDomainPolicies = ['allowed', 'empty'] as const;
+it.each(personalMemoryDomainPolicies)(
+  'allows personal Memory web passes and recorded connections with an %s domain list',
+  allowsPersonalMemoryWebAccess);
+
+async function refusesUnlistedPersonalMemoryDomain() {
+  const test = await setup('blocked', false, 'restricted');
+  const bearer = await test.token();
+  expect(await test.tunnel(bearer)).toBe(403);
+  const claims = decodeJwt(bearer);
+  const requestId = claims.jti!;
+  const decision = await history(test.facts.nats.store, `decision-${requestId}`, 'test');
+  expect(decision[0]!.event.data).toMatchObject({ outcome: 'deny', reason: 'domain_not_allowed' });
+  expect(test.gateway.connected()).toBe(0);
+  expect(test.facts.actor.state.dispatches).toHaveLength(0);
+}
+it('refuses an unlisted domain for personal Memory turns', refusesUnlistedPersonalMemoryDomain);
+
+async function refusesTeamMemoryWebAccess() {
+  const test = await setup('empty', true, 'restricted');
+  const options = { method: 'POST', headers: test.facts.headers,
+    body: JSON.stringify(destination) };
+  const response = await fetch(`http://127.0.0.1:${test.gateway.port}/egress/capability`, options);
+  expect(response.status).toBe(403);
+  expect(await response.json()).toEqual({ reason: 'egress_refused' });
   const bearer = await test.token();
   expect(await test.tunnel(bearer)).toBe(403);
   expect(test.gateway.connected()).toBe(0);
   expect(test.facts.actor.state.dispatches).toHaveLength(0);
 }
-it('refuses web passes and connections for private Memory turns with every domain allowed',
-  refusesPrivateWebAccess);
+it('keeps team Memory web passes and connections refused', refusesTeamMemoryWebAccess);
+
+function refusesSharedAndRoutineWebAccess(started: Record<string, unknown>) {
+  function checkTurn() {
+    requireEgressTurn(started, 'personal');
+  }
+  expect(checkTurn).toThrow('Web access unavailable for this turn');
+}
+const excludedTurns = [
+  { task: 'chat_turn', sharingClass: 'shared_only', executionMode: 'restricted' },
+  { task: 'chat_turn', rootId: 'routine-root', executionMode: 'restricted' },
+  { task: 'native_descendant', executionMode: 'restricted' },
+];
+it.each(excludedTurns)('keeps shared and routine web access refused: %j',
+  refusesSharedAndRoutineWebAccess);

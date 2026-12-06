@@ -261,6 +261,12 @@ storage is content, and the upload command remains the only business write.
 
 ## Survey and Memory keys
 
+Normal installs publish the bundled recall policy through existing MCP events.
+The system review accepts only its exact shipped definition and review details.
+No member or assistant gets a grant from installation. Onboarding completion
+saves their personal read grants through `seed-model-grants`. The models process
+renews the built-in catalogue’s five-minute checks without remote discovery.
+
 Normal installs create two 1 GiB claims, `personal-secrets` and `memory-secrets`.
 The server uses `PERSONAL_KEY_DIRECTORY=/var/lib/opencrane/personal-secrets/keys`
 and `MEMORY_KEY_DIRECTORY=/var/lib/opencrane/memory-secrets/keys`. The server

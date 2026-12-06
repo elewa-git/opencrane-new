@@ -793,10 +793,14 @@ class TurnRunner {
 
   private confirmPrivateClearance(turnId: string, cleared: (() => void) | undefined) {
     const started = this.lastStartedReport(turnId);
-    if (!started) return;
+    if (!started) {
+      return;
+    }
     const configuration = computerSessionConfiguration(started);
-    if (configuration.process === 'fresh_isolated'
-      && configuration.context !== 'shared_exchanges') cleared?.();
+    if (configuration.executionMode === 'restricted'
+      && configuration.context !== 'shared_exchanges') {
+      cleared?.();
+    }
   }
 
   private removeStoppedAccess(input: Turn, threadId: string | undefined) {
@@ -950,7 +954,8 @@ class TurnRunner {
   private finishStoppedPrivateTurn(input: Turn, threadId: string, method: unknown,
     params: Record<string, unknown>) {
     const configuration = computerSessionConfiguration(input);
-    if (configuration.process !== 'fresh_isolated' || !this.state.cancelled.has(input.id)) {
+    // Refuse late output after withdrawal for personal Memory as well as isolated work.
+    if (configuration.executionMode !== 'restricted' || !this.state.cancelled.has(input.id)) {
       return false;
     }
     if (method === 'turn/completed') {

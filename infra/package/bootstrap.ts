@@ -9,6 +9,7 @@ import { Pool } from 'pg';
 import { JetStreamApiError } from '@nats-io/jetstream';
 import { createStore } from '@opencrane/authz';
 import { connectNats, createEventStore, isEventStoreUnavailable } from '@opencrane/event-store';
+import { installMemoryPolicy } from '@opencrane/models';
 import { provisionDispatcher } from '@opencrane/handlers';
 
 const execute = promisify(execFile);
@@ -228,6 +229,19 @@ async function provisionEvents() {
   }
 }
 
+async function provisionMemoryPolicy() {
+  const connection = await connectNats();
+  try {
+    const deadline = Date.now() + 120_000;
+    boundSetupRequests(connection, deadline);
+    const store = await createEventStore(connection);
+    await installMemoryPolicy(store, required('SILO_ID'));
+    remainingSetupTime(deadline);
+  } finally {
+    await connection.close();
+  }
+}
+
 async function patchKubernetes(path: string, body: string) {
   const namespace = required('KUBE_NAMESPACE');
   assert(/^[a-z0-9-]+$/u.test(namespace));
@@ -332,6 +346,8 @@ async function main() {
   await waitFor(openFgaReady, 'OpenFGA');
   stage = 'event stream setup';
   await provisionEvents();
+  stage = 'Memory policy setup';
+  await provisionMemoryPolicy();
   const silo = required('SILO_ID');
   stage = 'OpenFGA store setup';
   const savedStore = required('OPENFGA_STORE_ID');

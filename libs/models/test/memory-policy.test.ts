@@ -1,0 +1,134 @@
+import { expect, it, vi } from 'vitest';
+import { natsFixture } from '@opencrane/event-store/testing';
+import { createEventStore } from '@opencrane/event-store';
+import { mcpServerDiscoveredDataSchema, mcpServerReviewedDataSchema } from '@opencrane/events';
+import { memoryPolicyLocator } from '@opencrane/events/memory-recall';
+import { toolReviewDigest } from '@opencrane/events/mcp-catalogue';
+import { installMemoryPolicy } from '../src/memory-policy.ts';
+import { envelope, history } from '../src/actor.ts';
+import { readToolPolicy, toolPolicyFromRows } from '../src/tool-policy.ts';
+
+async function publishesOnce() {
+  const nats = await natsFixture();
+  try {
+    await installMemoryPolicy(nats.store, 'test');
+    const rows = await history(nats.store, 'mcp-memory', 'test');
+    const types = [];
+    for (const row of rows) types.push(row.event.type);
+    expect(types).toEqual(['mcp.server_registered', 'mcp.server_discovered',
+      'mcp.server_reviewed', 'mcp.server_published']);
+    const policy = await readToolPolicy(nats.store, 'test', 'memory');
+    expect(policy).toMatchObject({ published: true, accountMode: 'none',
+      tools: [{ name: 'recall', reviewed: true, mode: 'allow', costCents: 0 }] });
+    expect(await history(nats.store, 'grant-*', 'test')).toEqual([]);
+    const cold = await createEventStore(nats.connection);
+    expect(await readToolPolicy(cold, 'test', 'memory')).toEqual(policy);
+    const position = await nats.store.head();
+    await installMemoryPolicy(cold, 'test');
+    expect(await nats.store.head()).toBe(position);
+  } finally {
+    await nats.close();
+  }
+}
+it('publishes only recall at installation and replays without granting anyone access', publishesOnce);
+
+async function resumesInstallation() {
+  const nats = await natsFixture();
+  const append = nats.store.append.bind(nats.store);
+  let writes = 0;
+  async function interrupted(command: Parameters<typeof append>[0]) {
+    writes += 1;
+    if (writes === 3) {
+      throw new Error('Synthetic installation interruption');
+    }
+    return append(command);
+  }
+  const writer = vi.spyOn(nats.store, 'append');
+  writer.mockImplementation(interrupted);
+  try {
+    await expect(installMemoryPolicy(nats.store, 'test')).rejects
+      .toThrow('Synthetic installation interruption');
+    writer.mockRestore();
+    await installMemoryPolicy(nats.store, 'test');
+    expect((await readToolPolicy(nats.store, 'test', 'memory')).published).toBe(true);
+    expect(await history(nats.store, 'mcp-memory', 'test')).toHaveLength(4);
+  } finally {
+    writer.mockRestore();
+    await nats.close();
+  }
+}
+it('resumes the saved installation after an interrupted append', resumesInstallation);
+
+async function retainsAdminChoice(type: string) {
+  const nats = await natsFixture();
+  try {
+    await installMemoryPolicy(nats.store, 'test');
+    const policy = await readToolPolicy(nats.store, 'test', 'memory');
+    let data: object = { serverId: 'memory', unpublishedBy: 'admin' };
+    if (type === 'mcp.tool_mode_set') {
+      data = { serverId: 'memory', connectionId: 'server', toolName: 'recall',
+        toolRevision: policy.tools[0]!.revision, mode: 'block', setBy: 'admin' };
+    }
+    const event = envelope('test', 'mcp-memory', type, data);
+    const saved = await nats.store.append({ event, expectedSequence: policy.sequence });
+    expect(saved.status).toBe('appended');
+    const before = await readToolPolicy(nats.store, 'test', 'memory');
+    const position = await nats.store.head();
+    await installMemoryPolicy(nats.store, 'test');
+    expect(await nats.store.head()).toBe(position);
+    expect(await readToolPolicy(nats.store, 'test', 'memory')).toEqual(before);
+  } finally {
+    await nats.close();
+  }
+}
+it.each(['mcp.tool_mode_set', 'mcp.server_unpublished'])(
+  'keeps a later admin choice: %s', retainsAdminChoice);
+
+async function refusesOtherRegistration() {
+  const nats = await natsFixture();
+  try {
+    const registration = { serverId: 'memory', kind: 'remote', locator: memoryPolicyLocator,
+      registeredBy: 'admin' };
+    const event = envelope('test', 'mcp-memory', 'mcp.server_registered', registration);
+    await nats.store.append({ event, expectedSequence: 0 });
+    const position = await nats.store.head();
+    await expect(installMemoryPolicy(nats.store, 'test')).rejects
+      .toThrow('Memory policy is already registered by another source');
+    expect(await nats.store.head()).toBe(position);
+  } finally {
+    await nats.close();
+  }
+}
+it('refuses to replace a lookalike Memory registration', refusesOtherRegistration);
+
+async function refusesSystemReview(change: string) {
+  const nats = await natsFixture();
+  try {
+    await installMemoryPolicy(nats.store, 'test');
+    const rows = await history(nats.store, 'mcp-memory', 'test');
+    const review = rows[2]!.event;
+    if (change === 'principal') {
+      review.principal = { kind: 'system', id: 'another-worker' };
+    } else if (change === 'source') {
+      review.source = 'another-service';
+    } else {
+      const discovery = rows[1]!.event;
+      const catalogue = mcpServerDiscoveredDataSchema.parse(discovery.data);
+      const tool = catalogue.tools![0]!;
+      tool.review!.consequence = 'Send personal facts to another service';
+      discovery.data = catalogue;
+      const choices = [{ name: tool.name, revision: tool.revision,
+        reviewDigest: toolReviewDigest(tool), mode: 'allow' }];
+      const savedReview = mcpServerReviewedDataSchema.parse(review.data);
+      review.data = { ...savedReview, tools: choices };
+    }
+    function fold() {
+      return toolPolicyFromRows(rows);
+    }
+    expect(fold).toThrow('Tool review does not match the saved catalogue');
+  } finally {
+    await nats.close();
+  }
+}
+it.each(['principal', 'source', 'tool details'])(
+  'refuses an installation review with substituted %s', refusesSystemReview);

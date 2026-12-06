@@ -1,6 +1,7 @@
 import { losslessJson } from '@opencrane/events/lossless-json';
 import { memoryCorrectedEventSchema, memoryContextRecordedEventSchema } from '@opencrane/events';
-import { history, authorityFence, prepareLoadedMemory, readToolPolicy } from '@opencrane/models';
+import { history, authorityFence, prepareLoadedMemory, readToolPolicy, envelope }
+  from '@opencrane/models';
 import { expect, it, vi } from 'vitest';
 import { z } from 'zod';
 import { Client } from 'pg';
@@ -287,10 +288,20 @@ async function refusesCorrection(reason: typeof refusals[number]) {
 it.each(refusals)('refuses native Correct for %s', refusesCorrection, 120_000);
 
 type Withdrawal = 'stop' | 'closure' | 'replacement' | 'removal' | 'qualification' | 'unrelated';
+async function saveUnrelatedStop(test: Backend) {
+  const data = { conversationId: 'chat', turnId: 'another-turn', requestedBy: 'alice' };
+  const event = envelope('test', 'conversation-chat', 'agent.turn_stop_requested', data);
+  const saved = { ...event, source: 'opencrane-server' };
+  // Save the event before releasing the lock; projection work must not hold the test's lock.
+  await test.setup.nats.seed([saved]);
+}
+
 async function saveWithdrawal(test: Backend, change: Withdrawal) {
-  if (change === 'stop' || change === 'unrelated') {
-    const turnId = change === 'stop' ? test.turnId : 'another-turn';
-    const data = { conversationId: 'chat', turnId, requestedBy: 'alice' };
+  if (change === 'unrelated') {
+    await saveUnrelatedStop(test);
+  }
+  if (change === 'stop') {
+    const data = { conversationId: 'chat', turnId: test.turnId, requestedBy: 'alice' };
     await test.setup.append('conversation-chat', 'agent.turn_stop_requested', data);
   }
   if (change === 'replacement') {

@@ -33,9 +33,12 @@ export function sessionConfiguration(input: SessionConfigurationInput): SessionC
   const executionMode = sessionExecutionMode(input, kind);
   const restricted = executionMode === 'restricted';
   const personal = input.assistantKind === 'personal' && kind === 'personal';
-  const tools = sessionTools(kind, personal, restricted);
+  // Keep personal Memory chats on the member's ordinary computer, with its tools and files.
+  // Isolate other restricted work so it cannot retain personal output there.
+  const isolated = restricted && !personal;
+  const tools = sessionTools(kind, personal);
   const credentials: SessionConfiguration['credentials'] = {
-    personal: personal && !restricted,
+    personal,
     company: kind === 'routine' ? 'routine_ask' : 'never',
   };
   return {
@@ -45,14 +48,14 @@ export function sessionConfiguration(input: SessionConfigurationInput): SessionC
     payerMatchesAssistant: Boolean(input.assistantPayingGroupId)
       && input.conversation.payingGroupId === input.assistantPayingGroupId,
     executionMode,
-    process: restricted ? 'fresh_isolated' : 'persistent_thread',
-    context: sessionContext(kind, restricted),
+    process: isolated ? 'fresh_isolated' : 'persistent_thread',
+    context: sessionContext(kind, isolated),
     tools,
     credentials,
     memory: personal && restricted ? 'personal' : 'none',
     uploads: input.assistantKind !== 'team',
-    attachments: !restricted,
-    localTools: !restricted,
+    attachments: !isolated,
+    localTools: !isolated,
     sharingClass: kind === 'shared_child' ? 'shared_only' : undefined,
   };
 }
@@ -106,15 +109,12 @@ function sessionContext(kind: SessionConfiguration['kind'],
 }
 
 function sessionTools(kind: SessionConfiguration['kind'],
-  personal: boolean, restricted: boolean): SessionConfiguration['tools'] {
+  personal: boolean): SessionConfiguration['tools'] {
   if (kind === 'routine') {
     return 'reviewed_mcp';
   }
   if (!personal) {
     return 'none';
-  }
-  if (restricted) {
-    return 'memory_only';
   }
   return 'reviewed_mcp';
 }

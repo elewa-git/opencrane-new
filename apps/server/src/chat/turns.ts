@@ -1,7 +1,6 @@
 import { serverEvent } from '@opencrane/event-store';
 import { sha256Hex } from '@opencrane/events/digest';
-import { readDeploymentQualification } from
-  '../../../../scripts/private-memory-qualification/deployment.ts';
+import { personalMemoryReadiness } from '../memory/package-readiness.ts';
 import { computerSummary, type ComputerSummary, type TurnSummary,
   type ThreadSummary } from '@opencrane/auth';
 import type { Binding } from '@opencrane/authz';
@@ -46,16 +45,16 @@ type TurnBinding = z.infer<typeof binding>;
 export type ExecutionMode = 'restricted' | 'memory_free';
 export type ContextClass = 'shared_only';
 export async function requiredExecutionMode(assistantKind: string, requested: unknown,
-  silo: string): Promise<ExecutionMode> {
+  _silo: string): Promise<ExecutionMode> {
   const input = { conversation: {}, assistantKind, requestedMode: requested, memoryEnabled: false };
   if (requested === 'memory_free' || assistantKind === 'team') {
     return sessionConfiguration(input).executionMode;
   }
   try {
-    await readDeploymentQualification(silo);
+    await personalMemoryReadiness();
     input.memoryEnabled = true;
   } catch {
-    // Keep personal turns memory-free until this installation passes qualification.
+    // Keep Memory off when its keys are missing or no longer private.
     input.memoryEnabled = false;
   }
   return sessionConfiguration(input).executionMode;

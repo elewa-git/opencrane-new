@@ -1,7 +1,8 @@
 import type { EventEnvelope } from '@opencrane/events';
 import { expect, it } from 'vitest';
 import { event, natsFixture } from '@opencrane/event-store/testing';
-import { history, modelGrantHandler } from '../src/index.ts';
+import { memoryScopeId } from '@opencrane/projections';
+import { history, modelGrantHandler, personalAssistantId } from '../src/index.ts';
 import { grantStream } from '@opencrane/authz';
 
 const noSql = { query: () => Promise.reject(new Error('Unexpected SQL')) };
@@ -71,3 +72,94 @@ async function removedAssistantOwnerGetsNoGrant() {
 }
 it('creates initial personal assistant grants only after its removed owner rejoins',
   removedAssistantOwnerGetsNoGrant);
+
+type MemoryScenario = Awaited<ReturnType<typeof memoryScenario>>;
+
+async function memoryScenario() {
+  const nats = await natsFixture();
+  const assistantId = personalAssistantId('test', 'alice');
+  const joined: EventEnvelope = event('memory-member', 'member-alice', 'member.joined');
+  joined.data = { memberId: 'alice', email: 'alice@example.test',
+    displayName: 'Alice', role: 'member' };
+  const assistant: EventEnvelope = event('memory-assistant',
+    `assistant-${assistantId}`, 'assistant.created');
+  assistant.data = { assistantId, ownerId: 'alice', kind: 'personal' };
+  const completionExample = event('memory-onboarding', 'personal-alice', 'onboarding.completed');
+  const completed = { ...completionExample, source: 'opencrane-ops',
+    principal: { kind: 'system' as const, id: 'onboarding-completion' },
+    data: { ...completionExample.data, memberId: 'alice' } };
+  const handler = modelGrantHandler(nats.store);
+  const subject = grantStream('memory_read', memoryScopeId('test', 'person', 'alice'));
+  await nats.seed([joined]);
+  return { nats, assistant, completed, handler, subject, assistantId };
+}
+
+async function memoryGrantees(setup: MemoryScenario) {
+  const rows = await history(setup.nats.store, setup.subject, 'test');
+  const grantees = [];
+  for (const row of rows) grantees.push(row.event.data);
+  return grantees;
+}
+
+async function laterPersonalAssistant() {
+  const setup = await memoryScenario();
+  try {
+    await setup.nats.seed([setup.completed]);
+    await setup.handler.handle(setup.completed, noSql);
+    expect(await memoryGrantees(setup)).toMatchObject([
+      { granteeKind: 'member', granteeId: 'alice' },
+    ]);
+    await setup.nats.seed([setup.assistant]);
+    await setup.handler.handle(setup.assistant, noSql);
+    expect(await memoryGrantees(setup)).toMatchObject([
+      { granteeKind: 'member', granteeId: 'alice' },
+      { granteeKind: 'assistant', granteeId: setup.assistantId },
+    ]);
+  } finally {
+    await setup.nats.close();
+  }
+}
+it('gives a later personal assistant only its completed owner’s Memory access',
+  laterPersonalAssistant);
+
+async function noMemoryBeforeCompletion() {
+  const setup = await memoryScenario();
+  try {
+    await setup.nats.seed([setup.assistant]);
+    await setup.handler.handle(setup.assistant, noSql);
+    expect(await memoryGrantees(setup)).toEqual([]);
+    expect(await history(setup.nats.store, grantStream('mcp_server', 'memory'), 'test'))
+      .toEqual([]);
+  } finally {
+    await setup.nats.close();
+  }
+}
+it('gives no Memory grants to an assistant whose owner has not completed onboarding',
+  noMemoryBeforeCompletion);
+
+async function keepsMemoryRefusal(change: string) {
+  const setup = await memoryScenario();
+  try {
+    await setup.nats.seed([setup.assistant, setup.completed]);
+    await setup.handler.handle(setup.assistant, noSql);
+    await setup.handler.handle(setup.completed, noSql);
+    let refusal: EventEnvelope;
+    if (change === 'removed') {
+      refusal = event('memory-removal', 'member-alice', 'member.removed');
+    } else {
+      refusal = event('memory-revocation', setup.subject, 'grant.revoked');
+      refusal.data = { resourceType: 'memory_read',
+        resourceId: memoryScopeId('test', 'person', 'alice'), granteeKind: 'assistant',
+        granteeId: setup.assistantId, revokedBy: 'alice' };
+    }
+    await setup.nats.seed([refusal]);
+    const before = await setup.nats.store.head();
+    await setup.handler.handle(setup.completed, noSql);
+    await setup.handler.handle(setup.assistant, noSql);
+    expect(await setup.nats.store.head()).toBe(before);
+  } finally {
+    await setup.nats.close();
+  }
+}
+it.each(['removed', 'revoked'])(
+  'does not restore personal Memory after the member or grant is %s', keepsMemoryRefusal);

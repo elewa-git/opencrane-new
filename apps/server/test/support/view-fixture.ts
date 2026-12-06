@@ -19,6 +19,7 @@ export async function viewFixture(
   open: LiveViewOptions['open'],
   redirectUri?: string,
   logDestination?: LogDestination,
+  assistantKind: 'personal' | 'team' = 'personal',
 ) {
   const nats = await natsFixture();
   const dbs = await databases();
@@ -60,7 +61,7 @@ export async function viewFixture(
   await seedViewMembers(append, config.issuerUrl);
   await runner.initialise(members);
   await runner.run(members);
-  await seedViewComputer(append);
+  await seedViewComputer(append, assistantKind);
   await runner.initialise(conversations);
   await runner.run(conversations);
   await runner.initialise(computers);
@@ -92,8 +93,8 @@ async function seedViewMembers(append: AppendViewEvent, issuer: string) {
   await append('member-bob', 'member.joined', bobJoined, true);
 }
 
-async function seedViewComputer(append: AppendViewEvent) {
-  const assistant = { assistantId: 'assistant', ownerId: 'alice', kind: 'personal' };
+async function seedViewComputer(append: AppendViewEvent, kind: 'personal' | 'team') {
+  const assistant = { assistantId: 'assistant', ownerId: 'alice', kind };
   await append('assistant-assistant', 'assistant.created', assistant, true);
   const conversation = { conversationId: 'chat', assistantId: 'assistant',
     createdBy: 'alice', mode: 'agent_session' };

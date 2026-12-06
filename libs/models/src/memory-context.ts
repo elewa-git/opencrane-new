@@ -81,8 +81,8 @@ export async function memoryRights(store: EventStore, binding: Binding,
   const rights = await check(deadline);
   async function confirm(checkDeadline = deadline) {
     // Keep the full permission check for writes, including changes during validation.
-    if (prepared && readAuthority && writeAuthority === undefined) {
-      await confirmDecisionAccess(activity, readAuthority, false);
+    if ((prepared || permissions) && readAuthority && writeAuthority === undefined) {
+      await confirmReadOnlyMemoryAccess(activity, permissions, readAuthority, checkDeadline);
       return rights;
     }
     return check(checkDeadline);
@@ -152,6 +152,30 @@ export async function memoryRights(store: EventStore, binding: Binding,
     await fresh();
     return { scope, contextDigest, contextPosition: fresh.head, canRemember, policy };
   }
+}
+
+async function confirmReadOnlyMemoryAccess(
+  activity: Awaited<ReturnType<typeof prepareMemoryActivity>>,
+  permissions: AuthorityPermissions | undefined,
+  authority: Awaited<ReturnType<typeof decisionAuthorityFence>>,
+  deadline: number,
+) {
+  if (!permissions) {
+    await confirmDecisionAccess(activity, authority, false);
+    return;
+  }
+  const checkedPermissions = permissions;
+  async function confirmAccess() {
+    // Check every saved access position instead of preparing the same grants again.
+    await checkedPermissions.confirm();
+    if (performance.now() >= deadline) {
+      throw new Error('Authority snapshot expired');
+    }
+    return false;
+  }
+  const snapshot = { include: checkedPermissions.include, head: authority.head, deadline };
+  const fresh = Object.assign(confirmAccess, snapshot);
+  await confirmDecisionAccess(activity, fresh, false);
 }
 
 async function selectedMemoryScope(store: EventStore, binding: Binding, claims: ThreadIdentity,
