@@ -58,8 +58,8 @@ function ignoresAnotherProcessOnSameConnection() {
   test.start();
   test.output(Buffer.from('another process'), 1, test.owner, 'foreign-process');
   expect(test.current()).toEqual([]);
-  test.output(Buffer.from('own output'), 1);
-  expect(test.current()[0]?.output).toBe('own output');
+  test.output(Buffer.from('own output\n'), 1);
+  expect(test.current()[0]?.output).toBe('own output\n');
 }
 it('ignores another process on a connection with a registered command',
   ignoresAnotherProcessOnSameConnection);
@@ -79,8 +79,8 @@ function ignoresInvalidIdentity(field: string) {
   test.output(Buffer.from('invalid identity'), 1, test.owner, processId);
   expect(test.current()).toEqual([]);
   test.start();
-  test.output(Buffer.from('valid output'), 1);
-  expect(test.current()[0]?.output).toBe('valid output');
+  test.output(Buffer.from('valid output\n'), 1);
+  expect(test.current()[0]?.output).toBe('valid output\n');
 }
 it.each(['processId', 'threadId', 'toolCallId'])(
   'does not register a command with invalid %s', ignoresInvalidIdentity);
@@ -90,10 +90,11 @@ function boundsDecodedOutput() {
   test.start();
   const character = Buffer.from('😀');
   test.output(character.subarray(0, 2), 1);
-  test.output(character.subarray(2), 2);
-  expect(test.current()[0]?.output).toBe('😀');
-  test.output(Buffer.from('x'.repeat(20_000)), 3);
-  expect(test.current()[0]?.output).toBe(`[Earlier output omitted]\n${'x'.repeat(16_384)}`);
+  const remaining = Buffer.concat([character.subarray(2), Buffer.from('\n')]);
+  test.output(remaining, 2);
+  expect(test.current()[0]?.output).toBe('😀\n');
+  test.output(Buffer.from(`${'x'.repeat(20_000)}\n`), 3);
+  expect(test.current()[0]?.output).toBe('😀\n[Long line hidden]\n');
   for (let index = 0; index < 20; index++) {
     test.start(`process-${index}`);
   }

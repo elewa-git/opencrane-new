@@ -1,11 +1,16 @@
+import { terminalSessionSecret } from '../../../infra/dev-stack/terminal-masking-example.ts';
 import { screenshotDesktop } from '../../server/test/support/screenshot-desktop.ts';
 import { expect, it } from 'vitest';
+import { execFile } from 'node:child_process';
+import { promisify } from 'node:util';
 import { readFileSync } from 'node:fs';
+import { mkdir, writeFile } from 'node:fs/promises';
 import { uploadComputer, openComputerBridge } from '../../server/test/support/upload-computer.ts';
 import { record } from '../src/http.ts';
 
-async function mirrorsNativeCommandOutput() {
-  const fixtureOptions = { installedSource: true };
+async function mirrorsNativeCommandOutput(maskSecrets = false) {
+  const environment = { SESSION_SECRET: terminalSessionSecret };
+  const fixtureOptions = { installedSource: true, environment };
   const computer = await uploadComputer(true, '', fixtureOptions);
   let socket: Awaited<ReturnType<typeof openComputerBridge>> | undefined;
   try {
@@ -38,9 +43,13 @@ async function mirrorsNativeCommandOutput() {
     connected.on('message', report);
     const resume = { type: 'resume', since: 0 };
     connected.send(JSON.stringify(resume));
+    let text = 'TERMINAL_MIRROR_PROOF Please run a command that prints output.';
+    if (maskSecrets) {
+      text = 'TERMINAL_MASKING_PROOF Print a dummy API key, bearer token and session secret.';
+    }
     const turn = { type: 'turn', id: 'terminal', conversationId: 'conversation',
       assistantId: 'assistant', executionMode: 'memory_free',
-      text: 'TERMINAL_MIRROR_PROOF Please run a command that prints output.',
+      text,
       token: 'test-turn', expiresAt: Date.now() + 120_000 };
     connected.send(JSON.stringify(turn));
     const commandProgress = { timeout: 30_000 };
@@ -51,24 +60,89 @@ async function mirrorsNativeCommandOutput() {
       return displayed;
     }
     const liveProgress = { timeout: 3000 };
-    await expect.poll(liveOutput, liveProgress).toContain('Terminal output is live');
+    const liveText = maskSecrets ? 'Ordinary output is readable' : 'Terminal output is live';
+    const finalText = maskSecrets ? 'Normal command finished' : 'Terminal command finished';
+    await expect.poll(liveOutput, liveProgress).toContain(liveText);
     expect(displayed).toContain('Running');
-    expect(displayed).not.toContain('Terminal command finished');
+    expect(displayed).not.toContain(finalText);
+    if (maskSecrets) {
+      await expect.poll(liveOutput, liveProgress).toContain('[Binary output hidden]');
+      checkMaskedText(displayed);
+    }
     await expect.poll(title, commandProgress).toBe('Assistant terminal: Idle');
     const result = await displayedOutput(computer);
-    expect(result).toContain('Terminal command finished');
+    expect(result).toContain(finalText);
     expect(result).toMatch(/Exit 0 · [0-9]+ ms/u);
     await finished.promise;
-    const requests = await computer.requests();
-    expect(requests).toContain('Terminal output is live');
-    expect(requests).toContain('Terminal command finished');
-    expect(JSON.stringify(reports)).not.toContain('Terminal output is live');
+    await checkCommandRecords(computer, reports, maskSecrets);
+
   } finally {
     socket?.terminate();
     await computer.close();
   }
 }
-it('mirrors real native command output before it exits', mirrorsNativeCommandOutput, 90_000);
+async function checkCommandRecords(computer: Awaited<ReturnType<typeof uploadComputer>>,
+  reports: Record<string, unknown>[], maskSecrets: boolean) {
+  const requests = await computer.requests();
+  const liveText = maskSecrets ? 'Ordinary output is readable' : 'Terminal output is live';
+  const finalText = maskSecrets ? 'Normal command finished' : 'Terminal command finished';
+  expect(requests).toContain(liveText);
+  expect(requests).toContain(finalText);
+  expect(JSON.stringify(reports)).not.toContain(liveText);
+  if (maskSecrets) {
+    checkMaskedText(await displayedOutput(computer));
+    checkNoSecrets(JSON.stringify(reports));
+    const execute = promisify(execFile);
+    const args = ['logs', computer.containerId];
+    const logs = await execute('docker', args);
+    checkNoSecrets(logs.stdout + logs.stderr);
+    await captureMaskedDesktop(computer);
+  }
+}
+
+async function captureMaskedDesktop(computer: Awaited<ReturnType<typeof uploadComputer>>) {
+  const script = `from PIL import ImageGrab
+import base64, io
+picture = ImageGrab.grab(xdisplay=':1')
+output = io.BytesIO()
+picture.save(output, format='PNG')
+print(base64.b64encode(output.getvalue()).decode())
+`;
+  const encoded = await computer.exec('setpriv', '--reuid=1002', '--regid=1002', '--clear-groups',
+    'env', 'DISPLAY=:1', '/opt/python/bin/python3', '-c', script);
+  const output = 'apps/computer/.state/terminal-masking';
+  const options = { recursive: true };
+  await mkdir(output, options);
+  await writeFile(`${output}/native.png`, Buffer.from(encoded, 'base64'));
+}
+
+async function mirrorsOrdinaryOutput() {
+  await mirrorsNativeCommandOutput();
+}
+it('mirrors real native command output before it exits', mirrorsOrdinaryOutput, 90_000);
+
+async function masksNativeSecrets() {
+  await mirrorsNativeCommandOutput(true);
+}
+it('hides native secrets in the live desktop, completed desktop, reports and logs',
+  masksNativeSecrets, 90_000);
+
+function checkNoSecrets(text: string) {
+  expect(text).not.toContain(`sk-proj-${'aB7'.repeat(20)}`);
+  expect(text).not.toContain('dummy-bearer-value');
+  expect(text).not.toContain(terminalSessionSecret);
+  expect(text).not.toContain('dummy-private-content');
+  expect(text).not.toContain('eyJhbGciOiJIUzI1NiJ9');
+}
+
+function checkMaskedText(text: string) {
+  expect(text).toContain('API key: [hidden]');
+  expect(text).toContain('Session secret: [hidden]');
+  expect(text).toContain('JWT: [hidden]');
+  expect(text).toContain('[Long line hidden]');
+  expect(text).toContain('[Binary output hidden]');
+  checkNoSecrets(text);
+}
 
 function turnCompleted(report: Record<string, unknown>) {
   return report['type'] === 'agent.turn_completed';

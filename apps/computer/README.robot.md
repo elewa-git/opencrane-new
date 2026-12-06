@@ -1235,13 +1235,28 @@ residual risk for the member-only command view.
 The desktop terminal uses the same command redactor and fixed labels. It receives
 only active Memory-free command notifications from the bridge through an inherited
 pipe. The root supervisor connects the pipe; shell tools cannot open it. Command
-output appears live, as plain text, without secret masking. The window says that
-output is shown as the assistant sees it. The root supervisor reads command output
+output is checked on the computer by `terminal-output-filter.ts` before it reaches
+the desktop. The same desktop supplies the live view and saved screenshots. The
+window says “Some output is hidden to protect secrets.” The root supervisor reads command output
 from the existing executor connection, including bytes sent before Codex starts its
 command watcher. It passes bounded snapshots to the bridge through a separate
 inherited pipe. The bridge checks the active thread and its local-tool permission
 before updating the desktop. File helpers without a native tool-call id are ignored.
-Output masking is deferred to #1237.
+The shared filter masks exact values from environment names containing key, token,
+secret, password or credential, ignoring empty values. The supervisor passes these
+values to the trusted bridge for the same check on native deltas and final output;
+the agent and shell keep their existing separate, limited environments. Multiline values are
+hidden one non-empty line at a time. Fixed patterns cover OpenAI, Anthropic, Google,
+GitHub, AWS, Slack, Stripe, Groq, Hugging Face, Replicate and Perplexity key prefixes,
+Bearer tokens, JWTs and PEM private-key blocks. A private-key block stays hidden
+until its closing marker, even across chunks or very long lines.
+Unfinished stdout and stderr lines are held separately until a newline. Native final
+output or command completion also releases a checked final line. Lines over 4,096
+UTF-16 code units and lines with binary control characters or invalid UTF-8 are
+replaced. Ordinary completed lines are unchanged. Filtering happens before output
+trimming, so a discarded beginning cannot expose the rest of a key. No output text
+is logged. Pattern checks cannot recognise every possible secret or an encoded
+secret. There is no entropy scan, custom rule, unmask control or old-output cleanup.
 No output is added to Activity, the bridge journal or an event-store event.
 The window keeps the latest twelve commands and the last 16,384 characters of each
 command's output. It marks omitted output. A new request's first command removes
@@ -1266,7 +1281,11 @@ error messages, stacks or paths.
 The private-process quiet check recognises the terminal by its parent process,
 program name and exact launch arguments. Linux keeps its executable link private
 across these users. Other desktop work still refuses the check. Tests:
-`terminal-mirror.test.ts`, `terminal-native.test.ts` and `tool-reports.test.ts`.
+`terminal-output-filter.test.ts`, `terminal-mirror.test.ts`, `terminal-native.test.ts`
+and `tool-reports.test.ts`. The native masking fixture sets a dummy session secret
+and prints it alongside dummy provider keys, tokens and a private-key block. It
+checks the live and completed terminal text, reports and container logs, and saves
+a PNG of the masked desktop.
 The browser check starts after the fresh user's survey, persona approval and
 welcome answer are saved. It records several display updates during each command.
 A person checks those images for output while Running. A changed picture alone

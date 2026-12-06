@@ -10,6 +10,8 @@ reader, writer = os.pipe()
 root = tk.Tk()
 window = terminal.TerminalWindow(root, reader)
 try:
+    notes = [child['text'] for child in root.winfo_children() if isinstance(child, tk.Label)]
+    assert 'Some output is hidden to protect secrets.' in notes
     assert window.status['text'] == 'Waiting for your next request'
     snapshot = {'idle': False, 'commands': [{'command': 'git status •••',
                 'output': '<script>literal output</script>\nLive output', 'result': 'Running'}]}
