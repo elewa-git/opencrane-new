@@ -168,15 +168,20 @@ function installPrivateNativeOffer(link: BridgeLink, remember: boolean) {
   const tools = privateToolOffer(remember ? 'all' : 'recall');
   const send = link.socket.send.bind(link.socket);
   function sendNativeFrame(data: Parameters<typeof send>[0]) {
-    if (typeof data !== 'string') return send(data);
+    if (typeof data !== 'string') {
+      return send(data);
+    }
     const value: unknown = JSON.parse(data);
     const frame = bridgeFrameSchema.parse(value);
-    if (frame['type'] !== 'turn') return send(data);
+    if (frame['type'] !== 'turn') {
+      return send(data);
+    }
     // Exercise the isolated Memory client here; personal chats now use ordinary tools.
     const prepared = preparePrivateNativeFrame(frame, link, tools);
     return send(prepared);
   }
-  vi.spyOn(link.socket, 'send').mockImplementation(sendNativeFrame);
+  const sender = vi.spyOn(link.socket, 'send');
+  sender.mockImplementation(sendNativeFrame);
 }
 
 function preparePrivateNativeFrame(frame: Record<string, unknown>, link: BridgeLink,

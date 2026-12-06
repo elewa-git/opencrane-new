@@ -435,7 +435,9 @@ async function sendsQualifiedStart(memoryFree: boolean) {
     expect(frame).not.toHaveProperty('tools');
     expect(frame).not.toHaveProperty('context');
     expect(frame).not.toHaveProperty('initialInput');
-    if (memoryFree) expect(fixture.rows).not.toHaveBeenCalled();
+    if (memoryFree) {
+      expect(fixture.rows).not.toHaveBeenCalled();
+    }
   } finally {
     vi.restoreAllMocks();
   }

@@ -33,6 +33,8 @@ export function sessionConfiguration(input: SessionConfigurationInput): SessionC
   const executionMode = sessionExecutionMode(input, kind);
   const restricted = executionMode === 'restricted';
   const personal = input.assistantKind === 'personal' && kind === 'personal';
+  // Keep personal Memory chats on the member's ordinary computer, with its tools and files.
+  // Isolate other restricted work so it cannot retain personal output there.
   const isolated = restricted && !personal;
   const tools = sessionTools(kind, personal);
   const credentials: SessionConfiguration['credentials'] = {

@@ -38,10 +38,13 @@ async function resumesInstallation() {
   let writes = 0;
   async function interrupted(command: Parameters<typeof append>[0]) {
     writes += 1;
-    if (writes === 3) throw new Error('Synthetic installation interruption');
+    if (writes === 3) {
+      throw new Error('Synthetic installation interruption');
+    }
     return append(command);
   }
-  const writer = vi.spyOn(nats.store, 'append').mockImplementation(interrupted);
+  const writer = vi.spyOn(nats.store, 'append');
+  writer.mockImplementation(interrupted);
   try {
     await expect(installMemoryPolicy(nats.store, 'test')).rejects
       .toThrow('Synthetic installation interruption');

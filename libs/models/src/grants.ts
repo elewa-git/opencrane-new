@@ -89,8 +89,12 @@ export function modelGrantHandler(store: EventStore) {
       return !model.retired;
     }
     const activeModels = models.filter(activeModel);
-    for (const model of activeModels) await seedGrant(store, event, model.id);
-    if (event.type === 'assistant.created') await seedPersonalMemory(store, event);
+    for (const model of activeModels) {
+      await seedGrant(store, event, model.id);
+    }
+    if (event.type === 'assistant.created') {
+      await seedPersonalMemory(store, event);
+    }
   }
   return registerHandler('seed-model-grants', seedSelection);
 }
@@ -99,15 +103,30 @@ export function modelGrantHandler(store: EventStore) {
 export async function migrateModelGrants(store: EventStore, silo: string) {
   const head = await store.head();
   const entities = new Map<string, EventEnvelope>();
-  if (!head) return;
+  if (!head) {
+    return;
+  }
   for await (const { event } of readEvents(store, 1, head)) {
-    if (event.silo !== silo) throw new Error('Model grant migration silo mismatch');
-    if ((event.type === 'member.joined' || event.type === 'silo.owner_bootstrapped') || event.type === 'assistant.created') entities.set(event.subject, event);
-    if (event.type === 'member.removed') entities.delete(event.subject);
+    if (event.silo !== silo) {
+      throw new Error('Model grant migration silo mismatch');
+    }
+    const createsGrantee = event.type === 'member.joined'
+      || event.type === 'silo.owner_bootstrapped' || event.type === 'assistant.created';
+    if (createsGrantee) {
+      entities.set(event.subject, event);
+    }
+    if (event.type === 'member.removed') {
+      entities.delete(event.subject);
+    }
   }
   const handler = modelGrantHandler(store);
-  const noSql = { query: () => Promise.reject(new Error('Model grants cannot write SQL')) };
-  for (const event of entities.values()) await handler.handle(event, noSql);
+  function refuseSql() {
+    return Promise.reject(new Error('Model grants cannot write SQL'));
+  }
+  const noSql = { query: refuseSql };
+  for (const event of entities.values()) {
+    await handler.handle(event, noSql);
+  }
 }
 
 type MemoryOnboarding = { completed: boolean };
@@ -117,8 +136,12 @@ function emptyMemoryOnboarding(): MemoryOnboarding {
 }
 
 function addMemoryOnboarding(state: MemoryOnboarding, row: StoredEvent) {
-  if (row.event.type !== 'onboarding.completed') return;
-  if (!parseEventByType(row.event).success) throw new Error('Invalid onboarding completion');
+  if (row.event.type !== 'onboarding.completed') {
+    return;
+  }
+  if (!parseEventByType(row.event).success) {
+    throw new Error('Invalid onboarding completion');
+  }
   const completed = onboardingCompletedDataSchema.parse(row.event.data);
   if (row.event.subject !== `personal-${completed.memberId}`) {
     throw new Error('Memory onboarding member mismatch');
@@ -135,23 +158,35 @@ const memoryOnboarding: SummaryKind<MemoryOnboarding> = {
   empty: emptyMemoryOnboarding, add: addMemoryOnboarding,
 };
 
+// Handle both arrivals because welcome can finish before the personal assistant is created.
+// Give the member access after welcome, then grant their assistant access once it exists.
 async function seedPersonalMemory(store: EventStore, trigger: EventEnvelope) {
   let memberId: string;
   if (trigger.type === 'onboarding.completed') {
-    if (!parseEventByType(trigger).success) throw new Error('Invalid onboarding completion');
+    if (!parseEventByType(trigger).success) {
+      throw new Error('Invalid onboarding completion');
+    }
     memberId = onboardingCompletedDataSchema.parse(trigger.data).memberId;
   } else {
     const assistant = assistantCreatedDataSchema.parse(trigger.data);
-    if (assistant.kind !== 'personal') return;
+    if (assistant.kind !== 'personal') {
+      return;
+    }
     memberId = assistant.ownerId;
-    if (assistant.assistantId !== personalAssistantId(trigger.silo, memberId)) return;
+    if (assistant.assistantId !== personalAssistantId(trigger.silo, memberId)) {
+      return;
+    }
   }
   const deadline = store.clock.now() + 10_000;
   const completed = await readStreamSummary(store, trigger.silo, `personal-${memberId}`,
     memoryOnboarding, deadline, completedMemoryOnboarding);
-  if (!completed) return;
+  if (!completed) {
+    return;
+  }
   const membership = await currentMembership(store, trigger.silo, memberId, undefined, deadline);
-  if (!membership.role) return;
+  if (!membership.role) {
+    return;
+  }
   const resources = [
     { resourceType: 'mcp_server', resourceId: 'memory' },
     { resourceType: 'memory_read', resourceId: memoryScopeId(trigger.silo, 'person', memberId) },

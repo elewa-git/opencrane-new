@@ -25,7 +25,8 @@ afterEach(clearKeys);
 async function packagedPersonalMemory() {
   expect(await requiredExecutionMode('personal', undefined, 'test')).toBe('restricted');
   expect(mayOfferTurnTools('personal', 'restricted', true)).toBe(true);
-  const read = vi.fn().mockResolvedValue('Your name is Aster.');
+  const read = vi.fn();
+  read.mockResolvedValue('Your name is Aster.');
   const turn = { requesterId: 'alice', assistantId: 'assistant',
     executionMode: 'restricted' as const };
   expect(await assistantTurnIdentity(read, turn, 'personal')).toEqual({
@@ -55,7 +56,8 @@ async function explicitMemoryFree() {
 it('keeps explicit Memory-free and shared turns as before', explicitMemoryFree);
 
 async function keepsSharedPersonaPrivate() {
-  const read = vi.fn().mockResolvedValue('Your name is Aster.');
+  const read = vi.fn();
+  read.mockResolvedValue('Your name is Aster.');
   const shared = { requesterId: 'alice', assistantId: 'assistant',
     executionMode: 'restricted' as const, sharingClass: 'shared_only' as const };
   expect(await assistantTurnIdentity(read, shared, 'personal')).toEqual({

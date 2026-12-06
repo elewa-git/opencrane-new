@@ -58,7 +58,9 @@ const policyStore = {
   async ensureStream() {},
   async *readStream(subject, from = 1) {
     for (const row of policyEvents) {
-      if (row.event.subject === subject && row.sequence >= from) yield row;
+      if (row.event.subject === subject && row.sequence >= from) {
+        yield row;
+      }
     }
   },
   async readEvent(sequence) {

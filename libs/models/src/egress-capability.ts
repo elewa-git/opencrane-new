@@ -6,9 +6,9 @@ import { randomUUID } from 'node:crypto';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { computerCredentials, computerSummary, tokenVerifier, type ComputerSummary,
   type tokenIssuer } from '@opencrane/auth';
-import { egressDestinationSchema } from '@opencrane/events';
+import { egressDestinationSchema, sessionAssistantSchema } from '@opencrane/events';
 import { sha256HexOfJson } from '@opencrane/events/digest';
-import { readStreamSummary, type EventStore } from '@opencrane/event-store';
+import { readFirstEvent, readStreamSummary, type EventStore } from '@opencrane/event-store';
 import { createLogger } from '@opencrane/observability';
 import { decisionIdentity } from './decision-context.ts';
 import { data } from './state.ts';
@@ -42,7 +42,11 @@ async function issueEgressCapability(request: IncomingMessage, response: ServerR
     if (!started) {
       throw new Error('Web access unavailable for this turn');
     }
-    requireEgressTurn(data(started.event));
+    const assistantRequest = { silo, subject: `assistant-${computer.assistant}`,
+      type: 'assistant.created', deadline };
+    const assistant = await readFirstEvent(store, assistantRequest);
+    const savedAssistant = sessionAssistantSchema.parse(assistant.event.data);
+    requireEgressTurn(data(started.event), savedAssistant.kind);
     const policy = await readEgressDomains(store, silo, performance.now() + 2000);
     const operationId = randomUUID();
     const operationDigest = sha256HexOfJson([destination.host, destination.port, turnToken.turn]);

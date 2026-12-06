@@ -25,7 +25,9 @@ function memberId() {
 
 async function addTurn(requester: string, assistant: string, kind = 'personal') {
   let ownerId = requester;
-  if (kind === 'team') ownerId = 'memory-team';
+  if (kind === 'team') {
+    ownerId = 'memory-team';
+  }
   const created = await setup.append(`assistant-${assistant}`, 'assistant.created', {
     assistantId: assistant, ownerId, kind,
   });
