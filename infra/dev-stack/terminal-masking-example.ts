@@ -17,7 +17,7 @@ print('-----BEGIN PRIVATE KEY-----\\ndummy-private-content\\n-----END PRIVATE KE
 print('x' * 5000, flush=True)
 print('binary\\0data', flush=True)
 time.sleep(5)
-print('Normal command finished', flush=True)
+print('Normal command finished', end='', flush=True)
 `;
   const command = `SESSION_SECRET=${terminalSessionSecret} python3 -u - <<'PY'\n${script}PY`;
   const call = execToolCall(command, 'terminal_masking');

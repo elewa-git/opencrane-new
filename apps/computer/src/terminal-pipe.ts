@@ -25,11 +25,19 @@ export function terminalWriter(socket: Writable) {
   socket.on('drain', flush);
   socket.on('error', disconnected);
   socket.on('close', disconnected);
-  function publish(snapshot: TerminalSnapshot | ExecutorOutputBatch): void {
+  function publish(snapshot: TerminalSnapshot | ExecutorOutputBatch, immediate = false): void {
     if (socket.destroyed) {
       return;
     }
     pending = JSON.stringify(snapshot) + '\n';
+    // Send a checked final line before Codex can report command completion.
+    if (immediate) {
+      if (timer) {
+        clearTimeout(timer);
+      }
+      flush();
+      return;
+    }
     if (!timer) {
       timer = setTimeout(flush, 100);
     }
