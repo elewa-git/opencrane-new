@@ -9,3 +9,6 @@ computer for sleep, and later messages reuse the saved conversation thread.
 Saved facts remain labelled as untrusted data. Missing or non-private Memory
 keys keep Memory off. Forget removes facts from future Memory reads; saved replies,
 command results and files stay.
+
+Withdrawing loaded Memory clears that turn from the computer’s local replay and disk
+before it confirms removal. Replies already saved in the conversation stay saved.

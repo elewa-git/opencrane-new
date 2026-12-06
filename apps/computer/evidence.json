@@ -1,30 +1,31 @@
 {
   "date": "2026-12-06",
   "status": "Build, installed-source, journal and licence checks PASS. Fresh personal Memory follow-ups NOT RUN on this image.",
-  "sourceCommit": "fd801d652df1668ad4f8e98189b934719dd0b0e8",
-  "image": "k3d-ocn-registry:5000/opencrane/computer@sha256:728d8f09c995a24bbb8339081fbc0552d09369b71f3d6802c361ecb4bde07db1",
-  "releaseDigest": "sha256:728d8f09c995a24bbb8339081fbc0552d09369b71f3d6802c361ecb4bde07db1",
-  "uncompressedBytes": 2940556653,
+  "sourceCommit": "df222b417e405d696596f946f62bfba2bae397f4",
+  "image": "k3d-ocn-registry:5000/opencrane/computer@sha256:90575e6ab3e2193bde482fc24012557daa7fba1cf4fcde9cc703a5b60cc0415f",
+  "releaseDigest": "sha256:90575e6ab3e2193bde482fc24012557daa7fba1cf4fcde9cc703a5b60cc0415f",
+  "uncompressedBytes": 2940557288,
   "codexVersion": "0.159.2",
-  "previousImage": "k3d-ocn-registry:5000/opencrane/computer@sha256:097c541fb883395d095d00ad2bb7d134b45d9559c90f99cc1df05b4a1a11e3f9",
+  "previousImage": "k3d-ocn-registry:5000/opencrane/computer@sha256:728d8f09c995a24bbb8339081fbc0552d09369b71f3d6802c361ecb4bde07db1",
   "checks": {
     "build": {
       "result": "PASS",
-      "record": "computer-build.log"
+      "record": "computer-checked-build.log"
     },
     "contents": {
       "result": "PASS",
-      "record": "computer-contents.log"
+      "record": "computer-checked-contents.log"
     },
     "licences": {
       "result": "PASS",
       "acceptedComponents": 400,
-      "record": "computer-licences.log"
+      "record": "computer-checked-licences.log"
     },
     "personalMemoryJournal": {
       "result": "PASS",
       "contexts": 5,
-      "record": "computer-journal.log"
+      "record": "computer-checked-journal.log",
+      "withdrawalClearedFromDiskAndReplay": true
     },
     "personalMemoryCommand": {
       "result": "PASS",
@@ -52,7 +53,7 @@
     },
     "noticeCompleteness": {
       "result": "PASS",
-      "record": "computer-notice-completeness.log"
+      "record": "computer-checked-notice-completeness.log"
     },
     "extraSameChatContinuation": {
       "result": "FAIL",
@@ -124,7 +125,7 @@
     "apps/computer/src/proxy.ts": "3a0690642a0c5d600d93a13e99f964c62b1b9853592af5259934f08169864215",
     "apps/computer/src/read-attachment.py": "ac3ec8f5fdfc520780b45c95b64647419f8977727d44fd8303022dfb29b7ab6b",
     "apps/computer/src/receive-file.py": "53748c002363fa58390b8447105ee7e42aae4add81a77e03b1ef883fe26533bf",
-    "apps/computer/src/report-journal.ts": "545a7798afa8c55ed83b91f51a35aec274f5de3d898fa469972126622f58150a",
+    "apps/computer/src/report-journal.ts": "81ea3e88caeeb7aa08720dc81cb9c8cb3a8816fb9ff366a8f6c97fe0541702b9",
     "apps/computer/src/routine-threads.ts": "a45095353113990b6a7ebd5dadc5edf21bd93e7cb8226d7601f4c6fc95736d4f",
     "apps/computer/src/stop-executor.ts": "52c9a60ef4727dcb3f6597983d3136842a1c3e0bf42c8c2ce3344a393757c6ac",
     "apps/computer/src/stop-processes.py": "9dc843c3972db6ae0a59801cb1d93873bd358a18fb56fbf6451e9f50c48353a9",
@@ -138,10 +139,10 @@
     "apps/computer/src/terminal-window.py": "1a0610ef734aad78c46cbdc5843c18f1382991f3a7bbe2f0b3a2b2c63005950d",
     "apps/computer/src/thread-loads.ts": "35873b283a240db36be596fdb07a60abcf0389f1a8d01deb801c98074d16c769",
     "apps/computer/src/turn-driver.ts": "177579df38c9831b8cfb3ac2c8e0837bbc03cd6332d5506bcba147db6d813b8f",
-    "apps/computer/src/turn-frame.ts": "0add488fe52e11bc3c3b3c5496a01fdb28050c8070ff706cef4b25a30a109224",
+    "apps/computer/src/turn-frame.ts": "901316a92c3e3ea8f37eb91364ca2380293744d7709356d766b4c2db63d084f6",
     "apps/computer/src/turn-input.ts": "05b84db3f33628e1358726e62a2dff5dc0fdd59390b25ac9574cb168204bd385",
     "apps/computer/src/turn-outcome.ts": "c195f15b416912ff79899403d091a5756e03dc7e55365d8dbb3dfa756bc998bc",
-    "apps/computer/src/turn-runner.ts": "01f8347a25d9c49d8372e1861ef810f3c74c7293e25f50ff71e8f5fe661fa342",
+    "apps/computer/src/turn-runner.ts": "64811d045d0cc24e765c85eb2201c51d7b64691c8e7088beef58a3bd0d0fbc45",
     "apps/computer/src/turn-stop.ts": "9a3a79d89ca95ea60f401e81e9a6406ff2c318f06d5b17bc740ae4cd4e2ae4e2",
     "apps/computer/src/web-access.ts": "28595cd695396897fda07786fd58887dc131bbc0c8a1a8fc424445d6efe105dc",
     "apps/computer/src/web-fetch.ts": "94a2965da2739c2df3acc9be00d07fafb0b428edb63f2632e1cdc87700975b34",
