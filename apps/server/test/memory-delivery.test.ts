@@ -109,9 +109,10 @@ async function append(subject: string, type: string, data: object, id: string = 
   return event;
 }
 async function startTurn(id = 'turn', conversationId = 'chat', requesterId = 'alice',
-  threadId = 'thread-1') {
+  threadId = 'thread-1', personal = true) {
   const frame = { type: 'turn', id, conversationId, requesterId, assistantId: 'assistant',
-    assistantKind: 'personal', executionMode: 'restricted', text: 'Hello', token: 'fixture', expiresAt: Date.now() + 60_000 };
+    assistantKind: personal ? 'personal' : undefined,
+    executionMode: 'restricted', text: 'Hello', token: 'fixture', expiresAt: Date.now() + 60_000 };
   link.socket.send(JSON.stringify(frame));
   function running() { expect(computer.calls).toContain(`turn/start:${threadId}`); }
   await vi.waitFor(running, { timeout: 10_000 });
@@ -495,7 +496,8 @@ async function startReplacement() {
   // Resume older admitted work so its access does not depend on the withdrawn turn's memory.
   await append('conversation-chat', 'agent.turn_started', { conversationId: 'chat',
     turnId: 'replacement', assistantId: 'assistant', threadId: 'thread-2' });
-  await startTurn('replacement', 'chat', 'alice', 'thread-2');
+  // Recreate older isolated work without changing the withdrawn turn's thread.
+  await startTurn('replacement', 'chat', 'alice', 'thread-2', false);
 }
 
 async function delayedStopPreservesReplacement() {
