@@ -16,7 +16,7 @@ source, notices and all 400 runtime components passed their checks.
 
 The branch includes `origin/main` at `daf22dbce`. Fetch found no newer main commit,
 so no rebase was needed. The working tree was clean when the package was installed.
-Later receipt changes leave runtime code and image pins unchanged.
+Later test and receipt changes leave runtime code and image pins unchanged.
 
 ## Browser results
 
@@ -136,6 +136,8 @@ The owned forwarder stopped, port 25106 was released and slot 1 reported free.
   single-use connection and Activity checks. Shared and team refusals remain covered.
 - PASS: 273 tests in 11 files, then 303 tests in 15 files. Both runs include all
   69 egress admission cases. Additional runner, input, report and backend checks ran.
+  After sharing the web-response schema and separating test steps, all 69 egress
+  cases passed twice more. Changed-file ESLint and the models typecheck also passed.
 - PASS: removing the domain check or personal-assistant check makes its refusal
   test fail. The routine-root test also failed before its guard was added.
 - PASS: full typecheck, final server typecheck, 179 event types, whole-stream read
@@ -158,6 +160,12 @@ The owned forwarder stopped, port 25106 was released and slot 1 reported free.
   including all four test shards and `ci-ok`. The
   [PR checks](https://github.com/elewa-git/opencrane-new/pull/1266/checks) show the
   checks for the pushed receipt commit.
+- FAIL: receipt CI run `47606633883` reported a server cleanup error in the
+  two-process OpenFGA outage test. Its access-refusal assertions passed, but one
+  child server exited with code 1 and reported `server shutdown failed`.
+  This receipt does not treat that run as a pass.
+  All five tests passed in the local investigation; the CI cause was not established.
+  No replica code, assertion or timeout changed, and that failed CI run was not retried.
 
 All local tests, lint, typechecks and builds ran under `nice -n 10`.
 Shared, group and routine Memory changes and wider native qualification remain
