@@ -36,3 +36,21 @@ it('never logs unexpected error text or attached private values', function priva
     'Initial personal Memory refused',
   );
 });
+
+it('names a release refusal without exposing a private consumer error', function consumerError() {
+  const cause = new Error('Private fact and token: do not log');
+  const error = new Error('Initial Memory consumer refused', { cause });
+  logInitialMemoryRefusal(error, 'release');
+  const expected = { event: 'memory.initial_refused', stage: 'release',
+    reason: 'consumer_refused' };
+  expect(warning).toHaveBeenCalledExactlyOnceWith(expected, 'Initial personal Memory refused');
+});
+
+it('keeps a specific release reason through a generic inner refusal', function wrappedRefusal() {
+  const cause = new Error('memory_context_unavailable');
+  const error = new Error('Initial Memory release expired', { cause });
+  logInitialMemoryRefusal(error, 'release');
+  const expected = { event: 'memory.initial_refused', stage: 'release',
+    reason: 'release_access_expired' };
+  expect(warning).toHaveBeenCalledExactlyOnceWith(expected, 'Initial personal Memory refused');
+});
