@@ -1,24 +1,20 @@
 # Lost reply package journey
 
-**Journey on a fresh dev stack: FAIL.** The package installed on slot 1, but the
-browser did not reach the workspace after sign-in. The lost-reply check did not run.
+**Journey on a fresh dev stack: NOT RUN.** Run 2 did not start.
 
-## Check
+## Previous run
 
-The intended check sends the member's first message, drops the successful reply,
-recovers the connection, and selects Retry. The saved command must be reused, and
-the message must appear once after reload at 1280 px and 390 px.
+- Run 1 installed on slot 1 and signed in at 1280 px.
+- The new member's welcome survey appeared, but the capture runner waited for the
+  workspace instead. It sent no message, so Retry, reload and the 390 px view were
+  not checked.
+- No product behaviour or defect was observed.
 
-## Result
+## Run 2
 
-- The package installation and fresh-state checks completed on slot 1.
-- At 1280 px, sign-in completed, but the workspace did not appear within 30 seconds.
-- The browser stopped before sending a message. Retry, reload and the 390 px view
-  were not run.
-- No screenshot was written because the browser failed before the first capture.
-- The runner cleaned up the package before service logs could be copied. Its safe
-  failure summary is kept outside this repository as `journey-run.log`.
-- The local host risk setting for the accepted swap check was used for this install.
-
-The result does not confirm a product defect. It records a failed browser journey;
-the reason the workspace did not appear is unknown.
+- The capture runner now uses the shared persona helper after the first sign-in,
+  then opens the workspace. It completes the survey once before the later mobile
+  sign-in.
+- CI for pushed head `62a89b581` was still running at the 55-minute stop.
+- The private package values file for slot 1 was not available. Slot 1 remained free;
+  no package was installed and no screenshots were written.
