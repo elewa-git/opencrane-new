@@ -7,6 +7,7 @@ import { test } from 'node:test';
 import { promisify } from 'node:util';
 import { catalogueDigest } from '@opencrane/events/mcp-catalogue';
 import { approvalJourneyTool } from './journey-tool-policy.ts';
+import { modelStubHelperFiles } from './model-stub-files.ts';
 import { turnInput } from '../../apps/computer/src/turn-input.ts';
 
 const exec = promisify(execFile);
@@ -17,7 +18,7 @@ async function startsFromWakePodFixture(): Promise<void> {
   const fixtureStub = `${fixture}/stub.ts`;
   const stubSource = await readFile(stubPath, 'utf8');
   await writeFile(fixtureStub, stubSource);
-  for (const helper of ['file-sharing-model.ts', 'exec-tool-call.ts']) {
+  for (const helper of modelStubHelperFiles) {
     const source = await readFile(new URL(helper, import.meta.url), 'utf8');
     await writeFile(`${fixture}/${helper}`, source);
   }

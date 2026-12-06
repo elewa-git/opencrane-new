@@ -195,7 +195,7 @@ class ImageLayerTests(unittest.TestCase):
         required = ("infra/dev-stack/connection-custody-bridge.ts",
                     "infra/dev-stack/model-stub.ts", "infra/dev-stack/stage-b-model.ts",
                     "infra/dev-stack/chat-links-model.ts", "infra/dev-stack/file-sharing-model.ts",
-                    "infra/dev-stack/exec-tool-call.ts",
+                    "infra/dev-stack/exec-tool-call.ts", "infra/dev-stack/terminal-masking-example.ts",
                     "apps/server/src/models-main.ts")
         for module in required:
             with self.subTest(module=module):
@@ -240,6 +240,7 @@ class ImageLayerTests(unittest.TestCase):
         allowed = {"config.ts", "identity.ts", "owner-bootstrap.ts", "private-directories.ts",
                    "connection-custody-bridge.ts", "model-stub.ts", "stage-b-model.ts",
                    "chat-links-model.ts", "file-sharing-model.ts", "exec-tool-call.ts",
+                   "terminal-masking-example.ts",
                    "secondary-models.ts", "journey-guard.ts", "zitadel.json"}
         package_files = {"bootstrap.ts", "web.mjs", "web-page.mjs", "worker.mjs", "kubeconfig.mjs",
                          "scanner.mjs", "object-credentials.mjs", "object-lease-ready.mjs",
