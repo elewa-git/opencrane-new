@@ -15,6 +15,7 @@ import { scopeFor, type MemoryOptions } from './access.ts';
 import { initialMemoryAccess, refuseInitialMemory } from './initial-access.ts';
 import { memorySnapshot } from './reads.ts';
 import { turnMemoryPreview } from './turn-preview.ts';
+import { logInitialMemoryRefusal } from './initial-refusal.ts';
 
 type Identity = Pick<MemoryContext, 'silo' | 'requester' | 'assistant' | 'computer' |
   'generation' | 'conversation' | 'turn' | 'thread'>;
@@ -100,6 +101,7 @@ export async function prepareInitialMemory(options: MemoryOptions, identity: Ide
     preview.block = '';
     return commands;
   } catch (error) {
+    logInitialMemoryRefusal(error, 'prepare');
     return refuseInitialMemory(options, identity.requester, deadline, error);
   }
 }
@@ -128,6 +130,7 @@ function initialCommands(options: MemoryOptions, selection: Selection, preparedI
       return { status: 'loaded' as const, dispatch: 'disabled' as const };
     } catch (error) {
       retainedBlock = undefined;
+      logInitialMemoryRefusal(error, 'load');
       return refuseInitialMemory(options, binding.requester, loadDeadline, error);
     }
   }
@@ -157,6 +160,7 @@ function initialCommands(options: MemoryOptions, selection: Selection, preparedI
       const permissions = await initialMemoryAccess(options, binding.requester, releaseDeadline);
       await confirmInitialRelease(options, selection, permissions, releaseDeadline, release);
     } catch (error) {
+      logInitialMemoryRefusal(error, 'release');
       return refuseInitialMemory(options, binding.requester, releaseDeadline, error);
     } finally {
       releasing = false;

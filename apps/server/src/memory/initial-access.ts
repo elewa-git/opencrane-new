@@ -86,5 +86,5 @@ export async function refuseInitialMemory(options: MemoryOptions, requester: str
   } catch (membershipError) {
     if (membershipError instanceof MemberAccessRefused) throw membershipError;
   }
-  throw new LoadedMemoryRefused();
+  throw new LoadedMemoryRefused({ cause: error });
 }

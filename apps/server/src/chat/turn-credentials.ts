@@ -4,6 +4,7 @@ import { turnToolReaders } from './turn-tool-readers.ts';
 import type { recallBridge } from './recall-bridge.ts';
 import type { WebSocket } from 'ws';
 import { prepareInitialMemory } from '../memory/initial-delivery.ts';
+import { logInitialMemoryRefusal } from '../memory/initial-refusal.ts';
 import { computerCredentials, type tokenIssuer } from '@opencrane/auth';
 import { approvalActivity, confirmDecisionAccess, decisionAuthorityFence,
   LoadedMemoryRefused, MemberAccessRefused, prepareLoadedMemory,
@@ -276,7 +277,14 @@ async function initialMemoryFor(options: BridgeOptions,
     return undefined;
   }
   if (replay || !options.db || !options.binding || !options.feed) {
-    throw new LoadedMemoryRefused();
+    let reason = 'Initial Memory dependencies unavailable';
+    if (replay) {
+      reason = 'Initial Memory start replayed';
+    }
+    const cause = new Error(reason);
+    const refusal = new LoadedMemoryRefused({ cause });
+    logInitialMemoryRefusal(refusal, 'credentials');
+    throw refusal;
   }
   const activity = await approvalActivity(options.store, options.silo, context.assistantId,
     turn.conversationId, turn.turnId, performance.now() + 10_000);
@@ -286,7 +294,10 @@ async function initialMemoryFor(options: BridgeOptions,
   const computerSchema = z.object(computerFields);
   const computer = computerSchema.safeParse(activity.computer.lifecycle?.event.data);
   if (!computer.success) {
-    throw new LoadedMemoryRefused();
+    const cause = new Error('Initial Memory computer mismatch');
+    const refusal = new LoadedMemoryRefused({ cause });
+    logInitialMemoryRefusal(refusal, 'credentials');
+    throw refusal;
   }
   const claims = { silo: options.silo, requester: turn.requesterId,
     assistant: context.assistantId, computer: context.computerId, generation: computer.data.generation,
