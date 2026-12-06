@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { mkdir, readFile } from 'node:fs/promises';
 import { chromium } from 'playwright';
 import { completeProviderSignIn } from '../dev-stack/browser-signin.ts';
+import { approvePersona } from '../dev-stack/browser-persona.ts';
 import { directory, readEnv } from '../dev-stack/config.ts';
 import { verifyPackageOwner } from '../dev-stack/packaged.ts';
 import { checkCollectorOwner, checkHistoryRefusal } from './journey-check.ts';
@@ -171,6 +172,8 @@ try {
     const session = await response.json();
     assert.equal(session.authenticated, true);
     assert.equal(session.user?.sub, owner.id);
+    stage = `${width}px first sign-in survey`;
+    await approvePersona(page);
     stage = `${width}px signed-in page`;
     await page.goto(`${origin}/workspace`);
     const workspace = page.locator('oc-workspace');
