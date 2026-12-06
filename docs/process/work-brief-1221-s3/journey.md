@@ -2,8 +2,9 @@
 
 Original gateway journey on a fresh dev stack: PASS
 
-Follow-up qualification: **PARTIAL**. The extra Memory-on reload failure remains
-unresolved. The latest comparisons appear [below](#follow-up-comparison-on-6-december).
+Requested reload qualification: **PASS** at 1280 and 390 px, including the saved
+fact. One immediate follow-up also passed. The latest result appears
+[below](#reload-refusal-check-on-6-december). Earlier failures describe older packages.
 
 The requested gateway journey passed in a new personal chat at each width.
 An extra request in the first chat failed with no saved gateway decision. That
@@ -316,8 +317,8 @@ The native session files contain no provider failure for that request.
 The server returned HTTP 503 from the same chat's approvals read at
 08:00:05.694 UTC. OpenFGA later logged a PostgreSQL connection refusal at
 08:00:18.308 UTC. PostgreSQL did not restart. These are observations, not proof
-that the later connection refusal caused the earlier failed turn. The server
-still does not log the inner Memory refusal. The lifecycle and journal fixes
+that the later connection refusal caused the earlier failed turn. The server on that package
+did not log the inner Memory refusal. The lifecycle and journal fixes
 therefore do not establish a complete cause or fix for this reload failure.
 
 Natural-suspension comparisons are recorded below when they finish. No failing
@@ -330,7 +331,7 @@ The Memory catalogue did not change during the failed reload turn. The assumptio
 that fixing personal turn endings and saved thread identity would solve that
 reload failure was wrong: it failed with both fixes in place. Further
 implementation needs the inner refusal, which the current logs do not record.
-A deterministic test for that remaining refusal is **NOT RUN**.
+At that point, a deterministic test for the remaining refusal was **NOT RUN**.
 
 During preparation, two same-slot claim checks returned without a claim number.
 The owner record still named this worktree. A later check returned slot 1, and
@@ -363,10 +364,152 @@ The stand-in returned its scripted note reply for Memory-on greetings. These che
 
 This retest spent **0 actual euro cents**. Its stand-in ledger recorded **18 cents**, with **0 reserved**.
 
-Overall follow-up qualification remains **PARTIAL** because the extra Memory-on reload request failed. The original gateway PASS is preserved. The reload failure remains a blocker; its exact inner refusal is not established.
+That package's follow-up qualification was **PARTIAL** because the extra Memory-on
+reload request failed. Its exact inner refusal was not established. The original
+gateway PASS is preserved. The later reload correction and qualification follow below.
 
 PASS: [source CI, including ci-ok](https://github.com/elewa-git/opencrane-new/actions/runs/47623844195) on the tested product commit. The PR remains a draft.
 
 Logs were captured before teardown. `package-down --id 1` and `down.sh --id 1`
 completed. The owned forwarder stopped, port 25106 was released and slot 1
 reported free. The slot-2 pilot and its permanent forwarder were untouched.
+
+## Reload refusal check on 6 December
+
+**PASS**: the final fresh package answers with the saved fact after a page reload
+and a new browser session on the same chat, at 1280 and 390 px. One immediate
+follow-up also passes. Earlier failed packages below keep their original verdicts.
+
+The first correction reused the current command's checked read permissions.
+It still checked every original access position, the current turn and the
+unchanged deadline. Writes kept their full checks. A failing-first test used a
+new browser session to read and continue the same chat. Slower store-position
+reads reproduced preparation ending before Memory loaded. The safe reason was
+`operation_timed_out`. This controlled reproduction does not establish the
+unlogged reason from the earlier package.
+
+The first fresh package used `d1d76fa5e`. Its application approval was
+47636710817 and its scanner approval was 47636713372. All four artifacts were
+present and unexpired. Slot 1 had been free with load below 6 for over five
+minutes. Welcome and one preference were saved once.
+
+FAIL: its first Memory-on chat message ended with `model_error` before the
+model was called. It saved one Memory load with one fact reference, then the
+new log reported `release` / `memory_context_unavailable`. The turn closed.
+The same installation also returned “Memory is unavailable” when the extra
+Memory-panel check changed to 390 px. That panel check FAILED; it was not a
+selector problem. The requested chat reloads and immediate follow-up were
+NOT RUN on that installation. Actual spending was 1 euro cent for provider
+verification, with 0 reserved. No failed message was repeated.
+
+Its startup and service logs were saved before teardown. Raw evidence includes
+`events-after-first.json`, `spending-first-1280.json` and sanitised service logs.
+Both teardown commands completed, the owned forwarder stopped and slot 1 became free. The pilot was untouched.
+
+A second failing-first test put stored-grant reads inside final delivery and
+reproduced its timeout. The correction reads those grants before starting the
+final access check. Final delivery still checks the original permissions,
+current access positions, turn, keys, changed Memory and expiry. No timeout
+was increased and no assertion was removed. Existing race tests still change
+access during the final read and require refusal. A separate regression checks
+revocation before the permission tables have caught up; bypassing its original
+position check makes that test fail.
+
+Refusal logs now use fixed reason codes at preparation, load, release and
+credential delivery. The final release guards distinguish missing load evidence,
+changed access, expiry, changed facts, a refused consumer, an oversized frame
+and a closed delivery connection. Wrapped errors retain their causes internally;
+logs omit exception text, fact text, keys and tokens.
+
+### Final fresh package
+
+The final install used `515260f899a098fc4b6d197f4c8789d921fabb5d`. Its
+[application approval](https://github.com/elewa-git/opencrane-new/actions/runs/47643840381)
+and [scanner approval](https://github.com/elewa-git/opencrane-new/actions/runs/47643842532)
+passed. All four artifacts were present and unexpired before preparation.
+This second install followed the product correction; no harness mistake caused
+an install to be repeated. All final checks below share this one fresh package.
+
+The shared slot was claimed only after it became free and the one-minute load
+stayed below 6 for 328 seconds. Preparation created a new namespace and nine
+new persistent-volume claims. Their ids differ from the first install's ids.
+`claim.sh --id 1`, `package-prepare --id 1`, private package preparation,
+`package-up --id 1 --values <private-values-file>` and `package-check --id 1`
+passed. Bootstrap, backup warm-up and final service readiness passed.
+The browser waited for HTTP 200 from the owned forwarder's `/healthz`.
+
+The member accepted the invitation, completed all survey steps, approved Aster,
+completed welcome and saved the preference once. Both questions asked for the
+saved label without supplying it. Each reload included a page reload, then a
+new browser context and sign-in to that exact saved chat.
+
+| Final package check | 1280 px | 390 px |
+| --- | --- | --- |
+| First Memory-on reply | PASS | PASS |
+| Immediate follow-up in the same chat | [PASS](reload-r5-immediate-1280.png) | NOT RUN; one requested |
+| Continue the same chat in a new browser session after reload | PASS | PASS |
+| New reply contains the saved label | [PASS](reload-r5-fact-1280.png) | [PASS](reload-r5-fact-390.png) |
+| Chat fits within the viewport | PASS | PASS |
+
+The extra [mobile Memory-panel read](reload-r5-memory-read-390.png) also PASSED.
+It showed the saved preference. The earlier panel FAIL remains in the
+[first package screenshot](reload-r5-first-package-memory-failed-390.png), beside
+that package's [failed chat reply](reload-r5-first-package-failed-1280.png).
+
+Saved records show five starts with `restricted` execution mode, five completed
+turns, no failed turns, five prepared Memory records, five loads with one fact
+reference each, and five computer-turn closures. Each chat kept one native
+thread: two threads in total. Exactly one fact was written. Six decisions were
+allowed, including provider verification. No initial Memory refusal was logged.
+The [small result file](reload-r5.json) keeps these counts and chat identities.
+
+The final install spent **8 actual euro cents**, with **0 reserved**.
+Together with the first failed install's 1 cent, this round spent
+**9 actual euro cents**. Source fixtures spent 0 actual cents.
+
+One log-collector attempt failed because its output directory did not exist.
+Creating that directory and repeating log capture succeeded on the same install.
+No welcome, fact write, chat request or installation was repeated for that error.
+Startup and service logs were saved before teardown. Raw evidence stays outside
+the repository, including `events-final.json`, `spending-reload-390.json`,
+`package-up.log` and the sanitised service logs.
+
+`package-down --id 1` and `down.sh --id 1` completed. The package namespace was
+removed, the owned forwarder stopped, port 25106 was released and slot 1 reported
+free. The live pilot and its permanent forwarder were untouched.
+
+The free stand-in covers the source checks. Its fixed greeting cannot prove
+that a model used a saved fact, so the browser qualification used the real
+provider within the standing allowance. Only the real-provider package and
+browser commands had `OPENCRANE_FLEET_TASK` unset. The installer logged
+`OPENCRANE_ACCEPT_DEV_HOST_RISK=accepted-dev-box-366` for this box's accepted
+host gaps. Host and Docker settings were unchanged. Commands that needed the
+private values file received it once, by path. Named secrets were supplied only by path.
+
+The final mobile checks kept their completion, saved-fact, same-chat and
+viewport assertions. No failed message was repeated on either install.
+
+PASS: the 113 affected tests passed twice in three files (617.73 and 711.84 seconds).
+The 18 focused reload and final-read checks also passed. The earlier first
+correction's 110 tests passed twice before its failed package check.
+
+PASS: full typecheck, changed-file ESLint without warnings, 179 event types,
+knip, Markdown and changelog checks. Knip reports its two existing configuration
+hints. Whole-stream reads remain 303 known and 5 rebuild reads. Privacy and
+secret scans passed before every push. No dependency, event type or reviewed
+computer-image component changed.
+
+PASS: [product CI, including ci-ok](https://github.com/elewa-git/opencrane-new/actions/runs/47643844323)
+on `515260f899a098fc4b6d197f4c8789d921fabb5d`.
+
+Earlier fetches found `origin/main` unchanged at `daf22dbce`. A late fetch found
+`a23892bf7cc716bdc7106946bcd74774864c0fcc` with the development-computer admission fix.
+The rebase completed without conflicts and left no rebase in progress.
+The rebased product commit is `4245f2ad492fd61abd6d14416598dde69cad2d90`.
+
+The only changes brought in by the rebase are the development-stack admission
+script and its tests, CI selection, and that change's receipt and release note.
+`apps`, `libs`, `infra/package`, runtime dependencies and TypeScript settings
+compare exactly with the tested package. The Memory test files are also unchanged.
+The journey above remains evidence from `515260f89`; it was not repeated for this
+harness-only rebase. The PR remains a draft.
