@@ -23,3 +23,19 @@ async function declaresCallbacksBeforeCalls() {
   assert.deepEqual(violations, [], 'Declare callbacks before Promise and function calls');
 }
 test('the sign-in runner declares callbacks before their calls', declaresCallbacksBeforeCalls);
+
+async function requiresTheServerReplyBeforeDroppingTheBrowserReply() {
+  const text = await readFile(new URL('./capture.mjs', import.meta.url), 'utf8');
+  const savedResponse = text.indexOf('const response = await route.fetch()');
+  const droppedResponse = text.indexOf("await route.abort('failed')", savedResponse);
+  assert(savedResponse >= 0, 'The journey must send the message to the real server');
+  assert(droppedResponse > savedResponse,
+    'The journey must drop the reply only after the server answers');
+  assert.match(text, /firstSend\.commandId/u, 'Retry must check the original command id');
+  assert.match(text, /firstSend\.postCount\(\), 1/u,
+    'Retry must not send another message command');
+  assert.match(text, /messagesAfterReload, 1/u,
+    'Reload must show the saved message once');
+}
+test('the lost-reply journey sends first and checks one saved message after Retry',
+  requiresTheServerReplyBeforeDroppingTheBrowserReply);
