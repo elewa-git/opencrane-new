@@ -22,6 +22,9 @@ import { fixture } from './fixture.ts';
 import { egressFixture } from './egress-fixture.ts';
 import { clientHello } from './egress-hello-fixture.ts';
 
+const webPassFields = { value: z.string() };
+const webPassSchema = z.object(webPassFields);
+
 const destination = { host: 'registry.npmjs.org', port: 443 };
 async function setup(policy: 'absent' | 'allowed' | 'blocked' | 'empty' = 'absent', team = false,
   executionMode?: 'restricted' | 'memory_free') {
@@ -984,7 +987,8 @@ async function issuesBoundWebCapability() {
     body: JSON.stringify(destination) };
   const response = await fetch(`http://127.0.0.1:${test.gateway.port}/egress/capability`, options);
   expect(response.status).toBe(200);
-  const pass = z.object({ value: z.string() }).parse(await response.json());
+  const reply: unknown = await response.json();
+  const pass = webPassSchema.parse(reply);
   const claims = decodeJwt(pass.value);
   expect(claims).toMatchObject({ host: destination.host, port: 443, siloPosition: 0,
     computer: 'computer', assistant: 'assistant', requester: 'alice', turn: 'turn' });
@@ -1002,19 +1006,22 @@ async function allowsPersonalMemoryWebAccess(policy: 'allowed' | 'empty') {
     body: JSON.stringify(destination) };
   const response = await fetch(`http://127.0.0.1:${test.gateway.port}/egress/capability`, options);
   expect(response.status).toBe(200);
-  const pass = z.object({ value: z.string() }).parse(await response.json());
+  const reply: unknown = await response.json();
+  const pass = webPassSchema.parse(reply);
   expect(await test.tunnel(pass.value)).toBe(200);
   expect(test.gateway.connected()).toBe(1);
   expect(test.facts.actor.state.dispatches).toHaveLength(1);
   expect(test.facts.actor.state.reservations).toHaveLength(0);
-  const requestId = decodeJwt(pass.value).jti!;
+  const claims = decodeJwt(pass.value);
+  const requestId = claims.jti!;
   const decision = await history(test.facts.nats.store, `decision-${requestId}`, 'test');
   expect(decision[0]!.event.data).toMatchObject({ route: 'egress', outcome: 'allow',
     permitId: requestId });
   const observed = await closeObservation(test, pass.value);
   expect(observed).toMatchObject({ requestId, outcome: 'unknown', relay: { reason: 'finished' } });
 }
-it.each(['allowed', 'empty'] as const)(
+const personalMemoryDomainPolicies = ['allowed', 'empty'] as const;
+it.each(personalMemoryDomainPolicies)(
   'allows personal Memory web passes and recorded connections with an %s domain list',
   allowsPersonalMemoryWebAccess);
 
@@ -1022,7 +1029,8 @@ async function refusesUnlistedPersonalMemoryDomain() {
   const test = await setup('blocked', false, 'restricted');
   const bearer = await test.token();
   expect(await test.tunnel(bearer)).toBe(403);
-  const requestId = decodeJwt(bearer).jti!;
+  const claims = decodeJwt(bearer);
+  const requestId = claims.jti!;
   const decision = await history(test.facts.nats.store, `decision-${requestId}`, 'test');
   expect(decision[0]!.event.data).toMatchObject({ outcome: 'deny', reason: 'domain_not_allowed' });
   expect(test.gateway.connected()).toBe(0);
