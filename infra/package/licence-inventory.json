@@ -1,7 +1,7 @@
 {
   "images": {
     "computer": {
-      "pin": "k3d-ocn-registry:5000/opencrane/computer@sha256:09d3adaaa7650bdd53f1e8f79dbf06b15f9730930cb8a565eed6042d7cd1ca3b",
+      "pin": "k3d-ocn-registry:5000/opencrane/computer@sha256:b975a117a9525312ab72eb6aac785c7488424a8f33685958ab65dcda78e6e39a",
       "reviewedInventory": "apps/computer/licences.json",
       "reviewedInventorySha256": "d83c8053fd550d7a909abe91c27f5aed35a179c1867d6a628fde861fdf54a48f"
     },

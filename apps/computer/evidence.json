@@ -1,10 +1,10 @@
 {
   "date": "2026-12-06",
   "status": "PARTIAL: image build, source, licences and terminal tests pass; existing MCP probes fail; fresh journey pending",
-  "sourceCommit": "6b22972cdfafc35690b5b84cbac4782d6cd08e35",
-  "image": "k3d-ocn-registry:5000/opencrane/computer@sha256:09d3adaaa7650bdd53f1e8f79dbf06b15f9730930cb8a565eed6042d7cd1ca3b",
-  "releaseDigest": "sha256:09d3adaaa7650bdd53f1e8f79dbf06b15f9730930cb8a565eed6042d7cd1ca3b",
-  "uncompressedBytes": 2940620058,
+  "sourceCommit": "8b7f81fff44958272f8f6f6fcd2afe6b4f0e55f3",
+  "image": "k3d-ocn-registry:5000/opencrane/computer@sha256:b975a117a9525312ab72eb6aac785c7488424a8f33685958ab65dcda78e6e39a",
+  "releaseDigest": "sha256:b975a117a9525312ab72eb6aac785c7488424a8f33685958ab65dcda78e6e39a",
+  "uncompressedBytes": 2940637814,
   "codexVersion": "0.159.2",
   "previousImage": "k3d-ocn-registry:5000/opencrane/computer@sha256:5bf4ba27be672861e8988b66cc9641e4b901bb46e19955adce29a3430ce83721",
   "checks": {
@@ -26,8 +26,8 @@
     "nativeTerminal": {
       "result": "PASS",
       "runs": 2,
-      "testsPerRun": 44,
-      "detail": "Live output, completed output, session values, reports, logs and a desktop PNG."
+      "testsPerRun": 53,
+      "detail": "Live and completed output, literal and inherited session values, final lines, reports, logs, a desktop PNG and immediate final frames."
     },
     "privateCapabilities": {
       "result": "PASS",
@@ -35,7 +35,7 @@
     },
     "fullBuildScript": {
       "result": "FAIL",
-      "detail": "The MCP wire probe fails R2 and R7 on this source and untouched origin/main. The direct image build and terminal checks pass."
+      "detail": "An earlier full build stopped at the MCP wire probe. R2 and R7 also fail with untouched origin/main source. The final direct image build and terminal checks pass."
     },
     "freshJourney": {
       "result": "NOT RUN",
@@ -59,9 +59,9 @@
     "apps/computer/src/credential-identity.ts": "12bdae6b9c32b4413cfaa69fbeaeee9e2293614b66989b34d210974b9e3f5229",
     "apps/computer/src/desktop.ts": "b4b3734d0b44cc9de5ed9f460cea0c1c5ad2cbbb848dfde42611e45b39b22d16",
     "apps/computer/src/display-lock.ts": "b2294deb1dd34bf156b9fddaf3dbf2d9c72969a144f55cd05bd288264302dbd2",
-    "apps/computer/src/entrypoint.ts": "738b9260a5509b8264429dc15d94b1e73f6f0b49ac6548b2f64e1a5e6d2443b8",
+    "apps/computer/src/entrypoint.ts": "3a9dbb4b875ab944bcb24f4a721bfb36d241c3d3449cbe958a1a33c67a5a57f7",
     "apps/computer/src/execution-inventory.ts": "b3900390b30354132d8750d94c402818a1fb5d27e4d3b1f043470a8835ad7b8a",
-    "apps/computer/src/executor-output.ts": "ca1ea32eb3d2096d32ee8732688cbe20a6e1808454e8eb64a3a0854f9d4f7abb",
+    "apps/computer/src/executor-output.ts": "b4fb3cba2f447258a71c6a12a2caeb50b9f9da8b96ff40ec5905e727ff458e69",
     "apps/computer/src/file-rules.ts": "a001c5c530f8826f55cbe5150dbece617a508dbb5e5977f6aa658aa50794e159",
     "apps/computer/src/files.ts": "e484ca0798cc2ba997e1d2cd228f86bc0c575f58b39afbea4137b90bf98afe42",
     "apps/computer/src/http.ts": "00651afc84257edbd9cb5a784ec2c67a6e1919112a66c47ec7925f7e64da86e6",
@@ -100,10 +100,10 @@
     "apps/computer/src/terminal-desktop.ts": "98f8ca00e32893d24952ce15360af41d6ff49c7a89553c85e60956568d3ede35",
     "apps/computer/src/terminal-input.ts": "b1fd144fa073517cbf4c4749c29bae65b5e65a0df6aef5f62b31ad69a41ed4d1",
     "apps/computer/src/terminal-launch.ts": "b6ddaf81e70fefa5af27a1e655817bfc8f879054516f85bc72864d6893da94bc",
-    "apps/computer/src/terminal-mirror.ts": "ad89cf1ebefb8ae5d46b24f96171e62713cb3964bdc2c300e95804e932aff05e",
-    "apps/computer/src/terminal-output-filter.ts": "a78d92ae6918e02fb71888f56cdc1789d926f8c7d56debbadb1cc2d4bbbe2246",
+    "apps/computer/src/terminal-mirror.ts": "ed5c5395c566e3a3abb9db0a174a36b9084a203be8258b8a9c24dd4622bd2901",
+    "apps/computer/src/terminal-output-filter.ts": "4eafbb2488ab410b1a2ddf36ac25772a9128a04cf69e9c601c1901212e9b1962",
     "apps/computer/src/terminal-output.ts": "f923463cb12814562a90ba737bc26307764ed87e7e817e77d0dbd0942181d34c",
-    "apps/computer/src/terminal-pipe.ts": "039bee1e782c5aef831cb10051faa28570eba0f043a019c7cd4431bcf1cd65df",
+    "apps/computer/src/terminal-pipe.ts": "49853d481e6d8d981bc02ee36eb6c5aa716285e8f8292d59a254946f96e1e018",
     "apps/computer/src/terminal-window.py": "8491f129a3267a04283cd9fe76b0af588017a1ac7bdd6abe11c4e6fe3b023638",
     "apps/computer/src/thread-loads.ts": "4b962fdd52e2e7068410ed2f3ac2e9f3cede8b041c8dc0ce3ed00340c437a3d3",
     "apps/computer/src/turn-driver.ts": "177579df38c9831b8cfb3ac2c8e0837bbc03cd6332d5506bcba147db6d813b8f",
