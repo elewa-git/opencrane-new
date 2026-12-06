@@ -2,6 +2,10 @@ import { createHash } from 'node:crypto';
 import { z } from 'zod';
 import { expect, it, vi } from 'vitest';
 import { chatCommand, chatHistory } from '../src/chat/commands.ts';
+import { event } from '@opencrane/event-store/testing';
+import { createEventStore } from '@opencrane/event-store';
+import { readConversationProse } from '@opencrane/events';
+import { recordReports } from '../src/chat/reports.ts';
 import { recordReport } from '../src/chat/reports.ts';
 import { viewFixture } from './support/view-fixture.ts';
 import { uploadServices } from './support/upload-services.ts';
@@ -36,7 +40,8 @@ async function publicationFixture(bytes: Buffer) {
     await services.close();
     await fixture.close();
   }
-  return { store: options.store, report, artifact, record, close };
+  return { store: options.store, report, artifact, record, close,
+    seed: fixture.nats.seed, connection: fixture.nats.connection };
 }
 
 async function keepsAllowanceAfterPartialPublication() {
@@ -124,3 +129,72 @@ async function refusesChangedPublication(interrupted: boolean) {
 it.each([false, true])(
   'refuses changed and additional publication sets while keeping exact retries (interrupted: %s)',
   refusesChangedPublication, 180_000);
+
+async function savesPersonalMemoryReports() {
+  const fixture = await publicationFixture(Buffer.from('A personal Memory note'));
+  try {
+    const prepared = { conversationId: 'chat', turnId: 'request', requesterId: 'alice',
+      assistantId: 'assistant', computerId: 'desktop', generation: 1, threadId: 'thread',
+      inputGeneration: 'context', projectionGeneration: 'projection', action: 'prepared',
+      delivery: null, callDigest: null, dispatchDigest: null, additions: [], scopePositions: [],
+      byteCount: 0, hasOmissions: false, reason: 'none' };
+    const loaded = { ...prepared, action: 'loaded', delivery: 'initial', byteCount: 16 };
+    const preparedEvent = {
+      ...event('memory-prepared', 'conversation-chat', 'agent.memory_context_recorded'),
+      source: 'opencrane-server', data: prepared };
+    const loadedEvent = { ...preparedEvent, id: 'memory-loaded', commandId: 'memory-loaded',
+      data: loaded };
+    await fixture.seed([preparedEvent, loadedEvent]);
+    const common = { conversationId: 'chat', turnId: 'request', assistantId: 'assistant',
+      requesterId: 'alice', executionMode: 'restricted' };
+    const first = { ...common, type: 'agent.message_delta', messageId: 'reply',
+      sequence: 1, previousSequence: 0, text: 'Aster remembers ' };
+    const second = { ...first, sequence: 2, previousSequence: 1, text: 'Juniper-742.' };
+    const values = [first, second];
+    const context = { silo: 'test', computerId: 'desktop', assistantId: 'assistant' };
+    expect(await recordReports(fixture.store, context, values)).toBe('recorded');
+    const command = { ...common, type: 'agent.command_ran', sequence: 3, previousSequence: 2,
+      commandDigest: 'b'.repeat(64), exitCode: 0 };
+    expect(await fixture.record(command)).toBe('recorded');
+    const reply = { ...common, type: 'agent.message_completed', messageId: 'reply',
+      sequence: 4, previousSequence: 3, text: 'Aster remembers Juniper-742.' };
+    expect(await fixture.record(reply)).toBe('recorded');
+    const completed = { ...fixture.report, sequence: 5, previousSequence: 4 };
+    expect(await fixture.record(completed)).toBe('recorded');
+    expect(await fixture.record(reply)).toBe('duplicate');
+    expect(await fixture.record(completed)).toBe('duplicate');
+    const cold = await createEventStore(fixture.connection);
+    const rows = await chatHistory(cold, 'test', 'chat');
+    function isReply(row: typeof rows[number]) {
+      return row.event.type === 'agent.message_completed';
+    }
+    function isCommand(row: typeof rows[number]) {
+      return row.event.type === 'agent.command_ran';
+    }
+    function isFile(row: typeof rows[number]) {
+      return row.event.type === 'file.uploaded';
+    }
+    function isFileCard(row: typeof rows[number]) {
+      return row.event.type === 'agent.file_changed';
+    }
+    expect(readConversationProse(rows.find(isReply)!.event.data)).toBe(reply.text);
+    expect(rows.find(isCommand)!.event.data).toMatchObject({
+      commandDigest: command.commandDigest, exitCode: 0 });
+    expect(rows.filter(isFile)).toHaveLength(1);
+    expect(rows.find(isFile)!.event.data).toMatchObject({ name: 'report.txt', turnId: 'request' });
+    expect(rows.filter(isFileCard)).toHaveLength(1);
+    expect(rows.find(isFileCard)!.event.data).toMatchObject({ changeType: 'created' });
+    const changed = { ...reply, text: 'Replacement reply' };
+    await expect(fixture.record(changed)).rejects.toThrow('Report sequence reused');
+    const gap = { ...command, sequence: 7, previousSequence: 6 };
+    await expect(fixture.record(gap)).rejects.toThrow('Report sequence gap');
+    const wrongAssistant = { ...reply, assistantId: 'other' };
+    await expect(fixture.record(wrongAssistant)).rejects.toThrow('Assistant mismatch');
+    const privateExit = { ...reply, type: 'agent.private_exited' };
+    await expect(fixture.record(privateExit)).rejects.toThrow('Private exit report mismatch');
+  } finally {
+    await fixture.close();
+  }
+}
+it('saves personal Memory replies, commands and shared files through cold replay',
+  savesPersonalMemoryReports, 180_000);

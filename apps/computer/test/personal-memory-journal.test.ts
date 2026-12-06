@@ -1,0 +1,47 @@
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { expect, it } from 'vitest';
+import { reportJournal, wireReport } from '../src/report-journal.ts';
+
+const contexts = [
+  { name: 'personal', assistantKind: 'personal' as const, retained: true },
+  { name: 'shared', assistantKind: 'personal' as const,
+    sharingClass: 'shared_only' as const, retained: false },
+  { name: 'team', assistantKind: 'team' as const, retained: false },
+  { name: 'routine', assistantKind: 'personal' as const,
+    messageId: 'input', rootId: 'root', senderAttemptId: 'attempt', retained: false },
+  { name: 'legacy private', retained: false },
+];
+
+function keepsExpectedReply(context: typeof contexts[number]) {
+  const directory = mkdtempSync(join(tmpdir(), 'personal-memory-journal-'));
+  try {
+    const driver = { journal: join(directory, 'reports') };
+    const journal = reportJournal(driver);
+    const input = { ...context, id: 'turn', conversationId: 'chat', assistantId: 'assistant',
+      requesterId: 'alice', executionMode: 'restricted' as const };
+    journal.append(input, 'agent.turn_started');
+    const extra = { text: 'Aster remembers Juniper-742.', messageId: 'reply' };
+    const report = journal.append(input, 'agent.message_completed', extra);
+    expect(readFileSync(driver.journal, 'utf8').includes(extra.text)).toBe(context.retained);
+    journal.forgetText(report.sequence);
+    journal.forgetTurnText('chat', 'turn');
+    const restored = reportJournal(driver);
+    restored.load();
+    const replayed = restored.reports.map(wireReport);
+    const latest = replayed.at(-1)!;
+    if (context.retained) {
+      expect(latest).toMatchObject({ type: 'agent.message_completed', text: extra.text,
+        sequence: 2, previousSequence: 1, requesterId: 'alice', messageId: 'reply' });
+      expect(wireReport(report)).toMatchObject({ text: extra.text });
+    } else {
+      expect(latest.type).toBe('agent.output_lost');
+      expect(latest).not.toHaveProperty('text');
+      expect(wireReport(report).type).toBe('agent.output_lost');
+    }
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
+}
+it.each(contexts)('keeps the existing storage boundary for $name Memory turns', keepsExpectedReply);
