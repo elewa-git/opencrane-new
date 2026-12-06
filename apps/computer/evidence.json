@@ -1,6 +1,6 @@
 {
   "date": "2026-12-06",
-  "status": "Build, installed-source, journal and licence checks PASS. Fresh personal Memory follow-ups NOT RUN on this image.",
+  "status": "Installed-source, journal, notice and licence checks PASS. Fresh follow-up qualification PARTIAL; the extra Memory-on reload request failed before model dispatch.",
   "sourceCommit": "09469457941f0bee7547b2cf7e98fff6817c018d",
   "image": "k3d-ocn-registry:5000/opencrane/computer@sha256:ffb11cd49c73f69c10a660816aba71d543756e990c4fb1cbbfe40ac3ac8c3223",
   "releaseDigest": "sha256:ffb11cd49c73f69c10a660816aba71d543756e990c4fb1cbbfe40ac3ac8c3223",
@@ -47,9 +47,19 @@
       "baselineRecord": "computer-native-protocol-baseline.log"
     },
     "freshPackagedJourney": {
-      "result": "NOT RUN",
+      "result": "PARTIAL",
+      "testedCommit": "3142a78ac34006d25e6e4b8adcb898d48b143b86",
       "receipt": "docs/process/work-brief-1221-s3/journey.md",
-      "scope": "Personal follow-ups immediately and after natural suspension at both widths"
+      "results": "docs/process/work-brief-1221-s3/followups.json",
+      "widths": [
+        1280,
+        390
+      ],
+      "provider": "Free stand-in",
+      "actualSpentCents": 0,
+      "testLedgerCents": 18,
+      "reservedCents": 0,
+      "remaining": "Memory-on reload failure; inner refusal not established"
     },
     "noticeCompleteness": {
       "result": "PASS",
