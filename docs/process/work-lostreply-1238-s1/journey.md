@@ -1,24 +1,24 @@
 # Lost reply package journey
 
-**Journey on a fresh dev stack: NOT RUN.** CI failed on an unrelated server
-delivery test, so the packaged journey was not allowed to start.
+**Journey on a fresh dev stack: FAIL.** The package installed on slot 1, but the
+browser did not reach the workspace after sign-in. The lost-reply check did not run.
 
 ## Check
 
-The package must save the member's first message even though the browser never
-receives the successful reply. After the connection returns, Retry must check the
-same command. The message must appear once after reload at 1280 px and 390 px.
+The intended check sends the member's first message, drops the successful reply,
+recovers the connection, and selects Retry. The saved command must be reused, and
+the message must appear once after reload at 1280 px and 390 px.
 
-## Checks before the packaged journey
+## Result
 
-- CI for the pushed head failed in
-  `correct-backend-delivery.test.ts`: the unrelated database lock case expected
-  one correction and found none.
-- The same case failed when run alone against the shared disposable test
-  database. It reached the assertion, so this is not a missing local test tool.
-- This change only edits the package journey harness and its checks. It does
-  not change the server or the failing test.
-- The application and scanner image approvals passed for the pushed head, but
-  CI did not pass. No fresh package was started and no browser journey ran.
-- The focused package runner tests passed twice. The harness guard failed
-  against the original runner for the expected reason.
+- The package installation and fresh-state checks completed on slot 1.
+- At 1280 px, sign-in completed, but the workspace did not appear within 30 seconds.
+- The browser stopped before sending a message. Retry, reload and the 390 px view
+  were not run.
+- No screenshot was written because the browser failed before the first capture.
+- The runner cleaned up the package before service logs could be copied. Its safe
+  failure summary is kept outside this repository as `journey-run.log`.
+- The local host risk setting for the accepted swap check was used for this install.
+
+The result does not confirm a product defect. It records a failed browser journey;
+the reason the workspace did not appear is unknown.
