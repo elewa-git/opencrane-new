@@ -1,34 +1,33 @@
 {
   "date": "2026-12-06",
-  "status": "Build, contents, command reports, journal and licence checks passed. Fresh personal Memory package journey PASS. The earlier native tool-reload probe had the same failures on the previous image.",
-  "sourceCommit": "b270503b538fddf8f07aca6611f98c01ee3e3d93",
-  "image": "k3d-ocn-registry:5000/opencrane/computer@sha256:d661ff4573188901ae3ff4fe400ec22e293b4c8b316443191713e266fe518d7d",
-  "releaseDigest": "sha256:d661ff4573188901ae3ff4fe400ec22e293b4c8b316443191713e266fe518d7d",
-  "uncompressedBytes": 2940555420,
+  "status": "Build, installed-source, notice and licence checks PASS. Fresh personal Memory web journey NOT RUN on this image.",
+  "sourceCommit": "07c444033a7c38c99e97fe9e4742595ddeee7011",
+  "image": "k3d-ocn-registry:5000/opencrane/computer@sha256:097c541fb883395d095d00ad2bb7d134b45d9559c90f99cc1df05b4a1a11e3f9",
+  "releaseDigest": "sha256:097c541fb883395d095d00ad2bb7d134b45d9559c90f99cc1df05b4a1a11e3f9",
+  "uncompressedBytes": 2940556091,
   "codexVersion": "0.159.2",
-  "previousImage": "k3d-ocn-registry:5000/opencrane/computer@sha256:b91b8067f217fb6565d389b0d146a096e27d799bac3925db65644fc56a14670c",
+  "previousImage": "k3d-ocn-registry:5000/opencrane/computer@sha256:d661ff4573188901ae3ff4fe400ec22e293b4c8b316443191713e266fe518d7d",
   "checks": {
     "build": {
       "result": "PASS",
-      "record": "computer-final-build.log"
+      "record": "computer-build.log"
     },
     "contents": {
       "result": "PASS",
-      "record": "computer-final-contents.log"
+      "record": "computer-contents.log"
     },
     "licences": {
       "result": "PASS",
       "acceptedComponents": 400,
-      "record": "computer-final-licences.log"
+      "record": "computer-licences.log"
     },
     "personalMemoryJournal": {
       "result": "PASS",
-      "contexts": 4,
-      "record": "computer-final-journal.log"
+      "contexts": 5,
+      "record": "computer-journal.log"
     },
     "personalMemoryCommand": {
-      "result": "PASS",
-      "record": "computer-final-journal.log"
+      "result": "NOT RUN"
     },
     "nativeProtocol": {
       "result": "NOT RUN"
@@ -44,14 +43,12 @@
       "baselineRecord": "computer-native-protocol-baseline.log"
     },
     "freshPackagedJourney": {
+      "result": "NOT RUN",
+      "receipt": "docs/process/work-brief-1221-s3/journey.md"
+    },
+    "noticeCompleteness": {
       "result": "PASS",
-      "receipt": "docs/process/work-brief-1221-s3/journey.md",
-      "testedCommit": "4155c2325c15e09995e6f8b29a95a49715afcdd6",
-      "viewports": [
-        1280,
-        390
-      ],
-      "spentCents": 7
+      "record": "computer-notice-completeness.log"
     }
   },
   "sourceFiles": {
@@ -104,7 +101,7 @@
     "apps/computer/src/proxy.ts": "3a0690642a0c5d600d93a13e99f964c62b1b9853592af5259934f08169864215",
     "apps/computer/src/read-attachment.py": "ac3ec8f5fdfc520780b45c95b64647419f8977727d44fd8303022dfb29b7ab6b",
     "apps/computer/src/receive-file.py": "53748c002363fa58390b8447105ee7e42aae4add81a77e03b1ef883fe26533bf",
-    "apps/computer/src/report-journal.ts": "61e91aa3792210e1bc0622b4305a1c6fd1bcbe67102af542404a56d8e8a4bf2d",
+    "apps/computer/src/report-journal.ts": "efbfde2a828917cb09602f08d4402a2e05d25e72938f12e70f117807d5a3739e",
     "apps/computer/src/routine-threads.ts": "a45095353113990b6a7ebd5dadc5edf21bd93e7cb8226d7601f4c6fc95736d4f",
     "apps/computer/src/stop-executor.ts": "52c9a60ef4727dcb3f6597983d3136842a1c3e0bf42c8c2ce3344a393757c6ac",
     "apps/computer/src/stop-processes.py": "9dc843c3972db6ae0a59801cb1d93873bd358a18fb56fbf6451e9f50c48353a9",
@@ -119,7 +116,7 @@
     "apps/computer/src/thread-loads.ts": "35873b283a240db36be596fdb07a60abcf0389f1a8d01deb801c98074d16c769",
     "apps/computer/src/turn-driver.ts": "177579df38c9831b8cfb3ac2c8e0837bbc03cd6332d5506bcba147db6d813b8f",
     "apps/computer/src/turn-frame.ts": "0add488fe52e11bc3c3b3c5496a01fdb28050c8070ff706cef4b25a30a109224",
-    "apps/computer/src/turn-input.ts": "4890c35aba059a3befc9735e2e7e038766e1295af6e7ed8456d709af176beb1b",
+    "apps/computer/src/turn-input.ts": "05b84db3f33628e1358726e62a2dff5dc0fdd59390b25ac9574cb168204bd385",
     "apps/computer/src/turn-outcome.ts": "c195f15b416912ff79899403d091a5756e03dc7e55365d8dbb3dfa756bc998bc",
     "apps/computer/src/turn-runner.ts": "01f8347a25d9c49d8372e1861ef810f3c74c7293e25f50ff71e8f5fe661fa342",
     "apps/computer/src/turn-stop.ts": "9a3a79d89ca95ea60f401e81e9a6406ff2c318f06d5b17bc740ae4cd4e2ae4e2",

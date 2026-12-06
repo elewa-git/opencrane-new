@@ -36,8 +36,8 @@ flowchart LR
   An admin can set the default once the connection is reachable and a model has answered.
 - Check that the connection is still ready before pausing new model calls.
 - Check current membership, grants and permissions before allowing calls.
-- Check supervised web requests from Memory-free turns against the organisation’s
-  optional domain list.
+- Check supervised web requests against the organisation’s optional domain list,
+  including personal chats with Memory on. Save each connection in Activity.
 - Keep spending limits and prices as integer euro cents.
 - Calculate a member’s own monthly use and assigned limit for their Account card.
 - Set money aside before a paid call, then record its cost or keep it held for review.
