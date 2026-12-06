@@ -8,7 +8,8 @@ import { z } from 'zod';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { grantStream, memberAuthorisation } from '@opencrane/authz';
 import { createEventStore } from '@opencrane/event-store';
-import { authorityFence, history, MemberAccessRefused, prepareLoadedMemory, requestReservationCents } from '@opencrane/models';
+import { authorityFence, history, MemberAccessRefused, memoryRights, parseMemoryRequest,
+  prepareLoadedMemory, requestReservationCents } from '@opencrane/models';
 import { catalogueEvidence, fixture, reviewCatalogue, toolEvidence } from '@opencrane/models/testing';
 import { computers, groups, memoryKeys, memoryProjection, memoryScopeId } from '@opencrane/projections';
 import { readChatFacts } from '../src/chat/chat-summary.ts';
@@ -388,6 +389,31 @@ async function oneDecisionPerCommand() {
   expect((await state())?.initialLoaded).toBe(true);
 }
 it('keeps one membership and permission decision per successful command', oneDecisionPerCommand);
+
+async function revokedCheckedPermission() {
+  const deadline = performance.now() + 10_000;
+  const access = await initialMemoryAccess(options, 'alice', deadline);
+  const metadata = { threadId: 'thread', callId: 'permission-confirmation',
+    'io.modelcontextprotocol/protocolVersion': '2026-07-28',
+    'io.modelcontextprotocol/clientCapabilities': {} };
+  const request = { jsonrpc: '2.0', id: 1, method: 'tools/call', params: {
+    name: 'recall', arguments: { scopeId }, _meta: metadata } };
+  const headers = { 'mcp-method': 'tools/call', 'mcp-name': 'recall',
+    'mcp-protocol-version': '2026-07-28' };
+  const parsed = parseMemoryRequest(JSON.stringify(request), headers);
+  const rights = await memoryRights(options.store, options.binding, claims, parsed,
+    deadline, undefined, undefined, access);
+  const revoked = { resourceType: 'memory_read', resourceId: scopeId,
+    granteeKind: 'assistant', granteeId: 'assistant', revokedBy: 'alice' };
+  await setup.append(grantStream('memory_read', scopeId), 'grant.revoked', revoked);
+  const auth = memberAuthorisation(options.binding);
+  const lagging = await auth.use('assistant', 'assistant', 'memory_read', scopeId);
+  expect(lagging.allowed).toBe(true);
+  await expect(rights.confirm(performance.now() + 2000))
+    .rejects.toThrow('memory_context_unavailable');
+}
+it('refuses a revoked checked permission while its read table still allows it',
+  revokedCheckedPermission);
 
 async function removalBeforeCatalogueFailure() {
   await setup.append('member-alice', 'member.removed', { memberId: 'alice', removedBy: 'alice' });
