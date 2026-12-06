@@ -25,7 +25,7 @@ The assistant names this gateway when explaining what it can do.
 flowchart LR
   ops["apps/ops<br/>background workers"] -->|starts and pauses| computer["apps/computer<br/>assistant computer"]
   server["apps/server<br/>back end"] -->|sends work, persona and files| computer
-  computer -->|reports saved replies, files and failure reasons| server
+  computer -->|reports replies, files and turn endings| server
   computer -->|runs assistant work| desktop["Codex, shell and terminal<br/>working tools"]
   computer -->|sends checked calls and web requests| gateway["agentgateway<br/>AI gateway"]
   computer -.->|reads shared checks| events["libs/events<br/>session settings, IDs and digests"]
@@ -38,7 +38,7 @@ flowchart LR
   Keep its source readable by the separate users that run those tools.
 - Give personal assistants their approved identity and instructions for their available tools.
 - Run the bridge that receives work and reports its progress.
-- Keep the assistant's files and personal conversation threads while its computer sleeps.
+- Keep the assistant's files and saved model context for personal chats while it sleeps.
 - Place scanned uploads in the workspace and report new or changed published files.
 - Show commands, live output, exit results and duration in the read-only desktop.
   Mask command details in the same way as chat Activity.

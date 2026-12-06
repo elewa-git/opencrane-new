@@ -3,7 +3,7 @@ import { isBridgeFailureReason,
 import { computerSessionConfiguration, type ComputerSessionFacts } from './codex-config.ts';
 import { readAssistantKind } from './turn-frame.ts';
 import { parseArtifacts, type Artifact } from './artifacts.ts';
-import { appendFileSync, existsSync, readFileSync } from 'node:fs';
+import { appendFileSync, existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { record } from './http.ts';
 import { isCommandActivityLabel,
   type CommandActivityLabel } from '@opencrane/events/command-activity-label';
@@ -273,10 +273,36 @@ export function reportJournal(driver: JournalDriver) {
   }
 
   function forgetTurnText(conversationId: string, turnId: string) {
-    for (const report of reports) {
-      if (report.conversationId === conversationId && report.turnId === turnId) {
-        forgetText(report.sequence);
+    function isAffected(report: BridgeReport) {
+      return report.conversationId === conversationId && report.turnId === turnId;
+    }
+    function isRetainedText(report: BridgeReport) {
+      return isAffected(report) && report.executionMode === 'restricted'
+        && report.text !== undefined && !report.memoryOnly;
+    }
+    function clearedLine(report: BridgeReport) {
+      if (!isRetainedText(report)) {
+        return storedLine(report);
       }
+      const cleared = { ...report, memoryOnly: true };
+      return storedLine(cleared);
+    }
+    if (reports.some(isRetainedText)) {
+      // Finish disk removal before changing replay or confirming clearance.
+      const storedReports = reports.map(clearedLine);
+      const contents = `${storedReports.join('\n')}\n`;
+      const replacement = `${driver.journal}.clearing`;
+      writeFileSync(replacement, contents, { mode: 0o600, flush: true });
+      renameSync(replacement, driver.journal);
+    }
+    for (const report of reports) {
+      if (!isAffected(report)) {
+        continue;
+      }
+      if (isRetainedText(report)) {
+        report.memoryOnly = true;
+      }
+      forgetText(report.sequence);
     }
   }
 

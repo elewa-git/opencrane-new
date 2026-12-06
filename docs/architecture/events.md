@@ -323,8 +323,8 @@ refusal rules remain in the typed models code.
 | `participant.added` / `participant.removed` | creator add/remove or non-creator self-leave on `participation-<id>`, with an expected access position; legacy conversation subjects remain readable | conversations, participant intervals with global join/end positions and event ids; child changes record review position and explicit child-only additions | OpenFGA participants and applied receipts; chat sockets, history, files, desktop and approvals check saved changes before IAM catches up |
 | `message.posted` | person, or the system for routines | messages; optional `attachmentIds` bind up to 100 clean uploads from that person and conversation to the same message; older messages without this field remain readable | browser delivery (WebSocket) in every mode; a person's first message in any mode ends the extra time on their personal computer; only `agent_session` dispatches to its assistant's computer and wakes it if suspended |
 | `agent.memory_context_recorded` | server (trusted) | private turn identity, generations, reference additions, scope positions and bounded byte counts; no text; excluded from the public conversation feed | server turn summary; the live bridge polls personal correction/forget causes and sends saved invalidations to the exact pending private turn; withdrawal after completion leaves it ended; replay creates no dispatch permission or Stop |
-| `agent.turn_started` / `agent.turn_completed` / `agent.turn_failed` | bridge (reported); server close cleanup (system terminal only) | activity (`executionMode` on starts; `stop_interrupted`, `model_error`, `model_output_limit` (model response length limit), `bridge_restarted`, legacy `bridge_interrupted`, `restricted_tool_refused` or `conversation_closed` on failures) | browser (WebSocket); notify on failure |
-| `agent.private_exited` | bridge, after supervisor exit confirmation | close cleanup waits for this record for a restricted turn on a live computer; excluded from the public conversation feed | no private reply bytes; no new turn or spend |
+| `agent.turn_started` / `agent.turn_completed` / `agent.turn_failed` | bridge (reported); server close cleanup (system terminal only) | activity (`executionMode` on starts; `stop_interrupted`, `model_error`, `model_output_limit` (model response length limit), `bridge_restarted`, legacy `bridge_interrupted`, `restricted_tool_refused` or `conversation_closed` on failures) | browser (WebSocket); notify on failure; close personal computer turns on completion or failure |
+| `agent.private_exited` | bridge, after supervisor exit confirmation | close cleanup waits for this record for isolated restricted work on a live computer; personal Memory ends on its terminal report; excluded from the public conversation feed | no private reply bytes; no new turn or spend |
 | `agent.turn_stop_requested` | member command or stop-budget-turns | activity; freeze partial text at this position | bridge removes the turn's grants and tool lists, cancels waits and aborts local requests before interrupting; queued turns do not start; browser keeps saved partial text on replay; server tells the original browser to clear a delivered private reply, even after a late completion |
 | `agent.message_delta` | bridge (reported) | messages | plaintext `utterance` deltas; adjacent reports for the same reply may share one event, with original sequence/digest receipts in report.preceding; browser replay with positions and generations |
 | `agent.message_completed` | bridge (reported) | messages | browser (WebSocket). Plaintext deltas are retained for gap-free replay |
@@ -381,16 +381,19 @@ The same stream prevents idle suspend while an admitted turn remains open.
 Private team turns use a fresh process and ephemeral thread. After a bridge
 restart or Pod replacement, every unfinished private turn fails, including one
 that was prepared but never executed. It never runs again without a new message.
-Memory-free turns keep their persistent Codex thread: prepared turns retry with
+Memory-free and personal Memory turns keep their persistent Codex thread: prepared turns retry with
 a fresh grant, while turns with an execution marker fail and never repeat.
 
-The private journal on the computer's disk holds only report sequence, type and
-ids, marked `memoryOnly: true`. Reply text remains in bridge memory until an
+For isolated work, the journal on the computer's disk holds only report sequence,
+type and ids, marked `memoryOnly: true`. Reply text remains in bridge memory until an
 acknowledgement or a reconnect position confirms storage. A replay whose text is
 gone becomes `agent.output_lost`. Reports retain per-computer sequence numbers,
 stable event ids and per-conversation predecessor checks. Reconnect uses the
 largest contiguous committed position. A lost-output replay over an already
 stored text report is a duplicate; it does not replace that saved text.
+Personal Memory replies stay in the journal for ordinary replay. Withdrawal clears
+the affected turn from local replay and disk before confirming clearance. It does
+not erase replies already saved in the conversation.
 
 After admission, the server rebuilds context from conversation events with its
 own ten-second read budget. Only the requester's earlier human messages start
