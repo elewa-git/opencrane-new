@@ -1,12 +1,12 @@
 {
-  "date": "2026-12-05",
-  "status": "Build, contents and licence checks passed. Fresh package journey FAIL before model execution.",
-  "sourceCommit": "3817df415a120f0d78da88e149acedc600d8821a",
-  "image": "k3d-ocn-registry:5000/opencrane/computer@sha256:f98e475c36502f923560106e9a38aea80311c2e33044e7b4256ce2b0221873ea",
-  "releaseDigest": "sha256:f98e475c36502f923560106e9a38aea80311c2e33044e7b4256ce2b0221873ea",
-  "uncompressedBytes": 2940554907,
+  "date": "2026-12-06",
+  "status": "Build, contents, journal and licence checks passed. Fresh package journey NOT RUN. Native protocol probe has the same failures on the previous image.",
+  "sourceCommit": "c4693cccb2d8226f585044ca510f9f25df45fc5a",
+  "image": "k3d-ocn-registry:5000/opencrane/computer@sha256:b91b8067f217fb6565d389b0d146a096e27d799bac3925db65644fc56a14670c",
+  "releaseDigest": "sha256:b91b8067f217fb6565d389b0d146a096e27d799bac3925db65644fc56a14670c",
+  "uncompressedBytes": 2940555646,
   "codexVersion": "0.159.2",
-  "previousImage": "k3d-ocn-registry:5000/opencrane/computer@sha256:5bf4ba27be672861e8988b66cc9641e4b901bb46e19955adce29a3430ce83721",
+  "previousImage": "k3d-ocn-registry:5000/opencrane/computer@sha256:f98e475c36502f923560106e9a38aea80311c2e33044e7b4256ce2b0221873ea",
   "checks": {
     "build": {
       "result": "PASS",
@@ -21,18 +21,23 @@
       "acceptedComponents": 400,
       "record": "computer-licences.log"
     },
-    "nativeProtocol": {
+    "personalMemoryJournal": {
       "result": "PASS",
-      "tests": 8
+      "contexts": 4,
+      "record": "computer-journal.log"
     },
-    "personalMemoryConfiguration": {
-      "result": "PASS",
-      "record": "computer-memory-config.log"
+    "nativeProtocol": {
+      "result": "FAIL",
+      "passed": 6,
+      "failed": 2,
+      "notRun": 1,
+      "sameFailuresOnPreviousImage": true,
+      "record": "computer-native-protocol.log",
+      "baselineRecord": "computer-native-protocol-baseline.log"
     },
     "freshPackagedJourney": {
-      "result": "FAIL",
-      "receipt": "docs/process/work-brief-1221-s3/journey.md",
-      "testedCommit": "d552357796aba61ff0891b9142fd9bf42dc67118"
+      "result": "NOT RUN",
+      "receipt": "docs/process/work-brief-1221-s3/journey.md"
     }
   },
   "sourceFiles": {
@@ -85,7 +90,7 @@
     "apps/computer/src/proxy.ts": "3a0690642a0c5d600d93a13e99f964c62b1b9853592af5259934f08169864215",
     "apps/computer/src/read-attachment.py": "ac3ec8f5fdfc520780b45c95b64647419f8977727d44fd8303022dfb29b7ab6b",
     "apps/computer/src/receive-file.py": "53748c002363fa58390b8447105ee7e42aae4add81a77e03b1ef883fe26533bf",
-    "apps/computer/src/report-journal.ts": "5f7ca479aef773b2885c1e76ca31a0f4fffefb645bae5f3f95ff0ff0e9b1da4f",
+    "apps/computer/src/report-journal.ts": "61e91aa3792210e1bc0622b4305a1c6fd1bcbe67102af542404a56d8e8a4bf2d",
     "apps/computer/src/routine-threads.ts": "a45095353113990b6a7ebd5dadc5edf21bd93e7cb8226d7601f4c6fc95736d4f",
     "apps/computer/src/stop-executor.ts": "52c9a60ef4727dcb3f6597983d3136842a1c3e0bf42c8c2ce3344a393757c6ac",
     "apps/computer/src/stop-processes.py": "9dc843c3972db6ae0a59801cb1d93873bd358a18fb56fbf6451e9f50c48353a9",
@@ -119,7 +124,7 @@
     "apps/computer/tool-user.c": "2b72ab0becbdf7661b6977d14b453692cc87aec6c58f11a33620ab5b62ad0692",
     "apps/computer/apt.lock": "b22a2dcf251843132490706b8f0d4245930234154e2c4bd26e1ba10503b6f37b",
     "apps/computer/requirements.lock": "6a48196879393de636457b757c8a6784f90c672d76e15acc78ab376ac1c8e019",
-    "libs/events/package.json": "6f6f099df82a3e52ebbdbd378511ec7c296837f58a3d73b07fc8c6204d3f26a4",
+    "libs/events/package.json": "f34728ad6228a9d0eb1b2e5fe0be434b7a05549ef1a98b8bcffaa0d9688258c0",
     "libs/events/src/bridge-failure-reason.ts": "6fd26fe431ceb673340b55da9c00ea9298ff9476d44208d597d0fbd7856ce682",
     "libs/events/src/session-configuration.ts": "505557b034ba46e596377dd8106314791f143f125187f4133d830c6ae32274ae"
   }
