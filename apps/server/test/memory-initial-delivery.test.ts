@@ -939,6 +939,41 @@ async function memoryFreeCredentials() {
   expect(await state()).toBeUndefined();
 }
 it('gives explicit memory-free work no history or memory block', memoryFreeCredentials);
+
+async function loadsMemoryForFollowUp() {
+  await fact();
+  await credentialMessage();
+  const firstAcknowledgement: Record<string, unknown> = {};
+  await credentials(firstAcknowledgement);
+  expect(firstAcknowledgement).not.toHaveProperty('refused');
+  const completed = { conversationId: 'conversation', turnId: 'turn' };
+  await setup.append('conversation-conversation', 'agent.turn_completed', completed);
+  await turnCommand(options.store, bridgeContext, { ...completed, status: 'completed' });
+
+  const message = { conversationId: 'conversation', authorId: 'alice', authorKind: 'human',
+    contentType: 'text', utterance: 'Please say hello again.' };
+  const saved = await setup.append('conversation-conversation', 'message.posted', message);
+  const report = { conversationId: 'conversation', turnId: saved.id, threadId: 'thread',
+    assistantId: 'assistant', sequence: 1, previousSequence: 0,
+    type: 'agent.turn_started', executionMode: 'restricted' as const };
+  await recordReport(options.store, bridgeContext, report);
+  const input = { ...report, status: 'started' as const };
+  const turn = await turnCommand(options.store, bridgeContext, input);
+  expect(turn?.executionMode).toBe('restricted');
+  if (!turn) {
+    throw new Error('Missing admitted follow-up turn');
+  }
+  const acknowledgement: Record<string, unknown> = {};
+  function delivered(reply: object) {
+    Object.assign(acknowledgement, reply);
+  }
+  await releaseTurnCredentials(options, bridgeContext, setup.tokens, report,
+    turn, acknowledgement, delivered);
+  expect(acknowledgement).not.toHaveProperty('refused');
+  expect(acknowledgement['initialInput']).toContain(canary);
+}
+it('loads personal Memory for a follow-up on the same completed thread', loadsMemoryForFollowUp);
+
 async function admitsCompleteInput() {
   await fact('fact', 'Remember these words. '.repeat(150));
   await credentialMessage();
