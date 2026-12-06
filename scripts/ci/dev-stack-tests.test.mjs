@@ -3,7 +3,10 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
 
 // Keep exclusions named and explain why each test cannot run in CI.
-const excludedTests = {};
+const excludedTests = {
+  'infra/dev-stack/terminal-masking-journey.test.ts':
+    'Live browser journey needs a claimed fresh dev stack and its private sign-in settings.',
+};
 
 function selectedDevStackTests(workflow) {
   const selected = new Set();
