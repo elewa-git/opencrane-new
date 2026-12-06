@@ -172,8 +172,11 @@ try {
     const session = await response.json();
     assert.equal(session.authenticated, true);
     assert.equal(session.user?.sub, owner.id);
-    stage = `${width}px first sign-in survey`;
-    await approvePersona(page);
+    if (width === 1280) {
+      // Finish the owner's one-time survey before the later mobile sign-in.
+      stage = `${width}px first sign-in survey`;
+      await approvePersona(page);
+    }
     stage = `${width}px signed-in page`;
     await page.goto(`${origin}/workspace`);
     const workspace = page.locator('oc-workspace');
