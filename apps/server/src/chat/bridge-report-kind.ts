@@ -10,7 +10,9 @@ export async function needsPrivateExit(store: Pick<EventStore, 'readStream'>, si
   report: ReportKind) {
   const terminal = report.type === 'agent.turn_completed' || report.type === 'agent.turn_failed';
   if (!terminal || report.executionMode !== 'restricted'
-    || report.senderAttemptId !== undefined) return false;
+    || report.senderAttemptId !== undefined) {
+    return false;
+  }
   // Read the saved session and assistant; routine work uses its own ending rules.
   const subject = `conversation-${report.conversationId}`;
   const created = await creationEvent(store, silo, subject, 'conversation.created');

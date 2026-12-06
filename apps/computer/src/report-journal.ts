@@ -373,7 +373,9 @@ function readStorageDetails(value: Record<string, unknown>, report: BridgeReport
   }
   const mode = value['executionMode'];
   if (mode !== undefined) {
-    if (mode !== 'restricted' && mode !== 'memory_free') throw new Error('Invalid journal mode');
+    if (mode !== 'restricted' && mode !== 'memory_free') {
+      throw new Error('Invalid journal mode');
+    }
     report.executionMode = mode;
   }
   const sharingClass = value['sharingClass'];
@@ -393,7 +395,9 @@ function readStorageDetails(value: Record<string, unknown>, report: BridgeReport
   readNativeTermination(value, report);
   const memoryOnly = value['memoryOnly'];
   if (memoryOnly !== undefined) {
-    if (typeof memoryOnly !== 'boolean') throw new Error('Invalid journal storage');
+    if (typeof memoryOnly !== 'boolean') {
+      throw new Error('Invalid journal storage');
+    }
     report.memoryOnly = memoryOnly;
   }
 }

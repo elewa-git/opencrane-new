@@ -793,10 +793,14 @@ class TurnRunner {
 
   private confirmPrivateClearance(turnId: string, cleared: (() => void) | undefined) {
     const started = this.lastStartedReport(turnId);
-    if (!started) return;
+    if (!started) {
+      return;
+    }
     const configuration = computerSessionConfiguration(started);
     if (configuration.executionMode === 'restricted'
-      && configuration.context !== 'shared_exchanges') cleared?.();
+      && configuration.context !== 'shared_exchanges') {
+      cleared?.();
+    }
   }
 
   private removeStoppedAccess(input: Turn, threadId: string | undefined) {
