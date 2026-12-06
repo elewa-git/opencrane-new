@@ -4,11 +4,13 @@ import assert from 'node:assert/strict';
 import { readFile, mkdir, writeFile } from 'node:fs/promises';
 import { chromium, type Page } from 'playwright';
 import { loadAuthConfig } from '@opencrane/auth';
+import { chatContextSchema } from '@opencrane/protocol';
+import { readJourneyApi } from './browser-api.ts';
 import { authEnv } from './config.ts';
 import { localOrigin } from './identity.ts';
 import { completeProviderSignIn, testUsers } from './browser-signin.ts';
 import { desktopViewer, openMobileSessionPanel, waitForDesktopPixels } from './desktop-journey-ui.ts';
-import { admitTerminalMember, createTerminalMemberChat } from './terminal-journey-member.ts';
+import { createTerminalMemberChat } from './terminal-journey-member.ts';
 
 assert.equal(process.env['DEV_STACK_ID'], '1');
 const output = 'docs/process/work-mask-1237-s1';
@@ -21,8 +23,8 @@ const browserOptions = { headless: true };
 const browser = await chromium.launch(browserOptions);
 const results: object[] = [];
 
-async function signIn(page: Page, role: 'owner' | 'member'): Promise<void> {
-  const user = users[role];
+async function signIn(page: Page): Promise<void> {
+  const user = users.member;
   const password = await readFile(user.passwordFile, 'utf8');
   await page.goto(localOrigin);
   const options = { name: 'Continue with single sign-on', exact: true };
@@ -44,6 +46,11 @@ async function watch(page: Page): Promise<void> {
   await button.click();
   const viewer = desktopViewer(page);
   await waitForDesktopPixels(page, viewer);
+  if (page.viewportSize()?.width === 390) {
+    const zoomOptions = { name: 'Actual size · zoom', exact: true };
+    const zoom = viewer.getByRole('button', zoomOptions);
+    await zoom.click();
+  }
 }
 
 async function closeViewer(page: Page): Promise<void> {
@@ -131,15 +138,15 @@ async function checkSignedOut(): Promise<void> {
   }
 }
 
-const ownerContext = await browser.newContext();
 const memberContext = await browser.newContext();
-const owner = await ownerContext.newPage();
 const member = await memberContext.newPage();
 member.setDefaultTimeout(30_000);
 try {
-  await signIn(owner, 'owner');
-  await signIn(member, 'member');
-  await admitTerminalMember(owner, member);
+  await signIn(member);
+  const identityResponse = await readJourneyApi(member, `${localOrigin}/api/chat`);
+  assert.equal(identityResponse.status(), 200);
+  const identity = chatContextSchema.parse(await identityResponse.json());
+  assert.equal(identity.role, 'member', 'The journey uses the ordinary member joined at startup');
   await createTerminalMemberChat(member);
   await checkWidth(member, 1280);
   await checkWidth(member, 390);
@@ -151,6 +158,5 @@ try {
   throw error;
 } finally {
   await memberContext.close();
-  await ownerContext.close();
   await browser.close();
 }
