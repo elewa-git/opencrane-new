@@ -82,11 +82,11 @@ async function routeFixture() {
   return { server: app, finished: finished.promise };
 }
 
-export interface TimeoutCase {
+interface TimeoutCase {
   name: string;
   url: string;
   milliseconds: number;
-  payload: unknown;
+  payload: object;
 }
 const timeoutCases: TimeoutCase[] = [
   { name: 'invitation command', url: '/api/invitations', milliseconds: 15_000,
@@ -105,7 +105,9 @@ async function keepsTheTimeoutReplyWhenAccessFinishesLate(testCase: TimeoutCase)
     return actor.promise;
   }
   routeMocks.invitationActor.mockImplementation(pendingActor);
-  const timers = { toFake: ['setTimeout', 'clearTimeout'] as const };
+  const timers: Parameters<typeof vi.useFakeTimers>[0] = {
+    toFake: ['setTimeout', 'clearTimeout'],
+  };
   vi.useFakeTimers(timers);
   const request = {
     method: 'POST' as const, url: testCase.url,
@@ -114,7 +116,8 @@ async function keepsTheTimeoutReplyWhenAccessFinishesLate(testCase: TimeoutCase)
   function responseCode(response: { statusCode: number }) {
     return response.statusCode;
   }
-  const pending = fixture.server.inject(request).then(responseCode);
+  const injection = fixture.server.inject(request);
+  const pending = injection.then(responseCode);
   await started.promise;
   await vi.advanceTimersByTimeAsync(testCase.milliseconds);
   expect(await pending).toBe(503);

@@ -102,7 +102,8 @@ async function waitsForClaim(dependency: ApplyingDependency) {
       await auth.handler.handle(ownership[0]!.event, db);
     }
 
-    const pending = invite(session).then(invitationStatus);
+    const injection = invite(session);
+    const pending = injection.then(invitationStatus);
     expect(await Promise.race([pending, waiting.promise])).toBe(dependency);
     if (dependency === 'openfga') {
       const claim = await history(nats.store, 'member-bootstrap-owner', 'test');

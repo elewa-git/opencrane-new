@@ -13,6 +13,7 @@ import { memberDirectorySchema } from '@opencrane/protocol';
 import { buildServer } from '../src/server.ts';
 import type { JoinResult, JoinStore } from '../src/members/join.ts';
 import { testAuthConfig, tamperCookie } from './support/test-auth-config.ts';
+import { failOnRepeatedReceiptRead } from './support/member-receipts.ts';
 
 const config = testAuthConfig({ expectedOrgId: 'org-acme',
   extraIdentities: [{ issuer: 'https://idp.example.test', subject: 'idp-owner' }] });
@@ -536,7 +537,8 @@ async function saveOwnershipSeed(ownerIds: string[]) {
   const raw = event('ownership-seed-acme', 'ownership-acme', 'ownership.seeded');
   const data = { ownerIds };
   const saved = { ...raw, silo: 'acme', data };
-  const result = await nats.store.append({ event: saved, expectedSequence: 0 });
+  const command = { event: saved, expectedSequence: 0 };
+  const result = await nats.store.append(command);
   expect(result.status).toBe('appended');
   return saved;
 }
@@ -572,7 +574,8 @@ async function checksNonSeedOwnershipAfterFirstClaim() {
     const raw = event('later-ownership', 'ownership-acme', 'ownership.stepped_down');
     const data = { memberId: firstOwnerId };
     const saved = { ...raw, silo: 'acme', data };
-    const command = { event: saved, expectedSequence: await nats.store.head('ownership-acme') };
+    const expectedSequence = await nats.store.head('ownership-acme');
+    const command = { event: saved, expectedSequence };
     const appended = await nats.store.append(command);
     expect(appended.status).toBe('appended');
 
@@ -596,33 +599,11 @@ async function readsAdmissionReceiptOnce() {
     await reader.apply(seed);
     const claims = await history(firstOwnerId);
     const claimId = claims[0]!.event.id;
-    const checkReceipt = reader.authorisation.checkApplied;
-    const appliedReceipt = reader.authorisation.applied;
-    let admissionReads = 0;
-    function recordAdmissionRead(eventId: string) {
-      if (eventId !== claimId) {
-        return;
-      }
-      admissionReads += 1;
-      if (admissionReads > 1) {
-        throw new Error('Second admission receipt read is unavailable');
-      }
-    }
-    function checkApplied(eventId: string) {
-      recordAdmissionRead(eventId);
-      return checkReceipt(eventId);
-    }
-    function applied(eventId: string) {
-      recordAdmissionRead(eventId);
-      return appliedReceipt(eventId);
-    }
-    const receiptSpy = vi.spyOn(reader.authorisation, 'checkApplied');
-    receiptSpy.mockImplementation(checkApplied);
-    const appliedSpy = vi.spyOn(reader.authorisation, 'applied');
-    appliedSpy.mockImplementation(applied);
+    const receiptOptions = { authorisation: reader.authorisation, eventId: claimId };
+    const admissionReceipts = failOnRepeatedReceiptRead(receiptOptions);
     const response = await reader.read('/api/members');
     expect(response.statusCode).toBe(200);
-    expect(admissionReads).toBe(1);
+    expect(admissionReceipts.count()).toBe(1);
     const directory = memberDirectorySchema.parse(response.json());
     expect(directory.permissions.invite).toBe(true);
   } finally {

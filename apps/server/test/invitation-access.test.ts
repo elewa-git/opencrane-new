@@ -30,7 +30,10 @@ vi.mock('node:timers/promises', timersModule);
 
 import { invitationActor } from '../src/members/invitation-access.ts';
 
-import { claimTime, claimIdentity, ownerClaim, ownershipSeed, invitationOptions } from './support/first-owner.ts';
+import { claimTime, claimIdentity, ownerClaim, ownershipSeed, invitationOptions }
+  from './support/first-owner.ts';
+const loggerOptions = { level: 'silent' as const };
+const logger = createLogger('invitation-access-test', loggerOptions);
 let nats: Awaited<ReturnType<typeof natsFixture>>;
 let store: EventStore;
 
@@ -65,10 +68,11 @@ function claimCases(): ClaimCase[] {
 }
 
 function membershipFor(testCase: ClaimCase) {
+  const ownership: StoredEvent[] = [];
   return {
     role: testCase.role,
     facts: testCase.facts,
-    ownership: [] as StoredEvent[],
+    ownership,
     confirmations: [],
     positions: new Map<string, number>(),
   };
@@ -83,8 +87,6 @@ async function refusesToWaitForAnUnrelatedOrInvalidClaim(testCase: ClaimCase) {
   access.currentMembership.mockResolvedValue(membership);
   const input = { store, memberId: bootstrapMember };
   const options = invitationOptions(input);
-  const loggerOptions = { level: 'silent' as const };
-  const logger = createLogger('invitation-access-test', loggerOptions);
   const actor = await invitationActor(options, testCase.account, claimTime, logger);
   expect(actor).toBe('bootstrap-owner');
   expect(access.checkApplied).not.toHaveBeenCalled();
@@ -101,7 +103,8 @@ function resetAccess() {
   access.currentMembership.mockReset();
   access.checkApplied.mockReset();
   access.delay.mockReset();
-  access.delay.mockRejectedValue(new Error('Unexpected invitation wait'));
+  const unexpectedWait = new Error('Unexpected invitation wait');
+  access.delay.mockRejectedValue(unexpectedWait);
   const applied = { allowed: true };
   access.checkApplied.mockResolvedValue(applied);
 }
@@ -121,8 +124,6 @@ async function bypassesUnavailableBootstrapHistory() {
   }
   const input = { store, memberId: establishedMember };
   const options = invitationOptions(input);
-  const loggerOptions = { level: 'silent' as const };
-  const logger = createLogger('invitation-access-test', loggerOptions);
   const actor = await invitationActor(options, claimIdentity, claimTime, logger);
   expect(actor).toBe('established-admin');
   expect(access.currentMembership).not.toHaveBeenCalled();
@@ -157,8 +158,6 @@ async function stopsBeforeLateAccessBecomesReady() {
   access.delay.mockImplementation(poll);
   const input = { store, memberId: lateMember };
   const options = invitationOptions(input);
-  const loggerOptions = { level: 'silent' as const };
-  const logger = createLogger('invitation-access-test', loggerOptions);
   const pending = invitationActor(options, claimIdentity, claimTime, logger);
   await expect(pending).rejects.toMatchObject({ dependency: 'members_projection' });
   expect(elapsedMs).toBe(4_900);
@@ -169,7 +168,8 @@ function membershipForReadyClaim() {
   const claim = ownerClaim();
   const testCase = { facts: [claim], role: 'owner', account: claimIdentity, name: 'ready' };
   const membership = membershipFor(testCase);
-  membership.ownership = [ownershipSeed()];
+  const seed = ownershipSeed();
+  membership.ownership = [seed];
   return membership;
 }
 
@@ -189,8 +189,6 @@ async function logsEachPendingDependencyOnce() {
   access.checkApplied.mockImplementation(receipt);
   const input = { store, memberId: bootstrapMember };
   const options = invitationOptions(input);
-  const loggerOptions = { level: 'silent' as const };
-  const logger = createLogger('invitation-access-test', loggerOptions);
   const warn = vi.spyOn(logger, 'warn');
   const actor = await invitationActor(options, claimIdentity, claimTime, logger);
   expect(actor).toBe('bootstrap-owner');
@@ -217,8 +215,6 @@ async function checksBothReceipts(pendingEventId: string) {
   access.checkApplied.mockImplementation(receipt);
   const input = { store, memberId: bootstrapMember };
   const options = invitationOptions(input);
-  const loggerOptions = { level: 'silent' as const };
-  const logger = createLogger('invitation-access-test', loggerOptions);
   const actor = await invitationActor(options, claimIdentity, claimTime, logger);
   expect(actor).toBe('bootstrap-owner');
   expect(polls).toBe(1);
@@ -237,8 +233,6 @@ async function waitsUntilOwnershipExists() {
   access.delay.mockImplementation(poll);
   const input = { store, memberId: bootstrapMember };
   const options = invitationOptions(input);
-  const loggerOptions = { level: 'silent' as const };
-  const logger = createLogger('invitation-access-test', loggerOptions);
   const actor = await invitationActor(options, claimIdentity, claimTime, logger);
   expect(actor).toBe('bootstrap-owner');
   expect(access.delay).toHaveBeenCalledTimes(1);

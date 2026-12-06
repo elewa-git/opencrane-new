@@ -163,7 +163,6 @@ async function refusesMissingSession() {
   expect(await records()).toEqual([]);
 }
 it('requires an encrypted session', refusesMissingSession);
-
 async function refusesBodyId() {
   const body = { ...input, memberId: 'someone-else' };
   expect((await request('POST', body)).json()).toMatchObject({ reason: 'identity_mismatch' });
