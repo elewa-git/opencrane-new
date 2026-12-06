@@ -795,8 +795,9 @@ class TurnRunner {
     const started = this.lastStartedReport(turnId);
     if (!started) return;
     const configuration = computerSessionConfiguration(started);
-    if (configuration.process === 'fresh_isolated'
-      && configuration.context !== 'shared_exchanges') cleared?.();
+    const privateOutput = configuration.process === 'fresh_isolated'
+      || configuration.memory === 'personal';
+    if (privateOutput && configuration.context !== 'shared_exchanges') cleared?.();
   }
 
   private removeStoppedAccess(input: Turn, threadId: string | undefined) {

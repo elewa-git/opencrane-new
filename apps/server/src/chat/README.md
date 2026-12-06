@@ -171,7 +171,7 @@ flowchart LR
   reader[Signed-in member] -->|sends messages with files, closes and reads| chat[Chat]
   chat -.->|shared session settings| events[libs/events]
   chat -->|saved events| store[Event store]
-  chat -->|ends work in closed chats| computer[Assistant computer]
+  chat -->|records turn endings and ends closed work| computer[Assistant computer]
   chat -->|wakes a checked Ask replacement| computer
   chat -->|checks access, personal key consent and spending| models[Models process]
   chat -->|checks remembered facts| memory[Memory]
