@@ -1,6 +1,9 @@
 # Personal Memory with web, shell and files
 
-Journey on a fresh dev stack: PASS
+Original gateway journey on a fresh dev stack: PASS
+
+Follow-up qualification: **PARTIAL**. The extra Memory-on reload failure remains
+unresolved. The latest comparisons appear [below](#follow-up-comparison-on-6-december).
 
 The requested gateway journey passed in a new personal chat at each width.
 An extra request in the first chat failed with no saved gateway decision. That
@@ -16,7 +19,8 @@ source, notices and all 400 runtime components passed their checks.
 
 The branch includes `origin/main` at `daf22dbce`. Fetch found no newer main commit,
 so no rebase was needed. The working tree was clean when the package was installed.
-Later test and receipt changes leave runtime code and image pins unchanged.
+That earlier round changed tests and receipt details after its package was installed.
+The later follow-up changes and tested package are described below.
 
 ## Browser results
 
@@ -74,8 +78,9 @@ note still downloaded, but the new request produced no reply. Its
 [failed reply](web-continuation-failed-390.png) and
 [Activity](web-continuation-failed-activity-390.png) remain recorded.
 
-The cause was not established. `turn-runner.ts` and `thread-loads.ts` are unchanged
-from reviewed revision `c38d194fd`; no native agent continuation code changed in this round.
+The cause was not established in that gateway round. That round left `turn-runner.ts`
+and `thread-loads.ts` unchanged from `c38d194fd`. The later follow-up changes and tests
+are described below.
 The review already treats wider native reload qualification as non-blocking for this
 slice. The complete native tool-reload probe is NOT RUN on this image. Its earlier
 comparison had the same two failures on both compared images.
@@ -170,3 +175,198 @@ The owned forwarder stopped, port 25106 was released and slot 1 reported free.
 All local tests, lint, typechecks and builds ran under `nice -n 10`.
 Shared, group and routine Memory changes and wider native qualification remain
 outside this change. The PR remains a draft.
+
+## Follow-up comparison on 6 December
+
+Follow-up qualification: PARTIAL. The original gateway PASS above is unchanged.
+
+The first comparison used one fresh slot-1 package from approved commit
+`bccc182ab5000461cdc4c77ae817112df0f11cf0`. It used the free provider stand-in.
+Welcome and one fact were saved once on that installation.
+Memory off was requested with the supported `executionMode: memory_free` field.
+Saved computer starts confirm that the on cases were `restricted` and the off
+cases were `memory_free`; Memory was loaded only for the on cases.
+
+| Before the fix | Memory on | Memory off |
+| --- | --- | --- |
+| First plain reply and immediate follow-up at 1280 px | PASS | PASS |
+| First shell command and reply at 1280 px | PASS | PASS |
+| Follow-up after the shell turn and a page reload | FAIL at 1280 px | PASS at 390 px |
+| Follow-up after natural suspension | NOT RUN | NOT RUN |
+
+Screenshots: [Memory-on failure at 1280 px](followup-before-memory-on-tool-immediate-1280.png)
+and [Memory-off reload at 390 px](followup-before-memory-off-after-reload-390.png).
+
+The off reload check followed an already successful immediate follow-up. The on
+failure was the second message in its shell chat.
+
+The failed turn saved prepared Memory but no loaded Memory, reply or model decision.
+The computer log records `computer.turn_failed` with `model_error`.
+The server did not log the inner refusal. The saved records place this failure in
+initial Memory delivery. That code returns `memory_context_unavailable` through
+`releaseTurnCredentials`; this is an inference from the code and records, not an
+additional error found in the logs.
+
+The computer did not suspend after the normal idle period. All four Memory-on
+computer starts, including three completed replies, lacked `computer.turn_closed`.
+All five Memory-off starts had matching closures. The server still waited for
+private-process exit after personal Memory work, although this PR uses the
+persistent personal process. The computer watcher correctly refused suspension
+while those turns remained open. This blocked both after-suspend comparisons on
+that installation. It does not show a failure with Memory off.
+
+The journal also omitted the admitted assistant kind. Later Memory-on messages
+were therefore treated as earlier isolated work when selecting a saved thread.
+They started a new native thread. Memory-off messages reused their thread.
+
+Failing-first commit `f570a9676` reproduces the personal exit wait and the lost
+journal identity. Fix `fd801d652` reads the saved assistant and shared session
+settings before requiring private exit. It keeps assistant kind in the local
+journal and removes that local field from outgoing reports. Missing assistant
+records still refuse. Shared and team turns still require private exit; routine
+turns keep their own ending rules. Access, spending and Memory validation checks remain in place.
+Removing the isolated-process guard fails both shared and team refusal tests.
+Restoring the old journal fails both follow-up thread tests, including a disk reload.
+
+There were four collector corrections on the same first installation:
+
+- A Compose status command prevented the forwarder from starting. The browser
+  stopped before sign-in or any setup write. The forwarder was then started alone.
+- After the fact was saved, the Memory panel returned HTTP 503 on resize. The
+  collector continued with the remaining chat checks without repeating the write
+  or welcome. A later read returned HTTP 200 with one scope.
+- The shell reply displayed an unshared file card in place of the expected link
+  text. The first turn had completed. The assertion was corrected and only its
+  remaining follow-up ran; the first command was not repeated.
+
+- The first teardown left this task’s slot-1 forwarder running. It blocked the
+  next claim. Its process and worktree were checked before it was stopped. The
+  next five-minute load check then passed. The pilot forwarder was untouched.
+
+The stand-in made no paid provider call: **0 actual euro cents**. Its test ledger
+recorded **11 cents**, with **0 reserved**. Startup and service logs were saved
+before `package-down --id 1` and `down.sh --id 1` completed. The remaining forwarder was stopped as described above. Slot 1 was released;
+the pilot in slot 2 and its permanent forwarder were untouched. Raw records stay
+outside the repository, including `server-tool-failure.log`, `events-idle.json`,
+`native-errors-first.jsonl` and `dispatcher-idle.log`.
+
+### Other checks needed for the fix
+
+CI caught command previews surviving acknowledgement after outgoing reports were
+copied. Failing-first commit `f3f97a8a0` covers Memory on and off. Fix `ae4a5b25e`
+keeps command reports shared with the journal until acknowledgement removes their
+preview. Both original preview assertions remain.
+
+The Memory delivery tests now name the personal assistant kind on current turns.
+The isolated exit test names a team assistant. The replacement-turn test still
+represents older isolated work. Their assertions and deadlines remain unchanged.
+
+Those tests exposed two withdrawal defects. Personal reply text remained in the
+local journal, and late native output could put it back after withdrawal. Tests
+were committed first in `7195df873`, `e81e66490` and `e23fa53c0`. Disk removal now
+finishes before clearance is confirmed. A failed write remains unconfirmed.
+Cancelled restricted work cannot add later output. Replies already saved in the
+server conversation stay saved. The existing access and no-replay assertions pass.
+
+PASS: all ten server regressions; both full 134-test server runs; 63 computer tests
+twice; and 66 tests after the final clarity changes. The positive initial Memory
+follow-up test also passed alone and in its earlier full 103-test file. A temporary
+change to the isolated-process guard failed the shared and team tests. Restoring
+the old journal failed both thread-reuse tests, including disk reload.
+
+PASS: full typecheck and final computer/server typechecks, changed-file ESLint,
+179 event types, whole-stream reads, knip, README, Markdown and changelog checks.
+Privacy and secret checks passed before every push. No dependency was added.
+
+The final image is `sha256:ffb11cd49c73f69c10a660816aba71d543756e990c4fb1cbbfe40ac3ac8c3223`,
+built from `09469457941f0bee7547b2cf7e98fff6817c018d`. Installed-source checks,
+journal checks in five contexts, withdrawal checks, notice completeness and all
+400 component licences passed. The reviewed licence inventory is unchanged.
+
+The source package is `3142a78ac34006d25e6e4b8adcb898d48b143b86`.
+The branch already includes `origin/main` at `daf22dbce19ea828829b9aaa58ebb1133555c408`.
+Repeated fetches found no main change, so no rebase was needed or left in progress.
+The PR remains a draft.
+
+### Fresh retest on the corrected package
+
+The new slot-1 install used `3142a78ac` and the final image above. Its
+[application approval](https://github.com/elewa-git/opencrane-new/actions/runs/47623840746)
+and [scanner approval](https://github.com/elewa-git/opencrane-new/actions/runs/47623842705)
+passed. All four artifacts were present and unexpired before preparation.
+The private values file was supplied once. The free stand-in was used throughout.
+The installer logged `OPENCRANE_ACCEPT_DEV_HOST_RISK=accepted-dev-box-366` for this
+box's accepted swap and crash-reporting gaps. No host or Docker setting changed.
+Bootstrap and backup warmup passed. `package-check --id 1` passed; the Compose
+status command did not describe this packaged installation. The browser started
+only after the slot-1 forwarder returned HTTP 200 from `/healthz`.
+
+Welcome and the fact were saved once on this installation. The immediate
+Memory-on follow-up passed at 1280 and 390 px. The matching Memory-off follow-up
+passed at 390 px. Each used a shell first reply and then a greeting.
+
+An extra Memory-on request after a page reload at 390 px still FAILED. It was the
+third message after two successful replies. The matching third Memory-off message
+after reload PASSED. The failed turn was `dc25f1dd-74c5-4765-a25f-def01c9fa5fa`.
+Its prepared Memory was saved at 08:00:00.459 UTC. It failed with `model_error` at
+08:00:06.049 UTC, before loaded Memory or any model decision. It reused the same
+native thread as its first two turns, and `computer.turn_closed` was saved.
+The native session files contain no provider failure for that request.
+
+The server returned HTTP 503 from the same chat's approvals read at
+08:00:05.694 UTC. OpenFGA later logged a PostgreSQL connection refusal at
+08:00:18.308 UTC. PostgreSQL did not restart. These are observations, not proof
+that the later connection refusal caused the earlier failed turn. The server
+still does not log the inner Memory refusal. The lifecycle and journal fixes
+therefore do not establish a complete cause or fix for this reload failure.
+
+Natural-suspension comparisons are recorded below when they finish. No failing
+request was repeated, and the installation was kept for the remaining checks.
+Raw evidence stays outside the repository, including `events-immediate.json`,
+`native-errors-immediate.jsonl`, `server-window-private.log` and the sanitised
+service logs.
+
+The Memory catalogue did not change during the failed reload turn. The assumption
+that fixing personal turn endings and saved thread identity would solve that
+reload failure was wrong: it failed with both fixes in place. Further
+implementation needs the inner refusal, which the current logs do not record.
+A deterministic test for that remaining refusal is **NOT RUN**.
+
+During preparation, two same-slot claim checks returned without a claim number.
+The owner record still named this worktree. A later check returned slot 1, and
+the expired unused claim was reclaimed through `claim.sh --id 1` before install.
+The same fresh installation was kept for every browser check and correction.
+
+The final idle observer saved `Suspended=True` at 08:51:33 UTC. Its combined
+launcher then exited with status 143 before creating the browser log. A fresh
+read still showed suspension. Only the remaining 390 px request ran directly
+on the same installation; welcome, the fact and earlier cases were not repeated.
+
+| Corrected package | Memory | Width | Verdict |
+| --- | --- | --- | --- |
+| immediate | on | 1280 px | [PASS](followup-memory-on-immediate-1280.png) |
+| immediate | on | 390 px | [PASS](followup-memory-on-immediate-390.png) |
+| immediate | off | 390 px | [PASS](followup-memory-off-immediate-390.png) |
+| reload | on | 390 px | [FAIL](followup-memory-on-after-shell-and-reload-390.png) |
+| reload | off | 390 px | [PASS](followup-memory-off-after-reload-390.png) |
+| after suspension | off | 390 px | [PASS](followup-memory-off-after-suspend-390.png) |
+| after suspension | on | 1280 px | [PASS](followup-memory-on-after-suspend-1280.png) |
+| after suspension | on | 390 px | [PASS](followup-memory-on-after-suspend-390.png) |
+
+Saved records for the three test chats: 11 starts, 10 completed turns, 1 failed turn, 11 computer-turn closures, 6 Memory loads and 3 native threads. The installation saved 1 fact.
+
+The immediate follow-ups were second messages. The after-suspend checks reused those chats and were third or fourth messages.
+
+Each after-suspend request follows a separately observed natural suspension. No suspend command or idle-time change was used.
+
+The stand-in returned its scripted note reply for Memory-on greetings. These checks cover turn completion and saved-thread reuse; answer quality was not tested.
+
+This retest spent **0 actual euro cents**. Its stand-in ledger recorded **18 cents**, with **0 reserved**.
+
+Overall follow-up qualification remains **PARTIAL** because the extra Memory-on reload request failed. The original gateway PASS is preserved. The reload failure remains a blocker; its exact inner refusal is not established.
+
+PASS: [source CI, including ci-ok](https://github.com/elewa-git/opencrane-new/actions/runs/47623844195) on the tested product commit. The PR remains a draft.
+
+Logs were captured before teardown. `package-down --id 1` and `down.sh --id 1`
+completed. The owned forwarder stopped, port 25106 was released and slot 1
+reported free. The slot-2 pilot and its permanent forwarder were untouched.
