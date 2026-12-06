@@ -41,7 +41,8 @@ local close gives no such evidence. The report journal saves one text-free
 reconnect. The report contains the original conversation and turn ids.
 
 Withdrawal clears the affected turn from the local report journal, on disk and in replay,
-before the computer confirms clearance. Replies already saved by the server stay saved.
+before the computer confirms clearance. Later output from that turn is refused.
+Replies already saved by the server stay saved.
 
 Personal Memory turns use the persistent process. Their journal keeps the admitted
 `assistantKind` on start records so later messages can reuse the thread after journal reload.
