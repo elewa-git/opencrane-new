@@ -1,0 +1,15 @@
+{
+  "sourceCommit": "a23892bf7cc716bdc7106946bcd74774864c0fcc",
+  "environment": "fresh slot-1 packaged install",
+  "freshInstallOne": "NOT RUN",
+  "fullTeardownBetweenInstalls": "NOT RUN",
+  "secondInstallSignIn390": "NOT RUN",
+  "invitation401AndReturnLink1280": "NOT RUN",
+  "invitation401AndReturnLink390": "NOT RUN",
+  "reason": "The shared slot wait ended with an owner decision pending; host load did not stay below 6 for five minutes.",
+  "modelSpendCents": 0,
+  "existingInvitationTestRuns": [
+    { "result": "PASS", "tests": 8 },
+    { "result": "PASS", "tests": 8 }
+  ]
+}
