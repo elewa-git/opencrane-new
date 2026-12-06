@@ -1,3 +1,4 @@
+import { terminalOutputFilter, maskTerminalOutput } from './terminal-output-filter.ts';
 import { outputTail, terminalCommandLimit } from './terminal-output.ts';
 import { commandActivityLabel } from './command-label.ts';
 import { redactCommand } from './command-redaction.ts';
@@ -34,6 +35,7 @@ class TerminalMirror {
   private commands: TerminalCommand[] = [];
   private readonly snapshots = new Map<string, string>();
   private readonly executorCommands = new WeakSet<TerminalCommand>();
+  private readonly filters = new WeakMap<TerminalCommand, ReturnType<typeof terminalOutputFilter>>();
   private readonly runs = new WeakMap<TerminalCommand, CommandRun>();
   private readonly publish: (snapshot: TerminalSnapshot) => void;
 
@@ -67,6 +69,7 @@ class TerminalMirror {
     }
     const run = { turnId: input.id, startedAt: performance.now() };
     this.runs.set(command, run);
+    this.filters.set(command, terminalOutputFilter());
     this.commands.push(command);
     if (this.commands.length > terminalCommandLimit) {
       this.commands.shift();
@@ -126,7 +129,9 @@ class TerminalMirror {
     if (method === 'item/completed') {
       const output = item['aggregatedOutput'];
       if (typeof output === 'string') {
-        command.output = outputTail(output);
+        command.output = outputTail(maskTerminalOutput(output));
+      } else {
+        this.flush(command);
       }
       const elapsed = this.elapsed(command);
       command.result = commandResult(item, elapsed);
@@ -146,7 +151,9 @@ class TerminalMirror {
       if (this.executorCommands.has(command)) {
         return;
       }
-      command.output = outputTail(command.output + params['delta']);
+      const filter = this.filters.get(command);
+      const output = filter?.append(params['delta']) ?? '';
+      command.output = outputTail(command.output + output);
       this.changed();
       return;
     }
@@ -157,7 +164,7 @@ class TerminalMirror {
       return;
     }
     const key = `${turnId}:${params['itemId']}`;
-    const output = outputTail(params['output']);
+    const output = outputTail(maskTerminalOutput(params['output']));
     // Keep early output because the executor can write before Codex reports the command start.
     // Prefer its complete snapshots over Codex deltas, which repeat the same bytes.
     this.snapshots.set(key, output);
@@ -181,6 +188,12 @@ class TerminalMirror {
     }
   }
 
+  private flush(command: TerminalCommand): void {
+    const filter = this.filters.get(command);
+    const output = filter?.append('', true) ?? '';
+    command.output = outputTail(command.output + output);
+  }
+
   private belongsToTurn(command: TerminalCommand, turnId: string): boolean {
     const run = this.runs.get(command);
     return run?.turnId === turnId;
@@ -198,6 +211,7 @@ class TerminalMirror {
       if (!this.belongsToTurn(command, turnId) || !runningCommand(command)) {
         continue;
       }
+      this.flush(command);
       const item = {};
       const elapsed = this.elapsed(command);
       command.result = commandResult(item, elapsed);

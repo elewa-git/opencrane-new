@@ -1,3 +1,4 @@
+import { terminalOutputFilter } from './terminal-output-filter.ts';
 import { StringDecoder } from 'node:string_decoder';
 import { record } from './http.ts';
 import { outputTail, terminalCommandLimit, type ExecutorCommandOutput,
@@ -9,12 +10,14 @@ type Command = {
   value: ExecutorCommandOutput;
   stdout: StringDecoder;
   stderr: StringDecoder;
+  filters: Record<'stdout' | 'stderr', ReturnType<typeof terminalOutputFilter>>;
   sequence: number;
 };
 
 // Observe the existing executor stream before Codex attaches its command watcher.
 // Keep full bounded snapshots so a busy desktop pipe can discard older frames.
-export function executorOutput(publish: (batch: ExecutorOutputBatch) => void) {
+export function executorOutput(publish: (batch: ExecutorOutputBatch) => void,
+  environment: NodeJS.ProcessEnv = process.env) {
   let commands: Command[] = [];
   function request(owner: symbol, request: Record<string, unknown>): void {
     if (request['method'] !== 'process/start') {
@@ -29,9 +32,11 @@ export function executorOutput(publish: (batch: ExecutorOutputBatch) => void) {
       || typeof itemId !== 'string') {
       return;
     }
+    const filters = { stdout: terminalOutputFilter(environment),
+      stderr: terminalOutputFilter(environment) };
     const value = { threadId, itemId, output: '' };
     const command = { owner, processId, value, stdout: new StringDecoder('utf8'),
-      stderr: new StringDecoder('utf8'), sequence: -1 };
+      stderr: new StringDecoder('utf8'), filters, sequence: -1 };
     commands.push(command);
     if (commands.length > terminalCommandLimit) {
       commands.shift();
@@ -66,7 +71,8 @@ export function executorOutput(publish: (batch: ExecutorOutputBatch) => void) {
       command.sequence = sequence;
       const bytes = Buffer.from(chunk, 'base64');
       const text = command[stream].write(bytes);
-      command.value.output = outputTail(command.value.output + text);
+      const output = command.filters[stream].append(text);
+      command.value.output = outputTail(command.value.output + output);
       changed();
       return;
     }

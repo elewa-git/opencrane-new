@@ -6,6 +6,11 @@ Fresh owner bootstrap seeds ownership and waits for its permission receipts befo
 reporting readiness. An existing owner permission alone is not enough: commands
 also require the saved ownership changes to have reached the permissions service.
 
+`TERMINAL_MASKING_PROOF` asks the free model to run a real command that prints dummy
+keys, tokens, a private-key block, a session secret, binary data and a very long line.
+The masking journey gives the fresh computer the same dummy `SESSION_SECRET` as its
+command environment. No real credential is used or printed.
+
 `model-stub.ts` accepts `MODEL_STUB_PROXY_HOLD=1` only in a disposable computer
 fixture. A synthetic `PROXY_PROOF` prompt makes the native agent call the offered
 recall tool. The stub leaves that tool response open until the fixture stops.

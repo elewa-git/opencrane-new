@@ -1,4 +1,5 @@
 import { executorOutput } from './executor-output.ts';
+import { terminalSecretEnvironment } from './terminal-output-filter.ts';
 import { terminalWriter } from './terminal-pipe.ts';
 import { createInterface } from 'node:readline';
 import type { ExecutorOutputBatch } from './terminal-output.ts';
@@ -211,7 +212,14 @@ if (process.argv[2] === 'connect' || process.argv[2] === 'connect-host') {
   function publish(batch: ExecutorOutputBatch) {
     publishOutput?.(batch);
   }
-  const output = executorOutput(publish);
+  const secretEnvironment = terminalSecretEnvironment(process.env);
+  const bridgeEnvironment = {
+    ...secretEnvironment,
+    PATH: process.env['PATH'], HOME: '/home/codex', GATEWAY: process.env['GATEWAY'],
+    MODEL: process.env['MODEL'] ?? 'stub-model', PROXY_CALLER_TOKEN: caller,
+    POD_UID: process.env['POD_UID'],
+  };
+  const output = executorOutput(publish, bridgeEnvironment);
   const executor = (args: string[]) => createServer(socket => {
     if (!supervisor.admit(socket)) return;
     const child = watch(spawn('/usr/local/bin/tool-user', args, { stdio: ['pipe', 'pipe', 'inherit'] }), false);
@@ -275,11 +283,7 @@ if (process.argv[2] === 'connect' || process.argv[2] === 'connect-host') {
       supervisor.desktopStarted(desktop.pid);
       watch(desktop, true);
       const bridgeArgs = ['--disable-sigusr1', '--experimental-strip-types', '/app/src/bridge.ts'];
-      const bridgeEnvironment = {
-        PATH: process.env['PATH'], HOME: '/home/codex', GATEWAY: process.env['GATEWAY'],
-        MODEL: process.env['MODEL'] ?? 'stub-model', PROXY_CALLER_TOKEN: caller,
-        POD_UID: process.env['POD_UID'],
-      };
+
       const bridgeOptions = {
         uid: 1000, gid: 1000,
         stdio: ['inherit', 'inherit', 'inherit', 'pipe', 'pipe', 'pipe'] as
