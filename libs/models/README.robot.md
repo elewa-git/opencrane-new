@@ -914,7 +914,9 @@ Native enablement remains a later part. Outage detection, admission,
 capability binding, revocation checks and restart scanning are described below. The authorised original-receipt API
 is deferred to keep this part below about 600 changed lines. The existing audit table
 rebuilds receipt ids and outcomes; richer safe connection detail reads are still deferred.
-Production CONNECT and command networking stay off. Fresh-install qualification: NOT RUN.
+Production CONNECT is enabled for supervised web requests. General command-worker
+networking stays off. The personal Memory web journey is recorded below;
+wider native qualification remains NOT RUN.
 
 ## Native egress route qualification
 
@@ -950,7 +952,10 @@ Remaining PR 2 work: authorised receipt reads and open receipts. Durable close/o
 are described above. The binary removes raw Host before extAuthz;
 authority/Host disagreement still needs proof or the accepted broker fallback.
 The first routing-only receipt did not cover DNS or TLS checks. Open-tunnel expiry
-is now tested through the real gateway. Fresh-install journeys remain NOT RUN. The computer bridge uses this route for supervised shell web requests.
+is now tested through the real gateway. The computer bridge uses this route for
+supervised shell web requests. The [personal Memory web journey](../../docs/process/work-brief-1221-s3/journey.md)
+passed on one fresh package at both browser widths. Wider native qualification
+remains NOT RUN.
 The [receipt](../../docs/process/p3-20-pr2-gateway.md) records this limited proof.
 
 ## Dated MCP catalogue evidence
@@ -3760,8 +3765,10 @@ then checks membership, assistant activity, IAM receipts and the organisation’
 domain-setting stream within two seconds. Team-owned assistants also check their
 small team stream. Conversation and computer activity use summaries and later rows,
 never whole histories inside the short check. The domain-setting position must match the pass.
-Only command passes for active Memory-free chat turns are admitted. Both pass issuance
-and CONNECT check the saved turn mode. Private Memory turns and desktop passes stay refused.
+Command passes for active Memory-free chat turns and personal Memory-on chat turns
+are admitted. Both pass issuance and CONNECT check the saved turn settings and
+assistant kind. The personal Memory exception requires no sharing class or shared
+spending root. Other Memory-on turns and desktop passes stay refused.
 One conditional `decision.recorded` precedes the serialised zero-cost dispatch check
 and relay registration. The saved decision and dispatch prevent pass reuse after
 restart. Audit uncertainty refuses connection. Replay registers no listener.
@@ -3787,7 +3794,9 @@ the later registration and error-outcome checks.
 
 Tests use real NATS, PostgreSQL, OpenFGA and the pinned gateway with a recording
 upstream. The initial failing test is in commit `98ba6b80`.
-Authorised receipt reads, crash recovery and live qualification remain deferred. CONNECT is enabled for supervised web requests; general command-worker networking stays off.
+Authorised receipt reads, crash recovery and wider native qualification remain deferred.
+The personal Memory web journey passed on a fresh package, as linked above.
+CONNECT is enabled for supervised web requests; general command-worker networking stays off.
 
 ## Automatic connection cleanup
 
