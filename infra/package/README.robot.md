@@ -209,11 +209,13 @@ memory tables: facts, changes, dependencies, maintenance runs and maintenance
 bindings. The runner fixture tests use fake Helm and kubectl commands. Each
 refusal records no writes after the simulated namespace preparation; a valid
 claim reaches both commands. The live runner checks the actual `/auth/me`
-subject at 1280 and 390
-through `capture.mjs`. The four PNG files for each run are saved with
-`fresh-1-` or `fresh-2-` in `docs/process/p5-1-live/`. Browser failures keep the step and a short timeout or network error. Other
-error text is withheld so cookies, tokens, Secret contents and page bodies cannot
-enter the runner log. No extra browser retries are added.
+subject at 1280 and 390 through `capture.mjs`. It sends the first chat message to
+the server, drops the successful reply before the browser receives it, then checks
+that Retry reads the saved command and the message appears once after reload. The
+four PNG files for each run are saved with `fresh-1-` or `fresh-2-` in
+`docs/process/p5-1-live/`. Browser failures keep the step and a short timeout or
+network error. Other error text is withheld so cookies, tokens, Secret contents
+and page bodies cannot enter the runner log.
 `qualification-signin.mjs` runs the packaged sign-in and token journey using private
 JSON input on stdin. It requires a claimed secondary slot and stand-in provider
 settings. Its receipt directory comes from `JOURNEY_RECEIPT_DIR`. The coordinator

@@ -21,14 +21,21 @@ const serverSourceRestriction = {
 
 export default tseslint.config(
   {
-    // spikes and infra have separate qualification; they are not production workspaces.
+    // Keep infrastructure out of product lint apart from the package journey and its guard test.
     // The last two are apps/web's Angular build cache and its project-reference output.
-    ignores: ['**/.tools/**', '**/dist/**', '**/node_modules/**', '**/coverage/**', 'spikes/**', 'infra/**', 'docs/design/**/*.js', '**/.angular/**', '**/out-tsc/**'],
+    ignores: ['**/.tools/**', '**/dist/**', '**/node_modules/**', '**/coverage/**', 'spikes/**',
+      'infra/**', '!infra/', '!infra/package/', '!infra/package/capture.mjs',
+      '!infra/package/qualification-readability.test.mjs',
+      'docs/design/**/*.js', '**/.angular/**', '**/out-tsc/**'],
   },
   { linterOptions: { reportUnusedDisableDirectives: 'error' } },
   js.configs.recommended,
   {
     files: ['apps/web/public/mermaid-renderer.js'],
+    languageOptions: { globals: globals.browser },
+  },
+  {
+    files: ['infra/package/capture.mjs'],
     languageOptions: { globals: globals.browser },
   },
   ...tseslint.configs.recommendedTypeChecked,
@@ -141,7 +148,9 @@ export default tseslint.config(
     // Plain Node scripts and root config files: none of these belong to a
     // package tsconfig, so they get no type-aware rules.
     files: [
-      'scripts/**/*.mjs', 'docs/process/**/*.mjs', 'apps/computer/test/*.mjs',
+      'scripts/**/*.mjs', 'docs/process/**/*.mjs', 'infra/package/capture.mjs',
+      'infra/package/qualification-readability.test.mjs',
+      'apps/computer/test/*.mjs',
       '*.mjs', '*.cjs', 'vitest.config.ts',
     ],
     extends: [tseslint.configs.disableTypeChecked],
