@@ -1044,6 +1044,8 @@ Codex uses its RAM `TMPDIR`, but the kernel still permits writes to `/tmp` and
 
 Personal Memory chats save reply text in the PVC journal, just like Memory-free chats.
 Their reports keep their original sequence numbers after acknowledgement, Stop and restart.
+The same session settings allow command results from personal Memory turns. Saved command
+reports contain a command digest and exit result; raw commands stay out of those reports.
 Shared and routine turns keep a text-free line for each private text report, marked
 `memoryOnly: true`. Its text remains in bridge memory until acknowledged,
 covered by `resume.since` or cleared on Stop, failure or connection loss. Replay with
