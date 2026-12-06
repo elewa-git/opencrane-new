@@ -17,6 +17,20 @@ import { initialMemoryAccess } from '../src/memory/initial-access.ts';
 import { prepareInitialMemory } from '../src/memory/initial-delivery.ts';
 import { personalMemoryKeysFixture } from './support/personal-memory-keys.ts';
 import type { MemoryOptions } from '../src/memory/access.ts';
+import { sessionCookie, testAuthConfig } from '@opencrane/auth/testing';
+import { buildServer } from '../src/server.ts';
+
+vi.mock('@opencrane/observability', async function memoryLogging(importOriginal) {
+  const original = await importOriginal<typeof import('@opencrane/observability')>();
+  function createLogger(name: string, settings?: Parameters<typeof original.createLogger>[1]) {
+    if (name === 'server-memory') {
+      const warningSettings = { ...settings, level: 'warn' };
+      return original.createLogger(name, warningSettings);
+    }
+    return original.createLogger(name, settings);
+  }
+  return { ...original, createLogger };
+});
 
 let setup: Awaited<ReturnType<typeof fixture>>;
 let options: MemoryOptions;
@@ -171,8 +185,7 @@ const slowAccessSubjects = ['member-alice', grantStream('mcp_server', 'memory'),
   grantStream('memory_read', scopeId)];
 it.each(slowAccessSubjects)(
   'loads initial memory within the access deadline when %s history is slow', boundedAccessHistory);
-async function boundedAccessPositions(includeMembership: boolean) {
-  await fact();
+function chargeAccessPositions(includeMembership: boolean, latencyMs: number) {
   const read = options.store.head.bind(options.store);
   const delayedSubjects = new Set(['assistant-assistant', 'mcp-memory',
     grantStream('mcp_server', 'memory'), grantStream('memory_read', scopeId)]);
@@ -189,12 +202,16 @@ async function boundedAccessPositions(includeMembership: boolean) {
     const position = await read(...args);
     if (args[0] !== undefined && delayedSubjects.has(args[0])) {
       // Charge elapsed time once for reads that overlap, and separately for sequential reads.
-      now = Math.max(now, started + 50);
+      now = Math.max(now, started + latencyMs);
     }
     return position;
   }
   vi.spyOn(performance, 'now').mockImplementation(clock);
   vi.spyOn(options.store, 'head').mockImplementation(slowAccessPosition);
+}
+async function boundedAccessPositions(includeMembership: boolean) {
+  await fact();
+  chargeAccessPositions(includeMembership, 50);
   const pending = await prepare();
   await expect(pending.load()).resolves.toEqual({ status: 'loaded', dispatch: 'disabled' });
   const delivered: string[] = [];
@@ -940,12 +957,43 @@ async function memoryFreeCredentials() {
 }
 it('gives explicit memory-free work no history or memory block', memoryFreeCredentials);
 
-async function loadsMemoryForFollowUp() {
+async function browserFollowUp() {
+  const config = { ...testAuthConfig(), expectedOrgId: 'org-acme' };
+  const app = buildServer(config, { chat: options });
+  try {
+    const session = { sub: 'alice', orgId: config.expectedOrgId };
+    const first = sessionCookie(config, session);
+    const url = '/api/conversations/conversation/messages';
+    const firstRead = { method: 'GET' as const, url, headers: first };
+    const initial = await app.inject(firstRead);
+    expect(initial.statusCode, initial.body).toBe(200);
+    const reloaded = sessionCookie(config, session);
+    expect(reloaded.cookie).not.toBe(first.cookie);
+    const reloadRead = { method: 'GET' as const, url, headers: reloaded };
+    const history = await app.inject(reloadRead);
+    expect(history.statusCode, history.body).toBe(200);
+    const origin = new URL(config.redirectUri).origin;
+    const headers = { ...reloaded, origin };
+    const payload = { id: randomUUID(), text: 'What is my saved preference?' };
+    const messageRequest = { method: 'POST' as const, url, headers, payload };
+    const posted = await app.inject(messageRequest);
+    expect(posted.statusCode, posted.body).toBe(200);
+    const result = posted.json<unknown>();
+    expect(result).toMatchObject({ status: 'appended' });
+    return payload.id;
+  } finally {
+    await app.close();
+  }
+}
+
+async function loadsMemoryForFollowUp(reload: boolean) {
   await fact();
   await credentialMessage();
+  vi.spyOn(performance, 'now').mockReturnValue(performance.now());
   const firstAcknowledgement: Record<string, unknown> = {};
   await credentials(firstAcknowledgement);
   expect(firstAcknowledgement).not.toHaveProperty('refused');
+  expect(firstAcknowledgement['initialInput']).toContain(canary);
   const completed = { conversationId: 'conversation', turnId: 'turn' };
   await setup.append('conversation-conversation', 'agent.turn_completed', completed);
   const completedTurn = { ...completed, status: 'completed' as const };
@@ -953,8 +1001,16 @@ async function loadsMemoryForFollowUp() {
 
   const message = { conversationId: 'conversation', authorId: 'alice', authorKind: 'human',
     contentType: 'text', utterance: 'Please say hello again.' };
-  const saved = await setup.append('conversation-conversation', 'message.posted', message);
-  const report = { conversationId: 'conversation', turnId: saved.id, threadId: 'thread',
+  let messageId: string;
+  if (reload) {
+    messageId = await browserFollowUp();
+    // Model slower store positions while a newly opened page reads the same chat.
+    chargeAccessPositions(true, 80);
+  } else {
+    const saved = await setup.append('conversation-conversation', 'message.posted', message);
+    messageId = saved.id;
+  }
+  const report = { conversationId: 'conversation', turnId: messageId, threadId: 'thread',
     assistantId: 'assistant', sequence: 1, previousSequence: 0,
     type: 'agent.turn_started', executionMode: 'restricted' as const };
   await recordReport(options.store, bridgeContext, report);
@@ -970,10 +1026,15 @@ async function loadsMemoryForFollowUp() {
   }
   await releaseTurnCredentials(options, bridgeContext, setup.tokens, report,
     turn, acknowledgement, delivered);
-  expect(acknowledgement).not.toHaveProperty('refused');
+  const facts = await readChatFacts(options.store, 'test', 'conversation', messageId);
+  const preparation = facts.memoryContext?.status ?? 'Memory was not prepared';
+  expect(acknowledgement, preparation).not.toHaveProperty('refused');
   expect(acknowledgement['initialInput']).toContain(canary);
+  expect(facts.memoryContext).toMatchObject({ initialLoaded: true,
+    references: [{ scopeId, memoryId: 'fact', revision: 1 }] });
 }
-it('loads personal Memory for a follow-up on the same completed thread', loadsMemoryForFollowUp);
+it.each([false, true])('loads personal Memory on the same completed chat with browser reload %s',
+  loadsMemoryForFollowUp);
 
 async function admitsCompleteInput() {
   await fact('fact', 'Remember these words. '.repeat(150));
