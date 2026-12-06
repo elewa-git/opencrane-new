@@ -948,7 +948,8 @@ async function loadsMemoryForFollowUp() {
   expect(firstAcknowledgement).not.toHaveProperty('refused');
   const completed = { conversationId: 'conversation', turnId: 'turn' };
   await setup.append('conversation-conversation', 'agent.turn_completed', completed);
-  await turnCommand(options.store, bridgeContext, { ...completed, status: 'completed' });
+  const completedTurn = { ...completed, status: 'completed' as const };
+  await turnCommand(options.store, bridgeContext, completedTurn);
 
   const message = { conversationId: 'conversation', authorId: 'alice', authorKind: 'human',
     contentType: 'text', utterance: 'Please say hello again.' };

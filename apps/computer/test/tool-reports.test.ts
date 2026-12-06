@@ -142,6 +142,10 @@ const previewContexts = [
   { name: 'personal Memory', executionMode: 'restricted', assistantKind: 'personal' as const },
 ];
 
+function expectReportedCommand(reports: BridgeReport[]) {
+  expect(reports.at(-1)?.type).toBe('agent.command_ran');
+}
+
 async function clearsAcknowledgedPreview(context: typeof previewContexts[number]) {
   const setup = await fixture(context.executionMode, context.assistantKind);
   try {
@@ -151,7 +155,8 @@ async function clearsAcknowledgedPreview(context: typeof previewContexts[number]
       type: 'commandExecution', command, exitCode: 127,
       stdout: secret, environment: { TOKEN: secret },
     });
-    await vi.waitFor(() => expect(setup.reports.at(-1)?.type).toBe('agent.command_ran'));
+    const reported = expectReportedCommand.bind(undefined, setup.reports);
+    await vi.waitFor(reported);
     const report = setup.reports.at(-1);
     expect(report).toMatchObject({
       type: 'agent.command_ran', activityLabel: 'Searched files', exitCode: 127,

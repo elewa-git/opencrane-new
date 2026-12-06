@@ -1,4 +1,4 @@
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, it } from 'vitest';
@@ -53,3 +53,19 @@ function keepsExpectedReply(context: typeof contexts[number]) {
   }
 }
 it.each(contexts)('keeps the existing storage boundary for $name Memory turns', keepsExpectedReply);
+
+function refusesUnknownJournalKind() {
+  const directory = mkdtempSync(join(tmpdir(), 'personal-memory-journal-'));
+  try {
+    const driver = { journal: join(directory, 'reports') };
+    const saved = { sequence: 1, conversationId: 'chat', turnId: 'turn',
+      assistantId: 'assistant', type: 'agent.turn_started', assistantKind: 'unknown',
+      executionMode: 'restricted' };
+    writeFileSync(driver.journal, `${JSON.stringify(saved)}\n`);
+    const journal = reportJournal(driver);
+    expect(journal.load).toThrow(/assistant kind/u);
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
+}
+it('refuses an unknown assistant kind when reading the journal', refusesUnknownJournalKind);

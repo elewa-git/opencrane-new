@@ -26,7 +26,8 @@ async function checksProcessEnding(context: typeof cases[number]) {
     await setup.seed(events);
     for (const type of ['agent.turn_completed', 'agent.turn_failed']) {
       const report = { type, conversationId: 'chat', executionMode: 'restricted' };
-      expect(await needsPrivateExit(setup.store, 'test', report)).toBe(context.expected);
+      const waitsForExit = await needsPrivateExit(setup.store, 'test', report);
+      expect(waitsForExit).toBe(context.expected);
     }
   } finally {
     await setup.close();

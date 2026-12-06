@@ -83,11 +83,15 @@ export function parseTurn(value: Record<string, unknown>): Turn {
   return turn;
 }
 
-function readAssistantIdentity(value: Record<string, unknown>, turn: Turn) {
-  const kind = value['assistantKind'];
-  if (kind !== undefined && kind !== 'personal' && kind !== 'team') {
+export function readAssistantKind(value: unknown): Turn['assistantKind'] {
+  if (value !== undefined && value !== 'personal' && value !== 'team') {
     throw new Error('Invalid assistant kind');
   }
+  return value;
+}
+
+function readAssistantIdentity(value: Record<string, unknown>, turn: Turn) {
+  const kind = readAssistantKind(value['assistantKind']);
   if (kind) {
     turn.assistantKind = kind;
   }

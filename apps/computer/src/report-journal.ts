@@ -1,6 +1,7 @@
 import { isBridgeFailureReason,
   type BridgeFailureReason } from '@opencrane/events/bridge-failure-reason';
 import { computerSessionConfiguration, type ComputerSessionFacts } from './codex-config.ts';
+import { readAssistantKind } from './turn-frame.ts';
 import { parseArtifacts, type Artifact } from './artifacts.ts';
 import { appendFileSync, existsSync, readFileSync } from 'node:fs';
 import { record } from './http.ts';
@@ -337,11 +338,8 @@ export function wireReport(report: BridgeReport): BridgeReport {
 }
 
 function readStorageDetails(value: Record<string, unknown>, report: BridgeReport) {
-  const assistantKind = value['assistantKind'];
+  const assistantKind = readAssistantKind(value['assistantKind']);
   if (assistantKind !== undefined) {
-    if (assistantKind !== 'personal' && assistantKind !== 'team') {
-      throw new Error('Invalid journal assistant kind');
-    }
     report.assistantKind = assistantKind;
   }
   const mode = value['executionMode'];
