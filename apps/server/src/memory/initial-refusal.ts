@@ -1,0 +1,46 @@
+import { createLogger } from '@opencrane/observability';
+
+const logger = createLogger('server-memory');
+type RefusalReason = 'access_check_expired' | 'access_changed' | 'access_unavailable'
+  | 'preparation_expired' | 'turn_mismatch' | 'thread_mismatch' | 'turn_ended'
+  | 'computer_control_pending' | 'tool_policy_refused' | 'tool_configuration_refused'
+  | 'memory_context_unavailable' | 'unexpected_error' | 'dependencies_unavailable'
+  | 'start_replayed' | 'computer_mismatch';
+const safeReasons = new Map<string, RefusalReason>([
+  ['Authority snapshot expired', 'access_check_expired'],
+  ['Authority changed', 'access_changed'],
+  ['Current authority unavailable', 'access_unavailable'],
+  ['Memory preparation expired', 'preparation_expired'],
+  ['Memory turn refused', 'turn_mismatch'],
+  ['Memory thread refused', 'thread_mismatch'],
+  ['Memory turn ended', 'turn_ended'],
+  ['Computer control is pending', 'computer_control_pending'],
+  ['Memory tool policy refused', 'tool_policy_refused'],
+  ['memory_tool_configuration', 'tool_configuration_refused'],
+  ['memory_context_unavailable', 'memory_context_unavailable'],
+  ['Initial Memory dependencies unavailable', 'dependencies_unavailable'],
+  ['Initial Memory start replayed', 'start_replayed'],
+  ['Initial Memory computer mismatch', 'computer_mismatch'],
+]);
+
+function safeReason(error: unknown): RefusalReason {
+  let reason: RefusalReason = 'unexpected_error';
+  let current = error;
+  // Bound traversal because a dependency can return errors with circular causes.
+  for (let index = 0; index < 8 && current instanceof Error; index++) {
+    const known = safeReasons.get(current.message);
+    if (known !== undefined) {
+      reason = known;
+    }
+    current = current.cause;
+  }
+  return reason;
+}
+
+export function logInitialMemoryRefusal(error: unknown,
+  stage: 'prepare' | 'load' | 'release' | 'credentials') {
+  // Log only fixed reasons. Dependency errors can contain facts or credentials.
+  const reason = safeReason(error);
+  const details = { event: 'memory.initial_refused', stage, reason };
+  logger.warn(details, 'Initial personal Memory refused');
+}
