@@ -1,92 +1,100 @@
 {
-  "date": "2026-12-06",
-  "verdict": "PASS",
-  "testedCommit": "4155c2325c15e09995e6f8b29a95a49715afcdd6",
-  "viewports": [
-    1280,
-    390
-  ],
-  "memoryOnRequests": 2,
-  "executionModes": [
-    "default",
-    "default"
-  ],
-  "steps": {
-    "welcome": "PASS",
-    "memorySaved": "PASS",
-    "checks1280": {
-      "fact": true,
-      "persona": true,
-      "calculation": true,
-      "completed": true,
-      "shell": true,
-      "retainedFact": true,
-      "retainedPersona": true,
-      "retainedCalculation": true,
-      "retainedFile": true
-    },
-    "reply1280": "PASS",
-    "reload1280": "PASS",
-    "checks390": {
-      "fact": true,
-      "persona": true,
-      "calculation": true,
-      "completed": true,
-      "shell": true,
-      "retainedFact": true,
-      "retainedPersona": true,
-      "retainedCalculation": true,
-      "retainedFile": true
-    },
-    "reply390": "PASS",
-    "reload390": "PASS"
-  },
-  "savedEvents": {
-    "prepared": 2,
-    "loaded": 2,
-    "factReferences": 2,
-    "restrictedStarts": 2,
-    "memoryReadMemberGrants": 1,
-    "memoryReadAssistantGrants": 1,
-    "otherMemoryReadGrants": 0,
-    "memoryToolMemberGrants": 1,
-    "memoryToolAssistantGrants": 1,
-    "otherMemoryToolGrants": 0,
-    "completedReplies": 2,
-    "commandResults": 2,
-    "successfulCommands": 2,
-    "publishedFiles": 2,
-    "completedTurns": 2,
-    "unavailableOutputs": 0
-  },
-  "spending": {
-    "setupCents": 1,
-    "personalTurnsCents": 6,
-    "totalCents": 7,
-    "reservedCents": 0
-  },
-  "collectorContinuations": [
-    {
-      "step": "Memory panel after the fact was saved",
-      "initialScopesStatus": 503,
-      "modelRequestsBeforeContinuation": 0,
-      "repeatedFactWrites": 0
-    },
-    {
-      "step": "Activity tab after the completed 1280 px turn",
-      "reason": "The accessible name includes its count; the command label changed",
-      "repeatedModelRequests": 0
+  "sourceRevision": "bccc182ab5000461cdc4c77ae817112df0f11cf0",
+  "journey": {
+    "verdict": "PASS",
+    "scope": "One new personal Memory-on chat at each width",
+    "viewports": [
+      1280,
+      390
+    ],
+    "checks": {
+      "1280": {
+        "noHorizontalOverflow": true,
+        "fact": true,
+        "persona": true,
+        "calculation": true,
+        "fetchedPage": true,
+        "completed": true,
+        "shell": true,
+        "webActivity": true,
+        "retainedFact": true,
+        "retainedPersona": true,
+        "retainedCalculation": true,
+        "retainedWebTitle": true,
+        "download": true
+      },
+      "390": {
+        "noHorizontalOverflow": true,
+        "fact": true,
+        "persona": true,
+        "calculation": true,
+        "fetchedPage": true,
+        "completed": true,
+        "shell": true,
+        "webActivity": true,
+        "currentChatActivity": true,
+        "retainedFact": true,
+        "retainedPersona": true,
+        "retainedCalculation": true,
+        "retainedWebTitle": true,
+        "download": true
+      }
     }
-  ],
-  "cleanup": {
-    "packageDownExit": 0,
-    "stackDownExit": 0,
-    "slot1Free": true,
-    "forwarderPortReleased": true
   },
-  "imageApprovals": {
-    "applicationRun": 47590506107,
-    "scannerRun": 47590508661,
-    "artifactsPresentAndUnexpired": true
+  "extraSameChatContinuation": {
+    "verdict": "FAIL",
+    "reason": "model_error",
+    "modelOrEgressDecisions": 0,
+    "cause": "Not established",
+    "codeChanged": false
+  },
+  "events": {
+    "prepared": 3,
+    "loaded": 3,
+    "factReferences": 3,
+    "restrictedStarts": 3,
+    "savedReplies": 2,
+    "successfulCommands": 4,
+    "uploadedFiles": 2,
+    "completedTurns": 2,
+    "unavailableOutputs": 0,
+    "allowedWebDecisions": 2,
+    "completedWebConnections": 2,
+    "bytesSent": 3618,
+    "bytesReceived": 13042,
+    "qualifiedMemoryWebTurns": 2,
+    "allowedDomains": [
+      "example.com"
+    ]
+  },
+  "spentCents": 9,
+  "reservedCents": 0,
+  "package": {
+    "slot": 1,
+    "fresh": true,
+    "volumeCount": 10,
+    "released": true,
+    "applicationApproval": 47602130224,
+    "scannerApproval": 47602132625
+  },
+  "sourceCi": {
+    "runId": 47602134924,
+    "ciOk": "PASS"
+  },
+  "checks": {
+    "firstTargetedRun": {
+      "files": 11,
+      "tests": 273,
+      "verdict": "PASS"
+    },
+    "secondTargetedRun": {
+      "files": 15,
+      "tests": 303,
+      "verdict": "PASS"
+    },
+    "licences": {
+      "components": 400,
+      "verdict": "PASS"
+    }
   }
 }

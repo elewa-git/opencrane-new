@@ -1,6 +1,6 @@
 {
   "date": "2026-12-06",
-  "status": "Build, installed-source, notice and licence checks PASS. Fresh personal Memory web journey NOT RUN on this image.",
+  "status": "Build, installed-source, journal and licence checks PASS. Fresh personal Memory web journey PASS at both widths. An extra request in the existing chat failed with no saved gateway decision.",
   "sourceCommit": "07c444033a7c38c99e97fe9e4742595ddeee7011",
   "image": "k3d-ocn-registry:5000/opencrane/computer@sha256:097c541fb883395d095d00ad2bb7d134b45d9559c90f99cc1df05b4a1a11e3f9",
   "releaseDigest": "sha256:097c541fb883395d095d00ad2bb7d134b45d9559c90f99cc1df05b4a1a11e3f9",
@@ -27,7 +27,9 @@
       "record": "computer-journal.log"
     },
     "personalMemoryCommand": {
-      "result": "NOT RUN"
+      "result": "PASS",
+      "successfulCommands": 4,
+      "receipt": "docs/process/work-brief-1221-s3/journey.md"
     },
     "nativeProtocol": {
       "result": "NOT RUN"
@@ -43,12 +45,25 @@
       "baselineRecord": "computer-native-protocol-baseline.log"
     },
     "freshPackagedJourney": {
-      "result": "NOT RUN",
-      "receipt": "docs/process/work-brief-1221-s3/journey.md"
+      "result": "PASS",
+      "receipt": "docs/process/work-brief-1221-s3/journey.md",
+      "testedCommit": "bccc182ab5000461cdc4c77ae817112df0f11cf0",
+      "viewports": [
+        1280,
+        390
+      ],
+      "spentCents": 9,
+      "scope": "One new personal Memory-on chat at each width"
     },
     "noticeCompleteness": {
       "result": "PASS",
       "record": "computer-notice-completeness.log"
+    },
+    "extraSameChatContinuation": {
+      "result": "FAIL",
+      "reason": "model_error",
+      "modelOrEgressDecisions": 0,
+      "receipt": "docs/process/work-brief-1221-s3/journey.md"
     }
   },
   "sourceFiles": {
