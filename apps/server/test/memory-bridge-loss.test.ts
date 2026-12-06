@@ -43,6 +43,10 @@ async function connect(store: EventStore = nats.store) {
 async function prepare() {
   replies = [];
   nats = await natsFixture();
+  const assistant = { assistantId: 'assistant', kind: 'team', ownerId: 'sales' };
+  const created = { ...event('assistant', 'assistant-assistant', 'assistant.created'),
+    data: assistant };
+  await nats.seed([created]);
   for (const memberId of ['alice', 'bob']) {
 
     const owner = { silo: 'test', memberId };
