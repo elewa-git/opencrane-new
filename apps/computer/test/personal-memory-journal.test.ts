@@ -31,7 +31,13 @@ function keepsExpectedReply(context: typeof contexts[number]) {
     journal.forgetTurnText('chat', 'turn');
     const restored = reportJournal(driver);
     restored.load();
+    if ('assistantKind' in context) {
+      expect(restored.reports[0]).toHaveProperty('assistantKind', context.assistantKind);
+    }
     const replayed = restored.reports.map(wireReport);
+    for (const outgoing of replayed) {
+      expect(outgoing).not.toHaveProperty('assistantKind');
+    }
     const latest = replayed.at(-1)!;
     if (context.retained) {
       expect(latest).toMatchObject({ type: 'agent.message_completed', text: extra.text,
