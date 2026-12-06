@@ -65,5 +65,24 @@
       "testsPerRun": 4,
       "savedImageLayers": "NOT RUN: no full application image was built"
     }
+  },
+  "journeyAfterRebase": {
+    "result": "PASS",
+    "date": "2026-12-06",
+    "sourceCommit": "84f64e9a8c1a81402a2714c0d6b01c5afff22822",
+    "mainCommit": "a23892bf7",
+    "widths": [
+      1280,
+      390
+    ],
+    "freshStacks": 1,
+    "harnessRetries": 1,
+    "terminalTestsPerRun": 49,
+    "testRuns": 2,
+    "groupingContextTestsPerRun": 59,
+    "modelFixtureTestsPerRun": 9,
+    "imageSourceTestsPerRun": 4,
+    "spentCents": 0,
+    "teardown": "PASS: slot 1 free"
   }
 }

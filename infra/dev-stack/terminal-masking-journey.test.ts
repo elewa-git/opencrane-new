@@ -72,10 +72,11 @@ async function saveAndReopenScreenshot(page: Page, width: number): Promise<void>
   await page.reload();
   const cards = page.locator('.file-card');
   const card = cards.last();
-  const openOptions = { name: 'Open', exact: true };
+  const fileName = await card.locator('strong').innerText();
+  const openOptions = { name: `Open preview of ${fileName}`, exact: true };
   const open = card.getByRole('button', openOptions);
   await open.click();
-  const previewOptions = { name: 'File preview', exact: true };
+  const previewOptions = { name: fileName, exact: true };
   const preview = page.getByRole('dialog', previewOptions);
   const ready = preview.getByText('Preview ready', savedOptions);
   await ready.waitFor();

@@ -1,64 +1,81 @@
 # Terminal output masking
 
-Journey on a fresh dev stack: NOT RUN
+Journey on a fresh dev stack: PASS
 
-Two fresh startups reached the core browser check. The second retained the original
-failure: the joined member's computer never became Ready. Kubernetes refused all
-three computer pods. The admission policy requires a `16Mi` limit for every
-memory-backed volume, but the checked template's `web` volume has an `8Mi` limit.
-The policy and this template limit are unchanged from `origin/main`.
+On 6 December 2026, an ordinary member asked their assistant to print a dummy API
+key, bearer token and session secret in its terminal. The computer view and a saved
+screenshot showed `[hidden]` in place of the values. Both showed the plain note,
+“Some output is hidden to protect secrets.” Ordinary output stayed readable.
 
-The refusing guard was `opencrane-dev-1-computer-pod`. No guard, deadline or
-admission rule was changed. The focused member journey, both viewport checks and
-saved screenshots remain NOT RUN. This capability still needs live qualification.
+The run used fresh secondary slot 1, source
+`84f64e9a8c1a81402a2714c0d6b01c5afff22822`, rebased onto `a23892bf7`.
+The computer image was
+`sha256:b975a117a9525312ab72eb6aac785c7488424a8f33685958ab65dcda78e6e39a`.
+Only the screenshot preview selectors in the journey harness changed during the run.
+The free model stand-in ran the real terminal command. No real credential was
+printed or real model used; spent 0 cents.
 
 ## Fresh-stack steps
 
 1. PASS: waited for slot 1 to be free and load to stay below six for five minutes.
-   The combined resource waits took 111 minutes and 44 seconds. Slot 2 is the live
-   pilot and was excluded throughout.
-2. PASS: claimed slot 1 and ran `infra/dev-stack/up.sh --fresh --id 1` on each attempt.
-   Ownership setup, managed free-provider setup and website readiness passed.
-3. FAIL: the core browser check timed out waiting for the joined member's computer
-   to become Ready. The second attempt retained six pod-admission refusal events
-   for three computer claims. No computer pod was created.
-4. NOT RUN: send the terminal request as a member, watch its output at 1280 and
-   390 px, save and reopen screenshots, and check signed-out viewer refusal.
-5. PASS: copied startup and service logs before both teardowns. The second attempt
-   also retained the original core error, pod list and Kubernetes events. There
-   were no computer-pod logs to collect on that attempt because admission refused
-   the pods.
-6. PASS: `infra/dev-stack/down.sh --id 1` exited zero after both attempts. Slot 1
-   reported free afterwards. No real model was used; spent 0 cents.
+   Slot 2, the live pilot, was excluded throughout.
+2. PASS: claimed slot 1 explicitly and ran `up.sh --fresh --id 1` and
+   `status.sh --id 1`. All three computers became Ready. The standard startup
+   browser, live-view, upload, suspension, access and replay checks passed.
+3. PASS: signed in as the ordinary member and opened their own assistant chat.
+   Sent the terminal request at 1280 px and again at 390 px on the same stack.
+4. PASS: inspected the computer view at both widths. The API key, bearer token and
+   session secret were hidden. The protection note and ordinary output were readable.
+5. PASS: saved a screenshot through the computer view, reloaded the chat and opened
+   its preview at each width. Inspected both previews and confirmed the same masking.
+6. PASS: a signed-out computer-view request returned HTTP 403.
+7. PASS: copied screenshots and service logs before teardown. Ran `down.sh --id 1`;
+   slot 1 reported free afterwards. Slot 2 and the owner stack were untouched.
 
-The first attempt's browser cleanup error hid its original failure. Its retained
-event summary also has three computer claims, but its original cause is unconfirmed.
-Its runner did not collect pod logs. The new computer image was absent from the
-Kubernetes node's image list after that attempt; a direct pull succeeded. This
-did not resolve the second attempt's admission refusal.
+| Width | Computer view | Saved screenshot after reload |
+| --- | --- | --- |
+| 1280 px | [Masked output](completed-view-1280.png) | [Saved preview](saved-screenshot-1280.png) |
+| 390 px | [Masked output](completed-view-390.png) | [Saved preview](saved-screenshot-390.png) |
 
-Raw files stay outside the repository. The two attempt folders retain
-`startup.log`, `failure.log`, `last-error.log`, `server.log`, `computers.log`,
-`qualification-failure.log` and `teardown.log`. The second also retains
-`journey-error.log`, `pods.json` and `events.json`. The image pull record is
-`computer-pull.log`. Temporary error-capture code was removed after diagnosis.
+The phone computer view uses its actual-size zoom. It shows the protected values
+and ordinary first line; its viewport crops the lower terminal lines. The saved
+preview shows the whole desktop, including the ordinary final line.
+[Browser results](results.json) record captures and the signed-out refusal;
+visual inspection supplies the masking verdict.
+
+## Harness retry
+
+The first focused attempt reached the masked 1280 px view and saved its screenshot.
+It then timed out looking for an `Open` button. Screenshot cards use `Open preview`
+and the file name labels their dialog. The harness now uses those existing names.
+The observed failing attempt preceded this small selector correction. The retry
+passed on the same stack. No product code, guard, timeout or assertion was weakened.
+Startup and service logs were copied before the retry and before teardown.
+
+Raw logs remain outside the repository: `startup.log`, `masking-journey.log`,
+`server.log`, `computers.log`, `dispatcher.log` and `teardown.log`. The first harness
+attempt and its failure screenshot are retained separately there.
 
 ## Source checks
 
-PASS: 53 focused tests twice against the installed image, typecheck, event catalogue
-(179 types), Knip, changed-file ESLint, Markdown and changelog checks. The package
-licence check accepts all 400 computer components and 104 installed notices. The
-installed source matches the checkout. Removing the executor's process identity
-check fails its targeted test; the check was restored afterwards.
-[Small check record](checks.json).
+- PASS: 49 focused terminal tests twice against the pinned installed image.
+- PASS: 59 CI grouping and real Docker context tests twice; nine model fixture
+  tests twice; four package image source checks twice.
+- PASS: workspace, package and dev-stack typecheck, event catalogue (179 types),
+  Knip, changelog, Markdown, changed-file ESLint and package licence checks.
+- NOT RUN: web tests and build; this branch changes no web source.
+- NOT RUN: a full saved application image layer check; no application image was
+  built in this task. The four source checks and real Docker context checks passed.
 
-The native fixture verifies live and final output, logs, reports, an unfinished final
-line and a desktop PNG. It covers inherited and literal session values, provider
-keys, bearer tokens, JWTs, private keys, binary data and oversized lines.
-[Installed-image fixture screenshot](native-fixture.png) is fixture evidence; it is
-not a fresh-stack journey screenshot.
+The initial terminal test command used a cluster-only registry hostname from the
+host. Its three Docker cases could not start. Selecting the same digest from the
+local image store resolved the harness error; both prepared runs passed.
+An initial image-layer command lacked its required saved archive. The four source
+checks passed when selected explicitly; saved-image checks remain NOT RUN.
 
-An earlier full image-build wrapper failed its MCP wire checks R2 and R7. The same
-checks fail with untouched `origin/main` source. The final direct image build,
-installed-source check and terminal tests pass. Raw records: `initial-image-build.log`,
-`codex-wire-initial.json`, `codex-wire-baseline.json` and `source-build.log`.
+[Earlier check record](checks.json) and [CI fix receipt](fix-round-1.md) retain the
+previous work. Earlier fresh starts were refused by a volume-size admission rule;
+the main-branch fix included by this rebase cleared that refusal. Earlier MCP wire
+probes R2 and R7 failed with both branch and unchanged main source; this task did not
+repeat or change them. The [installed-image fixture](native-fixture.png) is separate
+from the fresh-stack browser evidence above.
