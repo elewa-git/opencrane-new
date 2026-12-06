@@ -5,7 +5,8 @@ type RefusalReason = 'access_check_expired' | 'access_changed' | 'access_unavail
   | 'preparation_expired' | 'turn_mismatch' | 'thread_mismatch' | 'turn_ended'
   | 'computer_control_pending' | 'tool_policy_refused' | 'tool_configuration_refused'
   | 'memory_context_unavailable' | 'unexpected_error' | 'dependencies_unavailable'
-  | 'start_replayed' | 'computer_mismatch';
+  | 'start_replayed' | 'computer_mismatch' | 'event_read_expired' | 'permissions_pending'
+  | 'access_refused' | 'projection_unavailable' | 'memory_changed' | 'operation_timed_out';
 const safeReasons = new Map<string, RefusalReason>([
   ['Authority snapshot expired', 'access_check_expired'],
   ['Authority changed', 'access_changed'],
@@ -21,6 +22,12 @@ const safeReasons = new Map<string, RefusalReason>([
   ['Initial Memory dependencies unavailable', 'dependencies_unavailable'],
   ['Initial Memory start replayed', 'start_replayed'],
   ['Initial Memory computer mismatch', 'computer_mismatch'],
+  ['Event read aborted', 'event_read_expired'],
+  ['timeout', 'operation_timed_out'],
+  ['IAM projection behind', 'permissions_pending'],
+  ['Current authority refused', 'access_refused'],
+  ['Memory unavailable', 'projection_unavailable'],
+  ['Memory changed during preview', 'memory_changed'],
 ]);
 
 function safeReason(error: unknown): RefusalReason {
