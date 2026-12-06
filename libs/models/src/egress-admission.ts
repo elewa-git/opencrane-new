@@ -70,7 +70,7 @@ export function requireEgressTurn(started: Record<string, unknown>, assistantKin
   const executionMode = started['executionMode'];
   // Allow personal Memory work through the ordinary domain and Activity checks.
   // Read the assistant kind from saved history; a turn token cannot prove it.
-  // Keep spending-root work, including routines, outside this personal Memory allowance.
+  // Keep turns with a shared spending allowance, including routines, outside this exception.
   const personalMemory = executionMode === 'restricted' && assistantKind === 'personal'
     && started['rootId'] === undefined;
   if (started['task'] !== 'chat_turn' || started['sharingClass'] !== undefined
