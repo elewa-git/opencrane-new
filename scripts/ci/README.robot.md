@@ -52,7 +52,9 @@ checks keep their separate steps in the checks job.
 `dev-stack-tests.test.mjs` discovers every `.test.ts`, `.test.mjs` and `.test.js`
 file under `infra/dev-stack/`, including subfolders. It checks literal file paths
 in the workflow's Node test commands. Missing files fail with their paths.
-Its `excludedTests` object holds any exclusions and their reasons; it is empty.
+Its `excludedTests` object holds exclusions and their reasons.
+`terminal-masking-journey.test.ts` needs a claimed fresh dev stack and its private
+sign-in settings, so it runs separately from CI.
 The check rejects empty reasons, removed files and exclusions that also run in CI.
 Computed paths and shell globs are not counted as explicit test selection.
 

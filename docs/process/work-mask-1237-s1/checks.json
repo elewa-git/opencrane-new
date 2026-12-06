@@ -39,5 +39,19 @@
     "cause": "The unchanged policy requires 16Mi for the web memory volume; the checked template uses 8Mi. Both values are present on origin/main.",
     "teardown": "PASS: both attempts exited zero and slot 1 reported free",
     "spentCents": 0
+  },
+  "ciFixRound1": {
+    "groupingAndContextRuns": 2,
+    "groupingAndContextTestsPerRun": 59,
+    "journey": "NOT RUN: deferred by owner instruction",
+    "main": "PASS: fetched main is already the branch base",
+    "focusedTestRuns": 2,
+    "focusedTestsPerRun": 88,
+    "typecheck": "PASS",
+    "events": "PASS: 179 types",
+    "knip": "PASS",
+    "changelog": "PASS",
+    "markdown": "PASS",
+    "eslint": "PASS: grouping file; infrastructure test excluded by repository configuration"
   }
 }
