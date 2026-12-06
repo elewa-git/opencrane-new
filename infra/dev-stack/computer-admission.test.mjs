@@ -29,20 +29,25 @@ function admitsVolumes(pod) {
   return runInNewContext(presenceExpression, context);
 }
 
-test('the generated volume rule accepts the real template pod', function acceptsTemplate() {
+function acceptsTemplate() {
   assert.equal(admitsVolumes(template.spec.podTemplate.spec), true);
-});
+}
 
-test('the generated volume rule refuses a different limit for each memory folder',
-  function refusesChangedLimits() {
-    for (const volume of template.spec.podTemplate.spec.volumes) {
-      if (volume.emptyDir.medium !== 'Memory') continue;
-      const pod = structuredClone(template.spec.podTemplate.spec);
-      function hasName(candidate) {
-        return candidate.name === volume.name;
-      }
-      const changedVolume = pod.volumes.find(hasName);
-      changedVolume.emptyDir.sizeLimit = '32Mi';
-      assert.equal(admitsVolumes(pod), false, volume.name);
+function refusesChangedLimits() {
+  for (const volume of template.spec.podTemplate.spec.volumes) {
+    if (volume.emptyDir.medium !== 'Memory') {
+      continue;
     }
-  });
+    const pod = structuredClone(template.spec.podTemplate.spec);
+    function hasName(candidate) {
+      return candidate.name === volume.name;
+    }
+    const changedVolume = pod.volumes.find(hasName);
+    changedVolume.emptyDir.sizeLimit = '32Mi';
+    assert.equal(admitsVolumes(pod), false, volume.name);
+  }
+}
+
+test('the generated volume rule accepts the real template pod', acceptsTemplate);
+test('the generated volume rule refuses a different limit for each memory folder',
+  refusesChangedLimits);
