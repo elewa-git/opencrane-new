@@ -314,3 +314,37 @@ async function reportsPrivateExitAfterStop() {
 }
 it('reports one private process exit after Stop without ending another session',
   reportsPrivateExitAfterStop);
+
+async function refusesLatePersonalMemoryOutput() {
+  const test = await fixture();
+  try {
+    const turn = { type: 'turn', id: 'personal', conversationId: 'personal',
+      assistantId: 'assistant', requesterId: 'alice', assistantKind: 'personal',
+      executionMode: 'restricted', text: 'Hello', token: 'initial',
+      expiresAt: Date.now() + 60_000 };
+    test.send(turn);
+    function started() {
+      expect(test.calls).toContain('turn/start:thread-1');
+    }
+    await vi.waitFor(started);
+    output(test, 'thread-1', 'personal-before-withdrawal');
+    await test.flush();
+    const stop = { type: 'stop', turnId: 'personal', conversationId: 'personal',
+      threadId: 'thread-1' };
+    test.send(stop);
+    await test.flush();
+    test.frames.length = 0;
+    output(test, 'thread-1', 'personal-after-withdrawal');
+    test.send({ type: 'resume', since: 0 });
+    await test.flush();
+    const frames = JSON.stringify(test.frames);
+    expect(frames).not.toContain('personal-before-withdrawal');
+    expect(frames).not.toContain('personal-after-withdrawal');
+    const disk = readFileSync(test.driver.journal, 'utf8');
+    expect(disk).not.toContain('personal-before-withdrawal');
+    expect(disk).not.toContain('personal-after-withdrawal');
+  } finally {
+    await test.close();
+  }
+}
+it('refuses late personal Memory output after withdrawal', refusesLatePersonalMemoryOutput);
