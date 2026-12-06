@@ -1,5 +1,6 @@
 const hidden = '[hidden]';
 const maximumLineLength = 4096;
+const literalAssignment = /\b([A-Za-z_][A-Za-z0-9_]*)=(?:'([^']*)'|"([^"$`\\]*)"|([^\s'"$`\\;|&<>()]+))/gu;
 const secretName = /secret|token|password|credential|key/iu;
 const providerPrefixes = [
   'sk-(?:proj-|svcacct-|ant-api\\d+-)?', 'gh[pousr]_', 'github_pat_', 'AIza',
@@ -38,19 +39,30 @@ export function terminalSecretEnvironment(environment: NodeJS.ProcessEnv): NodeJ
   return secrets;
 }
 
-function environmentSecrets(environment: NodeJS.ProcessEnv): string[] {
+function addSecretParts(secrets: Set<string>, value: string): void {
+  // Hide each part of a multiline value before any of its lines can be published.
+  const parts = value.split(/\r?\n/u);
+  for (const part of parts) {
+    if (part) {
+      secrets.add(part);
+    }
+  }
+}
+
+function environmentSecrets(environment: NodeJS.ProcessEnv, command: string): string[] {
   const secrets = new Set<string>();
   const secretEnvironment = terminalSecretEnvironment(environment);
   for (const value of Object.values(secretEnvironment)) {
-    if (!value) {
-      continue;
+    if (value) {
+      addSecretParts(secrets, value);
     }
-    // Hide each part of a multiline value before any of its lines can be published.
-    const parts = value.split(/\r?\n/u);
-    for (const part of parts) {
-      if (part) {
-        secrets.add(part);
-      }
+  }
+  // Include literal secret assignments known before a shell starts, without evaluating shell code.
+  for (const assignment of command.matchAll(literalAssignment)) {
+    const name = assignment[1] ?? '';
+    if (secretName.test(name)) {
+      const value = assignment[2] ?? assignment[3] ?? assignment[4] ?? '';
+      addSecretParts(secrets, value);
     }
   }
   const values = Array.from(secrets);
@@ -66,8 +78,8 @@ class TerminalOutputFilter {
   private markerTail = '';
   private readonly secrets: string[];
 
-  constructor(environment: NodeJS.ProcessEnv) {
-    this.secrets = environmentSecrets(environment);
+  constructor(secrets: string[]) {
+    this.secrets = secrets;
   }
 
   private mask(line: string): string {
@@ -80,9 +92,9 @@ class TerminalOutputFilter {
     if (hasBinaryData(line)) {
       return '[Binary output hidden]';
     }
-    let masked = line.replace(providerKey, hidden);
-    masked = masked.replace(bearerToken, hidden);
+    let masked = line.replace(bearerToken, hidden);
     masked = masked.replace(jwt, hidden);
+    masked = masked.replace(providerKey, hidden);
     for (const secret of this.secrets) {
       masked = masked.replaceAll(secret, hidden);
     }
@@ -100,6 +112,11 @@ class TerminalOutputFilter {
     }
     // Keep enough to recognise a marker split between chunks, even on a discarded long line.
     this.markerTail = text.slice(-80);
+  }
+
+  maskSnapshot(text: string): string {
+    const filter = new TerminalOutputFilter(this.secrets);
+    return filter.append(text, true);
   }
 
   append(text: string, complete = false): string {
@@ -130,8 +147,9 @@ class TerminalOutputFilter {
   }
 }
 
-export function terminalOutputFilter(environment: NodeJS.ProcessEnv = process.env) {
-  return new TerminalOutputFilter(environment);
+export function terminalOutputFilter(environment: NodeJS.ProcessEnv = process.env, command = '') {
+  const secrets = environmentSecrets(environment, command);
+  return new TerminalOutputFilter(secrets);
 }
 
 export function maskTerminalOutput(text: string, environment: NodeJS.ProcessEnv = process.env) {

@@ -1245,13 +1245,20 @@ before updating the desktop. File helpers without a native tool-call id are igno
 The shared filter masks exact values from environment names containing key, token,
 secret, password or credential, ignoring empty values. The supervisor passes these
 values to the trusted bridge for the same check on native deltas and final output;
-the agent and shell keep their existing separate, limited environments. Multiline values are
+the agent and shell keep their existing separate, limited environments. Literal
+secret assignments in a command are checked too, before output arrives. This
+covers unquoted values and quoted values with no shell expansion. The filter does
+not evaluate shell code or discover a value calculated inside a running program.
+Multiline values are
 hidden one non-empty line at a time. Fixed patterns cover OpenAI, Anthropic, Google,
 GitHub, AWS, Slack, Stripe, Groq, Hugging Face, Replicate and Perplexity key prefixes,
 Bearer tokens, JWTs and PEM private-key blocks. A private-key block stays hidden
 until its closing marker, even across chunks or very long lines.
-Unfinished stdout and stderr lines are held separately until a newline. Native final
-output or command completion also releases a checked final line. Lines over 4,096
+Unfinished stdout and stderr lines are held separately until a newline. Process closure
+also releases a checked final line. Its frame is sent immediately before native
+command completion. The view keeps these executor snapshots instead of replacing
+them with native final text, which may already have lost a secret’s beginning.
+Commands without an executor snapshot check their final native output instead. Lines over 4,096
 UTF-16 code units and lines with binary control characters or invalid UTF-8 are
 replaced. Ordinary completed lines are unchanged. Filtering happens before output
 trimming, so a discarded beginning cannot expose the rest of a key. No output text

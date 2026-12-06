@@ -62,14 +62,15 @@ class TerminalMirror {
       }
     }
     const command = { id, command: commandActivityLabel(text), output: '', result: 'Running' };
+    const filter = terminalOutputFilter(process.env, text);
+    this.filters.set(command, filter);
     const savedOutput = this.snapshots.get(`${input.id}:${id}`);
     if (savedOutput !== undefined) {
-      command.output = savedOutput;
+      command.output = this.maskedOutput(command, savedOutput);
       this.executorCommands.add(command);
     }
     const run = { turnId: input.id, startedAt: performance.now() };
     this.runs.set(command, run);
-    this.filters.set(command, terminalOutputFilter());
     this.commands.push(command);
     if (this.commands.length > terminalCommandLimit) {
       this.commands.shift();
@@ -128,8 +129,9 @@ class TerminalMirror {
     }
     if (method === 'item/completed') {
       const output = item['aggregatedOutput'];
-      if (typeof output === 'string') {
-        command.output = outputTail(maskTerminalOutput(output));
+      // Keep the executor's checked output; native final text may have lost a secret's prefix.
+      if (typeof output === 'string' && !this.executorCommands.has(command)) {
+        command.output = this.maskedOutput(command, output);
       } else {
         this.flush(command);
       }
@@ -181,11 +183,17 @@ class TerminalMirror {
         || !runningCommand(command)) {
         continue;
       }
-      command.output = output;
+      command.output = this.maskedOutput(command, params['output']);
       this.executorCommands.add(command);
       this.changed();
       return;
     }
+  }
+
+  private maskedOutput(command: TerminalCommand, output: string): string {
+    const filter = this.filters.get(command);
+    const masked = filter?.maskSnapshot(output) ?? '[Output hidden]';
+    return outputTail(masked);
   }
 
   private flush(command: TerminalCommand): void {

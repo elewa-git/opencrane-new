@@ -208,9 +208,9 @@ if (process.argv[2] === 'connect' || process.argv[2] === 'connect-host') {
     rmSync(`/run/executor/${name}.sock`, { force: true });
   }
   for (const name of ['control', 'app']) rmSync(`/run/codex/${name}.sock`, { force: true });
-  let publishOutput: ((batch: ExecutorOutputBatch) => void) | undefined;
-  function publish(batch: ExecutorOutputBatch) {
-    publishOutput?.(batch);
+  let publishOutput: ((batch: ExecutorOutputBatch, immediate?: boolean) => void) | undefined;
+  function publish(batch: ExecutorOutputBatch, immediate = false) {
+    publishOutput?.(batch, immediate);
   }
   const secretEnvironment = terminalSecretEnvironment(process.env);
   const bridgeEnvironment = {
