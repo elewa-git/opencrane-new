@@ -13,6 +13,7 @@ import { memberDirectorySchema } from '@opencrane/protocol';
 import { buildServer } from '../src/server.ts';
 import type { JoinResult, JoinStore } from '../src/members/join.ts';
 import { testAuthConfig, tamperCookie } from './support/test-auth-config.ts';
+import { failOnRepeatedReceiptRead } from './support/member-receipts.ts';
 
 const config = testAuthConfig({ expectedOrgId: 'org-acme',
   extraIdentities: [{ issuer: 'https://idp.example.test', subject: 'idp-owner' }] });
@@ -343,7 +344,7 @@ async function readsAsNewOwner() {
     const waitingForPermission = await reader.read('/api/members');
     expect(waitingForPermission.statusCode).toBe(425);
     expect(waitingForPermission.json()).toEqual({ status: 'access_applying' });
-    const ownership = await saveOwnershipSeed(firstOwnerId);
+    const ownership = await saveOwnershipSeed([firstOwnerId]);
     await reader.applyMember(firstOwnerId);
     const waitingForOwnership = await reader.read('/api/members');
     expect(waitingForOwnership.statusCode).toBe(425);
@@ -373,7 +374,7 @@ async function waitsForOwnershipSavedDuringRead() {
       if (filter === 'ownership-acme' && !saving) {
         // Save ownership after this read has seen the empty stream.
         saving = true;
-        ownership = await saveOwnershipSeed(firstOwnerId);
+        ownership = await saveOwnershipSeed([firstOwnerId]);
       }
     }
 
@@ -511,7 +512,7 @@ function expectReceiptOutage(response: Awaited<ReturnType<FastifyInstance['injec
 async function checksFirstOwnerReceiptOutage() {
   vi.stubEnv('LOG_LEVEL', 'error');
   await saveFirstOwner();
-  const ownership = await saveOwnershipSeed(firstOwnerId);
+  const ownership = await saveOwnershipSeed([firstOwnerId]);
   const reader = await memberReader();
   try {
     await reader.applyMember(firstOwnerId);
@@ -532,11 +533,12 @@ async function checksFirstOwnerReceiptOutage() {
   }
 }
 
-async function saveOwnershipSeed(ownerId: string) {
+async function saveOwnershipSeed(ownerIds: string[]) {
   const raw = event('ownership-seed-acme', 'ownership-acme', 'ownership.seeded');
-  const data = { ownerIds: [ownerId] };
+  const data = { ownerIds };
   const saved = { ...raw, silo: 'acme', data };
-  const result = await nats.store.append({ event: saved, expectedSequence: 0 });
+  const command = { event: saved, expectedSequence: 0 };
+  const result = await nats.store.append(command);
   expect(result.status).toBe('appended');
   return saved;
 }
@@ -545,7 +547,7 @@ async function checksIndependentOwnershipReceipt() {
   const reader = await joinedReader('admin');
   try {
     await runner.run(members);
-    await saveOwnershipSeed('admin');
+    await saveOwnershipSeed(['admin']);
     const applying = await reader.read('/api/members');
     expect(applying.statusCode).toBe(425);
     expect(applying.json()).toEqual({ status: 'access_applying' });
@@ -553,6 +555,57 @@ async function checksIndependentOwnershipReceipt() {
     const directory = await reader.read('/api/members');
     expect(directory.statusCode).toBe(503);
     expect(directory.json()).toEqual({ status: 'unavailable' });
+  } finally {
+    await reader.close();
+  }
+}
+
+async function checksNonSeedOwnershipAfterFirstClaim() {
+  await saveFirstOwner();
+  const otherOwner = { memberId: 'another-owner', displayName: 'Other owner',
+    email: 'other-owner@example.test', role: 'owner' };
+  await saveMemberEvent('another-owner', 'member.joined', otherOwner);
+  const seed = await saveOwnershipSeed([firstOwnerId, 'another-owner']);
+  const reader = await memberReader();
+  try {
+    await reader.applyMember(firstOwnerId);
+    await reader.applyMember('another-owner');
+    await reader.apply(seed);
+    const raw = event('later-ownership', 'ownership-acme', 'ownership.stepped_down');
+    const data = { memberId: firstOwnerId };
+    const saved = { ...raw, silo: 'acme', data };
+    const expectedSequence = await nats.store.head('ownership-acme');
+    const command = { event: saved, expectedSequence };
+    const appended = await nats.store.append(command);
+    expect(appended.status).toBe('appended');
+
+    const response = await reader.read('/api/members');
+    expect(response.statusCode).toBe(503);
+    expect(response.json()).toEqual({ status: 'unavailable' });
+    await reader.apply(saved);
+    const ready = await reader.read('/api/members');
+    expect(ready.statusCode).toBe(200);
+  } finally {
+    await reader.close();
+  }
+}
+
+async function readsAdmissionReceiptOnce() {
+  await saveFirstOwner();
+  const seed = await saveOwnershipSeed([firstOwnerId]);
+  const reader = await memberReader();
+  try {
+    await reader.applyMember(firstOwnerId);
+    await reader.apply(seed);
+    const claims = await history(firstOwnerId);
+    const claimId = claims[0]!.event.id;
+    const receiptOptions = { authorisation: reader.authorisation, eventId: claimId };
+    const admissionReceipts = failOnRepeatedReceiptRead(receiptOptions);
+    const response = await reader.read('/api/members');
+    expect(response.statusCode).toBe(200);
+    expect(admissionReceipts.count()).toBe(1);
+    const directory = memberDirectorySchema.parse(response.json());
+    expect(directory.permissions.invite).toBe(true);
   } finally {
     await reader.close();
   }
@@ -592,6 +645,9 @@ function firstMemberReads() {
   it('checks a separate ownership receipt after confirming the join receipt',
     checksIndependentOwnershipReceipt);
   it('checks live permission even after the join receipt is present', checksLivePermissionAfterJoinReceipt);
+  it('does not treat a later ownership change as first-owner setup',
+    checksNonSeedOwnershipAfterFirstClaim);
+  it('reads the admission receipt once even if a second read would fail', readsAdmissionReceiptOnce);
   it('lets the first owner wait for their saved claim and then open People', readsAsNewOwner);
   it('lets the first owner wait when ownership is saved during the read',
     waitsForOwnershipSavedDuringRead);

@@ -14,6 +14,7 @@ import { createLogger } from '@opencrane/observability';
 import { connectMemberFeed, members, pgDb, ProjectionRunner } from '@opencrane/projections';
 import { buildServer } from '../src/server.ts';
 import { testAuthConfig } from './support/test-auth-config.ts';
+import { firstInvitation as invitation } from './support/first-owner.ts';
 
 vi.mock('node:crypto', { spy: true });
 
@@ -60,15 +61,6 @@ it('claims the first owner with one durable event and no token in history', asyn
   expect(JSON.stringify(rows)).not.toContain(token);
 });
 
-const invitation = {
-  memberId: '67136e46-5d58-4b94-9519-0348e28c1eee',
-  commandId: 'first-invitation',
-  email: 'guest@example.test',
-  role: 'member',
-  expectedSequence: 0,
-  personalAssistant: 'none',
-};
-
 function invite(identity: SessionData) {
   const headers = {
     origin: 'https://app.example.test',
@@ -86,6 +78,7 @@ async function waitsForClaim(dependency: ApplyingDependency) {
   const feed = await connectMemberFeed(String(dbs.queue.options.connectionString));
   const binding = await createStore(fga.apiUrl, 'test');
   const auth = memberAuthorisation(binding);
+  const receiptReads = vi.spyOn(auth, 'checkApplied');
   const runner = new ProjectionRunner(db, nats.store, createLogger('claim-invite-test'));
   const waiting = Promise.withResolvers<string>();
   function writeLog(line: string) {
@@ -109,8 +102,15 @@ async function waitsForClaim(dependency: ApplyingDependency) {
       await auth.handler.handle(ownership[0]!.event, db);
     }
 
-    const pending = invite(session).then(invitationStatus);
+    const injection = invite(session);
+    const pending = injection.then(invitationStatus);
     expect(await Promise.race([pending, waiting.promise])).toBe(dependency);
+    if (dependency === 'openfga') {
+      const claim = await history(nats.store, 'member-bootstrap-owner', 'test');
+      const ownership = await history(nats.store, 'ownership-test', 'test');
+      expect(receiptReads).toHaveBeenCalledWith(claim[0]!.event.id);
+      expect(receiptReads).toHaveBeenCalledWith(ownership[0]!.event.id);
+    }
     const refused = await invite({ ...session, sub: 'another-account' });
     expect(refused.statusCode).toBe(403);
     expect(await history(nats.store, `member-${invitation.memberId}`, 'test')).toEqual([]);
