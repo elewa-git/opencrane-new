@@ -2,6 +2,7 @@ import { spawnSync } from 'node:child_process';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
+import { setTimeout as delay } from 'node:timers/promises';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import * as crypto from 'node:crypto';
 import { encodeSession, type SessionData } from '@opencrane/auth';
@@ -86,9 +87,14 @@ async function waitsForClaim(dependency: ApplyingDependency) {
   const feed = await connectMemberFeed(String(dbs.queue.options.connectionString));
   const binding = await createStore(fga.apiUrl, 'test');
   const auth = memberAuthorisation(binding);
+  const receiptReads = vi.spyOn(auth, 'checkApplied');
   const runner = new ProjectionRunner(db, nats.store, createLogger('claim-invite-test'));
   const waiting = Promise.withResolvers<string>();
+  const accessWaitLogs: string[] = [];
   function writeLog(line: string) {
+    if (line.includes('First-owner invitation access is still being applied')) {
+      accessWaitLogs.push(line);
+    }
     if (line.includes(`"dependency":"${dependency}"`)) waiting.resolve(dependency);
   }
   try {
@@ -111,6 +117,14 @@ async function waitsForClaim(dependency: ApplyingDependency) {
 
     const pending = invite(session).then(invitationStatus);
     expect(await Promise.race([pending, waiting.promise])).toBe(dependency);
+    await delay(350);
+    expect(accessWaitLogs).toHaveLength(1);
+    if (dependency === 'openfga') {
+      const claim = await history(nats.store, 'member-bootstrap-owner', 'test');
+      const ownership = await history(nats.store, 'ownership-test', 'test');
+      expect(receiptReads).toHaveBeenCalledWith(claim[0]!.event.id);
+      expect(receiptReads).toHaveBeenCalledWith(ownership[0]!.event.id);
+    }
     const refused = await invite({ ...session, sub: 'another-account' });
     expect(refused.statusCode).toBe(403);
     expect(await history(nats.store, `member-${invitation.memberId}`, 'test')).toEqual([]);

@@ -163,6 +163,12 @@ async function refusesMissingSession() {
   expect(await records()).toEqual([]);
 }
 it('requires an encrypted session', refusesMissingSession);
+
+it('does not expose the claim endpoint to other HTTP methods', async () => {
+  const response = await app.inject({ method: 'GET', url: '/api/silo/claim' });
+  expect(response.statusCode).toBe(404);
+});
+
 async function refusesBodyId() {
   const body = { ...input, memberId: 'someone-else' };
   expect((await request('POST', body)).json()).toMatchObject({ reason: 'identity_mismatch' });
