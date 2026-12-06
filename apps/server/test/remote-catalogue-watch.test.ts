@@ -257,10 +257,12 @@ async function slowMembershipRead() {
     result = 'refused';
   }
   const settled = checking.then(resolved, refused);
-  // Leave the first read pending while the next poll and capture recover.
+  // Check the access hold at the deadline, before waiting for its saved failure record.
+  // Allow that event append to finish before checking the returned refusal.
   await pause(1100);
-  expect(result).toBe('refused');
   expectHeld(setup.watch, 'held');
+  await settled;
+  expect(result).toBe('refused');
   await setup.watch.check();
   setup.watch.requireCurrent('held');
   expect(reader).toHaveBeenCalledTimes(2);
