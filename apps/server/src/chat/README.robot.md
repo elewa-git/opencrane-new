@@ -238,6 +238,11 @@ The initial-memory consumer still saves loaded evidence and checks access before
 Its synchronous release also requires the original live connection and pending attempt.
 An established membership refusal remains decisive. No new event or wire field is added.
 
+`needsPrivateExit` reads the saved assistant kind and shared session settings.
+Completed or failed personal Memory turns close their computer turn immediately.
+Isolated shared and team turns still require `agent.private_exited` before that closure.
+Routine turns keep their separate ending rules. Missing assistant evidence refuses.
+
 The joined fixture uses the production chat sender and supplies saved admission, then runs
 production preparation, the bridge, computer runner, loader, proxy and scripted native
 discovery. That fixture does not call a model or recall facts. The backend fixture below
