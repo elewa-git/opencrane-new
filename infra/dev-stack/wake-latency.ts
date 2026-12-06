@@ -17,6 +17,7 @@ import { chatCommand, chatHistory } from '../../apps/server/src/chat/commands.ts
 import { watchBridges } from '../../apps/server/src/chat/bridge.ts';
 import { catalogueDigest } from '@opencrane/events/mcp-catalogue';
 import { approvalJourneyTool } from './journey-tool-policy.ts';
+import { modelStubHelperFiles } from './model-stub-files.ts';
 
 const run = promisify(execFile);
 const label = process.argv[2] ?? 'before';
@@ -114,7 +115,7 @@ try {
   // A separate labelled Pod is the entire model boundary; it has no provider keys or forwarding code.
   const stub = (await readFile('infra/dev-stack/model-stub.ts', 'utf8')).replace("Number(process.env['MODEL_STUB_PORT'] ?? process.env['STUB_PORT'] ?? 43003), '127.0.0.1'", "3000, '0.0.0.0'");
   const data: Record<string, string> = { 'stub.ts': stub };
-  for (const helper of ['file-sharing-model.ts', 'exec-tool-call.ts']) {
+  for (const helper of modelStubHelperFiles) {
     data[helper] = await readFile(`infra/dev-stack/${helper}`, 'utf8');
   }
   const modelStubConfig = {

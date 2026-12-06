@@ -52,6 +52,18 @@
     "knip": "PASS",
     "changelog": "PASS",
     "markdown": "PASS",
-    "eslint": "PASS: grouping file; infrastructure test excluded by repository configuration"
+    "eslint": "PASS: grouping file; infrastructure test excluded by repository configuration",
+    "wakeFixture": {
+      "reproduced": "PASS: fetch failed before the missing helper was copied",
+      "testRuns": 2,
+      "testsPerRun": 9,
+      "sharedFileList": "model-stub-files.ts"
+    },
+    "imageLayerSourceChecks": {
+      "reproduced": "PASS: narrow allow-list refused the terminal helper",
+      "testRuns": 2,
+      "testsPerRun": 4,
+      "savedImageLayers": "NOT RUN: no full application image was built"
+    }
   }
 }

@@ -92,7 +92,9 @@ copies them into that folder through a real shell call. Normal scanning and acce
 checks decide whether they become chat files. These examples check transport and
 browser behaviour; they do not qualify a real model's writing or judgement.
 The file and link examples share `exec-tool-call.ts` to call the real computer.
-The wake fixture includes both helpers needed for an ordinary stand-in reply.
+The wake fixture and its test share `model-stub-files.ts`. Its file list includes
+the file example, exec-call builder and terminal masking example needed for an
+ordinary stand-in reply.
 With a fresh claimed slot 1 running, `DEV_STACK_ID=1 nice -n 10 xvfb-run --auto-servernum node
 --experimental-strip-types infra/dev-stack/file-sharing-journey.ts` checks both widths through Playwright.
 It uses headed Chromium on an isolated virtual display and waits for its PDF viewer
