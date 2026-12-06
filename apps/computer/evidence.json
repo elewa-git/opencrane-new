@@ -1,6 +1,6 @@
 {
   "date": "2026-12-06",
-  "status": "PARTIAL: image build, source, licences and terminal tests pass; existing MCP probes fail; fresh journey pending",
+  "status": "PARTIAL: image build, source, licences and terminal tests pass; existing MCP probes fail; fresh journey blocked by unchanged admission policy",
   "sourceCommit": "8b7f81fff44958272f8f6f6fcd2afe6b4f0e55f3",
   "image": "k3d-ocn-registry:5000/opencrane/computer@sha256:b975a117a9525312ab72eb6aac785c7488424a8f33685958ab65dcda78e6e39a",
   "releaseDigest": "sha256:b975a117a9525312ab72eb6aac785c7488424a8f33685958ab65dcda78e6e39a",
