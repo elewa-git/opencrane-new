@@ -1,3 +1,4 @@
+import { terminalMaskingExample } from './terminal-masking-example.ts';
 import { execToolCall } from './exec-tool-call.ts';
 
 const deckPrompt = 'make a short slide deck introducing yourself';
@@ -55,6 +56,9 @@ export function fileSharingExample(prompt: string, request: unknown, hasOutput: 
   let command: string;
   let text: string;
   const lowerPrompt = prompt.toLowerCase();
+  if (prompt.includes('TERMINAL_MASKING_PROOF')) {
+    return terminalMaskingExample(hasOutput);
+  }
   if (prompt.includes('TERMINAL_MIRROR_PROOF')) {
     command = `python3 -u -c "import time; print('Terminal output is live'); `
       + `time.sleep(5); print('Terminal command finished')"`;

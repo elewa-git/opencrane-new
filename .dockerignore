@@ -26,6 +26,7 @@ infra/dev-stack/*
 !infra/dev-stack/stage-b-model.ts
 !infra/dev-stack/chat-links-model.ts
 !infra/dev-stack/file-sharing-model.ts
+!infra/dev-stack/terminal-masking-example.ts
 !infra/dev-stack/exec-tool-call.ts
 !infra/dev-stack/secondary-models.ts
 !infra/dev-stack/journey-guard.ts

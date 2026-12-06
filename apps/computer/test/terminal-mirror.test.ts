@@ -66,12 +66,12 @@ it('uses the Activity label for unsupported command shapes', usesSafeActivityLab
 function boundsPlainOutput() {
   const test = fixture();
   test.command('item/started');
-  const delta = `${'a'.repeat(20_000)}<script>literal output</script>`;
+  const delta = `${'a'.repeat(20_000)}\n<script>literal output</script>\n`;
   const longOutput = { itemId: 'command', delta };
   test.notify('item/commandExecution/outputDelta', longOutput);
   const output = test.current().commands[0]!.output;
   expect(output.length).toBeLessThan(17_000);
-  expect(output).toContain('Earlier output omitted');
+  expect(output).toContain('[Long line hidden]');
   expect(output).toContain('<script>literal output</script>');
   for (let index = 0; index < 30; index++) {
     const commandIdentity = { id: `command-${index}` };
@@ -79,7 +79,7 @@ function boundsPlainOutput() {
   }
   expect(test.current().commands.length).toBeLessThanOrEqual(12);
 }
-it('bounds output and commands, and keeps unmasked output as plain text', boundsPlainOutput);
+it('bounds unsafe lines and commands, and keeps ordinary output as plain text', boundsPlainOutput);
 
 async function clearsFinishedTurn() {
   const test = fixture();
@@ -105,8 +105,8 @@ it('ends interrupted commands and clears the previous turn on the next command',
 function keepsWholeUnicodeCharacters() {
   const test = fixture();
   test.command('item/started');
-  const tail = 'b'.repeat(16_383);
-  const delta = `${'a'.repeat(1000)}😀${tail}`;
+  const tail = `\n${'b\n'.repeat(8191)}`;
+  const delta = `${'a\n'.repeat(1000)}😀${tail}`;
   const unicodeOutput = { itemId: 'command', delta };
   test.notify('item/commandExecution/outputDelta', unicodeOutput);
   expect(test.current().commands[0]?.output).toBe(`[Earlier output omitted]\n😀${tail}`);
@@ -168,12 +168,12 @@ function matchesOutputToConcurrentTurn(method: string) {
   const startParams = { item };
   const startEvent = { method: 'item/started', params: startParams };
   test.mirror.notification(otherTurn, startEvent);
-  const params = { itemId: 'command', delta: 'second output', output: 'second output' };
+  const params = { itemId: 'command', delta: 'second output\n', output: 'second output\n' };
   const event = { method, params };
   test.mirror.notification(otherTurn, event);
   expect(test.current().commands).toMatchObject([
     { id: 'command', result: 'Running', output: '' },
-    { id: 'command', result: 'Running', output: 'second output' },
+    { id: 'command', result: 'Running', output: 'second output\n' },
   ]);
   const foreignTurn = { ...test.input, id: 'foreign-turn' };
   const foreignParams = { itemId: 'command', delta: 'foreign output', output: 'foreign output' };
@@ -181,7 +181,7 @@ function matchesOutputToConcurrentTurn(method: string) {
   test.mirror.notification(foreignTurn, foreignEvent);
   expect(test.current().commands).toMatchObject([
     { result: 'Running', output: '' },
-    { result: 'Running', output: 'second output' },
+    { result: 'Running', output: 'second output\n' },
   ]);
 }
 it.each(['item/commandExecution/outputDelta', 'item/commandExecution/outputSnapshot'])(

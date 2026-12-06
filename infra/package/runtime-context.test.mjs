@@ -13,7 +13,8 @@ async function includesPrivateProviderStartup() {
   const files = ['infra/package/model-settings.ts', 'infra/package/provider-secrets.mjs',
     'infra/dev-stack/journey-guard.ts', 'infra/dev-stack/model-stub.ts',
     'infra/dev-stack/chat-links-model.ts', 'infra/dev-stack/file-sharing-model.ts',
-    'infra/dev-stack/exec-tool-call.ts', 'infra/package/pilot-memory-history.ts',
+    'infra/dev-stack/exec-tool-call.ts', 'infra/dev-stack/terminal-masking-example.ts',
+    'infra/package/pilot-memory-history.ts',
     'infra/package/pilot-memory-evidence.ts', 'infra/package/memory-restore-check.ts', 'infra/package/scheduled-backup-checkpoints.ts'];
   const dockerfile = join(directory, 'Dockerfile');
   const output = join(directory, 'output');
@@ -63,6 +64,7 @@ async function checksRecursiveRuntimeImports(output) {
   const result = await runChecker();
   assert.match(result.stdout, /PASS .* packaged runtime modules/u);
   const required = ['infra/dev-stack/file-sharing-model.ts', 'infra/dev-stack/exec-tool-call.ts',
+    'infra/dev-stack/terminal-masking-example.ts',
     'infra/package/pilot-memory-history.ts', 'infra/package/pilot-memory-evidence.ts',
     'infra/package/memory-restore-check.ts', 'infra/package/scheduled-backup-checkpoints.ts'];
   for (const file of required) {

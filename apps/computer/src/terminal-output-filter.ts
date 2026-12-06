@@ -1,0 +1,158 @@
+const hidden = '[hidden]';
+const maximumLineLength = 4096;
+const literalAssignment = /\b([A-Za-z_][A-Za-z0-9_]*)=(?:'([^']*)'|"([^"$`\\]*)"|([^\s'"$`\\;|&<>()]+))/gu;
+const secretName = /secret|token|password|credential|key/iu;
+const providerPrefixes = [
+  'sk-(?:proj-|svcacct-|ant-api\\d+-)?', 'gh[pousr]_', 'github_pat_', 'AIza',
+  'xox[baprs]-', '[sr]k_(?:live|test)_', 'gsk_', 'hf_', 'r8_', 'pplx-',
+];
+const providerPrefix = providerPrefixes.join('|');
+const providerValue = `(?:${providerPrefix})[A-Za-z0-9_-]{20,}|(?:AKIA|ASIA)[A-Z0-9]{16}`;
+// Match token boundaries so ordinary names such as mask-terminal stay readable.
+const providerKey = new RegExp(`(?<![A-Za-z0-9_])(?:${providerValue})`, 'gu');
+const bearerToken = /\bbearer[ \t]+[A-Za-z0-9._~+/-]+=*/giu;
+const jwt = /\beyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+/gu;
+const privateKeyMarker = /-----(BEGIN|END) (?:[A-Z0-9]+ )*PRIVATE KEY-----/gu;
+
+function hasBinaryData(line: string): boolean {
+  for (const character of line) {
+    const code = character.charCodeAt(0);
+    if ((code < 32 && code !== 9 && code !== 13) || (code >= 127 && code <= 159)
+      || code === 0xfffd) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function longestFirst(left: string, right: string): number {
+  return right.length - left.length;
+}
+
+export function terminalSecretEnvironment(environment: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
+  const secrets: NodeJS.ProcessEnv = {};
+  for (const [name, value] of Object.entries(environment)) {
+    if (secretName.test(name) && value) {
+      secrets[name] = value;
+    }
+  }
+  return secrets;
+}
+
+function addSecretParts(secrets: Set<string>, value: string): void {
+  // Hide each part of a multiline value before any of its lines can be published.
+  const parts = value.split(/\r?\n/u);
+  for (const part of parts) {
+    if (part) {
+      secrets.add(part);
+    }
+  }
+}
+
+function environmentSecrets(environment: NodeJS.ProcessEnv, command: string): string[] {
+  const secrets = new Set<string>();
+  const secretEnvironment = terminalSecretEnvironment(environment);
+  for (const value of Object.values(secretEnvironment)) {
+    if (value) {
+      addSecretParts(secrets, value);
+    }
+  }
+  // Include literal secret assignments known before a shell starts, without evaluating shell code.
+  for (const assignment of command.matchAll(literalAssignment)) {
+    const name = assignment[1] ?? '';
+    if (secretName.test(name)) {
+      const value = assignment[2] ?? assignment[3] ?? assignment[4] ?? '';
+      addSecretParts(secrets, value);
+    }
+  }
+  const values = Array.from(secrets);
+  values.sort(longestFirst);
+  return values;
+}
+
+class TerminalOutputFilter {
+  private pending = '';
+  private longLine = false;
+  private privateKey = false;
+  private linePrivateKey = false;
+  private markerTail = '';
+  private readonly secrets: string[];
+
+  constructor(secrets: string[]) {
+    this.secrets = secrets;
+  }
+
+  private mask(line: string): string {
+    if (this.linePrivateKey) {
+      return hidden;
+    }
+    if (this.longLine) {
+      return '[Long line hidden]';
+    }
+    if (hasBinaryData(line)) {
+      return '[Binary output hidden]';
+    }
+    let masked = line.replace(bearerToken, hidden);
+    masked = masked.replace(jwt, hidden);
+    masked = masked.replace(providerKey, hidden);
+    for (const secret of this.secrets) {
+      masked = masked.replaceAll(secret, hidden);
+    }
+    return masked;
+  }
+
+  private checkPrivateKey(part: string): void {
+    const text = this.markerTail + part;
+    const markers = text.matchAll(privateKeyMarker);
+    for (const marker of markers) {
+      this.privateKey = marker[1] === 'BEGIN';
+      if (this.privateKey) {
+        this.linePrivateKey = true;
+      }
+    }
+    // Keep enough to recognise a marker split between chunks, even on a discarded long line.
+    this.markerTail = text.slice(-80);
+  }
+
+  maskSnapshot(text: string): string {
+    const filter = new TerminalOutputFilter(this.secrets);
+    return filter.append(text, true);
+  }
+
+  append(text: string, complete = false): string {
+    const parts = text.split('\n');
+    let output = '';
+    for (const [index, part] of parts.entries()) {
+      this.checkPrivateKey(part);
+      if (!this.longLine) {
+        this.pending += part;
+        if (this.pending.length > maximumLineLength) {
+          this.pending = this.pending.slice(0, maximumLineLength);
+          this.longLine = true;
+        }
+      }
+      if (index < parts.length - 1 || complete) {
+        output += this.mask(this.pending);
+        if (index < parts.length - 1) {
+          output += '\n';
+        }
+        this.pending = '';
+        this.longLine = false;
+        this.markerTail = '';
+        this.linePrivateKey = this.privateKey;
+      }
+    }
+    // Hold an unfinished line so a key split across chunks never appears briefly on screen.
+    return output;
+  }
+}
+
+export function terminalOutputFilter(environment: NodeJS.ProcessEnv = process.env, command = '') {
+  const secrets = environmentSecrets(environment, command);
+  return new TerminalOutputFilter(secrets);
+}
+
+export function maskTerminalOutput(text: string, environment: NodeJS.ProcessEnv = process.env) {
+  const filter = terminalOutputFilter(environment);
+  return filter.append(text, true);
+}

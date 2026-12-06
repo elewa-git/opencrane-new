@@ -25,8 +25,9 @@ The root `.dockerignore` excludes repository test folders and test files from th
 package build. Its allow-list includes provider startup, model settings and the fleet
 guard. `runtime-context.test.mjs` checks these paths in the Docker build context
 before the application image is built. It also checks the file-sharing stand-in and
-its shared exec-call builder, then runs the recursive runtime import checker on
-the copied context. Removing either helper must make that checker refuse it.
+its shared exec-call builder and terminal masking example, then runs the recursive
+runtime import checker on the copied context. Removing any of these helpers must
+make that checker refuse it.
 The context includes `web.mjs` and its
 shared `web-page.mjs` renderer.
 The development static server imports the upgrade handler from `web.mjs`;

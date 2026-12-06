@@ -25,7 +25,7 @@ flowchart LR
   ops["apps/ops<br/>background workers"] -->|starts and pauses| computer["apps/computer<br/>assistant computer"]
   server["apps/server<br/>back end"] -->|sends work, persona and files| computer
   computer -->|reports results and short failure reasons| server
-  computer -->|runs assistant work| desktop["Codex, shell and terminal<br/>working tools"]
+  computer -->|runs assistant work| desktop["Codex, shell and terminal<br/>working tools and masked output"]
   computer -->|sends checked calls and web requests| gateway["agentgateway<br/>AI gateway"]
   computer -.->|reads shared checks| events["libs/events<br/>session settings, IDs and digests"]
   computer -.-> models["libs/models<br/>private caller checks"]
@@ -40,7 +40,8 @@ flowchart LR
 - Keep the assistant's files while its computer sleeps.
 - Place scanned uploads in the workspace and report new or changed published files.
 - Show commands, live output, exit results and duration in the read-only desktop.
-  Mask command details in the same way as chat Activity.
+  Mask command details in the same way as chat Activity. Hide recognised secrets,
+  binary data and very long output lines before they reach the desktop or screenshots.
 - Run the assistant, file tools and desktop as separate users with limited access.
 - Check short-lived passes and private callers before AI or reviewed tool calls.
 - Reuse shared ID checks for turns and tool references, and digests for file checks.
@@ -65,7 +66,8 @@ Not built yet:
    runs the request. It sends progress, results and changed file details
    to the server, which checks files before sharing them. Workspace reads keep every
    output chunk, including when a slow process first returns no output.
-   The terminal shows live command output and a clear message while no command runs.
+   The terminal shows checked output lines and a note that some output is hidden.
+   It shows a clear message while no command runs.
    Interrupted commands keep their elapsed duration.
    If the model reaches its response length limit, the bridge reports that reason
    without saving the provider’s error text.
