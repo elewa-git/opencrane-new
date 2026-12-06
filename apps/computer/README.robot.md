@@ -37,8 +37,13 @@ side. It closes its own writing side only after the child exits and its temporar
 is removed. Child stdout closing does not end that socket. The bridge treats the
 supervisor's end of stream as exit evidence. A socket error or
 local close gives no such evidence. The report journal saves one text-free
-`agent.private_exited` report for a started restricted turn, including across bridge
+`agent.private_exited` report for a started isolated turn, including across bridge
 reconnect. The report contains the original conversation and turn ids.
+
+Personal Memory turns use the persistent process. Their journal keeps the admitted
+`assistantKind` so later messages can reuse the thread, including after journal reload.
+The computer removes this local field from outgoing reports. The server reads its
+own saved assistant record when deciding whether a process exit is required.
 
 `test/private-stop.test.ts` checks that a delayed exit produces one report and that
 another private session keeps running. `test/private-session.test.ts` exercises the

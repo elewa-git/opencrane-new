@@ -8,6 +8,7 @@ import { isCommandActivityLabel,
   type CommandActivityLabel } from '@opencrane/events/command-activity-label';
 
 export interface BridgeReport {
+  assistantKind?: ComputerSessionFacts['assistantKind'];
   artifacts?: Artifact[];
   sequence: number;
   previousSequence?: number;
@@ -245,6 +246,9 @@ export function reportJournal(driver: JournalDriver) {
       sequence: reports.length + 1,
     };
     addRoutineStart(report, input);
+    if (input.assistantKind) {
+      report.assistantKind = input.assistantKind;
+    }
     if (input.requesterId) report.requesterId = input.requesterId;
     if (input.executionMode === 'restricted') report.executionMode = 'restricted';
     if (input.sharingClass === 'shared_only') {
@@ -305,9 +309,13 @@ function storedLine(report: BridgeReport) {
 }
 
 export function wireReport(report: BridgeReport): BridgeReport {
-  if (!report.memoryOnly) return report;
-  if (report.text !== undefined) {
-    const { memoryOnly: _memoryOnly, ...withText } = report;
+  // Keep the admitted assistant kind in the journal; the server checks its own saved assistant.
+  const { assistantKind: _assistantKind, ...publicReport } = report;
+  if (!publicReport.memoryOnly) {
+    return publicReport;
+  }
+  if (publicReport.text !== undefined) {
+    const { memoryOnly: _memoryOnly, ...withText } = publicReport;
     return withText;
   }
   const lost: BridgeReport = {
@@ -324,6 +332,13 @@ export function wireReport(report: BridgeReport): BridgeReport {
 }
 
 function readStorageDetails(value: Record<string, unknown>, report: BridgeReport) {
+  const assistantKind = value['assistantKind'];
+  if (assistantKind !== undefined) {
+    if (assistantKind !== 'personal' && assistantKind !== 'team') {
+      throw new Error('Invalid journal assistant kind');
+    }
+    report.assistantKind = assistantKind;
+  }
   const mode = value['executionMode'];
   if (mode !== undefined) {
     if (mode !== 'restricted' && mode !== 'memory_free') throw new Error('Invalid journal mode');

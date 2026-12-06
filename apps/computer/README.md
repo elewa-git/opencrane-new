@@ -38,7 +38,7 @@ flowchart LR
   Keep its source readable by the separate users that run those tools.
 - Give personal assistants their approved identity and instructions for their available tools.
 - Run the bridge that receives work and reports its progress.
-- Keep the assistant's files while its computer sleeps.
+- Keep the assistant's files and personal conversation threads while its computer sleeps.
 - Place scanned uploads in the workspace and report new or changed published files.
 - Show commands, live output, exit results and duration in the read-only desktop.
   Mask command details in the same way as chat Activity.
@@ -73,7 +73,8 @@ Not built yet:
    without saving the provider’s error text.
 3. **A person uploads a file.** The server scans it and sends accepted bytes to the
    bridge. The bridge places them in the assistant's workspace.
-4. **A computer resumes.** Its disk still holds the assistant's files.
+4. **A computer resumes.** Its disk still holds the assistant's files and personal chat threads,
+   including chats with Memory on.
    A container restart refreshes the supervisor's saved process identity.
    Only the container's first process can start the supervisor.
    The bridge resends unconfirmed reports without repeating uncertain private work.

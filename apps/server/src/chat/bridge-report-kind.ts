@@ -1,5 +1,6 @@
 import type { EventStore } from '@opencrane/event-store';
-import { conversationCreatedDataSchema } from '@opencrane/events';
+import { conversationCreatedDataSchema, sessionAssistantSchema, sessionConfiguration }
+  from '@opencrane/events';
 import { creationEvent } from './private-session.ts';
 
 type ReportKind = { type: string; executionMode?: string | undefined;
@@ -10,11 +11,22 @@ export async function needsPrivateExit(store: Pick<EventStore, 'readStream'>, si
   const terminal = report.type === 'agent.turn_completed' || report.type === 'agent.turn_failed';
   if (!terminal || report.executionMode !== 'restricted'
     || report.senderAttemptId !== undefined) return false;
-  // Read only the creation record; routine preparation uses its own ending rules.
+  // Read the saved session and assistant; routine work uses its own ending rules.
   const subject = `conversation-${report.conversationId}`;
   const created = await creationEvent(store, silo, subject, 'conversation.created');
   const session = conversationCreatedDataSchema.parse(created.data);
-  return !('routinePreparation' in session && session.routinePreparation !== undefined);
+  if ('routinePreparation' in session && session.routinePreparation !== undefined) {
+    return false;
+  }
+  if (session.mode !== 'agent_session') {
+    throw new Error('Assistant session required');
+  }
+  const assistant = await creationEvent(store, silo,
+    `assistant-${session.assistantId}`, 'assistant.created');
+  const details = sessionAssistantSchema.parse(assistant.data);
+  const configuration = sessionConfiguration({ conversation: session, assistantKind: details.kind,
+    requestedMode: report.executionMode, memoryEnabled: true });
+  return configuration.process === 'fresh_isolated';
 }
 
 export function isRoutineStartReport(report: ReportKind) {
