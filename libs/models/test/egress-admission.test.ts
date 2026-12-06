@@ -4,6 +4,7 @@ import { Server } from 'node:net';
 import { once } from 'node:events';
 import { chmod, copyFile, readFile, readdir, stat, writeFile, rename, symlink } from 'node:fs/promises';
 import { join } from 'node:path';
+import { requireEgressTurn } from '../src/egress-admission.ts';
 import { recoverEgressReceipt } from '../src/egress-receipt.ts';
 import { egressObservationId, parseEventByType } from '@opencrane/events';
 import { startEgress } from '../src/egress-startup.ts';
@@ -995,17 +996,63 @@ async function issuesBoundWebCapability() {
 it('issues a destination-bound web pass only for a current computer and turn',
   issuesBoundWebCapability);
 
-async function refusesPrivateWebAccess() {
-  const test = await setup('empty', false, 'restricted');
+async function allowsPersonalMemoryWebAccess(policy: 'allowed' | 'empty') {
+  const test = await setup(policy, false, 'restricted');
   const options = { method: 'POST', headers: test.facts.headers,
     body: JSON.stringify(destination) };
   const response = await fetch(`http://127.0.0.1:${test.gateway.port}/egress/capability`, options);
-  expect.soft(response.status).toBe(403);
-  expect.soft(await response.json()).toEqual({ reason: 'egress_refused' });
+  expect(response.status).toBe(200);
+  const pass = z.object({ value: z.string() }).parse(await response.json());
+  expect(await test.tunnel(pass.value)).toBe(200);
+  expect(test.gateway.connected()).toBe(1);
+  expect(test.facts.actor.state.dispatches).toHaveLength(1);
+  expect(test.facts.actor.state.reservations).toHaveLength(0);
+  const requestId = decodeJwt(pass.value).jti!;
+  const decision = await history(test.facts.nats.store, `decision-${requestId}`, 'test');
+  expect(decision[0]!.event.data).toMatchObject({ route: 'egress', outcome: 'allow',
+    permitId: requestId });
+  const observed = await closeObservation(test, pass.value);
+  expect(observed).toMatchObject({ requestId, outcome: 'unknown', relay: { reason: 'finished' } });
+}
+it.each(['allowed', 'empty'] as const)(
+  'allows personal Memory web passes and recorded connections with an %s domain list',
+  allowsPersonalMemoryWebAccess);
+
+async function refusesUnlistedPersonalMemoryDomain() {
+  const test = await setup('blocked', false, 'restricted');
+  const bearer = await test.token();
+  expect(await test.tunnel(bearer)).toBe(403);
+  const requestId = decodeJwt(bearer).jti!;
+  const decision = await history(test.facts.nats.store, `decision-${requestId}`, 'test');
+  expect(decision[0]!.event.data).toMatchObject({ outcome: 'deny', reason: 'domain_not_allowed' });
+  expect(test.gateway.connected()).toBe(0);
+  expect(test.facts.actor.state.dispatches).toHaveLength(0);
+}
+it('refuses an unlisted domain for personal Memory turns', refusesUnlistedPersonalMemoryDomain);
+
+async function refusesTeamMemoryWebAccess() {
+  const test = await setup('empty', true, 'restricted');
+  const options = { method: 'POST', headers: test.facts.headers,
+    body: JSON.stringify(destination) };
+  const response = await fetch(`http://127.0.0.1:${test.gateway.port}/egress/capability`, options);
+  expect(response.status).toBe(403);
+  expect(await response.json()).toEqual({ reason: 'egress_refused' });
   const bearer = await test.token();
   expect(await test.tunnel(bearer)).toBe(403);
   expect(test.gateway.connected()).toBe(0);
   expect(test.facts.actor.state.dispatches).toHaveLength(0);
 }
-it('refuses web passes and connections for private Memory turns with every domain allowed',
-  refusesPrivateWebAccess);
+it('keeps team Memory web passes and connections refused', refusesTeamMemoryWebAccess);
+
+function refusesSharedAndRoutineWebAccess(started: Record<string, unknown>) {
+  function checkTurn() {
+    requireEgressTurn(started);
+  }
+  expect(checkTurn).toThrow('Web access unavailable for this turn');
+}
+const excludedTurns = [
+  { task: 'chat_turn', sharingClass: 'shared_only', executionMode: 'restricted' },
+  { task: 'routine_turn', executionMode: 'restricted' },
+];
+it.each(excludedTurns)('keeps shared and routine web access refused: %j',
+  refusesSharedAndRoutineWebAccess);
