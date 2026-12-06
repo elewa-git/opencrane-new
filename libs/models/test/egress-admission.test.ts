@@ -1046,13 +1046,14 @@ it('keeps team Memory web passes and connections refused', refusesTeamMemoryWebA
 
 function refusesSharedAndRoutineWebAccess(started: Record<string, unknown>) {
   function checkTurn() {
-    requireEgressTurn(started);
+    requireEgressTurn(started, 'personal');
   }
   expect(checkTurn).toThrow('Web access unavailable for this turn');
 }
 const excludedTurns = [
   { task: 'chat_turn', sharingClass: 'shared_only', executionMode: 'restricted' },
-  { task: 'routine_turn', executionMode: 'restricted' },
+  { task: 'chat_turn', rootId: 'routine-root', executionMode: 'restricted' },
+  { task: 'native_descendant', executionMode: 'restricted' },
 ];
 it.each(excludedTurns)('keeps shared and routine web access refused: %j',
   refusesSharedAndRoutineWebAccess);
