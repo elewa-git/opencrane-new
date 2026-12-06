@@ -168,7 +168,8 @@ function initialReply(turn: NonNullable<Awaited<ReturnType<typeof turnCommand>>>
 function requireInitialSize(frame: object) {
   const encodedFrame = JSON.stringify(frame);
   if (Buffer.byteLength(encodedFrame) > 120 * 1024) {
-    throw new LoadedMemoryRefused();
+    const cause = new Error('Initial Memory frame too large');
+    throw new LoadedMemoryRefused({ cause });
   }
 }
 

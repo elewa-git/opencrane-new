@@ -6,7 +6,10 @@ type RefusalReason = 'access_check_expired' | 'access_changed' | 'access_unavail
   | 'computer_control_pending' | 'tool_policy_refused' | 'tool_configuration_refused'
   | 'memory_context_unavailable' | 'unexpected_error' | 'dependencies_unavailable'
   | 'start_replayed' | 'computer_mismatch' | 'event_read_expired' | 'permissions_pending'
-  | 'access_refused' | 'projection_unavailable' | 'memory_changed' | 'operation_timed_out';
+  | 'access_refused' | 'projection_unavailable' | 'memory_changed' | 'operation_timed_out'
+  | 'release_context_missing' | 'release_access_changed' | 'release_access_expired'
+  | 'release_reference_changed' | 'consumer_refused' | 'frame_too_large'
+  | 'recall_bridge_unavailable';
 const safeReasons = new Map<string, RefusalReason>([
   ['Authority snapshot expired', 'access_check_expired'],
   ['Authority changed', 'access_changed'],
@@ -28,6 +31,13 @@ const safeReasons = new Map<string, RefusalReason>([
   ['Current authority refused', 'access_refused'],
   ['Memory unavailable', 'projection_unavailable'],
   ['Memory changed during preview', 'memory_changed'],
+  ['Initial Memory load evidence unavailable', 'release_context_missing'],
+  ['Initial Memory changed during release', 'release_access_changed'],
+  ['Initial Memory release expired', 'release_access_expired'],
+  ['Initial Memory reference unavailable', 'release_reference_changed'],
+  ['Initial Memory consumer refused', 'consumer_refused'],
+  ['Initial Memory frame too large', 'frame_too_large'],
+  ['Recall delivery bridge unavailable', 'recall_bridge_unavailable'],
 ]);
 
 function safeReason(error: unknown): RefusalReason {
@@ -36,7 +46,8 @@ function safeReason(error: unknown): RefusalReason {
   // Bound traversal because a dependency can return errors with circular causes.
   for (let index = 0; index < 8 && current instanceof Error; index++) {
     const known = safeReasons.get(current.message);
-    if (known !== undefined) {
+    if (known !== undefined &&
+        (known !== 'memory_context_unavailable' || reason === 'unexpected_error')) {
       reason = known;
     }
     current = current.cause;
