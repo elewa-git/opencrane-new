@@ -6,7 +6,9 @@
   "secondInstallSignIn390": "NOT RUN",
   "invitation401AndReturnLink1280": "NOT RUN",
   "invitation401AndReturnLink390": "NOT RUN",
-  "reason": "Package preparation found no approval run for the current branch and product commit.",
+  "reason": "Run 1 had no approval for the receipt branch. Run 2 used code under test main at a23892bf7cc716bdc7106946bcd74774864c0fcc, but package preparation could not start because minio was not installed in that checkout. The local main branch belongs to the live pilot worktree, and slot 1 was shared with an active task. No guard was bypassed.",
   "slotOne": "Released after removing the partial package namespace.",
-  "modelSpendCents": 0
+  "modelSpendCents": 0,
+  "productCommit": "a23892bf7cc716bdc7106946bcd74774864c0fcc",
+  "packagePreparation": "NOT RUN to completion"
 }
