@@ -3,6 +3,8 @@ member’s personal Memory. Installation publishes its recall policy. Other memb
 shared assistants and admins get none of that member’s access.
 
 Personal chats with Memory keep their approved persona and can use the assistant's shell
-and files, and fetch allowed websites through the gateway. Their replies, command results and shared files stay saved after a reload.
+and files, and fetch allowed websites through the gateway. Their replies, command results
+and shared files stay saved after a reload.
 Saved facts remain labelled as untrusted data. Missing or non-private Memory
-keys keep Memory off. The Forget screen explains that files the assistant already made stay.
+keys keep Memory off. Forget removes facts from future Memory reads; saved replies,
+command results and files stay.
