@@ -1,0 +1,43 @@
+{
+  "testRuns": 2,
+  "testsPerRun": 53,
+  "eventTypes": 179,
+  "acceptedComputerComponents": 400,
+  "installedNotices": 104,
+  "processIdentityMutation": "PASS: removing the process identity guard fails its targeted test; restored afterwards",
+  "earlierMcpProbe": {
+    "initial": {
+      "R1_zero": "PASS",
+      "R2": "FAIL",
+      "R3": "PASS",
+      "R4": "PASS",
+      "R5": "PASS",
+      "R6": "PASS",
+      "R7": "FAIL",
+      "R8": "NOT RUN",
+      "shell_caller": "PASS"
+    },
+    "originMain": {
+      "R1_zero": "PASS",
+      "R2": "FAIL",
+      "R3": "PASS",
+      "R4": "PASS",
+      "R5": "PASS",
+      "R6": "PASS",
+      "R7": "FAIL",
+      "R8": "NOT RUN",
+      "shell_caller": "PASS"
+    }
+  },
+  "freshJourney": {
+    "result": "NOT RUN",
+    "freshStartups": 2,
+    "resourceWaitSeconds": 6704,
+    "refusingGuard": "opencrane-dev-1-computer-pod",
+    "retainedPodRefusals": 6,
+    "computerClaims": 3,
+    "cause": "The unchanged policy requires 16Mi for the web memory volume; the checked template uses 8Mi. Both values are present on origin/main.",
+    "teardown": "PASS: both attempts exited zero and slot 1 reported free",
+    "spentCents": 0
+  }
+}
