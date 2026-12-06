@@ -1,37 +1,45 @@
 {
   "date": "2026-12-06",
-  "status": "Build, contents, journal and licence checks passed. Fresh package journey NOT RUN. Native protocol probe has the same failures on the previous image.",
-  "sourceCommit": "c4693cccb2d8226f585044ca510f9f25df45fc5a",
-  "image": "k3d-ocn-registry:5000/opencrane/computer@sha256:b91b8067f217fb6565d389b0d146a096e27d799bac3925db65644fc56a14670c",
-  "releaseDigest": "sha256:b91b8067f217fb6565d389b0d146a096e27d799bac3925db65644fc56a14670c",
-  "uncompressedBytes": 2940555646,
+  "status": "Build, contents, command reports, journal and licence checks passed. Fresh package journey NOT RUN. The earlier native protocol probe had the same failures on the previous image.",
+  "sourceCommit": "b270503b538fddf8f07aca6611f98c01ee3e3d93",
+  "image": "k3d-ocn-registry:5000/opencrane/computer@sha256:d661ff4573188901ae3ff4fe400ec22e293b4c8b316443191713e266fe518d7d",
+  "releaseDigest": "sha256:d661ff4573188901ae3ff4fe400ec22e293b4c8b316443191713e266fe518d7d",
+  "uncompressedBytes": 2940555420,
   "codexVersion": "0.159.2",
-  "previousImage": "k3d-ocn-registry:5000/opencrane/computer@sha256:f98e475c36502f923560106e9a38aea80311c2e33044e7b4256ce2b0221873ea",
+  "previousImage": "k3d-ocn-registry:5000/opencrane/computer@sha256:b91b8067f217fb6565d389b0d146a096e27d799bac3925db65644fc56a14670c",
   "checks": {
     "build": {
       "result": "PASS",
-      "record": "computer-build.log"
+      "record": "computer-final-build.log"
     },
     "contents": {
       "result": "PASS",
-      "record": "computer-contents.log"
+      "record": "computer-final-contents.log"
     },
     "licences": {
       "result": "PASS",
       "acceptedComponents": 400,
-      "record": "computer-licences.log"
+      "record": "computer-final-licences.log"
     },
     "personalMemoryJournal": {
       "result": "PASS",
       "contexts": 4,
-      "record": "computer-journal.log"
+      "record": "computer-final-journal.log"
+    },
+    "personalMemoryCommand": {
+      "result": "PASS",
+      "record": "computer-final-journal.log"
     },
     "nativeProtocol": {
+      "result": "NOT RUN"
+    },
+    "earlierNativeProtocolComparison": {
       "result": "FAIL",
       "passed": 6,
       "failed": 2,
       "notRun": 1,
       "sameFailuresOnPreviousImage": true,
+      "testedImage": "k3d-ocn-registry:5000/opencrane/computer@sha256:b91b8067f217fb6565d389b0d146a096e27d799bac3925db65644fc56a14670c",
       "record": "computer-native-protocol.log",
       "baselineRecord": "computer-native-protocol-baseline.log"
     },
@@ -64,7 +72,7 @@
     "apps/computer/src/files.ts": "e484ca0798cc2ba997e1d2cd228f86bc0c575f58b39afbea4137b90bf98afe42",
     "apps/computer/src/http.ts": "00651afc84257edbd9cb5a784ec2c67a6e1919112a66c47ec7925f7e64da86e6",
     "apps/computer/src/install-credential.ts": "f1f3fb355116e86ce89f2ab5a590da3257d7b214af76c3e7f491e6130d85db6e",
-    "apps/computer/src/item-reports.ts": "efcb55af31f8f77e99ba2b7f703d162029c1e12dfd612a8d142b6ea5c7de4020",
+    "apps/computer/src/item-reports.ts": "73cbe51ab3faa7198c7019a4d52f2e3d2975e8723713d215d84fa1e9b3c7a448",
     "apps/computer/src/mcp-proxy.ts": "00cf55c4e8afee0ebbb63178b52237fe6e4233e41b41a22fe6a9806c8b603192",
     "apps/computer/src/native-requests.ts": "7d298b4fdc948175a06f226003033b21be7d5940939c4c607991092f30aadda8",
     "apps/computer/src/opencrane-web.py": "cb073aec7f1e9353ab0d910edeb1231459c5a54ba494ae55513a03c71f44d12b",
