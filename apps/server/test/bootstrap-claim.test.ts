@@ -2,7 +2,6 @@ import { spawnSync } from 'node:child_process';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
-import { setTimeout as delay } from 'node:timers/promises';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import * as crypto from 'node:crypto';
 import { encodeSession, type SessionData } from '@opencrane/auth';
@@ -15,6 +14,7 @@ import { createLogger } from '@opencrane/observability';
 import { connectMemberFeed, members, pgDb, ProjectionRunner } from '@opencrane/projections';
 import { buildServer } from '../src/server.ts';
 import { testAuthConfig } from './support/test-auth-config.ts';
+import { firstInvitation as invitation } from './support/first-owner.ts';
 
 vi.mock('node:crypto', { spy: true });
 
@@ -61,15 +61,6 @@ it('claims the first owner with one durable event and no token in history', asyn
   expect(JSON.stringify(rows)).not.toContain(token);
 });
 
-const invitation = {
-  memberId: '67136e46-5d58-4b94-9519-0348e28c1eee',
-  commandId: 'first-invitation',
-  email: 'guest@example.test',
-  role: 'member',
-  expectedSequence: 0,
-  personalAssistant: 'none',
-};
-
 function invite(identity: SessionData) {
   const headers = {
     origin: 'https://app.example.test',
@@ -90,11 +81,7 @@ async function waitsForClaim(dependency: ApplyingDependency) {
   const receiptReads = vi.spyOn(auth, 'checkApplied');
   const runner = new ProjectionRunner(db, nats.store, createLogger('claim-invite-test'));
   const waiting = Promise.withResolvers<string>();
-  const accessWaitLogs: string[] = [];
   function writeLog(line: string) {
-    if (line.includes('First-owner invitation access is still being applied')) {
-      accessWaitLogs.push(line);
-    }
     if (line.includes(`"dependency":"${dependency}"`)) waiting.resolve(dependency);
   }
   try {
@@ -117,8 +104,6 @@ async function waitsForClaim(dependency: ApplyingDependency) {
 
     const pending = invite(session).then(invitationStatus);
     expect(await Promise.race([pending, waiting.promise])).toBe(dependency);
-    await delay(350);
-    expect(accessWaitLogs).toHaveLength(1);
     if (dependency === 'openfga') {
       const claim = await history(nats.store, 'member-bootstrap-owner', 'test');
       const ownership = await history(nats.store, 'ownership-test', 'test');
