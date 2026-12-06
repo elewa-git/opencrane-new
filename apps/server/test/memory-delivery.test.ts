@@ -111,7 +111,7 @@ async function append(subject: string, type: string, data: object, id: string = 
 async function startTurn(id = 'turn', conversationId = 'chat', requesterId = 'alice',
   threadId = 'thread-1') {
   const frame = { type: 'turn', id, conversationId, requesterId, assistantId: 'assistant',
-    executionMode: 'restricted', text: 'Hello', token: 'fixture', expiresAt: Date.now() + 60_000 };
+    assistantKind: 'personal', executionMode: 'restricted', text: 'Hello', token: 'fixture', expiresAt: Date.now() + 60_000 };
   link.socket.send(JSON.stringify(frame));
   function running() { expect(computer.calls).toContain(`turn/start:${threadId}`); }
   await vi.waitFor(running, { timeout: 10_000 });

@@ -28,7 +28,6 @@ function keepsExpectedReply(context: typeof contexts[number]) {
     const savedReplyText = savedJournal.includes(extra.text);
     expect(savedReplyText).toBe(context.retained);
     journal.forgetText(report.sequence);
-    journal.forgetTurnText('chat', 'turn');
     const restored = reportJournal(driver);
     restored.load();
     if ('assistantKind' in context) {
@@ -69,3 +68,27 @@ function refusesUnknownJournalKind() {
   }
 }
 it('refuses an unknown assistant kind when reading the journal', refusesUnknownJournalKind);
+
+function clearsWithdrawnPersonalReply() {
+  const directory = mkdtempSync(join(tmpdir(), 'withdrawn-personal-memory-'));
+  try {
+    const driver = { journal: join(directory, 'reports') };
+    const journal = reportJournal(driver);
+    const input = { id: 'turn', conversationId: 'chat', assistantId: 'assistant',
+      requesterId: 'alice', assistantKind: 'personal' as const,
+      executionMode: 'restricted' as const };
+    journal.append(input, 'agent.turn_started');
+    const extra = { text: 'withdrawn-personal-canary', messageId: 'reply' };
+    const reply = journal.append(input, 'agent.message_completed', extra);
+    journal.forgetTurnText('chat', 'turn');
+    expect(wireReport(reply)).not.toHaveProperty('text');
+    expect(readFileSync(driver.journal, 'utf8')).not.toContain(extra.text);
+    const restored = reportJournal(driver);
+    restored.load();
+    const restoredReply = restored.reports.at(-1)!;
+    expect(wireReport(restoredReply)).not.toHaveProperty('text');
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
+}
+it('clears withdrawn personal Memory replies from replay and disk', clearsWithdrawnPersonalReply);
