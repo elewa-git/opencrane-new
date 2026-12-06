@@ -249,7 +249,10 @@ async function confirmInitialRelease(options: MemoryOptions, selection: Selectio
     binding.conversation, binding.turn, deadline);
   const chat = await readChatFacts(options.store, options.silo, binding.conversation, binding.turn);
   if (chat.conversationClosed || chat.turnEnded || !chat.memoryContext?.initialLoaded ||
-      !chat.memoryContext.events.has(loaded.id)) throw new LoadedMemoryRefused();
+      !chat.memoryContext.events.has(loaded.id)) {
+    const cause = new Error('Initial Memory load evidence unavailable');
+    throw new LoadedMemoryRefused({ cause });
+  }
   const memory = await prepareLoadedMemory(options.store, options.binding, binding,
     activity.conversation, deadline, permissions);
   const parsed = requestFor(binding, scope.scopeId);
@@ -262,6 +265,48 @@ async function confirmInitialRelease(options: MemoryOptions, selection: Selectio
   const rights = await memoryRights(options.store, options.binding, binding, parsed, deadline,
     include, undefined, permissions);
   const rows = await history(options.store, `scope-${scope.scopeId}`, options.silo, deadline);
+  // Read stored grants before starting the final delivery check.
+  const preparation = await initialReleaseAccess(options, selection, activity, deadline, include);
+  await memory.confirm(preparation);
+  const fresh = await initialReleaseAccess(options, selection, activity, deadline, include);
+  const before = await options.store.head(undefined, fresh.deadline);
+  const confirmKeys = await requirePrivateKeys(options, keyDirectoryId);
+  await permissions.confirm();
+  await rights.confirm(fresh.deadline);
+  await memory.confirm(fresh);
+  const after = await options.store.head(undefined, fresh.deadline);
+  const changed = after !== before && await releaseChanges(options, selection, watched,
+    rows, before, fresh.deadline);
+  if (changed) {
+    const cause = new Error('Initial Memory changed during release');
+    throw new LoadedMemoryRefused({ cause });
+  }
+  confirmKeys();
+  if (performance.now() >= fresh.deadline) {
+    const cause = new Error('Initial Memory release expired');
+    throw new LoadedMemoryRefused({ cause });
+  }
+  // Check expiry synchronously so the final await cannot carry an expired fact into input.
+  const references = memoryReferences(rows, options.silo, scope.scopeId, 'event-only');
+  for (const reference of loaded.data.additions) {
+    if (references.current(reference, Date.now()) !== 'current') {
+      const cause = new Error('Initial Memory reference unavailable');
+      throw new LoadedMemoryRefused({ cause });
+    }
+  }
+  try {
+    await release();
+  } catch (error) {
+    // Keep the reply generic because a consumer error can contain private text.
+    const cause = new Error('Initial Memory consumer refused', { cause: error });
+    throw new LoadedMemoryRefused({ cause });
+  }
+}
+
+async function initialReleaseAccess(options: MemoryOptions, selection: Selection,
+  activity: Awaited<ReturnType<typeof approvalActivity>>, deadline: number,
+  include: (...subjects: string[]) => void) {
+  const { binding, scope } = selection;
   const subjects = [`member-${binding.requester}`, `assistant-${binding.assistant}`, 'mcp-memory',
     grantStream('mcp_server', 'memory'), grantStream('memory_read', scope.scopeId)];
   const authority = await decisionAuthorityFence(options.store, performance.now(), subjects,
@@ -275,35 +320,7 @@ async function confirmInitialRelease(options: MemoryOptions, selection: Selectio
     await confirmDecisionAccess(activity, authority, false, true);
   }
   const access = { include: includeAccess, head: authority.head, deadline: authority.deadline };
-  const fresh = Object.assign(confirmAccess, access);
-  const before = await options.store.head(undefined, fresh.deadline);
-  const confirmKeys = await requirePrivateKeys(options, keyDirectoryId);
-  await permissions.confirm();
-  await rights.confirm(fresh.deadline);
-  await memory.confirm(fresh);
-  const after = await options.store.head(undefined, fresh.deadline);
-  const changed = after !== before && await releaseChanges(options, selection, watched,
-    rows, before, fresh.deadline);
-  if (changed) {
-    throw new LoadedMemoryRefused();
-  }
-  confirmKeys();
-  if (performance.now() >= fresh.deadline) {
-    throw new LoadedMemoryRefused();
-  }
-  // Check expiry synchronously so the final await cannot carry an expired fact into input.
-  const references = memoryReferences(rows, options.silo, scope.scopeId, 'event-only');
-  for (const reference of loaded.data.additions) {
-    if (references.current(reference, Date.now()) !== 'current') {
-      throw new LoadedMemoryRefused();
-    }
-  }
-  try {
-    await release();
-  } catch {
-    // Keep private text out of errors, including an error that imitates an access refusal.
-    throw new LoadedMemoryRefused();
-  }
+  return Object.assign(confirmAccess, access);
 }
 
 async function releaseChanges(options: MemoryOptions, selection: Selection,
