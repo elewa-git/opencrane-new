@@ -1,0 +1,39 @@
+{
+  "productCommit": "3cd60cb2ea3db4ab68debfc964c45e5837b7f078",
+  "stackId": "1",
+  "fresh": true,
+  "viewerChecks": [
+    {
+      "date": "2026-12-06T09:47:14.395Z",
+      "width": 1280,
+      "status": "PASS",
+      "keyboard": "PASS",
+      "targets44px": "PASS",
+      "assistantStubTurn": "PASS",
+      "noGrant": "PASS",
+      "framebuffer": {
+        "width": 800,
+        "height": 600,
+        "sha256": "7e9bc16b6cd81a345e7098d4ad162b40d01fce67c7635e7fa04fa18eccc3bd31"
+      }
+    },
+    {
+      "date": "2026-12-06T09:44:35.027Z",
+      "width": 390,
+      "status": "PASS",
+      "keyboard": "PASS",
+      "targets44px": "PASS",
+      "assistantStubTurn": "PASS",
+      "noGrant": "PASS",
+      "framebuffer": {
+        "width": 800,
+        "height": 600,
+        "sha256": "7e9bc16b6cd81a345e7098d4ad162b40d01fce67c7635e7fa04fa18eccc3bd31"
+      }
+    }
+  ],
+  "installedPolicy": {
+    "template": "PASS",
+    "changedWebSizeRefused": "PASS"
+  }
+}
