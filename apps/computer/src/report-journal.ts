@@ -211,10 +211,46 @@ function forgetReportText(reports: BridgeReport[], sequence: number): void {
   if (report?.preview) delete report.preview;
 }
 
+function clearWithdrawnTurnText(driver: JournalDriver, reports: BridgeReport[],
+  conversationId: string, turnId: string) {
+  function isAffected(report: BridgeReport) {
+    return report.conversationId === conversationId && report.turnId === turnId;
+  }
+  function isRetainedText(report: BridgeReport) {
+    return isAffected(report) && report.executionMode === 'restricted'
+      && report.text !== undefined && !report.memoryOnly;
+  }
+  function clearedLine(report: BridgeReport) {
+    if (!isRetainedText(report)) {
+      return storedLine(report);
+    }
+    const cleared = { ...report, memoryOnly: true };
+    return storedLine(cleared);
+  }
+  if (reports.some(isRetainedText)) {
+    // Finish disk removal before changing replay or confirming clearance.
+    const storedReports = reports.map(clearedLine);
+    const contents = `${storedReports.join('\n')}\n`;
+    const replacement = `${driver.journal}.clearing`;
+    writeFileSync(replacement, contents, { mode: 0o600, flush: true });
+    renameSync(replacement, driver.journal);
+  }
+  for (const report of reports) {
+    if (!isAffected(report)) {
+      continue;
+    }
+    if (isRetainedText(report)) {
+      report.memoryOnly = true;
+    }
+    forgetReportText(reports, report.sequence);
+  }
+}
+
 export function reportJournal(driver: JournalDriver) {
   const reports: BridgeReport[] = [];
   const executions = new Set<string>();
   const forgetText = forgetReportText.bind(undefined, reports);
+  const forgetTurnText = clearWithdrawnTurnText.bind(undefined, driver, reports);
 
   function load() {
     loadJournal(driver, reports, executions);
@@ -272,39 +308,6 @@ export function reportJournal(driver: JournalDriver) {
     return report;
   }
 
-  function forgetTurnText(conversationId: string, turnId: string) {
-    function isAffected(report: BridgeReport) {
-      return report.conversationId === conversationId && report.turnId === turnId;
-    }
-    function isRetainedText(report: BridgeReport) {
-      return isAffected(report) && report.executionMode === 'restricted'
-        && report.text !== undefined && !report.memoryOnly;
-    }
-    function clearedLine(report: BridgeReport) {
-      if (!isRetainedText(report)) {
-        return storedLine(report);
-      }
-      const cleared = { ...report, memoryOnly: true };
-      return storedLine(cleared);
-    }
-    if (reports.some(isRetainedText)) {
-      // Finish disk removal before changing replay or confirming clearance.
-      const storedReports = reports.map(clearedLine);
-      const contents = `${storedReports.join('\n')}\n`;
-      const replacement = `${driver.journal}.clearing`;
-      writeFileSync(replacement, contents, { mode: 0o600, flush: true });
-      renameSync(replacement, driver.journal);
-    }
-    for (const report of reports) {
-      if (!isAffected(report)) {
-        continue;
-      }
-      if (isRetainedText(report)) {
-        report.memoryOnly = true;
-      }
-      forgetText(report.sequence);
-    }
-  }
 
   function replay(since: number, waiting: Map<number, unknown>, send: (report: BridgeReport) => void) {
     for (const report of reports) {
