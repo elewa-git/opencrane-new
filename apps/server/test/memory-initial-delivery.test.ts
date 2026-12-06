@@ -739,13 +739,9 @@ async function finalAwaitChange(kind: string) {
   keys.observe(observe);
   const head = options.store.head.bind(options.store);
   let changed = false;
-  let releaseReads = 0;
   async function interrupt(...args: Parameters<typeof head>) {
-    if (observed && args[0] === undefined) {
-      releaseReads += 1;
-    }
-    // Skip the permission check's position read and interrupt the final release read.
-    if (!changed && releaseReads === 2) {
+    // Interrupt the position read after the final key check.
+    if (observed && !changed && args[0] === undefined) {
       changed = true;
       await keyOrAccessChange(kind);
     }
@@ -840,14 +836,10 @@ async function lateStreamReadChange(kind: string) {
   }
   keys.observe(unrelated);
   const head = options.store.head.bind(options.store);
-  let releaseReads = 0;
   let readingTails = false;
   async function capture(...args: Parameters<typeof head>) {
-    if (observed && args[0] === undefined) {
-      releaseReads += 1;
-    }
     const position = await head(...args);
-    if (releaseReads === 2) {
+    if (observed && args[0] === undefined) {
       readingTails = true;
     }
     return position;
