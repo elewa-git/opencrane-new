@@ -1,6 +1,6 @@
 {
   "date": "2026-12-06",
-  "status": "Build, contents, command reports, journal and licence checks passed. Fresh package journey NOT RUN. The earlier native protocol probe had the same failures on the previous image.",
+  "status": "Build, contents, command reports, journal and licence checks passed. Fresh personal Memory package journey PASS. The earlier native tool-reload probe had the same failures on the previous image.",
   "sourceCommit": "b270503b538fddf8f07aca6611f98c01ee3e3d93",
   "image": "k3d-ocn-registry:5000/opencrane/computer@sha256:d661ff4573188901ae3ff4fe400ec22e293b4c8b316443191713e266fe518d7d",
   "releaseDigest": "sha256:d661ff4573188901ae3ff4fe400ec22e293b4c8b316443191713e266fe518d7d",
@@ -44,8 +44,14 @@
       "baselineRecord": "computer-native-protocol-baseline.log"
     },
     "freshPackagedJourney": {
-      "result": "NOT RUN",
-      "receipt": "docs/process/work-brief-1221-s3/journey.md"
+      "result": "PASS",
+      "receipt": "docs/process/work-brief-1221-s3/journey.md",
+      "testedCommit": "4155c2325c15e09995e6f8b29a95a49715afcdd6",
+      "viewports": [
+        1280,
+        390
+      ],
+      "spentCents": 7
     }
   },
   "sourceFiles": {

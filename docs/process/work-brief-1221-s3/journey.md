@@ -1,129 +1,126 @@
 # Personal Memory with shell and files
 
-Journey on a fresh dev stack: FAIL
+Journey on a fresh dev stack: PASS
 
-The tested package used `055543d58841186935e42bf12fe8b866c11015dc`.
-[CI](https://github.com/elewa-git/opencrane-new/actions/runs/47581001276),
-[application approval](https://github.com/elewa-git/opencrane-new/actions/runs/47581031769)
-and [scanner approval](https://github.com/elewa-git/opencrane-new/actions/runs/47581034828)
-passed for that exact commit. Both approval artifacts were present and unexpired.
-The branch was rebased onto `daf22dbce`, including the welcome-completion fix.
+6 December 2026 (UTC). The one fresh slot-1 package used
+`4155c2325c15e09995e6f8b29a95a49715afcdd6`.
+Its [application approval](https://github.com/elewa-git/opencrane-new/actions/runs/47590506107)
+and [scanner approval](https://github.com/elewa-git/opencrane-new/actions/runs/47590508661)
+passed for that exact commit. Both sets of artifacts were present and unexpired.
+The branch includes `origin/main` at `daf22dbce`; no further rebase was needed.
+Later changes supply a missing shared-assistant test record and this receipt.
+Runtime code and image pins are unchanged from the tested package.
 
-Onboarding now supplies the access needed for initial Memory loading. The fresh
-member completed welcome, approved Aster and saved a preference. Their own assistant
-loaded that fact before its first model request. The saved events contain one
-prepared and one loaded Memory record, with one fact reference. They also contain
-one member grant and one assistant grant for each required resource: the Memory
-tool and that member's personal Memory read scope. No other grantee appears in
-those grants. The computer start kept the default Memory-on mode.
-
-The chat then showed **Reply unavailable** after 25 seconds. The computer sends
-reply text and command results to the server as reports. The server still refuses
-reports carrying text, command hashes or files once Memory has loaded. Its log says
-`Memory-bearing report content refused`.
-The [saved-report check](../../../apps/server/src/chat/reports.ts) remains in place.
-This is a later failure than the earlier package's refusal before Memory loading.
-Personal Memory report delivery and retained replies remain a blocking finding.
+The member accepted the invitation, completed welcome and approved Aster. They saved
+one preference: “My preferred label for project note files is Juniper-742.” Each
+chat prompt asked for the saved label and approved assistant name without supplying
+either. Both requests kept the default Memory-on mode.
 
 ## Browser results
 
 | Step | 1280 px | 390 px |
 | --- | --- | --- |
-| Complete welcome after accepting the invitation and approving Aster | PASS | PASS |
-| Save and view the preferred note label in personal Memory | PASS | PASS |
-| Ask a Memory-on personal chat to use the fact, keep Aster and run Python file work | FAIL: reply unavailable | NOT RUN |
-| Read the completed reply after reload | FAIL: unavailable | FAIL: the same failed chat remains unavailable |
-| Open fact details while the key directory is not private | PASS: plain refusal and HTTP 503 | PASS: plain refusal and HTTP 503 |
+| Complete welcome and keep the approved Aster persona | PASS | PASS |
+| Read the saved preference in personal Memory | PASS after the read-only continuation below | PASS after that continuation |
+| Use the saved fact and introduce the assistant as Aster | PASS | PASS |
+| Run Python to write and read the note and calculate 17 times 23 | PASS: 391 | PASS: 391 |
+| Show the successful command in Activity | PASS | PASS |
+| Publish the note through the ordinary scanned-file path | PASS | PASS |
+| Keep the reply, Aster, saved label and result after reload | PASS | PASS |
+| Download the saved file after reload and read its label and 391 | PASS | PASS |
 
-The saved fact was “My preferred label for project note files is Juniper-742.”
-The chat prompt supplied neither that label nor the assistant name. It asked Python
-to write and read a note and calculate 17 times 23. No request switched Memory off.
-The reply's use of the fact and name, and its shell work, could not be proved in the
-browser. A second model turn at 390 px was not sent. The failed request was not repeated.
+Both completed replies, both command results and both files were saved. The event
+summary contains two prepared Memory records, two Memory loads and two fact
+references. It contains two restricted starts, two completed replies, two successful
+commands, two uploaded files and two completed turns. There are no unavailable-output
+records. The relevant grants name only the member and their own assistant: one grant
+for each to the Memory tool, and one for each to the member's personal read scope.
 
 Screenshots: [approved persona](persona-approved-1280.png),
 [welcome at 1280 px](welcome-complete-1280.png),
 [welcome at 390 px](welcome-complete-390.png),
-[saved Memory at 1280 px](memory-saved-1280.png),
-[saved Memory at 390 px](memory-saved-390.png),
-[failed reply](reply-1280.png),
-[failed reply after reload at 1280 px](failed-reloaded-1280.png),
-[failed reply after reload at 390 px](failed-reloaded-390.png),
-[Activity at 1280 px](failed-activity-1280.png),
-[Activity at 390 px](failed-activity-390.png),
-[key refusal at 1280 px](keys-unavailable-1280.png) and
-[key refusal at 390 px](keys-unavailable-390.png).
-[The small result file](result.json) contains counts and verdicts only.
+[Memory at 1280 px](memory-saved-1280.png),
+[Memory at 390 px](memory-saved-390.png),
+[reply at 1280 px](reply-1280.png), [reply at 390 px](reply-390.png),
+[Activity at 1280 px](activity-1280.png), [Activity at 390 px](activity-390.png),
+[reload at 1280 px](reloaded-1280.png) and [reload at 390 px](reloaded-390.png).
+The [small result file](result.json) records counts and verdicts.
 
-## Collector corrections on the same installation
+## Collector continuations on the same installation
 
-Two collector mistakes were corrected after the single model request:
+1. The fact form confirmed Saved. The immediate scopes read then returned HTTP 503,
+   and the collector waited for a Remember button on the unavailable screen.
+   [That first read was FAIL](collector-memory-read-390.png). A later read-only
+   continuation found the existing fact at both widths. It did not save another fact
+   or send a model request before continuing. The collector had assumed that Saved
+   also meant the Memory read table was ready.
+2. The first personal turn completed successfully at 1280 px. The collector then
+   looked for an Activity tab named exactly “Activity”. Its accessible name includes
+   the activity count. The completed command also uses “Ran a command” and “Completed”.
+   The corrected collector reopened that existing chat, finished its Activity,
+   reload and download checks, then sent only the remaining 390 px request.
 
-1. The collector closed an already open Session panel, then waited for Activity.
-   The continuation checked whether the panel was open before selecting the tab.
-   It inspected the existing failed chat after reload at both widths.
-2. The key check expected the fact list to become unavailable. That list reads the
-   database and does not open keys. The collector instead opened the existing
-   fact's details, which requires the keys. With the key directory set to 0755,
-   both requests returned `503`, `status: unavailable`, `reason: memory_unavailable`.
-   Both screens said “Details are unavailable right now.” Permissions were restored
-   to 0700 and checked before teardown.
+These continuations created no second installation and repeated no model request.
+Exactly two chat messages were sent, one for each width. Both used default Memory.
 
-Neither correction created another installation, saved another fact or sent another
-model request. They did not cause the earlier report rejection.
-
-## Fresh installation and cleanup
+## Installation, spending and cleanup
 
 Only slot 1 was claimed. The pilot in slot 2 and its forwarder were untouched.
-Before the claim, the checks recorded 329 quiet seconds below a load of six,
-99 GB free, DiskPressure false and no other test package. The pilot was excluded
-from the busy-slot check, as required.
+Before claiming, slot 1 was free, no other test package was present, DiskPressure
+was false and the one-minute load had stayed below six for over ten minutes.
+There was 92 GB of free space.
 
-The packaged flow created a new namespace and new volumes. Package preparation,
-private settings, installation, ownership checks, the initial backup and warm-up
-passed. The generic status command reported the separate Compose listeners as
-stopped; package readiness came from the Kubernetes installer and package check.
-The package used the documented `accepted-dev-box-366` host exception because this
-development host has swap and crash-report settings that fail the normal check.
-No host settings were changed.
+The packaged workflow used `claim.sh --id 1`, `run.sh package-prepare --id 1`, private
+preparation with one values-file argument, and `run.sh package-up --id 1 --values`.
+It created a new namespace and new volumes. Bootstrap, ownership checks, the initial
+backup and warm-up passed. `run.sh package-check --id 1` passed too. The generic
+`status.sh --id 1` lists Compose listeners; those were stopped. Package readiness
+came from the Kubernetes installer and package check.
 
-The fleet marker was unset only for private provider preparation, real-provider
-installation and the browser commands against that real-provider package. Static
-Memory editing and the refusal checks made no model call.
+Installation used the documented `accepted-dev-box-366` host exception for this
+box's swap and crash-report settings. No host setting changed. The fleet marker
+was unset only for private provider preparation, installation, forwarding and the
+browser commands against the real-provider package. Stand-ins supplied the source
+and image tests. The real model supplied the fact use, persona and shell/file work.
 
-Spending on this installation: **4 euro cents**, with **0 cents reserved**.
-The provider setup used 1 cent; the failed personal turn added 3 cents. Earlier
-installations used 3 cents, so the recorded work across these attempts totals 7 cents.
+This installation recorded **7 euro cents**, with **0 cents reserved**: 1 cent for
+provider setup and 6 cents for the two personal turns. Earlier installations recorded
+7 cents, so these recorded attempts total 14 cents.
 
-Startup and service logs were copied before teardown. Raw files remain outside
-this repository, including `package-up.log`, `bootstrap.log`, `warm-up.log`,
-`server-package.log`, `browser.log`, `continuation.log` and `key-details.log`.
-The saved event summary was copied too. The package and claimed stack were removed
-with `package-down --id 1` and `down.sh --id 1`. The owned forwarder exited,
-its port was released, and slot 1 reported free afterwards.
+Startup logs and 25 sanitised service logs were captured before teardown. Raw
+records remain outside the repository, including `package-up.log`, `browser.log`,
+`continuation.log`, `finish.log`, `ci-test1.log` and the image build and licence logs.
+Both `package-down --id 1` and `down.sh --id 1` exited zero. The owned forwarder was
+stopped, port 25106 was released and slot 1 reported free.
 
-## Checks
+## Changes and checks
 
-- PASS: failing-first commit `c505d7a05` reproduced the absent policy and initial-load
-  refusal before the onboarding fix.
-- PASS: 77 changed tests twice; 42 packaging tests twice after the CI corrections;
-  108 original initial-load and packaged Memory regression tests.
-- PASS: own-fact loading; other-member, shared-assistant and admin refusals;
-  unfinished onboarding; later assistant creation; revocations; permission replay;
-  policy renewal beyond five minutes; and later Block and unpublish choices.
-- PASS: removing the onboarding check and exact review comparison made their access
-  tests fail. Both checks were restored before the final runs.
-- PASS: full typecheck, package typecheck, event catalogue, whole-stream read check,
-  dependency checks, knip, changed-file ESLint, README, Markdown and changelog checks.
-- PASS: public privacy and secret scans before both source pushes.
-- PASS: both isolated bootstrap owner modes and the exact-source image approvals.
-  CI passed its full required checks.
+- PASS: failing-first commit `256bf0509` reproduced the refused personal reply and
+  missing journal text. `c4693cccb` scopes saved reports and journal text through the
+  existing session settings. The ordinary file publication checks remain in place.
+- PASS: failing-first commit `c2a1fdbec` reproduced the missing command report through
+  the computer runner. `b270503b5` uses the same session settings for command results.
+  Shared, team, routine and legacy-private commands remain excluded.
+- PASS: 26 report and journal tests twice; 74 computer tests twice; 96 existing
+  report, Stop and replay regression tests; 90 package source and licence tests twice.
+- PASS: the final image's installed-source, command-report and journal checks.
+  All 400 runtime components passed licence review. No dependency changed.
+- PASS: full typecheck, final computer and server typechecks, event catalogue,
+  whole-stream read check, dependency checks, knip, changed-file ESLint, README,
+  Markdown and changelog checks. Public privacy and secret scans ran before pushes.
+- The first image approvals refused a stale computer source record. The computer was
+  rebuilt and checked, and its pins were updated before the fresh installation.
+- The initial source CI found a shared bridge fixture without an assistant creation
+  record. `7b7cc8fc2` supplies that shared-assistant record. All nine existing tests
+  passed twice, with every assertion unchanged. The
+  [PR checks](https://github.com/elewa-git/opencrane-new/pull/1266/checks)
+  hold the final CI result.
+- FAIL: an extra native tool-reload probe on the earlier rebuilt image and the old
+  checked image had the same two failures. Old tool names remained in instructions,
+  and a later proxy-control request was refused. Its follow-on check was NOT RUN.
+  That separate probe was NOT RUN on the final image. Its assertions were unchanged.
 
-The first image attempt found a missing public-entry setting and a duplicate
-assertion block in the bootstrap fixture. Failing-first commits `749baf68b` and
-`f3e49e0f0` pinned those failures; `055543d58` corrected them before installation.
-All local tests, lint, typecheck and image probes ran under `nice -n 10`.
-
-The onboarding finding is fixed and initial loading is proved live. The complete
-personal Memory chat is still FAIL. The report checks were not weakened. This PR
-must remain a draft until report delivery and retained replies work on a fresh package.
+All local tests, lint, typechecks and builds ran under `nice -n 10`. The saved-report
+sequence, ids and private-exit shape checks remain covered. Shared, group and routine
+Memory report refusals keep their existing behaviour. Native Memory MCP enablement
+and wider gateway qualification remain outside this change. The PR remains a draft.
