@@ -246,7 +246,7 @@ export function reportJournal(driver: JournalDriver) {
       sequence: reports.length + 1,
     };
     addRoutineStart(report, input);
-    if (input.assistantKind) {
+    if (type === 'agent.turn_started' && input.assistantKind) {
       report.assistantKind = input.assistantKind;
     }
     if (input.requesterId) report.requesterId = input.requesterId;
@@ -310,7 +310,12 @@ function storedLine(report: BridgeReport) {
 
 export function wireReport(report: BridgeReport): BridgeReport {
   // Keep the admitted assistant kind in the journal; the server checks its own saved assistant.
-  const { assistantKind: _assistantKind, ...publicReport } = report;
+  // Keep command reports shared with the journal so acknowledgement removes their preview.
+  let publicReport = report;
+  if (report.assistantKind !== undefined) {
+    const { assistantKind: _assistantKind, ...withoutKind } = report;
+    publicReport = withoutKind;
+  }
   if (!publicReport.memoryOnly) {
     return publicReport;
   }

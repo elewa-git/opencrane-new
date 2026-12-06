@@ -41,7 +41,7 @@ local close gives no such evidence. The report journal saves one text-free
 reconnect. The report contains the original conversation and turn ids.
 
 Personal Memory turns use the persistent process. Their journal keeps the admitted
-`assistantKind` so later messages can reuse the thread, including after journal reload.
+`assistantKind` on start records so later messages can reuse the thread after journal reload.
 The computer removes this local field from outgoing reports. The server reads its
 own saved assistant record when deciding whether a process exit is required.
 
