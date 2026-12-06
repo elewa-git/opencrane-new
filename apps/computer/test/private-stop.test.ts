@@ -335,7 +335,8 @@ async function refusesLatePersonalMemoryOutput() {
     await test.flush();
     test.frames.length = 0;
     output(test, 'thread-1', 'personal-after-withdrawal');
-    test.send({ type: 'resume', since: 0 });
+    const resume = { type: 'resume', since: 0 };
+    test.send(resume);
     await test.flush();
     const frames = JSON.stringify(test.frames);
     expect(frames).not.toContain('personal-before-withdrawal');
