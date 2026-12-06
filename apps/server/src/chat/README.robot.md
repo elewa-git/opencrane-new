@@ -30,6 +30,9 @@ command id and returns its position with `projection.content: applying`.
 `turns.ts`, `child-turn.ts`, `bridge-conversation.ts`, `turn-tools.ts` and
 `turn-credentials.ts` read `sessionConfiguration` from the events library.
 `private-session.ts` shares its assistant schema and payer comparison.
+`report-memory.ts` uses the same session settings before report text is hashed or saved.
+Personal Memory replies, command results and checked files use the ordinary saved report path.
+Shared, group and routine refusals retain their existing rules.
 `turn-threads.ts` keeps the existing requester binding and fresh-process reuse
 checks, using the configuration's process field for new admission.
 Deployment qualification stays outside the pure function. Explicit memory-free

@@ -1,10 +1,11 @@
+import { buffer } from 'node:stream/consumers';
 import { createHash } from 'node:crypto';
 import { z } from 'zod';
 import { expect, it, vi } from 'vitest';
 import { chatCommand, chatHistory } from '../src/chat/commands.ts';
 import { event } from '@opencrane/event-store/testing';
 import { createEventStore } from '@opencrane/event-store';
-import { readConversationProse } from '@opencrane/events';
+import { fileUploadedDataSchema, readConversationProse } from '@opencrane/events';
 import { recordReports } from '../src/chat/reports.ts';
 import { recordReport } from '../src/chat/reports.ts';
 import { viewFixture } from './support/view-fixture.ts';
@@ -41,7 +42,8 @@ async function publicationFixture(bytes: Buffer) {
     await fixture.close();
   }
   return { store: options.store, report, artifact, record, close,
-    seed: fixture.nats.seed, connection: fixture.nats.connection };
+    seed: fixture.nats.seed.bind(fixture.nats), connection: fixture.nats.connection,
+    objects: services.objects };
 }
 
 async function keepsAllowanceAfterPartialPublication() {
@@ -181,7 +183,10 @@ async function savesPersonalMemoryReports() {
     expect(rows.find(isCommand)!.event.data).toMatchObject({
       commandDigest: command.commandDigest, exitCode: 0 });
     expect(rows.filter(isFile)).toHaveLength(1);
-    expect(rows.find(isFile)!.event.data).toMatchObject({ name: 'report.txt', turnId: 'request' });
+    const upload = fileUploadedDataSchema.parse(rows.find(isFile)!.event.data);
+    expect(upload).toMatchObject({ name: 'report.txt', turnId: 'request' });
+    const fileStream = await fixture.objects.getObject('files', upload.objectKey);
+    expect(await buffer(fileStream)).toEqual(Buffer.from('A personal Memory note'));
     expect(rows.filter(isFileCard)).toHaveLength(1);
     expect(rows.find(isFileCard)!.event.data).toMatchObject({ changeType: 'created' });
     const changed = { ...reply, text: 'Replacement reply' };

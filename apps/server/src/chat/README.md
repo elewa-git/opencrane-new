@@ -20,7 +20,12 @@ This folder handles conversations between people and with assistants. It saves m
 One message can name clean uploads from its author. The command checks each file before
 saving the message. Older messages still open without file references.
 
-After sending a completed private reply, the server keeps only its identity. It can ask
+Personal chats with Memory on save replies, command results and checked files.
+They remain readable after a reload. Forget removes the fact from Memory and chat,
+while files the assistant already made remain.
+
+For shared and routine work, after sending a completed private reply,
+the server keeps only its identity. It can ask
 the original browser to clear it when loaded memory changes or its computer connection
 closes. Another tab or session receives no copy. Browser display and removal are not
 connected yet.
@@ -174,7 +179,7 @@ flowchart LR
   models -->|checks the saved root and turn| chat
   computer -->|reports routine start, retained call status and pass renewal| chat
   chat -->|checks lease, deadline and cancellation before routine credentials| computer
-  computer -->|completed private reply| chat
+  computer -->|personal replies and checked files| chat
   chat -->|private reply, clearance, call status and service readiness| reader[Authenticated reader]
   chat -->|checks access, spending and loaded references| models[Models process]
   collector["private-memory-qualification<br/>checks deployment results"]

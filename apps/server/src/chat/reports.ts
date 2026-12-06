@@ -14,6 +14,7 @@ import { z } from 'zod';
 import { readEventAt, readStreamSummary, type AppendCommand, type EventStore, type StoredEvent } from '@opencrane/event-store';
 import { readEvents } from '@opencrane/projections';
 import { readChatFacts, type ChatFacts } from './chat-summary.ts';
+import { mustRefuseMemoryReport } from './report-memory.ts';
 import { chatWrite } from './write-priority.ts';
 
 // Permanent refusals need operator attention; reconnecting cannot repair them.
@@ -170,7 +171,7 @@ export async function recordReport(store: EventStore, context: ReportContext, va
   const created = agentSessionData(facts.created);
   const authorId = reportAuthor(report, context.assistantId, created, facts.message);
   requirePrivateExitShape(report);
-  requireMemoryFreeContent(report, facts);
+  await requireAllowedMemoryContent(store, context, report, facts);
   const subject = `conversation-${report.conversationId}`;
   if (facts.reportPosition !== undefined) {
     return verifyRecordedReport(store, context, report, batch, facts.reportPosition);
@@ -211,7 +212,8 @@ export async function recordReport(store: EventStore, context: ReportContext, va
 async function publishReportArtifacts(store: EventStore, report: Report, context: ReportContext,
   facts: ChatFacts, authorId: unknown, deadline: number) {
   if (!('artifacts' in report) || !report.artifacts?.length) return { facts, deadline };
-  if (report.type !== 'agent.turn_completed' || facts.memoryContext !== undefined
+  if (report.type !== 'agent.turn_completed'
+    || await mustRefuseMemoryReport(store, context.silo, facts)
     || facts.turnEnded) {
     throw new ReportRejected('Artifact report refused');
   }
@@ -230,13 +232,15 @@ async function publishReportArtifacts(store: EventStore, report: Report, context
   return { facts, deadline };
 }
 
-function requireMemoryFreeContent(report: Report, facts: ChatFacts) {
+async function requireAllowedMemoryContent(store: EventStore, context: ReportContext,
+  report: Report, facts: ChatFacts) {
   if (facts.memoryContext === undefined) return;
-  // Keep even prepared or ended memory out of conversation-key copies and saved text hashes.
+  // Keep shared and routine Memory out of saved text and content hashes, even after closure.
   const hasText = 'text' in report && report.text !== undefined;
   const hasCommandDigest = 'commandDigest' in report && report.commandDigest !== undefined;
   const hasArtifacts = 'artifacts' in report && Boolean(report.artifacts?.length);
-  if (hasText || hasCommandDigest || hasArtifacts) {
+  if ((hasText || hasCommandDigest || hasArtifacts)
+    && await mustRefuseMemoryReport(store, context.silo, facts)) {
     throw new MemoryReportRejected('Memory-bearing report content refused');
   }
 }
