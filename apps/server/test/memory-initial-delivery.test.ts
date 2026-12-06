@@ -209,6 +209,10 @@ function chargeAccessPositions(includeMembership: boolean, latencyMs: number) {
   }
   vi.spyOn(performance, 'now').mockImplementation(clock);
   vi.spyOn(options.store, 'head').mockImplementation(slowAccessPosition);
+  function advance(milliseconds: number) {
+    now += milliseconds;
+  }
+  return advance;
 }
 async function boundedAccessPositions(includeMembership: boolean) {
   await fact();
@@ -228,6 +232,32 @@ async function boundedAccessPositions(includeMembership: boolean) {
 it.each([false, true])(
   'delivers initial memory within the access deadline with slow positions, membership=%s',
   boundedAccessPositions);
+
+async function preparesGrantHistoryBeforeRelease() {
+  await fact();
+  const pending = await prepare();
+  await pending.load();
+  const advance = chargeAccessPositions(true, 80);
+  const subjects = new Set([grantStream('mcp_server', 'memory'),
+    grantStream('memory_read', scopeId)]);
+  const read = options.store.readStream.bind(options.store);
+  let chargedReads = 0;
+  async function* slowGrantHistory(...args: Parameters<typeof read>) {
+    yield* read(...args);
+    if (subjects.has(args[0]) && args[1] === 1) {
+      chargedReads += 1;
+      advance(600);
+    }
+  }
+  vi.spyOn(options.store, 'readStream').mockImplementation(slowGrantHistory);
+  const receive = vi.fn();
+  await expect(pending.consume(receive)).resolves.toBeUndefined();
+  expect(chargedReads).toBeGreaterThan(0);
+  expect(receive).toHaveBeenCalledTimes(1);
+  expect(receive.mock.calls[0]?.[0]).toContain(canary);
+}
+it('prepares grant history before starting the final Memory release check',
+  preparesGrantHistoryBeforeRelease);
 async function limits(count: number, text: string) {
   for (let index = 0; index < count; index++) await fact(`fact-${index}`, text);
   const pending = await prepare();
