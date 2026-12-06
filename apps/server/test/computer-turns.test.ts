@@ -326,8 +326,9 @@ async function qualifiedStart(change: string) {
   const keys = personalMemoryKeysFixture();
   const selected = await requiredExecutionMode('personal', undefined, 'test');
   expect(selected).toBe('restricted');
-  if (change === 'withdrawn') keys.remove();
-  if (change === 'public') keys.remove();
+  if (change === 'public') {
+    keys.makeDirectoryPublic();
+  }
   const mode = change === 'disagreement' ? 'memory_free' : selected;
   const request = { ...input, executionMode: mode };
   if (change !== 'none') {
@@ -344,13 +345,13 @@ async function qualifiedStart(change: string) {
   expect(await turnCommand(nats.store, context, { ...request, turnId: 'next-private' }))
     .toMatchObject({ executionMode: 'restricted', threadId: 'thread' });
 }
-it.each(['none', 'withdrawn', 'public', 'disagreement'])(
+it.each(['none', 'public', 'disagreement'])(
   'checks private Memory keys at selection and admission: %s', qualifiedStart);
 async function explicitMemoryFree() {
   await setup();
   const keys = personalMemoryKeysFixture();
   expect(await requiredExecutionMode('personal', 'memory_free', 'test')).toBe('memory_free');
-  keys.remove();
+  keys.makeDirectoryPublic();
   expect(await requiredExecutionMode('personal', undefined, 'test')).toBe('memory_free');
   await expect(turnCommand(nats.store, context, { ...input, executionMode: 'restricted' }))
     .rejects.toThrow('Execution mode mismatch');

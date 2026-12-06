@@ -104,7 +104,7 @@ async function noPrivateKeys(kind: string) {
     delete options.keyDirectory;
     vi.stubEnv('MEMORY_KEY_DIRECTORY', '');
   } else {
-    keys.remove();
+    keys.makeDirectoryPublic();
   }
   await expect(prepare()).rejects.toThrow('memory_context_unavailable');
   expect(await setup.nats.store.head()).toBe(before);
@@ -231,7 +231,7 @@ async function closure(action: string) {
     const data = input.parse(command.event).data;
     if (data.action === action) {
       await setup.append('participation-conversation', 'conversation.closed',
-        { conversationId: 'conversation', closedBy: 'alice' });
+          { conversationId: 'conversation', closedBy: 'alice' });
     }
     return result;
   }
@@ -307,7 +307,7 @@ it.each(['corrected', 'forgotten', 'removed'])('refuses %s facts before loading'
 
 async function keysChangeBeforeLoad() {
   const pending = await prepare();
-  keys.remove();
+  keys.makeDirectoryPublic();
   await expect(pending.load()).rejects.toThrow('memory_context_unavailable');
   expect((await state())?.initialLoaded).toBe(false);
 }
@@ -412,7 +412,7 @@ async function demotionDuringSnapshot() {
 it('refuses an applied demotion during the first snapshot read', demotionDuringSnapshot);
 
 async function fabricatedReadiness() {
-  keys.remove();
+  keys.makeDirectoryPublic();
   await expect(prepareInitialMemory(options, claims, evidence)).rejects.toThrow('memory_context_unavailable');
   expect(await state()).toBeUndefined();
 }
@@ -498,7 +498,7 @@ async function changesDuringLastKeyCheck(kind: string) {
   const head = options.store.head.bind(options.store);
   async function withdraw(...args: Parameters<typeof head>) {
     if (observations === 3 && kind === 'keys' && args[0] === 'member-alice') {
-      keys.remove();
+      keys.makeDirectoryPublic();
     }
     return head(...args);
   }
@@ -574,16 +574,31 @@ async function prematureConsumption() {
 it('cannot consume before proved loading or retry a refused consumption', prematureConsumption);
 
 async function keyOrAccessChange(kind: string) {
-  if (kind === 'directory') keys.replaceDirectory();
-  if (kind === 'unrelated') await setup.append('conversation-conversation', 'agent.turn_started',
-    { assistantId: 'assistant', conversationId: 'conversation', turnId: 'unrelated' });
-  if (kind === 'missing' || kind === 'withdrawn') keys.remove();
-  if (kind === 'closed') await setup.append('participation-conversation', 'conversation.closed',
-    { conversationId: 'conversation', closedBy: 'alice' });
-  if (kind === 'replacement') await setup.append('computer-assistant', 'computer.claimed',
-    { assistantId: 'assistant', computerId: 'replacement', generation: 2, tokenId: 'token:next' });
-  if (kind === 'expired') vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 120_000);
-  if (['corrected', 'forgotten', 'removed'].includes(kind)) await change(kind);
+  if (kind === 'directory') {
+    keys.replaceDirectory();
+  }
+  if (kind === 'unrelated') {
+    await setup.append('conversation-conversation', 'agent.turn_started',
+      { assistantId: 'assistant', conversationId: 'conversation', turnId: 'unrelated' });
+  }
+  if (kind === 'missing' || kind === 'withdrawn') {
+    keys.makeDirectoryPublic();
+  }
+  if (kind === 'closed') {
+    await setup.append('participation-conversation', 'conversation.closed',
+      { conversationId: 'conversation', closedBy: 'alice' });
+  }
+  if (kind === 'replacement') {
+    await setup.append('computer-assistant', 'computer.claimed',
+      { assistantId: 'assistant', computerId: 'replacement', generation: 2, tokenId: 'token:next' });
+  }
+  if (kind === 'expired') {
+    const dateNow = vi.spyOn(Date, 'now');
+    dateNow.mockReturnValue(Date.now() + 120_000);
+  }
+  if (['corrected', 'forgotten', 'removed'].includes(kind)) {
+    await change(kind);
+  }
 }
 async function refusesRelease(kind: string, during: boolean) {
   await fact('fact', canary, new Date(Date.now() + 60_000).toISOString());
@@ -593,7 +608,9 @@ async function refusesRelease(kind: string, during: boolean) {
   if (during) {
     let changed = false;
     async function interrupt() {
-      if (changed) return;
+      if (changed) {
+        return;
+      }
       changed = true;
       await keyOrAccessChange(kind);
     }
@@ -626,15 +643,22 @@ async function uncertainConsumer(outcome: string) {
   const reply = new Promise<void>(wait);
   async function consumeBlock() {
     await reply;
-    if (outcome === 'membership') throw new MemberAccessRefused(canary);
-    if (outcome === 'error') throw new Error(canary);
+    if (outcome === 'membership') {
+      throw new MemberAccessRefused(canary);
+    }
+    if (outcome === 'error') {
+      throw new Error(canary);
+    }
   }
   const receive = vi.fn(consumeBlock);
   const first = pending.consume(receive);
   await expect(pending.consume(receive)).rejects.toThrow('memory_context_unavailable');
   finish();
-  if (outcome !== 'lost') await expect(first).rejects.toThrow('memory_context_unavailable');
-  else await expect(first).resolves.toBeUndefined();
+  if (outcome !== 'lost') {
+    await expect(first).rejects.toThrow('memory_context_unavailable');
+  } else {
+    await expect(first).resolves.toBeUndefined();
+  }
   await expect(pending.consume(receive)).rejects.toThrow('memory_context_unavailable');
   expect(receive).toHaveBeenCalledTimes(1);
 }
@@ -674,7 +698,9 @@ async function finalAwaitChange(kind: string) {
   let changed = false;
   let releaseReads = 0;
   async function interrupt(...args: Parameters<typeof head>) {
-    if (observed && args[0] === undefined) releaseReads += 1;
+    if (observed && args[0] === undefined) {
+      releaseReads += 1;
+    }
     // Skip the permission check's position read and interrupt the final release read.
     if (!changed && releaseReads === 2) {
       changed = true;
@@ -700,7 +726,7 @@ async function removalAndOutage() {
   const pending = await prepare();
   await pending.load();
   await change('removed');
-  keys.remove();
+  keys.makeDirectoryPublic();
   const receive = vi.fn();
   await expect(pending.consume(receive)).rejects.toThrow(MemberAccessRefused);
   expect(receive).not.toHaveBeenCalled();
@@ -740,7 +766,9 @@ async function retryBeforeRelease() {
   await pending.load();
   let unavailable = true;
   function temporaryOutage() {
-    if (unavailable) throw new Error('Temporary key check failure');
+    if (unavailable) {
+      throw new Error('Temporary key check failure');
+    }
     return Promise.resolve();
   }
   keys.observe(temporaryOutage);
@@ -902,7 +930,7 @@ it('refuses the complete escaped credential frame above 120 KiB', oversizedCrede
 async function memoryFreeCredentials() {
   await fact();
   await credentialMessage();
-  keys.remove();
+  keys.makeDirectoryPublic();
   const acknowledgement: Record<string, unknown> = {};
   await credentials(acknowledgement, 'memory_free');
   expect(acknowledgement['token']).toBeTruthy();
@@ -999,7 +1027,7 @@ async function refusesLaterStartAfterKeyLoss() {
   const turn = await turnCommand(options.store, bridgeContext, input);
   expect(turn?.executionMode).toBe('restricted');
   if (!turn) throw new Error('Missing admitted fixture turn');
-  keys.remove();
+  keys.makeDirectoryPublic();
   const signed = vi.spyOn(setup.tokens, 'turn');
   const delivered = vi.fn();
   const bridgeOptions = { ...options };

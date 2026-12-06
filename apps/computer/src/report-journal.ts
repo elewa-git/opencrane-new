@@ -191,8 +191,12 @@ function loadJournal(driver: JournalDriver, reports: BridgeReport[], executions:
   }
 }
 
+// Retain personal Memory replies like ordinary chat history. Keep other restricted replies
+// temporary so reconnecting the journal cannot reveal them to another session.
 function markTemporaryText(report: BridgeReport, input: ReportInput | BridgeReport) {
-  if (input.executionMode !== 'restricted' || report.text === undefined) return;
+  if (input.executionMode !== 'restricted' || report.text === undefined) {
+    return;
+  }
   const configuration = computerSessionConfiguration(input);
   if (configuration.memory !== 'personal') {
     report.memoryOnly = true;

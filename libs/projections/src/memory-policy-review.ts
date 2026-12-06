@@ -8,17 +8,25 @@ type Review = ReturnType<typeof mcpServerReviewedDataSchema.parse>;
 
 export function isMemoryInstallationReview(state: ToolPolicy, event: EventEnvelope,
   review: Review): boolean {
-  if (!isMemoryPolicyInstallation(event) || review.reviewedBy !== 'installation') return false;
+  if (!isMemoryPolicyInstallation(event) || review.reviewedBy !== 'installation') {
+    return false;
+  }
   return isBundledMemoryPolicy(state) && allowsOnlyRecall(review);
 }
 
 function isBundledMemoryPolicy(state: ToolPolicy): boolean {
   if (state.serverId !== 'memory' || state.connectionId !== 'server' ||
-      state.accountMode !== 'none' || state.catalogue === null) return false;
+      state.accountMode !== 'none' || state.catalogue === null) {
+    return false;
+  }
   const declarations = state.catalogue.tools;
-  if (!declarations || declarations.length !== 1) return false;
+  if (!declarations || declarations.length !== 1) {
+    return false;
+  }
   const declaration = declarations[0];
-  if (!declaration) return false;
+  if (!declaration) {
+    return false;
+  }
   const catalogue = memoryRecallCatalogue();
   return state.catalogue.schemaDigest === catalogue.schemaDigest &&
     toolReviewDigest(declaration) === toolReviewDigest(catalogue.tools[0]!);

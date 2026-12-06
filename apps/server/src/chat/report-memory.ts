@@ -6,9 +6,13 @@ import { creationEvent } from './private-session.ts';
 
 export async function mustRefuseMemoryReport(store: Pick<EventStore, 'readStream'>,
   silo: string, facts: ChatFacts) {
-  if (facts.memoryContext === undefined) return false;
+  if (facts.memoryContext === undefined) {
+    return false;
+  }
   const conversation = conversationCreatedDataSchema.parse(facts.created);
-  if (conversation.mode !== 'agent_session') return true;
+  if (conversation.mode !== 'agent_session') {
+    return true;
+  }
   const event = await creationEvent(store, silo,
     `assistant-${conversation.assistantId}`, 'assistant.created');
   const assistant = sessionAssistantSchema.parse(event.data);

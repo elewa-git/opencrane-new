@@ -23,8 +23,9 @@ export function personalMemoryKeysFixture() {
     await observation();
     return read(path);
   }
-  vi.spyOn(readiness, 'personalMemoryReadiness').mockImplementation(checked);
-  function remove() {
+  const readinessCheck = vi.spyOn(readiness, 'personalMemoryReadiness');
+  readinessCheck.mockImplementation(checked);
+  function makeDirectoryPublic() {
     chmodSync(directory, 0o755);
   }
   function replaceDirectory() {
@@ -34,5 +35,5 @@ export function personalMemoryKeysFixture() {
   function observe(next: () => Promise<void>) {
     observation = next;
   }
-  return { directory, remove, replaceDirectory, observe };
+  return { directory, makeDirectoryPublic, replaceDirectory, observe };
 }

@@ -24,7 +24,9 @@ function keepsExpectedReply(context: typeof contexts[number]) {
     journal.append(input, 'agent.turn_started');
     const extra = { text: 'Aster remembers Juniper-742.', messageId: 'reply' };
     const report = journal.append(input, 'agent.message_completed', extra);
-    expect(readFileSync(driver.journal, 'utf8').includes(extra.text)).toBe(context.retained);
+    const savedJournal = readFileSync(driver.journal, 'utf8');
+    const savedReplyText = savedJournal.includes(extra.text);
+    expect(savedReplyText).toBe(context.retained);
     journal.forgetText(report.sequence);
     journal.forgetTurnText('chat', 'turn');
     const restored = reportJournal(driver);

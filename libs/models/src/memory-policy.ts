@@ -14,7 +14,9 @@ async function appendMemoryPolicy(store: EventStore, silo: string, type: string,
     principal: { kind: 'system' as const, id: 'personal-memory-policy' } };
   const command = { event, expectedSequence: position };
   const result = await store.append(command);
-  if (result.status !== 'appended') throw new Error('Memory policy installation conflict');
+  if (result.status !== 'appended') {
+    throw new Error('Memory policy installation conflict');
+  }
   return readToolPolicy(store, silo, 'memory');
 }
 
@@ -37,7 +39,9 @@ export async function installMemoryPolicy(store: EventStore, silo: string) {
   const latest = await store.readEvent(policy.policyRevision);
   if (!isMemoryPolicyInstallation(latest.event) ||
       !['mcp.server_registered', 'mcp.server_discovered', 'mcp.server_reviewed']
-        .includes(latest.event.type)) return;
+        .includes(latest.event.type)) {
+    return;
+  }
   const catalogue = memoryRecallCatalogue();
   if (!policy.catalogue) {
     policy = await appendMemoryPolicy(store, silo, 'mcp.server_discovered',

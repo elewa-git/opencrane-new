@@ -923,7 +923,10 @@ Production `models-main.ts` supplies `startGateway.egressDecisionUrl` using its 
 decision listener, enabling CONNECT and `/egress/capability`. The opt-in control URL accepts only HTTP
 on `127.0.0.1` with an explicit port and no credentials, path, query or fragment.
 Only the `computer-egress` JWT audience can reach this route. Model, MCP and provider
-routes retain their separate audiences.
+routes retain their separate audiences. Personal Memory-on turns use the same domain
+list, current-access checks and saved egress Activity as ordinary personal turns.
+The saved assistant kind must be personal. Shared, team Memory and routine turns
+keep their existing refusals.
 
 HTTP extAuthz copies the incoming method in agentgateway v1.5.0. The control call
 overrides `:method` to POST and passes the CONNECT authority and verified bearer.

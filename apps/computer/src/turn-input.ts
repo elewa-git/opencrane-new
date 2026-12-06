@@ -235,15 +235,21 @@ function grantedMemoryInput(input: Turn, context: unknown, initialInput: unknown
 }
 
 export function grantedTurnInput(input: Turn, context: unknown, initialInput: unknown) {
-  if (initialInput !== undefined) return grantedMemoryInput(input, context, initialInput);
+  if (initialInput !== undefined) {
+    return grantedMemoryInput(input, context, initialInput);
+  }
   const configuration = computerSessionConfiguration(input);
   if (configuration.context !== 'thread') {
     if (!configuration.attachments && ((input.attachments !== undefined
       && (!Array.isArray(input.attachments) || input.attachments.length > 0))
-      || input.omittedAttachments > 0)) throw new Error('Private attachments refused');
+      || input.omittedAttachments > 0)) {
+      throw new Error('Private attachments refused');
+    }
     return privateTurnInput(input.text, context, configuration.sharingClass);
   }
-  if (context !== undefined) throw new Error('Private context on memory-free turn');
+  if (context !== undefined) {
+    throw new Error('Private context on memory-free turn');
+  }
   return turnInput(input.text, input.conversationId, input.attachments,
     undefined, input.omittedAttachments);
 }
