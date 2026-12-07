@@ -148,6 +148,7 @@ function bridgeFixture(options: {
     ...conversationDetails,
     conversationId: 'chat',
     createdAt: new Date().toISOString(),
+    assistantKind: undefined,
   };
   const ready = envelope('test', 'computer-assistant', 'computer.ready', {
     assistantId: 'assistant', computerId: 'computer', generation: 1,

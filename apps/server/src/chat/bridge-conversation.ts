@@ -10,7 +10,8 @@ import { chatMembership } from './participation.ts';
 import { isComputerLifecycle, readComputerControl } from '@opencrane/auth';
 import type { Client } from 'minio/dist/esm/minio.mjs';
 import { agentTurnStopRequestedDataSchema, fileDeliveredDataSchema, fileUploadedDataSchema,
-  messagePostedDataSchema, sessionConfiguration, type SessionConfiguration }
+  messagePostedDataSchema, sessionAssistantSchema, sessionConfiguration,
+  type SessionConfiguration }
   from '@opencrane/events';
 import type { WebSocket } from 'ws';
 import type { connectMcpCatalogue, listConversations } from '@opencrane/projections';
@@ -348,7 +349,10 @@ async function sendWaitingTurn(options: WatchOptions, link: BridgeLink,
   // Retry busy computers until they accept the turn, without flooding the connection.
   const resendDue = !accepted && performance.now() - (previousDelivery?.sentAt ?? 0) >= 1000;
   if (previousDelivery?.turnId === message.event.id && !resendDue) return;
-  const turn = turnMessage(conversation, rows, uploads, message, mode) as
+  // Use the saved assistant kind because open conversation rows omit it.
+  const assistantKind = sessionAssistantSchema.shape.kind.parse(kind);
+  const checkedConversation = { ...conversation, assistantKind };
+  const turn = turnMessage(checkedConversation, rows, uploads, message, mode) as
     ReturnType<typeof turnMessage> & { tools?: Awaited<ReturnType<typeof buildTurnTools>> };
   const identity = await assistantTurnIdentity(options.readApprovedPersona, turn, kind);
   Object.assign(turn, identity);
