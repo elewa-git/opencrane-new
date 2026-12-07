@@ -16,7 +16,8 @@ import { isActiveTurn, lastConfirmedTurnAt, shouldShowMaintenance,
 import { shortTime } from './file-presentation';
 import { ChatSessionStop, type StopScreen } from './chat-session-stop';
 import { sessionWaitingReason, updateComputerStatus, applyComputerMessage } from './chat-session-status';
-import { isChatAccessFailure, MessageUnconfirmed, readChatIdentity, ReadFailure,
+import { isChatAccessFailure, readChatIdentity, ReadFailure, WelcomeRequired,
+  failedChatSend, chatFailureMessage,
   requestChat, savedChatChange, sendChatMessage } from './chat-session-http';
 import { ReadMarker } from './read-marker';
 import { displayAgentSessions, includeRequestedConversation, isTeamConversation, type PendingChatMessage,
@@ -288,11 +289,9 @@ export class ChatSession implements OnDestroy {
     finally { if (revision === this.revision) this.busy.set(false); }
   }
   private sendFailed(error: unknown): void {
-    if (error instanceof MessageUnconfirmed) {
-      this.sendFailure.set('unknown');
-    } else if (!this.queued()) {
-      this.sendFailure.set('unsent');
-    }
+    const failure = failedChatSend(error, this.sendFailure());
+    this.sendFailure.set(failure);
+    if (error instanceof WelcomeRequired) this.pending = undefined;
     this.fail(error);
   }
   canSend(text: string): boolean {
@@ -717,7 +716,7 @@ export class ChatSession implements OnDestroy {
   private fail(error: unknown): void {
     if (isChatAccessFailure(error)) {
       this.clearDenied();
-    } else this.error.set(this.pending ? '↻ Offline or unavailable — message queued on this page. Retry to send it once.' : '× Could not load the conversation. Retry when the connection returns.');
+    } else this.error.set(chatFailureMessage(error, Boolean(this.pending)));
   }
   private clearDenied(): void {
     ++this.revision;

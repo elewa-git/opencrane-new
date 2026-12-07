@@ -1,3 +1,4 @@
+import { requirePersonalWelcome, WelcomeRequired } from './welcome-required.ts';
 import { assistantCreationDetails } from './session-creation.ts';
 import { chatHistoryReply } from './history.ts';
 import { isPublicChatId } from './public-id.ts';
@@ -375,6 +376,9 @@ async function write(
   if ('assistantId' in input) {
     await assistantCreationDetails(options, memberId, input);
   }
+  if ('text' in input) {
+    await requirePersonalWelcome(options, memberId, input.conversationId);
+  }
   async function checkFresh(operation: 'retry' | 'append') {
     // Check access just before the append; slow history reads have their own time limit.
     let snapshot;
@@ -465,6 +469,9 @@ function chatRefusal(request: FastifyRequest, reply: FastifyReply, error: unknow
   }
   if (error instanceof ChatAccessApplying) {
     return reply.code(425).send({ status: 'access_applying' });
+  }
+  if (error instanceof WelcomeRequired) {
+    return reply.code(409).send({ status: 'refused', reason: error.reason });
   }
   if (error instanceof PayingGroupRefused) {
     return reply.code(403).send({ status: 'refused', error: error.message });

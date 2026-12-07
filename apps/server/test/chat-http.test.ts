@@ -19,7 +19,7 @@ import { createLogger } from '@opencrane/observability';
 import { envelope, history } from '@opencrane/models';
 import { buildServer } from '../src/server.ts';
 
-import { appendWelcomeExample, completeWelcome } from './support/completed-welcome.ts';
+import { appendWelcomeExample, completeChatWelcome } from './support/completed-welcome.ts';
 
 import { testAuthConfig } from './support/test-auth-config.ts';
 
@@ -168,7 +168,7 @@ it('serves private chat commands and reads to joined members, refusing other org
     const sharedMessage = { ...personalMessage, url: '/api/conversations/sales/messages',
       payload: { id: 'shared-without-welcome', text: 'Hello shared assistant' } };
     expect((await app.inject(sharedMessage)).statusCode).toBe(200);
-    await completeWelcome(nats.store);
+    await completeChatWelcome(nats.store, runner);
     const messageId = randomUUID();
     const messagePath = `/api/conversations/${conversationId}/messages`;
     const sent = await app.inject({ method: 'POST', url: messagePath, headers: headers(),

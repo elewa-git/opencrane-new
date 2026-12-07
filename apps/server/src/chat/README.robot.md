@@ -15,6 +15,13 @@ cursor. A pending welcome completion or archive projection returns
 A list read checks
 membership after loading the row. No conversation or participant row is created.
 
+`POST /api/conversations/:conversationId/messages` checks personal welcome completion
+through `onboarding/history.ts` before saving a message or starting assistant work.
+An unfinished or skipped welcome returns HTTP 409 with
+`{status: "refused", reason: "welcome_required"}`. Stop commands, shared assistants,
+human chats and routine delivery retain their existing rules. The check reads history
+before the final short write access check and changes no Memory permissions.
+
 Message commands accept up to 100 file ids with text, or files alone. Each id must
 name a clean upload by the sender in that conversation. The server reads these file
 events before its short write access check and saves one `message.posted` event.

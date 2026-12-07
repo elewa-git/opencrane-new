@@ -17,6 +17,8 @@ Remember, Correct and Forget. The [chat contracts](README.robot.md) record the l
 stored facts through the gateway after saving their loaded references. Deployment checks remain unfinished.
 
 This folder handles conversations between people and with assistants. It saves messages, sends assistant work to the right computer and returns replies and live updates while checking who may read each chat.
+Personal messages require a completed welcome. An unfinished member gets a plain
+refusal before any assistant work starts.
 One message can name clean uploads from its author. The command checks each file before
 saving the message. Older messages still open without file references.
 
@@ -171,7 +173,7 @@ The [server](../../README.md) registers chat requests and live connections for t
 flowchart LR
   reader[Signed-in member] -->|sends messages with files, closes and reads| chat[Chat]
   chat -.->|shared session settings| events[libs/events]
-  chat -->|saved events| store[Event store]
+  chat -->|checks welcome completion and saves events| store[Event store]
   chat -->|records turn endings and ends closed work| computer[Assistant computer]
   chat -->|wakes a checked Ask replacement| computer
   chat -->|checks access, personal key consent and spending| models[Models process]
