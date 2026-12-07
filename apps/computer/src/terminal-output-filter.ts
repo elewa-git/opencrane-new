@@ -1,4 +1,6 @@
 const hidden = '[hidden]';
+// Keep our notice intact when another filter checks an already hidden snapshot.
+const hiddenMarker = literalPattern(hidden);
 const maximumLineLength = 4096;
 const literalAssignment = /\b([A-Za-z_][A-Za-z0-9_]*)=(?:'([^']*)'|"([^"$`\\]*)"|([^\s'"$`\\;|&<>()]+))/gu;
 const secretName = /secret|token|password|credential|key/iu;
@@ -124,7 +126,7 @@ class TerminalOutputFilter {
     this.secrets = secrets;
     const literals = secrets.map(literalPattern);
     // Find whole tokens before hiding any parts, so replacing a prefix cannot expose the rest.
-    this.credentialPatterns = [bearerToken, jwt, providerKey, ...literals];
+    this.credentialPatterns = [hiddenMarker, bearerToken, jwt, providerKey, ...literals];
   }
 
   private mask(line: string): string {
