@@ -224,6 +224,7 @@ async function keepsAttachmentsForSavedPersonalKind(kind: 'personal' | 'team') {
       { fileId: 'pdf', name: 'project.pdf', mime: 'application/pdf' },
     ];
     expect(turn['attachments']).toEqual(expectedAttachments);
+    expect(fixture.link.deliver).toHaveBeenCalledTimes(1);
   } else {
     expect(turn['attachments']).toEqual([]);
     expect(fixture.link.deliver).not.toHaveBeenCalled();
