@@ -19,7 +19,7 @@ import { checkPorts } from './ports.ts';
 import { modelFirewall } from './model-network.ts';
 import { createStore } from '@opencrane/authz';
 import { connectEventStore } from '@opencrane/event-store';
-import { envelope, managedProviderCallsEnabled } from '@opencrane/models';
+import { envelope, installMemoryPolicy, managedProviderCallsEnabled } from '@opencrane/models';
 import { catalogueDigest } from '@opencrane/events/mcp-catalogue';
 import { base, directory, exists, generate, readEnv, root, save, writeEnv, prepareDirectory, authEnv } from './config.ts';
 import { checkProviderMode, modelsEnvironment, startupCeilings } from './models-environment.ts';
@@ -609,6 +609,7 @@ async function up(fresh: boolean) {
   const events = await connectEventStore(await readEnv('command'));
   try {
     const silo = settings['SILO_ID']!, subject = `budget-${silo}`;
+    await installMemoryPolicy(events.store, silo);
     // Set the test budget before its writer starts. Stop keeps uncertain reservations, so leave
     // enough room for both fresh and repeat runs.
     if (!await events.store.head(subject)) {

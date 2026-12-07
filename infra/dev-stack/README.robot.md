@@ -894,6 +894,16 @@ inside the claimed slot. `PERSONAL_KEY_DIRECTORY` is saved in `server.env` and
 The memory worker is required on secondary slots. HTTP, projection and cleanup
 therefore use the same revision keys and permanent deletion markers.
 
+Startup calls `installMemoryPolicy` after event stream setup and before starting
+workers. It uses the same installer as the package. The installer saves the bundled
+recall policy through events, resumes unfinished setup and preserves later Block
+and unpublish choices. A failed installation stops startup.
+
+The core journey completes the member's survey, persona approval and welcome before
+its first personal chat. It waits for that member's and their own assistant's
+`mcp_server/memory` and personal `memory_read` grants to reach OpenFGA.
+The normal welcome handler saves those grants; stack setup grants no Memory access.
+
 Caller-supplied paths must match these fixed locations and already exist. Startup
 checks ownership, permissions, access and real paths without changing existing
 permissions or contents. Restart refuses lost directories or changed settings.

@@ -4,7 +4,7 @@
 
 This package starts a full local copy of OpenCrane for development and testing.
 It brings the apps and services together and checks product journeys.
-The browser checks sign in, skip setup for a test member, chat and reload replies.
+The browser checks sign in, finish welcome for a test member, chat and reload replies.
 Developers can also check files, spending and organisation settings.
 The focused tool approval driver asks the free model to use a reviewed demo tool
 in a long chat, through the published connection and guarded local TLS transport.
@@ -39,7 +39,8 @@ flowchart LR
 - Check listener addresses, PostgreSQL TCP readiness, upload scanning and worker
   readiness before browser checks.
 - Prepare test sign-in and a free stand-in AI provider.
-- Preserve private survey and memory keys across restarts; chats need no key storage.
+- Preserve private survey and Memory keys across restarts.
+- Publish the built-in Memory recall policy before the apps accept personal chats.
 - Apply safe background subscription changes while services are stopped.
 - Run browser journeys for chat links, files and viewing, and keep screenshots and measurements.
   The free file-sharing example creates a slide deck and checks sharing a file on request.
@@ -67,14 +68,16 @@ Not built yet:
    Each copy has its own ports, data and private keys. Cleanup removes only that copy.
 
 1. **A fresh stack starts.** Startup prepares services, sign-in and the free AI
-   provider, then starts the apps. It waits for competing writes while it sets
+   provider and the built-in Memory recall policy, then starts the apps.
+   It waits for competing writes while it sets
    up ownership, then checks owner permissions and website readiness before
    running the core browser journey by default. A focused approval run can start
    the services first and run its browser checks after the demo is ready. The status
    command shows recovery attempts for event delivery, acknowledgements and computer
    watcher reads.
 
-1. **A developer checks a change.** The browser signs in, sends a message and checks
+1. **A developer checks a change.** The browser signs in, finishes welcome,
+   sends a message and checks
    the saved reply after reloading. Separate journeys cover files, spending,
    desktop viewing with chat access and organisation settings. The core journey finishes its browser
    checks and closes the browser before rebuilding the read tables. The static

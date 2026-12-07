@@ -16,13 +16,14 @@ import { encodeSession, loadAuthConfig } from '@opencrane/auth';
 import { memberAuthorisation } from '@opencrane/authz';
 import { connectEventStore } from '@opencrane/event-store';
 import { getEventDefinition, parseEventByType } from '@opencrane/events';
-import { connectProjectionDb, readEvents } from '@opencrane/projections';
+import { connectProjectionDb, memoryScopeId, readEvents } from '@opencrane/projections';
 import { history as modelHistory, models } from '@opencrane/models';
 import { integrationsResponseSchema, realtimeMessageSchema, type IntegrationRow,
   type RealtimeMessage } from '@opencrane/protocol';
 import { journeyTool, reviewJourneyTools } from './journey-tool-policy.ts';
 import { journeyIntegrationRegistration } from './journey-integration-fixture.ts';
 import { browserChatJourney } from './browser-chat.ts';
+import { completePersonalWelcome } from './browser-persona.ts';
 import { browserBudgetJourney, restoreBudgetCeilings } from './browser-budgets.ts';
 import { prepareBudgetAssistant } from './budget-fixture.ts';
 import { auditPrompt, browserAuditJourney } from './browser-audit.ts';
@@ -81,6 +82,22 @@ async function writePhase4Receipt(durationMs: number, startedAt: string) {
 async function currentCommit(): Promise<string> {
   const result = await promisify(execFile)('git', ['rev-parse', 'HEAD'], { cwd: root });
   return result.stdout.trim();
+}
+
+async function personalMemoryGrantsReady(requesterId: string, assistantId: string) {
+  const scopeId = memoryScopeId(silo, 'person', requesterId);
+  const resources = [
+    { type: 'mcp_server', id: 'memory' },
+    { type: 'memory_read', id: scopeId },
+  ];
+  for (const resource of resources) {
+    const member = await authz.use('person', requesterId, resource.type, resource.id);
+    const assistant = await authz.use('assistant', assistantId, resource.type, resource.id);
+    if (!member.allowed || !assistant.allowed) {
+      return false;
+    }
+  }
+  return true;
 }
 async function runPhase4Journey() {
   assert(browser, 'The Phase 4 journey needs real signed-in browser sessions');
@@ -558,6 +575,11 @@ journeyChecks: try {
     break journeyChecks;
   }
   console.log('SKIP long-chat approvals: select APPROVAL_JOURNEY_ONLY on a fresh secondary stack');
+  assert(browser);
+  await completePersonalWelcome(browser.memberPages[0]!, origin);
+  const memoryGrantsReady = personalMemoryGrantsReady.bind(undefined, member, computer!.assistant_id);
+  await until(memoryGrantsReady, 'completed welcome Memory grants reach OpenFGA');
+  console.log('PASS completed welcome grants the member and their own assistant personal Memory');
   const memberChatUrls: string[] = [];
   if (browser) for (const page of browser.memberPages) {
     const failedTransport: string[] = [];
