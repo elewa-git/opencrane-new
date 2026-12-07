@@ -1,24 +1,70 @@
 # Terminal output masking
 
-Current image: fresh startup FAIL before the masking request. Earlier image: PASS.
+Journey on a fresh dev stack: FAIL. The core PDF answer timed out before the
+focused masking request. Masking checks on this run: NOT RUN.
 
-Main advanced after this run. The rebase onto `5eb8ce366` finished and retained
-main's personal Memory changes. The masking source is unchanged, but the combined
-runtime is a different image. The run below qualifies the earlier image only.
+## Fresh journey after the startup repair
 
-On 7 December 2026, an ordinary member asked their assistant to print a dummy API
-key, bearer token and session secret. At 1280 and 390 px, the completed computer
-view and reopened saved screenshot showed `[hidden]` instead of those values.
-The protection note and ordinary output were readable. A signed-out viewer
-received HTTP 403. The free model stand-in ran the real command; spent 0 cents.
+On 7 December 2026, the branch was rebased onto `305e1e7eb` without conflicts.
+The fresh stack ran source `cd933e75c1b1a7657408243d1f827f006501508c`.
+The computer image stayed at
+`sha256:5e459d2fb956511e5b509ad362dd36e3391689d0521c072ea5ca14ce282a9865`.
+Main changed the server and startup harness, with no computer image input changes.
+Every source-file hash in the image evidence matched the checkout. All three
+running computers used this image.
 
-The run used fresh secondary slot 1. The stack started at `c5c930515`; the focused
-browser run used `f2db81848`. Both have the same computer product files as image
-source `2844162b60430c0bdc69a8286ca6af1fe7d82af3`. Changes during startup repaired
-an unrelated CI document test and its description; no computer code changed.
-The verified image was
-`sha256:24c75797c9aedb35031e7089eb14f3c2238b431130c6aa12ff96d8fd6552c81b`.
-All four running computers used it.
+1. PASS: waited for slot 1 to be free and load below six for five minutes,
+   sampled every 30 seconds. The final quiet interval lasted 329 seconds.
+   Slot 2, the live pilot, was excluded. No other spare package was running.
+2. PASS: claimed slot 1 explicitly. Started `up.sh --fresh --id 1` with the free
+   stand-in model. Owner bootstrap, provider setup and website readiness passed.
+3. PASS: the core fixture completed welcome through `completePersonalWelcome()`,
+   which calls `approvePersona()`. It advanced through the 1280 and 390 px chat
+   and computer-view checks, then the HTTP chat and reconnect checks. This follows
+   from reaching the later PDF step; the launcher discarded buffered progress
+   when the child failed.
+4. FAIL: `uploadJourney()` raised `AssertionError: PDF answer timed out` at
+   `infra/dev-stack/upload-journey.ts:42`. The clean PDF upload and infected-file
+   refusal passed. The PDF reached delivered status and the question returned
+   HTTP 200, but the expected turn completion was not seen before the existing
+   deadline. The inner cause was not established. Host load rose above 30 during
+   the run; its role in the failure has not been proved.
+5. NOT RUN: the focused masking request, completed computer view and reopened
+   saved screenshot at either width, and its signed-out refusal. No masking
+   picture from an earlier run qualifies this run. No product retry, timeout
+   change, selector change or second fresh installation was made.
+6. PASS: copied 17 host logs, seven Compose logs, three computer logs and
+   16 startup captures before teardown. Ran `down.sh --id 1`; the final
+   `status.sh --id 1` reported free. The owner stack and live pilot were untouched.
+   Startup ran from about 16:17 to 16:33 UTC. The stand-in spent 0 cents.
+
+Raw files stay outside the repository: `startup.log`, `last-error.log`,
+`failure.log`, `pods.json`, `events.json`, `teardown.log`, `final-status.log`,
+service logs and startup captures. No new masking screenshots were produced.
+The linked pictures below belong to the earlier successful journey only.
+
+## Checks on the rebased source
+
+- PASS: 76 focused terminal tests twice against the exact pinned image, in
+  45.56 and 40.39 seconds, including the native desktop. Four further desktop
+  tests passed twice. The model stand-in's nine Node tests passed.
+- PASS: full workspace, package and dev-stack typecheck; event catalogue; Knip;
+  changelog; changed-file ESLint; Markdown checks.
+- PASS: public privacy and secret scans before the rebase push.
+- NOT RUN: web tests and a separate production web build; no web source changed.
+  Fresh startup built the development website.
+- Harness corrections before the journey: the first native test command used
+  an old default fixture because the image variable was wrong. The next command
+  used the Kubernetes registry name, which host Docker could not resolve.
+  Both were corrected to the local alias of the exact pinned image. The two
+  passing runs above used that image. No product source changed.
+- Make it right: no functions, dependencies, interfaces or size limits changed
+  during this run. Existing helpers and the existing image were reused.
+  The branch has 448 added plus deleted lines of shipped code against main;
+  tests, documents and receipts are excluded.
+
+The earlier image `24c75797c9ae` passed the masking browser journey at both
+widths. The following records retain that history and the intervening failure.
 
 ## Combined runtime after main advanced
 

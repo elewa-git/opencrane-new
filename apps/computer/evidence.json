@@ -1,6 +1,6 @@
 {
   "date": "2026-12-07",
-  "status": "Combined runtime build, installed-source, notices, licences and 85 masking tests twice PASS. Fresh startup FAIL before the first ordinary reply with model_error; masking browser steps NOT RUN. Earlier masking journey PASS on its recorded image.",
+  "status": "Image source unchanged after rebase onto 305e1e7eb; focused tests twice and source gates PASS. Fresh startup FAIL: PDF answer timed out. Focused masking browser steps NOT RUN. Earlier masking journey PASS on its recorded image.",
   "sourceCommit": "93313045cbaa79a8b4584decdfaf96951318be5b",
   "image": "k3d-ocn-registry:5000/opencrane/computer@sha256:5e459d2fb956511e5b509ad362dd36e3391689d0521c072ea5ca14ce282a9865",
   "releaseDigest": "sha256:5e459d2fb956511e5b509ad362dd36e3391689d0521c072ea5ca14ce282a9865",
@@ -110,7 +110,7 @@
       "result": "NOT RUN",
       "testedImage": "k3d-ocn-registry:5000/opencrane/computer@sha256:5e459d2fb956511e5b509ad362dd36e3391689d0521c072ea5ca14ce282a9865",
       "receipt": "docs/process/work-mask-1237-s1/journey.md",
-      "reason": "Fresh startup failed before the focused masking driver could run."
+      "reason": "Fresh startup failed in the core PDF answer before the focused masking driver could run."
     },
     "terminalMaskingTests": {
       "result": "PASS",
@@ -125,8 +125,9 @@
     "freshDevStartup": {
       "result": "FAIL",
       "testedImage": "k3d-ocn-registry:5000/opencrane/computer@sha256:5e459d2fb956511e5b509ad362dd36e3391689d0521c072ea5ca14ce282a9865",
-      "reason": "First ordinary reply failed with model_error before the masking request. No retry or selector change.",
-      "receipt": "docs/process/work-mask-1237-s1/journey.md"
+      "reason": "PDF answer timed out in uploadJourney after welcome, browser chat and view checks. No retry or timeout change.",
+      "receipt": "docs/process/work-mask-1237-s1/journey.md",
+      "sourceCommit": "cd933e75c1b1a7657408243d1f827f006501508c"
     },
     "nativeTerminalScreenshot": {
       "result": "PASS",
