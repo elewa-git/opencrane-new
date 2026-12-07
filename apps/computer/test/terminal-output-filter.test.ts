@@ -38,7 +38,8 @@ function fixture() {
   }
   function command(method: string, aggregatedOutput?: string) {
     const item = { id: 'command', type: 'commandExecution', command: 'echo dummy', aggregatedOutput };
-    notify(method, { item });
+    const params = { item };
+    notify(method, params);
   }
   return { frames, notify, command };
 }
@@ -93,7 +94,8 @@ function hidesExecutorSecretsBeforePublishing() {
     for (const [, secret] of examples) {
       for (const stream of ['stdout', 'stderr']) {
         for (const character of `${secret}\n`) {
-          const chunk = Buffer.from(character).toString('base64');
+          const bytes = Buffer.from(character);
+          const chunk = bytes.toString('base64');
           const params = { processId: 'process', stream, seq: ++seq, chunk };
           const message = { method: 'process/output', params };
           observer.response(owner, JSON.stringify(message));
@@ -175,7 +177,8 @@ function separatesOutputStreams() {
     ['stdout', 'Bearer dummy-'], ['stderr', 'normal error\n'], ['stdout', 'bearer-value\n'],
   ];
   for (const [index, [stream, text]] of chunks.entries()) {
-    const chunk = Buffer.from(text!).toString('base64');
+    const bytes = Buffer.from(text!);
+    const chunk = bytes.toString('base64');
     const params = { processId: 'process', stream, seq: index, chunk };
     const response = { method: 'process/output', params };
     observer.response(owner, JSON.stringify(response));
@@ -226,7 +229,8 @@ function hidesAssignedExecutorEnvironment() {
   const params = { processId: 'process', metadata, argv };
   const request = { method: 'process/start', params };
   observer.request(owner, request);
-  const chunk = Buffer.from(`${sessionSecret}\n`).toString('base64');
+  const bytes = Buffer.from(`${sessionSecret}\n`);
+  const chunk = bytes.toString('base64');
   const output = { processId: 'process', stream: 'stdout', seq: 1, chunk };
   const response = { method: 'process/output', params: output };
   observer.response(owner, JSON.stringify(response));
@@ -280,7 +284,8 @@ function checksFinalExecutorLine() {
   const params = { processId: 'process', metadata };
   const request = { method: 'process/start', params };
   observer.request(owner, request);
-  const chunk = Buffer.from('normal final line').toString('base64');
+  const bytes = Buffer.from('normal final line');
+  const chunk = bytes.toString('base64');
   const output = { processId: 'process', stream: 'stdout', seq: 1, chunk };
   const response = { method: 'process/output', params: output };
   observer.response(owner, JSON.stringify(response));
@@ -429,3 +434,15 @@ function refreshesSecretsBeforeEachCommand() {
 }
 it('reads newly added and rotated session values before the next command output',
   refreshesSecretsBeforeEachCommand);
+
+function hidesPrivateKeysWithControlText(separator: string) {
+  const filter = terminalOutputFilter(emptyEnvironment);
+  let output = filter.append(`-----BEGIN RSA PRI${separator}`);
+  output += filter.append('VATE KEY-----\nprivate material\n');
+  output += filter.append('-----END RSA PRIVATE KEY-----\nordinary output\n');
+  expect(output).not.toContain('private material');
+  expect(output).toContain('ordinary output\n');
+}
+it.each(['\u001b[31m', '\r'])(
+  'keeps a private-key block hidden when control text %j breaks its opening marker',
+  hidesPrivateKeysWithControlText);
