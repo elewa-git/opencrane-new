@@ -517,3 +517,19 @@ function masksLiteralValuesContainingHiddenMarker() {
 }
 it('matches a literal secret even when its text contains the hidden marker',
   masksLiteralValuesContainingHiddenMarker);
+
+function hidesSessionValuesContainingProviderPrefixes() {
+  const provider = `sk-proj-${'aB7'.repeat(20)}`;
+  const environment = { SESSION_SECRET: `${provider}/private-suffix`, OTHER_TOKEN: 'Bearer' };
+  const text = `${environment.SESSION_SECRET}\nBearer dummy-bearer-value\nordinary output\n`;
+  expect(maskTerminalOutput(text, environment)).toBe('[hidden]\n[hidden]\nordinary output\n');
+}
+it('hides complete session values and bearer tokens when their smaller matches overlap',
+  hidesSessionValuesContainingProviderPrefixes);
+
+function preservesWindowsLineEndings() {
+  const text = 'Bearer dummy-bearer-value\r\nordinary output\r\n';
+  expect(maskTerminalOutput(text, emptyEnvironment)).toBe('[hidden]\r\nordinary output\r\n');
+}
+it('masks secrets in Windows lines while preserving their ordinary line endings',
+  preservesWindowsLineEndings);
