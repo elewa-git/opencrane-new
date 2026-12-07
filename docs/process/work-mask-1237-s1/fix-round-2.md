@@ -38,6 +38,12 @@
   keeps repeated checks stable without ignoring short values or breaking a literal
   secret whose own text contains the notice.
 
+- MINOR 3: the existing signed-out refusal is retained. New authenticated guard-sensitive
+  cases are NOT RUN, as the review did not require extending this journey. No access
+  rule or assertion changed.
+- MINOR 4: image evidence now records the fresh masking journey as PASS. The full
+  publishing script and earlier MCP probes are clearly separate, and remain NOT RUN here.
+
 ## Focused checks
 
 All names below refer to tests in the computer package.
@@ -47,7 +53,7 @@ All names below refer to tests in the computer package.
 | Split chunks, colour codes and carriage returns | `hides a chunk-split secret with control text %j and releases the next line`; `keeps a private-key block hidden when control text %j breaks its opening marker` | PASS |
 | Late readers, reconnects and saved output | `keeps delayed and reconnected desktop pipe buffers free of raw history`; `filters cached and completed scrollback before trimming away a private-key header` | PASS |
 | Filter errors, EOF and oversized lines | `does not publish a raw fallback when the output filter throws`; `checks %s at executor EOF and consumes closure once`; `replaces very long and binary lines while keeping the next ordinary line`; `hides a 64 MiB output chunk within the computer memory limit and releases the next line` | PASS |
-| Filtered desktop and screenshots | `hides native secrets in the live desktop, completed desktop, reports and logs` | PASS; fresh browser journey pending |
+| Filtered desktop and screenshots | `hides native secrets in the live desktop, completed desktop, reports and logs` | PASS; fresh browser journey passed at both widths |
 | New or rotated values, empty and short values | `masks new and rotated command environment values without a supervisor environment change`; `keeps empty and short values from corrupting hidden markers or hiding every character`; `keeps hidden markers intact through cached and repeated executor checks (early: %s)` | PASS |
 
 Windows line endings stay readable. A carriage return inside a line hides that
@@ -95,12 +101,11 @@ Raw logs: `ci-checks-a15.log`, `operator-contract-red.log`,
 
 ## Fresh journey
 
-NOT RUN: waiting for load to stay below six before reclaiming slot 1.
-The first startup was stopped before the focused masking journey because the
-byte-split colour test required a product fix. Its service logs were copied before
-teardown. This is a product-change restart; no completed browser journey was repeated.
-The completed result belongs in
-[journey.md](journey.md). Slot 2 is the live pilot and was excluded.
+PASS: the focused browser driver ran once on fresh slot 1 at 1280 and 390 px.
+Completed views and reopened saved screenshot previews passed visual inspection.
+The signed-out request returned HTTP 403. Logs were copied before teardown and
+slot 1 reported free. The live pilot and owner stack were untouched.
+[journey.md](journey.md) records the source, image, steps and capture limits.
 
 Raw logs and large scanner output stay outside the repository. File names:
 `red.log`, `private-marker-red.log`, `environment-red.log`,

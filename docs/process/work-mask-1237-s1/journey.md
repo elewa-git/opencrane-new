@@ -2,80 +2,94 @@
 
 Journey on a fresh dev stack: PASS
 
-On 6 December 2026, an ordinary member asked their assistant to print a dummy API
-key, bearer token and session secret in its terminal. The computer view and a saved
-screenshot showed `[hidden]` in place of the values. Both showed the plain note,
-“Some output is hidden to protect secrets.” Ordinary output stayed readable.
+On 7 December 2026, an ordinary member asked their assistant to print a dummy API
+key, bearer token and session secret. At 1280 and 390 px, the completed computer
+view and reopened saved screenshot showed `[hidden]` instead of those values.
+The protection note and ordinary output were readable. A signed-out viewer
+received HTTP 403. The free model stand-in ran the real command; spent 0 cents.
 
-The run used fresh secondary slot 1, source
-`84f64e9a8c1a81402a2714c0d6b01c5afff22822`, rebased onto `a23892bf7`.
-The computer image was
-`sha256:b975a117a9525312ab72eb6aac785c7488424a8f33685958ab65dcda78e6e39a`.
-Only the screenshot preview selectors in the journey harness changed during the run.
-The free model stand-in ran the real terminal command. No real credential was
-printed or real model used; spent 0 cents.
+The run used fresh secondary slot 1. The stack started at `c5c930515`; the focused
+browser run used `f2db81848`. Both have the same computer product files as image
+source `2844162b60430c0bdc69a8286ca6af1fe7d82af3`. Changes during startup repaired
+an unrelated CI document test and its description; no computer code changed.
+The verified image was
+`sha256:24c75797c9aedb35031e7089eb14f3c2238b431130c6aa12ff96d8fd6552c81b`.
+All four running computers used it.
 
 ## Fresh-stack steps
 
-1. PASS: waited for slot 1 to be free and load to stay below six for five minutes.
-   Slot 2, the live pilot, was excluded throughout.
-2. PASS: claimed slot 1 explicitly and ran `up.sh --fresh --id 1` and
-   `status.sh --id 1`. All three computers became Ready. The standard startup
-   browser, live-view, upload, suspension, access and replay checks passed.
+1. PASS: waited for slot 1 to be free and load below six for five minutes, checked
+   every 30 seconds. The final quiet interval lasted 329 seconds. Slot 2, the live
+   pilot, was excluded. No other slot-1 package was running.
+2. PASS: claimed slot 1 explicitly. Ran `up.sh --fresh --id 1` and
+   `status.sh --id 1`. The standard startup browser, access, upload, lifecycle,
+   spending, sign-out and replay checks passed. Host listeners stayed on loopback.
 3. PASS: signed in as the ordinary member and opened their own assistant chat.
-   Sent the terminal request at 1280 px and again at 390 px on the same stack.
-4. PASS: inspected the computer view at both widths. The API key, bearer token and
-   session secret were hidden. The protection note and ordinary output were readable.
-5. PASS: saved a screenshot through the computer view, reloaded the chat and opened
-   its preview at each width. Inspected both previews and confirmed the same masking.
+   Sent the terminal request at 1280 px, then at 390 px on the same install.
+4. PASS: inspected the completed computer view at both widths. The API key,
+   bearer token, session secret, JWT and private-key block were hidden. The plain
+   protection note and ordinary first line were readable.
+5. PASS: saved a screenshot through the view, reloaded the chat and reopened the
+   preview at each width. Both previews showed the same filtered desktop,
+   including the ordinary final line.
 6. PASS: a signed-out computer-view request returned HTTP 403.
-7. PASS: copied screenshots and service logs before teardown. Ran `down.sh --id 1`;
-   slot 1 reported free afterwards. Slot 2 and the owner stack were untouched.
+7. PASS: copied 16 host logs, seven Compose logs and four computer logs before
+   teardown. Ran `down.sh --id 1`; `status.sh --id 1` reported free. Slot 2 and
+   the owner stack were untouched.
 
-| Width | Computer view | Saved screenshot after reload |
+| Width | Completed computer view | Saved screenshot after reload |
 | --- | --- | --- |
 | 1280 px | [Masked output](completed-view-1280.png) | [Saved preview](saved-screenshot-1280.png) |
 | 390 px | [Masked output](completed-view-390.png) | [Saved preview](saved-screenshot-390.png) |
 
-The phone computer view uses its actual-size zoom. It shows the protected values
-and ordinary first line; its viewport crops the lower terminal lines. The saved
-preview shows the whole desktop, including the ordinary final line.
-[Browser results](results.json) record captures and the signed-out refusal;
-visual inspection supplies the masking verdict.
+[Browser results](results.json) record captures and the signed-out refusal.
+Visual inspection supplies the masking verdict. The phone view uses actual-size
+zoom and crops the lower terminal lines. Its saved preview shows the whole desktop.
 
-## Harness retry
+## Capture limits and harness notes
 
-The first focused attempt reached the masked 1280 px view and saved its screenshot.
-It then timed out looking for an `Open` button. Screenshot cards use `Open preview`
-and the file name labels their dialog. The harness now uses those existing names.
-The observed failing attempt preceded this small selector correction. The retry
-passed on the same stack. No product code, guard, timeout or assertion was weakened.
-Startup and service logs were copied before the retry and before teardown.
+The early 1280 px pictures show the idle terminal before command output arrived.
+The early phone pictures show filtered output. Browser pictures alone therefore
+do not prove the Running state at 1280 px. The real native fixture separately
+checks visible output before process exit, and passed twice against this image.
+Completed views and saved previews passed at both widths.
 
-Raw logs remain outside the repository: `startup.log`, `masking-journey.log`,
-`server.log`, `computers.log`, `dispatcher.log` and `teardown.log`. The first harness
-attempt and its failure screenshot are retained separately there.
+The masking browser driver passed on its only run. A separate image inventory
+check initially expected three computers. The standard budget journey creates a
+fourth; the corrected check required all four to be running on the verified image.
+No browser step was repeated and no product code or timeout changed for that check.
+
+An earlier startup was stopped before the masking browser driver ran. A further
+byte-split colour test had exposed a product problem, so the image was rebuilt
+before the fresh install above. Logs from that cancelled startup were copied before
+teardown. It was a product-change restart, rather than a harness reinstall.
+
+The startup driver also produced 21 captures for its other checks. They were kept
+outside the repository, and only those generated changes were restored afterwards.
 
 ## Source checks
 
-- PASS: 49 focused terminal tests twice against the pinned installed image.
-- PASS: 59 CI grouping and real Docker context tests twice; nine model fixture
-  tests twice; four package image source checks twice.
-- PASS: workspace, package and dev-stack typecheck, event catalogue (179 types),
-  Knip, changelog, Markdown, changed-file ESLint and package licence checks.
-- NOT RUN: web tests and build; this branch changes no web source.
-- NOT RUN: a full saved application image layer check; no application image was
-  built in this task. The four source checks and real Docker context checks passed.
+- PASS: 85 focused terminal tests twice against the verified installed image.
+  Runs took 42.38 and 37.47 seconds. They cover split control text, filtered history,
+  EOF, command environment changes, short values and repeated hidden notices.
+  A 64 MiB chunk completes within a 128 MiB heap and releases the next ordinary line.
+- PASS: workspace, package and dev-stack typecheck; computer typecheck repeated
+  after the final output-filter change. Event catalogue, Knip, changelog, Markdown
+  and changed-file ESLint passed.
+- PASS: production Dockerfile build, installed-source and filesystem checks,
+  all 400 image components and the package licence gate. Reviewed component
+  records are unchanged.
+- PASS: the two operator document contract tests twice after repairing a removed
+  release-note input. Their maintained-document assertions remain unchanged.
+- NOT RUN locally: full root suite, full publishing script and a saved full
+  application-image check. No application image was built here. Earlier MCP wire
+  probes R2 and R7 failed on branch and unchanged main and were not repeated.
 
-The initial terminal test command used a cluster-only registry hostname from the
-host. Its three Docker cases could not start. Selecting the same digest from the
-local image store resolved the harness error; both prepared runs passed.
-An initial image-layer command lacked its required saved archive. The four source
-checks passed when selected explicitly; saved-image checks remain NOT RUN.
+[Fix details and check table](fix-round-2.md) record the failing tests and fixes.
+[Earlier check record](checks.json) and [first CI fix record](fix-round-1.md) retain
+the earlier work. The 6 December journey passed on the previous image.
 
-[Earlier check record](checks.json) and [CI fix receipt](fix-round-1.md) retain the
-previous work. Earlier fresh starts were refused by a volume-size admission rule;
-the main-branch fix included by this rebase cleared that refusal. Earlier MCP wire
-probes R2 and R7 failed with both branch and unchanged main source; this task did not
-repeat or change them. The [installed-image fixture](native-fixture.png) is separate
-from the fresh-stack browser evidence above.
+Raw files stay outside the repository: `startup.log`, `masking-journey.log`,
+`computer-images.log`, `status-before-mask.log`, `status-after-mask.log`,
+`teardown.log`, service logs and the startup captures. Large scanner output and
+all failure logs also stay there. No real credential was printed or real model used.

@@ -1302,7 +1302,8 @@ and prints it alongside dummy provider keys, tokens and a private-key block. It
 checks the live and completed terminal text, reports and container logs, and saves
 a PNG of the masked desktop.
 The browser check starts after the fresh user's survey, persona approval and
-welcome answer are saved. It records several display updates during each command.
+welcome answer are saved. It takes several display pictures while waiting for each
+command, then records the completed view and reopened saved screenshot.
 A person checks those images for output while Running. A changed picture alone
 does not count as a pass.
 
