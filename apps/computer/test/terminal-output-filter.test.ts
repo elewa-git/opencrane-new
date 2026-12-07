@@ -446,3 +446,47 @@ function hidesPrivateKeysWithControlText(separator: string) {
 it.each(['\u001b[31m', '\r'])(
   'keeps a private-key block hidden when control text %j breaks its opening marker',
   hidesPrivateKeysWithControlText);
+
+function masksCommandEnvironmentChanges() {
+  const frames: string[] = [];
+  function publish(batch: unknown) {
+    frames.push(JSON.stringify(batch));
+  }
+  const observer = executorOutput(publish, emptyEnvironment);
+  const owner = Symbol();
+  const values = ['first-command-secret', 'second-command-secret'];
+  for (const [index, secret] of values.entries()) {
+    const metadata = { threadId: 'thread', toolCallId: `command-${index}` };
+    const processId = `process-${index}`;
+    const env = { SESSION_SECRET: secret, EMPTY_TOKEN: '', NUMBER_KEY: 42 };
+    const params = { processId, metadata, env };
+    const request = { method: 'process/start', params };
+    observer.request(owner, request);
+    const bytes = Buffer.from(`${secret}\nordinary output\n`);
+    const chunk = bytes.toString('base64');
+    const output = { processId, stream: 'stdout', seq: 1, chunk };
+    const response = { method: 'process/output', params: output };
+    const line = JSON.stringify(response);
+    observer.response(owner, line);
+  }
+  for (const frame of frames) {
+    for (const value of values) {
+      expect(frame).not.toContain(value);
+    }
+  }
+  expect(frames.at(-1)).toContain('[hidden]');
+  expect(frames.at(-1)).toContain('ordinary output');
+}
+it('masks new and rotated command environment values without a supervisor environment change',
+  masksCommandEnvironmentChanges);
+
+function keepsShortSecretsFromChangingHiddenMarkers() {
+  const environment = { EMPTY_TOKEN: '', LETTER_KEY: 'e', TINY_SECRET: 'out', SPACE_TOKEN: ' ' };
+  const provider = `sk-proj-${'aB7'.repeat(20)}`;
+  const text = `Bearer ${provider}/private-suffix\nsafe-output\ne\n`;
+  const filtered = maskTerminalOutput(text, environment);
+  expect(filtered).toBe('[hidden]\nsaf[hidden]-[hidden]put\n[hidden]\n');
+  expect(filtered.length).toBeLessThan(100);
+}
+it('keeps empty and short values from corrupting hidden markers or hiding every character',
+  keepsShortSecretsFromChangingHiddenMarkers);
