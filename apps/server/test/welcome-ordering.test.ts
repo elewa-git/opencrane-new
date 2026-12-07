@@ -28,7 +28,8 @@ function observeMessageWork(store: EventStore) {
     }
     return result;
   }
-  const appendSpy = vi.spyOn(store, 'append').mockImplementation(appendAndDispatch);
+  const appendSpy = vi.spyOn(store, 'append');
+  appendSpy.mockImplementation(appendAndDispatch);
   return { appendSpy, loadMemory, callModel, startComputerTurn };
 }
 
@@ -53,6 +54,7 @@ async function refusesBeforeMessageWork() {
     const request = { method: 'POST' as const,
       url: '/api/conversations/welcome-ordering/messages', headers,
       payload: { id: 'welcome-ordering-message', text: 'Hello' } };
+    const expectedRefusal = { status: 'refused', reason: 'welcome_required' };
     const work = observeMessageWork(fixture.chat.store);
     for (const skipped of [false, true]) {
       if (skipped) {
@@ -65,7 +67,7 @@ async function refusesBeforeMessageWork() {
       expect.soft(work.startComputerTurn).not.toHaveBeenCalled();
       expect.soft(work.appendSpy).not.toHaveBeenCalled();
       expect(response.statusCode, response.body).toBe(409);
-      expect(response.json()).toEqual({ status: 'refused', reason: 'welcome_required' });
+      expect(response.json()).toEqual(expectedRefusal);
     }
     await completeWelcome(fixture.chat.store);
     const accepted = await app.inject(request);
