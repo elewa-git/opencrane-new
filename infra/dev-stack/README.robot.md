@@ -12,6 +12,11 @@ The masking journey assigns a dummy `SESSION_SECRET` in the command’s own
 environment. It keeps the computer’s admission policy and image unchanged.
 No real credential is used or printed.
 
+The free model asks for up to 2,000 command-output tokens when it reads extracted
+PDF text. This lets the native long-document test check that the assistant receives
+the whole text while the desktop hides its very long line. The terminal filter
+checks the display copy; it does not change the assistant’s tool results.
+
 `model-stub.ts` accepts `MODEL_STUB_PROXY_HOLD=1` only in a disposable computer
 fixture. A synthetic `PROXY_PROOF` prompt makes the native agent call the offered
 recall tool. The stub leaves that tool response open until the fixture stops.
