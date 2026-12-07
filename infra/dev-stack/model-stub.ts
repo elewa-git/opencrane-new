@@ -74,6 +74,30 @@ function requestInputs(request: ModelRequest): ModelInput[] {
   }
   return request.input ?? [];
 }
+
+function currentPrompt(content: unknown): string {
+  let text = '';
+  if (typeof content === 'string') {
+    text = content;
+  } else if (Array.isArray(content)) {
+    const parts: string[] = [];
+    for (const part of content) {
+      if (typeof part === 'object' && part !== null && 'text' in part
+        && typeof part.text === 'string') {
+        parts.push(part.text);
+      }
+    }
+    text = parts.join('\n');
+  }
+  // Keep earlier Memory exchanges from repeating a fixture's file or shell action.
+  const marker = '\n\nNew message:\n';
+  const offset = text.lastIndexOf(marker);
+  if (offset >= 0) {
+    return text.slice(offset + marker.length);
+  }
+  return text;
+}
+
 async function localFileExample(prompt: string, request: unknown, hasOutput: boolean) {
   if (prompt.includes('CHAT_LINKS_PROOF')) {
     const example = await import('./chat-links-model.ts');
@@ -179,7 +203,7 @@ const server = createServer((req, res) => {
     }
     const input = requestInputs(body);
     const user = input.findLastIndex(isUserMessage);
-    const prompt = JSON.stringify(input[user]?.content ?? '');
+    const prompt = currentPrompt(input[user]?.content);
     const pdf = prompt.includes('UPLOAD_PDF_PROOF') || prompt.includes('What is the project code in the attached PDF?');
     const replies = input.slice(user + 1);
     const toolReplies = replies.filter(isToolOutput);

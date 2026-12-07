@@ -1509,7 +1509,10 @@ with the attachment. It waits for the completed answer before previewing the pro
 The question does not contain the answer. The stub uses the inline MarkItDown text
 when it contains the requested fact. Otherwise it requests a file read through `exec`
 and answers only after Codex returns the fact. A completed read takes priority over
-the original inline text. An unsuccessful read ends with a failure rather than
+the original inline text. The stub selects its example from the current
+`New message` block when a Memory turn also carries earlier exchanges. An earlier
+PDF question cannot turn a later notes request into another PDF read.
+An unsuccessful read ends with a failure rather than
 inventing the fact or requesting the same file repeatedly. The HTTP upload proof
 always requests the file read, even when inline text is present. The journey also checks
 reload, EICAR/type/size refusals and text/image previews, at 1280px and 390px.
@@ -1535,6 +1538,8 @@ the normal identity, organisation and cookie assertions.
 HTTP stand-in. Unavailable and empty inline text must request the converted file.
 A later tool result supplies a different project code, which must appear in the
 completed answer. A failed read must finish without repeating the request.
+The same fixture checks that an earlier PDF question in a Memory turn does not
+replace the current notes request.
 
 ### PDF answer investigation, 22 October 2026
 

@@ -38,7 +38,8 @@ flowchart LR
 - Keep two spare test stacks separate from each other and the owner's stack.
 - Check listener addresses, PostgreSQL TCP readiness, upload scanning and worker
   readiness before browser checks.
-- Prepare test sign-in and a free stand-in AI provider.
+- Prepare test sign-in and a free stand-in AI provider that answers the new message,
+  even when the turn also contains earlier exchanges.
 - Preserve private survey and Memory keys across restarts.
 - Publish the built-in Memory recall policy before the apps accept personal chats.
 - Apply safe background subscription changes while services are stopped.
