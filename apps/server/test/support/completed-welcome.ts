@@ -15,7 +15,15 @@ export async function appendWelcomeExample(store: EventStore, type: string,
     ? { kind: 'system' as const, id: 'onboarding-completion' }
     : { kind: 'human' as const, id: 'alice' };
   const source = completed ? 'opencrane-ops' : 'opencrane-server';
-  const options = { ...(id === undefined ? {} : { id }), silo: 'test', subject: 'personal-alice', type, data, principal, source };
+  const options = {
+    ...(id === undefined ? {} : { id }),
+    silo: 'test',
+    subject: 'personal-alice',
+    type,
+    data,
+    principal,
+    source,
+  };
   return appendEvent(store, options);
 }
 
