@@ -1,0 +1,75 @@
+import { TestBed } from '@angular/core/testing';
+import { z } from 'zod';
+import { vi } from 'vitest';
+import { SOCKET_FACTORY, type SocketLike } from '../../src/app/core/socket-factory';
+import { mountWorkspaceFixture } from './workspace-fixture';
+
+const creationFields = { conversationId: z.string(), assistantId: z.string() };
+const creationSchema = z.object(creationFields);
+const messageFields = { id: z.string() };
+const messageSchema = z.object(messageFields);
+
+function liveSocket(): SocketLike {
+  const socket: SocketLike = { readyState: 1, onopen: null, onclose: null,
+    onerror: null, onmessage: null, send: vi.fn(), close: vi.fn() };
+  function opened() {
+    socket.onopen?.(new Event('open'));
+  }
+  queueMicrotask(opened);
+  return socket;
+}
+
+function messageBody(options: RequestInit): unknown {
+  if (typeof options.body !== 'string') throw new Error('Missing message body');
+  return JSON.parse(options.body) as unknown;
+}
+
+export async function mountWelcomeWorkspace() {
+  const original = { conversationId: 'chat', assistantId: 'assistant',
+    assistantKind: 'personal' as const, createdBy: 'me', createdAt: '2026-12-07T10:00:00Z',
+    mode: 'agent_session' as const, title: 'Personal chat', status: 'open' as const };
+  const conversations = [original];
+  const sent: { id: string }[] = [];
+  let completed = false;
+  function completeWelcome() {
+    completed = true;
+  }
+  function fetchWorkspace(input: RequestInfo | URL, options?: RequestInit) {
+    const address = input instanceof Request ? input.url : input.toString();
+    const path = new URL(address, location.origin).pathname;
+    let result: unknown = {};
+    if (path === '/auth/me') result = { authenticated: true, user: { name: 'Alex' } };
+    if (path === '/api/chat') result = { memberId: 'me', assistantId: 'assistant' };
+    if (path === '/api/conversations') {
+      if (options?.method === 'POST') {
+        const command = creationSchema.parse(messageBody(options));
+        const created = { ...original, ...command };
+        conversations.push(created);
+        result = { status: 'appended', sequence: 1 };
+      } else {
+        result = { rows: conversations };
+      }
+    }
+    if (path.endsWith('/approvals')) result = { cards: [], csrf: 'fixture' };
+    if (path.endsWith('/messages')) {
+      if (options?.method === 'POST') {
+        const body = messageBody(options);
+        const message = messageSchema.parse(body);
+        sent.push(message);
+        if (!completed) {
+          const refusal = JSON.stringify({ status: 'refused', reason: 'welcome_required' });
+          const responseOptions = { status: 409 };
+          return Promise.resolve(new Response(refusal, responseOptions));
+        }
+        result = { status: 'appended', sequence: 1 };
+      } else {
+        result = { rows: [], position: 0, generation: 1, computerState: 'ready' };
+      }
+    }
+    return Promise.resolve(new Response(JSON.stringify(result)));
+  }
+  const provider = { useValue: liveSocket };
+  TestBed.overrideProvider(SOCKET_FACTORY, provider);
+  const capture = await mountWorkspaceFixture(fetchWorkspace);
+  return { ...capture, sent, completeWelcome };
+}
