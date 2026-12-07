@@ -21,7 +21,8 @@ One message can name clean uploads from its author. The command checks each file
 saving the message. Older messages still open without file references.
 
 Personal chats with Memory on save replies, command results and checked files.
-They remain readable after a reload. Their completed turns let the computer sleep again.
+They can read clean files attached to the current message. Replies and files remain
+readable after a reload. Their completed turns let the computer sleep again.
 Forget removes the saved fact from Memory so
 future Memory reads cannot use it. Saved chat replies and command results stay,
 including any text that quoted the fact. Files the assistant already made stay too.

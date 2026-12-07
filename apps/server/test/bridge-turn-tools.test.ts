@@ -2,11 +2,13 @@ import { personalMemoryKeysFixture } from './support/personal-memory-keys.ts';
 import { catalogueDigest, toolReviewDigest } from '@opencrane/events/mcp-catalogue';
 import { losslessJson } from '@opencrane/events/lossless-json';
 import { createServer } from 'node:http';
+import { Readable } from 'node:stream';
+import { Client } from 'minio';
 import { once } from 'node:events';
 import { WebSocket, WebSocketServer } from 'ws';
 import { z } from 'zod';
 import { connectBridge } from '../src/chat/bridge.ts';
-import { expect, it, vi } from 'vitest';
+import { afterEach, expect, it, vi } from 'vitest';
 import { envelope } from '@opencrane/models';
 import type { EventEnvelope } from '@opencrane/events';
 import { processConversation, assistantSnapshot, type AgentSession,
@@ -26,6 +28,8 @@ const parsedDefinition = losslessJson('{"name":"read","inputSchema":{"type":"obj
 const definition = parsedDefinition.canonical;
 const revision = parsedDefinition.digest;
 const schemaDigest = catalogueDigest([{ name: 'read', revision }]);
+
+afterEach(vi.restoreAllMocks);
 
 function storedEvent(sequence: number, event: EventEnvelope): StoredEvent {
   return { sequence, event };
@@ -81,6 +85,16 @@ function conversationEvents(memoryFree = false) {
   return [storedEvent(1, created), storedEvent(2, message)];
 }
 
+function readableFilesFixture() {
+  const objects = new Client({ endPoint: '127.0.0.1', useSSL: false });
+  const fileBytes = Buffer.from('x');
+  function readObject() {
+    return Promise.resolve(Readable.from([fileBytes]));
+  }
+  const objectReads = vi.spyOn(objects, 'getObject').mockImplementation(readObject);
+  return { objects, objectReads, fileBytes };
+}
+
 function bridgeFixture(options: {
   kind?: 'personal' | 'team'; binding?: boolean; memoryFree?: boolean;
   ask?: boolean; approvalWaiting?: boolean;
@@ -108,6 +122,7 @@ function bridgeFixture(options: {
       yield* rowsBySubject.get(subject) ?? [];
     },
   } satisfies Pick<EventStore, 'head' | 'readStream' | 'clock'>;
+  const files = readableFilesFixture();
   const sent: string[] = [];
   const sentTurns = new Map<string, import('../src/chat/turn-tools.ts').TurnDelivery>();
   const link = {
@@ -133,6 +148,7 @@ function bridgeFixture(options: {
   const watchOptions = {
     silo: 'test',
     store,
+    objects: files.objects,
     keys: { decrypt: () => 'Hello' },
     db: {},
     ...(options.binding ? { binding: {} } : {}),
@@ -146,7 +162,7 @@ function bridgeFixture(options: {
     ...conversationDetails,
     conversationId: 'chat',
     createdAt: new Date().toISOString(),
-    assistantKind: options.kind ?? 'personal',
+    assistantKind: undefined,
   };
   const ready = envelope('test', 'computer-assistant', 'computer.ready', {
     assistantId: 'assistant', computerId: 'computer', generation: 1,
@@ -162,7 +178,7 @@ function bridgeFixture(options: {
     return processConversation(watchOptions, {} as never, conversation, assistant,
       new Set(), openLink);
   }
-  return { process, sent, reads, rows, link, sentTurns, watchOptions, rowsBySubject };
+  return { process, sent, reads, rows, link, sentTurns, watchOptions, rowsBySubject, ...files };
 }
 
 async function deliversOnlyPersonalIdentity(kind: 'personal' | 'team', memoryFree: boolean) {
@@ -197,6 +213,44 @@ function reportObject(value: string) {
 }
 it.each([['personal', true], ['personal', false], ['team', true], ['team', false]] as const)(
   'delivers only the owner personal persona: kind=%s, Memory-free=%s', deliversOnlyPersonalIdentity);
+
+async function keepsAttachmentsForSavedPersonalKind(kind: 'personal' | 'team') {
+  const fixture = bridgeFixture({ kind });
+  personalMemoryKeysFixture();
+  const created = fixture.rowsBySubject.get('conversation-chat')![0]!;
+  const uploaded = envelope('test', 'conversation-chat', 'file.uploaded', {
+    conversationId: 'chat', fileId: 'pdf', uploadedBy: 'person', name: 'project.pdf',
+    mime: 'application/pdf', size: 1, sha256: 'a'.repeat(64), objectKey: 'chat/pdf',
+  });
+  const posted = envelope('test', 'conversation-chat', 'message.posted', {
+    conversationId: 'chat', authorId: 'person', authorKind: 'human',
+    contentType: 'text', utterance: 'Read the attached PDF.', attachmentIds: ['pdf'],
+  });
+  const conversationRows = [created, storedEvent(2, uploaded), storedEvent(3, posted)];
+  fixture.rowsBySubject.set('conversation-chat', conversationRows);
+  await fixture.process();
+  expect(fixture.sent).toHaveLength(1);
+  const turn = reportObject(fixture.sent[0]!);
+  expect(turn['assistantKind']).toBe(kind);
+  expect(turn['executionMode']).toBe('restricted');
+  if (kind === 'personal') {
+    const expectedAttachments = [
+      { fileId: 'pdf', name: 'project.pdf', mime: 'application/pdf' },
+    ];
+    expect(turn['attachments']).toEqual(expectedAttachments);
+    expect(fixture.objectReads).toHaveBeenCalledExactlyOnceWith('files', 'chat/pdf');
+    expect(fixture.link.deliver).toHaveBeenCalledExactlyOnceWith(
+      uploaded.data, fixture.fileBytes, expect.any(Function));
+  } else {
+    expect(turn['attachments']).toEqual([]);
+    expect(fixture.link.deliver).not.toHaveBeenCalled();
+    expect(fixture.objectReads).not.toHaveBeenCalled();
+  }
+}
+
+it.each(['personal', 'team'] as const)(
+  'uses the saved %s assistant kind for Memory-turn attachments without a projected kind',
+  keepsAttachmentsForSavedPersonalKind);
 
 it('sends a waiting turn without tools when OpenFGA cannot check a grant', async () => {
   const fixture = bridgeFixture({ binding: true });

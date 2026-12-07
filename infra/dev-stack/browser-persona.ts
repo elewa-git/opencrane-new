@@ -1,4 +1,30 @@
+import assert from 'node:assert/strict';
 import type { Page } from 'playwright';
+import { readJourneyApi } from './browser-api.ts';
+
+export async function completePersonalWelcome(page: Page, origin: string): Promise<void> {
+  const response = await readJourneyApi(page, `${origin}/api/onboarding/welcome`);
+  assert.equal(response.status(), 200);
+  const welcome = await response.json() as { status: string };
+  if (welcome.status === 'completed') {
+    return;
+  }
+  assert.equal(welcome.status, 'not_started', 'Start with an empty or completed welcome');
+  await approvePersona(page);
+  await page.goto(`${origin}/welcome`);
+  const startOptions = { name: 'Continue with your assistant', exact: true };
+  const start = page.getByRole('button', startOptions);
+  await start.click();
+  const answerOptions = { name: 'Your answer', exact: true };
+  const answer = page.getByRole('textbox', answerOptions);
+  await answer.fill('Help me prepare clear documents this week.');
+  const sendOptions = { name: 'Send answer', exact: true };
+  const send = page.getByRole('button', sendOptions);
+  await send.click();
+  const completedOptions = { exact: true };
+  const completed = page.getByText('This welcome is complete and read-only.', completedOptions);
+  await completed.waitFor();
+}
 
 export async function approvePersona(page: Page): Promise<void> {
   const origin = new URL(page.url()).origin;

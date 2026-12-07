@@ -1,0 +1,41 @@
+{
+  "verdict": "PASS",
+  "freshInstallation": true,
+  "stackId": 1,
+  "viewportWidths": [
+    1280,
+    390
+  ],
+  "applicationCommit": "4e9346bfc0ca1498b5fc14acff6a704fad46d9e6",
+  "fixtureCommit": "eb21462e35a3dbe1e49f137e2f7958dabebea25b",
+  "harnessContinuations": 2,
+  "productReinstallAfterHarnessMistake": false,
+  "personalModelErrors": 0,
+  "eventSummary": {
+    "started": 20,
+    "completed": 14,
+    "failed": 6,
+    "completedByKind": {
+      "personal": 14
+    },
+    "failedByKind": {
+      "personal": {
+        "stop_interrupted": 2
+      },
+      "team": {
+        "model_error": 4
+      }
+    },
+    "memory": {
+      "prepared": 16,
+      "loaded": 16
+    },
+    "onboardingCompleted": 1,
+    "memoryGrants": 4,
+    "policyPublished": true,
+    "initialMemoryRefusals": 0,
+    "realProviderSpendingCents": 0
+  },
+  "packagedLiveJourney": "NOT RUN",
+  "independentReview": "NOT RUN"
+}

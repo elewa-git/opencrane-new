@@ -32,6 +32,9 @@ command id and returns its position with `projection.content: applying`.
 `private-session.ts` shares its assistant schema and payer comparison.
 `report-memory.ts` uses the same session settings before report text is hashed or saved.
 Personal Memory replies, command results and checked files use the ordinary saved report path.
+Turn frames use the assistant kind checked from its creation event before choosing
+attachments. The open-conversation read does not supply that kind. Personal Memory
+turns keep the current message's checked attachments; shared assistants still receive none.
 Forget removes a fact from future Memory reads. It does not erase saved replies, command
 results or files that include that fact.
 Shared, group and routine refusals retain their existing rules.
