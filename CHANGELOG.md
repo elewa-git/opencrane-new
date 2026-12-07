@@ -136,6 +136,63 @@
 
 Technical note: in-flight work has no merged PR number yet.
 
+<!-- Gathered release notes start -->
+
+The admission journey is recorded in the [admission journey receipt](docs/process/work-admission-1271-s1/journey.md).
+
+### Onboarding and account setup
+
+New members can claim a fresh organisation as its first Owner with a time-limited installation token. The welcome page checks whether a saved answer finished and keeps the check button available while it is still saving. Saved survey answers remain available after welcome starts or finishes, including after a backup restore. Members can open personal settings from Account, see their current identity name and tell which profile details are not available yet. A prepared host can set up customer sign-in and the first Owner claim with one command; DNS and the HTTPS certificate still need manual setup.
+
+CI and test work for onboarding checks the claim, welcome and sign-in paths and keeps the related browser fixtures reliable.
+
+### Invitations, groups and roles
+
+Owners and admins can create groups, review membership changes and remove a member after seeing what access they will lose. Owners can invite members, change their roles, appoint an active successor and then step down to Admin. The last Owner cannot be removed or step down without a successor. If a reply is lost, owners can check the original change instead of repeating it.
+
+CI and test work for invitations and roles covers lost replies, membership changes and the rules that protect the last Owner.
+
+### Customer and provider setup
+
+Owners and admins can create shared assistants for a group, choose permissions and which group pays, and review remote service connections. They can add a remote tool server, inspect its discovered tools and set each reviewed tool to Allow, Ask or Block. Provider checks show whether a test succeeded, failed or has an unknown result, and a free check can be restarted only after the server confirms it was not recorded. Owners and admins can also save and rotate provider keys and inspect model reachability and test evidence. Access lists show exact totals for up to 100 model permissions and use the owner's display name for personal assistants.
+
+CI and test work for setup checks saved settings, safe retries and provider responses without exposing credentials.
+
+### Memory and tools in personal chats
+
+Members can choose a memory-free chat when they want a separate conversation without saved personal memory. Personal assistants now receive clear instructions about their available tools, file sharing and network access. In Settings → My tools, members can save Ask or Block for each tool for later chats. When an admin allows a tool, Allow always can save the member's choice and run that action; an admin's Ask still asks each time and Block still refuses. Approved tools remain subject to current access checks, and private Memory turns keep web access and shared prompt files disabled.
+
+### Chat, files and the computer view
+
+Members can see assistant-created files in chat, preview and download supported files, and open uploaded or assistant images in the file preview. Upload refusals explain the problem and how to try again. People with desktop access can watch their personal assistant's computer and save a screenshot in chat; access ending closes the view promptly. Members can use HTTPS pages and downloads through the organisation's gateway when an Owner or Admin has allowed the relevant domains.
+
+Paused computers update to the checked image while keeping their home files. Other computers can resume while an update waits. CI and test work for chat and computer files covers upload checks, previews, screenshots, computer restarts and gateway refusals.
+
+### Remote tools and approvals
+
+Members can review a specific remote tool action and approve or refuse it. Owners and admins can grant or revoke tool access for a person, group or assistant, and check the saved result if a reply is lost. The gateway checks current permissions and the reviewed tool details again before sending a call. A retry is offered only when saved evidence confirms that the earlier attempt sent nothing. Activity shows tool hand-offs and outcomes without exposing arguments or results.
+
+CI and test work for tools covers access changes, approval decisions, uncertain outcomes and safe dispatch retries.
+
+### Budgets and spending
+
+Members can see their monthly limit, their own use, the remaining amount and the reset date in Account. Owners and admins can review money reserved for unfinished model calls and settle or release it with a saved receipt or a reference showing that work was not sent. When a call was never allowed or sent, its reserved amount is released; uncertain outcomes keep the amount reserved until the saved evidence is resolved.
+
+CI and test work for budgets covers concurrent holds, failed writes, retries and recovery without charging twice.
+
+### Backups, restore and operations
+
+Operators can plan packaged installs and shared scanning, and can distinguish local checks from owner-controlled hosting and full product journeys. Operators can export a bounded, checked event snapshot and restore its events to a separate empty server. This does not restore a running installation; coordinated database, object and volume backup and live recovery remain outstanding. When the background workers that process events are updated, they offer a dry-run plan and queue old events for newly added subscriptions while writers and workers are stopped. If interrupted, the work resumes from saved progress; operators can inspect unfinished work and cancel a failed job. Existing installations that update the computer state must rebuild saved computer state from events once before serving chat; fresh installations do not need that step. Backup restore also accepts complete backups with add-on requests and personal tool permissions, while missing keys or current Memory deletion evidence still prevent recovery.
+
+CI and test work for operations checks package contents, licence records, handler upgrades, recovery and disposable test fixtures.
+
+### Reliability and access
+
+Long chats continue to load and accept turns without rereading the full conversation on each step. Chat lists, live updates and permission checks stay responsive as conversations grow. Activity in another chat or a file upload does not interrupt reading, while real permission removals still close access promptly. Spending and tool decisions recover from saved results after a lost reply without repeating an uncertain action. A person allowed by name from another sign-in organisation can use chat, members, groups, files and other screens. Invitations from People include a personal assistant when the colleague joins.
+
+CI and test work across these areas improves fixture cleanup, timing checks and parallel runs; it does not change what members can do.
+<!-- Gathered release notes end -->
+
 ## Phase 3: Governed work (in progress)
 
 ### What you can do now
