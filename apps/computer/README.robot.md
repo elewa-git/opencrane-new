@@ -1246,7 +1246,8 @@ The shared filter masks exact values from environment names containing key, toke
 secret, password or credential, ignoring empty values. Each command also checks its
 string environment values before output arrives. New or rotated values therefore
 apply to the next command. Short values are still hidden, but cannot change the
-letters in an inserted `[hidden]` marker. Overlapping matches are hidden together. The supervisor passes these
+letters in an inserted `[hidden]` marker. Overlapping matches are hidden together.
+Repeated checks keep the notice intact too. The supervisor passes these
 values to the trusted bridge for the same check on native deltas and final output;
 the agent and shell keep their existing separate, limited environments. Literal
 secret assignments in a command are checked too, before output arrives. This

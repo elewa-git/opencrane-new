@@ -32,6 +32,11 @@
   failing test ran out of heap space. The final code keeps ordinary string chunks
   intact and copies ranges around control codes. The test passes with a stricter
   128 MiB heap. The child cannot write a core dump.
+- The short-value check also needed to cover the bridge checking a snapshot again.
+  Two tests caught the notice changing on that second check, both before and after
+  command start. Existing notices are now included in the hidden ranges. This
+  keeps repeated checks stable without ignoring short values or breaking a literal
+  secret whose own text contains the notice.
 
 ## Focused checks
 
@@ -43,7 +48,7 @@ All names below refer to tests in the computer package.
 | Late readers, reconnects and saved output | `keeps delayed and reconnected desktop pipe buffers free of raw history`; `filters cached and completed scrollback before trimming away a private-key header` | PASS |
 | Filter errors, EOF and oversized lines | `does not publish a raw fallback when the output filter throws`; `checks %s at executor EOF and consumes closure once`; `replaces very long and binary lines while keeping the next ordinary line`; `hides a 64 MiB output chunk within the computer memory limit and releases the next line` | PASS |
 | Filtered desktop and screenshots | `hides native secrets in the live desktop, completed desktop, reports and logs` | PASS; fresh browser journey pending |
-| New or rotated values, empty and short values | `masks new and rotated command environment values without a supervisor environment change`; `keeps empty and short values from corrupting hidden markers or hiding every character` | PASS |
+| New or rotated values, empty and short values | `masks new and rotated command environment values without a supervisor environment change`; `keeps empty and short values from corrupting hidden markers or hiding every character`; `keeps hidden markers intact through cached and repeated executor checks (early: %s)` | PASS |
 
 Windows line endings stay readable. A carriage return inside a line hides that
 line. A filter exception stops publication; there is no raw-output fallback.
@@ -53,8 +58,8 @@ The screenshot route reads the same authenticated desktop pixels as the viewer.
 
 ## Source checks
 
-- PASS: 83 focused terminal tests twice against the rebuilt installed image.
-  The runs took 46.99 and 40.13 seconds. Both include the real native terminal.
+- PASS: 85 focused terminal tests twice against the rebuilt installed image.
+  The runs took 42.38 and 37.47 seconds. Both include the real native terminal.
 - PASS: workspace, package and dev-stack typecheck; computer typecheck repeated
   after the final private-marker change.
 - PASS: event catalogue, Knip, changelog, Markdown and changed-file ESLint.
@@ -75,14 +80,16 @@ The screenshot route reads the same authenticated desktop pixels as the viewer.
 NOT RUN: waiting for load to stay below six before reclaiming slot 1.
 The first startup was stopped before the focused masking journey because the
 byte-split colour test required a product fix. Its service logs were copied before
-teardown. This is a product-change restart; no completed browser journey was repeated. The completed result belongs in
+teardown. This is a product-change restart; no completed browser journey was repeated.
+The completed result belongs in
 [journey.md](journey.md). Slot 2 is the live pilot and was excluded.
 
 Raw logs and large scanner output stay outside the repository. File names:
 `red.log`, `private-marker-red.log`, `environment-red.log`,
-`marker-literal-red.log`, `overlap-red.log`, `tests-checked-1.log`, `tests-checked-2.log`,
-`image-build-checked.log`, `image-push-checked.log`, `typecheck.log`,
-`typecheck-checked.log`, `licences-checked.log`,
-`package-licences.log`, `startup.log`, `colour-chunks-red.log`,
-`colour-state-final.log`, `oversized-memory-red.log` and `oversized-memory-green.log`.
+`marker-literal-red.log`, `overlap-red.log`, `tests-verified-1.log`, `tests-verified-2.log`,
+`image-build-verified.log`, `image-push-verified.log`, `typecheck.log`,
+`typecheck-notices.log`, `licences-verified.log`,
+`package-licences-verified.log`, `startup.log`, `colour-chunks-red.log`,
+`colour-state-final.log`, `oversized-memory-red.log`, `oversized-memory-green.log`,
+`repeated-markers-red.log` and `repeated-markers-green.log`.
 The cancelled startup and its service logs are kept separately.
