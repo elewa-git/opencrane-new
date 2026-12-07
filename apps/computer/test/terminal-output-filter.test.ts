@@ -490,3 +490,30 @@ function keepsShortSecretsFromChangingHiddenMarkers() {
 }
 it('keeps empty and short values from corrupting hidden markers or hiding every character',
   keepsShortSecretsFromChangingHiddenMarkers);
+
+function filtersReplayBeforeTrimmingPrivateBlockHeader() {
+  const test = fixture();
+  const contents = 'private material\n'.repeat(2000);
+  const output = `-----BEGIN PRIVATE KEY-----\n${contents}-----END PRIVATE KEY-----\nordinary\n`;
+  const params = { itemId: 'command', output };
+  test.notify('item/commandExecution/outputSnapshot', params);
+  test.command('item/started');
+  test.notify('item/commandExecution/outputSnapshot', params);
+  test.command('item/completed');
+  for (const frame of test.frames) {
+    expect(frame).not.toContain('private material');
+    expect(frame).not.toContain('PRIVATE KEY');
+  }
+  expect(test.frames.at(-1)).toContain('[hidden]');
+  expect(test.frames.at(-1)).toContain('ordinary');
+}
+it('filters cached and completed scrollback before trimming away a private-key header',
+  filtersReplayBeforeTrimmingPrivateBlockHeader);
+
+function masksLiteralValuesContainingHiddenMarker() {
+  const environment = { SESSION_SECRET: 'before[hidden]after' };
+  const text = `${environment.SESSION_SECRET}\nordinary output\n`;
+  expect(maskTerminalOutput(text, environment)).toBe('[hidden]\nordinary output\n');
+}
+it('matches a literal secret even when its text contains the hidden marker',
+  masksLiteralValuesContainingHiddenMarker);

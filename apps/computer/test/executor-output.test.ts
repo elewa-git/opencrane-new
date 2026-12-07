@@ -2,12 +2,12 @@ import { expect, it } from 'vitest';
 import { executorOutput } from '../src/executor-output.ts';
 import type { ExecutorOutputBatch } from '../src/terminal-output.ts';
 
-function fixture() {
+function fixture(environment: NodeJS.ProcessEnv = process.env) {
   let latest: ExecutorOutputBatch = { outputs: [] };
   function publish(batch: ExecutorOutputBatch) {
     latest = structuredClone(batch);
   }
-  const observer = executorOutput(publish);
+  const observer = executorOutput(publish, environment);
   const owner = Symbol();
   function start(processId = 'process', extra: Record<string, unknown> = {}) {
     const metadata = { threadId: 'thread', toolCallId: 'command' };
@@ -102,3 +102,28 @@ function boundsDecodedOutput() {
   expect(test.current()).toHaveLength(12);
 }
 it('decodes split Unicode and keeps only bounded output and commands', boundsDecodedOutput);
+
+function checksUnsafeFinalExecutorBytes(kind: string, bytes: Buffer, expected: string) {
+  const environment = { SESSION_SECRET: 'dummy-eof-secret' };
+  const test = fixture(environment);
+  test.start();
+  const beginning = bytes.subarray(0, 2);
+  const ending = bytes.subarray(2);
+  test.output(beginning, 1);
+  test.output(ending, 2);
+  expect(test.current()[0]?.output).toBe('');
+  const params = { processId: 'process', seq: 3 };
+  const message = { method: 'process/closed', params };
+  const line = JSON.stringify(message);
+  test.observer.response(test.owner, line);
+  expect(test.current()[0]?.output, kind).toBe(expected);
+  test.observer.response(test.owner, line);
+  expect(test.current()[0]?.output, 'A repeated closure must not append again').toBe(expected);
+}
+const unsafeFinalBytes = [
+  ['secret', Buffer.from('dummy-eof-secret'), '[hidden]'],
+  ['oversized secret line', Buffer.from('x'.repeat(5000) + 'dummy-eof-secret'), '[Long line hidden]'],
+  ['truncated UTF-8', Buffer.from([0xf0, 0x9f]), '[Binary output hidden]'],
+] as const;
+it.each(unsafeFinalBytes)('checks %s at executor EOF and consumes closure once',
+  checksUnsafeFinalExecutorBytes);
