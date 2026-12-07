@@ -142,32 +142,44 @@ class TerminalOutputFilter {
     return maskCharacters(line, characters);
   }
 
-  private markerText(part: string): string {
-    let text = this.markerTail;
-    for (const character of part) {
-      if (this.markerState === 'escape') {
+  private markerControl(character: string): boolean {
+    if (this.markerState === 'escape') {
+      this.markerState = 'text';
+      if (character === '[') {
+        this.markerState = 'control';
+      }
+      return true;
+    }
+    if (this.markerState === 'control') {
+      const code = character.charCodeAt(0);
+      if (code >= 64 && code <= 126) {
         this.markerState = 'text';
-        if (character === '[') {
-          this.markerState = 'control';
-        }
-        continue;
       }
-      if (this.markerState === 'control') {
-        const code = character.charCodeAt(0);
-        if (code >= 64 && code <= 126) {
-          this.markerState = 'text';
-        }
-        continue;
-      }
-      if (character === '\u001b') {
-        this.markerState = 'escape';
-        continue;
-      }
-      if (character !== '\r') {
-        text += character;
+      return true;
+    }
+    if (character === '\u001b') {
+      this.markerState = 'escape';
+      return true;
+    }
+    return character === '\r';
+  }
+
+  private markerText(part: string): string {
+    // Keep ordinary chunks as strings; copying every character can exhaust the computer's memory.
+    if (this.markerState === 'text' && !part.includes('\u001b') && !part.includes('\r')) {
+      return this.markerTail + part;
+    }
+    let text = this.markerTail;
+    let start = 0;
+    for (let index = 0; index < part.length; index++) {
+      if (this.markerControl(part[index]!)) {
+        const visible = part.slice(start, index);
+        text += visible;
+        start = index + 1;
       }
     }
-    return text;
+    const remaining = part.slice(start);
+    return text + remaining;
   }
 
   private checkPrivateKey(part: string): void {
