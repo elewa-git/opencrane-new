@@ -181,3 +181,60 @@ async function keepsStandaloneDesktopIdle() {
 }
 it('keeps the standalone desktop terminal open with an idle message',
   keepsStandaloneDesktopIdle, 60_000);
+
+async function keepsLongPdfTextForTheModel() {
+  const environment = { SESSION_SECRET: terminalSessionSecret };
+  const fixtureOptions = { installedSource: true, environment };
+  const computer = await uploadComputer(true, '', fixtureOptions);
+  let socket: Awaited<ReturnType<typeof openComputerBridge>> | undefined;
+  try {
+    const path = '/workspace/uploads/chat/file/project.pdf.md';
+    const longText = 'Project code: Willow-47. ' + 'x'.repeat(5000)
+      + ` Session secret: ${terminalSessionSecret}`;
+    await computer.write(path, longText);
+    socket = await openComputerBridge(computer.url, computer.credential.value);
+    const connected = socket;
+    const finished = Promise.withResolvers<Record<string, unknown>>();
+    const reports: Record<string, unknown>[] = [];
+    function receive(bytes: Buffer) {
+      const line = bytes.toString();
+      const parsed: unknown = JSON.parse(line);
+      const frame = record(parsed);
+      reports.push(frame);
+      const acknowledgement = { type: 'ack', sequence: frame['sequence'],
+        token: 'test-turn', expiresAt: Date.now() + 60_000 };
+      connected.send(JSON.stringify(acknowledgement));
+      if (frame['type'] === 'agent.turn_completed' || frame['type'] === 'agent.turn_failed') {
+        finished.resolve(frame);
+      }
+    }
+    connected.on('message', receive);
+    const resume = { type: 'resume', since: 0 };
+    connected.send(JSON.stringify(resume));
+    const turn = { type: 'turn', id: 'long-pdf', conversationId: 'chat',
+      assistantId: 'assistant', executionMode: 'memory_free',
+      text: `UPLOAD_PDF_PROOF Read ${path} and tell me the project code.`,
+      token: 'test-turn', expiresAt: Date.now() + 60_000 };
+    connected.send(JSON.stringify(turn));
+    const completed = await finished.promise;
+    expect(completed['type']).toBe('agent.turn_completed');
+    const requests = await computer.requests();
+    expect(requests).toContain('custom_tool_call_output');
+    expect(requests).toContain(longText);
+    expect(JSON.stringify(reports)).toContain('The project code is Willow-47.');
+    const displayed = await displayedOutput(computer);
+    expect(displayed).toContain('[Long line hidden]');
+    expect(displayed).not.toContain(longText);
+    checkNoSecrets(displayed);
+    checkNoSecrets(JSON.stringify(reports));
+    const execute = promisify(execFile);
+    const argumentsValue = ['logs', computer.containerId];
+    const logs = await execute('docker', argumentsValue);
+    checkNoSecrets(logs.stdout + logs.stderr);
+  } finally {
+    socket?.terminate();
+    await computer.close();
+  }
+}
+it('keeps long extracted PDF text unchanged for the model while masking the desktop',
+  keepsLongPdfTextForTheModel, 60_000);
