@@ -2,13 +2,15 @@
   "results": [
     {
       "width": 1280,
-      "view": "CAPTURED",
-      "savedScreenshot": "CAPTURED"
+      "view": "PASS",
+      "savedScreenshot": "PASS",
+      "checkedBy": "visual inspection"
     },
     {
       "width": 390,
-      "view": "CAPTURED",
-      "savedScreenshot": "CAPTURED"
+      "view": "PASS",
+      "savedScreenshot": "PASS",
+      "checkedBy": "visual inspection"
     },
     {
       "step": "signed-out viewer refusal",
@@ -17,5 +19,8 @@
     }
   ],
   "provider": "free stand-in",
-  "spentCents": 0
+  "spentCents": 0,
+  "coreStartup": "FAIL: ordinary HTTP chat reply timed out before PDF",
+  "pdfRetry": "PASS: same installation returned Willow-47",
+  "installationSource": "8b0206375bf9002a86896b73931dbe3969d209ee"
 }

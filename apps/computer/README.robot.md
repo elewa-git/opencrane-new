@@ -1236,7 +1236,9 @@ The desktop terminal uses the same command redactor and fixed labels. It receive
 only active Memory-free command notifications from the bridge through an inherited
 pipe. The root supervisor connects the pipe; shell tools cannot open it. Command
 output is checked on the computer by `terminal-output-filter.ts` before it reaches
-the desktop. The same desktop supplies the live view and saved screenshots. The
+the desktop. The same desktop supplies the live view and saved screenshots.
+The filter checks a copy for people to see. Command and tool results reach the
+assistant unchanged, including long document text and session values. The
 window says “Some output is hidden to protect secrets.” The root supervisor reads command output
 from the existing executor connection, including bytes sent before Codex starts its
 command watcher. It passes bounded snapshots to the bridge through a separate

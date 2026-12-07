@@ -1,6 +1,6 @@
 {
   "date": "2026-12-07",
-  "status": "Image source unchanged after rebase onto 305e1e7eb; focused tests twice and source gates PASS. Fresh startup FAIL: PDF answer timed out. Focused masking browser steps NOT RUN. Earlier masking journey PASS on its recorded image.",
+  "status": "PDF retry and focused masking journey PASS at 1280 and 390 px on one fresh installation. Core startup FAIL: ordinary HTTP chat reply timed out before PDF. No masking or computer image change.",
   "sourceCommit": "93313045cbaa79a8b4584decdfaf96951318be5b",
   "image": "k3d-ocn-registry:5000/opencrane/computer@sha256:5e459d2fb956511e5b509ad362dd36e3391689d0521c072ea5ca14ce282a9865",
   "releaseDigest": "sha256:5e459d2fb956511e5b509ad362dd36e3391689d0521c072ea5ca14ce282a9865",
@@ -107,27 +107,32 @@
       "receipt": "docs/process/work-mask-1237-s1/journey.md"
     },
     "terminalMaskingJourney": {
-      "result": "NOT RUN",
+      "result": "PASS",
       "testedImage": "k3d-ocn-registry:5000/opencrane/computer@sha256:5e459d2fb956511e5b509ad362dd36e3391689d0521c072ea5ca14ce282a9865",
       "receipt": "docs/process/work-mask-1237-s1/journey.md",
-      "reason": "Fresh startup failed in the core PDF answer before the focused masking driver could run."
+      "widths": [
+        1280,
+        390
+      ]
     },
     "terminalMaskingTests": {
       "result": "PASS",
-      "tests": 85,
+      "tests": 86,
       "runs": 2,
       "testedImage": "k3d-ocn-registry:5000/opencrane/computer@sha256:5e459d2fb956511e5b509ad362dd36e3391689d0521c072ea5ca14ce282a9865",
       "records": [
-        "tests-rebased-1.log",
-        "tests-rebased-2.log"
+        "tests-fixed-1.log",
+        "tests-fixed-2.log",
+        "stub-tests-1.log",
+        "stub-tests-2.log"
       ]
     },
     "freshDevStartup": {
       "result": "FAIL",
       "testedImage": "k3d-ocn-registry:5000/opencrane/computer@sha256:5e459d2fb956511e5b509ad362dd36e3391689d0521c072ea5ca14ce282a9865",
-      "reason": "PDF answer timed out in uploadJourney after welcome, browser chat and view checks. No retry or timeout change.",
+      "reason": "Ordinary HTTP chat reply timed out before the core PDF step. The PDF-only check passed once on the same installation.",
       "receipt": "docs/process/work-mask-1237-s1/journey.md",
-      "sourceCommit": "cd933e75c1b1a7657408243d1f827f006501508c"
+      "sourceCommit": "8b0206375bf9002a86896b73931dbe3969d209ee"
     },
     "nativeTerminalScreenshot": {
       "result": "PASS",
