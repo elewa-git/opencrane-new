@@ -75,6 +75,24 @@ The screenshot route reads the same authenticated desktop pixels as the viewer.
 - NOT RUN: authenticated refusal cases beyond the existing journey's signed-out
   check. That case proves HTTP 403, not the sensitivity of every access guard.
 
+## CI repair after the changelog gather
+
+The first pushed head passed all four test shards and both fixture jobs. Its
+checks job failed because the operator contract test still opened an unreleased
+note removed by the main-branch changelog gather. The test file was identical on
+this branch and `origin/main`; that note was absent on both.
+
+- PASS: reproduced the missing-file failure with the focused Node test and
+  committed its named inputs before the fix.
+- PASS: the test now reads the maintained READMEs and ledger. All claim, date,
+  source, measurement and refusal assertions remain. The separate screenshot
+  checks remain too. Temporary release notes are no longer contract inputs.
+- PASS: both operator contract tests twice. The change affects tests and their
+  description, so the running fresh stack does not need another installation.
+
+Raw logs: `ci-checks-a15.log`, `operator-contract-red.log`,
+`operator-inputs-red.log`, `operator-contract-1.log` and `operator-contract-2.log`.
+
 ## Fresh journey
 
 NOT RUN: waiting for load to stay below six before reclaiming slot 1.
