@@ -101,3 +101,33 @@ and `down.log`. No raw logs or private paths are included here.
 
 Shipped code: **102 added plus deleted lines**. Tests, documentation and receipts
 are excluded. The worktree remains available for review.
+
+## Review fixes
+
+The ordering regression sends messages through the HTTP route and the real NATS
+store. A test worker reacts immediately when a message append succeeds. Its Memory
+load, model call and computer turn are test doubles. Both unfinished and skipped
+welcomes produce no append and no worker calls. Completing welcome then sending
+the same request starts each test operation once.
+
+Mutation check: PASS. Moving the welcome check after `chatCommand` made the
+no-append assertion and all three no-work assertions fail, although the route
+still returned the welcome refusal. The original ordering was restored.
+
+The refusal now uses the named `WelcomeRefusalReason` type. Its type test first
+reported the missing export. Two existing successful-send fixtures also failed
+with `welcome_required`; both now complete welcome through the existing helper.
+Their access and Memory assertions remain unchanged.
+
+Journey verdict: PASS stands on the source recorded above. These fixes change
+tests and a type declaration, with no change to runtime behaviour. A new journey
+was NOT RUN and no development stack was claimed.
+
+| Check for these fixes | Result |
+| --- | --- |
+| Four changed server test files | PASS: 164 tests |
+| Repeat of the five changed cases | PASS: 5 tests; 159 other cases not selected |
+| Root typecheck | PASS |
+| ESLint on every changed code file | PASS, no warnings |
+| Event catalogue, knip and changelog | PASS; knip reports two existing configuration hints |
+| Markdownlint, public privacy and secret checks | PASS |
