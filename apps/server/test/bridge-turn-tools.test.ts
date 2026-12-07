@@ -6,7 +6,7 @@ import { once } from 'node:events';
 import { WebSocket, WebSocketServer } from 'ws';
 import { z } from 'zod';
 import { connectBridge } from '../src/chat/bridge.ts';
-import { expect, it, vi } from 'vitest';
+import { afterEach, expect, it, vi } from 'vitest';
 import { envelope } from '@opencrane/models';
 import type { EventEnvelope } from '@opencrane/events';
 import { processConversation, assistantSnapshot, type AgentSession,
@@ -26,6 +26,8 @@ const parsedDefinition = losslessJson('{"name":"read","inputSchema":{"type":"obj
 const definition = parsedDefinition.canonical;
 const revision = parsedDefinition.digest;
 const schemaDigest = catalogueDigest([{ name: 'read', revision }]);
+
+afterEach(vi.restoreAllMocks);
 
 function storedEvent(sequence: number, event: EventEnvelope): StoredEvent {
   return { sequence, event };
@@ -146,7 +148,6 @@ function bridgeFixture(options: {
     ...conversationDetails,
     conversationId: 'chat',
     createdAt: new Date().toISOString(),
-    assistantKind: options.kind ?? 'personal',
   };
   const ready = envelope('test', 'computer-assistant', 'computer.ready', {
     assistantId: 'assistant', computerId: 'computer', generation: 1,
@@ -197,6 +198,40 @@ function reportObject(value: string) {
 }
 it.each([['personal', true], ['personal', false], ['team', true], ['team', false]] as const)(
   'delivers only the owner personal persona: kind=%s, Memory-free=%s', deliversOnlyPersonalIdentity);
+
+async function keepsAttachmentsForSavedPersonalKind(kind: 'personal' | 'team') {
+  const fixture = bridgeFixture({ kind });
+  personalMemoryKeysFixture();
+  const created = fixture.rowsBySubject.get('conversation-chat')![0]!;
+  const uploaded = envelope('test', 'conversation-chat', 'file.uploaded', {
+    conversationId: 'chat', fileId: 'pdf', uploadedBy: 'person', name: 'project.pdf',
+    mime: 'application/pdf', size: 1, sha256: 'a'.repeat(64), objectKey: 'chat/pdf',
+  });
+  const posted = envelope('test', 'conversation-chat', 'message.posted', {
+    conversationId: 'chat', authorId: 'person', authorKind: 'human',
+    contentType: 'text', utterance: 'Read the attached PDF.', attachmentIds: ['pdf'],
+  });
+  const conversationRows = [created, storedEvent(2, uploaded), storedEvent(3, posted)];
+  fixture.rowsBySubject.set('conversation-chat', conversationRows);
+  await fixture.process();
+  expect(fixture.sent).toHaveLength(1);
+  const turn = reportObject(fixture.sent[0]!);
+  expect(turn['assistantKind']).toBe(kind);
+  expect(turn['executionMode']).toBe('restricted');
+  if (kind === 'personal') {
+    const expectedAttachments = [
+      { fileId: 'pdf', name: 'project.pdf', mime: 'application/pdf' },
+    ];
+    expect(turn['attachments']).toEqual(expectedAttachments);
+  } else {
+    expect(turn['attachments']).toEqual([]);
+    expect(fixture.link.deliver).not.toHaveBeenCalled();
+  }
+}
+
+it.each(['personal', 'team'] as const)(
+  'uses the saved %s assistant kind for Memory-turn attachments without a projected kind',
+  keepsAttachmentsForSavedPersonalKind);
 
 it('sends a waiting turn without tools when OpenFGA cannot check a grant', async () => {
   const fixture = bridgeFixture({ binding: true });
