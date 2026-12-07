@@ -367,8 +367,8 @@ function refusesRawOutputWhenFilteringThrows() {
   function failFilter(): never {
     throw failure;
   }
-  const replace = vi.spyOn(String.prototype, 'replaceAll');
-  replace.mockImplementationOnce(failFilter);
+  const matches = vi.spyOn(String.prototype, 'matchAll');
+  matches.mockImplementationOnce(failFilter);
   const params = { itemId: 'command', delta: `${sessionSecret}\n` };
   function sendOutput() {
     test.notify('item/commandExecution/outputDelta', params);
@@ -380,7 +380,7 @@ function refusesRawOutputWhenFilteringThrows() {
       expect(frame).not.toContain(sessionSecret);
     }
   } finally {
-    replace.mockRestore();
+    matches.mockRestore();
     vi.unstubAllEnvs();
   }
 }

@@ -1,5 +1,3 @@
-import { stripVTControlCharacters } from 'node:util';
-
 const hidden = '[hidden]';
 const maximumLineLength = 4096;
 const literalAssignment = /\b([A-Za-z_][A-Za-z0-9_]*)=(?:'([^']*)'|"([^"$`\\]*)"|([^\s'"$`\\;|&<>()]+))/gu;
@@ -118,6 +116,7 @@ class TerminalOutputFilter {
   // Keep the closing line hidden after the private block ends.
   private linePrivateKey = false;
   private markerTail = '';
+  private markerState: 'text' | 'escape' | 'control' = 'text';
   private readonly secrets: string[];
   private readonly credentialPatterns: RegExp[];
 
@@ -143,19 +142,45 @@ class TerminalOutputFilter {
     return maskCharacters(line, characters);
   }
 
+  private markerText(part: string): string {
+    let text = this.markerTail;
+    for (const character of part) {
+      if (this.markerState === 'escape') {
+        this.markerState = 'text';
+        if (character === '[') {
+          this.markerState = 'control';
+        }
+        continue;
+      }
+      if (this.markerState === 'control') {
+        const code = character.charCodeAt(0);
+        if (code >= 64 && code <= 126) {
+          this.markerState = 'text';
+        }
+        continue;
+      }
+      if (character === '\u001b') {
+        this.markerState = 'escape';
+        continue;
+      }
+      if (character !== '\r') {
+        text += character;
+      }
+    }
+    return text;
+  }
+
   private checkPrivateKey(part: string): void {
-    const text = this.markerTail + part;
-    // Recognise private blocks even when colour codes or carriage returns break their markers.
-    const plain = stripVTControlCharacters(text);
-    const markerText = plain.replaceAll('\r', '');
-    const markers = markerText.matchAll(privateKeyMarker);
+    // Keep colour-code state across chunks without keeping their bytes in the saved marker.
+    const text = this.markerText(part);
+    const markers = text.matchAll(privateKeyMarker);
     for (const marker of markers) {
       this.privateKey = marker[1] === 'BEGIN';
       if (this.privateKey) {
         this.linePrivateKey = true;
       }
     }
-    // Keep enough to recognise a marker split between chunks, even on a discarded long line.
+    // Keep plain text so colour codes cannot use up the saved space for a split marker.
     this.markerTail = text.slice(-80);
   }
 
@@ -184,6 +209,7 @@ class TerminalOutputFilter {
         this.pending = '';
         this.longLine = false;
         this.markerTail = '';
+        this.markerState = 'text';
         this.linePrivateKey = this.privateKey;
       }
     }
