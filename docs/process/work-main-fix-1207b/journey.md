@@ -222,3 +222,34 @@ The free model was used throughout. Real-provider spending: 0 euro cents.
 
 The core proof completes welcome. It does not change or qualify Memory access
 for members who skip welcome. The existing grant rule still requires completion.
+
+## Review fixes
+
+The journey remains PASS. This round changes a test fixture and extracts an existing
+startup step. Product behaviour and the requirement to finish welcome are unchanged.
+No fresh live journey was run in this round. No stack was claimed or changed.
+
+The personal attachment control first failed because the fixture delivered no file.
+The fixture now supplies a MinIO client whose object read returns a small readable
+stream. The personal control checks the object key and the exact delivered bytes.
+The shared control checks that neither object reading nor delivery occurs.
+Removing only the `conversationUploads` upload refusal during an in-memory test
+transform made the shared control fail: `deliver` received the shared PDF once.
+The personal control still passed. The transform was removed; server source was
+never changed by the probe.
+
+`prepareMemoryPolicyAndBudget` now owns the existing policy and budget setup.
+It closes its event-store connection in `finally`, including on installation failure.
+Startup still calls it before starting workers. Startup shrank from 365 to 355
+counted lines; the extracted function has 20 counted lines.
+
+Checks for this round:
+
+- PASS: 20 bridge tests twice on the final fixture.
+- PASS: 61 startup tests twice; the two policy startup cases also passed after extraction.
+- PASS: server and development-stack typechecks.
+- PASS: changed-file ESLint with no code warnings. Repository ESLint excludes infrastructure.
+- PASS: event catalogue (179 types), knip, lint:debt, changelog and Markdown checks.
+- PASS: public privacy check and secret scan before push.
+- PASS retained: the recorded fresh development journey. This round's live rerun is NOT RUN.
+- PASS: full workspace typecheck, including package and development stack.
