@@ -252,6 +252,10 @@ const packages = new Map([
     }, async close() {} };
   }`],
   ['@opencrane/models', `export function readToolPolicy() {}
+    export async function installMemoryPolicy(_store, silo) {
+      globalThis.startFixture.failureAt('memory-policy-installation');
+      globalThis.startFixture.record('memory-policy-installed ' + silo);
+    }
     export function envelope(silo, subject, type, data) {
       return { silo, subject, type, data };
     }

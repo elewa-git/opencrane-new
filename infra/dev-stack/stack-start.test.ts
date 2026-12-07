@@ -123,6 +123,26 @@ async function ownerBuildsProductionWebsite() {
 
 test('owner start builds and serves the production website', ownerBuildsProductionWebsite);
 
+async function startupPublishesMemoryPolicy() {
+  const result = await ownerStart({ memoryEnabled: true });
+  assert.equal(result.status, 0, result.output + result.failure);
+  const policyInstalled = result.operations.indexOf('memory-policy-installed fixture');
+  const dispatcherStarted = result.operations.indexOf('apps/ops/src/worker.ts dispatcher');
+  assert.ok(policyInstalled >= 0, 'Startup publishes the built-in Memory policy');
+  assert.ok(dispatcherStarted > policyInstalled, result.operations);
+}
+
+test('startup publishes the Memory policy before turns can start', startupPublishesMemoryPolicy);
+
+async function startupRefusesMissingMemoryPolicy() {
+  const result = await ownerStart({ failure: 'memory-policy-installation' });
+  assert.notEqual(result.status, 0, 'Startup must refuse an unsuccessful Memory policy setup');
+  assert.ok(!result.operations.includes('apps/ops/src/worker.ts dispatcher'), result.operations);
+  assert.ok(!result.output.includes('Stack ready'), result.output);
+}
+
+test('startup refuses an unsuccessful Memory policy setup', startupRefusesMissingMemoryPolicy);
+
 async function ownerMemoryReachesDispatcher() {
   const result = await ownerStart({ memoryEnabled: true });
   assert.equal(result.status, 0, result.output + result.failure);
