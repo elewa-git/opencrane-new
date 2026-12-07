@@ -1,12 +1,15 @@
 import { isBridgeFailureReason,
   type BridgeFailureReason } from '@opencrane/events/bridge-failure-reason';
+import { computerSessionConfiguration, type ComputerSessionFacts } from './codex-config.ts';
+import { readAssistantKind } from './turn-frame.ts';
 import { parseArtifacts, type Artifact } from './artifacts.ts';
-import { appendFileSync, existsSync, readFileSync } from 'node:fs';
+import { appendFileSync, existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { record } from './http.ts';
 import { isCommandActivityLabel,
   type CommandActivityLabel } from '@opencrane/events/command-activity-label';
 
 export interface BridgeReport {
+  assistantKind?: ComputerSessionFacts['assistantKind'];
   artifacts?: Artifact[];
   sequence: number;
   previousSequence?: number;
@@ -41,6 +44,7 @@ export interface BridgeReport {
 }
 
 interface ReportInput {
+  assistantKind?: ComputerSessionFacts['assistantKind'];
   messageId?: string;
   rootId?: string;
   senderAttemptId?: string;
@@ -189,16 +193,64 @@ function loadJournal(driver: JournalDriver, reports: BridgeReport[], executions:
   }
 }
 
+// Retain personal Memory replies like ordinary chat history. Keep other restricted replies
+// temporary so reconnecting the journal cannot reveal them to another session.
+function markTemporaryText(report: BridgeReport, input: ReportInput | BridgeReport) {
+  if (input.executionMode !== 'restricted' || report.text === undefined) {
+    return;
+  }
+  const configuration = computerSessionConfiguration(input);
+  if (configuration.memory !== 'personal') {
+    report.memoryOnly = true;
+  }
+}
+
 function forgetReportText(reports: BridgeReport[], sequence: number): void {
   const report = reports[sequence - 1];
   if (report?.memoryOnly) delete report.text;
   if (report?.preview) delete report.preview;
 }
 
+function clearWithdrawnTurnText(driver: JournalDriver, reports: BridgeReport[],
+  conversationId: string, turnId: string) {
+  function isAffected(report: BridgeReport) {
+    return report.conversationId === conversationId && report.turnId === turnId;
+  }
+  function isRetainedText(report: BridgeReport) {
+    return isAffected(report) && report.executionMode === 'restricted'
+      && report.text !== undefined && !report.memoryOnly;
+  }
+  function clearedLine(report: BridgeReport) {
+    if (!isRetainedText(report)) {
+      return storedLine(report);
+    }
+    const cleared = { ...report, memoryOnly: true };
+    return storedLine(cleared);
+  }
+  if (reports.some(isRetainedText)) {
+    // Finish disk removal before changing replay or confirming clearance.
+    const storedReports = reports.map(clearedLine);
+    const contents = `${storedReports.join('\n')}\n`;
+    const replacement = `${driver.journal}.clearing`;
+    writeFileSync(replacement, contents, { mode: 0o600, flush: true });
+    renameSync(replacement, driver.journal);
+  }
+  for (const report of reports) {
+    if (!isAffected(report)) {
+      continue;
+    }
+    if (isRetainedText(report)) {
+      report.memoryOnly = true;
+    }
+    forgetReportText(reports, report.sequence);
+  }
+}
+
 export function reportJournal(driver: JournalDriver) {
   const reports: BridgeReport[] = [];
   const executions = new Set<string>();
   const forgetText = forgetReportText.bind(undefined, reports);
+  const forgetTurnText = clearWithdrawnTurnText.bind(undefined, driver, reports);
 
   function load() {
     loadJournal(driver, reports, executions);
@@ -231,6 +283,9 @@ export function reportJournal(driver: JournalDriver) {
       sequence: reports.length + 1,
     };
     addRoutineStart(report, input);
+    if (type === 'agent.turn_started' && input.assistantKind) {
+      report.assistantKind = input.assistantKind;
+    }
     if (input.requesterId) report.requesterId = input.requesterId;
     if (input.executionMode === 'restricted') report.executionMode = 'restricted';
     if (input.sharingClass === 'shared_only') {
@@ -245,7 +300,7 @@ export function reportJournal(driver: JournalDriver) {
         if (start?.threadId) report.threadId = start.threadId;
       }
     }
-    if (input.executionMode === 'restricted' && report.text !== undefined) report.memoryOnly = true;
+    markTemporaryText(report, input);
     const serializedReport = storedLine(report);
     const reportLine = `${serializedReport}\n`;
     appendFileSync(driver.journal, reportLine, { mode: 0o600, flush: true });
@@ -253,13 +308,6 @@ export function reportJournal(driver: JournalDriver) {
     return report;
   }
 
-  function forgetTurnText(conversationId: string, turnId: string) {
-    for (const report of reports) {
-      if (report.conversationId === conversationId && report.turnId === turnId) {
-        forgetText(report.sequence);
-      }
-    }
-  }
 
   function replay(since: number, waiting: Map<number, unknown>, send: (report: BridgeReport) => void) {
     for (const report of reports) {
@@ -291,9 +339,18 @@ function storedLine(report: BridgeReport) {
 }
 
 export function wireReport(report: BridgeReport): BridgeReport {
-  if (!report.memoryOnly) return report;
-  if (report.text !== undefined) {
-    const { memoryOnly: _memoryOnly, ...withText } = report;
+  // Keep the admitted assistant kind in the journal; the server checks its own saved assistant.
+  // Keep command reports shared with the journal so acknowledgement removes their preview.
+  let publicReport = report;
+  if (report.assistantKind !== undefined) {
+    const { assistantKind: _assistantKind, ...withoutKind } = report;
+    publicReport = withoutKind;
+  }
+  if (!publicReport.memoryOnly) {
+    return publicReport;
+  }
+  if (publicReport.text !== undefined) {
+    const { memoryOnly: _memoryOnly, ...withText } = publicReport;
     return withText;
   }
   const lost: BridgeReport = {
@@ -310,9 +367,15 @@ export function wireReport(report: BridgeReport): BridgeReport {
 }
 
 function readStorageDetails(value: Record<string, unknown>, report: BridgeReport) {
+  const assistantKind = readAssistantKind(value['assistantKind']);
+  if (assistantKind !== undefined) {
+    report.assistantKind = assistantKind;
+  }
   const mode = value['executionMode'];
   if (mode !== undefined) {
-    if (mode !== 'restricted' && mode !== 'memory_free') throw new Error('Invalid journal mode');
+    if (mode !== 'restricted' && mode !== 'memory_free') {
+      throw new Error('Invalid journal mode');
+    }
     report.executionMode = mode;
   }
   const sharingClass = value['sharingClass'];
@@ -332,7 +395,9 @@ function readStorageDetails(value: Record<string, unknown>, report: BridgeReport
   readNativeTermination(value, report);
   const memoryOnly = value['memoryOnly'];
   if (memoryOnly !== undefined) {
-    if (typeof memoryOnly !== 'boolean') throw new Error('Invalid journal storage');
+    if (typeof memoryOnly !== 'boolean') {
+      throw new Error('Invalid journal storage');
+    }
     report.memoryOnly = memoryOnly;
   }
 }

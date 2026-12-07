@@ -6,6 +6,8 @@ import { rootCertificates } from 'node:tls';
 import * as files from 'node:fs/promises';
 import { registerHooks } from 'node:module';
 import { systemClock } from '@opencrane/event-store';
+import { parseEventByType } from '@opencrane/events';
+import { readToolPolicy } from '@opencrane/models';
 
 assert.equal(process.getuid(), 1000);
 assert.equal(process.cwd(), '/app');
@@ -50,6 +52,29 @@ class Pool {
   async end() {}
 }
 
+const policyEvents = [];
+const policyStore = {
+  clock: systemClock,
+  async ensureStream() {},
+  async *readStream(subject, from = 1) {
+    for (const row of policyEvents) {
+      if (row.event.subject === subject && row.sequence >= from) {
+        yield row;
+      }
+    }
+  },
+  async readEvent(sequence) {
+    return policyEvents[sequence - 1];
+  },
+  async append(command) {
+    const last = policyEvents.at(-1)?.sequence ?? 0;
+    assert.equal(command.expectedSequence, last);
+    assert.equal(parseEventByType(command.event).success, true);
+    const sequence = last + 1;
+    policyEvents.push({ event: command.event, sequence });
+    return { status: 'appended', sequence };
+  },
+};
 const patched = [];
 function request(options, callback) {
   assert.equal(options.hostname, 'kubernetes.default.svc');
@@ -121,8 +146,7 @@ const services = {
       return { request, close };
     },
     async createEventStore() {
-      async function ensureStream() {}
-      return { ensureStream };
+      return policyStore;
     },
     isEventStoreUnavailable() {
       return false;
@@ -208,6 +232,9 @@ async function verifyCompletion() {
     await files.writeFile('/tmp/owner-fixture-complete', 'complete', { mode: 0o600 });
     return;
   }
+  const memoryPolicy = await readToolPolicy(policyStore, 'fixture', 'memory');
+  assert.equal(memoryPolicy.published, true);
+  assert.equal(memoryPolicy.tools[0]?.mode, 'allow');
   if (process.env.DEV_OWNER_BOOTSTRAP === '0') {
     assert.equal(ownerWrites, 0, 'Token bootstrap created a development owner');
     await assert.rejects(files.stat('/tmp/owner-fixture-complete'), { code: 'ENOENT' });

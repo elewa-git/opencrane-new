@@ -44,7 +44,7 @@ function memberId() { return Promise.resolve('alice'); }
 async function prepare() {
   setup = undefined!;
   app = undefined!;
-  setup = await fixture(2000, 20000, false, 'gpt-6-luna', false, 'manual', 'sales', 'restricted');
+  setup = await fixture(2000, 20000, false, 'gpt-6-luna', true, 'manual', 'sales', 'restricted');
   await setup.stopDispatch();
   await setup.runtime.stop();
   const registration = { serverId: 'memory', kind: 'hosted', registeredBy: 'alice',

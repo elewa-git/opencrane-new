@@ -22,7 +22,7 @@ flowchart LR
   server["apps/server<br/>back end"] -.-> projections
   models["libs/models<br/>AI access rules"] -.->|prove saved decision records| projections
   projections -.-> store["libs/event-store<br/>saved event log"]
-  projections -.-> events["libs/events<br/>event definitions"]
+  projections -.->|checks event and built-in Memory definitions| events["libs/events<br/>event definitions"]
   projections -->|reads and writes tables| pg["PostgreSQL<br/>content database"]
 ```
 
@@ -33,6 +33,7 @@ flowchart LR
 - Keep chat messages, activity, files and each person's private list choices.
   Keep checks used to share files out of the message list, including rows saved by older workers.
 - Keep tool reviews, publication records and provider choices separate from permission to act.
+  Accept installation review only for the built-in Memory recall definition.
 - Keep spending records as integer euro cents.
 - Build a safe organisation history without copying private text or credentials.
 - Project readable conversations and keep memory keys separate from searchable text.

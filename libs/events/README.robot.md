@@ -606,6 +606,12 @@ persona reference when assigned. `onboarding.welcome_answer_recorded` stores
 one ordered step id and encrypted answer. The schema checks the encrypted-byte
 digest without opening a key. Both events require the matching member, personal
 subject, human principal, server source and command id. Neither means completion.
+`onboarding.completed` also asks `seed-model-grants` to save personal Memory
+read grants. `memoryRecallTool` and `memoryRecallCatalogue` share the bundled
+recall definition and its review details. The catalogue carries a five-minute check.
+`isMemoryPolicyInstallation` checks the installation source, system principal and
+Memory stream. It does not grant fact access.
+
 `onboarding.completed` uses the `onboarding-completion` system principal and
 `opencrane-ops` source. It stores the original final answer id, frozen welcome
 reference, script version, variant and fixed confirmation reference. It carries

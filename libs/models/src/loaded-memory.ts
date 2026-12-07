@@ -13,8 +13,8 @@ type Identity = Pick<MemoryContext, 'silo' | 'requester' | 'assistant' | 'comput
 type Scope = { scopeId: string; position: number; rows: StoredEvent[] };
 
 export class LoadedMemoryRefused extends Error {
-  constructor() {
-    super('memory_context_unavailable');
+  constructor(options?: ErrorOptions) {
+    super('memory_context_unavailable', options);
   }
 }
 
@@ -118,13 +118,13 @@ export async function prepareLoadedMemory(store: EventStore, binding: Binding | 
         confirmReferences(scopes.values(), references, claims.silo);
       } catch (error) {
         if (error instanceof MemberAccessRefused) throw error;
-        throw new LoadedMemoryRefused();
+        throw new LoadedMemoryRefused({ cause: error });
       }
     }
     return { confirm, loaded: references.length > 0 };
   } catch (error) {
     if (error instanceof MemberAccessRefused) throw error;
-    throw new LoadedMemoryRefused();
+    throw new LoadedMemoryRefused({ cause: error });
   }
 }
 

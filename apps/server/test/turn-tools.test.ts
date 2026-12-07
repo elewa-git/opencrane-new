@@ -230,13 +230,14 @@ it('keeps the first tool list for a message when a waiting turn is retried', asy
   expect(build).toHaveBeenCalledTimes(1);
 });
 
-it('offers tools only to bound personal memory-free turns', () => {
+function offersPersonalTurnTools() {
   expect(mayOfferTurnTools('personal', 'memory_free', true)).toBe(true);
   expect(mayOfferTurnTools('team', 'restricted', true)).toBe(false);
   expect(mayOfferTurnTools('team', 'memory_free', true)).toBe(false);
-  expect(mayOfferTurnTools('personal', 'restricted', true)).toBe(false);
+  expect(mayOfferTurnTools('personal', 'restricted', true)).toBe(true);
   expect(mayOfferTurnTools('personal', 'memory_free', false)).toBe(false);
-});
+}
+it('offers tools to bound personal turns with or without Memory', offersPersonalTurnTools);
 
 it('offers no more than 20 eligible servers', async () => {
   const rows = Array.from({ length: 21 }, (_, index) => ({ serverId: `server-${index}` }));

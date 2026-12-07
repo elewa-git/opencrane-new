@@ -149,3 +149,5 @@ export { requestAddon, decideAddon } from './addon-requests.ts';
 export { memberBudgetSummary } from './member-budget.ts';
 export { setPersonalToolChoice, readPersonalToolChoice } from './tool-permissions.ts';
 export { readEgressDomains } from './egress-domains.ts';
+
+export { installMemoryPolicy } from './memory-policy.ts';

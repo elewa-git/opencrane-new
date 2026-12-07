@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
 import { readFile } from 'node:fs/promises';
 import { setTimeout as delay } from 'node:timers/promises';
 import { runInNewContext } from 'node:vm';
@@ -9,6 +10,7 @@ import { JetStreamApiError, jetstreamManager } from '@nats-io/jetstream';
 import { expect, it, vi } from 'vitest';
 import { connectNats, createEventStore, isEventStoreUnavailable } from '@opencrane/event-store';
 import { provisionDispatcher } from '@opencrane/handlers';
+import { readToolPolicy } from '@opencrane/models';
 import { appendEvent, natsFixture } from '@opencrane/event-store/testing';
 import { openfga, permissionStore, until } from '@opencrane/authz/testing';
 import { clusterFixture, waitForClusterStream }
@@ -16,6 +18,7 @@ import { clusterFixture, waitForClusterStream }
 
 type Bootstrap = {
   provisionEvents(): Promise<void>;
+  provisionMemoryPolicy(): Promise<void>;
   bootstrapOwner(owner: typeof binding): Promise<void>;
   main(): Promise<void>;
 };
@@ -51,6 +54,7 @@ type PlacementFixture = { failure: Error; refusals: number; attempts: number };
 
 async function bootstrapFixture(env: NodeJS.ProcessEnv, readiness?: ReadinessFixture,
   placement?: PlacementFixture) {
+  env = { SILO_ID: 'test', ...env };
   const files = new Map<string, string>();
   const actions: string[] = [];
   const requests: { subject: string; timeout: number | undefined; elapsed: number }[] = [];
@@ -143,7 +147,7 @@ async function bootstrapFixture(env: NodeJS.ProcessEnv, readiness?: ReadinessFix
   const source = await readFile(file, 'utf8');
   const body = source.slice(0, source.indexOf('await main().catch('));
   const compiled = ts.transpileModule(
-    `${body}\nexport { provisionEvents, bootstrapOwner, main };`,
+    `${body}\nexport { provisionEvents, provisionMemoryPolicy, bootstrapOwner, main };`,
     { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } });
   const exports = {} as Bootstrap;
   const nativeRequire = createRequire(resolve(file));
@@ -160,7 +164,8 @@ for (const replicas of ['1', '3']) {
     const cluster = await bootstrapClusterFixture();
     try {
       const env = { ...clusterSettings(cluster), NATS_REPLICAS: replicas,
-        COMMAND_NATS_REPLICAS: replicas, PROJECTION_DATABASE_URL: 'postgres://fixture' };
+        COMMAND_NATS_REPLICAS: replicas, SILO_ID: 'test',
+        PROJECTION_DATABASE_URL: 'postgres://fixture' };
       const bootstrap = await bootstrapFixture(env);
       await bootstrap.provisionEvents();
       const connection = await cluster.client(cluster.peers[0]!);
@@ -173,6 +178,11 @@ for (const replicas of ['1', '3']) {
         cluster?: { replicas?: unknown[] } }>();
       expect(consumer.config.num_replicas ?? 0).toBe(0);
       expect(consumer.cluster?.replicas?.length ?? 0).toBe(Number(replicas) - 1);
+      const store = await createEventStore(connection);
+      await bootstrap.provisionMemoryPolicy();
+      const memory = await readToolPolicy(store, 'test', 'memory');
+      expect(memory.published).toBe(true);
+      expect(memory.tools).toMatchObject([{ name: 'recall', reviewed: true, mode: 'allow' }]);
     } finally {
       await cluster.close();
     }
@@ -732,3 +742,13 @@ async function waitsForOwnershipPermission(): Promise<void> {
 
 it('keeps bootstrap incomplete until seeded ownership permissions are applied',
   waitsForOwnershipPermission);
+
+
+function bootstrapFixtureParses() {
+  const argumentsList = ['--check', 'infra/package/bootstrap-runtime-fixture.mjs'];
+  function check() {
+    execFileSync(process.execPath, argumentsList, { stdio: 'pipe' });
+  }
+  expect(check).not.toThrow();
+}
+it('parses the isolated bootstrap fixture before building an image', bootstrapFixtureParses);

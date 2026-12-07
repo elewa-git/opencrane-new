@@ -5,7 +5,8 @@
 A private cloud computer where each person's assistant does its work.
 It contains an AI agent, a desktop with a read-only terminal, and document tools.
 Assistant commands use the installed Python tools to create slide decks and spreadsheets.
-The assistant uses the member's approved onboarding persona in personal Memory-free chats.
+The assistant uses the member's approved onboarding persona in personal chats,
+including chats with Memory on.
 Each assistant keeps one computer across its chats, including a group's shared assistant.
 Anyone who can read a chat using that computer can watch its whole desktop and terminal.
 Its bridge receives work from the server and reports progress and results.
@@ -24,7 +25,7 @@ The assistant names this gateway when explaining what it can do.
 flowchart LR
   ops["apps/ops<br/>background workers"] -->|starts and pauses| computer["apps/computer<br/>assistant computer"]
   server["apps/server<br/>back end"] -->|sends work, persona and files| computer
-  computer -->|reports results and short failure reasons| server
+  computer -->|reports replies, files and turn endings| server
   computer -->|runs assistant work| desktop["Codex, shell and terminal<br/>working tools"]
   computer -->|sends checked calls and web requests| gateway["agentgateway<br/>AI gateway"]
   computer -.->|reads shared checks| events["libs/events<br/>session settings, IDs and digests"]
@@ -35,9 +36,9 @@ flowchart LR
 
 - Build the computer image with Codex, a desktop and document tools.
   Keep its source readable by the separate users that run those tools.
-- Give Memory-free assistants their approved identity and instructions for their available tools.
+- Give personal assistants their approved identity and instructions for their available tools.
 - Run the bridge that receives work and reports its progress.
-- Keep the assistant's files while its computer sleeps.
+- Keep the assistant's files and saved model context for personal chats while it sleeps.
 - Place scanned uploads in the workspace and report new or changed published files.
 - Show commands, live output, exit results and duration in the read-only desktop.
   Mask command details in the same way as chat Activity.
@@ -45,7 +46,8 @@ flowchart LR
 - Check short-lived passes and private callers before AI or reviewed tool calls.
 - Reuse shared ID checks for turns and tool references, and digests for file checks.
 - Keep waiting tool calls for checked retries without inventing a new request.
-- Isolate private turns in temporary processes and clear private replies when work ends.
+- Save personal Memory replies for delivery after a restart.
+- Isolate shared and routine turns and clear their private replies when work ends.
 - Check live process identities and protect private processes from dumps.
 - Check the image's licences before publication.
 
@@ -71,14 +73,15 @@ Not built yet:
    without saving the provider’s error text.
 3. **A person uploads a file.** The server scans it and sends accepted bytes to the
    bridge. The bridge places them in the assistant's workspace.
-4. **A computer resumes.** Its disk still holds the assistant's files.
+4. **A computer resumes.** Its disk still holds the assistant's files and personal chat threads,
+   including chats with Memory on.
    A container restart refreshes the supervisor's saved process identity.
    Only the container's first process can start the supervisor.
    The bridge resends unconfirmed reports without repeating uncertain private work.
 5. **The server asks work to stop.** The computer interrupts the requested work.
-   Stopping a private turn clears its buffered reply while other private turns keep
-   running; losing the server connection clears all private turns and replies.
-6. **A command fetches a website.** In a Memory-free turn, `opencrane-web` asks the bridge
+   Stopping a shared or routine turn clears its buffered private reply. Personal Memory
+   replies remain saved for delivery after the server reconnects.
+6. **A command fetches a website.** In a personal chat, `opencrane-web` asks the bridge
    to fetch it through the organisation’s gateway. The gateway checks the optional
    domain list and current access. Up to four fetches run together; further requests
    wait for a free place. The bridge removes replies after one minute. If reply

@@ -37,8 +37,17 @@ side. It closes its own writing side only after the child exits and its temporar
 is removed. Child stdout closing does not end that socket. The bridge treats the
 supervisor's end of stream as exit evidence. A socket error or
 local close gives no such evidence. The report journal saves one text-free
-`agent.private_exited` report for a started restricted turn, including across bridge
+`agent.private_exited` report for a started isolated turn, including across bridge
 reconnect. The report contains the original conversation and turn ids.
+
+Withdrawal clears the affected turn from the local report journal, on disk and in replay,
+before the computer confirms clearance. Later output from that turn is refused.
+Replies already saved by the server stay saved.
+
+Personal Memory turns use the persistent process. Their journal keeps the admitted
+`assistantKind` on start records so later messages can reuse the thread after journal reload.
+The computer removes this local field from outgoing reports. The server reads its
+own saved assistant record when deciding whether a process exit is required.
 
 `test/private-stop.test.ts` checks that a delayed exit produces one report and that
 another private session keeps running. `test/private-session.test.ts` exercises the
@@ -1042,7 +1051,11 @@ memory-free Codex and its connectors; this socket is not exclusive to the bridge
 Codex uses its RAM `TMPDIR`, but the kernel still permits writes to `/tmp` and
 `/dev/shm`. The live probe checks both paths and every other writable directory.
 
-The PVC journal stores a text-free line for each private text report, marked
+Personal Memory chats save reply text in the PVC journal, just like Memory-free chats.
+Their reports keep their original sequence numbers after acknowledgement, Stop and restart.
+The same session settings allow command results from personal Memory turns. Saved command
+reports contain a command digest and exit result; raw commands stay out of those reports.
+Shared and routine turns keep a text-free line for each private text report, marked
 `memoryOnly: true`. Its text remains in bridge memory until acknowledged,
 covered by `resume.since` or cleared on Stop, failure or connection loss. Replay with
 missing text sends `agent.output_lost`.

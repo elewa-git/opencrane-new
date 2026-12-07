@@ -42,15 +42,16 @@ function acceptsOnlyTheSharedClassOnRestrictedTurns() {
 it('accepts the shared-only class only on restricted turns',
   acceptsOnlyTheSharedClassOnRestrictedTurns);
 
-function acceptsOnlyPersonalMemoryFreePersonas() {
+function acceptsOnlyPersonalPersonas() {
   const personal = { ...frame, assistantKind: 'personal', approvedPersona: 'Your name is Willow.' };
   expect(parseTurn(personal)).toMatchObject({ assistantKind: 'personal',
     approvedPersona: 'Your name is Willow.' });
+  const memory = { ...personal, executionMode: 'restricted' };
+  expect(parseTurn(memory)).toMatchObject({ approvedPersona: 'Your name is Willow.' });
   const invalid = [
     { ...personal, assistantKind: 'team' },
     { ...personal, assistantKind: undefined },
     { ...frame, assistantKind: 'unknown' },
-    { ...personal, executionMode: 'restricted' },
     { ...personal, executionMode: 'restricted', sharingClass: 'shared_only' },
     { ...personal, executionMode: 'restricted', senderAttemptId: 'attempt',
       threadId: 'thread', messageId: 'message', rootId: 'root' },
@@ -66,5 +67,4 @@ function acceptsOnlyPersonalMemoryFreePersonas() {
     expect(parseInvalidIdentity).toThrow();
   }
 }
-it('accepts a bounded approved persona only on personal Memory-free turns',
-  acceptsOnlyPersonalMemoryFreePersonas);
+it('accepts a bounded approved persona only on personal turns', acceptsOnlyPersonalPersonas);

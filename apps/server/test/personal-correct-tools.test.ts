@@ -351,7 +351,7 @@ async function refusesGrant(subject: 'person' | 'assistant') {
 }
 it.each(['person', 'assistant'] as const)('refuses a missing %s grant', refusesGrant);
 
-async function leavesProductionDisabled() {
+async function keepsNativeMemorySeparate() {
   const { input } = fixture();
   const recallDefinition = JSON.stringify(recallTool);
   const recallRevision = losslessJson(recallDefinition).digest;
@@ -366,10 +366,10 @@ async function leavesProductionDisabled() {
   expect(qualifiedRecall[0]?.modes).toEqual({ recall: 'allow' });
   const rows = [{ serverId: 'memory' }];
   expect(await buildTurnTools({ ...input, rows })).toEqual([]);
-  expect(mayOfferTurnTools('personal', 'restricted', true)).toBe(false);
+  expect(mayOfferTurnTools('personal', 'restricted', true)).toBe(true);
   expect(memoryAdmission.state).toBe('disabled');
 }
-it('keeps production correct unavailable even with qualified personal recall', leavesProductionDisabled);
+it('keeps native correct out of ordinary tool assembly', keepsNativeMemorySeparate);
 
 async function refusesAmbiguousCorrect(kind: 'definition' | 'policy') {
   const { state, input } = fixture();

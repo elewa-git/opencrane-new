@@ -287,14 +287,14 @@ async function failsClosedOnUnavailableAccess() {
 it('does not turn a failed authority or catalogue read into a successful offer',
   failsClosedOnUnavailableAccess);
 
-async function leavesProductionDisabled() {
+async function keepsNativeMemorySeparate() {
   const { input } = fixture();
   const rows = [{ serverId: 'memory' }];
   expect(await buildTurnTools({ ...input, rows })).toEqual([]);
-  expect(mayOfferTurnTools('personal', 'restricted', true)).toBe(false);
+  expect(mayOfferTurnTools('personal', 'restricted', true)).toBe(true);
   expect(memoryAdmission.state).toBe('disabled');
 }
-it('keeps ordinary assembly and production memory admission disabled', leavesProductionDisabled);
+it('keeps native recall out of ordinary tool assembly', keepsNativeMemorySeparate);
 
 async function refusesAmbiguousRecall(kind: 'definition' | 'policy') {
   const { state, input } = fixture();

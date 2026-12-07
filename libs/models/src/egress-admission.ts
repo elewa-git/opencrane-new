@@ -4,7 +4,7 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { JSONWebKeySet } from 'jose';
 import { tokenVerifier, verifyEgressCapability, type EgressCapability } from '@opencrane/auth';
 import { memberAuthorisation, type Binding } from '@opencrane/authz';
-import { egressPolicySubject, egressObservationId, legacyMemberRole }
+import { egressPolicySubject, egressObservationId, legacyMemberRole, sessionAssistantSchema }
   from '@opencrane/events';
 import { readEgressDomains } from './egress-domains.ts';
 import { egressHistory } from './egress-history.ts';
@@ -58,7 +58,6 @@ function activeWork(claims: EgressCapability, activity: Activity) {
 
 function requireWorkBinding(ready: Record<string, unknown>, started: Record<string, unknown>,
   claims: EgressCapability) {
-  requireEgressTurn(started);
   if (ready['assistantId'] !== claims.assistant || started['assistantId'] !== claims.assistant ||
       ready['computerId'] !== claims.computer || ready['generation'] !== claims.generation ||
       started['computerId'] !== claims.computer || started['requesterId'] !== claims.requester ||
@@ -67,11 +66,15 @@ function requireWorkBinding(ready: Record<string, unknown>, started: Record<stri
   }
 }
 
-export function requireEgressTurn(started: Record<string, unknown>) {
+export function requireEgressTurn(started: Record<string, unknown>, assistantKind?: string) {
   const executionMode = started['executionMode'];
-  // Check saved turn settings because turn tokens do not carry the Memory mode.
+  // Allow personal Memory work through the ordinary domain and Activity checks.
+  // Read the assistant kind from saved history; a turn token cannot prove it.
+  // Keep turns with a shared spending allowance, including routines, outside this exception.
+  const personalMemory = executionMode === 'restricted' && assistantKind === 'personal'
+    && started['rootId'] === undefined;
   if (started['task'] !== 'chat_turn' || started['sharingClass'] !== undefined
-    || (executionMode !== undefined && executionMode !== 'memory_free')) {
+    || (executionMode !== undefined && executionMode !== 'memory_free' && !personalMemory)) {
     throw new Error('Web access unavailable for this turn');
   }
 }
@@ -113,10 +116,12 @@ async function checkAccess(actor: BudgetActor, binding: Binding, claims: EgressC
   await checkMember(actor, binding, claims, fresh, read);
   const assistants = await read(`assistant-${claims.assistant}`, fresh.deadline);
   let active = false;
+  let assistantKind: string | undefined;
   for (const row of assistants) {
     const fields = data(row.event);
     if (row.event.type === 'assistant.created') {
       active = true;
+      assistantKind = sessionAssistantSchema.parse(row.event.data).kind;
       await requireApplied(auth, row.event.id);
       await checkTeam(binding, claims.requester, fields, fresh, read);
     }
@@ -124,7 +129,14 @@ async function checkAccess(actor: BudgetActor, binding: Binding, claims: EgressC
       active = fields['active'];
     }
   }
-  if (!active) throw new Revoked('Egress refused');
+  if (!active) {
+    throw new Revoked('Egress refused');
+  }
+  const started = activity.computer.firstStart;
+  if (!started) {
+    throw new Revoked('Egress refused');
+  }
+  requireEgressTurn(data(started.event), assistantKind);
   for (const row of activity.conversation) {
     if (['conversation.created', 'participant.added', 'participant.removed'].includes(row.event.type)) {
       await requireApplied(auth, row.event.id);
@@ -134,8 +146,12 @@ async function checkAccess(actor: BudgetActor, binding: Binding, claims: EgressC
     auth.actsFor(claims.requester, claims.assistant),
     auth.conversation(claims.requester, claims.conversation, 'post')]);
   for (const permission of permissions) {
-    if (permission.status === 'unavailable') throw new Error('Egress unavailable');
-    if (!permission.allowed) throw new Revoked('Egress refused');
+    if (permission.status === 'unavailable') {
+      throw new Error('Egress unavailable');
+    }
+    if (!permission.allowed) {
+      throw new Revoked('Egress refused');
+    }
   }
 }
 

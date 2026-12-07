@@ -4669,8 +4669,11 @@ records the closure checks and the remaining outage-watchdog and crash-recovery 
 ## Memory-bearing reports (P4-15 PR 3a; Part of #97)
 
 `chat/reports.ts` reads `readChatFacts` before hashing or saving report content.
-Any saved memory context, including prepared, invalidated and ended context, refuses
-reports carrying `text` or `commandDigest`. The fixed `ReportRejected` message is
+For personal assistants in personal chats, Memory does not prevent saved reply text,
+command results or checked file publication. The server derives this choice from
+the saved conversation and assistant, using `sessionConfiguration`.
+Shared and routine contexts, including prepared, invalidated and ended context, refuse
+reports carrying `text`, `commandDigest` or artifacts. The fixed `ReportRejected` message is
 `Memory-bearing report content refused`. The bridge handles ordinary output through
 the text-free unavailable path below. Other refusals still close with code 1008
 and stop the watcher retrying that report.
@@ -4679,7 +4682,7 @@ Text-free loss and completion reports keep their existing acknowledgements and r
 
 A competing memory append makes the report's conditional append conflict. Reloading
 checks the new evidence before another hash or save attempt. An uncertain append
-is never repeated automatically. Prose prepared before a competing recall
+is never repeated automatically. For shared and routine turns, prose prepared before a competing recall
 is not saved when recall wins the append.
 `chat/private-context.ts` collects every memory-bearing turn before reading reply prose.
 It excludes replies saved before the first recall too, while preserving human records
@@ -7304,6 +7307,16 @@ are PARTIAL evidence only; native delivery and admission remain disabled.
 See the [runner contract](../../scripts/private-memory-qualification/README.robot.md).
 
 ## Initial personal memory release
+
+Initial-load refusals log `memory.initial_refused` with a fixed reason and the delivery
+stage. The log excludes exception text, facts and credentials. Wrapped refusals keep
+their underlying cause internally.
+The final release checks name missing load evidence, changed access, expiry,
+changed references and consumer refusals separately. Frame-size and recall-bridge
+refusals keep their safe reason through that wrapper.
+
+The server reads stored grants before starting the final two-second delivery check.
+That final check still validates access positions, current facts and private keys.
 
 `prepareInitialMemory().consume` checks only new access, scope and turn events through
 each relevant stream’s final read, including events saved after the global position

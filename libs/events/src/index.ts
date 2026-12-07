@@ -167,3 +167,5 @@ export { personalToolChoiceSchema, personalToolChoiceDataSchema, effectiveToolMo
   from './tool-permissions.ts';
 export { egressDomainsSchema, egressDomainsDataSchema, egressDomainsCommandSchema,
   egressDomainsStateSchema, egressPolicySubject } from './egress-domains.ts';
+
+export { mcpServerRegisteredDataSchema } from './data.ts';

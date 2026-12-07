@@ -1,4 +1,5 @@
 import { sha256Hex } from '@opencrane/events/digest';
+import { computerSessionConfiguration } from './codex-config.ts';
 import { nativeRefusal } from './native-requests.ts';
 import { isToolCallText } from '@opencrane/events/tool-call';
 import { record } from './http.ts';
@@ -58,7 +59,7 @@ export function itemReport(input: Turn, params: Record<string, unknown>, method:
   if (!finished) return;
   const command = item['command'];
   const exitCode = item['exitCode'];
-  if (input.executionMode !== 'restricted' && item['type'] === 'commandExecution'
+  if (computerSessionConfiguration(input).localTools && item['type'] === 'commandExecution'
     && typeof command === 'string' && typeof exitCode === 'number') {
     return commandReport(command, exitCode, preview);
   }

@@ -69,7 +69,7 @@ function fixtureDriver(journal: string) {
   return { driver, transport };
 }
 
-async function fixture(executionMode = 'memory_free') {
+async function fixture(executionMode = 'memory_free', assistantKind?: Turn['assistantKind']) {
   const directory = mkdtempSync(`${tmpdir()}/tool-runner-`);
   const journalOptions = { journal: `${directory}/reports` };
   const journal = reportJournal(journalOptions);
@@ -88,6 +88,7 @@ async function fixture(executionMode = 'memory_free') {
   const runner = turnRunner(driver, journal, send, closeSocket);
   const frame = { id: 'turn', conversationId: 'chat', assistantId: 'assistant',
     text: 'Use a tool', token: 'token', expiresAt: Date.now() + 60_000, executionMode,
+    assistantKind,
     tools: [{ key: 'oc_0123456789', serverId: 'fixture', connectionId: 'installed',
       definitions: [], modes: {} }] };
   const input = parseTurn(frame);
@@ -136,8 +137,17 @@ function isToolReport(report: BridgeReport) {
   return report.type === 'agent.tool_call_started' || report.type === 'agent.tool_call_finished';
 }
 
-it('sends a masked preview beside the label without saving it in the journal', async () => {
-  const setup = await fixture();
+const previewContexts = [
+  { name: 'memory-free', executionMode: 'memory_free', assistantKind: undefined },
+  { name: 'personal Memory', executionMode: 'restricted', assistantKind: 'personal' as const },
+];
+
+function expectReportedCommand(reports: BridgeReport[]) {
+  expect(reports.at(-1)?.type).toBe('agent.command_ran');
+}
+
+async function clearsAcknowledgedPreview(context: typeof previewContexts[number]) {
+  const setup = await fixture(context.executionMode, context.assistantKind);
   try {
     const secret = 'PRIVATE_COMMAND_ARGUMENT';
     const command = `rg ${secret} /workspace`;
@@ -145,7 +155,8 @@ it('sends a masked preview beside the label without saving it in the journal', a
       type: 'commandExecution', command, exitCode: 127,
       stdout: secret, environment: { TOKEN: secret },
     });
-    await vi.waitFor(() => expect(setup.reports.at(-1)?.type).toBe('agent.command_ran'));
+    const reported = expectReportedCommand.bind(undefined, setup.reports);
+    await vi.waitFor(reported);
     const report = setup.reports.at(-1);
     expect(report).toMatchObject({
       type: 'agent.command_ran', activityLabel: 'Searched files', exitCode: 127,
@@ -162,7 +173,10 @@ it('sends a masked preview beside the label without saving it in the journal', a
   } finally {
     setup.close();
   }
-});
+}
+it.each(previewContexts)(
+  'sends and clears a masked $name preview without saving it in the journal',
+  clearsAcknowledgedPreview);
 
 it('keeps a command report before the turn end while masking runs', async () => {
   const setup = await fixture();
@@ -453,3 +467,51 @@ async function showsDurationWhenTurnFails() {
 }
 it('shows elapsed duration when a turn fails before its command completes',
   showsDurationWhenTurnFails);
+
+async function savesPersonalMemoryCommand() {
+  const setup = await fixture('restricted', 'personal');
+  try {
+    const item = { type: 'commandExecution', command: 'python3 -c "print(17 * 23)"',
+      exitCode: 0, stdout: '391', environment: { TOKEN: 'PRIVATE_COMMAND_ARGUMENT' } };
+    setup.notify('item/completed', item);
+    setup.finish();
+    function hasCompleted() {
+      expect(setup.reports.at(-1)?.type).toBe('agent.turn_completed');
+    }
+    await vi.waitFor(hasCompleted);
+    const types = setup.reports.map(reportType);
+    expect(types).toEqual(['agent.turn_started', 'agent.command_ran', 'agent.turn_completed']);
+    const saved = setup.reloadAll();
+    expect(saved[1]).toMatchObject({ type: 'agent.command_ran', exitCode: 0,
+      sequence: 2, previousSequence: 1 });
+    expect(saved[1]?.commandDigest).toMatch(/^[a-f0-9]{64}$/u);
+    expect(setup.journalBytes()).not.toContain(item.command);
+    expect(setup.journalBytes()).not.toContain('PRIVATE_COMMAND_ARGUMENT');
+  } finally {
+    setup.close();
+  }
+}
+function reportType(report: BridgeReport) {
+  return report.type;
+}
+it('saves a personal Memory command before completion and keeps it after journal reload',
+  savesPersonalMemoryCommand);
+
+const privateCommandContexts = [
+  { name: 'team', assistantKind: 'team' },
+  { name: 'shared', assistantKind: 'personal', sharingClass: 'shared_only' },
+  { name: 'routine', assistantKind: 'personal', senderAttemptId: 'attempt',
+    rootId: 'root', messageId: 'message', threadId: 'thread' },
+  { name: 'legacy private' },
+];
+function keepsPrivateCommandsUnreported(context: typeof privateCommandContexts[number]) {
+  const frame = { ...context, id: 'turn', conversationId: 'chat', assistantId: 'assistant',
+    text: 'Use a tool', token: 'fixture', expiresAt: Date.now() + 60_000,
+    executionMode: 'restricted' };
+  const turn = parseTurn(frame);
+  const item = { type: 'commandExecution', command: 'python3', exitCode: 0 };
+  const params = { threadId: 'thread', item };
+  expect(itemReport(turn, params, 'item/completed')).toBeUndefined();
+}
+it.each(privateCommandContexts)('keeps $name commands out of reports',
+  keepsPrivateCommandsUnreported);

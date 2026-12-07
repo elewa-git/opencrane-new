@@ -30,6 +30,11 @@ command id and returns its position with `projection.content: applying`.
 `turns.ts`, `child-turn.ts`, `bridge-conversation.ts`, `turn-tools.ts` and
 `turn-credentials.ts` read `sessionConfiguration` from the events library.
 `private-session.ts` shares its assistant schema and payer comparison.
+`report-memory.ts` uses the same session settings before report text is hashed or saved.
+Personal Memory replies, command results and checked files use the ordinary saved report path.
+Forget removes a fact from future Memory reads. It does not erase saved replies, command
+results or files that include that fact.
+Shared, group and routine refusals retain their existing rules.
 `turn-threads.ts` keeps the existing requester binding and fresh-process reuse
 checks, using the configuration's process field for new admission.
 Deployment qualification stays outside the pure function. Explicit memory-free
@@ -232,6 +237,14 @@ The complete frame limit includes the offered definitions and signed credentials
 The initial-memory consumer still saves loaded evidence and checks access before input.
 Its synchronous release also requires the original live connection and pending attempt.
 An established membership refusal remains decisive. No new event or wire field is added.
+
+`needsPrivateExit` reads the saved assistant kind and shared session settings.
+Completed or failed personal Memory turns close their computer turn immediately.
+Isolated shared and team turns still require `agent.private_exited` before that closure.
+Routine turns keep their separate ending rules. Missing assistant evidence refuses.
+
+Personal Memory withdrawal confirms local output clearance after removing the affected
+turn from computer replay and disk. Server conversation history stays saved.
 
 The joined fixture uses the production chat sender and supplies saved admission, then runs
 production preparation, the bridge, computer runner, loader, proxy and scripted native

@@ -11,6 +11,7 @@
     "./ids": "./src/ids.ts",
     "./digest": "./src/digest.ts",
     "./memory-text": "./src/memory-text.ts",
+    "./memory-recall": "./src/memory-recall.ts",
     "./tool-call": "./src/tool-call.ts",
     "./command-activity-label": "./src/command-activity-label.ts",
     "./lossless-json": "./src/lossless-json.ts",
