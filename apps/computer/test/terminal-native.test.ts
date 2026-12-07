@@ -106,14 +106,18 @@ import base64, io
 picture = ImageGrab.grab(xdisplay=':1')
 output = io.BytesIO()
 picture.save(output, format='PNG')
-print(base64.b64encode(output.getvalue()).decode())
+pixels = output.getvalue()
+encoded = base64.b64encode(pixels)
+text = encoded.decode()
+print(text)
 `;
   const encoded = await computer.exec('setpriv', '--reuid=1002', '--regid=1002', '--clear-groups',
     'env', 'DISPLAY=:1', '/opt/python/bin/python3', '-c', script);
   const output = 'apps/computer/.state/terminal-masking';
   const options = { recursive: true };
   await mkdir(output, options);
-  await writeFile(`${output}/native.png`, Buffer.from(encoded, 'base64'));
+  const pixels = Buffer.from(encoded, 'base64');
+  await writeFile(`${output}/native.png`, pixels);
 }
 
 async function mirrorsOrdinaryOutput() {

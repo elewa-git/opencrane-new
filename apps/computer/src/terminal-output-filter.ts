@@ -1,3 +1,5 @@
+import { stripVTControlCharacters } from 'node:util';
+
 const hidden = '[hidden]';
 const maximumLineLength = 4096;
 const literalAssignment = /\b([A-Za-z_][A-Za-z0-9_]*)=(?:'([^']*)'|"([^"$`\\]*)"|([^\s'"$`\\;|&<>()]+))/gu;
@@ -15,9 +17,14 @@ const jwt = /\beyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+/gu;
 const privateKeyMarker = /-----(BEGIN|END) (?:[A-Z0-9]+ )*PRIVATE KEY-----/gu;
 
 function hasBinaryData(line: string): boolean {
-  for (const character of line) {
+  // Allow a final carriage return for Windows line endings; hide one inside a line.
+  let checked = line;
+  if (checked.endsWith('\r')) {
+    checked = checked.slice(0, -1);
+  }
+  for (const character of checked) {
     const code = character.charCodeAt(0);
-    if ((code < 32 && code !== 9 && code !== 13) || (code >= 127 && code <= 159)
+    if ((code < 32 && code !== 9) || (code >= 127 && code <= 159)
       || code === 0xfffd) {
       return true;
     }
@@ -70,16 +77,55 @@ function environmentSecrets(environment: NodeJS.ProcessEnv, command: string): st
   return values;
 }
 
+function literalPattern(secret: string): RegExp {
+  const escaped = secret.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&');
+  return new RegExp(escaped, 'gu');
+}
+
+function hiddenCharacters(line: string, patterns: RegExp[]): boolean[] {
+  const characters = new Array<boolean>(line.length);
+  characters.fill(false);
+  for (const pattern of patterns) {
+    for (const match of line.matchAll(pattern)) {
+      const end = match.index + match[0].length;
+      characters.fill(true, match.index, end);
+    }
+  }
+  return characters;
+}
+
+function maskCharacters(line: string, characters: boolean[]): string {
+  let output = '';
+  let masking = false;
+  for (let index = 0; index < line.length; index++) {
+    if (characters[index]) {
+      if (!masking) {
+        output += hidden;
+      }
+      masking = true;
+    } else {
+      output += line[index];
+      masking = false;
+    }
+  }
+  return output;
+}
+
 class TerminalOutputFilter {
   private pending = '';
   private longLine = false;
   private privateKey = false;
+  // Keep the closing line hidden after the private block ends.
   private linePrivateKey = false;
   private markerTail = '';
   private readonly secrets: string[];
+  private readonly credentialPatterns: RegExp[];
 
   constructor(secrets: string[]) {
     this.secrets = secrets;
+    const literals = secrets.map(literalPattern);
+    // Find whole tokens before hiding any parts, so replacing a prefix cannot expose the rest.
+    this.credentialPatterns = [bearerToken, jwt, providerKey, ...literals];
   }
 
   private mask(line: string): string {
@@ -92,18 +138,17 @@ class TerminalOutputFilter {
     if (hasBinaryData(line)) {
       return '[Binary output hidden]';
     }
-    let masked = line.replace(bearerToken, hidden);
-    masked = masked.replace(jwt, hidden);
-    masked = masked.replace(providerKey, hidden);
-    for (const secret of this.secrets) {
-      masked = masked.replaceAll(secret, hidden);
-    }
-    return masked;
+    // Find all matches in the original text before inserting hidden markers.
+    const characters = hiddenCharacters(line, this.credentialPatterns);
+    return maskCharacters(line, characters);
   }
 
   private checkPrivateKey(part: string): void {
     const text = this.markerTail + part;
-    const markers = text.matchAll(privateKeyMarker);
+    // Recognise private blocks even when colour codes or carriage returns break their markers.
+    const plain = stripVTControlCharacters(text);
+    const markerText = plain.replaceAll('\r', '');
+    const markers = markerText.matchAll(privateKeyMarker);
     for (const marker of markers) {
       this.privateKey = marker[1] === 'BEGIN';
       if (this.privateKey) {

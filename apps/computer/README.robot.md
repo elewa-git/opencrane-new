@@ -1243,7 +1243,10 @@ command watcher. It passes bounded snapshots to the bridge through a separate
 inherited pipe. The bridge checks the active thread and its local-tool permission
 before updating the desktop. File helpers without a native tool-call id are ignored.
 The shared filter masks exact values from environment names containing key, token,
-secret, password or credential, ignoring empty values. The supervisor passes these
+secret, password or credential, ignoring empty values. Each command also checks its
+string environment values before output arrives. New or rotated values therefore
+apply to the next command. Short values are still hidden, but cannot change the
+letters in an inserted `[hidden]` marker. Overlapping matches are hidden together. The supervisor passes these
 values to the trusted bridge for the same check on native deltas and final output;
 the agent and shell keep their existing separate, limited environments. Literal
 secret assignments in a command are checked too, before output arrives. This
@@ -1253,14 +1256,16 @@ Multiline values are
 hidden one non-empty line at a time. Fixed patterns cover OpenAI, Anthropic, Google,
 GitHub, AWS, Slack, Stripe, Groq, Hugging Face, Replicate and Perplexity key prefixes,
 Bearer tokens, JWTs and PEM private-key blocks. A private-key block stays hidden
-until its closing marker, even across chunks or very long lines.
+until its closing marker, even across chunks or very long lines. Colour codes or
+carriage returns inside a marker cannot expose the block that follows it.
 Unfinished stdout and stderr lines are held separately until a newline. Process closure
 also releases a checked final line. Its frame is sent immediately before native
 command completion. The view keeps these executor snapshots instead of replacing
 them with native final text, which may already have lost a secret’s beginning.
 Commands without an executor snapshot check their final native output instead. Lines over 4,096
 UTF-16 code units and lines with binary control characters or invalid UTF-8 are
-replaced. Ordinary completed lines are unchanged. Filtering happens before output
+replaced. A carriage return inside a line is hidden too; the final carriage return
+in a Windows line ending is allowed. Ordinary completed lines are unchanged. Filtering happens before output
 trimming, so a discarded beginning cannot expose the rest of a key. No output text
 is logged. Pattern checks cannot recognise every possible secret or an encoded
 secret. There is no entropy scan, custom rule, unmask control or old-output cleanup.

@@ -43,6 +43,7 @@ flowchart LR
 - Show commands, live output, exit results and duration in the read-only desktop.
   Mask command details in the same way as chat Activity. Hide recognised secrets,
   binary data and very long output lines before they reach the desktop or screenshots.
+  Check new secret values before each command produces output.
 - Run the assistant, file tools and desktop as separate users with limited access.
 - Check short-lived passes and private callers before AI or reviewed tool calls.
 - Reuse shared ID checks for turns and tool references, and digests for file checks.

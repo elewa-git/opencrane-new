@@ -28,6 +28,18 @@ function executorCommandText(params: Record<string, unknown>): string {
   return text;
 }
 
+function commandEnvironment(environment: NodeJS.ProcessEnv,
+  params: Record<string, unknown>): NodeJS.ProcessEnv {
+  const values = record(params['env'] ?? {});
+  const combined = { ...environment };
+  for (const [name, value] of Object.entries(values)) {
+    if (typeof value === 'string') {
+      combined[name] = value;
+    }
+  }
+  return combined;
+}
+
 function findCommand(commands: Command[], owner: symbol,
   params: Record<string, unknown>): Command | undefined {
   const sequence = params['seq'];
@@ -37,6 +49,7 @@ function findCommand(commands: Command[], owner: symbol,
   for (const command of commands) {
     if (command.owner === owner && command.processId === params['processId']
       && sequence > command.sequence) {
+      // Use each sequence number once so repeated frames cannot append output twice.
       command.sequence = sequence;
       return command;
     }
@@ -72,8 +85,9 @@ export function executorOutput(publish: (batch: ExecutorOutputBatch, immediate?:
       return;
     }
     const commandText = executorCommandText(params);
-    const filters = { stdout: terminalOutputFilter(environment, commandText),
-      stderr: terminalOutputFilter(environment, commandText) };
+    const secrets = commandEnvironment(environment, params);
+    const filters = { stdout: terminalOutputFilter(secrets, commandText),
+      stderr: terminalOutputFilter(secrets, commandText) };
     const value = { threadId, itemId, output: '' };
     const command = { owner, processId, value, stdout: new StringDecoder('utf8'),
       stderr: new StringDecoder('utf8'), filters, sequence: -1 };
