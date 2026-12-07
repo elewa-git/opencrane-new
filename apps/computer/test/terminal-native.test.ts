@@ -221,7 +221,13 @@ async function keepsLongPdfTextForTheModel() {
     const requests = await computer.requests();
     expect(requests).toContain('custom_tool_call_output');
     expect(requests).toContain(longText);
-    expect(JSON.stringify(reports)).toContain('The project code is Willow-47.');
+    let answer: unknown;
+    for (const report of reports) {
+      if (report['type'] === 'agent.message_completed') {
+        answer = report['text'];
+      }
+    }
+    expect(answer).toBe('The project code is Willow-47.');
     const displayed = await displayedOutput(computer);
     expect(displayed).toContain('[Long line hidden]');
     expect(displayed).not.toContain(longText);

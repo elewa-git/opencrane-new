@@ -95,7 +95,7 @@ and what people see. The earlier PDF timeout remains unexplained.
 ## Source checks
 
 - PASS: 77 focused terminal tests twice against the exact pinned image, including
-  the native desktop and long-PDF boundary test, in 51.59 and 45.52 seconds.
+  the native desktop and long-PDF boundary test, in 43.24 and 41.56 seconds.
   All earlier leak tests remain unchanged and pass. The stand-in's nine Node tests
   passed twice too. The initial long-PDF test failure and its test-driver correction
   are described above.
@@ -105,7 +105,8 @@ and what people see. The earlier PDF timeout remains unexplained.
   typed check of the stand-in reports three existing errors at lines 86–87 in the
   untouched `currentPrompt()` function. The same check on unchanged `origin/main`
   reports those exact errors. No error was added or suppressed.
-- PASS: full workspace, package and dev-stack typecheck.
+- PASS: full workspace, package and dev-stack typecheck; computer typecheck
+  repeated after the final assertion was changed to check the message text field.
 - PASS: public privacy and secret scans before the push.
 - NOT RUN: full root suite, a new image build, a new application-image check,
   real-provider calls and the later core startup steps after the chat failure.
