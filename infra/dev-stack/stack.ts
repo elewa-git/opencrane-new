@@ -495,6 +495,29 @@ async function removeComputers() {
     await run('kubectl', ['delete', kind, ...['sandbox', 'pod', 'claim'].map(suffix => `${namespace}-computer-${suffix}`), '--ignore-not-found']);
   }
 }
+async function prepareMemoryPolicyAndBudget(
+  silo: string, ceilings: ReturnType<typeof startupCeilings>,
+) {
+  const events = await connectEventStore(await readEnv('command'));
+  try {
+    const subject = `budget-${silo}`;
+    await installMemoryPolicy(events.store, silo);
+    // Set the test budget before its writer starts. Stop keeps uncertain reservations, so leave
+    // enough room for both fresh and repeat runs.
+    if (!await events.store.head(subject)) {
+      const event = envelope(silo, subject, 'budget.ceiling_set', {
+        scope: 'global', ...ceilings, setBy: 'dev-stack',
+      });
+      const result = await events.store.append({ event, expectedSequence: 0 });
+      if (result.status !== 'appended') {
+        throw new Error('Stub budget seed failed');
+      }
+    }
+  } finally {
+    await events.close();
+  }
+}
+
 async function up(fresh: boolean) {
   const settingsPresent = await exists(`${directory}/settings.env`);
   const firstStart = fresh || !settingsPresent;
@@ -606,19 +629,7 @@ async function up(fresh: boolean) {
   }
   await run('npm', ['run', 'migrate:model-grants', '-w', 'apps/ops'],
     { ...base, ...await readEnv('command'), SILO_ID: settings['SILO_ID']! });
-  const events = await connectEventStore(await readEnv('command'));
-  try {
-    const silo = settings['SILO_ID']!, subject = `budget-${silo}`;
-    await installMemoryPolicy(events.store, silo);
-    // Set the test budget before its writer starts. Stop keeps uncertain reservations, so leave
-    // enough room for both fresh and repeat runs.
-    if (!await events.store.head(subject)) {
-      const event = envelope(silo, subject, 'budget.ceiling_set', {
-        scope: 'global', ...ceilings, setBy: 'dev-stack',
-      });
-      if ((await events.store.append({ event, expectedSequence: 0 })).status !== 'appended') throw new Error('Stub budget seed failed');
-    }
-  } finally { await events.close(); }
+  await prepareMemoryPolicyAndBudget(settings['SILO_ID']!, ceilings);
   await run('npm', ['run', 'migrate:budget-default', '-w', 'apps/ops'],
     { ...base, ...await readEnv('command'), SILO_ID: settings['SILO_ID']!,
       DEFAULT_PAYING_GROUP_ID: process.env['DEFAULT_PAYING_GROUP_ID'] ?? 'installation-default' });
