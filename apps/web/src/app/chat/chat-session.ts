@@ -16,7 +16,8 @@ import { isActiveTurn, lastConfirmedTurnAt, shouldShowMaintenance,
 import { shortTime } from './file-presentation';
 import { ChatSessionStop, type StopScreen } from './chat-session-stop';
 import { sessionWaitingReason, updateComputerStatus, applyComputerMessage } from './chat-session-status';
-import { isChatAccessFailure, MessageUnconfirmed, readChatIdentity, ReadFailure,
+import { isChatAccessFailure, readChatIdentity, ReadFailure, WelcomeRequired,
+  failedChatSend, chatFailureMessage,
   requestChat, savedChatChange, sendChatMessage } from './chat-session-http';
 import { ReadMarker } from './read-marker';
 import { displayAgentSessions, includeRequestedConversation, isTeamConversation, type PendingChatMessage,
@@ -76,7 +77,6 @@ export class ChatSession implements OnDestroy {
   readonly queued = computed(() => this.sendFailure() !== undefined);
   readonly messageOutcomeUnknown = computed(() => this.sendFailure() === 'unknown');
   readonly connected = this.socket.isConnected;
-  private readonly stopState: ChatSessionStop = new ChatSessionStop(this.stopScreen());
   readonly turns = computed(() =>
     transcript(this.rows(), this.memberId(), this.stopState.stoppingTurnId(),
       [...this.uploadBatch.confirmedIds(), ...this.uploadBatch.hiddenIds()]));
@@ -87,6 +87,8 @@ export class ChatSession implements OnDestroy {
     selectedSessionAssistant.bind(null, this.selectedConversation, this.assistantId));
   readonly lastConfirmedTurnAt = computed(() => lastConfirmedTurnAt(this.turns()));
   readonly active = computed(() => this.turns().filter(isActiveTurn).at(-1));
+  // Create Stop after its active turn signal exists.
+  private readonly stopState: ChatSessionStop = new ChatSessionStop(this.stopScreen());
   readonly attachments = computed(() => this.rows().flatMap(row => { const file = uploadedFile(row); return file ? [file] : []; }));
   readonly uploadBatch = new UploadBatch(
     this.upload.bind(this), this.currentRevision.bind(this), this.rows);
@@ -288,10 +290,11 @@ export class ChatSession implements OnDestroy {
     finally { if (revision === this.revision) this.busy.set(false); }
   }
   private sendFailed(error: unknown): void {
-    if (error instanceof MessageUnconfirmed) {
-      this.sendFailure.set('unknown');
-    } else if (!this.queued()) {
-      this.sendFailure.set('unsent');
+    const failure = failedChatSend(error, this.sendFailure());
+    this.sendFailure.set(failure);
+    if (error instanceof WelcomeRequired) {
+      this.pending = undefined;
+      this.socket.connect();
     }
     this.fail(error);
   }
@@ -385,13 +388,12 @@ export class ChatSession implements OnDestroy {
 
   private stopScreen(): StopScreen {
     return {
-      active: this.currentActiveTurn.bind(this), busy: this.busy, error: this.error,
+      active: this.active, busy: this.busy, error: this.error,
       selected: this.selected.bind(this), revision: this.currentRevision.bind(this),
       request: requestChat, catchUp: this.catchUp.bind(this),
       recorded: savedChatChange, fail: this.fail.bind(this),
     };
   }
-  private currentActiveTurn() { return this.active(); }
   private currentRevision(): number { return this.revision; }
 
   private async list(revision = this.revision, attempt?: number): Promise<void> {
@@ -717,7 +719,7 @@ export class ChatSession implements OnDestroy {
   private fail(error: unknown): void {
     if (isChatAccessFailure(error)) {
       this.clearDenied();
-    } else this.error.set(this.pending ? '↻ Offline or unavailable — message queued on this page. Retry to send it once.' : '× Could not load the conversation. Retry when the connection returns.');
+    } else this.error.set(chatFailureMessage(error, Boolean(this.pending)));
   }
   private clearDenied(): void {
     ++this.revision;

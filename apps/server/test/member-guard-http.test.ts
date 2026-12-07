@@ -8,6 +8,7 @@ import { Client } from 'minio/dist/esm/minio.mjs';
 import { beforeAll, afterAll, expect, it, vi } from 'vitest';
 import { buildServer } from '../src/server.ts';
 import { sameOrigin } from '../src/members/guard.ts';
+import { completeWelcome } from './support/completed-welcome.ts';
 
 const routes = [
   ['GET', '/api/chat'],
@@ -182,6 +183,7 @@ it('refuses a configured silo that differs from an otherwise-authorised binding'
 
 it('refuses cross-origin POST messages with an otherwise-valid message',
   async function refusesMessageOrigin() {
+    await completeWelcome(services.nats.store);
     const config = testAuthConfig({ expectedOrgId: 'org-test' });
     const app = server(config);
     const payload = { id: 'origin-message', text: 'Hello from this website' };

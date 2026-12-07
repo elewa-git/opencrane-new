@@ -20,6 +20,7 @@ import { personalMemoryKeysFixture } from './support/personal-memory-keys.ts';
 import type { MemoryOptions } from '../src/memory/access.ts';
 import { sessionCookie, testAuthConfig } from '@opencrane/auth/testing';
 import { buildServer } from '../src/server.ts';
+import { completeWelcome } from './support/completed-welcome.ts';
 
 vi.mock('@opencrane/observability', async function memoryLogging(importOriginal) {
   const original = await importOriginal<typeof import('@opencrane/observability')>();
@@ -1006,6 +1007,7 @@ async function memoryFreeCredentials() {
 it('gives explicit memory-free work no history or memory block', memoryFreeCredentials);
 
 async function browserFollowUp() {
+  await completeWelcome(options.store);
   const config = { ...testAuthConfig(), expectedOrgId: 'org-acme' };
   const app = buildServer(config, { chat: options });
   try {

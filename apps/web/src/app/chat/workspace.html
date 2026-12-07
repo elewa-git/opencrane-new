@@ -107,7 +107,13 @@
             <button type="button" (click)="chat.retryRead()">Try again</button>
           </div>
         }
-        @if (chat.error() && !chat.queued() && !chat.historyFailure()) {
+        @if (chat.error() === 'welcome_required') {
+          <p role="alert">
+            <a href="/welcome">Finish the welcome</a> before sending a personal message.
+          </p>
+        }
+        @if (chat.error() && chat.error() !== 'welcome_required'
+          && !chat.queued() && !chat.historyFailure()) {
           <div class="error" role="alert">{{ chat.error() }}
             <button type="button" (click)="chat.retryRead()">Retry</button>
           </div>

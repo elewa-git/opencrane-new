@@ -18,9 +18,12 @@ The browser uses the website's own address for server connections.
 flowchart LR
   browser["Person's browser<br/>pages and controls"] -->|opens pages| web["apps/web<br/>the website"]
   web -->|checks welcome, invitations, personal choices, web settings, messages and requests| server["apps/server<br/>back end"]
-  server -->|returns saved results, failure reasons, assignments and budgets| web
+  server -->|returns saved results, welcome refusals, assignments and budgets| web
   web -.-> protocol["libs/protocol<br/>shared messages"]
 ```
+
+Personal chat asks members to finish the welcome before sending a message.
+The message links to the welcome and keeps their typed draft.
 
 ## What it is responsible for
 

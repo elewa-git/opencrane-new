@@ -19,6 +19,8 @@ import { createLogger } from '@opencrane/observability';
 import { envelope, history } from '@opencrane/models';
 import { buildServer } from '../src/server.ts';
 
+import { appendWelcomeExample, completeChatWelcome } from './support/completed-welcome.ts';
+
 import { testAuthConfig } from './support/test-auth-config.ts';
 
 async function refusesRoutineIdentifiers(app: FastifyInstance, store: EventStore,
@@ -149,6 +151,24 @@ it('serves private chat commands and reads to joined members, refusing other org
     expect((await app.inject({ method: 'POST', url: '/api/conversations', headers: headers(), payload: create })).statusCode).toBe(200);
     await auth.handler.handle((await history(nats.store, `conversation-${conversationId}`, 'test'))[0]!.event, db);
     await refusesRoutineIdentifiers(app, nats.store, headers(), conversationId);
+    const personalMessage = { method: 'POST' as const,
+      url: `/api/conversations/${conversationId}/messages`, headers: headers(),
+      payload: { id: 'unfinished-welcome', text: 'Hello before welcome' } };
+    const beforeWelcome = await nats.store.head();
+    const unfinished = await app.inject(personalMessage);
+    expect(unfinished.statusCode).toBe(409);
+    expect(unfinished.json()).toEqual({ status: 'refused', reason: 'welcome_required' });
+    expect(await nats.store.head()).toBe(beforeWelcome);
+    await appendWelcomeExample(nats.store, 'onboarding.survey_skipped');
+    const afterSkip = await nats.store.head();
+    const skipped = await app.inject(personalMessage);
+    expect(skipped.statusCode).toBe(409);
+    expect(skipped.json()).toEqual({ status: 'refused', reason: 'welcome_required' });
+    expect(await nats.store.head()).toBe(afterSkip);
+    const sharedMessage = { ...personalMessage, url: '/api/conversations/sales/messages',
+      payload: { id: 'shared-without-welcome', text: 'Hello shared assistant' } };
+    expect((await app.inject(sharedMessage)).statusCode).toBe(200);
+    await completeChatWelcome(nats.store, runner);
     const messageId = randomUUID();
     const messagePath = `/api/conversations/${conversationId}/messages`;
     const sent = await app.inject({ method: 'POST', url: messagePath, headers: headers(),

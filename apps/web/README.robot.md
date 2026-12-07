@@ -132,6 +132,10 @@ for the workers without resending acceptance. It gives the membership worker up
 to ten seconds to apply the change.
 The app checks progress before drawing `/workspace` or any page under it, including
 on reload. A saved completion or skip keeps the address and its query as requested.
+A personal-message refusal with `reason: welcome_required` shows one sentence linking
+to `/welcome`. It keeps the typed draft, discards the unsaved command and starts no
+retry or queue. The saved chat's live connection still opens for reading.
+A later send uses a new command id.
 A 204 also keeps the page when welcome setup is off. On a 401 or 403, each page
 handles sign-in or access from its own requests. If the check fails, the app
 offers to check again before opening the workspace page. `app.spec.ts` covers

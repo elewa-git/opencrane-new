@@ -30,6 +30,7 @@ import { Client } from 'minio/dist/esm/minio.mjs';
 import { ownConversation, fileCommand } from '../src/files/commands.ts';
 import { viewAccess, ViewAccessRefused } from '../src/computers/view-access.ts';
 import { chatCommand } from '../src/chat/commands.ts';
+import { completeChatWelcome } from './support/completed-welcome.ts';
 import { reviewedRemoval } from './support/reviewed-removal.ts';
 import { testAuthConfig } from './support/test-auth-config.ts';
 import { requireLegacyClosesProjected } from '../src/chat/participation.ts';
@@ -800,6 +801,7 @@ async function longAgentSession() {
   let socket: WebSocket | undefined;
   let wss: ReturnType<typeof attachWebSocketServer> | undefined;
   try {
+    await completeChatWelcome(context.nats.store, context.runner);
     await context.agentSession('long');
     const count = 1500;
     const previousHead = await context.nats.store.head();
@@ -1018,6 +1020,7 @@ it('reports a committed send when its history reads together exceed ten seconds'
 async function sendWithSlowHistory() {
   const context = await fixture();
   try {
+    await completeChatWelcome(context.nats.store, context.runner);
     await context.agentSession('agent');
     const originalRead = context.options.store.readStream.bind(context.options.store);
     async function* slowMessages(subject: string, fromSequence?: number, deadline?: number) {

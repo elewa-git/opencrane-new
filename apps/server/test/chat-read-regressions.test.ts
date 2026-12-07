@@ -1,3 +1,4 @@
+import { completeWelcome } from './support/completed-welcome.ts';
 import { turnCommand } from '../src/chat/turns.ts';
 import { BudgetActor } from '@opencrane/models';
 import { WebSocket } from 'ws';
@@ -327,6 +328,7 @@ it('keeps a live transcript socket open while turns start and end', streamsDurin
 
 // Reuse the personal-history probe with assertions on admission, posting and Stop.
 async function usesLongPersonalConversation() {
+  await completeWelcome(nats.store);
   if (!chat) throw new Error('Missing chat fixture');
   const posted = await request('POST', '/api/conversations/personal-2/messages',
     { id: 'long-message', text: 'A long answer' }, 'alice');
@@ -362,6 +364,7 @@ it('admits, posts and stops a personal conversation with 1500 events',
 
 // Reuse the follow-up probe to check that messages do not change personal turn access.
 async function admitsWhilePostingFollowUp() {
+  await completeWelcome(nats.store);
   const created = await request('POST', '/api/conversations',
     { id: 'create-follow-up', conversationId: 'follow-up', assistantId: 'personal' }, 'alice');
   expect(created.statusCode, created.body).toBe(200);
