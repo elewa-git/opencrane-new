@@ -11,8 +11,9 @@ function readDocument(path) {
 }
 
 function currentOperatorContract() {
+  // Keep the sizing facts checked in the ledger; release fragments are gathered and deleted.
   const documents = ['infra/vm/README.md', 'infra/vm/README.robot.md',
-    'docs/process/ledger.md', 'changes/unreleased/work-pilot-1162-s1.md'];
+    'docs/process/ledger.md'];
   for (const path of documents) {
     const document = readDocument(path);
     assert.match(document, /one-person.*(?:passed|PASS)/iu, path);
