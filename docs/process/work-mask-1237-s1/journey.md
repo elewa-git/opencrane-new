@@ -1,6 +1,6 @@
 # Terminal output masking
 
-Earlier image on a fresh dev stack: PASS. Rebased runtime: NOT RUN yet.
+Current image: fresh startup FAIL before the masking request. Earlier image: PASS.
 
 Main advanced after this run. The rebase onto `5eb8ce366` finished and retained
 main's personal Memory changes. The masking source is unchanged, but the combined
@@ -20,7 +20,35 @@ The verified image was
 `sha256:24c75797c9aedb35031e7089eb14f3c2238b431130c6aa12ff96d8fd6552c81b`.
 All four running computers used it.
 
-## Fresh-stack steps
+## Combined runtime after main advanced
+
+FAIL: the fresh stack started at `625bb3c5d` with combined image
+`sha256:5e459d2fb956511e5b509ad362dd36e3391689d0521c072ea5ca14ce282a9865`.
+Slot 1 was free and load stayed below six for 330 seconds, sampled every 30 seconds.
+After an explicit slot-1 claim, `up.sh --fresh --id 1` passed owner bootstrap,
+provider setup and website readiness. All three running computers used that image.
+
+The first ordinary chat reply at 390 px failed with `model_error`. The browser
+showed “Reply failed”; no response caret appeared. This is a product failure,
+not a stale selector. No retry, timeout change or selector change was made.
+The exact inner cause was not established. Main's Memory receipt records a similar
+failure, but a shared cause has not been proved.
+
+NOT RUN on this image: the remaining startup checks, the 1280 px startup chat,
+and the focused masking browser steps at either width. The earlier browser images
+below belong to the earlier successful run. The current image's native fixture
+passed twice; its [filtered desktop](native-fixture.png) was visually checked.
+All 85 focused tests passed twice in 56.25 and 53.72 seconds. Full workspace,
+package and dev-stack typecheck also passed on the combined source.
+
+Before `down.sh --id 1`, 17 host logs, eight Compose logs, three computer logs
+and the failure picture were copied outside the repository. The final
+`status.sh --id 1` reported free. The pilot and owner stack were untouched.
+Raw files: `startup-rebased.log`, `rebased-last-error.log`, `rebased-failure.log`,
+`rebased-chat-failure.png`, `computer-images-rebased.log`, `capture-rebased-final.log`
+and `teardown-rebased.log`. The service copies are kept with those private records.
+
+## Earlier successful fresh-stack steps
 
 1. PASS: waited for slot 1 to be free and load below six for five minutes, checked
    every 30 seconds. The final quiet interval lasted 329 seconds. Slot 2, the live

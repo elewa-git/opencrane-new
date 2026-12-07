@@ -103,7 +103,7 @@ Raw logs: `ci-checks-a15.log`, `operator-contract-red.log`,
 ## Fresh journey
 
 PASS on the earlier image: the focused browser driver ran once on fresh slot 1
-at 1280 and 390 px. NOT RUN yet on the runtime rebuilt after the late rebase.
+at 1280 and 390 px. The later fresh startup failed before the masking driver could run.
 Completed views and reopened saved screenshot previews passed visual inspection.
 The signed-out request returned HTTP 403. Logs were copied before teardown and
 slot 1 reported free. The live pilot and owner stack were untouched.
@@ -137,8 +137,12 @@ earlier journey result remains tied to its recorded image.
   existing errors in `model-stub.test.ts` and `wake-latency.ts`. Their flagged
   code was not changed in this fix round. The default repository lint excludes
   those files; no lint rule was weakened.
-- NOT RUN yet: fresh browser journey for the combined runtime. Slot 1 is free;
-  the required low-load interval has not been reached.
+- PASS: full workspace, package and dev-stack typecheck on the combined source.
+- FAIL: fresh startup on the combined runtime. The first ordinary reply at 390 px
+  failed with `model_error`; the caret timeout followed that product failure. No
+  retry, longer timeout or selector change was used. The exact inner cause is
+  unknown. Focused masking browser steps on this image are NOT RUN. Logs and the
+  failure picture were saved before teardown; slot 1 reported free.
 
 Main also repaired the operator contract test while this work was running.
 The rebase kept main's test exactly; both focused tests passed twice again.

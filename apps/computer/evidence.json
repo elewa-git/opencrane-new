@@ -1,6 +1,6 @@
 {
   "date": "2026-12-07",
-  "status": "Combined runtime build, installed-source, notice, licence and 85 masking tests twice PASS. Earlier fresh masking journey PASS on its recorded image; combined runtime fresh journey NOT RUN.",
+  "status": "Combined runtime build, installed-source, notices, licences and 85 masking tests twice PASS. Fresh startup FAIL before the first ordinary reply with model_error; masking browser steps NOT RUN. Earlier masking journey PASS on its recorded image.",
   "sourceCommit": "93313045cbaa79a8b4584decdfaf96951318be5b",
   "image": "k3d-ocn-registry:5000/opencrane/computer@sha256:5e459d2fb956511e5b509ad362dd36e3391689d0521c072ea5ca14ce282a9865",
   "releaseDigest": "sha256:5e459d2fb956511e5b509ad362dd36e3391689d0521c072ea5ca14ce282a9865",
@@ -26,16 +26,18 @@
       "contexts": 5,
       "record": "computer-reviewed-journal.log",
       "withdrawalClearedFromDiskAndReplay": true,
-      "testedImage": "k3d-ocn-registry:5000/opencrane/computer@sha256:ffb11cd49c73f69c10a660816aba71d543756e990c4fb1cbbfe40ac3ac8c3223"
+      "recordedWithImageEvidence": "k3d-ocn-registry:5000/opencrane/computer@sha256:ffb11cd49c73f69c10a660816aba71d543756e990c4fb1cbbfe40ac3ac8c3223"
     },
     "personalMemoryCommand": {
       "result": "PASS",
       "successfulCommands": 4,
       "receipt": "docs/process/work-brief-1221-s3/journey.md",
-      "testedImage": "k3d-ocn-registry:5000/opencrane/computer@sha256:097c541fb883395d095d00ad2bb7d134b45d9559c90f99cc1df05b4a1a11e3f9"
+      "testedImage": "k3d-ocn-registry:5000/opencrane/computer@sha256:097c541fb883395d095d00ad2bb7d134b45d9559c90f99cc1df05b4a1a11e3f9",
+      "recordedWithImageEvidence": "k3d-ocn-registry:5000/opencrane/computer@sha256:ffb11cd49c73f69c10a660816aba71d543756e990c4fb1cbbfe40ac3ac8c3223"
     },
     "nativeProtocol": {
-      "result": "NOT RUN"
+      "result": "NOT RUN",
+      "recordedWithImageEvidence": "k3d-ocn-registry:5000/opencrane/computer@sha256:ffb11cd49c73f69c10a660816aba71d543756e990c4fb1cbbfe40ac3ac8c3223"
     },
     "earlierNativeProtocolComparison": {
       "result": "FAIL",
@@ -45,7 +47,8 @@
       "sameFailuresOnPreviousImage": true,
       "testedImage": "k3d-ocn-registry:5000/opencrane/computer@sha256:b91b8067f217fb6565d389b0d146a096e27d799bac3925db65644fc56a14670c",
       "record": "computer-native-protocol.log",
-      "baselineRecord": "computer-native-protocol-baseline.log"
+      "baselineRecord": "computer-native-protocol-baseline.log",
+      "recordedWithImageEvidence": "k3d-ocn-registry:5000/opencrane/computer@sha256:ffb11cd49c73f69c10a660816aba71d543756e990c4fb1cbbfe40ac3ac8c3223"
     },
     "freshPackagedJourney": {
       "result": "PARTIAL",
@@ -61,7 +64,7 @@
       "testLedgerCents": 18,
       "reservedCents": 0,
       "remaining": "Memory-on reload failure; inner refusal not established",
-      "testedImage": "k3d-ocn-registry:5000/opencrane/computer@sha256:ffb11cd49c73f69c10a660816aba71d543756e990c4fb1cbbfe40ac3ac8c3223"
+      "recordedWithImageEvidence": "k3d-ocn-registry:5000/opencrane/computer@sha256:ffb11cd49c73f69c10a660816aba71d543756e990c4fb1cbbfe40ac3ac8c3223"
     },
     "noticeCompleteness": {
       "result": "PASS",
@@ -72,7 +75,8 @@
       "reason": "model_error",
       "modelOrEgressDecisions": 0,
       "receipt": "docs/process/work-brief-1221-s3/journey.md",
-      "testedImage": "k3d-ocn-registry:5000/opencrane/computer@sha256:097c541fb883395d095d00ad2bb7d134b45d9559c90f99cc1df05b4a1a11e3f9"
+      "testedImage": "k3d-ocn-registry:5000/opencrane/computer@sha256:097c541fb883395d095d00ad2bb7d134b45d9559c90f99cc1df05b4a1a11e3f9",
+      "recordedWithImageEvidence": "k3d-ocn-registry:5000/opencrane/computer@sha256:ffb11cd49c73f69c10a660816aba71d543756e990c4fb1cbbfe40ac3ac8c3223"
     },
     "earlierFreshPackagedJourney": {
       "result": "PASS",
@@ -84,13 +88,14 @@
       ],
       "spentCents": 9,
       "scope": "One new personal Memory-on chat at each width",
-      "image": "k3d-ocn-registry:5000/opencrane/computer@sha256:097c541fb883395d095d00ad2bb7d134b45d9559c90f99cc1df05b4a1a11e3f9"
+      "image": "k3d-ocn-registry:5000/opencrane/computer@sha256:097c541fb883395d095d00ad2bb7d134b45d9559c90f99cc1df05b4a1a11e3f9",
+      "recordedWithImageEvidence": "k3d-ocn-registry:5000/opencrane/computer@sha256:ffb11cd49c73f69c10a660816aba71d543756e990c4fb1cbbfe40ac3ac8c3223"
     },
     "personalMemoryWithdrawal": {
       "result": "PASS",
       "record": "late-output-computer2.log",
       "scope": "Disk clearance and refusal of late output; saved server history stays",
-      "testedImage": "k3d-ocn-registry:5000/opencrane/computer@sha256:ffb11cd49c73f69c10a660816aba71d543756e990c4fb1cbbfe40ac3ac8c3223"
+      "recordedWithImageEvidence": "k3d-ocn-registry:5000/opencrane/computer@sha256:ffb11cd49c73f69c10a660816aba71d543756e990c4fb1cbbfe40ac3ac8c3223"
     },
     "earlierTerminalMaskingJourney": {
       "result": "PASS",
@@ -104,7 +109,8 @@
     "terminalMaskingJourney": {
       "result": "NOT RUN",
       "testedImage": "k3d-ocn-registry:5000/opencrane/computer@sha256:5e459d2fb956511e5b509ad362dd36e3391689d0521c072ea5ca14ce282a9865",
-      "receipt": "docs/process/work-mask-1237-s1/journey.md"
+      "receipt": "docs/process/work-mask-1237-s1/journey.md",
+      "reason": "Fresh startup failed before the focused masking driver could run."
     },
     "terminalMaskingTests": {
       "result": "PASS",
@@ -115,6 +121,17 @@
         "tests-rebased-1.log",
         "tests-rebased-2.log"
       ]
+    },
+    "freshDevStartup": {
+      "result": "FAIL",
+      "testedImage": "k3d-ocn-registry:5000/opencrane/computer@sha256:5e459d2fb956511e5b509ad362dd36e3391689d0521c072ea5ca14ce282a9865",
+      "reason": "First ordinary reply failed with model_error before the masking request. No retry or selector change.",
+      "receipt": "docs/process/work-mask-1237-s1/journey.md"
+    },
+    "nativeTerminalScreenshot": {
+      "result": "PASS",
+      "testedImage": "k3d-ocn-registry:5000/opencrane/computer@sha256:5e459d2fb956511e5b509ad362dd36e3391689d0521c072ea5ca14ce282a9865",
+      "receipt": "docs/process/work-mask-1237-s1/native-fixture.png"
     }
   },
   "sourceFiles": {
