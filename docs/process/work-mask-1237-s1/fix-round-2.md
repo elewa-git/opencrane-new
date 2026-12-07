@@ -41,8 +41,9 @@
 - MINOR 3: the existing signed-out refusal is retained. New authenticated guard-sensitive
   cases are NOT RUN, as the review did not require extending this journey. No access
   rule or assertion changed.
-- MINOR 4: image evidence now records the fresh masking journey as PASS. The full
-  publishing script and earlier MCP probes are clearly separate, and remain NOT RUN here.
+- MINOR 4: image evidence separates the earlier fresh masking journey from the
+  runtime rebuilt after main advanced. The full publishing script and earlier MCP
+  probes remain NOT RUN here.
 
 ## Focused checks
 
@@ -101,7 +102,8 @@ Raw logs: `ci-checks-a15.log`, `operator-contract-red.log`,
 
 ## Fresh journey
 
-PASS: the focused browser driver ran once on fresh slot 1 at 1280 and 390 px.
+PASS on the earlier image: the focused browser driver ran once on fresh slot 1
+at 1280 and 390 px. NOT RUN yet on the runtime rebuilt after the late rebase.
 Completed views and reopened saved screenshot previews passed visual inspection.
 The signed-out request returned HTTP 403. Logs were copied before teardown and
 slot 1 reported free. The live pilot and owner stack were untouched.
@@ -116,3 +118,27 @@ Raw logs and large scanner output stay outside the repository. File names:
 `colour-state-final.log`, `oversized-memory-red.log`, `oversized-memory-green.log`,
 `repeated-markers-red.log` and `repeated-markers-green.log`.
 The cancelled startup and its service logs are kept separately.
+
+## Late main-branch update
+
+Main advanced to `5eb8ce366` after the fresh masking journey. The second rebase
+finished and kept main's personal Memory changes. The masking source files match
+the earlier qualified version. The combined runtime has a new image, so the
+earlier journey result remains tied to its recorded image.
+
+- PASS: 85 focused tests twice against the combined installed image, in 56.25
+  and 53.72 seconds. Both runs include the native terminal.
+- PASS: production image build, installed-source and filesystem checks. All 400
+  reviewed component records are unchanged; all 104 required notices were collected.
+  The image and package licence gates passed.
+- PASS: event catalogue, Knip, changelog and Markdown. Changed computer files
+  and the updated masking browser driver passed ESLint.
+- PARTIAL: an extra typed ESLint run across older infrastructure helpers found
+  existing errors in `model-stub.test.ts` and `wake-latency.ts`. Their flagged
+  code was not changed in this fix round. The default repository lint excludes
+  those files; no lint rule was weakened.
+- NOT RUN yet: fresh browser journey for the combined runtime. Slot 1 is free;
+  the required low-load interval has not been reached.
+
+Main also repaired the operator contract test while this work was running.
+The rebase kept main's test exactly; both focused tests passed twice again.

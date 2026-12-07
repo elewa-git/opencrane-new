@@ -1,31 +1,32 @@
 {
-  "date": "2026-12-06",
-  "status": "Installed-source, journal, notice and licence checks PASS. Fresh follow-up qualification PARTIAL; the extra Memory-on reload request failed before model dispatch.",
-  "sourceCommit": "09469457941f0bee7547b2cf7e98fff6817c018d",
-  "image": "k3d-ocn-registry:5000/opencrane/computer@sha256:ffb11cd49c73f69c10a660816aba71d543756e990c4fb1cbbfe40ac3ac8c3223",
-  "releaseDigest": "sha256:ffb11cd49c73f69c10a660816aba71d543756e990c4fb1cbbfe40ac3ac8c3223",
-  "uncompressedBytes": 2940557100,
+  "date": "2026-12-07",
+  "status": "Combined runtime build, installed-source, notice, licence and 85 masking tests twice PASS. Earlier fresh masking journey PASS on its recorded image; combined runtime fresh journey NOT RUN.",
+  "sourceCommit": "93313045cbaa79a8b4584decdfaf96951318be5b",
+  "image": "k3d-ocn-registry:5000/opencrane/computer@sha256:5e459d2fb956511e5b509ad362dd36e3391689d0521c072ea5ca14ce282a9865",
+  "releaseDigest": "sha256:5e459d2fb956511e5b509ad362dd36e3391689d0521c072ea5ca14ce282a9865",
+  "uncompressedBytes": 2940596465,
   "codexVersion": "0.159.2",
-  "previousImage": "k3d-ocn-registry:5000/opencrane/computer@sha256:90575e6ab3e2193bde482fc24012557daa7fba1cf4fcde9cc703a5b60cc0415f",
+  "previousImage": "k3d-ocn-registry:5000/opencrane/computer@sha256:ffb11cd49c73f69c10a660816aba71d543756e990c4fb1cbbfe40ac3ac8c3223",
   "checks": {
     "build": {
       "result": "PASS",
-      "record": "computer-reviewed-build.log"
+      "record": "image-build-rebased.log"
     },
     "contents": {
       "result": "PASS",
-      "record": "computer-reviewed-contents.log"
+      "record": "contents-rebased.log"
     },
     "licences": {
       "result": "PASS",
-      "acceptedComponents": 400,
-      "record": "computer-reviewed-licences.log"
+      "record": "licences-rebased.log",
+      "acceptedComponents": 400
     },
     "personalMemoryJournal": {
       "result": "PASS",
       "contexts": 5,
       "record": "computer-reviewed-journal.log",
-      "withdrawalClearedFromDiskAndReplay": true
+      "withdrawalClearedFromDiskAndReplay": true,
+      "testedImage": "k3d-ocn-registry:5000/opencrane/computer@sha256:ffb11cd49c73f69c10a660816aba71d543756e990c4fb1cbbfe40ac3ac8c3223"
     },
     "personalMemoryCommand": {
       "result": "PASS",
@@ -59,11 +60,12 @@
       "actualSpentCents": 0,
       "testLedgerCents": 18,
       "reservedCents": 0,
-      "remaining": "Memory-on reload failure; inner refusal not established"
+      "remaining": "Memory-on reload failure; inner refusal not established",
+      "testedImage": "k3d-ocn-registry:5000/opencrane/computer@sha256:ffb11cd49c73f69c10a660816aba71d543756e990c4fb1cbbfe40ac3ac8c3223"
     },
     "noticeCompleteness": {
       "result": "PASS",
-      "record": "computer-reviewed-notice-completeness.log"
+      "record": "notice-completeness-rebased.log"
     },
     "extraSameChatContinuation": {
       "result": "FAIL",
@@ -87,7 +89,32 @@
     "personalMemoryWithdrawal": {
       "result": "PASS",
       "record": "late-output-computer2.log",
-      "scope": "Disk clearance and refusal of late output; saved server history stays"
+      "scope": "Disk clearance and refusal of late output; saved server history stays",
+      "testedImage": "k3d-ocn-registry:5000/opencrane/computer@sha256:ffb11cd49c73f69c10a660816aba71d543756e990c4fb1cbbfe40ac3ac8c3223"
+    },
+    "earlierTerminalMaskingJourney": {
+      "result": "PASS",
+      "testedImage": "k3d-ocn-registry:5000/opencrane/computer@sha256:24c75797c9aedb35031e7089eb14f3c2238b431130c6aa12ff96d8fd6552c81b",
+      "widths": [
+        1280,
+        390
+      ],
+      "receipt": "docs/process/work-mask-1237-s1/journey.md"
+    },
+    "terminalMaskingJourney": {
+      "result": "NOT RUN",
+      "testedImage": "k3d-ocn-registry:5000/opencrane/computer@sha256:5e459d2fb956511e5b509ad362dd36e3391689d0521c072ea5ca14ce282a9865",
+      "receipt": "docs/process/work-mask-1237-s1/journey.md"
+    },
+    "terminalMaskingTests": {
+      "result": "PASS",
+      "tests": 85,
+      "runs": 2,
+      "testedImage": "k3d-ocn-registry:5000/opencrane/computer@sha256:5e459d2fb956511e5b509ad362dd36e3391689d0521c072ea5ca14ce282a9865",
+      "records": [
+        "tests-rebased-1.log",
+        "tests-rebased-2.log"
+      ]
     }
   },
   "sourceFiles": {
@@ -107,9 +134,9 @@
     "apps/computer/src/credential-identity.ts": "12bdae6b9c32b4413cfaa69fbeaeee9e2293614b66989b34d210974b9e3f5229",
     "apps/computer/src/desktop.ts": "b4b3734d0b44cc9de5ed9f460cea0c1c5ad2cbbb848dfde42611e45b39b22d16",
     "apps/computer/src/display-lock.ts": "b2294deb1dd34bf156b9fddaf3dbf2d9c72969a144f55cd05bd288264302dbd2",
-    "apps/computer/src/entrypoint.ts": "3e43699bf9c56cd5bdf391ac2e68023e76ac283c7f9c57727f90cb7594eb3fae",
+    "apps/computer/src/entrypoint.ts": "3a9dbb4b875ab944bcb24f4a721bfb36d241c3d3449cbe958a1a33c67a5a57f7",
     "apps/computer/src/execution-inventory.ts": "b3900390b30354132d8750d94c402818a1fb5d27e4d3b1f043470a8835ad7b8a",
-    "apps/computer/src/executor-output.ts": "29e64a7980f08631c34f57c14b1f10f064b44c3b7e39141d85ad1c4cbe851e41",
+    "apps/computer/src/executor-output.ts": "ac2d0ea25d8e10dc62755084c10f18d2e60f6e2258c5b4e59ea4560744b49b5d",
     "apps/computer/src/file-rules.ts": "a001c5c530f8826f55cbe5150dbece617a508dbb5e5977f6aa658aa50794e159",
     "apps/computer/src/files.ts": "e484ca0798cc2ba997e1d2cd228f86bc0c575f58b39afbea4137b90bf98afe42",
     "apps/computer/src/http.ts": "00651afc84257edbd9cb5a784ec2c67a6e1919112a66c47ec7925f7e64da86e6",
@@ -148,10 +175,11 @@
     "apps/computer/src/terminal-desktop.ts": "98f8ca00e32893d24952ce15360af41d6ff49c7a89553c85e60956568d3ede35",
     "apps/computer/src/terminal-input.ts": "b1fd144fa073517cbf4c4749c29bae65b5e65a0df6aef5f62b31ad69a41ed4d1",
     "apps/computer/src/terminal-launch.ts": "b6ddaf81e70fefa5af27a1e655817bfc8f879054516f85bc72864d6893da94bc",
-    "apps/computer/src/terminal-mirror.ts": "0b27b6826a049538b498e04d8de977b661b7a8812ef370f4cb30f463d5053c31",
+    "apps/computer/src/terminal-mirror.ts": "ed5c5395c566e3a3abb9db0a174a36b9084a203be8258b8a9c24dd4622bd2901",
+    "apps/computer/src/terminal-output-filter.ts": "eae939e887f51e554b1e14c6a9e7b4479d6bb2acdcdc51b1c9cde763fdda4fe2",
     "apps/computer/src/terminal-output.ts": "f923463cb12814562a90ba737bc26307764ed87e7e817e77d0dbd0942181d34c",
-    "apps/computer/src/terminal-pipe.ts": "039bee1e782c5aef831cb10051faa28570eba0f043a019c7cd4431bcf1cd65df",
-    "apps/computer/src/terminal-window.py": "1a0610ef734aad78c46cbdc5843c18f1382991f3a7bbe2f0b3a2b2c63005950d",
+    "apps/computer/src/terminal-pipe.ts": "49853d481e6d8d981bc02ee36eb6c5aa716285e8f8292d59a254946f96e1e018",
+    "apps/computer/src/terminal-window.py": "8491f129a3267a04283cd9fe76b0af588017a1ac7bdd6abe11c4e6fe3b023638",
     "apps/computer/src/thread-loads.ts": "35873b283a240db36be596fdb07a60abcf0389f1a8d01deb801c98074d16c769",
     "apps/computer/src/turn-driver.ts": "177579df38c9831b8cfb3ac2c8e0837bbc03cd6332d5506bcba147db6d813b8f",
     "apps/computer/src/turn-frame.ts": "901316a92c3e3ea8f37eb91364ca2380293744d7709356d766b4c2db63d084f6",
@@ -176,6 +204,6 @@
     "apps/computer/requirements.lock": "6a48196879393de636457b757c8a6784f90c672d76e15acc78ab376ac1c8e019",
     "libs/events/package.json": "f34728ad6228a9d0eb1b2e5fe0be434b7a05549ef1a98b8bcffaa0d9688258c0",
     "libs/events/src/bridge-failure-reason.ts": "6fd26fe431ceb673340b55da9c00ea9298ff9476d44208d597d0fbd7856ce682",
-    "libs/events/src/session-configuration.ts": "505557b034ba46e596377dd8106314791f143f125187f4133d830c6ae32274ae"
+    "libs/events/src/session-configuration.ts": "e22de172ac7d6f04ec66848146444c5470388987a8fd8588a4ea74fb8b8a8a20"
   }
 }

@@ -1,6 +1,10 @@
 # Terminal output masking
 
-Journey on a fresh dev stack: PASS
+Earlier image on a fresh dev stack: PASS. Rebased runtime: NOT RUN yet.
+
+Main advanced after this run. The rebase onto `5eb8ce366` finished and retained
+main's personal Memory changes. The masking source is unchanged, but the combined
+runtime is a different image. The run below qualifies the earlier image only.
 
 On 7 December 2026, an ordinary member asked their assistant to print a dummy API
 key, bearer token and session secret. At 1280 and 390 px, the completed computer
