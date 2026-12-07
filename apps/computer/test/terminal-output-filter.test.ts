@@ -533,3 +533,20 @@ function preservesWindowsLineEndings() {
 }
 it('masks secrets in Windows lines while preserving their ordinary line endings',
   preservesWindowsLineEndings);
+
+function keepsColourMarkerAcrossManySmallChunks() {
+  const filter = terminalOutputFilter(emptyEnvironment);
+  const marker = '-----BEGIN RSA PRIVATE KEY-----';
+  let output = '';
+  for (const character of marker) {
+    const coloured = `${character}\u001b[31m`;
+    for (const part of coloured) {
+      output += filter.append(part);
+    }
+  }
+  output += filter.append('\nprivate material\n-----END RSA PRIVATE KEY-----\nordinary output\n');
+  expect(output).not.toContain('private material');
+  expect(output).toContain('ordinary output\n');
+}
+it('recognises a private-key marker with colour codes split into single-character chunks',
+  keepsColourMarkerAcrossManySmallChunks);
