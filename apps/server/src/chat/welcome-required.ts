@@ -4,8 +4,10 @@ import { surveyHistory } from '../onboarding/history.ts';
 import type { ChatOptions } from './access.ts';
 import { creationEvent } from './private-session.ts';
 
+export type WelcomeRefusalReason = 'welcome_required';
+
 export class WelcomeRequired extends Error {
-  readonly reason = 'welcome_required';
+  readonly reason: WelcomeRefusalReason = 'welcome_required';
 }
 
 export async function requirePersonalWelcome(options: Pick<ChatOptions, 'store' | 'silo'>,
