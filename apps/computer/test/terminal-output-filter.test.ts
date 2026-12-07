@@ -311,3 +311,121 @@ function masksWholeTokensBeforeTheirParts() {
 }
 it('masks a whole bearer token or JWT before matching a provider-key prefix inside it',
   masksWholeTokensBeforeTheirParts);
+
+function hidesSecretsBrokenByControlCharacters(separator: string) {
+  const filter = terminalOutputFilter(secretEnvironment);
+  const beginning = sessionSecret.slice(0, 12);
+  const ending = sessionSecret.slice(12);
+  expect(filter.append(beginning)).toBe('');
+  const output = filter.append(`${separator}${ending}\nordinary output\n`);
+  expect(output).not.toContain(beginning);
+  expect(output).not.toContain(ending);
+  expect(output).toContain('ordinary output\n');
+  if (separator === '') {
+    expect(output).toBe('[hidden]\nordinary output\n');
+  } else {
+    expect(output).toBe('[Binary output hidden]\nordinary output\n');
+  }
+}
+it.each(['', '\u001b[31m', '\r'])(
+  'hides a chunk-split secret with control text %j and releases the next line',
+  hidesSecretsBrokenByControlCharacters);
+
+function keepsPrivateKeyClosingLineHidden() {
+  const filter = terminalOutputFilter(emptyEnvironment);
+  const first = filter.append('-----BEGIN PRIVATE KEY-----\nprivate material\n');
+  const last = filter.append('-----END PRIVATE KEY----- private closing text\nordinary\n');
+  expect(first).toBe('[hidden]\n[hidden]\n');
+  expect(last).toBe('[hidden]\nordinary\n');
+}
+it('hides the whole closing line after a private-key block ends', keepsPrivateKeyClosingLineHidden);
+
+function checksSecretsAtEndOfStream() {
+  const test = fixture();
+  test.command('item/started');
+  const params = { itemId: 'command', delta: `Bearer dummy-final-secret` };
+  test.notify('item/commandExecution/outputDelta', params);
+  test.command('item/completed');
+  for (const frame of test.frames) {
+    expect(frame).not.toContain('dummy-final-secret');
+  }
+  expect(test.frames.at(-1)).toContain('[hidden]');
+}
+it('masks an unfinished secret when the native command closes', checksSecretsAtEndOfStream);
+
+function refusesRawOutputWhenFilteringThrows() {
+  vi.stubEnv('SESSION_SECRET', sessionSecret);
+  const test = fixture();
+  test.command('item/started');
+  const previousFrames = test.frames.length;
+  const failure = new Error('Synthetic filter failure');
+  function failFilter(): never {
+    throw failure;
+  }
+  const replace = vi.spyOn(String.prototype, 'replaceAll');
+  replace.mockImplementationOnce(failFilter);
+  const params = { itemId: 'command', delta: `${sessionSecret}\n` };
+  function sendOutput() {
+    test.notify('item/commandExecution/outputDelta', params);
+  }
+  try {
+    expect(sendOutput).toThrow(failure);
+    expect(test.frames).toHaveLength(previousFrames);
+    for (const frame of test.frames) {
+      expect(frame).not.toContain(sessionSecret);
+    }
+  } finally {
+    replace.mockRestore();
+    vi.unstubAllEnvs();
+  }
+}
+it('does not publish a raw fallback when the output filter throws',
+  refusesRawOutputWhenFilteringThrows);
+
+function keepsShortSecretValuesBounded(secret: string) {
+  const environment = { SESSION_SECRET: secret };
+  const ordinary = 'ordinary output\n';
+  expect(maskTerminalOutput(ordinary, environment)).toBe(ordinary);
+  const filtered = maskTerminalOutput(`${secret}\n${ordinary}`, environment);
+  expect(filtered.length).toBeLessThan(100);
+  expect(filtered).toContain(ordinary);
+  if (secret) {
+    expect(filtered).toBe(`[hidden]\n${ordinary}`);
+  }
+}
+it.each(['', 'x', 'xy', 'xyz'])(
+  'keeps ordinary output readable with an empty or short secret %j', keepsShortSecretValuesBounded);
+
+function refreshesSecretsBeforeEachCommand() {
+  const environment: NodeJS.ProcessEnv = {};
+  const frames: string[] = [];
+  function publish(batch: unknown) {
+    frames.push(JSON.stringify(batch));
+  }
+  const observer = executorOutput(publish, environment);
+  const owner = Symbol();
+  const secrets = ['new-session-value', 'rotated-session-value'];
+  for (const [index, secret] of secrets.entries()) {
+    environment['SESSION_SECRET'] = secret;
+    const processId = `process-${index}`;
+    const metadata = { threadId: 'thread', toolCallId: `command-${index}` };
+    const params = { processId, metadata };
+    const request = { method: 'process/start', params };
+    observer.request(owner, request);
+    const bytes = Buffer.from(`${secret}\nordinary output\n`);
+    const chunk = bytes.toString('base64');
+    const output = { processId, stream: 'stdout', seq: 1, chunk };
+    const response = { method: 'process/output', params: output };
+    const line = JSON.stringify(response);
+    observer.response(owner, line);
+  }
+  for (const frame of frames) {
+    for (const secret of secrets) {
+      expect(frame).not.toContain(secret);
+    }
+  }
+  expect(frames.at(-1)).toContain('[hidden]');
+  expect(frames.at(-1)).toContain('ordinary output');
+}
+it('reads newly added and rotated session values before the next command output',
+  refreshesSecretsBeforeEachCommand);
