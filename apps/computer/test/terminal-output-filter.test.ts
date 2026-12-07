@@ -550,3 +550,28 @@ function keepsColourMarkerAcrossManySmallChunks() {
 }
 it('recognises a private-key marker with colour codes split into single-character chunks',
   keepsColourMarkerAcrossManySmallChunks);
+
+function preservesHiddenMarkersOnRepeatedChecks(early: boolean) {
+  vi.stubEnv('SESSION_SECRET', 'e');
+  const environment = { SESSION_SECRET: 'e' };
+  const text = 'Bearer dummy-bearer-value\nordinary output\n';
+  const output = maskTerminalOutput(text, environment);
+  expect(output).toBe('[hidden]\nordinary output\n');
+  const test = fixture();
+  const params = { itemId: 'command', output };
+  try {
+    if (early) {
+      test.notify('item/commandExecution/outputSnapshot', params);
+    }
+    test.command('item/started');
+    test.notify('item/commandExecution/outputSnapshot', params);
+    test.command('item/completed');
+    const expectedOutput = JSON.stringify(output);
+    expect(test.frames.at(-1)).toContain(expectedOutput);
+  } finally {
+    vi.unstubAllEnvs();
+  }
+}
+it.each([true, false])(
+  'keeps hidden markers intact through cached and repeated executor checks (early: %s)',
+  preservesHiddenMarkersOnRepeatedChecks);
