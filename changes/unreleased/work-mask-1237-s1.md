@@ -6,3 +6,4 @@ The application package includes the terminal example used by the model stand-in
 Secrets split by control characters stay hidden, including private-key blocks.
 New command environment values are checked before output arrives. Empty and short
 values cannot damage the hidden notice, and overlapping secrets are hidden together.
+Very large output chunks stay within the computer memory limit.

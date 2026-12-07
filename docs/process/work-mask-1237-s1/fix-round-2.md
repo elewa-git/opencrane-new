@@ -1,0 +1,88 @@
+# Terminal masking fixes
+
+## Findings and changes
+
+- FIX 1: added plain explanations beside token matching, the private-key closing
+  line and sequence-number use. Tests keep whole tokens and closing lines hidden,
+  and prove that repeated output or closure frames cannot append twice.
+- FIX 2: split locator reads, buffer encoding and Python encoding into named
+  steps. Named the notification parameters before sending them. The changes use
+  the same fixtures and keep their assertions.
+- Runtime reproduction for these two maintenance findings: NOT RUN. Neither
+  finding alleged a behavioural defect. Tests pin the behaviour; the source diff
+  supplies the missing explanations and separate statements.
+- The additional checks found exposed text when a carriage return split a secret,
+  when colour codes or a carriage return broke a private-key opening marker, and
+  when a new command supplied its secret through the executor environment. Each
+  failure was observed and committed as a test before its fix.
+- Short values could change the letters in an inserted `[hidden]` marker. A known
+  session value containing a provider-key prefix could also leave its suffix
+  visible. The filter now finds all matching characters in the original line,
+  then hides overlapping matches together. Empty values stay ignored; short
+  values still receive exact masking without changing inserted markers.
+- The first local attempt to protect inserted markers split text around the
+  marker itself. A test caught a literal secret containing that text. A second
+  test caught overlap with a provider key. Those attempts were replaced before
+  committing product code. The final code shares the same matching pass for all
+  secret types. No dependency, access rule, event type or size limit changed.
+- A further test found that colour codes split into individual bytes could use up
+  the saved marker text. The filter now keeps their state separately. A stateless
+  utility call was unsuitable because it treats unfinished colour codes as complete.
+- A 64 MiB chunk then exposed excess memory use in the new character loop. Its
+  failing test ran out of heap space. The final code keeps ordinary string chunks
+  intact and copies ranges around control codes. The test passes with a stricter
+  128 MiB heap. The child cannot write a core dump.
+
+## Focused checks
+
+All names below refer to tests in the computer package.
+
+| Check | Test name | Result |
+| --- | --- | --- |
+| Split chunks, colour codes and carriage returns | `hides a chunk-split secret with control text %j and releases the next line`; `keeps a private-key block hidden when control text %j breaks its opening marker` | PASS |
+| Late readers, reconnects and saved output | `keeps delayed and reconnected desktop pipe buffers free of raw history`; `filters cached and completed scrollback before trimming away a private-key header` | PASS |
+| Filter errors, EOF and oversized lines | `does not publish a raw fallback when the output filter throws`; `checks %s at executor EOF and consumes closure once`; `replaces very long and binary lines while keeping the next ordinary line`; `hides a 64 MiB output chunk within the computer memory limit and releases the next line` | PASS |
+| Filtered desktop and screenshots | `hides native secrets in the live desktop, completed desktop, reports and logs` | PASS; fresh browser journey pending |
+| New or rotated values, empty and short values | `masks new and rotated command environment values without a supervisor environment change`; `keeps empty and short values from corrupting hidden markers or hiding every character` | PASS |
+
+Windows line endings stay readable. A carriage return inside a line hides that
+line. A filter exception stops publication; there is no raw-output fallback.
+The delayed-reader test covers both queued pipe frames and the newest complete
+screen. The scrollback test checks filtering before a private-key header is trimmed.
+The screenshot route reads the same authenticated desktop pixels as the viewer.
+
+## Source checks
+
+- PASS: 83 focused terminal tests twice against the rebuilt installed image.
+  The runs took 46.99 and 40.13 seconds. Both include the real native terminal.
+- PASS: workspace, package and dev-stack typecheck; computer typecheck repeated
+  after the final private-marker change.
+- PASS: event catalogue, Knip, changelog, Markdown and changed-file ESLint.
+  The infrastructure harness also passed ESLint with its existing local project
+  configuration; the repository's default command ignores infrastructure files.
+- PASS: production Dockerfile build, installed source and filesystem checks.
+- PASS: all 400 image components passed the licence gate. Their reviewed records
+  are unchanged. The package licence gate passed with the new computer pin.
+- PASS: rebased onto `d5d407f58` without conflicts; the rebase finished.
+- NOT RUN: full root test suite, a saved full application-image check and the full
+  publishing script. Earlier MCP probes R2 and R7 failed on both branch and
+  unchanged main; they were not repeated. No application image was built here.
+- NOT RUN: authenticated refusal cases beyond the existing journey's signed-out
+  check. That case proves HTTP 403, not the sensitivity of every access guard.
+
+## Fresh journey
+
+NOT RUN: waiting for load to stay below six before reclaiming slot 1.
+The first startup was stopped before the focused masking journey because the
+byte-split colour test required a product fix. Its service logs were copied before
+teardown. This is a product-change restart; no completed browser journey was repeated. The completed result belongs in
+[journey.md](journey.md). Slot 2 is the live pilot and was excluded.
+
+Raw logs and large scanner output stay outside the repository. File names:
+`red.log`, `private-marker-red.log`, `environment-red.log`,
+`marker-literal-red.log`, `overlap-red.log`, `tests-checked-1.log`, `tests-checked-2.log`,
+`image-build-checked.log`, `image-push-checked.log`, `typecheck.log`,
+`typecheck-checked.log`, `licences-checked.log`,
+`package-licences.log`, `startup.log`, `colour-chunks-red.log`,
+`colour-state-final.log`, `oversized-memory-red.log` and `oversized-memory-green.log`.
+The cancelled startup and its service logs are kept separately.

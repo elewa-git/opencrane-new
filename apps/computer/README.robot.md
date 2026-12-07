@@ -1294,7 +1294,9 @@ The private-process quiet check recognises the terminal by its parent process,
 program name and exact launch arguments. Linux keeps its executable link private
 across these users. Other desktop work still refuses the check. Tests:
 `terminal-output-filter.test.ts`, `terminal-mirror.test.ts`, `terminal-native.test.ts`
-and `tool-reports.test.ts`. The native masking fixture sets a dummy session secret
+and `tool-reports.test.ts`. `terminal-output-limit.test.ts` checks that a 64 MiB
+chunk is hidden within a 128 MiB heap and the next ordinary line is released.
+The native masking fixture sets a dummy session secret
 and prints it alongside dummy provider keys, tokens and a private-key block. It
 checks the live and completed terminal text, reports and container logs, and saves
 a PNG of the masked desktop.
