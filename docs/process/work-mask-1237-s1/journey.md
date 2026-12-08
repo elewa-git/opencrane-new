@@ -1,8 +1,9 @@
 # Terminal output masking
 
-Journey on a fresh dev stack: NOT RUN. The completion fixes pass the focused
-checks. The new browser journey is waiting for a free secondary slot and the
-required five minutes with host load below six.
+Journey on a fresh dev stack: NOT RUN. The two-hour availability wait ended
+without the required five minutes of host load below six. No stack was claimed.
+The source fixes, focused tests and CI pass; the fresh browser journey remains
+outstanding at both 1280 and 390 px.
 
 ## Changes checked
 
@@ -53,7 +54,9 @@ The package pins and recorded source hashes name that image.
 - PASS: public privacy and secret scans before the source push.
 - PASS: full workspace, package and dev-stack typecheck, with computer typecheck
   repeated after the final cleanup; all changed branch code passes ESLint.
-- NOT RUN: full root test suite, real-provider calls and a new application image.
+- PASS: [ci-ok on source `c981835f3`](https://github.com/elewa-git/opencrane-new/actions/runs/48015650755),
+  including full checks, both fixture jobs and all four test shards.
+- NOT RUN locally: full root test suite, real-provider calls and a new application image.
 
 The [native desktop picture](native-fixture.png) was visually inspected. Recognised
 samples are hidden, ordinary output stays readable and the final line appears.
@@ -61,8 +64,8 @@ The fresh browser views and saved screenshot checks remain outstanding.
 
 ## CI test assignment
 
-The first CI run failed before the environment assertion: the new real-process
-test ran in an ordinary shard, which does not build the computer image. The test
+An ordinary shard in the first CI run failed before the environment assertion:
+the new real-process test needs the computer image, which that job does not build. The test
 now belongs to the existing image fixture job. The routing test first failed
 because that assignment was missing, then passed twice after the list was fixed.
 No product change, retry or timeout increase was used.
@@ -74,14 +77,36 @@ were checked again after restoration and match the pinned image.
 
 ## Fresh installation
 
-The availability wait checks slot 1 and other secondary packages. Slot 2 is the
-live pilot and is excluded. It will claim only slot 1, use `up.sh --fresh --id 1`
-and always run `down.sh --id 1`. The owner stack and live pilot are untouched.
+The wait ran for two hours on 8 December 2026, from about 07:15 to 09:15 UTC.
+It checked slot 1 and other secondary packages. Slot 2 is the live pilot and was
+excluded. Slot 1 was free in all 210 samples. Recorded load ranged from 3.78 to
+28.02. The longest recorded interval below six was 99 seconds; 300 were required.
+Samples were taken after each 30-second wait and status check.
+
+No slot was claimed. No `up.sh --fresh`, browser journey or teardown was run.
+The final `status.sh --id 1` reported free. The owner stack, live pilot and its
+forwarder were untouched. No real provider was called; spending was 0 cents.
+The [small result record](results.json) contains the counts and NOT RUN results.
+
+| Width | Fresh computer view | Saved screenshot after reload |
+| --- | --- | --- |
+| 1280 px | NOT RUN | NOT RUN |
+| 390 px | NOT RUN | NOT RUN |
+
+The earlier browser PNGs in this folder belong to the previous installation.
+They do not qualify the new image. The native fixture picture above checks the
+new image separately and is not a fresh dev-stack journey.
+
+The cosmetic extra hidden notice for a trailing newline in an unclosed private-key
+block is unchanged. The requested control-marker and PGP fixes are covered above.
 
 Raw logs stay outside the repository. Current file names include `red.log`,
 `environment-red-protected.log`, `final-tests-1.log`, `final-tests-2.log`,
 `image-build-clean.log`, `final-contents.log`, `final-image-licences.log`,
-`final-notices.log`, `typecheck.log`, `eslint-branch.log` and `availability.log`.
+`final-notices.log`, `typecheck.log`, `eslint-branch.log`, `availability.log`,
+`fixture-routing-red.log`, `fixture-routing-green-1.log`,
+`fixture-routing-green-2.log`, `completion-mutation-red.log`,
+`completion-strengthened-1.log` and `completion-strengthened-2.log`.
 Only this summary, small results and PNG screenshots belong in the receipt folder.
 
 The [previous journey record](https://github.com/elewa-git/opencrane-new/blob/da8c67b3f3b76882c60f17afea73d4c40c3b63c9/docs/process/work-mask-1237-s1/journey.md)

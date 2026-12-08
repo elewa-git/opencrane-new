@@ -1,6 +1,6 @@
 {
   "date": "2026-12-08",
-  "status": "Completion leak fixes pass focused tests. Fresh-stack journey NOT RUN while waiting for the required quiet interval.",
+  "status": "Completion fixes and CI pass. Fresh masking journey NOT RUN: the required quiet interval did not complete within the two-hour wait. No stack was claimed.",
   "sourceCommit": "2b68b2c6e335373769e31cb500e0237b47aeb72b",
   "image": "k3d-ocn-registry:5000/opencrane/computer@sha256:e171cec07e1533aa7fc9ea8d88ffd96f9d5c3e5cfa1fa6ff3fbacd61f3cf9def",
   "releaseDigest": "sha256:e171cec07e1533aa7fc9ea8d88ffd96f9d5c3e5cfa1fa6ff3fbacd61f3cf9def",
@@ -113,7 +113,21 @@
       "widths": [
         1280,
         390
-      ]
+      ],
+      "reason": "The required quiet interval did not complete within the two-hour wait.",
+      "availability": {
+        "result": "NOT RUN",
+        "waitLimitSeconds": 7200,
+        "lastSampleSeconds": 7174,
+        "samples": 210,
+        "minimumLoad": 3.78,
+        "maximumLoad": 28.02,
+        "longestQuietSeconds": 99,
+        "requiredQuietSeconds": 300,
+        "slot1FreeInEverySample": true,
+        "pilotExcluded": true,
+        "claimed": false
+      }
     },
     "terminalMaskingTests": {
       "result": "PASS",
@@ -128,7 +142,8 @@
     "freshDevStartup": {
       "result": "NOT RUN",
       "testedImage": "k3d-ocn-registry:5000/opencrane/computer@sha256:e171cec07e1533aa7fc9ea8d88ffd96f9d5c3e5cfa1fa6ff3fbacd61f3cf9def",
-      "receipt": "docs/process/work-mask-1237-s1/journey.md"
+      "receipt": "docs/process/work-mask-1237-s1/journey.md",
+      "reason": "No stack was claimed because the required quiet interval did not complete."
     },
     "nativeTerminalScreenshot": {
       "result": "PASS",
