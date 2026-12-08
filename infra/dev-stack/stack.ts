@@ -178,7 +178,9 @@ async function run(command: string, args: string[],
     cwd: root, env, timeout, signal: ownerStartup?.abort.signal,
     maxBuffer: 8 * 1024 * 1024,
   };
-  if (progress) options.timeout = 0;
+  if (progress) {
+    options.timeout = 0;
+  }
   let disposeProgress: (() => void) | undefined;
   // Capture output in private files: database URLs and provider errors can contain secrets.
   try {

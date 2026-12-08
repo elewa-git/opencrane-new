@@ -1144,6 +1144,7 @@ async function imageReplyDuringCatalogueRenewal() {
   const append = options.store.append.bind(options.store);
   let renewed = false;
   async function renewAfterLoad(command: Parameters<typeof append>[0]) {
+    // Save loading first to exercise access changes before confirmation can release Memory text.
     const result = await append(command);
     const record = memoryContextRecordedEventSchema.safeParse(command.event);
     if (!renewed && record.success && record.data.data.action === 'loaded') {
@@ -1159,6 +1160,24 @@ async function imageReplyDuringCatalogueRenewal() {
 }
 it('loads the PNG reply after PDF and text replies during an unchanged catalogue renewal',
   imageReplyDuringCatalogueRenewal);
+
+async function changeCapturedCatalogue(kind: string, previousSchemaDigest: string) {
+  const policy = await readToolPolicy(options.store, 'test', 'memory');
+  const changedTool = toolEvidence({ name: 'recall', reviewed: true, costCents: 0,
+    readOnly: true });
+  let tools = [changedTool];
+  if (kind === 'tool removed') {
+    tools = [];
+  }
+  const catalogue = { ...policy.catalogue!, ...catalogueEvidence(tools) };
+  expect(catalogue.schemaDigest).not.toBe(previousSchemaDigest);
+  const change = { serverId: 'memory', previousSchemaDigest,
+    newSchemaDigest: catalogue.schemaDigest, catalogue };
+  await setup.append('mcp-memory', 'mcp.tools_changed', change);
+  const current = await readToolPolicy(options.store, 'test', 'memory');
+  expect(current.catalogue).toMatchObject(catalogue);
+  return catalogue.schemaDigest;
+}
 
 async function catalogueChangeAfterLoad(kind: string) {
   await fact();
@@ -1180,6 +1199,9 @@ async function catalogueChangeAfterLoad(kind: string) {
     if (kind === 'wrong digest') {
       renewal.schemaDigest = 'f'.repeat(64);
     }
+    if (kind === 'tool removed' || kind === 'tool definition changed') {
+      renewal.schemaDigest = await changeCapturedCatalogue(kind, renewal.schemaDigest);
+    }
     if (kind === 'unpublished') {
       const unpublished = { serverId: 'memory', unpublishedBy: 'alice' };
       await setup.append('mcp-memory', 'mcp.server_unpublished', unpublished);
@@ -1200,6 +1222,7 @@ async function catalogueChangeAfterLoad(kind: string) {
   const append = options.store.append.bind(options.store);
   let changed = false;
   async function changeAfterLoad(command: Parameters<typeof append>[0]) {
+    // Make the record durable before changing access so confirmation must still refuse its text.
     const result = await append(command);
     const record = memoryContextRecordedEventSchema.safeParse(command.event);
     if (!changed && record.success && record.data.data.action === 'loaded') {
@@ -1228,7 +1251,7 @@ async function catalogueChangeAfterLoad(kind: string) {
   expect((await state())?.initialLoaded).toBe(true);
 }
 it.each(['unchanged', 'failed', 'expired', 'wrong digest', 'unpublished',
-  'revoked', 'removed', 'failed then renewed'])(
+  'revoked', 'removed', 'failed then renewed', 'tool removed', 'tool definition changed'])(
   'checks catalogue renewal and %s access after saving the loaded record',
   catalogueChangeAfterLoad);
 
@@ -1240,13 +1263,16 @@ async function renewalDuringInitialBoundary(boundary: string) {
     checkedAt: new Date().toISOString(), expiresAt: policy.expiresAt! };
   let renewed = false;
   async function renew() {
-    if (renewed) return;
+    if (renewed) {
+      return;
+    }
     renewed = true;
     await setup.append('mcp-memory', 'mcp.catalogue_checked', renewal);
   }
   if (boundary === 'preparation') {
     const append = options.store.append.bind(options.store);
     async function renewAfterPreparation(command: Parameters<typeof append>[0]) {
+      // Save preparation first to test the access change before its final confirmation returns.
       const result = await append(command);
       const record = memoryContextRecordedEventSchema.safeParse(command.event);
       if (record.success && record.data.data.action === 'prepared') {
