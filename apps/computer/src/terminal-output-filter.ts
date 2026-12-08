@@ -14,7 +14,7 @@ const providerValue = `(?:${providerPrefix})[A-Za-z0-9_-]{20,}|(?:AKIA|ASIA)[A-Z
 const providerKey = new RegExp(`(?<![A-Za-z0-9_])(?:${providerValue})`, 'gu');
 const bearerToken = /\bbearer[ \t]+[A-Za-z0-9._~+/-]+=*/giu;
 const jwt = /\beyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+/gu;
-const privateKeyMarker = /-----(BEGIN|END) (?:[A-Z0-9]+ )*PRIVATE KEY-----/gu;
+const privateKeyMarker = /-----(BEGIN|END) (?:[A-Z0-9]+ )*PRIVATE KEY(?: BLOCK)?-----/gu;
 
 function hasBinaryData(line: string): boolean {
   // Allow a final carriage return for Windows line endings; hide one inside a line.
@@ -32,11 +32,16 @@ function hasBinaryData(line: string): boolean {
   return false;
 }
 
+function hasMarkerControl(text: string): boolean {
+  return text.includes('\u001b') || text.includes('\r') || text.includes('\b')
+    || text.includes('\u009b') || text.includes('\u009d');
+}
+
 function longestFirst(left: string, right: string): number {
   return right.length - left.length;
 }
 
-export function terminalSecretEnvironment(environment: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
+function terminalSecretEnvironment(environment: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
   const secrets: NodeJS.ProcessEnv = {};
   for (const [name, value] of Object.entries(environment)) {
     if (secretName.test(name) && value) {
@@ -118,7 +123,7 @@ class TerminalOutputFilter {
   // Keep the closing line hidden after the private block ends.
   private linePrivateKey = false;
   private markerTail = '';
-  private markerState: 'text' | 'escape' | 'control' = 'text';
+  private markerState: 'text' | 'escape' | 'control' | 'osc' | 'oscEscape' = 'text';
   private readonly secrets: string[];
   private readonly credentialPatterns: RegExp[];
 
@@ -144,11 +149,28 @@ class TerminalOutputFilter {
     return maskCharacters(line, characters);
   }
 
+  private oscControl(character: string): void {
+    if (character === '\u0007' || character === '\u009c'
+      || (this.markerState === 'oscEscape' && character === '\\')) {
+      this.markerState = 'text';
+    } else if (character === '\u001b') {
+      this.markerState = 'oscEscape';
+    } else {
+      this.markerState = 'osc';
+    }
+  }
+
   private markerControl(character: string): boolean {
+    if (this.markerState === 'osc' || this.markerState === 'oscEscape') {
+      this.oscControl(character);
+      return true;
+    }
     if (this.markerState === 'escape') {
       this.markerState = 'text';
       if (character === '[') {
         this.markerState = 'control';
+      } else if (character === ']') {
+        this.markerState = 'osc';
       }
       return true;
     }
@@ -163,12 +185,20 @@ class TerminalOutputFilter {
       this.markerState = 'escape';
       return true;
     }
-    return character === '\r';
+    if (character === '\u009b') {
+      this.markerState = 'control';
+      return true;
+    }
+    if (character === '\u009d') {
+      this.markerState = 'osc';
+      return true;
+    }
+    return character === '\r' || character === '\b';
   }
 
   private markerText(part: string): string {
     // Keep ordinary chunks as strings; copying every character can exhaust the computer's memory.
-    if (this.markerState === 'text' && !part.includes('\u001b') && !part.includes('\r')) {
+    if (this.markerState === 'text' && !hasMarkerControl(part)) {
       return this.markerTail + part;
     }
     let text = this.markerTail;

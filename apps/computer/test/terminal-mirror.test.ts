@@ -40,6 +40,8 @@ async function showsMaskedCommandAndLiveOutput() {
   const firstOutput = { itemId: 'command', delta: 'first\n' };
   test.notify('item/commandExecution/outputDelta', firstOutput);
   expect(test.current().commands[0]?.output).toBe('first\n');
+  const lastOutput = { itemId: 'command', delta: 'last\n' };
+  test.notify('item/commandExecution/outputDelta', lastOutput);
   const completedCommand = { exitCode: 7, durationMs: 1250,
     aggregatedOutput: 'first\nlast\n' };
   test.command('item/completed', completedCommand);

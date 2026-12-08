@@ -64,6 +64,7 @@ function finishOutput(command: Command): void {
     const output = command.filters[stream].append(text, true);
     command.value.output = outputTail(command.value.output + output);
   }
+  command.value.complete = true;
 }
 
 // Observe the existing executor stream before Codex attaches its command watcher.

@@ -140,7 +140,7 @@ function grantCredential() {
 }
 const grant = proxyGrants(control, grantCredential);
 const terminalOutput = terminalPipe(4);
-const terminal = terminalMirror(terminalOutput);
+const terminal = terminalMirror(terminalOutput, 'executor');
 const channel = bridgeChannel(server, {
   terminalNotification: terminal.notification.bind(terminal),
   terminalEnd: terminal.end.bind(terminal),

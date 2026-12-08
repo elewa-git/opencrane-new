@@ -8,3 +8,6 @@ New command environment values are checked before output arrives. Empty and shor
 values cannot damage the hidden notice, and overlapping secrets are hidden together.
 Very large output chunks stay within the computer memory limit.
 The assistant still reads the original command results, including long document text.
+Completed commands keep their checked output even when updates arrive out of order.
+Supervisor secrets stay out of the bridge environment. PGP private keys and private-key
+markers split by terminal controls are hidden too.

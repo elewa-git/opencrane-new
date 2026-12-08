@@ -1249,23 +1249,28 @@ secret, password or credential, ignoring empty values. Each command also checks 
 string environment values before output arrives. New or rotated values therefore
 apply to the next command. Short values are still hidden, but cannot change the
 letters in an inserted `[hidden]` marker. Overlapping matches are hidden together.
-Repeated checks keep the notice intact too. The supervisor passes these
-values to the trusted bridge for the same check on native deltas and final output;
-the agent and shell keep their existing separate, limited environments. Literal
+Repeated checks keep the notice intact too. The supervisor keeps its secret values
+in its own filter. The bridge receives only PATH, HOME, GATEWAY, MODEL,
+PROXY_CALLER_TOKEN and POD_UID in its environment. Literal
 secret assignments in a command are checked too, before output arrives. This
 covers unquoted values and quoted values with no shell expansion. The filter does
 not evaluate shell code or discover a value calculated inside a running program.
 Multiline values are
 hidden one non-empty line at a time. Fixed patterns cover OpenAI, Anthropic, Google,
 GitHub, AWS, Slack, Stripe, Groq, Hugging Face, Replicate and Perplexity key prefixes,
-Bearer tokens, JWTs and PEM private-key blocks. A private-key block stays hidden
-until its closing marker, even across chunks or very long lines. Colour codes or
-carriage returns inside a marker cannot expose the block that follows it.
+Bearer tokens, JWTs, PEM private-key blocks and PGP private-key blocks. Each block
+stays hidden until its closing marker, even across chunks or very long lines.
+Colour codes, carriage returns, terminal title controls (OSC), alternate colour
+controls (C1 CSI) and backspaces inside a marker cannot expose the block that
+follows it.
 Unfinished stdout and stderr lines are held separately until a newline. Process closure
-also releases a checked final line. Its frame is sent immediately before native
-command completion. The view keeps these executor snapshots instead of replacing
-them with native final text, which may already have lost a secret’s beginning.
-Commands without an executor snapshot check their final native output instead. Lines over 4,096
+also releases a checked final line. Its frame is sent immediately, but the separate
+pipes can deliver native command completion first. The bridge therefore uses only
+the supervisor's checked snapshots for display, including final snapshots received
+after command completion while the turn still has permission to use local tools.
+It never displays native deltas or aggregated final output.
+The native stream filter, when used separately, keeps its checked output and filter
+state through completion. Lines over 4,096
 UTF-16 code units and lines with binary control characters or invalid UTF-8 are
 replaced. A carriage return inside a line is hidden too; the final carriage return
 in a Windows line ending is allowed. Ordinary completed lines are unchanged. Filtering happens before output

@@ -1,5 +1,4 @@
 import { executorOutput } from './executor-output.ts';
-import { terminalSecretEnvironment } from './terminal-output-filter.ts';
 import { terminalWriter } from './terminal-pipe.ts';
 import { createInterface } from 'node:readline';
 import type { ExecutorOutputBatch } from './terminal-output.ts';
@@ -212,14 +211,14 @@ if (process.argv[2] === 'connect' || process.argv[2] === 'connect-host') {
   function publish(batch: ExecutorOutputBatch, immediate = false) {
     publishOutput?.(batch, immediate);
   }
-  const secretEnvironment = terminalSecretEnvironment(process.env);
   const bridgeEnvironment = {
-    ...secretEnvironment,
     PATH: process.env['PATH'], HOME: '/home/codex', GATEWAY: process.env['GATEWAY'],
     MODEL: process.env['MODEL'] ?? 'stub-model', PROXY_CALLER_TOKEN: caller,
     POD_UID: process.env['POD_UID'],
   };
-  const output = executorOutput(publish, bridgeEnvironment);
+  // Keep supervisor secrets in its filter without giving them to the bridge process.
+  const outputEnvironment = { ...process.env, ...bridgeEnvironment };
+  const output = executorOutput(publish, outputEnvironment);
   const executor = (args: string[]) => createServer(socket => {
     if (!supervisor.admit(socket)) return;
     const child = watch(spawn('/usr/local/bin/tool-user', args, { stdio: ['pipe', 'pipe', 'inherit'] }), false);

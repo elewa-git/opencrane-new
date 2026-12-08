@@ -1,5 +1,10 @@
 export const terminalCommandLimit = 12;
-export type ExecutorCommandOutput = { threadId: string; itemId: string; output: string };
+export type ExecutorCommandOutput = {
+  threadId: string;
+  itemId: string;
+  output: string;
+  complete?: boolean;
+};
 export type ExecutorOutputBatch = { outputs: ExecutorCommandOutput[] };
 
 export function outputTail(output: string): string {
