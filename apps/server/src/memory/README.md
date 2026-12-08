@@ -110,6 +110,8 @@ missing or stale results and checks saved membership before other dependencies.
 Preparation and loading each keep their original access positions and permission decisions.
 Each confirmation reads the latest change number for each access history together.
 It checks membership results first so another failed read cannot hide a saved removal.
+A successful check of the same tool catalogue keeps access valid. A failed check,
+expired catalogue or changed tool rule still refuses the turn, even after a later renewal.
 Loading returns status only. A separate internal consumer receives the selected text once,
 after checking current facts, access and deployment results. It includes changes found
 in the final event reads before delivery. Other conversations can keep

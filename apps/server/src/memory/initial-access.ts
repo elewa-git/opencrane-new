@@ -1,5 +1,5 @@
 import { memberAuthorisation } from '@opencrane/authz';
-import { currentMembership, LoadedMemoryRefused, MemberAccessRefused,
+import { confirmCatalogueRenewal, currentMembership, LoadedMemoryRefused, MemberAccessRefused,
   type memoryRights } from '@opencrane/models';
 import type { MemoryOptions } from './access.ts';
 
@@ -67,7 +67,11 @@ export async function initialMemoryAccess(options: MemoryOptions, requester: str
         positionRead = options.store.head(subject, deadline);
       }
       const position = await positionRead;
-      if (position > head) throw new LoadedMemoryRefused();
+      if (position <= head) continue;
+      if (subject !== 'mcp-memory') throw new LoadedMemoryRefused();
+      const cataloguePosition = { silo: options.silo, subject, before: head,
+        through: position, deadline };
+      await confirmCatalogueRenewal(options.store, cataloguePosition);
     }
     if (performance.now() >= deadline) throw new LoadedMemoryRefused();
   }
