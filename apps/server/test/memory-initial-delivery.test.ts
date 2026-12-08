@@ -9,7 +9,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { grantStream, memberAuthorisation } from '@opencrane/authz';
 import { createEventStore } from '@opencrane/event-store';
 import { authorityFence, history, MemberAccessRefused, memoryRights, parseMemoryRequest,
-  prepareLoadedMemory, requestReservationCents } from '@opencrane/models';
+  prepareLoadedMemory, readToolPolicy, requestReservationCents } from '@opencrane/models';
 import { catalogueEvidence, fixture, reviewCatalogue, toolEvidence } from '@opencrane/models/testing';
 import { computers, groups, memoryKeys, memoryProjection, memoryScopeId } from '@opencrane/projections';
 import { readChatFacts } from '../src/chat/chat-summary.ts';
@@ -1085,6 +1085,147 @@ async function loadsMemoryForFollowUp(reload: boolean) {
 }
 it.each([false, true])('loads personal Memory on the same completed chat with browser reload %s',
   loadsMemoryForFollowUp);
+
+async function fileReply(mime: string, name: string, sequence: number) {
+  const fileId = randomUUID();
+  const upload = { conversationId: 'conversation', fileId, uploadedBy: 'alice', name,
+    size: 5, sha256: 'a'.repeat(64), mime, objectKey: `test/conversation/${fileId}` };
+  await setup.append('conversation-conversation', 'file.uploaded', upload);
+  const message = { conversationId: 'conversation', authorId: 'alice', authorKind: 'human',
+    contentType: 'text', utterance: `Please read ${name}.` };
+  const saved = await setup.append('conversation-conversation', 'message.posted', message);
+  const report = { conversationId: 'conversation', turnId: saved.id, threadId: 'thread',
+    assistantId: 'assistant', sequence, previousSequence: sequence - 1,
+    type: 'agent.turn_started', executionMode: 'restricted' as const };
+  await recordReport(options.store, bridgeContext, report);
+  const input = { ...report, status: 'started' as const };
+  const turn = await turnCommand(options.store, bridgeContext, input);
+  if (!turn) {
+    throw new Error('Missing admitted file turn');
+  }
+  const acknowledgement: Record<string, unknown> = {};
+  function delivered(reply: object) {
+    Object.assign(acknowledgement, reply);
+  }
+  await releaseTurnCredentials(options, bridgeContext, setup.tokens, report,
+    turn, acknowledgement, delivered);
+  const facts = await readChatFacts(options.store, 'test', 'conversation', saved.id);
+  expect(facts.memoryContext?.initialLoaded).toBe(true);
+  expect(acknowledgement).not.toHaveProperty('refused');
+  expect(acknowledgement['initialInput']).toContain(canary);
+  const completed = { conversationId: 'conversation', turnId: saved.id };
+  await setup.append('conversation-conversation', 'agent.turn_completed', completed);
+  const completedTurn = { ...completed, status: 'completed' as const };
+  await turnCommand(options.store, bridgeContext, completedTurn);
+}
+
+async function imageReplyDuringCatalogueRenewal() {
+  await fact();
+  await credentialMessage();
+  const first: Record<string, unknown> = {};
+  await credentials(first);
+  expect(first).not.toHaveProperty('refused');
+  const completed = { conversationId: 'conversation', turnId: 'turn' };
+  await setup.append('conversation-conversation', 'agent.turn_completed', completed);
+  const completedTurn = { ...completed, status: 'completed' as const };
+  await turnCommand(options.store, bridgeContext, completedTurn);
+  await fileReply('application/pdf', 'brief.pdf', 1);
+  await fileReply('text/plain', 'notes.txt', 2);
+
+  const policy = await readToolPolicy(options.store, 'test', 'memory');
+  const renewal = { serverId: 'memory', outcome: 'unchanged',
+    schemaDigest: policy.catalogue!.schemaDigest,
+    checkedAt: new Date().toISOString(), expiresAt: policy.expiresAt! };
+  const append = options.store.append.bind(options.store);
+  let renewed = false;
+  async function renewAfterLoad(command: Parameters<typeof append>[0]) {
+    const result = await append(command);
+    const record = z.object({ data: z.object({ action: z.string().optional() }) });
+    const data = record.parse(command.event).data;
+    if (!renewed && data.action === 'loaded') {
+      renewed = true;
+      await setup.append('mcp-memory', 'mcp.catalogue_checked', renewal);
+    }
+    return result;
+  }
+  vi.spyOn(options.store, 'append').mockImplementation(renewAfterLoad);
+  await fileReply('image/png', 'picture.png', 3);
+  expect(renewed).toBe(true);
+  expect(setup.received()).toBe(0);
+}
+it('loads the PNG reply after PDF and text replies during an unchanged catalogue renewal',
+  imageReplyDuringCatalogueRenewal);
+
+async function catalogueChangeAfterLoad(kind: string) {
+  await fact();
+  const pending = await prepare();
+  const policy = await readToolPolicy(options.store, 'test', 'memory');
+  const renewal = { serverId: 'memory', outcome: 'unchanged',
+    schemaDigest: policy.catalogue!.schemaDigest,
+    checkedAt: new Date().toISOString(), expiresAt: policy.expiresAt! };
+  async function change() {
+    if (kind === 'failed' || kind === 'failed then renewed') {
+      const failure = { serverId: 'memory', outcome: 'failed', checkedAt: renewal.checkedAt };
+      await setup.append('mcp-memory', 'mcp.catalogue_checked', failure);
+    }
+    if (kind === 'expired') {
+      renewal.checkedAt = new Date(Date.now() - 60_000).toISOString();
+      renewal.expiresAt = new Date(Date.now() - 1).toISOString();
+    }
+    if (kind === 'wrong digest') {
+      renewal.schemaDigest = 'f'.repeat(64);
+    }
+    if (kind === 'unpublished') {
+      const unpublished = { serverId: 'memory', unpublishedBy: 'alice' };
+      await setup.append('mcp-memory', 'mcp.server_unpublished', unpublished);
+    }
+    if (kind === 'revoked') {
+      const revoked = { resourceType: 'memory_read', resourceId: scopeId,
+        granteeKind: 'assistant', granteeId: 'assistant', revokedBy: 'alice' };
+      await setup.append(grantStream('memory_read', scopeId), 'grant.revoked', revoked);
+    }
+    if (kind === 'removed') {
+      const removed = { memberId: 'alice', removedBy: 'alice' };
+      await setup.append('member-alice', 'member.removed', removed);
+    }
+    if (kind !== 'failed') {
+      await setup.append('mcp-memory', 'mcp.catalogue_checked', renewal);
+    }
+  }
+  const append = options.store.append.bind(options.store);
+  let changed = false;
+  async function changeAfterLoad(command: Parameters<typeof append>[0]) {
+    const result = await append(command);
+    const record = z.object({ data: z.object({ action: z.string().optional() }) });
+    if (!changed && record.parse(command.event).data.action === 'loaded') {
+      changed = true;
+      await change();
+    }
+    return result;
+  }
+  vi.spyOn(options.store, 'append').mockImplementation(changeAfterLoad);
+  if (kind === 'unchanged') {
+    await expect(pending.load()).resolves.toEqual({ status: 'loaded', dispatch: 'disabled' });
+    const consume = vi.fn();
+    await pending.consume(consume);
+    expect(consume).toHaveBeenCalledExactlyOnceWith(expect.stringContaining(canary));
+  } else {
+    let refusal: string | typeof MemberAccessRefused = 'memory_context_unavailable';
+    if (kind === 'removed') {
+      refusal = MemberAccessRefused;
+    }
+    await expect(pending.load()).rejects.toThrow(refusal);
+    const consume = vi.fn();
+    await expect(pending.consume(consume)).rejects.toThrow(refusal);
+    expect(consume).not.toHaveBeenCalled();
+  }
+  expect(changed).toBe(true);
+  expect((await state())?.initialLoaded).toBe(true);
+}
+it.each(['unchanged', 'failed', 'expired', 'wrong digest', 'unpublished',
+  'revoked', 'removed', 'failed then renewed'])(
+  'checks catalogue renewal and %s access after saving the loaded record',
+  catalogueChangeAfterLoad);
 
 async function admitsCompleteInput() {
   await fact('fact', 'Remember these words. '.repeat(150));
