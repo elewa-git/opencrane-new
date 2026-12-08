@@ -1126,6 +1126,23 @@ function addExpectedDatabaseReplacement(resources) {
     assert.equal(resource.spec.strategy, undefined, name);
     const strategy = { type: 'Recreate' };
     resource.spec.strategy = strategy;
+}
+
+function addExpectedMemoryGeneration(resources) {
+  const server = resources.get('Deployment/server').spec.template.spec;
+  for (const container of server.containers) {
+    if (container.name !== 'server' && container.name !== 'models') {
+      continue;
+    }
+    const setting = { name: 'MEMORY_MCP_GENERATION',
+      valueFrom: { fieldRef: { fieldPath: 'metadata.uid' } } };
+    if (container.name === 'models') {
+      container.env.unshift(setting);
+    } else {
+      function serverPort(setting) { return setting.name === 'PORT'; }
+      const position = container.env.findIndex(serverPort);
+      container.env.splice(position + 1, 0, setting);
+    }
   }
 }
 
@@ -1139,6 +1156,7 @@ async function keepsApprovedStubResources() {
   const baselineResources = unchangedResources(baseline, values.secrets.scanner);
   addExpectedWebStorage(baselineResources);
   addExpectedDatabaseReplacement(baselineResources);
+  addExpectedMemoryGeneration(baselineResources);
   assert.deepEqual(originalResources, baselineResources);
   values.models = { mode: 'stub' };
   assert.equal(renderChart(values).stdout, original.stdout);
@@ -1151,6 +1169,15 @@ function rendersOnboardingAndMemoryStorage() {
   const serverDeployment = resources.get('Deployment/server');
   assert.deepEqual(serverDeployment.spec.strategy, { type: 'Recreate' });
   const server = serverDeployment.spec.template.spec;
+  const memoryGenerations = [];
+  for (const container of server.containers) {
+    if (container.name !== 'server' && container.name !== 'models') continue;
+    function memoryGeneration(setting) { return setting.name === 'MEMORY_MCP_GENERATION'; }
+    const setting = container.env.find(memoryGeneration);
+    assert.deepEqual(setting?.valueFrom, { fieldRef: { fieldPath: 'metadata.uid' } });
+    memoryGenerations.push(setting);
+  }
+  assert.equal(memoryGenerations.length, 2);
   const members = resources.get('Deployment/worker-members').spec.template.spec;
   const dispatcher = resources.get('Deployment/worker-dispatcher').spec.template.spec;
   const projection = members.containers.find(isMemoryProjection);

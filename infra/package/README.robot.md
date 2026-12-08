@@ -268,11 +268,15 @@ storage is content, and the upload command remains the only business write.
 
 ## Survey and Memory keys
 
-Normal installs publish the bundled recall policy through existing MCP events.
-The system review accepts only its exact shipped definition and review details.
+Normal installs publish the bundled Recall, Remember, Correct and Forget policy
+through existing MCP events. The system review accepts only the exact shipped
+definitions and review details.
 No member or assistant gets a grant from installation. Onboarding completion
-saves their personal read grants through `seed-model-grants`. The models process
+saves personal read and write grants through `seed-model-grants`. The models process
 renews the built-in catalogue’s five-minute checks without remote discovery.
+It reaches the Memory server at `MEMORY_MCP_UPSTREAM=127.0.0.1:8080` in the same Pod.
+Both containers receive the Pod uid as `MEMORY_MCP_GENERATION`. A replacement Pod
+gets a new generation; a restarted server also refuses passes issued before it started.
 
 Normal installs create two 1 GiB claims, `personal-secrets` and `memory-secrets`.
 The server uses `PERSONAL_KEY_DIRECTORY=/var/lib/opencrane/personal-secrets/keys`

@@ -112,8 +112,16 @@ async function execute(command, args, options) {
 function execFixture() { throw new Error('Use the asynchronous command fixture'); }
 execFixture[promisify.custom] = execute;
 childProcess.execFile = execFixture;
+let modelMemoryGeneration;
 function spawnFixture(_command, args, options) {
   record(`spawn ${args.join(' ')}`);
+  if (args.includes('apps/server/src/models-main.ts')) {
+    assert.equal(options.env.MEMORY_MCP_UPSTREAM, '127.0.0.1:48000');
+    assert(options.env.TOKEN_SIGNING_KEY_FILE.endsWith('/token-signing-key.pem'));
+    modelMemoryGeneration = options.env.MEMORY_MCP_GENERATION;
+    assert(modelMemoryGeneration);
+    record('memory-route-configured');
+  }
   if (args.includes('dispatcher') || args.includes('memory')) {
     const role = args.includes('dispatcher') ? 'dispatcher' : 'memory';
     const memorySetting = options.env.MEMORY_KEY_DIRECTORY ?? 'absent';
@@ -125,6 +133,7 @@ function spawnFixture(_command, args, options) {
     assert.equal(options.env.DATABASE_URL, 'postgres://fixture.invalid/dispatcher');
   }
   if (args.includes('apps/server/src/main.ts')) {
+    assert.equal(options.env.MEMORY_MCP_GENERATION, modelMemoryGeneration);
     const scannerConfigured = Boolean(options.env.SCANNER_URL && options.env.SCANNER_CA_FILE);
     record(`scanner-configured ${scannerConfigured}`);
   }

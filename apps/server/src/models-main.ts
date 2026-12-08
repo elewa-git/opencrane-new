@@ -1,4 +1,5 @@
 import { modelGatewayRoute } from './models-route.ts';
+import { memoryModelRoute } from './models-memory.ts';
 import { routineLifecycle } from './routine-lifecycle.ts';
 import { bindRoutineBudgetOwner } from './routine-delivery-owner.ts';
 import type { ChildProcess } from 'node:child_process';
@@ -99,6 +100,10 @@ try {
       };
     }
     const mcpRoutes = z.array(mcpDispatchRouteSchema).parse([]);
+    const memoryRoute = memoryModelRoute(process.env);
+    if (memoryRoute) {
+      mcpRoutes.push(memoryRoute);
+    }
     const controlPort = Number(required('MODEL_GATEWAY_CONTROL_PORT'));
     const gatewayBinary = required('AGENTGATEWAY_BINARY');
     async function requireDispatchLeader(deadline?: number) {
@@ -177,7 +182,7 @@ try {
       readinessPort: Number(required('MODEL_READINESS_PORT')),
       decisionUrl: decision.url, egressDecisionUrl: decision.url, issuer: required('TOKEN_ISSUER'),
       ...(process.env['MODEL_UPSTREAM'] ? { upstream: process.env['MODEL_UPSTREAM'] } : {}),
-      mcpRoutes, onChildSpawn: spawned,
+      mcpRoutes, ...(memoryRoute ? { memoryRoute } : {}), onChildSpawn: spawned,
     };
     try {
       gateway = await startGateway(gatewayOptions);

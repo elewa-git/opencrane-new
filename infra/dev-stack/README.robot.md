@@ -89,6 +89,12 @@ installer refuses a runtime Secret prepared by a fleet task.
 
 ## Personal Memory tool stand-in
 
+The source stack gives models and the server the same new `MEMORY_MCP_GENERATION`
+on each startup. Models signs Memory passes with the existing token signing key.
+In a secondary stack, `memory-mcp-proxy` forwards only the two Memory POST paths
+over a socket in the private models folder. The models container reaches this socket
+through the existing socket bridge. The host server stays on loopback.
+
 `memory-tool-model.ts` handles two synthetic browser requests: looking up a walking
 destination with Recall and saving a supplied personal fact with Remember. It reads
 the member identity from the server’s initial Memory block and uses the shared scope

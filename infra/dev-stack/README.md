@@ -18,6 +18,7 @@ gateway's decision.
 This package belongs to infrastructure. Docker Compose runs the local services;
 [infra/devbox](../devbox/README.md) prepares Kubernetes for assistant computers.
 The launcher starts the apps with their service connections and private settings.
+A private socket lets the models container call the host server’s Memory tools.
 [Zitadel](../../GLOSSARY.md#zitadel-sign-in-service) provides test sign-in.
 
 ```mermaid
@@ -25,7 +26,7 @@ flowchart LR
   stack["infra/dev-stack<br/>local OpenCrane"] -->|uses local Kubernetes| devbox["infra/devbox<br/>machine setup"]
   stack -->|starts and checks services| services["NATS, PostgreSQL and OpenFGA<br/>events, tables and permissions"]
   stack -->|starts file services| files["MinIO and ClamAV<br/>files and scanning"]
-  stack -->|starts apps and checks welcome, chat, files, viewing and approvals| apps["Server, website and workers<br/>OpenCrane apps"]
+  stack -->|starts apps and connects personal Memory tools| apps["Server, website and workers<br/>OpenCrane apps"]
   stack -->|prepares test sign-in| zitadel["Zitadel<br/>sign-in service"]
   stack -->|checks tool calls and personal consent through TLS| demo["Demo tool server<br/>synthetic effects"]
   stack -.->|reuses website proxy handling| package

@@ -2210,8 +2210,9 @@ Only small assistant, member, team and grant streams supply these access checks.
 Discovery and listing need the recorded MCP grants and current live audience, but
 do not read facts or require a personal memory grant. Recall checks the selected
 scope's operation grants separately at both gateway and backend admission.
-Remember remains unadvertised and refused, including private calls with plausible
-shared source references. Native turns still receive no memory tools.
+Ordinary personal assistant threads receive the reviewed Recall, Remember, Correct
+and Forget tools. Isolated native descendant callers remain disabled. Shared source
+references do not grant access to personal writes.
 
 The earlier recall-only work was built before the personal command path merged.
 Personal remember now uses that path, as described below. Server-recorded shared-only
