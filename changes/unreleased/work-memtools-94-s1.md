@@ -5,3 +5,6 @@ read and write grants. Calls still check ownership, the signed pass, loaded fact
 current grants and the original access deadline. Shared and routine chats keep
 their existing behaviour.
 The model can finish its reply after Recall while its access check keeps the same limit.
+Remember reuses the grant history from its original write check, so repeated checks
+can finish within the signed pass. Every confirmation still checks live permissions
+and refuses changed access or an expired pass.

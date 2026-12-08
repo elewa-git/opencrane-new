@@ -76,6 +76,7 @@ export async function memoryRights(store: EventStore, binding: Binding,
     await prepareMemoryActivity(store, binding, claims, parsed, deadline);
   if (prepared) await activity.confirm(deadline, false, true);
   const applied = prepared?.applied;
+  const historyForCheck = memoryHistoryReader(store);
   let writeAuthority: Awaited<ReturnType<typeof decisionAuthorityFence>> | undefined;
   let readAuthority: Awaited<ReturnType<typeof decisionAuthorityFence>> | undefined;
   const rights = await check(deadline);
@@ -108,7 +109,7 @@ export async function memoryRights(store: EventStore, binding: Binding,
       deadline: authority.deadline };
     const fresh = Object.assign(confirmAuthority, snapshot);
     // Reuse saved history at this position; still check live permissions and later events.
-    const readHistory = authorityHistoryReader(store, fresh);
+    const readHistory = historyForCheck(authority, fresh);
     fresh.include('mcp-memory');
     const policy = await memoryToolPolicy(store, binding.silo, parsed, checkDeadline);
     if (policy.outcome === 'ask') {
@@ -152,6 +153,22 @@ export async function memoryRights(store: EventStore, binding: Binding,
     await fresh();
     return { scope, contextDigest, contextPosition: fresh.head, canRemember, policy };
   }
+}
+
+function memoryHistoryReader(store: EventStore) {
+  type Authority = Awaited<ReturnType<typeof decisionAuthorityFence>>;
+  type HistoryReader = ReturnType<typeof authorityHistoryReader>;
+  const readers = new WeakMap<Authority, HistoryReader>();
+  function historyForCheck(authority: Authority,
+    fresh: Awaited<ReturnType<typeof authorityFence>>) {
+    let reader = readers.get(authority);
+    if (!reader) {
+      reader = authorityHistoryReader(store, fresh);
+      readers.set(authority, reader);
+    }
+    return reader;
+  }
+  return historyForCheck;
 }
 
 async function confirmReadOnlyMemoryAccess(

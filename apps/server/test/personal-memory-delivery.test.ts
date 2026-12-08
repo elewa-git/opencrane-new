@@ -3,6 +3,7 @@ import { expect, it, vi } from 'vitest';
 import { grantStream } from '@opencrane/authz';
 import { encodeSession } from '@opencrane/auth';
 import { parseMemoryRequest, readToolPolicy } from '@opencrane/models';
+import { memoryWrittenEventSchema } from '@opencrane/events';
 import { memoryScopeId } from '@opencrane/projections';
 import { z } from 'zod';
 import Fastify from 'fastify';
@@ -63,7 +64,8 @@ async function personalToolsSaveToMemory() {
     }
     yield* originalRead(...args);
   }
-  vi.spyOn(test.setup.nats.store, 'readStream').mockImplementation(rejectHistoryInShortCheck);
+  const reads = vi.spyOn(test.setup.nats.store, 'readStream');
+  reads.mockImplementation(rejectHistoryInShortCheck);
   const query = { scopeId, query: 'garden' };
   const recalled = page.parse(await test.native.recall(threadId, query)).result.structuredContent;
   expect(recalled.scopeId).toBe(scopeId);
@@ -87,29 +89,35 @@ async function refusesRestoredWriteGrant() {
   const test = await recallBackend(true, true);
   await test.start();
   memoryClock();
-  const recalled = page.parse(await test.native.recall(threadId, { scopeId }));
+  const query = { scopeId };
+  const reply = await test.native.recall(threadId, query);
+  const recalled = page.parse(reply);
   const args = personalRememberArguments(recalled.result.structuredContent.recallProof,
     'restored-write-grant');
   const originalAppend = test.setup.nats.store.append.bind(test.setup.nats.store);
   let changed = false;
   async function changeBeforeAppend(...parameters: Parameters<typeof originalAppend>) {
-    const event = parameters[0].event;
-    if (event.type === 'memory.written' && event.principal?.kind === 'agent') {
+    const written = memoryWrittenEventSchema.safeParse(parameters[0].event);
+    if (written.success && written.data.principal?.kind === 'agent') {
       changed = true;
       const subject = grantStream('memory_write', scopeId);
       const grant = { resourceType: 'memory_write', resourceId: scopeId,
         granteeKind: 'assistant', granteeId: 'assistant' };
-      await test.setup.append(subject, 'grant.revoked', { ...grant, revokedBy: 'alice' });
-      await test.setup.append(subject, 'grant.given', { ...grant, grantedBy: 'alice' });
+      const revocation = { ...grant, revokedBy: 'alice' };
+      const restoration = { ...grant, grantedBy: 'alice' };
+      await test.setup.append(subject, 'grant.revoked', revocation);
+      await test.setup.append(subject, 'grant.given', restoration);
     }
     return originalAppend(...parameters);
   }
-  vi.spyOn(test.setup.nats.store, 'append').mockImplementation(changeBeforeAppend);
+  const appends = vi.spyOn(test.setup.nats.store, 'append');
+  appends.mockImplementation(changeBeforeAppend);
   const before = await test.setup.nats.store.head(`scope-${scopeId}`);
   const response = await test.native.call(threadId, 'remember', args);
   expect(changed).toBe(true);
   expect(response).not.toHaveProperty('result.structuredContent');
-  expect(await test.setup.nats.store.head(`scope-${scopeId}`)).toBe(before);
+  const after = await test.setup.nats.store.head(`scope-${scopeId}`);
+  expect(after).toBe(before);
 }
 
 it('refuses Remember when its write grant is removed and restored before the append',

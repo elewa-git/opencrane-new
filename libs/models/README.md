@@ -26,7 +26,7 @@ flowchart LR
   computer["apps/computer<br/>assistant computers"] -.-> models
   models <-->|AI, tool and web checks and refusals| gateway["agentgateway<br/>AI gateway"]
   models -.->|checks personal sign-in and passes| auth["libs/auth and libs/authz<br/>passes and permissions"]
-  models -.->|checks Memory tools and saves access choices| store["libs/event-store<br/>saved event log"]
+  models -.->|reads Memory grants and saves access choices| store["libs/event-store<br/>saved event log"]
   models -.->|reads spending and decision records| projections["libs/projections<br/>read tables"]
 ```
 
@@ -90,6 +90,8 @@ decline with a reason. These commands save events without granting tool access.
    own personal assistant permission to read and change that member’s Memory. Shared assistants,
    other members and admins receive none of that access. The library checks the facts loaded by each turn.
    A correction, expiry or loss of access prevents a later call using those facts.
+   A write reads its original grant history once. Each confirmation still checks live
+   permissions, later access changes and the original time limit.
 
 ## How to run or test it
 
