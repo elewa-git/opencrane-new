@@ -5,6 +5,7 @@ import { randomUUID } from 'node:crypto';
 import { initialMemoryInput } from '../../computer/test/server.ts';
 import { turnMemoryPreview } from '../src/memory/turn-preview.ts';
 import { z } from 'zod';
+import { memoryContextRecordedEventSchema } from '@opencrane/events';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { grantStream, memberAuthorisation } from '@opencrane/authz';
 import { createEventStore } from '@opencrane/event-store';
@@ -1091,6 +1092,9 @@ async function fileReply(mime: string, name: string, sequence: number) {
   const upload = { conversationId: 'conversation', fileId, uploadedBy: 'alice', name,
     size: 5, sha256: 'a'.repeat(64), mime, objectKey: `test/conversation/${fileId}` };
   await setup.append('conversation-conversation', 'file.uploaded', upload);
+  const delivery = { conversationId: 'conversation', fileId, computerId: 'computer',
+    sha256: upload.sha256 };
+  await setup.append('conversation-conversation', 'file.delivered', delivery);
   const message = { conversationId: 'conversation', authorId: 'alice', authorKind: 'human',
     contentType: 'text', utterance: `Please read ${name}.` };
   const saved = await setup.append('conversation-conversation', 'message.posted', message);
@@ -1113,6 +1117,7 @@ async function fileReply(mime: string, name: string, sequence: number) {
   expect(facts.memoryContext?.initialLoaded).toBe(true);
   expect(acknowledgement).not.toHaveProperty('refused');
   expect(acknowledgement['initialInput']).toContain(canary);
+  expect(acknowledgement['initialInput']).toContain(name);
   const completed = { conversationId: 'conversation', turnId: saved.id };
   await setup.append('conversation-conversation', 'agent.turn_completed', completed);
   const completedTurn = { ...completed, status: 'completed' as const };
@@ -1140,9 +1145,8 @@ async function imageReplyDuringCatalogueRenewal() {
   let renewed = false;
   async function renewAfterLoad(command: Parameters<typeof append>[0]) {
     const result = await append(command);
-    const record = z.object({ data: z.object({ action: z.string().optional() }) });
-    const data = record.parse(command.event).data;
-    if (!renewed && data.action === 'loaded') {
+    const record = memoryContextRecordedEventSchema.safeParse(command.event);
+    if (!renewed && record.success && record.data.data.action === 'loaded') {
       renewed = true;
       await setup.append('mcp-memory', 'mcp.catalogue_checked', renewal);
     }
@@ -1165,7 +1169,8 @@ async function catalogueChangeAfterLoad(kind: string) {
     checkedAt: new Date().toISOString(), expiresAt: policy.expiresAt! };
   async function change() {
     if (kind === 'failed' || kind === 'failed then renewed') {
-      const failure = { serverId: 'memory', outcome: 'failed', checkedAt: renewal.checkedAt };
+      const failure = { serverId: 'memory', outcome: 'failed', checkedAt: renewal.checkedAt,
+        reason: 'unavailable' };
       await setup.append('mcp-memory', 'mcp.catalogue_checked', failure);
     }
     if (kind === 'expired') {
@@ -1196,8 +1201,8 @@ async function catalogueChangeAfterLoad(kind: string) {
   let changed = false;
   async function changeAfterLoad(command: Parameters<typeof append>[0]) {
     const result = await append(command);
-    const record = z.object({ data: z.object({ action: z.string().optional() }) });
-    if (!changed && record.parse(command.event).data.action === 'loaded') {
+    const record = memoryContextRecordedEventSchema.safeParse(command.event);
+    if (!changed && record.success && record.data.data.action === 'loaded') {
       changed = true;
       await change();
     }
@@ -1226,6 +1231,61 @@ it.each(['unchanged', 'failed', 'expired', 'wrong digest', 'unpublished',
   'revoked', 'removed', 'failed then renewed'])(
   'checks catalogue renewal and %s access after saving the loaded record',
   catalogueChangeAfterLoad);
+
+async function renewalDuringInitialBoundary(boundary: string) {
+  await fact();
+  const policy = await readToolPolicy(options.store, 'test', 'memory');
+  const renewal = { serverId: 'memory', outcome: 'unchanged',
+    schemaDigest: policy.catalogue!.schemaDigest,
+    checkedAt: new Date().toISOString(), expiresAt: policy.expiresAt! };
+  let renewed = false;
+  async function renew() {
+    if (renewed) return;
+    renewed = true;
+    await setup.append('mcp-memory', 'mcp.catalogue_checked', renewal);
+  }
+  if (boundary === 'preparation') {
+    const append = options.store.append.bind(options.store);
+    async function renewAfterPreparation(command: Parameters<typeof append>[0]) {
+      const result = await append(command);
+      const record = memoryContextRecordedEventSchema.safeParse(command.event);
+      if (record.success && record.data.data.action === 'prepared') {
+        await renew();
+      }
+      return result;
+    }
+    vi.spyOn(options.store, 'append').mockImplementation(renewAfterPreparation);
+  }
+  const pending = await prepare();
+  await pending.load();
+  if (boundary === 'release') {
+    keys.observe(renew);
+  }
+  const consume = vi.fn();
+  await pending.consume(consume);
+  expect(renewed).toBe(true);
+  expect(consume).toHaveBeenCalledExactlyOnceWith(expect.stringContaining(canary));
+}
+it.each(['preparation', 'release'])(
+  'validates unchanged catalogue renewal during initial %s', renewalDuringInitialBoundary);
+
+async function failedCatalogueCannotRestoreSnapshot() {
+  const access = await initialMemoryAccess(options, 'alice', performance.now() + 10_000);
+  access.include('mcp-memory');
+  const policy = await readToolPolicy(options.store, 'test', 'memory');
+  const checkedAt = new Date().toISOString();
+  const failure = { serverId: 'memory', outcome: 'failed', checkedAt, reason: 'unavailable' };
+  await setup.append('mcp-memory', 'mcp.catalogue_checked', failure);
+  const renewal = { serverId: 'memory', outcome: 'unchanged',
+    schemaDigest: policy.catalogue!.schemaDigest, checkedAt, expiresAt: policy.expiresAt! };
+  await setup.append('mcp-memory', 'mcp.catalogue_checked', renewal);
+  const current = await readToolPolicy(options.store, 'test', 'memory');
+  expect(current.published).toBe(true);
+  expect(current.policyRevision).toBeGreaterThan(policy.policyRevision);
+  await expect(access.confirm()).rejects.toThrow('Authority changed');
+}
+it('refuses an older access decision after a failed catalogue check is renewed',
+  failedCatalogueCannotRestoreSnapshot);
 
 async function admitsCompleteInput() {
   await fact('fact', 'Remember these words. '.repeat(150));
