@@ -1,20 +1,17 @@
 # Chat
 
-The [qualified start contract](README.robot.md) explains initial personal memory delivery.
-Renewing a pass for an already started turn checks access and loaded memory again.
-For a numbered start, the server also requires a saved record that initial memory loaded.
-A start report alone is not enough. Renewal does not repeat recall discovery or resend
-the initial memory. Correct, Forget, removal and Stop still refuse renewal.
+Personal chats with Memory on offer the reviewed Recall, Remember, Correct and Forget
+tools on the member’s own assistant thread. Recall finds saved facts and records which
+ones the assistant loaded before returning their text. Remember saves a personal fact;
+Correct replaces one and Forget hides one. Every call checks the signed pass, current
+grants, the member’s own assistant and any facts already loaded by the turn.
+Other reviewed tools can share the same bounded list.
 
-The recall preparation helper checks a saved private turn before offering its tool list.
-It checks the computer's discovery receipt once, then repeats access, policy and deployment
-checks. It refuses invalidated or ended memory, changed loaded facts and a caller that
-closed while those checks waited. It checks saved references without decrypting facts.
-For an offered recall catalogue, the bridge waits for discovery before releasing private
-input or a pass. It repeats the checks before and after signing that pass. A lost reply
-ends the attempt without resending it. Qualified personal turns can offer reviewed Recall,
-Remember, Correct and Forget. The [chat contracts](README.robot.md) record the limits. Recall returns
-stored facts through the gateway after saving their loaded references. Deployment checks remain unfinished.
+The [chat contracts](README.robot.md) explain initial personal loading and pass renewal.
+Renewal checks access and loaded facts again without resending initial input. Correct,
+Forget, removal and Stop can refuse renewal. The older isolated-thread Recall helper
+keeps its own discovery receipt and deployment checks; ordinary personal threads do not
+use that exchange.
 
 This folder handles conversations between people and with assistants. It saves messages, sends assistant work to the right computer and returns replies and live updates while checking who may read each chat.
 Personal messages require a completed welcome. An unfinished member gets a plain

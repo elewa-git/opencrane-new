@@ -18,7 +18,7 @@ async function requestMemoryPreparation(claims: Identity, raw: string,
   sign: ((claims: Record<string, unknown>, expiresAt: number) => Promise<string>) | undefined) {
   const parsed = parseMemoryRequest(raw, headers);
   const input = parsed.input;
-  if (!input || input.operation === 'remember') {
+  if (!input) {
     return undefined;
   }
   function matches(route: NonNullable<McpDispatchOptions['routes']>[number]) {

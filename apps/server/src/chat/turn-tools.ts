@@ -6,8 +6,8 @@ import { createLogger } from '@opencrane/observability';
 import { losslessJson } from '@opencrane/events/lossless-json';
 import type { privateCallers } from '@opencrane/models';
 import { memoryScopeId } from '@opencrane/projections';
-import { correctTool, forgetTool, recallTool, rememberTool,
-  serverInfo as memoryServerInfo } from '../memory/mcp.ts';
+import { correctTool, forgetTool, memoryRecallTool as recallTool, rememberTool,
+  memoryServerInfo, personalMemoryTools } from '@opencrane/events/memory-recall';
 import { personalRecallQualified } from './recall-qualification.ts';
 
 const maximumToolBytes = 48 * 1024;
@@ -71,15 +71,20 @@ export interface TurnDelivery {
 
 const logger = createLogger('bridge');
 
-export async function buildTurnTools(input: TurnToolInput): Promise<TurnToolServer[]> {
-  return assembleTurnTools(input);
+export async function buildTurnTools(
+  input: TurnToolInput,
+  personalMemory = false,
+): Promise<TurnToolServer[]> {
+  const definitions = personalMemory ? personalMemoryTools
+    : undefined;
+  return assembleTurnTools(input, definitions);
 }
 
 // Offer definitions before a native thread exists; discovery still needs saved admission.
 export function buildRecallOffer(input: TurnToolInput) {
   const memory = { serverId: 'memory' };
   const restricted = { ...input, rows: [memory], approvalWaiting: false };
-  return assembleTurnTools(restricted, [recallTool, rememberTool, correctTool, forgetTool]);
+  return assembleTurnTools(restricted, personalMemoryTools);
 }
 
 type PersonalMemoryInput = Omit<TurnToolInput, 'rows' | 'approvalWaiting'> & {
@@ -156,7 +161,7 @@ export async function buildPrivateTurnForgetTools(input: QualifiedPrivateMemoryI
 }
 
 export async function buildPrivateTurnMemoryTools(input: QualifiedPrivateMemoryInput) {
-  return buildPrivateMemoryTools(input, [recallTool, rememberTool, correctTool, forgetTool]);
+  return buildPrivateMemoryTools(input, personalMemoryTools);
 }
 
 async function buildPrivateMemoryTools(input: QualifiedPrivateMemoryInput,
@@ -268,10 +273,12 @@ async function assembleTurnTools(input: TurnToolInput, memoryTools?: readonly Me
 
 async function prepareTurnTool(input: TurnToolInput, row: TurnToolInput['rows'][number],
   memoryTools: readonly MemoryTool[] | undefined) {
-  // Keep ordinary turns separate from the restricted memory catalogue.
+  // Offer Memory only when this turn requested its fixed catalogue.
   if (row.serverId === 'memory' && !memoryTools) return { omitted: false };
   let state = await input.readServer(row.serverId, input.requesterId);
-  if (state && memoryTools) state = memoryToolsOnly(state, memoryTools);
+  if (state && row.serverId === 'memory' && memoryTools) {
+    state = memoryToolsOnly(state, memoryTools);
+  }
   if (!state || !isAvailableServer(state)) return { omitted: false };
   if (!hasComputerCompatibleFields(state)) return { omitted: true };
   const selected = reviewedDefinitions(state, input.approvalWaiting === true);

@@ -26,7 +26,7 @@ flowchart LR
   computer["apps/computer<br/>assistant computers"] -.-> models
   models <-->|AI, tool and web checks and refusals| gateway["agentgateway<br/>AI gateway"]
   models -.->|checks personal sign-in and passes| auth["libs/auth and libs/authz<br/>passes and permissions"]
-  models -.->|saves provider choices, tool rules and personal Memory grants| store["libs/event-store<br/>saved event log"]
+  models -.->|saves provider choices, tool rules and personal Memory read and write grants| store["libs/event-store<br/>saved event log"]
   models -.->|reads spending and decision records| projections["libs/projections<br/>read tables"]
 ```
 
@@ -48,7 +48,7 @@ flowchart LR
 - Check access to saved memory and refuse calls that rely on facts no longer usable.
 - Prepare gateway settings while unchanged tool checks run, and check that the running
   gateway has accepted them.
-- Record ownership, model grants and personal Memory grants, and provide safe account records.
+- Record ownership, model grants and personal Memory read and write grants, and provide safe account records.
   Ownership setup rereads the owners if another event arrives before the first
   ownership record is saved. This covers both development startup and token claims.
 - Check private image scan results and support cleanup of stored credentials.

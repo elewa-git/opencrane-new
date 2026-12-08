@@ -1,6 +1,7 @@
 import { memoryKeys } from '@opencrane/projections';
 import { randomUUID } from 'node:crypto';
-import { history, memoryReferences, memoryRights, prepareMemoryReads, type MemoryContext, type parseMemoryRequest }
+import { history, memoryReferences, memoryRights, prepareMemoryReads, prepareLoadedMemory,
+  type MemoryContext, type parseMemoryRequest }
   from '@opencrane/models';
 import type { MemoryOptions } from './access.ts';
 
@@ -18,11 +19,19 @@ function binding(context: MemoryContext) {
 async function load(options: MemoryOptions, context: MemoryContext,
   parsed: ReturnType<typeof parseMemoryRequest>, secret: string) {
   const input = parsed.input;
-  if (!input || input.operation === 'remember' || context.silo !== options.silo) {
+  if (!input || context.silo !== options.silo) {
     throw new Error('Memory preparation refused');
   }
   const evidence = await readRecallContext(options, context, true);
   const access = await prepareMemoryReads(options.store, options.binding, context, parsed);
+  if (input.operation === 'remember') {
+    let memory: Awaited<ReturnType<typeof prepareLoadedMemory>> | undefined;
+    if (evidence.chat.memoryContext?.initialLoaded) {
+      memory = await prepareLoadedMemory(options.store, options.binding, context,
+        access.activity.conversation, performance.now() + 10_000);
+    }
+    return { operation: 'remember' as const, evidence, access, memory };
+  }
   if (input.operation !== 'recall') {
     const rows = await readScope(options, input.scopeId);
     // Keep event data only. Check permissions afresh when the signed change arrives.

@@ -41,7 +41,8 @@ flowchart LR
 - Prepare test sign-in and a free stand-in AI provider that answers the new message,
   even when the turn also contains earlier exchanges.
 - Preserve private survey and Memory keys across restarts.
-- Publish the built-in Memory recall policy before the apps accept personal chats.
+- Publish the built-in personal Memory tool policy before the apps accept personal chats.
+- Drive the Recall and Remember examples through real tool calls with the free model.
 - Apply safe background subscription changes while services are stopped.
 - Run browser journeys for chat links, files and viewing, and keep screenshots and measurements.
   The free file-sharing example creates a slide deck and checks sharing a file on request.
@@ -72,7 +73,7 @@ Not built yet:
    Each copy has its own ports, data and private keys. Cleanup removes only that copy.
 
 1. **A fresh stack starts.** Startup prepares services, sign-in and the free AI
-   provider and the built-in Memory recall policy, then starts the apps.
+   provider and the built-in personal Memory tool policy, then starts the apps.
    It waits for competing writes while it sets
    up ownership, then checks owner permissions and website readiness before
    running the core browser journey by default. The chat check gives the assistant

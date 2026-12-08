@@ -87,6 +87,21 @@ marker, including an empty marker, before Helm. A marked installer refuses ordin
 provider mode and passes the marker directly to the models container. An unmarked
 installer refuses a runtime Secret prepared by a fleet task.
 
+## Personal Memory tool stand-in
+
+`memory-tool-model.ts` handles two synthetic browser requests: looking up a walking
+destination with Recall and saving a supplied personal fact with Remember. It reads
+the member identity from the server’s initial Memory block and uses the shared scope
+id helper. It invokes the offered tool through the same deferred-tool helper as the
+demo journey. It does not invent a tool result. Remember carries the returned Recall
+proof and every returned fact reference. An unconfirmed call is never sent again.
+Other model prompts retain their existing behaviour. This checks tool delivery and
+persistence, rather than a real model’s judgement.
+
+```sh
+nice -n 10 node --experimental-strip-types --test infra/dev-stack/memory-tool-model.test.ts
+```
+
 ## Assistant file sharing
 
 `file-sharing-model.ts` supplies deterministic file examples to the free model.
@@ -912,12 +927,12 @@ therefore use the same revision keys and permanent deletion markers.
 
 Startup calls `installMemoryPolicy` after event stream setup and before starting
 workers. It uses the same installer as the package. The installer saves the bundled
-recall policy through events, resumes unfinished setup and preserves later Block
+personal Memory tool policy through events, resumes unfinished setup and preserves later Block
 and unpublish choices. A failed installation stops startup.
 
 The core journey completes the member's survey, persona approval and welcome before
 its first personal chat. It waits for that member's and their own assistant's
-`mcp_server/memory` and personal `memory_read` grants to reach OpenFGA.
+`mcp_server/memory` and personal `memory_read` and `memory_write` grants to reach OpenFGA.
 The normal welcome handler saves those grants; stack setup grants no Memory access.
 
 Caller-supplied paths must match these fixed locations and already exist. Startup
@@ -927,7 +942,8 @@ It preserves encrypted survey values, revision keys and destroyed-key refusal.
 Models receives only its listed files, provider credentials
 and working directory; it cannot mount either private directory through their parent.
 The secondary stub's match-count credential lives in `models/model-managed-stub`.
-Computers receive neither private directory. Native memory remains disabled.
+Computers receive neither private key directory. Personal chats call Memory through
+the gateway and its signed passes. Shared and routine chats keep their existing rules.
 
 Before bootstrap or join, startup uses the same subscription list as the dispatcher.
 On repeat starts it stops every process with a saved PID record, previews

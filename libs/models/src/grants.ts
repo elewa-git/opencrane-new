@@ -190,6 +190,7 @@ async function seedPersonalMemory(store: EventStore, trigger: EventEnvelope) {
   const resources = [
     { resourceType: 'mcp_server', resourceId: 'memory' },
     { resourceType: 'memory_read', resourceId: memoryScopeId(trigger.silo, 'person', memberId) },
+    { resourceType: 'memory_write', resourceId: memoryScopeId(trigger.silo, 'person', memberId) },
   ];
   const member = { granteeId: memberId, granteeKind: 'member' };
   const assistantId = personalAssistantId(trigger.silo, memberId);

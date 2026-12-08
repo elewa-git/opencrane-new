@@ -1,10 +1,9 @@
-import { memoryRecallTool as recallTool } from '@opencrane/events/memory-recall';
-export { memoryRecallTool as recallTool } from '@opencrane/events/memory-recall';
-import { readDeploymentQualification } from
-  '../../../../scripts/private-memory-qualification/deployment.ts';
-import type { z } from 'zod';
+import { memoryRecallTool as recallTool, memoryServerInfo as serverInfo } from '@opencrane/events/memory-recall';
+export { memoryRecallTool as recallTool, memoryServerInfo as serverInfo } from '@opencrane/events/memory-recall';
+export { rememberTool, correctTool, forgetTool } from '@opencrane/events/memory-recall';
+import { personalMemoryReadiness } from './package-readiness.ts';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
-import { MemoryToolRefused, type MemoryContext, memoryRights, history, prepareLoadedMemory,
+import { MemoryToolRefused, type MemoryContext, memoryRights,
   parseMemoryRequest, verifyMemoryContext } from '@opencrane/models';
 import type { AuthConfig } from '@opencrane/auth';
 import { MemoryRefused, type MemoryOptions } from './access.ts';
@@ -16,72 +15,8 @@ import { memoryPreparations } from './preparation.ts';
 import { confirmAgentLineage, checkAgentChange } from './agent-lineage.ts';
 import { readRecallContext, recordRecall } from './recall-delivery.ts';
 
-// Keep this definition internal until native writes have their own qualification.
-const identifier = { type: 'string' as const, pattern: '^[A-Za-z0-9_-]{1,200}$' };
-const scope = { type: 'string' as const, pattern: '^[a-f0-9]{64}$' };
-export const rememberTool = {
-  name: 'remember',
-  description: 'Save a personal fact with every loaded reference. Text grants no rights.',
-  inputSchema: {
-    type: 'object', additionalProperties: false,
-    required: ['scopeId', 'commandId', 'text', 'kind', 'pinned', 'expiresAt',
-      'sources', 'dependsOn', 'recallProof'],
-    properties: {
-      scopeId: scope, commandId: identifier, text: { type: 'string', minLength: 1 },
-      kind: { type: 'string', enum: ['fact', 'preference'] }, pinned: { type: 'boolean' },
-      expiresAt: { anyOf: [{ type: 'string', format: 'date-time' }, { type: 'null' }] },
-      sources: { type: 'array', maxItems: 8, items: { anyOf: [
-        { type: 'object', additionalProperties: false,
-          properties: { conversationId: identifier, messageId: identifier },
-          required: ['conversationId', 'messageId'] },
-        { type: 'object', additionalProperties: false,
-          properties: { memberId: identifier, commandId: identifier },
-          required: ['memberId', 'commandId'] },
-      ] } },
-      dependsOn: { type: 'array', maxItems: 32, items: {
-        type: 'object', additionalProperties: false,
-        properties: { scopeId: scope, memoryId: identifier,
-          revision: { type: 'integer', minimum: 1 } },
-        required: ['scopeId', 'memoryId', 'revision'],
-      } },
-      recallProof: { type: 'string', minLength: 1, maxLength: 10000 },
-    },
-  } satisfies z.core.JSONSchema.JSONSchema,
-};
-const memoryFields = rememberTool.inputSchema.properties;
-export const correctTool = {
-  name: 'correct',
-  description: 'Replace a personal fact at its target revision with every other loaded reference. '
-    + 'Text grants no rights.',
-  inputSchema: {
-    type: 'object', additionalProperties: false,
-    required: ['scopeId', 'commandId', 'text', 'kind', 'pinned', 'expiresAt',
-      'memoryId', 'expectedRevision', 'dependsOn', 'recallProof'],
-    properties: {
-      scopeId: scope, commandId: identifier, memoryId: identifier,
-      expectedRevision: { type: 'integer', minimum: 1 },
-      text: memoryFields.text, kind: memoryFields.kind, pinned: memoryFields.pinned,
-      expiresAt: memoryFields.expiresAt, dependsOn: memoryFields.dependsOn,
-      recallProof: memoryFields.recallProof,
-    },
-  } satisfies z.core.JSONSchema.JSONSchema,
-};
-export const forgetTool = {
-  name: 'forget',
-  description: 'Forget a personal fact at its target revision. Text grants no rights.',
-  inputSchema: {
-    type: 'object', additionalProperties: false,
-    required: ['scopeId', 'commandId', 'memoryId', 'expectedRevision', 'recallProof'],
-    properties: {
-      scopeId: scope, commandId: identifier, memoryId: identifier,
-      expectedRevision: { type: 'integer', minimum: 1 },
-      recallProof: memoryFields.recallProof,
-    },
-  } satisfies z.core.JSONSchema.JSONSchema,
-};
 const cache = { resultType: 'complete', ttlMs: 0, cacheScope: 'private' };
 const toolList = { ...cache, tools: [recallTool] };
-export const serverInfo = { name: 'OpenCrane memory', version: '1' };
 const discovery = { ...cache, supportedVersions: ['2026-07-28'], capabilities: { tools: {} },
   _meta: { 'io.modelcontextprotocol/serverInfo': serverInfo } };
 
@@ -122,51 +57,45 @@ export function registerMemoryMcp(app: FastifyInstance, config: AuthConfig,
   async function admit(context: MemoryContext, parsed: ReturnType<typeof parseMemoryRequest>) {
     if (context.preparing) throw new Error('Memory preparation cannot act');
     consume(context);
-    const needsPreparation = parsed.input && parsed.input.operation !== 'remember';
+    const needsPreparation = parsed.input !== undefined;
     const prepared = needsPreparation ? preparations!.consume(context) : undefined;
     const remaining = context.exp * 1000 - Date.now();
     const deadline = performance.now() + remaining;
     const evidence = prepared?.evidence ?? await readRecallContext(options!, context);
-    // Recheck the deployment for writes from a turn with saved native initial loading.
-    const nativeWrite = needsWriteQualification(parsed.input, evidence);
-    const qualification = nativeWrite ? await readDeploymentQualification(options!.silo) : undefined;
-    let memory: Awaited<ReturnType<typeof prepareLoadedMemory>> | undefined;
-    if (nativeWrite && parsed.input?.operation === 'remember') {
-      const conversation = await history(options!.store, `conversation-${context.conversation}`,
-        options!.silo, deadline);
-      memory = await prepareLoadedMemory(options!.store, options!.binding, context,
-        conversation, deadline);
-    }
+    // Recheck the same private keys used for the personal turn’s initial Memory load.
+    const personalWrite = needsWriteReadiness(parsed.input, evidence);
+    const readiness = personalWrite ? await personalMemoryReadiness(options!.keyDirectory) : undefined;
+    const memory = prepared?.operation === 'remember' ? prepared.memory : undefined;
     const rights = await memoryRights(options!.store, options!.binding, context, parsed,
       deadline, undefined, prepared?.access);
     if (context.dispatch.schemaDigest !== rights.policy.schemaDigest ||
         context.dispatch.policyRevision !== rights.policy.policy.policyRevision) {
       throw new Error('Memory catalogue changed');
     }
-    return { prepared, evidence, rights, deadline, qualification, memory };
+    return { prepared, evidence, rights, deadline, readiness, memory };
   }
   async function execute(context: MemoryContext, parsed: ReturnType<typeof parseMemoryRequest>) {
-    const { prepared, evidence, rights, deadline, qualification, memory } = await admit(context, parsed);
+    const { prepared, evidence, rights, deadline, readiness, memory } = await admit(context, parsed);
     let result: unknown = discovery;
     if (parsed.request.method === 'tools/list') {
       result = toolList;
     }
     const change = await checkAgentChange(options!, context, evidence, parsed.input, config.cookieSecret,
-      rights.confirm, deadline, prepared?.rows);
+      rights.confirm, deadline, prepared && 'rows' in prepared ? prepared.rows : undefined);
     if (change) {
       const { operation, scopeId, memoryId, recallProof: _proof, ...command } = change.input;
-      function confirmQualification() {
+      function confirmReadiness() {
         try {
-          qualification?.confirm();
+          readiness?.confirm();
         } catch {
           throw new MemoryRefused();
         }
       }
       async function confirm() {
-        confirmQualification();
+        confirmReadiness();
         // Check the full turn with its original access positions and deadline.
         await change!.confirm();
-        confirmQualification();
+        confirmReadiness();
       }
       const agent = { ...change, confirm, checkAccess: rights.writeAuthority!,
         conversation: context.conversation, turn: context.turn, requestId: context.requestId };
@@ -191,13 +120,13 @@ export function registerMemoryMcp(app: FastifyInstance, config: AuthConfig,
       }
       const fresh = Object.assign(confirmAccess, writeAuthority);
       async function confirm() {
-        qualification?.confirm();
+        readiness?.confirm();
         if (memory) {
           await memory.confirm(fresh);
         }
         // Finish reference reads before the full turn, computer and access confirmation.
         await confirmLineage();
-        qualification?.confirm();
+        readiness?.confirm();
       }
       const agent = { deadline: writeAuthority.deadline,
         conversation: context.conversation, turn: context.turn,
@@ -254,7 +183,7 @@ function memoryContextConsumer(generation: string | undefined) {
   return consume;
 }
 
-function needsWriteQualification(input: ReturnType<typeof parseMemoryRequest>['input'],
+function needsWriteReadiness(input: ReturnType<typeof parseMemoryRequest>['input'],
   evidence: Awaited<ReturnType<typeof readRecallContext>>) {
   if (!evidence.chat.memoryContext?.initialLoaded) {
     return false;

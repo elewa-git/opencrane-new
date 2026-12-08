@@ -1,5 +1,11 @@
 # Projections
 
+## Memory installation reviews
+
+The bundled four-tool Memory catalogue accepts an installation review only for the
+exact definitions, review details and Allow choices. Older Recall-only installation
+events remain valid for replay. Other system principals cannot review tools.
+
 ## Personal tool choices
 
 `personalToolPermissions` stores `permission.tool_mode_set` in
@@ -788,8 +794,9 @@ Rebuild uses the event time and needs no key or model call.
 
 Discovery always sets `reviewed: false`. Only `mcp.server_reviewed` can mark review.
 Tool reviews need a matching human principal. The installation system principal
-can review only the bundled `memory/server` recall definition, with its exact
-review details, no account and Allow mode. It cannot review another tool or server.
+can review only the bundled `memory/server` Memory definitions, with their exact
+review details, no account and Allow modes. Older Recall-only events remain readable.
+It cannot review an unrelated tool or server.
 Its choices must match saved definition and review digests. Replay applies Block immediately;
 widening a mode clears publication. Unchanged catalogue checks keep `policyRevision` stable.
 A review can change none to personal and name `identityTool`. The named tool must be

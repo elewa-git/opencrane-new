@@ -1,6 +1,7 @@
 // Dev-stack qualification only: this process never contacts an external provider.
 import { appendFileSync, readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
+import type { memoryToolReply } from './memory-tool-model.ts';
 import type { stageBModelCall } from './stage-b-model.ts';
 import { createHash, randomUUID } from 'node:crypto';
 import { setTimeout as delay } from 'node:timers/promises';
@@ -210,6 +211,20 @@ const server = createServer((req, res) => {
     const replyTexts = toolReplies.map(outputText);
     const output = replyTexts.join('\n');
     const customOutput = replies.some(isCustomOutput);
+    const memoryInput = { prompt, input: JSON.stringify(input[user]?.content ?? ''), output };
+    // Decode the message blocks before reading the initial Memory JSON.
+    const memoryText = input[user]?.content;
+    if (Array.isArray(memoryText)) {
+      const texts = memoryText.map(messageText);
+      memoryInput.input = texts.join('\n');
+    } else if (typeof memoryText === 'string') {
+      memoryInput.input = memoryText;
+    }
+    let memoryReply: ReturnType<typeof memoryToolReply>;
+    if (/Please use (Recall|Remember)/u.test(prompt)) {
+      const memoryModel = await import('./memory-tool-model.ts');
+      memoryReply = memoryModel.memoryToolReply(memoryInput);
+    }
     const proxyProofCall = process.env['MODEL_STUB_PROXY_HOLD'] === '1' &&
       prompt.includes('PROXY_PROOF') && !output;
     const path = /\/workspace\/uploads\/[\w/-]+\/project\.pdf\.md/u.exec(prompt)?.[0];
@@ -230,6 +245,7 @@ const server = createServer((req, res) => {
     const id = `resp_${randomUUID()}`, message = `msg_${randomUUID()}`;
     const emit = (event: { type: string; [name: string]: unknown }) => res.write(`event: ${event.type}\ndata: ${JSON.stringify(event)}\n\n`);
     emit({ type: 'response.created', response: { id } });
+    if (memoryReply?.text) answer = memoryReply.text;
     let demoCall: ReturnType<typeof stageBModelCall>;
     if (prompt.includes('STAGE_B_READ') || prompt.includes('STAGE_B_WRITE')) {
       // Keep ordinary replies usable in the single-file wake Pod fixture.
@@ -237,7 +253,9 @@ const server = createServer((req, res) => {
       demoCall = stageBModelCall(body);
       answer = stageBModelAnswer(body) ?? answer;
     }
-    if (fileExample?.call) {
+    if (memoryReply?.call) {
+      emit({ type: 'response.output_item.done', item: memoryReply.call });
+    } else if (fileExample?.call) {
       emit({ type: 'response.output_item.done', item: fileExample.call });
     } else if (demoCall) {
       emit({ type: 'response.output_item.done', item: demoCall });
@@ -253,7 +271,7 @@ const server = createServer((req, res) => {
     } else {
       emit({ type: 'response.output_item.added', item: { id: message, type: 'message', role: 'assistant', content: [] } });
       let replyChunks = ['Hello ', 'from your ', 'computer.'];
-      if (pdf || fileExample || prompt.includes('STAGE_B_')) replyChunks = [answer];
+      if (pdf || fileExample || memoryReply || prompt.includes('STAGE_B_')) replyChunks = [answer];
       for (const delta of replyChunks) {
         emit({ type: 'response.output_text.delta', delta });
         let delayMs = 500;
@@ -268,3 +286,10 @@ const server = createServer((req, res) => {
 });
 server.listen(Number(process.env['MODEL_STUB_PORT'] ?? process.env['STUB_PORT'] ?? 43003), process.env['MODEL_STUB_HOST'] ?? '127.0.0.1', () => { const address = server.address(); if (address && typeof address !== 'string') console.log(`Stub ready ${address.port}`); });
 for (const signal of ['SIGTERM', 'SIGINT']) process.once(signal, () => { server.closeAllConnections(); server.close(); });
+
+function messageText(value: unknown): string {
+  if (value && typeof value === 'object' && 'text' in value && typeof value.text === 'string') {
+    return value.text;
+  }
+  return '';
+}

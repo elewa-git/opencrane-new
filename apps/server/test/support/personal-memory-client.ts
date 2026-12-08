@@ -40,16 +40,17 @@ export function personalMemoryClient(native: Native, runtime: Runtime) {
     if (method === 'thread/loaded/list') return { data: [] };
     return { turn: { id: 'native-personal-turn' } };
   }
-  function call(thread: string, name: string, args: object,
-    headers: Record<string, string> = {}, callId = randomUUID()) {
-    const metadata = { threadId: thread, callId,
+  function call(...parameters: Parameters<Native['call']>) {
+    const [thread, name, args, headers = {}, callId = randomUUID(), identity = {}] = parameters;
+    const metadata = { threadId: identity.threadId ?? thread, callId,
       'io.modelcontextprotocol/clientCapabilities': {},
       'io.modelcontextprotocol/protocolVersion': '2026-07-28' };
     const params = { name, arguments: args, _meta: metadata };
-    return request('tools/call', params, { ...headers, 'mcp-name': name });
+    return request('tools/call', params, { ...headers, 'mcp-name': name,
+      authorization: `Bearer ${identity.caller ?? runtime.caller}` });
   }
   function recall(thread: string, args: object, headers: Record<string, string> = {},
-    callId = randomUUID()) {
+    callId: string = randomUUID()) {
     return call(thread, 'recall', args, headers, callId);
   }
   async function waitForTurnStarts(expected: number) {

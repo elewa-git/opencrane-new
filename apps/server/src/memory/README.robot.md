@@ -39,7 +39,9 @@ records the two evidence commands and their checks. The
 [delivery contract](../../../../docs/process/p4-15-pr5f/README.robot.md) describes the
 one-use internal consumer, current-reference checks and complete input limits.
 
-Initial loading imports the deployment-owned collector reader. It accepts no caller evidence.
+Personal initial loading and tool writes check the existing private Memory key directory.
+They accept no caller evidence. The older isolated Recall helper still imports the
+deployment-owned collector reader.
 The collector contract defines the fixed files, current measurements and required complete
 qualifications. Each command captures saved membership first and keeps one command-local
 permission decision with its original access positions. MemberAccessRefused takes precedence

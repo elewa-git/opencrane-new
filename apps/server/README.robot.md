@@ -6627,13 +6627,16 @@ Only the requester's own person scope is accepted. Both requester and assistant
 need current MCP-use grants. One exact definition and matching reviewed zero-cent
 Allow policy are required. Changed definitions, duplicates, Ask and Block refuse.
 
-The internal helper has no production caller. It reuses `personalRecallQualified`
+The isolated-turn helper stays separate from ordinary personal tool lists.
+It reuses `personalRecallQualified`
 before and after catalogue and permission reads. Passing privacy evidence must
 match the current source, image and host. Missing, failed, mismatched or changed
 evidence leaves out remember. This evidence permits definition preparation only;
 recall qualification cannot approve writes. The qualified recall helper still
-returns recall alone, ordinary assembly excludes memory, and public MCP discovery
-still lists recall alone. Native memory admission and image approval are unchanged.
+retains its isolated-thread checks. Ordinary personal Memory turns offer the exact
+reviewed Recall, Remember, Correct and Forget definitions. Public MCP discovery still
+lists Recall alone. Personal writes use the private-key readiness check already used
+for initial loading. The gateway retains its signed pass and one-use history checks.
 
 The definition describes the existing strict `parseMemoryRequest` remember input.
 The parser still enforces UTF-8 text and request byte limits. `remember` and the

@@ -1,3 +1,4 @@
+import { chmodSync } from 'node:fs';
 import { grantStream } from '@opencrane/authz';
 import { losslessJson } from '@opencrane/events/lossless-json';
 import { rememberTool } from '../src/memory/mcp.ts';
@@ -106,14 +107,14 @@ async function lostRememberReply() {
 it('reads original Remember status after an uncertain append without resubmitting',
   lostRememberReply, 120_000);
 
-const refusals = ['qualification', 'ask', 'block', 'removal', 'grant', 'scope',
+const refusals = ['key readiness', 'ask', 'block', 'removal', 'grant', 'scope',
   'ended', 'lineage', 'replacement'] as const;
 async function refusesRemember(reason: typeof refusals[number]) {
   const test = await recallBackend(true);
   await test.start();
   const args = await rememberInput(test);
-  if (reason === 'qualification') {
-    test.deployment.remove();
+  if (reason === 'key readiness') {
+    chmodSync(test.memory.keyDirectory, 0o755);
   }
   if (reason === 'ended') {
     test.native.callers.remove(test.turnId);
@@ -251,7 +252,7 @@ it.each(['stop', 'replacement'] as const)(
   'saves no Remember when %s is saved before the final append check',
   refusesWithdrawalAtAppend, 120_000);
 
-async function withdrawsBeforeRelease(reason: 'qualification' | 'reference') {
+async function withdrawsBeforeRelease(reason: 'key readiness' | 'reference') {
   const test = await recallBackend(true);
   await test.start();
   const args = await rememberInput(test);
@@ -259,8 +260,8 @@ async function withdrawsBeforeRelease(reason: 'qualification' | 'reference') {
   async function withdraw(command: Parameters<typeof append>[0]) {
     const saved = await append(command);
     if (memoryWrittenEventSchema.safeParse(command.event).success) {
-      if (reason === 'qualification') {
-        test.deployment.remove();
+      if (reason === 'key readiness') {
+        chmodSync(test.memory.keyDirectory, 0o755);
       } else {
         const data = { schemaVersion: 1, scopeId, scopeKind: 'person', ownerId: 'alice',
           memoryId: 'garden', expectedRevision: 1, revision: 2 };
@@ -277,7 +278,7 @@ async function withdrawsBeforeRelease(reason: 'qualification' | 'reference') {
   const expectedStatus = { outcome: 'saved' };
   expect(status).toMatchObject(expectedStatus);
 }
-it.each(['qualification', 'reference'] as const)(
+it.each(['key readiness', 'reference'] as const)(
   'withholds the Remember receipt if %s changes while saving', withdrawsBeforeRelease, 120_000);
 
 async function isolatesRememberSessions() {

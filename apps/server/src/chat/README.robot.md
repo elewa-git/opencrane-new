@@ -41,6 +41,11 @@ command id and returns its position with `projection.content: applying`.
 `private-session.ts` shares its assistant schema and payer comparison.
 `report-memory.ts` uses the same session settings before report text is hashed or saved.
 Personal Memory replies, command results and checked files use the ordinary saved report path.
+`bridge-conversation.ts` offers the fixed Recall, Remember, Correct and Forget definitions
+from the reviewed, free Allow policy on personal Memory turns. It shares the ordinary
+tool-list size limit with other reviewed tools. Memory-free, shared and routine turns
+keep their existing offers. Ordinary personal threads do not start the isolated Recall
+discovery exchange. The gateway checks the signed turn and saved grants on every call.
 Turn frames use the assistant kind checked from its creation event before choosing
 attachments. The open-conversation read does not supply that kind. Personal Memory
 turns keep the current message's checked attachments; shared assistants still receive none.

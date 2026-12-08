@@ -40,14 +40,15 @@ export async function recallBackend(remember = false, personal = false) {
   const projection = memoryProjection(projectionOptions);
   await setup.runner.initialise(projection);
   await governRecall(setup, remember);
-  async function write(memoryId: string, text = factText, pinned = false) {
-    const identity = { silo: 'test', scopeId, scopeKind: 'person' as const,
-      ownerId: 'alice', memoryId, revision: 1 };
+  async function write(memoryId: string, text = factText, pinned = false, ownerId = 'alice') {
+    const factScopeId = memoryScopeId('test', 'person', ownerId);
+    const identity = { silo: 'test', scopeId: factScopeId, scopeKind: 'person' as const,
+      ownerId, memoryId, revision: 1 };
     keys.provision(identity);
-    const data = { schemaVersion: 1, scopeId, scopeKind: 'person', ownerId: 'alice',
+    const data = { schemaVersion: 1, scopeId: factScopeId, scopeKind: 'person', ownerId,
       memoryId, revision: 1, kind: 'fact', pinned,
       expiresAt: null, sources: [], dependsOn: [], ...keys.encrypt(identity, text) };
-    await setup.append(`scope-${scopeId}`, 'memory.written', data);
+    await setup.append(`scope-${factScopeId}`, 'memory.written', data);
   }
   await write('garden');
   await setup.runner.run(projection);

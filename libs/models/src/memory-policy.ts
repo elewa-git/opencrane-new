@@ -1,5 +1,5 @@
 import { readFirstEvent, type EventStore } from '@opencrane/event-store';
-import { isMemoryPolicyInstallation, memoryPolicyLocator, memoryRecallCatalogue } from '@opencrane/events/memory-recall';
+import { isMemoryPolicyInstallation, memoryPolicyLocator, personalMemoryCatalogue } from '@opencrane/events/memory-recall';
 import { mcpServerRegisteredDataSchema } from '@opencrane/events';
 import { toolReviewDigest } from '@opencrane/events/mcp-catalogue';
 import { sha256HexOfJson } from '@opencrane/events/digest';
@@ -42,7 +42,7 @@ export async function installMemoryPolicy(store: EventStore, silo: string) {
         .includes(latest.event.type)) {
     return;
   }
-  const catalogue = memoryRecallCatalogue();
+  const catalogue = personalMemoryCatalogue();
   if (!policy.catalogue) {
     policy = await appendMemoryPolicy(store, silo, 'mcp.server_discovered',
       catalogue, policy.sequence);
@@ -55,12 +55,14 @@ export async function installMemoryPolicy(store: EventStore, silo: string) {
       policy = await appendMemoryPolicy(store, silo, 'mcp.catalogue_checked',
         renewal, policy.sequence);
     }
-    const tool = catalogue.tools[0]!;
-    const choice = { name: tool.name, revision: tool.revision,
-      reviewDigest: toolReviewDigest(tool), mode: 'allow' };
+    function allowedTool(tool: typeof catalogue.tools[number]) {
+      return { name: tool.name, revision: tool.revision,
+        reviewDigest: toolReviewDigest(tool), mode: 'allow' };
+    }
+    const choices = catalogue.tools.map(allowedTool);
     const review = { serverId: 'memory', connectionId: 'server', accountMode: 'none',
       catalogueDigest: catalogue.schemaDigest, policyRevision: policy.policyRevision,
-      reviewedBy: 'installation', tools: [choice] };
+      reviewedBy: 'installation', tools: choices };
     policy = await appendMemoryPolicy(store, silo, 'mcp.server_reviewed',
       review, policy.sequence);
   }

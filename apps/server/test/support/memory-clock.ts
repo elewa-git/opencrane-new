@@ -49,3 +49,13 @@ export function memoryClock() {
   onTestFinished(restore);
   return { advance, resume, restore };
 }
+
+// Keep fixture admission separate from the call whose deadline a test checks.
+export async function startMemoryFixture<Result>(start: () => Promise<Result>): Promise<Result> {
+  const clock = memoryClock();
+  try {
+    return await start();
+  } finally {
+    clock.restore();
+  }
+}

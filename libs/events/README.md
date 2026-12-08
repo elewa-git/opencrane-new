@@ -36,7 +36,7 @@ flowchart LR
 - Reject unknown event types and badly formed records.
 - Keep older records readable during [replay](../../GLOSSARY.md#replay).
 - Name the background jobs that follow each kind of saved change.
-- Share the built-in Memory recall definition used by installation and the server.
+- Share the built-in Memory tool definitions used by installation and the server.
 - Rebuild routine definitions and preview their scheduled dates without starting work.
 - Derive session settings and tool choices from saved facts.
 - Bound conversation prose to text PostgreSQL can store, keep memory and personal answers encrypted, and exclude credentials.
