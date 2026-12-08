@@ -2,8 +2,11 @@ import { onTestFinished, vi } from 'vitest';
 import { decodeJwt } from 'jose';
 import * as context from '../../../../libs/models/src/memory-context.ts';
 
+let clockActive = false;
+
 // Control elapsed time without delaying service replies on the shared test host.
 export function memoryClock() {
+  clockActive = true;
   let monotonic = performance.now();
   const realPerformanceNow = performance.now.bind(performance);
   const realDateNow = Date.now.bind(Date);
@@ -41,6 +44,7 @@ export function memoryClock() {
       return;
     }
     restored = true;
+    clockActive = false;
     contexts.mockRestore();
     times.mockRestore();
     dates.mockRestore();
@@ -53,7 +57,7 @@ export function memoryClock() {
 // Keep fixture admission separate from the call whose deadline a test checks.
 export async function startMemoryFixture<Result>(start: () => Promise<Result>): Promise<Result> {
   // Reuse the current clock so a second admission cannot replace its own time source.
-  if (vi.isMockFunction(performance.now)) {
+  if (clockActive) {
     return start();
   }
   const clock = memoryClock();
