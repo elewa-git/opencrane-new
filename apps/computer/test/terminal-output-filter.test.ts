@@ -575,3 +575,27 @@ function preservesHiddenMarkersOnRepeatedChecks(early: boolean) {
 it.each([true, false])(
   'keeps hidden markers intact through cached and repeated executor checks (early: %s)',
   preservesHiddenMarkersOnRepeatedChecks);
+
+function recognisesPrivateMarkersWithControls(control: string) {
+  const filter = terminalOutputFilter(emptyEnvironment);
+  const text = `-----BEGIN PRI${control}VATE KEY-----\ndummy-private-body\n`
+    + '-----END PRIVATE KEY-----\nordinary\n';
+  let output = '';
+  for (const character of text) {
+    output += filter.append(character);
+  }
+  output += filter.append('', true);
+  expect(output).not.toContain('dummy-private-body');
+  expect(output).toContain('ordinary\n');
+}
+const markerControls = ['\u001b]0;title\u0007', '\u001b]0;title\u001b\\',
+  '\u009b31m', '\u0008'];
+it.each(markerControls)('recognises a private-key marker split by control text %j',
+  recognisesPrivateMarkersWithControls);
+
+function recognisesPgpPrivateKey() {
+  const text = '-----BEGIN PGP PRIVATE KEY BLOCK-----\ndummy-private-body\n'
+    + '-----END PGP PRIVATE KEY BLOCK-----\nordinary\n';
+  expect(maskTerminalOutput(text, emptyEnvironment)).toBe('[hidden]\n[hidden]\n[hidden]\nordinary\n');
+}
+it('hides PGP private-key blocks through their closing marker', recognisesPgpPrivateKey);
