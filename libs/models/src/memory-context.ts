@@ -76,7 +76,7 @@ export async function memoryRights(store: EventStore, binding: Binding,
     await prepareMemoryActivity(store, binding, claims, parsed, deadline);
   if (prepared) await activity.confirm(deadline, false, true);
   const applied = prepared?.applied;
-  const historyForCheck = memoryHistoryReader(store);
+  const historyForCheck = memoryHistoryReader(store, parsed.input?.operation);
   let writeAuthority: Awaited<ReturnType<typeof decisionAuthorityFence>> | undefined;
   let readAuthority: Awaited<ReturnType<typeof decisionAuthorityFence>> | undefined;
   const rights = await check(deadline);
@@ -108,7 +108,7 @@ export async function memoryRights(store: EventStore, binding: Binding,
     const snapshot = { include, head: authority.head,
       deadline: authority.deadline };
     const fresh = Object.assign(confirmAuthority, snapshot);
-    // Reuse grant history at this position; still check live permissions and later events.
+    // Reuse Remember history at this position; still check permissions and later events.
     const readHistory = historyForCheck(authority, fresh);
     fresh.include('mcp-memory');
     const policy = await memoryToolPolicy(store, binding.silo, parsed, checkDeadline);
@@ -155,26 +155,21 @@ export async function memoryRights(store: EventStore, binding: Binding,
   }
 }
 
-function memoryHistoryReader(store: EventStore) {
+function memoryHistoryReader(store: EventStore, operation: MemoryContext['operation'] | undefined) {
   type Authority = Awaited<ReturnType<typeof decisionAuthorityFence>>;
   type HistoryReader = ReturnType<typeof authorityHistoryReader>;
   const readers = new WeakMap<Authority, HistoryReader>();
   function historyForCheck(authority: Authority,
     fresh: Awaited<ReturnType<typeof authorityFence>>) {
+    if (operation !== 'remember') {
+      return authorityHistoryReader(store, fresh);
+    }
     let reader = readers.get(authority);
     if (!reader) {
       reader = authorityHistoryReader(store, fresh);
       readers.set(authority, reader);
     }
-    const grantHistory = reader;
-    const currentHistory = authorityHistoryReader(store, fresh);
-    function readHistory(subject: string) {
-      if (subject.startsWith('grant-')) {
-        return grantHistory(subject);
-      }
-      return currentHistory(subject);
-    }
-    return readHistory;
+    return reader;
   }
   return historyForCheck;
 }
