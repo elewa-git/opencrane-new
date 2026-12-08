@@ -95,7 +95,11 @@ async function memoryScenario() {
 }
 
 async function memoryGrantees(setup: MemoryScenario) {
-  const rows = await history(setup.nats.store, setup.subject, 'test');
+  const scopeId = memoryScopeId('test', 'person', 'alice');
+  const writeSubject = grantStream('memory_write', scopeId);
+  const readRows = await history(setup.nats.store, setup.subject, 'test');
+  const rows = await history(setup.nats.store, writeSubject, 'test');
+  expect(rows).toHaveLength(readRows.length);
   const grantees = [];
   for (const row of rows) grantees.push(row.event.data);
   return grantees;

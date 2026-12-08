@@ -19,7 +19,12 @@ async function publishesOnce() {
       'mcp.server_reviewed', 'mcp.server_published']);
     const policy = await readToolPolicy(nats.store, 'test', 'memory');
     expect(policy).toMatchObject({ published: true, accountMode: 'none',
-      tools: [{ name: 'recall', reviewed: true, mode: 'allow', costCents: 0 }] });
+      tools: [
+        { name: 'recall', reviewed: true, mode: 'allow', costCents: 0 },
+        { name: 'remember', reviewed: true, mode: 'allow', costCents: 0 },
+        { name: 'correct', reviewed: true, mode: 'allow', costCents: 0 },
+        { name: 'forget', reviewed: true, mode: 'allow', costCents: 0 },
+      ] });
     expect(await history(nats.store, 'grant-*', 'test')).toEqual([]);
     const cold = await createEventStore(nats.connection);
     expect(await readToolPolicy(cold, 'test', 'memory')).toEqual(policy);
@@ -30,7 +35,7 @@ async function publishesOnce() {
     await nats.close();
   }
 }
-it('publishes only recall at installation and replays without granting anyone access', publishesOnce);
+it('publishes the four personal Memory tools at installation and replays without granting anyone access', publishesOnce);
 
 async function resumesInstallation() {
   const nats = await natsFixture();
