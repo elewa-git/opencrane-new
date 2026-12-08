@@ -3,6 +3,7 @@ import './stack-entry.ts';
 import { fleetProviderRefusal, requireAutomatedJourney, requireFleetStandInProvider,
   runsCoreAtStartup } from './journey-guard.ts';
 import { issueMinioLease } from './minio-tokens.ts';
+import { memoryGatewayGeneration } from './memory-generation.ts';
 import { Client } from 'minio';
 import { execFile, spawn } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
@@ -435,7 +436,8 @@ function prefixed(values: Record<string, string>, prefix: string) {
 }
 
 async function prepareMemoryGateway(serverPort: string): Promise<Record<string, string>> {
-  const memory = { MEMORY_MCP_GENERATION: randomUUID(),
+  const generation = await memoryGatewayGeneration(directory);
+  const memory = { MEMORY_MCP_GENERATION: generation,
     MEMORY_MCP_UPSTREAM: `127.0.0.1:${serverPort}`,
     TOKEN_SIGNING_KEY_FILE: `${directory}/token-signing-key.pem` };
   if (!secondary) {

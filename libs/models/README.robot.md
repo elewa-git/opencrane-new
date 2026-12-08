@@ -752,8 +752,10 @@ Ordinary MCP decisions keep the original two-second deadline from request start.
 They read the indexed conversation records before taking the access snapshot, then
 check only later activity and the small access streams. They do not restart the clock
 after history. The gateway keeps its original two-second authorisation timeout.
-Managed-model and memory preparation retain main's separate deadlines, including
-the fifteen-second memory gateway wait.
+Managed-model and Memory preparation keep their separate deadlines. Their gateway
+transport allows fifteen seconds for the existing ten-second history preparation
+and the later two-second access check. This transport wait does not extend access
+or the lifetime of a signed Memory pass. Legacy model calls keep their earlier wait.
 
 `test/decision-fence.test.ts` keeps its refusal and money assertions unchanged.
 It checks history plus access exceeding two seconds, and a late decision after the
