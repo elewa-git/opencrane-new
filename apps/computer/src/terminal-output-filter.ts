@@ -181,6 +181,10 @@ class TerminalOutputFilter {
       }
       return true;
     }
+    return this.startMarkerControl(character);
+  }
+
+  private startMarkerControl(character: string): boolean {
     if (character === '\u001b') {
       this.markerState = 'escape';
       return true;
