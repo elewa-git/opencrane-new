@@ -47,6 +47,30 @@ this journey was claimed or started. Slot 2, the live pilot, was not used.
 This attempt is NOT RUN at both widths. There are no screenshots or startup
 logs because this journey did not start. Real provider spend: 0 cents.
 
+## Run 3
+
+On 8 December, I waited three hours for the two earlier journeys and the load
+rule. Journey #88 finished during the wait. At 16:19 UTC, slot 1 was free and
+the one-minute load had stayed below 8 for more than three minutes. I claimed
+slot 1 and started a fresh stack with the free stand-in provider. The owner
+bootstrap, provider setup and website readiness passed. Startup then failed in
+its built-in chat browser check, before the stack became ready and before the
+model-access steps began.
+
+The failing step was `browserChatJourney` in `browser-chat.ts`. It timed out
+after 30 seconds waiting for `.caret` to appear after sending the startup chat
+message. Browser transport reported no errors. The saved failure screenshot
+shows the agent still working and the text “Folding…” when the check timed out.
+This is a product chat response failure during startup qualification, so I
+stopped without retrying or starting the model-access journey.
+
+The [startup chat failure screenshot](startup-chat-failure.png) shows the failed
+step. Sanitised startup and service logs are kept in the private task receipt as `failure.log`,
+`last-error.log`, `qualification-failure.log` and the service `*.log` files.
+Slot 1 was stopped after those files and the screenshot were saved. The live
+pilot was not used. The free stand-in made no real provider calls; spend was
+0 cents. The requested admin and member journey remains NOT RUN at both widths.
+
 ## Run 2
 
 On 8 December, the one-minute load stayed below 8 for more than three minutes
