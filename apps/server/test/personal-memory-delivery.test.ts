@@ -30,18 +30,32 @@ const content = z.object({ scopeId: z.string(), facts: z.array(fact), recallProo
 const result = z.object({ structuredContent: content });
 const page = z.object({ result });
 
+function personalRememberArguments(recallProof: string, commandId: string) {
+  const dependsOn = [{ scopeId, memoryId: 'garden', revision: 1 }];
+  return { scopeId, commandId, text: 'I prefer the summer garden.',
+    kind: 'fact', pinned: false, expiresAt: null, sources: [], dependsOn, recallProof };
+}
+
 async function personalToolsSaveToMemory() {
   const test = await recallBackend(true, true);
   test.deployment.remove();
   await test.start();
   let remembering = false;
   let fullScopeReadAfterAdmission = false;
+  let writeGrantReads = 0;
+  const writeGrantSubject = grantStream('memory_write', scopeId);
   const originalRead = test.setup.nats.store.readStream.bind(test.setup.nats.store);
   async function* rejectHistoryInShortCheck(...args: Parameters<typeof originalRead>) {
     const [subject, from = 1, deadline] = args;
     if (remembering && test.wire.executing && subject === `scope-${scopeId}` && from === 1) {
       fullScopeReadAfterAdmission = true;
       throw new Error('Personal Remember read full scope history after admission');
+    }
+    if (remembering && test.wire.executing && subject === writeGrantSubject && from === 1) {
+      writeGrantReads += 1;
+      if (writeGrantReads > 1) {
+        throw new Error('Personal Remember reread its original write grant history');
+      }
     }
     if (subject === 'conversation-chat' && from === 1 && deadline !== undefined
       && deadline - performance.now() <= 2000) {
@@ -54,14 +68,12 @@ async function personalToolsSaveToMemory() {
   const recalled = page.parse(await test.native.recall(threadId, query)).result.structuredContent;
   expect(recalled.scopeId).toBe(scopeId);
   expect(recalled.facts).toEqual([expect.objectContaining({ text: factText })]);
-  const dependsOn = [{ scopeId, memoryId: 'garden', revision: 1 }];
-  const args = { scopeId, commandId: 'personal-remember', text: 'I prefer the summer garden.',
-    kind: 'fact', pinned: false, expiresAt: null, sources: [], dependsOn,
-    recallProof: recalled.recallProof };
+  const args = personalRememberArguments(recalled.recallProof, 'personal-remember');
   remembering = true;
   const saved = await test.native.call(threadId, 'remember', args);
   remembering = false;
   expect(fullScopeReadAfterAdmission).toBe(false);
+  expect(writeGrantReads).toBe(1);
   expect(saved).toMatchObject({ result: { structuredContent: { outcome: 'saved', scopeId } } });
   await test.setup.runner.run(test.projection);
   const visible = await memoryScreenFacts(test);
@@ -70,6 +82,38 @@ async function personalToolsSaveToMemory() {
 
 it('offers personal Recall and Remember and saves a fact visible through the Memory screen API',
   personalToolsSaveToMemory, 120_000);
+
+async function refusesRestoredWriteGrant() {
+  const test = await recallBackend(true, true);
+  await test.start();
+  memoryClock();
+  const recalled = page.parse(await test.native.recall(threadId, { scopeId }));
+  const args = personalRememberArguments(recalled.result.structuredContent.recallProof,
+    'restored-write-grant');
+  const originalAppend = test.setup.nats.store.append.bind(test.setup.nats.store);
+  let changed = false;
+  async function changeBeforeAppend(...parameters: Parameters<typeof originalAppend>) {
+    const event = parameters[0].event;
+    if (event.type === 'memory.written' && event.principal?.kind === 'agent') {
+      changed = true;
+      const subject = grantStream('memory_write', scopeId);
+      const grant = { resourceType: 'memory_write', resourceId: scopeId,
+        granteeKind: 'assistant', granteeId: 'assistant' };
+      await test.setup.append(subject, 'grant.revoked', { ...grant, revokedBy: 'alice' });
+      await test.setup.append(subject, 'grant.given', { ...grant, grantedBy: 'alice' });
+    }
+    return originalAppend(...parameters);
+  }
+  vi.spyOn(test.setup.nats.store, 'append').mockImplementation(changeBeforeAppend);
+  const before = await test.setup.nats.store.head(`scope-${scopeId}`);
+  const response = await test.native.call(threadId, 'remember', args);
+  expect(changed).toBe(true);
+  expect(response).not.toHaveProperty('result.structuredContent');
+  expect(await test.setup.nats.store.head(`scope-${scopeId}`)).toBe(before);
+}
+
+it('refuses Remember when its write grant is removed and restored before the append',
+  refusesRestoredWriteGrant, 120_000);
 
 async function refusesOtherPerson(operation: 'recall' | 'remember') {
   const test = await recallBackend(true, true);
