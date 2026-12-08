@@ -26,7 +26,7 @@ flowchart LR
   computer["apps/computer<br/>assistant computers"] -.-> models
   models <-->|AI, tool and web checks and refusals| gateway["agentgateway<br/>AI gateway"]
   models -.->|checks personal sign-in and passes| auth["libs/auth and libs/authz<br/>passes and permissions"]
-  models -.->|saves provider choices, tool rules and personal Memory read and write grants| store["libs/event-store<br/>saved event log"]
+  models -.->|checks Memory tools and saves access choices| store["libs/event-store<br/>saved event log"]
   models -.->|reads spending and decision records| projections["libs/projections<br/>read tables"]
 ```
 
@@ -46,6 +46,7 @@ flowchart LR
 - Check tool rules, approvals and the current reviewed tool list before sending a call.
 - Check selected personal accounts and record credential releases before tool calls.
 - Check access to saved memory and refuse calls that rely on facts no longer usable.
+- Check the member’s Recall, Remember, Correct and Forget calls in personal chats.
 - Prepare gateway settings while unchanged tool checks run, and check that the running
   gateway has accepted them.
 - Record ownership, model grants and personal Memory read and write grants, and provide safe account records.
@@ -58,7 +59,6 @@ Not built yet:
 - Run automatic routines or native child tasks.
 - Use company accounts in live tool calls or refresh and reconnect personal accounts in the website.
 - Start hosted tool images or wake private tool instances.
-- Deliver private memory tools in live turns or let assistants correct or forget facts.
 - Stop running computers when a spending limit is exhausted.
 
 Members can ask for add-ons. Owners and admins can link a reviewed tool or
@@ -87,7 +87,7 @@ decline with a reason. These commands save events without granting tool access.
    which assistants may use it. Each call checks access again before releasing its key;
    revoking the account prevents later releases.
 6. **An assistant uses saved memory.** Completing onboarding gives the member and their
-   own personal assistant permission to read that member’s Memory. Shared assistants,
+   own personal assistant permission to read and change that member’s Memory. Shared assistants,
    other members and admins receive none of that access. The library checks the facts loaded by each turn.
    A correction, expiry or loss of access prevents a later call using those facts.
 

@@ -49,9 +49,10 @@ Permission replay consumes the saved grants and creates no new ones.
 `installMemoryPolicy` saves registration, discovery, review and publication for
 the bundled Recall, Remember, Correct and Forget definitions. Installation grants
 nobody access by itself. Only these exact definitions and review details accept
-the installation system principal. Older Recall-only events remain replayable. The catalogue watcher renews its five-minute checks from the bundled
-definition, without a network request. Installation can resume after interruption
-and keeps later Block and unpublish choices.
+the installation system principal. Older Recall-only events remain replayable.
+Installation upgrades untouched Recall-only defaults once. It can resume after
+interruption and keeps later Block and unpublish choices. The catalogue watcher
+renews its five-minute checks from the bundled definitions without a network request.
 
 ## Original Ask call status
 

@@ -65,9 +65,17 @@ async function resumesInstallation() {
 it('resumes the saved installation after an interrupted append', resumesInstallation);
 
 async function retainsAdminChoice(type: string) {
+  return keepsAdminChoice(type, false);
+}
+
+async function keepsAdminChoice(type: string, recallOnly: boolean) {
   const nats = await natsFixture();
   try {
-    await installMemoryPolicy(nats.store, 'test');
+    if (recallOnly) {
+      await recallOnlyInstallation(nats.store);
+    } else {
+      await installMemoryPolicy(nats.store, 'test');
+    }
     const policy = await readToolPolicy(nats.store, 'test', 'memory');
     let data: object = { serverId: 'memory', unpublishedBy: 'admin' };
     if (type === 'mcp.tool_mode_set') {
@@ -138,7 +146,7 @@ async function refusesSystemReview(change: string) {
 it.each(['principal', 'source', 'tool details'])(
   'refuses an installation review with substituted %s', refusesSystemReview);
 
-async function oldInstallation(store: Parameters<typeof installMemoryPolicy>[0]) {
+async function recallOnlyInstallation(store: Parameters<typeof installMemoryPolicy>[0]) {
   const catalogue = memoryRecallCatalogue();
   const tool = catalogue.tools[0]!;
   const choices = [{ name: tool.name, revision: tool.revision,
@@ -169,7 +177,7 @@ async function oldInstallation(store: Parameters<typeof installMemoryPolicy>[0])
 async function upgradesUntouchedRecallInstallation() {
   const nats = await natsFixture();
   try {
-    await oldInstallation(nats.store);
+    await recallOnlyInstallation(nats.store);
     await installMemoryPolicy(nats.store, 'test');
     const policy = await readToolPolicy(nats.store, 'test', 'memory');
     function toolName(tool: typeof policy.tools[number]) { return tool.name; }
@@ -184,3 +192,10 @@ async function upgradesUntouchedRecallInstallation() {
 }
 
 it('upgrades an untouched installed Recall policy once', upgradesUntouchedRecallInstallation);
+
+async function keepsOldAdminChoice(type: string) {
+  return keepsAdminChoice(type, true);
+}
+
+it.each(['mcp.tool_mode_set', 'mcp.server_unpublished'])(
+  'keeps a later admin choice on an older install: %s', keepsOldAdminChoice);

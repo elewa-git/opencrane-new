@@ -1,5 +1,6 @@
 import { readFirstEvent, type EventStore } from '@opencrane/event-store';
-import { isMemoryPolicyInstallation, memoryPolicyLocator, personalMemoryCatalogue } from '@opencrane/events/memory-recall';
+import { isMemoryPolicyInstallation, memoryPolicyLocator, memoryRecallCatalogue,
+  personalMemoryCatalogue } from '@opencrane/events/memory-recall';
 import { mcpServerRegisteredDataSchema } from '@opencrane/events';
 import { toolReviewDigest } from '@opencrane/events/mcp-catalogue';
 import { sha256HexOfJson } from '@opencrane/events/digest';
@@ -35,15 +36,19 @@ export async function installMemoryPolicy(store: EventStore, silo: string) {
       registration.locator !== memoryPolicyLocator) {
     throw new Error('Memory policy is already registered by another source');
   }
-  // Resume only unfinished installation. Keep later Block, unpublish and other admin choices.
+  // Update only installation defaults. Keep later Block, unpublish and other admin choices.
   const latest = await store.readEvent(policy.policyRevision);
+  const recallOnlyCatalogue = memoryRecallCatalogue();
+  const upgradeRecallDefaults = latest.event.type === 'mcp.server_published'
+    && policy.catalogue?.schemaDigest === recallOnlyCatalogue.schemaDigest;
   if (!isMemoryPolicyInstallation(latest.event) ||
-      !['mcp.server_registered', 'mcp.server_discovered', 'mcp.server_reviewed']
-        .includes(latest.event.type)) {
+      (!upgradeRecallDefaults &&
+        !['mcp.server_registered', 'mcp.server_discovered', 'mcp.server_reviewed']
+        .includes(latest.event.type))) {
     return;
   }
   const catalogue = personalMemoryCatalogue();
-  if (!policy.catalogue) {
+  if (!policy.catalogue || upgradeRecallDefaults) {
     policy = await appendMemoryPolicy(store, silo, 'mcp.server_discovered',
       catalogue, policy.sequence);
   }
