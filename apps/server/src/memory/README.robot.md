@@ -39,6 +39,10 @@ records the two evidence commands and their checks. The
 [delivery contract](../../../../docs/process/p4-15-pr5f/README.robot.md) describes the
 one-use internal consumer, current-reference checks and complete input limits.
 
+Personal Remember calls require the one-use history preparation from the gateway.
+Older calls without initial personal loading retain their existing contract.
+Other-scope writes retain their existing refusal before history preparation.
+
 Personal initial loading and tool writes check the existing private Memory key directory.
 They accept no caller evidence. The older isolated Recall helper still imports the
 deployment-owned collector reader.

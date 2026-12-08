@@ -57,13 +57,15 @@ export function registerMemoryMcp(app: FastifyInstance, config: AuthConfig,
   async function admit(context: MemoryContext, parsed: ReturnType<typeof parseMemoryRequest>) {
     if (context.preparing) throw new Error('Memory preparation cannot act');
     consume(context);
-    const needsPreparation = parsed.input !== undefined;
+    const needsPreparation = parsed.input !== undefined
+      && (parsed.input.operation !== 'remember' || context.preparationId !== undefined);
     const prepared = needsPreparation ? preparations!.consume(context) : undefined;
     const remaining = context.exp * 1000 - Date.now();
     const deadline = performance.now() + remaining;
     const evidence = prepared?.evidence ?? await readRecallContext(options!, context);
     // Recheck the same private keys used for the personal turn’s initial Memory load.
     const personalWrite = needsWriteReadiness(parsed.input, evidence);
+    requirePersonalRememberHistory(personalWrite, context.operation, prepared !== undefined);
     const readiness = personalWrite ? await personalMemoryReadiness(options!.keyDirectory) : undefined;
     const memory = prepared?.operation === 'remember' ? prepared.memory : undefined;
     const rights = await memoryRights(options!.store, options!.binding, context, parsed,
@@ -181,6 +183,14 @@ function memoryContextConsumer(generation: string | undefined) {
     consumed.set(permit, context.exp);
   }
   return consume;
+}
+
+// Keep live personal writes on the prepared-history path used by the gateway.
+function requirePersonalRememberHistory(personalWrite: boolean,
+  operation: MemoryContext['operation'], hasPreparation: boolean) {
+  if (personalWrite && operation === 'remember' && !hasPreparation) {
+    throw new MemoryRefused();
+  }
 }
 
 function needsWriteReadiness(input: ReturnType<typeof parseMemoryRequest>['input'],

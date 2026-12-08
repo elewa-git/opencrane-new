@@ -81,7 +81,8 @@ async function refusesOtherPerson(operation: 'recall' | 'remember') {
   if (operation === 'remember') {
     const own = page.parse(await test.native.recall(threadId, { scopeId }));
     args = { scopeId: otherScope, commandId: 'foreign', text: 'Private to Bob', kind: 'fact',
-      pinned: false, expiresAt: null, sources: [], dependsOn: [],
+      pinned: false, expiresAt: null, sources: [],
+      dependsOn: [{ scopeId, memoryId: 'garden', revision: 1 }],
       recallProof: own.result.structuredContent.recallProof };
   }
   const before = await test.setup.nats.store.head(`scope-${otherScope}`);
@@ -95,6 +96,8 @@ it.each(['recall', 'remember'] as const)('refuses another member’s personal sc
 async function refusesRemovedGrant() {
   const test = await recallBackend(true, true);
   await test.start();
+  const before = page.parse(await test.native.recall(threadId, { scopeId }));
+  expect(before.result.structuredContent.facts[0]?.text).toBe(factText);
   const data = { resourceType: 'memory_read', resourceId: scopeId,
     granteeKind: 'assistant', granteeId: 'assistant', revokedBy: 'alice' };
   await test.setup.append(grantStream('memory_read', scopeId), 'grant.revoked', data);
@@ -171,7 +174,7 @@ async function refusesUnpreparedPersonalRemember() {
   const parsed = parseMemoryRequest(JSON.stringify(body), headers);
   const policy = await readToolPolicy(test.setup.nats.store, 'test', 'memory');
   const dispatch = { permitDigest: 'a'.repeat(64), backendGeneration: 'memory-instance',
-    schemaDigest: policy.schemaDigest, policyRevision: policy.policyRevision };
+    schemaDigest: policy.catalogue!.schemaDigest, policyRevision: policy.policyRevision };
   const claims = { silo: 'test', requester: 'alice', assistant: 'assistant', computer: 'computer',
     generation: 1, conversation: 'chat', turn: test.turnId, thread: threadId,
     operation: 'remember', scopes: [scopeId], contentAccess: 'private',

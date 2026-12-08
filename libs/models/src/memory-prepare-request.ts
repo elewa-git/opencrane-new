@@ -1,3 +1,4 @@
+import { memoryScopeId } from '@opencrane/projections';
 import type { DecisionConversationReader } from './decision-conversation.ts';
 import { decisionAccessStarted } from './decision-activity.ts';
 import type { EventStore } from '@opencrane/event-store';
@@ -20,6 +21,11 @@ async function requestMemoryPreparation(claims: Identity, raw: string,
   const input = parsed.input;
   if (!input) {
     return undefined;
+  }
+  if (input.operation === 'remember') {
+    const personalScope = memoryScopeId(claims.silo, 'person', claims.requester);
+    // Leave other scopes to the existing refusal without loading their history.
+    if (input.scopeId !== personalScope) return undefined;
   }
   function matches(route: NonNullable<McpDispatchOptions['routes']>[number]) {
     return route.serverId === 'memory' && route.connectionId === 'server';
