@@ -1,3 +1,4 @@
+import { canAdminCloseGroup } from './group-close-access.ts';
 import { requirePersonalWelcome, WelcomeRequired } from './welcome-required.ts';
 import { assistantCreationDetails } from './session-creation.ts';
 import { chatHistoryReply } from './history.ts';
@@ -210,14 +211,18 @@ async function read(
 
 type ListQuery = z.infer<typeof conversationListQuery>;
 type ListCandidate = Awaited<ReturnType<typeof conversationListCandidates>>[number];
+type ListAccess = Awaited<ReturnType<ReturnType<typeof conversationParticipationReader>>>;
 
 async function listCanClose(options: ChatOptions, memberId: string,
-  candidate: ListCandidate, participantIds: string[], status: string,
-  sharedChild: boolean): Promise<boolean> {
+  candidate: ListCandidate, access: ListAccess, status: string): Promise<boolean> {
   const row = candidate.conversation;
   if (status === 'closed') return false;
-  if (row.mode === 'direct') return participantIds.includes(memberId);
-  if (row.createdBy !== memberId) return false;
+  if (row.mode === 'direct') return access.participantIds.includes(memberId);
+  if (row.createdBy !== memberId) {
+    if (row.mode !== 'group') return false;
+    return canAdminCloseGroup(options, memberId, row.createdBy);
+  }
+  const sharedChild = 'contextKind' in access.created;
   if (row.mode === 'agent_session' && !sharedChild) return true;
   const auth = memberAuthorisation(options.binding);
   const permission = await auth.conversation(memberId, row.conversationId,
@@ -247,10 +252,7 @@ async function visibleListMatches(options: ChatOptions, memberId: string,
       const archived = preference.archived;
       if (archived !== (query.section === 'archived')) return undefined;
       const display = await summary(options, row.conversationId, row.mode, access.historyPosition);
-      const sharedChild = 'contextKind' in access.created
-        && access.created.contextKind === 'shared_child';
-      const canClose = await listCanClose(options, memberId, candidate,
-        access.participantIds, display.status, sharedChild);
+      const canClose = await listCanClose(options, memberId, candidate, access, display.status);
       const details = { ...display, ...preference, canClose,
         kind: 'conversation' as const };
       const normalisedSearch = query.q.normalize('NFC');

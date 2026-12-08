@@ -217,7 +217,7 @@
       "count": 1
     },
     "max-params": {
-      "count": 2
+      "count": 1
     }
   },
   "apps/server/src/chat/state.ts": {

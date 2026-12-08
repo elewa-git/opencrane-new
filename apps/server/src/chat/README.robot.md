@@ -57,15 +57,19 @@ has no audience field and makes neither ownership decision.
 ## Closing a conversation
 
 Authorised conversation list rows include `canClose`. It is false once the first close
-is saved. Direct participants can close; groups require the current creator and
-`manage_participants`; private sessions require their requester. The browser uses this
+is saved. Direct participants can close. Groups require the current creator and
+`manage_participants`, or an Owner or Admin after the creator has been removed from
+the installation. Private sessions require their requester. The browser uses this
 field only to show the action. The command repeats the access checks.
 
 `POST /api/conversations/:conversationId/close` accepts only `{id}`. The server
 binds `closedBy` to the signed-in member and saves one `conversation.closed` on
 `conversation-<id>`. Either current direct participant may close. Only the
-current group creator or the session requester may close their chat. All still
-need current membership, participation and read permission. A group creator
+current group creator or the session requester may close their chat. An Owner or
+Admin may also close a group after its creator is removed from the installation.
+That exception grants no participation, history or file access and returns only
+the saved close position. Direct and private chats have no such exception.
+Ordinary closers need current membership, participation and read permission. A group creator
 also needs `manage_participants`. Shared sessions retain their requester and
 assistant-group checks.
 
@@ -75,6 +79,13 @@ content append makes the command reread facts. Later close commands return the
 first saved position; a repeat with the original id returns its own saved
 position. `GET /api/conversations/:id/changes/:commandId` finds a saved close
 before the read table catches up. It does not start cleanup or another turn.
+
+The exception loads the caller's saved role before the short write check. It watches
+that member, ownership and the removed creator's membership. Rejoining the creator,
+removing the caller or changing their role during the check refuses the write.
+An Admin participant sees the existing close review through `canClose`. Other
+Admins can submit a known group id without learning its content; no administrative
+conversation catalogue is added.
 
 Closing keeps history and authorised saved files readable. Existing bridge
 cleanup stops unfinished work. Desktop view checks end access for the closed
