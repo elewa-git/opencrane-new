@@ -62,8 +62,9 @@ async function launcherJourneyFixture(savedReal: boolean, fleet?: string, attemp
   };
   const candidate: unknown = runInNewContext(compiled + '\njourney', context);
   assert.ok(typeof candidate === 'function');
+  const callable = candidate;
   async function journey() {
-    const result: unknown = Reflect.apply(candidate, undefined, []);
+    const result: unknown = Reflect.apply(callable, undefined, []);
     await result;
   }
   return { journey, calls };
