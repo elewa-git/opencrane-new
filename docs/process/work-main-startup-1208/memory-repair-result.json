@@ -1,0 +1,68 @@
+{
+  "date": "2026-12-08",
+  "journey": "PASS",
+  "consecutiveFreshPasses": 2,
+  "qualifiedProductAndJourneySource": "7ee5eac8d",
+  "finalCodeSource": "09dd2627f",
+  "onlyTestFixturesChangedAfterQualifiedSource": true,
+  "modelSpendCents": 0,
+  "pilotTouched": false,
+  "packagedInstallsAffected": true,
+  "packagedLiveJourney": "NOT RUN",
+  "passes": [
+    {
+      "attempt": 3,
+      "sourceAtStartup": "7ee5eac8d",
+      "claimedAtUtc": "21:01",
+      "readyAtUtc": "21:21",
+      "slot": 1,
+      "fresh": true,
+      "command": "up.sh --fresh --id 1",
+      "exitCode": 0,
+      "verdict": "PASS",
+      "widthsPx": [
+        390,
+        1280
+      ],
+      "pngAfterPdfAndText": "PASS",
+      "websiteReadinessMs": 42627,
+      "lowLoadSecondsBeforeClaim": 262,
+      "initialMemoryRefusals": 0,
+      "completedTurns": 13,
+      "intendedFailedTurns": 6,
+      "deliveredFiles": 7,
+      "savedComputerLogs": 4,
+      "savedServiceLogs": 17,
+      "withheldLogs": 0,
+      "teardown": "PASS",
+      "startupLog": "repair-fresh-3-up.log"
+    },
+    {
+      "attempt": 4,
+      "sourceAtStartup": "81f9dfd26",
+      "claimedAtUtc": "21:28",
+      "readyAtUtc": "21:48",
+      "slot": 1,
+      "fresh": true,
+      "command": "up.sh --fresh --id 1",
+      "exitCode": 0,
+      "verdict": "PASS",
+      "widthsPx": [
+        390,
+        1280
+      ],
+      "pngAfterPdfAndText": "PASS",
+      "websiteReadinessMs": 50510,
+      "lowLoadSecondsBeforeClaim": 197,
+      "initialMemoryRefusals": 0,
+      "completedTurns": 13,
+      "intendedFailedTurns": 6,
+      "deliveredFiles": 7,
+      "savedComputerLogs": 4,
+      "savedServiceLogs": 17,
+      "withheldLogs": 0,
+      "teardown": "PASS",
+      "startupLog": "repair-fresh-4-up.log"
+    }
+  ]
+}
