@@ -1,4 +1,4 @@
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
 import { chatListSchema } from '@opencrane/protocol';
 import { conversations } from '@opencrane/projections';
 import { history } from '@opencrane/models';
@@ -108,3 +108,39 @@ async function savedDemotionRefuses() {
   }
 }
 it('refuses a saved demotion before permissions catch up', savedDemotionRefuses, 120_000);
+
+async function membershipRace(target: string) {
+  const fixture = await directFixture();
+  try {
+    await fixture.create('group');
+    await removeCreator(fixture);
+    const originalHead = fixture.nats.store.head.bind(fixture.nats.store);
+    let creatorReads = 0;
+    async function changeBeforeConfirmation(subject?: string, deadline?: number) {
+      if (subject === 'member-alice') {
+        creatorReads++;
+        if (creatorReads === 2) {
+          if (target === 'creator') {
+            const data = { memberId: 'alice', role: 'member', displayName: 'Alice',
+              email: 'alice@example.test' };
+            await fixture.append('member-alice', 'member.joined', data, false);
+          } else {
+            const data = { memberId: 'carol', removedBy: 'alice' };
+            await fixture.append('member-carol', 'member.removed', data, false);
+          }
+        }
+      }
+      return originalHead(subject, deadline);
+    }
+    vi.spyOn(fixture.nats.store, 'head').mockImplementation(changeBeforeConfirmation);
+    const response = await close(fixture, 'carol');
+    expect([403, 409]).toContain(response.statusCode);
+    const saved = await history(fixture.nats.store, 'conversation-direct', 'test');
+    expect(saved.filter(isClose)).toHaveLength(0);
+  } finally {
+    vi.restoreAllMocks();
+    await fixture.close();
+  }
+}
+it.each(['creator', 'caller'])('refuses a %s membership change during close',
+  membershipRace, 120_000);
