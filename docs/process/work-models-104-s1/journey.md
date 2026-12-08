@@ -47,6 +47,23 @@ this journey was claimed or started. Slot 2, the live pilot, was not used.
 This attempt is NOT RUN at both widths. There are no screenshots or startup
 logs because this journey did not start. Real provider spend: 0 cents.
 
+## Run 2
+
+On 8 December, the one-minute load stayed below 8 for more than three minutes
+while slot 1 was free. I claimed slot 1 and started a fresh secondary stack with
+the free stand-in provider. The owner bootstrap and provider setup passed, and
+the website reached readiness. The stack then ran its built-in browser
+qualification, which failed before the stack became ready. Its safe failure
+files only name the failed command; they do not give a cause. I could not tell
+whether this was a product failure or a journey setup failure, so I did not
+start the model-access journey.
+
+The requested admin and member steps therefore remain NOT RUN at 1280 and
+390 px. No real provider call was made; spend was 0 cents. The live pilot was
+not used. Slot 1 was stopped and is free. Startup and service logs, plus the
+startup journey screenshots, are kept in the private task receipt. There are
+no screenshots from the requested model-access journey.
+
 ## Source checks
 
 - PASS: access editor and model table tests, 46 tests on each of two runs.
