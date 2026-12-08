@@ -79,7 +79,7 @@ fresh-install proof. Phase 5 remains in the index linked above.
 | P4-3 Member invitations and roles | [#85](https://github.com/elewa-git/opencrane-new/issues/85) | Part 2026-10-18 `c223c73da` | NOT RUN | — |
 | P4-4 Direct person-to-person chats | [#86](https://github.com/elewa-git/opencrane-new/issues/86) | Yes 2026-10-07 `bbb42e287` | PASS 2026-10-23 `610f345ab` | [Receipt](p4-journey/runs-2026-10-23/fresh-2/receipt.json) |
 | P4-5 Human group chats | [#87](https://github.com/elewa-git/opencrane-new/issues/87) | Yes 2026-10-11 `8fbf9e344` | PASS 2026-10-23 `610f345ab` | [Receipt](p4-journey/runs-2026-10-23/fresh-2/receipt.json) |
-| P4-6 Conversation lifecycle | [#88](https://github.com/elewa-git/opencrane-new/issues/88) | Part 2026-11-17 `df068a68c` | NOT RUN | — |
+| P4-6 Conversation lifecycle | [#88](https://github.com/elewa-git/opencrane-new/issues/88) | Part 2026-11-17 `df068a68c` | NOT RUN 2026-12-08 `dc635a47e` | [Receipt](work-convs-88-s1/journey.md) |
 | P4-7 Shared group assistants | [#89](https://github.com/elewa-git/opencrane-new/issues/89) | Part 2026-10-06 `4ed6b7a1d` | PARTIAL 2026-10-23 `610f345ab` | [Receipt](p4-journey/runs-2026-10-23/fresh-2/receipt.json) |
 | P4-8 Recoverable child chats | [#90](https://github.com/elewa-git/opencrane-new/issues/90) | Part 2026-11-17 `df068a68c` | NOT RUN | — |
 | P4-9 Child progress and serial turns | [#91](https://github.com/elewa-git/opencrane-new/issues/91) | Part 2026-11-17 `df068a68c` | NOT RUN | — |
