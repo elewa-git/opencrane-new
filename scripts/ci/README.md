@@ -46,6 +46,7 @@ deadlines. A development build prepares Angular before tests start their own ser
 The image job runs the offline demo read through a real computer and local services.
 It also checks assistant personas and shell tools with a local stand-in model.
 It creates and reopens slide decks with the installed Python document tools.
+It checks that the bridge receives only its allowed environment variables.
 It restarts a computer with its runtime files kept and refuses a second supervisor.
 It also checks native private tool discovery and recall calls with the generated
 configuration. It checks delayed workspace output with the real native executor.

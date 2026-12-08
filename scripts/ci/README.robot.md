@@ -15,7 +15,9 @@ a PowerPoint deck using both installed Python names through native shell command
 `workspace-native-output.test.ts` checks stdout arriving after an empty native
 executor poll, using the same disposable computer image.
 `terminal-native.test.ts` checks the read-only Tk window and live command
-notifications using the same image.
+notifications using the same image. `terminal-environment.test.ts` checks the six
+allowed bridge environment variables in a real protected computer process. It runs
+in this image group too; ordinary shards do not build the computer image.
 `web-command-users.test.ts` runs the shell and reply writer as separate users.
 It checks two pages and a plain refusal with the packaged replies folder permissions.
 `private-recall-call.test.ts` uses the same image with networking disabled.

@@ -59,6 +59,19 @@ The [native desktop picture](native-fixture.png) was visually inspected. Recogni
 samples are hidden, ordinary output stays readable and the final line appears.
 The fresh browser views and saved screenshot checks remain outstanding.
 
+## CI test assignment
+
+The first CI run failed before the environment assertion: the new real-process
+test ran in an ordinary shard, which does not build the computer image. The test
+now belongs to the existing image fixture job. The routing test first failed
+because that assignment was missing, then passed twice after the list was fixed.
+No product change, retry or timeout increase was used.
+
+The completion test also checks the completed display before delayed executor
+output is delivered. Restoring the old mirror made all three completion tests
+fail. Restoring the fixed mirror made them pass twice. All product source hashes
+were checked again after restoration and match the pinned image.
+
 ## Fresh installation
 
 The availability wait checks slot 1 and other secondary packages. Slot 2 is the
