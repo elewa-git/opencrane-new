@@ -36,18 +36,24 @@ async function capture(page: Page, name: string) {
 async function openAccess(width: number): Promise<Locator> {
   await admin.setViewportSize({ width, height: 900 });
   await admin.goto(`${origin}/org/models`);
-  const row = admin.locator('.model-table-row').filter({ hasText: model });
-  await row.getByRole('button', { name: 'Access', exact: true }).click();
+  const rows = admin.locator('.model-table-row');
+  const row = rows.filter({ hasText: model });
+  const accessButton = row.getByRole('button', { name: 'Access', exact: true });
+  await accessButton.click();
   const editor = admin.getByRole('dialog', { name: `Access · ${model}`, exact: true });
-  await editor.getByRole('heading', { name: 'Add access', exact: true }).waitFor();
+  const heading = editor.getByRole('heading', { name: 'Add access', exact: true });
+  await heading.waitFor();
   return editor;
 }
 
 async function saveAccess(editor: Locator) {
   const saved = admin.waitForResponse(isAccessWrite);
-  await editor.getByRole('button', { name: 'Save access', exact: true }).click();
-  assert.equal((await saved).status(), 200);
-  await editor.getByText('Saved', { exact: true }).waitFor();
+  const saveButton = editor.getByRole('button', { name: 'Save access', exact: true });
+  await saveButton.click();
+  const response = await saved;
+  assert.equal(response.status(), 200);
+  const savedNotice = editor.getByText('Saved', { exact: true });
+  await savedNotice.waitFor();
 }
 
 function isAccessWrite(response: Response) {
@@ -56,8 +62,10 @@ function isAccessWrite(response: Response) {
 }
 
 async function removeMember(editor: Locator, memberName: string) {
-  const memberRow = editor.locator('article').filter({ hasText: memberName });
-  await memberRow.getByRole('button', { name: 'Remove', exact: true }).click();
+  const rows = editor.locator('article');
+  const memberRow = rows.filter({ hasText: memberName });
+  const removeButton = memberRow.getByRole('button', { name: 'Remove', exact: true });
+  await removeButton.click();
   await saveAccess(editor);
 }
 
@@ -66,10 +74,15 @@ async function grantMember(editor: Locator, memberName: string) {
     return new URL(response.url()).pathname === `/api/org/models/${model}/access/candidates`;
   }
   const candidates = admin.waitForResponse(isCandidateRead);
-  await editor.getByRole('button', { name: 'Person', exact: true }).click();
-  assert.equal((await candidates).status(), 200);
-  const candidate = editor.locator('article').filter({ hasText: memberName });
-  await candidate.last().getByRole('button', { name: 'Grant', exact: true }).click();
+  const peopleButton = editor.getByRole('button', { name: 'Person', exact: true });
+  await peopleButton.click();
+  const response = await candidates;
+  assert.equal(response.status(), 200);
+  const rows = editor.locator('article');
+  const matches = rows.filter({ hasText: memberName });
+  const candidate = matches.last();
+  const grantButton = candidate.getByRole('button', { name: 'Grant', exact: true });
+  await grantButton.click();
   await saveAccess(editor);
 }
 
@@ -81,14 +94,19 @@ async function sendMessage(page: Page, prompt: string) {
 
 async function checkChat(page: Page, width: number) {
   await page.goto(`${origin}/workspace`);
-  await page.getByRole('textbox', { name: 'Message your agent' }).waitFor();
+  const composer = page.getByRole('textbox', { name: 'Message your agent' });
+  await composer.waitFor();
   await page.keyboard.press('Control+n');
-  await page.getByText('Draft', { exact: true }).waitFor();
+  const draft = page.getByText('Draft', { exact: true });
+  await draft.waitFor();
   await sendMessage(page, `Say hello briefly at ${width}px.`);
   const reply = page.getByRole('article', { name: 'Agent reply', exact: true });
-  await reply.filter({ hasText: 'Hello from your computer.' }).waitFor();
-  await reply.getByText('Done', { exact: true }).waitFor();
-  const conversation = new URL(page.url()).searchParams.get('conversation');
+  const answer = reply.filter({ hasText: 'Hello from your computer.' });
+  await answer.waitFor();
+  const completed = reply.getByText('Done', { exact: true });
+  await completed.waitFor();
+  const address = new URL(page.url());
+  const conversation = address.searchParams.get('conversation');
   assert(conversation);
   const response = await page.request.get(`${origin}/api/conversations/${conversation}/messages`);
   assert.equal(response.status(), 200);
@@ -102,7 +120,8 @@ async function checkChat(page: Page, width: number) {
 
 async function checkRefusal(page: Page, width: number) {
   await sendMessage(page, `Try again after access was removed at ${width}px.`);
-  await page.getByText('You no longer have access', { exact: true }).waitFor();
+  const refusal = page.getByText('You no longer have access', { exact: true });
+  await refusal.waitFor();
   await capture(page, `member-refusal-${width}`);
 }
 
