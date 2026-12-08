@@ -35,6 +35,18 @@ DEV_STACK_ID=1 nice -n 10 node --experimental-strip-types infra/dev-stack/model-
 Fresh startup, grant changes, member replies and the refusal after removal remain
 NOT RUN at both widths. This draft does not qualify the capability for merge.
 
+## Separate journey attempt
+
+The owner requested a separate run on 8 December. From 10:07 to 10:34 UTC,
+slot 1 was first free, then occupied by another task's fresh stack, and later
+free again. I did not use that stack. Once slot 1 was free, the one-minute load
+stayed above 8 in every reading: 10.10, 11.86, 14.50, 10.74, 8.35, 11.56,
+11.42 and 11.55. The required three minutes below 8 never began. No stack for
+this journey was claimed or started. Slot 2, the live pilot, was not used.
+
+This attempt is NOT RUN at both widths. There are no screenshots or startup
+logs because this journey did not start. Real provider spend: 0 cents.
+
 ## Source checks
 
 - PASS: access editor and model table tests, 46 tests on each of two runs.
