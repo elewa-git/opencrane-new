@@ -1367,6 +1367,13 @@ streamed stub text, reloads and reads the saved answer. A second turn is stopped
 mid-stream and its partial text survives reload. Both 1280px and 390px use real
 sign-in; live screenshots go to `docs/design/chat/live/`. The journey records
 first-token and completion times, including a message sent to a suspended computer.
+Each wait for the first streamed text allows 120 seconds for server checks and
+assistant setup. A measured fresh run took 19.922 seconds at 390 px and
+25.700 seconds at 1280 px even though the computer was Ready and its image was
+already present. Other browser actions retain their 30-second default, including
+Stop, reload checks and completion assertions. The controlled-clock tests in
+`browser-chat.test.ts` accept text after 35 seconds and still refuse missing text
+by the reply deadline. CI runs these tests with the other development stack tests.
 The stub spaces deltas by 500ms
 so Chromium can observe intermediate renders. For the journey’s cancellation
 prompt (`Say hello again.`), the stub pauses for up to 30 seconds after its first

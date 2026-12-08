@@ -1,0 +1,36 @@
+{
+  "source": "e0dd5f53f5d258ee15f4816274734a9b11a70541",
+  "startupVerdict": "PASS",
+  "computerPodReadyAt": "2026-12-08T17:16:07Z",
+  "readyBeforeFirstSendMs": 20339,
+  "computerImage": "sha256:e171cec07e1533aa7fc9ea8d88ffd96f9d5c3e5cfa1fa6ff3fbacd61f3cf9def",
+  "imageEvent": "Pulled: already present on machine and can be accessed by the pod",
+  "imagePresentBeforeStartup": true,
+  "browserMeasurements": [
+    {
+      "widthPx": 390,
+      "sentAt": "2026-12-08T17:16:27.339Z",
+      "firstTextAt": "2026-12-08T17:16:47.261Z",
+      "firstTextMs": 19922,
+      "caretMs": 20397
+    },
+    {
+      "widthPx": 1280,
+      "sentAt": "2026-12-08T17:19:58.476Z",
+      "firstTextAt": "2026-12-08T17:20:24.176Z",
+      "firstTextMs": 25700,
+      "caretMs": 26149
+    }
+  ],
+  "firstTurnCompletedAt": "2026-12-08T17:16:49.227Z",
+  "firstTurnLogCheck": {
+    "intervalStart": "2026-12-08T17:16:27Z",
+    "intervalEnd": "2026-12-08T17:16:50Z",
+    "serverRecords": 22,
+    "computerProjectionRecords": 32,
+    "conversationProjectionRecords": 62,
+    "dispatcherRecords": 4,
+    "handlerAttemptsAboveOne": 0,
+    "warningOrErrorRecords": 0
+  }
+}

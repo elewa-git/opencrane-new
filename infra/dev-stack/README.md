@@ -72,7 +72,8 @@ Not built yet:
    provider and the built-in Memory recall policy, then starts the apps.
    It waits for competing writes while it sets
    up ownership, then checks owner permissions and website readiness before
-   running the core browser journey by default. A focused approval run can start
+   running the core browser journey by default. The chat check gives the assistant
+   time to start its reply. A focused approval run can start
    the services first and run its browser checks after the demo is ready. The status
    command shows recovery attempts for event delivery, acknowledgements and computer
    watcher reads.

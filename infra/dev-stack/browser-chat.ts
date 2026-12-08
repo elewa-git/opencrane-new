@@ -4,7 +4,25 @@ import assert from 'node:assert/strict';
 import { directory } from './config.ts';
 import { secondary } from './identity.ts';
 import { mkdir } from 'node:fs/promises';
-import type { Page } from 'playwright';
+import type { Locator, Page } from 'playwright';
+import { z } from 'zod';
+
+const profileSchema = z.object({ user: z.object({ name: z.string().optional() }) });
+
+export async function waitForChatText(caret: Pick<Locator, 'waitFor'>) {
+  // Allow server checks and assistant setup before the first text of each reply.
+  const replyTextWait = { timeout: 120_000 };
+  await caret.waitFor(replyTextWait);
+}
+
+async function profileName(page: Page, origin: string) {
+  const response = await page.request.get(`${origin}/auth/me`);
+  const body: unknown = await response.json();
+  const me = profileSchema.parse(body);
+  const name = me.user.name?.trim();
+  assert(name, 'Real sign-in supplies the profile name');
+  return name;
+}
 
 async function openFixtureChat(page: Page, origin: string) {
   const navigation = { waitUntil: 'commit' } as const;
@@ -31,9 +49,7 @@ export async function browserChatJourney(
   await page.bringToFront();
   const start = performance.now();
   const width = page.viewportSize()!.width;
-  const me = await (await page.request.get(`${origin}/auth/me`)).json() as { user: { name?: string } };
-  const name = me.user.name?.trim();
-  assert(name, 'Real sign-in supplies the profile name');
+  const name = await profileName(page, origin);
   const composer = await openFixtureChat(page, origin);
   await page.waitForFunction(() => !globalThis.document.querySelector('.skeleton'));
   if (width === 1280) assert.equal(await page.locator('.current-user strong').innerText(), name);
@@ -43,7 +59,8 @@ export async function browserChatJourney(
   await composer.fill(prompt); await rendered();
   const sentAt = performance.now();
   await composer.press('Enter');
-  await page.locator('.caret').waitFor();
+  const caret = page.locator('.caret');
+  await waitForChatText(caret);
   const firstTokenMs = Math.round(performance.now() - sentAt);
   const reply = page.getByRole('article', { name: 'Agent reply', exact: true });
   await reply.filter({ hasText: 'Hello from your computer.' }).waitFor();
@@ -56,7 +73,7 @@ export async function browserChatJourney(
   await page.getByRole('article', { name: 'Your message', exact: true }).filter({ hasText: prompt }).waitFor();
   assert.equal(await reply.count(), 1, 'Reload has one completed reply');
   await composer.fill('Say hello again.'); await rendered(); await composer.press('Enter');
-  await page.locator('.caret').waitFor();
+  await waitForChatText(caret);
   await page.locator('oc-chat-composer').getByRole('button', { name: 'Stop', exact: true }).click();
   await page.getByText('Stopped · partial reply kept', { exact: true }).waitFor();
   const partial = await reply.last().locator('.prose').innerText();
