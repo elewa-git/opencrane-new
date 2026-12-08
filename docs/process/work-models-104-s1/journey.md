@@ -1,0 +1,61 @@
+# Model access
+
+Journey on a fresh dev stack: NOT RUN
+
+Date: 8 December 2026. Source: `c0b86bc43`.
+
+The required pre-start condition was not met during the two-hour wait, from
+07:42 to 09:42 UTC. Slot 1 reported free at every check. The one-minute load did
+not stay below 6 for five minutes. The final reading was 11.82.
+
+The checks ran about every 30 seconds. The live pilot was excluded from the slot
+checks and was not used. No stack was claimed or started, so there was no claimed
+stack to stop. There are no startup or service logs, or journey screenshots.
+
+## What the journey checks
+
+None of these browser steps ran. The runner checks the following at 1280 and
+390 px, in separate admin and member browsers:
+
+1. Open Models & providers and the chat model's Access drawer.
+2. Remove the initial member grant, if present, then grant the model through the picker.
+3. Send a member chat message and confirm the saved turn names that model.
+4. Remove the grant through the Access drawer.
+5. Send another message and check the member's visible refusal.
+
+The runner requires the free stand-in provider. No real provider calls were made.
+Real provider spend: 0 cents. Provider retirement is outside this journey.
+
+The planned command, after starting a fresh claimed secondary stack, is:
+
+```sh
+DEV_STACK_ID=1 nice -n 10 node --experimental-strip-types infra/dev-stack/model-access-journey.ts
+```
+
+Fresh startup, grant changes, member replies and the refusal after removal remain
+NOT RUN at both widths. This draft does not qualify the capability for merge.
+
+## Source checks
+
+- PASS: access editor and model table tests, 46 tests on each of two runs.
+- PASS: all workspace and infrastructure typechecks after correcting the new runner.
+- PASS: event catalogue, 179 event types agree.
+- PASS: knip, changelog lint, ESLint on the new runner and markdownlint.
+- PASS: public privacy and secret scans before publication.
+- PASS: installed Chromium launches. This check did not open the product.
+- NOT RUN: a separate web production build; no website code changed.
+
+The tests use controlled responses. They do not prove the live journey.
+The existing screens and routes are already enabled in source. No product switch
+or product behaviour has been changed.
+
+Raw source-check logs remain outside the repository. The test logs are
+`models-104-web-tests-1.log` and `models-104-web-tests-2.log`. The final full
+typecheck log is `models-104-typecheck-final.log`; the browser-step cleanup also
+passed the focused infrastructure typecheck in `models-104-dev-typecheck-final.log`.
+
+## Code cleanup
+
+The runner reuses real browser sign-in, stack ownership checks, task routing and
+shared response schemas. Named functions handle access changes, chat and screenshots.
+The browser closes when the journey finishes or fails. No dependency was added.
