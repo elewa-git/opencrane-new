@@ -57,6 +57,11 @@ async function correctionFixture() {
   return { ...test, args };
 }
 
+function correctionReplyBeforeSave(test: Backend, response: unknown): never {
+  const cause = { response, paths: test.wire.paths, replies: test.wire.results };
+  throw new Error('Correct finished before saving the correction', { cause });
+}
+
 async function corrections(test: Backend) {
   const rows = await history(test.setup.nats.store, `scope-${scopeId}`, 'test');
   function isCorrection(row: typeof rows[number]) {
@@ -126,9 +131,7 @@ async function acknowledgedCorrection(test: Awaited<ReturnType<typeof correction
   }
   vi.spyOn(test.setup.nats.store, 'append').mockImplementation(observeAcknowledgement);
   const pending = test.native.call(threadId, 'correct', test.args);
-  function finishedBeforeSave(): never {
-    throw new Error('Correct finished before saving the correction');
-  }
+  const finishedBeforeSave = correctionReplyBeforeSave.bind(undefined, test);
   try {
     const deadline = await Promise.race([saved.promise, pending.then(finishedBeforeSave)]);
     expect(await corrections(test)).toHaveLength(1);
@@ -419,9 +422,7 @@ async function withdrawsAfterSave(change: typeof releaseChanges[number]) {
   }
   vi.spyOn(store, 'append').mockImplementation(delayAcknowledgement);
   const pending = test.native.call(threadId, 'correct', test.args);
-  function finishedBeforeSave(): never {
-    throw new Error('Correct finished before saving the correction');
-  }
+  const finishedBeforeSave = correctionReplyBeforeSave.bind(undefined, test);
   try {
     const deadline = await Promise.race([saved.promise, pending.then(finishedBeforeSave)]);
     expect(await corrections(test)).toHaveLength(1);
