@@ -3,7 +3,7 @@ import { afterEach, beforeEach, expect, it, vi, type TestContext } from 'vitest'
 import { createHash, randomUUID } from 'node:crypto';
 import * as crypto from 'node:crypto';
 import { existsSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
-import { dirname } from 'node:path';
+import { memoryFixtureDirectory, memoryFixtureKeys } from './support/memory-directory.ts';
 import { request, type IncomingMessage } from 'node:http';
 import { once } from 'node:events';
 import { setTimeout as pause } from 'node:timers/promises';
@@ -31,7 +31,6 @@ import * as commandHistory from '../src/memory/command-history.ts';
 import * as forgetCommands from '../src/memory/forget.ts';
 import { memoryClock } from './support/memory-clock.ts';
 import { timeMemoryPath } from './support/memory-path-timing.ts';
-import { initialQualificationFixture } from './support/initial-qualification.ts';
 
 declare module 'vitest' {
   interface TaskMeta {
@@ -134,7 +133,7 @@ async function prepare(team = false, correctionExpiry = false, correctionDepende
   await setup.stopDispatch();
   await setup.runtime.stop();
   await govern(setup);
-  keys = memoryKeys(dirname(setup.options.configFile));
+  keys = memoryFixtureKeys(setup);
   await setup.runner.initialise(projection);
   for (const granteeKind of ['member', 'assistant']) {
     const granteeId = granteeKind === 'member' ? 'alice' : 'assistant';
@@ -171,7 +170,7 @@ async function prepare(team = false, correctionExpiry = false, correctionDepende
   await prepareRecallPage('deliver');
   const memory = { silo: 'test', store: setup.nats.store, db: setup.db,
     binding: setup.binding, feed: { memberId }, identity: setup.identity,
-    dispatchGeneration: 'memory-instance', keyDirectory: dirname(setup.options.configFile) };
+    dispatchGeneration: 'memory-instance', keyDirectory: memoryFixtureDirectory(setup) };
   app = buildServer(testAuthConfig({ expectedOrgId: 'org-acme' }), { memory });
   app.addHook('preHandler', captureContext);
   const address = await app.listen({ host: '127.0.0.1', port: 0 });
@@ -406,7 +405,7 @@ function scopedRequester(team: boolean, kind: MemoryIdentity['scopeKind']) {
 }
 
 async function seedScopedFacts(target: typeof setup, team: boolean) {
-  const custody = memoryKeys(dirname(target.options.configFile));
+  const custody = memoryFixtureKeys(target);
   function decryptScoped(identity: MemoryIdentity,
     encrypted: { ciphertext: string; keyId: string }) {
     return custody.decrypt(identity, encrypted);
@@ -461,7 +460,7 @@ async function scopedRecall(team: boolean) {
     const scopes = await seedScopedFacts(target, team);
     const memory = { silo: 'test', store: target.nats.store, db: target.db,
       binding: target.binding, feed: { memberId }, identity: target.identity,
-      dispatchGeneration: 'memory-instance', keyDirectory: dirname(target.options.configFile) };
+      dispatchGeneration: 'memory-instance', keyDirectory: memoryFixtureDirectory(target) };
     backend = buildServer(testAuthConfig(), { memory });
     let issued = '';
     function captureScoped(request: import('fastify').FastifyRequest,
@@ -605,13 +604,13 @@ async function grantMemory(target: typeof setup, kind: string, granteeId: string
 }
 
 async function isolatedBackend(target: typeof setup) {
-  const custody = memoryKeys(dirname(target.options.configFile));
+  const custody = memoryFixtureKeys(target);
   const projectionOptions = { decrypt: custody.decrypt };
   const emptyProjection = memoryProjection(projectionOptions);
   await target.runner.initialise(emptyProjection);
   const memory = { silo: 'test', store: target.nats.store, db: target.db,
     binding: target.binding, feed: { memberId }, identity: target.identity,
-    dispatchGeneration: 'memory-instance', keyDirectory: dirname(target.options.configFile) };
+    dispatchGeneration: 'memory-instance', keyDirectory: memoryFixtureDirectory(target) };
   const backend = buildServer(testAuthConfig(), { memory });
   const address = await backend.listen({ host: '127.0.0.1', port: 0 });
   const upstream = new URL(address).host;
@@ -1179,7 +1178,7 @@ async function controlProxy(socketPath: string, path: string, input: unknown) {
 
 it('recalls through the thread proxy, real gateway and backend with replaced credentials',
   async function completePath() {
-    const directory = dirname(setup.options.configFile);
+    const directory = memoryFixtureDirectory(setup);
     const controlSocket = `${directory}/memory-control.sock`;
     const options = { callerPath: `${directory}/memory-caller`, controlSocket, port: 0 };
     const local = await proxy(`http://127.0.0.1:${setup.options.port}`, options);
@@ -1409,7 +1408,7 @@ async function refusesRevocationWhileReadingAdmission() {
   const deadline = performance.now() + context.exp * 1000 - Date.now();
   const rights = await memoryRights(setup.nats.store, setup.binding, context, parsed, deadline);
   const memory = { silo: 'test', store: setup.nats.store, db: setup.db,
-    binding: setup.binding, feed: { memberId }, keyDirectory: dirname(setup.options.configFile) };
+    binding: setup.binding, feed: { memberId }, keyDirectory: memoryFixtureDirectory(setup) };
   const grantSubject = grantStream('memory_write', scopeId);
   const scopeSubject = `scope-${scopeId}`;
   const scopePosition = await setup.nats.store.head(scopeSubject);
@@ -1503,7 +1502,7 @@ async function admittedRemember(body: Awaited<ReturnType<typeof recalledRemember
     const deadline = performance.now() + context.exp * 1000 - Date.now();
     const rights = await memoryRights(setup.nats.store, setup.binding, context, parsed, deadline);
     const memory = { silo: 'test', store: setup.nats.store, db: setup.db,
-      binding: setup.binding, feed: { memberId }, keyDirectory: dirname(setup.options.configFile) };
+      binding: setup.binding, feed: { memberId }, keyDirectory: memoryFixtureDirectory(setup) };
     const agent = { deadline, conversation: context.conversation, turn: context.turn,
       requestId: context.requestId, confirm: rights.confirm, checkAccess: rights.writeAuthority! };
     const { remember: commandRemember } = await import('../src/memory/commands.ts');
@@ -1528,7 +1527,7 @@ it('keeps admitted personal commands separate from human commands',
     const humanInput = { ...command, sources: [], dependsOn: [] };
     const scope = { scopeId, scopeKind: 'person' as const, ownerId: 'alice' };
     const options = { silo: 'test', store: setup.nats.store, db: setup.db,
-      binding: setup.binding, feed: { memberId }, keyDirectory: dirname(setup.options.configFile) };
+      binding: setup.binding, feed: { memberId }, keyDirectory: memoryFixtureDirectory(setup) };
     const { remember } = await import('../src/memory/commands.ts');
     const human = await remember(options, 'alice', scope, humanInput);
     const first = await admittedRemember(body);
@@ -1751,7 +1750,7 @@ it('recovers an agent command after a saved append loses its reply', async funct
   }
   const { reconcileCommands } = await import('../src/memory/commands.ts');
   const options = { silo: 'test', store: setup.nats.store, db: setup.db,
-    binding: setup.binding, feed: { memberId }, keyDirectory: dirname(setup.options.configFile) };
+    binding: setup.binding, feed: { memberId }, keyDirectory: memoryFixtureDirectory(setup) };
   await pause(2100);
   await reconcileCommands(options);
   const unknown = rememberedSchema.parse(responseBody).result.structuredContent;
@@ -1857,7 +1856,7 @@ async function refusesSharedScope(scopeKind: 'group' | 'assistant_notes') {
     const memory = { silo: 'test', store: target.nats.store, db: target.db,
       binding: target.binding, feed: { memberId }, identity: target.identity,
       dispatchGeneration: 'memory-instance',
-      keyDirectory: dirname(target.options.configFile) };
+      keyDirectory: memoryFixtureDirectory(target) };
     backend = buildServer(testAuthConfig(), { memory });
     // Finish server startup before issuing its two-second recall pass.
     await backend.ready();
@@ -1937,7 +1936,7 @@ async function otherPerson() {
   const body = await recalledRemember('other-person-command');
   const { remember: commandRemember } = await import('../src/memory/commands.ts');
   const memory = { silo: 'test', store: setup.nats.store, db: setup.db,
-    binding: setup.binding, feed: { memberId }, keyDirectory: dirname(setup.options.configFile) };
+    binding: setup.binding, feed: { memberId }, keyDirectory: memoryFixtureDirectory(setup) };
   const scope = { scopeId: memoryScopeId('test', 'person', 'bob'),
     scopeKind: 'person' as const, ownerId: 'bob' };
   const agent = { deadline: performance.now() + 2000, conversation: 'conversation',
@@ -1966,7 +1965,7 @@ async function expiredDependency() {
     ...keys.encrypt(identity, 'Short-lived fact') });
   const { remember: commandRemember } = await import('../src/memory/commands.ts');
   const memory = { silo: 'test', store: setup.nats.store, db: setup.db,
-    binding: setup.binding, feed: { memberId }, keyDirectory: dirname(setup.options.configFile) };
+    binding: setup.binding, feed: { memberId }, keyDirectory: memoryFixtureDirectory(setup) };
   const scope = { scopeId, scopeKind: 'person' as const, ownerId: 'alice' };
   const dependency = { scopeId, memoryId: identity.memoryId, revision: 1 };
   const input = { ...body.params.arguments, dependsOn: [dependency] };
@@ -2057,7 +2056,7 @@ async function refusesPreparedWrite(change: 'dependency' | 'turn') {
     const identity = { silo: 'test', scopeId, scopeKind: 'person' as const,
       ownerId: 'alice', memoryId, revision: 1 };
     expect(keys.status(identity)).toBe('destroyed');
-    expect(existsSync(`${dirname(setup.options.configFile)}/command-${memoryId}.json`)).toBe(false);
+    expect(existsSync(`${memoryFixtureDirectory(setup)}/command-${memoryId}.json`)).toBe(false);
   } finally {
     append.mockRestore();
     head.mockRestore();
@@ -2084,7 +2083,7 @@ async function recoveryCleanup(stage: 'prepared' | 'unknown' | 'legacy') {
   }
   const receipt = rememberedSchema.parse(response.json()).result.structuredContent;
   expect(receipt.outcome).toBe('unknown');
-  const directory = dirname(setup.options.configFile);
+  const directory = memoryFixtureDirectory(setup);
   const { commandJournal } = await import('../src/memory/journal.ts');
   const { reconcileCommands } = await import('../src/memory/commands.ts');
   const journal = commandJournal(directory, receipt.memoryId);
@@ -2305,7 +2304,7 @@ async function completeLoadedWrite() {
   }
   expect(rows).toHaveLength(1);
   expect(rows[0]?.event.data).toMatchObject({ dependsOn: body.params.arguments.dependsOn });
-  const directory = dirname(setup.options.configFile);
+  const directory = memoryFixtureDirectory(setup);
   const filesBefore = readdirSync(directory);
   const cold = { readStream: setup.nats.store.readStream.bind(setup.nats.store), clock: setup.nats.store.clock };
   expect((await readChatFacts(cold, 'test', 'conversation', 'turn')).memoryContext)
@@ -2503,8 +2502,6 @@ async function loadChangeFacts(revision: number, recordLoaded = true) {
 }
 async function changeRequest(operation: 'correct' | 'forget', checkControl = true, revision = 1,
   recordLoaded = true) {
-  // Match the saved initial load with the deployment evidence required for native writes.
-  await initialQualificationFixture();
   for (const tool of [recallTool, forgetTool, correctTool]) {
     await setup.append('mcp-memory', 'mcp.tool_mode_set', { serverId: 'memory',
       connectionId: 'server', toolName: tool.name, toolRevision: tool.revision,
@@ -3305,7 +3302,7 @@ it('reports a refused preparation before signing a recall pass', reportsPreparat
 
 function correctionOptions() {
   return { silo: 'test', store: setup.nats.store, db: setup.db, binding: setup.binding,
-    feed: { memberId }, keyDirectory: dirname(setup.options.configFile) };
+    feed: { memberId }, keyDirectory: memoryFixtureDirectory(setup) };
 }
 function correctionStatus(namespace = 'agent-changes', commandId = 'change') {
   const config = testAuthConfig();
@@ -3376,7 +3373,7 @@ async function savedAgentCorrection(lostReply: boolean) {
   decrypts.mockClear();
   expect((await correctionStatus()).json()).toMatchObject({ revision: 2,
     contentStatus: 'superseded' });
-  const keysBefore = readdirSync(dirname(setup.options.configFile));
+  const keysBefore = readdirSync(memoryFixtureDirectory(setup));
   await setup.append(`scope-${scopeId}`, 'memory.forgotten', { scopeId, memoryId: 'fact_21' });
   const erased = await correctionStatus();
   expect(erased.json()).toMatchObject({ outcome: 'accepted', revision: 2,
@@ -3385,7 +3382,7 @@ async function savedAgentCorrection(lostReply: boolean) {
   const decryptionCount = decrypts.mock.calls.length;
   decrypts.mockRestore();
   expect(decryptionCount).toBe(2);
-  expect(readdirSync(dirname(setup.options.configFile))).toEqual(keysBefore);
+  expect(readdirSync(memoryFixtureDirectory(setup))).toEqual(keysBefore);
 }
 it.each([false, true])('saves one agent correction and recovers only its receipt (lost=%s)',
   savedAgentCorrection);
@@ -3920,7 +3917,7 @@ async function savedAgentForget(lostReply: boolean) {
     principal: { kind: 'agent', id: 'alice' }, correlation: {
       conversation: 'conversation', turn: 'turn', request: decodeJwt(capability)['requestId'] },
     data: { memoryId: 'fact_21', revision: 2, expectedRevision: 1 } });
-  const files = readdirSync(dirname(setup.options.configFile));
+  const files = readdirSync(memoryFixtureDirectory(setup));
   const status = await correctionStatus();
   expect(status.statusCode, status.body).toBe(200);
   expect(status.json()).toMatchObject({ operation: 'forget', outcome: 'accepted',
@@ -3936,7 +3933,7 @@ async function savedAgentForget(lostReply: boolean) {
   expect(writes).not.toHaveBeenCalled();
   decrypts.mockRestore();
   writes.mockRestore();
-  expect(readdirSync(dirname(setup.options.configFile))).toEqual(files);
+  expect(readdirSync(memoryFixtureDirectory(setup))).toEqual(files);
   const { detailFact } = await import('../src/memory/reads.ts');
   function replayDecrypt(identity: MemoryIdentity, value: { ciphertext: string; keyId: string }) {
     expect(['fact_21', 'fact_22']).not.toContain(identity.memoryId);
@@ -3947,7 +3944,7 @@ async function savedAgentForget(lostReply: boolean) {
   await setup.runner.rebuild(replayProjection);
   expect(replayWrites).not.toHaveBeenCalled();
   replayWrites.mockRestore();
-  expect(readdirSync(dirname(setup.options.configFile))).toEqual(files);
+  expect(readdirSync(memoryFixtureDirectory(setup))).toEqual(files);
   expect(await detailFact(correctionOptions(), 'alice', scope, 'fact_21')).toMatchObject({
     status: 'unavailable', reason: 'forgotten' });
   const next = await setup.call(headers, call, route);
@@ -3996,7 +3993,7 @@ async function forgetWithoutKeys() {
   for (const row of rows) {
     const data = z.object({ memoryId: z.string(), keyId: z.string() }).parse(row.event.data);
     if (data.memoryId === 'fact_21') {
-      rmSync(`${dirname(setup.options.configFile)}/${data.keyId.slice(4)}`);
+      rmSync(`${memoryFixtureDirectory(setup)}/${data.keyId.slice(4)}`);
     }
   }
   const response = await setup.call(request.requestHeaders, request.body, route);
