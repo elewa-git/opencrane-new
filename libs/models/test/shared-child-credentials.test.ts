@@ -1,4 +1,5 @@
 import { expect, it, vi } from 'vitest';
+import { randomUUID } from 'node:crypto';
 import { turnTokenAudience } from '@opencrane/auth';
 import { grantStream } from '@opencrane/authz';
 import { memoryScopeId } from '@opencrane/projections';
@@ -87,6 +88,40 @@ it('signs and renews shared child passes for model calls while refusing MCP and 
   signsAndRenewsSharedPass, 60_000);
 
 type ToolFixture = Awaited<ReturnType<typeof fixture>>;
+
+function memoryPreparationFixture(setup: ToolFixture) {
+  const target = `http://${setup.options.mcpRoutes[0]!.upstream}/mcp/memory/server/prepare`;
+  const upstreamFetch = globalThis.fetch;
+  const prepared = { preparationId: randomUUID(), inputGeneration: 'private-control-input' };
+  const preparations: Awaited<ReturnType<typeof verifyMemoryContext>>[] = [];
+  async function prepare(input: Parameters<typeof fetch>[0],
+    options?: Parameters<typeof fetch>[1]) {
+    if (input !== target) {
+      return upstreamFetch(input, options);
+    }
+    if (typeof options?.body !== 'string') {
+      throw new Error('Missing fixture preparation body');
+    }
+    const requestHeaders = new Headers(options.headers);
+    const headers = Object.fromEntries(requestHeaders.entries());
+    const token = headers['x-memory-context'];
+    if (!token) {
+      throw new Error('Missing fixture preparation pass');
+    }
+    const parsed = parseMemoryRequest(options.body, headers);
+    const claims = await verifyMemoryContext(token, setup.identity, parsed);
+    expect(claims).toMatchObject({ preparing: true, operation: 'remember',
+      scopes: [personalScopeId] });
+    preparations.push(claims);
+    return Response.json(prepared);
+  }
+  const requests = vi.spyOn(globalThis, 'fetch');
+  requests.mockImplementation(prepare);
+  function restore() {
+    requests.mockRestore();
+  }
+  return { prepared, preparations, restore };
+}
 
 const personalScopeId = memoryScopeId('test', 'person', 'alice');
 const toolRoutes = [
@@ -183,21 +218,27 @@ async function refusesValidSharedToolCall(route: ToolRoute) {
   const setup = await fixture(2000, 20000, false, 'gpt-6-luna', false, 'manual', 'sales',
     'restricted');
   const memorySigner = vi.spyOn(setup.tokens, 'memoryContext');
+  const preparation = memoryPreparationFixture(setup);
   try {
     await allowFixtureTool(setup);
     await allowMemoryFixtureTool(setup);
     await admitPrivateToolControl(setup, route);
     if (route.name === 'memory') {
-      expect(memorySigner).toHaveBeenCalledTimes(1);
-      const signed: unknown = await memorySigner.mock.results[0]!.value;
+      expect(preparation.preparations).toHaveLength(1);
+      expect(memorySigner).toHaveBeenCalledTimes(2);
+      const signed: unknown = await memorySigner.mock.results[1]!.value;
       if (typeof signed !== 'string') throw new Error('Memory pass was not signed');
       const body = validToolRequest(route, 'thread', 'private-control');
       const headers = toolRequestHeaders(route, setup.headers);
       const parsed = parseMemoryRequest(body, headers);
       const claims = await verifyMemoryContext(signed, setup.identity, parsed);
       expect(claims).toMatchObject({ conversation: 'conversation', turn: 'turn',
-        operation: 'remember', scopes: [personalScopeId], contentAccess: 'private' });
+        operation: 'remember', scopes: [personalScopeId], contentAccess: 'private',
+        preparationId: preparation.prepared.preparationId,
+        inputGeneration: preparation.prepared.inputGeneration });
+      expect(claims.preparing).toBeUndefined();
     }
+    const preparedBeforeSharedCall = preparation.preparations.length;
     memorySigner.mockClear();
     const input = await startSharedToolTurn(setup);
     const spendingBefore = structuredClone(setup.actor.state);
@@ -213,10 +254,12 @@ async function refusesValidSharedToolCall(route: ToolRoute) {
       expect.soft(response.headers.get('x-opencrane-mcp-permit')).toBeNull();
       expect.soft(response.headers.get('x-memory-context')).toBeNull();
       expect.soft(memorySigner).not.toHaveBeenCalled();
+      expect.soft(preparation.preparations).toHaveLength(preparedBeforeSharedCall);
       expect.soft(setup.actor.state).toEqual(spendingBefore);
       expect.soft(setup.received()).toBe(1);
     }
   } finally {
+    preparation.restore();
     memorySigner.mockRestore();
     await setup.close();
   }
