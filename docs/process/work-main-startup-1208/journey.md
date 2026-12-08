@@ -81,6 +81,29 @@ No log was withheld by the sanitiser.
 
 ## Required live evidence
 
+### First attempt after the reply deadline change
+
+Source: `041845a52`. Started another `up.sh --fresh --id 1` in the same owned
+slot. Bootstrap and provider setup passed. Website readiness took 73,488 ms.
+The attempt failed before chat, during welcome setup. Its final error named
+logout rather than the earlier failed step.
+
+The harness ran sign-out qualification from its failure cleanup. That sign-out
+check failed and replaced the original exception. The original selector was not
+saved, so the cause of the welcome failure remains unproved. Saved all 18
+sanitised service logs before changing or removing anything.
+
+Added a failing test that throws an original journey error and makes the logout
+check fail. Committed it before changing cleanup. Cleanup now closes the browser
+directly on failure. Successful journeys still run every sign-out check.
+
+Continued on the same install. Read the saved four-step survey and its unapproved
+persona. At 18:05 UTC, the remaining saved-persona link, edit, approval and welcome
+completion passed through the normal browser controls. No survey answers were
+rewritten and no reinstall occurred. The remaining core journey is pending.
+
+This failed attempt does not count towards the two consecutive fresh passes.
+
 | Check | Verdict | Evidence |
 | --- | --- | --- |
 | Fresh baseline: send to computer Pod Ready | PASS | Ready 20.339 seconds before send |
@@ -98,9 +121,16 @@ No log was withheld by the sanitiser.
 - PASS: the 35-second first-text test failed first with `First chat text deadline`.
   The missing-text test passed. Committed the failing regression before the fix.
 - PASS: both focused tests passed twice after the fix, using a controlled clock.
+- PASS: the cleanup regression failed first because the logout error replaced
+  the original error. All four focused tests then passed twice after the fix.
 - PASS: event catalogue, knip, changelog lint and Markdown lint.
 - PASS: explicit changed-file ESLint, with no warnings. The normal command
   excludes `infra`, so the explicit command uses `--no-ignore` and the development
   stack TypeScript project without changing repository rules.
-- PENDING: typecheck.
+- PASS: full workspace typecheck before the cleanup change, followed by the final
+  development stack typecheck after it.
+- The repository ESLint configuration excludes `infra`. The explicit typed check
+  passes the four files containing the new and changed functions. Opting the old
+  `journey.ts` file into those rules reports nine existing findings outside the
+  changed import and cleanup call; they remain outside this repair.
 - NOT RUN: CI.

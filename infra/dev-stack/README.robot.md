@@ -569,6 +569,9 @@ CORE completes its browser logout and token exposure checks, then closes the
 browser before its final members and MCP catalogue replay checks. Completed pages
 therefore stop polling during replay. The replay commands retain their 60-second
 limits and verification assertions.
+After a failed step, cleanup closes the browser directly. It runs no further
+logout checks that could replace the first error. Successful journeys still run
+all sign-out and token exposure checks before closing the browser.
 The stack status includes the latest JetStream retry, recovery or exhaustion for
 dispatcher pulls, dispatcher acknowledgements and computer watcher reads.
 Starting the dispatcher clears its previous report.

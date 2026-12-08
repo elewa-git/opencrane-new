@@ -82,8 +82,9 @@ Not built yet:
    sends a message and checks
    the saved reply after reloading. Separate journeys cover files, spending,
    desktop viewing with chat access and organisation settings. The core journey finishes its browser
-   checks and closes the browser before rebuilding the read tables. The static
-   website closes a failed desktop connection without interrupting other requests.
+   checks and closes the browser before rebuilding the read tables.
+   A failed check closes the browser without running further sign-out checks.
+   The static website closes a failed desktop connection without interrupting other requests.
 
 1. **An unsafe command is requested.** The launcher refuses automated coding jobs
    that try to run owner commands or use real providers. Fresh journeys use a claimed
