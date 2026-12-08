@@ -8,3 +8,5 @@ The model can finish its reply after Recall while its access check keeps the sam
 Remember reuses the grant history from its original write check, so repeated checks
 can finish within the signed pass. Every confirmation still checks live permissions
 and refuses changed access or an expired pass.
+Shared side chats refuse tool-server calls before private Memory history or
+personal credentials are prepared.

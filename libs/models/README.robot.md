@@ -1010,8 +1010,10 @@ read current policy. The slow-read regression keeps the original two-second life
 The turn pass may carry `sharingClass: shared_only` only when the server saved that
 class on the matching `computer.turn_started`. The pass keeps this separate from
 `executionMode`. Model calls use the sender and the child assistant's recorded payer.
-MCP and memory routes share one refusal check using `sessionConfiguration` derived
-from the checked signed class. They refuse before issuing a permit or memory pass.
+MCP and memory routes apply one refusal check after verifying the current turn and
+before preparing personal credentials or Memory history. The check uses
+`sessionConfiguration` derived from the checked signed class. It also refuses
+preparation passes, as well as final Memory passes and MCP permits.
 `decision-context.ts` checks the shared assistant payer using the configuration
 from saved assistant and conversation facts. It also requires the saved start payer
 to match. It reuses the bounded authority reader for assistant facts.

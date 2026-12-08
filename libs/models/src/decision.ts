@@ -184,6 +184,8 @@ export async function startDecision(
       const conversation = activity.conversation;
       requireActiveConversationTurn(conversation, turnToken.turn);
       const turn = activeTurn(turnToken, activity.computer, checked.sequence);
+      // Refuse shared tools before preparing any private Memory history or credentials.
+      if (route === 'mcp') requireSharedTurnTools(turnToken.sharingClass);
       const admittedAt = queuedPosition(conversation, turn);
       const root = turnRootBinding(actor.state, turnToken.conversation, turnToken.turn);
       stage = 'grants';
@@ -256,7 +258,6 @@ export async function startDecision(
         res.end('{}');
       }
       stage = 'access_and_budget';
-      if (route === 'mcp') requireSharedTurnTools(turnToken.sharingClass);
       if (req.url === '/authorize/mcp/memory/server') {
         await memoryDecision();
         return;
