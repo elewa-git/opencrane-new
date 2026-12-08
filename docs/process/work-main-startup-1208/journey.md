@@ -1,7 +1,8 @@
 # Fresh development stack startup
 
-Journey verdict: **PARTIAL**. The unchanged fresh baseline passed. The two fresh
-starts after the fix are pending.
+Journey verdict: **FAIL / PARTIAL**. The unchanged fresh baseline passed. The
+post-fix attempt and its continuation failed. No consecutive fresh passes have
+been established.
 
 ## Scope and starting point
 
@@ -100,7 +101,33 @@ directly on failure. Successful journeys still run every sign-out check.
 Continued on the same install. Read the saved four-step survey and its unapproved
 persona. At 18:05 UTC, the remaining saved-persona link, edit, approval and welcome
 completion passed through the normal browser controls. No survey answers were
-rewritten and no reinstall occurred. The remaining core journey is pending.
+rewritten and no reinstall occurred.
+
+### Same-install continuation
+
+Ran `journey.sh --id 1` on that same install with source `f61b15fbc`.
+The usual sign-in and readiness prerequisites ran again; saved business data
+was retained. The welcome was already complete, so the core continued into chat.
+The 390 px plain reply, Stop, PDF reply and text-file reply passed. The PNG reply
+failed before 1280 px qualification. The browser showed **Reply failed**.
+
+The cleanup correction kept the actual failure: the upload check waited for
+**Done** for 120 seconds. The server logged `memory_context_unavailable` at stage
+`load`. It had saved the Memory `loaded` record 324 ms earlier. File delivery
+preceded the message, and the computer was Ready. A longer text wait cannot
+repair this refusal. The exact failed Memory check remains unproved; no access
+or Memory guard was changed.
+
+Saved all 18 sanitised service logs before teardown. The small
+[result](memory-refusal.json) records the times without conversation text or
+credentials. The [failure screenshot](upload-memory-failure-390.png) shows the
+synthetic PNG and the failed reply. Raw detail stays outside the repository in
+`same-install-remainder.log`, `failed-turn-timeline.json`, `computer.log` and the
+service logs.
+
+The two source review passes are exhausted. This newly observed live refusal
+blocks qualification and needs an owner decision before another source change.
+It must not be bypassed or hidden with a repeated message or a longer timeout.
 
 This failed attempt does not count towards the two consecutive fresh passes.
 
@@ -109,9 +136,11 @@ This failed attempt does not count towards the two consecutive fresh passes.
 | Fresh baseline: send to computer Pod Ready | PASS | Ready 20.339 seconds before send |
 | Fresh baseline: image pull or existing image | PASS | Pod events say already present |
 | Fresh baseline: send to first reply | PASS | 19,922 ms at 390 px; 25,700 ms at 1280 px |
-| First fresh startup after the fix | NOT RUN | Pending |
-| Second consecutive fresh startup after the fix | NOT RUN | Pending |
-| Claimed stack cleanup | NOT RUN | Slot retained for the fresh starts |
+| First post-fix fresh attempt, `041845a52` | FAIL | Welcome failure hidden by logout cleanup |
+| Same-install continuation, `f61b15fbc` | FAIL | PNG reply refused during personal Memory load |
+| First required consecutive fresh pass | NOT RUN | Pending |
+| Second required consecutive fresh pass | NOT RUN | Pending |
+| Claimed stack cleanup | PASS | `down.sh --id 1` completed; slot released |
 
 ## Source checks
 
@@ -133,4 +162,4 @@ This failed attempt does not count towards the two consecutive fresh passes.
   passes the four files containing the new and changed functions. Opting the old
   `journey.ts` file into those rules reports nine existing findings outside the
   changed import and cleanup call; they remain outside this repair.
-- NOT RUN: CI.
+- CI status is reported by the pull request checks.
