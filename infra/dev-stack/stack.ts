@@ -188,7 +188,7 @@ async function run(command: string, args: string[],
     return result.stdout;
   } catch (error) {
     await save('last-error.log', String(error));
-    throw new Error(`${command} failed; see the private last-error.log`);
+    throw new Error(`${command} failed; see the private last-error.log`, { cause: error });
   } finally {
     disposeProgress?.();
   }

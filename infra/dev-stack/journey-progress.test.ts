@@ -54,6 +54,33 @@ function ignoresNoise(context: TestContext) {
 }
 void test('does not treat ordinary output as a completed check', ignoresNoise);
 
+function refusesStallAfterProgress(context: TestContext) {
+  context.mock.timers.enable({ apis: ['setTimeout'] });
+  const fixture = processFixture(context);
+  context.mock.timers.tick(19 * minute);
+  fixture.stdout.write('PASS browser checks\n');
+  context.mock.timers.tick(19 * minute);
+  assert.equal(fixture.killed.mock.callCount(), 0);
+  context.mock.timers.tick(minute);
+  assert.equal(fixture.killed.mock.callCount(), 1);
+  fixture.dispose();
+}
+void test('still stops a journey twenty minutes after its last completed check',
+  refusesStallAfterProgress);
+
+function acceptsSplitProgress(context: TestContext) {
+  context.mock.timers.enable({ apis: ['setTimeout'] });
+  const fixture = processFixture(context);
+  context.mock.timers.tick(18 * minute);
+  fixture.stdout.write('PA');
+  context.mock.timers.tick(minute);
+  fixture.stdout.write('SS browser checks\n');
+  context.mock.timers.tick(2 * minute);
+  assert.equal(fixture.killed.mock.callCount(), 0);
+  fixture.dispose();
+}
+void test('recognises a completed check split across output chunks', acceptsSplitProgress);
+
 function clearsAfterExit(context: TestContext) {
   context.mock.timers.enable({ apis: ['setTimeout'] });
   const fixture = processFixture(context);

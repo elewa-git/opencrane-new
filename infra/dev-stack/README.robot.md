@@ -1381,8 +1381,15 @@ The stub spaces deltas by 500ms
 so Chromium can observe intermediate renders. For the journey’s cancellation
 prompt (`Say hello again.`), the stub pauses for up to 30 seconds after its first
 delta, ending the wait when cancelled. This makes the real browser Stop check
-predictable under concurrent load; the same partial-text assertion still applies. The overall journey timeout is fifteen minutes, with 120 seconds for event and
-computer readiness. No OpenAI credentials are read.
+predictable under concurrent load; the same partial-text assertion still applies.
+The launcher stops the journey after twenty minutes without a completed `PASS` or
+`SKIP` check. Completed checks restart that same limit, so a healthy browser,
+HTTP, spending and sign-out sequence can finish without a whole-run cutoff.
+Ordinary output does not restart it. `journey-progress.test.ts` checks healthy
+progress beyond twenty minutes, a stalled child, ordinary output and cleanup
+after child exit with a controlled clock. Individual browser and server limits
+remain unchanged, including 120 seconds for event and computer readiness.
+No OpenAI credentials are read.
 The stub fixture sets a 4,000-cent daily ceiling through a budget event so fresh
 and warm journeys fit alongside the worst-case reservations retained by Stop.
 It does not invent usage receipts or release uncertain reservations.
