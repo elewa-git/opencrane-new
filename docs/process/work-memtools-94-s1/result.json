@@ -1,16 +1,34 @@
 {
   "verdict": "NOT RUN",
-  "productCommit": "edd017db92840bf0485c07d9882f2132d2644ea2",
+  "productCommit": "e6eba7cbe5a686e6905478b07f490d2400b87a59",
   "requiredWidthsPx": [
     1280,
     390
   ],
   "completedWidthsOnFinalCommit": [],
-  "capacityCheckedAt": "2026-12-08T14:52:23Z",
-  "nonPilotSlotFree": true,
-  "oneMinuteLoad": 9.24,
-  "fiveMinuteLowLoadWindowComplete": false,
-  "reason": "The slot became free too late to complete the load wait, fresh startup, browser journey and teardown within the eight-hour task limit.",
+  "finalStackClaimed": false,
+  "earlierClaimedStacksReleased": true,
+  "nonPilotSlot": 1,
+  "pilotSlotUntouched": 2,
+  "requiredLowLoadWindowSeconds": 180,
+  "maximumOneMinuteLoad": 8,
+  "reason": "The non-pilot slot remained occupied through the last usable admission window. No final install was started before the owner time limit.",
   "earlierFreshJourneys": "FAIL",
-  "modelSpendCents": 0
+  "modelSpendCents": 0,
+  "finalSourceTests": {
+    "personalMemoryTests": 8,
+    "personalMemoryPassingRuns": 2,
+    "stagedCorrectionTests": 1,
+    "stagedCorrectionPassingRuns": 2
+  },
+  "ci": {
+    "runId": 48124119949,
+    "sourceCommit": "e6eba7cbe5a686e6905478b07f490d2400b87a59",
+    "status": "completed",
+    "conclusion": "success",
+    "ciOk": "PASS"
+  },
+  "capacityCheckedAt": "2026-12-08T18:22:01Z",
+  "nonPilotSlotOccupied": true,
+  "lowLoadWindowMetWhileSlotOccupied": true
 }
