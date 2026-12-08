@@ -1,0 +1,110 @@
+import { expect, it } from 'vitest';
+import { chatListSchema } from '@opencrane/protocol';
+import { conversations } from '@opencrane/projections';
+import { history } from '@opencrane/models';
+import { directFixture } from './support/direct-fixture.ts';
+
+type Fixture = Awaited<ReturnType<typeof directFixture>>;
+
+function close(fixture: Fixture, memberId: string, id = 'orphan-close') {
+  const request = { method: 'POST' as const, url: '/api/conversations/direct/close',
+    headers: fixture.headers(memberId), payload: { id } };
+  return fixture.app.inject(request);
+}
+
+async function removeCreator(fixture: Fixture) {
+  const data = { memberId: 'alice', removedBy: 'carol' };
+  await fixture.append('member-alice', 'member.removed', data, false);
+}
+
+async function orphanClose(role: string) {
+  const fixture = await directFixture();
+  try {
+    await fixture.create('group');
+    if (role === 'admin') {
+      const data = { memberId: 'carol', previousRole: 'owner', newRole: 'admin', changedBy: 'alice' };
+      await fixture.append('member-carol', 'member.role_changed', data);
+    }
+    expect((await close(fixture, 'carol')).statusCode).toBe(403);
+    await removeCreator(fixture);
+    expect((await close(fixture, 'bob')).statusCode).toBe(403);
+    const response = await close(fixture, 'carol');
+    expect(response.statusCode).toBe(200);
+    expect(Object.keys(response.json<Record<string, unknown>>()).sort()).toEqual(['sequence', 'status']);
+    expect((await close(fixture, 'carol')).json()).toEqual(response.json());
+    const content = await fixture.app.inject({ url: '/api/conversations/direct/messages',
+      headers: fixture.headers('carol') });
+    expect(content.statusCode).toBe(403);
+    const list = await fixture.app.inject({ url: '/api/conversations',
+      headers: fixture.headers('carol') });
+    expect(chatListSchema.parse(list.json()).rows).toHaveLength(0);
+    const saved = await history(fixture.nats.store, 'conversation-direct', 'test');
+    const closes = saved.filter(isClose);
+    expect(closes).toHaveLength(1);
+    expect(closes[0]?.event.data).toEqual({ conversationId: 'direct', closedBy: 'carol' });
+  } finally {
+    await fixture.close();
+  }
+}
+
+function isClose(row: Awaited<ReturnType<typeof history>>[number]) {
+  return row.event.type === 'conversation.closed';
+}
+
+it.each(['owner', 'admin'])('lets an %s close an orphan group without content access',
+  orphanClose, 120_000);
+
+async function participantAdminClose() {
+  const fixture = await directFixture();
+  try {
+    await fixture.create('group');
+    const data = { memberId: 'bob', previousRole: 'member', newRole: 'admin', changedBy: 'carol' };
+    await fixture.append('member-bob', 'member.role_changed', data);
+    await removeCreator(fixture);
+    await fixture.runner.run(conversations);
+    const response = await fixture.app.inject({ url: '/api/conversations',
+      headers: fixture.headers('bob') });
+    expect(chatListSchema.parse(response.json()).rows[0]?.canClose).toBe(true);
+    expect((await close(fixture, 'bob')).statusCode).toBe(200);
+  } finally {
+    await fixture.close();
+  }
+}
+it('offers the existing close review to an authorised Admin participant',
+  participantAdminClose, 120_000);
+
+async function refusesOtherModes(mode: string) {
+  const fixture = await directFixture();
+  try {
+    if (mode === 'agent_session') {
+      const data = { conversationId: 'direct', mode, createdBy: 'alice',
+        assistantId: 'assistant' };
+      await fixture.append('conversation-direct', 'conversation.created', data);
+    } else {
+      await fixture.create(mode);
+    }
+    await removeCreator(fixture);
+    expect((await close(fixture, 'carol')).statusCode).toBe(403);
+    const unknown = { method: 'POST' as const, url: '/api/conversations/missing/close',
+      headers: fixture.headers('carol'), payload: { id: 'missing-close' } };
+    expect((await fixture.app.inject(unknown)).statusCode).toBe(403);
+  } finally {
+    await fixture.close();
+  }
+}
+it.each(['direct', 'agent_session'])('refuses an Admin bypass for %s and missing chats',
+  refusesOtherModes, 120_000);
+
+async function savedDemotionRefuses() {
+  const fixture = await directFixture();
+  try {
+    await fixture.create('group');
+    await removeCreator(fixture);
+    const data = { memberId: 'carol', previousRole: 'owner', newRole: 'member', changedBy: 'alice' };
+    await fixture.append('member-carol', 'member.role_changed', data, false);
+    expect((await close(fixture, 'carol')).statusCode).toBe(403);
+  } finally {
+    await fixture.close();
+  }
+}
+it('refuses a saved demotion before permissions catch up', savedDemotionRefuses, 120_000);
