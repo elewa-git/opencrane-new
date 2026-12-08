@@ -1,6 +1,8 @@
+import { randomUUID } from 'node:crypto';
 import { expect, it, vi } from 'vitest';
 import { grantStream } from '@opencrane/authz';
 import { encodeSession } from '@opencrane/auth';
+import { parseMemoryRequest, readToolPolicy } from '@opencrane/models';
 import { memoryScopeId } from '@opencrane/projections';
 import { z } from 'zod';
 import Fastify from 'fastify';
@@ -149,3 +151,44 @@ async function changesLoadedPersonalFact(operation: 'correct' | 'forget') {
 }
 it.each(['correct', 'forget'] as const)('delivers personal %s and updates the Memory screen API',
   changesLoadedPersonalFact, 120_000);
+
+async function refusesUnpreparedPersonalRemember() {
+  const test = await recallBackend(true, true);
+  await test.start();
+  memoryClock();
+  const recalled = page.parse(await test.native.recall(threadId, { scopeId }));
+  const args = { scopeId, commandId: 'unprepared-remember', text: 'A new private fact.',
+    kind: 'fact', pinned: false, expiresAt: null, sources: [],
+    dependsOn: [{ scopeId, memoryId: 'garden', revision: 1 }],
+    recallProof: recalled.result.structuredContent.recallProof };
+  const metadata = { threadId, callId: 'unprepared-call',
+    'io.modelcontextprotocol/protocolVersion': '2026-07-28',
+    'io.modelcontextprotocol/clientCapabilities': {} };
+  const body = { jsonrpc: '2.0', id: 1, method: 'tools/call', params: {
+    name: 'remember', arguments: args, _meta: metadata } };
+  const headers = { 'content-type': 'application/json', 'mcp-method': 'tools/call',
+    'mcp-name': 'remember', 'mcp-protocol-version': '2026-07-28' };
+  const parsed = parseMemoryRequest(JSON.stringify(body), headers);
+  const policy = await readToolPolicy(test.setup.nats.store, 'test', 'memory');
+  const dispatch = { permitDigest: 'a'.repeat(64), backendGeneration: 'memory-instance',
+    schemaDigest: policy.schemaDigest, policyRevision: policy.policyRevision };
+  const claims = { silo: 'test', requester: 'alice', assistant: 'assistant', computer: 'computer',
+    generation: 1, conversation: 'chat', turn: test.turnId, thread: threadId,
+    operation: 'remember', scopes: [scopeId], contentAccess: 'private',
+    bodyDigest: parsed.bodyDigest, callId: metadata.callId, requestId: randomUUID(),
+    contextPosition: 0, dispatch };
+  const token = await test.setup.tokens.memoryContext(claims, Date.now() + 2000);
+  function isMemory(candidate: typeof test.setup.options.mcpRoutes[number]) {
+    return candidate.serverId === 'memory';
+  }
+  const route = test.setup.options.mcpRoutes.find(isMemory);
+  if (!route) throw new Error('Missing Memory backend');
+  const before = await test.setup.nats.store.head(`scope-${scopeId}`);
+  const request = { method: 'POST', headers: { ...headers, 'x-memory-context': token },
+    body: JSON.stringify(body) };
+  const response = await fetch(`http://${route.upstream}/mcp/memory/server`, request);
+  expect(response.status).toBe(403);
+  expect(await test.setup.nats.store.head(`scope-${scopeId}`)).toBe(before);
+}
+it('requires one-use history preparation for a personal Remember even with a valid signed pass',
+  refusesUnpreparedPersonalRemember, 120_000);
