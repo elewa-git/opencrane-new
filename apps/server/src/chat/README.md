@@ -60,7 +60,7 @@ preparation. People cannot create, change or read those sessions through these r
 History and list titles also check how the session was created before opening private
 text, even when a history page starts after the creation record.
 
-The personal memory tool-list builder checks the saved turn, requester, matching grant
+The older isolated-thread Memory helpers check the saved turn, requester, matching grant
 and registered caller before selecting the reviewed Recall, Remember, Correct and Forget
 definitions.
 Only the requester's personal scope is accepted. Passing privacy evidence must match
@@ -68,8 +68,9 @@ the server source, computer image and host. The builder repeats these checks aft
 waiting for tool definitions and permissions. A separate internal remember builder
 uses the same privacy evidence, saved-turn, caller and policy checks without reading
 or saving facts.
-Memory writes need their own checked permissions and current turn. Deployment checks
-still decide whether a private memory turn can start.
+Memory writes need their own checked permissions and current turn. The isolated-thread
+helpers keep their deployment checks. Personal chats use the ordinary assistant thread
+and check the private Memory keys before starting.
 The internal personal memory adapter checks saved membership before the catalogue or
 permissions. It checks each permission once, then confirms that the access records
 have not changed while waiting. A saved removal keeps its refusal even when another

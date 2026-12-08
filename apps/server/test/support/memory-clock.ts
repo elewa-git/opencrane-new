@@ -52,6 +52,10 @@ export function memoryClock() {
 
 // Keep fixture admission separate from the call whose deadline a test checks.
 export async function startMemoryFixture<Result>(start: () => Promise<Result>): Promise<Result> {
+  // Reuse the current clock so a second admission cannot replace its own time source.
+  if (vi.isMockFunction(performance.now)) {
+    return start();
+  }
   const clock = memoryClock();
   try {
     return await start();

@@ -2334,8 +2334,9 @@ The signed capability can name `remember`. Its scope stays the requester's perso
 Group and assistant-notes writes return `agent_person_scope_only` even when grants and
 shared recalled references are valid. Both requester and assistant need recorded `memory_write` grants and current OpenFGA rights;
 a read grant cannot supply write permission. Ask and Block policies refuse the write.
-Discovery omits remember until trusted records cover every loaded fact reference. Recall-only
-installations keep working without a remember policy.
+Public discovery lists Recall alone. Personal chat offers can include the four reviewed
+Memory tools. Each write still requires evidence for every loaded fact reference. Older
+Recall-only installations keep working without a Remember policy.
 
 `memoryRights` returns a final check that reads saved grants, current permissions and tool
 policy again. It reuses the conversation history already read. The server calls it before
@@ -3543,7 +3544,8 @@ They assert no upstream send, no held money and no new send admission. The later
 check runs after its separate budget permission already exists. Tests also cover a
 backwards scope position, incomplete history, expiry advancing during confirmation,
 and repeated unrelated changes reaching the original deadline.
-Native memory admission remains disabled.
+The older isolated-thread helper keeps its deployment checks. Personal chats use the
+ordinary member-owned thread and the existing loaded-fact checks.
 
 The server also uses `prepareLoadedMemory` at turn-pass renewal, before signing and
 before returning the token. Both confirmations retain one authority snapshot and

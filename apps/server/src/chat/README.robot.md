@@ -277,8 +277,8 @@ turn from computer replay and disk. Server conversation history stays saved.
 The joined fixture uses the production chat sender and supplies saved admission, then runs
 production preparation, the bridge, computer runner, loader, proxy and scripted native
 discovery. That fixture does not call a model or recall facts. The backend fixture below
-now checks delivery through the real gateway. Admission stays disabled. Fixtures do not
-qualify deployment.
+now checks delivery through the real gateway. Those isolated-thread helpers keep their
+deployment checks. Fixtures do not qualify deployment.
 
 `test/personal-correct-forget-native.test.ts` loads the four reviewed definitions on
 one personal native thread. It corrects a loaded fact, starts a new native thread to
