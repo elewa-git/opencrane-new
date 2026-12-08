@@ -108,7 +108,7 @@ export async function memoryRights(store: EventStore, binding: Binding,
     const snapshot = { include, head: authority.head,
       deadline: authority.deadline };
     const fresh = Object.assign(confirmAuthority, snapshot);
-    // Reuse saved history at this position; still check live permissions and later events.
+    // Reuse grant history at this position; still check live permissions and later events.
     const readHistory = historyForCheck(authority, fresh);
     fresh.include('mcp-memory');
     const policy = await memoryToolPolicy(store, binding.silo, parsed, checkDeadline);
@@ -166,7 +166,15 @@ function memoryHistoryReader(store: EventStore) {
       reader = authorityHistoryReader(store, fresh);
       readers.set(authority, reader);
     }
-    return reader;
+    const grantHistory = reader;
+    const currentHistory = authorityHistoryReader(store, fresh);
+    function readHistory(subject: string) {
+      if (subject.startsWith('grant-')) {
+        return grantHistory(subject);
+      }
+      return currentHistory(subject);
+    }
+    return readHistory;
   }
   return historyForCheck;
 }

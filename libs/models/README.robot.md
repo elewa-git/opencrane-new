@@ -5354,8 +5354,9 @@ MCP and memory `currentAuthority` calls, scope selection and recorded-grant chec
 in one snapshot. The reader retains only rows
 at the original position and keeps the original deadline. Every authority call still
 checks receipts, live permissions, turn activity and changed access positions. No reader
-is shared between separate checks, commands or turns. A Memory write reuses its reader
-through its confirmations because they keep the same original access check. Live
+is shared between separate checks, commands or turns. A Memory write reuses its grant reads
+through its confirmations because they keep the same original access check. Membership
+and assistant history are read again on each confirmation. Live
 permission checks, watched positions and the original deadline still run each time.
 This avoids repeating grant history reads while a signed write is waiting to save.
 
