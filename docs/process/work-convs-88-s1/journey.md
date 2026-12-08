@@ -8,13 +8,13 @@ Journey on a fresh dev stack: **NOT RUN**.
 
 The owner's One Journey at a Time rule requires the spare slot to be free and the
 one-minute load to stay below 6 for five minutes before claiming a stack.
-The two-hour admission wait expired. Across 211 samples, the spare slot and its
-package namespace stayed free. Load ranged from 3.33 to 21.80. The longest
-continuous period below 6 was 100 seconds, short of the required 300 seconds.
-The owner's admission rule therefore prevented startup.
+The admission wait lasted about two and a half hours after CI passed. The
+one-minute load did not stay below 6 for five minutes. Slot 1 was also claimed
+by another task and had a running dev stack at the final checks. Startup was
+not safe within this task's 3.5-hour limit.
 
-No stack has been claimed or started. Slot 2 is the live
-pilot and has not been queried or changed. No guard or fleet setting was bypassed.
+This task did not claim or start a stack. Slot 2 is the live pilot and was not
+queried or changed. No guard or fleet setting was bypassed.
 
 The private admission record is `convs88-wait.log`. Raw logs remain outside this
 repository. There are no journey screenshots because the browser has not run.
@@ -57,7 +57,8 @@ disposable test database. No full root test suite ran.
 | Recorded whole-stream reads | PASS: 303 known reads and five rebuild reads; none added. |
 | Size debt | PASS; one parameter-count allowance removed. |
 | Web tests and build | NOT RUN separately; no web source changed. |
-| Independent review and CI | NOT RUN by this task. |
+| Independent review | NOT RUN by this task. |
+| CI | PASS on product commit `faa212bfc493302ae64f20812b553aaba6cf3c94` after one rerun. |
 
 Private check logs are named `convs88-tests1.log`, `convs88-tests2.log`,
 `convs88-tests3.log`, `convs88-typecheck.log`, `convs88-server-typecheck-final.log`,
@@ -83,8 +84,8 @@ Shipped code: **90 added plus deleted lines**.
 2. Commit the failing permission tests, then the failing membership-race test.
 3. Enable the rule in the existing close command and list action. Keep role and
    creator changes inside the existing two-second write check.
-4. Run the checks. Wait the full two-hour admission period; retain NOT RUN when
-   the host does not meet the required quiet period.
+4. Run the checks and wait for CI. Wait for a safe slot and quiet host. Keep
+   NOT RUN when the host or spare slot does not meet the admission rules.
 
 Live behaviour remains unqualified. This receipt makes no capability completion
 or independent review claim.
