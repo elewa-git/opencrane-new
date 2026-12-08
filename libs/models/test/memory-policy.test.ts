@@ -2,7 +2,7 @@ import { expect, it, vi } from 'vitest';
 import { natsFixture } from '@opencrane/event-store/testing';
 import { createEventStore } from '@opencrane/event-store';
 import { mcpServerDiscoveredDataSchema, mcpServerReviewedDataSchema } from '@opencrane/events';
-import { memoryPolicyLocator } from '@opencrane/events/memory-recall';
+import { memoryPolicyLocator, memoryRecallCatalogue } from '@opencrane/events/memory-recall';
 import { toolReviewDigest } from '@opencrane/events/mcp-catalogue';
 import { installMemoryPolicy } from '../src/memory-policy.ts';
 import { envelope, history } from '../src/actor.ts';
@@ -137,3 +137,50 @@ async function refusesSystemReview(change: string) {
 }
 it.each(['principal', 'source', 'tool details'])(
   'refuses an installation review with substituted %s', refusesSystemReview);
+
+async function oldInstallation(store: Parameters<typeof installMemoryPolicy>[0]) {
+  const catalogue = memoryRecallCatalogue();
+  const tool = catalogue.tools[0]!;
+  const choices = [{ name: tool.name, revision: tool.revision,
+    reviewDigest: toolReviewDigest(tool), mode: 'allow' }];
+  const registration = { serverId: 'memory', kind: 'remote', locator: memoryPolicyLocator,
+    registeredBy: 'installation' };
+  const review = { serverId: 'memory', connectionId: 'server', accountMode: 'none',
+    catalogueDigest: catalogue.schemaDigest, policyRevision: 0,
+    reviewedBy: 'installation', tools: choices };
+  const changes = [
+    { type: 'mcp.server_registered', data: registration },
+    { type: 'mcp.server_discovered', data: catalogue },
+    { type: 'mcp.server_reviewed', data: review },
+    { type: 'mcp.server_published', data: { serverId: 'memory', publishedBy: 'installation' } },
+  ];
+  let position = 0;
+  for (const change of changes) {
+    if (change.type === 'mcp.server_reviewed') review.policyRevision = position;
+    const event = { ...envelope('test', 'mcp-memory', change.type, change.data),
+      source: 'opencrane-installation',
+      principal: { kind: 'system' as const, id: 'personal-memory-policy' } };
+    const saved = await store.append({ event, expectedSequence: position });
+    expect(saved.status).toBe('appended');
+    position = await store.head('mcp-memory');
+  }
+}
+
+async function upgradesUntouchedRecallInstallation() {
+  const nats = await natsFixture();
+  try {
+    await oldInstallation(nats.store);
+    await installMemoryPolicy(nats.store, 'test');
+    const policy = await readToolPolicy(nats.store, 'test', 'memory');
+    function toolName(tool: typeof policy.tools[number]) { return tool.name; }
+    expect(policy.tools.map(toolName)).toEqual(['recall', 'remember', 'correct', 'forget']);
+    expect(policy.published).toBe(true);
+    const position = await nats.store.head();
+    await installMemoryPolicy(nats.store, 'test');
+    expect(await nats.store.head()).toBe(position);
+  } finally {
+    await nats.close();
+  }
+}
+
+it('upgrades an untouched installed Recall policy once', upgradesUntouchedRecallInstallation);
