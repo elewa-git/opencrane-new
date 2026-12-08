@@ -1,4 +1,5 @@
 import './journey-entry.ts';
+import { disposeJourneyBrowser } from './journey-browser.ts';
 import { phase4JourneyScope, requireJourneyProviderMode, requireStandInJourney } from './journey-guard.ts';
 import { approvalJourney } from './approval-journey.ts';
 import { realModelJourney } from './real-model-journey.ts';
@@ -730,5 +731,5 @@ journeyChecks: try {
   chat?.close();
   await events.close();
   await db.close();
-  await browser?.close();
+  await disposeJourneyBrowser(browser);
 }

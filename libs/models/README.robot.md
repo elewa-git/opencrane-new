@@ -1757,6 +1757,15 @@ adds each type during its access check and expects 200. Removing the matching
 entry from `outputReportTypes` makes that read return 503. Chat and computer
 facts catch up before the short access check; only new activity is read during it.
 
+Decision checks allow catalogue renewal only when the saved tool rules are unchanged
+and the catalogue is still published and current. `confirmCatalogueRenewal` uses
+`applyToolPolicy` through a bounded stream summary. The summary reads new events after
+its saved position and checks catalogue digests through the existing projection rules.
+Its policy revision must be no later than the decision's original position. A failed
+check followed by a successful renewal still invalidates the older decision.
+Initial personal Memory uses this same check during preparation, loading and delivery.
+The original access deadlines, membership and grant checks remain in force.
+
 ## Conversation closing reads
 
 `history` includes `conversation.closed` records from the participation stream

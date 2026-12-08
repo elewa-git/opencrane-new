@@ -155,6 +155,8 @@ jobs:
           infra/dev-stack/journey-tool-policy.test.ts
           infra/dev-stack/browser-budgets.test.ts
           infra/dev-stack/browser-audit.test.ts
+          infra/dev-stack/browser-chat.test.ts
+          infra/dev-stack/journey-progress.test.ts
           infra/dev-stack/browser-target.test.ts
           infra/dev-stack/memory-personal-browser.test.ts
           infra/dev-stack/stage-b-capture.test.ts
@@ -167,6 +169,7 @@ jobs:
           infra/dev-stack/demo-seed-run.test.ts
           infra/dev-stack/stack-real-mode.test.ts infra/dev-stack/fleet-task.test.ts
           infra/dev-stack/stack-start.test.ts infra/dev-stack/journey-refusal.test.ts
+          infra/dev-stack/journey-browser.test.ts
           infra/dev-stack/live-view-repeat.test.ts infra/dev-stack/screenshot-shared-chat.test.ts
           infra/dev-stack/handler-upgrade.test.ts infra/dev-stack/dispatcher-ready.test.ts
           infra/dev-stack/scanner-settings.test.ts

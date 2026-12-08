@@ -47,11 +47,16 @@ over dependency failures. The ten-second preparation and two-second append limit
 Confirmation reads watched positions in parallel. It evaluates membership positions before
 other results, retaining removal priority, every position comparison and the original
 deadline. A subject added during confirmation is also checked. A successful confirmation
-waits for every read; any changed or unavailable position still refuses it.
+waits for every read. A newer `mcp-memory` position is checked with the shared catalogue
+authority reader. It applies saved policy events, validates their catalogue digests and
+requires current published evidence with no policy revision after the original position.
+A failed catalogue check followed by renewal still refuses that older access decision.
+Other changed or unavailable access positions still refuse it.
 
 Release reads all new rows returned by the relevant access, scope and turn streams,
 including changes saved after the global position read. Relevant access or turn changes
-refuse delivery; changed scope rows update the selected-reference check. Each stream
+refuse delivery; valid unchanged catalogue renewals use the same policy check as loading.
+Changed scope rows update the selected-reference check. Each stream
 bounds its own read. Unrelated chat activity does not repeat validation.
 Synchronous qualification and reference-expiry checks follow the last awaited read.
 Failed validation retains the original block for a fully checked retry. The consumer

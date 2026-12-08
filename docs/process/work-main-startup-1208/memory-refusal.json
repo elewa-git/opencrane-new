@@ -1,0 +1,17 @@
+{
+  "source": "f61b15fbc27efe0a5d2c956510567609dcea9119",
+  "sameInstallContinuation": "FAIL",
+  "widthReachedPx": 390,
+  "step": "PNG upload reply completion",
+  "fileDeliveredAt": "2026-12-08T18:12:11.463Z",
+  "messagePostedAt": "2026-12-08T18:12:12.661Z",
+  "memoryPreparedAt": "2026-12-08T18:12:20.908Z",
+  "memoryLoadedRecordAt": "2026-12-08T18:12:22.333Z",
+  "serverRefusalAt": "2026-12-08T18:12:22.657Z",
+  "serverRefusalStage": "load",
+  "serverRefusalReason": "memory_context_unavailable",
+  "turnFailedAt": "2026-12-08T18:12:22.890Z",
+  "turnFailureReason": "model_error",
+  "exactFailedCheck": "UNPROVED",
+  "requiredConsecutiveFreshPasses": 0
+}

@@ -5,6 +5,7 @@ import { wireSubject, type StoredEvent, type EventStore } from '@opencrane/event
 import { data } from './state.ts';
 import { memberStateTypes } from './ownership.ts';
 import type { DecisionGrants, DecisionGrantRow } from './decision-grants.ts';
+import { confirmCatalogueRenewal } from './catalogue-authority.ts';
 
 export class AuthorityRefused extends Error {}
 
@@ -436,10 +437,16 @@ export async function decisionAuthorityFence(store: EventStore, started: number,
     earlierPositions.set(grantHistory.subject, grantHistory.sequence);
     for (const team of grantHistory.teamGrantees) grantees.add(team);
   }
-  async function checkDecisionChanges(store: Pick<EventStore, 'readStream'>, subject: string, from: number,
+  async function checkDecisionChanges(changeStore: Pick<EventStore, 'readStream'>,
+    subject: string, from: number,
     to: number, deadline: number) {
-    for await (const row of store.readStream(subject, from, deadline)) {
+    for await (const row of changeStore.readStream(subject, from, deadline)) {
       if (row.sequence > to) break;
+      if (subject.startsWith('mcp-') && row.event.type === 'mcp.catalogue_checked') {
+        const position = { silo: row.event.silo, subject, before: from - 1, through: to, deadline };
+        await confirmCatalogueRenewal(store, position);
+        continue;
+      }
       if (!unrelatedDecisionEvent(row.event, requesterId, grantees)) {
         throw new Error('Authority changed');
       }

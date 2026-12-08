@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { grantStream } from '@opencrane/authz';
 import type { StoredEvent } from '@opencrane/event-store';
 import { memoryContextRecordedEventSchema, type MemoryContextRecord } from '@opencrane/events';
-import { approvalActivity, changesDecisionActivity, confirmDecisionAccess,
+import { approvalActivity, changesDecisionActivity, confirmCatalogueRenewal, confirmDecisionAccess,
   decisionAuthorityFence, foldMemoryContext,
   history, LoadedMemoryRefused, memoryReferences, memoryRights, parseMemoryRequest, prepareLoadedMemory,
   type MemoryContext } from '@opencrane/models';
@@ -348,6 +348,13 @@ async function releaseChanges(options: MemoryOptions, selection: Selection,
   for (const change of changes) {
     if (change.subject === memory) {
       scopeRows.push(...change.rows);
+      continue;
+    }
+    if (change.subject === 'mcp-memory' && change.rows.length > 0) {
+      const through = change.rows.at(-1)!.sequence;
+      const position = { silo: options.silo, subject: change.subject, before: from,
+        through, deadline };
+      await confirmCatalogueRenewal(options.store, position);
       continue;
     }
     for (const row of change.rows) {

@@ -569,6 +569,9 @@ CORE completes its browser logout and token exposure checks, then closes the
 browser before its final members and MCP catalogue replay checks. Completed pages
 therefore stop polling during replay. The replay commands retain their 60-second
 limits and verification assertions.
+After a failed step, cleanup closes the browser directly. It runs no further
+logout checks that could replace the first error. Successful journeys still run
+all sign-out and token exposure checks before closing the browser.
 The stack status includes the latest JetStream retry, recovery or exhaustion for
 dispatcher pulls, dispatcher acknowledgements and computer watcher reads.
 Starting the dispatcher clears its previous report.
@@ -1367,12 +1370,26 @@ streamed stub text, reloads and reads the saved answer. A second turn is stopped
 mid-stream and its partial text survives reload. Both 1280px and 390px use real
 sign-in; live screenshots go to `docs/design/chat/live/`. The journey records
 first-token and completion times, including a message sent to a suspended computer.
+Each wait for the first streamed text allows 120 seconds for server checks and
+assistant setup. A measured fresh run took 19.922 seconds at 390 px and
+25.700 seconds at 1280 px even though the computer was Ready and its image was
+already present. Other browser actions retain their 30-second default, including
+Stop, reload checks and completion assertions. The controlled-clock tests in
+`browser-chat.test.ts` accept text after 35 seconds and still refuse missing text
+by the reply deadline. CI runs these tests with the other development stack tests.
 The stub spaces deltas by 500ms
 so Chromium can observe intermediate renders. For the journey’s cancellation
 prompt (`Say hello again.`), the stub pauses for up to 30 seconds after its first
 delta, ending the wait when cancelled. This makes the real browser Stop check
-predictable under concurrent load; the same partial-text assertion still applies. The overall journey timeout is fifteen minutes, with 120 seconds for event and
-computer readiness. No OpenAI credentials are read.
+predictable under concurrent load; the same partial-text assertion still applies.
+The launcher stops the journey after twenty minutes without a completed `PASS` or
+`SKIP` check. Completed checks restart that same limit, so a healthy browser,
+HTTP, spending and sign-out sequence can finish without a whole-run cutoff.
+Ordinary output does not restart it. `journey-progress.test.ts` checks healthy
+progress beyond twenty minutes, a stalled child, ordinary output and cleanup
+after child exit with a controlled clock. Individual browser and server limits
+remain unchanged, including 120 seconds for event and computer readiness.
+No OpenAI credentials are read.
 The stub fixture sets a 4,000-cent daily ceiling through a budget event so fresh
 and warm journeys fit alongside the worst-case reservations retained by Stop.
 It does not invent usage receipts or release uncertain reservations.

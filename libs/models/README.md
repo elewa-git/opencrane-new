@@ -78,6 +78,7 @@ decline with a reason. These commands save events without granting tool access.
    and the requester’s own Allow, Ask or Block choice. Admin Ask and Block always apply.
    A tool that needs approval saves a readable review and can use only its own approval, once.
    Changed access or a blocked tool prevents a new send.
+   A successful check of the same tool catalogue keeps the current access decision valid.
 5. **A person chooses a personal account.** The library checks the saved account and
    which assistants may use it. Each call checks access again before releasing its key;
    revoking the account prevents later releases.

@@ -27,6 +27,7 @@ import { scannerReady, scannerSettings } from './scanner-settings.ts';
 import { setupDevProvider } from './provider-setup.ts';
 import { ownerRunRefusal, requireOwnerRun } from './owner-run.ts';
 import { approvalJourneyTool } from './journey-tool-policy.ts';
+import { monitorJourneyProgress, type CommandProgressMonitor } from './journey-progress.ts';
 import { installPackage, packagedSlotIsBusy, preparePackage, removePackage,
   rollbackPackage, upgradePackage,
   requireOwner, verifyPackageOwner } from './packaged.ts';
@@ -168,7 +169,8 @@ async function startOwnerReal(fresh: boolean) {
   }
 }
 async function run(command: string, args: string[],
-  env: Record<string, string> = base, timeout = 180_000) {
+  env: Record<string, string> = base, timeout = 180_000,
+  progress?: CommandProgressMonitor) {
   checkStartupInterruption();
   let commandArguments = args;
   if (command === 'kubectl') commandArguments = ['--context=k3d-ocn', ...args];
@@ -176,13 +178,19 @@ async function run(command: string, args: string[],
     cwd: root, env, timeout, signal: ownerStartup?.abort.signal,
     maxBuffer: 8 * 1024 * 1024,
   };
+  if (progress) options.timeout = 0;
+  let disposeProgress: (() => void) | undefined;
   // Capture output in private files: database URLs and provider errors can contain secrets.
   try {
-    const result = await exec(command, commandArguments, options);
+    const pending = exec(command, commandArguments, options);
+    disposeProgress = progress?.(pending.child, timeout);
+    const result = await pending;
     return result.stdout;
   } catch (error) {
     await save('last-error.log', String(error));
-    throw new Error(`${command} failed; see the private last-error.log`);
+    throw new Error(`${command} failed; see the private last-error.log`, { cause: error });
+  } finally {
+    disposeProgress?.();
   }
 }
 async function compose(...args: string[]) {
@@ -900,7 +908,8 @@ async function journey() {
     if (value !== undefined) environment[name] = value;
   }
   const args = ['--experimental-strip-types', 'infra/dev-stack/journey.ts'];
-  const output = await run(process.execPath, args, environment, 1_200_000);
+  const output = await run(process.execPath, args, environment, 1_200_000,
+    monitorJourneyProgress);
   console.log(output.trim());
 }
 async function printDispatcherRecovery() {

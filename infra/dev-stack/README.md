@@ -72,7 +72,8 @@ Not built yet:
    provider and the built-in Memory recall policy, then starts the apps.
    It waits for competing writes while it sets
    up ownership, then checks owner permissions and website readiness before
-   running the core browser journey by default. A focused approval run can start
+   running the core browser journey by default. The chat check gives the assistant
+   time to start its reply. A focused approval run can start
    the services first and run its browser checks after the demo is ready. The status
    command shows recovery attempts for event delivery, acknowledgements and computer
    watcher reads.
@@ -81,8 +82,9 @@ Not built yet:
    sends a message and checks
    the saved reply after reloading. Separate journeys cover files, spending,
    desktop viewing with chat access and organisation settings. The core journey finishes its browser
-   checks and closes the browser before rebuilding the read tables. The static
-   website closes a failed desktop connection without interrupting other requests.
+   checks and closes the browser before rebuilding the read tables.
+   A failed check closes the browser without running further sign-out checks.
+   The static website closes a failed desktop connection without interrupting other requests.
 
 1. **An unsafe command is requested.** The launcher refuses automated coding jobs
    that try to run owner commands or use real providers. Fresh journeys use a claimed
