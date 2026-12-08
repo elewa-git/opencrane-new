@@ -44,3 +44,10 @@ function keepsStubSecretRequirements(): void {
 }
 
 test('the stand-in still requires its runtime settings and private key', keepsStubSecretRequirements);
+
+function preparesMemoryDelivery() {
+  const settings = modelRuntimeSettings({ mode: 'provider' });
+  assert.equal(settings['MEMORY_MCP_UPSTREAM'], '127.0.0.1:8080');
+}
+
+test('the installed models process can reach the built-in Memory server', preparesMemoryDelivery);
