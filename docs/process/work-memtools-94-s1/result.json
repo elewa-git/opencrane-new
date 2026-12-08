@@ -1,0 +1,16 @@
+{
+  "verdict": "NOT RUN",
+  "productCommit": "edd017db92840bf0485c07d9882f2132d2644ea2",
+  "requiredWidthsPx": [
+    1280,
+    390
+  ],
+  "completedWidthsOnFinalCommit": [],
+  "capacityCheckedAt": "2026-12-08T14:52:23Z",
+  "nonPilotSlotFree": true,
+  "oneMinuteLoad": 9.24,
+  "fiveMinuteLowLoadWindowComplete": false,
+  "reason": "The slot became free too late to complete the load wait, fresh startup, browser journey and teardown within the eight-hour task limit.",
+  "earlierFreshJourneys": "FAIL",
+  "modelSpendCents": 0
+}
