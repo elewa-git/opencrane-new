@@ -185,7 +185,7 @@ function memoryContextConsumer(generation: string | undefined) {
   return consume;
 }
 
-// Keep live personal writes on the prepared-history path used by the gateway.
+// Use the gateway's one-use history for live personal writes.
 function requirePersonalRememberHistory(personalWrite: boolean,
   operation: MemoryContext['operation'], hasPreparation: boolean) {
   if (personalWrite && operation === 'remember' && !hasPreparation) {

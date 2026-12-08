@@ -76,7 +76,7 @@ function requestInputs(request: ModelRequest): ModelInput[] {
   return request.input ?? [];
 }
 
-function currentPrompt(content: unknown): string {
+function messageContentText(content: unknown): string {
   let text = '';
   if (typeof content === 'string') {
     text = content;
@@ -90,6 +90,10 @@ function currentPrompt(content: unknown): string {
     }
     text = parts.join('\n');
   }
+  return text;
+}
+
+function currentPrompt(text: string): string {
   // Keep earlier Memory exchanges from repeating a fixture's file or shell action.
   const marker = '\n\nNew message:\n';
   const offset = text.lastIndexOf(marker);
@@ -204,22 +208,15 @@ const server = createServer((req, res) => {
     }
     const input = requestInputs(body);
     const user = input.findLastIndex(isUserMessage);
-    const prompt = currentPrompt(input[user]?.content);
+    const rawUserText = messageContentText(input[user]?.content);
+    const prompt = currentPrompt(rawUserText);
     const pdf = prompt.includes('UPLOAD_PDF_PROOF') || prompt.includes('What is the project code in the attached PDF?');
     const replies = input.slice(user + 1);
     const toolReplies = replies.filter(isToolOutput);
     const replyTexts = toolReplies.map(outputText);
     const output = replyTexts.join('\n');
     const customOutput = replies.some(isCustomOutput);
-    const memoryInput = { prompt, input: JSON.stringify(input[user]?.content ?? ''), output };
-    // Decode the message blocks before reading the initial Memory JSON.
-    const memoryText = input[user]?.content;
-    if (Array.isArray(memoryText)) {
-      const texts = memoryText.map(messageText);
-      memoryInput.input = texts.join('\n');
-    } else if (typeof memoryText === 'string') {
-      memoryInput.input = memoryText;
-    }
+    const memoryInput = { prompt, input: rawUserText, output };
     let memoryReply: ReturnType<typeof memoryToolReply>;
     if (/Please use (Recall|Remember)/u.test(prompt)) {
       const memoryModel = await import('./memory-tool-model.ts');
@@ -286,10 +283,3 @@ const server = createServer((req, res) => {
 });
 server.listen(Number(process.env['MODEL_STUB_PORT'] ?? process.env['STUB_PORT'] ?? 43003), process.env['MODEL_STUB_HOST'] ?? '127.0.0.1', () => { const address = server.address(); if (address && typeof address !== 'string') console.log(`Stub ready ${address.port}`); });
 for (const signal of ['SIGTERM', 'SIGINT']) process.once(signal, () => { server.closeAllConnections(); server.close(); });
-
-function messageText(value: unknown): string {
-  if (value && typeof value === 'object' && 'text' in value && typeof value.text === 'string') {
-    return value.text;
-  }
-  return '';
-}
