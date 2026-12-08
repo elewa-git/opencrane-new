@@ -34,7 +34,6 @@ async function personalToolsSaveToMemory() {
   const test = await recallBackend(true, true);
   test.deployment.remove();
   await test.start();
-  memoryClock();
   let remembering = false;
   let fullScopeReadAfterAdmission = false;
   const originalRead = test.setup.nats.store.readStream.bind(test.setup.nats.store);
