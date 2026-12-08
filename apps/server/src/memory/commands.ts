@@ -30,7 +30,8 @@ export const changeParams = z.strictObject({ scopeId: z.string().regex(/^[a-f0-9
 type Input = z.infer<typeof commandInput>;
 type PrincipalKind = 'human' | 'agent';
 type AgentWrite = { deadline: number; conversation: string; turn: string; requestId: string;
-  confirm: () => Promise<unknown>; checkAccess: () => Promise<unknown> };
+  confirm: () => Promise<unknown>; checkAccess: () => Promise<unknown>;
+  scopeRows?: StoredEvent[] };
 
 function savedReceipt(row: StoredEvent, audience: { kind: string; ownerId: string }) {
   const saved = memoryWrittenEventSchema.parse(row.event);
@@ -104,6 +105,17 @@ function requireAgentPersonScope(scope: Scope, requester: string) {
   }
 }
 
+async function initialRememberHistory(options: MemoryOptions, requester: string,
+  scopeId: string, commandId: string, agent?: AgentWrite) {
+  const rows = agent?.scopeRows ?? [];
+  const deadline = agent?.deadline ?? performance.now() + 10_000;
+  let principalKind: PrincipalKind = 'human';
+  if (agent) {
+    principalKind = 'agent';
+  }
+  return commandHistory(options, scopeId, requester, commandId, deadline, rows, principalKind);
+}
+
 export async function remember(options: MemoryOptions, requester: string, scope: Scope,
   raw: unknown, agent?: AgentWrite) {
   let principalKind: PrincipalKind = 'human';
@@ -129,8 +141,8 @@ export async function remember(options: MemoryOptions, requester: string, scope:
   }
   const reference = commandReference(options.silo, scope.scopeId, requester, input.commandId,
     principalKind);
-  const state = await commandHistory(options, scope.scopeId, requester, input.commandId,
-    performance.now() + 10_000, [], principalKind);
+  const state = await initialRememberHistory(options, requester, scope.scopeId,
+    input.commandId, agent);
   if (!state.original) {
     if (input.expiresAt !== null && Date.parse(input.expiresAt) <= Date.now()) {
       throw new z.ZodError([]);

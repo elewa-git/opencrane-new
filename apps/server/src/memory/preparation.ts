@@ -30,7 +30,8 @@ async function load(options: MemoryOptions, context: MemoryContext,
       memory = await prepareLoadedMemory(options.store, options.binding, context,
         access.activity.conversation, performance.now() + 10_000);
     }
-    return { operation: 'remember' as const, evidence, access, memory };
+    const rows = await readScope(options, input.scopeId);
+    return { operation: 'remember' as const, evidence, access, memory, rows };
   }
   if (input.operation !== 'recall') {
     const rows = await readScope(options, input.scopeId);

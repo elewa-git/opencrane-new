@@ -68,16 +68,18 @@ export function registerMemoryMcp(app: FastifyInstance, config: AuthConfig,
     requirePersonalRememberHistory(personalWrite, context.operation, prepared !== undefined);
     const readiness = personalWrite ? await personalMemoryReadiness(options!.keyDirectory) : undefined;
     const memory = prepared?.operation === 'remember' ? prepared.memory : undefined;
+    const rows = prepared?.operation === 'remember' ? prepared.rows : undefined;
     const rights = await memoryRights(options!.store, options!.binding, context, parsed,
       deadline, undefined, prepared?.access);
     if (context.dispatch.schemaDigest !== rights.policy.schemaDigest ||
         context.dispatch.policyRevision !== rights.policy.policy.policyRevision) {
       throw new Error('Memory catalogue changed');
     }
-    return { prepared, evidence, rights, deadline, readiness, memory };
+    return { prepared, evidence, rights, deadline, readiness, memory, rows };
   }
   async function execute(context: MemoryContext, parsed: ReturnType<typeof parseMemoryRequest>) {
-    const { prepared, evidence, rights, deadline, readiness, memory } = await admit(context, parsed);
+    const { prepared, evidence, rights, deadline, readiness, memory, rows } =
+      await admit(context, parsed);
     let result: unknown = discovery;
     if (parsed.request.method === 'tools/list') {
       result = toolList;
@@ -132,7 +134,8 @@ export function registerMemoryMcp(app: FastifyInstance, config: AuthConfig,
       }
       const agent = { deadline: writeAuthority.deadline,
         conversation: context.conversation, turn: context.turn,
-        requestId: context.requestId, confirm, checkAccess: rights.confirm };
+        requestId: context.requestId, confirm, checkAccess: rights.confirm,
+        ...(rows ? { scopeRows: rows } : {}) };
       const { operation: _operation, scopeId: _scopeId, recallProof: _proof, ...command } = input;
       const receipt = await remember(options!, context.requester, rights.scope, command, agent);
       await confirm();

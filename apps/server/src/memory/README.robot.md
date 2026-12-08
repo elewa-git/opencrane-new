@@ -40,6 +40,8 @@ records the two evidence commands and their checks. The
 one-use internal consumer, current-reference checks and complete input limits.
 
 Personal Remember calls require the one-use history preparation from the gateway.
+Preparation reads both the chat history and the member's saved facts. The write reads
+only later changes during its short signed access check.
 Older calls without initial personal loading retain their existing contract.
 Other-scope writes retain their existing refusal before history preparation.
 
@@ -107,7 +109,7 @@ The [Remember contract](../../../../docs/process/p4-15-pr4n/README.robot.md) rec
 write qualification checks and original agent-command status without resubmission.
 Remember uses `rights.confirm()` after loaded-reference validation and as the event
 store's final append check. This checks later turn, Stop and computer events alongside
-the original access positions and deadline. Full conversation history stays outside
+the original access positions and deadline. Full chat and saved-fact history stay outside
 the short authority check. The backend tests hold the real PostgreSQL command lock,
 save Stop or a replacement generation, then release the lock and require zero writes.
 Separate cases save those events just before the append check. Local callers remain
