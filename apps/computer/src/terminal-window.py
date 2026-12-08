@@ -19,7 +19,7 @@ class TerminalWindow:
                            background='#111923', foreground='#eef4fa',
                            font=('sans-serif', 18, 'bold'), anchor='w')
         heading.pack(fill='x', padx=18, pady=(16, 4))
-        note = tk.Label(root, text='Output is shown as the assistant sees it.',
+        note = tk.Label(root, text='Some output is hidden to protect secrets.',
                         background='#111923', foreground='#b6c6d9',
                         font=('sans-serif', 12), anchor='w')
         note.pack(fill='x', padx=18, pady=(0, 10))

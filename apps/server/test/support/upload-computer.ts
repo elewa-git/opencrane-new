@@ -19,6 +19,7 @@ export type UploadComputerOptions = {
   protected?: boolean;
   holdPrivateTool?: boolean;
   installedSource?: boolean;
+  environment?: Record<string, string>;
 };
 
 export async function openComputerBridge(url: string, credential: string): Promise<WebSocket> {
@@ -26,6 +27,16 @@ export async function openComputerBridge(url: string, credential: string): Promi
   const socket = new WebSocket(`${url.replace('http:', 'ws:')}/bridge`, options);
   await once(socket, 'open');
   return socket;
+}
+
+function computerRunArguments(disk: string, environment: Record<string, string> = {}): string[] {
+  const argumentsValue = ['run', '-d', '--name', `upload-computer-${randomUUID()}`,
+    '-p', '127.0.0.1::8081', '--cap-drop=ALL', '--cap-add=SETUID', '--cap-add=SETGID',
+    '--cap-add=CHOWN', '--cap-add=DAC_OVERRIDE', '-v', `${disk}:/home/agent`];
+  for (const [name, value] of Object.entries(environment)) {
+    argumentsValue.push('-e', `${name}=${value}`);
+  }
+  return argumentsValue;
 }
 
 /** Start a disposable computer with a local model stub and no shared stack. */
@@ -78,10 +89,7 @@ export async function uploadComputer(deliverCredential = true, nodeOptions = '',
     let url = '';
     const start = async () => {
       // Match the silo's capabilities; Docker's defaults include CAP_KILL.
-      const runArgs = ['run', '-d', '--name', `upload-computer-${randomUUID()}`,
-        '-p', '127.0.0.1::8081',
-        '--cap-drop=ALL', '--cap-add=SETUID', '--cap-add=SETGID', '--cap-add=CHOWN', '--cap-add=DAC_OVERRIDE',
-        '-v', `${disk}:/home/agent`];
+      const runArgs = computerRunArguments(disk!, fixtureOptions.environment);
       if (fixtureOptions.protected) {
         runArgs.push('--read-only', '--memory=256m', '--memory-swap=256m',
           '--ulimit=core=0:0', '--cap-add=SYS_PTRACE');

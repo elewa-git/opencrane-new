@@ -15,7 +15,9 @@ a PowerPoint deck using both installed Python names through native shell command
 `workspace-native-output.test.ts` checks stdout arriving after an empty native
 executor poll, using the same disposable computer image.
 `terminal-native.test.ts` checks the read-only Tk window and live command
-notifications using the same image.
+notifications using the same image. `terminal-environment.test.ts` checks the six
+allowed bridge environment variables in a real protected computer process. It runs
+in this image group too; ordinary shards do not build the computer image.
 `web-command-users.test.ts` runs the shell and reply writer as separate users.
 It checks two pages and a plain refusal with the packaged replies folder permissions.
 `private-recall-call.test.ts` uses the same image with networking disabled.
@@ -52,7 +54,9 @@ checks keep their separate steps in the checks job.
 `dev-stack-tests.test.mjs` discovers every `.test.ts`, `.test.mjs` and `.test.js`
 file under `infra/dev-stack/`, including subfolders. It checks literal file paths
 in the workflow's Node test commands. Missing files fail with their paths.
-Its `excludedTests` object holds any exclusions and their reasons; it is empty.
+Its `excludedTests` object holds exclusions and their reasons.
+`terminal-masking-journey.test.ts` needs a claimed fresh dev stack and its private
+sign-in settings, so it runs separately from CI.
 The check rejects empty reasons, removed files and exclusions that also run in CI.
 Computed paths and shell globs are not counted as explicit test selection.
 

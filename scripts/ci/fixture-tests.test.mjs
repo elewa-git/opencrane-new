@@ -22,6 +22,7 @@ function partitionsTests() {
     'apps/computer/test/supervisor-identity.test.ts',
     'apps/computer/test/supervisor-restart.test.ts',
     'apps/computer/test/supervisor-stop.test.ts',
+    'apps/computer/test/terminal-environment.test.ts',
     'apps/computer/test/terminal-native.test.ts',
     'apps/computer/test/web-command-users.test.ts',
     'apps/computer/test/workspace-native-output.test.ts',

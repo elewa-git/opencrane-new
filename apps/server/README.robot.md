@@ -42,7 +42,8 @@ function yet; hosted dispatch and fresh-install qualification remain NOT RUN.
 The screenshot and Kubernetes desktop fixtures share one start command. It opens
 a pipe for the terminal and leaves it open, so the window keeps its idle message
 without an assistant. The screenshot fixture uses `COMPUTER_TEST_IMAGE` when supplied,
-as the other computer fixtures do.
+as the other computer fixtures do. `uploadComputer` can also supply a dummy
+environment when a test needs to check the computer’s own secret values.
 
 ## Command activity reports
 

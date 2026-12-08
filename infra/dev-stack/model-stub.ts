@@ -249,7 +249,7 @@ const server = createServer((req, res) => {
     } else if (pdf && !code && path && !output && !customOutput) {
       // Read the file when inline text is empty, unavailable or missing the requested fact.
       // Match the real Sol call. A disabled host must fail, with no invented shell fallback.
-      emit({ type: 'response.output_item.done', item: { type: 'custom_tool_call', id: `ct_${randomUUID()}`, status: 'completed', name: 'exec', call_id: `call_${randomUUID()}`, input: `text(await tools.exec_command({cmd: "cat ${path}", max_output_tokens: 1000}))` } });
+      emit({ type: 'response.output_item.done', item: { type: 'custom_tool_call', id: `ct_${randomUUID()}`, status: 'completed', name: 'exec', call_id: `call_${randomUUID()}`, input: `text(await tools.exec_command({cmd: "cat ${path}", max_output_tokens: 2000}))` } });
     } else {
       emit({ type: 'response.output_item.added', item: { id: message, type: 'message', role: 'assistant', content: [] } });
       let replyChunks = ['Hello ', 'from your ', 'computer.'];

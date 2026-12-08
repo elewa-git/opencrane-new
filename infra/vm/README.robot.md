@@ -90,7 +90,8 @@ No-argument execution compares simulated host files before and after and checks 
 no mutating command ran. Explicit apply changes that fixture and permits an owned
 rerun. Every runtime path, binary and unknown ownership marker refuses before writes
 in all three modes; a replaced owned executable also refuses with `--apply`.
-`operator-contract.test.mjs` checks the maintained journey claims and final image links.
+`operator-contract.test.mjs` checks the maintained README and ledger claims and final image links.
+It does not depend on temporary release notes, which are gathered and then removed.
 
 ## Sizing procedure
 
