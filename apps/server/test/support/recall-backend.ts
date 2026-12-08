@@ -93,14 +93,16 @@ async function startBackend(setup: Setup, memory: MemoryOptions) {
 function observeDeliveries(setup: Setup) {
   const deliveries: Awaited<ReturnType<typeof readChatFacts>>[] = [];
   const requests: Record<string, unknown>[] = [];
-  const wire = { paths: [] as string[], results: 0 };
+  const wire = { paths: [] as string[], results: 0, executing: false };
   function observeRequest(request: import('fastify').FastifyRequest,
     _reply: import('fastify').FastifyReply, done: () => void) {
     wire.paths.push(request.url);
+    wire.executing = request.url === '/mcp/memory/server';
     done();
   }
   async function observeReply(request: import('fastify').FastifyRequest,
     reply: import('fastify').FastifyReply, payload: unknown) {
+    wire.executing = false;
     if (request.url.endsWith('/prepare') || reply.statusCode !== 200) {
       return payload;
     }

@@ -35,9 +35,15 @@ async function personalToolsSaveToMemory() {
   test.deployment.remove();
   await test.start();
   memoryClock();
+  let remembering = false;
+  let fullScopeReadAfterAdmission = false;
   const originalRead = test.setup.nats.store.readStream.bind(test.setup.nats.store);
   async function* rejectHistoryInShortCheck(...args: Parameters<typeof originalRead>) {
     const [subject, from = 1, deadline] = args;
+    if (remembering && test.wire.executing && subject === `scope-${scopeId}` && from === 1) {
+      fullScopeReadAfterAdmission = true;
+      throw new Error('Personal Remember read full scope history after admission');
+    }
     if (subject === 'conversation-chat' && from === 1 && deadline !== undefined
       && deadline - performance.now() <= 2000) {
       throw new Error('Conversation history was read inside the short access check');
@@ -53,7 +59,10 @@ async function personalToolsSaveToMemory() {
   const args = { scopeId, commandId: 'personal-remember', text: 'I prefer the summer garden.',
     kind: 'fact', pinned: false, expiresAt: null, sources: [], dependsOn,
     recallProof: recalled.recallProof };
+  remembering = true;
   const saved = await test.native.call(threadId, 'remember', args);
+  remembering = false;
+  expect(fullScopeReadAfterAdmission).toBe(false);
   expect(saved).toMatchObject({ result: { structuredContent: { outcome: 'saved', scopeId } } });
   await test.setup.runner.run(test.projection);
   const visible = await memoryScreenFacts(test);
