@@ -1,24 +1,24 @@
 {
-  "date": "2026-12-07",
-  "status": "PDF retry and focused masking journey PASS at 1280 and 390 px on one fresh installation. Core startup FAIL: ordinary HTTP chat reply timed out before PDF. No masking or computer image change.",
-  "sourceCommit": "93313045cbaa79a8b4584decdfaf96951318be5b",
-  "image": "k3d-ocn-registry:5000/opencrane/computer@sha256:5e459d2fb956511e5b509ad362dd36e3391689d0521c072ea5ca14ce282a9865",
-  "releaseDigest": "sha256:5e459d2fb956511e5b509ad362dd36e3391689d0521c072ea5ca14ce282a9865",
-  "uncompressedBytes": 2940596465,
+  "date": "2026-12-08",
+  "status": "Completion leak fixes pass focused tests. Fresh-stack journey NOT RUN while waiting for the required quiet interval.",
+  "sourceCommit": "97fd0b08150244e271415970dcaa365c52740e61",
+  "image": "k3d-ocn-registry:5000/opencrane/computer@sha256:10f73f8ca43c96a70a9be1859ade328ec1cbcf6fdba7b8cac6b1a4df0cd6b840",
+  "releaseDigest": "sha256:10f73f8ca43c96a70a9be1859ade328ec1cbcf6fdba7b8cac6b1a4df0cd6b840",
+  "uncompressedBytes": 2940650255,
   "codexVersion": "0.159.2",
-  "previousImage": "k3d-ocn-registry:5000/opencrane/computer@sha256:ffb11cd49c73f69c10a660816aba71d543756e990c4fb1cbbfe40ac3ac8c3223",
+  "previousImage": "k3d-ocn-registry:5000/opencrane/computer@sha256:5e459d2fb956511e5b509ad362dd36e3391689d0521c072ea5ca14ce282a9865",
   "checks": {
     "build": {
       "result": "PASS",
-      "record": "image-build-rebased.log"
+      "record": "image-build-checked.log"
     },
     "contents": {
       "result": "PASS",
-      "record": "contents-rebased.log"
+      "record": "installed-contents.log"
     },
     "licences": {
       "result": "PASS",
-      "record": "licences-rebased.log",
+      "record": "image-licences-final.log",
       "acceptedComponents": 400
     },
     "personalMemoryJournal": {
@@ -68,7 +68,7 @@
     },
     "noticeCompleteness": {
       "result": "PASS",
-      "record": "notice-completeness-rebased.log"
+      "record": "notices-final.log"
     },
     "extraSameChatContinuation": {
       "result": "FAIL",
@@ -107,8 +107,8 @@
       "receipt": "docs/process/work-mask-1237-s1/journey.md"
     },
     "terminalMaskingJourney": {
-      "result": "PASS",
-      "testedImage": "k3d-ocn-registry:5000/opencrane/computer@sha256:5e459d2fb956511e5b509ad362dd36e3391689d0521c072ea5ca14ce282a9865",
+      "result": "NOT RUN",
+      "testedImage": "k3d-ocn-registry:5000/opencrane/computer@sha256:10f73f8ca43c96a70a9be1859ade328ec1cbcf6fdba7b8cac6b1a4df0cd6b840",
       "receipt": "docs/process/work-mask-1237-s1/journey.md",
       "widths": [
         1280,
@@ -119,24 +119,20 @@
       "result": "PASS",
       "tests": 86,
       "runs": 2,
-      "testedImage": "k3d-ocn-registry:5000/opencrane/computer@sha256:5e459d2fb956511e5b509ad362dd36e3391689d0521c072ea5ca14ce282a9865",
+      "testedImage": "k3d-ocn-registry:5000/opencrane/computer@sha256:10f73f8ca43c96a70a9be1859ade328ec1cbcf6fdba7b8cac6b1a4df0cd6b840",
       "records": [
-        "tests-final-1.log",
-        "tests-final-2.log",
-        "stub-tests-1.log",
-        "stub-tests-2.log"
+        "installed-tests-2.log",
+        "installed-tests-3.log"
       ]
     },
     "freshDevStartup": {
-      "result": "FAIL",
-      "testedImage": "k3d-ocn-registry:5000/opencrane/computer@sha256:5e459d2fb956511e5b509ad362dd36e3391689d0521c072ea5ca14ce282a9865",
-      "reason": "Ordinary HTTP chat reply timed out before the core PDF step. The PDF-only check passed once on the same installation.",
-      "receipt": "docs/process/work-mask-1237-s1/journey.md",
-      "sourceCommit": "8b0206375bf9002a86896b73931dbe3969d209ee"
+      "result": "NOT RUN",
+      "testedImage": "k3d-ocn-registry:5000/opencrane/computer@sha256:10f73f8ca43c96a70a9be1859ade328ec1cbcf6fdba7b8cac6b1a4df0cd6b840",
+      "receipt": "docs/process/work-mask-1237-s1/journey.md"
     },
     "nativeTerminalScreenshot": {
       "result": "PASS",
-      "testedImage": "k3d-ocn-registry:5000/opencrane/computer@sha256:5e459d2fb956511e5b509ad362dd36e3391689d0521c072ea5ca14ce282a9865",
+      "testedImage": "k3d-ocn-registry:5000/opencrane/computer@sha256:10f73f8ca43c96a70a9be1859ade328ec1cbcf6fdba7b8cac6b1a4df0cd6b840",
       "receipt": "docs/process/work-mask-1237-s1/native-fixture.png"
     }
   },
@@ -148,7 +144,7 @@
     "apps/computer/src/bridge-gate-authority.ts": "e9b09e28edb1c818a78fcd5712889e9fa63c74c36e8b645e5a985d095a1cf321",
     "apps/computer/src/bridge-gate.ts": "4b218703874b49b97a9cec0a50731237c1f47daea0f73cd267498a6ee75d00a6",
     "apps/computer/src/bridge-socket.ts": "968f3f1b17e538fb20285a236c230632906cd81e1680b9bce32bfeb02c33973f",
-    "apps/computer/src/bridge.ts": "3d4cc8367d25a3d7747a7623bc5ab4f3209c7ae2fe1b53e6ad3127ba88b64ee3",
+    "apps/computer/src/bridge.ts": "56952a0ba94a17428d5d2f9201007f66c4db6e5a24c1bb8b839e43187cf581e8",
     "apps/computer/src/channel.ts": "07bf5ae6db120382d81666811175eda3a04c56f3dfa7e299151ddd690ae4cc57",
     "apps/computer/src/codex-config.ts": "bb10ab1cf955cf19658abc4039d52a23c7014d3f099ae4f0c29ed7c2ed3f7bf1",
     "apps/computer/src/codex-connection.ts": "b3ad1d74cabc65151eacac402f42a71f779287b1a017ae50e37e0774c6a9f330",
@@ -157,9 +153,9 @@
     "apps/computer/src/credential-identity.ts": "12bdae6b9c32b4413cfaa69fbeaeee9e2293614b66989b34d210974b9e3f5229",
     "apps/computer/src/desktop.ts": "b4b3734d0b44cc9de5ed9f460cea0c1c5ad2cbbb848dfde42611e45b39b22d16",
     "apps/computer/src/display-lock.ts": "b2294deb1dd34bf156b9fddaf3dbf2d9c72969a144f55cd05bd288264302dbd2",
-    "apps/computer/src/entrypoint.ts": "3a9dbb4b875ab944bcb24f4a721bfb36d241c3d3449cbe958a1a33c67a5a57f7",
+    "apps/computer/src/entrypoint.ts": "277172c2d3be496b7bf91e8df0092ec4d5b43bbf0bdb0ac17a7e31748c28b1df",
     "apps/computer/src/execution-inventory.ts": "b3900390b30354132d8750d94c402818a1fb5d27e4d3b1f043470a8835ad7b8a",
-    "apps/computer/src/executor-output.ts": "ac2d0ea25d8e10dc62755084c10f18d2e60f6e2258c5b4e59ea4560744b49b5d",
+    "apps/computer/src/executor-output.ts": "556dee5f58912cd2443544e1c5032afde6cdbf5b129eaaa4193d9f263bc536dd",
     "apps/computer/src/file-rules.ts": "a001c5c530f8826f55cbe5150dbece617a508dbb5e5977f6aa658aa50794e159",
     "apps/computer/src/files.ts": "e484ca0798cc2ba997e1d2cd228f86bc0c575f58b39afbea4137b90bf98afe42",
     "apps/computer/src/http.ts": "00651afc84257edbd9cb5a784ec2c67a6e1919112a66c47ec7925f7e64da86e6",
@@ -198,9 +194,9 @@
     "apps/computer/src/terminal-desktop.ts": "98f8ca00e32893d24952ce15360af41d6ff49c7a89553c85e60956568d3ede35",
     "apps/computer/src/terminal-input.ts": "b1fd144fa073517cbf4c4749c29bae65b5e65a0df6aef5f62b31ad69a41ed4d1",
     "apps/computer/src/terminal-launch.ts": "b6ddaf81e70fefa5af27a1e655817bfc8f879054516f85bc72864d6893da94bc",
-    "apps/computer/src/terminal-mirror.ts": "ed5c5395c566e3a3abb9db0a174a36b9084a203be8258b8a9c24dd4622bd2901",
-    "apps/computer/src/terminal-output-filter.ts": "eae939e887f51e554b1e14c6a9e7b4479d6bb2acdcdc51b1c9cde763fdda4fe2",
-    "apps/computer/src/terminal-output.ts": "f923463cb12814562a90ba737bc26307764ed87e7e817e77d0dbd0942181d34c",
+    "apps/computer/src/terminal-mirror.ts": "d7219cb526bb246c36eeef4302e9cb46a59ea85e241bc530c4949a1c47d348ae",
+    "apps/computer/src/terminal-output-filter.ts": "c89a2f3b4acf29204154e6be49323bfebd93583d4722c2e7fc2c82c7415aa71f",
+    "apps/computer/src/terminal-output.ts": "d0d5c52f723b5f8d3a2fa437630054fea4037c9a2b55abbf04d8fae16f47de7c",
     "apps/computer/src/terminal-pipe.ts": "49853d481e6d8d981bc02ee36eb6c5aa716285e8f8292d59a254946f96e1e018",
     "apps/computer/src/terminal-window.py": "8491f129a3267a04283cd9fe76b0af588017a1ac7bdd6abe11c4e6fe3b023638",
     "apps/computer/src/thread-loads.ts": "35873b283a240db36be596fdb07a60abcf0389f1a8d01deb801c98074d16c769",
