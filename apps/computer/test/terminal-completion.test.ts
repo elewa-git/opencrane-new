@@ -72,6 +72,8 @@ function keepsDelayedExecutorSecretsHidden(completionFirst: boolean) {
   observer.response(owner, JSON.stringify(closed));
   if (completionFirst) {
     test.command('item/completed', `${secret}\ndummy-private-body\n`);
+    expect(test.current()?.output).not.toContain(secret);
+    expect(test.current()?.output).not.toContain('dummy-private-body');
   }
   for (const batch of batches) {
     for (const snapshot of batch.outputs) {
