@@ -57,8 +57,8 @@ Not built yet:
    Workers start computers when needed. Routine read tables support removal reviews;
    routine execution stays off. Readiness checks events, backup, sign-in and images.
    Survey, persona and Memory keys survive restarts on private storage.
-   Installation publishes the built-in Memory recall policy. Completing onboarding
-   gives only the member and their own personal assistant permission to read their Memory.
+   Installation publishes the built-in Memory tools. Completing onboarding gives only
+   the member and their own personal assistant permission to read and change their Memory.
 3. **An owner connects a model provider.** With `models.mode: provider`, they save
    its key in Settings, run the quoted test, select the chat model and switch on.
    Members can then get real replies. The default install keeps the stand-in.

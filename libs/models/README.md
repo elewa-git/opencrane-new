@@ -90,8 +90,8 @@ decline with a reason. These commands save events without granting tool access.
    own personal assistant permission to read and change that member’s Memory. Shared assistants,
    other members and admins receive none of that access. The library checks the facts loaded by each turn.
    A correction, expiry or loss of access prevents a later call using those facts.
-   A write reads its original grant history once. Each confirmation still checks live
-   permissions, later access changes and the original time limit.
+   The write check keeps the grant history it has already read. Each confirmation
+   still checks live permissions, later access changes and the original time limit.
 
 ## How to run or test it
 
