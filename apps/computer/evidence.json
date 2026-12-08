@@ -1,24 +1,24 @@
 {
   "date": "2026-12-08",
   "status": "Completion leak fixes pass focused tests. Fresh-stack journey NOT RUN while waiting for the required quiet interval.",
-  "sourceCommit": "97fd0b08150244e271415970dcaa365c52740e61",
-  "image": "k3d-ocn-registry:5000/opencrane/computer@sha256:10f73f8ca43c96a70a9be1859ade328ec1cbcf6fdba7b8cac6b1a4df0cd6b840",
-  "releaseDigest": "sha256:10f73f8ca43c96a70a9be1859ade328ec1cbcf6fdba7b8cac6b1a4df0cd6b840",
-  "uncompressedBytes": 2940650255,
+  "sourceCommit": "2b68b2c6e335373769e31cb500e0237b47aeb72b",
+  "image": "k3d-ocn-registry:5000/opencrane/computer@sha256:e171cec07e1533aa7fc9ea8d88ffd96f9d5c3e5cfa1fa6ff3fbacd61f3cf9def",
+  "releaseDigest": "sha256:e171cec07e1533aa7fc9ea8d88ffd96f9d5c3e5cfa1fa6ff3fbacd61f3cf9def",
+  "uncompressedBytes": 2940650286,
   "codexVersion": "0.159.2",
   "previousImage": "k3d-ocn-registry:5000/opencrane/computer@sha256:5e459d2fb956511e5b509ad362dd36e3391689d0521c072ea5ca14ce282a9865",
   "checks": {
     "build": {
       "result": "PASS",
-      "record": "image-build-checked.log"
+      "record": "image-build-clean.log"
     },
     "contents": {
       "result": "PASS",
-      "record": "installed-contents.log"
+      "record": "final-contents.log"
     },
     "licences": {
       "result": "PASS",
-      "record": "image-licences-final.log",
+      "record": "final-image-licences.log",
       "acceptedComponents": 400
     },
     "personalMemoryJournal": {
@@ -68,7 +68,7 @@
     },
     "noticeCompleteness": {
       "result": "PASS",
-      "record": "notices-final.log"
+      "record": "final-notices.log"
     },
     "extraSameChatContinuation": {
       "result": "FAIL",
@@ -108,7 +108,7 @@
     },
     "terminalMaskingJourney": {
       "result": "NOT RUN",
-      "testedImage": "k3d-ocn-registry:5000/opencrane/computer@sha256:10f73f8ca43c96a70a9be1859ade328ec1cbcf6fdba7b8cac6b1a4df0cd6b840",
+      "testedImage": "k3d-ocn-registry:5000/opencrane/computer@sha256:e171cec07e1533aa7fc9ea8d88ffd96f9d5c3e5cfa1fa6ff3fbacd61f3cf9def",
       "receipt": "docs/process/work-mask-1237-s1/journey.md",
       "widths": [
         1280,
@@ -119,20 +119,20 @@
       "result": "PASS",
       "tests": 86,
       "runs": 2,
-      "testedImage": "k3d-ocn-registry:5000/opencrane/computer@sha256:10f73f8ca43c96a70a9be1859ade328ec1cbcf6fdba7b8cac6b1a4df0cd6b840",
+      "testedImage": "k3d-ocn-registry:5000/opencrane/computer@sha256:e171cec07e1533aa7fc9ea8d88ffd96f9d5c3e5cfa1fa6ff3fbacd61f3cf9def",
       "records": [
-        "installed-tests-2.log",
-        "installed-tests-3.log"
+        "final-tests-1.log",
+        "final-tests-2.log"
       ]
     },
     "freshDevStartup": {
       "result": "NOT RUN",
-      "testedImage": "k3d-ocn-registry:5000/opencrane/computer@sha256:10f73f8ca43c96a70a9be1859ade328ec1cbcf6fdba7b8cac6b1a4df0cd6b840",
+      "testedImage": "k3d-ocn-registry:5000/opencrane/computer@sha256:e171cec07e1533aa7fc9ea8d88ffd96f9d5c3e5cfa1fa6ff3fbacd61f3cf9def",
       "receipt": "docs/process/work-mask-1237-s1/journey.md"
     },
     "nativeTerminalScreenshot": {
       "result": "PASS",
-      "testedImage": "k3d-ocn-registry:5000/opencrane/computer@sha256:10f73f8ca43c96a70a9be1859ade328ec1cbcf6fdba7b8cac6b1a4df0cd6b840",
+      "testedImage": "k3d-ocn-registry:5000/opencrane/computer@sha256:e171cec07e1533aa7fc9ea8d88ffd96f9d5c3e5cfa1fa6ff3fbacd61f3cf9def",
       "receipt": "docs/process/work-mask-1237-s1/native-fixture.png"
     }
   },
@@ -195,7 +195,7 @@
     "apps/computer/src/terminal-input.ts": "b1fd144fa073517cbf4c4749c29bae65b5e65a0df6aef5f62b31ad69a41ed4d1",
     "apps/computer/src/terminal-launch.ts": "b6ddaf81e70fefa5af27a1e655817bfc8f879054516f85bc72864d6893da94bc",
     "apps/computer/src/terminal-mirror.ts": "d7219cb526bb246c36eeef4302e9cb46a59ea85e241bc530c4949a1c47d348ae",
-    "apps/computer/src/terminal-output-filter.ts": "c89a2f3b4acf29204154e6be49323bfebd93583d4722c2e7fc2c82c7415aa71f",
+    "apps/computer/src/terminal-output-filter.ts": "694568d42bcf41b308cdbe85f87e15b7003fe08737bf7d6ab29fb551dfd6955f",
     "apps/computer/src/terminal-output.ts": "d0d5c52f723b5f8d3a2fa437630054fea4037c9a2b55abbf04d8fae16f47de7c",
     "apps/computer/src/terminal-pipe.ts": "49853d481e6d8d981bc02ee36eb6c5aa716285e8f8292d59a254946f96e1e018",
     "apps/computer/src/terminal-window.py": "8491f129a3267a04283cd9fe76b0af588017a1ac7bdd6abe11c4e6fe3b023638",

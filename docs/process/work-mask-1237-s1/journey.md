@@ -28,18 +28,20 @@ character-by-character output. The existing timer clears its saved handle before
 checking backpressure; its delayed-pipe test still passes.
 
 The failing test commits are `bc3801bed` and `930ad5fc0`. The product fix is
-`97fd0b08150244e271415970dcaa365c52740e61`. The rebase onto `e21501622`
+`97fd0b08150244e271415970dcaa365c52740e61`; `2b68b2c6e` separates starting a
+terminal control sequence from consuming one already in progress. Tests passed
+before and after that small cleanup. The rebase onto `e21501622`
 completed before these commits. No assertion, deadline, access check or size limit
 was weakened. No dependency was added.
 
 ## Image and source checks
 
 The rebuilt computer image is
-`sha256:10f73f8ca43c96a70a9be1859ade328ec1cbcf6fdba7b8cac6b1a4df0cd6b840`.
+`sha256:e171cec07e1533aa7fc9ea8d88ffd96f9d5c3e5cfa1fa6ff3fbacd61f3cf9def`.
 Its installed computer source, shared checks and filesystem match this checkout.
 The package pins and recorded source hashes name that image.
 
-- PASS: 86 focused tests twice, in 99.95 and 87.89 seconds. These include every
+- PASS: 86 focused tests twice, in 87.73 and 81.73 seconds. These include every
   existing leak test, the new completion and environment tests, the native desktop
   and the model/display boundary test. Long extracted document text reaches the
   model unchanged while the display hides its sample secret.
@@ -49,8 +51,8 @@ The package pins and recorded source hashes name that image.
 - PASS: event catalogue, Knip, changelog and Markdown checks.
 - PASS: changed computer functions pass ESLint without warnings.
 - PASS: public privacy and secret scans before the source push.
-- NOT RUN yet: completion of the full workspace, package and dev-stack typecheck,
-  and the final branch-wide changed-file ESLint result.
+- PASS: full workspace, package and dev-stack typecheck, with computer typecheck
+  repeated after the final cleanup; all changed branch code passes ESLint.
 - NOT RUN: full root test suite, real-provider calls and a new application image.
 
 The [native desktop picture](native-fixture.png) was visually inspected. Recognised
@@ -64,9 +66,9 @@ live pilot and is excluded. It will claim only slot 1, use `up.sh --fresh --id 1
 and always run `down.sh --id 1`. The owner stack and live pilot are untouched.
 
 Raw logs stay outside the repository. Current file names include `red.log`,
-`environment-red-protected.log`, `installed-tests-2.log`, `installed-tests-3.log`,
-`image-build-checked.log`, `installed-contents.log`, `image-licences-final.log`,
-`notices-final.log`, `typecheck.log`, `eslint-branch.log` and `availability.log`.
+`environment-red-protected.log`, `final-tests-1.log`, `final-tests-2.log`,
+`image-build-clean.log`, `final-contents.log`, `final-image-licences.log`,
+`final-notices.log`, `typecheck.log`, `eslint-branch.log` and `availability.log`.
 Only this summary, small results and PNG screenshots belong in the receipt folder.
 
 The [previous journey record](https://github.com/elewa-git/opencrane-new/blob/da8c67b3f3b76882c60f17afea73d4c40c3b63c9/docs/process/work-mask-1237-s1/journey.md)
