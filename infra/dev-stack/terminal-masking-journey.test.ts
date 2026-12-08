@@ -9,6 +9,7 @@ import { readJourneyApi } from './browser-api.ts';
 import { authEnv } from './config.ts';
 import { localOrigin } from './identity.ts';
 import { completeProviderSignIn, testUsers } from './browser-signin.ts';
+import { completePersonalWelcome } from './browser-persona.ts';
 import { desktopViewer, openMobileSessionPanel, waitForDesktopPixels } from './desktop-journey-ui.ts';
 import { createTerminalMemberChat } from './terminal-journey-member.ts';
 
@@ -145,6 +146,7 @@ const member = await memberContext.newPage();
 member.setDefaultTimeout(30_000);
 try {
   await signIn(member);
+  await completePersonalWelcome(member, localOrigin);
   const identityResponse = await readJourneyApi(member, `${localOrigin}/api/chat`);
   assert.equal(identityResponse.status(), 200);
   const identity = chatContextSchema.parse(await identityResponse.json());

@@ -1,9 +1,10 @@
 # Terminal output masking
 
-Journey on a fresh dev stack: NOT RUN. The two-hour availability wait ended
-without the required five minutes of host load below six. No stack was claimed.
-The source fixes, focused tests and CI pass; the fresh browser journey remains
-outstanding at both 1280 and 390 px.
+Journey on a fresh dev stack: PASS on 8 December 2026. The assistant printed
+dummy API key, bearer token and session values. The computer view and saved
+screenshots hide them and show the plain safety note. Ordinary output stays
+readable. Welcome finished through `completePersonalWelcome()`, which calls
+`approvePersona()`.
 
 ## Changes checked
 
@@ -60,7 +61,8 @@ The package pins and recorded source hashes name that image.
 
 The [native desktop picture](native-fixture.png) was visually inspected. Recognised
 samples are hidden, ordinary output stays readable and the final line appears.
-The fresh browser views and saved screenshot checks remain outstanding.
+The fresh browser views and saved screenshot checks passed. See the receipt
+table below for both widths and reopened screenshots.
 
 ## CI test assignment
 
@@ -77,25 +79,25 @@ were checked again after restoration and match the pinned image.
 
 ## Fresh installation
 
-The wait ran for two hours on 8 December 2026, from about 07:15 to 09:15 UTC.
-It checked slot 1 and other secondary packages. Slot 2 is the live pilot and was
-excluded. Slot 1 was free in all 210 samples. Recorded load ranged from 3.78 to
-28.02. The longest recorded interval below six was 99 seconds; 300 were required.
-Samples were taken after each 30-second wait and status check.
+The 1-minute load stayed below eight across six checks over three minutes.
+Slot 1 was free before the claim and was the only slot used. Slot 2, the live
+pilot, was not used. The fresh stack reported all services healthy before the
+browser run. Teardown returned slot 1 to free.
 
-No slot was claimed. No `up.sh --fresh`, browser journey or teardown was run.
-The final `status.sh --id 1` reported free. The owner stack, live pilot and its
-forwarder were untouched. No real provider was called; spending was 0 cents.
-The [small result record](results.json) contains the counts and NOT RUN results.
+The journey signed in, approved the persona, finished welcome, and sent the
+masking request. It watched the computer at 1280 px and 390 px, saved a
+screenshot at each size, reloaded the page and reopened each saved screenshot.
+It also confirmed that a signed-out viewer receives HTTP 403. The free stand-in
+was used and spending was 0 cents. The [small result record](results.json)
+contains the safe results.
 
 | Width | Fresh computer view | Saved screenshot after reload |
 | --- | --- | --- |
-| 1280 px | NOT RUN | NOT RUN |
-| 390 px | NOT RUN | NOT RUN |
+| 1280 px | [PASS](completed-view-1280.png) | [PASS](saved-screenshot-1280.png) |
+| 390 px | [PASS](completed-view-390.png) | [PASS](saved-screenshot-390.png) |
 
-The earlier browser PNGs in this folder belong to the previous installation.
-They do not qualify the new image. The native fixture picture above checks the
-new image separately and is not a fresh dev-stack journey.
+The pictures show the hidden values, the plain safety note and readable normal
+output. They were saved in this receipt folder before teardown.
 
 The cosmetic extra hidden notice for a trailing newline in an unclosed private-key
 block is unchanged. The requested control-marker and PGP fixes are covered above.

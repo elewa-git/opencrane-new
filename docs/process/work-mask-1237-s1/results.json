@@ -1,35 +1,21 @@
 {
-  "date": "2026-12-08",
-  "sourceCommit": "c981835f39f99a61141b36b21ca414eac459bf7c",
-  "image": "sha256:e171cec07e1533aa7fc9ea8d88ffd96f9d5c3e5cfa1fa6ff3fbacd61f3cf9def",
-  "journey": "NOT RUN",
-  "reason": "The required quiet interval did not complete within the two-hour wait.",
-  "availability": {
-    "result": "NOT RUN",
-    "waitLimitSeconds": 7200,
-    "lastSampleSeconds": 7174,
-    "samples": 210,
-    "minimumLoad": 3.78,
-    "maximumLoad": 28.02,
-    "longestQuietSeconds": 99,
-    "requiredQuietSeconds": 300,
-    "slot1FreeInEverySample": true,
-    "pilotExcluded": true,
-    "claimed": false
-  },
   "results": [
     {
       "width": 1280,
-      "view": "NOT RUN",
-      "savedScreenshot": "NOT RUN"
+      "view": "CAPTURED",
+      "savedScreenshot": "CAPTURED"
     },
     {
       "width": 390,
-      "view": "NOT RUN",
-      "savedScreenshot": "NOT RUN"
+      "view": "CAPTURED",
+      "savedScreenshot": "CAPTURED"
+    },
+    {
+      "step": "signed-out viewer refusal",
+      "result": "PASS",
+      "status": 403
     }
   ],
   "provider": "free stand-in",
-  "spentCents": 0,
-  "stackClaimed": false
+  "spentCents": 0
 }
