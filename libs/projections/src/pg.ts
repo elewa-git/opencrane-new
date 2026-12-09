@@ -239,8 +239,10 @@ async function queryBeforeDeadline<Row extends Record<string, unknown>>(pool: Po
 export function connectProjectionDb(
   connectionString: string,
   onError: (error: Error) => void,
+  maxConnections = 10,
 ) {
-  const pool = new PgPool({ connectionString, connectionTimeoutMillis: 1000 });
+  const pool = new PgPool({ connectionString, connectionTimeoutMillis: 1000,
+    max: maxConnections });
   pool.on("error", onError);
   return { db: pgDb(pool), close: () => pool.end() };
 }

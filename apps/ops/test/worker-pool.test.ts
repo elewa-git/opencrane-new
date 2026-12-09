@@ -1,22 +1,28 @@
 import { Pool, type PoolClient } from 'pg';
 import { expect, it, vi } from 'vitest';
+import { HandlerRuntime, handlerWorkerConcurrency } from '@opencrane/handlers';
 import { dispatcherHandlerNames } from '../src/dispatcher-handlers.ts';
 import { reactionWorker } from './support/reaction-worker.ts';
 
 async function workerPoolKeepsRoomForQueueQueries() {
   const setup = await reactionWorker(true);
   const connections = vi.spyOn(Pool.prototype, 'connect');
+  const runtimes = vi.spyOn(HandlerRuntime.prototype, 'start');
   await setup.start();
   const queueUrl = setup.storage.queue.options.connectionString;
-  function isWorkerPool(pool: Pool) {
+  function isWorkerPool(pool: unknown): pool is Pool {
+    if (!(pool instanceof Pool)) {
+      return false;
+    }
     return pool.options.connectionString === queueUrl &&
       pool.options.connectionTimeoutMillis === 1000;
   }
-  const workerPool = connections.mock.contexts.find(isWorkerPool);
-  expect(workerPool, 'The production worker must open its queue database').toBeDefined();
-  if (!workerPool) {
+  const foundPool = connections.mock.contexts.find(isWorkerPool);
+  expect(foundPool, 'The production worker must open its queue database').toBeDefined();
+  if (!foundPool) {
     throw new Error('Worker pool unavailable');
   }
+  const workerPool = foundPool;
   const clients: PoolClient[] = [];
   async function holdTransaction() {
     const client = await workerPool.connect();
@@ -25,7 +31,7 @@ async function workerPoolKeepsRoomForQueueQueries() {
   }
   const handlerCount = dispatcherHandlerNames(process.env).length;
   // Keep every reaction slot busy, as external calls can do during ordinary work.
-  const workerSlots = handlerCount * 4;
+  const workerSlots = handlerCount * handlerWorkerConcurrency;
   const reservations: Promise<void>[] = [];
   try {
     for (let index = 0; index < workerSlots; index += 1) {
@@ -36,6 +42,12 @@ async function workerPoolKeepsRoomForQueueQueries() {
       return outcome.status === 'rejected';
     }
     expect(outcomes.filter(rejected)).toEqual([]);
+    const runtime: unknown = runtimes.mock.contexts[0];
+    if (!(runtime instanceof HandlerRuntime)) {
+      throw new Error('Worker runtime unavailable');
+    }
+    const jobs = await runtime.boss.fetch('create-assistant');
+    expect(jobs).toEqual([]);
     // Fetch and maintenance queries must still get a connection while handlers wait.
     const queues = await workerPool.query('SELECT name FROM pgboss.queue');
     expect(queues.rows.length).toBeGreaterThan(0);

@@ -77,7 +77,7 @@ decision process. The ops worker registers it as `dream-memory`; it does not
 send fact text or start a turn.
 
 One `key_strict_fifo` queue per handler keys jobs by stream id. Defaults:
-four worker slots, five retries, exponential backoff starting at one second,
+four worker slots (`handlerWorkerConcurrency`), five retries, exponential backoff starting at one second,
 and a 60-second attempt timeout. Hosted image checks have a 20-minute timeout
 because the bounded image walk and three separate tools can take longer.
 Different streams can progress together.

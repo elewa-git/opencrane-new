@@ -80,6 +80,7 @@ await runner.run(members);
 ```
 
 The [complete example](README.robot.md) shows how to connect and close the services.
+The connection helper also accepts a pool size for callers that run more work at once.
 
 ## Where to read more
 

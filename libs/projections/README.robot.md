@@ -66,6 +66,10 @@ a key: it distinguishes missing custody, an available key and a destroyed-key ma
 scope, fact and revision without reading a key or decrypting text. Restore validation
 uses it for every value, including destroyed revisions, before authentication starts.
 
+`connectProjectionDb(connectionString, onError, maxConnections)` accepts an optional
+pool size. It defaults to ten connections. The dispatcher supplies its calculated
+size; other callers keep the default. The acquisition timeout remains one second.
+
 `delegations` fills `delegations` and `computer_delegations` using the ordinary
 checkpoint runner. The tables keep the full checked start data, original event ids,
 global positions and first terminal outcome. Root and parent indexes support task

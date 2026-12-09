@@ -8,6 +8,8 @@ import type { Db, Query } from "@opencrane/projections";
 import { withinAttempt } from "./attempt.ts";
 import { checkHandlers, type Handler, type HandlerAttempt } from "./registration.ts";
 
+export const handlerWorkerConcurrency = 4;
+
 function transactionAdapter(tx: Query) {
   return {
     executeSql: (sql: string, values?: unknown[]) => tx.query(sql, values),
@@ -147,7 +149,7 @@ export class HandlerRuntime {
     return ids.length;
   }
 
-  async work(concurrency = 4): Promise<void> {
+  async work(concurrency = handlerWorkerConcurrency): Promise<void> {
     for (const handler of this.options.handlers) {
       const workOptions = {
         includeMetadata: true,
