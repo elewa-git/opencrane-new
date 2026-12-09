@@ -219,7 +219,9 @@ async function listCanClose(options: ChatOptions, memberId: string,
   if (status === 'closed') return false;
   if (row.mode === 'direct') return access.participantIds.includes(memberId);
   if (row.createdBy !== memberId) {
-    if (row.mode !== 'group') return false;
+    if (row.mode !== 'group') {
+      return false;
+    }
     return canAdminCloseGroup(options, memberId, row.createdBy);
   }
   const sharedChild = 'contextKind' in access.created;

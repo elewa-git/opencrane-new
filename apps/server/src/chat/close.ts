@@ -25,7 +25,9 @@ export function savedCloseMatches(row: NonNullable<Awaited<ReturnType<typeof rea
 }
 async function closeAccess(options: ChatOptions, memberId: string, conversationId: string,
   creation: Awaited<ReturnType<typeof readChatCommandFacts>>['created']) {
-  if (!creation) throw new ChatRefused('Conversation refused');
+  if (!creation) {
+    throw new ChatRefused('Conversation refused');
+  }
   const { created } = conversationParticipation(creation);
   // Allow this close without granting permission to read the group's content.
   if (created.mode === 'group' && created.createdBy !== memberId) {

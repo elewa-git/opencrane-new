@@ -8,6 +8,7 @@ import { chatMembership } from './participation.ts';
 async function inactiveCreator(options: ChatOptions, createdBy: string) {
   const deadline = performance.now() + 10_000;
   const creatorSubject = `member-${createdBy}`;
+  // Record the position first so a creator rejoining during the membership read is detected.
   const creatorPosition = await options.store.head(creatorSubject, deadline);
   if (await chatMembership(options.store, options.silo, createdBy, deadline)) {
     return undefined;
@@ -18,12 +19,15 @@ async function inactiveCreator(options: ChatOptions, createdBy: string) {
 export async function adminGroupCloseAccess(options: ChatOptions, memberId: string,
   createdBy: string) {
   const checked = await inactiveCreator(options, createdBy);
-  if (!checked) throw new ChatRefused('Creator is still active');
+  if (!checked) {
+    throw new ChatRefused('Creator is still active');
+  }
   // Load saved roles before starting the short write check.
   const membership = await currentMembership(options.store, options.silo, memberId,
     undefined, performance.now() + 10_000);
   const subjects = [...membership.positions.keys(), checked.creatorSubject];
   const fresh = await authorityFence(options.store, performance.now(), subjects);
+  // Compare with the earlier position so rejoining before this check also refuses closure.
   const creatorPosition = await options.store.head(checked.creatorSubject, fresh.deadline);
   if (creatorPosition !== checked.creatorPosition) {
     throw new ChatRefused('Creator membership changed');
@@ -47,7 +51,9 @@ export async function adminGroupCloseAccess(options: ChatOptions, memberId: stri
 export async function canAdminCloseGroup(options: ChatOptions, memberId: string,
   createdBy: string): Promise<boolean> {
   try {
-    if (!await inactiveCreator(options, createdBy)) return false;
+    if (!await inactiveCreator(options, createdBy)) {
+      return false;
+    }
     await readActiveMember(options.store, options.binding, memberId, 'admin');
     return true;
   } catch (error) {
