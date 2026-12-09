@@ -159,6 +159,7 @@ coverage, peak, retries and timeout count. Raw files stay outside the repository
 | Repeated changed checks, including the runtime suite | PASS: 25 tests in six files, then 20 tests in three files |
 | Additional server, conversation and Memory checks | PASS: 40 tests in seven files |
 | Chart replacement regression | PASS twice |
+| Complete chart-render file after updating the expected replacement policies | PASS twice: 284 tests per run |
 | Repository, package and dev-stack typecheck | PASS |
 | Event catalogue | PASS: 179 event types |
 | Knip | PASS |
@@ -173,8 +174,11 @@ the concurrent expiry scenario and every original assertion. All 18 runtime test
 then passed twice. The other 40 tests in that wider run passed.
 
 The first CI checks run found the package README one line over its size limit.
-Removing a redundant introductory sentence fixed the check. No product code
-changed after the core run.
+Removing a redundant introductory sentence fixed the check. The next CI run
+found that the chart comparison still expected the old replacement policies.
+Its expected resources now include `Recreate` for workers and OpenFGA; the full
+resource comparison remains unchanged. All 284 chart-render tests then passed
+twice. No product code changed after the core run.
 
 The cleanup moved database execution into a small named method, retained the
 existing transaction routing and shared the ordinary pool limit across readers.

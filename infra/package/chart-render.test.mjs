@@ -1114,6 +1114,21 @@ function addExpectedWebStorage(resources) {
   pod.containers[0].volumeMounts.push(mount);
 }
 
+function addExpectedDatabaseReplacement(resources) {
+  for (const resource of resources.values()) {
+    if (resource.kind !== 'Deployment') {
+      continue;
+    }
+    const name = resource.metadata.name;
+    if (name !== 'openfga' && !name.startsWith('worker-')) {
+      continue;
+    }
+    assert.equal(resource.spec.strategy, undefined, name);
+    const strategy = { type: 'Recreate' };
+    resource.spec.strategy = strategy;
+  }
+}
+
 async function keepsApprovedStubResources() {
   const values = chartValues();
   const original = renderChart(values);
@@ -1123,6 +1138,7 @@ async function keepsApprovedStubResources() {
   const originalResources = unchangedResources(original.stdout, values.secrets.scanner);
   const baselineResources = unchangedResources(baseline, values.secrets.scanner);
   addExpectedWebStorage(baselineResources);
+  addExpectedDatabaseReplacement(baselineResources);
   assert.deepEqual(originalResources, baselineResources);
   values.models = { mode: 'stub' };
   assert.equal(renderChart(values).stdout, original.stdout);
