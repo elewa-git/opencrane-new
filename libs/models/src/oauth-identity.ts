@@ -1,3 +1,4 @@
+import { credentialPatterns, containsCredentialText } from './credential-patterns.ts';
 import { importSPKI, jwtVerify } from 'jose';
 import { z } from 'zod';
 import type { oauthConfigurationSchema } from './oauth-attempt.ts';
@@ -5,7 +6,9 @@ import type { oauthConfigurationSchema } from './oauth-attempt.ts';
 type Configuration = Pick<z.infer<typeof oauthConfigurationSchema>,
   'issuer' | 'clientId' | 'identityVerification'>;
 const attemptSchema = z.object({ nonce: z.string().regex(/^[A-Za-z0-9_-]{43}$/u).optional() });
-const replySchema = z.object({ id_token: z.string().min(1).max(8192) });
+const replySchema = z.object({ id_token: z.string().min(1).max(8192),
+  access_token: z.string().max(4096).optional(),
+  refresh_token: z.string().max(4096).optional(), scope: z.string().max(4096).optional() });
 const claimsSchema = z.object({
   sub: z.string().regex(/^[\x21-\x7e]{1,255}$/u), nonce: z.string().optional(),
   aud: z.union([z.string(), z.array(z.string()).min(1)]), azp: z.string().optional(),
@@ -43,6 +46,7 @@ export async function verifyOAuthIdentity(configuration: Configuration,
         !validAuthorisedParty(claims, configuration.clientId)) {
       throw new Error('OAuth identity refused');
     }
+    requirePrivateCredentialsHidden(reply, claims.sub);
     const identity = { issuer: configuration.issuer, subject: claims.sub };
     return { identity, expiresAt: claims.exp * 1000 };
   } catch {
@@ -57,4 +61,18 @@ function validAuthorisedParty(claims: z.infer<typeof claimsSchema>, clientId: st
     return claims.azp === clientId;
   }
   return true;
+}
+
+function requirePrivateCredentialsHidden(reply: z.infer<typeof replySchema>, subject: string) {
+  const publicValues = [subject, reply.scope ?? ''];
+  const credentials = [reply.access_token, reply.refresh_token, reply.id_token];
+  // Keep provider credentials out of account fields that are saved as events.
+  for (const material of credentials) {
+    const patterns = credentialPatterns(material);
+    for (const value of publicValues) {
+      if (containsCredentialText(value, patterns)) {
+        throw new Error('OAuth identity unavailable');
+      }
+    }
+  }
 }

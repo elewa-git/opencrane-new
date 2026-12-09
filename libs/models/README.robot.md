@@ -477,7 +477,10 @@ Live: NOT RUN.
 ## Signed identity from private custody (P3-9 PR 9c; Part of #50)
 
 `oauth-identity.ts` verifies the identity in the exact saved response using installed
-MIT-licensed `jose`. Trusted operator configuration may supply `identityVerification`:
+MIT-licensed `jose`. The shared credential filter rejects account subjects and scopes
+that copy access, refresh or ID tokens, including encoded text and copied fragments.
+These public fields are checked before account confirmation can save an event.
+Trusted operator configuration may supply `identityVerification`:
 `algorithm: RS256` and `publicKey`, a PEM SPKI public key of at most 8,192 characters.
 The full configuration already enters the consent attempt digest. Changing the key,
 algorithm or another setting invalidates that attempt. No discovery or key URL is fetched.

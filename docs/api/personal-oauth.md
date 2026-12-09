@@ -63,7 +63,9 @@ No provider code or token is kept in browser storage; storage holds a pending ma
 Signed-out requests return 401, refused organisation, origin or membership returns
 403, malformed input returns 400, and missing dependencies return 503. Unconfirmed
 operations return 409 with a fixed `unknown` status. Logs keep fixed cause labels,
-never callback values, provider replies or token material.
+never callback values, provider replies or token material. Signed account subjects
+and returned scopes are also checked with the shared credential filter before
+confirmation, so a provider cannot copy its token into a public account field.
 
 The local browser provider lives in the server test fixtures. The guarded secondary
 stack harness supplies its transport and test account. Production receives no local
