@@ -1,146 +1,116 @@
 # Model access
 
-Journey on a fresh dev stack: FAIL
+Journey on a fresh dev stack: PASS
 
-## Run 4
+Date: 9 December 2026. Runtime source: `516e4e2cd`.
+The later image-record update changed no running code or image.
 
-On 9 December, I waited for slot 1 to be free and for the one-minute load to
-stay below 8 for three minutes. Slot 2 is the live pilot and was not checked or
-used. I claimed slot 1, started a fresh secondary stack with the free stand-in,
-and confirmed that every service was healthy. Startup's built-in browser
-qualification passed.
+## What passed
 
-At 1280 px, the admin opened the model access screen, granted the chat model to
-the member, and the member received a reply from the selected model. The admin
-then removed both the member grant and the member's group grant. The next
-member message did not receive a reply, but the chat showed “Reply failed” and
-“Didn't complete · nothing was repeated” instead of a plain access refusal.
-The run stopped at that product failure, so the 390 px steps were NOT RUN.
+The journey ran once on a fresh secondary stack in slot 1. Its startup checks
+passed, and every service was healthy before the model-access steps began.
+The free stand-in provider was used throughout. Real-provider spend: 0 cents.
 
-The exact cause is that the server refuses the model decision after access is
-removed, but the computer records the failed turn with the generic
-`model_error` reason. The chat renders that reason as “Reply failed” and gives
-no explanation that access was removed. The journey does not pass its promised
-member-visible refusal.
+At both widths, the admin granted `gpt-6.1-sol` through Models & providers.
+The member sent a message and received a reply. The runner checked the saved
+computer turn and confirmed that it named the selected model.
 
-Screenshots show the [admin grant](screenshots/admin-grant-1280.png), the
-[member reply](screenshots/member-reply-1280.png), and the [admin removal and
-member failure](screenshots/admin-remove-1280.png) /
-[member failure](screenshots/member-failure-1280.png). Startup and service logs
-were sanitised and saved outside the repository before slot 1 was stopped.
-The free stand-in made no real provider calls; spend was 0 cents.
+At 1280 px, the admin removed both the member grant and the Budget journey group
+grant. The next member message showed one sentence:
+“You no longer have access to this model. Ask an admin.”
+At 390 px, the group grant stayed removed. The admin granted and then removed
+the member grant again. The next message showed the same sentence.
+The reply area showed no generic “Reply failed” line.
 
-## Earlier wait records
+| Width | Grant | Selected-model reply | Removal | Plain refusal |
+| --- | --- | --- | --- | --- |
+| 1280 px | [PASS](screenshots/admin-grant-1280.png) | [PASS](screenshots/member-reply-1280.png) | [PASS](screenshots/admin-remove-1280.png) | [PASS](screenshots/member-refusal-1280.png) |
+| 390 px | [PASS](screenshots/admin-grant-390.png) | [PASS](screenshots/member-reply-390.png) | [PASS](screenshots/admin-remove-390.png) | [PASS](screenshots/member-refusal-390.png) |
 
-The earlier NOT RUN records below describe separate attempts before this run.
+The screenshots were checked at both widths. The refusal is visible and fits
+within the page. Email text and credential inputs were masked by the runner.
+No harness retry or reinstall was needed during this journey.
 
-Date: 8 December 2026. Source: `c0b86bc43`.
+## Fresh stack and cleanup
 
-The required pre-start condition was not met during the two-hour wait, from
-07:42 to 09:42 UTC. Slot 1 reported free at every check. The one-minute load did
-not stay below 6 for five minutes. The final reading was 11.82.
+Before claiming slot 1, I checked it about every 30 seconds. It was first occupied,
+then free. The one-minute load stayed below 8 for more than three minutes before
+the claim. Slot 2 is the live pilot and was excluded from the slot checks.
+It was not used or changed.
 
-The checks ran about every 30 seconds. The live pilot was excluded from the slot
-checks and was not used. No stack was claimed or started, so there was no claimed
-stack to stop. There are no startup or service logs, or journey screenshots.
+After the source checks and image build, I stopped heavy work and checked the
+startup condition again. The claimed slot was idle, and no packaged installation
+was running in slot 1. The load stayed below 8 for more than three minutes.
+Startup began after that check. The supplied Zitadel key was passed by file path.
 
-## What the journey checks
-
-None of these browser steps ran. The runner checks the following at 1280 and
-390 px, in separate admin and member browsers:
-
-1. Open Models & providers and the chat model's Access drawer.
-2. Remove the initial member grant, if present, then grant the model through the picker.
-3. Send a member chat message and confirm the saved turn names that model.
-4. Remove the grant through the Access drawer.
-5. Send another message and check the member's visible refusal.
-
-The runner requires the free stand-in provider. No real provider calls were made.
-Real provider spend: 0 cents. Provider retirement is outside this journey.
-
-The planned command, after starting a fresh claimed secondary stack, is:
+The commands used slot 1 explicitly:
 
 ```sh
+infra/dev-stack/claim.sh --id 1
+nice -n 10 infra/dev-stack/up.sh --fresh --id 1
+infra/dev-stack/status.sh --id 1
 DEV_STACK_ID=1 nice -n 10 node --experimental-strip-types infra/dev-stack/model-access-journey.ts
+infra/dev-stack/down.sh --id 1
 ```
 
-Fresh startup, grant changes, member replies and the refusal after removal remain
-NOT RUN at both widths. This draft does not qualify the capability for merge.
+The runner completed both widths on the same fresh installation. Before teardown,
+16 sanitised service logs were saved outside the repository; none was withheld.
+The startup, journey and teardown logs are `up.log`, `journey.log` and `down.log`.
+Slot 1 was stopped and released. The final status check reported `free`.
 
-## Separate journey attempt
+The startup harness also rewrote screenshots belonging to other journeys.
+Before committing, 19 tracked screenshots were restored. Two new startup
+screenshots were moved to the private receipt. Only this journey's screenshots
+are included here.
 
-The owner requested a separate run on 8 December. From 10:07 to 10:34 UTC,
-slot 1 was first free, then occupied by another task's fresh stack, and later
-free again. I did not use that stack. Once slot 1 was free, the one-minute load
-stayed above 8 in every reading: 10.10, 11.86, 14.50, 10.74, 8.35, 11.56,
-11.42 and 11.55. The required three minutes below 8 never began. No stack for
-this journey was claimed or started. Slot 2, the live pilot, was not used.
+## The fix and its checks
 
-This attempt is NOT RUN at both widths. There are no screenshots or startup
-logs because this journey did not start. Real provider spend: 0 cents.
+The gateway now names a confirmed model permission refusal with
+`model_access_refused`. The computer keeps that short reason for the turn and
+saves it in the failed-turn report. The chat uses it to explain lost access.
+The refusal still holds no money and sends nothing to the provider.
+No retry or replacement model was added.
 
-## Run 3
+The failing tests were committed first in `681425f66`. They reproduced the lost
+reason in the computer and the generic failure shown by the chat. A real gateway
+test also reproduced the missing reason after a model grant was removed.
+Its first setup attempt needed this checkout's pinned test binaries; the test
+then failed for the missing reason as expected.
 
-On 8 December, I waited three hours for the two earlier journeys and the load
-rule. Journey #88 finished during the wait. At 16:19 UTC, slot 1 was free and
-the one-minute load had stayed below 8 for more than three minutes. I claimed
-slot 1 and started a fresh stack with the free stand-in provider. The owner
-bootstrap, provider setup and website readiness passed. Startup then failed in
-its built-in chat browser check, before the stack became ready and before the
-model-access steps began.
+- PASS: 76 computer, permission and chat-state tests on each of two final runs.
+- PASS: three gateway and saved-report tests on each of two runs. The gateway
+  refusal-marker assertion also passed twice.
+- PASS: disabling the permission guard made all eight permission tests fail and
+  made the gateway test fail with HTTP 200 where it required HTTP 403.
+  The guard was restored before qualification.
+- PASS: all workspace and infrastructure typechecks. The final chat helper cleanup
+  was checked again in the web and server workspaces.
+- PASS: event catalogue; all 179 event types agree.
+- PASS: knip, changelog lint, scoped ESLint with no warnings, and markdownlint.
+  The infrastructure runner was checked with the same lint rules and its own
+  TypeScript project.
+- PASS: dependency checks on changed product source. A circular type import found
+  during cleanup was removed; the helper returns an activity record directly.
+- PASS: computer image build, source contents, 400-component licence review and
+  the focused bridge fixture. The shared failure reasons also matched the image.
+- PASS: package licence checks for all eight image roles after synchronising the
+  package records with the checked computer image. The licence inventory itself
+  was unchanged. CI had caught the stale package pin before that correction.
+- PASS: public privacy and secret scans before the source pushes.
 
-The failing step was `browserChatJourney` in `browser-chat.ts`. It timed out
-after 30 seconds waiting for `.caret` to appear after sending the startup chat
-message. Browser transport reported no errors. The saved failure screenshot
-shows the agent still working and the text “Folding…” when the check timed out.
-This is a product chat response failure during startup qualification, so I
-stopped without retrying or starting the model-access journey.
+The computer image ends in digest
+`f9a01659274957869bf9e54aedde1a18827605358531b4a1ccbbf68827a0ccf9`.
+Its small checked-image record is [computer evidence](../../../apps/computer/evidence.json).
+Raw inventories and logs remain in the private task receipt.
 
-The [startup chat failure screenshot](startup-chat-failure.png) shows the failed
-step. Sanitised startup and service logs are kept in the private task receipt as `failure.log`,
-`last-error.log`, `qualification-failure.log` and the service `*.log` files.
-Slot 1 was stopped after those files and the screenshot were saved. The live
-pilot was not used. The free stand-in made no real provider calls; spend was
-0 cents. The requested admin and member journey remains NOT RUN at both widths.
+## Earlier evidence
 
-## Run 2
+Run 4 found the original failure at 1280 px. Grant and reply passed, but removing
+the member and group grants produced “Reply failed” and “Didn't complete · nothing
+was repeated”. Its 390 px steps were NOT RUN. The
+[earlier member failure](screenshots/member-failure-1280.png) records that finding.
 
-On 8 December, the one-minute load stayed below 8 for more than three minutes
-while slot 1 was free. I claimed slot 1 and started a fresh secondary stack with
-the free stand-in provider. The owner bootstrap and provider setup passed, and
-the website reached readiness. The stack then ran its built-in browser
-qualification, which failed before the stack became ready. Its safe failure
-files only name the failed command; they do not give a cause. I could not tell
-whether this was a product failure or a journey setup failure, so I did not
-start the model-access journey.
-
-The requested admin and member steps therefore remain NOT RUN at 1280 and
-390 px. No real provider call was made; spend was 0 cents. The live pilot was
-not used. Slot 1 was stopped and is free. Startup and service logs, plus the
-startup journey screenshots, are kept in the private task receipt. There are
-no screenshots from the requested model-access journey.
-
-## Source checks
-
-- PASS: access editor and model table tests, 46 tests on each of two runs.
-- PASS: all workspace and infrastructure typechecks after correcting the new runner.
-- PASS: event catalogue, 179 event types agree.
-- PASS: knip, changelog lint, ESLint on the new runner and markdownlint.
-- PASS: public privacy and secret scans before publication.
-- PASS: installed Chromium launches. This check did not open the product.
-- NOT RUN: a separate web production build; no website code changed.
-
-The tests use controlled responses. They do not prove the live journey.
-The existing screens and routes are already enabled in source. No product switch
-or product behaviour has been changed.
-
-Raw source-check logs remain outside the repository. The test logs are
-`models-104-web-tests-1.log` and `models-104-web-tests-2.log`. The final full
-typecheck log is `models-104-typecheck-final.log`; the browser-step cleanup also
-passed the focused infrastructure typecheck in `models-104-dev-typecheck-final.log`.
-
-## Code cleanup
-
-The runner reuses real browser sign-in, stack ownership checks, task routing and
-shared response schemas. Named functions handle access changes, chat and screenshots.
-The browser closes when the journey finishes or fails. No dependency was added.
+Earlier attempts either could not meet the startup load rule or failed during
+startup qualification. The
+[earlier startup failure](startup-chat-failure.png) belongs to one of those attempts.
+Those attempts did not qualify the model-access journey.
