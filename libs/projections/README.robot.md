@@ -67,8 +67,9 @@ scope, fact and revision without reading a key or decrypting text. Restore valid
 uses it for every value, including destroyed revisions, before authentication starts.
 
 `connectProjectionDb(connectionString, onError, maxConnections)` accepts an optional
-pool size. It defaults to ten connections. The dispatcher supplies its calculated
-size; other callers keep the default. The acquisition timeout remains one second.
+pool size. It defaults to ten connections. The dispatcher creates separate query
+and transaction pools through this helper; other callers keep the default.
+The acquisition timeout remains one second.
 
 `delegations` fills `delegations` and `computer_delegations` using the ordinary
 checkpoint runner. The tables keep the full checked start data, original event ids,

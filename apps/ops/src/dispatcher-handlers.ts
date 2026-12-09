@@ -1,16 +1,4 @@
 import type { HandlerName } from "@opencrane/events";
-import { handlerWorkerConcurrency } from '@opencrane/handlers';
-
-const dispatcherLockConnections = 1;
-const queueOperationConnections = 4;
-
-export function dispatcherPoolSize(env: NodeJS.ProcessEnv): number {
-  const handlers = dispatcherHandlerNames(env);
-  const reactionConnections = handlers.length * handlerWorkerConcurrency;
-  // Allow every reaction to hold a transaction during external work. Keep room for
-  // the lasting dispatcher lock, queue fetches, completion, maintenance and schedules.
-  return reactionConnections + dispatcherLockConnections + queueOperationConnections;
-}
 
 // Keep the operator command and dispatcher on the same enabled handler list.
 export function dispatcherHandlerNames(

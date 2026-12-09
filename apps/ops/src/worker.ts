@@ -29,7 +29,8 @@ import { recoverWelcomeCompletion } from './welcome-recovery.ts';
 import { McpKubernetes } from './mcp-kubernetes.ts';
 import { prepareGatewayConfigurationHandler } from './gateway-configuration.ts';
 import { stopMcpInstanceHandler } from './mcp-stop.ts';
-import { dispatcherHandlerNames, dispatcherPoolSize } from './dispatcher-handlers.ts';
+import { dispatcherHandlerNames } from './dispatcher-handlers.ts';
+import { connectDispatcherDb } from './dispatcher-database.ts';
 import { hostedImageCheckHandler, recoverHostedImageChecks }
   from './hosted-image-check.ts';
 import { trustedHostedImageInputs } from './hosted-image-inputs.ts';
@@ -110,8 +111,9 @@ stop.signal.addEventListener('abort', withdrawReadiness, { once: true });
 for (const signal of ['SIGINT', 'SIGTERM']) process.once(signal, () => stop.abort());
 const databaseUrl = required('DATABASE_URL');
 const memoryDatabaseUrl = mode === 'memory' ? memoryProjectionDatabaseUrl(databaseUrl) : undefined;
-const maxConnections = mode === 'dispatcher' ? dispatcherPoolSize(process.env) : undefined;
-const db = connectProjectionDb(memoryDatabaseUrl ?? databaseUrl, workerDatabaseFailed, maxConnections);
+const db = mode === 'dispatcher'
+  ? connectDispatcherDb(databaseUrl, workerDatabaseFailed, process.env)
+  : connectProjectionDb(memoryDatabaseUrl ?? databaseUrl, workerDatabaseFailed);
 function workerDatabaseFailed(error: Error) {
   logger.error({ err: error }, 'Worker database connection failed');
   process.exitCode = 1;

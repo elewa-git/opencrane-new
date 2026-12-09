@@ -49,7 +49,8 @@ jobs and a global SQL checkpoint commit together before acknowledgement.
 Dispatch uses the connection reserved by its lifetime advisory lock, so busy
 reaction workers cannot make dispatch wait for another pool slot. Queue-setting
 reads made by pg-boss during enqueue also use that transaction. Workers and
-maintenance continue to use the ordinary pool outside enqueue.
+maintenance use the host's query connections outside enqueue. The ops host keeps
+those connections separate from held reaction transactions.
 Each pull keeps its one-second expiry. On a disconnect the dispatcher closes
 the active fetch iterator before the SDK can reuse it. The next attempt waits
 up to three seconds for reconnection before opening a new fetch on the same
@@ -81,6 +82,11 @@ two worker slots (`handlerWorkerConcurrency`), five retries, exponential backoff
 and a 60-second attempt timeout. Hosted image checks have a 20-minute timeout
 because the bounded image walk and three separate tools can take longer.
 Different streams can progress together.
+After creating and checking queues, startup stops and starts pg-boss with
+`close: false`. No workers have started yet, and the supplied database stays open.
+This reloads all queue settings in one read before the pollers begin. Without it,
+queue creation removes settings from pg-boss's cache and every new poller can ask
+for the same settings at once.
 The worker locks the fetched queue attempt through its SQL transaction;
 handler writes and the event-id receipt commit together. Abort rolls back even
 when a callback never settles; SQL calls are serialised and each statement

@@ -88,6 +88,11 @@ export class HandlerRuntime {
           (handler.name === 'check-hosted-image' ? 1_200 : 60),
       });
     }
+    // Reload settings once after queue creation empties pg-boss's cache. Otherwise
+    // every poller can request the same settings at once before any work starts.
+    const stopOptions = { close: false };
+    await this.boss.stop(stopOptions);
+    await this.boss.start();
   }
 
   private async ensureQueue(

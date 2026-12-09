@@ -18,7 +18,7 @@ Assistant computers run in [Kubernetes](../../GLOSSARY.md#kubernetes).
 ```mermaid
 flowchart LR
   nats["NATS<br/>event log"] -->|supplies saved changes and personal tool choices| ops["apps/ops<br/>background workers"]
-  ops -->|updates jobs and read tables, including personal tool choices| pg["PostgreSQL<br/>jobs and content"]
+  ops -->|stores jobs and read tables; reserves connections for queue queries| pg["PostgreSQL<br/>jobs and content"]
   ops -->|checks and updates permissions| fga["OpenFGA<br/>access checks"]
   ops -->|starts and pauses| computer["apps/computer<br/>assistant computers"]
   ops -.-> handlers["libs/handlers<br/>background reactions"]
@@ -79,8 +79,8 @@ The `members` worker writes read tables in PostgreSQL.
 The `dispatcher` worker updates permissions and saves events while running background
 jobs. It resumes work after a brief interruption in event delivery, acknowledgement
 or computer watcher reads and logs each recovery.
-Its database pool allows for every enabled reaction worker and leaves connections
-available to fetch and finish jobs while reactions wait for outside services.
+It keeps a small group of database connections for fetching and finishing jobs.
+Other connections stay with reactions while they wait for outside services.
 On the local stack, the status command shows the latest recovery for each affected operation.
 Only the replay command with `--dry-run` is read-only: it inspects saved event history.
 

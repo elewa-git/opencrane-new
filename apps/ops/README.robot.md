@@ -238,15 +238,18 @@ Fresh-install and multi-replica live qualification remain outstanding.
 
 ## Live workers
 
-The dispatcher sizes its jobs pool from `dispatcherHandlerNames` and the shared
-`handlerWorkerConcurrency` default: two connections per enabled handler, one for
-the lasting dispatcher lock and four for queue operations. Queue fetches, completion,
-maintenance and nightly schedules share the spare connections. Optional handlers
-count before startup; a refused optional setup can leave unused capacity.
+`connectDispatcherDb` uses two pools for the jobs database. The transaction pool
+allows two connections per enabled handler (`handlerWorkerConcurrency`) and one for
+the lasting dispatcher lock. The query pool has four connections for queue fetches,
+completion, maintenance and nightly schedules. Busy reactions cannot take those
+connections, and empty polls cannot open one connection for every worker slot.
+Optional handlers count before startup; a refused optional setup can leave unused
+capacity. Shutdown closes both pools and reports their failures together.
 Other worker pools retain their ten-connection default. Every connection acquisition
 still has a one-second timeout. No polling interval or attempt timeout changes.
 `test/worker-pool.test.ts` starts the production worker against real PostgreSQL,
 holds a transaction for every configured reaction slot and then fetches from a queue.
+It also fills the transaction pool completely and checks that queue queries still work.
 
 The `create-assistant` reaction reads the assistant choice from `member.joined`.
 `personalAssistant: none` skips creation. `provision` and older joins without the

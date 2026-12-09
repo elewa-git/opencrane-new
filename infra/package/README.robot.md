@@ -121,8 +121,8 @@ The chart requests 100 mCPU for the dispatcher and allows it to use one CPU.
 It runs the reaction workers and checks computers in the same process, so both
 need time when many events arrive together. Other workers request 20 mCPU and
 have a 300 mCPU limit. The packaged worker starts `apps/ops/src/worker.ts` through
-`worker.mjs`, so it uses the same calculated dispatcher pool size as the development
-stack. Other workers retain the ordinary pool size. The
+`worker.mjs`, so it uses the same dispatcher query and transaction pools as the
+development stack. Other workers retain the ordinary pool size. The
 [worker contract](../../apps/ops/README.robot.md#live-workers) owns these settings.
 
 Pass a JSON values file, which Helm accepts as YAML, with the reviewed images,
