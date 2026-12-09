@@ -41,3 +41,30 @@ async function keepsEarlierLimit(initialRead: boolean) {
 }
 it.each([false, true])('keeps the earlier write or caller deadline, initial Memory=%s',
   keepsEarlierLimit);
+
+async function rememberWriteLimit(earlierCaller: boolean) {
+  const nats = await natsFixture();
+  const started = performance.now();
+  const clock = vi.spyOn(performance, 'now');
+  clock.mockReturnValue(started);
+  const writeStart = { kind: 'remember_write' as const, started };
+  const callerDeadline = earlierCaller ? started + 1_000 : Infinity;
+  try {
+    const check = await decisionAuthorityFence(nats.store, writeStart, [], 'alice', 'assistant',
+      undefined, callerDeadline);
+    if (earlierCaller) {
+      clock.mockReturnValue(started + 1_001);
+      await expect(check()).rejects.toThrow('Authority snapshot expired');
+      return;
+    }
+    clock.mockReturnValue(started + 3_194);
+    await expect(check()).resolves.toBe(false);
+    clock.mockReturnValue(started + 5_001);
+    await expect(check()).rejects.toThrow('Authority snapshot expired');
+  } finally {
+    clock.mockRestore();
+    await nats.close();
+  }
+}
+it.each([false, true])('bounds Remember without renewing its deadline, earlier caller=%s',
+  rememberWriteLimit);
