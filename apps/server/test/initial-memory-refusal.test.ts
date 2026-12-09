@@ -14,7 +14,8 @@ vi.mock('@opencrane/observability', function observability() {
   return { createLogger };
 });
 
-import { logInitialMemoryRefusal, logMemoryToolRefusal } from '../src/memory/initial-refusal.ts';
+import { logInitialMemoryRefusal, logMemoryToolRefusal, measureMemoryOperation }
+  from '../src/memory/initial-refusal.ts';
 
 beforeEach(function clearWarnings() {
   warning.mockClear();
@@ -82,6 +83,25 @@ function appendRefusal() {
   expect(warning).toHaveBeenCalledExactlyOnceWith(unavailable, 'Memory tool refused');
 }
 it('distinguishes a conflicting evidence append from an unavailable append', appendRefusal);
+
+async function measuresFailedOperation() {
+  const clock = vi.spyOn(performance, 'now');
+  clock.mockReturnValueOnce(100).mockReturnValueOnce(175);
+  const failure = new Error('Private fact and token: do not log');
+  Object.assign(failure, { token: 'private-token' });
+  async function fail() {
+    throw failure;
+  }
+  try {
+    await expect(measureMemoryOperation('loaded_dependencies', fail)).rejects.toBe(failure);
+    const expected = { event: 'memory.operation', operation: 'loaded_dependencies',
+      durationMs: 75, outcome: 'refused', reason: 'unexpected_error' };
+    expect(warning).toHaveBeenCalledExactlyOnceWith(expected, 'Memory operation finished');
+  } finally {
+    clock.mockRestore();
+  }
+}
+it('times a failed Memory operation without logging its private error', measuresFailedOperation);
 
 async function logsMcpRefusal(stage: 'prepare' | 'execute') {
   const app = Fastify();
