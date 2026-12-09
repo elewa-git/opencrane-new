@@ -1,176 +1,190 @@
 # Dispatcher database connections
 
 Date: 9 December 2026.
-Final product commit: `db4b8cb917e8be69313774b6aebae4eb9d3271e7`.
-Earlier live-tested commit: `0bb812ef80f4d66877a0e8d6d70361c150c712df`.
+Product commit: `96610dff19877d4f9fb11957dea22b592c8b6ee5`.
 
-Journey on a fresh dev stack: FAIL. The final source started on fresh secondary
-slot 1. Standard startup checks passed, but the full dispatcher log had five
-connection timeouts. The journey stopped after those errors were found.
+**Journey on a fresh dev stack: PARTIAL.** Standard startup checks and the core journey passed
+on fresh secondary slot 1. The core ran once at 390 and 1280 px. The complete
+dispatcher log contained **zero** `timeout exceeded when trying to connect`
+lines in **352** lines. Connection sampling covered the complete core journey,
+but missed early startup because the first sampler used the wrong database.
+That missing interval is not a passing measurement.
 
-## Root cause and repair
+## Findings and repairs
 
-One ten-connection pool served queue queries and reaction transactions. Dispatch
-keeps one connection for its lifetime. Each enabled reaction started four workers,
-and reactions hold their transactions while waiting for outside services. Empty
-queues also poll together. Both uses could exhaust the pool while PostgreSQL still
-had room. The transaction helper already returns clients on success and failure.
+### Failed queue-settings reads
 
-Queue creation also removes settings from pg-boss's cache. The queue checks did
-not refill that cache. New pollers then requested the same settings together.
-All nine matching errors in the core attempt came through these settings reads.
-Later polling bursts also produced connection-handshake timeouts.
+Installed pg-boss can swallow an error while loading queue settings during
+startup. Its start promise then resolves with an empty cache, and pollers repeat
+settings reads separately.
 
-The final repair uses two pools for the same jobs database. A four-connection pool
-handles short queue queries. A separate pool allows one transaction per reaction
-slot and one connection for dispatch. Each queue has two workers by default, so
-independent streams can still run together. The total connection budget stays the
-same as the earlier sizing repair; queue queries cannot consume the held slots.
+The regression in `a3c7af7a0` injected a failed settings read after queue creation
+and the supported stop. Before the repair, startup resolved and poller registration
+ran. The test failed because the original error was not reported.
 
-After creating queues, startup stops and starts pg-boss with `close: false` before
-reaction workers run. The supplied database stays open. This loads all queue settings
-in one read before pollers start. No failure retry, longer timeout or longer polling
-interval was added. Connection acquisition still times out after one second.
+The supplied database adapter now preserves errors during each pg-boss start.
+The runtime throws the original error even when pg-boss swallows it. Workers and
+readiness cannot start after that failure. The test checks one failed read, the
+original error, no pollers and no readiness. No read retry or timeout increase
+was added. Queue settings still load before polling starts.
 
-The packaged worker starts the same production entrypoint and receives the same
-pools and settings. A live packaged installation is NOT RUN. The live pilot was
-not read or changed.
+### Combined connection budget
 
-## Test-first evidence
+The regression in `83bb9fdc8` measured the configured pools and calculated a
+combined limit of 255 connections before the repair. Its assertion against the
+97 ordinary database slots failed. A chart regression also failed because worker
+and OpenFGA replacements could overlap their old Pods.
 
-- `944cc95ec`: holding 52 reaction slots admitted nine transactions and refused
-  43 with `timeout exceeded when trying to connect` before the sizing repair.
-- `4d7e8fa12`: three empty queues with four slow polls each left no connection
-  for an unrelated query. The expected connection timeout was observed.
-- `75a4f5358`: new queue settings exhausted a shared pool, and filling the
-  production worker's transaction pool prevented a queue fetch. Both tests failed
-  with the reported connection timeout before the final repair.
-- The final four targeted regressions pass with real disposable PostgreSQL and NATS.
-  The capacity test reserves all configured reaction slots. The isolation test fills
-  the transaction pool completely and still fetches a job through the query pool.
+Each handler now has one worker by default. Ordinary pools allow two connections.
+Queue queries retain their separate four-connection pool, so reactions cannot
+consume the connections needed to fetch and finish jobs. The pool-isolation test
+fills every reaction connection and still fetches through the queue pool.
 
-Other worker fixtures use one worker per queue because concurrent test files share
-one database server. One intermediate parallel run exhausted that shared server
-before the fixture adjustment. The capacity test still reserves every production slot.
+| Installed process | Maximum connections |
+| --- | ---: |
+| Dispatcher: 18 reactions, lasting lock, queue queries, content and Memory reads | 27 |
+| Nine projection workers, including the Memory sidecar | 18 |
+| Additional routine leadership pool | 2 |
+| Server: member feed, catalogue, computers, ordinary reads and Memory reads | 10 |
+| Model process | 2 |
+| OpenFGA | 30 |
+| Backup and check connections | 4 |
+| **Combined bound** | **93** |
 
-## Earlier live attempts
+The default packaged PostgreSQL installation has a limit of **100 connections**,
+with **three reserved for superusers**. It uses the same pinned PostgreSQL image
+as this fresh stack and does not override that limit. The measured stack reported
+those settings directly. OpenFGA's pinned service uses its
+[30-connection default](https://openfga.dev/docs/getting-started/setup-openfga/configuration).
+Backup queries run serially, and the backup stops application writers and readers
+before dumping data. The four additional connections also leave room for checks.
 
-Both starts used fresh secondary slot 1 and the free stand-in model. Each followed
-a recorded three-minute window with load below 8 and the slot free. Slot 2, the
-owner stack and the permanent pilot forwarder were not used. Logs and screenshots
-were copied before teardown, and both claimed starts were released.
+Worker and OpenFGA Deployments use `Recreate`: old Pods stop before replacements
+start. The server already uses that policy and contains the model process. The
+chart regression checks these policies, nine worker Deployments and the separate
+Memory container. A rolling replacement therefore cannot double these pools.
+The shared pool helper and concurrency constant own the limits. No connection
+acquisition timeout, polling interval, dependency or event changed.
 
-1. The first start tested sizing with four workers per queue. Owner bootstrap
-   passed, then provider setup returned HTTP 503. The dispatcher had 55 matching
-   timeout lines. No browser journey started. The
-   [first startup count](first-startup-counts.json) records that source revision.
-2. The second start used two workers per queue. Owner bootstrap, provider setup
-   and website readiness passed. The browser signed in and reached the 390 px chat,
-   reload, Stop and PDF upload/preview steps. Its screenshots were saved.
-3. The 1280 px chat showed a failed reply. The core runner then exhausted its
-   existing 120-second wait for reply text. It reported no browser transport failures.
-   The remaining core steps did not complete. Whole-startup status is PARTIAL.
-4. The [core attempt count](core-attempt-counts.json) records nine matching
-   dispatcher timeout lines. The zero-timeout acceptance condition therefore FAILS.
-5. The final pool separation and queue-settings repair was made test-first after
-   teardown. Its final-head run is recorded below.
+## Fresh-stack run
 
-The [390 px chat](attempt-2-workspace-390.png) shows a completed reply and a stopped
-partial reply. The [1280 px failure](attempt-2-chat-failure.png) shows the failed reply.
+I claimed secondary slot 1 after it stayed free and the one-minute load remained
+below 8 for 196 seconds. No other secondary package was active. Slot 2 remained
+the live pilot and was not used. The free stand-in model cost **0 cents**.
 
-Raw files remain outside the repository: `startup.log`, `startup-second.log`,
-`dispatcher.log`, `failure.log`, `last-error.log`, `test-red.log`,
-`polling-red-corrected.log`, `isolation-cache-red.log` and `final-tests.log`.
-The repository contains only this summary, small count files and selected screenshots.
+The commands were:
 
-## Final-head run
+1. `infra/dev-stack/claim.sh --id 1`.
+2. `APPROVAL_JOURNEY_ONLY=1 nice -n 10 infra/dev-stack/up.sh --fresh --id 1`.
+   `DEV_STACK_ID=1` and the required Zitadel key-file reference were supplied.
+   The switch separates standard startup from the one core run below.
+3. `nice -n 10 infra/dev-stack/status.sh --id 1`.
+4. `nice -n 10 infra/dev-stack/journey.sh --id 1`, with the startup-only switch absent.
+5. Save logs, count results and screenshots; check status again.
+6. `nice -n 10 infra/dev-stack/down.sh --id 1`.
 
-The final source commit was `db4b8cb917e8be69313774b6aebae4eb9d3271e7`.
-I claimed fresh secondary slot 1 after the load stayed below 8 for three minutes.
-Slot 2 and the live pilot were not used.
+Slot 1 reported free after teardown.
 
-Owner bootstrap, provider setup and website readiness passed. The status check
-reported all services healthy. The journey runner first ended with status 143
-before returning its result. Same-stack retries reached the later core screens;
-one retry remained active after another session ended. I stopped the runners once
-the dispatcher errors were confirmed. The incomplete run is not a passing journey.
-
-1. Start a fresh stack and confirm owner setup, provider setup and website
-   readiness.
-2. Sign in and open the personal chat at 390 px and 1280 px.
-3. Send the short chat prompts, stop a partial reply and upload a PDF at both
-   widths. The chat replies and PDF previews appear in the saved screenshots.
-4. Continue through the account and action screens shown below.
-5. Stop after finding the dispatcher timeouts, copy the logs and screenshots,
-   then release slot 1.
-
-The dispatcher log contained **five** lines matching `timeout exceeded when
-trying to connect` across startup and the journey attempts. They occurred at
-18:00:03 UTC:
-
-- 18:00:03.070 — `cleanup-memory-dead`
-- 18:00:03.101 — `claim-computer`
-- 18:00:03.102 — `seed-provider-default`
-- 18:00:03.103 — `create-assistant`
-- 18:00:03.104 — `complete-welcome`
-
-I stopped the journey after finding those timeouts. The zero-timeout condition
-failed, so the core journey verdict is **FAIL**. The [count record](core-attempt-counts.json)
-contains the full dispatcher log line count and timeout count. The [390 px workspace](final-workspace-390.png),
-[390 px upload preview](final-preview-390.png), [1280 px workspace](final-workspace-1280.png)
-and [1280 px upload preview](final-preview-1280.png) show the main steps.
-
-The upload stages are [preparing at 390 px](final-upload-preparing-390.png),
-[ready at 390 px](final-upload-ready-390.png), [uploaded at 390 px](final-upload-390.png),
-[preparing at 1280 px](final-upload-preparing-1280.png),
-[ready at 1280 px](final-upload-ready-1280.png) and
-[uploaded at 1280 px](final-upload-1280.png).
-
-The core journey also saved these screenshots before it stopped:
-
-- P3-13 at 390 px: [assistant](final-p3-13-live-fresh-assistant-390.png),
-  [assistant refusal](final-p3-13-live-fresh-assistant-refusal-390.png),
-  [paying group](final-p3-13-live-fresh-paying_group-390.png),
-  [paying group refusal](final-p3-13-live-fresh-paying_group-refusal-390.png),
-  [repeat headroom](final-p3-13-live-fresh-repeat-headroom-390.png),
-  [stub chat](final-p3-13-live-fresh-stub-chat-390.png).
-- P3-13 at 1280 px: [assistant](final-p3-13-live-fresh-assistant-1280.png),
-  [assistant refusal](final-p3-13-live-fresh-assistant-refusal-1280.png),
-  [paying group](final-p3-13-live-fresh-paying_group-1280.png),
-  [paying group refusal](final-p3-13-live-fresh-paying_group-refusal-1280.png),
-  [stub chat](final-p3-13-live-fresh-stub-chat-1280.png).
-- P3-19 at 390 px: [action](final-p3-19-live-fresh-action-390.png),
-  [category](final-p3-19-live-fresh-category-390.png),
-  [change](final-p3-19-live-fresh-change-390.png),
-  [refusal](final-p3-19-live-fresh-refused-390.png),
-  [stub chat](final-p3-19-live-fresh-stub-chat-390.png).
-- P3-19 at 1280 px: [action](final-p3-19-live-fresh-action-1280.png),
-  [category](final-p3-19-live-fresh-category-1280.png),
-  [change](final-p3-19-live-fresh-change-1280.png),
-  [refusal](final-p3-19-live-fresh-refused-1280.png),
-  [stub chat](final-p3-19-live-fresh-stub-chat-1280.png).
-
-The stack was stopped with `down.sh --id 1`; the slot then reported free. Raw
-service logs remain outside the repository as `dispatcher.log` and related log
-files.
-
-## Checks and code cleanup
+The core ran from **19:16:28 to 19:31:36 UTC**. It returned status 0.
 
 | Check | Result |
 | --- | --- |
-| Expected starvation failures before their repairs | PASS |
-| Final targeted regressions | PASS: four tests |
-| Wider handler and worker checks | PASS: 96 tests in 13 files, 366.77 seconds |
-| Repository typecheck | PASS, including package and dev-stack tooling |
+| Owner bootstrap and OpenFGA owner permission | PASS |
+| Managed stand-in provider setup | PASS |
+| Website readiness, listeners and service health | PASS |
+| Zitadel sign-in, logout CSRF, wrong organisation and expired session refusals | PASS |
+| Member join through HTTP, PostgreSQL, OpenFGA and WebSocket | PASS |
+| Personal Memory grant after welcome completion | PASS |
+| Chat, streamed reply, reload and Stop at both widths | PASS |
+| PDF scan, text extraction, previews and upload refusals at both widths | PASS |
+| Live computer viewer and removal at both widths | PASS |
+| Suspended computer wake and Pod replacement with retained disk | PASS |
+| Integration access checks | PASS |
+| Private action history, organisation metadata and refusal checks at both widths | PASS |
+| Paying-group and assistant spending ceilings, reload and refusals at both widths | PASS |
+| Token boundary, process-log checks and sign-out/reauthentication | PASS |
+| Members and MCP catalogue replay verification | PASS |
+| Dispatcher connection-timeout lines | PASS: 0 of 352 log lines |
+| Complete core connection sampling | PASS |
+| Complete startup connection sampling | PARTIAL: initial interval missing |
+| Separate long-chat approval and Phase 4 journeys | NOT RUN: outside the core scope |
+| Live packaged journey | NOT RUN |
+
+The existing runner reported one upload retry at each width and zero preview
+retries. There was no second core run, reinstall, timeout change or weakened
+assertion. The upload retry counts are recorded in the small result file.
+
+### Measurement correction
+
+The first sampler used the old Compose container name and read aggregate counts
+from the owner's local database. Those read-only probes were stopped and their
+samples discarded. They did not read application rows or change application state.
+The corrected target was checked against the dispatcher's slot 1 database endpoint.
+It was attached before the core journey started.
+
+The corrected sampler collected **1,031 samples** from **19:14:25.843 to
+19:31:58.786 UTC**. Its loop paused for half a second between queries. Including
+command overhead, the median interval was **0.977 seconds** and the longest was
+**4.074 seconds**. The sampled peak was **53 client connections**, including the
+sampler's own connection, at **19:18:09.583 UTC**. Counting PostgreSQL background
+processes too gave a peak of **58 rows** in `pg_stat_activity`.
+
+The harness rule forbids reinstalling for a harness mistake. I retained the same
+fresh install, corrected the sampler and ran the remaining core steps once.
+Early-startup coverage remains PARTIAL; it was not inferred from the later peak.
+An exception for a new fresh start was requested but had not been granted.
+
+The [result counts](fix1-counts.json) record the product commit, measured settings,
+coverage, peak, retries and timeout count. Raw files stay outside the repository:
+`connections.csv`, `discarded-wrong-instance-connections.csv`, `startup.log`,
+`core.log`, `dispatcher.log`, `status-final.log`, `down.log` and the saved service logs.
+
+### Screenshots
+
+| Step | 390 px | 1280 px |
+| --- | --- | --- |
+| Completed reply and stopped partial reply | [Chat](fix1-workspace-390.png) | [Chat](fix1-workspace-1280.png) |
+| Uploaded PDF preview | [Preview](fix1-preview-390.png) | [Preview](fix1-preview-1280.png) |
+| Conversation access revoked | [Refusal](fix1-conversation-revoked-390.png) | [Refusal](fix1-conversation-revoked-1280.png) |
+| Private action history refusal | [Refusal](fix1-p3-19-live-fresh-refused-390.png) | [Refusal](fix1-p3-19-live-fresh-refused-1280.png) |
+| Paying-group spending refusal | [Refusal](fix1-p3-13-live-fresh-paying_group-refusal-390.png) | [Refusal](fix1-p3-13-live-fresh-paying_group-refusal-1280.png) |
+| Assistant spending refusal | [Refusal](fix1-p3-13-live-fresh-assistant-refusal-390.png) | [Refusal](fix1-p3-13-live-fresh-assistant-refusal-1280.png) |
+
+## Source checks and cleanup
+
+| Check | Result |
+| --- | --- |
+| Failed startup read, connection budget and replacement-policy regressions before repair | PASS: expected failures observed in test-first commits |
+| Focused pool, gateway and routine leadership checks | PASS: 49 tests in seven files |
+| Repeated changed checks, including the runtime suite | PASS: 25 tests in six files, then 20 tests in three files |
+| Additional server, conversation and Memory checks | PASS: 40 tests in seven files |
+| Chart replacement regression | PASS twice |
+| Repository, package and dev-stack typecheck | PASS |
 | Event catalogue | PASS: 179 event types |
 | Knip | PASS |
-| ESLint on changed code | PASS: no warnings |
-| Changelog check | PASS |
-| Markdownlint | PASS |
-| Web tests and build | NOT RUN: no web changes |
+| ESLint on changed TypeScript | PASS: zero warnings |
+| Changelog and Markdownlint | PASS |
+| Public privacy and secret scans before push | PASS |
+| Full root test suite | NOT RUN |
 
-The repair shares one worker concurrency constant and reuses the database connector
-and worker fixture. Database setup now has its own small module. Named pool settings
-replace inline construction, and the old single-pool sizing helper was removed.
-Shutdown attempts both pool closes and keeps their errors. No dependency, event or
-business rule was added. Shipped code: 60 added and deleted lines.
+The initial wider run had three expiry-test failures because those tests relied
+on two default workers. Their setup now requests two workers explicitly, keeping
+the concurrent expiry scenario and every original assertion. All 18 runtime tests
+then passed twice. The other 40 tests in that wider run passed.
+
+The cleanup moved database execution into a small named method, retained the
+existing transaction routing and shared the ordinary pool limit across readers.
+README sentences and diagrams describe the new limits. No access, money or memory
+check was weakened. The PR remains a draft.
+
+## Earlier evidence
+
+The earlier final-source run at `db4b8cb917e8be69313774b6aebae4eb9d3271e7`
+failed with five dispatcher connection timeouts. Its incomplete core result did
+not pass. Earlier runs had 55 and nine matching lines before pool separation.
+The [older count record](core-attempt-counts.json) remains as historical evidence.
+Those results do not qualify this repair.
+
+The earlier test-first commits reproduced held-reaction starvation, slow empty
+polling, cold settings reads and a full reaction pool refusing queue queries.
+The separate query pool is retained and its real PostgreSQL isolation checks pass.
