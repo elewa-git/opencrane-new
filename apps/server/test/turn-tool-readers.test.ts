@@ -18,9 +18,9 @@ afterEach(vi.resetAllMocks);
 const verified = { status: 'verified', profileId: 'profile', profileRevision: 20,
   sequence: 30, generation: 1 };
 
-function readerFixture() {
+function readerFixture(ownerId = 'member') {
   const reads: number[] = [];
-  const creationData = { assistantId: 'assistant', ownerId: 'member', kind: 'personal' };
+  const creationData = { assistantId: 'assistant', ownerId, kind: 'personal' };
   const created = envelope('test', 'assistant-assistant', 'assistant.created', creationData);
   const creation: StoredEvent = { sequence: 10, event: created };
   async function* readStream(_subject: string, from = 1) {
@@ -69,3 +69,11 @@ async function refusesUnavailableAccount() {
   expect(await fixture.readers.readSelection('member', 'server', 'assistant')).toBeUndefined();
 }
 it('refuses an account that is no longer verified', refusesUnavailableAccount);
+
+async function refusesAnotherOwnersAssistant() {
+  const fixture = readerFixture('another-member');
+  selection.read.mockResolvedValue(verified);
+  const result = await fixture.readers.readSelection('member', 'server', 'assistant');
+  expect(result).toMatchObject({ assistantAllowed: false, profileId: 'profile' });
+}
+it('retains the refusal for another member’s personal assistant', refusesAnotherOwnersAssistant);

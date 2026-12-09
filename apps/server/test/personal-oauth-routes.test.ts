@@ -3,7 +3,7 @@ import { sha256HexOfJson } from '@opencrane/events/digest';
 import { envelope, readOwnConnectionProfile } from '@opencrane/models';
 import { z } from "zod";
 import Fastify from 'fastify';
-import { encodeSession } from '@opencrane/auth';
+import { createEnvelopeCodec, encodeSession } from '@opencrane/auth';
 import { expect, it, onTestFinished, vi } from 'vitest';
 import { registerPersonalOAuthRoutes } from '../src/integrations/personal-oauth-routes.ts';
 import { testAuthConfig } from './support/test-auth-config.ts';
@@ -110,13 +110,16 @@ async function connectsWithBrowserConsent(mode: 'normal' | 'lost activation repl
   const callbackUrl = new URL(decision.headers.location!);
   const handoffCookie = String(start.headers['set-cookie']).split(';')[0];
   const callbackHeaders = { cookie: `${sessionCookie}; ${handoffCookie}` };
+  const beforeForgery = await setup.nats.store.head();
   for (const field of ['state', 'iss']) {
     const forged = new URL(callbackUrl);
-    forged.searchParams.set(field, 'forged-value');
+    const forgedValue = field === 'state' ? 'x'.repeat(43) : 'https://forged.example.test/';
+    forged.searchParams.set(field, forgedValue);
     const refused = await app.inject({ url: forged.pathname + forged.search,
       headers: callbackHeaders });
     expect(refused.statusCode).toBe(409);
     expect(provider.exchanges()).toBe(0);
+    expect(await setup.nats.store.head()).toBe(beforeForgery);
   }
   const changedSession = encodeSession(config, { ...session, authTime: session.authTime + 1 });
   const wrongSessionHeaders = {
@@ -190,6 +193,33 @@ async function connectsWithBrowserConsent(mode: 'normal' | 'lost activation repl
   const cancelledStatus = await app.inject({ url: '/api/my/tools/oauth/completion',
     headers: { cookie: `${sessionCookie}; ${cancelledStatusCookie}` } });
   expect(cancelledStatus.json()).toEqual({ status: 'cancelled' });
+  const purpose = ['personal-oauth', config.issuerUrl, config.clientId, config.redirectUri];
+  const cookieSchema = z.record(z.string(), z.unknown());
+  const codec = createEnvelopeCodec(config.cookieSecret, purpose.join('|'), cookieSchema);
+  const cookieValue = cancelledStatusCookie.slice(cancelledStatusCookie.indexOf('=') + 1);
+  const savedHandoff = codec.decode(cookieValue);
+  const savedSession = cookieSchema.parse(savedHandoff['session']);
+  const beforeMismatch = await setup.nats.store.head();
+  for (const field of ['userId', 'siloId']) {
+    const wrongIdentity = { ...savedSession, [field]: 'someone-else' };
+    const forgedHandoff = { ...savedHandoff, session: wrongIdentity };
+    const forgedCookie = `${config.cookieName}-personal-oauth=${codec.encode(forgedHandoff)}`;
+    const mismatched = await app.inject({ url: '/api/my/tools/oauth/completion',
+      headers: { cookie: `${sessionCookie}; ${forgedCookie}` } });
+    expect(mismatched.statusCode, `Mismatched ${field}: ${mismatched.body}`).toBe(409);
+    expect(await setup.nats.store.head()).toBe(beforeMismatch);
+  }
+  const wrongSiloApp = Fastify();
+  async function closeWrongSiloApp() {
+    await wrongSiloApp.close();
+  }
+  onTestFinished(closeWrongSiloApp);
+  const wrongSiloOptions = { ...options, silo: 'another-silo' };
+  registerPersonalOAuthRoutes(wrongSiloApp, config, wrongSiloOptions);
+  const wrongSilo = await wrongSiloApp.inject({ url: '/api/my/tools/oauth/completion',
+    headers: { cookie: `${sessionCookie}; ${cancelledStatusCookie}` } });
+  expect(wrongSilo.statusCode, wrongSilo.body).toBe(403);
+  expect(await setup.nats.store.head()).toBe(beforeMismatch);
   const malformedCompletion = await app.inject({ method: 'POST',
     url: '/api/my/tools/oauth/completion',
     headers: { cookie: `${sessionCookie}; ${cancelledStatusCookie}`,
