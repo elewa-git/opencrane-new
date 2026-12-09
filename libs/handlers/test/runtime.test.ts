@@ -409,7 +409,8 @@ describe.skipIf(!process.env["PG_TEST_URL"])(
         await f.append("slow");
         await f.append("free", "member-carol");
         await f.checkpoint(3);
-        await runtime.work();
+        // Run two slots so a free stream can finish while the other attempt expires.
+        await runtime.work(2);
         await until(
           async () =>
             (

@@ -236,18 +236,29 @@ async function queryBeforeDeadline<Row extends Record<string, unknown>>(pool: Po
   }
 }
 
+// Allow one held connection and one query without letting each service reserve ten slots.
+const ordinaryPoolConnections = 2;
+
 export function connectProjectionDb(
   connectionString: string,
   onError: (error: Error) => void,
+  maxConnections = ordinaryPoolConnections,
 ) {
-  const pool = new PgPool({ connectionString, connectionTimeoutMillis: 1000 });
+  const poolOptions = {
+    connectionString,
+    connectionTimeoutMillis: 1000,
+    max: maxConnections,
+  };
+  const pool = new PgPool(poolOptions);
   pool.on("error", onError);
   return { db: pgDb(pool), close: () => pool.end() };
 }
 
 /** LISTEN is ready before callers read, so a commit during catch-up cannot be missed. */
 export async function connectMemberFeed(connectionString: string) {
-  const pool = new PgPool({ connectionString, connectionTimeoutMillis: 1000, query_timeout: 1000 });
+  const poolOptions = { connectionString, max: ordinaryPoolConnections,
+    connectionTimeoutMillis: 1000, query_timeout: 1000 };
+  const pool = new PgPool(poolOptions);
   const listeners = new Set<() => void>();
   let failed = false;
   const wake = () => { for (const listener of listeners) listener(); };
@@ -308,7 +319,9 @@ export async function connectMemberFeed(connectionString: string) {
 }
 
 export function connectMcpCatalogue(connectionString: string) {
-  const pool = new PgPool({ connectionString, connectionTimeoutMillis: 1000, query_timeout: 1000 });
+  const poolOptions = { connectionString, max: ordinaryPoolConnections,
+    connectionTimeoutMillis: 1000, query_timeout: 1000 };
+  const pool = new PgPool(poolOptions);
   pool.on('error', () => undefined);
   return {
     async tools(silo: string, serverId: string) {
@@ -327,7 +340,9 @@ export function connectMcpCatalogue(connectionString: string) {
 }
 
 export function connectComputers(connectionString: string) {
-  const pool = new PgPool({ connectionString, connectionTimeoutMillis: 1000, query_timeout: 1000 });
+  const poolOptions = { connectionString, max: ordinaryPoolConnections,
+    connectionTimeoutMillis: 1000, query_timeout: 1000 };
+  const pool = new PgPool(poolOptions);
   pool.on('error', () => undefined);
   return {
     async rows(silo: string) {

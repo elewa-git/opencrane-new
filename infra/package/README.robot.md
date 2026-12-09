@@ -120,8 +120,14 @@ names in the chart.
 The chart requests 100 mCPU for the dispatcher and allows it to use one CPU.
 It runs the reaction workers and checks computers in the same process, so both
 need time when many events arrive together. Other workers request 20 mCPU and
-have a 300 mCPU limit. The dispatcher uses the worker's ordinary PostgreSQL
-pool, with one connection reserved for dispatch.
+have a 300 mCPU limit. The packaged worker starts `apps/ops/src/worker.ts` through
+`worker.mjs`, so it uses the same dispatcher query and transaction pools as the
+development stack. Ordinary pools allow two connections each. The dispatcher allows
+one worker per handler and keeps four separate queue-query connections. The full
+service budget, including OpenFGA and backup checks, is 93 against PostgreSQL’s
+100 connections (three reserved for superusers). Workers and OpenFGA use `Recreate`
+updates to avoid opening two sets of pools during replacement. The
+[worker contract](../../apps/ops/README.robot.md#live-workers) owns these settings.
 
 Pass a JSON values file, which Helm accepts as YAML, with the reviewed images,
 eight secret names and all three legacy exposure flags set to `false`. The optional
@@ -301,6 +307,8 @@ before the server can mount them for reading. The Memory worker remains stopped.
 `chart-render-fixture.mjs` renders the current chart and extracts the original from commit
 `8b5e2dec78f1ba6769a12662848fa6c640068471` with `git archive` and tar. It compares
 rendered resources with that chart outside member key storage and worker permissions.
+The expected worker and OpenFGA Deployments use `Recreate` to stop old Pods before
+starting replacements. The comparison retains all other deployment fields.
 The expected computer adds the separate 8 MiB memory volume at `/run/computer-web`.
 The comparison still checks every field of that computer, including all other
 volumes and its read-only root filesystem. Mutation checks change the web mount,

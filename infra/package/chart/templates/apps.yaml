@@ -4,6 +4,8 @@ metadata:
   name: openfga
 spec:
   replicas: {{ ternary 0 1 .Values.pilotRestore.enabled }}
+  # Keep one OpenFGA process within the shared database connection budget during updates.
+  strategy: { type: Recreate }
   selector:
     matchLabels: { app: openfga }
   template:

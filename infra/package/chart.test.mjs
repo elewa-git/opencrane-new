@@ -1237,3 +1237,22 @@ async function preparesQualificationCredentialPrivately() {
 }
 test('qualification prepares a private synthetic credential and only the fixed upstream',
   preparesQualificationCredentialPrivately);
+
+function replacesDatabaseClientsWithoutOverlappingPods() {
+  let workerDeployments = 0;
+  for (const resource of resources()) {
+    const name = resource?.metadata?.name ?? '';
+    if (resource?.kind === 'Deployment' &&
+        (name === 'openfga' || name.startsWith('worker-'))) {
+      assert.equal(resource.spec.strategy?.type, 'Recreate', name);
+      assert.equal(resource.spec.replicas, 1, name);
+      if (name.startsWith('worker-')) workerDeployments += 1;
+    }
+  }
+  assert.equal(workerDeployments, 9);
+  const membersWorker = namedResource('Deployment', 'worker-members');
+  assert.equal(membersWorker.spec.template.spec.containers.length, 2);
+}
+
+test('replaces database clients without overlapping Pods',
+  replacesDatabaseClientsWithoutOverlappingPods);

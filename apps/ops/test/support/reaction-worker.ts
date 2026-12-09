@@ -48,8 +48,9 @@ export async function reactionWorker(pauseHandlers = false) {
     ['SIGTERM' as const, process.listeners('SIGTERM')],
   ]);
 
-  function connect(url: string, failed: () => void) {
-    const connected = projections.connectProjectionDb(url, failed);
+  function connect(...args: Parameters<typeof projections.connectProjectionDb>) {
+    const [url] = args;
+    const connected = projections.connectProjectionDb(...args);
     if (url === readerUrl.href) {
       workerContent = connected;
     }
@@ -77,8 +78,12 @@ export async function reactionWorker(pauseHandlers = false) {
   }
   // Replace the wall clock only; keep the real queue, callback and failed-trigger recovery.
   class Runtime extends handlers.HandlerRuntime {
-    override async work(concurrency = 4) {
-      if (!pauseHandlers) await super.work(concurrency);
+    override async work(concurrency = 1) {
+      // Leave room for other fixtures on the shared test database. The pool test
+      // separately holds a transaction for every production worker slot.
+      if (!pauseHandlers) {
+        await super.work(concurrency);
+      }
     }
     override async startNightly(callback: (occurrence: Date) => Promise<void>) {
       scan = callback;

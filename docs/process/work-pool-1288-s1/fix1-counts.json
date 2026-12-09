@@ -1,0 +1,38 @@
+{
+  "dispatcher_log_lines": 352,
+  "dispatcher_connection_timeout_lines": 0,
+  "sample_count": 1031,
+  "sample_interval_seconds": 0.5,
+  "peak_client_connections_including_sampler": 53,
+  "peak_client_time_utc": "2026-12-09 19:18:09.583831+00",
+  "peak_all_postgres_backends": 58,
+  "max_connections": 100,
+  "superuser_reserved_connections": 3,
+  "first_sample_utc": "2026-12-09 19:14:25.843452+00",
+  "last_sample_utc": "2026-12-09 19:31:58.786831+00",
+  "product_commit": "96610dff19877d4f9fb11957dea22b592c8b6ee5",
+  "startup_checks": "PASS",
+  "core_journey": "PASS",
+  "qualification": "PARTIAL",
+  "viewports_px": [
+    390,
+    1280
+  ],
+  "core_attempts": 1,
+  "real_provider_spend_cents": 0,
+  "core_started_at_utc": "2026-12-09T19:16:28Z",
+  "core_finished_at_utc": "2026-12-09T19:31:36Z",
+  "sampling_covers_complete_core": true,
+  "sampling_covers_complete_startup": false,
+  "sampling_note": "The initial sampler used the wrong instance. Those samples were discarded. The corrected sampler was attached before the core journey began.",
+  "upload_retries": {
+    "390": 1,
+    "1280": 1
+  },
+  "preview_retries": {
+    "390": 0,
+    "1280": 0
+  },
+  "median_observed_sample_interval_seconds": 0.977,
+  "maximum_observed_sample_interval_seconds": 4.074
+}
