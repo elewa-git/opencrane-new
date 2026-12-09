@@ -12,6 +12,8 @@ metadata:
   name: worker-{{ $mode }}
 spec:
   replicas: {{ ternary 0 1 (or $root.Values.pilotRestore.enabled $root.Values.pilotUpdatePaused) }}
+  # Stop the old worker before its replacement opens another set of database pools.
+  strategy: { type: Recreate }
   selector:
     matchLabels: { app: worker-{{ $mode }} }
   template:

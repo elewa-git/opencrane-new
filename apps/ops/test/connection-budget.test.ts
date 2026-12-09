@@ -6,6 +6,10 @@ import { connectComputers, connectMcpCatalogue, connectMemberFeed,
 import { connectDispatcherDb } from '../src/dispatcher-database.ts';
 import { dispatcherHandlerNames } from '../src/dispatcher-handlers.ts';
 
+function isPool(value: unknown): value is Pool {
+  return value instanceof Pool;
+}
+
 async function installedServicesFitTheDatabase() {
   const url = process.env['PG_TEST_URL']!;
   const observed = vi.spyOn(Pool.prototype, 'on');
@@ -13,29 +17,34 @@ async function installedServicesFitTheDatabase() {
     throw error;
   }
   const ordinary = connectProjectionDb(url, failed);
-  const ordinaryPool = observed.mock.contexts[0]!;
-  const ordinaryConnections = ordinaryPool.options.max!;
+  const ordinaryPool = observed.mock.contexts[0];
+  if (!isPool(ordinaryPool)) {
+    throw new Error('Ordinary database pool was not created');
+  }
+  const ordinaryConnections = ordinaryPool.options.max;
   const catalogue = connectMcpCatalogue(url);
   const computers = connectComputers(url);
   const feed = await connectMemberFeed(url);
-  const serverPools = new Set<Pool>(observed.mock.contexts);
+  const serverPoolContexts = observed.mock.contexts.filter(isPool);
+  const serverPools = new Set(serverPoolContexts);
   const environment = { PERSONAL_KEY_DIRECTORY: '/synthetic-personal',
     CONNECTION_CUSTODY_FILE: '/synthetic-custody', MEMORY_KEY_DIRECTORY: '/synthetic-memory',
     MODEL_DECISION_URL: 'http://127.0.0.1:1', MCP_KUBE_NAMESPACE: 'synthetic' };
   observed.mockClear();
   const dispatcher = connectDispatcherDb(url, failed, environment);
-  const dispatcherPools = new Set<Pool>(observed.mock.contexts);
+  const dispatcherPoolContexts = observed.mock.contexts.filter(isPool);
+  const dispatcherPools = new Set(dispatcherPoolContexts);
   try {
     expect(dispatcherHandlerNames(environment)).toHaveLength(18);
     let serverConnections = 0;
     for (const pool of serverPools) {
-      serverConnections += pool.options.max!;
+      serverConnections += pool.options.max;
     }
     // Count a second ordinary pool for the server's separate Memory reads.
     serverConnections += ordinaryConnections;
     let dispatcherConnections = 0;
     for (const pool of dispatcherPools) {
-      dispatcherConnections += pool.options.max!;
+      dispatcherConnections += pool.options.max;
     }
     // Count content and Memory read pools, in addition to jobs and queue queries.
     dispatcherConnections += 2 * ordinaryConnections;

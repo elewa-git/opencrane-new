@@ -67,8 +67,11 @@ scope, fact and revision without reading a key or decrypting text. Restore valid
 uses it for every value, including destroyed revisions, before authentication starts.
 
 `connectProjectionDb(connectionString, onError, maxConnections)` accepts an optional
-pool size. It defaults to ten connections. The dispatcher creates separate query
+pool size. It defaults to two connections. The dispatcher creates separate query
 and transaction pools through this helper; other callers keep the default.
+The member feed, MCP catalogue and computer readers also use two connections each.
+The member feed holds one for notifications and leaves one for queries.
+This keeps all installed services within the shared database limit of 100.
 The acquisition timeout remains one second.
 
 `delegations` fills `delegations` and `computer_delegations` using the ordinary

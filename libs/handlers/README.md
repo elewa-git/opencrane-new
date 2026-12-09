@@ -22,7 +22,7 @@ The list is stored in PostgreSQL using pg-boss, a job queue library.
 ```mermaid
 flowchart LR
   parent["libs/<br/>shared libraries"] --> handlers["libs/handlers<br/>background job queue"]
-  ops["apps/ops and dev startup<br/>background workers, including welcome completion"] -->|checks changes; runs queued jobs| handlers
+  ops["apps/ops and dev startup<br/>background workers, including welcome completion"] -->|checks changes and startup reads; runs queued jobs| handlers
   handlers -->|reports dispatch failure before lock cleanup| ops
   nats["NATS JetStream<br/>event log"] -->|new events and redelivery| handlers
   handlers -->|confirms saved work| nats
@@ -36,9 +36,9 @@ flowchart LR
 
 - Read new events and queue the reactions that subscribe to them.
 - Run related jobs in order, such as changes for one member. Let unrelated jobs
-  run alongside them, with two workers per queue by default.
+  run alongside them in other queues, with one worker per queue by default.
 - Keep queued jobs safe across restarts, so none are lost.
-- Load settings for new queues before their pollers start.
+- Load settings for new queues before their pollers start. Stop startup if that read fails.
 - Keep dispatch working when reactions use the other database connections.
 - Keep a welcome completion's member identifier out of worker attempt logs.
 - Give a hosted image check time to scan bounded files and run its separate tools.

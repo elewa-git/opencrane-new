@@ -18,7 +18,7 @@ in the recorded Kubernetes cluster.
 flowchart LR
   stack["infra/dev-stack<br/>slot ownership and host timer"] --> package["infra/package<br/>Helm install, update and rollback"]
   ci["GitHub packaging job<br/>approved images"] --> package
-  package -->|installs apps, read-table workers and computer volumes| apps["Apps and assistant computers<br/>sign-in, chat, web requests and spending"]
+  package -->|installs apps and workers with bounded database pools| apps["Apps and assistant computers<br/>sign-in, chat, web requests and spending"]
   tailnet["Pilot users<br/>Tailscale Serve"] -->|through the loopback forwarder| apps
   package -->|starts services and Memory policy, warms sign-in and refreshes the scanner| services["Private databases, event log,<br/>keys, file store and scanner"]
   apps --> models["Model gateway"]
@@ -32,6 +32,7 @@ flowchart LR
 - Keep listeners private and check the pilot route before switching HTTPS.
 - Prepare databases, the event log, the personal Memory tool policy and first-owner claims.
 - Wait for events, run a backup and check sign-in before reporting ready.
+- Keep services within the shared database limit during startup and updates.
 - Keep member encryption keys and model provider credentials on private storage.
 - Give computers short-lived access, writable storage and read-only system files.
 - Refresh the scanner and update an owned pilot without losing data or sign-in.

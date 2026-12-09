@@ -27,7 +27,8 @@ async function failedSettingsReloadStopsStartup() {
     await stop(...args);
     reloading = true;
   }
-  vi.spyOn(runtime.boss, 'stop').mockImplementation(stopBeforeReload);
+  const stopping = vi.spyOn(runtime.boss, 'stop');
+  stopping.mockImplementation(stopBeforeReload);
   const pollers = vi.spyOn(runtime.boss, 'work');
   let ready = false;
   async function startWorker() {

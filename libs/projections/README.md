@@ -23,12 +23,13 @@ flowchart LR
   models["libs/models<br/>AI access rules"] -.->|prove saved decision records| projections
   projections -.-> store["libs/event-store<br/>saved event log"]
   projections -.->|checks event and built-in Memory definitions| events["libs/events<br/>event definitions"]
-  projections -->|reads and writes tables| pg["PostgreSQL<br/>content database"]
+  projections -->|reads and writes tables through small connection pools| pg["PostgreSQL<br/>content database"]
 ```
 
 ## What it is responsible for
 
 - Turn saved events into tables and keep each worker's saved position with its changes.
+- Share the database through two-connection pools, unless a caller supplies its own limit.
 - Keep membership, participation and grant history, and index saved chat records with coverage counts for call checks.
 - Keep chat messages, activity, files and each person's private list choices.
   Keep checks used to share files out of the message list, including rows saved by older workers.

@@ -8,8 +8,8 @@ import type { Db, Query } from "@opencrane/projections";
 import { withinAttempt } from "./attempt.ts";
 import { checkHandlers, type Handler, type HandlerAttempt } from "./registration.ts";
 
-// Keep two independent streams moving without flooding PostgreSQL with empty polls.
-export const handlerWorkerConcurrency = 2;
+// Leave room for the server and other workers in the shared 100-connection database.
+export const handlerWorkerConcurrency = 1;
 
 function transactionAdapter(tx: Query) {
   return {
@@ -45,19 +45,14 @@ export interface RuntimeOptions {
 /** Use a dedicated pg-boss schema in the supplied silo database. */
 export class HandlerRuntime {
   private scheduler: PgBoss | undefined;
+  private startupErrors: unknown[] | undefined;
   private readonly enqueueDatabase = new AsyncLocalStorage<Query>();
   readonly boss: PgBoss;
   readonly options: RuntimeOptions;
   constructor(options: RuntimeOptions) {
     checkHandlers(options.handlers);
     this.options = options;
-    const enqueueDatabase = this.enqueueDatabase;
-    function executeSql(sql: string, values?: unknown[]) {
-      // Keep pg-boss queue-setting reads on the enqueue transaction too.
-      // Avoid borrowing another connection while the worker pool may be full.
-      const database = enqueueDatabase.getStore() ?? options.db;
-      return database.query(sql, values);
-    }
+    const executeSql = this.executeSql.bind(this);
     const database = { executeSql };
     const bossOptions = { db: database, schedule: false };
     this.boss = new PgBoss(bossOptions);
@@ -68,8 +63,20 @@ export class HandlerRuntime {
     this.boss.on("error", queueFailed);
   }
 
+  private async executeSql(sql: string, values?: unknown[]) {
+    // Keep queue-setting reads on the enqueue transaction too, so a full
+    // reaction pool cannot make dispatch borrow another connection.
+    const database = this.enqueueDatabase.getStore() ?? this.options.db;
+    try {
+      return await database.query(sql, values);
+    } catch (error) {
+      this.startupErrors?.push(error);
+      throw error;
+    }
+  }
+
   async start(): Promise<void> {
-    await this.boss.start();
+    await this.startBoss();
     await this.options.db.query(`CREATE TABLE IF NOT EXISTS handler_receipts (
       handler TEXT NOT NULL, event_id TEXT NOT NULL, PRIMARY KEY (handler, event_id))`);
     for (const handler of this.options.handlers) {
@@ -92,7 +99,22 @@ export class HandlerRuntime {
     // every poller can request the same settings at once before any work starts.
     const stopOptions = { close: false };
     await this.boss.stop(stopOptions);
-    await this.boss.start();
+    await this.startBoss();
+  }
+
+  private async startBoss(): Promise<void> {
+    // Keep failures from the supplied database: pg-boss can swallow a settings
+    // read error during start, leaving pollers to repeat the failed read together.
+    const errors: unknown[] = [];
+    this.startupErrors = errors;
+    try {
+      await this.boss.start();
+      if (errors.length > 0) {
+        throw errors[0];
+      }
+    } finally {
+      this.startupErrors = undefined;
+    }
   }
 
   private async ensureQueue(

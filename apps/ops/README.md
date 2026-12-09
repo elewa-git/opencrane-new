@@ -18,7 +18,7 @@ Assistant computers run in [Kubernetes](../../GLOSSARY.md#kubernetes).
 ```mermaid
 flowchart LR
   nats["NATS<br/>event log"] -->|supplies saved changes and personal tool choices| ops["apps/ops<br/>background workers"]
-  ops -->|stores jobs and read tables; reserves connections for queue queries| pg["PostgreSQL<br/>jobs and content"]
+  ops -->|stores jobs and read tables; reserves queue connections; limits other pools| pg["PostgreSQL<br/>jobs and content"]
   ops -->|checks and updates permissions| fga["OpenFGA<br/>access checks"]
   ops -->|starts and pauses| computer["apps/computer<br/>assistant computers"]
   ops -.-> handlers["libs/handlers<br/>background reactions"]
@@ -31,6 +31,7 @@ flowchart LR
 - Keep read tables current for people, chats, providers, files, tools and personal tool choices.
 - Keep add-on requests and spending tables current.
 - Apply saved permission and outside-network rules.
+- Share the database with the server through small, separately bounded pools.
 - Set up assistants and claim one computer for each assistant.
 - Start and pause computers while keeping their files.
 - Record confirmed model costs and stop affected work at a spending limit.
