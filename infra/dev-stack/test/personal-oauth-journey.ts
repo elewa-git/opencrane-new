@@ -5,6 +5,7 @@ import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
+import { setTimeout as delay } from 'node:timers/promises';
 import { chromium, type Page, type Route } from 'playwright';
 import { z } from 'zod';
 import { grantStream } from '@opencrane/authz';
@@ -12,7 +13,7 @@ import { loadAuthConfig } from '@opencrane/auth';
 import { connectEventStore } from '@opencrane/event-store';
 import { sha256HexOfJson } from '@opencrane/events/digest';
 import { toolReviewDigest } from '@opencrane/events/mcp-catalogue';
-import { readToolPolicy } from '@opencrane/models';
+import { history, readToolPolicy } from '@opencrane/models';
 import { requireStageBStack } from '../stage-b-guard.ts';
 import { completeProviderSignIn, testUsers } from '../browser-signin.ts';
 import { postJourneyCommand } from '../browser-api.ts';
@@ -63,11 +64,12 @@ async function setupTools(page: Page) {
   assert.equal(registration.status(), 202, 'The local server registers');
   const reference = z.object({ serverId: z.string() }).parse(await registration.json());
   serverId = reference.serverId;
+  await waitForCatalogueCheck();
   let policy = await readToolPolicy(events.store, 'dev', serverId);
   const deadline = Date.now() + 30_000;
   while (!policy.catalogue) {
     assert(Date.now() < deadline, 'Discovery completes');
-    await new Promise(function wait(resolve) { setTimeout(resolve, 200); });
+    await delay(200);
     policy = await readToolPolicy(events.store, 'dev', serverId);
   }
   const tools = [];
@@ -80,7 +82,7 @@ async function setupTools(page: Page) {
   }
   const review = { commandId: randomUUID(), expectedSequence: policy.sequence,
     policyRevision: policy.policyRevision,
-    catalogueDigest: policy.catalogue!.schemaDigest, connectionId: policy.connectionId,
+    catalogueDigest: policy.catalogue.schemaDigest, connectionId: policy.connectionId,
     accountMode: 'personal', identityTool: 'who_am_i', tools };
   const reviewReply = await postJourneyCommand(page, origin,
     `/api/org/integrations/${serverId}/review`, review);
@@ -91,6 +93,7 @@ async function setupTools(page: Page) {
   const published = await postJourneyCommand(page, origin,
     `/api/org/integrations/${serverId}/publication`, publication);
   assert.equal(published.status(), 200, await published.text());
+  await waitForPublication();
   policy = await readToolPolicy(events.store, 'dev', serverId);
   const configuration = { serverId, connectionId: policy.connectionId,
     policyRevision: policy.policyRevision, endpointDigest: sha256HexOfJson(locator),
@@ -100,6 +103,32 @@ async function setupTools(page: Page) {
     identityVerification: { algorithm: 'RS256', publicKey: provider.publicKey } };
   await writeFile(`${directory}/models/oauth.json`, JSON.stringify({ [serverId]: configuration }),
     { mode: 0o600 });
+}
+async function waitForCatalogueCheck() {
+  const deadline = performance.now() + 30_000;
+  while (performance.now() < deadline) {
+    const rows = await history(events.store, `mcp-${serverId}`, 'dev', deadline);
+    let outcome: unknown;
+    for (const row of rows) {
+      if (row.event.type === 'mcp.catalogue_checked') {
+        const check = row.event.data;
+        assert(check !== null && typeof check === 'object' && 'outcome' in check);
+        outcome = check.outcome;
+      }
+    }
+    if (outcome === 'unchanged') return;
+    await delay(200);
+  }
+  assert.fail('The models process checks the local catalogue before review');
+}
+async function waitForPublication() {
+  const deadline = performance.now() + 30_000;
+  while (performance.now() < deadline) {
+    const policy = await readToolPolicy(events.store, 'dev', serverId, deadline);
+    if (policy.published) return;
+    await delay(200);
+  }
+  assert.fail('The gateway confirms publication before the member connects');
 }
 async function forwardProvider(route: Route) {
   const request = route.request();
@@ -140,7 +169,7 @@ async function connect(page: Page, width: number) {
   await screenshot(page, 'connected', width);
   await page.reload();
   await page.getByText('Connected', { exact: true }).waitFor();
-  steps.push(`${width}px: reviewed scopes, cancelled with no connection, allowed consent, saw Connected, reloaded.`);
+  steps.push(`${width}px: reviewed scopes, cancelled the new attempt, allowed consent, saw Connected, reloaded.`);
 }
 async function chat(page: Page, width: number) {
   await page.goto(`${origin}/workspace`);
@@ -161,9 +190,9 @@ async function chat(page: Page, width: number) {
 async function checkReplay() {
   const execute = promisify(execFile);
   const environment = { ...process.env, ...await readEnv('projection') };
-  await execute('npm', ['run', 'replay', '--', 'mcp-catalogue', '--verify'], {
-    cwd: root, env: environment,
-  });
+  const replayArguments = ['run', 'replay', '--', 'mcp-catalogue', '--verify'];
+  const replayOptions = { cwd: root, env: environment };
+  await execute('npm', replayArguments, replayOptions);
   for (const { page, width } of connectedPages) {
     await page.goto(`${origin}/account/tools?serverId=${serverId}`);
     await page.getByText('Connected', { exact: true }).waitFor();
@@ -194,7 +223,8 @@ try {
     try {
       await connect(page, width);
       await chat(page, width);
-      connectedPages.push({ page, width });
+      const connectedPage = { page, width };
+      connectedPages.push(connectedPage);
       console.log(`PASS personal OAuth consent and chat at ${width}px`);
     } catch (error) {
       await screenshot(page, 'failed', width);

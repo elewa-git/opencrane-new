@@ -1,71 +1,113 @@
 # Personal tool consent journey
 
-Source: `acbd68df9464eebe9fabc75e4009f887511fee13`.
+Application source: `ea392cd4528b83818bb76499dde29f07fee64237`.
 
-Journey on a fresh dev stack: NOT RUN after the turn-reader fix.
-The accumulated wait limit for the one-journey and quiet-box rules was reached.
-The initial run is recorded below, including its failure.
-The live pilot in slot 2 is excluded and untouched.
+Journey on a fresh dev stack: PARTIAL.
+The requested OAuth journey is PASS at 1280 and 390 px, including catalogue replay.
+The built-in startup chat check is FAIL, as recorded below. It is not counted as a pass.
+The live pilot in slot 2 was excluded and untouched.
 
-## Fresh rerun after the fix
+## Fresh OAuth journey
 
-The source checks pass. The resource checks waited about 64 minutes before the first
-claim and another 55 minutes for this rerun. Slot 1 was briefly free during the second
-wait, but load rose or another task claimed it before the required quiet window ended.
-The final check still found slot 1 busy, with one-minute load above 19.
-The normal claim guard was retained throughout. No rerun slot was claimed.
+9 December 2026 (UTC). Slot 1 was claimed at 13:24 after load stayed below 8 for
+195 seconds. One fresh install ran with `up.sh --fresh --id 1`. Every stack command
+named slot 1. The free model and guarded local provider made no real provider calls.
+The provider used only synthetic accounts and the existing checked TLS transport.
 
-| Updated source | Result |
-| --- | --- |
-| Browser journey at 1280 px | NOT RUN |
-| Browser journey at 390 px | NOT RUN |
-| Initial owned stack teardown | PASS |
+At both widths, the member reviewed `openid` and `records.read`. The blocked write
+scope was absent. Cancelling created no new connection. Allowing consent returned
+to Connected in My tools, which remained Connected after reload. Chat returned the
+local quote for DEMO-001: 12500 euro cents, acting as `local-account`.
 
-[Small result summary](results.json) records the source, verdicts and line count.
-Live qualification remains required before merge. The checks below do not replace it.
+`npm run replay -- mcp-catalogue --verify` then rebuilt the catalogue. My tools still
+showed Connected at both widths. The connection list was still loading in those
+screenshots; only the checked Connected status is claimed for this step.
 
-## Checks before startup
+| Condition | Result | Evidence |
+| --- | --- | --- |
+| Visible scopes and local provider at 1280 px | PASS | [Scopes](scopes-1280.png), [provider](provider-1280.png) |
+| Cancelled attempt at 1280 px | PASS | [Cancellation](cancelled-1280.png) |
+| Consent and Connected at 1280 px | PASS | [Connected](connected-1280.png) |
+| Tool result in chat at 1280 px | PASS | [Chat](chat-tool-1280.png) |
+| Visible scopes and local provider at 390 px | PASS | [Scopes](scopes-390.png), [provider](provider-390.png) |
+| Cancelled attempt at 390 px | PASS | [Cancellation](cancelled-390.png) |
+| Consent and Connected at 390 px | PASS | [Connected](connected-390.png) |
+| Tool result in chat at 390 px | PASS | [Chat](chat-tool-390.png) |
+| Connected after catalogue replay at both widths | PASS | [1280 px](replayed-connection-1280.png), [390 px](replayed-connection-390.png) |
+| Guarded `down.sh --id 1`, then status reports free | PASS | Exit 0; slot released |
+
+All new screenshots were visually checked. They show no credentials or email addresses.
+The 390 px scope screenshot shows a tool-choice loading failure. That panel loaded
+later, and the consent and chat checks passed. Separate tool-choice editing was NOT RUN.
+
+## Startup failure and one harness correction
+
+Fresh startup passed bootstrap, provider setup and website readiness. Its built-in
+chat check then timed out after 120 seconds waiting for `.caret`. Status showed all
+listed services healthy. The startup check is FAIL. Its timeout and assertion were
+not changed, and startup was not rerun.
+
+The first focused attempt stopped before consent: My tools showed the local server
+as unavailable. Read-only checks found both grants saved and applied, and direct
+member access passed. The publication was still pending. Its history showed a
+publication request followed by two failed catalogue checks. Those failures required
+a new review; later successful checks could not restore the pending publication.
+[The first setup screen](setup-unavailable-1280.png) records this failure.
+
+Harness correction 1: the driver now waits for a successful models catalogue check
+before review and waits for confirmed publication before opening consent. The
+remaining steps ran on the SAME install after reviewing and publishing the current
+facts through the normal admin API. Registration, discovery and grants were not
+repeated. Both widths and replay then passed. There was no second fresh install,
+product change, longer timeout or weakened access check.
+
+Startup and service logs were saved before teardown. Raw files stay outside the
+repository: `startup.log`, `last-error.log`, `qualification-failure.log`,
+`oauth-journey.log`, `oauth-diagnose-policy.log`, `oauth-events.log`,
+`oauth-remaining.log`, `models-container-final.log`, `down.log` and the service logs.
+Waiting samples are in `quiet-watch.jsonl`. The first claim was refused at 12:37
+because another task had just taken the slot. Waiting continued until its release.
+
+## Access refusal fix
+
+The new regression test was committed before the fix. It failed with HTTP 503 on
+both OAuth write routes for a signed-in non-member. The existing test of every
+session write route failed for the same reason.
+
+The routes now look up membership before checking whether OAuth is configured.
+A non-member receives HTTP 403 with the usual refusal body, and no event is added.
+The route's session, organisation, Origin, grant and lifecycle checks remain in place.
+The existing test of every session write route is unchanged.
+
+[CI before the journey](https://github.com/elewa-git/opencrane-new/actions/runs/48295639360):
+PASS. All four test shards, fixtures and checks passed; `ci-ok` is green.
+
+## Own checks
+
+All local tests, lint and typechecks ran under `nice -n 10`.
 
 | Check | Result |
 | --- | --- |
-| New consent test first, with missing route failure observed | PASS |
-| Backend regression checks: 144 tests | PASS |
-| Final changed tests, twice: consent, profile status and callback validation | PASS |
-| Full web suite: 101 files, 1,741 tests, two workers | PASS |
-| Local TLS harness checks, twice: 9 tests | PASS |
-| Root typecheck and current server typecheck | PASS |
+| Test-first reproduction of both HTTP 503 failures | PASS |
+| Changed write-route and OAuth tests, twice: 5 tests per run | PASS |
+| Exact HTTP 403, refusal body and no added events on both routes | PASS |
+| Root typecheck | PASS |
 | Event catalogue: 179 types | PASS |
-| Whole-stream reads: 303 known, 5 rebuild; no added reads | PASS |
-| Knip, changed-file ESLint, dependency rules and README checks | PASS |
-| Changelog check, Markdown check and clean diff | PASS |
-| Production website build | PASS |
-| Read-only restore callback guard and HEAD refusal, twice | PASS |
-| OAuth identity and credential-copy refusals: 30 tests, twice | PASS |
-| Concurrent account and assistant reads: 34 tests, then 37 with the consent routes | PASS |
-| Final small-reader regression tests, twice: 3 tests | PASS |
-| Browser journey driver typecheck | PASS |
-| Public privacy check and secret scan before push | PASS |
+| Knip | PASS |
+| Changelog check | PASS |
+| Changed-file ESLint, including the browser driver | PASS |
+| Browser driver typecheck | PASS |
+| Markdown check | PASS |
+| Public privacy check and secret scan before the source push | PASS |
+| Source CI, including the previously failing test shard | PASS |
 
-The build retains existing Mermaid and CommonJS warnings. No new dependency was added.
-The local provider uses existing Fastify, jose and the shared TLS fixture.
+No new dependency was added. Shipped code is 807 added and deleted lines: 639 in
+application and library source, 58 in the local test launcher and transport, and
+110 in the shared local provider used by that launcher. Tests, the browser driver,
+documents and screenshots are excluded. The local provider lets the complete flow
+run without a third-party account.
 
-## What was cleaned up
-
-The routes share the protocol schemas, encrypted cookie format, account reader,
-credential broker and existing OAuth lifecycle functions. Consent, callback,
-completion and local revoke each call the existing command for that change.
-Separate files hold route handling, the private handoff and lifecycle calls.
-Moving the dependency type to the shared route options avoids an import cycle.
-The callback data type is shared, and fixed route replies use named values.
-Completion validates its body before returning a cancelled status.
-The restore guard treats the provider callback as a write, and HEAD cannot run it.
-OAuth account fields reuse the bearer credential filter before they can enter an event.
-The website replaces the key form with consent when the server uses OAuth.
-Turn preparation shares the existing small assistant reader. It loads the selected
-account and assistant creation together, and checks both before offering a tool.
-
-Shipped code: 739 added and deleted lines, including the local runtime provider
-fixtures. Unit tests, the browser test driver, documents and this receipt are excluded.
+The earlier failure below remains historical evidence.
 
 ## Initial fresh run
 
@@ -105,14 +147,3 @@ The fixture was stopped and `down.sh --id 1` completed successfully.
 | Cancellation leaves no connection | [Cancelled](initial/cancelled-1280.png) |
 | Saved account and Connected status | [Connected](initial/connected-1280.png) |
 | Repeated chat returned no quote | [Failed chat](initial/failed-1280.png) |
-
-## Work log
-
-1. Added and committed the failing consent route test before product code.
-2. Wired the existing personal lifecycle and account selection into authenticated routes.
-3. Shared the browser message shapes and corrected OAuth profile status.
-4. Tested callback refusal, cancellation, lost activation replies, local revoke and
-   membership removal, then fixed the causes.
-5. Prepared the guarded local provider and browser journey for a fresh secondary stack.
-6. Saved the initial failure, then pinned and removed unnecessary serial assistant reads.
-7. Repeated the changed tests, passed the gates and waited for a fresh rerun within the limit.
