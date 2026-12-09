@@ -3151,6 +3151,11 @@ another kind, or pending participation changes make the review incomplete.
 The final removal check disables this extra read. It checks only saved metadata,
 category positions, target rows and indexed receipts within the access deadline.
 Behind tables and unsupported ownership, routines or connections block completion.
+Supported grant resources are `model`, `mcp_server`, `mcp_tool`, `shared_desktop`,
+`memory_read` and `memory_write`. Welcome completion gives the member and their
+personal assistant `memory_read` grants. Reviews include these grants with the
+same OpenFGA `use` checks and event receipts as tool grants. Unknown resource types
+keep the review incomplete with `unsupported_grants`; retry cannot change their type.
 The latest grant changes include revocations for each member, group or assistant.
 The latest group removals are kept even when no access rows remain. Both reads
 stay incomplete until OpenFGA receipts confirm these changes were applied.

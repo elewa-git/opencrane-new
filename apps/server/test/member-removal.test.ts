@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { afterAll, afterEach, beforeAll, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 import { encodeSession } from '@opencrane/auth';
-import { createStore, grantStream, memberAuthorisation, rebuildMembers } from '@opencrane/authz';
+import { createStore, memberAuthorisation, rebuildMembers } from '@opencrane/authz';
 import { databases, openfga } from '@opencrane/authz/testing';
 import { appendEvent, event, natsFixture } from '@opencrane/event-store/testing';
 import { createLogger } from '@opencrane/observability';
@@ -150,7 +150,7 @@ async function completedChatCreator(memberId: string) {
   const example = event(`removal-${++counter}`, `personal-${memberId}`, 'onboarding.completed');
   const completion = { ...example, source: 'opencrane-ops',
     principal: { kind: 'system' as const, id: 'onboarding-completion' },
-    data: { ...example.data, memberId } };
+    data: { ...example.data, memberId, variant: 'assistant' } };
   const command = { event: completion, expectedSequence: 0 };
   expect((await nats.store.append(command)).status).toBe('appended');
   await modelGrantHandler(nats.store).handle(completion, db);
@@ -166,20 +166,23 @@ async function completedChatCreator(memberId: string) {
 async function removesCompletedCreator() {
   const memberId = 'completed-creator';
   const { assistantId, scopeId } = await completedChatCreator(memberId);
+  const memberSource = { granteeKind: 'member', granteeId: memberId };
+  const assistantSource = { granteeKind: 'assistant', granteeId: assistantId };
+  const sources = [expect.objectContaining(memberSource), expect.objectContaining(assistantSource)];
+  const expectedGrant = {
+    resourceType: 'memory_read', resourceId: scopeId, relation: 'use', sources,
+    eligibility: { person: 'allowed', assistants: [{ assistantId, grant: 'allowed' }],
+      availability: 'unavailable' },
+  };
+  const completeReview = { complete: true, permissions: { remove: true },
+    retainedHistory: { count: 1 } };
   for (let attempt = 0; attempt < 2; attempt += 1) {
     const response = await request(memberId, 'departure');
     expect(response.statusCode, response.body).toBe(200);
     const departure = memberDepartureSchema.parse(response.json());
     expect(departure.unavailableSections).toEqual([]);
-    expect(departure).toMatchObject({ complete: true, permissions: { remove: true },
-      retainedHistory: { count: 1 } });
-    expect(departure.accessLost).toContainEqual(expect.objectContaining({
-      resourceType: 'memory_read', resourceId: scopeId, relation: 'use',
-      sources: [expect.objectContaining({ granteeKind: 'member', granteeId: memberId }),
-        expect.objectContaining({ granteeKind: 'assistant', granteeId: assistantId })],
-      eligibility: { person: 'allowed', assistants: [{ assistantId, grant: 'allowed' }],
-        availability: 'unavailable' },
-    }));
+    expect(departure).toMatchObject(completeReview);
+    expect(departure.accessLost).toContainEqual(expect.objectContaining(expectedGrant));
   }
   const input = await review(memberId);
   const removal = await request(memberId, 'remove', input);
