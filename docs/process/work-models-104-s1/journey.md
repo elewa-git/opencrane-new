@@ -114,3 +114,28 @@ Earlier attempts either could not meet the startup load rule or failed during
 startup qualification. The
 [earlier startup failure](startup-chat-failure.png) belongs to one of those attempts.
 Those attempts did not qualify the model-access journey.
+
+## Review fixes and checks
+
+The later fixes leave the behaviour shown above unchanged. This round did not
+start a dev stack or rerun the journey. The earlier fresh-install PASS still
+applies to the grant, reply, removal and refusal steps at both widths.
+
+Tests were committed first in `5aaef05dc`. The unreadable-response test failed
+because no diagnostic was written. The fix in `0233f3a10` logs the operation and
+safe parse error type as structured JSON. It logs no response bytes or raw error
+message. The requested refusal conditionals now use braces and separate statements.
+
+- PASS: 12 new combined-denial cases cover denied or unavailable membership,
+  assistant access and conversation access beside either model permission denial.
+  They check both the public response body and the internal refusal reason.
+- PASS: removing only `generalPermissions.every(permissionAllowed)` made all
+  12 new cases fail, with 24 assertion failures. The original eight cases still
+  passed. The guard was restored before the final checks.
+- PASS: 62 computer and authority tests on each of two final runs, plus
+  34 chat-state tests on each of two web runs.
+- PASS: all workspace, package and dev-stack typechecks; event catalogue; knip;
+  changelog lint; changed-file ESLint without warnings; markdownlint; dependency checks.
+
+The optional test and journey style finding was skipped under the owner's
+8 December rule.
