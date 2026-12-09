@@ -4,7 +4,6 @@
 
 This package installs OpenCrane on a developer's local Kubernetes system.
 It uses [Helm](../../GLOSSARY.md#helm) to install the apps and services together.
-Developers use it to check the approach intended for customer installations.
 
 ## Where it fits
 

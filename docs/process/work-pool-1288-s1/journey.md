@@ -172,6 +172,10 @@ on two default workers. Their setup now requests two workers explicitly, keeping
 the concurrent expiry scenario and every original assertion. All 18 runtime tests
 then passed twice. The other 40 tests in that wider run passed.
 
+The first CI checks run found the package README one line over its size limit.
+Removing a redundant introductory sentence fixed the check. No product code
+changed after the core run.
+
 The cleanup moved database execution into a small named method, retained the
 existing transaction routing and shared the ordinary pool limit across readers.
 README sentences and diagrams describe the new limits. No access, money or memory
