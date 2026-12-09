@@ -241,8 +241,12 @@ export function connectProjectionDb(
   onError: (error: Error) => void,
   maxConnections = 10,
 ) {
-  const pool = new PgPool({ connectionString, connectionTimeoutMillis: 1000,
-    max: maxConnections });
+  const poolOptions = {
+    connectionString,
+    connectionTimeoutMillis: 1000,
+    max: maxConnections,
+  };
+  const pool = new PgPool(poolOptions);
   pool.on("error", onError);
   return { db: pgDb(pool), close: () => pool.end() };
 }
