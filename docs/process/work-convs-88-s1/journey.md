@@ -1,75 +1,58 @@
 # Conversation lifecycle journey
 
-Date: 8 December 2026. Product source: `aca467b347bd2db6b5d39c141f510a8395b8d788`.
+Date: 9 December 2026. Product source: `c1f94b7eb` on `origin/main`.
 
-Journey on a fresh dev stack: **NOT RUN**.
+Journey on a fresh dev stack: **FAIL**.
 
-## CI and admission
-
-CI and `ci-ok` passed on the pushed product commit. All four test shards,
-the browser and image fixtures, and the checks job passed.
-
-The earlier admission attempts did not start a stack. On this run, the one-minute
-load stayed below 8 for three minutes, slot 1 was free, and no `package-*` stack
-was running. The guarded claim for slot 1 succeeded. Slot 2, the live pilot, was
-not used.
-
-## Fresh stack startup
+## Startup result
 
 The fresh stack passed owner setup, provider setup and website readiness. Its
-startup then ran the built-in `infra/dev-stack/journey.ts` check. That command
-exited with an error, so `up.sh --fresh --id 1` failed. The saved error names the
-failed command but gives no assertion or cause. The private diagnostic contains
-event summaries through the budget checks, but does not identify the failure.
-The available evidence does not confirm a product defect.
+built-in startup journey then failed while restoring three saved budget ceilings.
+The budgets worker timed out while reading its event stream. The budget view did
+not show the saved ceilings, so the startup check failed with `Could not restore
+every test ceiling`.
 
-The requested conversation journey did not start. No browser action from this
-slice was run at either 1280 or 390 px.
-
-## Requested steps
-
-These steps are **NOT RUN**:
-
-1. Finish welcome with `approvePersona()`.
-2. Start two chats, resume the first, and reload to check both.
-3. Archive one chat and reload to check its state.
-4. Close the other chat and reload to check its state.
-5. If the PR's group case is available, remove the creator and close the group
-   as an Owner or Admin, then reload to check its read-only state.
+The requested conversation journey did not start. No welcome, chat, resume,
+archive or close step was run at 1280 or 390 px. The Owner or Admin close case
+was not run.
 
 ## Cleanup and private files
 
-The task copied the startup and service logs, the qualification diagnostics and
-the startup screenshots to its private receipt before teardown. The screenshots
-contain private-text test data, so they are not included in this public receipt.
-The raw files are named `failure.log`, `last-error.log`,
-`qualification-failure.log`, `integration-row-failure.json` and the service log
-files. They remain outside the repository.
+The sanitised startup and service logs were copied to the private task receipt
+before teardown. The built-in startup journey wrote 16 screenshots. They were
+copied to the private task receipt; they are not part of this conversation
+journey. The requested browser journey wrote no screenshots.
 
-`infra/dev-stack/down.sh --id 1` completed. A final status check reported slot 1
-free. Slot 2 and its live pilot were not touched.
+Slot 1 was released with `down.sh --id 1`; its final status was free. Slot 2,
+the live pilot, was not queried or used.
 
-## Other checks
+## Checks
 
 | Check | Result |
 | --- | --- |
-| CI on product commit | PASS |
-| `ci-ok` on product commit | PASS |
-| Fresh stack startup | FAIL: built-in startup journey command exited without a useful cause |
-| Conversation lifecycle journey | NOT RUN |
+| Changed tests, first run | PASS: 58 tests |
+| Changed tests, second run | PASS: 58 tests |
+| Typecheck | PASS |
+| Event catalogue | PASS: 179 event types agree |
+| Knip | PASS: exit 0; two existing configuration hints |
+| Changelog lint | PASS |
+| Changed-file ESLint | PASS |
+| Markdownlint | PASS: 655 files, 0 issues |
+| Fresh stack startup | FAIL: budgets worker event-stream read timed out; saved ceilings did not reach the budget view |
+| Conversation lifecycle journey | NOT RUN: startup failed first |
 | Teardown and final slot status | PASS |
-| Independent review | NOT RUN by this task |
 
-No product code changed during this qualification attempt. The branch contains
-90 added plus deleted shipped-code lines. The change reuses saved membership and
-role checks, the existing close event and conditional append, and the existing
-close review. It adds no dependency, event field, database rule or screen.
+The change contains 90 added plus deleted shipped-code lines. It reuses the
+existing membership and role checks, close event and conditional append. It adds
+no dependency, event field, database rule or screen.
 
 ## Work log
 
-1. Waited for CI and `ci-ok` on the pushed head.
-2. Waited for the relaxed load rule and the non-pilot slot, then claimed slot 1.
-3. Started a fresh stack. Its built-in startup journey failed without recording
-   the underlying assertion.
-4. Copied logs, diagnostics and screenshots to private storage before teardown.
-5. Released slot 1 and left the live pilot untouched.
+1. Rebased the branch onto `origin/main` at `c3edef4ef`.
+2. Ran both changed test files twice and completed the listed static checks.
+3. Waited for slot 1 to be free and the one-minute load to stay below 8 for at
+   least three minutes.
+4. Started a fresh stack on slot 1. The built-in journey failed because the
+   budgets worker timed out reading its event stream while restoring ceilings.
+5. Copied sanitised logs and startup screenshots to the private task receipt,
+   released slot 1 and confirmed it was free.
