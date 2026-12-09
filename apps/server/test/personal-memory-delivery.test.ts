@@ -4,7 +4,7 @@ import { grantStream } from '@opencrane/authz';
 import { encodeSession } from '@opencrane/auth';
 import { parseMemoryRequest, readToolPolicy } from '@opencrane/models';
 import { memoryWrittenEventSchema } from '@opencrane/events';
-import { memoryScopeId } from '@opencrane/projections';
+import { memoryScopeId, type Db } from '@opencrane/projections';
 import { z } from 'zod';
 import Fastify from 'fastify';
 import { registerMemoryReads } from '../src/memory/routes.ts';
@@ -173,7 +173,8 @@ async function confirmsRememberWithMeasuredWriteCosts() {
     }
     return { ...rights, confirm };
   }
-  vi.spyOn(memoryContext, 'memoryRights').mockImplementation(measuredRights);
+  const checks = vi.spyOn(memoryContext, 'memoryRights');
+  checks.mockImplementation(measuredRights);
   const response = await test.native.call(threadId, 'remember', args);
   expect(confirmations).toBe(3);
   expect(response).toMatchObject({ result: { structuredContent: { outcome: 'saved', scopeId } } });
@@ -198,10 +199,11 @@ async function recallFinishesBeforeRememberLock() {
       activeQueries -= 1;
     }
   }
-  vi.spyOn(test.memory.db, 'query').mockImplementation(trackedQuery);
+  const queries = vi.spyOn(test.memory.db, 'query');
+  queries.mockImplementation(trackedQuery);
   const lock = test.memory.db.lock!.bind(test.memory.db);
   async function trackedLock<Result>(name: string,
-    work: (database: import('@opencrane/projections').Db) => Promise<Result>,
+    work: (database: Db) => Promise<Result>,
     options?: { timeoutMs: number; signal?: AbortSignal }): Promise<Result> {
     expect(activeQueries).toBe(0);
     return lock(name, work, options);
