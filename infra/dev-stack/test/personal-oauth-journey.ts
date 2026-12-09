@@ -26,7 +26,7 @@ const { readEnv, authEnv } = await import('../config.ts');
 const settings = await readEnv('settings');
 const origin = settings['ORIGIN']!;
 const config = loadAuthConfig(await authEnv());
-const output = 'docs/process/work-oauth-50-s1b';
+const output = 'docs/process/work-oauth-50-s1b/round2';
 await mkdir(output, { recursive: true });
 const providerSchema = z.object({ origin: z.url(), issuer: z.url(), clientId: z.string(),
   publicKey: z.string() });
@@ -144,19 +144,25 @@ async function forwardProvider(route: Route) {
 }
 async function refuseConsentStart(route: Route) {
   const invalidCommand = { profileId: '', changeRef: randomUUID() };
-  await route.continue({ postData: JSON.stringify(invalidCommand) });
+  const override = { postData: JSON.stringify(invalidCommand) };
+  await route.continue(override);
 }
 async function checkRefusedStart(page: Page, width: number) {
   const consentRoute = '**/api/my/tools/*/oauth/consent';
-  await page.route(consentRoute, refuseConsentStart, { times: 1 });
+  const routeOptions = { times: 1 };
+  await page.route(consentRoute, refuseConsentStart, routeOptions);
   function isConsentResponse(response: import('playwright').Response) {
-    return response.url().endsWith('/oauth/consent');
+    const url = response.url();
+    return url.endsWith('/oauth/consent');
   }
-  const response = page.waitForResponse(isConsentResponse);
-  await page.getByRole('button', { name: 'Review sign-in permissions', exact: true }).click();
-  assert.equal((await response).status(), 400, 'The real server refuses the malformed start');
-  await page.getByText('Sign-in was refused. Review the permissions to try again.',
-    { exact: true }).waitFor();
+  const pendingResponse = page.waitForResponse(isConsentResponse);
+  const review = page.getByRole('button', { name: 'Review sign-in permissions', exact: true });
+  await review.click();
+  const response = await pendingResponse;
+  assert.equal(response.status(), 400, 'The real server refuses the malformed start');
+  const refusal = page.getByText('Sign-in was refused. Review the permissions to try again.',
+    { exact: true });
+  await refusal.waitFor();
   await screenshot(page, 'refused-start', width);
   steps.push(`${width}px: the server refused the first start and My tools offered another attempt.`);
 }
@@ -174,12 +180,11 @@ async function connect(page: Page, width: number) {
   await page.getByText('records.read', { exact: true }).waitFor();
   assert.equal(await page.getByText('records.write', { exact: true }).count(), 0);
   await screenshot(page, 'scopes', width);
-  const originalLink = await page.getByRole('link',
-    { name: 'Continue to sign-in', exact: true }).getAttribute('href');
+  const providerLink = page.getByRole('link', { name: 'Continue to sign-in', exact: true });
+  const originalLink = await providerLink.getAttribute('href');
   await page.reload();
   await page.getByText('records.read', { exact: true }).waitFor();
-  const restoredLink = await page.getByRole('link',
-    { name: 'Continue to sign-in', exact: true }).getAttribute('href');
+  const restoredLink = await providerLink.getAttribute('href');
   assert.equal(restoredLink, originalLink, 'Reload keeps the original consent link');
   await screenshot(page, 'reloaded-scopes', width);
   await page.getByRole('link', { name: 'Continue to sign-in', exact: true }).click();
