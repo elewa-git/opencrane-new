@@ -1,6 +1,38 @@
 # Model access
 
-Journey on a fresh dev stack: NOT RUN
+Journey on a fresh dev stack: FAIL
+
+## Run 4
+
+On 9 December, I waited for slot 1 to be free and for the one-minute load to
+stay below 8 for three minutes. Slot 2 is the live pilot and was not checked or
+used. I claimed slot 1, started a fresh secondary stack with the free stand-in,
+and confirmed that every service was healthy. Startup's built-in browser
+qualification passed.
+
+At 1280 px, the admin opened the model access screen, granted the chat model to
+the member, and the member received a reply from the selected model. The admin
+then removed both the member grant and the member's group grant. The next
+member message did not receive a reply, but the chat showed “Reply failed” and
+“Didn't complete · nothing was repeated” instead of a plain access refusal.
+The run stopped at that product failure, so the 390 px steps were NOT RUN.
+
+The exact cause is that the server refuses the model decision after access is
+removed, but the computer records the failed turn with the generic
+`model_error` reason. The chat renders that reason as “Reply failed” and gives
+no explanation that access was removed. The journey does not pass its promised
+member-visible refusal.
+
+Screenshots show the [admin grant](screenshots/admin-grant-1280.png), the
+[member reply](screenshots/member-reply-1280.png), and the [admin removal and
+member failure](screenshots/admin-remove-1280.png) /
+[member failure](screenshots/member-failure-1280.png). Startup and service logs
+were sanitised and saved outside the repository before slot 1 was stopped.
+The free stand-in made no real provider calls; spend was 0 cents.
+
+## Earlier wait records
+
+The earlier NOT RUN records below describe separate attempts before this run.
 
 Date: 8 December 2026. Source: `c0b86bc43`.
 
