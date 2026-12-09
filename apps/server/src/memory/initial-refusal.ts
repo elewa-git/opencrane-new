@@ -9,7 +9,10 @@ type RefusalReason = 'access_check_expired' | 'access_changed' | 'access_unavail
   | 'access_refused' | 'projection_unavailable' | 'memory_changed' | 'operation_timed_out'
   | 'release_context_missing' | 'release_access_changed' | 'release_access_expired'
   | 'release_reference_changed' | 'consumer_refused' | 'frame_too_large'
-  | 'recall_bridge_unavailable';
+  | 'recall_bridge_unavailable' | 'input_changed' | 'preparation_refused'
+  | 'backend_changed' | 'context_reused' | 'context_refused' | 'context_expired'
+  | 'history_unavailable' | 'evidence_unavailable' | 'reference_unavailable'
+  | 'call_repeated' | 'context_changed' | 'recorded_grant_refused';
 const safeReasons = new Map<string, RefusalReason>([
   ['Authority snapshot expired', 'access_check_expired'],
   ['Authority changed', 'access_changed'],
@@ -38,6 +41,20 @@ const safeReasons = new Map<string, RefusalReason>([
   ['Initial Memory consumer refused', 'consumer_refused'],
   ['Initial Memory frame too large', 'frame_too_large'],
   ['Recall delivery bridge unavailable', 'recall_bridge_unavailable'],
+  ['Memory input changed', 'input_changed'],
+  ['Memory preparation refused', 'preparation_refused'],
+  ['Memory preparation missing', 'preparation_refused'],
+  ['Memory backend changed', 'backend_changed'],
+  ['Memory context already used or unavailable', 'context_reused'],
+  ['Memory context refused', 'context_refused'],
+  ['Memory context expired', 'context_expired'],
+  ['Memory history unavailable', 'history_unavailable'],
+  ['Memory evidence unavailable', 'evidence_unavailable'],
+  ['Memory reference unavailable', 'reference_unavailable'],
+  ['Memory changed before delivery', 'memory_changed'],
+  ['Memory call already recorded', 'call_repeated'],
+  ['Memory context changed', 'context_changed'],
+  ['Recorded memory grant refused', 'recorded_grant_refused'],
 ]);
 
 function safeReason(error: unknown): RefusalReason {
@@ -61,4 +78,11 @@ export function logInitialMemoryRefusal(error: unknown,
   const reason = safeReason(error);
   const details = { event: 'memory.initial_refused', stage, reason };
   logger.warn(details, 'Initial personal Memory refused');
+}
+
+export function logMemoryToolRefusal(error: unknown, stage: 'prepare' | 'execute') {
+  // Share the fixed reason list; never pass error text or request data to the logger.
+  const reason = safeReason(error);
+  const details = { event: 'memory.tool_refused', stage, reason };
+  logger.warn(details, 'Memory tool refused');
 }

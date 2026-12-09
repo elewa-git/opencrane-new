@@ -14,6 +14,7 @@ import { checkRecallProof, recallProof } from './recall-proof.ts';
 import { memoryPreparations } from './preparation.ts';
 import { confirmAgentLineage, checkAgentChange } from './agent-lineage.ts';
 import { readRecallContext, recordRecall } from './recall-delivery.ts';
+import { logMemoryToolRefusal } from './initial-refusal.ts';
 
 const cache = { resultType: 'complete', ttlMs: 0, cacheScope: 'private' };
 const toolList = { ...cache, tools: [recallTool] };
@@ -47,6 +48,8 @@ export function registerMemoryMcp(app: FastifyInstance, config: AuthConfig,
       }
       return await execute(context, parsed);
     } catch (error) {
+      const stage = request.url.endsWith('/prepare') ? 'prepare' : 'execute';
+      logMemoryToolRefusal(error, stage);
       if (error instanceof MemoryToolRefused) {
         const refusal = { status: 'refused', reason: error.message };
         return reply.code(403).send(refusal);
