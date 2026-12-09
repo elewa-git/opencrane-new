@@ -183,6 +183,43 @@ async function confirmsRememberWithMeasuredWriteCosts() {
 it('confirms Remember with the measured admission and final-check costs',
   confirmsRememberWithMeasuredWriteCosts, 120_000);
 
+async function recallFinishesBeforeRememberLock() {
+  const test = await recallBackend(true, true);
+  await test.start();
+  memoryClock();
+  const query = test.memory.db.query.bind(test.memory.db);
+  let activeQueries = 0;
+  async function trackedQuery<Row extends Record<string, unknown>>(sql: string,
+    parameters?: unknown[], options?: { deadline: number }): Promise<{ rows: Row[] }> {
+    activeQueries += 1;
+    try {
+      return await query<Row>(sql, parameters, options);
+    } finally {
+      activeQueries -= 1;
+    }
+  }
+  vi.spyOn(test.memory.db, 'query').mockImplementation(trackedQuery);
+  const lock = test.memory.db.lock!.bind(test.memory.db);
+  async function trackedLock<Result>(name: string,
+    work: (database: import('@opencrane/projections').Db) => Promise<Result>,
+    options?: { timeoutMs: number; signal?: AbortSignal }): Promise<Result> {
+    expect(activeQueries).toBe(0);
+    return lock(name, work, options);
+  }
+  const locks = vi.spyOn(test.memory.db, 'lock');
+  locks.mockImplementation(trackedLock);
+  const recalled = page.parse(await test.native.recall(threadId, { scopeId }));
+  expect(activeQueries).toBe(0);
+  expect(locks).not.toHaveBeenCalled();
+  const args = personalRememberArguments(recalled.result.structuredContent.recallProof,
+    'remember-after-released-recall');
+  const response = await test.native.call(threadId, 'remember', args);
+  expect(response).toMatchObject({ result: { structuredContent: { outcome: 'saved', scopeId } } });
+  expect(locks).toHaveBeenCalledTimes(1);
+}
+it('finishes Recall database reads before acquiring the only Remember command lock',
+  recallFinishesBeforeRememberLock, 120_000);
+
 async function remembersAfterEarlierRecallTurn(activity: 'report' | 'stop') {
   const test = await recallBackend(true, true);
   test.deployment.remove();

@@ -22,5 +22,8 @@ repeated work within the signed window while keeping the final grant, turn, Stop
 loaded-fact and deadline checks before saving and returning a receipt.
 Initial Memory reads can finish all their checks when local services are slow.
 Their read checks allow five seconds within the existing ten-second operation.
-Write checks and signed tool passes keep their two-second limits. Safe timings now
+Remember now allows ten seconds for preparation and five seconds for its original
+write check, including final confirmations. Its database lock wait allows up to one
+second within that deadline. Other writes and signed passes keep two seconds.
+Database lock acquisition avoids setting an identical SQL timeout twice. Safe timings now
 include initial preparation, loading, release and access confirmations.

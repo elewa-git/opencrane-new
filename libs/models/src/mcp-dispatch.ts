@@ -1,3 +1,4 @@
+import { memoryContextLifetimeMs } from '@opencrane/events/memory-recall';
 import type { BudgetBinding, McpAccessCheck, MemorySend, Permit, Route }
   from './mcp-dispatch-contract.ts';
 import { consumePermit, dispatchRemoteTarget, dispatchDigest as digest,
@@ -123,7 +124,10 @@ export function mcpDispatch(actor: BudgetActor, options?: McpDispatchOptions) {
       throw new Error('MCP backend changed during the decision');
     }
     requirePersonalRelease(policy, release);
-    const lifetime = policy.personal ? 30_000 : 2000;
+    let lifetime = policy.personal ? 30_000 : 2_000;
+    if (isBuiltInMemory(policy)) {
+      lifetime = memoryContextLifetimeMs(policy.name);
+    }
     const expiresAt = Math.min(Date.now() + lifetime, Date.parse(policy.policy.expiresAt!));
     for (const [token, permit] of pending) {
       if (permit.expiresAt <= Date.now()) pending.delete(token);

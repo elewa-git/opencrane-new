@@ -1,3 +1,4 @@
+import { rememberWriteCheckMs } from '@opencrane/events/memory-recall';
 import { sha256HexOfJson } from '@opencrane/events/digest';
 import type { EventEnvelope } from '@opencrane/events';
 import { grantStream, memberAuthorisation, type Binding } from '@opencrane/authz';
@@ -8,19 +9,22 @@ import type { DecisionGrants, DecisionGrantRow } from './decision-grants.ts';
 import { confirmCatalogueRenewal } from './catalogue-authority.ts';
 
 export type InitialMemoryReadStart = { kind: 'initial_memory_read'; started: number };
-type AuthorityStart = number | InitialMemoryReadStart;
+export type RememberWriteStart = { kind: 'remember_write'; started: number };
+type AuthorityStart = number | InitialMemoryReadStart | RememberWriteStart;
 
 const authorityCheckMs = 2_000;
 // Allow the repeated initial Memory read checks to finish on a busy local service.
 // Cover the slow-store test, whose checks exceed two seconds at 150 ms per read.
-// Keep write checks at two seconds and honour an earlier caller deadline.
+// Keep ordinary write checks at two seconds and honour an earlier caller deadline.
 const initialMemoryReadCheckMs = 5_000;
 
 function authorityDeadline(start: AuthorityStart, callerDeadline: number) {
   if (typeof start === 'number') {
     return Math.min(start + authorityCheckMs, callerDeadline);
   }
-  return Math.min(start.started + initialMemoryReadCheckMs, callerDeadline);
+  const checkMs = start.kind === 'remember_write'
+    ? rememberWriteCheckMs : initialMemoryReadCheckMs;
+  return Math.min(start.started + checkMs, callerDeadline);
 }
 
 export class AuthorityRefused extends Error {}
@@ -352,7 +356,8 @@ async function readAt(store: EventStore, subject: string, head: number, deadline
 }
 
 /** Keep watched streams tied to their starting positions and the original deadline. */
-export async function authorityFence(store: Pick<EventStore, 'readStream' | 'head' | 'clock'>, started: number,
+export async function authorityFence(store: Pick<EventStore, 'readStream' | 'head' | 'clock'>,
+  started: AuthorityStart,
   subjects: string[] = [], callerDeadline = Infinity,
   earlierPositions?: ReadonlyMap<string, number>) {
   const authority = await createAuthorityFence(

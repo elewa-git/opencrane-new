@@ -117,3 +117,21 @@ function personalToolDeclaration(tool: typeof personalMemoryTools[number]) {
     review: { action: 'Change personal Memory', consequence: 'Save the member’s requested change',
       targetArgument: 'scopeId', fields: ['scopeId'], stepUp: false } };
 }
+
+// Allow preparation to cover the fresh-stack 3,194 ms median and 6,084 ms maximum.
+// Keep history loading outside the write check and retain the existing ten-second bound.
+export const rememberPreparationMs = 10_000;
+
+// Cover the measured 705 ms admission, 1,173 ms save and final reference/turn checks.
+// Keep one five-second write window; never renew it after waiting or saving.
+export const rememberWriteCheckMs = 5_000;
+
+// Allow connection setup as well as the measured 99–100 ms database lock acquisition.
+// Bound the wait within the original write window and recheck access after acquisition.
+export const rememberLockWaitMs = 1_000;
+
+export function memoryContextLifetimeMs(operation: unknown, preparing: unknown = false) {
+  if (operation !== 'remember') return 2_000;
+  if (preparing === true) return rememberPreparationMs;
+  return rememberWriteCheckMs;
+}

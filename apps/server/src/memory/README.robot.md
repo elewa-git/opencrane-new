@@ -54,8 +54,9 @@ permission decision with its original access positions. MemberAccessRefused take
 over dependency failures. Each initial prepare, load or release operation retains its
 original ten-second deadline. Initial Memory read checks allow five seconds within that
 operation. The measured slow-store release needs 8,250 ms overall at 150 ms per position
-read; a two-second read check refuses it before completion. Append checks and signed
-Memory tool passes retain their two-second limits. All membership, grant, Stop, turn,
+read; a two-second read check refuses it before completion. Remember write checks and
+signed execution passes allow five seconds. Other append checks and signed Memory tool
+passes retain two seconds. All membership, grant, Stop, turn,
 reference and key checks still run. An earlier caller deadline always takes priority.
 Confirmation reads watched positions in parallel. It evaluates membership positions before
 other results, retaining removal priority, every position comparison and the original
@@ -118,7 +119,7 @@ fact text, signed pass or credential.
 `memory.operation` records a fixed operation name, elapsed milliseconds and outcome.
 It also times initial preparation, loading, release, permissions and each access confirmation.
 The stage records contain no facts, identities, signed passes or raw errors.
-It separates the signed access check, loaded facts, turn confirmation, command history,
+It separates tool preparation, the signed access check, loaded facts, turn confirmation, command history,
 save command, database lock and append. `lock_wait` records the wait for the database
 lock. The database-lock total includes the work done while holding it; the other stage
 totals show that work separately. A failed operation
@@ -130,6 +131,10 @@ no memory text. The existing `memory-dispatch.test.ts` boundary assertions remai
 
 The [Remember contract](../../../../docs/process/p4-15-pr4n/README.robot.md) records native
 write qualification checks and original agent-command status without resubmission.
+Remember allows ten seconds for preparation and five seconds for its signed write,
+including final confirmations. Its database lock wait allows up to one second within
+that original write deadline. These bounds cover the measured 3,194 ms preparation
+median, 6,084 ms maximum, 99–100 ms acquisition and repeated final checks.
 Remember reads the tool policy once within its original signed access check. Later
 confirmations check its expiry and saved changes, alongside live permissions. A changed
 tool rule or publication still refuses the write. Separate commands read policy again.

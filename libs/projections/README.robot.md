@@ -60,8 +60,12 @@ its connection, including one that arrives late from the pool. Bounded acquisiti
 at most 100 ms per PostgreSQL lock wait, so the server notices a disconnected waiter.
 The full acquisition deadline does not restart between waits. The callback keeps its
 connection until its work stops; cancellation does not release an active callback's lock.
-Remember and Correct use 100 ms. Forget allows up to one second, bounded by its original
-two-second access check. Projection workers without options retain their existing wait.
+Agent Remember allows up to one second, bounded by its original five-second write check.
+Human Remember and Correct use 100 ms. Forget allows up to one second, bounded by its
+original two-second access check. Projection workers without options retain their existing wait.
+Acquisition sets the SQL timeout once when the wait and callback limits match.
+Memory command logs separate connection acquisition, SQL setup and the advisory-lock
+wait. They contain fixed stages and times, without command names or SQL values.
 The requested lock timeout stays set during the callback and is reset before the
 connection returns to the pool. The callback's `query` accepts a deadline and uses
 the same checked-out connection.

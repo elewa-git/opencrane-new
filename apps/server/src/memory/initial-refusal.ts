@@ -91,7 +91,7 @@ export function logMemoryToolRefusal(error: unknown, stage: 'prepare' | 'execute
 type MemoryOperation = 'signed_access_check' | 'loaded_dependencies' | 'lineage_confirmation'
   | 'save_command' | 'command_history' | 'write_lock' | 'lock_wait' | 'append'
   | 'initial_prepare' | 'initial_load' | 'initial_release' | 'initial_confirmation'
-  | 'initial_permissions';
+  | 'initial_permissions' | 'tool_preparation';
 
 export function logCompletedMemoryOperation(operation: MemoryOperation, started: number) {
   const durationMs = Math.round(performance.now() - started);

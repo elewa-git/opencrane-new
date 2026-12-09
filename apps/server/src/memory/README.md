@@ -42,6 +42,9 @@ Correct and Forget definitions. Other reviewed tools can share that list.
 Changed definitions and Ask or Block choices cannot enter those lists. Public discovery
 still lists recall alone. Preparing a tool definition reads no facts and saves
 nothing. Personal chats offer these tools on the member’s own assistant thread.
+Remember allows ten seconds to prepare and five seconds to save and confirm its
+result. It can wait up to one second for its database lock within that write limit.
+It checks access, Stop and loaded facts before saving and before returning the result.
 Each call still needs current grants and a signed pass from the AI gateway.
 
 Recall, Remember, Correct and Forget load history before the gateway signs the short pass. The server keeps that data for one use and checks current access again. Correct saves one replacement with every other loaded fact as a dependency and preserves the original sources. Its receipt contains no text. A separate read checks the original agent receipt after a lost reply, without saving again. The next dispatch refuses the old loaded revision. Forget hides the exact loaded personal revision and returns its saved status. Personal writes check the same private key directory as the initial Memory load.

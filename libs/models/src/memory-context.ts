@@ -1,3 +1,4 @@
+import { memoryContextLifetimeMs } from '@opencrane/events/memory-recall';
 import { recordIdSchema } from '@opencrane/events';
 import { createLocalJWKSet, jwtVerify, type JSONWebKeySet } from 'jose';
 import { z } from 'zod';
@@ -7,7 +8,8 @@ import { isToolPolicyAvailable, memoryScopeId } from '@opencrane/projections';
 import { assistantCreatedDataSchema, computerTurnStartedDataSchema, sessionConfiguration,
   type MemoryIdentity } from '@opencrane/events';
 import { type AuthorityPermissions, type authorityFence, authorityHistoryReader, decisionAuthorityFence,
-  currentAuthority, AuthorityRefused, type InitialMemoryReadStart } from './authority.ts';
+  currentAuthority, AuthorityRefused, type InitialMemoryReadStart,
+  type RememberWriteStart } from './authority.ts';
 import { confirmDecisionAccess, decisionActivity, type ActivityReadOptions } from './decision-activity.ts';
 import { mcpPolicy, parseMcpCall, parseMemoryRequest, toolDecision } from './mcp.ts';
 import { closesDecisionTurn } from './approvals.ts';
@@ -57,9 +59,12 @@ export async function verifyMemoryContext(token: string,
   const claims = claimsSchema.parse(verified.payload);
   const operation = parsed.input ? parsed.input.operation : parsed.request.method;
   const scopes = parsed.input ? [parsed.input.scopeId] : [];
-  if (claims.exp * 1000 <= Date.now() || claims.exp <= claims.iat || claims.exp - claims.iat > 2 ||
+  const matchingScopes = claims.scopes.length === scopes.length && claims.scopes[0] === scopes[0];
+  const maximumLifetimeMs = memoryContextLifetimeMs(operation, claims.preparing);
+  const maximumExpiry = claims.iat + maximumLifetimeMs / 1000;
+  if (claims.exp * 1000 <= Date.now() || claims.exp <= claims.iat || claims.exp > maximumExpiry ||
       claims.iat * 1000 > Date.now() || claims.bodyDigest !== parsed.bodyDigest ||
-      claims.operation !== operation || JSON.stringify(claims.scopes) !== JSON.stringify(scopes) ||
+      claims.operation !== operation || !matchingScopes ||
       claims.thread !== parsed.request.params._meta.threadId ||
       claims.callId !== parsed.request.params._meta.callId) {
     throw new Error('Memory context refused');
@@ -153,8 +158,11 @@ export async function memoryRights(store: EventStore, binding: Binding,
 }
 
 function memoryAccessStart(parsed: ReturnType<typeof parseMemoryRequest>,
-  permissions: AuthorityPermissions | undefined): number | InitialMemoryReadStart {
+  permissions: AuthorityPermissions | undefined): number | InitialMemoryReadStart | RememberWriteStart {
   const started = performance.now();
+  if (parsed.input?.operation === 'remember') {
+    return { kind: 'remember_write', started };
+  }
   if (!permissions || (parsed.input && parsed.input.operation !== 'recall')) {
     return started;
   }

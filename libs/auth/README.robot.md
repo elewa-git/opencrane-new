@@ -224,7 +224,9 @@ The server limits the complete session cookie header to 3,800 bytes and refuses
 larger sign-in sessions with a clear error.
 
 `tokenIssuer.memoryContext(payload, expiresAt)` signs ES256 passes for `memory-mcp`.
-Expiry is the earlier of the supplied deadline and two seconds from issuance.
+Expiry is the earlier of the supplied deadline and the operation limit. Remember
+allows ten seconds for preparation and five seconds for execution, including final
+confirmations. Other Memory passes allow two seconds.
 The memory server checks claims and lifetime separately from computer/turn credentials.
 
 ## Signed provider choice

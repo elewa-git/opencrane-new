@@ -1,3 +1,4 @@
+import { memoryContextLifetimeMs } from '@opencrane/events/memory-recall';
 import { recordIdSchema } from '@opencrane/events';
 import { z } from 'zod';
 import { egressDestinationSchema, optionalProviderTurnBindingSchema,
@@ -207,7 +208,8 @@ export async function tokenIssuer(options: TokenOptions) {
     },
     memoryContext(payload: JWTPayload, expiresAt: number) {
       const issuedAt = Date.now() / 1000;
-      const expires = Math.min(expiresAt / 1000, issuedAt + 2);
+      const lifetimeMs = memoryContextLifetimeMs(payload['operation'], payload['preparing']);
+      const expires = Math.min(expiresAt / 1000, issuedAt + lifetimeMs / 1000);
       const token = new SignJWT(payload);
       token.setProtectedHeader({ alg: algorithm, kid: 'lifecycle' });
       token.setIssuer(options.issuer);

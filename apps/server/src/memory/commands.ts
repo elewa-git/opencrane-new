@@ -1,3 +1,4 @@
+import { rememberLockWaitMs } from '@opencrane/events/memory-recall';
 import { serverEvent } from '@opencrane/event-store';
 import { sha256HexOfJson as digest } from '@opencrane/events/digest';
 import { recordIdSchema } from '@opencrane/events';
@@ -153,7 +154,9 @@ export async function remember(options: MemoryOptions, requester: string, scope:
     checkDependencies(state.rows, scope, input, keys, options.silo);
   }
   // Finish permission history and OpenFGA checks before taking a database connection.
-  const fresh = await authorityFence(options.store, performance.now(), [`member-${requester}`],
+  const started = performance.now();
+  const accessStarted = agent ? { kind: 'remember_write' as const, started } : started;
+  const fresh = await authorityFence(options.store, accessStarted, [`member-${requester}`],
     agent?.deadline);
   const checks = memoryAccessChecks(options, requester, fresh);
   await readActiveMember(options.store, options.binding, requester, 'member', checks.applied);
@@ -174,7 +177,11 @@ export async function remember(options: MemoryOptions, requester: string, scope:
     await fresh();
     async function lockWrite() {
       lockStarted = performance.now();
-      return options.db.lock!(`memory-command:${reference}`, execute, { timeoutMs: 100 });
+      let timeoutMs = 100;
+      if (agent) {
+        timeoutMs = Math.min(rememberLockWaitMs, fresh.deadline - performance.now());
+      }
+      return options.db.lock!(`memory-command:${reference}`, execute, { timeoutMs });
     }
     return await measureMemoryOperation('write_lock', lockWrite);
   } finally {

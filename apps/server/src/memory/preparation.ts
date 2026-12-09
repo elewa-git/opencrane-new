@@ -1,3 +1,4 @@
+import { rememberPreparationMs } from '@opencrane/events/memory-recall';
 import { memoryKeys } from '@opencrane/projections';
 import { randomUUID } from 'node:crypto';
 import { history, memoryReferences, memoryRights, prepareMemoryReads, prepareLoadedMemory,
@@ -8,6 +9,7 @@ import type { MemoryOptions } from './access.ts';
 import { listFacts, memorySnapshot } from './reads.ts';
 import { readRecallContext } from './recall-delivery.ts';
 import { recallProofBytes } from './recall-proof.ts';
+import { measureMemoryOperation } from './initial-refusal.ts';
 
 function binding(context: MemoryContext) {
   const { silo, requester, assistant, computer, generation, conversation, turn, thread,
@@ -66,6 +68,7 @@ export function memoryPreparations(options: MemoryOptions, secret: string) {
   const pending = new Map<string, { binding: string; expires: number; loaded: Prepared | undefined }>();
   async function prepare(context: MemoryContext, parsed: ReturnType<typeof parseMemoryRequest>) {
     if (context.preparing !== true || pending.size >= 128) throw new Error('Memory refused');
+    const preparationMs = context.operation === 'remember' ? rememberPreparationMs : 10_000;
     const preparationId = randomUUID();
     const entry = { binding: binding(context), expires: Date.now() + 30_000,
       loaded: undefined as Prepared | undefined };
@@ -80,11 +83,15 @@ export function memoryPreparations(options: MemoryOptions, secret: string) {
       function refuse() {
         reject(new Error('Memory preparation expired'));
       }
-      timeout = setTimeout(refuse, 10_000);
+      timeout = setTimeout(refuse, preparationMs);
+    }
+    async function loadOnce() {
+      const loading = load(options, context, parsed, secret);
+      const expiryFailure = new Promise<never>(expired);
+      return Promise.race([loading, expiryFailure]);
     }
     try {
-      entry.loaded = await Promise.race([load(options, context, parsed, secret),
-        new Promise<never>(expired)]);
+      entry.loaded = await measureMemoryOperation('tool_preparation', loadOnce);
       return { preparationId, inputGeneration: entry.loaded.evidence.inputGeneration };
     } catch (error) {
       pending.delete(preparationId);

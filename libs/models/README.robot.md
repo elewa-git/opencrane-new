@@ -5370,6 +5370,9 @@ This avoids repeating grant history reads while a signed write is waiting to sav
 Remember also reuses its checked tool policy during that original access check.
 Every confirmation still checks catalogue expiry and later saved policy changes.
 The cache belongs to one `memoryRights` call; another command reads policy again.
+Remember uses the shared ten-second preparation and five-second write limits from
+`@opencrane/events/memory-recall`. Its gateway, signed pass, backend and final checks
+keep the earlier deadline. Other writes retain their two-second limit.
 
 ## Unconfirmed routine delivery Stop
 

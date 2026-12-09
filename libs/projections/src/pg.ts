@@ -1,3 +1,4 @@
+import { createLogger } from '@opencrane/observability';
 import { Pool as PgPool, type Pool, type PoolClient } from "pg";
 import { toolPolicySchema, memberStateSchema } from "@opencrane/protocol";
 import { QueryDeadlineExceeded, type Db } from "./db.ts";
@@ -115,6 +116,18 @@ async function releaseProjectionLock(client: PoolClient, name: string, lost: boo
   client.release(lost);
 }
 
+const memoryLockLogger = createLogger('memory-database');
+const acquisitionLockWaitMs = 100;
+type MemoryLockStage = 'connection' | 'configure_wait' | 'advisory_lock' | 'configure_work';
+
+function logMemoryLockStep(name: string, stage: MemoryLockStage, started: number) {
+  if (!name.startsWith('memory-command:')) return;
+  const durationMs = Math.round(performance.now() - started);
+  // Keep command names and SQL values out of logs; only these fixed stages are public.
+  const record = { event: 'memory.lock_acquisition', stage, durationMs };
+  memoryLockLogger.info(record, 'Memory database lock acquisition step finished');
+}
+
 async function acquireProjectionLock(pool: Pool, name: string,
   options?: { timeoutMs: number; signal?: AbortSignal }) {
   options?.signal?.throwIfAborted();
@@ -138,7 +151,9 @@ async function acquireProjectionLock(pool: Pool, name: string,
     cancel();
   }
   async function acquire() {
+    const connectionStarted = performance.now();
     client = await pool.connect();
+    logMemoryLockStep(name, 'connection', connectionStarted);
     // Return a connection that arrived after the acquisition deadline without using it.
     if (isStopped()) {
       release();
@@ -171,16 +186,23 @@ async function waitForProjectionLock(client: PoolClient, name: string,
   timeoutMs: number | undefined, stopped: () => boolean) {
   if (timeoutMs !== undefined) {
     // Let PostgreSQL notice a cancelled socket even while another session holds the lock.
-    const interval = Math.max(1, Math.min(100, timeoutMs));
+    const interval = Math.max(1, Math.min(acquisitionLockWaitMs, timeoutMs));
+    const configuredAt = performance.now();
     await client.query("SELECT set_config('lock_timeout', $1, false)", [`${interval}ms`]);
+    logMemoryLockStep(name, 'configure_wait', configuredAt);
   }
   while (!stopped()) {
     try {
+      const lockStarted = performance.now();
       await client.query('SELECT pg_advisory_lock(hashtextextended($1, 0))',
         [`opencrane:projection:${name}`]);
-      if (timeoutMs !== undefined) {
+      logMemoryLockStep(name, 'advisory_lock', lockStarted);
+      if (timeoutMs !== undefined && timeoutMs > acquisitionLockWaitMs) {
+        // Avoid another SQL round trip when the acquisition already set this same timeout.
         // Preserve the caller's timeout for SQL lock waits inside the callback too.
+        const configuredAt = performance.now();
         await client.query("SELECT set_config('lock_timeout', $1, false)", [`${timeoutMs}ms`]);
+        logMemoryLockStep(name, 'configure_work', configuredAt);
       }
       return;
     } catch (error) {

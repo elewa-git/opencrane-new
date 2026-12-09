@@ -4,7 +4,10 @@
 
 `memory-recall.ts` owns the existing Recall, Remember, Correct and Forget definitions.
 The installation policy and Memory server reuse them. The public discovery response
-still lists only Recall. No event type or field changes.
+still lists only Recall. The same module owns the measured Remember limits:
+ten seconds for preparation, five seconds for the original write check and up to
+one second for database lock acquisition. Signing and access checks import these
+constants, so their limits agree. No event type or field changes.
 
 ## Personal tool choices
 
