@@ -8,6 +8,9 @@ import type { DecisionGrants, DecisionGrantRow } from './decision-grants.ts';
 import { confirmCatalogueRenewal } from './catalogue-authority.ts';
 
 export class AuthorityRefused extends Error {}
+export class ModelAccessRefused extends AuthorityRefused {}
+
+type AuthorityPermission = { status: 'ok' | 'unavailable'; allowed: boolean };
 
 export const outputReportTypes: readonly string[] = [
   'agent.command_ran', 'agent.file_changed', 'agent.reasoning_summarised',
@@ -34,7 +37,7 @@ export async function currentAuthority(store: EventStore, binding: Binding, requ
     fresh, conversationRows, grants, applied, readHistory, permissions };
   const facts = await prepareAuthorityFacts(store, binding, request);
   const decisions = await checkAuthorityPermissions(auth, request);
-  requirePermissions(decisions);
+  requirePermissions(decisions, resourceType);
   await permissions?.confirm();
   await fresh();
   const input = { facts: facts.facts, permissions: decisions, memoryScopes: [], credential: null };
@@ -167,18 +170,31 @@ export function checkAuthorityPermissions(auth: Pick<AuthorityPermissions,
   return Promise.all(checks);
 }
 
-export function requirePermissions(permissions: { status: 'ok' | 'unavailable'; allowed: boolean }[]) {
-  function unavailable(permission: (typeof permissions)[number]) {
-    return permission.status === 'unavailable';
-  }
-  function denied(permission: (typeof permissions)[number]) {
-    return permission.status === 'ok' && !permission.allowed;
+function permissionDenied(permission: AuthorityPermission) {
+  return permission.status === 'ok' && !permission.allowed;
+}
+
+function permissionAllowed(permission: AuthorityPermission) {
+  return permission.status === 'ok' && permission.allowed;
+}
+
+function permissionUnavailable(permission: AuthorityPermission) {
+  return permission.status === 'unavailable';
+}
+
+export function requirePermissions(permissions: AuthorityPermission[], resourceType?: string) {
+  // Name a model refusal only when membership, assistant and conversation access were confirmed.
+  const generalPermissions = permissions.slice(0, 3);
+  const resourcePermissions = permissions.slice(3);
+  if (resourceType === 'model' && generalPermissions.every(permissionAllowed)
+    && resourcePermissions.some(permissionDenied)) {
+    throw new ModelAccessRefused('Current authority refused');
   }
   // Preserve a confirmed denial even when another permission check is unavailable.
-  if (permissions.some(denied)) {
+  if (permissions.some(permissionDenied)) {
     throw new AuthorityRefused('Current authority refused');
   }
-  if (permissions.some(unavailable)) {
+  if (permissions.some(permissionUnavailable)) {
     throw new Error('Current authority unavailable');
   }
 }

@@ -30,7 +30,7 @@ This folder contains the workspace where people talk to their assistant, exchang
 | File | What it does |
 | --- | --- |
 | `workspace.ts`, `workspace.html`, `composer.*` | Draw the assistant workspace, side panel and message box. |
-| `chat-session*.ts`, `chat-state.ts`, `chat-announcement.ts` | Load history, send messages with files, derive reply status and announce new activity. |
+| `chat-session*.ts`, `chat-state.ts`, `turn-failure.ts`, `chat-announcement.ts` | Load history, send messages with files, derive reply status and announce new activity. |
 | `direct-chat*.ts`, `direct-chat.html`, `recipient-picker.*` | Handle colleague chats, recipients, participant changes, archives and drafts. |
 | `close-review*` | Review closing and check a saved close with its original request id. |
 | `conversations.*`, `conversations-data.ts`, `read-marker.ts` | Load conversation lists, find saved links and save the read place. |
@@ -67,7 +67,8 @@ After Stop, the workspace says “Stopping…” while it waits for an ending re
 After ten seconds without an ending report, it says “Stop not confirmed”.
 The reply stays active and Stop can be tried again. A confirmed stopped reply keeps
 its partial text and shows its stopped outcome both live and after reload.
-Real failures still show “Reply failed”, even when Stop was requested.
+A refused model grant shows “You no longer have access to this model. Ask an admin.”
+Other failures still show “Reply failed”, even when Stop was requested.
 A reply whose output was lost stays incomplete; recovery pauses sending and explains why.
 
 ## Tool reviews and details

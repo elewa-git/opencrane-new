@@ -61,8 +61,12 @@ in the failed turn’s `error.message`. The runner recognises that exact message
 and reports `model_output_limit`. It records a structured log with the turn id
 and the short reason. The journal and server share the allowed reason checks
 from `@opencrane/events/bridge-failure-reason`. Raw error text is never reported
-or logged. Other native errors keep `model_error`; Stop and tool refusals keep
-their existing priority. The proxy’s 2,000-token response limit is unchanged.
+or logged. The proxy keeps `model_access_refused` only from a marked gateway
+HTTP 403 response. It reads at most 4,096 bytes to recognise the reason and
+forwards the original response unchanged. It keeps the reason for that turn until
+access is dropped. The runner saves this reason even if Codex reports a generic
+failure or completion. Other native errors keep `model_error`; Stop and tool
+refusals keep their existing priority. No model request is repeated or replaced. The proxy’s 2,000-token response limit is unchanged.
 
 The private loader and proxy can list and call Recall, Remember, Correct and Forget
 on the admitted personal thread. Each session keeps its own catalogue and caller.

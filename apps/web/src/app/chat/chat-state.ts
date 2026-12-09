@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { addTurnFailure } from './turn-failure.ts';
 import { fileRefusalWords } from './file-refusal-words.ts';
 import type { ChatConversation, ChatRow } from '@opencrane/protocol';
 
@@ -26,6 +27,9 @@ export function turnContent(turn: Turn): string {
 }
 
 export function turnOutcome(turn: Turn): string {
+  if (turn.state === 'failed' && turn.reason === 'model_access_refused') {
+    return 'You no longer have access to this model. Ask an admin.';
+  }
   if (turn.state === 'stopping') return 'Stopping…';
   if (turn.state === 'done') return 'Done';
   if (turn.state === 'stopped' && turn.budgetStop && !turn.text) {
@@ -348,15 +352,6 @@ function markRunningCallsUnconfirmed(turn: Turn): void {
   }
 }
 
-function failureDetail(reason: string | undefined): string {
-  if (reason === 'computer_lost') return 'Computer was lost';
-  if (reason === 'restricted_tool_refused') return 'Tool access refused';
-  if (reason === 'model_output_limit') {
-    return 'The model reached its response length limit before it could finish. '
-      + 'Ask for a smaller reply.';
-  }
-  return 'Run interrupted';
-}
 
 function commandExitDetail(exitCode: number | undefined): string {
   if (exitCode === 0) return 'Completed';
@@ -372,10 +367,7 @@ function updateTurnTools(turn: Turn, row: ChatRow): void {
   if ((row.type === 'agent.tool_call_started' || row.type === 'agent.tool_call_finished')
     && turn.state !== 'working' && turn.state !== 'stopping') return;
   if (row.type === 'agent.turn_failed') {
-    // Use the derived outcome: an interrupted Stop report is not a failed reply.
-    if (turn.state !== 'failed') return;
-    turn.tools.push({ id: row.id, label: 'Reply failed',
-      detail: failureDetail(row.data.reason), failed: true, time: row.time });
+    addTurnFailure(turn, row);
     return;
   }
   if (row.type === 'agent.native_consent_refused') {

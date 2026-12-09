@@ -2036,7 +2036,15 @@ Memory reads use the check to avoid asking about
 the same event twice in one request. The next request checks again. Other callers
 ask OpenFGA directly; spending and write deadlines remain unchanged.
 
-## Confirmed tool refusals
+## Confirmed model and tool refusals
+
+A model decision whose member or assistant model permission is denied carries
+`reason: model_access_refused` in its HTTP 403 body. Membership, assistant and
+conversation access must all have been confirmed before this reason is used.
+Other denials keep their existing reasons. A confirmed denial still takes
+priority over an unavailable permission check. The refusal holds no money and
+sends nothing to the provider. The computer keeps the reason for the failed turn
+so the chat can explain that model access was removed.
 
 The decision service adds `x-opencrane-decision: refused` to its 402 and 403
 answers, including the error path. MCP backend reply policies remove this header

@@ -7,6 +7,7 @@ import type { PrivateSession } from './routine-threads.ts';
 import type { Turn } from './turn-frame.ts';
 
 export interface TurnDriver extends ThreadLoadDriver {
+  modelRefusal?(turnId: string): 'model_access_refused' | undefined;
   terminalNotification?(input: Turn, event: Record<string, unknown>): void;
   terminalEnd?(turnId: string): void;
   retainedCall?(approvalId: string): import('./mcp-proxy.ts').RetainedCallSignal | undefined;

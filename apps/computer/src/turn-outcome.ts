@@ -3,7 +3,11 @@ import type { BridgeFailureReason } from '@opencrane/events/bridge-failure-reaso
 const outputLimitMessage = 'stream disconnected before completion: '
   + 'Incomplete response returned, reason: max_output_tokens';
 
-export function nativeTurnFailure(turn: Record<string, unknown>) {
+export function nativeTurnFailure(turn: Record<string, unknown>,
+  modelRefusal?: 'model_access_refused'): BridgeFailureReason {
+  if (modelRefusal) {
+    return modelRefusal;
+  }
   // This exact marker identifies the pinned Codex response-length failure. Map every other native
   // failure to model_error so provider text stays private; changing this match needs a test with
   // the new Codex version.

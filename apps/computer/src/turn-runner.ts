@@ -1060,9 +1060,9 @@ class TurnRunner {
     // Retain matched native evidence even when completion arrives before Stop.
     const expected = this.state.codexTurns.get(input.id);
     const nativeTermination = nativeTurnTermination(turn, expected);
-    if (this.stoppedTurns.has(input.id) || this.state.refusedTools.has(input.id)
-      || turn['status'] !== 'completed') {
-      let reason: BridgeFailureReason = nativeTurnFailure(turn);
+    if (this.driver.modelRefusal?.(input.id) || this.stoppedTurns.has(input.id)
+      || this.state.refusedTools.has(input.id) || turn['status'] !== 'completed') {
+      let reason = nativeTurnFailure(turn, this.driver.modelRefusal?.(input.id));
       // Keep the existing interrupted outcome for a computer-wide stop as well.
       if (turn['status'] === 'interrupted' && this.state.cancelled.has(input.id)) {
         reason = 'stop_interrupted';

@@ -178,6 +178,7 @@ const channel = bridgeChannel(server, {
     computerCredential = value;
   },
   retainedCall: runtimeProxy.retainedCall,
+  modelRefusal: runtimeProxy.modelRefusal,
   rpc: persistent.rpc,
   instructions: sessionInstructions,
   privateSession,

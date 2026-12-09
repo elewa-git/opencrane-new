@@ -10,6 +10,7 @@ including chats with Memory on.
 Each assistant keeps one computer across its chats, including a group's shared assistant.
 Anyone who can read a chat using that computer can watch its whole desktop and terminal.
 Its bridge receives work from the server and reports progress and results.
+It tells the server when the gateway refuses a model because access was removed.
 
 ## Where it fits
 
@@ -25,7 +26,7 @@ The assistant names this gateway when explaining what it can do.
 flowchart LR
   ops["apps/ops<br/>background workers"] -->|starts and pauses| computer["apps/computer<br/>assistant computer"]
   server["apps/server<br/>back end"] -->|sends work, persona and files| computer
-  computer -->|reports replies, files and turn endings| server
+  computer -->|reports results and access refusals| server
   computer -->|runs assistant work| desktop["Codex, shell and terminal<br/>working tools and masked output"]
   computer -->|sends checked calls and web requests| gateway["agentgateway<br/>AI gateway"]
   computer -.->|reads shared checks| events["libs/events<br/>session settings, IDs and digests"]

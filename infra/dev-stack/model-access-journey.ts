@@ -187,7 +187,8 @@ async function savedModelForTurn(assistantId: string, conversationId: string, tu
 
 async function checkRefusal(page: Page, width: number) {
   await sendMessage(page, `Try again after access was removed at ${width}px.`);
-  const refusal = page.getByText('You no longer have access', { exact: true });
+  const message = 'You no longer have access to this model. Ask an admin.';
+  const refusal = page.getByText(message, { exact: true });
   await refusal.waitFor();
   await capture(page, `member-refusal-${width}`);
 }

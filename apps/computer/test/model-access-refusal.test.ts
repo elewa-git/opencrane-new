@@ -45,7 +45,6 @@ async function keepsTypedRefusal(testCase: RefusalCase) {
   const options = { callerPath: `${directory}/caller`,
     controlSocket: `${directory}/control.sock`, port: 0 };
   const local = await proxy(`http://127.0.0.1:${address.port}`, options);
-  const observed = local as typeof local & { modelRefusal?: (turnId: string) => string | undefined };
   try {
     const grant = { thread: 'thread', turnId: 'turn', conversation: 'chat',
       computer: 'computer', token: 'token', expires: Date.now() + 60_000 };
@@ -56,11 +55,11 @@ async function keepsTypedRefusal(testCase: RefusalCase) {
     const response = await fetch(`${local.url}/v1/responses`, request);
     expect(response.status).toBe(testCase.status);
     expect(await response.text()).toBe(testCase.body);
-    expect(observed.modelRefusal?.('turn')).toBe(testCase.expected);
-    expect(observed.modelRefusal?.('another-turn')).toBeUndefined();
+    expect(local.modelRefusal('turn')).toBe(testCase.expected);
+    expect(local.modelRefusal('another-turn')).toBeUndefined();
     expect(requests).toBe(1);
     await proxyControl('/drop', grant, options.controlSocket);
-    expect(observed.modelRefusal?.('turn')).toBeUndefined();
+    expect(local.modelRefusal('turn')).toBeUndefined();
   } finally {
     await local.close();
     gateway.closeAllConnections();

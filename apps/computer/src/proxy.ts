@@ -1,7 +1,6 @@
 import { webAccess } from './web-access.ts';
 // Give Codex one credential for this computer and a separate grant for each thread.
 import { createServer, request } from 'node:http';
-import { pipeline } from 'node:stream';
 import { chmodSync, writeFileSync } from 'node:fs';
 import { randomBytes, timingSafeEqual } from 'node:crypto';
 import { body, json, record } from './http.ts';
@@ -156,14 +155,11 @@ export async function proxy(gateway: string, options = DEFAULT_PROXY_OPTIONS,
       // Reasoning and tool-call syntax share this bound with the visible answer.
       payload['max_output_tokens'] = 2000;
       const raw = JSON.stringify(payload);
+      const receiveModelResponse = requests.forward.bind(undefined, grant.turnId, res);
       const outgoing = request(`${gateway}/v1/responses`, { method: 'POST', headers: {
         'content-type': 'application/json', authorization: `Bearer ${grant.computer}`,
         'x-turn-token': grant.token, 'session-id': String(thread),
-      } }, upstream => {
-        res.writeHead(upstream.statusCode ?? 502, upstream.headers);
-        // pipeline also destroys the upstream on client disconnect, stopping model spend.
-        pipeline(upstream, res, () => undefined);
-      });
+      } }, receiveModelResponse);
       outgoing.setTimeout(UPSTREAM_REQUEST_TIMEOUT_MS, () => outgoing.destroy());
       outgoing.on('error', () => { if (!res.headersSent) res.writeHead(502); res.end(); });
       requests.track(grant.turnId, outgoing, res);
@@ -177,7 +173,8 @@ export async function proxy(gateway: string, options = DEFAULT_PROXY_OPTIONS,
   });
   const address = server.address();
   if (!address || typeof address === 'string') throw new Error('Proxy listen failed');
-  return { caller, approvals, retainedCall: mcp.retainedCall, privateCaller, privateAuthority,
+  return { caller, approvals, modelRefusal: requests.modelRefusal,
+    retainedCall: mcp.retainedCall, privateCaller, privateAuthority,
     hasHeldPrivateCall: () => mcp.hasHeldPrivateCall,
     url: `http://127.0.0.1:${address.port}`, close: async () => {
     web?.close();

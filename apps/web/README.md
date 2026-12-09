@@ -18,7 +18,7 @@ The browser uses the website's own address for server connections.
 flowchart LR
   browser["Person's browser<br/>pages and controls"] -->|opens pages| web["apps/web<br/>the website"]
   web -->|checks welcome, invitations, personal choices, web settings, messages and requests| server["apps/server<br/>back end"]
-  server -->|returns saved results, welcome refusals, assignments and budgets| web
+  server -->|returns saved results, access refusals, assignments and budgets| web
   web -.-> protocol["libs/protocol<br/>shared messages"]
 ```
 
@@ -32,6 +32,7 @@ The message links to the welcome and keeps their typed draft.
 - Show the installation's name and provide sign-out from desktop and phone menus.
 - Offer Settings to owners and admins, including the organisation’s web domain list.
 - Support assistant sessions and direct or group chats with colleagues.
+  Explain when model access was removed and suggest asking an admin.
 - Let people open a draft after their identity and session list first load successfully.
   Show their personal assistant as soon as it is assigned, along with live and saved replies.
 - Keep private personal replies only in page memory and clear them when access ends.
