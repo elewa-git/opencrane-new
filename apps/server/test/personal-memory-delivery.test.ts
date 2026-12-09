@@ -11,6 +11,8 @@ import { registerMemoryReads } from '../src/memory/routes.ts';
 import { recallBackend, factText, scopeId, threadId } from './support/recall-backend.ts';
 import { memoryClock } from './support/memory-clock.ts';
 import { testAuthConfig } from './support/test-auth-config.ts';
+import { readChatFacts } from '../src/chat/chat-summary.ts';
+import * as refusalLog from '../src/memory/initial-refusal.ts';
 
 async function filesystem() {
   return { ...await vi.importActual<typeof import('node:fs')>('node:fs') };
@@ -84,6 +86,69 @@ async function personalToolsSaveToMemory() {
 
 it('offers personal Recall and Remember and saves a fact visible through the Memory screen API',
   personalToolsSaveToMemory, 120_000);
+
+async function remembersAfterEarlierRecallTurn(activity: 'report' | 'stop') {
+  const test = await recallBackend(true, true);
+  test.deployment.remove();
+  await test.write('pinned', factText, true);
+  await test.setup.runner.run(test.projection);
+  await test.start();
+  const query = { scopeId };
+  const first = page.parse(await test.native.recall(threadId, query, {}, 'call_memory_recall'));
+  expect(first.result.structuredContent.facts[0]?.text).toBe(factText);
+  test.finish();
+  async function completed() {
+    const chat = await readChatFacts(test.setup.nats.store, 'test', 'chat', test.turnId);
+    expect(chat.turnEnded).toBe(true);
+  }
+  await vi.waitFor(completed);
+  const next = await test.admit();
+  await next.start();
+  const originalQuery = test.setup.db.query.bind(test.setup.db);
+  let reported = false;
+  let reportSaved = false;
+  async function reportDuringFinalQuery(...parameters: Parameters<typeof originalQuery>) {
+    const result = await originalQuery(...parameters);
+    if (test.wire.executing && !reported && String(parameters[0]).includes('projection_generations')) {
+      reported = true;
+      const data = { conversationId: 'chat', turnId: next.turnId,
+        utterance: 'Checking your saved facts.' };
+      await test.setup.append('conversation-chat', 'agent.reasoning_summarised', data);
+      reportSaved = true;
+      if (activity === 'stop') {
+        const stop = { conversationId: 'chat', turnId: next.turnId, requestedBy: 'alice' };
+        await test.setup.append('conversation-chat', 'agent.turn_stop_requested', stop);
+      }
+    }
+    return result;
+  }
+  vi.spyOn(test.setup.db, 'query').mockImplementation(reportDuringFinalQuery);
+  const refusals = vi.spyOn(refusalLog, 'logMemoryToolRefusal');
+  test.wire.statuses.length = 0;
+  const response = await test.native.recall(threadId, query, {}, 'call_memory_recall');
+  expect(reported).toBe(true);
+  expect(reportSaved).toBe(true);
+  if (activity === 'stop') {
+    expect(test.wire.statuses).toEqual([200, 403]);
+    expect(response).not.toHaveProperty('result.structuredContent');
+    expect(JSON.stringify(response)).not.toContain(factText);
+    return;
+  }
+  expect(refusals).not.toHaveBeenCalled();
+  expect(test.wire.statuses).toEqual([200, 200]);
+  const recalled = page.parse(response);
+  expect(recalled.result.structuredContent.facts[0]?.text).toBe(factText);
+  const args = personalRememberArguments(recalled.result.structuredContent.recallProof,
+    'remember-after-recall-turn');
+  args.dependsOn.push({ scopeId, memoryId: 'pinned', revision: 1 });
+  const saved = await test.native.call(threadId, 'remember', args);
+  expect(saved).toMatchObject({ result: { structuredContent: { outcome: 'saved', scopeId } } });
+  await test.setup.runner.run(test.projection);
+  expect(await memoryScreenFacts(test)).toContain(args.text);
+}
+it.each(['report', 'stop'] as const)(
+  'checks Recall before Remember when a %s arrives during its final query in the next turn',
+  remembersAfterEarlierRecallTurn, 120_000);
 
 async function refusesRestoredWriteGrant() {
   const test = await recallBackend(true, true);

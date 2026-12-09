@@ -93,7 +93,7 @@ async function startBackend(setup: Setup, memory: MemoryOptions) {
 function observeDeliveries(setup: Setup) {
   const deliveries: Awaited<ReturnType<typeof readChatFacts>>[] = [];
   const requests: Record<string, unknown>[] = [];
-  const wire = { paths: [] as string[], results: 0, executing: false };
+  const wire = { paths: [] as string[], statuses: [] as number[], results: 0, executing: false };
   function observeRequest(request: import('fastify').FastifyRequest,
     _reply: import('fastify').FastifyReply, done: () => void) {
     wire.paths.push(request.url);
@@ -103,6 +103,7 @@ function observeDeliveries(setup: Setup) {
   async function observeReply(request: import('fastify').FastifyRequest,
     reply: import('fastify').FastifyReply, payload: unknown) {
     wire.executing = false;
+    wire.statuses.push(reply.statusCode);
     if (request.url.endsWith('/prepare') || reply.statusCode !== 200) {
       return payload;
     }
@@ -161,7 +162,12 @@ async function startComputer(setup: Setup, memory: MemoryOptions, remember: bool
     setup.gatewayChild()?.kill('SIGKILL');
   }
   onTestFinished(closeBridge);
-  return { native, link, grant, deployment };
+  function finish() {
+    const turn = { id: 'native-personal-turn', status: 'completed' };
+    const params = { threadId, turn };
+    computer.channel.notification({ method: 'turn/completed', params });
+  }
+  return { native, link, grant, deployment, finish };
 }
 
 const bridgeFrameSchema = z.record(z.string(), z.unknown());
@@ -220,7 +226,10 @@ async function prepareChat(setup: Setup, memory: MemoryOptions,
     assistantKind: 'personal' as const };
   const created = { conversationId, assistantId: 'assistant', createdBy: 'alice',
     mode: 'agent_session' };
-  await setup.append(`conversation-${conversationId}`, 'conversation.created', created);
+  const existing = await readChatFacts(setup.nats.store, 'test', conversationId, 'new-turn');
+  if (!existing.created) {
+    await setup.append(`conversation-${conversationId}`, 'conversation.created', created);
+  }
 
   const message = { conversationId, authorId: 'alice', authorKind: 'human',
     contentType: 'text', ...({ utterance: 'Recall my destination' }) };
