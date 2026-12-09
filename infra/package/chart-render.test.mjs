@@ -1126,6 +1126,7 @@ function addExpectedDatabaseReplacement(resources) {
     assert.equal(resource.spec.strategy, undefined, name);
     const strategy = { type: 'Recreate' };
     resource.spec.strategy = strategy;
+  }
 }
 
 function addExpectedMemoryGeneration(resources) {
