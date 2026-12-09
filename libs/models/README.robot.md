@@ -234,7 +234,8 @@ exact time limits, zero reservations, zero reserved and spent cents, and no prov
 ## Local OAuth revocation (Part of #50)
 
 PR 11a is split at the saved local revocation to stay below about 600 changed lines.
-`revokePersonalOAuth` is internal, without a route, package export or replay reaction.
+`revokePersonalOAuth` is exported for the authenticated personal profile revoke route.
+It records local revocation under the profile lock and has no replay reaction.
 The authenticated actor must own the personal profile; an admin cannot revoke another
 member's personal account. Company OAuth accounts and their admin command remain later work.
 
@@ -471,7 +472,8 @@ selection, rotation and release closed. Existing bearer and legacy folds remain 
 Original receipts return `saved`, generation 1 and `callsAvailable: false`; current owner
 membership is checked once. Receipt recovery precedes expired consent reads and performs
 no staging or exchange. It confirms a past save, never present permission to use it.
-Refresh generation saving, reconnect, OAuth revoke/use integration and UI remain later work.
+The [personal OAuth API](../../docs/api/personal-oauth.md) supplies browser consent,
+account selection and local revoke. Refresh and reconnect remain later work.
 Live: NOT RUN.
 
 ## Signed identity from private custody (P3-9 PR 9c; Part of #50)
@@ -4397,8 +4399,9 @@ assistant only, using its saved creation event. An empty list allows nobody.
 Tool preparation, personal call preparation and final release share that decision.
 `personal-tool-context.ts` prepares the route, policy and signed selection before
 the decision starts its short access check. Route and account preparation reuse
-one MCP history. An incremental stream summary retains the first assistant creation
-event for legacy consent and checks later rows before every use. The shared call-context type lives
+one MCP history. `readPersonalKeyAssistant` retains the first assistant creation
+event for legacy consent and checks only new rows before every use. Turn preparation
+reads this summary alongside the selected account check. The shared call-context type lives
 with personal account facts, so MCP parsing does not import its caller.
 Release still checks the exact selection revision before and after custody reads.
 The command takes optional `SelectionDependencies` as its fifth argument.

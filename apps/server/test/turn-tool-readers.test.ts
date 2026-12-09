@@ -25,6 +25,7 @@ function readerFixture() {
   const creation: StoredEvent = { sequence: 10, event: created };
   async function* readStream(_subject: string, from = 1) {
     reads.push(from);
+    await Promise.resolve();
     if (from <= creation.sequence) yield creation;
   }
   // Supply only the store methods used by account and assistant reads.

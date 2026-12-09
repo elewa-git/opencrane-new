@@ -19,11 +19,10 @@ const root = new URL('../../../', import.meta.url).pathname.slice(0, -1);
 const id = process.env['DEV_STACK_ID'];
 const directory = await requireStageBStack(id, process.env['STAGE_B_CLAIMED_ID'] ?? '',
   homedir(), root);
-const { readEnv } = await import('../config.ts');
+const { readEnv, authEnv } = await import('../config.ts');
 const settings = await readEnv('settings');
-const server = await readEnv('server');
 const origin = settings['ORIGIN']!;
-const config = loadAuthConfig(server);
+const config = loadAuthConfig(await authEnv());
 const output = 'docs/process/work-oauth-50-s1b';
 await mkdir(output, { recursive: true });
 const providerSchema = z.object({ origin: z.url(), issuer: z.url(), clientId: z.string(),
@@ -70,12 +69,14 @@ async function setupTools(page: Page) {
   }
   const tools = [];
   const toolScopes: Record<string, string[]> = {};
-  for (const tool of policy.tools) {
+  assert(policy.catalogue?.tools, 'Discovery supplies the full definitions for review');
+  for (const tool of policy.catalogue.tools) {
     const mode = tool.name === 'change_delivery_slot' ? 'block' : 'allow';
     tools.push({ name: tool.name, revision: tool.revision, reviewDigest: toolReviewDigest(tool), mode });
     toolScopes[tool.name] = [mode === 'block' ? 'records.write' : 'records.read'];
   }
   const review = { commandId: randomUUID(), expectedSequence: policy.sequence,
+    policyRevision: policy.policyRevision,
     catalogueDigest: policy.catalogue!.schemaDigest, connectionId: policy.connectionId,
     accountMode: 'personal', identityTool: 'who_am_i', tools };
   const reviewReply = await postJourneyCommand(page, origin,
@@ -113,8 +114,10 @@ async function connect(page: Page, width: number) {
   await page.context().route('https://mcp.example.test/**', forwardProvider);
   await page.goto(`${origin}/account/tools?serverId=${serverId}`);
   const review = page.getByRole('button', { name: 'Review sign-in permissions', exact: true });
+  const open = page.getByRole('button', { name: 'Connect an account or choose a key', exact: true });
+  await review.or(open).first().waitFor();
   if (!await review.isVisible()) {
-    await page.getByRole('button', { name: 'Connect an account or choose a key', exact: true }).click();
+    await open.click();
   }
   await review.click();
   await page.getByText('records.read', { exact: true }).waitFor();
@@ -147,7 +150,8 @@ async function chat(page: Page, width: number) {
   const answer = page.getByRole('article', { name: 'Agent reply', exact: true }).last();
   await answer.getByText(/Quote DEMO-001: 12500 euro cents.*Acted as local-account/u)
     .waitFor({ timeout: 120_000 });
-  await page.locator('oc-chat-composer').getByRole('button', { name: 'Send', exact: true }).waitFor();
+  await page.locator('oc-chat-composer')
+    .getByRole('button', { name: 'Send message', exact: true }).waitFor();
   await screenshot(page, 'chat-tool', width);
   steps.push(`${width}px: sent a chat request and received the local tool's quote.`);
 }
@@ -171,8 +175,14 @@ try {
         `/api/org/integrations/${serverId}/access/changes`, command);
       assert.equal(response.status(), 200, await response.text());
     }
-    await connect(page, width);
-    await chat(page, width);
+    try {
+      await connect(page, width);
+      await chat(page, width);
+      console.log(`PASS personal OAuth consent and chat at ${width}px`);
+    } catch (error) {
+      await screenshot(page, 'failed', width);
+      throw error;
+    }
   }
   await writeFile(`${output}/results.json`, JSON.stringify({ verdict: 'PASS', steps }, null, 2));
   console.log('PASS personal OAuth browser journey at 1280px and 390px');

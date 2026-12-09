@@ -137,7 +137,8 @@ export { BearerIdentityRefused } from './bearer-identity.ts';
 export { savePersonalKey, type PersonalKeyDependencies, type PersonalKeySaveInput }
   from './personal-key-save.ts';
 
-export { assistantMayUsePersonalKey, savedAssistantConsent } from './personal-key-consent.ts';
+export { assistantMayUsePersonalKey, savedAssistantConsent, readPersonalKeyAssistant }
+  from './personal-key-consent.ts';
 
 export { readStoredApprovalReview } from './approvals.ts';
 export { decisionConversationReader } from './decision-conversation.ts';
