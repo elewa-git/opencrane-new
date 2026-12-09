@@ -2,6 +2,167 @@
 
 Journey on a fresh dev stack: FAIL.
 
+Source `e829f77a6` used one fresh secondary slot 1 install on 9 December 2026.
+Remember saved a new fact at 390 px and the Memory screen showed it after reload.
+Desktop Remember was blocked before its backend call. The earlier standalone Recall
+browser steps failed at both widths. The capability is PARTIAL and the PR stays a draft.
+Slot 1 was released with `down.sh --id 1` and its final status was `free`.
+The live pilot on slot 2 was untouched. Real-model spend was 0 euro cents.
+
+## Write limits and access checks
+
+PASS: named constants allow ten seconds for Remember preparation, five seconds for
+its original write check and final confirmations, and up to one second for database
+lock acquisition within that write deadline. They cover the earlier 3,194 ms
+preparation median, 6,084 ms maximum, 705 ms signed check, 1,173 ms save and
+99–100 ms acquisition. The preparation operation keeps its existing ten-second bound.
+The signer, gateway and backend import the same lifetime rule.
+
+Every permission, saved access position, Stop, turn, key, loaded-fact and earlier
+caller-deadline check remains. Waiting and saving never renew the original window.
+Ordinary writes and other signed Memory passes retain two seconds. The tests refuse
+Remember after five seconds and at an earlier caller deadline. No new event or
+dependency was added.
+
+## Database lock investigation
+
+PASS: the first controlled-clock reproduction expires an unheld lock acquisition
+because its three SQL round trips use 120 ms at 40 ms each. Acquisition includes
+obtaining a connection and SQL setup. Setting the same SQL timeout again adds an
+unnecessary round trip. The fix omits that repeat when the two timeout values match.
+The final real PostgreSQL test requires four acquisition/release queries rather than
+five, one idle connection afterwards and no waiting connection request.
+
+PASS: a backend test finishes Recall, then saves Remember through the real proxy,
+gateway and server. Recall finishes its database queries and takes no command lock.
+Remember makes the only command-lock call. Initial Memory reads also take no
+Remember command lock. The failing tests were committed before the fix.
+
+The earlier desktop log cannot identify a lock holder. This install's successful
+mobile write measured 0 ms obtaining a connection, 60 ms configuring the SQL wait,
+3 ms acquiring the advisory lock and 5 ms setting the callback's different timeout.
+Its total acquisition was 71 ms. These measurements show SQL setup taking most of
+that acquisition; they do not identify a holder from the earlier failure.
+
+## One fresh install and remaining steps
+
+PASS: slot 1 was free, with no active package in that slot. Load stayed below 8
+for 199 seconds before the claim; its highest sample was 6.97. All local tests,
+lint and typechecks had finished before the watch began. No heavy local check ran
+alongside the journey. Every dev-stack command named slot 1. Only this install's
+runtime services were restored to normal priority; builds and tests used nice 10
+or lower priority.
+
+FAIL: standard startup passed provider setup and reached website readiness in
+61,103 ms. Its browser journey then failed while waiting for the image-upload reply.
+The page showed a failed reply. The server logged an initial Memory preparation
+refusal with `operation_timed_out`. This was a product failure. Remaining standard
+startup checks were NOT RUN, and no passed step was repeated.
+
+The requested Memory flow continued on that same installation. Each member saved
+one fact through the Memory form. The standalone desktop Recall reply said that
+Recall did not return personal facts. Native history shows the tool helper refusing
+because it could not select exactly one published Recall tool. The server logged
+`chat.turn_tools: build_failed` for that turn. No desktop backend Recall call ran.
+
+The standalone mobile Recall tool returned one fact and a proof in native history,
+but its browser reply failed afterwards. The models process recorded a subsequent
+refusal at `access_and_budget`, with reason `budget_append_unavailable`. The browser
+waited for Done and failed after 120 seconds. The saved tool result does not make
+that failed browser reply pass.
+
+Only the remaining Remember and reload steps then continued in the original chats.
+Neither member had attempted Remember yet. Each member received one new Remember
+prompt. Its normal prerequisite Recall belonged to that new turn. The failed
+standalone Recall prompts were not resubmitted. No product file changed between
+these browser invocations, and there was no reinstall.
+
+| Browser step | 1280 px | 390 px |
+| --- | --- | --- |
+| Finish welcome | PASS | PASS |
+| Save the first fact on Memory | PASS | PASS |
+| Standalone Recall returns the fact in the browser reply | FAIL | FAIL |
+| Standalone Recall has a confirmed native fact result | FAIL | PASS |
+| Remember returns a confirmed saved receipt | FAIL | PASS |
+| New fact appears after a read-only Memory reload | FAIL | PASS |
+
+Desktop Remember's prerequisite again had no usable published Recall tool. The
+server logged `chat.turn_tools: build_failed` for that turn too. The actual Remember
+backend write was NOT RUN. Its new fact was absent after reload. The helper's
+missing-or-ambiguous-tool refusal remains unchanged; no tool was guessed.
+
+Mobile Remember returned the real saved receipt in native history. The browser
+showed the saved confirmation, then Memory showed the new fact after a reload.
+No failed or uncertain write was sent again. The overall journey remains FAIL.
+
+## Remember timings on the fresh install
+
+These are actual service measurements for the successful 390 px write. Desktop
+write timings are NOT RUN because its prerequisite tool was unavailable.
+The earlier Recall within the mobile Remember prompt separately took 1,510 ms to
+prepare and 975 ms for signed access; those are not Remember preparation timings.
+
+| Remember operation | 390 px, ms |
+| --- | ---: |
+| Tool preparation | 1,950 |
+| Signed access check | 1,431 |
+| Database lock acquisition | 71 |
+| Command history | 13 |
+| Loaded facts before append | 644 |
+| Turn confirmation before append | 169 |
+| Append | 183 |
+| Save command, including nested work | 1,513 |
+| Loaded facts after append | 72 |
+| Final turn confirmation | 617 |
+
+The signed check, save command and two post-save checks alone total 3,633 ms,
+before transport. Nested lock, history, reference and append steps overlap the
+save-command total. The complete Remember browser prompt took 49,261 ms, including
+initial Memory loading, its prerequisite Recall and model replies. The separate
+Memory reload took 12,548 ms.
+
+## Source checks and evidence
+
+PASS: 106 tests in the changed files; all ten changed cases a second time; four
+existing Stop/replacement checks at lock acquisition and append; 28 rights/logging
+tests. The final context and PostgreSQL checks also passed after style cleanup.
+Deliberately breaking expiry, the earlier caller deadline or the signed limit made
+their tests fail. Restoring the redundant SQL setup made its PostgreSQL test fail.
+Every guard was restored before the final checks and journey.
+
+PASS: final full typecheck, event catalogue, knip, changelog lint, changed-file ESLint
+without warnings, Markdown, README and whole-stream-read checks, and both privacy
+scans before the source push. Knip retains its two existing configuration hints.
+PASS: every source CI job and `ci-ok` for `e829f77a6`, in
+[run 48326231397](https://github.com/elewa-git/opencrane-new/actions/runs/48326231397).
+No independent review verdict is claimed.
+
+The ordered commits add failing tests (`f634a864c`, `4d0be193a`) and then fix the
+write limits and lock setup (`e829f77a6`). Two fetches found main unchanged, so no
+rebase was needed. No rebase remained in progress. The branch retained commits
+beyond main before the source push.
+
+Full startup and service logs, four native sessions before and after the remaining
+steps, and unabridged browser results were preserved privately before teardown.
+Raw files include `startup.log`, `last-error.log`, `server.log`,
+`models-live-private.log` and `session-1.jsonl` through `session-4.jsonl`.
+Six startup screenshots were also preserved privately. The repository holds only
+the small safe timing summary and the masked Memory screenshots below.
+
+- [Safe timing and result summary](write-window-results.json)
+- [First fact saved at 1280 px](fix5/saved-1280.png)
+- [Failed Recall reply at 1280 px](fix5/recall-failed-1280.png)
+- [Unconfirmed Remember prompt at 1280 px](fix5/remember-unconfirmed-1280.png)
+- [New fact absent after reload at 1280 px](fix5/memory-after-remember-1280.png)
+- [First fact saved at 390 px](fix5/saved-390.png)
+- [Failed Recall browser reply at 390 px](fix5/recall-failed-390.png)
+- [Remember saved confirmation at 390 px](fix5/remember-390.png)
+- [New fact visible after reload at 390 px](fix5/memory-reloaded-390.png)
+
+## Previous initial-read qualification
+
+Journey on a fresh dev stack: FAIL.
+
 Source `c5a1e93c9` was tested on one fresh secondary slot 1 install on 9 December
 2026. Saving a fact and Recall passed at 1280 and 390 px. Remember returned an
 unconfirmed result at both widths. Neither new fact appeared after a read-only
@@ -50,7 +211,7 @@ made all three guard tests fail. Every guard was restored before final verificat
 An early measurement probe failed because it wrapped the same spy twice; that
 probe was corrected before the final tests. Its failed log is retained privately.
 
-## Current fresh-stack journey
+## Previous fresh-stack journey
 
 PASS: slot 1 was free, with no active package in that slot. The one-minute load
 stayed below 8 for 202 seconds before the claim. The highest sample was 7.03.
@@ -104,7 +265,7 @@ The desktop Remember turn separately measured prepare at 3,915 ms, load at
 The corresponding mobile release took 1,004 ms. Per-prompt initial timing coverage
 is partial because the standard log copier retained only service-log tails.
 
-## Remaining Remember failures
+## Previous Remember failures
 
 Desktop Remember stopped inside the write-lock call after 100 ms, before the
 locked callback began. That call has a 100 ms acquisition limit. The safe logger
@@ -134,7 +295,7 @@ The initial-read fix passed Recall at both widths, but the capability remains
 unfinished. Further write-path rework and fresh qualification need an owner
 decision under the one-install and four-rework limits.
 
-## Current source checks and retained evidence
+## Previous source checks and retained evidence
 
 PASS: full typecheck, event catalogue, knip, changelog lint, ESLint on all nine
 changed code files, Markdown lint, README checks and whole-stream-read limits.

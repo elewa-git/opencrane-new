@@ -1,0 +1,345 @@
+{
+  "sourceSha": "e829f77a6f592a0e1a3eb5fc09d761452c4b47d1",
+  "verdict": "FAIL",
+  "rememberVerdict": "FAIL",
+  "completedRememberWidths": [
+    390
+  ],
+  "originalFailures": [
+    {
+      "width": 1280,
+      "stage": "recall 1280",
+      "error": "The completed reply must contain the expected result"
+    },
+    {
+      "width": 390,
+      "stage": "recall 390",
+      "error": "locator.waitFor: Timeout 120000ms exceeded."
+    }
+  ],
+  "remainingFailures": [
+    {
+      "width": 1280,
+      "stage": "remember 1280",
+      "error": "The completed reply must contain the expected result"
+    },
+    {
+      "width": 1280,
+      "stage": "reload Memory 1280",
+      "error": "locator.waitFor: Timeout 45000ms exceeded."
+    }
+  ],
+  "rememberResults": [
+    {
+      "width": 1280,
+      "confirmed": false,
+      "persisted": false,
+      "conversation": "d53511dc-8303-4cd3-9f34-64f660fde3ee"
+    },
+    {
+      "width": 390,
+      "confirmed": true,
+      "persisted": true,
+      "conversation": "7ddbbdb3-9ba0-47f1-ac56-ab8812165148"
+    }
+  ],
+  "modelSpendCents": 0,
+  "remember": [
+    {
+      "width": 1280,
+      "promptDurationMs": 21256,
+      "operations": [
+        {
+          "operation": "initial_permissions",
+          "durationMs": 291,
+          "outcome": "complete"
+        },
+        {
+          "operation": "initial_confirmation",
+          "durationMs": 13,
+          "outcome": "complete"
+        },
+        {
+          "operation": "initial_confirmation",
+          "durationMs": 13,
+          "outcome": "complete"
+        },
+        {
+          "operation": "initial_confirmation",
+          "durationMs": 8,
+          "outcome": "complete"
+        },
+        {
+          "operation": "initial_confirmation",
+          "durationMs": 23,
+          "outcome": "complete"
+        },
+        {
+          "operation": "initial_confirmation",
+          "durationMs": 18,
+          "outcome": "complete"
+        },
+        {
+          "operation": "initial_confirmation",
+          "durationMs": 21,
+          "outcome": "complete"
+        },
+        {
+          "operation": "initial_prepare",
+          "durationMs": 2453,
+          "outcome": "complete"
+        },
+        {
+          "operation": "initial_permissions",
+          "durationMs": 158,
+          "outcome": "complete"
+        },
+        {
+          "operation": "initial_confirmation",
+          "durationMs": 8,
+          "outcome": "complete"
+        },
+        {
+          "operation": "initial_confirmation",
+          "durationMs": 17,
+          "outcome": "complete"
+        },
+        {
+          "operation": "initial_confirmation",
+          "durationMs": 9,
+          "outcome": "complete"
+        },
+        {
+          "operation": "initial_confirmation",
+          "durationMs": 28,
+          "outcome": "complete"
+        },
+        {
+          "operation": "initial_confirmation",
+          "durationMs": 15,
+          "outcome": "complete"
+        },
+        {
+          "operation": "initial_confirmation",
+          "durationMs": 26,
+          "outcome": "complete"
+        },
+        {
+          "operation": "initial_load",
+          "durationMs": 1187,
+          "outcome": "complete"
+        },
+        {
+          "operation": "initial_permissions",
+          "durationMs": 135,
+          "outcome": "complete"
+        },
+        {
+          "operation": "initial_confirmation",
+          "durationMs": 23,
+          "outcome": "complete"
+        },
+        {
+          "operation": "initial_confirmation",
+          "durationMs": 19,
+          "outcome": "complete"
+        },
+        {
+          "operation": "initial_release",
+          "durationMs": 881,
+          "outcome": "complete"
+        }
+      ],
+      "lockAcquisition": []
+    },
+    {
+      "width": 390,
+      "promptDurationMs": 49261,
+      "operations": [
+        {
+          "operation": "initial_permissions",
+          "durationMs": 148,
+          "outcome": "complete"
+        },
+        {
+          "operation": "initial_confirmation",
+          "durationMs": 16,
+          "outcome": "complete"
+        },
+        {
+          "operation": "initial_confirmation",
+          "durationMs": 11,
+          "outcome": "complete"
+        },
+        {
+          "operation": "initial_confirmation",
+          "durationMs": 25,
+          "outcome": "complete"
+        },
+        {
+          "operation": "initial_confirmation",
+          "durationMs": 62,
+          "outcome": "complete"
+        },
+        {
+          "operation": "initial_confirmation",
+          "durationMs": 25,
+          "outcome": "complete"
+        },
+        {
+          "operation": "initial_confirmation",
+          "durationMs": 10,
+          "outcome": "complete"
+        },
+        {
+          "operation": "initial_prepare",
+          "durationMs": 3215,
+          "outcome": "complete"
+        },
+        {
+          "operation": "initial_permissions",
+          "durationMs": 94,
+          "outcome": "complete"
+        },
+        {
+          "operation": "initial_confirmation",
+          "durationMs": 38,
+          "outcome": "complete"
+        },
+        {
+          "operation": "initial_confirmation",
+          "durationMs": 24,
+          "outcome": "complete"
+        },
+        {
+          "operation": "initial_confirmation",
+          "durationMs": 9,
+          "outcome": "complete"
+        },
+        {
+          "operation": "initial_confirmation",
+          "durationMs": 137,
+          "outcome": "complete"
+        },
+        {
+          "operation": "initial_confirmation",
+          "durationMs": 60,
+          "outcome": "complete"
+        },
+        {
+          "operation": "initial_confirmation",
+          "durationMs": 59,
+          "outcome": "complete"
+        },
+        {
+          "operation": "initial_load",
+          "durationMs": 1767,
+          "outcome": "complete"
+        },
+        {
+          "operation": "initial_permissions",
+          "durationMs": 62,
+          "outcome": "complete"
+        },
+        {
+          "operation": "initial_confirmation",
+          "durationMs": 11,
+          "outcome": "complete"
+        },
+        {
+          "operation": "initial_confirmation",
+          "durationMs": 15,
+          "outcome": "complete"
+        },
+        {
+          "operation": "initial_release",
+          "durationMs": 924,
+          "outcome": "complete"
+        },
+        {
+          "operation": "tool_preparation",
+          "durationMs": 1510,
+          "outcome": "complete"
+        },
+        {
+          "operation": "signed_access_check",
+          "durationMs": 975,
+          "outcome": "complete"
+        },
+        {
+          "operation": "tool_preparation",
+          "durationMs": 1950,
+          "outcome": "complete"
+        },
+        {
+          "operation": "signed_access_check",
+          "durationMs": 1431,
+          "outcome": "complete"
+        },
+        {
+          "operation": "lock_wait",
+          "durationMs": 71,
+          "outcome": "complete"
+        },
+        {
+          "operation": "command_history",
+          "durationMs": 13,
+          "outcome": "complete"
+        },
+        {
+          "operation": "loaded_dependencies",
+          "durationMs": 644,
+          "outcome": "complete"
+        },
+        {
+          "operation": "lineage_confirmation",
+          "durationMs": 169,
+          "outcome": "complete"
+        },
+        {
+          "operation": "append",
+          "durationMs": 183,
+          "outcome": "complete"
+        },
+        {
+          "operation": "write_lock",
+          "durationMs": 1265,
+          "outcome": "complete"
+        },
+        {
+          "operation": "save_command",
+          "durationMs": 1513,
+          "outcome": "complete"
+        },
+        {
+          "operation": "loaded_dependencies",
+          "durationMs": 72,
+          "outcome": "complete"
+        },
+        {
+          "operation": "lineage_confirmation",
+          "durationMs": 617,
+          "outcome": "complete"
+        }
+      ],
+      "lockAcquisition": [
+        {
+          "stage": "connection",
+          "durationMs": 0
+        },
+        {
+          "stage": "configure_wait",
+          "durationMs": 60
+        },
+        {
+          "stage": "advisory_lock",
+          "durationMs": 3
+        },
+        {
+          "stage": "configure_work",
+          "durationMs": 5
+        }
+      ]
+    }
+  ]
+}
