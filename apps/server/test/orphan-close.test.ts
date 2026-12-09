@@ -2,6 +2,7 @@ import { expect, it, vi } from 'vitest';
 import { chatListSchema } from '@opencrane/protocol';
 import { conversations } from '@opencrane/projections';
 import { history } from '@opencrane/models';
+import * as models from '@opencrane/models';
 import { directFixture } from './support/direct-fixture.ts';
 
 type Fixture = Awaited<ReturnType<typeof directFixture>>;
@@ -144,3 +145,95 @@ async function membershipRace(target: string) {
 }
 it.each(['creator', 'caller'])('refuses a %s membership change during close',
   membershipRace, 120_000);
+
+async function participantCannotClose(activeCreator: boolean) {
+  const fixture = await directFixture();
+  try {
+    await fixture.create('group');
+    if (activeCreator) {
+      const data = { memberId: 'bob', previousRole: 'member', newRole: 'admin',
+        changedBy: 'carol' };
+      await fixture.append('member-bob', 'member.role_changed', data);
+    } else {
+      await removeCreator(fixture);
+    }
+    await fixture.runner.run(conversations);
+    const request = { url: '/api/conversations', headers: fixture.headers('bob') };
+    const response = await fixture.app.inject(request);
+    expect(response.statusCode).toBe(200);
+    const body = chatListSchema.parse(response.json());
+    expect(body.rows).toHaveLength(1);
+    expect(body.rows[0]?.conversationId).toBe('direct');
+    expect(body.rows[0]?.canClose).toBe(false);
+  } finally {
+    await fixture.close();
+  }
+}
+it('does not offer an Admin Close while the creator is active',
+  participantCannotClose.bind(undefined, true), 120_000);
+it('does not offer an ordinary participant Close after creator removal',
+  participantCannotClose.bind(undefined, false), 120_000);
+
+async function creatorRejoinsBeforeSnapshot() {
+  const fixture = await directFixture();
+  try {
+    await fixture.create('group');
+    await removeCreator(fixture);
+    const originalHead = fixture.nats.store.head.bind(fixture.nats.store);
+    let rejoined = false;
+    async function rejoinAtSnapshot(subject?: string, deadline?: number) {
+      // Rejoin after the inactive membership read, before the short check takes its snapshot.
+      if (subject === undefined && !rejoined) {
+        rejoined = true;
+        const data = { memberId: 'alice', role: 'member', displayName: 'Alice',
+          email: 'alice@example.test' };
+        await fixture.append('member-alice', 'member.joined', data, false);
+      }
+      return originalHead(subject, deadline);
+    }
+    const headSpy = vi.spyOn(fixture.nats.store, 'head');
+    headSpy.mockImplementation(rejoinAtSnapshot);
+    const response = await close(fixture, 'carol');
+    expect(rejoined).toBe(true);
+    expect(response.statusCode).toBe(403);
+    const saved = await history(fixture.nats.store, 'conversation-direct', 'test');
+    const closes = saved.filter(isClose);
+    expect(closes).toHaveLength(0);
+  } finally {
+    vi.restoreAllMocks();
+    await fixture.close();
+  }
+}
+it('refuses a creator rejoining before the authority snapshot',
+  creatorRejoinsBeforeSnapshot, 120_000);
+
+async function creatorRejoinsAfterActiveMember() {
+  const fixture = await directFixture();
+  try {
+    await fixture.create('group');
+    await removeCreator(fixture);
+    const originalActiveMember = models.activeMember;
+    let rejoined = false;
+    async function rejoinAfterMemberCheck(...args: Parameters<typeof models.activeMember>) {
+      await originalActiveMember(...args);
+      // Change access after activeMember has finished its own final check.
+      rejoined = true;
+      const data = { memberId: 'alice', role: 'member', displayName: 'Alice',
+        email: 'alice@example.test' };
+      await fixture.append('member-alice', 'member.joined', data, false);
+    }
+    const activeMemberSpy = vi.spyOn(models, 'activeMember');
+    activeMemberSpy.mockImplementation(rejoinAfterMemberCheck);
+    const response = await close(fixture, 'carol');
+    expect(rejoined).toBe(true);
+    expect(response.statusCode).toBe(409);
+    const saved = await history(fixture.nats.store, 'conversation-direct', 'test');
+    const closes = saved.filter(isClose);
+    expect(closes).toHaveLength(0);
+  } finally {
+    vi.restoreAllMocks();
+    await fixture.close();
+  }
+}
+it('refuses a creator rejoining after activeMember finishes',
+  creatorRejoinsAfterActiveMember, 120_000);
