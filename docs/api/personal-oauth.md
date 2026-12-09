@@ -24,7 +24,8 @@ never fetches an account label or verification key from a provider URL.
 ## Routes
 
 All replies use `Cache-Control: no-store` and `Referrer-Policy: no-referrer`.
-Every route requires the signed-in organisation member. POST also requires the
+Every route requires the signed-in organisation member. Read-only restores hold
+the provider callback too, because its GET can exchange a code and save an account. POST also requires the
 exact application Origin. Request bodies and queries reject extra fields.
 
 | Route | Behaviour |

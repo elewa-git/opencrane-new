@@ -14,6 +14,9 @@ async function keepsRestoredEffectsHeld() {
     expect(response.statusCode).toBe(503);
     expect(response.json()).toEqual({ status: 'unavailable', reason: 'restore_read_only' });
     expect(effect).not.toHaveBeenCalled();
+    const callback = await app.inject('/api/my/tools/oauth/callback?code=synthetic');
+    expect(callback.statusCode).toBe(503);
+    expect(callback.json()).toEqual({ status: 'unavailable', reason: 'restore_read_only' });
     const history = await app.inject({ url: '/api/restore-probe' });
     expect(history.statusCode).toBe(200);
     expect(history.json()).toEqual({ status: 'readable' });

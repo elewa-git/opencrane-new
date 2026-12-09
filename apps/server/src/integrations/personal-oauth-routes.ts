@@ -26,7 +26,8 @@ export function registerPersonalOAuthRoutes(app: FastifyInstance, config: AuthCo
   options?: GroupOptions) {
   const postOptions = { bodyLimit: 2048, errorHandler: invalidBody };
   app.post('/api/my/tools/:serverId/oauth/consent', postOptions, handler);
-  app.get(personalOAuthCallbackPath, handler);
+  const callbackOptions = { exposeHeadRoute: false };
+  app.get(personalOAuthCallbackPath, callbackOptions, handler);
   app.get('/api/my/tools/oauth/completion', handler);
   app.post('/api/my/tools/oauth/completion', postOptions, handler);
 

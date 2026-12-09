@@ -34,6 +34,9 @@ async function refusesUntrustedRoutes() {
   const callback = await app.inject('/api/my/tools/oauth/callback?code=private-canary');
   expect(callback.statusCode).toBe(401);
   expect(callback.body).not.toContain('private-canary');
+  const head = await app.inject({ method: 'HEAD',
+    url: '/api/my/tools/oauth/callback?code=private-canary' });
+  expect(head.statusCode).toBe(404);
 }
 it('checks session and origin before using OAuth dependencies', refusesUntrustedRoutes);
 
