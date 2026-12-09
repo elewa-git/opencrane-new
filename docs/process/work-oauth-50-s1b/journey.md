@@ -1,5 +1,128 @@
 # Personal tool consent journey
 
+Journey source: `5d384ba2c77f6855672a36bad8f82ebba0e8a305`.
+
+Latest fresh-stack journey: FAIL. The recovery fixes pass at both widths.
+Desktop chat passes; mobile chat fails. Startup also fails its built-in chat check.
+The PR remains draft. These failures are not counted as passes.
+
+## Current fresh qualification
+
+9 December 2026 (UTC). Slot 1 was claimed at 15:32 after the one-minute load
+stayed below 8 for 206 seconds. The final free-slot check read load 6.67.
+One fresh install used `up.sh --fresh --id 1`. The live pilot in slot 2 was
+excluded and untouched. The free model and local provider used synthetic accounts;
+paid model spend was 0 euro cents.
+
+At both 1280 and 390 px, the driver made the first consent request malformed.
+The real server returned HTTP 400. My tools then offered another start, which
+succeeded. The browser reviewed `openid` and `records.read`; the blocked write
+scope was absent. Reload restored the same provider link and both scopes.
+The member refused provider consent once, then started again, allowed consent
+and saw Connected after return and reload.
+
+| Condition | 1280 px | 390 px |
+| --- | --- | --- |
+| Start again after a definitive server refusal | [PASS](round2/refused-start-1280.png) | [PASS](round2/refused-start-390.png) |
+| Review scopes, reload before sign-in and keep the original link | [PASS](round2/reloaded-scopes-1280.png) | [PASS](round2/reloaded-scopes-390.png) |
+| Refuse provider consent, then start again | [PASS](round2/cancelled-1280.png) | [PASS](round2/cancelled-390.png) |
+| Allow consent and see Connected | [PASS](round2/connected-1280.png) | [PASS](round2/connected-390.png) |
+| Receive the local tool's quote in chat | [PASS](round2/chat-tool-1280.png) | [FAIL](round2/failed-390.png) |
+| Stay Connected after catalogue replay with `--verify` | [PASS](round2/replayed-connection-1280.png) | [PASS](round2/replayed-connection-390.png) |
+
+Desktop chat returned DEMO-001 for 12500 euro cents, acting as `local-account`.
+Mobile chat instead displayed “The demo tool did not return a quote.” The server
+logged `chat.turn_tools` with reason `build_failed` for that turn. The driver then
+hit its unchanged 120-second quote assertion. This is a failed tool result, not
+an outdated selector. The underlying cause of the tool-list failure is not proved.
+
+Only the unfinished replay checks continued on the SAME install. A private
+in-memory launcher reused the driver's existing replay function, the already
+reviewed server and new signed-in browser pages at both widths. Registration,
+grants, consent, startup and chat were not repeated. Replay passed at both widths.
+There was one full focused journey attempt, no chat retry and no harness correction.
+The small [result summary](round2/results.json) retains the overall FAIL.
+
+All 16 new screenshots were visually checked. They fit their viewport and show
+no credentials or email addresses. The replay screenshots still show loading
+profile and tool-choice panels; only their checked Connected status is claimed.
+The mobile Connected image also shows assistant choices loading. Editing those
+choices was NOT RUN.
+
+## Startup and teardown
+
+Fresh startup passed owner bootstrap, provider setup and website readiness in
+64,270 ms. Its built-in browser chat then failed waiting for `.caret` for 120 seconds.
+Startup was not rerun, and its timeout and assertion were unchanged. Status reported
+all listed services healthy. The focused journey used that same installation.
+
+Startup and service logs were copied before the local provider launcher and again
+before teardown. Raw files remain outside the repository: `startup.log`,
+`last-error.log`, `qualification-failure.log`, `failure.log`, `stage-b-server.log`,
+`oauth-journey.log`, `replay-remaining.log`, `local-harness.log` and the service logs.
+Quiet-box samples are in `quiet-watch.jsonl`.
+
+The local launcher stopped normally. The first `down.sh --id 1` invocation returned
+143; the following status check reported free. The guarded cleanup confirmation returned 0, and the final status check reported
+free. Logs were saved first.
+
+## Recovery fixes and test proof
+
+Tests were committed first in `62229daa6`. Before the fix, reloading lost the reviewed
+scopes and link, and a refused start left `pending` in storage. Both regression tests
+failed for those reasons. The fix retains the reviewed link and scopes, clears a
+pending start after HTTP 400, 401 or 403, and retains the original check after an
+uncertain reply. No provider code or token is stored in the browser.
+
+The HTTP test now uses a forged state with the required 43-character shape. It also
+checks mismatched handoff members and silos, the route's silo check, and unchanged
+event counts after refusal. The reader test retains denial for another member's
+personal assistant. Each rule was removed separately in memory; product files
+were not changed by the probes.
+
+| Rule removed in memory | Expected test failure observed |
+| --- | --- |
+| Callback state equality | HTTP 302 instead of 409 |
+| Handoff member matching | HTTP 200 instead of 409 |
+| Handoff silo matching | HTTP 200 instead of 409 |
+| Route silo matching | HTTP 409 instead of 403 |
+| Reader's assistant denial | `assistantAllowed: true` instead of `false` |
+
+All five failure proofs: PASS. Raw probe logs remain outside the repository as
+`mutation-state.log`, `mutation-member.log`, `mutation-silo.log`, `mutation-route.log`
+and `mutation-assistant.log`.
+
+The listed guards now have braces. Scope lookup and splitting use separate statements.
+Comments explain cookie purpose, session binding and cancellation checking. The unused
+handoff expiry field was removed; the actual attempt deadline remains enforced.
+
+## Current own checks
+
+All tests, lint and typechecks ran under `nice -n 10`. No full root test suite ran.
+
+| Check | Result |
+| --- | --- |
+| Focused server and model tests, twice | PASS, 46 per run |
+| Web component tests, twice | PASS, 5 per run |
+| Final HTTP test after its cookie assertion, twice | PASS, 3 per run |
+| Five in-memory failure proofs | PASS |
+| Workspace typechecks, with the corrected server checked again | PASS |
+| Package, dev-stack and explicit browser-driver typechecks | PASS |
+| Event catalogue | PASS, 179 event types |
+| Knip | PASS |
+| Changelog check | PASS |
+| Changed-file ESLint, including explicit checks for both harness files | PASS |
+| Markdown check, including this receipt | PASS |
+| Public privacy check and secret scan | PASS before push |
+| Guarded cleanup confirmation and final free-slot status | PASS |
+
+The first workspace typecheck found a possibly missing cookie in the new HTTP test.
+An explicit assertion fixed it. The server typecheck then passed; all other workspace
+checks and the package, dev-stack and browser-driver checks passed.
+CI runs after the receipt is pushed; its latest result is recorded in the PR Evidence.
+
+## Earlier qualification
+
 Application source: `ea392cd4528b83818bb76499dde29f07fee64237`.
 
 Journey on a fresh dev stack: PARTIAL.
