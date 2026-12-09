@@ -8,9 +8,9 @@ import { databases, openfga } from '@opencrane/authz/testing';
 import { appendEvent, event, natsFixture } from '@opencrane/event-store/testing';
 import { createLogger } from '@opencrane/observability';
 import { currentMembership, currentOwnershipMembership, history,
-  ownershipConfirmationHandler, seedOwnership } from '@opencrane/models';
+  modelGrantHandler, personalAssistantId, ownershipConfirmationHandler, seedOwnership } from '@opencrane/models';
 import { computers, conversations, members, routines, pgDb, ProjectionRunner,
-  readEvents } from '@opencrane/projections';
+  readEvents, memoryScopeId } from '@opencrane/projections';
 import { memberDepartureSchema } from '@opencrane/protocol';
 import { buildServer } from '../src/server.ts';
 import type { GroupOptions } from '../src/members/group-routes.ts';
@@ -138,6 +138,64 @@ async function reconcilesRemoval() {
   expect((await request('lost-reply', 'remove', input)).json()).toEqual(response.json());
 }
 it('recovers the original removal receipt and replays revoked access', reconcilesRemoval);
+
+async function completedChatCreator(memberId: string) {
+  await join(memberId);
+  const assistantId = personalAssistantId('test', memberId);
+  const assistantCreated = {
+    id: `removal-${++counter}`, subject: `assistant-${assistantId}`,
+    type: 'assistant.created', silo: 'test',
+    data: { assistantId, kind: 'personal', ownerId: memberId },
+  };
+  await appendEvent(nats.store, assistantCreated);
+  const example = event(`removal-${++counter}`, `personal-${memberId}`, 'onboarding.completed');
+  const completion = { ...example, source: 'opencrane-ops',
+    principal: { kind: 'system' as const, id: 'onboarding-completion' },
+    data: { ...example.data, memberId, variant: 'assistant' } };
+  const command = { event: completion, expectedSequence: 0 };
+  expect((await nats.store.append(command)).status).toBe('appended');
+  const grantHandler = modelGrantHandler(nats.store);
+  await grantHandler.handle(completion, db);
+  const conversationCreated = {
+    id: `removal-${++counter}`, subject: `conversation-${memberId}`,
+    type: 'conversation.created', silo: 'test',
+    data: { conversationId: memberId, assistantId, createdBy: memberId },
+  };
+  await appendEvent(nats.store, conversationCreated);
+  await project();
+  return { assistantId, scopeId: memoryScopeId('test', 'person', memberId) };
+}
+
+async function removesCompletedCreator() {
+  const memberId = 'completed-creator';
+  const { assistantId, scopeId } = await completedChatCreator(memberId);
+  const memberSource = { granteeKind: 'member', granteeId: memberId };
+  const assistantSource = { granteeKind: 'assistant', granteeId: assistantId };
+  const sources = [expect.objectContaining(memberSource), expect.objectContaining(assistantSource)];
+  const expectedGrant = {
+    resourceType: 'memory_read', resourceId: scopeId, relation: 'use', sources,
+    eligibility: { person: 'allowed', assistants: [{ assistantId, grant: 'allowed' }],
+      availability: 'unavailable' },
+  };
+  const completeReview = { complete: true, permissions: { remove: true },
+    retainedHistory: { count: 1 } };
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    const response = await request(memberId, 'departure');
+    expect(response.statusCode, response.body).toBe(200);
+    const departure = memberDepartureSchema.parse(response.json());
+    expect(departure.unavailableSections).toEqual([]);
+    expect(departure).toMatchObject(completeReview);
+    expect(departure.accessLost).toContainEqual(expect.objectContaining(expectedGrant));
+  }
+  const input = await review(memberId);
+  const removal = await request(memberId, 'remove', input);
+  expect(removal.statusCode, removal.body).toBe(200);
+  const expectedRemoval = { status: 'recorded', access: 'revoked' };
+  expect(removal.json()).toMatchObject(expectedRemoval);
+  expect((await request('owner', 'departure', undefined, memberId)).statusCode).toBe(403);
+}
+it('completes repeated removal reviews and removes a chat creator after welcome',
+  removesCompletedCreator);
 
 async function refusesUnsafeRemoval() {
   await join('reviewed');

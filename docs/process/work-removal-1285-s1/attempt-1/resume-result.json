@@ -1,0 +1,15 @@
+{
+  "result": "FAIL",
+  "stage": "remove at 390",
+  "results": [
+    {
+      "width": 1280,
+      "result": "PASS",
+      "reviewMs": 2814,
+      "memoryGrantSources": 2,
+      "savedChatCount": 1,
+      "removalStatus": 200,
+      "removedMemberReadStatus": 403
+    }
+  ]
+}

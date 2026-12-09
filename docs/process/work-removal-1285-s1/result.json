@@ -1,0 +1,29 @@
+{
+  "result": "PASS",
+  "firstChatReply": "FAIL: the chat and first message were saved, but the assistant reply failed",
+  "changedReviewRefusal": {
+    "width": 390,
+    "status": 409,
+    "outcome": "The website reloaded the review; a fresh review allowed removal"
+  },
+  "results": [
+    {
+      "width": 1280,
+      "result": "PASS",
+      "reviewMs": 2814,
+      "memoryGrantSources": 2,
+      "savedChatCount": 1,
+      "removalStatus": 200,
+      "removedMemberReadStatus": 403
+    },
+    {
+      "width": 390,
+      "result": "PASS",
+      "reviewMs": 1992,
+      "memoryGrantSources": 2,
+      "savedChatCount": 1,
+      "removalStatus": 200,
+      "removedMemberReadStatus": 403
+    }
+  ]
+}

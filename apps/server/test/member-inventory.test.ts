@@ -167,6 +167,57 @@ async function refusesUnrebuiltUpgrade(revoked: boolean) {
 it.each([false, true])('refuses an unrebuilt upgrade index: pending revocation %s',
   refusesUnrebuiltUpgrade);
 
+async function checksMemoryGrant(resourceType: string) {
+  const memberId = `checked-${resourceType}`;
+  const resourceId = `${memberId}-scope`;
+  const subject = grantStream(resourceType, resourceId);
+  const member = { memberId, role: 'member', email: 'memory@example.test',
+    displayName: 'Memory reader' };
+  await append(`member-${memberId}`, 'member.joined', member);
+  const grant = { resourceType, resourceId, granteeKind: 'member',
+    granteeId: memberId, grantedBy: 'owner' };
+  const given = await append(subject, 'grant.given', grant, false);
+  await project();
+  const pending = await readDeparture(memberId);
+  expect(pending.complete).toBe(false);
+  expect(pending.permissions.remove).toBe(false);
+  expect(pending.unavailableSections).toContain('grants');
+
+  await auth.handler.handle(given, pgDb(dbs.queue));
+  const applied = await readDeparture(memberId);
+  expect(applied.unavailableSections).toEqual([]);
+  expect(applied.complete).toBe(true);
+  expect(applied.permissions.remove).toBe(true);
+  const expectedAccess = { resourceType, resourceId, relation: 'use',
+    eligibility: { person: 'allowed' },
+    sources: [{ granteeKind: 'member', granteeId: memberId }] };
+  expect(applied.accessLost).toMatchObject([expectedAccess]);
+
+  const use = vi.spyOn(auth, 'use');
+  use.mockResolvedValue(unavailablePermission);
+  const unavailable = await readDeparture(memberId);
+  expect(unavailable.complete).toBe(false);
+  expect(unavailable.permissions.remove).toBe(false);
+  expect(unavailable.unavailableSections).toContain('permissions');
+  use.mockRestore();
+
+  const revocation = { resourceType, resourceId, granteeKind: 'member',
+    granteeId: memberId, revokedBy: 'owner' };
+  const revoked = await append(subject, 'grant.revoked', revocation, false);
+  await project();
+  const removing = await readDeparture(memberId);
+  expect(removing.complete).toBe(false);
+  expect(removing.permissions.remove).toBe(false);
+  expect(removing.unavailableSections).toContain('grants');
+  await auth.handler.handle(revoked, pgDb(dbs.queue));
+  const removed = await readDeparture(memberId);
+  expect(removed.complete).toBe(true);
+  expect(removed.accessLost).toEqual([]);
+}
+it.each(['memory_read', 'memory_write'])(
+  'checks Memory grant permissions and waits for grant and revocation receipts: %s',
+  checksMemoryGrant);
+
 async function waitsForGrantRevocation() {
   const memberId = 'revoked-grant';
   const resourceId = 'revoked-model';
@@ -871,6 +922,10 @@ async function blocksUnsupportedRecords() {
     resourceType: 'memory', resourceId: 'PRIVATE_RESOURCE', granteeKind: 'member',
     granteeId: 'bob', grantedBy: 'owner',
   });
+  await project();
+  const unsupported = await readDeparture('bob');
+  expect(unsupported.unavailableSections).toContain('unsupported_grants');
+  expect(unsupported.permissions.remove).toBe(false);
   const access = await request('access');
   expect(access.body).not.toContain('PRIVATE_RESOURCE');
   await append('member-admin', 'member.removed', { memberId: 'admin', removedBy: 'owner' });

@@ -12,7 +12,9 @@ import type { GroupOptions } from './group-routes.ts';
 import { retainedContent } from './retained-content.ts';
 
 const grantCategories = new Set(['team', 'assistant', 'grant']);
-const publicResources = new Set(['model', 'mcp_server', 'mcp_tool', 'shared_desktop']);
+const supportedGrantResources = new Set([
+  'model', 'mcp_server', 'mcp_tool', 'shared_desktop', 'memory_read', 'memory_write',
+]);
 type Assistant = ReturnType<typeof assistantCreatedDataSchema.parse>;
 type Grant = ReturnType<typeof grantGivenDataSchema.parse>;
 type GrantFact = {
@@ -124,7 +126,7 @@ async function includeRecordedGrant(options: GroupOptions, fact: GrantFact,
   const auth = memberAuthorisation(options.binding);
   if (!await auth.applied(fact.record.event.id)) unavailable.add('grants');
   if (fact.record.event.type === 'grant.revoked') return false;
-  if (!publicResources.has(fact.grant.resourceType)) {
+  if (!supportedGrantResources.has(fact.grant.resourceType)) {
     unavailable.add('unsupported_grants');
     return false;
   }
