@@ -7,6 +7,8 @@ export function oauthRedirectUri(value: string) {
       !url.username && !url.password && !url.search && !url.hash && url.href === value) {
     return value;
   }
-  if (remoteEndpoint(value).href !== value) throw new Error('OAuth redirect refused');
+  if (remoteEndpoint(value).href !== value) {
+    throw new Error('OAuth redirect refused');
+  }
   return value;
 }

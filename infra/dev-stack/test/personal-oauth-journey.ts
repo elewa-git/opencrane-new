@@ -142,6 +142,24 @@ async function forwardProvider(route: Route) {
   const body = await response.text();
   await route.fulfill({ status: response.status, headers, body });
 }
+async function refuseConsentStart(route: Route) {
+  const invalidCommand = { profileId: '', changeRef: randomUUID() };
+  await route.continue({ postData: JSON.stringify(invalidCommand) });
+}
+async function checkRefusedStart(page: Page, width: number) {
+  const consentRoute = '**/api/my/tools/*/oauth/consent';
+  await page.route(consentRoute, refuseConsentStart, { times: 1 });
+  function isConsentResponse(response: import('playwright').Response) {
+    return response.url().endsWith('/oauth/consent');
+  }
+  const response = page.waitForResponse(isConsentResponse);
+  await page.getByRole('button', { name: 'Review sign-in permissions', exact: true }).click();
+  assert.equal((await response).status(), 400, 'The real server refuses the malformed start');
+  await page.getByText('Sign-in was refused. Review the permissions to try again.',
+    { exact: true }).waitFor();
+  await screenshot(page, 'refused-start', width);
+  steps.push(`${width}px: the server refused the first start and My tools offered another attempt.`);
+}
 async function connect(page: Page, width: number) {
   await page.context().route('https://mcp.example.test/**', forwardProvider);
   await page.goto(`${origin}/account/tools?serverId=${serverId}`);
@@ -151,10 +169,19 @@ async function connect(page: Page, width: number) {
   if (!await review.isVisible()) {
     await open.click();
   }
+  await checkRefusedStart(page, width);
   await review.click();
   await page.getByText('records.read', { exact: true }).waitFor();
   assert.equal(await page.getByText('records.write', { exact: true }).count(), 0);
   await screenshot(page, 'scopes', width);
+  const originalLink = await page.getByRole('link',
+    { name: 'Continue to sign-in', exact: true }).getAttribute('href');
+  await page.reload();
+  await page.getByText('records.read', { exact: true }).waitFor();
+  const restoredLink = await page.getByRole('link',
+    { name: 'Continue to sign-in', exact: true }).getAttribute('href');
+  assert.equal(restoredLink, originalLink, 'Reload keeps the original consent link');
+  await screenshot(page, 'reloaded-scopes', width);
   await page.getByRole('link', { name: 'Continue to sign-in', exact: true }).click();
   await page.getByRole('heading', { name: 'Local tool account', exact: true }).waitFor();
   await screenshot(page, 'provider', width);
@@ -169,7 +196,9 @@ async function connect(page: Page, width: number) {
   await screenshot(page, 'connected', width);
   await page.reload();
   await page.getByText('Connected', { exact: true }).waitFor();
-  steps.push(`${width}px: reviewed scopes, cancelled the new attempt, allowed consent, saw Connected, reloaded.`);
+  const summary = `${width}px: reviewed scopes, reloaded before sign-in, ` +
+    'refused provider consent once, allowed consent, saw Connected, reloaded.';
+  steps.push(summary);
 }
 async function chat(page: Page, width: number) {
   await page.goto(`${origin}/workspace`);

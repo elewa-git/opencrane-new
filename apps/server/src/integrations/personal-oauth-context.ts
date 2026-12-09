@@ -8,7 +8,7 @@ import type { GroupOptions, PersonalOAuthDependencies } from '../members/group-r
 
 const handoffSchema = z.strictObject({ session: personalOAuthSessionSchema,
   input: personalOAuthInputSchema, selectionRevision: z.int().nonnegative(),
-  appendUntil: z.int().positive(), cancelled: z.boolean().optional() });
+  cancelled: z.boolean().optional() });
 export type PersonalOAuthHandoff = z.infer<typeof handoffSchema>;
 export interface PersonalOAuthCallback {
   redirectUri: string;
@@ -24,6 +24,7 @@ export const personalOAuthCallbackPath = '/api/my/tools/oauth/callback';
 const cookiePath = '/api/my/tools';
 
 function codec(config: AuthConfig) {
+  // Bind this cookie to OAuth and this app so other encrypted cookies cannot be reused here.
   const purpose = ['personal-oauth', config.issuerUrl, config.clientId, config.redirectUri];
   return createEnvelopeCodec(config.cookieSecret, purpose.join('|'), handoffSchema);
 }
@@ -32,7 +33,9 @@ function cookieName(config: AuthConfig) {
 }
 export function oauthSessionDigest(request: FastifyRequest, config: AuthConfig) {
   const session = readSessionCookie(config, request.headers.cookie);
-  if (!session) throw new Error('OAuth session unavailable');
+  if (!session) {
+    throw new Error('OAuth session unavailable');
+  }
   return sha256Hex(session.cookie);
 }
 export function saveOAuthHandoff(reply: FastifyReply, config: AuthConfig,
@@ -46,9 +49,12 @@ export function saveOAuthHandoff(reply: FastifyReply, config: AuthConfig,
 export function readOAuthHandoff(request: FastifyRequest, config: AuthConfig,
   identity: { siloId: string; userId: string }) {
   const cookies = cookieValues(request.headers.cookie, cookieName(config));
-  if (cookies.length !== 1) throw new Error('OAuth handoff unavailable');
+  if (cookies.length !== 1) {
+    throw new Error('OAuth handoff unavailable');
+  }
   const envelopeCodec = codec(config);
   const handoff = envelopeCodec.decode(cookies[0]!);
+  // Require the original sign-in session so another member or silo cannot finish this consent.
   if (handoff.session.siloId !== identity.siloId || handoff.session.userId !== identity.userId ||
       handoff.session.sessionDigest !== oauthSessionDigest(request, config)) {
     throw new Error('OAuth handoff refused');

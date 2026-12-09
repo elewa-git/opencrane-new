@@ -9,12 +9,16 @@ const identifier = recordIdSchema;
 export function oauthConfigurationFromFile(filename: string | undefined) {
   return async function loadConfiguration(serverId: string) {
     identifier.parse(serverId);
-    if (!filename) throw new Error('OAuth configuration unavailable');
+    if (!filename) {
+      throw new Error('OAuth configuration unavailable');
+    }
     try {
       const raw = await readFile(filename, 'utf8');
       const configurations: unknown = JSON.parse(raw);
       const records = z.record(identifier, z.unknown()).parse(configurations);
-      if (records[serverId] === undefined) return undefined;
+      if (records[serverId] === undefined) {
+        return undefined;
+      }
       return oauthConfigurationSchema.parse(records[serverId]);
     } catch {
       throw new Error('OAuth configuration unavailable');

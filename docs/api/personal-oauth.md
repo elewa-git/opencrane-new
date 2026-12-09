@@ -57,8 +57,11 @@ It lists the exact requested scopes before offering Continue to sign-in. Blocked
 tools add no scopes. A successful return shows Connected and offers Return to chat.
 It sends no chat message automatically. Reload checks the original completion.
 Cancelled consent shows a plain message and permits a new sign-in.
-Unknown completion offers Check connection and does not create another attempt.
-No provider code or token is kept in browser storage; storage holds a pending marker.
+Reload before provider sign-in restores the reviewed scopes and original consent link.
+A consent start refused with HTTP 400, 401 or 403 allows a new attempt. An uncertain
+reply keeps Check connection and does not create another attempt.
+No provider code or token is kept in browser storage. Session storage holds a pending
+marker and, after review, the consent link and scopes until completion or cancellation.
 
 Signed-out requests return 401, refused organisation, origin or membership returns
 403, malformed input returns 400, and missing dependencies return 503. With membership

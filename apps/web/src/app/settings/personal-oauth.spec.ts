@@ -61,7 +61,7 @@ function oauthForm() {
 
 async function retainsReviewedConsent() {
   function respond(url: string | URL | Request) {
-    if (String(url).endsWith('/completion')) {
+    if (url === '/api/my/tools/oauth/completion') {
       return Promise.resolve(Response.json({ status: 'unknown' }));
     }
     return Promise.resolve(Response.json({

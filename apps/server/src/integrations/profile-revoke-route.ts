@@ -73,10 +73,14 @@ async function revokeProfile(options: GroupOptions, memberId: string,
   if (configuration === undefined) {
     return changePersonalConnection(options.store, options.binding, memberId, input);
   }
-  if (!options.personalOAuth) throw new Error('OAuth revoke unavailable');
+  if (!options.personalOAuth) {
+    throw new Error('OAuth revoke unavailable');
+  }
   const profile = await readOwnConnectionProfile(options.store, options.binding, memberId,
     reference);
-  if (!profile?.generation) throw new Error('OAuth profile unavailable');
+  if (!profile?.generation) {
+    throw new Error('OAuth profile unavailable');
+  }
   const settings = oauthConfigurationSchema.parse(configuration);
   const command = { ...reference, ...body, userId: memberId,
     connectionId: settings.connectionId, expectedGeneration: profile.generation };

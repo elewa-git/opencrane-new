@@ -28,7 +28,8 @@ outcomes. Owners and admins decide open requests in Integrations. The
 [add-on API](../../docs/api/addon-requests.md) defines the saved fields and refusals.
 Connect opens that tool's personal account form. OAuth settings show the required
 scopes before leaving for provider consent. The callback returns to Connected in
-My tools; reload checks the original completion. The
+My tools; reload checks the original completion and keeps the reviewed consent link.
+A refused start lets the person review permissions and start again. The
 [personal OAuth API](../../docs/api/personal-oauth.md) defines the route contract. A chat link with
 `?serverId=<id>` can open its connections directly. The page reads the person's
 bounded profiles for that tool and its safe profile detail before a local revoke.

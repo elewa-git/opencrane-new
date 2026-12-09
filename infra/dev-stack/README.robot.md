@@ -2728,7 +2728,8 @@ requests still use the claimed slot's normal server, website, event store, secre
 store, permission service, models process and assistant computer.
 
 The journey runs at 1280 and 390 px. It checks visible scopes, the absence of the
-blocked write tool's scope, cancellation, consent, Connected after return and reload,
+blocked write tool's scope, a refused start followed by another attempt, reload
+before provider sign-in, cancellation, consent, Connected after return and reload,
 and a real local tool result in chat. The free model selects the tool and reports its
 reply. It waits for a successful models catalogue check before review and confirmed
 publication before consent. It then replays the catalogue and checks Connected at both

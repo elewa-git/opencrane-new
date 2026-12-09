@@ -35,7 +35,9 @@ function checkedConfiguration(raw: unknown) {
     const configuration = configurationSchema.parse(raw);
     const endpoints = 'revocationEndpoint' in configuration
       ? [configuration.revocationEndpoint] : [configuration.tokenEndpoint];
-    if ('redirectUri' in configuration) oauthRedirectUri(configuration.redirectUri);
+    if ('redirectUri' in configuration) {
+      oauthRedirectUri(configuration.redirectUri);
+    }
     for (const value of endpoints) {
       if (remoteEndpoint(value).href !== value) {
         throw new Error('OAuth configuration invalid');

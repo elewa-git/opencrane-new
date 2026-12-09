@@ -30,7 +30,9 @@ const demo = createDemoServer(undefined, credentials);
 const oauthRedirect = process.env['LOCAL_OAUTH_REDIRECT_URI'];
 let closeOAuth: (() => Promise<void>) | undefined;
 if (oauthRedirect) {
-  if (!credentials) throw new Error('Local OAuth needs demo accounts');
+  if (!credentials) {
+    throw new Error('Local OAuth needs demo accounts');
+  }
   const { addLocalOAuthProvider } = await import('./test/oauth-demo.ts');
   closeOAuth = await addLocalOAuthProvider(demo, { redirectUri: oauthRedirect, directory,
     accessToken: credentials.accounts[0].key });
@@ -57,7 +59,9 @@ async function fingerprint(processId: number) {
   try {
     const stat = await readFile(`/proc/${processId}/stat`, 'utf8');
     const fields = stat.slice(stat.lastIndexOf(')') + 2).split(' ');
-    if (fields[0] === 'Z') return undefined;
+    if (fields[0] === 'Z') {
+      return undefined;
+    }
     return fields[19];
   } catch {
     return undefined;
@@ -68,10 +72,14 @@ const environment = await readFile(`/proc/${pid}/environ`, 'utf8');
 const env: NodeJS.ProcessEnv = {};
 for (const field of environment.split('\0')) {
   const separator = field.indexOf('=');
-  if (separator > 0) env[field.slice(0, separator)] = field.slice(separator + 1);
+  if (separator > 0) {
+    env[field.slice(0, separator)] = field.slice(separator + 1);
+  }
 }
 env['STAGE_B_CLAIMED_ID'] = id;
-if (oauthRedirect) env['MCP_OAUTH_CONFIGURATION_FILE'] = `${directory}/models/oauth.json`;
+if (oauthRedirect) {
+  env['MCP_OAUTH_CONFIGURATION_FILE'] = `${directory}/models/oauth.json`;
+}
 assert.equal(await fingerprint(pid), started, 'Owned server process changed');
 process.kill(-pid, 'SIGTERM');
 for (let attempt = 0; await fingerprint(pid) === started; attempt++) {
@@ -110,7 +118,9 @@ try {
       } catch {
         ready = false;
       }
-      if (!ready) await delay(1000);
+      if (!ready) {
+        await delay(1000);
+      }
     }
     assert(ready, 'Injected service did not become ready');
   }

@@ -53,7 +53,9 @@ export function registerPersonalOAuthRoutes(app: FastifyInstance, config: AuthCo
     }
     try {
       const memberId = await options.feed.memberId(options.silo, config.issuerUrl, session.sub);
-      if (!memberId) throw new MemberAccessRefused('Active membership required');
+      if (!memberId) {
+        throw new MemberAccessRefused('Active membership required');
+      }
       if (!options.personalOAuth || !options.loadOAuthConfiguration) {
         reply.code(503);
         return reply.send(unavailableReply);
@@ -66,8 +68,7 @@ export function registerPersonalOAuthRoutes(app: FastifyInstance, config: AuthCo
         const handoff = await prepareHandoff(request, config, options, memberId);
         const context = { options, dependencies, loadConfiguration, handoff };
         const started = await beginPersonalOAuth(context, redirectUri);
-        const savedHandoff = { ...handoff, appendUntil: started.appendUntil };
-        saveOAuthHandoff(reply, config, savedHandoff);
+        saveOAuthHandoff(reply, config, handoff);
         const consent = { consentUrl: started.consentUrl, scopes: started.scopes };
         return reply.send(consent);
       }
@@ -79,7 +80,9 @@ export function registerPersonalOAuthRoutes(app: FastifyInstance, config: AuthCo
         return await completeCallback(context, callback, reply, config);
       }
       emptySchema.parse(request.query);
-      if (request.method === 'POST') emptySchema.parse(request.body);
+      if (request.method === 'POST') {
+        emptySchema.parse(request.body);
+      }
       if (handoff.cancelled) {
         await readActiveMember(options.store, options.binding, memberId);
         return reply.send(cancelledReply);
@@ -109,12 +112,14 @@ async function prepareHandoff(request: FastifyRequest, config: AuthConfig,
   const sessionDigest = oauthSessionDigest(request, config);
   const session = { siloId: options.silo, userId: memberId, sessionDigest, memberRevision };
   const input = { ...body, ...connection, serverId, userId: memberId, expectedSequence: 0 as const };
-  return { session, input, selectionRevision: selection.sequence, appendUntil: Date.now() + 600_000 };
+  return { session, input, selectionRevision: selection.sequence };
 }
 
 function trustedRequest(request: FastifyRequest, config: AuthConfig,
   session: { sub: string; orgId: string }) {
-  if (!isOrganisationSession(config, session)) return false;
+  if (!isOrganisationSession(config, session)) {
+    return false;
+  }
   return request.method !== 'POST' || sameOrigin(request, config);
 }
 

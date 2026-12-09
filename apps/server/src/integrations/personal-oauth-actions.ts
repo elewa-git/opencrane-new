@@ -17,9 +17,12 @@ export async function beginPersonalOAuth(context: PersonalOAuthContext, redirect
   await prepareRemote(configuration.tokenEndpoint, network, signal);
   const result = await startPersonalOAuth(options.store, options.binding, handoff.session,
     dependencies.custody, handoff.input, loadConfiguration, dependencies.db);
-  if (result.status !== 'started') throw new Error('OAuth consent unavailable');
+  if (result.status !== 'started') {
+    throw new Error('OAuth consent unavailable');
+  }
   const consent = new URL(result.consentUrl);
-  const scopes = consent.searchParams.get('scope')?.split(' ') ?? [];
+  const requestedScopes = consent.searchParams.get('scope');
+  const scopes = requestedScopes?.split(' ') ?? [];
   return { ...result, scopes };
 }
 
@@ -47,7 +50,9 @@ export async function finishPersonalOAuth(context: PersonalOAuthContext,
     saved = await confirmPersonalOAuth(store, binding, session, dependencies.custody,
       input, evidence, true, dependencies.db);
   }
-  if (saved.status !== 'saved') throw new Error('OAuth completion unknown');
+  if (saved.status !== 'saved') {
+    throw new Error('OAuth completion unknown');
+  }
   const command = { action: 'select', serverId: input.serverId, connectionId: input.connectionId,
     profileId: input.profileId, profileRevision: saved.sequence, changeRef: `${input.changeRef}-use`,
     expectedSequence: handoff.selectionRevision };
@@ -70,6 +75,7 @@ export async function personalOAuthStatus(context: PersonalOAuthContext) {
 
 export async function cancelPersonalOAuth(context: PersonalOAuthContext,
   callback: PersonalOAuthCallback) {
+  // Reuse the saved start to compare cancellation with the original consent state.
   const started = await beginPersonalOAuth(context, callback.redirectUri);
   const consent = new URL(started.consentUrl);
   const rawConfiguration = await context.loadConfiguration(context.handoff.input.serverId);
