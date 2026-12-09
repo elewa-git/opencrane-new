@@ -36,7 +36,7 @@ flowchart LR
 
 - Read new events and queue the reactions that subscribe to them.
 - Run related jobs in order, such as changes for one member. Let unrelated jobs
-  run alongside them.
+  run alongside them, with two workers per queue by default.
 - Keep queued jobs safe across restarts, so none are lost.
 - Keep dispatch working when reactions use the other database connections.
 - Keep a welcome completion's member identifier out of worker attempt logs.

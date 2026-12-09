@@ -8,7 +8,8 @@ import type { Db, Query } from "@opencrane/projections";
 import { withinAttempt } from "./attempt.ts";
 import { checkHandlers, type Handler, type HandlerAttempt } from "./registration.ts";
 
-export const handlerWorkerConcurrency = 4;
+// Keep two independent streams moving without flooding PostgreSQL with empty polls.
+export const handlerWorkerConcurrency = 2;
 
 function transactionAdapter(tx: Query) {
   return {

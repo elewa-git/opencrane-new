@@ -239,7 +239,7 @@ Fresh-install and multi-replica live qualification remain outstanding.
 ## Live workers
 
 The dispatcher sizes its jobs pool from `dispatcherHandlerNames` and the shared
-`handlerWorkerConcurrency` default: four connections per enabled handler, one for
+`handlerWorkerConcurrency` default: two connections per enabled handler, one for
 the lasting dispatcher lock and four for queue operations. Queue fetches, completion,
 maintenance and nightly schedules share the spare connections. Optional handlers
 count before startup; a refused optional setup can leave unused capacity.

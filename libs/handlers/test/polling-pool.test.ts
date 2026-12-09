@@ -34,7 +34,8 @@ async function emptyQueuesLeaveRoomForOtherQueries() {
   }
   const handlers = [registerHandler('update-members', noWork),
     registerHandler('seed-ownership', noWork), registerHandler('create-assistant', noWork)];
-  const runtime = new HandlerRuntime({ db: database, logger, silo: 'test', handlers });
+  const runtimeOptions = { db: database, logger, silo: 'test', handlers };
+  const runtime = new HandlerRuntime(runtimeOptions);
   let dispatcher: PoolClient | undefined;
   function pollsStarted() {
     return Promise.resolve(polling === handlers.length * handlerWorkerConcurrency);
@@ -47,7 +48,7 @@ async function emptyQueuesLeaveRoomForOtherQueries() {
     await until(pollsStarted);
     // Keep slow empty polls open together; unrelated queue work must still progress.
     const result = await workerDb.query('SELECT 1 AS available');
-    expect(result.rows).toEqual([{ available: 1 }]);
+    expect(result.rows[0]?.['available']).toBe(1);
   } finally {
     held.resolve();
     dispatcher?.release();
