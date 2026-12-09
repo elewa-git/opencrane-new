@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { requirePermissions } from '../src/authority.ts';
-import { privateDecisionReason } from '../src/decision-refusal.ts';
+import { decisionRefusalBody, privateDecisionReason } from '../src/decision-refusal.ts';
 
 interface PermissionCase {
   label: string;
@@ -46,3 +46,54 @@ function distinguishesModelAccess(testCase: PermissionCase) {
 }
 it.each(permissionCases)('distinguishes $label without changing refusal precedence',
   distinguishesModelAccess);
+
+interface CombinedDenialCase {
+  label: string;
+  generalIndex: number;
+  generalStatus: 'denied' | 'unavailable';
+  modelIndex: number;
+}
+
+const combinedDenialCases: CombinedDenialCase[] = [];
+const generalLabels = ['membership', 'assistant access', 'conversation access'];
+const generalStatuses = ['denied', 'unavailable'] as const;
+for (const [generalIndex, label] of generalLabels.entries()) {
+  for (const generalStatus of generalStatuses) {
+    for (const modelIndex of [3, 4]) {
+      combinedDenialCases.push({
+        label: `${label} ${generalStatus} beside model denial at ${modelIndex}`,
+        generalIndex,
+        generalStatus,
+        modelIndex,
+      });
+    }
+  }
+}
+
+function keepsModelDenialPrivate(testCase: CombinedDenialCase) {
+  const permissions: { status: 'ok' | 'unavailable'; allowed: boolean }[] = [];
+  for (let index = 0; index < 5; index++) {
+    const permission = { status: 'ok' as const, allowed: true };
+    permissions.push(permission);
+  }
+  permissions[testCase.generalIndex] = {
+    status: testCase.generalStatus === 'unavailable' ? 'unavailable' : 'ok',
+    allowed: false,
+  };
+  permissions[testCase.modelIndex] = { status: 'ok', allowed: false };
+  let refusal: unknown;
+  try {
+    requirePermissions(permissions, 'model');
+  } catch (error) {
+    refusal = error;
+  }
+  expect(refusal).toBeInstanceOf(Error);
+  const body = decisionRefusalBody(refusal, 'request');
+  expect.soft(body).toEqual({
+    requestId: 'request',
+    error: 'Request refused or decision service unavailable',
+  });
+  expect.soft(privateDecisionReason(refusal)).toBe('current_authority_refused');
+}
+
+it.each(combinedDenialCases)('keeps model access private when $label', keepsModelDenialPrivate);

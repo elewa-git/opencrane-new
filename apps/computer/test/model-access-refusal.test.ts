@@ -2,7 +2,7 @@ import { once } from 'node:events';
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
 import { proxy } from '../src/proxy.ts';
 import { proxyControl } from '../src/proxy-control.ts';
 
@@ -12,6 +12,7 @@ interface RefusalCase {
   marker?: string;
   body: string;
   expected?: string;
+  parseFailure?: boolean;
 }
 const refusalBody = JSON.stringify({ reason: 'model_access_refused' });
 const cases: RefusalCase[] = [
@@ -21,13 +22,14 @@ const cases: RefusalCase[] = [
   { label: 'unavailable gateway', status: 503, marker: 'refused', body: refusalBody },
   { label: 'another refusal', status: 403, marker: 'refused',
     body: '{"reason":"membership_refused"}' },
-  { label: 'unreadable refusal', status: 403, marker: 'refused', body: 'not JSON' },
+  { label: 'unreadable refusal', status: 403, marker: 'refused', body: 'PRIVATE_REFUSAL_PAYLOAD is not JSON', parseFailure: true },
   { label: 'oversized refusal', status: 403, marker: 'refused',
     body: JSON.stringify({ reason: 'model_access_refused', extra: 'x'.repeat(5000) }) },
 ];
 
 async function keepsTypedRefusal(testCase: RefusalCase) {
   const directory = mkdtempSync(`${tmpdir()}/model-refusal-`);
+  const stderr = vi.spyOn(process.stderr, 'write');
   let requests = 0;
   function receive(incoming: IncomingMessage, response: ServerResponse) {
     requests++;
@@ -58,9 +60,23 @@ async function keepsTypedRefusal(testCase: RefusalCase) {
     expect(local.modelRefusal('turn')).toBe(testCase.expected);
     expect(local.modelRefusal('another-turn')).toBeUndefined();
     expect(requests).toBe(1);
+    if (testCase.parseFailure) {
+      const diagnostic = {
+        level: 'warn',
+        operation: 'computer.model_refusal.parse',
+        err: { name: 'SyntaxError' },
+      };
+      expect(stderr.mock.calls).toEqual([[`${JSON.stringify(diagnostic)}\n`]]);
+      const recorded = JSON.stringify(stderr.mock.calls);
+      expect(recorded).not.toContain(testCase.body);
+      expect(recorded).not.toContain('PRIVATE_REFUSAL_PAYLOAD');
+    } else {
+      expect(stderr).not.toHaveBeenCalled();
+    }
     await proxyControl('/drop', grant, options.controlSocket);
     expect(local.modelRefusal('turn')).toBeUndefined();
   } finally {
+    stderr.mockRestore();
     await local.close();
     gateway.closeAllConnections();
     const closed = once(gateway, 'close');
