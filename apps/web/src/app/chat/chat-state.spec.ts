@@ -529,3 +529,19 @@ function explainsTheModelOutputLimit() {
 }
 
 it('explains the model response length limit in a saved failed turn', explainsTheModelOutputLimit);
+
+function explainsRemovedModelAccess() {
+  const rows: ChatRow[] = [
+    { id: 'request', position: 1, type: 'message.posted', time: '2026-12-09T00:00:00Z',
+      data: { authorId: 'me', text: 'Hello' } },
+    { id: 'failed', position: 2, type: 'agent.turn_failed', time: '2026-12-09T00:00:01Z',
+      data: { turnId: 'request', reason: 'model_access_refused' } },
+  ];
+  const turns = transcript(rows, 'me');
+  const turn = turns.at(-1)!;
+  expect(turn.state).toBe('failed');
+  expect(turn.tools).toEqual([]);
+  expect(turnOutcome(turn)).toBe('You no longer have access to this model. Ask an admin.');
+}
+it('explains removed model access in the saved chat without a generic failure line',
+  explainsRemovedModelAccess);

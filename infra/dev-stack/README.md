@@ -45,6 +45,7 @@ flowchart LR
 - Apply safe background subscription changes while services are stopped.
 - Run browser journeys for chat links, files and viewing, and keep screenshots and measurements.
   The free file-sharing example creates a slide deck and checks sharing a file on request.
+- Check model grants through the admin screens, a member's reply and the refusal after removal.
 - Check the claimed stack and protected target before private memory collection.
 - Check package hosts and require the free stand-in for fleet tasks. Record any explicit
   local host-risk exception. Back up before operator updates, return failed updates to the

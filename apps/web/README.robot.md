@@ -109,6 +109,8 @@ Personal and shared-assistant sessions derive turn outcomes in `chat-state.ts`.
 The conversation feed keeps `agent.turn_stop_requested` followed by the bridge's
 `agent.turn_failed` report. A saved Stop request only gives a stopped outcome when
 the failure reason is `stop_interrupted`, or `bridge_interrupted` from an older bridge.
+`model_access_refused` shows “You no longer have access to this model. Ask an admin.”
+as the turn outcome, live and after reload. It shows no generic “Reply failed” activity.
 `model_output_limit` shows a plain explanation of the model response length limit.
 The page suggests asking for a smaller reply. It does not show raw provider errors.
 `model_error`, `model_output_limit`, `restricted_tool_refused` and `bridge_restarted` keep their failure

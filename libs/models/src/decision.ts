@@ -6,7 +6,7 @@ import { decisionContext, decisionIdentity, digestContext, type DecisionIdentity
 import { personalToolAccess, toolAccessWithinDeadline } from './tool-authority.ts';
 import { createLogger, type Logger } from '@opencrane/observability';
 import { prepareRoutineDispatch, RoutineDispatchRefused } from './routine-dispatch.ts';
-import { privateDecisionReason, decisionError, respondDecisionUnavailable } from './decision-refusal.ts';
+import { privateDecisionReason, decisionRefusalBody, respondDecisionUnavailable } from './decision-refusal.ts';
 import { prepareMemoryDecision, memoryAccessStarted } from './memory-prepare-request.ts';
 import { requestSchema } from './model-request.ts';
 import type { EgressRelayRegistry } from './egress-relay.ts';
@@ -38,7 +38,7 @@ import { mcpPolicy, parseMcpCall, requireMcpThread } from './mcp.ts';
 import { preparePersonalCall, type PersonalToolContext } from './personal-tool-context.ts';
 import type { toolCredentialReleaseSchema } from '@opencrane/events';
 import type { z as Zod } from 'zod';
-import { MemoryToolRefused, prepareMemoryContext, prepareMemorySend } from './memory-context.ts';
+import { prepareMemoryContext, prepareMemorySend } from './memory-context.ts';
 import { randomUUID } from 'node:crypto';
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import { once } from 'node:events';
@@ -383,10 +383,7 @@ export async function startDecision(
       if (respondDecisionUnavailable(res, error, requestId)) return;
       res.setHeader('x-opencrane-decision', 'refused');
       res.writeHead(capped ? 402 : 403);
-      const refusal = error instanceof MemoryToolRefused &&
-        error.message === 'memory_tool_configuration'
-        ? { status: 'refused', reason: error.message }
-        : { requestId, error: decisionError(error) };
+      const refusal = decisionRefusalBody(error, requestId);
       res.end(JSON.stringify(refusal));
     });
   });

@@ -1,6 +1,8 @@
 import type { ClientRequest, ServerResponse } from 'node:http';
+import { modelRefusals } from './model-refusals.ts';
 
 export function proxyRequests() {
+  const refusals = modelRefusals();
   const active = new Map<string, Set<() => void>>();
 
   function track(turnId: string, outgoing: ClientRequest, response: ServerResponse) {
@@ -23,8 +25,9 @@ export function proxyRequests() {
   function drop(turnId: string) {
     const requests = active.get(turnId);
     active.delete(turnId);
+    refusals.drop(turnId);
     for (const abort of requests ?? []) abort();
   }
 
-  return { track, drop };
+  return { track, drop, forward: refusals.forward, modelRefusal: refusals.reason };
 }

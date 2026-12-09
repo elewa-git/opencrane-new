@@ -3,7 +3,7 @@ import { natsFixture } from '@opencrane/event-store/testing';
 import { chatCommand, chatHistory } from '../src/chat/commands.ts';
 import { recordReport } from '../src/chat/reports.ts';
 
-async function recordsTheModelOutputLimit() {
+async function recordsModelFailure(reason: string) {
   const nats = await natsFixture();
   try {
     const person = { silo: 'test', memberId: 'alice' };
@@ -13,12 +13,12 @@ async function recordsTheModelOutputLimit() {
     await chatCommand(nats.store, person, message);
     const context = { silo: 'test', computerId: 'computer', assistantId: 'assistant' };
     const report = { sequence: 1, conversationId: 'chat', turnId: 'message',
-      assistantId: 'assistant', type: 'agent.turn_failed', reason: 'model_output_limit' };
+      assistantId: 'assistant', type: 'agent.turn_failed', reason };
     expect(await recordReport(nats.store, context, report)).toBe('recorded');
     expect(await recordReport(nats.store, context, report)).toBe('duplicate');
     const rows = await chatHistory(nats.store, 'test', 'chat');
     expect(rows.at(-1)?.event).toMatchObject({ type: 'agent.turn_failed',
-      data: { conversationId: 'chat', turnId: 'message', reason: 'model_output_limit' } });
+      data: { conversationId: 'chat', turnId: 'message', reason } });
     const unsafeReport = { ...report, sequence: 2, error: 'Private provider error text' };
     await expect(recordReport(nats.store, context, unsafeReport)).rejects.toThrow();
   } finally {
@@ -26,5 +26,5 @@ async function recordsTheModelOutputLimit() {
   }
 }
 
-it('records and replays the model output limit without accepting raw errors',
-  recordsTheModelOutputLimit);
+it.each(['model_output_limit', 'model_access_refused'])(
+  'records and replays %s without accepting raw errors', recordsModelFailure);

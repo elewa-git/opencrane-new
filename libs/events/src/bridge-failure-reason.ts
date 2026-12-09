@@ -1,6 +1,6 @@
 export const turnFailureReasons = [
   'restricted_tool_refused', 'stop_interrupted',
-  'model_error', 'model_output_limit', 'bridge_restarted',
+  'model_error', 'model_output_limit', 'model_access_refused', 'bridge_restarted',
 ] as const;
 
 export type BridgeFailureReason = (typeof turnFailureReasons)[number]

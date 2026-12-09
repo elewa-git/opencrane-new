@@ -24,7 +24,7 @@ flowchart LR
   server["apps/server<br/>back end"] -.->|personal choices and approvals| models["libs/models<br/>AI access and spending"]
   ops["apps/ops<br/>background workers"] -.-> models
   computer["apps/computer<br/>assistant computers"] -.-> models
-  models <-->|AI, tool and web checks| gateway["agentgateway<br/>AI gateway"]
+  models <-->|AI, tool and web checks and refusals| gateway["agentgateway<br/>AI gateway"]
   models -.-> auth["libs/auth and libs/authz<br/>passes and permissions"]
   models -.->|saves provider choices, tool rules and personal Memory grants| store["libs/event-store<br/>saved event log"]
   models -.->|reads spending and decision records| projections["libs/projections<br/>read tables"]
@@ -36,6 +36,7 @@ flowchart LR
   An admin can set the default once the connection is reachable and a model has answered.
 - Check that the connection is still ready before pausing new model calls.
 - Check current membership, grants and permissions before allowing calls.
+  Identify a refused model grant so the chat can explain lost access.
 - Check supervised web requests against the organisation’s optional domain list,
   including personal chats with Memory on. Save each connection in Activity.
 - Keep spending limits and prices as integer euro cents.

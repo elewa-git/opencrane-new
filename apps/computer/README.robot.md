@@ -61,8 +61,13 @@ in the failed turn’s `error.message`. The runner recognises that exact message
 and reports `model_output_limit`. It records a structured log with the turn id
 and the short reason. The journal and server share the allowed reason checks
 from `@opencrane/events/bridge-failure-reason`. Raw error text is never reported
-or logged. Other native errors keep `model_error`; Stop and tool refusals keep
-their existing priority. The proxy’s 2,000-token response limit is unchanged.
+or logged. The proxy keeps `model_access_refused` only from a marked gateway
+HTTP 403 response. It reads at most 4,096 bytes to recognise the reason and
+forwards the original response unchanged. A marked response that cannot be parsed
+keeps its generic failure and logs only the parse error type, without response text.
+It keeps the reason for that turn until access is dropped. The runner saves this reason even if Codex reports a generic
+failure or completion. Other native errors keep `model_error`; Stop and tool
+refusals keep their existing priority. No model request is repeated or replaced. The proxy’s 2,000-token response limit is unchanged.
 
 The private loader and proxy can list and call Recall, Remember, Correct and Forget
 on the admitted personal thread. Each session keeps its own catalogue and caller.
@@ -631,14 +636,17 @@ accepts 384/384 packages. ONNX Runtime is retained: its wheel contains no
 Intel MKL component. The two unlicensed lxml Schematron extraction stylesheets
 are removed. Both decisions require reviewed, exact installed-file evidence.
 
-The current image build and publication results are in the
-[private-turn check record](../../docs/process/p4-14-private-turns-evidence.md).
-The older image receipt below describes the earlier memory-free release.
+The current image build, source contents and licence checks are in
+[evidence.json](evidence.json). The
+[earlier private-turn check record](../../docs/process/p4-14-private-turns-evidence.md)
+names the image used for those checks.
 The worker delivers a short-lived computer credential through authenticated Pod exec.
 The root-only installer saves its SHA-256 hash and expiry on the memory volume. The existing private
 proxy control socket accepts per-thread grants. Model requests have a 2,000-token
-output ceiling, including reasoning and tool-call syntax. The OS layer is unchanged from the P2-1 [licence and image evidence](evidence.json); that receipt
-names the earlier image. The lifecycle k3d test checks delivery on the current digest. P2-3 adds the reviewed MIT `ws` package for the bridge channel.
+output ceiling, including reasoning and tool-call syntax. The
+[licence inventory](licences.json) lists the reviewed application and operating-system
+components. The lifecycle test records its own image digest. The bridge channel
+uses the reviewed MIT `ws` package.
 
 ## Build and check
 
@@ -982,7 +990,7 @@ browser, document and network checks. No paid calls or
 running dev-stack changes are involved. An externally killed runner may require
 `kubectl delete namespace p21-computer`.
 
-See [evidence.json](evidence.json) for exact results, digest, size and latency.
+See [evidence.json](evidence.json) for the current image, source hashes and completed checks.
 NOT RUN: fresh silo, paid model, product bridge/chat/upload, full product recovery
 journey, encrypted storage/cloud/CSI, live viewer/takeover, long-lived capability
 renewal, clean-host rebuild and independent review (explicitly excluded).

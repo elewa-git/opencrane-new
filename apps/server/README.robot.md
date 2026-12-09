@@ -49,7 +49,8 @@ environment when a test needs to check the computer’s own secret values.
 
 Turn failure reports use the shared reasons in
 `@opencrane/events/bridge-failure-reason`. The server saves `model_output_limit`
-when Codex reaches its response length limit. Older `bridge_interrupted` reports
+when Codex reaches its response length limit. It saves `model_access_refused`
+when the computer reports a refused model grant. Older `bridge_interrupted` reports
 remain readable. Reports cannot carry raw native errors.
 `test/turn-failure-report.test.ts` checks recording, duplicate reports and history.
 

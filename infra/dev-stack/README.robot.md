@@ -2691,6 +2691,17 @@ The disposable ownership fixture lasts until stack teardown. Always run
 Screenshots mask email text and credential inputs. The
 [receipt](../../docs/process/work-pilot-1045-s1/journey.md) records the run and pictures.
 
+## Model access journey
+
+After a fresh secondary start, run
+`nice -n 10 node --experimental-strip-types infra/dev-stack/model-access-journey.ts`
+with the claimed `DEV_STACK_ID`. The runner checks ownership and requires the free
+stand-in provider. It signs in through Zitadel in separate admin and member browsers.
+At 1280 and 390 px, the admin grants the chat model, the member sends a message,
+and the saved turn must name that model. The admin removes the grant and the member
+must see a refusal. Screenshots go directly into the repository receipt folder.
+The runner makes no real provider calls. Always stop the claimed stack afterwards.
+
 ## Folders
 
 | Folder | What it does |
