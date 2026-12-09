@@ -350,3 +350,33 @@ it.each([
   ['codex-turn', false], ['codex-turn', true], ['other-turn', false], ['other-turn', true],
 ] as const)('retains only matched native completion evidence for %s, artifacts=%s',
   nativeCompletionEvidence);
+
+async function preservesModelAccessRefusal(status: string) {
+  const test = modelFixture('gpt-6-luna');
+  function modelRefusal(turnId: string) {
+    expect(turnId).toBe('turn');
+    return 'model_access_refused' as const;
+  }
+  Object.assign(test.driver, { modelRefusal });
+  try {
+    await test.runner.start(test.input);
+    test.runner.complete({ method: 'turn/completed', params: {
+      threadId: 'thread', turn: { id: 'codex-turn', status,
+        error: { message: 'Private native error' } },
+    } });
+    expect(test.reports.at(-1)).toMatchObject({
+      type: 'agent.turn_failed', reason: 'model_access_refused',
+    });
+    expect(test.calls).toHaveLength(1);
+    expect(test.grants).toHaveLength(1);
+    const restored = reportJournal(test.driver);
+    restored.load();
+    expect(restored.reports.at(-1)?.reason).toBe('model_access_refused');
+    expect(JSON.stringify(restored.reports)).not.toContain('Private native error');
+  } finally {
+    test.finish();
+  }
+}
+it.each(['failed', 'completed'])(
+  'keeps a gateway model access refusal after native %s without another call',
+  preservesModelAccessRefusal);

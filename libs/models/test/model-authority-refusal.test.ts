@@ -1,0 +1,48 @@
+import { expect, it } from 'vitest';
+import { requirePermissions } from '../src/authority.ts';
+import { privateDecisionReason } from '../src/decision-refusal.ts';
+
+interface PermissionCase {
+  label: string;
+  resourceType: string;
+  deniedIndex?: number;
+  unavailableIndex?: number;
+  reason: string;
+}
+const permissionCases: PermissionCase[] = [
+  { label: 'member model grant removed', resourceType: 'model', deniedIndex: 3,
+    reason: 'model_access_refused' },
+  { label: 'assistant model grant removed', resourceType: 'model', deniedIndex: 4,
+    reason: 'model_access_refused' },
+  { label: 'membership removed', resourceType: 'model', deniedIndex: 0,
+    reason: 'current_authority_refused' },
+  { label: 'assistant access removed', resourceType: 'model', deniedIndex: 1,
+    reason: 'current_authority_refused' },
+  { label: 'conversation access removed', resourceType: 'model', deniedIndex: 2,
+    reason: 'current_authority_refused' },
+  { label: 'tool grant removed', resourceType: 'mcp_server', deniedIndex: 3,
+    reason: 'current_authority_refused' },
+  { label: 'model permission unavailable', resourceType: 'model', unavailableIndex: 3,
+    reason: 'iam_unavailable' },
+  { label: 'confirmed refusal beside unavailable check', resourceType: 'model',
+    deniedIndex: 3, unavailableIndex: 4, reason: 'model_access_refused' },
+];
+
+function distinguishesModelAccess(testCase: PermissionCase) {
+  const permissions: { status: 'ok' | 'unavailable'; allowed: boolean }[] = [];
+  for (let index = 0; index < 5; index++) {
+    const unavailable = index === testCase.unavailableIndex;
+    const denied = index === testCase.deniedIndex;
+    permissions.push({ status: unavailable ? 'unavailable' : 'ok', allowed: !denied });
+  }
+  let refusal: unknown;
+  try {
+    requirePermissions(permissions, testCase.resourceType);
+  } catch (error) {
+    refusal = error;
+  }
+  expect(refusal).toBeInstanceOf(Error);
+  expect(privateDecisionReason(refusal)).toBe(testCase.reason);
+}
+it.each(permissionCases)('distinguishes $label without changing refusal precedence',
+  distinguishesModelAccess);
