@@ -13,6 +13,7 @@ import { memoryClock } from './support/memory-clock.ts';
 import { testAuthConfig } from './support/test-auth-config.ts';
 import { readChatFacts } from '../src/chat/chat-summary.ts';
 import * as refusalLog from '../src/memory/initial-refusal.ts';
+import * as memoryContext from '../../../libs/models/src/memory-context.ts';
 
 async function filesystem() {
   return { ...await vi.importActual<typeof import('node:fs')>('node:fs') };
@@ -118,6 +119,38 @@ async function remembersWithoutRepeatedPolicyHistory() {
 }
 it('keeps one checked policy history throughout the original Remember access check',
   remembersWithoutRepeatedPolicyHistory, 120_000);
+
+async function confirmsSavedRememberBeforeExpiry() {
+  const test = await recallBackend(true, true);
+  await test.start();
+  const clock = memoryClock();
+  const recalled = page.parse(await test.native.recall(threadId, { scopeId }));
+  const args = personalRememberArguments(recalled.result.structuredContent.recallProof,
+    'remember-final-confirmation');
+  const readRights = memoryContext.memoryRights;
+  async function measuredRights(...parameters: Parameters<typeof readRights>) {
+    const rights = await readRights(...parameters);
+    if (parameters[3].input?.operation !== 'remember') return rights;
+    const remaining = parameters[4] - performance.now();
+    const admissionCost = Math.ceil(remaining * 0.6);
+    const confirmationCost = Math.ceil(remaining * 0.085);
+    // Model the measured work while keeping the original signed deadline.
+    clock.advance(admissionCost);
+    async function confirm() {
+      clock.advance(confirmationCost);
+      return rights.confirm();
+    }
+    return { ...rights, confirm };
+  }
+  const checks = vi.spyOn(memoryContext, 'memoryRights');
+  checks.mockImplementation(measuredRights);
+  const response = await test.native.call(threadId, 'remember', args);
+  await test.setup.runner.run(test.projection);
+  expect(await memoryScreenFacts(test)).toContain(args.text);
+  expect(response).toMatchObject({ result: { structuredContent: { outcome: 'saved', scopeId } } });
+}
+it('returns the saved Remember receipt within the original window after checking the final turn',
+  confirmsSavedRememberBeforeExpiry, 120_000);
 
 async function remembersAfterEarlierRecallTurn(activity: 'report' | 'stop') {
   const test = await recallBackend(true, true);

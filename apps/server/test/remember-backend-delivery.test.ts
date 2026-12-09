@@ -255,7 +255,7 @@ it.each(['stop', 'replacement'] as const)(
   'saves no Remember when %s is saved before the final append check',
   refusesWithdrawalAtAppend, 120_000);
 
-async function withdrawsBeforeRelease(reason: 'key readiness' | 'reference') {
+async function withdrawsBeforeRelease(reason: 'key readiness' | 'reference' | 'stop') {
   const test = await rememberFixture();
   const args = await rememberInput(test);
   const append = test.setup.nats.store.append.bind(test.setup.nats.store);
@@ -264,10 +264,12 @@ async function withdrawsBeforeRelease(reason: 'key readiness' | 'reference') {
     if (memoryWrittenEventSchema.safeParse(command.event).success) {
       if (reason === 'key readiness') {
         chmodSync(test.memory.keyDirectory, 0o755);
-      } else {
+      } else if (reason === 'reference') {
         const data = { schemaVersion: 1, scopeId, scopeKind: 'person', ownerId: 'alice',
           memoryId: 'garden', expectedRevision: 1, revision: 2 };
         await test.setup.append(`scope-${scopeId}`, 'memory.forgotten', data);
+      } else {
+        await saveWithdrawal(test, 'stop');
       }
     }
     return saved;
@@ -284,7 +286,7 @@ async function withdrawsBeforeRelease(reason: 'key readiness' | 'reference') {
   const expectedStatus = { outcome: 'saved' };
   expect(status).toMatchObject(expectedStatus);
 }
-it.each(['key readiness', 'reference'] as const)(
+it.each(['key readiness', 'reference', 'stop'] as const)(
   'withholds the Remember receipt if %s changes while saving', withdrawsBeforeRelease, 120_000);
 
 async function isolatesRememberSessions() {
