@@ -14,7 +14,7 @@ import { checkRecallProof, recallProof } from './recall-proof.ts';
 import { memoryPreparations } from './preparation.ts';
 import { confirmAgentLineage, checkAgentChange } from './agent-lineage.ts';
 import { readRecallContext, recordRecall } from './recall-delivery.ts';
-import { logMemoryToolRefusal } from './initial-refusal.ts';
+import { logMemoryToolRefusal, measureMemoryOperation } from './initial-refusal.ts';
 
 const cache = { resultType: 'complete', ttlMs: 0, cacheScope: 'private' };
 const toolList = { ...cache, tools: [recallTool] };
@@ -72,8 +72,11 @@ export function registerMemoryMcp(app: FastifyInstance, config: AuthConfig,
     const readiness = personalWrite ? await personalMemoryReadiness(options!.keyDirectory) : undefined;
     const memory = prepared?.operation === 'remember' ? prepared.memory : undefined;
     const rows = prepared?.operation === 'remember' ? prepared.rows : undefined;
-    const rights = await memoryRights(options!.store, options!.binding, context, parsed,
-      deadline, undefined, prepared?.access);
+    async function checkRights() {
+      return memoryRights(options!.store, options!.binding, context, parsed,
+        deadline, undefined, prepared?.access);
+    }
+    const rights = await measureMemoryOperation('signed_write_check', checkRights);
     if (context.dispatch.schemaDigest !== rights.policy.schemaDigest ||
         context.dispatch.policyRevision !== rights.policy.policy.policyRevision) {
       throw new Error('Memory catalogue changed');
@@ -126,13 +129,16 @@ export function registerMemoryMcp(app: FastifyInstance, config: AuthConfig,
         await writeAuthority();
       }
       const fresh = Object.assign(confirmAccess, writeAuthority);
+      async function confirmMemory() {
+        await memory!.confirm(fresh);
+      }
       async function confirm() {
         readiness?.confirm();
         if (memory) {
-          await memory.confirm(fresh);
+          await measureMemoryOperation('loaded_dependencies', confirmMemory);
         }
         // Finish reference reads before the full turn, computer and access confirmation.
-        await confirmLineage();
+        await measureMemoryOperation('lineage_confirmation', confirmLineage);
         readiness?.confirm();
       }
       const agent = { deadline: writeAuthority.deadline,
@@ -140,7 +146,10 @@ export function registerMemoryMcp(app: FastifyInstance, config: AuthConfig,
         requestId: context.requestId, confirm, checkAccess: rights.confirm,
         ...(rows ? { scopeRows: rows } : {}) };
       const { operation: _operation, scopeId: _scopeId, recallProof: _proof, ...command } = input;
-      const receipt = await remember(options!, context.requester, rights.scope, command, agent);
+      async function saveRemember() {
+        return remember(options!, context.requester, rights.scope, command, agent);
+      }
+      const receipt = await measureMemoryOperation('save_command', saveRemember);
       await confirm();
       result = { content: [], structuredContent: receipt };
     }

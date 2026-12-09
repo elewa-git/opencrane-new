@@ -20,6 +20,7 @@ import { commandJournal } from './journal.ts';
 import { commandReference, commandHistory } from './command-history.ts';
 import { changeReceipt } from './forget.ts';
 import { acquireMemoryWrite } from './admission.ts';
+import { measureMemoryOperation } from './initial-refusal.ts';
 
 const fields = memoryWrittenDataSchema.pick({ kind: true, pinned: true, expiresAt: true,
   sources: true, dependsOn: true });
@@ -169,7 +170,10 @@ export async function remember(options: MemoryOptions, requester: string, scope:
   const release = await acquireMemoryWrite(options.silo, requester, scope.scopeId);
   try {
     await fresh();
-    return await options.db.lock(`memory-command:${reference}`, execute, { timeoutMs: 100 });
+    async function lockWrite() {
+      return options.db.lock!(`memory-command:${reference}`, execute, { timeoutMs: 100 });
+    }
+    return await measureMemoryOperation('write_lock', lockWrite);
   } finally {
     release();
   }
@@ -183,8 +187,11 @@ async function rememberLocked(options: MemoryOptions, requester: string, scope: 
   const journal = commandJournal(options.keyDirectory!, reference);
   // Read only changes since the earlier history, and release the database client promptly
   // if NATS is slow. Full scope replay must not occupy the shared connection pool.
-  const state = await commandHistory(options, scope.scopeId, requester, input.commandId,
-    performance.now() + 100, rows, principalKind);
+  async function readHistory() {
+    return commandHistory(options, scope.scopeId, requester, input.commandId,
+      performance.now() + 100, rows, principalKind);
+  }
+  const state = await measureMemoryOperation('command_history', readHistory);
   if (state.original) {
     journal.remove();
     return originalReceipt(state.original, keys, input, state.rows, audience);
@@ -251,7 +258,10 @@ async function appendPrepared(options: MemoryOptions, input: Input,
       ...(agent ? { checkAccess: agent.checkAccess } : {}) };
     let result;
     try {
-      result = await options.store.append(command);
+      async function append() {
+        return options.store.append(command);
+      }
+      result = await measureMemoryOperation('append', append);
     } catch {
       return { outcome: 'unknown', memoryId: reference };
     }

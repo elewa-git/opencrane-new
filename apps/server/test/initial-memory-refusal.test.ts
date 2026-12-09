@@ -89,8 +89,8 @@ async function measuresFailedOperation() {
   clock.mockReturnValueOnce(100).mockReturnValueOnce(175);
   const failure = new Error('Private fact and token: do not log');
   Object.assign(failure, { token: 'private-token' });
-  async function fail() {
-    throw failure;
+  function fail() {
+    return Promise.reject(failure);
   }
   try {
     await expect(measureMemoryOperation('loaded_dependencies', fail)).rejects.toBe(failure);
