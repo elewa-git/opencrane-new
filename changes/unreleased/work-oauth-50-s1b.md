@@ -3,3 +3,4 @@ in My tools and use its tools in chat. My tools shows the required permissions
 before sign-in and checks the original completion after a reload. Cancelled consent
 connects nothing. A local test provider supports this journey without a real account.
 Refresh, reconnection and company OAuth remain separate work.
+Signed-in non-members receive the usual access refusal even when OAuth is not configured.

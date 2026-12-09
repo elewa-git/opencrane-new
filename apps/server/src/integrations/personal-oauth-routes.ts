@@ -43,7 +43,7 @@ export function registerPersonalOAuthRoutes(app: FastifyInstance, config: AuthCo
       reply.code(403);
       return reply.send(refusedReply);
     }
-    if (!options?.personalOAuth || !options.loadOAuthConfiguration) {
+    if (!options) {
       reply.code(503);
       return reply.send(unavailableReply);
     }
@@ -54,6 +54,10 @@ export function registerPersonalOAuthRoutes(app: FastifyInstance, config: AuthCo
     try {
       const memberId = await options.feed.memberId(options.silo, config.issuerUrl, session.sub);
       if (!memberId) throw new MemberAccessRefused('Active membership required');
+      if (!options.personalOAuth || !options.loadOAuthConfiguration) {
+        reply.code(503);
+        return reply.send(unavailableReply);
+      }
       const dependencies = options.personalOAuth;
       const loadConfiguration = options.loadOAuthConfiguration;
       const identity = { siloId: options.silo, userId: memberId };

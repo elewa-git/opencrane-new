@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import { homedir } from 'node:os';
+import { execFile } from 'node:child_process';
+import { promisify } from 'node:util';
 import { chromium, type Page, type Route } from 'playwright';
 import { z } from 'zod';
 import { grantStream } from '@opencrane/authz';
@@ -34,6 +36,7 @@ const browser = await chromium.launch({ headless: true });
 const users = await testUsers();
 const locator = 'https://mcp.example.test/';
 const steps: string[] = [];
+const connectedPages: { page: Page; width: number }[] = [];
 let serverId = '';
 
 async function signIn(role: 'owner' | 'member', width: number) {
@@ -155,6 +158,19 @@ async function chat(page: Page, width: number) {
   await screenshot(page, 'chat-tool', width);
   steps.push(`${width}px: sent a chat request and received the local tool's quote.`);
 }
+async function checkReplay() {
+  const execute = promisify(execFile);
+  const environment = { ...process.env, ...await readEnv('projection') };
+  await execute('npm', ['run', 'replay', '--', 'mcp-catalogue', '--verify'], {
+    cwd: root, env: environment,
+  });
+  for (const { page, width } of connectedPages) {
+    await page.goto(`${origin}/account/tools?serverId=${serverId}`);
+    await page.getByText('Connected', { exact: true }).waitFor();
+    await screenshot(page, 'replayed-connection', width);
+    steps.push(`${width}px: the connection stayed Connected after catalogue replay.`);
+  }
+}
 try {
   const owner = await signIn('owner', 1280);
   await setupTools(owner);
@@ -178,12 +194,14 @@ try {
     try {
       await connect(page, width);
       await chat(page, width);
+      connectedPages.push({ page, width });
       console.log(`PASS personal OAuth consent and chat at ${width}px`);
     } catch (error) {
       await screenshot(page, 'failed', width);
       throw error;
     }
   }
+  await checkReplay();
   await writeFile(`${output}/results.json`, JSON.stringify({ verdict: 'PASS', steps }, null, 2));
   console.log('PASS personal OAuth browser journey at 1280px and 390px');
 } finally {
