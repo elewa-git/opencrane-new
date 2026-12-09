@@ -1,3 +1,5 @@
+import { conversationParticipation } from '@opencrane/models';
+import { adminGroupCloseAccess } from './group-close-access.ts';
 import { serverEvent } from '@opencrane/event-store';
 import { z } from 'zod';
 import { memberAuthorisation } from '@opencrane/authz';
@@ -21,7 +23,16 @@ export function savedCloseMatches(row: NonNullable<Awaited<ReturnType<typeof rea
     data.success && data.data.conversationId === conversationId &&
     data.data.closedBy === memberId;
 }
-async function closeAccess(options: ChatOptions, memberId: string, conversationId: string) {
+async function closeAccess(options: ChatOptions, memberId: string, conversationId: string,
+  creation: Awaited<ReturnType<typeof readChatCommandFacts>>['created']) {
+  if (!creation) {
+    throw new ChatRefused('Conversation refused');
+  }
+  const { created } = conversationParticipation(creation);
+  // Allow this close without granting permission to read the group's content.
+  if (created.mode === 'group' && created.createdBy !== memberId) {
+    return adminGroupCloseAccess(options, memberId, created.createdBy);
+  }
   const fresh = await writeChatAccess(options, { memberId, conversationId });
   if (fresh.mode === 'group' || fresh.contextKind === 'shared_child') {
     if (fresh.createdBy !== memberId) throw new ChatRefused('Creator required');
@@ -61,7 +72,7 @@ export async function closeCommand(options: ChatOptions, memberId: string,
         throw new ChatConflict('Close id reused');
       }
     }
-    const deadline = await closeAccess(options, memberId, conversationId);
+    const deadline = await closeAccess(options, memberId, conversationId, facts.created);
     if (saved) return { status: 'appended' as const, sequence: saved.sequence };
     if (facts.firstClose) {
       return { status: 'appended' as const, sequence: facts.firstClose.sequence };

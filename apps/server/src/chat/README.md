@@ -136,7 +136,7 @@ The context builder for an existing usable shared child includes completed excha
 
 Members can review a completed child answer, a saved reply from a running turn or their own interim update before sharing text to the parent. The entry credits the publisher. Files are unavailable. Failure or lost output before saving the parent entry invalidates the review; unrelated child messages do not. Sharing text here is separate from publishing tool-server settings in [integrations](../integrations/README.md).
 
-**Closed chats.** An authorised person can close a chat for everyone in it. The first saved close wins, and a lost reply can be checked using the same request id. Saved closure refuses new passes and rebuilt context. Displayed assistant output stays as it was at closure: later reports, decisions, tool sends, child publications and agent or system posts remain saved but hidden. Human posts remain visible, and the list keeps showing Closed. Waiting inputs receive saved failures; admitted work receives a stop request while its original computer is ready. Cleanup checks large chats over several passes, repairs missing computer-turn endings and finishes when all work has settled. It survives restarts and older close records without waking a suspended computer or resending input. A delayed shared start after cleanup is refused, but its matching failure report can finish saving. Output still needs an admitted start. Acknowledging delayed reports keeps other chats on the same connection working.
+**Closed chats.** An authorised person can close a chat for everyone in it. An Owner or Admin can also close a group chat after its creator is removed from the installation. This grants no access to its messages or files. The first saved close wins, and a lost reply can be checked using the same request id. Saved closure refuses new passes and rebuilt context. Displayed assistant output stays as it was at closure: later reports, decisions, tool sends, child publications and agent or system posts remain saved but hidden. Human posts remain visible, and the list keeps showing Closed. Waiting inputs receive saved failures; admitted work receives a stop request while its original computer is ready. Cleanup checks large chats over several passes, repairs missing computer-turn endings and finishes when all work has settled. It survives restarts and older close records without waking a suspended computer or resending input. A delayed shared start after cleanup is refused, but its matching failure report can finish saving. Output still needs an admitted start. Acknowledging delayed reports keeps other chats on the same connection working.
 
 The server renews computer passes through authenticated Kubernetes management access as root. It sends the signing public key so the computer can verify the pass and save its identity. Desktop and Codex processes cannot replace passes through HTTP. [Computers](../computers/README.md) explains control intent, which blocks new work without granting control.
 
@@ -171,7 +171,7 @@ The [server](../../README.md) registers chat requests and live connections for t
 
 ```mermaid
 flowchart LR
-  reader[Signed-in member] -->|sends messages with files, closes and reads| chat[Chat]
+  reader[Signed-in member] -->|sends messages with files, closes groups and reads| chat[Chat]
   chat -.->|shared session settings| events[libs/events]
   chat -->|checks welcome completion and saves events| store[Event store]
   chat -->|records turn endings and ends closed work| computer[Assistant computer]
