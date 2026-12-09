@@ -1,8 +1,8 @@
 # Personal Memory tools
 
-Journey on a fresh dev stack: NOT RUN on the final source.
+Journey on a fresh dev stack: NOT RUN.
 
-Final source commit: `e6eba7cbe5a686e6905478b07f490d2400b87a59`.
+Final source commit: `855df6e8b` (rebased onto `c3edef4ef`).
 The Memory write fix is in `4cee0978563eb06f7b4eb2387bb1acd531b2def6`.
 The final journey could not start on secondary slot 1 within this run. Slot 2 is
 the live pilot and was untouched. Real model spend: 0 euro cents.
@@ -37,14 +37,12 @@ and made the new test fail. The guard was restored before the passing checks.
 
 ## Final fresh-stack qualification
 
-NOT RUN on the final source. The first admission check found the non-pilot slot
-free before the low-load window had completed. Every check after 17:12 UTC found
-the slot occupied. The final capacity wait started at 17:11 UTC and paused for the final
-fixture checks. The last check at 18:22 UTC still found the slot occupied.
-The required low-load window had completed at 18:20:53 UTC while the slot was
-still in use. No final install was started. The waiting drivers were stopped to
-leave time for the receipt and push before the owner's three-and-a-half-hour stop.
-An earlier claim lost a race with another task and resumed its capacity wait.
+NOT RUN. The three-hour capacity wait ended at 01:47 UTC on 9 December. Slot 1
+had repeatedly been occupied by another task. At the final check it had running
+services, including a stopped Memory proxy, and the one-minute load was 8.45.
+The required free-slot and three-minute load-below-8 conditions were not met
+within the wait limit. No stack was claimed and no journey started. Slot 2 is
+the live pilot and was not used. Real model spend: 0 euro cents.
 
 The planned source journey uses `claim.sh --id 1`, `up.sh --fresh --id 1`, the
 browser at 1280 and 390 px, and `down.sh --id 1`. Every dev-stack command names its
