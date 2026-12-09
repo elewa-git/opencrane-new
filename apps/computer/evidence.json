@@ -1,16 +1,16 @@
 {
   "date": "2026-12-09",
   "status": "Image build, source contents, licence review and the focused bridge fixture passed. The model-access journey is recorded separately.",
-  "sourceCommit": "e84576e83cb08ad2ecabd9a5b66bf0e7e1bb4f71",
-  "image": "k3d-ocn-registry:5000/opencrane/computer@sha256:f9a01659274957869bf9e54aedde1a18827605358531b4a1ccbbf68827a0ccf9",
-  "releaseDigest": "sha256:f9a01659274957869bf9e54aedde1a18827605358531b4a1ccbbf68827a0ccf9",
-  "uncompressedBytes": 2940614621,
+  "sourceCommit": "b1a721bb47ea0ebcbcfac2c125a8ceab50803117",
+  "image": "k3d-ocn-registry:5000/opencrane/computer@sha256:5e3e420d103b2ca76b1dc2da895b9ee07e879be400799d3a1f9e9d4a6c2f917d",
+  "releaseDigest": "sha256:5e3e420d103b2ca76b1dc2da895b9ee07e879be400799d3a1f9e9d4a6c2f917d",
+  "uncompressedBytes": 2940615112,
   "codexVersion": "0.159.2",
-  "previousImage": "k3d-ocn-registry:5000/opencrane/computer@sha256:e171cec07e1533aa7fc9ea8d88ffd96f9d5c3e5cfa1fa6ff3fbacd61f3cf9def",
+  "previousImage": "k3d-ocn-registry:5000/opencrane/computer@sha256:f9a01659274957869bf9e54aedde1a18827605358531b4a1ccbbf68827a0ccf9",
   "checks": {
     "build": {
       "result": "PASS",
-      "record": "build.log"
+      "record": "image-build.log"
     },
     "contents": {
       "result": "PASS",
@@ -53,7 +53,7 @@
     "apps/computer/src/install-credential.ts": "f1f3fb355116e86ce89f2ab5a590da3257d7b214af76c3e7f491e6130d85db6e",
     "apps/computer/src/item-reports.ts": "73cbe51ab3faa7198c7019a4d52f2e3d2975e8723713d215d84fa1e9b3c7a448",
     "apps/computer/src/mcp-proxy.ts": "00cf55c4e8afee0ebbb63178b52237fe6e4233e41b41a22fe6a9806c8b603192",
-    "apps/computer/src/model-refusals.ts": "bc8a1b5bbefa03dfc06d8f88a9986f9723fe98bd1c8cb2aab3166e90e8cff46c",
+    "apps/computer/src/model-refusals.ts": "28d44713272e4a0cb73c915040cc865804603c29a75703a43610de0d441a46ba",
     "apps/computer/src/native-requests.ts": "7d298b4fdc948175a06f226003033b21be7d5940939c4c607991092f30aadda8",
     "apps/computer/src/opencrane-web.py": "cb073aec7f1e9353ab0d910edeb1231459c5a54ba494ae55513a03c71f44d12b",
     "apps/computer/src/private-codex.ts": "97f8dfee3ca713a5b759d62c9d0adfa4a99eff78c383a658b8f3726ec63b62c9",

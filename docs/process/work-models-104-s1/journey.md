@@ -139,3 +139,12 @@ message. The requested refusal conditionals now use braces and separate statemen
 
 The optional test and journey style finding was skipped under the owner's
 8 December rule.
+
+The first CI run after these fixes failed the package licence check because the
+computer image record still covered the earlier source. A separate image was
+built from `b1a721bb4`, without changing a running stack. Its source-content check,
+104-file notice check, 400-component licence review and focused bridge fixture
+passed. The licence inventory was byte-for-byte unchanged. The template and
+package records now name the checked image whose digest ends in `4a6c2f917d`.
+Raw records are `image-build.log`, `contents.log`, `notice-completeness.log`,
+`licences.log` and `bridge-capabilities.log` in the private task receipt.
