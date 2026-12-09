@@ -182,3 +182,24 @@ async function refusesOutsiders() {
   }
 }
 it('refuses outsiders on every session write route without adding events', refusesOutsiders);
+
+async function refusesOAuthOutsiderWithoutService() {
+  const session = { sub: 'outsider', orgId: 'org-test' };
+  const cookie = sessionCookie(config, session);
+  const origin = new URL(config.redirectUri).origin;
+  const headers = { ...cookie, origin };
+  const urls = [
+    `/api/my/tools/${'a'.repeat(64)}/oauth/consent`,
+    '/api/my/tools/oauth/completion',
+  ];
+  for (const url of urls) {
+    const before = await nats.store.head();
+    const request: InjectOptions = { method: 'POST', url, headers, payload: {} };
+    const response = await app.inject(request);
+    expect.soft(response.statusCode, url).toBe(403);
+    expect.soft(response.json(), url).toEqual({ status: 'refused' });
+    expect(await nats.store.head(), url).toBe(before);
+  }
+}
+it('refuses OAuth non-members before checking service availability',
+  refusesOAuthOutsiderWithoutService);
