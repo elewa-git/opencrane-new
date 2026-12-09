@@ -1,0 +1,552 @@
+{
+  "sourceCommit": "c5a1e93c9d2d08938aa1db851cadf0c8d9c07d48",
+  "test": {
+    "sourceCommit": "c5a1e93c9d2d08938aa1db851cadf0c8d9c07d48",
+    "databaseWaitMsPerQuery": 80,
+    "controlledClockPositionReadMs": 150,
+    "steps": [
+      {
+        "stage": "prepare",
+        "slowDatabase": false,
+        "positionLatencyMs": 0,
+        "durationMs": 1316,
+        "databaseReads": 9,
+        "positionReads": 406,
+        "accessChecks": [
+          {
+            "limitMs": 9989,
+            "elapsedMs": 1294
+          },
+          {
+            "limitMs": 5000,
+            "elapsedMs": 222
+          },
+          {
+            "limitMs": 10000,
+            "elapsedMs": 2
+          },
+          {
+            "limitMs": 10000,
+            "elapsedMs": 15
+          },
+          {
+            "limitMs": 5000,
+            "elapsedMs": 99
+          },
+          {
+            "limitMs": 10000,
+            "elapsedMs": 13
+          },
+          {
+            "limitMs": 5000,
+            "elapsedMs": 131
+          },
+          {
+            "limitMs": 10000,
+            "elapsedMs": 2
+          },
+          {
+            "limitMs": 10000,
+            "elapsedMs": 2
+          },
+          {
+            "limitMs": 10000,
+            "elapsedMs": 2
+          },
+          {
+            "limitMs": 10000,
+            "elapsedMs": 14
+          },
+          {
+            "limitMs": 5000,
+            "elapsedMs": 81
+          },
+          {
+            "limitMs": 2000,
+            "elapsedMs": 23
+          },
+          {
+            "limitMs": 10000,
+            "elapsedMs": 2
+          },
+          {
+            "limitMs": 5000,
+            "elapsedMs": 164
+          },
+          {
+            "limitMs": 2000,
+            "elapsedMs": 281
+          },
+          {
+            "limitMs": 10000,
+            "elapsedMs": 4
+          },
+          {
+            "limitMs": 10000,
+            "elapsedMs": 2
+          }
+        ],
+        "confirmations": {
+          "count": 25,
+          "medianMs": 11,
+          "maxMs": 29
+        }
+      },
+      {
+        "stage": "load",
+        "slowDatabase": false,
+        "positionLatencyMs": 0,
+        "durationMs": 541,
+        "databaseReads": 2,
+        "positionReads": 231,
+        "accessChecks": [
+          {
+            "limitMs": 9989,
+            "elapsedMs": 522
+          },
+          {
+            "limitMs": 5000,
+            "elapsedMs": 145
+          },
+          {
+            "limitMs": 2000,
+            "elapsedMs": 274
+          },
+          {
+            "limitMs": 10000,
+            "elapsedMs": 2
+          },
+          {
+            "limitMs": 10000,
+            "elapsedMs": 2
+          }
+        ],
+        "confirmations": {
+          "count": 15,
+          "medianMs": 10,
+          "maxMs": 38
+        }
+      },
+      {
+        "stage": "release",
+        "slowDatabase": false,
+        "positionLatencyMs": 0,
+        "durationMs": 500,
+        "databaseReads": 0,
+        "positionReads": 144,
+        "accessChecks": [
+          {
+            "limitMs": 9989,
+            "elapsedMs": 464
+          },
+          {
+            "limitMs": 5000,
+            "elapsedMs": 191
+          },
+          {
+            "limitMs": 5000,
+            "elapsedMs": 102
+          },
+          {
+            "limitMs": 5000,
+            "elapsedMs": 45
+          }
+        ],
+        "confirmations": {
+          "count": 10,
+          "medianMs": 10,
+          "maxMs": 16
+        }
+      },
+      {
+        "stage": "prepare",
+        "slowDatabase": true,
+        "positionLatencyMs": 0,
+        "durationMs": 1990,
+        "databaseReads": 9,
+        "positionReads": 406,
+        "accessChecks": [
+          {
+            "limitMs": 9988,
+            "elapsedMs": 1970
+          },
+          {
+            "limitMs": 5000,
+            "elapsedMs": 201
+          },
+          {
+            "limitMs": 10000,
+            "elapsedMs": 3
+          },
+          {
+            "limitMs": 10000,
+            "elapsedMs": 15
+          },
+          {
+            "limitMs": 5000,
+            "elapsedMs": 106
+          },
+          {
+            "limitMs": 10000,
+            "elapsedMs": 17
+          },
+          {
+            "limitMs": 5000,
+            "elapsedMs": 142
+          },
+          {
+            "limitMs": 10000,
+            "elapsedMs": 2
+          },
+          {
+            "limitMs": 10000,
+            "elapsedMs": 3
+          },
+          {
+            "limitMs": 10000,
+            "elapsedMs": 2
+          },
+          {
+            "limitMs": 10000,
+            "elapsedMs": 19
+          },
+          {
+            "limitMs": 5000,
+            "elapsedMs": 88
+          },
+          {
+            "limitMs": 2000,
+            "elapsedMs": 120
+          },
+          {
+            "limitMs": 10000,
+            "elapsedMs": 6
+          },
+          {
+            "limitMs": 5000,
+            "elapsedMs": 114
+          },
+          {
+            "limitMs": 2000,
+            "elapsedMs": 406
+          },
+          {
+            "limitMs": 10000,
+            "elapsedMs": 1
+          },
+          {
+            "limitMs": 10000,
+            "elapsedMs": 2
+          }
+        ],
+        "confirmations": {
+          "count": 25,
+          "medianMs": 11,
+          "maxMs": 35
+        }
+      },
+      {
+        "stage": "load",
+        "slowDatabase": true,
+        "positionLatencyMs": 0,
+        "durationMs": 686,
+        "databaseReads": 2,
+        "positionReads": 231,
+        "accessChecks": [
+          {
+            "limitMs": 9991,
+            "elapsedMs": 668
+          },
+          {
+            "limitMs": 5000,
+            "elapsedMs": 126
+          },
+          {
+            "limitMs": 2000,
+            "elapsedMs": 427
+          },
+          {
+            "limitMs": 10000,
+            "elapsedMs": 2
+          },
+          {
+            "limitMs": 10000,
+            "elapsedMs": 2
+          }
+        ],
+        "confirmations": {
+          "count": 15,
+          "medianMs": 9,
+          "maxMs": 32
+        }
+      },
+      {
+        "stage": "release",
+        "slowDatabase": true,
+        "positionLatencyMs": 0,
+        "durationMs": 463,
+        "databaseReads": 0,
+        "positionReads": 144,
+        "accessChecks": [
+          {
+            "limitMs": 9991,
+            "elapsedMs": 419
+          },
+          {
+            "limitMs": 5000,
+            "elapsedMs": 159
+          },
+          {
+            "limitMs": 5000,
+            "elapsedMs": 91
+          },
+          {
+            "limitMs": 5000,
+            "elapsedMs": 54
+          }
+        ],
+        "confirmations": {
+          "count": 10,
+          "medianMs": 10,
+          "maxMs": 17
+        }
+      },
+      {
+        "stage": "release",
+        "slowDatabase": false,
+        "positionLatencyMs": 150,
+        "durationMs": 8250,
+        "databaseReads": 0,
+        "positionReads": 144,
+        "accessChecks": [
+          {
+            "limitMs": 10000,
+            "elapsedMs": 8250
+          },
+          {
+            "limitMs": 5000,
+            "elapsedMs": 2100
+          },
+          {
+            "limitMs": 5000,
+            "elapsedMs": 2850
+          }
+        ],
+        "confirmations": {
+          "count": 10,
+          "medianMs": 450,
+          "maxMs": 450
+        }
+      },
+      {
+        "stage": "release",
+        "slowDatabase": false,
+        "positionLatencyMs": 150,
+        "durationMs": 5100,
+        "databaseReads": 0,
+        "positionReads": 83,
+        "accessChecks": [
+          {
+            "limitMs": 10000,
+            "elapsedMs": 4500
+          },
+          {
+            "limitMs": 5000,
+            "elapsedMs": 2100
+          },
+          {
+            "limitMs": 5000,
+            "elapsedMs": 600
+          },
+          {
+            "limitMs": 5000,
+            "elapsedMs": 1500
+          }
+        ],
+        "confirmations": {
+          "count": 6,
+          "medianMs": 450,
+          "maxMs": 450
+        }
+      }
+    ]
+  },
+  "fresh": {
+    "observedInitialRefusals": 0,
+    "logCoverage": "Partial: live timing snapshots and the final 100 service log lines",
+    "startupInitialOperationsSnapshot": {
+      "initialRefusals": 0,
+      "timings": [
+        {
+          "operation": "initial_permissions",
+          "count": 42,
+          "medianMs": 220,
+          "maxMs": 510
+        },
+        {
+          "operation": "initial_confirmation",
+          "count": 196,
+          "medianMs": 17,
+          "maxMs": 387
+        },
+        {
+          "operation": "initial_prepare",
+          "count": 14,
+          "medianMs": 3194,
+          "maxMs": 6084
+        },
+        {
+          "operation": "initial_load",
+          "count": 14,
+          "medianMs": 1456,
+          "maxMs": 3306
+        },
+        {
+          "operation": "initial_release",
+          "count": 14,
+          "medianMs": 790,
+          "maxMs": 1258
+        }
+      ]
+    },
+    "memorySteps": [
+      {
+        "width": 1280,
+        "step": "recall",
+        "browserDurationMs": 35156,
+        "operations": {
+          "initial_permissions": [
+            222
+          ],
+          "initial_confirmation": [
+            8,
+            9
+          ],
+          "initial_release": [
+            836
+          ],
+          "signed_access_check": [
+            536
+          ]
+        },
+        "failures": []
+      },
+      {
+        "width": 1280,
+        "step": "remember",
+        "browserDurationMs": 48802,
+        "operations": {
+          "initial_permissions": [
+            336,
+            66,
+            130
+          ],
+          "initial_confirmation": [
+            13,
+            11,
+            9,
+            57,
+            29,
+            13,
+            21,
+            19,
+            78,
+            35,
+            30,
+            29,
+            14,
+            17
+          ],
+          "initial_prepare": [
+            3915
+          ],
+          "initial_load": [
+            1745
+          ],
+          "initial_release": [
+            640
+          ],
+          "signed_access_check": [
+            943,
+            705
+          ],
+          "write_lock": [
+            100
+          ],
+          "save_command": [
+            351
+          ]
+        },
+        "failures": [
+          {
+            "operation": "write_lock",
+            "durationMs": 100,
+            "reason": "unexpected_error"
+          },
+          {
+            "operation": "save_command",
+            "durationMs": 351,
+            "reason": "unexpected_error"
+          }
+        ]
+      },
+      {
+        "width": 390,
+        "step": "recall",
+        "browserDurationMs": 60847,
+        "operations": {},
+        "failures": []
+      },
+      {
+        "width": 390,
+        "step": "remember",
+        "browserDurationMs": 43326,
+        "operations": {
+          "initial_permissions": [
+            156
+          ],
+          "initial_confirmation": [
+            21,
+            12
+          ],
+          "initial_release": [
+            1004
+          ],
+          "signed_access_check": [
+            1043,
+            663
+          ],
+          "lock_wait": [
+            99
+          ],
+          "command_history": [
+            12
+          ],
+          "loaded_dependencies": [
+            327,
+            0
+          ],
+          "lineage_confirmation": [
+            276
+          ],
+          "append": [
+            129
+          ],
+          "write_lock": [
+            897
+          ],
+          "save_command": [
+            1066
+          ]
+        },
+        "failures": [
+          {
+            "operation": "loaded_dependencies",
+            "durationMs": 0,
+            "reason": "operation_timed_out"
+          }
+        ]
+      }
+    ]
+  }
+}

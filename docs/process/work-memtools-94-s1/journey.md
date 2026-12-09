@@ -2,15 +2,174 @@
 
 Journey on a fresh dev stack: FAIL.
 
-Run 5 used product commit `cf45fbb13985c585d5e671c4e1324a7fcbcaf3a0` on
-9 December 2026. The fresh stack completed welcome and saved a fact from Memory
-at 1280 px. Recall then failed before returning a result: the server refused the
-initial Memory read because its operation timed out. Remember and all 390 px steps
-were NOT RUN. The final confirmation fix is still not qualified live.
+Source `c5a1e93c9` was tested on one fresh secondary slot 1 install on 9 December
+2026. Saving a fact and Recall passed at 1280 and 390 px. Remember returned an
+unconfirmed result at both widths. Neither new fact appeared after a read-only
+Memory reload. Slot 1 is released and reports `free`. The live pilot on slot 2
+was untouched. Real-model spend was 0 euro cents.
 
-Run 4 used `dadf860e7` and found Recall working at both widths, but Remember failed.
-Run 5 used one fresh install on slot 1. The slot is released and reports `free`.
-The live pilot on slot 2 was untouched. Real-model spend was 0 euro cents.
+## Cause of the initial read refusal
+
+PASS: this was an existing limit on initial Memory reads, rather than a change
+introduced by the previous Remember fix. The initial delivery, initial access,
+Memory-rights and loaded-fact files have identical Git contents before and after
+that fix. The failed initial read also happened before Remember could run.
+
+The earlier slow-read tests delayed only access-stream positions. The new test
+also delays global and turn positions. Its clock charges 150 ms per position read
+and charges overlapping reads once. The original two-second read check refuses
+release after 3,150 ms with selected facts and 3,000 ms with an empty initial block.
+Both failures report `operation_timed_out`, matching the earlier live refusal.
+
+Keeping every check and allowing five seconds for initial Memory reads completes
+those cases in 8,250 and 5,100 ms. Two groups of checks need 2,100 and 2,850 ms.
+The selected-fact case still makes 144 position reads and ten confirmations.
+Each of those confirmations takes 450 ms in the controlled-clock test.
+
+The fix uses named constants. Only initial Memory read checks allow five seconds.
+Each initial operation keeps its ten-second deadline. Memory appends, ordinary
+write checks and signed tool passes keep two seconds. Earlier caller deadlines,
+current permissions, saved access positions, Stop, turn activity, keys and loaded
+facts remain checked. The failing reproductions were committed before the fix.
+
+## Timings measured in tests
+
+The database-delay test adds an actual 80 ms PostgreSQL wait before each Memory
+query. It makes nine such queries during prepare, two during load and none during
+release. These are measured service times, separate from the controlled-clock
+position-read test above.
+
+| Test condition | Prepare, ms | Load, ms | Release, ms |
+| --- | ---: | ---: | ---: |
+| No added database wait | 1,316 | 541 | 500 |
+| 80 ms before each Memory database query | 1,990 | 686 | 463 |
+
+PASS: all seven new tests passed twice. The broader Memory run passed 167 tests.
+Disabling the initial-read expiry, ordinary-write and earlier-caller deadline guards
+made all three guard tests fail. Every guard was restored before final verification.
+An early measurement probe failed because it wrapped the same spy twice; that
+probe was corrected before the final tests. Its failed log is retained privately.
+
+## Current fresh-stack journey
+
+PASS: slot 1 was free, with no active package in that slot. The one-minute load
+stayed below 8 for 202 seconds before the claim. The highest sample was 7.03.
+All local tests, builds and lint had finished before that window. No heavy local
+check ran alongside the journey. Every dev-stack command named slot 1.
+
+Startup reached its final replay checks after completing the standard browser,
+chat, upload, live-view, spending and sign-in assertions. The website became ready
+in 71,613 ms. The startup command then failed because its harness stopped
+`members --verify` at 60 seconds while it was still processing saved events.
+Startup and service logs were copied before teardown.
+
+The Memory flow continued on that same install. Each width had one Remember
+attempt. After the desktop failure, the remaining mobile steps used the other
+member. The failed desktop command was not sent again. Native history at each
+width contains two confirmed Recall results, each with one fact, followed by an
+unconfirmed Remember result. The stand-in's final text referred to Recall; native
+history identifies Remember as the failed tool.
+
+| Browser step | 1280 px | 390 px |
+| --- | --- | --- |
+| Finish welcome | PASS | PASS |
+| Save a fact on Memory | PASS | PASS |
+| Recall returns it in the reply and native tool result | PASS | PASS |
+| Remember returns a confirmed saved receipt | FAIL | FAIL |
+| New fact appears after a read-only Memory reload | FAIL | FAIL |
+
+After the Memory flow, only the remaining startup checks ran again on the same
+install. The continuation allowed one second per saved event plus 30 seconds,
+using 641 saved events and the observed replay-handler maximum of 780 ms.
+Its wait was 671 seconds. Members verification completed in 37,230 ms;
+catalogue verification completed in 65,334 ms, exceeding the old 60-second wait.
+The final loopback page assertion passed. The original startup-command failure
+is retained. There was no reinstall or product change during this continuation.
+
+## Timings measured on the fresh install
+
+A live snapshot during startup captured 14 complete initial loads and releases,
+with no initial Memory refusal in that snapshot. The requested Memory prompts
+also progressed through initial loading into their actual tool calls.
+
+| Initial Memory operation | Samples | Median, ms | Maximum, ms |
+| --- | ---: | ---: | ---: |
+| Prepare | 14 | 3,194 | 6,084 |
+| Load | 14 | 1,456 | 3,306 |
+| Release | 14 | 790 | 1,258 |
+| Logged final access confirmation | 196 | 17 | 387 |
+
+The desktop Remember turn separately measured prepare at 3,915 ms, load at
+1,745 ms and release at 640 ms. Its logged final confirmations took 9–78 ms.
+The corresponding mobile release took 1,004 ms. Per-prompt initial timing coverage
+is partial because the standard log copier retained only service-log tails.
+
+## Remaining Remember failures
+
+Desktop Remember stopped inside the write-lock call after 100 ms, before the
+locked callback began. That call has a 100 ms acquisition limit. The safe logger
+reported `unexpected_error`; it did not retain the underlying database error.
+The boundary and duration suggest acquisition expiry, but do not prove which
+wait consumed it. There was no append call.
+
+Mobile Remember acquired the lock and reached append. The next loaded-fact check
+immediately refused with `operation_timed_out` in the original signed window.
+An append timing records the call returning, rather than proof that the write
+was saved. The separate Memory reload found the fact absent.
+
+| Remember operation | 1280 px, ms | 390 px, ms |
+| --- | ---: | ---: |
+| Signed access check | 705 | 663 |
+| Database lock acquisition | 100, refused | 99 |
+| Command history | NOT REACHED | 12 |
+| Loaded facts before append | NOT REACHED | 327 |
+| Turn confirmation before append | NOT REACHED | 276 |
+| Append call | NOT REACHED | 129 |
+| Save command, including nested work | 351, refused | 1,066 |
+| Loaded facts after append | NOT REACHED | 0, refused |
+
+Nested steps overlap the save-command total. Transport and other work also
+consume the signed window. These write failures were not changed in this round.
+The initial-read fix passed Recall at both widths, but the capability remains
+unfinished. Further write-path rework and fresh qualification need an owner
+decision under the one-install and four-rework limits.
+
+## Current source checks and retained evidence
+
+PASS: full typecheck, event catalogue, knip, changelog lint, ESLint on all nine
+changed code files, Markdown lint, README checks and whole-stream-read limits.
+ESLint reported no warnings. Knip retained its two existing configuration hints.
+PASS: both public-privacy scans before the source push.
+PASS: every source CI job and `ci-ok` for `c5a1e93c9` in
+[run 48301406487](https://github.com/elewa-git/opencrane-new/actions/runs/48301406487).
+These are this task's own checks; no independent review verdict is claimed.
+
+Service-log coverage is PARTIAL. The reused log copier retained only the final
+100 lines of each service log. Earlier live snapshots and 45 fixed-stage records
+were recovered from measurements captured before teardown. Complete native
+histories, startup failures and the remaining replay logs stay privately on the
+box. Raw files include `startup.log`, `last-error.log`, `server.log`,
+`live-captured-observations.json`, `failed-remember-native.jsonl`,
+`failed-remember-native-390.jsonl`, `replay-members.log` and
+`replay-mcp-catalogue.log`. The private copier now keeps complete sanitised logs.
+The missing history was not replaced by another install.
+
+The 21 screenshots generated in other receipt folders were preserved privately,
+then their repository folders were restored. Only safe summaries and the masked
+Memory screenshots below are added here.
+
+- [Small result summary](fresh-results.json)
+- [Test and live timing summary](fresh-timings.json)
+- [Saved fact at 1280 px](fresh/saved-1280.png)
+- [Recall at 1280 px](fresh/recall-1280.png)
+- [Unconfirmed Remember at 1280 px](fresh/remember-unconfirmed-1280.png)
+- [New fact absent after reload at 1280 px](fresh/memory-after-remember-1280.png)
+- [Saved fact at 390 px](fresh/saved-390.png)
+- [Recall at 390 px](fresh/recall-390.png)
+- [Unconfirmed Remember at 390 px](fresh/remember-unconfirmed-390.png)
+- [New fact absent after reload at 390 px](fresh/memory-after-remember-390.png)
+
+## Earlier evidence
 
 ## Fresh-stack journey run 5
 
