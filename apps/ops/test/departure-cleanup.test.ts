@@ -3,11 +3,12 @@ import { promisify } from 'node:util';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { createStore, grantStream, memberAuthorisation } from '@opencrane/authz';
 import { openfga } from '@opencrane/authz/testing';
-import { appendEvent, natsFixture } from '@opencrane/event-store/testing';
+import { appendEvent, event, natsFixture } from '@opencrane/event-store/testing';
 import { HandlerRuntime } from '@opencrane/handlers';
 import { createLogger } from '@opencrane/observability';
-import { members, ProjectionRunner, readEvents } from '@opencrane/projections';
-import type { EventEnvelope } from '@opencrane/events';
+import { members, memoryScopeId, ProjectionRunner, readEvents } from '@opencrane/projections';
+import { grantGivenDataSchema, type EventEnvelope } from '@opencrane/events';
+import { modelGrantHandler, personalAssistantId } from '@opencrane/models';
 import { database } from '../../../libs/projections/test/database.ts';
 import { field, history, lifecycleHandlers } from '../src/lifecycle.ts';
 import { dispatcherHandlerNames } from '../src/dispatcher-handlers.ts';
@@ -169,6 +170,85 @@ async function currentResources() {
 }
 it('cleans current groups and personal grants, leaving shared and other member access intact',
   currentResources);
+
+async function welcomeGrants() {
+  const memberId = 'welcome';
+  const assistantId = personalAssistantId('test', memberId);
+  const joined = {
+    id: `departure-${++counter}`, silo: 'test', subject: `member-${memberId}`,
+    type: 'member.joined',
+    data: { memberId, role: 'member', email: 'welcome@example.test', displayName: 'Welcome' },
+  };
+  await appendEvent(nats.store, joined);
+  const assistant = {
+    id: `departure-${++counter}`, silo: 'test', subject: `assistant-${assistantId}`,
+    type: 'assistant.created', data: { assistantId, ownerId: memberId, kind: 'personal' },
+  };
+  await appendEvent(nats.store, assistant);
+  const example = event(`departure-${++counter}`, `personal-${memberId}`, 'onboarding.completed');
+  const completed = { ...example, silo: 'test', source: 'opencrane-ops',
+    principal: { kind: 'system' as const, id: 'onboarding-completion' },
+    data: { ...example.data, memberId, variant: 'assistant' } };
+  const command = { event: completed, expectedSequence: 0 };
+  expect((await nats.store.append(command)).status).toBe('appended');
+  const handler = modelGrantHandler(nats.store);
+  await handler.handle(completed, storage.db);
+  await applyPermissions();
+  const resources = [
+    { resourceType: 'mcp_server', resourceId: 'memory' },
+    { resourceType: 'memory_read', resourceId: memoryScopeId('test', 'person', memberId) },
+  ];
+  const grants = [];
+  for (const resource of resources) {
+    const rows = await history(nats.store, grantStream(resource.resourceType, resource.resourceId));
+    for (const { event: saved } of rows) {
+      const grant = grantGivenDataSchema.parse(saved.data);
+      const identityKind = grant.granteeKind === 'member' ? 'person' : 'assistant';
+      const permission = await auth.use(identityKind, grant.granteeId,
+        grant.resourceType, grant.resourceId);
+      expect(permission.allowed).toBe(true);
+      grants.push(grant);
+    }
+  }
+  expect(grants).toHaveLength(4);
+  const removed = {
+    id: `departure-${++counter}`, silo: 'test', subject: `member-${memberId}`,
+    type: 'member.removed',
+    data: { memberId, removedBy: 'owner', reviewRevision: 'a'.repeat(64) },
+  };
+  const saved = await appendEvent(nats.store, removed);
+  removal = saved.event;
+  await runner.run(members);
+  return grants;
+}
+
+async function revokesWelcomeGrants() {
+  const grants = await welcomeGrants();
+  const revocationIds = [];
+  for (const grant of grants) {
+    const subject = grantStream(grant.resourceType, grant.resourceId);
+    const rows = await history(nats.store, subject);
+    function revokesGrant(row: typeof rows[number]) {
+      return row.event.type === 'grant.revoked' &&
+        field(row.event.data, 'granteeKind') === grant.granteeKind &&
+        field(row.event.data, 'granteeId') === grant.granteeId;
+    }
+    const revocation = rows.find(revokesGrant);
+    expect(revocation, `Saved revocation for ${grant.granteeKind} ${grant.resourceType}`)
+      .toBeDefined();
+    revocationIds.push(revocation!.event.id);
+    expect(await auth.applied(revocation!.event.id)).toBe(true);
+    const identityKind = grant.granteeKind === 'member' ? 'person' : 'assistant';
+    const permission = await auth.use(identityKind, grant.granteeId,
+      grant.resourceType, grant.resourceId);
+    expect(permission.allowed, `Revoked ${grant.granteeKind} ${grant.resourceType}`).toBe(false);
+  }
+  const saved = await completion('welcome');
+  const expected = { sections: { grants: expect.arrayContaining(revocationIds) } };
+  expect(saved.data).toMatchObject(expected);
+}
+it('revokes every welcome-created member and personal assistant grant after removal',
+  revokesWelcomeGrants);
 
 async function retries() {
   const appendCommand = nats.store.append.bind(nats.store);
