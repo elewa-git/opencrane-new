@@ -1,34 +1,106 @@
 {
-  "verdict": "NOT RUN",
-  "productCommit": "e6eba7cbe5a686e6905478b07f490d2400b87a59",
+  "verdict": "FAIL",
+  "productCommit": "7975722251efecc7007f2c3c88e87e0d8eeeae8a",
+  "run": 3,
   "requiredWidthsPx": [
     1280,
     390
   ],
-  "completedWidthsOnFinalCommit": [],
-  "finalStackClaimed": false,
-  "earlierClaimedStacksReleased": true,
-  "nonPilotSlot": 1,
+  "completedMemoryWidths": [],
+  "stackId": 1,
+  "freshInstalls": 1,
+  "stackReleased": true,
   "pilotSlotUntouched": 2,
-  "requiredLowLoadWindowSeconds": 180,
+  "quietWindowSeconds": 197,
   "maximumOneMinuteLoad": 8,
-  "reason": "The non-pilot slot remained occupied through the last usable admission window. No final install was started before the owner time limit.",
-  "earlierFreshJourneys": "FAIL",
   "modelSpendCents": 0,
-  "finalSourceTests": {
-    "personalMemoryTests": 8,
-    "personalMemoryPassingRuns": 2,
-    "stagedCorrectionTests": 1,
-    "stagedCorrectionPassingRuns": 2
+  "startup": {
+    "verdict": "PASS",
+    "chat": [
+      {
+        "width": 390,
+        "firstTokenMs": 16587,
+        "completionMs": 20156
+      },
+      {
+        "width": 1280,
+        "firstTokenMs": 12543,
+        "completionMs": 14850
+      }
+    ]
   },
-  "ci": {
-    "runId": 48124119949,
-    "sourceCommit": "e6eba7cbe5a686e6905478b07f490d2400b87a59",
-    "status": "completed",
-    "conclusion": "success",
+  "memory1280": {
+    "save": "PASS",
+    "recall": "PASS",
+    "prerequisiteRecall": "PASS",
+    "remember": "FAIL",
+    "refusalReason": "operation_timed_out",
+    "newFactVisibleAfterReload": false
+  },
+  "memory390": "NOT RUN",
+  "httpCalls": [
+    {
+      "path": "/mcp/memory/server/prepare",
+      "status": 200,
+      "durationMs": 401
+    },
+    {
+      "path": "/mcp/memory/server",
+      "status": 200,
+      "durationMs": 855
+    },
+    {
+      "path": "/mcp/memory/server/prepare",
+      "status": 200,
+      "durationMs": 762
+    },
+    {
+      "path": "/mcp/memory/server",
+      "status": 200,
+      "durationMs": 997
+    },
+    {
+      "path": "/mcp/memory/server/prepare",
+      "status": 200,
+      "durationMs": 1391
+    },
+    {
+      "path": "/mcp/memory/server",
+      "status": 403,
+      "durationMs": 1827
+    }
+  ],
+  "nativeTools": [
+    {
+      "name": "recall",
+      "result": "confirmed"
+    },
+    {
+      "name": "recall",
+      "result": "confirmed"
+    },
+    {
+      "name": "remember",
+      "result": "unconfirmed"
+    }
+  ],
+  "checks": {
+    "changedTests": 18,
+    "passingRuns": 2,
+    "cleanupChecks": 10,
+    "cleanupPassingRuns": 2,
+    "typecheck": "PASS",
+    "events": "PASS",
+    "knip": "PASS",
+    "changelog": "PASS",
+    "eslint": "PASS",
+    "markdown": "PASS",
+    "reads": "PASS",
+    "readmes": "PASS"
+  },
+  "sourceCi": {
+    "runId": 48233972744,
     "ciOk": "PASS"
   },
-  "capacityCheckedAt": "2026-12-08T18:22:01Z",
-  "nonPilotSlotOccupied": true,
-  "lowLoadWindowMetWhileSlotOccupied": true
+  "remaining": "Remember execution timed out. Its timed-out read is not identified. Further rework and a new fresh journey need an owner decision."
 }

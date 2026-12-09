@@ -2,6 +2,90 @@
 
 Journey on a fresh dev stack: FAIL.
 
+Run 3 on 9 December 2026 used product commit `7975722251efecc7007f2c3c88e87e0d8eeeae8a`.
+The prerequisite Recall now passes. Remember's own write still times out and does not
+save the new fact. The 390 px Memory steps are NOT RUN.
+
+## Fresh-stack journey run 3
+
+FAIL. One fresh install was run on secondary slot 1. The slot was free and the
+one-minute load stayed below 8 for 197 seconds before the claim. No heavy local
+checks ran during that wait or the journey. The live pilot on slot 2 was untouched.
+All dev-stack commands named slot 1, including teardown. Its final status was `free`.
+The free stand-in drove the actual tool calls. Real-model spend: 0 euro cents.
+
+PASS: startup completed the standard browser, live-view, budget, sign-in and replay
+checks. At 390 px the first token arrived in 16,587 ms and the reply completed in
+20,156 ms. At 1280 px those times were 12,543 ms and 14,850 ms. Both live-view checks
+also completed. The 21 screenshots that the standard journey generated in other
+receipt folders were preserved privately and those repository changes were restored.
+
+PASS at 1280 px: the Memory screen saved a personal fact. Recall returned it in the
+assistant's reply. Remember then made a second Recall call, which also returned
+confirmed facts. Native history confirms the sequence below.
+
+| Call | Preparation | Execution |
+| --- | --- | --- |
+| Recall used in the first reply | 200 in 401 ms | 200 in 855 ms |
+| Recall before Remember | 200 in 762 ms | 200 in 997 ms |
+| Remember | 200 in 1,391 ms | 403 in 1,827 ms |
+
+FAIL at 1280 px: Remember returned an unconfirmed tool result. Its execution logged
+`memory.tool_refused`, stage `execute`, reason `operation_timed_out`. The stand-in's
+final reply said "Recall did not return personal facts", but the native history and
+HTTP results show that the failed call was Remember itself. A separate read-only
+Memory reload returned HTTP 200 and confirmed that the new fact was absent.
+No further model prompts were sent. The 390 px Memory steps remain NOT RUN.
+
+This run identifies the refused operation and timeout reason. It does not identify
+which read timed out inside Remember. Further product rework and another fresh
+qualification need an owner decision: this task used its one fresh journey and
+second rework round. The PR remains a draft and this capability is not done.
+
+- [Fact saved through the Memory screen](run3-saved-1280.png)
+- [Recall reply containing the saved fact](run3-recall-1280.png)
+- [Unconfirmed Remember reply](run3-remember-unconfirmed-1280.png)
+- [New fact absent after a read-only reload](run3-memory-after-timeout-1280.png)
+
+Startup and sanitised service logs were preserved before teardown. Raw logs and
+native histories stay outside the repository. They include `startup.log`, `server.log`,
+`browser.log`, `failed-remember-native.jsonl` and `memory-http-summary.json`.
+
+## Changes and checks in fix round 2
+
+PASS: tests first reproduced missing MCP refusal logs. Preparation and execution
+now log only fixed stages and reasons. Unknown errors do not expose raw text.
+Tests cover private error text, attached credentials and wrapped errors.
+Conflicting and unavailable evidence appends have separate fixed reason codes.
+
+PASS: the backend regression completes one Recall turn, starts the next turn in
+the same chat and saves a reasoning report during Recall's final database query.
+The old ordering returned preparation HTTP 200 followed by execution HTTP 403.
+The new ordering reads later chat changes after that query and uses the updated event number.
+It still refuses changed Memory records, ended turns, Stop, lost access and expiry.
+There is no retry or longer timeout. The old live run had no lower-level log, so it
+cannot prove which refusal happened then.
+
+PASS: restoring the old read order made the new test fail with
+`Memory evidence conflict`. Disabling the Stop guard made its refusal test fail
+because execution returned HTTP 200. Both changes were restored before the final
+checks and journey.
+
+PASS: all 18 changed tests passed twice. All 10 focused checks passed twice after
+style cleanup. The broader backend run passed 30 of 31 tests. Its one failure was
+in fixture startup, before Recall ran; that unchanged test passed on a serial rerun.
+PASS: full typecheck, event catalogue, knip, changelog lint, ESLint on changed code,
+Markdown lint, README checks and whole-stream read limits. Knip reported its two
+existing configuration hints. Checks and builds used nice 10 or lower priority.
+Only this stack's runtime workers were given normal runtime priority.
+
+PASS: all source CI jobs and `ci-ok` on `797572225`, in
+[run 48233972744](https://github.com/elewa-git/opencrane-new/actions/runs/48233972744).
+The receipt commit has its own CI result on the PR. No independent review verdict
+is claimed here.
+
+## Earlier source and journeys
+
 Run 2 source commit: `7a8591ee4` (rebased onto `890bf852f`, which includes
 `c3edef4ef`).
 The Memory write fix is in `4cee0978563eb06f7b4eb2387bb1acd531b2def6`.
