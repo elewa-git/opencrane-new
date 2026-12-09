@@ -6,13 +6,21 @@ import * as activity from '../../../../libs/models/src/decision-activity.ts';
 type Stage = 'prepare' | 'load' | 'release';
 
 // Keep samples free of facts, identities, database arguments and dependency errors.
-export function initialMemoryTiming(options: MemoryOptions, slowDatabase: boolean) {
+export function initialMemoryTiming(options: MemoryOptions, slowDatabase: boolean,
+  positionLatencyMs = 0) {
   let stage: Stage = 'prepare';
   let databaseReads = 0;
   let positionReads = 0;
   const query = options.db.query.bind(options.db);
   const head = options.store.head.bind(options.store);
   const confirm = activity.confirmDecisionAccess;
+  let now = performance.now();
+  function clock() {
+    return now;
+  }
+  if (positionLatencyMs > 0) {
+    vi.spyOn(performance, 'now').mockImplementation(clock);
+  }
   async function database<Row extends Record<string, unknown>>(...args: Parameters<Db['query']>) {
     databaseReads += 1;
     if (slowDatabase) {
@@ -20,9 +28,13 @@ export function initialMemoryTiming(options: MemoryOptions, slowDatabase: boolea
     }
     return query<Row>(...args);
   }
-  function position(...args: Parameters<typeof head>) {
+  async function position(...args: Parameters<typeof head>) {
     positionReads += 1;
-    return head(...args);
+    const started = now;
+    const result = await head(...args);
+    // Charge overlapping reads once, as their responses arrive in the same interval.
+    now = Math.max(now, started + positionLatencyMs);
+    return result;
   }
   async function confirmation(...args: Parameters<typeof confirm>) {
     const started = performance.now();
@@ -46,7 +58,8 @@ export function initialMemoryTiming(options: MemoryOptions, slowDatabase: boolea
       return await work();
     } finally {
       const durationMs = Math.round(performance.now() - started);
-      const result = { stage, slowDatabase, durationMs, databaseReads, positionReads };
+      const result = { stage, slowDatabase, positionLatencyMs, durationMs,
+        databaseReads, positionReads };
       process.stdout.write(`Initial Memory timing: ${JSON.stringify(result)}\n`);
     }
   }

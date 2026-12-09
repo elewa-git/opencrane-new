@@ -190,7 +190,7 @@ const slowAccessSubjects = ['member-alice', grantStream('mcp_server', 'memory'),
   grantStream('memory_read', scopeId)];
 it.each(slowAccessSubjects)(
   'loads initial memory within the access deadline when %s history is slow', boundedAccessHistory);
-function chargeAccessPositions(includeMembership: boolean, latencyMs: number, allPositions = false) {
+function chargeAccessPositions(includeMembership: boolean, latencyMs: number) {
   const read = options.store.head.bind(options.store);
   const delayedSubjects = new Set(['assistant-assistant', 'mcp-memory',
     grantStream('mcp_server', 'memory'), grantStream('memory_read', scopeId)]);
@@ -205,7 +205,7 @@ function chargeAccessPositions(includeMembership: boolean, latencyMs: number, al
   async function slowAccessPosition(...args: Parameters<typeof read>) {
     const started = now;
     const position = await read(...args);
-    if (allPositions || (args[0] !== undefined && delayedSubjects.has(args[0]))) {
+    if (args[0] !== undefined && delayedSubjects.has(args[0])) {
       // Charge elapsed time once for reads that overlap, and separately for sequential reads.
       now = Math.max(now, started + latencyMs);
     }
@@ -1481,9 +1481,12 @@ async function initialMemoryWithSlowerPositions() {
   await fact();
   const pending = await prepare();
   await pending.load();
-  chargeAccessPositions(true, 100, true);
+  const timing = initialMemoryTiming(options, false, 150);
   const receive = vi.fn();
-  await pending.consume(receive);
+  function release() {
+    return pending.consume(receive);
+  }
+  await timing.measure('release', release);
   expect(receive).toHaveBeenCalledExactlyOnceWith(expect.stringContaining(canary));
 }
-it('releases initial Memory when all position reads take 100 ms', initialMemoryWithSlowerPositions);
+it('releases initial Memory when all position reads take 150 ms', initialMemoryWithSlowerPositions);
