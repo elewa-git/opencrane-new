@@ -7,8 +7,11 @@ function isModelAccessRefusal(bytes: Buffer) {
   let value: unknown;
   try {
     value = JSON.parse(bytes.toString('utf8'));
-  } catch {
-    // Keep an unreadable refusal as the original generic failure, without exposing its text.
+  } catch (error) {
+    // Keep the parse cause type without logging messages that may contain private response text.
+    const name = error instanceof SyntaxError ? 'SyntaxError' : 'UnknownError';
+    const entry = { level: 'warn', operation: 'computer.model_refusal.parse', err: { name } };
+    process.stderr.write(`${JSON.stringify(entry)}\n`);
     return false;
   }
   return value !== null && typeof value === 'object' && 'reason' in value
@@ -28,7 +31,9 @@ export function modelRefusals() {
       const chunks: Buffer[] = [];
       let size = 0;
       function capture(chunk: unknown) {
-        if (!Buffer.isBuffer(chunk) || size > MAX_REFUSAL_BYTES) return;
+        if (!Buffer.isBuffer(chunk) || size > MAX_REFUSAL_BYTES) {
+          return;
+        }
         size += chunk.length;
         if (size > MAX_REFUSAL_BYTES) {
           chunks.length = 0;
@@ -37,9 +42,13 @@ export function modelRefusals() {
         chunks.push(chunk);
       }
       function remember() {
-        if (size > MAX_REFUSAL_BYTES) return;
+        if (size > MAX_REFUSAL_BYTES) {
+          return;
+        }
         const bytes = Buffer.concat(chunks);
-        if (isModelAccessRefusal(bytes)) refusedTurns.add(turnId);
+        if (isModelAccessRefusal(bytes)) {
+          refusedTurns.add(turnId);
+        }
       }
       // Read the fixed reason before Codex receives the end of the refused response.
       upstream.on('data', capture);
@@ -51,7 +60,9 @@ export function modelRefusals() {
   }
 
   function reason(turnId: string): 'model_access_refused' | undefined {
-    if (refusedTurns.has(turnId)) return 'model_access_refused';
+    if (refusedTurns.has(turnId)) {
+      return 'model_access_refused';
+    }
     return undefined;
   }
 

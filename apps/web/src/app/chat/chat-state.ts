@@ -368,7 +368,9 @@ function updateTurnTools(turn: Turn, row: ChatRow): void {
     && turn.state !== 'working' && turn.state !== 'stopping') return;
   if (row.type === 'agent.turn_failed') {
     const failure = failedTurnActivity(turn.state, row);
-    if (failure) turn.tools.push(failure);
+    if (failure) {
+      turn.tools.push(failure);
+    }
     return;
   }
   if (row.type === 'agent.native_consent_refused') {

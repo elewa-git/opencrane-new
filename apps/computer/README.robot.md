@@ -63,8 +63,9 @@ and the short reason. The journal and server share the allowed reason checks
 from `@opencrane/events/bridge-failure-reason`. Raw error text is never reported
 or logged. The proxy keeps `model_access_refused` only from a marked gateway
 HTTP 403 response. It reads at most 4,096 bytes to recognise the reason and
-forwards the original response unchanged. It keeps the reason for that turn until
-access is dropped. The runner saves this reason even if Codex reports a generic
+forwards the original response unchanged. A marked response that cannot be parsed
+keeps its generic failure and logs only the parse error type, without response text.
+It keeps the reason for that turn until access is dropped. The runner saves this reason even if Codex reports a generic
 failure or completion. Other native errors keep `model_error`; Stop and tool
 refusals keep their existing priority. No model request is repeated or replaced. The proxy’s 2,000-token response limit is unchanged.
 
