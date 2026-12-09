@@ -89,7 +89,7 @@ Refused tool calls log a fixed reason without facts, credentials or raw errors.
 | [access.ts](access.ts), [admission.ts](admission.ts), [sources.ts](sources.ts) | Check scope permissions, share write places and validate supporting facts. |
 | [commands-routes.ts](commands-routes.ts), [commands.ts](commands.ts), [correct.ts](correct.ts), [forget.ts](forget.ts) | Save facts, corrections and forget requests, and recover original results. |
 | [command-history.ts](command-history.ts), [journal.ts](journal.ts) | Track unfinished writes so recovery keeps the right keys. |
-| [mcp.ts](mcp.ts), [recall-delivery.ts](recall-delivery.ts), [recall-proof.ts](recall-proof.ts), [agent-lineage.ts](agent-lineage.ts) | Serve assistant recall, remember and personal correction tools with proof of loaded facts. |
+| [mcp.ts](mcp.ts), [remember-tool.ts](remember-tool.ts), [recall-delivery.ts](recall-delivery.ts), [recall-proof.ts](recall-proof.ts), [agent-lineage.ts](agent-lineage.ts) | Serve assistant recall, remember and personal correction tools with proof of loaded facts. |
 | [invalidation.ts](invalidation.ts), [access-loss.ts](access-loss.ts), [stop.ts](stop.ts) | Record withdrawn memory context and stop its matching connected turn. |
 | [initial-delivery.ts](initial-delivery.ts), [initial-access.ts](initial-access.ts) | Check deployment results and saved membership before recording initial personal references. |
 | [turn-preview.ts](turn-preview.ts), [maintenance.ts](maintenance.ts), [maintenance-preparation.ts](maintenance-preparation.ts), [maintenance-root.ts](maintenance-root.ts) | Preview private-turn memories and check one nightly allowance. |
@@ -133,6 +133,10 @@ even if the computer has not yet removed the caller. Correct keeps every other l
 reference and excludes the replaced fact from its dependencies. After saving, Correct and Forget check
 access, the current turn and the original time limit again before returning the receipt.
 The isolated-thread helper keeps its separate deployment checks.
+
+Remember reuses the tool policy checked for that call. It still checks current
+permissions, changed tool rules and the original time limit at each confirmation.
+Safe timing logs show which check or saving step refused a call.
 
 A Forget receipt confirms that the fact is hidden. Cleanup stays pending until a saved
 cleanup result confirms completion. Checking the original receipt creates no keys and

@@ -20,7 +20,7 @@ import { commandJournal } from './journal.ts';
 import { commandReference, commandHistory } from './command-history.ts';
 import { changeReceipt } from './forget.ts';
 import { acquireMemoryWrite } from './admission.ts';
-import { measureMemoryOperation } from './initial-refusal.ts';
+import { logCompletedMemoryOperation, measureMemoryOperation } from './initial-refusal.ts';
 
 const fields = memoryWrittenDataSchema.pick({ kind: true, pinned: true, expiresAt: true,
   sources: true, dependsOn: true });
@@ -162,7 +162,9 @@ export async function remember(options: MemoryOptions, requester: string, scope:
     throw new MemoryRefused();
   }
   await fresh();
+  let lockStarted = performance.now();
   async function execute() {
+    logCompletedMemoryOperation('lock_wait', lockStarted);
     return rememberLocked(options, requester, scope, input, reference, state.rows,
       fresh, access.audience, principalKind, agent);
   }
@@ -171,6 +173,7 @@ export async function remember(options: MemoryOptions, requester: string, scope:
   try {
     await fresh();
     async function lockWrite() {
+      lockStarted = performance.now();
       return options.db.lock!(`memory-command:${reference}`, execute, { timeoutMs: 100 });
     }
     return await measureMemoryOperation('write_lock', lockWrite);

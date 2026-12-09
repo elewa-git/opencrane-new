@@ -6,10 +6,13 @@ import { testAuthConfig } from './support/test-auth-config.ts';
 const warning = vi.hoisted(function warningSpy() {
   return vi.fn();
 });
+const information = vi.hoisted(function informationSpy() {
+  return vi.fn();
+});
 
 vi.mock('@opencrane/observability', function observability() {
   function createLogger() {
-    return { warn: warning };
+    return { warn: warning, info: information };
   }
   return { createLogger };
 });
@@ -19,6 +22,7 @@ import { logInitialMemoryRefusal, logMemoryToolRefusal, measureMemoryOperation }
 
 beforeEach(function clearWarnings() {
   warning.mockClear();
+  information.mockClear();
 });
 
 it('logs a fixed access refusal reason through wrapped errors', function knownRefusal() {
@@ -102,6 +106,25 @@ async function measuresFailedOperation() {
   }
 }
 it('times a failed Memory operation without logging its private error', measuresFailedOperation);
+
+async function measuresCompletedOperation() {
+  const clock = vi.spyOn(performance, 'now');
+  clock.mockReturnValueOnce(100).mockReturnValueOnce(125);
+  const result = { privateFact: 'Do not log this result' };
+  function complete() {
+    return Promise.resolve(result);
+  }
+  try {
+    expect(await measureMemoryOperation('append', complete)).toBe(result);
+    const expected = { event: 'memory.operation', operation: 'append',
+      durationMs: 25, outcome: 'complete' };
+    expect(information).toHaveBeenCalledExactlyOnceWith(expected, 'Memory operation finished');
+    expect(warning).not.toHaveBeenCalled();
+  } finally {
+    clock.mockRestore();
+  }
+}
+it('times a completed Memory operation without logging its private result', measuresCompletedOperation);
 
 async function logsMcpRefusal(stage: 'prepare' | 'execute') {
   const app = Fastify();

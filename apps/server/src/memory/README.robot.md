@@ -110,6 +110,12 @@ and reason. They share the initial-load reason list. A conflicting evidence appe
 the reason `evidence_conflict`; an unavailable append has `evidence_unavailable`.
 Unknown errors become `unexpected_error`. The logs contain no raw error, request body,
 fact text, signed pass or credential.
+`memory.operation` records a fixed operation name, elapsed milliseconds and outcome.
+It separates the signed access check, loaded facts, turn confirmation, command history,
+save command, database lock and append. `lock_wait` records the wait for the database
+lock. The database-lock total includes the work done while holding it; the other stage
+totals show that work separately. A failed operation
+keeps its original error and logs only the fixed refusal reason.
 
 Renewal is settled at its final access check's read. Correct or Forget saved after that
 read is ordered after renewal and enforced at the next confirmation. Renewal releases
@@ -117,6 +123,9 @@ no memory text. The existing `memory-dispatch.test.ts` boundary assertions remai
 
 The [Remember contract](../../../../docs/process/p4-15-pr4n/README.robot.md) records native
 write qualification checks and original agent-command status without resubmission.
+Remember reads the tool policy once within its original signed access check. Later
+confirmations check its expiry and saved changes, alongside live permissions. A changed
+tool rule or publication still refuses the write. Separate commands read policy again.
 Remember uses `rights.confirm()` after loaded-reference validation and as the event
 store's final append check. This checks later turn, Stop and computer events alongside
 the original access positions and deadline. Full chat and saved-fact history stay outside

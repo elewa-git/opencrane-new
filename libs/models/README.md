@@ -47,6 +47,8 @@ flowchart LR
 - Check selected personal accounts and record credential releases before tool calls.
 - Check access to saved memory and refuse calls that rely on facts no longer usable.
 - Check the member’s Recall, Remember, Correct and Forget calls in personal chats.
+  Remember reuses the policy checked for that call while still checking current
+  permissions, changed tool rules and expiry.
 - Prepare gateway settings while unchanged tool checks run, and check that the running
   gateway has accepted them.
 - Record ownership, model grants and personal Memory read and write grants, and provide safe account records.

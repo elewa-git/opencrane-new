@@ -5359,6 +5359,9 @@ through its confirmations because they keep the same original access check. Corr
 and Forget keep their separate history reads at each confirmation. Live
 permission checks, watched positions and the original deadline still run each time.
 This avoids repeating grant history reads while a signed write is waiting to save.
+Remember also reuses its checked tool policy during that original access check.
+Every confirmation still checks catalogue expiry and later saved policy changes.
+The cache belongs to one `memoryRights` call; another command reads policy again.
 
 ## Unconfirmed routine delivery Stop
 

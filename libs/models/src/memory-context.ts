@@ -3,7 +3,7 @@ import { createLocalJWKSet, jwtVerify, type JSONWebKeySet } from 'jose';
 import { z } from 'zod';
 import type { EventStore, StoredEvent } from '@opencrane/event-store';
 import { grantStream, type Binding } from '@opencrane/authz';
-import { memoryScopeId } from '@opencrane/projections';
+import { isToolPolicyAvailable, memoryScopeId } from '@opencrane/projections';
 import { assistantCreatedDataSchema, computerTurnStartedDataSchema, sessionConfiguration,
   type MemoryIdentity } from '@opencrane/events';
 import { type AuthorityPermissions, type authorityFence, authorityHistoryReader, decisionAuthorityFence,
@@ -77,6 +77,7 @@ export async function memoryRights(store: EventStore, binding: Binding,
   if (prepared) await activity.confirm(deadline, false, true);
   const applied = prepared?.applied;
   const historyForCheck = memoryHistoryReader(store, parsed.input?.operation);
+  const readPolicy = memoryPolicyReader(store, binding.silo, parsed);
   let writeAuthority: Awaited<ReturnType<typeof decisionAuthorityFence>> | undefined;
   let readAuthority: Awaited<ReturnType<typeof decisionAuthorityFence>> | undefined;
   const rights = await check(deadline);
@@ -111,7 +112,7 @@ export async function memoryRights(store: EventStore, binding: Binding,
     // Reuse Remember history at this position; still check permissions and later events.
     const readHistory = historyForCheck(authority, fresh);
     fresh.include('mcp-memory');
-    const policy = await memoryToolPolicy(store, binding.silo, parsed, checkDeadline);
+    const policy = await readPolicy(checkDeadline);
     if (policy.outcome === 'ask') {
       throw new MemoryToolRefused('memory_tool_configuration');
     }
@@ -153,6 +154,27 @@ export async function memoryRights(store: EventStore, binding: Binding,
     await fresh();
     return { scope, contextDigest, contextPosition: fresh.head, canRemember, policy };
   }
+}
+
+function memoryPolicyReader(store: EventStore, silo: string,
+  parsed: ReturnType<typeof parseMemoryRequest>) {
+  let rememberPolicy: Awaited<ReturnType<typeof memoryToolPolicy>> | undefined;
+  async function read(deadline: number) {
+    if (rememberPolicy) {
+      if (!isToolPolicyAvailable(rememberPolicy.policy)) {
+        throw new Error('MCP context unavailable');
+      }
+      return rememberPolicy;
+    }
+    const policy = await memoryToolPolicy(store, silo, parsed, deadline);
+    if (parsed.input?.operation === 'remember') {
+      // Reuse this checked policy only while the original access positions remain valid.
+      // Keep checking its expiry and all later policy changes on every confirmation.
+      rememberPolicy = policy;
+    }
+    return policy;
+  }
+  return read;
 }
 
 function memoryHistoryReader(store: EventStore, operation: MemoryContext['operation'] | undefined) {

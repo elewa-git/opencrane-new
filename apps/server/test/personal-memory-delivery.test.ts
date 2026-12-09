@@ -104,7 +104,7 @@ async function remembersWithoutRepeatedPolicyHistory() {
     }
     for await (const row of originalRead(...parameters)) {
       // Model a finite broker read without sleeping or extending the signed check.
-      if (fullPolicyRead) clock.advance(25);
+      if (fullPolicyRead) clock.advance(50);
       yield row;
     }
   }
@@ -186,7 +186,23 @@ it.each(['report', 'stop'] as const)(
   'checks Recall before Remember when a %s arrives during its final query in the next turn',
   remembersAfterEarlierRecallTurn, 120_000);
 
-async function refusesRestoredWriteGrant() {
+async function changeRememberAccess(test: Awaited<ReturnType<typeof recallBackend>>,
+  change: 'grant' | 'policy') {
+  if (change === 'policy') {
+    const data = { serverId: 'memory', unpublishedBy: 'alice' };
+    await test.setup.append('mcp-memory', 'mcp.server_unpublished', data);
+    return;
+  }
+  const subject = grantStream('memory_write', scopeId);
+  const grant = { resourceType: 'memory_write', resourceId: scopeId,
+    granteeKind: 'assistant', granteeId: 'assistant' };
+  const revocation = { ...grant, revokedBy: 'alice' };
+  const restoration = { ...grant, grantedBy: 'alice' };
+  await test.setup.append(subject, 'grant.revoked', revocation);
+  await test.setup.append(subject, 'grant.given', restoration);
+}
+
+async function refusesChangedRememberAccess(change: 'grant' | 'policy') {
   const test = await recallBackend(true, true);
   await test.start();
   memoryClock();
@@ -201,13 +217,7 @@ async function refusesRestoredWriteGrant() {
     const written = memoryWrittenEventSchema.safeParse(parameters[0].event);
     if (written.success && written.data.principal?.kind === 'agent') {
       changed = true;
-      const subject = grantStream('memory_write', scopeId);
-      const grant = { resourceType: 'memory_write', resourceId: scopeId,
-        granteeKind: 'assistant', granteeId: 'assistant' };
-      const revocation = { ...grant, revokedBy: 'alice' };
-      const restoration = { ...grant, grantedBy: 'alice' };
-      await test.setup.append(subject, 'grant.revoked', revocation);
-      await test.setup.append(subject, 'grant.given', restoration);
+      await changeRememberAccess(test, change);
     }
     return originalAppend(...parameters);
   }
@@ -221,8 +231,8 @@ async function refusesRestoredWriteGrant() {
   expect(after).toBe(before);
 }
 
-it('refuses Remember when its write grant is removed and restored before the append',
-  refusesRestoredWriteGrant, 120_000);
+it.each(['grant', 'policy'] as const)('refuses Remember when %s changes before the append',
+  refusesChangedRememberAccess, 120_000);
 
 async function refusesOtherPerson(operation: 'recall' | 'remember') {
   const test = await recallBackend(true, true);

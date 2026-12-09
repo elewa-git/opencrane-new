@@ -11,6 +11,7 @@ import { randomUUID } from 'node:crypto';
 import { decisionAuthorityFence, currentAuthority } from '../src/authority.ts';
 import { decisionActivity } from '../src/decision-activity.ts';
 import { mcpPolicy } from '../src/mcp.ts';
+import { personalMemoryCatalogue } from '@opencrane/events/memory-recall';
 
 async function authorityModule() {
   const actual = await vi.importActual<typeof import('../src/authority.ts')>('../src/authority.ts');
@@ -109,6 +110,39 @@ async function allowed() {
     .resolves.toMatchObject({ scope: { scopeId, ownerId: 'alice' } });
 }
 it('accepts matching saved access records', allowed);
+
+async function refusesExpiredRememberPolicy() {
+  const now = Date.now();
+  const dates = vi.spyOn(Date, 'now').mockReturnValue(now);
+  try {
+    const policy = await mcpPolicy(nats.store, 'test', 'memory', 'server',
+      parseMcpCall(JSON.stringify(body)), headers);
+    policy.policy = { ...policy.policy, published: true, catalogue: personalMemoryCatalogue(),
+      checkedAt: new Date(now - 1000).toISOString(), expiresAt: new Date(now + 100).toISOString() };
+    for (const granteeKind of ['member', 'assistant']) {
+      const granteeId = granteeKind === 'member' ? 'alice' : 'assistant';
+      const grant = { resourceType: 'memory_write', resourceId: scopeId, granteeKind,
+        granteeId, grantedBy: 'alice' };
+      rows.push(row(grantStream('memory_write', scopeId), 'grant.given', grant));
+    }
+    const argumentsValue = { scopeId, commandId: 'expiry', text: 'A personal fact.',
+      kind: 'fact', pinned: false, expiresAt: null, sources: [], dependsOn: [],
+      recallProof: 'proof' };
+    const request = { ...body, params: { ...body.params, name: 'remember',
+      arguments: argumentsValue } };
+    const writeHeaders = { ...headers, 'mcp-name': 'remember' };
+    const write = parseMemoryRequest(JSON.stringify(request), writeHeaders);
+    vi.mocked(mcpPolicy).mockClear();
+    const rights = await memoryRights(nats.store, binding, claims, write,
+      performance.now() + 2000);
+    dates.mockReturnValue(now + 100);
+    await expect(rights.confirm()).rejects.toThrow('MCP context unavailable');
+    expect(mcpPolicy).toHaveBeenCalledTimes(1);
+  } finally {
+    dates.mockRestore();
+  }
+}
+it('refuses a cached Remember policy at its original catalogue expiry', refusesExpiredRememberPolicy);
 const assistantChanges = [
   { field: 'silo', value: 'other', message: 'Memory assistant refused' },
   { field: 'assistantId', value: 'other', message: 'Memory assistant refused' },

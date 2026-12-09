@@ -13,3 +13,7 @@ personal credentials are prepared.
 Recall accepts ordinary chat reports saved during its final database query, so they
 do not prevent Remember's prerequisite read. Changed Memory records, Stop and lost
 access still refuse the call. Refusals now log fixed reasons without fact text or tokens.
+Remember reuses its checked tool policy within the same signed access check, avoiding
+repeated policy-history reads that can exhaust the write window. Every confirmation
+still checks live permissions, saved policy changes and expiry. Safe timing logs show
+which check or saving step fails without exposing facts or credentials.

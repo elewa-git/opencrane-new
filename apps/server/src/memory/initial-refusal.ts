@@ -88,17 +88,21 @@ export function logMemoryToolRefusal(error: unknown, stage: 'prepare' | 'execute
   logger.warn(details, 'Memory tool refused');
 }
 
-type MemoryOperation = 'signed_write_check' | 'loaded_dependencies' | 'lineage_confirmation'
-  | 'save_command' | 'command_history' | 'write_lock' | 'append';
+type MemoryOperation = 'signed_access_check' | 'loaded_dependencies' | 'lineage_confirmation'
+  | 'save_command' | 'command_history' | 'write_lock' | 'lock_wait' | 'append';
+
+export function logCompletedMemoryOperation(operation: MemoryOperation, started: number) {
+  const durationMs = Math.round(performance.now() - started);
+  const details = { event: 'memory.operation', operation, durationMs, outcome: 'complete' };
+  logger.info(details, 'Memory operation finished');
+}
 
 export async function measureMemoryOperation<Result>(operation: MemoryOperation,
   work: () => Promise<Result>): Promise<Result> {
   const started = performance.now();
   try {
     const result = await work();
-    const durationMs = Math.round(performance.now() - started);
-    const details = { event: 'memory.operation', operation, durationMs, outcome: 'complete' };
-    logger.info(details, 'Memory operation finished');
+    logCompletedMemoryOperation(operation, started);
     return result;
   } catch (error) {
     const durationMs = Math.round(performance.now() - started);

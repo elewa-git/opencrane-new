@@ -9,12 +9,12 @@ import type { AuthConfig } from '@opencrane/auth';
 import { MemoryRefused, type MemoryOptions } from './access.ts';
 import { correct } from './correct.ts';
 import { forget } from './forget.ts';
-import { remember } from './commands.ts';
-import { checkRecallProof, recallProof } from './recall-proof.ts';
+import { recallProof } from './recall-proof.ts';
 import { memoryPreparations } from './preparation.ts';
-import { confirmAgentLineage, checkAgentChange } from './agent-lineage.ts';
+import { checkAgentChange } from './agent-lineage.ts';
 import { readRecallContext, recordRecall } from './recall-delivery.ts';
 import { logMemoryToolRefusal, measureMemoryOperation } from './initial-refusal.ts';
+import { rememberToolResult } from './remember-tool.ts';
 
 const cache = { resultType: 'complete', ttlMs: 0, cacheScope: 'private' };
 const toolList = { ...cache, tools: [recallTool] };
@@ -76,7 +76,7 @@ export function registerMemoryMcp(app: FastifyInstance, config: AuthConfig,
       return memoryRights(options!.store, options!.binding, context, parsed,
         deadline, undefined, prepared?.access);
     }
-    const rights = await measureMemoryOperation('signed_write_check', checkRights);
+    const rights = await measureMemoryOperation('signed_access_check', checkRights);
     if (context.dispatch.schemaDigest !== rights.policy.schemaDigest ||
         context.dispatch.policyRevision !== rights.policy.policy.policyRevision) {
       throw new Error('Memory catalogue changed');
@@ -117,41 +117,9 @@ export function registerMemoryMcp(app: FastifyInstance, config: AuthConfig,
       result = { content: [], structuredContent: receipt };
     }
     if (parsed.input?.operation === 'remember') {
-      const input = parsed.input;
-      const writeAuthority = rights.writeAuthority!;
-      if (input.sources.length > 0) throw new Error('Agent source refused');
-      checkRecallProof(config.cookieSecret, context, input.recallProof, input.dependsOn,
-        evidence.inputGeneration);
-      // Recheck Stop and computer changes as well as the original access positions.
-      const confirmLineage = confirmAgentLineage(options!, context, evidence, input.dependsOn,
-        rights.confirm, deadline);
-      async function confirmAccess() {
-        await writeAuthority();
-      }
-      const fresh = Object.assign(confirmAccess, writeAuthority);
-      async function confirmMemory() {
-        await memory!.confirm(fresh);
-      }
-      async function confirm() {
-        readiness?.confirm();
-        if (memory) {
-          await measureMemoryOperation('loaded_dependencies', confirmMemory);
-        }
-        // Finish reference reads before the full turn, computer and access confirmation.
-        await measureMemoryOperation('lineage_confirmation', confirmLineage);
-        readiness?.confirm();
-      }
-      const agent = { deadline: writeAuthority.deadline,
-        conversation: context.conversation, turn: context.turn,
-        requestId: context.requestId, confirm, checkAccess: rights.confirm,
-        ...(rows ? { scopeRows: rows } : {}) };
-      const { operation: _operation, scopeId: _scopeId, recallProof: _proof, ...command } = input;
-      async function saveRemember() {
-        return remember(options!, context.requester, rights.scope, command, agent);
-      }
-      const receipt = await measureMemoryOperation('save_command', saveRemember);
-      await confirm();
-      result = { content: [], structuredContent: receipt };
+      const admission = { evidence, rights, deadline, readiness, memory, rows };
+      result = await rememberToolResult(options!, config.cookieSecret, context, admission,
+        parsed.input);
     }
     if (parsed.input?.operation === 'recall') {
       if (prepared?.operation !== 'recall') {
