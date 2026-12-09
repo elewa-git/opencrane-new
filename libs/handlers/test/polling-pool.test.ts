@@ -4,7 +4,7 @@ import { pgDb, type Query } from '@opencrane/projections';
 import { HandlerRuntime, handlerWorkerConcurrency, registerHandler } from '../src/index.ts';
 import { fixture, logger, until } from './helpers.ts';
 
-async function emptyQueuesLeaveRoomForOtherQueries() {
+async function emptyQueuesLeaveRoomForOtherQueries(operation: 'poll' | 'settings') {
   const services = await fixture();
   const poolOptions = { connectionString: services.connectionString,
     max: 10, connectionTimeoutMillis: 1000 };
@@ -12,6 +12,7 @@ async function emptyQueuesLeaveRoomForOtherQueries() {
   const workerDb = pgDb(pool);
   const held = Promise.withResolvers<void>();
   let polling = 0;
+  let workersStarted = false;
   async function holdPoll<Row extends Record<string, unknown>>(sql: string, values?: unknown[]) {
     polling += 1;
     const client = await pool.connect();
@@ -23,7 +24,10 @@ async function emptyQueuesLeaveRoomForOtherQueries() {
     }
   }
   function query<Row extends Record<string, unknown>>(sql: string, values?: unknown[]) {
-    if (sql.includes('strict_fifo_heads AS MATERIALIZED')) {
+    const slowPoll = operation === 'poll' && sql.includes('strict_fifo_heads AS MATERIALIZED');
+    const slowSettings = operation === 'settings' && workersStarted &&
+      sql.includes('q.retry_limit as "retryLimit"');
+    if (slowPoll || slowSettings) {
       return holdPoll<Row>(sql, values);
     }
     return workerDb.query<Row>(sql, values);
@@ -34,6 +38,10 @@ async function emptyQueuesLeaveRoomForOtherQueries() {
   }
   const handlers = [registerHandler('update-members', noWork),
     registerHandler('seed-ownership', noWork), registerHandler('create-assistant', noWork)];
+  if (operation === 'settings') {
+    handlers.push(registerHandler('claim-computer', noWork));
+    handlers.push(registerHandler('seed-model-grants', noWork));
+  }
   const runtimeOptions = { db: database, logger, silo: 'test', handlers };
   const runtime = new HandlerRuntime(runtimeOptions);
   let dispatcher: PoolClient | undefined;
@@ -44,9 +52,12 @@ async function emptyQueuesLeaveRoomForOtherQueries() {
     await runtime.start();
     // Reserve the connection that dispatch holds while waiting for events.
     dispatcher = await pool.connect();
+    workersStarted = true;
     await runtime.work();
-    await until(pollsStarted);
-    // Keep slow empty polls open together; unrelated queue work must still progress.
+    if (operation === 'poll') {
+      await until(pollsStarted);
+    }
+    // Keep slow queue reads open together; unrelated work must still progress.
     const result = await workerDb.query('SELECT 1 AS available');
     expect(result.rows[0]?.['available']).toBe(1);
   } finally {
@@ -58,7 +69,20 @@ async function emptyQueuesLeaveRoomForOtherQueries() {
   }
 }
 
+function slowPolls() {
+  return emptyQueuesLeaveRoomForOtherQueries('poll');
+}
+
+function coldQueueSettings() {
+  return emptyQueuesLeaveRoomForOtherQueries('settings');
+}
+
 it.skipIf(!process.env['PG_TEST_URL'])(
   'leaves room for other queries while three empty queues have slow polls',
-  emptyQueuesLeaveRoomForOtherQueries,
+  slowPolls,
+);
+
+it.skipIf(!process.env['PG_TEST_URL'])(
+  'loads new queue settings before concurrent pollers can exhaust the pool',
+  coldQueueSettings,
 );

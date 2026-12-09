@@ -4,7 +4,14 @@ import { HandlerRuntime, handlerWorkerConcurrency } from '@opencrane/handlers';
 import { dispatcherHandlerNames } from '../src/dispatcher-handlers.ts';
 import { reactionWorker } from './support/reaction-worker.ts';
 
-async function workerPoolKeepsRoomForQueueQueries() {
+function largerPool(selected: Pool | undefined, candidate: Pool): Pool {
+  if (!selected || (candidate.options.max ?? 0) > (selected.options.max ?? 0)) {
+    return candidate;
+  }
+  return selected;
+}
+
+async function workerPoolKeepsRoomForQueueQueries(exhaustPool: boolean) {
   const setup = await reactionWorker(true);
   const connections = vi.spyOn(Pool.prototype, 'connect');
   const runtimes = vi.spyOn(HandlerRuntime.prototype, 'start');
@@ -17,7 +24,8 @@ async function workerPoolKeepsRoomForQueueQueries() {
     return pool.options.connectionString === queueUrl &&
       pool.options.connectionTimeoutMillis === 1000;
   }
-  const foundPool = connections.mock.contexts.find(isWorkerPool);
+  const pools = connections.mock.contexts.filter(isWorkerPool);
+  const foundPool = pools.reduce<Pool | undefined>(largerPool, undefined);
   expect(foundPool, 'The production worker must open its queue database').toBeDefined();
   if (!foundPool) {
     throw new Error('Worker pool unavailable');
@@ -32,9 +40,13 @@ async function workerPoolKeepsRoomForQueueQueries() {
   const handlerCount = dispatcherHandlerNames(process.env).length;
   // Keep every reaction slot busy, as external calls can do during ordinary work.
   const workerSlots = handlerCount * handlerWorkerConcurrency;
+  let reservationsCount = workerSlots;
+  if (exhaustPool) {
+    reservationsCount = (workerPool.options.max ?? 0) - 1;
+  }
   const reservations: Promise<void>[] = [];
   try {
-    for (let index = 0; index < workerSlots; index += 1) {
+    for (let index = 0; index < reservationsCount; index += 1) {
       reservations.push(holdTransaction());
     }
     const outcomes = await Promise.allSettled(reservations);
@@ -49,7 +61,7 @@ async function workerPoolKeepsRoomForQueueQueries() {
     const jobs = await runtime.boss.fetch('create-assistant');
     expect(jobs).toEqual([]);
     // Fetch and maintenance queries must still get a connection while handlers wait.
-    const queues = await workerPool.query('SELECT name FROM pgboss.queue');
+    const queues = await runtime.options.db.query('SELECT name FROM pgboss.queue');
     expect(queues.rows.length).toBeGreaterThan(0);
     expect(workerPool.waitingCount).toBe(0);
   } finally {
@@ -60,7 +72,20 @@ async function workerPoolKeepsRoomForQueueQueries() {
   }
 }
 
+function configuredReactionSlots() {
+  return workerPoolKeepsRoomForQueueQueries(false);
+}
+
+function fullReactionPool() {
+  return workerPoolKeepsRoomForQueueQueries(true);
+}
+
 it.skipIf(!process.env['PG_TEST_URL'])(
   'keeps queue queries available while every configured reaction slot holds a transaction',
-  workerPoolKeepsRoomForQueueQueries,
+  configuredReactionSlots,
+);
+
+it.skipIf(!process.env['PG_TEST_URL'])(
+  'keeps queue queries available even when the reaction pool has no spare connection',
+  fullReactionPool,
 );
