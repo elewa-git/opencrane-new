@@ -87,6 +87,38 @@ async function personalToolsSaveToMemory() {
 it('offers personal Recall and Remember and saves a fact visible through the Memory screen API',
   personalToolsSaveToMemory, 120_000);
 
+async function remembersWithoutRepeatedPolicyHistory() {
+  const test = await recallBackend(true, true);
+  await test.start();
+  const clock = memoryClock();
+  const recalled = page.parse(await test.native.recall(threadId, { scopeId }));
+  const args = personalRememberArguments(recalled.result.structuredContent.recallProof,
+    'remember-policy-read');
+  const originalRead = test.setup.nats.store.readStream.bind(test.setup.nats.store);
+  let policyReads = 0;
+  async function* measuredRead(...parameters: Parameters<typeof originalRead>) {
+    const [subject, from = 1] = parameters;
+    const fullPolicyRead = test.wire.executing && subject === 'mcp-memory' && from === 1;
+    if (fullPolicyRead) {
+      policyReads += 1;
+    }
+    for await (const row of originalRead(...parameters)) {
+      // Model a finite broker read without sleeping or extending the signed check.
+      if (fullPolicyRead) clock.advance(25);
+      yield row;
+    }
+  }
+  const reads = vi.spyOn(test.setup.nats.store, 'readStream');
+  reads.mockImplementation(measuredRead);
+  const response = await test.native.call(threadId, 'remember', args);
+  expect(response).toMatchObject({ result: { structuredContent: { outcome: 'saved', scopeId } } });
+  expect(policyReads).toBe(1);
+  await test.setup.runner.run(test.projection);
+  expect(await memoryScreenFacts(test)).toContain(args.text);
+}
+it('keeps one checked policy history throughout the original Remember access check',
+  remembersWithoutRepeatedPolicyHistory, 120_000);
+
 async function remembersAfterEarlierRecallTurn(activity: 'report' | 'stop') {
   const test = await recallBackend(true, true);
   test.deployment.remove();
