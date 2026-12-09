@@ -22,6 +22,8 @@ import type { MemoryOptions } from '../src/memory/access.ts';
 import { sessionCookie, testAuthConfig } from '@opencrane/auth/testing';
 import { buildServer } from '../src/server.ts';
 import { completeWelcome } from './support/completed-welcome.ts';
+import { initialMemoryTiming } from './support/initial-memory-timing.ts';
+import * as memoryOperations from '../src/memory/initial-refusal.ts';
 
 vi.mock('@opencrane/observability', async function memoryLogging(importOriginal) {
   const original = await importOriginal<typeof import('@opencrane/observability')>();
@@ -188,7 +190,7 @@ const slowAccessSubjects = ['member-alice', grantStream('mcp_server', 'memory'),
   grantStream('memory_read', scopeId)];
 it.each(slowAccessSubjects)(
   'loads initial memory within the access deadline when %s history is slow', boundedAccessHistory);
-function chargeAccessPositions(includeMembership: boolean, latencyMs: number) {
+function chargeAccessPositions(includeMembership: boolean, latencyMs: number, allPositions = false) {
   const read = options.store.head.bind(options.store);
   const delayedSubjects = new Set(['assistant-assistant', 'mcp-memory',
     grantStream('mcp_server', 'memory'), grantStream('memory_read', scopeId)]);
@@ -203,7 +205,7 @@ function chargeAccessPositions(includeMembership: boolean, latencyMs: number) {
   async function slowAccessPosition(...args: Parameters<typeof read>) {
     const started = now;
     const position = await read(...args);
-    if (args[0] !== undefined && delayedSubjects.has(args[0])) {
+    if (allPositions || (args[0] !== undefined && delayedSubjects.has(args[0]))) {
       // Charge elapsed time once for reads that overlap, and separately for sequential reads.
       now = Math.max(now, started + latencyMs);
     }
@@ -1452,3 +1454,36 @@ async function excludesAnotherMembersFacts() {
 }
 it('labels facts as untrusted data and excludes another member Memory',
   excludesAnotherMembersFacts);
+
+async function measuredInitialMemory(slowDatabase: boolean) {
+  await fact();
+  const operations = vi.spyOn(memoryOperations, 'measureMemoryOperation');
+  const timing = initialMemoryTiming(options, slowDatabase);
+  const pending = await timing.measure('prepare', prepare);
+  await timing.measure('load', pending.load);
+  const received: string[] = [];
+  function receive(block: string) {
+    received.push(block);
+  }
+  function release() {
+    return pending.consume(receive);
+  }
+  await timing.measure('release', release);
+  expect(received).toHaveLength(1);
+  expect(received[0]).toContain(canary);
+  expect(operations).toHaveBeenCalledWith('initial_prepare', expect.any(Function));
+  expect(operations).toHaveBeenCalledWith('initial_load', expect.any(Function));
+  expect(operations).toHaveBeenCalledWith('initial_release', expect.any(Function));
+}
+it.each([false, true])('measures initial Memory with slow database=%s', measuredInitialMemory);
+
+async function initialMemoryWithSlowerPositions() {
+  await fact();
+  const pending = await prepare();
+  await pending.load();
+  chargeAccessPositions(true, 100, true);
+  const receive = vi.fn();
+  await pending.consume(receive);
+  expect(receive).toHaveBeenCalledExactlyOnceWith(expect.stringContaining(canary));
+}
+it('releases initial Memory when all position reads take 100 ms', initialMemoryWithSlowerPositions);
