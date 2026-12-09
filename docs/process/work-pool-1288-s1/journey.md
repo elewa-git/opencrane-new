@@ -160,6 +160,7 @@ coverage, peak, retries and timeout count. Raw files stay outside the repository
 | Additional server, conversation and Memory checks | PASS: 40 tests in seven files |
 | Chart replacement regression | PASS twice |
 | Complete chart-render file after updating the expected replacement policies | PASS twice: 284 tests per run |
+| Delayed owner-addition ordering with two explicit workers | PASS twice |
 | Repository, package and dev-stack typecheck | PASS |
 | Event catalogue | PASS: 179 event types |
 | Knip | PASS |
@@ -172,6 +173,12 @@ The initial wider run had three expiry-test failures because those tests relied
 on two default workers. Their setup now requests two workers explicitly, keeping
 the concurrent expiry scenario and every original assertion. All 18 runtime tests
 then passed twice. The other 40 tests in that wider run passed.
+
+CI also found an ownership-ordering fixture that held one owner-addition job
+while expecting another job to finish. The one-worker default makes that
+scenario impossible. Its setup now requests two workers explicitly. The timeout
+was reproduced before this correction, and the test then passed twice. Every
+access, ownership and replay assertion remains unchanged.
 
 The first CI checks run found the package README one line over its size limit.
 Removing a redundant introductory sentence fixed the check. The next CI run
