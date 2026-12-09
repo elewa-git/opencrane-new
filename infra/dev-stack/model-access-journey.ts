@@ -3,6 +3,8 @@ import { mkdir } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import type { APIResponse, Locator, Page, Response } from 'playwright';
 import { loadAuthConfig } from '@opencrane/auth';
+import { connectEventStore } from '@opencrane/event-store';
+import { computerTurnStartedDataSchema } from '@opencrane/events';
 import { chatContextSchema, chatFeedSchema, modelAccessResponseSchema, type ModelAccessResponse }
   from '@opencrane/protocol';
 import { modelForTask } from '@opencrane/models';
@@ -25,6 +27,7 @@ const config = loadAuthConfig(await authEnv());
 const sessions = await browserSessions(config, origin);
 const admin = sessions.ownerPage;
 const model = modelForTask('chat_turn');
+type ChatFeedRow = ReturnType<typeof chatFeedSchema.parse>['rows'][number];
 
 async function capture(page: Page, name: string) {
   const emails = page.getByText(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/iu);
@@ -52,7 +55,19 @@ async function saveAccess(editor: Locator) {
   await saveButton.click();
   const response = await saved;
   assert.equal(response.status(), 200);
+  await waitForSavedAccess(editor);
+}
+
+async function waitForSavedAccess(editor: Locator) {
   const savedNotice = editor.getByText('Saved', { exact: true });
+  const checkButton = editor.getByRole('button', { name: 'Check status', exact: true });
+  const enabledCheckButton = checkButton.and(editor.locator('button:not([disabled])'));
+  const nextAction = savedNotice.or(enabledCheckButton).first();
+  await nextAction.waitFor();
+  // Let a person check the saved change when its projections are still catching up.
+  if (await enabledCheckButton.isVisible()) {
+    await enabledCheckButton.click();
+  }
   await savedNotice.waitFor();
 }
 
@@ -63,10 +78,36 @@ function isAccessWrite(response: Response) {
 
 async function removeMember(editor: Locator, memberName: string) {
   const rows = editor.locator('article');
-  const memberRow = rows.filter({ hasText: memberName });
+  const memberRow = await findGrantRow(rows, memberName, 'Person');
   const removeButton = memberRow.getByRole('button', { name: 'Remove', exact: true });
   await removeButton.click();
   await saveAccess(editor);
+}
+
+async function removeGroup(editor: Locator, groupName: string) {
+  const rows = editor.locator('article');
+  const groupRow = await findGrantRow(rows, groupName, 'Group');
+  const removeButton = groupRow.getByRole('button', { name: 'Remove', exact: true });
+  const removeButtonCount = await removeButton.count();
+  if (removeButtonCount === 0) {
+    return;
+  }
+  await removeButton.click();
+  await saveAccess(editor);
+}
+
+async function findGrantRow(rows: Locator, displayName: string, kindLabel: string): Promise<Locator> {
+  const matchingRows = rows.filter({ hasText: displayName });
+  const matchingRowCount = await matchingRows.count();
+  for (let rowIndex = 0; rowIndex < matchingRowCount; rowIndex += 1) {
+    const row = matchingRows.nth(rowIndex);
+    const kind = row.getByText(kindLabel, { exact: true });
+    const kindCount = await kind.count();
+    if (kindCount === 1) {
+      return row;
+    }
+  }
+  assert.fail(`The access drawer has no ${kindLabel} row for ${displayName}`);
 }
 
 async function grantMember(editor: Locator, memberName: string) {
@@ -79,8 +120,7 @@ async function grantMember(editor: Locator, memberName: string) {
   const response = await candidates;
   assert.equal(response.status(), 200);
   const rows = editor.locator('article');
-  const matches = rows.filter({ hasText: memberName });
-  const candidate = matches.last();
+  const candidate = await findGrantRow(rows, memberName, 'Person');
   const grantButton = candidate.getByRole('button', { name: 'Grant', exact: true });
   await grantButton.click();
   await saveAccess(editor);
@@ -92,7 +132,7 @@ async function sendMessage(page: Page, prompt: string) {
   await composer.press('Enter');
 }
 
-async function checkChat(page: Page, width: number) {
+async function checkChat(page: Page, width: number, assistantId: string) {
   await page.goto(`${origin}/workspace`);
   const composer = page.getByRole('textbox', { name: 'Message your agent' });
   await composer.waitFor();
@@ -111,11 +151,38 @@ async function checkChat(page: Page, width: number) {
   const response = await page.request.get(`${origin}/api/conversations/${conversation}/messages`);
   assert.equal(response.status(), 200);
   const feed = chatFeedSchema.parse(await response.json());
-  function usesSelectedModel(row: typeof feed.rows[number]) {
-    return row.type === 'agent.turn_started' && row.data['model'] === model;
-  }
-  assert(feed.rows.some(usesSelectedModel), 'The saved turn uses the granted chat model');
+  const startedTurn = feed.rows.find(isAgentTurnStarted);
+  assert(startedTurn, 'The saved conversation has a started agent turn');
+  const turnId = startedTurn.data['turnId'];
+  assert(typeof turnId === 'string', 'The started turn has an id');
+  const startedModel = await savedModelForTurn(assistantId, conversation, turnId);
+  assert.equal(startedModel, model, 'The saved turn uses the granted chat model');
   await capture(page, `member-reply-${width}`);
+}
+
+function isAgentTurnStarted(row: ChatFeedRow): row is ChatFeedRow & {
+  type: 'agent.turn_started';
+} {
+  return row.type === 'agent.turn_started';
+}
+
+async function savedModelForTurn(assistantId: string, conversationId: string, turnId: string) {
+  const events = await connectEventStore(await readEnv('command'));
+  try {
+    const subject = `computer-${assistantId}`;
+    const deadline = performance.now() + 10_000;
+    const head = await events.store.head(subject, deadline);
+    for await (const row of events.store.readStream(subject, 1, deadline, false, head)) {
+      if (row.event.type !== 'computer.turn_started') continue;
+      const details = computerTurnStartedDataSchema.parse(row.event.data);
+      if (details.conversationId === conversationId && details.turnId === turnId) {
+        return details.model;
+      }
+    }
+    assert.fail('The computer stream has no saved start for this turn');
+  } finally {
+    await events.close();
+  }
 }
 
 async function checkRefusal(page: Page, width: number) {
@@ -131,6 +198,8 @@ try {
   const member = chatContextSchema.parse(await contextReply.json());
   const memberName = member.displayName;
   assert(memberName);
+  const assistantId = member.assistantId;
+  assert(assistantId);
   const roleReply = await admin.request.get(`${origin}/api/chat`);
   assert.equal(roleReply.status(), 200);
   assert.equal(chatContextSchema.parse(await roleReply.json()).role, 'admin');
@@ -151,9 +220,11 @@ try {
     }
     await grantMember(editor, memberName);
     await capture(admin, `admin-grant-${width}`);
-    await checkChat(page, width);
+    await checkChat(page, width, assistantId);
     editor = await openAccess(width);
     await removeMember(editor, memberName);
+    // The sample member also belongs to Budget journey, so remove that group grant too.
+    await removeGroup(editor, 'Budget journey');
     await capture(admin, `admin-remove-${width}`);
     await checkRefusal(page, width);
     console.log(`PASS ${width}px: admin grants model; member replies; admin removes; member refused`);
