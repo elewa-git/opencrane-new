@@ -20,8 +20,8 @@ const verified = { status: 'verified', profileId: 'profile', profileRevision: 20
 
 function readerFixture() {
   const reads: number[] = [];
-  const created = envelope('test', 'assistant-assistant', 'assistant.created',
-    { assistantId: 'assistant', ownerId: 'member', kind: 'personal' });
+  const creationData = { assistantId: 'assistant', ownerId: 'member', kind: 'personal' };
+  const created = envelope('test', 'assistant-assistant', 'assistant.created', creationData);
   const creation: StoredEvent = { sequence: 10, event: created };
   async function* readStream(_subject: string, from = 1) {
     reads.push(from);
@@ -33,32 +33,39 @@ function readerFixture() {
   const store = { readStream, clock: systemClock } as EventStore;
   const binding = { silo: 'test', apiUrl: 'https://fga.example.test',
     storeId: 'store', authorizationModelId: 'model' };
-  const readers = turnToolReaders({ store, silo: 'test', binding });
+  const options = { store, silo: 'test', binding };
+  const readers = turnToolReaders(options);
   return { readers, reads };
 }
 
-it('loads assistant consent while the selected account is being checked', async function parallelReads() {
+async function parallelReads() {
   const fixture = readerFixture();
   const pending = Promise.withResolvers<typeof verified>();
   selection.read.mockReturnValue(pending.promise);
   const result = fixture.readers.readSelection('member', 'server', 'assistant');
-  await vi.waitFor(function assistantReadStarted() {
+  function assistantReadStarted() {
     expect(fixture.reads).toEqual([1]);
-  });
+  }
+  await vi.waitFor(assistantReadStarted);
   pending.resolve(verified);
-  expect(await result).toMatchObject({ assistantAllowed: true, profileId: 'profile' });
-});
+  const expected = { assistantAllowed: true, profileId: 'profile' };
+  expect(await result).toMatchObject(expected);
+}
+it('loads assistant consent while the selected account is being checked', parallelReads);
 
-it('keeps the first assistant creation and reads only new events', async function incrementalReads() {
+async function incrementalReads() {
   const fixture = readerFixture();
   selection.read.mockResolvedValue(verified);
   await fixture.readers.readSelection('member', 'server', 'assistant');
   await fixture.readers.readSelection('member', 'server', 'assistant');
   expect(fixture.reads).toEqual([1, 11]);
-});
+}
+it('keeps the first assistant creation and reads only new events', incrementalReads);
 
-it('refuses an account that is no longer verified', async function refusesUnavailableAccount() {
+async function refusesUnavailableAccount() {
   const fixture = readerFixture();
-  selection.read.mockResolvedValue({ status: 'unavailable', sequence: 31 });
+  const unavailable = { status: 'unavailable', sequence: 31 };
+  selection.read.mockResolvedValue(unavailable);
   expect(await fixture.readers.readSelection('member', 'server', 'assistant')).toBeUndefined();
-});
+}
+it('refuses an account that is no longer verified', refusesUnavailableAccount);
