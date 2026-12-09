@@ -58,7 +58,7 @@ it('keeps a specific release reason through a generic inner refusal', function w
   expect(warning).toHaveBeenCalledExactlyOnceWith(expected, 'Initial personal Memory refused');
 });
 
-it('logs a fixed tool refusal without private error details', function privateToolError() {
+function privateToolError() {
   const cause = new Error('Memory input changed');
   const error = new Error('Private fact and token: do not log', { cause });
   Object.assign(error, { token: 'private-token', fact: 'private-fact' });
@@ -69,7 +69,19 @@ it('logs a fixed tool refusal without private error details', function privateTo
   logMemoryToolRefusal(new Error('Private token: do not log'), 'prepare');
   const unknown = { event: 'memory.tool_refused', stage: 'prepare', reason: 'unexpected_error' };
   expect(warning).toHaveBeenCalledExactlyOnceWith(unknown, 'Memory tool refused');
-});
+}
+it('logs a fixed tool refusal without private error details', privateToolError);
+
+function appendRefusal() {
+  logMemoryToolRefusal(new Error('Memory evidence conflict'), 'execute');
+  const conflict = { event: 'memory.tool_refused', stage: 'execute', reason: 'evidence_conflict' };
+  expect(warning).toHaveBeenCalledExactlyOnceWith(conflict, 'Memory tool refused');
+  warning.mockClear();
+  logMemoryToolRefusal(new Error('Memory evidence unavailable'), 'execute');
+  const unavailable = { ...conflict, reason: 'evidence_unavailable' };
+  expect(warning).toHaveBeenCalledExactlyOnceWith(unavailable, 'Memory tool refused');
+}
+it('distinguishes a conflicting evidence append from an unavailable append', appendRefusal);
 
 async function logsMcpRefusal(stage: 'prepare' | 'execute') {
   const app = Fastify();

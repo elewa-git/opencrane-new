@@ -165,7 +165,8 @@ async function startComputer(setup: Setup, memory: MemoryOptions, remember: bool
   function finish() {
     const turn = { id: 'native-personal-turn', status: 'completed' };
     const params = { threadId, turn };
-    computer.channel.notification({ method: 'turn/completed', params });
+    const notification = { method: 'turn/completed', params };
+    computer.channel.notification(notification);
   }
   return { native, link, grant, deployment, finish };
 }

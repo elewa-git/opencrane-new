@@ -77,6 +77,9 @@ during that read refuses the result, even before the computer receives the withd
 It saves the loaded references before returning a result through the gateway. If saving
 fails or its outcome is unknown, the caller receives no fact text. An uncertain result
 is never sent again automatically.
+Reasoning and tool reports saved during Recall's final query update its append position.
+Changed Memory records, ended turns and lost access still refuse the result.
+Refused tool calls log a fixed reason without facts, credentials or raw errors.
 
 ## Main files
 

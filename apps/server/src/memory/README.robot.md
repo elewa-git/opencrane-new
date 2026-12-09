@@ -100,6 +100,16 @@ No database read follows it. Full chat history remains outside the short check;
 confirmation reads only later activity and the small access streams. Stop, removal,
 closure and replacement saved during the final projection query refuse text and proof,
 even when local withdrawal has not run yet.
+After each final projection query, Recall reads later chat events before selecting the
+position for its conditional append. Ordinary reports update that position. A changed
+Memory record or an ended turn still refuses delivery. Access and expiry checks follow
+that incremental read. No refused append is sent again.
+
+The MCP preparation and execution handlers log `memory.tool_refused` with a fixed stage
+and reason. They share the initial-load reason list. A conflicting evidence append has
+the reason `evidence_conflict`; an unavailable append has `evidence_unavailable`.
+Unknown errors become `unexpected_error`. The logs contain no raw error, request body,
+fact text, signed pass or credential.
 
 Renewal is settled at its final access check's read. Correct or Forget saved after that
 read is ordered after renewal and enforced at the next confirmation. Renewal releases

@@ -10,3 +10,6 @@ can finish within the signed pass. Every confirmation still checks live permissi
 and refuses changed access or an expired pass.
 Shared side chats refuse tool-server calls before private Memory history or
 personal credentials are prepared.
+Recall accepts ordinary chat reports saved during its final database query, so they
+do not prevent Remember's prerequisite read. Changed Memory records, Stop and lost
+access still refuse the call. Refusals now log fixed reasons without fact text or tokens.

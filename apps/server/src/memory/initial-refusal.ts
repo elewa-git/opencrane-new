@@ -12,7 +12,7 @@ type RefusalReason = 'access_check_expired' | 'access_changed' | 'access_unavail
   | 'recall_bridge_unavailable' | 'input_changed' | 'preparation_refused'
   | 'backend_changed' | 'context_reused' | 'context_refused' | 'context_expired'
   | 'history_unavailable' | 'evidence_unavailable' | 'reference_unavailable'
-  | 'call_repeated' | 'context_changed' | 'recorded_grant_refused';
+  | 'call_repeated' | 'context_changed' | 'recorded_grant_refused' | 'evidence_conflict';
 const safeReasons = new Map<string, RefusalReason>([
   ['Authority snapshot expired', 'access_check_expired'],
   ['Authority changed', 'access_changed'],
@@ -50,6 +50,7 @@ const safeReasons = new Map<string, RefusalReason>([
   ['Memory context expired', 'context_expired'],
   ['Memory history unavailable', 'history_unavailable'],
   ['Memory evidence unavailable', 'evidence_unavailable'],
+  ['Memory evidence conflict', 'evidence_conflict'],
   ['Memory reference unavailable', 'reference_unavailable'],
   ['Memory changed before delivery', 'memory_changed'],
   ['Memory call already recorded', 'call_repeated'],

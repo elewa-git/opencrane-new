@@ -93,6 +93,7 @@ async function remembersAfterEarlierRecallTurn(activity: 'report' | 'stop') {
   await test.write('pinned', factText, true);
   await test.setup.runner.run(test.projection);
   await test.start();
+  memoryClock();
   const query = { scopeId };
   const first = page.parse(await test.native.recall(threadId, query, {}, 'call_memory_recall'));
   expect(first.result.structuredContent.facts[0]?.text).toBe(factText);
@@ -109,7 +110,8 @@ async function remembersAfterEarlierRecallTurn(activity: 'report' | 'stop') {
   let reportSaved = false;
   async function reportDuringFinalQuery(...parameters: Parameters<typeof originalQuery>) {
     const result = await originalQuery(...parameters);
-    if (test.wire.executing && !reported && String(parameters[0]).includes('projection_generations')) {
+    const finalQuery = String(parameters[0]).includes('projection_generations');
+    if (test.wire.executing && !reported && finalQuery) {
       reported = true;
       const data = { conversationId: 'chat', turnId: next.turnId,
         utterance: 'Checking your saved facts.' };
@@ -122,7 +124,8 @@ async function remembersAfterEarlierRecallTurn(activity: 'report' | 'stop') {
     }
     return result;
   }
-  vi.spyOn(test.setup.db, 'query').mockImplementation(reportDuringFinalQuery);
+  const queries = vi.spyOn(test.setup.db, 'query');
+  queries.mockImplementation(reportDuringFinalQuery);
   const refusals = vi.spyOn(refusalLog, 'logMemoryToolRefusal');
   test.wire.statuses.length = 0;
   const response = await test.native.recall(threadId, query, {}, 'call_memory_recall');
@@ -140,7 +143,8 @@ async function remembersAfterEarlierRecallTurn(activity: 'report' | 'stop') {
   expect(recalled.result.structuredContent.facts[0]?.text).toBe(factText);
   const args = personalRememberArguments(recalled.result.structuredContent.recallProof,
     'remember-after-recall-turn');
-  args.dependsOn.push({ scopeId, memoryId: 'pinned', revision: 1 });
+  const pinnedReference = { scopeId, memoryId: 'pinned', revision: 1 };
+  args.dependsOn.push(pinnedReference);
   const saved = await test.native.call(threadId, 'remember', args);
   expect(saved).toMatchObject({ result: { structuredContent: { outcome: 'saved', scopeId } } });
   await test.setup.runner.run(test.projection);
