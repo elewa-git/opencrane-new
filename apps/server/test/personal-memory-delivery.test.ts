@@ -152,6 +152,37 @@ async function confirmsSavedRememberBeforeExpiry() {
 it('returns the saved Remember receipt within the original window after checking the final turn',
   confirmsSavedRememberBeforeExpiry, 120_000);
 
+async function confirmsRememberWithMeasuredWriteCosts() {
+  const test = await recallBackend(true, true);
+  await test.start();
+  const clock = memoryClock();
+  const recalled = page.parse(await test.native.recall(threadId, { scopeId }));
+  const args = personalRememberArguments(recalled.result.structuredContent.recallProof,
+    'remember-measured-write');
+  const readRights = memoryContext.memoryRights;
+  let confirmations = 0;
+  async function measuredRights(...parameters: Parameters<typeof readRights>) {
+    const rights = await readRights(...parameters);
+    if (parameters[3].input?.operation !== 'remember') return rights;
+    // Cover the 705 ms signed check and the repeated final checks seen on the dev stack.
+    clock.advance(705);
+    async function confirm() {
+      confirmations += 1;
+      clock.advance(550);
+      return rights.confirm();
+    }
+    return { ...rights, confirm };
+  }
+  vi.spyOn(memoryContext, 'memoryRights').mockImplementation(measuredRights);
+  const response = await test.native.call(threadId, 'remember', args);
+  expect(confirmations).toBe(3);
+  expect(response).toMatchObject({ result: { structuredContent: { outcome: 'saved', scopeId } } });
+  await test.setup.runner.run(test.projection);
+  expect(await memoryScreenFacts(test)).toContain(args.text);
+}
+it('confirms Remember with the measured admission and final-check costs',
+  confirmsRememberWithMeasuredWriteCosts, 120_000);
+
 async function remembersAfterEarlierRecallTurn(activity: 'report' | 'stop') {
   const test = await recallBackend(true, true);
   test.deployment.remove();
