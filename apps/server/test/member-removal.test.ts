@@ -142,23 +142,26 @@ it('recovers the original removal receipt and replays revoked access', reconcile
 async function completedChatCreator(memberId: string) {
   await join(memberId);
   const assistantId = personalAssistantId('test', memberId);
-  await appendEvent(nats.store, {
+  const assistantCreated = {
     id: `removal-${++counter}`, subject: `assistant-${assistantId}`,
     type: 'assistant.created', silo: 'test',
     data: { assistantId, kind: 'personal', ownerId: memberId },
-  });
+  };
+  await appendEvent(nats.store, assistantCreated);
   const example = event(`removal-${++counter}`, `personal-${memberId}`, 'onboarding.completed');
   const completion = { ...example, source: 'opencrane-ops',
     principal: { kind: 'system' as const, id: 'onboarding-completion' },
     data: { ...example.data, memberId, variant: 'assistant' } };
   const command = { event: completion, expectedSequence: 0 };
   expect((await nats.store.append(command)).status).toBe('appended');
-  await modelGrantHandler(nats.store).handle(completion, db);
-  await appendEvent(nats.store, {
+  const grantHandler = modelGrantHandler(nats.store);
+  await grantHandler.handle(completion, db);
+  const conversationCreated = {
     id: `removal-${++counter}`, subject: `conversation-${memberId}`,
     type: 'conversation.created', silo: 'test',
     data: { conversationId: memberId, assistantId, createdBy: memberId },
-  });
+  };
+  await appendEvent(nats.store, conversationCreated);
   await project();
   return { assistantId, scopeId: memoryScopeId('test', 'person', memberId) };
 }
@@ -187,7 +190,8 @@ async function removesCompletedCreator() {
   const input = await review(memberId);
   const removal = await request(memberId, 'remove', input);
   expect(removal.statusCode, removal.body).toBe(200);
-  expect(removal.json()).toMatchObject({ status: 'recorded', access: 'revoked' });
+  const expectedRemoval = { status: 'recorded', access: 'revoked' };
+  expect(removal.json()).toMatchObject(expectedRemoval);
   expect((await request('owner', 'departure', undefined, memberId)).statusCode).toBe(403);
 }
 it('completes repeated removal reviews and removes a chat creator after welcome',

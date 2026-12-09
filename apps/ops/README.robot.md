@@ -805,6 +805,9 @@ Read-table rebuild runs no reactions.
 `test/departure-cleanup.test.ts` uses real disposable NATS, PostgreSQL and OpenFGA.
 It covers current resources, retries, incomplete inventory, legacy removal, rebuild,
 idle/busy computer states, missing permission receipts, completion and the upgrade dry-run.
+The welcome case runs the real grant and cleanup handlers. It checks saved revocations,
+OpenFGA receipts and denied access for all four welcome-created grants, including the
+member and personal assistant Memory read grants.
 It pauses a real NATS claim before append, completes removal cleanup, then releases the
 claim and checks that no new claim was saved. It also checks loss confirmation retries.
 Rejoin coverage keeps the new assistant, computer and grants unchanged. It does not

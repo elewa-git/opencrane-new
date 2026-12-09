@@ -7,7 +7,8 @@ import { appendEvent, event, natsFixture } from '@opencrane/event-store/testing'
 import { HandlerRuntime } from '@opencrane/handlers';
 import { createLogger } from '@opencrane/observability';
 import { members, memoryScopeId, ProjectionRunner, readEvents } from '@opencrane/projections';
-import { grantGivenDataSchema, type EventEnvelope } from '@opencrane/events';
+import { departureCleanupCompletedSchema, grantGivenDataSchema,
+  type EventEnvelope } from '@opencrane/events';
 import { modelGrantHandler, personalAssistantId } from '@opencrane/models';
 import { database } from '../../../libs/projections/test/database.ts';
 import { field, history, lifecycleHandlers } from '../src/lifecycle.ts';
@@ -224,6 +225,8 @@ async function welcomeGrants() {
 
 async function revokesWelcomeGrants() {
   const grants = await welcomeGrants();
+  await expect(deliver()).rejects.toThrow('Departure permissions pending');
+  await finish();
   const revocationIds = [];
   for (const grant of grants) {
     const subject = grantStream(grant.resourceType, grant.resourceId);
@@ -244,8 +247,8 @@ async function revokesWelcomeGrants() {
     expect(permission.allowed, `Revoked ${grant.granteeKind} ${grant.resourceType}`).toBe(false);
   }
   const saved = await completion('welcome');
-  const expected = { sections: { grants: expect.arrayContaining(revocationIds) } };
-  expect(saved.data).toMatchObject(expected);
+  const completed = departureCleanupCompletedSchema.parse(saved.data);
+  expect(completed.sections.grants).toEqual(expect.arrayContaining(revocationIds));
 }
 it('revokes every welcome-created member and personal assistant grant after removal',
   revokesWelcomeGrants);
