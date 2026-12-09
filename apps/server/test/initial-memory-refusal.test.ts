@@ -1,4 +1,7 @@
 import { beforeEach, expect, it, vi } from 'vitest';
+import Fastify from 'fastify';
+import { registerMemoryMcp } from '../src/memory/mcp.ts';
+import { testAuthConfig } from './support/test-auth-config.ts';
 
 const warning = vi.hoisted(function warningSpy() {
   return vi.fn();
@@ -11,7 +14,7 @@ vi.mock('@opencrane/observability', function observability() {
   return { createLogger };
 });
 
-import { logInitialMemoryRefusal } from '../src/memory/initial-refusal.ts';
+import { logInitialMemoryRefusal, logMemoryToolRefusal } from '../src/memory/initial-refusal.ts';
 
 beforeEach(function clearWarnings() {
   warning.mockClear();
@@ -54,3 +57,34 @@ it('keeps a specific release reason through a generic inner refusal', function w
     reason: 'release_access_expired' };
   expect(warning).toHaveBeenCalledExactlyOnceWith(expected, 'Initial personal Memory refused');
 });
+
+it('logs a fixed tool refusal without private error details', function privateToolError() {
+  const cause = new Error('Memory input changed');
+  const error = new Error('Private fact and token: do not log', { cause });
+  Object.assign(error, { token: 'private-token', fact: 'private-fact' });
+  logMemoryToolRefusal(error, 'execute');
+  const expected = { event: 'memory.tool_refused', stage: 'execute', reason: 'input_changed' };
+  expect(warning).toHaveBeenCalledExactlyOnceWith(expected, 'Memory tool refused');
+  warning.mockClear();
+  logMemoryToolRefusal(new Error('Private token: do not log'), 'prepare');
+  const unknown = { event: 'memory.tool_refused', stage: 'prepare', reason: 'unexpected_error' };
+  expect(warning).toHaveBeenCalledExactlyOnceWith(unknown, 'Memory tool refused');
+});
+
+async function logsMcpRefusal(stage: 'prepare' | 'execute') {
+  const app = Fastify();
+  registerMemoryMcp(app, testAuthConfig());
+  const url = stage === 'prepare' ? '/mcp/memory/server/prepare' : '/mcp/memory/server';
+  try {
+    const request = { method: 'POST' as const, url, payload: {} };
+    const response = await app.inject(request);
+    expect(response.statusCode).toBe(403);
+    expect(response.json()).toEqual({ status: 'refused' });
+    const expected = { event: 'memory.tool_refused', stage, reason: 'projection_unavailable' };
+    expect(warning).toHaveBeenCalledExactlyOnceWith(expected, 'Memory tool refused');
+  } finally {
+    await app.close();
+  }
+}
+it.each(['prepare', 'execute'] as const)('logs the safe reason for an MCP %s refusal',
+  logsMcpRefusal);
