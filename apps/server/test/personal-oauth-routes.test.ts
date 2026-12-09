@@ -196,6 +196,9 @@ async function connectsWithBrowserConsent(mode: 'normal' | 'lost activation repl
   const purpose = ['personal-oauth', config.issuerUrl, config.clientId, config.redirectUri];
   const cookieSchema = z.record(z.string(), z.unknown());
   const codec = createEnvelopeCodec(config.cookieSecret, purpose.join('|'), cookieSchema);
+  if (!cancelledStatusCookie) {
+    throw new Error('Cancellation did not save its handoff cookie');
+  }
   const cookieValue = cancelledStatusCookie.slice(cancelledStatusCookie.indexOf('=') + 1);
   const savedHandoff = codec.decode(cookieValue);
   const savedSession = cookieSchema.parse(savedHandoff['session']);
