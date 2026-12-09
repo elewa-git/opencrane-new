@@ -1,9 +1,30 @@
 {
-  "sourceCommit": "0bb812ef80f4d66877a0e8d6d70361c150c712df",
-  "capturedAt": "2026-12-09T17:12:03.572Z",
+  "sourceCommit": "db4b8cb917e8be69313774b6aebae4eb9d3271e7",
+  "capturedAt": "2026-12-09T18:37:01Z",
   "stackId": "1",
-  "dispatcherLogLines": 293,
-  "dispatcherPoolTimeoutLines": 9,
+  "dispatcherLogLines": 394,
+  "dispatcherPoolTimeoutLines": 5,
   "dispatcherLog": "dispatcher.log",
-  "dispatcherHandshakeTimeoutLines": 55
+  "matchingTimeouts": [
+    {
+      "at": "2026-12-09T18:00:03.070Z",
+      "queue": "cleanup-memory-dead"
+    },
+    {
+      "at": "2026-12-09T18:00:03.101Z",
+      "queue": "claim-computer"
+    },
+    {
+      "at": "2026-12-09T18:00:03.102Z",
+      "queue": "seed-provider-default"
+    },
+    {
+      "at": "2026-12-09T18:00:03.103Z",
+      "queue": "create-assistant"
+    },
+    {
+      "at": "2026-12-09T18:00:03.104Z",
+      "queue": "complete-welcome"
+    }
+  ]
 }
