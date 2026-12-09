@@ -57,7 +57,10 @@ function consentPage(state: ProviderState, request: FastifyRequest, reply: Fasti
   const approvalId = randomUUID();
   state.approvals.set(approvalId, input);
   // Display only fixed fixture text; keep provider parameters out of the HTML.
-  return reply.type('text/html').send(`<h1>Local tool account</h1>
+  return reply.type('text/html').send(`<meta name="viewport" content="width=device-width">
+    <style>body { font: 18px sans-serif; padding: 1rem; }
+    button { min-height: 44px; padding: .75rem; margin: .25rem; font: inherit; }</style>
+    <h1>Local tool account</h1>
     <p>Allow OpenCrane to read your local test records?</p>
     <form method="post" action="/decision"><input type="hidden" name="approvalId"
     value="${approvalId}"><button name="decision" value="allow">Allow access</button>

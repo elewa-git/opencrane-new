@@ -1,19 +1,20 @@
 import { startPersonalOAuth, claimPersonalOAuthCallback, exchangePersonalOAuth,
   confirmPersonalOAuth, changeConnectionSelection, readConnectionSelection,
   oauthConfigurationSchema, requirePersonalConnectionAccess, prepareRemote } from '@opencrane/models';
-import type { PersonalOAuthContext } from './personal-oauth-context.ts';
+import type { PersonalOAuthContext, PersonalOAuthCallback } from './personal-oauth-context.ts';
 
 export async function beginPersonalOAuth(context: PersonalOAuthContext, redirectUri: string) {
   const { options, dependencies, handoff, loadConfiguration } = context;
-  const configuration = oauthConfigurationSchema.parse(
-    await loadConfiguration(handoff.input.serverId));
+  const rawConfiguration = await loadConfiguration(handoff.input.serverId);
+  const configuration = oauthConfigurationSchema.parse(rawConfiguration);
   if (configuration.redirectUri !== redirectUri || !configuration.identityVerification ||
       !configuration.tokenEndpoint) {
     throw new Error('OAuth settings unavailable');
   }
   const signal = AbortSignal.timeout(5000);
-  await prepareRemote(configuration.consentEndpoint, dependencies.network ?? {}, signal);
-  await prepareRemote(configuration.tokenEndpoint, dependencies.network ?? {}, signal);
+  const network = dependencies.network ?? {};
+  await prepareRemote(configuration.consentEndpoint, network, signal);
+  await prepareRemote(configuration.tokenEndpoint, network, signal);
   const result = await startPersonalOAuth(options.store, options.binding, handoff.session,
     dependencies.custody, handoff.input, loadConfiguration, dependencies.db);
   if (result.status !== 'started') throw new Error('OAuth consent unavailable');
@@ -23,7 +24,7 @@ export async function beginPersonalOAuth(context: PersonalOAuthContext, redirect
 }
 
 export async function finishPersonalOAuth(context: PersonalOAuthContext,
-  callback?: { redirectUri: string; parameters: URLSearchParams }) {
+  callback?: PersonalOAuthCallback) {
   const { options, dependencies, handoff, loadConfiguration } = context;
   const { store, binding } = options;
   const { input, session } = handoff;
@@ -68,11 +69,11 @@ export async function personalOAuthStatus(context: PersonalOAuthContext) {
 }
 
 export async function cancelPersonalOAuth(context: PersonalOAuthContext,
-  callback: { redirectUri: string; parameters: URLSearchParams }) {
+  callback: PersonalOAuthCallback) {
   const started = await beginPersonalOAuth(context, callback.redirectUri);
   const consent = new URL(started.consentUrl);
-  const configuration = oauthConfigurationSchema.parse(
-    await context.loadConfiguration(context.handoff.input.serverId));
+  const rawConfiguration = await context.loadConfiguration(context.handoff.input.serverId);
+  const configuration = oauthConfigurationSchema.parse(rawConfiguration);
   const parameters = callback.parameters;
   if (parameters.size !== 3 || parameters.get('error') !== 'access_denied' ||
       parameters.get('state') !== consent.searchParams.get('state') ||

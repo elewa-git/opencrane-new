@@ -13,10 +13,14 @@ import { logPersonalConnectionFailure } from './personal-connection-failure.ts';
 import { beginPersonalOAuth, finishPersonalOAuth, personalOAuthStatus, cancelPersonalOAuth }
   from './personal-oauth-actions.ts';
 import { oauthSessionDigest, readOAuthHandoff, saveOAuthHandoff, personalOAuthCallbackPath,
-  type PersonalOAuthContext } from './personal-oauth-context.ts';
+  type PersonalOAuthContext, type PersonalOAuthCallback } from './personal-oauth-context.ts';
 
 const parametersSchema = z.strictObject({ serverId: recordIdSchema });
 const emptySchema = z.strictObject({});
+const refusedReply = { status: 'refused' } as const;
+const unavailableReply = { status: 'unavailable' } as const;
+const unknownReply = { status: 'unknown' } as const;
+const cancelledReply = { status: 'cancelled' } as const;
 
 export function registerPersonalOAuthRoutes(app: FastifyInstance, config: AuthConfig,
   options?: GroupOptions) {
@@ -30,15 +34,21 @@ export function registerPersonalOAuthRoutes(app: FastifyInstance, config: AuthCo
     reply.header('cache-control', 'no-store');
     reply.header('referrer-policy', 'no-referrer');
     const session = sessionFor(request, config, new Date());
-    if (!session) return reply.code(401).send({ status: 'refused' });
+    if (!session) {
+      reply.code(401);
+      return reply.send(refusedReply);
+    }
     if (!trustedRequest(request, config, session)) {
-      return reply.code(403).send({ status: 'refused' });
+      reply.code(403);
+      return reply.send(refusedReply);
     }
     if (!options?.personalOAuth || !options.loadOAuthConfiguration) {
-      return reply.code(503).send({ status: 'unavailable' });
+      reply.code(503);
+      return reply.send(unavailableReply);
     }
     if (options.silo !== options.binding.silo) {
-      return reply.code(403).send({ status: 'refused' });
+      reply.code(403);
+      return reply.send(refusedReply);
     }
     try {
       const memberId = await options.feed.memberId(options.silo, config.issuerUrl, session.sub);
@@ -51,8 +61,10 @@ export function registerPersonalOAuthRoutes(app: FastifyInstance, config: AuthCo
         const handoff = await prepareHandoff(request, config, options, memberId);
         const context = { options, dependencies, loadConfiguration, handoff };
         const started = await beginPersonalOAuth(context, redirectUri);
-        saveOAuthHandoff(reply, config, { ...handoff, appendUntil: started.appendUntil });
-        return reply.send({ consentUrl: started.consentUrl, scopes: started.scopes });
+        const savedHandoff = { ...handoff, appendUntil: started.appendUntil };
+        saveOAuthHandoff(reply, config, savedHandoff);
+        const consent = { consentUrl: started.consentUrl, scopes: started.scopes };
+        return reply.send(consent);
       }
       const handoff = readOAuthHandoff(request, config, identity);
       const context: PersonalOAuthContext = { options, dependencies, loadConfiguration, handoff };
@@ -62,12 +74,12 @@ export function registerPersonalOAuthRoutes(app: FastifyInstance, config: AuthCo
         return await completeCallback(context, callback, reply, config);
       }
       emptySchema.parse(request.query);
+      if (request.method === 'POST') emptySchema.parse(request.body);
       if (handoff.cancelled) {
         await readActiveMember(options.store, options.binding, memberId);
-        return reply.send({ status: 'cancelled' });
+        return reply.send(cancelledReply);
       }
       if (request.method === 'POST') {
-        emptySchema.parse(request.body);
         return reply.send(await finishPersonalOAuth(context));
       }
       return reply.send(await personalOAuthStatus(context));
@@ -102,11 +114,12 @@ function trustedRequest(request: FastifyRequest, config: AuthConfig,
 }
 
 async function completeCallback(context: PersonalOAuthContext,
-  callback: { redirectUri: string; parameters: URLSearchParams },
+  callback: PersonalOAuthCallback,
   reply: FastifyReply, config: AuthConfig) {
   if (callback.parameters.has('error')) {
     await cancelPersonalOAuth(context, callback);
-    saveOAuthHandoff(reply, config, { ...context.handoff, cancelled: true });
+    const cancelledHandoff = { ...context.handoff, cancelled: true };
+    saveOAuthHandoff(reply, config, cancelledHandoff);
   } else {
     await finishPersonalOAuth(context, callback);
   }
@@ -115,9 +128,14 @@ async function completeCallback(context: PersonalOAuthContext,
 
 function oauthFailure(request: FastifyRequest, reply: FastifyReply, error: unknown) {
   if (error instanceof MemberAccessRefused) {
-    return reply.code(403).send({ status: 'refused' });
+    reply.code(403);
+    return reply.send(refusedReply);
   }
-  if (error instanceof z.ZodError) return reply.code(400).send({ status: 'refused' });
+  if (error instanceof z.ZodError) {
+    reply.code(400);
+    return reply.send(refusedReply);
+  }
   logPersonalConnectionFailure(request, error, 'connection.oauth');
-  return reply.code(409).send({ status: 'unknown' });
+  reply.code(409);
+  return reply.send(unknownReply);
 }

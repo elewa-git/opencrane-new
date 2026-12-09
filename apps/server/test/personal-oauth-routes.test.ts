@@ -187,6 +187,12 @@ async function connectsWithBrowserConsent(mode: 'normal' | 'lost activation repl
   const cancelledStatus = await app.inject({ url: '/api/my/tools/oauth/completion',
     headers: { cookie: `${sessionCookie}; ${cancelledStatusCookie}` } });
   expect(cancelledStatus.json()).toEqual({ status: 'cancelled' });
+  const malformedCompletion = await app.inject({ method: 'POST',
+    url: '/api/my/tools/oauth/completion',
+    headers: { cookie: `${sessionCookie}; ${cancelledStatusCookie}`,
+      origin: 'https://app.example.test' }, payload: { ownerId: 'someone-else' } });
+  expect(malformedCompletion.statusCode).toBe(400);
+
   expect(provider.exchanges()).toBe(1);
   const revoked = await app.inject({ method: 'POST',
     url: `/api/my/tools/${setup.serverId}/profiles/oauth/revoke`, headers,

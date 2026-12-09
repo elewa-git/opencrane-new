@@ -10,6 +10,10 @@ const handoffSchema = z.strictObject({ session: personalOAuthSessionSchema,
   input: personalOAuthInputSchema, selectionRevision: z.int().nonnegative(),
   appendUntil: z.int().positive(), cancelled: z.boolean().optional() });
 export type PersonalOAuthHandoff = z.infer<typeof handoffSchema>;
+export interface PersonalOAuthCallback {
+  redirectUri: string;
+  parameters: URLSearchParams;
+}
 export interface PersonalOAuthContext {
   options: GroupOptions;
   dependencies: PersonalOAuthDependencies;
@@ -33,7 +37,8 @@ export function oauthSessionDigest(request: FastifyRequest, config: AuthConfig) 
 }
 export function saveOAuthHandoff(reply: FastifyReply, config: AuthConfig,
   handoff: PersonalOAuthHandoff) {
-  const value = codec(config).encode(handoff);
+  const envelopeCodec = codec(config);
+  const value = envelopeCodec.encode(handoff);
   const attributes = { path: cookiePath, secure: new URL(config.redirectUri).protocol === 'https:',
     maxAgeSeconds: 600 };
   reply.header('set-cookie', serializeCookie(cookieName(config), value, attributes));
@@ -42,7 +47,8 @@ export function readOAuthHandoff(request: FastifyRequest, config: AuthConfig,
   identity: { siloId: string; userId: string }) {
   const cookies = cookieValues(request.headers.cookie, cookieName(config));
   if (cookies.length !== 1) throw new Error('OAuth handoff unavailable');
-  const handoff = codec(config).decode(cookies[0]!);
+  const envelopeCodec = codec(config);
+  const handoff = envelopeCodec.decode(cookies[0]!);
   if (handoff.session.siloId !== identity.siloId || handoff.session.userId !== identity.userId ||
       handoff.session.sessionDigest !== oauthSessionDigest(request, config)) {
     throw new Error('OAuth handoff refused');
