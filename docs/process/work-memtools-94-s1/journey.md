@@ -2,14 +2,58 @@
 
 Journey on a fresh dev stack: FAIL.
 
-Run 4 used product commit `dadf860e75548a16c4da5d5b7a5f21826b3b85d2` on
-9 December 2026. Both widths saved a fact through Memory and returned it through
-Recall. Remember returned an unconfirmed result at both widths. Its new fact was
-visible after reload at 1280 px and absent at 390 px.
+Run 5 used product commit `cf45fbb13985c585d5e671c4e1324a7fcbcaf3a0` on
+9 December 2026. The fresh stack completed welcome and saved a fact from Memory
+at 1280 px. Recall then failed before returning a result: the server refused the
+initial Memory read because its operation timed out. Remember and all 390 px steps
+were NOT RUN. The final confirmation fix is still not qualified live.
 
-The later fix to the final confirmation has not been run live. Its live verdict is NOT RUN.
-This round used its one fresh install. Slot 1 is released and reports `free`.
+Run 4 used `dadf860e7` and found Recall working at both widths, but Remember failed.
+Run 5 used one fresh install on slot 1. The slot is released and reports `free`.
 The live pilot on slot 2 was untouched. Real-model spend was 0 euro cents.
+
+## Fresh-stack journey run 5
+
+FAIL: after about 51 minutes waiting for an unused secondary slot and a quiet
+load window, slot 1 stayed free and the one-minute load stayed below 8 for over
+three minutes. No tests, builds or lint ran before the journey. No heavy local
+checks ran alongside it.
+
+The fresh startup passed provider setup and website readiness, then its standard
+browser chat check timed out. A same-stack retry of `journey.sh --id 1` also
+failed: the browser saw `net::ERR_ABORTED` and waited 120 seconds for the chat
+reply caret. Service status was healthy afterwards. Startup and service logs were
+sanitised and copied privately before teardown.
+
+The acceptance flow then used real SSO and the free stand-in. Welcome was complete
+at 1280 px, and the Memory screen saved “My saved walking destination is Silver
+Birch Park.” with outcome `saved`. The next browser prompt asked the assistant to
+use Recall for that fact. The server recorded `memory.initial_refused` at `release`
+with reason `operation_timed_out`; no Recall result appeared. This was a service
+failure, not a browser-script mismatch. No Recall prompt was sent again.
+
+| Browser step | 1280 px | 390 px |
+| --- | --- | --- |
+| Finish welcome | PASS | NOT RUN |
+| Save a fact on Memory | PASS | NOT RUN |
+| Recall returns the saved fact | FAIL | NOT RUN |
+| Remember saves a new fact | NOT RUN | NOT RUN |
+| New fact appears after Memory reload | NOT RUN | NOT RUN |
+
+A harness syntax error was caught before opening the browser and fixed on the same
+stack. It made no browser request. The corrected acceptance run failed at desktop
+Recall. It did not attempt Remember or the mobile steps. The stand-in was configured;
+it could not drive the tool call after the initial Memory refusal. Real-model spend
+was 0 euro cents.
+
+- [Workspace loading after welcome at 1280 px](run5/welcome-1280.png)
+- [Memory fact form at 1280 px](run5/memory-form-1280.png)
+- [Fact saved on Memory at 1280 px](run5/memory-saved-1280.png)
+- [Small result summary](run5-results.json)
+
+Sanitised startup and service logs, including `failure.log`, `last-error.log` and
+`server.log`, remain in the private task receipt. Slot 1 was released with
+`down.sh --id 1` and reports `free`. Slot 2 was not touched.
 
 ## Fresh-stack journey run 4
 
@@ -98,9 +142,9 @@ the save command took 321 ms and the final turn check took 76 ms. The failed run
 is retained. The first typecheck command was terminated during its final dev-stack
 stage without reporting a type error. A separate full run follows it.
 
-The PR Evidence gives the final test and check results. The final source has NOT RUN live.
-A further fresh journey needs an owner decision because this round's single
-fresh install is complete. No independent review verdict is claimed.
+The PR Evidence gives the source check results. Run 5 used the final source, but
+the desktop Recall step failed on an initial Memory timeout before Remember.
+Mobile qualification is NOT RUN. No independent review verdict is claimed.
 
 The initial source CI failed in the unchanged routine hand-off test, before its
 initial dispatch could complete. Its computer-start append was unavailable.
