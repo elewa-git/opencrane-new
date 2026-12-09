@@ -409,7 +409,8 @@ Replay retains the generation, attempt and claim without external effects.
 
 The refresh worker above adds transport, durable send marking, response retention and
 replacement validation. The save command above handles N+1 publication. The existing
-consent worker cannot consume refresh claims. OAuth selection and release remain closed.
+consent worker cannot consume refresh claims. The refresh worker has no runtime caller.
+Initial consent accounts can be selected and used; refresh and reconnect remain later work.
 Live refresh and fresh-install qualification: NOT RUN.
 
 Own checks on 27 October 2026: PASS for lint, typecheck, catalogue, Knip and changelog.
@@ -5166,7 +5167,8 @@ The helper checks the owner’s assistant consent, exact selected personal profi
 generation, owner, installation,
 profile/selection/policy positions, endpoint and account/scope fingerprints. Legacy
 bearer profiles without checked identity evidence remain saved_unverified. Their synthetic audit tests do not qualify
-account identity or make credentialed tools available. Production OAuth/company use stays closed.
+account identity or make credentialed tools available. This audit-only helper does not
+authorise live forwarding. Company OAuth remains later work.
 
 History loads before the live check. Invalid input, mismatched requester or owner, and
 failed history wait for the single permission decision, so removed members and callers

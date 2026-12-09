@@ -1,0 +1,28 @@
+{
+  "source": "acbd68df9464eebe9fabc75e4009f887511fee13",
+  "journey": "NOT RUN",
+  "reason": "Accumulated one-journey and quiet-box wait limit reached",
+  "viewports": [
+    {
+      "width": 1280,
+      "verdict": "NOT RUN"
+    },
+    {
+      "width": 390,
+      "verdict": "NOT RUN"
+    }
+  ],
+  "sourceChecks": "PASS",
+  "initial": {
+    "source": "6b3faa4d19fcb5bff9c6978cb8055b5852ed6317",
+    "journey": "FAIL",
+    "width1280": "FAIL",
+    "width390": "NOT RUN",
+    "startupQualification": "FAIL",
+    "stackId": 1,
+    "teardown": "PASS"
+  },
+  "shippedCodeLines": 739,
+  "newDependencies": 0,
+  "realModelSpendCents": 0
+}
