@@ -1490,3 +1490,21 @@ async function initialMemoryWithSlowerPositions() {
   expect(receive).toHaveBeenCalledExactlyOnceWith(expect.stringContaining(canary));
 }
 it('releases initial Memory when all position reads take 150 ms', initialMemoryWithSlowerPositions);
+
+async function initialMemoryWithEmptySelection() {
+  const pending = await prepare();
+  await pending.load();
+  const timing = initialMemoryTiming(options, false, 150);
+  const received: string[] = [];
+  function receive(block: string) {
+    received.push(block);
+  }
+  function release() {
+    return pending.consume(receive);
+  }
+  await timing.measure('release', release);
+  expect(received).toHaveLength(1);
+  expect(received[0]).toContain('"records":[]');
+}
+it('releases checked empty initial Memory when all position reads take 150 ms',
+  initialMemoryWithEmptySelection);
