@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { addTurnFailure } from './turn-failure.ts';
+import { failedTurnActivity } from './turn-failure.ts';
 import { fileRefusalWords } from './file-refusal-words.ts';
 import type { ChatConversation, ChatRow } from '@opencrane/protocol';
 
@@ -367,7 +367,8 @@ function updateTurnTools(turn: Turn, row: ChatRow): void {
   if ((row.type === 'agent.tool_call_started' || row.type === 'agent.tool_call_finished')
     && turn.state !== 'working' && turn.state !== 'stopping') return;
   if (row.type === 'agent.turn_failed') {
-    addTurnFailure(turn, row);
+    const failure = failedTurnActivity(turn.state, row);
+    if (failure) turn.tools.push(failure);
     return;
   }
   if (row.type === 'agent.native_consent_refused') {
