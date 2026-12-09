@@ -16,7 +16,7 @@ or Block for a tool, read an Allow saved in chat, and request an add-on.
 ```mermaid
 flowchart LR
   web["apps/web<br/>personal screens"] -->|opens| settings["settings<br/>account and menu"]
-  settings -->|reads identity and budgets and manages tool choices| server["apps/server<br/>account and tools"]
+  settings -->|reads identity and budgets and manages tool choices and consent| server["apps/server<br/>account and tools"]
   settings -->|links to| welcome["welcome<br/>survey and persona"]
   settings -.->|uses| ui["ui<br/>shared controls"]
 ```
@@ -47,7 +47,10 @@ flowchart LR
    after charges without reloading the page.
 2. **Navigation.** The shell keeps Account, Preferences, Assistant and My tools
    in one menu. Assistant offers a link to the separate persona review screen.
-3. **Connections.** Connect opens the chosen tool's key form. My tools checks the
+3. **Connections.** Connect opens the chosen tool's account form. A server that uses
+   browser sign-in shows its permissions before asking for consent. A successful return
+   shows Connected. Cancelling connects nothing, and reloading checks the original attempt.
+   Other servers use a personal key. My tools checks the
    account before saving the key. The person then selects the key and chooses
    which assistants may use it. Their own assistant is allowed by default.
    My tools also opens saved connections for review and revoke. The review

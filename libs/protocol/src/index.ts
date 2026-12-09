@@ -141,3 +141,6 @@ export { personalToolPermissionsSchema, personalToolChoiceSchema, personalToolCh
   type PersonalToolPermission } from './tool-permissions.ts';
 export { egressDomainsSchema, egressDomainsCommandSchema, egressDomainsStateSchema }
   from '@opencrane/events';
+
+export { personalOAuthConsentCommandSchema, personalOAuthConsentSchema,
+  personalOAuthCompletionSchema } from './personal-connections.ts';

@@ -6,7 +6,7 @@
   } @else {
     @if (canConnect()) {
       <button type="button" (click)="showKeyForm.set(!showKeyForm())">
-        {{ showKeyForm() ? 'Hide key form' : 'Connect or choose a key' }}
+        {{ showKeyForm() ? 'Hide connection form' : 'Connect an account or choose a key' }}
       </button>
       @if (showKeyForm()) {
         <oc-personal-key [serverId]="serverId()" [profile]="detail()"

@@ -449,7 +449,8 @@ Runs use `nice -n 10`, one Vitest worker and the supplied `PG_TEST_URL`. No root
 
 ## First OAuth account confirmation (P3-9 PR 9d; Part of #50)
 
-`confirmPersonalOAuth` is internal and has no route, package export or replay reaction.
+`confirmPersonalOAuth` is called by the authenticated personal sign-in routes after
+private identity verification. It has no replay reaction.
 The original frozen verified worker result plus explicit `true` confirmation is required
 for a new activation. Copies, unsigned results and another attempt cannot activate it.
 The worker keeps private bindings in a WeakMap. Restart recovers and verifies the saved
@@ -546,7 +547,8 @@ replies, deadlines and cancellation. No dependencies are added. Live qualificati
 
 ## One private provider send (P3-9 PR 9b; Part of #50)
 
-`exchangePersonalOAuth` has no route, package export or replay reaction. It accepts trusted
+`exchangePersonalOAuth` is exported for the authenticated personal sign-in process.
+It has no replay reaction. It accepts trusted
 session context, original start input, current settings, custody and the database lock.
 Only the original frozen callback result grants one send; copies and readback grant none.
 The callback event remains business authority. The worker checks the exact two-event history
@@ -566,7 +568,7 @@ described above. Live qualification: NOT RUN.
 
 ## Private callback claim (P3-9 PR 8c; Part of #50)
 
-`oauth-callback.ts` supplies internal `claimPersonalOAuthCallback`. Trusted server code
+`oauth-callback.ts` supplies `claimPersonalOAuthCallback` for authenticated server code. That code
 supplies the session, configuration loader and path-loaded custody. The input names the
 original consent change and profile, exact redirect URI and unflattened URLSearchParams.
 All duplicate names refuse before parsing. Only state, code and issuer (`iss`) are accepted;
@@ -598,7 +600,8 @@ Live provider and fresh-install qualification: NOT RUN.
 It is not exported from the package or called by a route. The caller supplies trusted
 member/session context and previously loaded server history. Preparation checks the
 personal remote server, exact endpoint digest and current policy revision against operator
-configuration. It accepts exact HTTPS issuer, consent and callback URLs without credentials,
+configuration. It accepts exact HTTPS issuer and consent URLs. Callback URLs also allow HTTP
+on exact `127.0.0.1` with an explicit port for local browser tests. None allows credentials,
 queries, fragments or URL normalisation. No provider request or DNS lookup runs here.
 Required scopes come from the configured map for enabled reviewed tools, plus disclosed
 protocol scopes. Blocked tools contribute nothing. Missing enabled-tool mappings refuse.
@@ -619,7 +622,10 @@ The existing scanner and deletion adapter retain every OAuth attempt, including 
 uncertain ones. Bearer folds and cleanup keep their existing behaviour. The journal holds
 no state or verifier. No dependency or licence change is needed.
 
-`oauth-start.ts` adds internal `startPersonalOAuth` for new personal profiles only.
+`oauth-start.ts` supplies `startPersonalOAuth` for new personal profiles only.
+The [personal OAuth API](../../docs/api/personal-oauth.md) calls the existing start,
+claim, exchange and confirmation functions. It recovers a saved completion before
+private reads, then records the personal account choice through the existing command.
 Trusted server code supplies the signed-in silo, member, session digest and member stream
 revision, plus a loader for current operator configuration. Input cannot choose another owner
 or add provider parameters. An admin has no override. Removal or rejoining invalidates the

@@ -7,6 +7,7 @@ const myToolSchema = integrationRowSchema.pick({ name: true }).extend({
   serverId: identifier,
   status: z.enum(['ready', 'needs_account', 'unavailable']),
   canManageConnection: z.boolean(),
+  connected: z.boolean().optional(),
 });
 export const myToolsSchema = z.strictObject({ rows: z.array(myToolSchema) });
 export type MyTool = z.infer<typeof myToolSchema>;
@@ -24,6 +25,7 @@ export const personalConnectionSettingsSchema = z.object({
   serverId: identifier, connectionId: identifier, identityTool: z.string().min(1),
   selectionRevision: z.int().nonnegative(),
   selectedProfileId: identifier.optional(),
+  authentication: z.enum(['key', 'oauth']).optional(),
   allowedAssistantIds: z.array(identifier).max(100).optional(),
 }).strict();
 export const personalKeyCommandSchema = z.object({
@@ -53,4 +55,15 @@ export const connectionSelectionCommandSchema = z.union([
   personalSelection.extend({ serverId: identifier }),
   companySelection.extend({ serverId: identifier }),
   clearSelection.extend({ serverId: identifier }),
+]);
+
+export const personalOAuthConsentCommandSchema = z.strictObject({
+  profileId: identifier, changeRef: identifier,
+});
+export const personalOAuthConsentSchema = z.strictObject({
+  consentUrl: z.url().max(4096), scopes: z.array(z.string().max(200)).max(64),
+});
+export const personalOAuthCompletionSchema = z.union([
+  z.strictObject({ status: z.literal('connected'), serverId: identifier, profileId: identifier }),
+  z.strictObject({ status: z.enum(['unknown', 'cancelled']) }),
 ]);

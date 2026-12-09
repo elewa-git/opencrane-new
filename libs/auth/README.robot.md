@@ -354,3 +354,10 @@ record the affected paths and the decoder override.
 `takeover.paused` quiet receipt. It retains the writer session, proxy instance and
 original deadline through renewal. Return changes the phase to `returning` and keeps
 turn admission closed. Historical start and end shapes remain unverified.
+
+## Personal tool handoff cookies
+
+The server reuses exported `createEnvelopeCodec` with a separate purpose for personal
+tool consent. Its schema and exact session binding belong to the
+[personal OAuth API](../../docs/api/personal-oauth.md). The envelope format and AES-GCM
+checks are unchanged. It contains references and a session digest, never provider tokens.

@@ -27,12 +27,20 @@ if (accountsFile) {
   credentials = { accounts: demoAccountsSchema.parse(raw) };
 }
 const demo = createDemoServer(undefined, credentials);
+const oauthRedirect = process.env['LOCAL_OAUTH_REDIRECT_URI'];
+let closeOAuth: (() => Promise<void>) | undefined;
+if (oauthRedirect) {
+  if (!credentials) throw new Error('Local OAuth needs demo accounts');
+  const { addLocalOAuthProvider } = await import('./test/oauth-demo.ts');
+  closeOAuth = await addLocalOAuthProvider(demo, { redirectUri: oauthRedirect, directory,
+    accessToken: credentials.accounts[0].key });
+}
 recordDemoCalls(demo, `${directory}/demo-calls.jsonl`);
 await demo.listen({ path: `${directory}/stage-b-demo.sock` });
 const execute = promisify(execFile);
 const composeFile = `${directory}/stage-b-compose.json`;
 const entry = 'infra/dev-stack/stage-b-entry.ts';
-const override = stageBComposeOverride(root, directory, id!);
+const override = stageBComposeOverride(root, directory, id!, Boolean(oauthRedirect));
 await writeFile(composeFile, JSON.stringify(override), { mode: 0o600 });
 const composeArgs = ['compose', '--project-name', `opencrane-dev-${id}`,
   '--env-file', `${directory}/settings.env`, '-f', 'infra/dev-stack/compose.yaml',
@@ -63,6 +71,7 @@ for (const field of environment.split('\0')) {
   if (separator > 0) env[field.slice(0, separator)] = field.slice(separator + 1);
 }
 env['STAGE_B_CLAIMED_ID'] = id;
+if (oauthRedirect) env['MCP_OAUTH_CONFIGURATION_FILE'] = `${directory}/models/oauth.json`;
 assert.equal(await fingerprint(pid), started, 'Owned server process changed');
 process.kill(-pid, 'SIGTERM');
 for (let attempt = 0; await fingerprint(pid) === started; attempt++) {
@@ -78,6 +87,7 @@ await writeFile(`${directory}/server.pid`, `${child.pid} ${await fingerprint(chi
 async function close() {
   child.kill('SIGTERM');
   await demo.close();
+  await closeOAuth?.();
 }
 function failed() {
   process.exitCode = 1;

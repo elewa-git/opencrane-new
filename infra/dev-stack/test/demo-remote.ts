@@ -30,7 +30,9 @@ export async function demoRemoteFixture(options: DemoRemoteOptions = {}) {
     return fixture.network.resolve!(hostname);
   }
   const request: NonNullable<RemoteNetwork['request']> = function request(url, settings, receive) {
-    if (url.href !== demoLocator) throw new Error('Demo host refused');
+    if (url.href !== demoLocator && url.href !== `${demoLocator}token`) {
+      throw new Error('Demo host refused');
+    }
     if (settings.servername !== 'mcp.example.test' || settings.rejectUnauthorized !== true ||
         settings.agent !== false || !settings.lookup || settings.family !== 4 ||
         settings.checkServerIdentity || settings.createConnection || settings.socketPath) {

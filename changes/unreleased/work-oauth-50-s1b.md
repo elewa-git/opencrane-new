@@ -1,0 +1,5 @@
+Members can connect a personal tool account through browser consent, see Connected
+in My tools and use its tools in chat. My tools shows the required permissions
+before sign-in and checks the original completion after a reload. Cancelled consent
+connects nothing. A local test provider supports this journey without a real account.
+Refresh, reconnection and company OAuth remain separate work.

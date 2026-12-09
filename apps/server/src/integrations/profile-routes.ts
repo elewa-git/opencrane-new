@@ -1,3 +1,4 @@
+import { registerPersonalOAuthRoutes } from './personal-oauth-routes.ts';
 import { registerToolPermissions } from './tool-permissions.ts';
 import { registerAddonRequests } from './addon-requests.ts';
 import { recordIdSchema } from '@opencrane/events';
@@ -37,6 +38,7 @@ export function registerConnectionProfileRead(app: FastifyInstance, config: Auth
   registerToolPermissions(app, config, options, catalogue);
   registerAddonRequests(app, config, options, catalogue);
   registerPersonalKeyRoutes(app, config, options);
+  registerPersonalOAuthRoutes(app, config, options);
   registerPersonalConnectionNeeds(app, config, options);
   registerConnectionSelection(app, config, options);
   registerConnectionProfileRevoke(app, config, options);

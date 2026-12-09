@@ -1,0 +1,182 @@
+/// <reference lib="dom" />
+import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
+import { readFile, writeFile, mkdir } from 'node:fs/promises';
+import { homedir } from 'node:os';
+import { chromium, type Page, type Route } from 'playwright';
+import { z } from 'zod';
+import { grantStream } from '@opencrane/authz';
+import { loadAuthConfig } from '@opencrane/auth';
+import { connectEventStore } from '@opencrane/event-store';
+import { sha256HexOfJson } from '@opencrane/events/digest';
+import { toolReviewDigest } from '@opencrane/events/mcp-catalogue';
+import { readToolPolicy } from '@opencrane/models';
+import { requireStageBStack } from '../stage-b-guard.ts';
+import { completeProviderSignIn, testUsers } from '../browser-signin.ts';
+import { postJourneyCommand } from '../browser-api.ts';
+
+const root = new URL('../../../', import.meta.url).pathname.slice(0, -1);
+const id = process.env['DEV_STACK_ID'];
+const directory = await requireStageBStack(id, process.env['STAGE_B_CLAIMED_ID'] ?? '',
+  homedir(), root);
+const { readEnv } = await import('../config.ts');
+const settings = await readEnv('settings');
+const server = await readEnv('server');
+const origin = settings['ORIGIN']!;
+const config = loadAuthConfig(server);
+const output = 'docs/process/work-oauth-50-s1b';
+await mkdir(output, { recursive: true });
+const providerSchema = z.object({ origin: z.url(), issuer: z.url(), clientId: z.string(),
+  publicKey: z.string() });
+const provider = providerSchema.parse(JSON.parse(await readFile(
+  `${directory}/oauth-provider.json`, 'utf8')));
+const events = await connectEventStore(await readEnv('command'));
+const browser = await chromium.launch({ headless: true });
+const users = await testUsers();
+const locator = 'https://mcp.example.test/';
+const steps: string[] = [];
+let serverId = '';
+
+async function signIn(role: 'owner' | 'member', width: number) {
+  const context = await browser.newContext({ viewport: { width, height: 900 } });
+  const page = await context.newPage();
+  page.setDefaultTimeout(30_000);
+  await page.goto(origin);
+  await page.getByRole('button', { name: 'Continue with single sign-on', exact: true }).click();
+  const user = users[role];
+  const password = await readFile(user.passwordFile, 'utf8');
+  await completeProviderSignIn(page, user.login, password, origin, config.issuerUrl);
+  return page;
+}
+async function screenshot(page: Page, name: string, width: number) {
+  await page.evaluate('document.fonts.ready');
+  assert(await page.evaluate('document.documentElement.scrollWidth <= innerWidth'),
+    'The page fits the viewport');
+  const addresses = page.getByText(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/iu);
+  await page.screenshot({ path: `${output}/${name}-${width}.png`, fullPage: true,
+    mask: [addresses] });
+}
+async function setupTools(page: Page) {
+  const registration = await postJourneyCommand(page, origin, '/api/org/integrations', { locator });
+  assert.equal(registration.status(), 202, 'The local server registers');
+  const reference = z.object({ serverId: z.string() }).parse(await registration.json());
+  serverId = reference.serverId;
+  let policy = await readToolPolicy(events.store, 'dev', serverId);
+  const deadline = Date.now() + 30_000;
+  while (!policy.catalogue) {
+    assert(Date.now() < deadline, 'Discovery completes');
+    await new Promise(function wait(resolve) { setTimeout(resolve, 200); });
+    policy = await readToolPolicy(events.store, 'dev', serverId);
+  }
+  const tools = [];
+  const toolScopes: Record<string, string[]> = {};
+  for (const tool of policy.tools) {
+    const mode = tool.name === 'change_delivery_slot' ? 'block' : 'allow';
+    tools.push({ name: tool.name, revision: tool.revision, reviewDigest: toolReviewDigest(tool), mode });
+    toolScopes[tool.name] = [mode === 'block' ? 'records.write' : 'records.read'];
+  }
+  const review = { commandId: randomUUID(), expectedSequence: policy.sequence,
+    catalogueDigest: policy.catalogue!.schemaDigest, connectionId: policy.connectionId,
+    accountMode: 'personal', identityTool: 'who_am_i', tools };
+  const reviewReply = await postJourneyCommand(page, origin,
+    `/api/org/integrations/${serverId}/review`, review);
+  assert.equal(reviewReply.status(), 200, await reviewReply.text());
+  policy = await readToolPolicy(events.store, 'dev', serverId);
+  const publication = { commandId: randomUUID(), expectedSequence: policy.sequence,
+    reviewRevision: policy.reviewRevision };
+  const published = await postJourneyCommand(page, origin,
+    `/api/org/integrations/${serverId}/publication`, publication);
+  assert.equal(published.status(), 200, await published.text());
+  policy = await readToolPolicy(events.store, 'dev', serverId);
+  const configuration = { serverId, connectionId: policy.connectionId,
+    policyRevision: policy.policyRevision, endpointDigest: sha256HexOfJson(locator),
+    issuer: provider.issuer, consentEndpoint: `${provider.issuer}authorize`,
+    tokenEndpoint: `${provider.issuer}token`, clientId: provider.clientId,
+    redirectUri: `${origin}/api/my/tools/oauth/callback`, protocolScopes: ['openid'], toolScopes,
+    identityVerification: { algorithm: 'RS256', publicKey: provider.publicKey } };
+  await writeFile(`${directory}/models/oauth.json`, JSON.stringify({ [serverId]: configuration }),
+    { mode: 0o600 });
+}
+async function forwardProvider(route: Route) {
+  const request = route.request();
+  const url = new URL(request.url());
+  assert.equal(url.origin, provider.issuer.slice(0, -1));
+  const response = await fetch(`${provider.origin}${url.pathname}${url.search}`, {
+    method: request.method(), body: request.postData(), redirect: 'manual',
+    headers: { 'content-type': 'application/x-www-form-urlencoded' },
+  });
+  const headers = Object.fromEntries(response.headers);
+  const body = await response.text();
+  await route.fulfill({ status: response.status, headers, body });
+}
+async function connect(page: Page, width: number) {
+  await page.context().route('https://mcp.example.test/**', forwardProvider);
+  await page.goto(`${origin}/account/tools?serverId=${serverId}`);
+  const review = page.getByRole('button', { name: 'Review sign-in permissions', exact: true });
+  if (!await review.isVisible()) {
+    await page.getByRole('button', { name: 'Connect an account or choose a key', exact: true }).click();
+  }
+  await review.click();
+  await page.getByText('records.read', { exact: true }).waitFor();
+  assert.equal(await page.getByText('records.write', { exact: true }).count(), 0);
+  await screenshot(page, 'scopes', width);
+  await page.getByRole('link', { name: 'Continue to sign-in', exact: true }).click();
+  await page.getByRole('heading', { name: 'Local tool account', exact: true }).waitFor();
+  await screenshot(page, 'provider', width);
+  await page.getByRole('button', { name: 'Cancel', exact: true }).click();
+  await page.getByText('Consent cancelled. Nothing was connected.', { exact: true }).waitFor();
+  await screenshot(page, 'cancelled', width);
+  await page.getByRole('button', { name: 'Review sign-in permissions', exact: true }).click();
+  await page.getByRole('link', { name: 'Continue to sign-in', exact: true }).click();
+  await page.getByRole('button', { name: 'Allow access', exact: true }).click();
+  await page.getByText('Connected. Return to chat and send your request.', { exact: true }).waitFor();
+  await page.getByText('Connected', { exact: true }).waitFor();
+  await screenshot(page, 'connected', width);
+  await page.reload();
+  await page.getByText('Connected', { exact: true }).waitFor();
+  steps.push(`${width}px: reviewed scopes, cancelled with no connection, allowed consent, saw Connected, reloaded.`);
+}
+async function chat(page: Page, width: number) {
+  await page.goto(`${origin}/workspace`);
+  const composer = page.getByRole('textbox', { name: 'Message your agent', exact: true });
+  await composer.waitFor();
+  await page.keyboard.press('Control+n');
+  await page.getByText('Draft', { exact: true }).waitFor();
+  await composer.fill('STAGE_B_READ Please read the local test quote DEMO-001.');
+  await composer.press('Enter');
+  const answer = page.getByRole('article', { name: 'Agent reply', exact: true }).last();
+  await answer.getByText(/Quote DEMO-001: 12500 euro cents.*Acted as local-account/u)
+    .waitFor({ timeout: 120_000 });
+  await page.locator('oc-chat-composer').getByRole('button', { name: 'Send', exact: true }).waitFor();
+  await screenshot(page, 'chat-tool', width);
+  steps.push(`${width}px: sent a chat request and received the local tool's quote.`);
+}
+try {
+  const owner = await signIn('owner', 1280);
+  await setupTools(owner);
+  // Add grants through the normal admin API after the member's assistant has been created.
+  for (const width of [1280, 390]) {
+    const page = await signIn('member', width);
+    const contextReply = await page.request.get(`${origin}/api/chat`);
+    const context = z.object({ assistantId: z.string(), memberId: z.string().optional() })
+      .parse(await contextReply.json());
+    const memberId = context.memberId;
+    assert(memberId, 'The signed-in member exists');
+    for (const [granteeKind, granteeId] of [['member', memberId],
+      ['assistant', context.assistantId]]) {
+      const subject = grantStream('mcp_server', serverId);
+      const command = { action: 'grant', granteeKind, granteeId,
+        commandId: randomUUID(), expectedSequence: await events.store.head(subject) };
+      const response = await postJourneyCommand(owner, origin,
+        `/api/org/integrations/${serverId}/access/changes`, command);
+      assert.equal(response.status(), 200, await response.text());
+    }
+    await connect(page, width);
+    await chat(page, width);
+  }
+  await writeFile(`${output}/results.json`, JSON.stringify({ verdict: 'PASS', steps }, null, 2));
+  console.log('PASS personal OAuth browser journey at 1280px and 390px');
+} finally {
+  await browser.close();
+  await events.close();
+}

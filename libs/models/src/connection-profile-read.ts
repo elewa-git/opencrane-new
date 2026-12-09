@@ -12,7 +12,7 @@ const referenceSchema = z.strictObject({ serverId: id, profileId: id });
 const identitySchema = z.object({ userId: id, serverId: id, profile: id });
 export { personalProfileMetadataSchema as metadataSchema } from '@opencrane/protocol';
 import { personalProfileMetadataSchema as metadataSchema } from '@opencrane/protocol';
-import { verifiedBearerAccount } from './connection-account.ts';
+import { connectionAccount } from './connection-account.ts';
 
 
 /** Read the caller's exact profile. Saved material never proves an upstream identity. */
@@ -52,7 +52,7 @@ async function loadMetadata(store: EventStore, silo: string, memberId: string,
   const server = connectionServer(serverRows, saved?.activation.connectionId ?? '');
   const serverAvailable = server.available && Date.now() < server.expiresAt &&
     saved?.activation.endpointDigest === server.endpointDigest;
-  const account = saved && verifiedBearerAccount(saved.activation);
+  const account = saved && connectionAccount(saved.activation);
   const status = account ? 'verified' as const : profile.status;
   // Treat every control record as a block, matching bearer saves and explicit selection.
   const metadata = { serverId, profileId, profileRevision: profile.sequence,

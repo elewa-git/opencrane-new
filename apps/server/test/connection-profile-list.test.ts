@@ -192,7 +192,7 @@ it('lists saved, revoked and disabled bearer and OAuth profiles without private 
     status: 'saved_unverified', generation: 1, adminBlocked: false, callsAvailable: false,
   });
   expect(findProfile(rows, 'oauth-saved')).toMatchObject({
-    status: 'unavailable', generation: 1, adminBlocked: false, callsAvailable: false,
+    status: 'verified', generation: 1, adminBlocked: false, callsAvailable: false,
   });
   for (const kind of ['bearer', 'oauth']) {
     expect(findProfile(rows, `${kind}-revoked`)).toMatchObject({
@@ -219,7 +219,7 @@ it('lists saved, revoked and disabled bearer and OAuth profiles without private 
     status: 'saved_unverified', generation: 1, adminBlocked: true, callsAvailable: false,
   });
   expect(findProfile(blockedRows, 'oauth-disabled')).toMatchObject({
-    status: 'unavailable', generation: 1, adminBlocked: true, callsAvailable: false,
+    status: 'verified', generation: 1, adminBlocked: true, callsAvailable: false,
   });
   expect(afterBlock.body).not.toMatch(
     /private-profile-canary|secret:synthetic|secretRef|uid|resourceVersion|account|accessToken/u);

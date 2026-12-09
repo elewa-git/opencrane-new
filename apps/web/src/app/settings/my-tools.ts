@@ -74,7 +74,8 @@ export class ToolConnections implements OnInit, OnDestroy {
   private pendingProfileId: string | null = null;
 
   ngOnInit(): void {
-    this.showKeyForm.set(this.startConnecting());
+    const pendingOAuth = sessionStorage.getItem(`personal-oauth:${this.serverId()}`);
+    this.showKeyForm.set(this.startConnecting() || pendingOAuth !== null);
     this.restorePendingChange();
     void this.load(false);
   }

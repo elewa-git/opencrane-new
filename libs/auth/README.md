@@ -34,7 +34,7 @@ flowchart LR
 
 - Send a person to Zitadel and check its sign-in response, including the signed
   email and whether Zitadel verified it.
-- Keep signed-in sessions and sign-ins in progress in encrypted cookies.
+- Keep personal tool sign-in handoffs, signed-in sessions and sign-ins in progress in encrypted cookies.
 - Check that the person belongs to this [silo](../../GLOSSARY.md#silo)'s organisation
   and has signed in recently enough for a sensitive action.
 - Keep return links on the same website and end the Zitadel browser session at sign-out.

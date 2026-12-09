@@ -144,7 +144,8 @@ const app = buildProductionServer(authConfig, {
     silo: realtime.binding.silo, store: events.store, db: modelDb.db,
     feed: realtime.feed, binding: realtime.binding,
     ...(oauthFile ? { loadOAuthConfiguration: oauthConfigurationFromFile(oauthFile) } : {}),
-    ...(connectionCustody ? { personalKeys: { custody: connectionCustody, db: modelDb.db } } : {}),
+    ...(connectionCustody ? { personalKeys: { custody: connectionCustody, db: modelDb.db },
+      personalOAuth: { custody: connectionCustody, db: modelDb.db } } : {}),
   } } : {}),
   ...(realtime && events && modelDb ? { invitationEmail: {
     silo: realtime.binding.silo, store: events.store, db: modelDb.db,

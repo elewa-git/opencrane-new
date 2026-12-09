@@ -13,7 +13,7 @@ export async function stageBNetwork(directory: string) {
     throw new Error('Local demo socket unavailable');
   }
   function forward(incoming: IncomingMessage, outgoing: ServerResponse) {
-    const options = { socketPath: `${directory}/stage-b-demo.sock`, path: '/',
+    const options = { socketPath: `${directory}/stage-b-demo.sock`, path: incoming.url ?? '/',
       method: incoming.method, headers: incoming.headers };
     function received(reply: IncomingMessage) {
       outgoing.writeHead(reply.statusCode ?? 502, reply.headers);

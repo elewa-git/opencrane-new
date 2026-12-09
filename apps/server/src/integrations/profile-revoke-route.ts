@@ -1,7 +1,9 @@
+import { logPersonalConnectionFailure } from './personal-connection-failure.ts';
 import { recordIdSchema } from '@opencrane/events';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { isOrganisationSession, type AuthConfig } from '@opencrane/auth';
-import { changePersonalConnection, MemberAccessRefused }
+import { changePersonalConnection, MemberAccessRefused, readOwnConnectionProfile,
+  revokePersonalOAuth, oauthConfigurationSchema }
   from '@opencrane/models';
 import { z } from 'zod';
 import type { GroupOptions } from '../members/group-routes.ts';
@@ -41,15 +43,14 @@ export function registerConnectionProfileRevoke(app: FastifyInstance, config: Au
       if (!memberId) {
         throw new MemberAccessRefused('Active membership required');
       }
-      const input = { ...reference, ...body, userId: memberId, action: 'revoke' };
       try {
-        const receipt = await changePersonalConnection(options.store, options.binding,
-          memberId, input);
+        const receipt = await revokeProfile(options, memberId, reference, body);
         return reply.send(receipt);
       } catch (error) {
         if (error instanceof MemberAccessRefused) {
           throw error;
         }
+        logPersonalConnectionFailure(request, error, 'connection.revoke');
         // Keep command failures private without repeating its permission decision.
         return reply.code(503).send({ status: 'unavailable' });
       }
@@ -63,4 +64,22 @@ export function registerConnectionProfileRevoke(app: FastifyInstance, config: Au
       return reply.code(503).send({ status: 'unavailable' });
     }
   }
+}
+
+async function revokeProfile(options: GroupOptions, memberId: string,
+  reference: z.infer<typeof parameters>, body: z.infer<typeof bodySchema>) {
+  const input = { ...reference, ...body, userId: memberId, action: 'revoke' };
+  const configuration = await options.loadOAuthConfiguration?.(reference.serverId);
+  if (configuration === undefined) {
+    return changePersonalConnection(options.store, options.binding, memberId, input);
+  }
+  if (!options.personalOAuth) throw new Error('OAuth revoke unavailable');
+  const profile = await readOwnConnectionProfile(options.store, options.binding, memberId,
+    reference);
+  if (!profile?.generation) throw new Error('OAuth profile unavailable');
+  const settings = oauthConfigurationSchema.parse(configuration);
+  const command = { ...reference, ...body, userId: memberId,
+    connectionId: settings.connectionId, expectedGeneration: profile.generation };
+  return revokePersonalOAuth(options.store, options.binding, memberId, command,
+    options.personalOAuth.db);
 }

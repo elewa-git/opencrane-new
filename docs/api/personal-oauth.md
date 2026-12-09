@@ -1,0 +1,71 @@
+# Personal tool sign-in
+
+Members can connect their own account to a reviewed personal tool server through
+OAuth: the provider asks for consent and returns a one-use code. Company accounts,
+refresh and reconnection are outside this contract.
+
+## Operator settings
+
+The server and models processes read the existing `CONNECTION_CUSTODY_FILE` and
+`MCP_OAUTH_CONFIGURATION_FILE`. OAuth settings are keyed by server id. They name
+the reviewed installation, policy revision, endpoint digest, issuer, client,
+consent and token destinations, scope map and RS256 public verification key.
+Missing identity verification or token settings prevent sign-in.
+The configured callback must exactly match the application origin and
+`/api/my/tools/oauth/callback`. HTTPS is required, with one local development
+exception: an exact HTTP callback on `127.0.0.1` with an explicit port. This exception
+never applies to provider requests. Callback URLs cannot contain credentials,
+queries or fragments.
+
+Provider destinations pass the existing public-address and HTTPS checks. The token
+request uses the checked address, validates TLS and refuses redirects. The server
+never fetches an account label or verification key from a provider URL.
+
+## Routes
+
+All replies use `Cache-Control: no-store` and `Referrer-Policy: no-referrer`.
+Every route requires the signed-in organisation member. POST also requires the
+exact application Origin. Request bodies and queries reject extra fields.
+
+| Route | Behaviour |
+| --- | --- |
+| `POST /api/my/tools/:serverId/oauth/consent` | Accepts `profileId` and `changeRef`. Checks the member's tool grant and current settings. Saves the consent attempt and returns `consentUrl` and the exact `scopes` to show before leaving. |
+| `GET /api/my/tools/oauth/callback` | Accepts only the original state, issuer and code, or a checked `access_denied` cancellation. Exchanges once, verifies signed identity, saves the account and selects it. Redirects to that server in My tools. |
+| `GET /api/my/tools/oauth/completion` | Returns `connected` with server and profile ids only when that profile is the current verified choice and access still allows it. Otherwise returns `unknown` or a checked `cancelled`. It never starts or exchanges consent. |
+| `POST /api/my/tools/oauth/completion` | Accepts `{}`. Recovers the original saved reply or activation and account choice. It cannot resend a code whose one-use worker claim has gone. |
+
+The browser handoff uses the existing encrypted cookie format with its own key
+purpose. It binds the silo, member, exact sign-in cookie digest, member revision,
+server, profile, installed connection, original change and selection revision.
+It lasts ten minutes. The provider cannot choose any of these values.
+The attempt in the secret store holds state, PKCE verifier and nonce.
+A forged or replayed callback cannot create a second account or provider exchange.
+A changed sign-in cookie or removed and rejoined membership refuses the old attempt.
+
+A cancelled consent creates no account and does not change an existing choice.
+The existing profile Revoke button records local OAuth revocation under the shared
+profile lock. Provider revocation remains a separate action at the provider.
+New account consent allows only the person's own assistant by default; shared
+assistants still require an explicit choice. Current grants and the existing
+credential broker remain required for every tool call.
+
+## Browser behaviour and failures
+
+My tools opens the OAuth form when connection settings say `authentication: oauth`.
+It lists the exact requested scopes before offering Continue to sign-in. Blocked
+tools add no scopes. A successful return shows Connected and offers Return to chat.
+It sends no chat message automatically. Reload checks the original completion.
+Cancelled consent shows a plain message and permits a new sign-in.
+Unknown completion offers Check connection and does not create another attempt.
+No provider code or token is kept in browser storage; storage holds a pending marker.
+
+Signed-out requests return 401, refused organisation, origin or membership returns
+403, malformed input returns 400, and missing dependencies return 503. Unconfirmed
+operations return 409 with a fixed `unknown` status. Logs keep fixed cause labels,
+never callback values, provider replies or token material.
+
+The local browser provider lives in the server test fixtures. The guarded secondary
+stack harness supplies its transport and test account. Production receives no local
+provider flag or relaxed outbound transport. Tests use disposable NATS, PostgreSQL,
+OpenFGA and a secret-store fixture, and check consent, cancellation, wrong state,
+issuer, session, expiry, replay, completion and safe account metadata.

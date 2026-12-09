@@ -1,0 +1,82 @@
+import { startPersonalOAuth, claimPersonalOAuthCallback, exchangePersonalOAuth,
+  confirmPersonalOAuth, changeConnectionSelection, readConnectionSelection,
+  oauthConfigurationSchema, requirePersonalConnectionAccess, prepareRemote } from '@opencrane/models';
+import type { PersonalOAuthContext } from './personal-oauth-context.ts';
+
+export async function beginPersonalOAuth(context: PersonalOAuthContext, redirectUri: string) {
+  const { options, dependencies, handoff, loadConfiguration } = context;
+  const configuration = oauthConfigurationSchema.parse(
+    await loadConfiguration(handoff.input.serverId));
+  if (configuration.redirectUri !== redirectUri || !configuration.identityVerification ||
+      !configuration.tokenEndpoint) {
+    throw new Error('OAuth settings unavailable');
+  }
+  const signal = AbortSignal.timeout(5000);
+  await prepareRemote(configuration.consentEndpoint, dependencies.network ?? {}, signal);
+  await prepareRemote(configuration.tokenEndpoint, dependencies.network ?? {}, signal);
+  const result = await startPersonalOAuth(options.store, options.binding, handoff.session,
+    dependencies.custody, handoff.input, loadConfiguration, dependencies.db);
+  if (result.status !== 'started') throw new Error('OAuth consent unavailable');
+  const consent = new URL(result.consentUrl);
+  const scopes = consent.searchParams.get('scope')?.split(' ') ?? [];
+  return { ...result, scopes };
+}
+
+export async function finishPersonalOAuth(context: PersonalOAuthContext,
+  callback?: { redirectUri: string; parameters: URLSearchParams }) {
+  const { options, dependencies, handoff, loadConfiguration } = context;
+  const { store, binding } = options;
+  const { input, session } = handoff;
+  await requirePersonalConnectionAccess(store, binding, session.userId, input.serverId);
+  let claim: unknown;
+  if (callback) {
+    const callbackInput = { ...input, ...callback };
+    claim = await claimPersonalOAuthCallback(store, binding, session, dependencies.custody,
+      callbackInput, loadConfiguration, dependencies.db);
+    if (!claim || Reflect.get(claim, 'status') !== 'claimed') {
+      throw new Error('OAuth callback refused');
+    }
+  }
+  // Recover a saved activation before reading expired consent or any private reply.
+  let saved = await confirmPersonalOAuth(store, binding, session, dependencies.custody,
+    input, undefined, true, dependencies.db);
+  if (saved.status !== 'saved') {
+    const evidence = await exchangePersonalOAuth(store, binding, session, dependencies.custody,
+      input, loadConfiguration, dependencies.db, claim, dependencies.network);
+    saved = await confirmPersonalOAuth(store, binding, session, dependencies.custody,
+      input, evidence, true, dependencies.db);
+  }
+  if (saved.status !== 'saved') throw new Error('OAuth completion unknown');
+  const command = { action: 'select', serverId: input.serverId, connectionId: input.connectionId,
+    profileId: input.profileId, profileRevision: saved.sequence, changeRef: `${input.changeRef}-use`,
+    expectedSequence: handoff.selectionRevision };
+  const selectionDependencies = { loadConfiguration };
+  await changeConnectionSelection(store, binding, session.userId, command, selectionDependencies);
+  return personalOAuthStatus(context);
+}
+
+export async function personalOAuthStatus(context: PersonalOAuthContext) {
+  const { options, handoff, loadConfiguration } = context;
+  const { input, session } = handoff;
+  const readOptions = { loadConfiguration, requireGrant: true };
+  const selected = await readConnectionSelection(options.store, options.binding,
+    session.userId, input.serverId, readOptions);
+  if (selected.status !== 'verified' || selected.profileId !== input.profileId) {
+    return { status: 'unknown' as const };
+  }
+  return { status: 'connected' as const, serverId: input.serverId, profileId: input.profileId };
+}
+
+export async function cancelPersonalOAuth(context: PersonalOAuthContext,
+  callback: { redirectUri: string; parameters: URLSearchParams }) {
+  const started = await beginPersonalOAuth(context, callback.redirectUri);
+  const consent = new URL(started.consentUrl);
+  const configuration = oauthConfigurationSchema.parse(
+    await context.loadConfiguration(context.handoff.input.serverId));
+  const parameters = callback.parameters;
+  if (parameters.size !== 3 || parameters.get('error') !== 'access_denied' ||
+      parameters.get('state') !== consent.searchParams.get('state') ||
+      parameters.get('iss') !== configuration.issuer) {
+    throw new Error('OAuth cancellation refused');
+  }
+}

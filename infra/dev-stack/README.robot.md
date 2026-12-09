@@ -2707,3 +2707,28 @@ The runner makes no real provider calls. Always stop the claimed stack afterward
 | Folder | What it does |
 | --- | --- |
 | [systemd](systemd/README.md) | Schedules the daily check on a fresh spare stack. |
+
+## Local personal OAuth journey
+
+The existing guarded local TLS harness can add a browser OAuth provider when
+`LOCAL_OAUTH_REDIRECT_URI` names the claimed slot's exact callback. It still checks
+slot ownership before loading settings, and accepts only the demo root and token
+paths through its injected network. It never changes production network settings.
+`test/oauth-demo.ts` reuses the server's local provider fixture. Its public settings
+file contains the loopback browser address and verification public key, not tokens.
+
+After ordinary fresh startup, the local harness uses a synthetic two-account file
+through `DEMO_ACCOUNTS_FILE`. `stage-b-live.ts` shares the configured first test key
+with the local provider and mounts the public OAuth settings file from the existing
+models directory. `test/personal-oauth-journey.ts` signs in through Zitadel, registers
+and reviews the local tool server, grants the member and their assistant access,
+and writes the operator OAuth settings for that reviewed installation.
+The browser maps only the fixture provider origin to its local listener. All product
+requests still use the claimed slot's normal server, website, event store, secret
+store, permission service, models process and assistant computer.
+
+The journey runs at 1280 and 390 px. It checks visible scopes, the absence of the
+blocked write tool's scope, cancellation, consent, Connected after return and reload,
+and a real local tool result in chat. The free model selects the tool and reports its
+reply. Images and a small result file go to the branch receipt folder. Raw service
+logs remain outside the repository. The caller always releases the claimed slot.

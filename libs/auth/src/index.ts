@@ -21,7 +21,7 @@ export { sanitizeReturnTo } from './return-to.ts';
 
 export { buildLoginRedirect, completeLogin, buildLogoutUrl, OidcLoginError, type LoginRedirect } from './oidc-client.ts';
 
-export { EnvelopeError } from './codec.ts';
+export { EnvelopeError, createEnvelopeCodec } from './codec.ts';
 
 export {
   tokenIssuer,

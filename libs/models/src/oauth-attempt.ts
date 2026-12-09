@@ -1,3 +1,4 @@
+import { oauthRedirectUri } from './oauth-redirect.ts';
 import { sha256Hex, sha256HexOfJson } from '@opencrane/events/digest';
 import { recordIdSchema } from '@opencrane/events';
 import { createHash, randomBytes } from 'node:crypto';
@@ -104,10 +105,10 @@ export async function prepareOAuthAttempt(custody: Custody, rawContext: unknown,
     const schema = purpose === 'company' ? companyContextSchema : contextSchema;
     const context = schema.parse(rawContext);
     const configuration = oauthConfigurationSchema.parse(rawConfiguration);
-    for (const value of [configuration.issuer, configuration.consentEndpoint,
-      configuration.redirectUri]) {
+    for (const value of [configuration.issuer, configuration.consentEndpoint]) {
       exactHttps(value);
     }
+    oauthRedirectUri(configuration.redirectUri);
     const policy = toolPolicyFromRows(rows);
     const server = connectionServer(rows, context.connectionId, purpose);
     if (!server.available || Date.now() >= server.expiresAt || policy.silo !== context.siloId ||
