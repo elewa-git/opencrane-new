@@ -93,6 +93,8 @@ decline with a reason. These commands save events without granting tool access.
    own personal assistant permission to read and change that member’s Memory. Shared assistants,
    other members and admins receive none of that access. The library checks the facts loaded by each turn.
    A correction, expiry or loss of access prevents a later call using those facts.
+   Initial Memory reads allow busy services to finish every check. Saving a change
+   and using a signed tool pass keep their short limits.
    Remember keeps the history it has already read. Each confirmation
    still checks live permissions, later access changes and the original time limit.
 

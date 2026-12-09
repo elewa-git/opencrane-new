@@ -7,6 +7,22 @@ import { memberStateTypes } from './ownership.ts';
 import type { DecisionGrants, DecisionGrantRow } from './decision-grants.ts';
 import { confirmCatalogueRenewal } from './catalogue-authority.ts';
 
+export type InitialMemoryReadStart = { kind: 'initial_memory_read'; started: number };
+type AuthorityStart = number | InitialMemoryReadStart;
+
+const authorityCheckMs = 2_000;
+// Allow the repeated initial Memory read checks to finish on a busy local service.
+// Cover the slow-store test, whose checks exceed two seconds at 150 ms per read.
+// Keep write checks at two seconds and honour an earlier caller deadline.
+const initialMemoryReadCheckMs = 5_000;
+
+function authorityDeadline(start: AuthorityStart, callerDeadline: number) {
+  if (typeof start === 'number') {
+    return Math.min(start + authorityCheckMs, callerDeadline);
+  }
+  return Math.min(start.started + initialMemoryReadCheckMs, callerDeadline);
+}
+
 export class AuthorityRefused extends Error {}
 export class ModelAccessRefused extends AuthorityRefused {}
 
@@ -352,10 +368,11 @@ export async function conversationAccessFence(store: EventStore, started: number
   return authority.fresh;
 }
 
-async function createAuthorityFence(store: Pick<EventStore, 'readStream' | 'head' | 'clock'>, started: number,
+async function createAuthorityFence(store: Pick<EventStore, 'readStream' | 'head' | 'clock'>,
+  started: AuthorityStart,
   subjects: string[], callerDeadline: number, checkChanges: typeof checkOutputReports,
   earlierPositions?: ReadonlyMap<string, number>) {
-  const deadline = Math.min(started + 2000, callerDeadline);
+  const deadline = authorityDeadline(started, callerDeadline);
   const head = await store.head(undefined, deadline);
   const watched = new Set<string>();
   const include = (...subjects: string[]) => {
@@ -441,7 +458,7 @@ export interface DecisionAuthoritySnapshot {
 }
 
 /** Keep other callers strict; only decisions can ignore unrelated access events. */
-export async function decisionAuthorityFence(store: EventStore, started: number,
+export async function decisionAuthorityFence(store: EventStore, started: AuthorityStart,
   subjects: string[], requesterId: string, assistantId: string,
   grantHistory?: DecisionGrants, callerDeadline: number | DecisionAuthoritySnapshot = Infinity) {
   const grantees = new Set([`member-${requesterId}`, `assistant-${assistantId}`]);

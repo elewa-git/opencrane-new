@@ -18,7 +18,15 @@ without that id use the current personal choice.
 The authority, paying-group, ordinary decision, credential-release and credential-send
 checks use `store.clock` for their two-second access limits. The budget actor uses the
 same clock for serial admission and the fallback access deadline. These checks retain
-all existing lengths. Other models timing remains on the real clock until its separate
+their existing two-second write limits. An `InitialMemoryReadStart` value selects the
+five-second limit only for initial Memory reads. Those reads retain the caller's earlier
+deadline and every saved-position check. The initial server operation remains limited to
+ten seconds. Signed Memory tool passes and event appends stay limited to two seconds.
+The slow-store regression charges all position reads at 150 ms, including global and
+turn positions, and measures an 8,250 ms release. The older two-second read check refuses
+that valid release after 3,150 ms. The separate expiry tests cover the five-second read
+limit, ordinary two-second checks and earlier caller deadlines.
+Other models timing remains on the real clock until its separate
 migration. Tests that combine both paths start their manual clock near the real monotonic time.
 The actor queue fixture starts on a whole millisecond so its exact sleep assertion
 does not depend on floating-point subtraction.

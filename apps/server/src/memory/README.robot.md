@@ -51,7 +51,12 @@ deployment-owned collector reader.
 The collector contract defines the fixed files, current measurements and required complete
 qualifications. Each command captures saved membership first and keeps one command-local
 permission decision with its original access positions. MemberAccessRefused takes precedence
-over dependency failures. The ten-second preparation and two-second append limits remain.
+over dependency failures. Each initial prepare, load or release operation retains its
+original ten-second deadline. Initial Memory read checks allow five seconds within that
+operation. The measured slow-store release needs 8,250 ms overall at 150 ms per position
+read; a two-second read check refuses it before completion. Append checks and signed
+Memory tool passes retain their two-second limits. All membership, grant, Stop, turn,
+reference and key checks still run. An earlier caller deadline always takes priority.
 Confirmation reads watched positions in parallel. It evaluates membership positions before
 other results, retaining removal priority, every position comparison and the original
 deadline. A subject added during confirmation is also checked. A successful confirmation
@@ -111,6 +116,8 @@ the reason `evidence_conflict`; an unavailable append has `evidence_unavailable`
 Unknown errors become `unexpected_error`. The logs contain no raw error, request body,
 fact text, signed pass or credential.
 `memory.operation` records a fixed operation name, elapsed milliseconds and outcome.
+It also times initial preparation, loading, release, permissions and each access confirmation.
+The stage records contain no facts, identities, signed passes or raw errors.
 It separates the signed access check, loaded facts, turn confirmation, command history,
 save command, database lock and append. `lock_wait` records the wait for the database
 lock. The database-lock total includes the work done while holding it; the other stage

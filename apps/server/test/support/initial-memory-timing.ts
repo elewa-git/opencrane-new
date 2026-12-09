@@ -5,10 +5,35 @@ import * as activity from '../../../../libs/models/src/decision-activity.ts';
 
 type Stage = 'prepare' | 'load' | 'release';
 
+function accessWindows() {
+  const windows = new Map<number, { limitMs: number; elapsedMs: number; started: number }>();
+  function observe(deadline: number | undefined, started: number, finished: number) {
+    if (deadline === undefined || !Number.isFinite(deadline)) {
+      return;
+    }
+    let window = windows.get(deadline);
+    if (!window) {
+      window = { limitMs: Math.round(deadline - started), elapsedMs: 0, started };
+      windows.set(deadline, window);
+    }
+    window.elapsedMs = Math.round(finished - window.started);
+  }
+  function duration(window: { limitMs: number; elapsedMs: number }) {
+    return { limitMs: window.limitMs, elapsedMs: window.elapsedMs };
+  }
+  function samples() {
+    const recorded = [...windows.values()];
+    return recorded.map(duration);
+  }
+  return { observe, samples };
+}
+
+
 // Keep samples free of facts, identities, database arguments and dependency errors.
 export function initialMemoryTiming(options: MemoryOptions, slowDatabase: boolean,
   positionLatencyMs = 0) {
   let stage: Stage = 'prepare';
+  let windows = accessWindows();
   let databaseReads = 0;
   let positionReads = 0;
   const query = options.db.query.bind(options.db);
@@ -31,10 +56,14 @@ export function initialMemoryTiming(options: MemoryOptions, slowDatabase: boolea
   async function position(...args: Parameters<typeof head>) {
     positionReads += 1;
     const started = now;
-    const result = await head(...args);
-    // Charge overlapping reads once, as their responses arrive in the same interval.
-    now = Math.max(now, started + positionLatencyMs);
-    return result;
+    const measuredStart = performance.now();
+    try {
+      return await head(...args);
+    } finally {
+      // Charge overlapping reads once, as their responses arrive in the same interval.
+      now = Math.max(now, started + positionLatencyMs);
+      windows.observe(args[1], measuredStart, performance.now());
+    }
   }
   async function confirmation(...args: Parameters<typeof confirm>) {
     const started = performance.now();
@@ -51,6 +80,7 @@ export function initialMemoryTiming(options: MemoryOptions, slowDatabase: boolea
   vi.spyOn(activity, 'confirmDecisionAccess').mockImplementation(confirmation);
   async function measure<Value>(nextStage: Stage, work: () => Promise<Value>) {
     stage = nextStage;
+    windows = accessWindows();
     databaseReads = 0;
     positionReads = 0;
     const started = performance.now();
@@ -59,7 +89,7 @@ export function initialMemoryTiming(options: MemoryOptions, slowDatabase: boolea
     } finally {
       const durationMs = Math.round(performance.now() - started);
       const result = { stage, slowDatabase, positionLatencyMs, durationMs,
-        databaseReads, positionReads };
+        databaseReads, positionReads, accessChecks: windows.samples() };
       process.stdout.write(`Initial Memory timing: ${JSON.stringify(result)}\n`);
     }
   }

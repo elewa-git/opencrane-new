@@ -25,7 +25,7 @@ export {
   authorityFence, decisionAuthorityFence, ownershipWriteAccess,
   conversationAccessFence,
   currentAuthority, AuthorityRefused,
-  isAuthorityChanged,
+  isAuthorityChanged, type InitialMemoryReadStart,
 } from './authority.ts';
 
 export { losslessJson } from '@opencrane/events/lossless-json';

@@ -20,3 +20,7 @@ which check or saving step fails without exposing facts or credentials.
 Remember reads later chat changes before its final full access check. This removes
 repeated work within the signed window while keeping the final grant, turn, Stop,
 loaded-fact and deadline checks before saving and returning a receipt.
+Initial Memory reads can finish all their checks when local services are slow.
+Their read checks allow five seconds within the existing ten-second operation.
+Write checks and signed tool passes keep their two-second limits. Safe timings now
+include initial preparation, loading, release and access confirmations.
