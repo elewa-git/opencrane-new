@@ -136,6 +136,8 @@ The isolated-thread helper keeps its separate deployment checks.
 
 Remember reuses the tool policy checked for that call. It still checks current
 permissions, changed tool rules and the original time limit at each confirmation.
+It reads later chat changes before its final full access check. The same checks run
+before saving, at the append and before returning the receipt.
 Safe timing logs show which check or saving step refused a call.
 
 A Forget receipt confirms that the fact is hidden. Cleanup stays pending until a saved

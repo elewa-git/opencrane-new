@@ -17,3 +17,6 @@ Remember reuses its checked tool policy within the same signed access check, avo
 repeated policy-history reads that can exhaust the write window. Every confirmation
 still checks live permissions, saved policy changes and expiry. Safe timing logs show
 which check or saving step fails without exposing facts or credentials.
+Remember reads later chat changes before its final full access check. This removes
+repeated work within the signed window while keeping the final grant, turn, Stop,
+loaded-fact and deadline checks before saving and returning a receipt.

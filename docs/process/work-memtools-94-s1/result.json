@@ -1,106 +1,104 @@
 {
   "verdict": "FAIL",
-  "productCommit": "7975722251efecc7007f2c3c88e87e0d8eeeae8a",
-  "run": 3,
-  "requiredWidthsPx": [
+  "run": 4,
+  "journeyProductCommit": "dadf860e75548a16c4da5d5b7a5f21826b3b85d2",
+  "attemptedWidthsPx": [
     1280,
     390
   ],
   "completedMemoryWidths": [],
-  "stackId": 1,
   "freshInstalls": 1,
+  "stackId": 1,
   "stackReleased": true,
   "pilotSlotUntouched": 2,
-  "quietWindowSeconds": 197,
-  "maximumOneMinuteLoad": 8,
+  "quietWindowSeconds": 198,
+  "quietWindowThreshold": 8,
+  "maximumWindowSample": 7.95,
   "modelSpendCents": 0,
-  "startup": {
-    "verdict": "PASS",
-    "chat": [
-      {
-        "width": 390,
-        "firstTokenMs": 16587,
-        "completionMs": 20156
-      },
-      {
-        "width": 1280,
-        "firstTokenMs": 12543,
-        "completionMs": 14850
-      }
-    ]
-  },
+  "startup": "PASS",
   "memory1280": {
     "save": "PASS",
     "recall": "PASS",
-    "prerequisiteRecall": "PASS",
-    "remember": "FAIL",
-    "refusalReason": "operation_timed_out",
-    "newFactVisibleAfterReload": false
+    "rememberReceipt": "FAIL",
+    "newFactVisibleAfterReload": true,
+    "refusalOperation": "lineage_confirmation",
+    "refusalReason": "operation_timed_out"
   },
-  "memory390": "NOT RUN",
-  "httpCalls": [
-    {
-      "path": "/mcp/memory/server/prepare",
-      "status": 200,
-      "durationMs": 401
+  "memory390": {
+    "save": "PASS",
+    "recall": "PASS",
+    "rememberReceipt": "FAIL",
+    "newFactVisibleAfterReload": false,
+    "refusalOperation": "loaded_dependencies",
+    "refusalReason": "operation_timed_out"
+  },
+  "rememberTimingsMs": {
+    "1280": {
+      "signedAccess": 600,
+      "lockWait": 8,
+      "commandHistory": 13,
+      "loadedDependenciesBeforeAppend": 128,
+      "lineageBeforeAppend": 435,
+      "appendCall": 191,
+      "saveCommand": 1085,
+      "loadedDependenciesAfterAppend": 38,
+      "lineageAfterAppend": 79
     },
-    {
-      "path": "/mcp/memory/server",
-      "status": 200,
-      "durationMs": 855
-    },
-    {
-      "path": "/mcp/memory/server/prepare",
-      "status": 200,
-      "durationMs": 762
-    },
-    {
-      "path": "/mcp/memory/server",
-      "status": 200,
-      "durationMs": 997
-    },
-    {
-      "path": "/mcp/memory/server/prepare",
-      "status": 200,
-      "durationMs": 1391
-    },
-    {
-      "path": "/mcp/memory/server",
-      "status": 403,
-      "durationMs": 1827
+    "390": {
+      "signedAccess": 651,
+      "lockWait": 62,
+      "commandHistory": 22,
+      "loadedDependenciesBeforeAppend": 203,
+      "lineageBeforeAppend": 476,
+      "appendCall": 96,
+      "saveCommand": 1173,
+      "loadedDependenciesAfterAppend": 0
     }
-  ],
-  "nativeTools": [
-    {
-      "name": "recall",
-      "result": "confirmed"
-    },
-    {
-      "name": "recall",
-      "result": "confirmed"
-    },
-    {
-      "name": "remember",
-      "result": "unconfirmed"
-    }
-  ],
-  "checks": {
-    "changedTests": 18,
-    "passingRuns": 2,
-    "cleanupChecks": 10,
-    "cleanupPassingRuns": 2,
-    "typecheck": "PASS",
-    "events": "PASS",
-    "knip": "PASS",
-    "changelog": "PASS",
-    "eslint": "PASS",
-    "markdown": "PASS",
-    "reads": "PASS",
-    "readmes": "PASS"
   },
-  "sourceCi": {
-    "runId": 48233972744,
-    "ciOk": "PASS"
+  "finalSourceLiveVerdict": "NOT RUN",
+  "initialSourceCi": {
+    "verdict": "FAIL",
+    "runId": 48255671684,
+    "failedJob": "test (3)",
+    "failedTest": "routine-handoff: duplicate start reports",
+    "focusedLocalCheck": "PASS"
   },
-  "remaining": "Remember execution timed out. Its timed-out read is not identified. Further rework and a new fresh journey need an owner decision."
+  "remaining": "The final confirmation fix needs a new authorised fresh-stack journey.",
+  "nativeTools": {
+    "1280": [
+      {
+        "tool": "recall",
+        "confirmed": true
+      },
+      {
+        "tool": "recall",
+        "confirmed": true
+      },
+      {
+        "tool": "remember",
+        "confirmed": false
+      }
+    ],
+    "390": [
+      {
+        "tool": "recall",
+        "confirmed": true
+      },
+      {
+        "tool": "recall",
+        "confirmed": true
+      },
+      {
+        "tool": "remember",
+        "confirmed": false
+      }
+    ]
+  },
+  "checkResultsLocation": "PR Evidence",
+  "preliminaryFinalCodeTests": {
+    "passed": 60,
+    "failed": 1,
+    "isolatedFailedCase": "PASS"
+  },
+  "firstTypecheckAttempt": "Terminated during dev-stack checks; no type error reported"
 }

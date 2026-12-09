@@ -133,6 +133,11 @@ the short authority check. The backend tests hold the real PostgreSQL command lo
 save Stop or a replacement generation, then release the lock and require zero writes.
 Separate cases save those events just before the append check. Local callers remain
 registered in all four cases to represent delayed withdrawal.
+Remember reads later chat changes before its final full access check. The signed check
+at the start supplies the earlier decision. The final check still runs before saving,
+at the append and before returning a receipt, with the original deadline. Correct and Forget keep their
+existing checks before and after the chat read. A saved Stop after Remember's append
+withholds its receipt, even when the fact was saved successfully.
 
 The [Correct contract](../../../../docs/process/p4-15-pr4o/README.robot.md) extends the same
 private offer to Correct. The backend checks deployment qualification before saving and

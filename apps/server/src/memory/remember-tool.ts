@@ -4,7 +4,7 @@ import type { MemoryContext, memoryRights, parseMemoryRequest, prepareLoadedMemo
 import type { MemoryOptions } from './access.ts';
 import type { personalMemoryReadiness } from './package-readiness.ts';
 import type { readRecallContext } from './recall-delivery.ts';
-import { confirmAgentLineage } from './agent-lineage.ts';
+import { confirmRememberLineage } from './agent-lineage.ts';
 import { checkRecallProof } from './recall-proof.ts';
 import { remember } from './commands.ts';
 import { measureMemoryOperation } from './initial-refusal.ts';
@@ -29,8 +29,8 @@ export async function rememberToolResult(options: MemoryOptions, secret: string,
   checkRecallProof(secret, context, input.recallProof, input.dependsOn,
     evidence.inputGeneration);
   // Recheck Stop and computer changes as well as the original access positions.
-  const confirmLineage = confirmAgentLineage(options, context, evidence, input.dependsOn,
-    rights.confirm, deadline);
+  const access = { confirmRights: rights.confirm, deadline };
+  const confirmLineage = confirmRememberLineage(options, context, evidence, input.dependsOn, access);
   async function confirmAccess() {
     await writeAuthority();
   }

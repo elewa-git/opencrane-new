@@ -2,9 +2,133 @@
 
 Journey on a fresh dev stack: FAIL.
 
-Run 3 on 9 December 2026 used product commit `7975722251efecc7007f2c3c88e87e0d8eeeae8a`.
-The prerequisite Recall now passes. Remember's own write still times out and does not
-save the new fact. The 390 px Memory steps are NOT RUN.
+Run 4 used product commit `dadf860e75548a16c4da5d5b7a5f21826b3b85d2` on
+9 December 2026. Both widths saved a fact through Memory and returned it through
+Recall. Remember returned an unconfirmed result at both widths. Its new fact was
+visible after reload at 1280 px and absent at 390 px.
+
+The later fix to the final confirmation has not been run live. Its live verdict is NOT RUN.
+This round used its one fresh install. Slot 1 is released and reports `free`.
+The live pilot on slot 2 was untouched. Real-model spend was 0 euro cents.
+
+## Fresh-stack journey run 4
+
+PASS: slot 1 was free and no package was active in that slot. The one-minute
+load stayed below 8 for 198 seconds before the claim. The highest sample in that
+window was 7.95. Earlier load spikes reset the window. No tests, lint or builds
+ran locally during the wait. The required privacy scans completed before the
+source push. No heavy checks ran alongside this journey.
+
+PASS: startup completed the standard browser, upload, live-view, budget, sign-in
+and replay checks. Status reported every service running and each health check
+healthy. The 21 standard screenshots written in other receipt folders were copied
+privately, then those repository changes were restored.
+
+| Browser step | 1280 px | 390 px |
+| --- | --- | --- |
+| Finish welcome | PASS | PASS |
+| Save a fact on Memory | PASS | PASS |
+| Recall returns that fact in the reply and native history | PASS | PASS |
+| Remember returns a confirmed saved receipt | FAIL | FAIL |
+| New fact visible after a read-only Memory reload | PASS | FAIL |
+
+The remaining 390 px steps used the other member on the same install after the
+1280 px failure. No failed command was sent again. Each width had one Remember
+attempt. Native history at each width confirms two successful Recall calls followed
+by one unconfirmed Remember call. No source changed during the journey. The free stand-in drove the actual
+tool calls. There was no real-model call.
+
+## The measured failure
+
+The stand-in’s final sentence referred to Recall. Native history shows that both
+Recall calls succeeded and that Remember was the unconfirmed tool.
+
+Remember's final confirmation used up the original signed window. At 1280 px,
+the fact was saved before the final turn check timed out. At 390 px, the append
+call returned and the next loaded-fact check timed out immediately. The Memory
+reload showed that the second fact was absent. An append timing records when the
+call returned; the Memory reload supplies the separate persistence result.
+
+All timings below are real service measurements from the fresh stack. Nested
+steps overlap with the save-command total.
+
+| Remember operation | 1280 px, ms | 390 px, ms |
+| --- | ---: | ---: |
+| Signed access check | 600 | 651 |
+| Database lock wait | 8 | 62 |
+| Command history | 13 | 22 |
+| Loaded facts before append | 128 | 203 |
+| Turn confirmation before append | 435 | 476 |
+| Append call | 191 | 96 |
+| Save command, including its nested work | 1,085 | 1,173 |
+| Loaded facts after append | 38 | 0, refused |
+| Final turn confirmation | 79, refused | NOT RUN |
+
+The refused operations logged `operation_timed_out`. These measurements identify
+the final confirmation as the failure. The short lock waits and command-history
+reads completed. The earlier policy-history reuse was insufficient.
+
+## Later source fix and checks
+
+PASS: a new regression first saves the fact through the real proxy, gateway and
+Memory server. The Memory screen API then finds it, but the original code returns
+an unconfirmed result. The controlled clock models the measured admission and
+full-access costs without sleeping or changing a deadline. The failing test was
+committed first in `21f97f517`.
+
+Remember had five full access confirmations after its initial signed check:
+two around each chat read and one at append. It now reads later chat changes before one final full
+access check, and keeps the append check. The initial signed check supplies the
+earlier decision.
+Every final check still verifies current permissions, turn activity, Stop, saved
+access positions and the original deadline. Loaded-fact checks remain before it.
+Correct and Forget retain their existing checks before and after the chat read.
+No retry, longer timeout or renewed write window was added.
+
+PASS: the new post-save regression returns the saved receipt after this change.
+A new case withholds the receipt when Stop is saved after append. Disabling the
+final access check made that case fail by returning a saved receipt. The guard
+was restored before the final checks. Earlier policy-change and expiry guard
+checks also failed when their guards were disabled, then passed after restoration.
+
+The first final-code run passed 60 of 61 tests. Its existing real-clock Remember
+case failed while other local checks were running. That case then passed in an
+isolated run with unchanged assertions and deadlines. Signed access took 158 ms,
+the save command took 321 ms and the final turn check took 76 ms. The failed run
+is retained. The first typecheck command was terminated during its final dev-stack
+stage without reporting a type error. A separate full run follows it.
+
+The PR Evidence gives the final test and check results. The final source has NOT RUN live.
+A further fresh journey needs an owner decision because this round's single
+fresh install is complete. No independent review verdict is claimed.
+
+The initial source CI failed in the unchanged routine hand-off test, before its
+initial dispatch could complete. Its computer-start append was unavailable.
+The focused local test passed. This is retained as a failed CI run, rather than
+claimed as a fixed routine defect. The PR Evidence reports CI for the final head.
+
+## Screenshots and retained evidence
+
+- [Memory screen fact at 1280 px](run4-saved-1280.png)
+- [Recall at 1280 px](run4-recall-1280.png)
+- [Unconfirmed Remember at 1280 px](run4-remember-unconfirmed-1280.png)
+- [New fact present after reload at 1280 px](run4-memory-after-timeout-1280.png)
+- [Memory screen fact at 390 px](run4-saved-390.png)
+- [Recall at 390 px](run4-recall-390.png)
+- [Unconfirmed Remember at 390 px](run4-remember-unconfirmed-390.png)
+- [New fact absent after reload at 390 px](run4-memory-after-timeout-390.png)
+
+Startup and sanitised service logs, both native histories, browser results and
+read-only reload results were copied privately before `down.sh --id 1`.
+Raw files include `startup.log`, `server.log`, `failed-remember-native.jsonl`,
+`failed-remember-native-390.jsonl`, `readback.json` and `readback-390.json`.
+The native-history collector initially reached another computer with no session
+folder after saving the requested 1280 px history. It was corrected to skip
+absent folders and stop after finding the requested history. Only read-only
+collection ran again on the same install. The correction did not resubmit a tool
+command or reinstall the stack.
+
+## Earlier journeys
 
 ## Fresh-stack journey run 3
 

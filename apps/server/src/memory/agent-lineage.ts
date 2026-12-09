@@ -57,12 +57,33 @@ function checkTargetEvidence(operation: MemoryContext['operation'], dependencies
   }
 }
 
-export function confirmAgentLineage(options: MemoryOptions, context: MemoryContext,
+function confirmAgentLineage(options: MemoryOptions, context: MemoryContext,
   evidence: Evidence, dependencies: Reference[], confirmRights: () => Promise<unknown>,
   deadline: number, target?: Reference) {
   checkEvidence(context, evidence, dependencies, target);
+  const confirmChanges = confirmLineageChanges(options, context, evidence, confirmRights, deadline);
   async function confirm() {
     await confirmRights();
+    await confirmChanges();
+  }
+  return confirm;
+}
+
+export type RememberLineageAccess = {
+  confirmRights: () => Promise<unknown>;
+  deadline: number;
+};
+
+export function confirmRememberLineage(options: MemoryOptions, context: MemoryContext,
+  evidence: Evidence, dependencies: Reference[], access: RememberLineageAccess) {
+  checkEvidence(context, evidence, dependencies);
+  // Keep the call's earlier access check. Confirm all rights after reading later chat changes.
+  return confirmLineageChanges(options, context, evidence, access.confirmRights, access.deadline);
+}
+
+function confirmLineageChanges(options: MemoryOptions, context: MemoryContext,
+  evidence: Evidence, confirmRights: () => Promise<unknown>, deadline: number) {
+  async function confirm() {
     // Read only changes since the saved evidence, including participation-stream closure.
     const rows = options.store.readStream(`conversation-${context.conversation}`,
       evidence.chat.sequence + 1, deadline, true);
