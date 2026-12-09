@@ -1,11 +1,12 @@
 # Personal Memory tools
 
-Journey on a fresh dev stack: NOT RUN.
+Journey on a fresh dev stack: FAIL.
 
-Final source commit: `855df6e8b` (rebased onto `c3edef4ef`).
+Run 2 source commit: `7a8591ee4` (rebased onto `890bf852f`, which includes
+`c3edef4ef`).
 The Memory write fix is in `4cee0978563eb06f7b4eb2387bb1acd531b2def6`.
-The final journey could not start on secondary slot 1 within this run. Slot 2 is
-the live pilot and was untouched. Real model spend: 0 euro cents.
+The fresh stack started on slot 1 and was released after the failed Memory step.
+Slot 2 is the live pilot and was untouched. Real model spend: 0 euro cents.
 
 ## Why Remember did not confirm
 
@@ -35,34 +36,41 @@ PASS: removing and restoring a write grant immediately before the append refuses
 the write. Deliberately disabling grant-position checks allowed the forbidden save
 and made the new test fail. The guard was restored before the passing checks.
 
-## Final fresh-stack qualification
+## Fresh-stack journey run 2
 
-NOT RUN. The three-hour capacity wait ended at 01:47 UTC on 9 December. Slot 1
-had repeatedly been occupied by another task. At the final check it had running
-services, including a stopped Memory proxy, and the one-minute load was 8.45.
-The required free-slot and three-minute load-below-8 conditions were not met
-within the wait limit. No stack was claimed and no journey started. Slot 2 is
-the live pilot and was not used. Real model spend: 0 euro cents.
+FAIL on 9 December 2026. The stack was fresh and used slot 1. Startup completed,
+the standard browser journey completed welcome through
+`completePersonalWelcome()` and `approvePersona()`, and the first replies at both
+widths arrived in 10 to 22 seconds. The free stand-in was used; spend was zero cents.
 
-The planned source journey uses `claim.sh --id 1`, `up.sh --fresh --id 1`, the
-browser at 1280 and 390 px, and `down.sh --id 1`. Every dev-stack command names its
-slot. The browser uses `completePersonalWelcome()`, which calls `approvePersona()`.
-Each width uses a separate member, personal assistant and Memory scope.
+PASS at 1280 px: the Memory screen saved “My saved walking destination is Silver
+Birch Park.” The command returned HTTP 200 with `outcome: saved`, and the fact was
+visible after opening Memory again. A separate Recall request returned that exact
+fact in the assistant reply.
 
-| Width | Required step | Result on the final source |
-| --- | --- | --- |
-| 1280 px | Complete welcome and approve the persona | NOT RUN |
-| 1280 px | Save a fact on Memory; Recall uses it in the chat answer | NOT RUN |
-| 1280 px | Remember confirms a new fact; Memory shows it after reload | NOT RUN |
-| 390 px | Complete welcome and approve the persona | NOT RUN |
-| 390 px | Save a fact on Memory; Recall uses it in the chat answer | NOT RUN |
-| 390 px | Remember confirms a new fact; Memory shows it after reload | NOT RUN |
-| 390 px | The second member's Memory search excludes the first member's fact | NOT RUN |
+FAIL at 1280 px: Remember did not save “I prefer a quiet table by the window.”
+The Remember prompt first asked the Memory MCP route to run Recall. The service
+recorded two HTTP 403 responses from `POST /mcp/memory/server`; preparation calls
+returned HTTP 200. The assistant replied “Recall did not return personal facts.”
+The saved fact was still present, but the new fact was absent from Memory after a
+reload. No more Memory prompts were sent after this product failure. The 390 px
+Memory steps were not run.
 
-The driver checks the tool result saved on the assistant computer and the saved chat reply. A successful
-Remember requires `outcome: saved`. Only a fact button on Memory after a reload
-counts as proof that it is visible there. A prompt or chat sentence cannot pass
-that check. An uncertain write is never resubmitted.
+The precise observed cause is that the Recall call made as Remember's prerequisite
+was refused with HTTP 403, so the stand-in received no usable Recall result and
+stopped before it could call Remember. The server log does not include the refusal
+body, so it does not show the lower-level refusal reason. Sanitised service logs
+were copied to the task receipt outside the repository before teardown.
+
+- [Startup chat at 390 px](startup-390.png)
+- [Startup chat at 1280 px](startup-1280.png)
+- [Saved fact on Memory after reload](memory-persisted-1280.png)
+- [Recall reply with the saved fact](recall-inspect-1280.png)
+- [Remember fact absent from Memory after reload](remember-result-1280.png)
+
+Every dev-stack command named slot 1. The stack was released with `down.sh --id 1`.
+Slot 2 was not used. Browser Correct, Forget, grant removal, and the remaining
+390 px Memory steps were NOT RUN.
 
 ## Local checks
 
@@ -90,12 +98,13 @@ passed. Knip has two existing configuration hints. Changed product and API test
 code passed ESLint. Infrastructure files are outside the repository's existing
 ESLint scope; their Node tests and TypeScript checks passed.
 
-CI: PASS on final source `e6eba7cbe`. All four test shards, both fixture jobs,
+Earlier CI: PASS on source commit `e6eba7cbe`. All four test shards, both fixture jobs,
 the complete checks job and `ci-ok` passed in
 [run 48124119949](https://github.com/elewa-git/opencrane-new/actions/runs/48124119949).
-The receipt-only commit starts a separate CI run; this source verdict does not
-cover that later run. No independent review verdict is claimed here. All tests, lint, typechecks and builds ran at nice 10 or lower
-priority. Only this task's source services ran at normal runtime priority.
+That run predates the rebase and this journey. It does not cover the current head.
+No independent review verdict is claimed here. Earlier tests, lint, typechecks
+and builds ran at nice 10 or lower priority. Only source services ran at normal
+runtime priority.
 
 ## CI fixes
 
@@ -146,15 +155,14 @@ slowed Recall. That cause is not proved. Remember and the second width were
 NOT RUN on that install. Its logs were copied before teardown. These failures are
 kept separate from the final qualification.
 
-The planned final qualification defers the broad CORE journey using the documented
-`APPROVAL_JOURNEY_ONLY=1` startup option. It reuses the existing normal sign-in,
-membership, computer, model-grant and welcome checks, stopping after welcome.
-The requested Memory browser steps would follow on the same fresh install. No local
-fixture tests run alongside that browser. The broad CORE journey is NOT RUN on
-the final source; its earlier failures are not claimed as passes.
+An earlier plan proposed deferring the broad CORE journey with
+`APPROVAL_JOURNEY_ONLY=1`; that plan was not used for run 2. Startup ran the standard
+CORE journey, including sign-in, membership, computer, model-grant, welcome, chat,
+upload, audit and budget steps. Those startup steps passed. The Memory failure above
+is the only product failure found in run 2.
 
-All stacks claimed by this run were released after their logs and screenshots
-were copied. The final attempt did not claim a stack.
+The earlier run did not claim a stack. Run 2 released its claimed stack after
+copying screenshots and sanitised service logs.
 Raw logs and native histories stay outside the repository. They include
 `startup.log`, `last-error.log`, `server.log` and native conversation histories.
 Earlier failed installs also exposed missing Memory routing, a model transport
