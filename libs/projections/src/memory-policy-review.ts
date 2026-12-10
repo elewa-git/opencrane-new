@@ -34,7 +34,9 @@ function isBundledMemoryPolicy(state: ToolPolicy, review: Review): boolean {
       return declaration !== undefined && toolReviewDigest(declaration) === toolReviewDigest(tool)
         && choice?.name === tool.name && choice.mode === 'allow';
     }
-    if (catalogue.tools.every(matches)) return true;
+    if (catalogue.tools.every(matches)) {
+      return true;
+    }
   }
   return false;
 }

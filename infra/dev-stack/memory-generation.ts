@@ -8,7 +8,9 @@ export async function memoryGatewayGeneration(directory: string) {
     const saved = await readFile(file, 'utf8');
     return recordIdSchema.parse(saved);
   } catch (error) {
-    if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
+    if ((error as NodeJS.ErrnoException).code !== 'ENOENT') {
+      throw error;
+    }
   }
   // Keep an already running server and its gateway on the same instance after plain startup.
   const generation = randomUUID();

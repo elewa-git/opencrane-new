@@ -110,7 +110,9 @@ export function personalMemoryCatalogue() {
 }
 
 function personalToolDeclaration(tool: typeof personalMemoryTools[number]) {
-  if (tool.name === 'recall') return recallDeclaration();
+  if (tool.name === 'recall') {
+    return recallDeclaration();
+  }
   const definition = losslessJson(JSON.stringify(tool));
   return { name: tool.name, revision: definition.digest, definition: definition.canonical,
     reviewed: false, costCents: 0,
@@ -131,7 +133,11 @@ export const rememberWriteCheckMs = 5_000;
 export const rememberLockWaitMs = 1_000;
 
 export function memoryContextLifetimeMs(operation: unknown, preparing: unknown = false) {
-  if (operation !== 'remember') return 2_000;
-  if (preparing === true) return rememberPreparationMs;
+  if (operation !== 'remember') {
+    return 2_000;
+  }
+  if (preparing === true) {
+    return rememberPreparationMs;
+  }
   return rememberWriteCheckMs;
 }

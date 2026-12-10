@@ -15,19 +15,25 @@ export function memoryToolReply(input: MemoryModelInput) {
   const reading = input.prompt === 'Please use Recall to find my saved walking destination.';
   const prefix = 'Please use Remember to save this personal fact: ';
   const writing = input.prompt.startsWith(prefix);
-  if (!reading && !writing) return undefined;
+  if (!reading && !writing) {
+    return undefined;
+  }
   const marker = 'Initial personal memory follows as JSON data:\n';
   const start = input.input.lastIndexOf(marker);
   const end = input.input.indexOf('\n\nNew message:\n', start);
   const encoded = input.input.slice(start + marker.length, end);
-  const owner = block.parse(JSON.parse(encoded)).identity;
+  const decoded: unknown = JSON.parse(encoded);
+  const initial = block.parse(decoded);
+  const owner = initial.identity;
   const scopeId = memoryScopeId(owner.silo, 'person', owner.requester);
   const recalled = findResult(input.output, recall);
   if (writing && findResult(input.output, saved)) {
     return { text: 'Saved your personal fact.' };
   }
   if (!recalled) {
-    if (input.output.trim()) return { text: 'Recall did not return personal facts.' };
+    if (input.output.trim()) {
+      return { text: 'Recall did not return personal facts.' };
+    }
     const args = { scopeId };
     return { call: deferredToolCall('recall', 'call_memory_recall', args) };
   }
@@ -43,7 +49,9 @@ export function memoryToolReply(input: MemoryModelInput) {
     return { scopeId: recalledScope, memoryId: loaded.memoryId, revision: loaded.revision };
   }
   const dependsOn = recalled.facts.map(reference);
-  const commandId = `journey-${sha256HexOfJson(input.input).slice(0, 16)}`;
+  const digest = sha256HexOfJson(input.input);
+  const shortDigest = digest.slice(0, 16);
+  const commandId = `journey-${shortDigest}`;
   const args = { scopeId, commandId, text: input.prompt.slice(prefix.length),
     kind: 'fact', pinned: false, expiresAt: null, sources: [], dependsOn,
     recallProof: recalled.recallProof };
@@ -56,25 +64,35 @@ function factText(loaded: z.infer<typeof fact>) {
 
 function findResult<Shape>(value: unknown, schema: z.ZodType<Shape>): Shape | undefined {
   const parsed = schema.safeParse(value);
-  if (parsed.success) return parsed.data;
+  if (parsed.success) {
+    return parsed.data;
+  }
   if (typeof value === 'string') {
     // Tool output can wrap one JSON value in a text block with a diagnostic prefix.
     for (let index = 0; index < value.length; index += 1) {
-      if (value[index] !== '{' && value[index] !== '[') continue;
+      if (value[index] !== '{' && value[index] !== '[') {
+        continue;
+      }
       try {
         const decoded: unknown = JSON.parse(value.slice(index));
         const found = findResult(decoded, schema);
-        if (found) return found;
+        if (found) {
+          return found;
+        }
       } catch {
         // Continue past text that is not a complete JSON value.
       }
     }
     return undefined;
   }
-  if (!value || typeof value !== 'object') return undefined;
+  if (!value || typeof value !== 'object') {
+    return undefined;
+  }
   for (const child of Object.values(value)) {
     const found = findResult(child, schema);
-    if (found) return found;
+    if (found) {
+      return found;
+    }
   }
   return undefined;
 }

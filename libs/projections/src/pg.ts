@@ -121,7 +121,9 @@ const acquisitionLockWaitMs = 100;
 type MemoryLockStage = 'connection' | 'configure_wait' | 'advisory_lock' | 'configure_work';
 
 function logMemoryLockStep(name: string, stage: MemoryLockStage, started: number) {
-  if (!name.startsWith('memory-command:')) return;
+  if (!name.startsWith('memory-command:')) {
+    return;
+  }
   const durationMs = Math.round(performance.now() - started);
   // Keep command names and SQL values out of logs; only these fixed stages are public.
   const record = { event: 'memory.lock_acquisition', stage, durationMs };

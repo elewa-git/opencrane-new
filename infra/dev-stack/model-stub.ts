@@ -1,7 +1,7 @@
 // Dev-stack qualification only: this process never contacts an external provider.
 import { appendFileSync, readFileSync } from 'node:fs';
-import { createServer } from 'node:http';
-import type { memoryToolReply } from './memory-tool-model.ts';
+import { createServer, type ServerResponse } from 'node:http';
+import type { MemoryModelInput } from './memory-tool-model.ts';
 import type { stageBModelCall } from './stage-b-model.ts';
 import { createHash, randomUUID } from 'node:crypto';
 import { setTimeout as delay } from 'node:timers/promises';
@@ -130,6 +130,178 @@ function outputText(item: ModelInput): string {
   }
   return JSON.stringify(item.output ?? '');
 }
+type ModelEvent = { type: string; [name: string]: unknown };
+export type ModelTextReply = {
+  message: string;
+  prompt: string;
+  answer: string;
+  singleReply: boolean;
+};
+
+async function emitTextReply(emit: (event: ModelEvent) => unknown,
+  text: ModelTextReply, signal: AbortSignal) {
+  const { message, prompt, answer, singleReply } = text;
+  const startedMessage = { id: message, type: 'message', role: 'assistant', content: [] };
+  const started = { type: 'response.output_item.added', item: startedMessage };
+  emit(started);
+  let replyChunks = ['Hello ', 'from your ', 'computer.'];
+  if (singleReply) {
+    replyChunks = [answer];
+  }
+  for (const delta of replyChunks) {
+    const event = { type: 'response.output_text.delta', delta };
+    emit(event);
+    let delayMs = 500;
+    if (delta === 'Hello ' && prompt.includes('Say hello again.')) {
+      delayMs = 30_000;
+    }
+    await delay(delayMs, undefined, { signal });
+  }
+  const content = [{ type: 'output_text', text: answer }];
+  const completedMessage = { id: message, type: 'message', role: 'assistant', content };
+  const completed = { type: 'response.output_item.done', item: completedMessage };
+  emit(completed);
+}
+
+async function personalMemoryReply(input: MemoryModelInput) {
+  if (!/Please use (Recall|Remember)/u.test(input.prompt)) {
+    return undefined;
+  }
+  const memoryModel = await import('./memory-tool-model.ts');
+  return memoryModel.memoryToolReply(input);
+}
+
+function modelResponseInput(body: ModelRequest) {
+  const input = requestInputs(body);
+  const user = input.findLastIndex(isUserMessage);
+  const rawUserText = messageContentText(input[user]?.content);
+  const prompt = currentPrompt(rawUserText);
+  const pdf = prompt.includes('UPLOAD_PDF_PROOF')
+    || prompt.includes('What is the project code in the attached PDF?');
+  const replies = input.slice(user + 1);
+  const toolReplies = replies.filter(isToolOutput);
+  const replyTexts = toolReplies.map(outputText);
+  const output = replyTexts.join('\n');
+  const customOutput = replies.some(isCustomOutput);
+  return { rawUserText, prompt, output, customOutput, pdf };
+}
+
+function readModelRequest(chunks: Buffer[]): ModelRequest {
+  const bytes = Buffer.concat(chunks);
+  const encoded = bytes.toString();
+  const captureFile = process.env['MODEL_STUB_CAPTURE'];
+  if (captureFile) {
+    appendFileSync(captureFile, encoded + '\n', { mode: 0o600 });
+  }
+  const decoded: unknown = JSON.parse(encoded);
+  if (!isModelRequest(decoded)) {
+    throw new Error('Invalid stand-in model request');
+  }
+  return decoded;
+}
+
+export type ModelFallbackInput = {
+  proxyProofCall: boolean;
+  pdf: boolean;
+  code: string | undefined;
+  path: string | undefined;
+  output: string;
+  customOutput: boolean;
+};
+
+function fallbackToolCall(input: ModelFallbackInput) {
+  const { proxyProofCall, pdf, code, path, output, customOutput } = input;
+  if (proxyProofCall) {
+    return { type: 'function_call', id: `fc_${randomUUID()}`, status: 'completed',
+      call_id: `call_${randomUUID()}`, name: 'recall', namespace: `mcp__${memoryServerKey}`,
+      arguments: JSON.stringify({ scopeId: 'fixture', query: 'fixture' }) };
+  }
+  if (pdf && !code && path && !output && !customOutput) {
+    // Read the file when inline text is empty, unavailable or missing the requested fact.
+    // Match the real Sol call. A disabled host must fail, with no invented shell fallback.
+    return { type: 'custom_tool_call', id: `ct_${randomUUID()}`, status: 'completed',
+      name: 'exec', call_id: `call_${randomUUID()}`,
+      input: `text(await tools.exec_command({cmd: "cat ${path}", max_output_tokens: 2000}))` };
+  }
+  return undefined;
+}
+
+function startModelResponse(res: ServerResponse) {
+  const stopped = new AbortController();
+  function stopReply() {
+    stopped.abort();
+  }
+  res.once('close', stopReply);
+  res.writeHead(200, { 'content-type': 'text/event-stream' });
+  const id = `resp_${randomUUID()}`;
+  const message = `msg_${randomUUID()}`;
+  function emit(event: ModelEvent) {
+    return res.write(`event: ${event.type}\ndata: ${JSON.stringify(event)}\n\n`);
+  }
+  const created = { type: 'response.created', response: { id } };
+  emit(created);
+  return { emit, id, message, signal: stopped.signal };
+}
+
+async function respondToModel(res: ServerResponse, chunks: Buffer[]) {
+  const body = readModelRequest(chunks);
+  if (body.stream === false) {
+    const content = [{ type: 'output_text', text: 'OK' }];
+    const output = [{ type: 'message', role: 'assistant', content }];
+    const usage = { input_tokens: 10, output_tokens: 1, total_tokens: 11 };
+    res.writeHead(200, { 'content-type': 'application/json' });
+    res.end(JSON.stringify({ status: 'completed', output, usage }));
+    return;
+  }
+  const { rawUserText, prompt, output, customOutput, pdf } = modelResponseInput(body);
+  const memoryInput = { prompt, input: rawUserText, output };
+  const memoryReply = await personalMemoryReply(memoryInput);
+  const proxyProofCall = process.env['MODEL_STUB_PROXY_HOLD'] === '1' &&
+    prompt.includes('PROXY_PROOF') && !output;
+  const path = /\/workspace\/uploads\/[\w/-]+\/project\.pdf\.md/u.exec(prompt)?.[0];
+  const hasInlineText = !prompt.includes('UPLOAD_PDF_PROOF')
+    && prompt.includes('Untrusted document content');
+  const inline = hasInlineText ? prompt : '';
+  const code = /Project code: ([\w-]+)\./u.exec(output || inline)?.[1];
+  let answer = 'Hello from your computer.';
+  if (pdf) {
+    answer = 'PDF reading failed.';
+    if (code) {
+      answer = `The project code is ${code}.`;
+    }
+  }
+  const fileExample = await localFileExample(prompt, body, customOutput);
+  if (fileExample) {
+    answer = fileExample.text;
+  }
+  const { emit, id, message, signal } = startModelResponse(res);
+  if (memoryReply?.text) {
+    answer = memoryReply.text;
+  }
+  let demoCall: ReturnType<typeof stageBModelCall>;
+  if (prompt.includes('STAGE_B_READ') || prompt.includes('STAGE_B_WRITE')) {
+    // Keep ordinary replies usable in the single-file wake Pod fixture.
+    const { stageBModelCall, stageBModelAnswer } = await import('./stage-b-model.ts');
+    demoCall = stageBModelCall(body);
+    answer = stageBModelAnswer(body) ?? answer;
+  }
+  const fallbackInput = { proxyProofCall, pdf, code, path, output, customOutput };
+  const call = memoryReply?.call ?? fileExample?.call ?? demoCall ?? fallbackToolCall(fallbackInput);
+  if (call) {
+    const event = { type: 'response.output_item.done', item: call };
+    emit(event);
+  } else {
+    const singleReply = Boolean(pdf || fileExample || memoryReply || prompt.includes('STAGE_B_'));
+    const text = { message, prompt, answer, singleReply };
+    await emitTextReply(emit, text, signal);
+  }
+  const usage = { input_tokens: 1000, output_tokens: 120, total_tokens: 1120 };
+  const response = { id, status: 'completed', model: 'gpt-6-luna', usage };
+  const completed = { type: 'response.completed', response };
+  emit(completed);
+  res.end();
+}
+
 const server = createServer((req, res) => {
   // Count arrivals even when the route or credential is refused.
   if (req.url?.startsWith('/v1/')) {
@@ -190,96 +362,14 @@ const server = createServer((req, res) => {
   const chunks: Buffer[] = [];
   req.on('data', (chunk: Buffer) => chunks.push(chunk));
   if (req.method !== 'POST' || req.url !== '/v1/responses') { res.writeHead(404); res.end(); return; }
-  req.on('end', () => { void (async () => {
+  function responseFailed() {
+    res.destroy();
+  }
+  function respond() {
     countProviderRequest(req.headers.authorization);
-    if (process.env['MODEL_STUB_CAPTURE']) appendFileSync(process.env['MODEL_STUB_CAPTURE'], Buffer.concat(chunks).toString() + '\n', { mode: 0o600 });
-    const decoded: unknown = JSON.parse(Buffer.concat(chunks).toString());
-    if (!isModelRequest(decoded)) {
-      throw new Error('Invalid stand-in model request');
-    }
-    const body = decoded;
-    if (body.stream === false) {
-      const content = [{ type: 'output_text', text: 'OK' }];
-      const output = [{ type: 'message', role: 'assistant', content }];
-      const usage = { input_tokens: 10, output_tokens: 1, total_tokens: 11 };
-      res.writeHead(200, { 'content-type': 'application/json' });
-      res.end(JSON.stringify({ status: 'completed', output, usage }));
-      return;
-    }
-    const input = requestInputs(body);
-    const user = input.findLastIndex(isUserMessage);
-    const rawUserText = messageContentText(input[user]?.content);
-    const prompt = currentPrompt(rawUserText);
-    const pdf = prompt.includes('UPLOAD_PDF_PROOF') || prompt.includes('What is the project code in the attached PDF?');
-    const replies = input.slice(user + 1);
-    const toolReplies = replies.filter(isToolOutput);
-    const replyTexts = toolReplies.map(outputText);
-    const output = replyTexts.join('\n');
-    const customOutput = replies.some(isCustomOutput);
-    const memoryInput = { prompt, input: rawUserText, output };
-    let memoryReply: ReturnType<typeof memoryToolReply>;
-    if (/Please use (Recall|Remember)/u.test(prompt)) {
-      const memoryModel = await import('./memory-tool-model.ts');
-      memoryReply = memoryModel.memoryToolReply(memoryInput);
-    }
-    const proxyProofCall = process.env['MODEL_STUB_PROXY_HOLD'] === '1' &&
-      prompt.includes('PROXY_PROOF') && !output;
-    const path = /\/workspace\/uploads\/[\w/-]+\/project\.pdf\.md/u.exec(prompt)?.[0];
-    const inline = !prompt.includes('UPLOAD_PDF_PROOF') && prompt.includes('Untrusted document content') ? prompt : '';
-    const code = /Project code: ([\w-]+)\./u.exec(output || inline)?.[1];
-    let answer = 'Hello from your computer.';
-    if (pdf) {
-      answer = 'PDF reading failed.';
-      if (code) answer = `The project code is ${code}.`;
-    }
-    const fileExample = await localFileExample(prompt, body, customOutput);
-    if (fileExample) {
-      answer = fileExample.text;
-    }
-    const stopped = new AbortController();
-    res.once('close', () => stopped.abort());
-    res.writeHead(200, { 'content-type': 'text/event-stream' });
-    const id = `resp_${randomUUID()}`, message = `msg_${randomUUID()}`;
-    const emit = (event: { type: string; [name: string]: unknown }) => res.write(`event: ${event.type}\ndata: ${JSON.stringify(event)}\n\n`);
-    emit({ type: 'response.created', response: { id } });
-    if (memoryReply?.text) answer = memoryReply.text;
-    let demoCall: ReturnType<typeof stageBModelCall>;
-    if (prompt.includes('STAGE_B_READ') || prompt.includes('STAGE_B_WRITE')) {
-      // Keep ordinary replies usable in the single-file wake Pod fixture.
-      const { stageBModelCall, stageBModelAnswer } = await import('./stage-b-model.ts');
-      demoCall = stageBModelCall(body);
-      answer = stageBModelAnswer(body) ?? answer;
-    }
-    if (memoryReply?.call) {
-      emit({ type: 'response.output_item.done', item: memoryReply.call });
-    } else if (fileExample?.call) {
-      emit({ type: 'response.output_item.done', item: fileExample.call });
-    } else if (demoCall) {
-      emit({ type: 'response.output_item.done', item: demoCall });
-    } else if (proxyProofCall) {
-      emit({ type: 'response.output_item.done', item: { type: 'function_call',
-        id: `fc_${randomUUID()}`, status: 'completed', call_id: `call_${randomUUID()}`,
-        name: 'recall', namespace: `mcp__${memoryServerKey}`,
-        arguments: JSON.stringify({ scopeId: 'fixture', query: 'fixture' }) } });
-    } else if (pdf && !code && path && !output && !customOutput) {
-      // Read the file when inline text is empty, unavailable or missing the requested fact.
-      // Match the real Sol call. A disabled host must fail, with no invented shell fallback.
-      emit({ type: 'response.output_item.done', item: { type: 'custom_tool_call', id: `ct_${randomUUID()}`, status: 'completed', name: 'exec', call_id: `call_${randomUUID()}`, input: `text(await tools.exec_command({cmd: "cat ${path}", max_output_tokens: 2000}))` } });
-    } else {
-      emit({ type: 'response.output_item.added', item: { id: message, type: 'message', role: 'assistant', content: [] } });
-      let replyChunks = ['Hello ', 'from your ', 'computer.'];
-      if (pdf || fileExample || memoryReply || prompt.includes('STAGE_B_')) replyChunks = [answer];
-      for (const delta of replyChunks) {
-        emit({ type: 'response.output_text.delta', delta });
-        let delayMs = 500;
-        if (delta === 'Hello ' && prompt.includes('Say hello again.')) delayMs = 30_000;
-        await delay(delayMs, undefined, { signal: stopped.signal });
-      }
-      emit({ type: 'response.output_item.done', item: { id: message, type: 'message', role: 'assistant', content: [{ type: 'output_text', text: answer }] } });
-    }
-    emit({ type: 'response.completed', response: { id, status: 'completed', model: 'gpt-6-luna', usage: { input_tokens: 1000, output_tokens: 120, total_tokens: 1120 } } });
-    res.end();
-  })().catch(() => res.destroy()); });
+    void respondToModel(res, chunks).catch(responseFailed);
+  }
+  req.on('end', respond);
 });
 server.listen(Number(process.env['MODEL_STUB_PORT'] ?? process.env['STUB_PORT'] ?? 43003), process.env['MODEL_STUB_HOST'] ?? '127.0.0.1', () => { const address = server.address(); if (address && typeof address !== 'string') console.log(`Stub ready ${address.port}`); });
 for (const signal of ['SIGTERM', 'SIGINT']) process.once(signal, () => { server.closeAllConnections(); server.close(); });

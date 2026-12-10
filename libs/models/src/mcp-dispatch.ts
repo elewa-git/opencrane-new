@@ -57,6 +57,56 @@ function isBuiltInMemory(policy: Policy) {
   return policy.policy.serverId === 'memory' && policy.policy.connectionId === 'server';
 }
 
+function routeFor(serverId: string, connectionId: string,
+  options: McpDispatchOptions | undefined) {
+  function matches(route: Route) {
+    return route.serverId === serverId && route.connectionId === connectionId;
+  }
+  options?.requireCatalogue?.(serverId);
+  const route = options?.routes.find(matches);
+  if (!route?.generation || !route.revisionHeader) {
+    throw new Error('MCP atomic revision contract unavailable');
+  }
+  return route;
+}
+
+function requireContract(policy: Policy, options: McpDispatchOptions | undefined) {
+  // Keep built-in memory on this path. Other hosted images still need image admission.
+  const builtInMemory = isBuiltInMemory(policy);
+  if (policy.serverKind === 'hosted' && !builtInMemory) {
+    throw new Error('Hosted image admission unavailable');
+  }
+  function configured(route: Route) {
+    return route.serverId === policy.policy.serverId &&
+      route.connectionId === policy.policy.connectionId;
+  }
+  if (!policy.personal && (options?.routes.some(configured) || builtInMemory)) {
+    return routeFor(policy.policy.serverId!, policy.policy.connectionId!, options);
+  }
+  if (!policy.gatewayBinding || !policy.locator || policy.serverKind !== 'remote' ||
+      !remoteAccountAvailable(policy, Boolean(options?.credentialDispatch))) {
+    throw new Error('Remote MCP unavailable');
+  }
+  if (!options?.requireCatalogue) {
+    throw new Error('MCP catalogue watch unavailable');
+  }
+  options.requireCatalogue(policy.policy.serverId!);
+  requireRemoteRevision(policy.policy.catalogue?.discoverResult);
+  return { serverId: policy.policy.serverId!, connectionId: policy.policy.connectionId!,
+    upstream: '', locator: policy.locator, generation: String(policy.gatewayBinding.generation),
+    revisionHeader: 'x-opencrane-mcp-revision' as const };
+}
+
+function dispatchLifetimeMs(policy: Policy) {
+  if (isBuiltInMemory(policy)) {
+    return memoryContextLifetimeMs(policy.name);
+  }
+  if (policy.personal) {
+    return 30_000;
+  }
+  return 2_000;
+}
+
 export function mcpDispatch(actor: BudgetActor, options?: McpDispatchOptions) {
   const { store, silo } = actor;
   const logger = createLogger('mcp-dispatch');
@@ -68,47 +118,8 @@ export function mcpDispatch(actor: BudgetActor, options?: McpDispatchOptions) {
     return options?.acknowledged?.() ?? null;
   }
 
-  function routeFor(serverId: string, connectionId: string) {
-    function matches(route: Route) {
-      return route.serverId === serverId && route.connectionId === connectionId;
-    }
-    options?.requireCatalogue?.(serverId);
-    const route = options?.routes.find(matches);
-    if (!route?.generation || !route.revisionHeader) {
-      throw new Error('MCP atomic revision contract unavailable');
-    }
-    return route;
-  }
-
-  function requireContract(policy: Policy) {
-    // Keep built-in memory on this path. Other hosted images still need image admission.
-    const builtInMemory = isBuiltInMemory(policy);
-    if (policy.serverKind === 'hosted' && !builtInMemory) {
-      throw new Error('Hosted image admission unavailable');
-    }
-    function configured(route: Route) {
-      return route.serverId === policy.policy.serverId &&
-        route.connectionId === policy.policy.connectionId;
-    }
-    if (!policy.personal && (options?.routes.some(configured) || builtInMemory)) {
-      return routeFor(policy.policy.serverId!, policy.policy.connectionId!);
-    }
-    if (!policy.gatewayBinding || !policy.locator || policy.serverKind !== 'remote' ||
-        !remoteAccountAvailable(policy, Boolean(options?.credentialDispatch))) {
-      throw new Error('Remote MCP unavailable');
-    }
-    if (!options?.requireCatalogue) {
-      throw new Error('MCP catalogue watch unavailable');
-    }
-    options.requireCatalogue(policy.policy.serverId!);
-    requireRemoteRevision(policy.policy.catalogue?.discoverResult);
-    return { serverId: policy.policy.serverId!, connectionId: policy.policy.connectionId!,
-      upstream: '', locator: policy.locator, generation: String(policy.gatewayBinding.generation),
-      revisionHeader: 'x-opencrane-mcp-revision' as const };
-  }
-
   function bindPolicy(policy: Policy) {
-    const route = requireContract(policy);
+    const route = requireContract(policy, options);
     const dispatchBinding = digest(JSON.stringify([route, policy.personal]));
     return { ...policy, dispatchBinding };
   }
@@ -116,7 +127,7 @@ export function mcpDispatch(actor: BudgetActor, options?: McpDispatchOptions) {
   function issue(policy: Policy, body: string, requestId: string,
     confirmAccess: McpAccessCheck, accessDeadline: number, budget: BudgetBinding,
     memory?: MemorySend, release?: z.infer<typeof toolCredentialReleaseSchema>) {
-    const route = requireContract(policy);
+    const route = requireContract(policy, options);
     if (policy.gatewayBinding) {
       requireGatewayAcknowledgement(policy.gatewayBinding, acknowledged);
     }
@@ -124,10 +135,7 @@ export function mcpDispatch(actor: BudgetActor, options?: McpDispatchOptions) {
       throw new Error('MCP backend changed during the decision');
     }
     requirePersonalRelease(policy, release);
-    let lifetime = policy.personal ? 30_000 : 2_000;
-    if (isBuiltInMemory(policy)) {
-      lifetime = memoryContextLifetimeMs(policy.name);
-    }
+    const lifetime = dispatchLifetimeMs(policy);
     const expiresAt = Math.min(Date.now() + lifetime, Date.parse(policy.policy.expiresAt!));
     for (const [token, permit] of pending) {
       if (permit.expiresAt <= Date.now()) pending.delete(token);
@@ -365,7 +373,7 @@ export function mcpDispatch(actor: BudgetActor, options?: McpDispatchOptions) {
       options.requireCatalogue(permit.route.serverId);
       return permit.route;
     }
-    const currentRoute = routeFor(permit.route.serverId, permit.route.connectionId);
+    const currentRoute = routeFor(permit.route.serverId, permit.route.connectionId, options);
     if (JSON.stringify(currentRoute) !== JSON.stringify(permit.route)) {
       throw new Error('MCP backend changed');
     }

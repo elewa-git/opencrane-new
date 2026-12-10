@@ -26,7 +26,9 @@ async function requestMemoryPreparation(claims: Identity, raw: string,
   if (input.operation === 'remember') {
     const personalScope = memoryScopeId(claims.silo, 'person', claims.requester);
     // Leave other scopes to the existing access check before preparing history.
-    if (input.scopeId !== personalScope) return undefined;
+    if (input.scopeId !== personalScope) {
+      return undefined;
+    }
   }
   function matches(route: NonNullable<McpDispatchOptions['routes']>[number]) {
     return route.serverId === 'memory' && route.connectionId === 'server';
