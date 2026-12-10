@@ -2731,6 +2731,7 @@ The browser maps only the fixture provider origin to its local listener. All pro
 requests still use the claimed slot's normal server, website, event store, secret
 store, permission service, models process and assistant computer.
 
+The driver waits for the member's workspace after sign-in before opening My tools.
 The journey runs at 1280 and 390 px. It checks visible scopes, the absence of the
 blocked write tool's scope, a refused start followed by another attempt, reload
 before provider sign-in, cancellation, consent, Connected after return and reload,

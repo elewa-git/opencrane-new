@@ -49,6 +49,10 @@ async function signIn(role: 'owner' | 'member', width: number) {
   const user = users[role];
   const password = await readFile(user.passwordFile, 'utf8');
   await completeProviderSignIn(page, user.login, password, origin, config.issuerUrl);
+  if (role === 'member') {
+    const composer = page.getByRole('textbox', { name: 'Message your agent', exact: true });
+    await composer.waitFor();
+  }
   return page;
 }
 async function screenshot(page: Page, name: string, width: number) {
