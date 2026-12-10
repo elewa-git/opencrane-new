@@ -11,6 +11,8 @@ The server and models processes read the existing `CONNECTION_CUSTODY_FILE` and
 the reviewed installation, policy revision, endpoint digest, issuer, client,
 consent and token destinations, scope map and RS256 public verification key.
 Missing identity verification or token settings prevent sign-in.
+The personal policy revision may name the still-current acknowledged publication after
+a failed catalogue check recovers unchanged tools. Real policy edits require new settings.
 The configured callback must exactly match the application origin and
 `/api/my/tools/oauth/callback`. HTTPS is required, with one local development
 exception: an exact HTTP callback on `127.0.0.1` with an explicit port. This exception

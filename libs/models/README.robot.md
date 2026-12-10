@@ -325,6 +325,12 @@ choice and profile through the existing incremental stream reader. It checks the
 member’s current tool grant and skips a choice changed while waiting for the lock.
 It never reads a browser cookie or starts a company refresh.
 
+`oauthPolicyCurrent` accepts the configured personal revision or its still-current,
+acknowledged publication. A failed catalogue check still invalidates old approvals.
+Once unchanged evidence returns, the same reviewed tools can use their existing consent.
+Real policy edits clear that publication revision and require current OAuth settings.
+Company preparation retains its exact revision check.
+
 Status readers may set `includeExpiredOAuth` to describe an otherwise current OAuth
 account as `refresh_required`. This result permits no tool offer or credential release.
 My tools still shows Connected, and chat shows no missing-key notice while renewal is
@@ -630,8 +636,9 @@ Live provider and fresh-install qualification: NOT RUN.
 `oauth-attempt.ts` supplies internal `prepareOAuthAttempt(custody, context, configuration, rows)`.
 It is not exported from the package or called by a route. The caller supplies trusted
 member/session context and previously loaded server history. Preparation checks the
-personal remote server, exact endpoint digest and current policy revision against operator
-configuration. It accepts exact HTTPS issuer and consent URLs. Callback URLs also allow HTTP
+personal remote server, exact endpoint digest and accepted published tool rules against operator
+configuration. Personal consent survives an unchanged recovery; real policy edits require new
+settings. It accepts exact HTTPS issuer and consent URLs. Callback URLs also allow HTTP
 on exact `127.0.0.1` with an explicit port for local browser tests. None allows credentials,
 queries, fragments or URL normalisation. No provider request or DNS lookup runs here.
 Required scopes come from the configured map for enabled reviewed tools, plus disclosed

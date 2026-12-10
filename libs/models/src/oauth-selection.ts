@@ -5,6 +5,7 @@ import { sameAccountIdentity, selectedProfileMatches } from './connection-accoun
 import { foldConnection } from './bearer-connections.ts';
 import { oauthConfigurationDigest, oauthConfigurationSchema } from './oauth-attempt.ts';
 import { toolPolicyFromRows } from './tool-policy.ts';
+import { oauthPolicyCurrent } from './oauth-policy.ts';
 
 type Selection = Extract<z.infer<typeof connectionSelectedDataSchema>, { action: 'select' }>;
 export type OAuthConfigurationLoader = (serverId: string) => Promise<unknown>;
@@ -28,7 +29,7 @@ export async function selectedOAuth(rows: StoredEvent[], serverRows: StoredEvent
   if (configurationDigest !== account.configurationDigest ||
       configuration.serverId !== selection.serverId ||
       configuration.connectionId !== selection.connectionId ||
-      configuration.policyRevision !== policy.policyRevision ||
+      !oauthPolicyCurrent(policy, configuration.policyRevision) ||
       configuration.endpointDigest !== account.endpointDigest ||
       configuration.issuer !== account.account.issuer ||
       !hasScopes(account.account.scopes, configuration.protocolScopes)) {

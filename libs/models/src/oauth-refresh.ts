@@ -19,6 +19,7 @@ import { oauthConfigurationDigest, oauthConfigurationSchema } from './oauth-atte
 import { inputSchema, sessionSchema } from './oauth-start.ts';
 import { toolPolicyFromRows } from './tool-policy.ts';
 import { oauthRefreshDue } from './oauth-refresh-fold.ts';
+import { oauthPolicyCurrent } from './oauth-policy.ts';
 
 export const refreshInput = inputSchema.extend({ expectedSequence: z.int().positive(),
   expectedGeneration: z.int().positive() });
@@ -201,7 +202,7 @@ function refreshServer(rows: StoredEvent[], configuration: z.infer<typeof oauthC
   const policy = toolPolicyFromRows(rows);
   if (!server.available || configuration.serverId !== input.serverId ||
       configuration.connectionId !== input.connectionId || policy.silo !== siloId ||
-      configuration.policyRevision !== policy.policyRevision ||
+      !oauthPolicyCurrent(policy, configuration.policyRevision) ||
       configuration.endpointDigest !== server.endpointDigest) {
     throw new Error('OAuth configuration changed');
   }
