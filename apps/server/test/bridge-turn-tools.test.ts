@@ -364,6 +364,34 @@ async function preparesOAuthBeforeToolReadDeadline() {
 it('waits for OAuth renewal before starting the one-second tool read limit',
   preparesOAuthBeforeToolReadDeadline);
 
+async function keepsOtherToolsAfterRenewalFailure() {
+  const fixture = bridgeFixture({ binding: true });
+  const rows = await fixture.rows();
+  const unavailableRow = { ...rows[0]!, serverId: 'unavailable' };
+  function readRows() {
+    return Promise.resolve([unavailableRow, ...rows]);
+  }
+  function prepareOAuth(_requesterId: string, serverId: string) {
+    if (serverId === 'unavailable') {
+      return Promise.reject(new Error('PRIVATE_PROVIDER_FAILURE'));
+    }
+    return Promise.resolve();
+  }
+  fixture.rows.mockImplementation(readRows);
+  fixture.watchOptions.preparePersonalOAuth = vi.fn(prepareOAuth);
+  use.mockResolvedValue({ allowed: true });
+
+  await fixture.process();
+
+  expect(JSON.parse(fixture.sent[0]!)).toMatchObject({
+    tools: [{ serverId: 'fixture', definitions: [definition] }],
+  });
+  expect(fixture.sent[0]).not.toContain('PRIVATE_PROVIDER_FAILURE');
+  expect(fixture.watchOptions.preparePersonalOAuth).toHaveBeenCalledWith('person', 'fixture');
+}
+it('keeps unrelated tools when one personal OAuth renewal fails',
+  keepsOtherToolsAfterRenewalFailure);
+
 async function sharesToolReadBudget() {
   const fixture = bridgeFixture({ binding: true });
   const catalogue = Promise.withResolvers<IntegrationRow[]>();
