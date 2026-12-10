@@ -91,6 +91,38 @@ function myToolsList() {
   it('names all tools, shows the three statuses and opens the existing key form',
     toolStatusesAndKeyForm);
 
+  async function reconnectsOAuth() {
+    const tool = { ...personal, reconnect: true };
+    function read(url: RequestInfo | URL) {
+      if (url === '/api/my/tools') return response({ rows: [tool] });
+      if (url === '/api/my/tools/personal-tool/profiles?limit=20') {
+        return response({ rows: [], next: null, complete: true });
+      }
+      if (url === '/api/my/tools/personal-tool/connection') {
+        return response({ serverId: 'personal-tool', connectionId: 'registered',
+          identityTool: 'who_am_i', selectionRevision: 7, authentication: 'oauth' });
+      }
+      return response({}, 404);
+    }
+    vi.spyOn(globalThis, 'fetch').mockImplementation(read);
+    const { fixture, element } = view();
+    function needsAttention() {
+      fixture.detectChanges();
+      expect(element.textContent).toContain('Needs your attention');
+      const button = element.querySelector('li button');
+      expect(button?.textContent?.trim()).toBe('Reconnect');
+      return button;
+    }
+    await vi.waitFor(needsAttention);
+    needsAttention()?.dispatchEvent(new MouseEvent('click'));
+    function consentForm() {
+      fixture.detectChanges();
+      expect(element.textContent).toContain('Review sign-in permissions');
+    }
+    await vi.waitFor(consentForm);
+  }
+  it('offers Reconnect and opens consent for an OAuth account needing attention', reconnectsOAuth);
+
   async function chatLinks() {
     const fetchTools = vi.spyOn(globalThis, 'fetch');
     function read(url: RequestInfo | URL) {
