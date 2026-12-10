@@ -364,6 +364,36 @@ async function preparesOAuthBeforeToolReadDeadline() {
 it('waits for OAuth renewal before starting the one-second tool read limit',
   preparesOAuthBeforeToolReadDeadline);
 
+async function sharesToolReadBudget() {
+  const fixture = bridgeFixture({ binding: true });
+  const catalogue = Promise.withResolvers<IntegrationRow[]>();
+  const rows = await fixture.rows();
+  function waitForCatalogue() {
+    return catalogue.promise;
+  }
+  fixture.rows.mockImplementation(waitForCatalogue);
+  const grant = Promise.withResolvers<{ allowed: boolean }>();
+  function waitForGrant() {
+    return grant.promise;
+  }
+  use.mockImplementation(waitForGrant);
+  vi.useFakeTimers();
+  try {
+    const processing = fixture.process();
+    await vi.advanceTimersByTimeAsync(600);
+    catalogue.resolve(rows);
+    await vi.advanceTimersByTimeAsync(401);
+    expect(fixture.sent).toHaveLength(1);
+    expect(JSON.parse(fixture.sent[0]!)).not.toHaveProperty('tools');
+    await processing;
+  } finally {
+    catalogue.resolve(rows);
+    grant.resolve({ allowed: true });
+    vi.useRealTimers();
+  }
+}
+it('keeps the same one-second budget across catalogue and tool reads', sharesToolReadBudget);
+
 it('sends only the reviewed tool definition and omits private discovery fields', async () => {
   const fixture = bridgeFixture({ binding: true });
   use.mockResolvedValue({ allowed: true });
