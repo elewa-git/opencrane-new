@@ -178,6 +178,41 @@ async function refusesGrant(field: string) {
 }
 it.each(grantChanges)('checks the grant record independently: %s', refusesGrant);
 
+const assistantGrantChanges = ['missing', 'revoked', 'resourceType', 'resourceId',
+  'granteeId', 'silo', 'sequence'] as const;
+const assistantGrantCases = [];
+for (const resourceType of ['mcp_server', 'memory_read']) {
+  for (const change of assistantGrantChanges) {
+    assistantGrantCases.push({ resourceType, change });
+  }
+}
+async function refusesAssistantGrant({ resourceType, change }: typeof assistantGrantCases[number]) {
+  const resourceId = resourceType === 'mcp_server' ? 'memory' : scopeId;
+  function matchesAssistantGrant(saved: StoredEvent) {
+    const fields = data(saved.event);
+    return saved.event.subject === grantStream(resourceType, resourceId)
+      && fields['granteeKind'] === 'assistant';
+  }
+  const index = rows.findIndex(matchesAssistantGrant);
+  const saved = rows[index]!;
+  if (change === 'missing') {
+    rows.splice(index, 1);
+  } else if (change === 'revoked') {
+    const revocation = { ...data(saved.event), revokedBy: 'alice' };
+    rows.push(row(saved.event.subject, 'grant.revoked', revocation, 2));
+  } else if (change === 'silo') {
+    saved.event.silo = 'other';
+  } else if (change === 'sequence') {
+    saved.sequence = 11;
+  } else {
+    saved.event.data = { ...data(saved.event), [change]: 'other' };
+  }
+  await expect(memoryRights(nats.store, binding, claims, parsed, performance.now() + 2000))
+    .rejects.toThrow('Recorded memory grant refused');
+}
+it.each(assistantGrantCases)(
+  'requires the assistant grant independently: $resourceType $change', refusesAssistantGrant);
+
 const startChanges = ['requesterId', 'conversationId'];
 async function refusesStart(field: string) {
   const start = activity.computer.firstStart!.event;

@@ -25,7 +25,7 @@ export const scopeId = memoryScopeId('test', 'person', 'alice');
 export const factText = 'My favourite walking destination is the winter garden.';
 export const threadId = 'returned-native-1';
 
-export async function recallBackend(remember = false, personal = false) {
+export async function recallBackend(remember = false, personal = false, seedFact = true) {
   const setup = await fixture(2000, 20000, false, 'gpt-6-luna', false, 'manual',
     'sales', 'restricted');
   async function closeServices() {
@@ -50,7 +50,9 @@ export async function recallBackend(remember = false, personal = false) {
       expiresAt: null, sources: [], dependsOn: [], ...keys.encrypt(identity, text) };
     await setup.append(`scope-${factScopeId}`, 'memory.written', data);
   }
-  await write('garden');
+  if (seedFact) {
+    await write('garden');
+  }
   await setup.runner.run(projection);
   function memberId() {
     return Promise.resolve('alice');

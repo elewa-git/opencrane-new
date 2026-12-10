@@ -33,12 +33,49 @@ const fact = z.object({ memoryId: z.string(), revision: z.number(), text: z.stri
 const content = z.object({ scopeId: z.string(), facts: z.array(fact), recallProof: z.string() });
 const result = z.object({ structuredContent: content });
 const page = z.object({ result });
+const memoryPage = z.object({ facts: z.array(fact) });
 
 function personalRememberArguments(recallProof: string, commandId: string) {
   const dependsOn = [{ scopeId, memoryId: 'garden', revision: 1 }];
   return { scopeId, commandId, text: 'I prefer the summer garden.',
     kind: 'fact', pinned: false, expiresAt: null, sources: [], dependsOn, recallProof };
 }
+
+async function savesFirstFactAfterEmptyRecall() {
+  const test = await recallBackend(true, true, false);
+  await test.start();
+  const reply = await test.native.recall(threadId, { scopeId });
+  const recalled = page.parse(reply).result.structuredContent;
+  expect(recalled.facts).toEqual([]);
+  const args = personalRememberArguments(recalled.recallProof, 'first-personal-fact');
+  args.dependsOn = [];
+  const saved = await test.native.call(threadId, 'remember', args);
+  expect(saved).toMatchObject({ result: { structuredContent: { outcome: 'saved', scopeId } } });
+  await test.setup.runner.run(test.projection);
+  const visible = await memoryScreenFacts(test);
+  const reloaded = memoryPage.parse(JSON.parse(visible));
+  expect(reloaded.facts).toEqual([expect.objectContaining({ text: args.text })]);
+}
+it('saves the first assistant fact after checked empty Recall and reloads it through Memory',
+  savesFirstFactAfterEmptyRecall, 120_000);
+
+async function refusesMissingLoadedEvidence() {
+  const test = await recallBackend(true, true);
+  await test.start();
+  const reply = await test.native.recall(threadId, { scopeId });
+  const recalled = page.parse(reply).result.structuredContent;
+  expect(recalled.facts).toHaveLength(1);
+  const args = personalRememberArguments(recalled.recallProof, 'missing-loaded-evidence');
+  args.dependsOn = [];
+  const saved = await test.native.call(threadId, 'remember', args);
+  expect(saved).not.toHaveProperty('result.structuredContent');
+  await test.setup.runner.run(test.projection);
+  const visible = await memoryScreenFacts(test);
+  const reloaded = memoryPage.parse(JSON.parse(visible));
+  expect(reloaded.facts).toEqual([expect.objectContaining({ text: factText })]);
+}
+it('refuses empty dependencies when Recall loaded a personal fact',
+  refusesMissingLoadedEvidence, 120_000);
 
 async function personalToolsSaveToMemory() {
   const test = await recallBackend(true, true);
