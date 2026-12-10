@@ -8,6 +8,7 @@ import { promisify } from 'node:util';
 import { setTimeout as delay } from 'node:timers/promises';
 import { chromium, type Page, type Route } from 'playwright';
 import { z } from 'zod';
+import { myToolsSchema } from '@opencrane/protocol';
 import { grantStream } from '@opencrane/authz';
 import { loadAuthConfig } from '@opencrane/auth';
 import { connectEventStore } from '@opencrane/event-store';
@@ -225,6 +226,8 @@ async function chat(page: Page, width: number, capture = 'chat-tool') {
     .waitFor({ timeout: 120_000 });
   await page.locator('oc-chat-composer')
     .getByRole('button', { name: 'Send message', exact: true }).waitFor();
+  const missingAccount = page.getByText(/needs your personal key\./u);
+  assert.equal(await missingAccount.count(), 0, 'Successful renewal needs no missing-key notice');
   await screenshot(page, capture, width);
   steps.push(`${width}px: sent a chat request and received the local tool's quote.`);
 }
@@ -255,6 +258,12 @@ async function waitForExpiry(page: Page) {
   assert(remaining < 150_000, 'The local provider issued a short-lived token');
   await delay(Math.max(0, remaining + 100));
   assert(Date.now() >= activation.account.expiresAt, 'The saved access token has expired');
+  const toolsReply = await page.request.get(`${origin}/api/my/tools`);
+  const tools = myToolsSchema.parse(await toolsReply.json());
+  function currentServer(row: (typeof tools.rows)[number]) {
+    return row.serverId === serverId;
+  }
+  assert(tools.rows.find(currentServer)?.connected, 'Expected renewal keeps the account Connected');
 }
 async function refusedRefresh(page: Page, width: number) {
   await providerControl(3600, true);

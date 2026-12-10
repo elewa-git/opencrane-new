@@ -91,7 +91,8 @@ decline with a reason. These commands save events without granting tool access.
    The library checks the saved account and
    which assistants may use it. Each call checks access again before releasing its key;
    revoking the account prevents later releases. Expired OAuth access refreshes before
-   a turn or tool call. A refused refresh asks the person to reconnect.
+   a turn or tool call. Expected renewal keeps the account Connected. A refused
+   refresh asks the person to reconnect.
 6. **An assistant uses saved memory.** Completing onboarding gives the member and their
    own personal assistant permission to read and change that member’s Memory. Shared assistants,
    other members and admins receive none of that access. The library checks the facts loaded by each turn.

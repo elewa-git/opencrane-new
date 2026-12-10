@@ -325,6 +325,12 @@ choice and profile through the existing incremental stream reader. It checks the
 member’s current tool grant and skips a choice changed while waiting for the lock.
 It never reads a browser cookie or starts a company refresh.
 
+Status readers may set `includeExpiredOAuth` to describe an otherwise current OAuth
+account as `refresh_required`. This result permits no tool offer or credential release.
+My tools still shows Connected, and chat shows no missing-key notice while renewal is
+expected. Pending refreshes and revoked accounts remain unavailable. Status reads
+neither load private tokens nor contact the provider.
+
 The fold accepts a replacement only after its matching refresh start and claim. It keeps
 the account and scopes, advances exactly one generation and permits the existing verified selection and credential release checks. Recovery reads exact saved history before expired private replies, checks
 current membership once and returns the original sequence and generation. It never sends.

@@ -6387,6 +6387,9 @@ returns `connected: true` for their current verified choice. An unavailable prev
 OAuth choice returns `reconnect: true`. The server and models process call
 `personalOAuthRefresh` before turn preparation and tool authorisation, outside the
 short access check. Status reads never refresh.
+My tools and chat notices accept `refresh_required` only as a connection status,
+so expected OAuth expiry does not ask the member for a key. Tool offers and credential
+release still require a newly verified, unexpired token.
 Personal-key and needs refusals include a typed `reason`. Failure logs retain causal
 order using only fixed diagnostic labels, including TLS and custody transport codes.
 OAuth logs also distinguish callback state, handoff, exchange and identity failures.

@@ -112,12 +112,13 @@ async function personalAvailability(options: GroupOptions, memberId: string,
   serverId: string): Promise<Availability> {
   const { store, binding } = options;
   const selectionOptions = { loadConfiguration: options.loadOAuthConfiguration,
-    requireGrant: true };
+    requireGrant: true, includeExpiredOAuth: true };
   const selection = await readConnectionSelection(store, binding, memberId, serverId,
     selectionOptions);
-  const status = selection.status === 'verified' ? 'ready' : 'needs_account';
+  const available = selection.status === 'verified' || selection.status === 'refresh_required';
+  const status = available ? 'ready' : 'needs_account';
   const configuration = await options.loadOAuthConfiguration?.(serverId);
-  const connected = selection.status === 'verified' && configuration !== undefined;
+  const connected = available && configuration !== undefined;
   const reconnect = !connected && configuration !== undefined && selection.sequence > 0;
   return { status, canManageConnection: true, ...(connected ? { connected: true } : {}),
     ...(reconnect ? { reconnect: true } : {}) };

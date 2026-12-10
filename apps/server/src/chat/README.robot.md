@@ -4,7 +4,9 @@ Personal tool preparation and missing-key notices share `turnToolReaders`. Its s
 reader checks `assistantMayUsePersonalKey` before an offer or signed selection. Missing
 lists allow only the owner’s personal assistant; explicit empty lists allow none.
 Trusted turn preparation refreshes a selected OAuth account before the selected account
-check and assistant creation read run together. Missing-account status reads do not refresh. Assistant consent
+check and assistant creation read run together. Missing-account status reads do not refresh.
+They count an otherwise current OAuth account awaiting renewal as connected, so expected
+expiry does not show a missing-key notice. Turn offers still require an unexpired token. Assistant consent
 uses `readPersonalKeyAssistant`, which retains the first creation and reads only new events.
 `assistant_not_allowed` notices contain a server id and safe server name, never an
 account name. Consent does not replace either requester or assistant server grants.
