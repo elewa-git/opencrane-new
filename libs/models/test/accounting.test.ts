@@ -66,6 +66,45 @@ async function allPages(filters: { payingGroupId?: string; assistantId?: string;
 }
 function reservationId(row: models.SpendingCall) { return row.reservationId; }
 
+async function currentTotals() {
+  const state = await models.readBudget(postgres.db, 'test', nats.reader);
+  return models.budgetSummary(state, clock);
+}
+
+async function readsMoneyAfterProjectionStops() {
+  const initial = await currentTotals();
+  expect(initial).toMatchObject({ monthCents: 0, reservedCents: 0 });
+  const normal = await actor.reserve(call(), 12);
+  expect(await currentTotals()).toMatchObject({ monthCents: 0, reservedCents: 12 });
+  const normalReceipt = await settle(normal, 1);
+  expect(await currentTotals()).toMatchObject({ monthCents: 1, reservedCents: 0 });
+  await actor.settleRecorded(normal, normalReceipt);
+  expect(await currentTotals()).toMatchObject({ monthCents: 1, reservedCents: 0 });
+
+  const interrupted = await actor.reserve(call(), 12);
+  expect(await currentTotals()).toMatchObject({ monthCents: 1, reservedCents: 12 });
+  await actor.effect(interrupted);
+  const unknown = await models.readEffect(nats.reader, 'test', interrupted);
+  expect(unknown?.state).toBe('outcome_unknown');
+  expect(await currentTotals()).toMatchObject({ monthCents: 1, reservedCents: 12 });
+  const receipt = await settle(interrupted, 1);
+  expect(await currentTotals()).toMatchObject({ monthCents: 2, reservedCents: 0 });
+  await actor.settleRecorded(interrupted, receipt);
+  expect(await currentTotals()).toMatchObject({ monthCents: 2, reservedCents: 0 });
+
+  await runner.run(budgets);
+  const projected = await models.readBudget(postgres.db, 'test');
+  expect(models.budgetSummary(projected, clock)).toEqual(await currentTotals());
+  expect(await allPages()).toMatchObject([
+    { reservationId: normal, heldCents: 0, settledCents: 1 },
+    { reservationId: interrupted, heldCents: 0, settledCents: 1 },
+  ]);
+  await runner.rebuild(budgets);
+  expect(await currentTotals()).toMatchObject({ monthCents: 2, reservedCents: 0 });
+}
+it('reads each hold and charge once when the budget projection has stopped',
+  readsMoneyAfterProjectionStops);
+
 async function pagesMixedCalls() {
   const sales: string[] = [];
   const shared: string[] = [];
