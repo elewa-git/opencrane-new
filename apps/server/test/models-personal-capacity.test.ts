@@ -53,3 +53,39 @@ async function keepsOtherChatWorkDuringPersonalCredentialWork() {
 
 it('keeps chat reads and another personal tool available while one profile holds its session',
   keepsOtherChatWorkDuringPersonalCredentialWork);
+
+async function serverReadsSurviveTwoPersonalRenewals() {
+  const storage = await databases();
+  const address = await storage.postgres();
+  function databaseFailed(error: Error) {
+    throw error;
+  }
+  const modelDb = connectProjectionDb(address, databaseFailed);
+  const personalDb = connectProjectionDb(address, databaseFailed);
+  async function cleanup() {
+    await Promise.all([modelDb.close(), personalDb.close()]);
+    await storage.close();
+  }
+  onTestFinished(cleanup);
+  const source = await readFile(new URL('../src/main.ts', import.meta.url), 'utf8');
+  const construction = /const refreshOptions = (\{[^;]+\});/u.exec(source);
+  expect(construction).not.toBeNull();
+  const context = { chat: { store: {}, binding: {} }, modelDb, personalDb,
+    connectionCustody: {}, oauthFile: '', oauthConfigurationFromFile };
+  function oauthConfigurationFromFile() {
+    return undefined;
+  }
+  const options = runInNewContext(`(${construction![1]!})`, context) as { db: Db };
+  async function firstProviderWait() {
+    async function secondProviderWait() {
+      const queryOptions = { deadline: performance.now() + 1000 };
+      const result = await modelDb.db.query('SELECT 1 AS healthy', [], queryOptions);
+      expect(result.rows).toEqual([{ healthy: 1 }]);
+    }
+    // Hold different members' sessions together, as two unfinished provider requests do.
+    await options.db.lock!('connection-stage:second-member', secondProviderWait);
+  }
+  await options.db.lock!('connection-stage:first-member', firstProviderWait);
+}
+it('keeps server reads available while two different members wait for OAuth renewal',
+  serverReadsSurviveTwoPersonalRenewals);

@@ -10,7 +10,7 @@ import { startConsent, providerDecision } from './support/oauth-consent.ts';
 import { personalOAuthFixture } from './support/personal-oauth.ts';
 import { turnToolReaders } from '../src/chat/turn-tool-readers.ts';
 
-async function connectedFixture() {
+async function connectedFixture(issueRefreshToken = true) {
   const fixture = await personalOAuthFixture();
   const { options, setup } = fixture;
   await connectionProfiles.create(setup.db);
@@ -18,7 +18,7 @@ async function connectedFixture() {
   const catalogue = connectMcpCatalogue(setup.databaseUrl!);
   onTestFinished(catalogue.close);
   registerMyTools(fixture.app, fixture.config, options, catalogue);
-  await controls(fixture, { expiresIn: 60, refuseRefresh: false });
+  await controls(fixture, { expiresIn: 60, refuseRefresh: false, issueRefreshToken });
   const connection = await connect(fixture);
   const settings = { store: options.store, binding: options.binding,
     ...options.personalOAuth, loadConfiguration: options.loadOAuthConfiguration };
@@ -304,3 +304,29 @@ async function skipsChangedChoice() {
 }
 it('does not refresh an earlier choice after assistant consent changes while waiting for the lock',
   skipsChangedChoice, 120_000);
+
+async function accessOnlyAccountNeedsReconnectAfterExpiry() {
+  const fixture = await connectedFixture(false);
+  expect(await fixture.selection()).toMatchObject({ status: 'verified' });
+  const before = await fixture.app.inject({ url: '/api/my/tools', headers: fixture.headers });
+  expect(myToolsSchema.parse(before.json())).toMatchObject({
+    rows: [{ status: 'ready', connected: true }],
+  });
+  await expire(fixture);
+  await fixture.refresh('alice', fixture.setup.serverId);
+  expect(fixture.provider.refreshes()).toBe(0);
+  expect((await fixture.profile()).refreshAttempt).toBeUndefined();
+  const expired = await fixture.app.inject({ url: '/api/my/tools', headers: fixture.headers });
+  expect(myToolsSchema.parse(expired.json())).toMatchObject({
+    rows: [{ status: 'needs_account', reconnect: true }],
+  });
+  const replacement = await connect(fixture);
+  expect(await fixture.selection()).toMatchObject({ status: 'verified',
+    profileId: replacement.profileId });
+  const restored = await fixture.app.inject({ url: '/api/my/tools', headers: fixture.headers });
+  expect(myToolsSchema.parse(restored.json())).toMatchObject({
+    rows: [{ status: 'ready', connected: true }],
+  });
+}
+it('offers Reconnect after an access-only consent expires and restores use after consent',
+  accessOnlyAccountNeedsReconnectAfterExpiry, 120_000);

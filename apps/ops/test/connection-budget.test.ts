@@ -1,4 +1,5 @@
 import { Pool } from 'pg';
+import { readFile } from 'node:fs/promises';
 import { expect, it, vi } from 'vitest';
 import { handlerWorkerConcurrency } from '@opencrane/handlers';
 import { connectComputers, connectMcpCatalogue, connectMemberFeed,
@@ -40,8 +41,16 @@ async function installedServicesFitTheDatabase() {
     for (const pool of serverPools) {
       serverConnections += pool.options.max;
     }
-    // Count a second ordinary pool for the server's separate Memory reads.
-    serverConnections += ordinaryConnections;
+    const serverSource = await readFile(
+      new URL('../../server/src/main.ts', import.meta.url), 'utf8');
+    const modelsSource = await readFile(
+      new URL('../../server/src/models-main.ts', import.meta.url), 'utf8');
+    const serverReadPools = serverSource.match(/connectProjectionDb\(/gu) ?? [];
+    const modelsReadPools = modelsSource.match(/connectProjectionDb\(/gu) ?? [];
+    expect(serverReadPools).toHaveLength(3);
+    expect(modelsReadPools).toHaveLength(2);
+    // Include the server's separate Memory and personal OAuth pools.
+    serverConnections += (serverReadPools.length - 1) * ordinaryConnections;
     let dispatcherConnections = 0;
     for (const pool of dispatcherPools) {
       dispatcherConnections += pool.options.max;
@@ -50,13 +59,13 @@ async function installedServicesFitTheDatabase() {
     dispatcherConnections += 2 * ordinaryConnections;
     const projectionConnections = 9 * ordinaryConnections;
     const routineLeadershipConnections = ordinaryConnections;
-    const modelConnections = ordinaryConnections;
+    const modelConnections = modelsReadPools.length * ordinaryConnections;
     const openfgaConnections = 30;
     const backupAndCheckConnections = 4;
     const total = serverConnections + dispatcherConnections + projectionConnections +
       routineLeadershipConnections + modelConnections + openfgaConnections + backupAndCheckConnections;
     expect(total).toBeLessThanOrEqual(100 - 3);
-    expect(total).toBe(93);
+    expect(total).toBe(97);
     expect(dispatcherConnections).toBe(27);
     expect(handlerWorkerConcurrency).toBe(1);
     for (const pool of serverPools) {
