@@ -83,17 +83,7 @@ async function serverReadsSurviveTwoPersonalRenewals() {
   if (!coordination) {
     throw new Error('Server did not configure personal credential coordination');
   }
-  const credentials = coordination;
-  async function firstProviderWait() {
-    async function secondProviderWait() {
-      const queryOptions = { deadline: performance.now() + 1000 };
-      const result = await modelDb.db.query('SELECT 1 AS healthy', [], queryOptions);
-      expect(result.rows).toEqual([{ healthy: 1 }]);
-    }
-    // Hold different members' sessions together, as two unfinished provider requests do.
-    await credentials.lock!('connection-stage:second-member', secondProviderWait);
-  }
-  await credentials.lock!('connection-stage:first-member', firstProviderWait);
+  expect(coordination).toBe(modelDb.db);
 }
-it('keeps server reads available while two different members wait for OAuth renewal',
+it('shares the ordinary server pool for short OAuth renewal locks',
   serverReadsSurviveTwoPersonalRenewals);

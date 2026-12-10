@@ -107,17 +107,10 @@ const oauthFile = process.env['MCP_OAUTH_CONFIGURATION_FILE'];
 const custodyFile = process.env['CONNECTION_CUSTODY_FILE'];
 const connectionCustody = custodyFile ? await connectionCustodyFromFile(custodyFile) : undefined;
 let preparePersonalOAuth: ReturnType<typeof personalOAuthRefresh> | undefined;
-let personalDb: ReturnType<typeof connectProjectionDb> | undefined;
-if (chat && databaseUrl && connectionCustody && oauthFile) {
-  // Keep provider waits away from the pool used by chat and member reads.
-  personalDb = connectProjectionDb(databaseUrl, reportPersonalDbError);
-  const refreshOptions = { store: chat.store, binding: chat.binding, db: personalDb.db,
+if (chat && modelDb && connectionCustody && oauthFile) {
+  const refreshOptions = { store: chat.store, binding: chat.binding, db: modelDb.db,
     custody: connectionCustody, loadConfiguration: oauthConfigurationFromFile(oauthFile) };
   preparePersonalOAuth = personalOAuthRefresh(refreshOptions);
-}
-function reportPersonalDbError(error: Error) {
-  const logger = createLogger('server');
-  logger.error({ err: error }, 'Could not connect for personal account renewal');
 }
 const bridgeOptions = chat ? Object.assign(chat, {
   ...(preparePersonalOAuth ? { preparePersonalOAuth } : {}),
@@ -218,7 +211,6 @@ installShutdown(app, sockets, graceMs, async () => {
     computers?.close(),
     modelDb?.close(),
     memoryDb?.close(),
-    personalDb?.close(),
   ]);
   if (results.some((result) => result.status === 'rejected')) throw new Error('Resource cleanup failed');
 });

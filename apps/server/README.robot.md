@@ -1752,9 +1752,11 @@ server closure, recovered by the watcher if the server stops between those comma
 
 Models reads catalogue membership through its held leadership database session. A personal
 credential can hold the spare connection without blocking these reads or pausing other tools.
-The one-second catalogue read limit and leadership checks still apply. The server and
-models process each give personal profile locks their own two-connection pool. One held profile leaves another session for
-other personal tools and cannot consume the pool used by ordinary chat reads.
+The one-second catalogue read limit and leadership checks still apply. Models gives
+personal profile locks a separate two-connection pool. The server uses its ordinary
+pool for short renewal locks. Both release the profile lock and database connection
+before calling the OAuth provider, then save under the same profile lock. The saved
+claim permits one provider request; recovery reads its saved reply without sending again.
 
 Turn building reads `sessionConfiguration` from `@opencrane/events`; see
 [the session contract](../../libs/events/README.robot.md#session-configuration).

@@ -54,8 +54,7 @@ export function personalOAuthRefresh(options: PersonalOAuthRefreshOptions) {
     }
     const profile = { siloId: options.binding.silo, userId, serverId, profileId: choice.profileId };
     async function renew(locked: Db) {
-      // Hold the profile lock through the provider reply and save. A waiting refresh then
-      // reads the replacement, while revoke and credential release use this same lock.
+      // Read and claim under the profile lock. Release its database session before transport.
       await requirePersonalConnectionAccess(options.store, options.binding, userId, serverId);
       const currentRows = await readRecords(options, subject);
       const currentChoice = foldConnectionSelection(currentRows);
@@ -63,16 +62,22 @@ export function personalOAuthRefresh(options: PersonalOAuthRefreshOptions) {
         return;
       }
       const currentOptions = { ...options, db: locked };
-      await refreshProfile(currentOptions, userId, serverId, profile.profileId);
+      return prepareProfile(currentOptions, userId, serverId, profile.profileId);
     }
-    await withConnectionStage(options.db, profile, renew);
+    const prepared = await withConnectionStage(options.db, profile, renew);
+    if (!prepared) {
+      return;
+    }
+    await savePersonalOAuthRefresh(options.store, options.binding, prepared.session,
+      options.custody, prepared.input, options.loadConfiguration, options.db,
+      prepared.claim, options.network);
   }
   return refresh;
 }
 
-async function refreshProfile(options: PersonalOAuthRefreshOptions, userId: string,
+async function prepareProfile(options: PersonalOAuthRefreshOptions, userId: string,
   serverId: string, profileId: string) {
-  const { store, binding, custody, loadConfiguration, db, network } = options;
+  const { store, binding, custody, loadConfiguration, db } = options;
   const subject = `connection-${userId}-${serverId}-${profileId}`;
   const rows = await readRecords(options, subject);
   const state = foldConnection(rows);
@@ -95,9 +100,7 @@ async function refreshProfile(options: PersonalOAuthRefreshOptions, userId: stri
     // Recover a saved private reply after restart; never send the same refresh token again.
     const attempt = connectionRefreshStartedDataSchema.parse(state.refreshAttempt.event.data);
     const recovery = { ...input, expectedSequence: attempt.expectedSequence };
-    await savePersonalOAuthRefresh(store, binding, session, custody, recovery,
-      loadConfiguration, db, undefined, network);
-    return;
+    return { session, input: recovery, claim: undefined };
   }
   const started = await startPersonalOAuthRefresh(store, binding, session, custody, input,
     loadConfiguration, db);
@@ -106,6 +109,5 @@ async function refreshProfile(options: PersonalOAuthRefreshOptions, userId: stri
   }
   const claim = await claimPersonalOAuthRefresh(store, binding, session, custody, input,
     loadConfiguration, db);
-  await savePersonalOAuthRefresh(store, binding, session, custody, input,
-    loadConfiguration, db, claim, network);
+  return { session, input, claim };
 }

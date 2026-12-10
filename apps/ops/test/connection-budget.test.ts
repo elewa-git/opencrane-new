@@ -49,7 +49,7 @@ async function installedServicesFitTheDatabase() {
     const modelsReadPools = modelsSource.match(/connectProjectionDb\(/gu) ?? [];
     expect(serverReadPools).toHaveLength(2);
     expect(modelsReadPools).toHaveLength(2);
-    // Include the server's separate Memory and personal OAuth pools.
+    // Include the server's separate Memory read pool.
     serverConnections += (serverReadPools.length - 1) * ordinaryConnections;
     let dispatcherConnections = 0;
     for (const pool of dispatcherPools) {

@@ -335,8 +335,9 @@ it('offers Reconnect after an access-only consent expires and restores use after
 async function releasesDatabaseBeforeProviderCall() {
   let heldConnections = 0;
   let connectionsAtProvider: number | undefined;
-  async function beforeRefresh() {
+  function beforeRefresh() {
     connectionsAtProvider = heldConnections;
+    return Promise.resolve();
   }
   const fixture = await connectedFixture(true, beforeRefresh);
   await expire(fixture);

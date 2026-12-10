@@ -323,6 +323,9 @@ admin block, claim deadline and reply expiry. Private reads precede short access
 `personalOAuthRefresh` is the exported live caller. It reads the current personal
 choice and profile through the existing incremental stream reader. It checks the
 member’s current tool grant and skips a choice changed while waiting for the lock.
+It reads and claims under the profile lock, releases the database connection before
+calling the provider, then saves under the same profile lock. The saved claim permits
+one provider request. Access and generation checks still run before saving.
 It never reads a browser cookie or starts a company refresh.
 
 `oauthPolicyCurrent` accepts the configured personal revision or its still-current,

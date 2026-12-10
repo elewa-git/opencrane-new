@@ -52,13 +52,8 @@ export async function exchangePersonalOAuthRefresh(store: EventStore, binding: B
         throw new Error('OAuth refresh claim unavailable');
       }
       const claim = connectionOAuthExchangeClaimedDataSchema.parse(claimed.event.data);
+      const generation = refreshGeneration(prepared, binding.silo);
       const activation = prepared.activation;
-      const generation: ConnectionStage = { siloId: binding.silo, userId: input.userId,
-        serverId: input.serverId, connectionId: input.connectionId, profileId: input.profileId,
-        purpose: 'personal',
-        generation: activation.generation, endpointDigest: activation.endpointDigest,
-        operationId: activation.operationId, expectedSequence: activation.expectedSequence,
-        appendUntil: activation.appendUntil };
       const identity = { reference: prepared.saved.secretRef.slice('secret:'.length),
         uid: activation.uid, resourceVersion: activation.resourceVersion };
       const refreshToken = await custody.readRefreshMaterial(generation, identity);
@@ -77,42 +72,58 @@ export async function exchangePersonalOAuthRefresh(store: EventStore, binding: B
           throw new Error('OAuth refresh expired');
         }
       }
-      let result = await custody.recover(resultStage);
+      const result = await custody.recover(resultStage);
       await checkCurrent();
-      if (result.status !== 'recovered' || !result.identity) {
+      const sendRequired = result.status !== 'recovered' || !result.identity;
+      if (sendRequired) {
         if (!live || live.claimId !== claimed.event.id || live.sequence !== claimed.sequence ||
             live.workerId !== claim.workerId || !await custody.claimSend(resultStage)) {
           throw new Error('OAuth refresh send unavailable');
         }
         await checkCurrent();
-        const configuration = { tokenEndpoint: prepared.configuration.tokenEndpoint,
-          clientId: prepared.configuration.clientId, redirectUri: prepared.configuration.redirectUri };
-        const send = oauthProviderTransport(configuration, network);
-        const material = { refreshToken };
-        const reply = await send(material, new AbortController().signal, checkCurrent);
-        // Retain received bytes even when access changes while the provider is replying.
-        result = await custody.stage(resultStage, reply.toString('utf8'));
       }
-      if (!result.identity || !['staged', 'recovered'].includes(result.status)) {
-        throw new Error('OAuth refresh result unavailable');
-      }
-      const contents = await custody.readAttempt(resultStage, result.identity);
-      if (contents === undefined) {
-        throw new Error('OAuth refresh result unavailable');
-      }
-      const expiresAt = await verifyRefreshResult(prepared, claimed, contents, refreshToken);
-      return { prepared, claimed, generation, resultStage, contents, checkCurrent, expiresAt };
+      return { prepared, claimed, generation, resultStage, result, refreshToken,
+        checkCurrent, sendRequired };
     }
-    const result = await withConnectionStage(db, profile, exchange);
-    await result.checkCurrent();
-    if (Date.now() >= result.expiresAt) {
+    const context = await withConnectionStage(db, profile, exchange);
+    const { prepared, claimed, generation, resultStage, refreshToken, checkCurrent } = context;
+    let result = context.result;
+    if (context.sendRequired) {
+      const configuration = { tokenEndpoint: prepared.configuration.tokenEndpoint,
+        clientId: prepared.configuration.clientId, redirectUri: prepared.configuration.redirectUri };
+      const send = oauthProviderTransport(configuration, network);
+      const material = { refreshToken };
+      // Wait without a database session. The saved claim permits only this provider send.
+      const reply = await send(material, new AbortController().signal, checkCurrent);
+      // Retain received bytes even when access changes while the provider is replying.
+      result = await custody.stage(resultStage, reply.toString('utf8'));
+    }
+    if (!result.identity || !['staged', 'recovered'].includes(result.status)) {
+      throw new Error('OAuth refresh result unavailable');
+    }
+    const contents = await custody.readAttempt(resultStage, result.identity);
+    if (contents === undefined) {
+      throw new Error('OAuth refresh result unavailable');
+    }
+    const expiresAt = await verifyRefreshResult(prepared, claimed, contents, refreshToken);
+    await checkCurrent();
+    if (Date.now() >= expiresAt) {
       throw new Error('OAuth refresh identity expired');
     }
-    return verifiedResult(result);
+    return verifiedResult({ prepared, claimed, generation, resultStage, contents, expiresAt });
   } catch {
     // Discard private provider and custody failures, including attached causes.
     return { status: 'unknown' as const };
   }
+}
+
+function refreshGeneration(prepared: Evidence['prepared'], siloId: string): ConnectionStage {
+  const { input, activation } = prepared;
+  return { siloId, userId: input.userId, serverId: input.serverId,
+    connectionId: input.connectionId, profileId: input.profileId, purpose: 'personal',
+    generation: activation.generation, endpointDigest: activation.endpointDigest,
+    operationId: activation.operationId, expectedSequence: activation.expectedSequence,
+    appendUntil: activation.appendUntil };
 }
 
 export async function verifyRefreshResult(
