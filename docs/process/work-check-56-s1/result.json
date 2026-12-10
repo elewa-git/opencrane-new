@@ -1,22 +1,129 @@
 {
-  "source": "43ff7871c92e6f933b49f5f1bd616f1942302a45",
-  "journey": "NOT RUN",
-  "reason": "The two-hour wait ended without a successful secondary stack claim.",
-  "waitStartedAt": "2026-12-10T10:15:30Z",
-  "waitEndedAt": "2026-12-10T12:15:30Z",
-  "claimedStack": null,
-  "desktop1280": "NOT RUN",
-  "phone390": "NOT RUN",
-  "dispatcherTimeoutLines": null,
-  "paidModelCents": 0,
-  "postRebaseMoneyTestRuns": [
+  "source": "651c8f0fe4fab510402d6e75a0ee233951ec77ba",
+  "journey": "PARTIAL",
+  "reason": "The stock browser account named owner is an Admin. Admin passed; the explicitly requested live Owner-role case was not run.",
+  "freshStack": {
+    "id": 1,
+    "starts": 1,
+    "standInModel": true,
+    "startup": "PASS",
+    "quietStartedAt": "2026-12-10T14:10:29Z",
+    "claimedAt": "2026-12-10T14:13:29Z",
+    "readyAt": "2026-12-10T14:35:48Z",
+    "released": true,
+    "downExitCode": 143,
+    "statusAfterDown": "free",
+    "runningContainersAfterDown": 0
+  },
+  "viewports": [
     {
-      "tests": 86,
-      "result": "PASS"
+      "width": 1280,
+      "normalSettlement": "PASS",
+      "unknownHold": "PASS",
+      "adminResolution": "PASS",
+      "ownerResolution": "NOT RUN",
+      "secondResolution": "PASS",
+      "memberRefusal": "PASS",
+      "totalsMatchList": "PASS",
+      "heldCents": 12,
+      "normalChargeCents": 1,
+      "resolutionChargeCents": 1,
+      "savedResolutionCount": 1,
+      "totals": {
+        "before": {
+          "monthCents": 15,
+          "reservedCents": 28
+        },
+        "afterNormal": {
+          "monthCents": 16,
+          "reservedCents": 28
+        },
+        "afterUnknown": {
+          "monthCents": 16,
+          "reservedCents": 40
+        },
+        "afterResolution": {
+          "monthCents": 17,
+          "reservedCents": 28
+        }
+      }
     },
     {
-      "tests": 86,
-      "result": "PASS"
+      "width": 390,
+      "normalSettlement": "PASS",
+      "unknownHold": "PASS",
+      "adminResolution": "PASS",
+      "ownerResolution": "NOT RUN",
+      "secondResolution": "PASS",
+      "memberRefusal": "PASS",
+      "totalsMatchList": "PASS",
+      "heldCents": 12,
+      "normalChargeCents": 1,
+      "resolutionChargeCents": 1,
+      "savedResolutionCount": 1,
+      "totals": {
+        "before": {
+          "monthCents": 17,
+          "reservedCents": 28
+        },
+        "afterNormal": {
+          "monthCents": 18,
+          "reservedCents": 28
+        },
+        "afterUnknown": {
+          "monthCents": 18,
+          "reservedCents": 40
+        },
+        "afterResolution": {
+          "monthCents": 19,
+          "reservedCents": 28
+        }
+      }
     }
-  ]
+  ],
+  "dispatcherTimeoutLines": 0,
+  "paidModelCents": 0,
+  "harnessMistakes": [
+    {
+      "reason": "A sign-in provider id was supplied where the helper needs the OpenCrane member id.",
+      "retry": "Read the authenticated chat context and resumed on the same installation.",
+      "focusedTurnsBeforeFailure": 0
+    },
+    {
+      "reason": "The stock account labelled owner has the Admin role.",
+      "retry": "NOT RUN: noticed after teardown; no new installation for a harness mistake."
+    }
+  ],
+  "boundaryMutation": {
+    "from": "state.sequence + 1",
+    "to": "state.sequence",
+    "mutatedTest": "FAIL",
+    "expectedReservedCents": 12,
+    "receivedReservedCents": 24,
+    "correctReader": "PASS",
+    "repositorySourceMutated": false
+  },
+  "focusedTestRuns": [
+    {
+      "result": "FAIL",
+      "passed": 83,
+      "failed": 3,
+      "reason": "Three existing large accounting cases timed out. Host load reached 48 during that run."
+    },
+    {
+      "result": "PASS",
+      "passed": 86,
+      "failed": 0
+    },
+    {
+      "result": "PASS",
+      "passed": 86,
+      "failed": 0
+    }
+  ],
+  "sourceCi": {
+    "result": "PASS",
+    "check": "ci-ok",
+    "url": "https://github.com/elewa-git/opencrane-new/actions/runs/48559097696"
+  }
 }
