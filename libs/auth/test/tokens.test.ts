@@ -83,7 +83,7 @@ async function signsProviderChoice() {
 }
 it('signs a complete provider choice and refuses incomplete or invalid choices', signsProviderChoice);
 
-it('caps memory passes at two seconds and keeps a shorter caller deadline',
+it('caps ordinary and Remember passes and keeps a shorter caller deadline',
   async function memoryDeadlines() {
     directory = await mkdtemp(join(tmpdir(), 'memory-token-'));
     const options = { namedCurve: 'P-256',
@@ -101,6 +101,16 @@ it('caps memory passes at two seconds and keeps a shorter caller deadline',
     const deadline = Date.now() + 500;
     const shortToken = await issuer.memoryContext(payload, deadline);
     expect(decodeJwt(shortToken).exp).toBe(deadline / 1000);
+    const remember = { ...payload, operation: 'remember' };
+    const writeToken = await issuer.memoryContext(remember, Date.now() + 60_000);
+    const writeClaims = decodeJwt(writeToken);
+    expect(writeClaims.exp! - writeClaims.iat!).toBe(5);
+    const preparation = { ...remember, preparing: true };
+    const prepareToken = await issuer.memoryContext(preparation, Date.now() + 60_000);
+    const prepareClaims = decodeJwt(prepareToken);
+    expect(prepareClaims.exp! - prepareClaims.iat!).toBe(10);
+    const shortWrite = await issuer.memoryContext(remember, deadline);
+    expect(decodeJwt(shortWrite).exp).toBe(deadline / 1000);
   });
 
 async function refusesUnknownContextClass() {

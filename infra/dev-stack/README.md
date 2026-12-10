@@ -18,6 +18,7 @@ gateway's decision.
 This package belongs to infrastructure. Docker Compose runs the local services;
 [infra/devbox](../devbox/README.md) prepares Kubernetes for assistant computers.
 The launcher starts the apps with their service connections and private settings.
+A private socket lets the models container call the host server’s Memory tools.
 [Zitadel](../../GLOSSARY.md#zitadel-sign-in-service) provides test sign-in.
 
 ```mermaid
@@ -25,7 +26,7 @@ flowchart LR
   stack["infra/dev-stack<br/>local OpenCrane"] -->|uses local Kubernetes| devbox["infra/devbox<br/>machine setup"]
   stack -->|starts and checks services| services["NATS, PostgreSQL and OpenFGA<br/>events, tables and permissions"]
   stack -->|starts file services| files["MinIO and ClamAV<br/>files and scanning"]
-  stack -->|starts apps and checks welcome, chat, files, viewing and approvals| apps["Server, website and workers<br/>OpenCrane apps"]
+  stack -->|starts apps and connects personal Memory tools| apps["Server, website and workers<br/>OpenCrane apps"]
   stack -->|prepares test sign-in| zitadel["Zitadel<br/>sign-in service"]
   stack -->|checks tool calls and personal consent through TLS| demo["Demo tool server<br/>synthetic effects"]
   stack -.->|reuses website proxy handling| package
@@ -41,7 +42,8 @@ flowchart LR
 - Prepare test sign-in and a free stand-in AI provider that answers the new message,
   even when the turn also contains earlier exchanges.
 - Preserve private survey and Memory keys across restarts.
-- Publish the built-in Memory recall policy before the apps accept personal chats.
+- Publish the built-in personal Memory tool policy before the apps accept personal chats.
+- Drive the Recall and Remember examples through real tool calls with the free model.
 - Apply safe background subscription changes while services are stopped.
 - Run browser journeys for chat links, files and viewing, and keep screenshots and measurements.
   The free file-sharing example creates a slide deck and checks sharing a file on request.
@@ -72,7 +74,7 @@ Not built yet:
    Each copy has its own ports, data and private keys. Cleanup removes only that copy.
 
 1. **A fresh stack starts.** Startup prepares services, sign-in and the free AI
-   provider and the built-in Memory recall policy, then starts the apps.
+   provider and the built-in personal Memory tool policy, then starts the apps.
    It waits for competing writes while it sets
    up ownership, then checks owner permissions and website readiness before
    running the core browser journey by default. The chat check gives the assistant

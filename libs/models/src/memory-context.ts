@@ -1,13 +1,15 @@
+import { memoryContextLifetimeMs } from '@opencrane/events/memory-recall';
 import { recordIdSchema } from '@opencrane/events';
 import { createLocalJWKSet, jwtVerify, type JSONWebKeySet } from 'jose';
 import { z } from 'zod';
 import type { EventStore, StoredEvent } from '@opencrane/event-store';
 import { grantStream, type Binding } from '@opencrane/authz';
-import { memoryScopeId } from '@opencrane/projections';
+import { isToolPolicyAvailable, memoryScopeId } from '@opencrane/projections';
 import { assistantCreatedDataSchema, computerTurnStartedDataSchema, sessionConfiguration,
   type MemoryIdentity } from '@opencrane/events';
 import { type AuthorityPermissions, type authorityFence, authorityHistoryReader, decisionAuthorityFence,
-  currentAuthority, AuthorityRefused } from './authority.ts';
+  currentAuthority, AuthorityRefused, type InitialMemoryReadStart,
+  type RememberWriteStart } from './authority.ts';
 import { confirmDecisionAccess, decisionActivity, type ActivityReadOptions } from './decision-activity.ts';
 import { mcpPolicy, parseMcpCall, parseMemoryRequest, toolDecision } from './mcp.ts';
 import { closesDecisionTurn } from './approvals.ts';
@@ -57,9 +59,12 @@ export async function verifyMemoryContext(token: string,
   const claims = claimsSchema.parse(verified.payload);
   const operation = parsed.input ? parsed.input.operation : parsed.request.method;
   const scopes = parsed.input ? [parsed.input.scopeId] : [];
-  if (claims.exp * 1000 <= Date.now() || claims.exp <= claims.iat || claims.exp - claims.iat > 2 ||
+  const matchingScopes = claims.scopes.length === scopes.length && claims.scopes[0] === scopes[0];
+  const maximumLifetimeMs = memoryContextLifetimeMs(operation, claims.preparing);
+  const maximumExpiry = claims.iat + maximumLifetimeMs / 1000;
+  if (claims.exp * 1000 <= Date.now() || claims.exp <= claims.iat || claims.exp > maximumExpiry ||
       claims.iat * 1000 > Date.now() || claims.bodyDigest !== parsed.bodyDigest ||
-      claims.operation !== operation || JSON.stringify(claims.scopes) !== JSON.stringify(scopes) ||
+      claims.operation !== operation || !matchingScopes ||
       claims.thread !== parsed.request.params._meta.threadId ||
       claims.callId !== parsed.request.params._meta.callId) {
     throw new Error('Memory context refused');
@@ -76,6 +81,8 @@ export async function memoryRights(store: EventStore, binding: Binding,
     await prepareMemoryActivity(store, binding, claims, parsed, deadline);
   if (prepared) await activity.confirm(deadline, false, true);
   const applied = prepared?.applied;
+  const historyForCheck = memoryHistoryReader(store, parsed.input?.operation);
+  const readPolicy = memoryPolicyReader(store, binding.silo, parsed);
   let writeAuthority: Awaited<ReturnType<typeof decisionAuthorityFence>> | undefined;
   let readAuthority: Awaited<ReturnType<typeof decisionAuthorityFence>> | undefined;
   const rights = await check(deadline);
@@ -90,7 +97,8 @@ export async function memoryRights(store: EventStore, binding: Binding,
   return { ...rights, confirm, writeAuthority };
 
   async function check(checkDeadline = deadline) {
-    const authority = writeAuthority ?? await decisionAuthorityFence(store, performance.now(), [],
+    const started = memoryAccessStart(parsed, permissions);
+    const authority = writeAuthority ?? await decisionAuthorityFence(store, started, [],
       claims.requester, claims.assistant, undefined, checkDeadline);
     readAuthority = authority;
     // Keep the original write check so removing and restoring a grant still refuses the write.
@@ -107,22 +115,17 @@ export async function memoryRights(store: EventStore, binding: Binding,
     const snapshot = { include, head: authority.head,
       deadline: authority.deadline };
     const fresh = Object.assign(confirmAuthority, snapshot);
-    // Reuse saved history at this position; still check live permissions and later events.
-    const readHistory = authorityHistoryReader(store, fresh);
+    // Reuse Remember history at this position; still check permissions and later events.
+    const readHistory = historyForCheck(authority, fresh);
     fresh.include('mcp-memory');
-    const policy = await memoryToolPolicy(store, binding.silo, parsed, checkDeadline);
+    const policy = await readPolicy(checkDeadline);
     if (policy.outcome === 'ask') {
       throw new MemoryToolRefused('memory_tool_configuration');
     }
     if (policy.outcome !== 'allow') {
       throw new Error('Memory tool policy refused');
     }
-    let canRemember = false;
-    if (!parsed.input) {
-      // Read both tool modes from the checked catalogue. Replaying the same history
-      // for remember would spend more of the recall discovery deadline.
-      canRemember = policy.policy.tools.some(allowsRemember);
-    }
+    const canRemember = discoveryAllowsRemember(parsed, policy);
     const selected = await selectedMemoryScope(store, binding, claims, parsed.input?.scopeId,
       fresh, readHistory, applied);
     const scope = selected.scope;
@@ -152,6 +155,58 @@ export async function memoryRights(store: EventStore, binding: Binding,
     await fresh();
     return { scope, contextDigest, contextPosition: fresh.head, canRemember, policy };
   }
+}
+
+function memoryAccessStart(parsed: ReturnType<typeof parseMemoryRequest>,
+  permissions: AuthorityPermissions | undefined): number | InitialMemoryReadStart | RememberWriteStart {
+  const started = performance.now();
+  if (parsed.input?.operation === 'remember') {
+    return { kind: 'remember_write', started };
+  }
+  if (!permissions || (parsed.input && parsed.input.operation !== 'recall')) {
+    return started;
+  }
+  return { kind: 'initial_memory_read', started };
+}
+
+function memoryPolicyReader(store: EventStore, silo: string,
+  parsed: ReturnType<typeof parseMemoryRequest>) {
+  let rememberPolicy: Awaited<ReturnType<typeof memoryToolPolicy>> | undefined;
+  async function read(deadline: number) {
+    if (rememberPolicy) {
+      if (!isToolPolicyAvailable(rememberPolicy.policy)) {
+        throw new Error('MCP context unavailable');
+      }
+      return rememberPolicy;
+    }
+    const policy = await memoryToolPolicy(store, silo, parsed, deadline);
+    if (parsed.input?.operation === 'remember') {
+      // Reuse this checked policy only while the original access positions remain valid.
+      // Keep checking its expiry and all later policy changes on every confirmation.
+      rememberPolicy = policy;
+    }
+    return policy;
+  }
+  return read;
+}
+
+function memoryHistoryReader(store: EventStore, operation: MemoryContext['operation'] | undefined) {
+  type Authority = Awaited<ReturnType<typeof decisionAuthorityFence>>;
+  type HistoryReader = ReturnType<typeof authorityHistoryReader>;
+  const readers = new WeakMap<Authority, HistoryReader>();
+  function historyForCheck(authority: Authority,
+    fresh: Awaited<ReturnType<typeof authorityFence>>) {
+    if (operation !== 'remember') {
+      return authorityHistoryReader(store, fresh);
+    }
+    let reader = readers.get(authority);
+    if (!reader) {
+      reader = authorityHistoryReader(store, fresh);
+      readers.set(authority, reader);
+    }
+    return reader;
+  }
+  return historyForCheck;
 }
 
 async function confirmReadOnlyMemoryAccess(
@@ -279,6 +334,15 @@ function isResourceGrant(event: StoredEvent['event'], fields: Record<string, unk
     return false;
   }
   return event.type === 'grant.given' || event.type === 'grant.revoked';
+}
+
+function discoveryAllowsRemember(parsed: ReturnType<typeof parseMemoryRequest>,
+  policy: Awaited<ReturnType<typeof memoryToolPolicy>>) {
+  if (parsed.input) {
+    return false;
+  }
+  // Read both modes from the checked catalogue instead of replaying its history.
+  return policy.policy.tools.some(allowsRemember);
 }
 
 function allowsRemember(tool: Awaited<ReturnType<typeof mcpPolicy>>['policy']['tools'][number]) {

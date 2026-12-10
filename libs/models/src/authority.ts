@@ -1,3 +1,4 @@
+import { rememberWriteCheckMs } from '@opencrane/events/memory-recall';
 import { sha256HexOfJson } from '@opencrane/events/digest';
 import type { EventEnvelope } from '@opencrane/events';
 import { grantStream, memberAuthorisation, type Binding } from '@opencrane/authz';
@@ -6,6 +7,25 @@ import { data } from './state.ts';
 import { memberStateTypes } from './ownership.ts';
 import type { DecisionGrants, DecisionGrantRow } from './decision-grants.ts';
 import { confirmCatalogueRenewal } from './catalogue-authority.ts';
+
+export type InitialMemoryReadStart = { kind: 'initial_memory_read'; started: number };
+export type RememberWriteStart = { kind: 'remember_write'; started: number };
+type AuthorityStart = number | InitialMemoryReadStart | RememberWriteStart;
+
+const authorityCheckMs = 2_000;
+// Allow the repeated initial Memory read checks to finish on a busy local service.
+// Cover the slow-store test, whose checks exceed two seconds at 150 ms per read.
+// Keep ordinary write checks at two seconds and honour an earlier caller deadline.
+const initialMemoryReadCheckMs = 5_000;
+
+function authorityDeadline(start: AuthorityStart, callerDeadline: number) {
+  if (typeof start === 'number') {
+    return Math.min(start + authorityCheckMs, callerDeadline);
+  }
+  const checkMs = start.kind === 'remember_write'
+    ? rememberWriteCheckMs : initialMemoryReadCheckMs;
+  return Math.min(start.started + checkMs, callerDeadline);
+}
 
 export class AuthorityRefused extends Error {}
 export class ModelAccessRefused extends AuthorityRefused {}
@@ -336,7 +356,8 @@ async function readAt(store: EventStore, subject: string, head: number, deadline
 }
 
 /** Keep watched streams tied to their starting positions and the original deadline. */
-export async function authorityFence(store: Pick<EventStore, 'readStream' | 'head' | 'clock'>, started: number,
+export async function authorityFence(store: Pick<EventStore, 'readStream' | 'head' | 'clock'>,
+  started: AuthorityStart,
   subjects: string[] = [], callerDeadline = Infinity,
   earlierPositions?: ReadonlyMap<string, number>) {
   const authority = await createAuthorityFence(
@@ -352,10 +373,11 @@ export async function conversationAccessFence(store: EventStore, started: number
   return authority.fresh;
 }
 
-async function createAuthorityFence(store: Pick<EventStore, 'readStream' | 'head' | 'clock'>, started: number,
+async function createAuthorityFence(store: Pick<EventStore, 'readStream' | 'head' | 'clock'>,
+  started: AuthorityStart,
   subjects: string[], callerDeadline: number, checkChanges: typeof checkOutputReports,
   earlierPositions?: ReadonlyMap<string, number>) {
-  const deadline = Math.min(started + 2000, callerDeadline);
+  const deadline = authorityDeadline(started, callerDeadline);
   const head = await store.head(undefined, deadline);
   const watched = new Set<string>();
   const include = (...subjects: string[]) => {
@@ -441,7 +463,7 @@ export interface DecisionAuthoritySnapshot {
 }
 
 /** Keep other callers strict; only decisions can ignore unrelated access events. */
-export async function decisionAuthorityFence(store: EventStore, started: number,
+export async function decisionAuthorityFence(store: EventStore, started: AuthorityStart,
   subjects: string[], requesterId: string, assistantId: string,
   grantHistory?: DecisionGrants, callerDeadline: number | DecisionAuthoritySnapshot = Infinity) {
   const grantees = new Set([`member-${requesterId}`, `assistant-${assistantId}`]);

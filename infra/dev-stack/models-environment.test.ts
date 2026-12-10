@@ -50,6 +50,7 @@ async function writesApprovedBudgetBeforeProviderVerification() {
   const providerVerificationPosition = result.operations.indexOf('provider-verification');
   assert(budgetEventPosition >= 0);
   assert(providerVerificationPosition > budgetEventPosition);
+  assert(result.operations.includes('memory-route-configured'));
 }
 test('paid startup writes the approved budget before provider verification',
   writesApprovedBudgetBeforeProviderVerification);

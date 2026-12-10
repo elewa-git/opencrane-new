@@ -38,5 +38,5 @@ export async function recallProxy(gateway: string,
   }
   const grant = proxyGrants(control, credential);
   return { mcp, callers, registrations, register, control, close, grant,
-    approvals: runtime.approvals, url: runtime.url };
+    approvals: runtime.approvals, url: runtime.url, caller: runtime.caller };
 }

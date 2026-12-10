@@ -376,7 +376,7 @@ async function sendWaitingTurn(options: WatchOptions, link: BridgeLink,
 }
 
 function rememberTurnDelivery(sentTurns: Map<string, TurnDelivery>, conversationId: string,
-  turn: ReturnType<typeof turnMessage>, baseMessageBytes: number) {
+  turn: ReturnType<typeof turnMessage> & { assistantKind?: string }, baseMessageBytes: number) {
   const delivery = sentTurns.get(conversationId);
   if (!delivery) {
     return;
@@ -384,7 +384,8 @@ function rememberTurnDelivery(sentTurns: Map<string, TurnDelivery>, conversation
   function isMemoryTool(tool: TurnDelivery['tools'][number]) {
     return tool.serverId === 'memory';
   }
-  if (turn.executionMode === 'restricted' && delivery.tools.some(isMemoryTool)) {
+  if (turn.executionMode === 'restricted' && turn.assistantKind !== 'personal'
+    && delivery.tools.some(isMemoryTool)) {
     delivery.recall = { requesterId: turn.requesterId, expiresAt: turn.expiresAt, baseMessageBytes };
   }
   const updated = { ...delivery, sentAt: performance.now() };
@@ -456,7 +457,7 @@ async function toolsForTurn(options: WatchOptions, turn: ReturnType<typeof turnM
     approvalWaiting,
     ...readers,
   };
-  return buildTurnTools(toolInput);
+  return buildTurnTools(toolInput, configuration.memory === 'personal');
 }
 
 function isPublishedServer(

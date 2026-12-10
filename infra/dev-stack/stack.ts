@@ -3,6 +3,7 @@ import './stack-entry.ts';
 import { fleetProviderRefusal, requireAutomatedJourney, requireFleetStandInProvider,
   runsCoreAtStartup } from './journey-guard.ts';
 import { issueMinioLease } from './minio-tokens.ts';
+import { memoryGatewayGeneration } from './memory-generation.ts';
 import { Client } from 'minio';
 import { execFile, spawn } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
@@ -62,6 +63,9 @@ function includedProcess(name: string) {
 const names = ['members', 'mcp-catalogue', 'computers', 'conversations', 'files', 'budgets',
   'audit', 'routines', 'minio-tokens', 'model-stub', 'models', 'dispatcher', 'server',
   'web', 'connection-custody'].filter(includedProcess);
+if (secondary) {
+  names.push('memory-mcp-proxy');
+}
 if (secondary || ownerMemorySettings.MEMORY_KEY_DIRECTORY) {
   names.push('memory');
 }
@@ -432,6 +436,22 @@ async function initialiseDatabase() {
 function prefixed(values: Record<string, string>, prefix: string) {
   return Object.fromEntries(Object.entries(values).map(([name, value]) => [`${prefix}${name}`, value]));
 }
+
+async function prepareMemoryGateway(serverPort: string): Promise<Record<string, string>> {
+  const generation = await memoryGatewayGeneration(directory);
+  const memory = { MEMORY_MCP_GENERATION: generation,
+    MEMORY_MCP_UPSTREAM: `127.0.0.1:${serverPort}`,
+    TOKEN_SIGNING_KEY_FILE: `${directory}/token-signing-key.pem` };
+  if (!secondary) {
+    return memory;
+  }
+  await mkdir(`${directory}/models`, { recursive: true, mode: 0o700 });
+  const proxy = { MEMORY_MCP_SOCKET: `${directory}/models/memory.sock`, SERVER_PORT: serverPort };
+  const args = ['--experimental-strip-types', 'infra/dev-stack/memory-proxy-main.ts'];
+  await start('memory-mcp-proxy', args, proxy);
+  return { ...memory, ...proxy };
+}
+
 async function provisionComputers(settings: Record<string, string>) {
   if (secondary) {
     // Keep one extra disk so a repeat can retain saved data and start a new shared assistant.
@@ -526,6 +546,44 @@ async function prepareMemoryPolicyAndBudget(
   } finally {
     await events.close();
   }
+}
+
+export type ModelsStartupOptions = {
+  settings: Record<string, string>;
+  custody: Record<string, string>;
+  binding: Record<string, string>;
+  approvalRoute: { generation: string };
+  approvalRevision: string;
+  gatewayBinary: string;
+};
+
+async function prepareModelsSettings(options: ModelsStartupOptions) {
+  const { settings, custody, binding, approvalRoute, approvalRevision, gatewayBinary } = options;
+  const memoryGateway = await prepareMemoryGateway(settings['SERVER_PORT']!);
+  const command = await readEnv('command');
+  const projection = await readEnv('projection');
+  const modelSettings = {
+    ...memoryGateway,
+    ...custody,
+    ...binding,
+    ...command,
+    DATABASE_URL: projection['DATABASE_URL']!,
+    DEFAULT_PAYING_GROUP_ID: process.env['DEFAULT_PAYING_GROUP_ID'] ?? 'installation-default',
+    MODEL_STATE_DIR: `${directory}/models`,
+    MODEL_JWKS_FILE: `${directory}/model-jwks.json`,
+    TOKEN_ISSUER: `${settings['ORIGIN']}/`,
+    MODEL_GATEWAY_CONTROL_PORT: settings['MODEL_GATEWAY_CONTROL_PORT']!,
+    MODEL_STUB_MCP_GENERATION: approvalRoute.generation,
+    MODEL_STUB_MCP_REVISION: approvalRevision,
+    MODEL_STUB_MANAGED_FILE: `${directory}/${secondary ? 'models/' : ''}model-managed-stub`,
+    MODEL_UPSTREAM: `127.0.0.1:${settings['MODEL_STUB_PORT']}`,
+    AGENTGATEWAY_BINARY: gatewayBinary,
+    MODEL_DECISION_PORT: settings['MODEL_DECISION_PORT']!,
+    MODEL_GATEWAY_PORT: settings['MODEL_GATEWAY_PORT']!,
+    MODEL_READINESS_PORT: settings['MODEL_READINESS_PORT']!,
+    MODEL_STUB_PORT: settings['MODEL_STUB_PORT']!,
+  };
+  return { memoryGateway, modelSettings };
 }
 
 async function up(fresh: boolean) {
@@ -704,19 +762,9 @@ async function up(fresh: boolean) {
     return healthy(url);
   }
   await wait(custodyReady, 'connection custody');
-  const modelSettings = {
-    ...custody,
-    ...binding, ...await readEnv('command'), DATABASE_URL: (await readEnv('projection'))['DATABASE_URL']!,
-    DEFAULT_PAYING_GROUP_ID: process.env['DEFAULT_PAYING_GROUP_ID'] ?? 'installation-default',
-    MODEL_STATE_DIR: `${directory}/models`, MODEL_JWKS_FILE: `${directory}/model-jwks.json`, TOKEN_ISSUER: `${settings['ORIGIN']}/`,
-    MODEL_GATEWAY_CONTROL_PORT: settings['MODEL_GATEWAY_CONTROL_PORT']!,
-    MODEL_STUB_MCP_GENERATION: approvalRoute.generation,
-    MODEL_STUB_MCP_REVISION: approvalRevision,
-    MODEL_STUB_MANAGED_FILE: `${directory}/${secondary ? 'models/' : ''}model-managed-stub`,
-    MODEL_UPSTREAM: `127.0.0.1:${settings['MODEL_STUB_PORT']}`,
-    AGENTGATEWAY_BINARY: gatewayBinary,
-    MODEL_DECISION_PORT: settings['MODEL_DECISION_PORT']!, MODEL_GATEWAY_PORT: settings['MODEL_GATEWAY_PORT']!, MODEL_READINESS_PORT: settings['MODEL_READINESS_PORT']!, MODEL_STUB_PORT: settings['MODEL_STUB_PORT']!,
-  };
+  const modelsStartup = { settings, custody, binding, approvalRoute,
+    approvalRevision, gatewayBinary };
+  const { memoryGateway, modelSettings } = await prepareModelsSettings(modelsStartup);
   async function startModels() {
     const models = modelsEnvironment(modelSettings, directory, managed, real);
     if (secondary) {
@@ -783,6 +831,7 @@ async function up(fresh: boolean) {
   }
   await start('server', ['--experimental-strip-types', 'apps/server/src/main.ts'],
     { ...await readEnv('command'), ...await authEnv(), ...await readEnv('server'), ...binding,
+      MEMORY_MCP_GENERATION: memoryGateway['MEMORY_MCP_GENERATION']!,
       ...scanner,
       ...(tokenBootstrap ? { BOOTSTRAP_TOKEN_FILE: `${directory}/bootstrap-token.json` } : {}),
       MODEL_DECISION_URL: `http://127.0.0.1:${settings['MODEL_DECISION_PORT']}`,

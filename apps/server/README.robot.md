@@ -1,5 +1,13 @@
 # Server
 
+## Built-in Memory delivery
+
+The models process reads `MEMORY_MCP_UPSTREAM` and `MEMORY_MCP_GENERATION` together.
+It keeps that fixed Memory route both at startup and when reviewed remote routes
+change. The server uses the same generation to refuse passes for another backend.
+The models process needs the existing `TOKEN_SIGNING_KEY_FILE` to sign each short
+Memory pass. Missing destination or generation refuses startup when either is set.
+
 ## Personal tool choices
 
 The [personal tool API](../../docs/api/tool-permissions.md) reads and changes
@@ -3180,7 +3188,9 @@ It binds the silo, requester, assistant, computer generation, conversation, turn
 content class, selected scope and saved `inputGeneration`. It contains no fact text
 and needs no saved permit table.
 Proof bytes count towards the 16 KiB reply limit. Page-limit placeholders are excluded.
-Remember requires this proof, non-empty same-scope `dependsOn`, and empty `sources`.
+Remember requires this proof, complete same-scope `dependsOn`, and empty `sources`.
+A checked empty Recall allows the first fact with empty dependencies. A non-empty
+loaded set still requires every reference.
 The proof's references must belong to `dependsOn`. The dependencies must equal the whole
 saved loaded set, in any order, with no duplicates. Earlier recall pages remain required.
 The command checks current key status, expiry and all historical dependencies before using text.
@@ -6627,13 +6637,16 @@ Only the requester's own person scope is accepted. Both requester and assistant
 need current MCP-use grants. One exact definition and matching reviewed zero-cent
 Allow policy are required. Changed definitions, duplicates, Ask and Block refuse.
 
-The internal helper has no production caller. It reuses `personalRecallQualified`
+The isolated-turn helper stays separate from ordinary personal tool lists.
+It reuses `personalRecallQualified`
 before and after catalogue and permission reads. Passing privacy evidence must
 match the current source, image and host. Missing, failed, mismatched or changed
 evidence leaves out remember. This evidence permits definition preparation only;
 recall qualification cannot approve writes. The qualified recall helper still
-returns recall alone, ordinary assembly excludes memory, and public MCP discovery
-still lists recall alone. Native memory admission and image approval are unchanged.
+retains its isolated-thread checks. Ordinary personal Memory turns offer the exact
+reviewed Recall, Remember, Correct and Forget definitions. Public MCP discovery still
+lists Recall alone. Personal writes use the private-key readiness check already used
+for initial loading. The gateway retains its signed pass and one-use history checks.
 
 The definition describes the existing strict `parseMemoryRequest` remember input.
 The parser still enforces UTF-8 text and request byte limits. `remember` and the

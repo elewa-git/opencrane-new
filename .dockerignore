@@ -23,6 +23,7 @@ infra/dev-stack/*
 !infra/dev-stack/owner-bootstrap.ts
 !infra/dev-stack/connection-custody-bridge.ts
 !infra/dev-stack/model-stub.ts
+!infra/dev-stack/memory-tool-model.ts
 !infra/dev-stack/stage-b-model.ts
 !infra/dev-stack/chat-links-model.ts
 !infra/dev-stack/file-sharing-model.ts

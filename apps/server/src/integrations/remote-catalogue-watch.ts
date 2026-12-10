@@ -1,4 +1,4 @@
-import { isMemoryPolicyInstallation, memoryPolicyLocator, memoryRecallCatalogue }
+import { isMemoryPolicyInstallation, memoryPolicyLocator, personalMemoryCatalogue }
   from '@opencrane/events/memory-recall';
 import { recordIdSchema } from '@opencrane/events';
 import type { EventStore } from '@opencrane/event-store';
@@ -107,7 +107,7 @@ async function captureRemoteCatalogue(store: EventStore, silo: string, network: 
   }
   const saved = rows.findLast(registered);
   const source = registration.parse(saved?.event.data);
-  // Renew the bundled Memory definition locally because its locator is not a remote server.
+  // Renew the bundled Memory definitions locally because its locator is not a remote server.
   // Check its installation record first so an unrelated registration cannot use this path.
   if (serverId === 'memory') {
     if (!saved || !isMemoryPolicyInstallation(saved.event) ||
@@ -115,7 +115,7 @@ async function captureRemoteCatalogue(store: EventStore, silo: string, network: 
       throw new Error('Memory policy registration unavailable');
     }
     signal.throwIfAborted();
-    return memoryRecallCatalogue();
+    return personalMemoryCatalogue();
   }
   const policy = toolPolicyFromRows(rows);
   const accountMode = policy.accountMode;

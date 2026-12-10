@@ -44,5 +44,9 @@ const custodySocket = process.env['CONNECTION_CUSTODY_SOCKET'];
 if (custodySocket) {
   await startConnectionCustodyBridge(custodySocket, Number(process.env['CUSTODY_PROXY_PORT']));
 }
+const memorySocket = process.env['MEMORY_MCP_SOCKET'];
+if (memorySocket) {
+  await startConnectionCustodyBridge(memorySocket, Number(process.env['SERVER_PORT']));
+}
 if (localStandIn) await import('./model-stub.ts');
 await import('../../apps/server/src/models-main.ts');

@@ -41,6 +41,11 @@ command id and returns its position with `projection.content: applying`.
 `private-session.ts` shares its assistant schema and payer comparison.
 `report-memory.ts` uses the same session settings before report text is hashed or saved.
 Personal Memory replies, command results and checked files use the ordinary saved report path.
+`bridge-conversation.ts` offers the fixed Recall, Remember, Correct and Forget definitions
+from the reviewed, free Allow policy on personal Memory turns. It shares the ordinary
+tool-list size limit with other reviewed tools. Memory-free, shared and routine turns
+keep their existing offers. Ordinary personal threads do not start the isolated Recall
+discovery exchange. The gateway checks the signed turn and saved grants on every call.
 Turn frames use the assistant kind checked from its creation event before choosing
 attachments. The open-conversation read does not supply that kind. Personal Memory
 turns keep the current message's checked attachments; shared assistants still receive none.
@@ -272,8 +277,8 @@ turn from computer replay and disk. Server conversation history stays saved.
 The joined fixture uses the production chat sender and supplies saved admission, then runs
 production preparation, the bridge, computer runner, loader, proxy and scripted native
 discovery. That fixture does not call a model or recall facts. The backend fixture below
-now checks delivery through the real gateway. Admission stays disabled. Fixtures do not
-qualify deployment.
+now checks delivery through the real gateway. Those isolated-thread helpers keep their
+deployment checks. Fixtures do not qualify deployment.
 
 `test/personal-correct-forget-native.test.ts` loads the four reviewed definitions on
 one personal native thread. It corrects a loaded fact, starts a new native thread to

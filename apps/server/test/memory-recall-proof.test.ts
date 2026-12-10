@@ -29,6 +29,19 @@ function completeEvidence() {
 }
 it('accepts a page proof within the full loaded dependency set', completeEvidence);
 
+function checkedEmptyRecall() {
+  const emptyProof = recallProof(secret, context, [], inputGeneration);
+  expect(check(emptyProof, context, [])).not.toThrow();
+  expect(check(emptyProof, context, [dependency]))
+    .toThrow('Recall proof dependency not returned');
+  expect(check(proof, context, [])).toThrow('Recall proof dependencies missing');
+  const anotherRequester = { ...context, requester: 'bob' };
+  expect(check(emptyProof, anotherRequester, [])).toThrow('Recall proof thread mismatch');
+  const staleProof = recallProof(secret, context, [], 'another-input');
+  expect(check(staleProof, context, [])).toThrow('Recall proof thread mismatch');
+}
+it('accepts only a checked empty Recall for an empty Remember dependency set', checkedEmptyRecall);
+
 function hmac() {
   const [encoded, signed] = proof.split('.');
   const wrong = Buffer.from(signed!, 'base64url');

@@ -24,7 +24,7 @@ flowchart LR
   server -->|signs people in| zitadel["Zitadel<br/>sign-in service"]
   server -->|exchanges personal sign-in codes| oauth["Tool provider<br/>personal account sign-in"]
   server -->|checks chat and other permissions| openfga["OpenFGA<br/>permissions service"]
-  server -.->|checks calls, approvals, personal choices and web domains| models["libs/models<br/>AI access rules"]
+  server -.->|checks calls, personal Memory tools and approvals| models["libs/models<br/>AI access rules"]
 ```
 
 ## What it is responsible for
@@ -45,6 +45,7 @@ flowchart LR
   Refuse signed-out view requests without adding events, and audit signed-in refusals.
 - Manage members, groups, ownership, providers, tool servers, web access and spending settings.
 - Return permitted history, saved results, memory facts and routine details.
+- Deliver the member’s reviewed Memory tools in personal assistant chats.
 - Check AI calls and record their costs through the separate models process.
 
 Not built yet:
@@ -52,7 +53,7 @@ Not built yet:
 - Let people take control of an assistant's desktop.
 - Start private tool instances or call tools from hosted images.
 - Run automatic routines.
-- Deliver live private memory tools or run nightly memory upkeep.
+- Run nightly memory upkeep.
 
 ## Processes it handles
 
@@ -73,6 +74,9 @@ Not built yet:
    The server saves the decision and checks access again before allowing work.
    A personal account can use browser consent. Its tokens stay in the secret store;
    the existing broker checks and records each release to a tool.
+   In a personal chat, the assistant can recall, save, correct or forget that member’s
+   facts. A checked empty Recall lets the assistant save its first fact.
+   The Memory screen shows those changes.
 5. **An admin changes settings.** The server checks their rights and saves the change.
    Web access uses the latest saved domain list immediately; other changes also update
    read tables. The website can check a lost reply without repeating the change.

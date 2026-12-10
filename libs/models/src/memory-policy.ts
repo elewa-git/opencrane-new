@@ -1,5 +1,6 @@
 import { readFirstEvent, type EventStore } from '@opencrane/event-store';
-import { isMemoryPolicyInstallation, memoryPolicyLocator, memoryRecallCatalogue } from '@opencrane/events/memory-recall';
+import { isMemoryPolicyInstallation, memoryPolicyLocator, memoryRecallCatalogue,
+  personalMemoryCatalogue } from '@opencrane/events/memory-recall';
 import { mcpServerRegisteredDataSchema } from '@opencrane/events';
 import { toolReviewDigest } from '@opencrane/events/mcp-catalogue';
 import { sha256HexOfJson } from '@opencrane/events/digest';
@@ -35,15 +36,19 @@ export async function installMemoryPolicy(store: EventStore, silo: string) {
       registration.locator !== memoryPolicyLocator) {
     throw new Error('Memory policy is already registered by another source');
   }
-  // Resume only unfinished installation. Keep later Block, unpublish and other admin choices.
+  // Update only installation defaults. Keep later Block, unpublish and other admin choices.
   const latest = await store.readEvent(policy.policyRevision);
+  const recallOnlyCatalogue = memoryRecallCatalogue();
+  const upgradeRecallDefaults = latest.event.type === 'mcp.server_published'
+    && policy.catalogue?.schemaDigest === recallOnlyCatalogue.schemaDigest;
   if (!isMemoryPolicyInstallation(latest.event) ||
-      !['mcp.server_registered', 'mcp.server_discovered', 'mcp.server_reviewed']
-        .includes(latest.event.type)) {
+      (!upgradeRecallDefaults &&
+        !['mcp.server_registered', 'mcp.server_discovered', 'mcp.server_reviewed']
+        .includes(latest.event.type))) {
     return;
   }
-  const catalogue = memoryRecallCatalogue();
-  if (!policy.catalogue) {
+  const catalogue = personalMemoryCatalogue();
+  if (!policy.catalogue || upgradeRecallDefaults) {
     policy = await appendMemoryPolicy(store, silo, 'mcp.server_discovered',
       catalogue, policy.sequence);
   }
@@ -55,12 +60,14 @@ export async function installMemoryPolicy(store: EventStore, silo: string) {
       policy = await appendMemoryPolicy(store, silo, 'mcp.catalogue_checked',
         renewal, policy.sequence);
     }
-    const tool = catalogue.tools[0]!;
-    const choice = { name: tool.name, revision: tool.revision,
-      reviewDigest: toolReviewDigest(tool), mode: 'allow' };
+    function allowedTool(tool: typeof catalogue.tools[number]) {
+      return { name: tool.name, revision: tool.revision,
+        reviewDigest: toolReviewDigest(tool), mode: 'allow' };
+    }
+    const choices = catalogue.tools.map(allowedTool);
     const review = { serverId: 'memory', connectionId: 'server', accountMode: 'none',
       catalogueDigest: catalogue.schemaDigest, policyRevision: policy.policyRevision,
-      reviewedBy: 'installation', tools: [choice] };
+      reviewedBy: 'installation', tools: choices };
     policy = await appendMemoryPolicy(store, silo, 'mcp.server_reviewed',
       review, policy.sequence);
   }

@@ -268,11 +268,15 @@ storage is content, and the upload command remains the only business write.
 
 ## Survey and Memory keys
 
-Normal installs publish the bundled recall policy through existing MCP events.
-The system review accepts only its exact shipped definition and review details.
+Normal installs publish the bundled Recall, Remember, Correct and Forget policy
+through existing MCP events. The system review accepts only the exact shipped
+definitions and review details.
 No member or assistant gets a grant from installation. Onboarding completion
-saves their personal read grants through `seed-model-grants`. The models process
+saves personal read and write grants through `seed-model-grants`. The models process
 renews the built-in catalogue’s five-minute checks without remote discovery.
+It reaches the Memory server at `MEMORY_MCP_UPSTREAM=127.0.0.1:8080` in the same Pod.
+Both containers receive the Pod uid as `MEMORY_MCP_GENERATION`. A replacement Pod
+gets a new generation; a restarted server also refuses passes issued before it started.
 
 Normal installs create two 1 GiB claims, `personal-secrets` and `memory-secrets`.
 The server uses `PERSONAL_KEY_DIRECTORY=/var/lib/opencrane/personal-secrets/keys`
@@ -661,8 +665,9 @@ both bootstrap programs, `scheduled-backup-run.ts` and `infra/dev-stack/secondar
 the chart’s model entry point. The backup runner, collector, source adapter and event
 collector have explicit Docker context exceptions and image-file allowlist entries.
 The package uses the secondary stack’s stand-in by default. Provider mode skips
-that process and its relay port. Its bridge, tool-rehearsal helper and chat-link
-helper ship through explicit `.dockerignore` exceptions, as do the launcher and stub.
+that process and its relay port. Its bridge, tool-rehearsal helper, chat-link helper
+and Memory stand-in ship through explicit `.dockerignore` exceptions. The launcher
+and stub have entries there too.
 The import check fails when a required file is missing, even if its entry point
 is present. It also checks every
 shipped TypeScript module for runtime imports from test folders. The existing bootstrap source suite checks that every

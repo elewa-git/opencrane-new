@@ -24,6 +24,12 @@ type Bootstrap = {
 };
 const binding = { silo: 'test', apiUrl: 'http://openfga:8080', storeId: 'store',
   authorizationModelId: 'model' };
+const expectedMemoryTools = [
+  { name: 'recall', reviewed: true, mode: 'allow', costCents: 0 },
+  { name: 'remember', reviewed: true, mode: 'allow', costCents: 0 },
+  { name: 'correct', reviewed: true, mode: 'allow', costCents: 0 },
+  { name: 'forget', reviewed: true, mode: 'allow', costCents: 0 },
+];
 
 function clusterSettings(cluster: Awaited<ReturnType<typeof clusterFixture>>) {
   return {
@@ -182,7 +188,8 @@ for (const replicas of ['1', '3']) {
       await bootstrap.provisionMemoryPolicy();
       const memory = await readToolPolicy(store, 'test', 'memory');
       expect(memory.published).toBe(true);
-      expect(memory.tools).toMatchObject([{ name: 'recall', reviewed: true, mode: 'allow' }]);
+      expect(memory.tools).toHaveLength(4);
+      expect(memory.tools).toMatchObject(expectedMemoryTools);
     } finally {
       await cluster.close();
     }

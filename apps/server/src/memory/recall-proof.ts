@@ -50,9 +50,6 @@ export function checkRecallProof(secret: string, context: MemoryContext, proof: 
   if (!encoded || !signed || extra !== undefined) {
     throw new MemoryRefused('Recall proof structure invalid');
   }
-  if (dependencies.length === 0) {
-    throw new MemoryRefused('Recall proof dependencies missing');
-  }
   const expected = signature(secret, encoded);
   const supplied = Buffer.from(signed, 'base64url');
   if (expected.length !== supplied.length) {
@@ -85,7 +82,13 @@ export function checkRecallProof(secret: string, context: MemoryContext, proof: 
     function matchesTarget(reference: z.infer<typeof referenceSchema>) {
       return reference[0] === memoryId && reference[1] === revision;
     }
-    if (!references.some(matchesTarget)) throw new MemoryRefused();
+    if (!references.some(matchesTarget)) {
+      throw new MemoryRefused();
+    }
+  }
+  // Allow an empty Remember only after checking the signature and complete turn identity.
+  if (dependencies.length === 0 && (references.length > 0 || context.operation !== 'remember')) {
+    throw new MemoryRefused('Recall proof dependencies missing');
   }
   checkReturnedReferences(context, references, dependencies);
 }
@@ -96,7 +99,7 @@ function checkReturnedReferences(context: MemoryContext,
       throw new MemoryRefused('Recall proof dependency scope mismatch');
     }
   }
-  if (references.length === 0) {
+  if (references.length === 0 && dependencies.length > 0) {
     throw new MemoryRefused('Recall proof dependency not returned');
   }
   for (const reference of references) {

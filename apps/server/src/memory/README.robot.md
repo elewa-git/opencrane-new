@@ -39,11 +39,25 @@ records the two evidence commands and their checks. The
 [delivery contract](../../../../docs/process/p4-15-pr5f/README.robot.md) describes the
 one-use internal consumer, current-reference checks and complete input limits.
 
-Initial loading imports the deployment-owned collector reader. It accepts no caller evidence.
+Personal Remember calls require the one-use history preparation from the gateway.
+Preparation reads both the chat history and the member's saved facts. The write reads
+only later changes during its short signed access check.
+Older calls without initial personal loading retain their existing contract.
+Other-scope writes retain their existing refusal before history preparation.
+
+Personal initial loading and tool writes check the existing private Memory key directory.
+They accept no caller evidence. The older isolated Recall helper still imports the
+deployment-owned collector reader.
 The collector contract defines the fixed files, current measurements and required complete
 qualifications. Each command captures saved membership first and keeps one command-local
 permission decision with its original access positions. MemberAccessRefused takes precedence
-over dependency failures. The ten-second preparation and two-second append limits remain.
+over dependency failures. Each initial prepare, load or release operation retains its
+original ten-second deadline. Initial Memory read checks allow five seconds within that
+operation. The measured slow-store release needs 8,250 ms overall at 150 ms per position
+read; a two-second read check refuses it before completion. Remember write checks and
+signed execution passes allow five seconds. Other append checks and signed Memory tool
+passes retain two seconds. All membership, grant, Stop, turn,
+reference and key checks still run. An earlier caller deadline always takes priority.
 Confirmation reads watched positions in parallel. It evaluates membership positions before
 other results, retaining removal priority, every position comparison and the original
 deadline. A subject added during confirmation is also checked. A successful confirmation
@@ -92,6 +106,24 @@ No database read follows it. Full chat history remains outside the short check;
 confirmation reads only later activity and the small access streams. Stop, removal,
 closure and replacement saved during the final projection query refuse text and proof,
 even when local withdrawal has not run yet.
+After each final projection query, Recall reads later chat events before selecting the
+position for its conditional append. Ordinary reports update that position. A changed
+Memory record or an ended turn still refuses delivery. Access and expiry checks follow
+that incremental read. No refused append is sent again.
+
+The MCP preparation and execution handlers log `memory.tool_refused` with a fixed stage
+and reason. They share the initial-load reason list. A conflicting evidence append has
+the reason `evidence_conflict`; an unavailable append has `evidence_unavailable`.
+Unknown errors become `unexpected_error`. The logs contain no raw error, request body,
+fact text, signed pass or credential.
+`memory.operation` records a fixed operation name, elapsed milliseconds and outcome.
+It also times initial preparation, loading, release, permissions and each access confirmation.
+The stage records contain no facts, identities, signed passes or raw errors.
+It separates tool preparation, the signed access check, loaded facts, turn confirmation, command history,
+save command, database lock and append. `lock_wait` records the wait for the database
+lock. The database-lock total includes the work done while holding it; the other stage
+totals show that work separately. A failed operation
+keeps its original error and logs only the fixed refusal reason.
 
 Renewal is settled at its final access check's read. Correct or Forget saved after that
 read is ordered after renewal and enforced at the next confirmation. Renewal releases
@@ -99,13 +131,25 @@ no memory text. The existing `memory-dispatch.test.ts` boundary assertions remai
 
 The [Remember contract](../../../../docs/process/p4-15-pr4n/README.robot.md) records native
 write qualification checks and original agent-command status without resubmission.
+Remember allows ten seconds for preparation and five seconds for its signed write,
+including final confirmations. Its database lock wait allows up to one second within
+that original write deadline. These bounds cover the measured 3,194 ms preparation
+median, 6,084 ms maximum, 99–100 ms acquisition and repeated final checks.
+Remember reads the tool policy once within its original signed access check. Later
+confirmations check its expiry and saved changes, alongside live permissions. A changed
+tool rule or publication still refuses the write. Separate commands read policy again.
 Remember uses `rights.confirm()` after loaded-reference validation and as the event
 store's final append check. This checks later turn, Stop and computer events alongside
-the original access positions and deadline. Full conversation history stays outside
+the original access positions and deadline. Full chat and saved-fact history stay outside
 the short authority check. The backend tests hold the real PostgreSQL command lock,
 save Stop or a replacement generation, then release the lock and require zero writes.
 Separate cases save those events just before the append check. Local callers remain
 registered in all four cases to represent delayed withdrawal.
+Remember reads later chat changes before its final full access check. The signed check
+at the start supplies the earlier decision. The final check still runs before saving,
+at the append and before returning a receipt, with the original deadline. Correct and Forget keep their
+existing checks before and after the chat read. A saved Stop after Remember's append
+withholds its receipt, even when the fact was saved successfully.
 
 The [Correct contract](../../../../docs/process/p4-15-pr4o/README.robot.md) extends the same
 private offer to Correct. The backend checks deployment qualification before saving and

@@ -7,7 +7,7 @@ import { memoryContextRecordedEventSchema, type MemoryContextRecord } from '@ope
 import { approvalActivity, changesDecisionActivity, confirmCatalogueRenewal, confirmDecisionAccess,
   decisionAuthorityFence, foldMemoryContext,
   history, LoadedMemoryRefused, memoryReferences, memoryRights, parseMemoryRequest, prepareLoadedMemory,
-  type MemoryContext } from '@opencrane/models';
+  type MemoryContext, type InitialMemoryReadStart } from '@opencrane/models';
 import { readChatFacts } from '../chat/chat-summary.ts';
 import { creationEvent } from '../chat/private-session.ts';
 import { personalMemoryReadiness } from './package-readiness.ts';
@@ -15,7 +15,9 @@ import { scopeFor, type MemoryOptions } from './access.ts';
 import { initialMemoryAccess, refuseInitialMemory } from './initial-access.ts';
 import { memorySnapshot } from './reads.ts';
 import { turnMemoryPreview } from './turn-preview.ts';
-import { logInitialMemoryRefusal } from './initial-refusal.ts';
+import { logInitialMemoryRefusal, measureMemoryOperation } from './initial-refusal.ts';
+
+const initialMemoryStepMs = 10_000;
 
 type Identity = Pick<MemoryContext, 'silo' | 'requester' | 'assistant' | 'computer' |
   'generation' | 'conversation' | 'turn' | 'thread'>;
@@ -50,7 +52,15 @@ function recordEvent(silo: string, data: MemoryContextRecord) {
 // Keep the selected text only in this live preparation; replay cannot recreate its consumer.
 export async function prepareInitialMemory(options: MemoryOptions, identity: Identity,
   ...unexpectedArguments: unknown[]) {
-  const deadline = performance.now() + 10_000;
+  function prepare() {
+    return prepareInitialSelection(options, identity, unexpectedArguments);
+  }
+  return measureMemoryOperation('initial_prepare', prepare);
+}
+
+async function prepareInitialSelection(options: MemoryOptions, identity: Identity,
+  unexpectedArguments: unknown[]) {
+  const deadline = performance.now() + initialMemoryStepMs;
   try {
     const access = await initialMemoryAccess(options, identity.requester, deadline);
     if (unexpectedArguments.length !== 0) throw new LoadedMemoryRefused();
@@ -116,8 +126,11 @@ function initialCommands(options: MemoryOptions, selection: Selection, preparedI
   let consumed = false;
   let loadedProved = false;
   let releasing = false;
-  async function load() {
-    const loadDeadline = performance.now() + 10_000;
+  function load() {
+    return measureMemoryOperation('initial_load', loadOnce);
+  }
+  async function loadOnce() {
+    const loadDeadline = performance.now() + initialMemoryStepMs;
     try {
       if (consumed) {
         throw new LoadedMemoryRefused();
@@ -134,8 +147,14 @@ function initialCommands(options: MemoryOptions, selection: Selection, preparedI
       return refuseInitialMemory(options, binding.requester, loadDeadline, error);
     }
   }
-  async function consume(consumer: (block: string) => void | Promise<void>) {
-    const releaseDeadline = performance.now() + 10_000;
+  function consume(consumer: (block: string) => void | Promise<void>) {
+    function release() {
+      return consumeOnce(consumer);
+    }
+    return measureMemoryOperation('initial_release', release);
+  }
+  async function consumeOnce(consumer: (block: string) => void | Promise<void>) {
+    const releaseDeadline = performance.now() + initialMemoryStepMs;
     if (releasing) {
       const refusal = new LoadedMemoryRefused();
       return refuseInitialMemory(options, binding.requester, releaseDeadline, refusal);
@@ -208,8 +227,11 @@ async function appendInitialRecord(options: MemoryOptions, selection: Selection,
     grantStream('mcp_server', 'memory'), grantStream('memory_read', scope.scopeId)];
   const authority = await decisionAuthorityFence(options.store, performance.now(), subjects,
     binding.requester, binding.assistant);
-  async function confirmAccess() {
-    await confirmDecisionAccess(activity, authority, false);
+  function confirmAccess() {
+    function confirm() {
+      return confirmDecisionAccess(activity, authority, false);
+    }
+    return measureMemoryOperation('initial_confirmation', confirm);
   }
   const access = { include: authority.include, head: authority.head, deadline: authority.deadline };
   const fresh = Object.assign(confirmAccess, access);
@@ -309,15 +331,20 @@ async function initialReleaseAccess(options: MemoryOptions, selection: Selection
   const { binding, scope } = selection;
   const subjects = [`member-${binding.requester}`, `assistant-${binding.assistant}`, 'mcp-memory',
     grantStream('mcp_server', 'memory'), grantStream('memory_read', scope.scopeId)];
-  const authority = await decisionAuthorityFence(options.store, performance.now(), subjects,
+  const started: InitialMemoryReadStart = { kind: 'initial_memory_read',
+    started: performance.now() };
+  const authority = await decisionAuthorityFence(options.store, started, subjects,
     binding.requester, binding.assistant, undefined, deadline);
   include(...subjects);
   function includeAccess(...subjects: string[]) {
     include(...subjects);
     authority.include(...subjects);
   }
-  async function confirmAccess() {
-    await confirmDecisionAccess(activity, authority, false, true);
+  function confirmAccess() {
+    function confirm() {
+      return confirmDecisionAccess(activity, authority, false, true);
+    }
+    return measureMemoryOperation('initial_confirmation', confirm);
   }
   const access = { include: includeAccess, head: authority.head, deadline: authority.deadline };
   return Object.assign(confirmAccess, access);

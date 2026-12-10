@@ -1,4 +1,4 @@
-import { isMemoryPolicyInstallation, memoryRecallCatalogue }
+import { isMemoryPolicyInstallation, memoryRecallCatalogue, personalMemoryCatalogue }
   from '@opencrane/events/memory-recall';
 import type { EventEnvelope, mcpServerReviewedDataSchema } from '@opencrane/events';
 import { toolReviewDigest } from '@opencrane/events/mcp-catalogue';
@@ -11,28 +11,32 @@ export function isMemoryInstallationReview(state: ToolPolicy, event: EventEnvelo
   if (!isMemoryPolicyInstallation(event) || review.reviewedBy !== 'installation') {
     return false;
   }
-  return isBundledMemoryPolicy(state) && allowsOnlyRecall(review);
+  return isBundledMemoryPolicy(state, review);
 }
 
-function isBundledMemoryPolicy(state: ToolPolicy): boolean {
+function isBundledMemoryPolicy(state: ToolPolicy, review: Review): boolean {
   if (state.serverId !== 'memory' || state.connectionId !== 'server' ||
       state.accountMode !== 'none' || state.catalogue === null) {
     return false;
   }
-  const declarations = state.catalogue.tools;
-  if (!declarations || declarations.length !== 1) {
-    return false;
+  // Keep old installation events replayable beside the current four-tool catalogue.
+  const catalogues = [memoryRecallCatalogue(), personalMemoryCatalogue()];
+  const declarations = state.catalogue.tools ?? [];
+  for (const catalogue of catalogues) {
+    if (declarations.length !== catalogue.tools.length
+      || review.tools.length !== catalogue.tools.length
+      || state.catalogue.schemaDigest !== catalogue.schemaDigest) {
+      continue;
+    }
+    function matches(tool: typeof catalogue.tools[number], index: number) {
+      const declaration = declarations[index];
+      const choice = review.tools[index];
+      return declaration !== undefined && toolReviewDigest(declaration) === toolReviewDigest(tool)
+        && choice?.name === tool.name && choice.mode === 'allow';
+    }
+    if (catalogue.tools.every(matches)) {
+      return true;
+    }
   }
-  const declaration = declarations[0];
-  if (!declaration) {
-    return false;
-  }
-  const catalogue = memoryRecallCatalogue();
-  return state.catalogue.schemaDigest === catalogue.schemaDigest &&
-    toolReviewDigest(declaration) === toolReviewDigest(catalogue.tools[0]!);
-}
-
-function allowsOnlyRecall(review: Review): boolean {
-  const choice = review.tools[0];
-  return review.tools.length === 1 && choice?.name === 'recall' && choice.mode === 'allow';
+  return false;
 }

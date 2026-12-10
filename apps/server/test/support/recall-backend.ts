@@ -1,3 +1,4 @@
+import { personalMemoryClient } from './personal-memory-client.ts';
 import { once } from 'node:events';
 import { personalMemoryKeysFixture } from './personal-memory-keys.ts';
 import { privateToolOffer } from './private-catalogue.ts';
@@ -24,7 +25,7 @@ export const scopeId = memoryScopeId('test', 'person', 'alice');
 export const factText = 'My favourite walking destination is the winter garden.';
 export const threadId = 'returned-native-1';
 
-export async function recallBackend(remember = false) {
+export async function recallBackend(remember = false, personal = false, seedFact = true) {
   const setup = await fixture(2000, 20000, false, 'gpt-6-luna', false, 'manual',
     'sales', 'restricted');
   async function closeServices() {
@@ -39,16 +40,19 @@ export async function recallBackend(remember = false) {
   const projection = memoryProjection(projectionOptions);
   await setup.runner.initialise(projection);
   await governRecall(setup, remember);
-  async function write(memoryId: string, text = factText, pinned = false) {
-    const identity = { silo: 'test', scopeId, scopeKind: 'person' as const,
-      ownerId: 'alice', memoryId, revision: 1 };
+  async function write(memoryId: string, text = factText, pinned = false, ownerId = 'alice') {
+    const factScopeId = memoryScopeId('test', 'person', ownerId);
+    const identity = { silo: 'test', scopeId: factScopeId, scopeKind: 'person' as const,
+      ownerId, memoryId, revision: 1 };
     keys.provision(identity);
-    const data = { schemaVersion: 1, scopeId, scopeKind: 'person', ownerId: 'alice',
+    const data = { schemaVersion: 1, scopeId: factScopeId, scopeKind: 'person', ownerId,
       memoryId, revision: 1, kind: 'fact', pinned,
       expiresAt: null, sources: [], dependsOn: [], ...keys.encrypt(identity, text) };
-    await setup.append(`scope-${scopeId}`, 'memory.written', data);
+    await setup.append(`scope-${factScopeId}`, 'memory.written', data);
   }
-  await write('garden');
+  if (seedFact) {
+    await write('garden');
+  }
   await setup.runner.run(projection);
   function memberId() {
     return Promise.resolve('alice');
@@ -57,7 +61,7 @@ export async function recallBackend(remember = false) {
     binding: setup.binding, feed: { memberId }, identity: setup.identity,
     dispatchGeneration: 'memory-instance', keyDirectory };
   const backend = await startBackend(setup, memory);
-  const computer = await startComputer(setup, memory, remember);
+  const computer = await startComputer(setup, memory, remember, personal);
   async function admit(conversationId = 'chat', nativeThread = threadId) {
     return prepareChat(setup, memory, computer, conversationId, nativeThread);
   }
@@ -91,14 +95,17 @@ async function startBackend(setup: Setup, memory: MemoryOptions) {
 function observeDeliveries(setup: Setup) {
   const deliveries: Awaited<ReturnType<typeof readChatFacts>>[] = [];
   const requests: Record<string, unknown>[] = [];
-  const wire = { paths: [] as string[], results: 0 };
+  const wire = { paths: [] as string[], statuses: [] as number[], results: 0, executing: false };
   function observeRequest(request: import('fastify').FastifyRequest,
     _reply: import('fastify').FastifyReply, done: () => void) {
     wire.paths.push(request.url);
+    wire.executing = request.url === '/mcp/memory/server';
     done();
   }
   async function observeReply(request: import('fastify').FastifyRequest,
     reply: import('fastify').FastifyReply, payload: unknown) {
+    wire.executing = false;
+    wire.statuses.push(reply.statusCode);
     if (request.url.endsWith('/prepare') || reply.statusCode !== 200) {
       return payload;
     }
@@ -119,14 +126,15 @@ function observeDeliveries(setup: Setup) {
   return { deliveries, requests, wire, observeReply, observeRequest };
 }
 
-async function startComputer(setup: Setup, memory: MemoryOptions, remember: boolean) {
+async function startComputer(setup: Setup, memory: MemoryOptions, remember: boolean, personal: boolean) {
   const computer = await bridgeFixture(false);
   onTestFinished(computer.close);
   computer.socket.terminate();
   await once(computer.socket, 'close');
   const gateway = `http://127.0.0.1:${setup.options.port}`;
   const runtime = await recallProxy(gateway, grantCredential);
-  const native = await preflightFixture(gateway, runtime, remember);
+  const isolated = await preflightFixture(gateway, runtime, remember);
+  const native = personal ? personalMemoryClient(isolated, runtime) : isolated;
   onTestFinished(native.close);
   computer.driver.privateSession = native.openCurrent;
   Object.assign(computer.driver, native.driver);
@@ -144,11 +152,11 @@ async function startComputer(setup: Setup, memory: MemoryOptions, remember: bool
   computer.driver.grant = grant;
   const deployment = await initialQualificationFixture();
   expect(deployment.result.result).toBe('PASS');
-  const options = { ...memory };
+  const options = { ...memory, catalogue: { rows: memoryCatalogueRows } };
   const connection = { url: computer.socket.url, computerId: 'computer',
     assistantId: 'assistant', bearer: computerPass };
   const link = await connectBridge(options, connection, setup.tokens);
-  installPrivateNativeOffer(link, remember);
+  if (!personal) installPrivateNativeOffer(link, remember);
   async function closeBridge() {
     link.socket.terminate();
     await link.settled();
@@ -156,7 +164,13 @@ async function startComputer(setup: Setup, memory: MemoryOptions, remember: bool
     setup.gatewayChild()?.kill('SIGKILL');
   }
   onTestFinished(closeBridge);
-  return { native, link, grant, deployment };
+  function finish() {
+    const turn = { id: 'native-personal-turn', status: 'completed' };
+    const params = { threadId, turn };
+    const notification = { method: 'turn/completed', params };
+    computer.channel.notification(notification);
+  }
+  return { native, link, grant, deployment, finish };
 }
 
 const bridgeFrameSchema = z.record(z.string(), z.unknown());
@@ -209,13 +223,16 @@ function isTurnStart(method: string) {
 async function prepareChat(setup: Setup, memory: MemoryOptions,
   computer: Awaited<ReturnType<typeof startComputer>>, conversationId: string, threadId: string) {
   const { native, link } = computer;
-  const options = { ...memory };
+  const options = { ...memory, catalogue: { rows: memoryCatalogueRows } };
   const conversation = { conversationId, assistantId: 'assistant', createdBy: 'alice',
     mode: 'agent_session' as const, createdAt: new Date().toISOString(),
     assistantKind: 'personal' as const };
   const created = { conversationId, assistantId: 'assistant', createdBy: 'alice',
     mode: 'agent_session' };
-  await setup.append(`conversation-${conversationId}`, 'conversation.created', created);
+  const existing = await readChatFacts(setup.nats.store, 'test', conversationId, 'new-turn');
+  if (!existing.created) {
+    await setup.append(`conversation-${conversationId}`, 'conversation.created', created);
+  }
 
   const message = { conversationId, authorId: 'alice', authorKind: 'human',
     contentType: 'text', ...({ utterance: 'Recall my destination' }) };
@@ -300,4 +317,12 @@ async function governRecall(setup: Setup, remember: boolean) {
       await setup.auth.handler.handle(event, setup.db);
     }
   }
+}
+
+function memoryCatalogueRows() {
+  const row = { serverId: 'memory', name: 'Memory',
+    source: { kind: 'remote_url' as const, label: 'Built in', detail: 'Memory' },
+    version: '1', accountModel: 'None', toolsAllowed: 4, toolsTotal: 4,
+    status: { kind: 'ready' as const, label: 'Ready', detail: 'Ready' } };
+  return Promise.resolve([row]);
 }

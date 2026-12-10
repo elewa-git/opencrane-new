@@ -34,7 +34,7 @@ flowchart LR
 - Keep chat messages, activity, files and each person's private list choices.
   Keep checks used to share files out of the message list, including rows saved by older workers.
 - Keep tool reviews, publication records and provider choices separate from permission to act.
-  Accept installation review only for the built-in Memory recall definition.
+  Accept installation review only for the exact built-in Memory tool definitions.
 - Keep spending records as integer euro cents.
 - Build a safe organisation history without copying private text or credentials.
 - Project readable conversations and keep memory keys separate from searchable text.

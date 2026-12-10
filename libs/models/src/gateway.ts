@@ -15,6 +15,7 @@ import { envelope, history, type BudgetActor } from './actor.ts';
 
 // These responses can arrive after an upstream request has already run.
 const MAYBE_DISPATCHED = new Set([408, 504]);
+const historyPreparationWait = { http: { requestTimeout: '15s' } };
 // Every other header, including authorization and x-turn-token, is deliberately dropped.
 const MCP_UPSTREAM_HEADERS = [
   '"content-type":"application/json"',
@@ -53,7 +54,7 @@ export function mcpRoute(route: McpRoute, decisionUrl: string, issuer: string) {
   let preparationWait: { http: { requestTimeout: string } } | undefined;
   if (route.serverId === 'memory' && route.connectionId === 'server') {
     // Allow time to load recall data before its separate two-second access check.
-    preparationWait = { http: { requestTimeout: '15s' } };
+    preparationWait = historyPreparationWait;
   }
   const responseHeaders = ['x-request-id'];
   const upstreamHeaders = [...MCP_UPSTREAM_HEADERS];
@@ -101,6 +102,8 @@ export function gatewayConfig(
     modelHeaders.push('"authorization":"Bearer " + extauthz.providerCredential');
   }
   const backendAuth = managedCalls ? {} : { backendAuth: { key: { file: keyFile } } };
+  // Let history load before its separate two-second access check starts.
+  const modelPreparation = managedCalls ? { policies: historyPreparationWait } : {};
   function configuredMcpRoute(route: McpRoute) {
     return mcpRoute(route, decisionUrl, issuer);
   }
@@ -124,7 +127,8 @@ export function gatewayConfig(
       policies: {
           jwtAuth: { mode: 'strict', preserveToken: true, issuer, audiences: ['agentgateway'],
           location: { header: { name: 'authorization', prefix: 'Bearer ' } }, jwks: { url: `${decisionUrl}/jwks.json` } },
-        extAuthz: { host: decision.host, includeRequestHeaders: ['authorization', 'x-turn-token', 'session-id'],
+        extAuthz: { host: decision.host, ...modelPreparation,
+          includeRequestHeaders: ['authorization', 'x-turn-token', 'session-id'],
           includeRequestBody: { maxRequestBytes: 1_048_576, allowPartialMessage: false },
           protocol: { http: { path: JSON.stringify(decisionPath),
             includeResponseHeaders: ['x-reservation-id', 'x-request-id'],

@@ -18,6 +18,7 @@ export function modelRuntimeSettings(models: PackageModels | undefined) {
     MODEL_DECISION_PORT: '43001',
     MODEL_READINESS_PORT: '43002',
     MODEL_GATEWAY_CONTROL_PORT: '43004',
+    MEMORY_MCP_UPSTREAM: '127.0.0.1:8080',
   };
   if (models?.qualification) {
     settings['MODEL_UPSTREAM'] = qualificationUpstream;

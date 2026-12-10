@@ -1,3 +1,4 @@
+import { chmodSync } from 'node:fs';
 import * as crypto from 'node:crypto';
 import { readdirSync } from 'node:fs';
 import { setTimeout as delay } from 'node:timers/promises';
@@ -10,7 +11,7 @@ import Fastify from 'fastify';
 import { encodeSession } from '@opencrane/auth';
 import { registerMemoryCommands } from '../src/memory/commands-routes.ts';
 import { testAuthConfig } from './support/test-auth-config.ts';
-import { memoryClock } from './support/memory-clock.ts';
+import { memoryClock, startMemoryFixture } from './support/memory-clock.ts';
 import { z } from 'zod';
 import { Client } from 'pg';
 import { computers, groups, memoryScopeId, type Db } from '@opencrane/projections';
@@ -57,14 +58,8 @@ async function forgetFixture(missFirstDispatch = false) {
   const test = await recallBackend(true);
   await test.write('unloaded', 'A separate fact.');
   await test.setup.runner.run(test.projection);
-  // Keep fixture turn delivery within its access deadline on a busy host.
-  const clock = memoryClock();
-  let dispatch: Awaited<ReturnType<typeof test.start>>;
-  try {
-    dispatch = await test.start(missFirstDispatch);
-  } finally {
-    clock.restore();
-  }
+  const start = test.start.bind(undefined, missFirstDispatch);
+  const dispatch = await startMemoryFixture(start);
   const query = { scopeId, query: 'garden' };
   const response = await test.native.recall(threadId, query);
   const parsed = responseSchema.parse(response);
@@ -183,7 +178,7 @@ async function forgetsLoadedTarget() {
   expect(stale).not.toHaveProperty('result.structuredContent');
   await test.setup.runner.run(test.projection);
   const other = await test.admit('other-chat', 'returned-native-2');
-  await other.start();
+  await startMemoryFixture(other.start);
   const freshQuery = { scopeId, query: 'garden' };
   const found = await test.native.recall('returned-native-2', freshQuery);
   const empty = { result: { structuredContent: { facts: [] } } };
@@ -474,7 +469,7 @@ it('isolates authenticated recovery from human and other agent command id collis
   isolatesRecoveryPrincipals, 120_000);
 
 const refusals = ['revision', 'proof', 'unloaded', 'scope',
-  'review', 'ask', 'block', 'qualification', 'caller', 'generation', 'thread',
+  'review', 'ask', 'block', 'key readiness', 'caller', 'generation', 'thread',
   'forged-caller', 'forged-thread'] as const;
 async function refusesForget(reason: typeof refusals[number]) {
   const test = await forgetFixture();
@@ -491,8 +486,8 @@ async function refusesForget(reason: typeof refusals[number]) {
   if (reason === 'scope') {
     args.scopeId = memoryScopeId('test', 'person', 'bob');
   }
-  if (reason === 'qualification') {
-    test.deployment.remove();
+  if (reason === 'key readiness') {
+    chmodSync(test.memory.keyDirectory, 0o755);
   }
   if (reason === 'caller') {
     test.native.callers.remove(test.turnId);
@@ -519,7 +514,7 @@ async function refusesForget(reason: typeof refusals[number]) {
   if (reason === 'thread') {
     thread = 'returned-native-2';
     const other = await test.admit('other-chat', thread);
-    await other.start();
+    await startMemoryFixture(other.start);
   }
   const identity: { caller?: string; threadId?: string } = {};
   if (reason === 'forged-caller') {
@@ -533,7 +528,7 @@ async function refusesForget(reason: typeof refusals[number]) {
 }
 it.each(refusals)('refuses native Forget for %s', refusesForget, 120_000);
 
-type Withdrawal = 'stop' | 'closure' | 'replacement' | 'removal' | 'qualification' | 'unrelated';
+type Withdrawal = 'stop' | 'closure' | 'replacement' | 'removal' | 'key readiness' | 'unrelated';
 async function saveWithdrawal(test: Backend, change: Withdrawal) {
   if (change === 'stop' || change === 'unrelated') {
     const turnId = change === 'stop' ? test.turnId : 'another-turn';
@@ -553,8 +548,8 @@ async function saveWithdrawal(test: Backend, change: Withdrawal) {
     const data = { memberId: 'alice', removedBy: 'alice' };
     await test.setup.append('member-alice', 'member.removed', data);
   }
-  if (change === 'qualification') {
-    test.deployment.remove();
+  if (change === 'key readiness') {
+    chmodSync(test.memory.keyDirectory, 0o755);
   }
   // Keep local withdrawal delayed so the saved change must refuse the write.
   expect(test.native.callers.permits(test.turnId, test.turnId, threadId)).toBe(true);
@@ -574,7 +569,7 @@ async function checkWithdrawal(test: Backend, change: Withdrawal, response: unkn
   }
 }
 
-const withdrawals = ['stop', 'closure', 'replacement', 'removal', 'qualification', 'unrelated'] as const;
+const withdrawals = ['stop', 'closure', 'replacement', 'removal', 'key readiness', 'unrelated'] as const;
 async function withdrawsDuringLock(change: Withdrawal) {
   const test = await forgetFixture();
   // Keep lock waiting from spending the deadline before the saved change is checked.
@@ -694,9 +689,9 @@ async function withdrawsAfterSave(change: typeof releaseChanges[number]) {
 it.each(releaseChanges)('checks %s before releasing a saved Forget receipt',
   withdrawsAfterSave, 120_000);
 
-async function qualificationDuringConfirmation(withdraw: boolean) {
+async function keyReadinessDuringConfirmation(withdraw: boolean) {
   const test = await forgetFixture();
-  // Keep the race about qualification rather than elapsed time on the shared host.
+  // Keep the race about key readiness rather than elapsed time on the shared host.
   memoryClock();
   const store = test.setup.nats.store;
   const append = store.append.bind(store);
@@ -732,7 +727,7 @@ async function qualificationDuringConfirmation(withdraw: boolean) {
     await Promise.race([reading.promise, pending.then(endedBeforeRead)]);
     expect(await tombstones(test)).toHaveLength(1);
     if (withdraw) {
-      test.deployment.remove();
+      chmodSync(test.memory.keyDirectory, 0o755);
     }
     release.resolve();
     const response = await pending;
@@ -752,8 +747,8 @@ async function qualificationDuringConfirmation(withdraw: boolean) {
     await pending;
   }
 }
-it.each([false, true])('checks qualification withdrawn during post-save access reads: %s',
-  qualificationDuringConfirmation, 120_000);
+it.each([false, true])('checks key readiness withdrawn during post-save access reads: %s',
+  keyReadinessDuringConfirmation, 120_000);
 
 async function releasesOnlyCurrentOutput(forgotten: boolean) {
   const test = await forgetFixture();

@@ -1,3 +1,4 @@
+import type { z } from 'zod';
 import { catalogueDigest } from './mcp-catalogue.ts';
 import { losslessJson } from './lossless-json.ts';
 import type { EventEnvelope } from './envelope.ts';
@@ -9,15 +10,20 @@ export const memoryRecallTool = {
     limit: { type: 'integer', minimum: 1, maximum: 20 } }, required: ['scopeId'],
   additionalProperties: false },
 };
+export const memoryServerInfo = { name: 'OpenCrane memory', version: '1' };
 export const memoryPolicyLocator = 'http://server:3000/mcp/memory/server';
 
-export function memoryRecallCatalogue() {
+function recallDeclaration() {
   const definition = losslessJson(JSON.stringify(memoryRecallTool));
   const tool = { name: memoryRecallTool.name, revision: definition.digest,
     definition: definition.canonical, reviewed: false, costCents: 0,
     review: { action: 'Read personal Memory', consequence: 'Load saved facts for this member',
       targetArgument: 'scopeId', fields: ['scopeId'], stepUp: false } };
-  const tools = [tool];
+  return tool;
+}
+
+export function memoryRecallCatalogue() {
+  const tools = [recallDeclaration()];
   const checkedAt = new Date().toISOString();
   const expiresAt = new Date(Date.parse(checkedAt) + 300_000).toISOString();
   return { serverId: 'memory', connectionId: 'server', accountMode: 'none' as const,
@@ -27,4 +33,111 @@ export function memoryRecallCatalogue() {
 export function isMemoryPolicyInstallation(event: EventEnvelope): boolean {
   return event.subject === 'mcp-memory' && event.source === 'opencrane-installation' &&
     event.principal?.kind === 'system' && event.principal.id === 'personal-memory-policy';
+}
+
+const identifier = { type: 'string' as const, pattern: '^[A-Za-z0-9_-]{1,200}$' };
+const scope = { type: 'string' as const, pattern: '^[a-f0-9]{64}$' };
+export const rememberTool = {
+  name: 'remember',
+  description: 'Save a personal fact with every loaded reference. Text grants no rights.',
+  inputSchema: {
+    type: 'object', additionalProperties: false,
+    required: ['scopeId', 'commandId', 'text', 'kind', 'pinned', 'expiresAt',
+      'sources', 'dependsOn', 'recallProof'],
+    properties: {
+      scopeId: scope, commandId: identifier, text: { type: 'string', minLength: 1 },
+      kind: { type: 'string', enum: ['fact', 'preference'] }, pinned: { type: 'boolean' },
+      expiresAt: { anyOf: [{ type: 'string', format: 'date-time' }, { type: 'null' }] },
+      sources: { type: 'array', maxItems: 8, items: { anyOf: [
+        { type: 'object', additionalProperties: false,
+          properties: { conversationId: identifier, messageId: identifier },
+          required: ['conversationId', 'messageId'] },
+        { type: 'object', additionalProperties: false,
+          properties: { memberId: identifier, commandId: identifier },
+          required: ['memberId', 'commandId'] },
+      ] } },
+      dependsOn: { type: 'array', maxItems: 32, items: {
+        type: 'object', additionalProperties: false,
+        properties: { scopeId: scope, memoryId: identifier,
+          revision: { type: 'integer', minimum: 1 } },
+        required: ['scopeId', 'memoryId', 'revision'],
+      } },
+      recallProof: { type: 'string', minLength: 1, maxLength: 10000 },
+    },
+  } satisfies z.core.JSONSchema.JSONSchema,
+};
+const memoryFields = rememberTool.inputSchema.properties;
+export const correctTool = {
+  name: 'correct',
+  description: 'Replace a personal fact at its target revision with every other loaded reference. '
+    + 'Text grants no rights.',
+  inputSchema: {
+    type: 'object', additionalProperties: false,
+    required: ['scopeId', 'commandId', 'text', 'kind', 'pinned', 'expiresAt',
+      'memoryId', 'expectedRevision', 'dependsOn', 'recallProof'],
+    properties: {
+      scopeId: scope, commandId: identifier, memoryId: identifier,
+      expectedRevision: { type: 'integer', minimum: 1 },
+      text: memoryFields.text, kind: memoryFields.kind, pinned: memoryFields.pinned,
+      expiresAt: memoryFields.expiresAt, dependsOn: memoryFields.dependsOn,
+      recallProof: memoryFields.recallProof,
+    },
+  } satisfies z.core.JSONSchema.JSONSchema,
+};
+export const forgetTool = {
+  name: 'forget',
+  description: 'Forget a personal fact at its target revision. Text grants no rights.',
+  inputSchema: {
+    type: 'object', additionalProperties: false,
+    required: ['scopeId', 'commandId', 'memoryId', 'expectedRevision', 'recallProof'],
+    properties: {
+      scopeId: scope, commandId: identifier, memoryId: identifier,
+      expectedRevision: { type: 'integer', minimum: 1 },
+      recallProof: memoryFields.recallProof,
+    },
+  } satisfies z.core.JSONSchema.JSONSchema,
+};
+
+export const personalMemoryTools = [memoryRecallTool, rememberTool, correctTool, forgetTool];
+
+export function personalMemoryCatalogue() {
+  const tools = personalMemoryTools.map(personalToolDeclaration);
+  const checkedAt = new Date().toISOString();
+  const expiresAt = new Date(Date.parse(checkedAt) + 300_000).toISOString();
+  return { serverId: 'memory', connectionId: 'server', accountMode: 'none' as const,
+    serverInfo: memoryServerInfo,
+    toolCount: tools.length, schemaDigest: catalogueDigest(tools), tools, checkedAt, expiresAt };
+}
+
+function personalToolDeclaration(tool: typeof personalMemoryTools[number]) {
+  if (tool.name === 'recall') {
+    return recallDeclaration();
+  }
+  const definition = losslessJson(JSON.stringify(tool));
+  return { name: tool.name, revision: definition.digest, definition: definition.canonical,
+    reviewed: false, costCents: 0,
+    review: { action: 'Change personal Memory', consequence: 'Save the member’s requested change',
+      targetArgument: 'scopeId', fields: ['scopeId'], stepUp: false } };
+}
+
+// Allow preparation to cover the fresh-stack 3,194 ms median and 6,084 ms maximum.
+// Keep history loading outside the write check and retain the existing ten-second bound.
+export const rememberPreparationMs = 10_000;
+
+// Cover the measured 705 ms admission, 1,173 ms save and final reference/turn checks.
+// Keep one five-second write window; never renew it after waiting or saving.
+export const rememberWriteCheckMs = 5_000;
+
+// Allow connection setup as well as the measured 99–100 ms database lock acquisition.
+// Bound the wait within the original write window and recheck access after acquisition.
+export const rememberLockWaitMs = 1_000;
+
+export function memoryContextLifetimeMs(operation: unknown, preparing: unknown = false) {
+  if (operation !== 'remember') {
+    return 2_000;
+  }
+  if (preparing === true) {
+    return rememberPreparationMs;
+  }
+  return rememberWriteCheckMs;
 }

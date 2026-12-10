@@ -18,7 +18,15 @@ without that id use the current personal choice.
 The authority, paying-group, ordinary decision, credential-release and credential-send
 checks use `store.clock` for their two-second access limits. The budget actor uses the
 same clock for serial admission and the fallback access deadline. These checks retain
-all existing lengths. Other models timing remains on the real clock until its separate
+their existing two-second write limits. An `InitialMemoryReadStart` value selects the
+five-second limit only for initial Memory reads. Those reads retain the caller's earlier
+deadline and every saved-position check. The initial server operation remains limited to
+ten seconds. Signed Memory tool passes and event appends stay limited to two seconds.
+The slow-store regression charges all position reads at 150 ms, including global and
+turn positions, and measures an 8,250 ms release. The older two-second read check refuses
+that valid release after 3,150 ms. The separate expiry tests cover the five-second read
+limit, ordinary two-second checks and earlier caller deadlines.
+Other models timing remains on the real clock until its separate
 migration. Tests that combine both paths start their manual clock near the real monotonic time.
 The actor queue fixture starts on a whole millisecond so its exact sleep assertion
 does not depend on floating-point subtraction.
@@ -41,17 +49,18 @@ replay never calls this handler.
 
 `seed-model-grants` also handles `onboarding.completed`. It uses the existing
 conditional grant writer to save `mcp_server/memory` and the member’s personal
-`memory_read` grants for that member and their own personal assistant. It checks
+`memory_read` and `memory_write` grants for that member and their own personal assistant. It checks
 saved membership and onboarding completion. A personal assistant created later
 gets its grants only after the same checks. Existing grants and revocations win.
 Permission replay consumes the saved grants and creates no new ones.
 
 `installMemoryPolicy` saves registration, discovery, review and publication for
-the bundled recall definition. Installation grants nobody access by itself.
-Only this exact definition and review details accept the installation system
-principal. The catalogue watcher renews its five-minute checks from the bundled
-definition, without a network request. Installation can resume after interruption
-and keeps later Block and unpublish choices.
+the bundled Recall, Remember, Correct and Forget definitions. Installation grants
+nobody access by itself. Only these exact definitions and review details accept
+the installation system principal. Older Recall-only events remain replayable.
+Installation upgrades untouched Recall-only defaults once. It can resume after
+interruption and keeps later Block and unpublish choices. The catalogue watcher
+renews its five-minute checks from the bundled definitions without a network request.
 
 ## Original Ask call status
 
@@ -752,8 +761,10 @@ Ordinary MCP decisions keep the original two-second deadline from request start.
 They read the indexed conversation records before taking the access snapshot, then
 check only later activity and the small access streams. They do not restart the clock
 after history. The gateway keeps its original two-second authorisation timeout.
-Managed-model and memory preparation retain main's separate deadlines, including
-the fifteen-second memory gateway wait.
+Managed-model and Memory preparation keep their separate deadlines. Their gateway
+transport allows fifteen seconds for the existing ten-second history preparation
+and the later two-second access check. This transport wait does not extend access
+or the lifetime of a signed Memory pass. Legacy model calls keep their earlier wait.
 
 `test/decision-fence.test.ts` keeps its refusal and money assertions unchanged.
 It checks history plus access exceeding two seconds, and a late decision after the
@@ -1007,8 +1018,10 @@ read current policy. The slow-read regression keeps the original two-second life
 The turn pass may carry `sharingClass: shared_only` only when the server saved that
 class on the matching `computer.turn_started`. The pass keeps this separate from
 `executionMode`. Model calls use the sender and the child assistant's recorded payer.
-MCP and memory routes share one refusal check using `sessionConfiguration` derived
-from the checked signed class. They refuse before issuing a permit or memory pass.
+MCP and memory routes apply one refusal check after verifying the current turn and
+before preparing personal credentials or Memory history. The check uses
+`sessionConfiguration` derived from the checked signed class. It also refuses
+preparation passes, as well as final Memory passes and MCP permits.
 `decision-context.ts` checks the shared assistant payer using the configuration
 from saved assistant and conversation facts. It also requires the saved start payer
 to match. It reuses the bounded authority reader for assistant facts.
@@ -2210,8 +2223,9 @@ Only small assistant, member, team and grant streams supply these access checks.
 Discovery and listing need the recorded MCP grants and current live audience, but
 do not read facts or require a personal memory grant. Recall checks the selected
 scope's operation grants separately at both gateway and backend admission.
-Remember remains unadvertised and refused, including private calls with plausible
-shared source references. Native turns still receive no memory tools.
+Ordinary personal assistant threads receive the reviewed Recall, Remember, Correct
+and Forget tools. Isolated native descendant callers remain disabled. Shared source
+references do not grant access to personal writes.
 
 The earlier recall-only work was built before the personal command path merged.
 Personal remember now uses that path, as described below. Server-recorded shared-only
@@ -2334,8 +2348,9 @@ The signed capability can name `remember`. Its scope stays the requester's perso
 Group and assistant-notes writes return `agent_person_scope_only` even when grants and
 shared recalled references are valid. Both requester and assistant need recorded `memory_write` grants and current OpenFGA rights;
 a read grant cannot supply write permission. Ask and Block policies refuse the write.
-Discovery omits remember until trusted records cover every loaded fact reference. Recall-only
-installations keep working without a remember policy.
+Public discovery lists Recall alone. Personal chat offers can include the four reviewed
+Memory tools. Each write still requires evidence for every loaded fact reference. Older
+Recall-only installations keep working without a Remember policy.
 
 `memoryRights` returns a final check that reads saved grants, current permissions and tool
 policy again. It reuses the conversation history already read. The server calls it before
@@ -3543,7 +3558,8 @@ They assert no upstream send, no held money and no new send admission. The later
 check runs after its separate budget permission already exists. Tests also cover a
 backwards scope position, incomplete history, expiry advancing during confirmation,
 and repeated unrelated changes reaching the original deadline.
-Native memory admission remains disabled.
+The older isolated-thread helper keeps its deployment checks. Personal chats use the
+ordinary member-owned thread and the existing loaded-fact checks.
 
 The server also uses `prepareLoadedMemory` at turn-pass renewal, before signing and
 before returning the token. Both confirmations retain one authority snapshot and
@@ -5346,8 +5362,17 @@ MCP and memory `currentAuthority` calls, scope selection and recorded-grant chec
 in one snapshot. The reader retains only rows
 at the original position and keeps the original deadline. Every authority call still
 checks receipts, live permissions, turn activity and changed access positions. No reader
-is shared between checks, commands or turns. This avoids repeated membership, assistant
-and ownership reads inside initial memory preparation and loading.
+is shared between separate checks, commands or turns. Remember reuses its reader
+through its confirmations because they keep the same original access check. Correct
+and Forget keep their separate history reads at each confirmation. Live
+permission checks, watched positions and the original deadline still run each time.
+This avoids repeating grant history reads while a signed write is waiting to save.
+Remember also reuses its checked tool policy during that original access check.
+Every confirmation still checks catalogue expiry and later saved policy changes.
+The cache belongs to one `memoryRights` call; another command reads policy again.
+Remember uses the shared ten-second preparation and five-second write limits from
+`@opencrane/events/memory-recall`. Its gateway, signed pass, backend and final checks
+keep the earlier deadline. Other writes retain their two-second limit.
 
 ## Unconfirmed routine delivery Stop
 

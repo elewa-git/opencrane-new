@@ -26,7 +26,7 @@ flowchart LR
   computer["apps/computer<br/>assistant computers"] -.-> models
   models <-->|AI, tool and web checks and refusals| gateway["agentgateway<br/>AI gateway"]
   models -.->|checks personal sign-in and passes| auth["libs/auth and libs/authz<br/>passes and permissions"]
-  models -.->|saves provider choices, tool rules and personal Memory grants| store["libs/event-store<br/>saved event log"]
+  models -.->|reads Memory grants and saves access choices| store["libs/event-store<br/>saved event log"]
   models -.->|reads spending and decision records| projections["libs/projections<br/>read tables"]
 ```
 
@@ -46,9 +46,12 @@ flowchart LR
 - Check tool rules, approvals and the current reviewed tool list before sending a call.
 - Check selected personal accounts and record credential releases before tool calls.
 - Check access to saved memory and refuse calls that rely on facts no longer usable.
+- Check the member’s Recall, Remember, Correct and Forget calls in personal chats.
+  Remember reuses the policy checked for that call while still checking current
+  permissions, changed tool rules and expiry.
 - Prepare gateway settings while unchanged tool checks run, and check that the running
   gateway has accepted them.
-- Record ownership, model grants and personal Memory grants, and provide safe account records.
+- Record ownership, model grants and personal Memory read and write grants, and provide safe account records.
   Ownership setup rereads the owners if another event arrives before the first
   ownership record is saved. This covers both development startup and token claims.
 - Check private image scan results and support cleanup of stored credentials.
@@ -58,7 +61,6 @@ Not built yet:
 - Run automatic routines or native child tasks.
 - Use company accounts in live tool calls or refresh and reconnect personal accounts in the website.
 - Start hosted tool images or wake private tool instances.
-- Deliver private memory tools in live turns or let assistants correct or forget facts.
 - Stop running computers when a spending limit is exhausted.
 
 Members can ask for add-ons. Owners and admins can link a reviewed tool or
@@ -80,6 +82,7 @@ decline with a reason. These commands save events without granting tool access.
    A tool that needs approval saves a readable review and can use only its own approval, once.
    Changed access or a blocked tool prevents a new send.
    A successful check of the same tool catalogue keeps the current access decision valid.
+   Shared side chats cannot use a tool server or prepare personal Memory.
 5. **A person chooses a personal account.** Browser consent checks their signed-in session,
    provider state and signed account identity before saving a personal OAuth account.
    It keeps private error causes for the server to turn into safe failure categories.
@@ -87,9 +90,13 @@ decline with a reason. These commands save events without granting tool access.
    which assistants may use it. Each call checks access again before releasing its key;
    revoking the account prevents later releases.
 6. **An assistant uses saved memory.** Completing onboarding gives the member and their
-   own personal assistant permission to read that member’s Memory. Shared assistants,
+   own personal assistant permission to read and change that member’s Memory. Shared assistants,
    other members and admins receive none of that access. The library checks the facts loaded by each turn.
    A correction, expiry or loss of access prevents a later call using those facts.
+   Initial Memory reads allow busy services to finish every check. Saving a change
+   and using a signed tool pass keep their short limits.
+   Remember keeps the history it has already read. Each confirmation
+   still checks live permissions, later access changes and the original time limit.
 
 ## How to run or test it
 

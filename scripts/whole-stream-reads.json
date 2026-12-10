@@ -59,7 +59,6 @@
     "apps/server/src/memory/maintenance-preparation.ts": 2,
     "apps/server/src/memory/maintenance-root.ts": 1,
     "apps/server/src/memory/maintenance.ts": 1,
-    "apps/server/src/memory/mcp.ts": 1,
     "apps/server/src/memory/preparation.ts": 1,
     "apps/server/src/memory/recall-delivery.ts": 1,
     "apps/server/src/memory/routes.ts": 1,

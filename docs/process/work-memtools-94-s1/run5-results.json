@@ -1,0 +1,45 @@
+{
+  "result": "FAIL",
+  "source": "cf45fbb13985c585d5e671c4e1324a7fcbcaf3a0",
+  "stackId": 1,
+  "fresh": true,
+  "spendCents": 0,
+  "startup": {
+    "firstBrowserCheck": "FAIL: chat journey timeout",
+    "sameStackRetry": "FAIL: net::ERR_ABORTED; reply caret timeout",
+    "servicesHealthyAfter": true
+  },
+  "steps": [
+    {
+      "width": 1280,
+      "step": "welcome",
+      "result": "PASS"
+    },
+    {
+      "width": 1280,
+      "step": "save fact on Memory screen",
+      "result": "PASS",
+      "outcome": "saved"
+    },
+    {
+      "width": 1280,
+      "step": "Recall returns saved fact",
+      "result": "FAIL",
+      "refusal": {
+        "event": "memory.initial_refused",
+        "stage": "release",
+        "reason": "operation_timed_out"
+      }
+    },
+    {
+      "width": 1280,
+      "step": "Remember and Memory reload",
+      "result": "NOT RUN"
+    },
+    {
+      "width": 390,
+      "step": "welcome, Memory save, Recall, Remember and reload",
+      "result": "NOT RUN"
+    }
+  ]
+}

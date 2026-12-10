@@ -1,5 +1,11 @@
 # Projections
 
+## Memory installation reviews
+
+The bundled four-tool Memory catalogue accepts an installation review only for the
+exact definitions, review details and Allow choices. Older Recall-only installation
+events remain valid for replay. Other system principals cannot review tools.
+
 ## Personal tool choices
 
 `personalToolPermissions` stores `permission.tool_mode_set` in
@@ -54,8 +60,12 @@ its connection, including one that arrives late from the pool. Bounded acquisiti
 at most 100 ms per PostgreSQL lock wait, so the server notices a disconnected waiter.
 The full acquisition deadline does not restart between waits. The callback keeps its
 connection until its work stops; cancellation does not release an active callback's lock.
-Remember and Correct use 100 ms. Forget allows up to one second, bounded by its original
-two-second access check. Projection workers without options retain their existing wait.
+Agent Remember allows up to one second, bounded by its original five-second write check.
+Human Remember and Correct use 100 ms. Forget allows up to one second, bounded by its
+original two-second access check. Projection workers without options retain their existing wait.
+Acquisition sets the SQL timeout once when the wait and callback limits match.
+Memory command logs separate connection acquisition, SQL setup and the advisory-lock
+wait. They contain fixed stages and times, without command names or SQL values.
 The requested lock timeout stays set during the callback and is reset before the
 connection returns to the pool. The callback's `query` accepts a deadline and uses
 the same checked-out connection.
@@ -788,8 +798,9 @@ Rebuild uses the event time and needs no key or model call.
 
 Discovery always sets `reviewed: false`. Only `mcp.server_reviewed` can mark review.
 Tool reviews need a matching human principal. The installation system principal
-can review only the bundled `memory/server` recall definition, with its exact
-review details, no account and Allow mode. It cannot review another tool or server.
+can review only the bundled `memory/server` Memory definitions, with their exact
+review details, no account and Allow modes. Older Recall-only events remain readable.
+It cannot review an unrelated tool or server.
 Its choices must match saved definition and review digests. Replay applies Block immediately;
 widening a mode clears publication. Unchanged catalogue checks keep `policyRevision` stable.
 A review can change none to personal and name `identityTool`. The named tool must be
