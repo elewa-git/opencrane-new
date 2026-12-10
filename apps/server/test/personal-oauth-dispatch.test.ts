@@ -23,7 +23,7 @@ async function dispatchesRenewedAccountThroughGateway() {
   if (activation?.reason !== 'oauth_confirmed') {
     throw new Error('Missing OAuth account');
   }
-  // Advance only the account clock; keep catalogue, turn and gateway evidence live.
+  // Advance to account expiry while keeping the other evidence within its lifetime.
   const clock = vi.spyOn(Date, 'now');
   clock.mockReturnValue(activation.account.expiresAt + 100);
   onTestFinished(clock.mockRestore.bind(clock));
@@ -45,6 +45,8 @@ async function dispatchesRenewedAccountThroughGateway() {
   const refreshSettings = { ...settings, db: { lock: refuseRedundantLock } };
   const preparePersonalOAuth = personalOAuthRefresh(refreshSettings);
   runtime.dispatchOptions.credentialDispatch = { ...settings, preparePersonalOAuth };
+  const materialRead = vi.spyOn(settings.custody, 'readAccessMaterial');
+  onTestFinished(materialRead.mockRestore.bind(materialRead));
   const claims = { ...runtime.t, personalSelections: [{ serverId: oauth.setup.serverId,
     profileId: consent.profileId, selectionRevision: selection.sequence }] };
   const token = await runtime.sign(claims, 'decision-service');
@@ -70,6 +72,8 @@ async function dispatchesRenewedAccountThroughGateway() {
   expect(await result.json()).toMatchObject({ result: { isError: false,
     structuredContent: { quoteId: 'DEMO-001', actedAs: 'account-a' } } });
   expect(oauth.provider.refreshes()).toBe(1);
+  const replacement: unknown = expect.objectContaining({ generation: 2 });
+  expect(materialRead).toHaveBeenCalledWith(replacement, expect.anything(), 'oauth');
 }
 it('dispatches a renewed account without acquiring another renewal connection',
   dispatchesRenewedAccountThroughGateway, 120_000);

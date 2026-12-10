@@ -27,7 +27,7 @@ const { readEnv, authEnv } = await import('../config.ts');
 const settings = await readEnv('settings');
 const origin = settings['ORIGIN']!;
 const config = loadAuthConfig(await authEnv());
-const output = 'docs/process/work-oauth-50-s2/fix2';
+const output = 'docs/process/work-oauth-50-s2/fix3';
 await mkdir(output, { recursive: true });
 const providerSchema = z.object({ origin: z.url(), issuer: z.url(), clientId: z.string(),
   publicKey: z.string() });
@@ -388,6 +388,9 @@ try {
   await checkReplay();
   await writeFile(`${output}/results.json`, JSON.stringify({ verdict: 'PASS', steps }, null, 2));
   console.log('PASS personal OAuth refresh and reconnect at 1280px and 390px');
+} catch (error) {
+  await writeFile(`${output}/results.json`, JSON.stringify({ verdict: 'FAIL', steps }, null, 2));
+  throw error;
 } finally {
   await browser.close();
   await events.close();

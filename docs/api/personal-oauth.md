@@ -56,9 +56,10 @@ credential broker remain required for every tool call.
 
 Trusted turn preparation and tool-call authorisation call `personalOAuthRefresh` before
 starting their short access checks. It refreshes the selected personal OAuth account
-within sixty seconds of expiry, including after expiry. The existing profile lock covers
-the provider request, replacement save and removal of the earlier refresh token.
-Competing calls read the saved replacement after the first call releases the lock.
+within sixty seconds of expiry, including after expiry. Fresh accounts skip renewal
+locks. The existing profile lock protects the claim and replacement save. The provider
+request runs between these steps, with no database connection held. Competing calls
+read the saved attempt or replacement. Only the live claim can send to the provider.
 
 The existing start, claim and save commands record the refresh. Only the original live
 claim can send to the provider. Recovery can finish a saved private reply but cannot

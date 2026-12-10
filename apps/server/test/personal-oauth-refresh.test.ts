@@ -360,3 +360,26 @@ async function releasesDatabaseBeforeProviderCall() {
 }
 it('releases every database connection before waiting for the OAuth provider',
   releasesDatabaseBeforeProviderCall, 120_000);
+
+async function revocationDuringProviderReplyPreventsReplacement() {
+  async function revokeDuringReply() {
+    const command = { serverId: fixture.setup.serverId,
+      connectionId: original.data!.activation.connectionId, profileId: fixture.connection.profileId,
+      changeRef: randomUUID(), expectedSequence: original.sequence,
+      expectedGeneration: original.data!.activation.generation };
+    const result = await revokePersonalOAuth(fixture.options.store, fixture.options.binding,
+      'alice', command, fixture.setup.db);
+    expect(result.status).toBe('revoked');
+  }
+  const fixture = await connectedFixture(true, revokeDuringReply);
+  const original = await fixture.profile();
+  await expire(fixture);
+  await fixture.refresh('alice', fixture.setup.serverId);
+  expect(fixture.provider.refreshes()).toBe(1);
+  expect(await fixture.selection()).toMatchObject({ status: 'unavailable' });
+  const state = await fixture.profile();
+  expect(state.status).toBe('unavailable');
+  expect(state.data).toBeUndefined();
+}
+it('does not restore a profile revoked while the OAuth provider replies',
+  revocationDuringProviderReplyPreventsReplacement, 120_000);

@@ -7,7 +7,8 @@ import type { Binding } from '@opencrane/authz';
 import type { Db } from '@opencrane/projections';
 import type { connectionCustody } from './connection-custody.ts';
 import { foldConnection } from './bearer-connections.ts';
-import { foldConnectionSelection, requirePersonalConnectionAccess } from './connection-selection.ts';
+import { foldConnectionSelection, requirePersonalConnectionAccess }
+  from './connection-selection.ts';
 import { withConnectionStage } from './connection-stage-lock.ts';
 import { currentMembership } from './ownership.ts';
 import { startPersonalOAuthRefresh, claimPersonalOAuthRefresh } from './oauth-refresh.ts';
@@ -53,8 +54,14 @@ export function personalOAuthRefresh(options: PersonalOAuthRefreshOptions) {
       return;
     }
     const profile = { siloId: options.binding.silo, userId, serverId, profileId: choice.profileId };
+    const profileSubject = `connection-${userId}-${serverId}-${profile.profileId}`;
+    const profileRows = await readRecords(options, profileSubject);
+    // Leave fresh accounts out of renewal coordination; tool access is checked by the caller.
+    if (!dueActivation(foldConnection(profileRows))) {
+      return;
+    }
     async function renew(locked: Db) {
-      // Read and claim under the profile lock. Release its database session before transport.
+      // Read and claim under the profile lock. Release the session before calling the provider.
       await requirePersonalConnectionAccess(options.store, options.binding, userId, serverId);
       const currentRows = await readRecords(options, subject);
       const currentChoice = foldConnectionSelection(currentRows);
@@ -81,9 +88,8 @@ async function prepareProfile(options: PersonalOAuthRefreshOptions, userId: stri
   const subject = `connection-${userId}-${serverId}-${profileId}`;
   const rows = await readRecords(options, subject);
   const state = foldConnection(rows);
-  const activation = state.data?.activation;
-  if (activation?.reason !== 'oauth_confirmed' ||
-      !oauthRefreshDue(activation.account.expiresAt)) {
+  const activation = dueActivation(state);
+  if (!activation) {
     return;
   }
   const membership = await currentMembership(store, binding.silo, userId,
@@ -110,4 +116,13 @@ async function prepareProfile(options: PersonalOAuthRefreshOptions, userId: stri
   const claim = await claimPersonalOAuthRefresh(store, binding, session, custody, input,
     loadConfiguration, db);
   return { session, input, claim };
+}
+
+function dueActivation(state: ReturnType<typeof foldConnection>) {
+  const activation = state.data?.activation;
+  if (activation?.reason !== 'oauth_confirmed' ||
+      !oauthRefreshDue(activation.account.expiresAt)) {
+    return undefined;
+  }
+  return activation;
 }

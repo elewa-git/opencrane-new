@@ -45,21 +45,15 @@ export async function exchangePersonalOAuthRefresh(store: EventStore, binding: B
       throw new Error('OAuth refresh refused');
     }
     const profile = { ...input, siloId: binding.silo };
-    async function exchange() {
+    async function prepareExchange() {
       const prepared = await prepareRefresh(store, binding, session, input, loadConfiguration);
       const claimed = prepared.state.refreshClaim;
       if (!claimed) {
         throw new Error('OAuth refresh claim unavailable');
       }
       const claim = connectionOAuthExchangeClaimedDataSchema.parse(claimed.event.data);
-      const generation = refreshGeneration(prepared, binding.silo);
-      const activation = prepared.activation;
-      const identity = { reference: prepared.saved.secretRef.slice('secret:'.length),
-        uid: activation.uid, resourceVersion: activation.resourceVersion };
-      const refreshToken = await custody.readRefreshMaterial(generation, identity);
-      if (!refreshToken) {
-        throw new Error('OAuth refresh material unavailable');
-      }
+      const generation = refreshGenerationStage(prepared, binding.silo);
+      const refreshToken = await readRefreshToken(custody, prepared, generation);
       const operationId = connectionOperationId(binding.silo, prepared.subject,
         `${claimed.event.id}-result`);
       const resultStage = { ...generation, generation: 1, operationId, attemptId: operationId,
@@ -85,12 +79,13 @@ export async function exchangePersonalOAuthRefresh(store: EventStore, binding: B
       return { prepared, claimed, generation, resultStage, result, refreshToken,
         checkCurrent, sendRequired };
     }
-    const context = await withConnectionStage(db, profile, exchange);
+    const context = await withConnectionStage(db, profile, prepareExchange);
     const { prepared, claimed, generation, resultStage, refreshToken, checkCurrent } = context;
     let result = context.result;
     if (context.sendRequired) {
       const configuration = { tokenEndpoint: prepared.configuration.tokenEndpoint,
-        clientId: prepared.configuration.clientId, redirectUri: prepared.configuration.redirectUri };
+        clientId: prepared.configuration.clientId,
+        redirectUri: prepared.configuration.redirectUri };
       const send = oauthProviderTransport(configuration, network);
       const material = { refreshToken };
       // Wait without a database session. The saved claim permits only this provider send.
@@ -117,7 +112,19 @@ export async function exchangePersonalOAuthRefresh(store: EventStore, binding: B
   }
 }
 
-function refreshGeneration(prepared: Evidence['prepared'], siloId: string): ConnectionStage {
+async function readRefreshToken(custody: Custody, prepared: Evidence['prepared'],
+  generation: ConnectionStage) {
+  const { activation, saved } = prepared;
+  const identity = { reference: saved.secretRef.slice('secret:'.length),
+    uid: activation.uid, resourceVersion: activation.resourceVersion };
+  const refreshToken = await custody.readRefreshMaterial(generation, identity);
+  if (!refreshToken) {
+    throw new Error('OAuth refresh material unavailable');
+  }
+  return refreshToken;
+}
+
+function refreshGenerationStage(prepared: Evidence['prepared'], siloId: string): ConnectionStage {
   const { input, activation } = prepared;
   return { siloId, userId: input.userId, serverId: input.serverId,
     connectionId: input.connectionId, profileId: input.profileId, purpose: 'personal',

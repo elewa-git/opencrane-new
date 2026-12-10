@@ -8,6 +8,7 @@ It checks access, saves changes in the [event log](../../GLOSSARY.md#event-log-e
 and passes assistant work to the right computer.
 A separate program here checks AI calls against spending limits and tool rules.
 A failed personal tool renewal leaves other chat tools available.
+Renewal releases its database connection while the tool provider replies.
 
 ## Where it fits
 

@@ -54,16 +54,15 @@ async function keepsOtherChatWorkDuringPersonalCredentialWork() {
 it('keeps chat reads and another personal tool available while one profile holds its session',
   keepsOtherChatWorkDuringPersonalCredentialWork);
 
-async function serverReadsSurviveTwoPersonalRenewals() {
+async function serverSharesOrdinaryPoolForRenewal() {
   const storage = await databases();
   const address = await storage.postgres();
   function databaseFailed(error: Error) {
     throw error;
   }
   const modelDb = connectProjectionDb(address, databaseFailed);
-  const personalDb = connectProjectionDb(address, databaseFailed);
   async function cleanup() {
-    await Promise.all([modelDb.close(), personalDb.close()]);
+    await modelDb.close();
     await storage.close();
   }
   onTestFinished(cleanup);
@@ -74,7 +73,7 @@ async function serverReadsSurviveTwoPersonalRenewals() {
   function personalOAuthRefresh(options: { db: Db }) {
     coordination = options.db;
   }
-  const context = { chat: { store: {}, binding: {} }, modelDb, personalDb,
+  const context = { chat: { store: {}, binding: {} }, modelDb,
     connectionCustody: {}, oauthFile: '', oauthConfigurationFromFile, personalOAuthRefresh };
   function oauthConfigurationFromFile() {
     return undefined;
@@ -86,4 +85,4 @@ async function serverReadsSurviveTwoPersonalRenewals() {
   expect(coordination).toBe(modelDb.db);
 }
 it('shares the ordinary server pool for short OAuth renewal locks',
-  serverReadsSurviveTwoPersonalRenewals);
+  serverSharesOrdinaryPoolForRenewal);

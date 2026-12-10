@@ -364,9 +364,10 @@ account events, then retires expired copies with pinned UID/version checks. It r
 unexpired, changed or unproved copies and retries interrupted deletion after restart,
 including after member removal. It does not send to the provider or append an event.
 The trusted `personalOAuthRefresh` caller starts these commands before chat turns and
-tool-call authorisation. A single profile lock covers the whole refresh, including the
-provider request. A competing caller then reads the saved generation. Revoke scheduling
-remains outside this process.
+tool-call authorisation. Fresh accounts skip renewal locks. Due accounts claim under
+the profile lock, release it before the provider request and save under that lock.
+A competing caller reads the saved attempt or replacement and cannot send it again.
+Revoke scheduling remains outside this process.
 
 Own checks after the member-removal fix: PASS lint (including Knip), typecheck,
 catalogue and changelog. The first broad run was FAIL: 988 tests passed and one existing
@@ -388,8 +389,9 @@ PR 10c is split at verified private reply recovery to keep the change below abou
 600 lines. `exchangePersonalOAuthRefresh` has no route, package export or replay
 reaction. It consumes the original live refresh claim once, takes the profile lock,
 reads the exact generation UID/version and checks current owner access and settings.
-The existing durable send marker and guarded HTTPS transport send one fixed refresh
-grant. Copies, duplicates, races and restart cannot grant another send.
+The existing durable send marker permits one fixed refresh grant. The worker releases
+the lock and its database connection before calling the guarded HTTPS transport.
+Copies, duplicates, races and restart cannot grant another send.
 
 The worker retains a received reply in immutable private custody even if access changes
 while the provider is replying. Lost staging replies recover the pinned UID/version.

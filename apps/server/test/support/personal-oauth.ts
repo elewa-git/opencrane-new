@@ -11,7 +11,8 @@ const config = testAuthConfig({ expectedOrgId: 'org-acme' });
 const session = { sub: 'signed-in', orgId: 'org-acme', roles: [],
   authTime: 1790856000, exp: 2000000000 };
 
-export async function personalOAuthFixture(accessToken?: string, beforeRefresh?: () => Promise<void>,
+export async function personalOAuthFixture(accessToken?: string,
+  beforeRefresh?: () => Promise<void>,
   runtime?: Awaited<ReturnType<typeof fixture>>) {
   const { personalKeyFixture } = await import('./personal-key.ts');
   const { oauthTestCustody } = await import('./oauth-custody.ts');
@@ -34,7 +35,8 @@ export async function personalOAuthFixture(accessToken?: string, beforeRefresh?:
     tools[tool.name] = ['records.read'];
   }
   const configuration = { serverId: setup.serverId, connectionId: policy.connectionId,
-    endpointDigest: sha256HexOfJson('https://mcp.example.test/mcp'), policyRevision: policy.policyRevision,
+    endpointDigest: sha256HexOfJson('https://mcp.example.test/mcp'),
+    policyRevision: policy.policyRevision,
     issuer: provider.issuer, consentEndpoint: `${provider.issuer}authorize`,
     tokenEndpoint: `${provider.issuer}token`, redirectUri: callbackUri,
     clientId: provider.clientId, protocolScopes: ['openid'], toolScopes: tools,
