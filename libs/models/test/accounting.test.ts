@@ -75,6 +75,12 @@ async function readsMoneyAfterProjectionStops() {
   const initial = await currentTotals();
   expect(initial).toMatchObject({ monthCents: 0, reservedCents: 0 });
   const normal = await actor.reserve(call(), 12);
+  await runner.run(budgets);
+  const savedReservation = await models.readBudget(postgres.db, 'test');
+  expect(models.budgetSummary(savedReservation, clock)).toMatchObject({
+    monthCents: 0,
+    reservedCents: 12,
+  });
   expect(await currentTotals()).toMatchObject({ monthCents: 0, reservedCents: 12 });
   const normalReceipt = await settle(normal, 1);
   expect(await currentTotals()).toMatchObject({ monthCents: 1, reservedCents: 0 });
