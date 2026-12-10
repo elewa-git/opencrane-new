@@ -10,7 +10,7 @@ import { startConsent, providerDecision } from './support/oauth-consent.ts';
 import { personalOAuthFixture } from './support/personal-oauth.ts';
 import { turnToolReaders } from '../src/chat/turn-tool-readers.ts';
 
-async function connectedFixture(issueRefreshToken = true) {
+async function connectedFixture(refreshable = true) {
   const fixture = await personalOAuthFixture();
   const { options, setup } = fixture;
   await connectionProfiles.create(setup.db);
@@ -18,7 +18,7 @@ async function connectedFixture(issueRefreshToken = true) {
   const catalogue = connectMcpCatalogue(setup.databaseUrl!);
   onTestFinished(catalogue.close);
   registerMyTools(fixture.app, fixture.config, options, catalogue);
-  await controls(fixture, { expiresIn: 60, refuseRefresh: false, issueRefreshToken });
+  await controls(fixture, { expiresIn: 60, refuseRefresh: false, refreshable });
   const connection = await connect(fixture);
   const settings = { store: options.store, binding: options.binding,
     ...options.personalOAuth, loadConfiguration: options.loadOAuthConfiguration };
