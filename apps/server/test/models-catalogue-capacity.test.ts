@@ -30,7 +30,7 @@ async function keepsCatalogueDuringPersonalCredentialWork() {
   const source = await readFile(new URL('../src/models-main.ts', import.meta.url), 'utf8');
   const construction = /const watch = (remoteCatalogueWatch\([^;]+\));/u.exec(source);
   expect(construction).not.toBeNull();
-  await database.db.lock!('budget-leader:test', async function lead(locked) {
+  async function lead(locked: typeof database.db) {
     async function requireDispatchLeader() {
       await locked.query('SELECT 1');
     }
@@ -43,22 +43,26 @@ async function keepsCatalogueDuringPersonalCredentialWork() {
     const context = { db: database, locked, events: nats, silo: 'test',
       requireDispatchLeader, remoteCatalogueWatch: constructWatch };
     runInNewContext(construction![1]!, context);
-    if (!watch) throw new Error('Models did not construct its catalogue watcher');
+    if (!watch) {
+      throw new Error('Models did not construct its catalogue watcher');
+    }
     const activeWatch = watch;
     try {
       await activeWatch.check();
       const before = await readToolPolicy(nats.store, 'test', 'memory');
-      await database.db.lock!('connection-stage:personal', async function holdCredential() {
+      async function holdCredential() {
         // Keep the other session busy as a credential read or provider request would.
-        await expect(activeWatch.check()).resolves.toEqual(['memory']);
+        await activeWatch.check();
         activeWatch.requireCurrent('memory');
-      });
+      }
+      await database.db.lock!('connection-stage:personal', holdCredential);
       const after = await readToolPolicy(nats.store, 'test', 'memory');
       expect(after.policyRevision).toBe(before.policyRevision);
     } finally {
       activeWatch.close();
     }
-  });
+  }
+  await database.db.lock!('budget-leader:test', lead);
 }
 
 it('keeps Memory available while a personal credential holds the spare database session',

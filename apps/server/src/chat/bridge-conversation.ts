@@ -1,4 +1,5 @@
 import type { personalOAuthRefresh } from '@opencrane/models';
+import { prepareOAuthToolServers } from './prepare-oauth-tool-servers.ts';
 import { readConversationProse } from '@opencrane/events';
 import { assistantTurnIdentity } from '../onboarding/approved-persona.ts';
 import { turnToolReaders } from './turn-tool-readers.ts';
@@ -399,8 +400,8 @@ async function toolsForMessageOrEmpty(sentTurns: Map<string, TurnDelivery>,
   build: () => Promise<Awaited<ReturnType<typeof buildTurnTools>>>) {
   try {
     return await toolsForMessage(sentTurns, conversationId, turnId, build);
-  } catch {
-    logger.error({ operation: 'chat.turn_tools', reason: 'build_failed' },
+  } catch (error) {
+    logger.error({ err: error, operation: 'chat.turn_tools', reason: 'build_failed' },
       'Tool list unavailable; sending turn without tools');
     return toolsForMessage(sentTurns, conversationId, turnId, emptyTools);
   }
@@ -458,11 +459,10 @@ async function toolsForTurn(options: WatchOptions, turn: ReturnType<typeof turnM
   const readyRows = catalogueRows.filter(isPublishedServer);
   const serverRows = readyRows.map(serverReference);
   // Finish provider writes before the short read limit; check access again before sending.
-  for (const server of serverRows) {
-    await preparePersonalOAuth?.(turn.requesterId, server.serverId);
-  }
+  const availableServers = await prepareOAuthToolServers(serverRows, turn.requesterId,
+    preparePersonalOAuth);
   const toolInput = {
-    rows: serverRows,
+    rows: availableServers,
     requesterId: turn.requesterId,
     assistantId: turn.assistantId,
     baseMessageBytes: serializedMessageBytes,

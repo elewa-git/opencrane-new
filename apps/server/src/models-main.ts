@@ -31,6 +31,11 @@ function required(name: string): string {
 }
 const stop = new AbortController();
 const logger = createLogger('models');
+
+function watchFailed(error: unknown) {
+  logger.error({ err: error, operation: 'models.catalogue_watch' },
+    'MCP catalogue watch unavailable; calls remain held');
+}
 // Exit before NATS exhausts its reconnect attempts, so the supervisor can reconnect cleanly.
 const MAX_EVENT_STORE_OUTAGE_MS = 15_000;
 
@@ -125,10 +130,8 @@ try {
     async function requireRoutineBudgetLeader() {
       await routineBudgetOwner.requireCurrent(performance.now() + 2000);
     }
-    const watch = remoteCatalogueWatch(db.db, events.store, silo, requireDispatchLeader);
-    function watchFailed() {
-      logger.error('MCP catalogue watch unavailable; calls remain held');
-    }
+    // Reuse the leadership session so a personal credential cannot starve catalogue reads.
+    const watch = remoteCatalogueWatch(locked, events.store, silo, requireDispatchLeader);
     let configurationWorker: ReturnType<typeof gatewayConfigurationWorker> | undefined;
     function acknowledged() {
       return configurationWorker?.acknowledged() ?? null;

@@ -7,6 +7,7 @@ It runs as a Node.js service that answers requests from the website.
 It checks access, saves changes in the [event log](../../GLOSSARY.md#event-log-event-store)
 and passes assistant work to the right computer.
 A separate program here checks AI calls against spending limits and tool rules.
+A failed personal tool renewal leaves other chat tools available.
 
 ## Where it fits
 
@@ -22,7 +23,7 @@ flowchart LR
   server -->|reads and saves permitted events| nats["NATS<br/>the event log"]
   server -->|reads tables| postgres["PostgreSQL<br/>read tables"]
   server -->|signs people in| zitadel["Zitadel<br/>sign-in service"]
-  server -->|exchanges personal sign-in codes and refreshes access| oauth["Tool provider<br/>personal account sign-in"]
+  server -->|signs in and renews each personal tool separately| oauth["Tool provider<br/>personal account sign-in"]
   server -->|checks chat and other permissions| openfga["OpenFGA<br/>permissions service"]
   server -.->|checks calls, personal Memory tools and approvals| models["libs/models<br/>AI access rules"]
 ```

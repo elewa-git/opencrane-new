@@ -18,8 +18,8 @@ export function stageBLaunchSources(server: string, models: string) {
     'custody: connectionCustody, loadConfiguration:',
     'custody: connectionCustody, network: stageBNetwork, loadConfiguration:');
   const watchSource = replaceOnce(models,
-    'remoteCatalogueWatch(db.db, events.store, silo, requireDispatchLeader);',
-    'remoteCatalogueWatch(db.db, events.store, silo, requireDispatchLeader, stageBNetwork);');
+    'remoteCatalogueWatch(locked, events.store, silo, requireDispatchLeader);',
+    'remoteCatalogueWatch(locked, events.store, silo, requireDispatchLeader, stageBNetwork);');
   const dispatchSource = replaceOnce(watchSource,
     'const dispatchOptions = { acknowledged, routes:',
     'const dispatchOptions = { remoteNetwork: stageBNetwork, acknowledged, routes:');

@@ -6,8 +6,7 @@ Shared message shapes for the OpenCrane browser app and back end. Both sides use
 
 Tool replies show personal Allow, Ask or Block choices, reviewed workloads and the admin’s identity tool.
 Replies carry the person's allowed assistants and refusals for assistants without consent.
-They show safe account status, consent scopes, completion and the need to reconnect
-without returning a key.
+They show safe account status, consent scopes, completion and Reconnect without returning a key.
 
 Chat context updates can deliver a personal assistant assignment and the member’s own monthly budget.
 Chat replies can name the files attached to a saved message. Older replies still work.
