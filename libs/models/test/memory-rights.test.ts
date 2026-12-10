@@ -180,13 +180,17 @@ it.each(grantChanges)('checks the grant record independently: %s', refusesGrant)
 
 const assistantGrantChanges = ['missing', 'revoked', 'resourceType', 'resourceId',
   'granteeId', 'silo', 'sequence'] as const;
-const assistantGrantCases = [];
+type AssistantGrantCase = {
+  resourceType: string;
+  change: typeof assistantGrantChanges[number];
+};
+const assistantGrantCases: AssistantGrantCase[] = [];
 for (const resourceType of ['mcp_server', 'memory_read']) {
   for (const change of assistantGrantChanges) {
     assistantGrantCases.push({ resourceType, change });
   }
 }
-async function refusesAssistantGrant({ resourceType, change }: typeof assistantGrantCases[number]) {
+async function refusesAssistantGrant({ resourceType, change }: AssistantGrantCase) {
   const resourceId = resourceType === 'mcp_server' ? 'memory' : scopeId;
   function matchesAssistantGrant(saved: StoredEvent) {
     const fields = data(saved.event);
