@@ -338,6 +338,32 @@ async function freezesEmptyOfferAfterToolBuildDeadline() {
 it('keeps the first empty tool offer after a build exceeds one second and completes late',
   freezesEmptyOfferAfterToolBuildDeadline);
 
+async function preparesOAuthBeforeToolReadDeadline() {
+  const fixture = bridgeFixture({ binding: true });
+  const renewal = Promise.withResolvers<void>();
+  function waitForProvider() {
+    return renewal.promise;
+  }
+  const prepare = vi.fn(waitForProvider);
+  fixture.watchOptions.preparePersonalOAuth = prepare;
+  use.mockResolvedValue({ allowed: true });
+  vi.useFakeTimers();
+  try {
+    const processing = fixture.process();
+    await vi.advanceTimersByTimeAsync(1001);
+    expect(fixture.sent).toEqual([]);
+    renewal.resolve();
+    await processing;
+    expect(prepare).toHaveBeenCalledExactlyOnceWith('person', 'fixture');
+    expect(JSON.parse(fixture.sent[0]!)).toMatchObject({ tools: [{ definitions: [definition] }] });
+  } finally {
+    renewal.resolve();
+    vi.useRealTimers();
+  }
+}
+it('waits for OAuth renewal before starting the one-second tool read limit',
+  preparesOAuthBeforeToolReadDeadline);
+
 it('sends only the reviewed tool definition and omits private discovery fields', async () => {
   const fixture = bridgeFixture({ binding: true });
   use.mockResolvedValue({ allowed: true });
