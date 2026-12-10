@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { expect, it, onTestFinished, vi } from 'vitest';
 import { connectMcpCatalogue, connectionProfiles, type Db } from '@opencrane/projections';
+import { myToolsSchema } from '@opencrane/protocol';
 import { registerMyTools } from '../src/integrations/my-tools.ts';
 import { history, foldConnection, readConnectionSelection, personalOAuthRefresh,
   readOwnConnectionProfile, revokePersonalOAuth, changeConnectionSelection } from '@opencrane/models';
@@ -81,6 +82,26 @@ async function refreshesAtTurnStart() {
 }
 it('refreshes an expired selected account before preparing the chat turn',
   refreshesAtTurnStart, 120_000);
+
+async function expiryNeedsNoAttention() {
+  const fixture = await connectedFixture();
+  await expire(fixture);
+  const before = await fixture.profile();
+  expect(await fixture.selection()).toMatchObject({ status: 'unavailable' });
+  const status = await fixture.app.inject({ url: '/api/my/tools', headers: fixture.headers });
+  const tools = myToolsSchema.parse(status.json());
+  expect(tools).toMatchObject({ rows: [{ status: 'ready', connected: true }] });
+  expect(tools.rows[0]).not.toHaveProperty('reconnect');
+  const readOptions = { loadConfiguration: fixture.options.loadOAuthConfiguration,
+    includeExpiredOAuth: true };
+  const selection = await readConnectionSelection(fixture.options.store, fixture.options.binding,
+    'alice', fixture.setup.serverId, readOptions);
+  expect(selection).toMatchObject({ status: 'refresh_required' });
+  expect(fixture.provider.refreshes()).toBe(0);
+  expect((await fixture.profile()).sequence).toBe(before.sequence);
+}
+it('keeps a renewable expired account connected without refreshing from a status read',
+  expiryNeedsNoAttention, 120_000);
 
 async function competingRefreshes() {
   const fixture = await connectedFixture();
