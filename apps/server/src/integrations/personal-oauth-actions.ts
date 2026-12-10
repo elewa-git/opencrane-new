@@ -18,7 +18,7 @@ export async function beginPersonalOAuth(context: PersonalOAuthContext, redirect
   const result = await startPersonalOAuth(options.store, options.binding, handoff.session,
     dependencies.custody, handoff.input, loadConfiguration, dependencies.db);
   if (result.status !== 'started') {
-    throw new Error('OAuth consent unavailable');
+    throw new Error('OAuth consent unavailable', { cause: result.cause });
   }
   const consent = new URL(result.consentUrl);
   const requestedScopes = consent.searchParams.get('scope');
@@ -32,13 +32,13 @@ export async function finishPersonalOAuth(context: PersonalOAuthContext,
   const { store, binding } = options;
   const { input, session } = handoff;
   await requirePersonalConnectionAccess(store, binding, session.userId, input.serverId);
-  let claim: unknown;
+  let claim: Awaited<ReturnType<typeof claimPersonalOAuthCallback>> | undefined;
   if (callback) {
     const callbackInput = { ...input, ...callback };
     claim = await claimPersonalOAuthCallback(store, binding, session, dependencies.custody,
       callbackInput, loadConfiguration, dependencies.db);
-    if (!claim || Reflect.get(claim, 'status') !== 'claimed') {
-      throw new Error('OAuth callback refused');
+    if (claim.status !== 'claimed') {
+      throw new Error('OAuth callback refused', { cause: claim.cause });
     }
   }
   // Recover a saved activation before reading expired consent or any private reply.
@@ -47,11 +47,14 @@ export async function finishPersonalOAuth(context: PersonalOAuthContext,
   if (saved.status !== 'saved') {
     const evidence = await exchangePersonalOAuth(store, binding, session, dependencies.custody,
       input, loadConfiguration, dependencies.db, claim, dependencies.network);
+    if (evidence.status === 'unknown') {
+      throw new Error('OAuth exchange unconfirmed', { cause: evidence.cause });
+    }
     saved = await confirmPersonalOAuth(store, binding, session, dependencies.custody,
       input, evidence, true, dependencies.db);
   }
   if (saved.status !== 'saved') {
-    throw new Error('OAuth completion unknown');
+    throw new Error('OAuth completion unknown', { cause: saved.cause });
   }
   const command = { action: 'select', serverId: input.serverId, connectionId: input.connectionId,
     profileId: input.profileId, profileRevision: saved.sequence, changeRef: `${input.changeRef}-use`,

@@ -1,3 +1,4 @@
+import { unknownOAuthResult } from './oauth-failure.ts';
 import { serverEvent } from '@opencrane/event-store';
 import { recordIdSchema } from '@opencrane/events';
 import { isDeepStrictEqual } from 'node:util';
@@ -52,9 +53,9 @@ export async function startPersonalOAuth(store: EventStore, binding: Binding,
     const consentUrl = oauthConsentUrl(saved.configuration, saved.prepared, contents);
     return { status: 'started' as const, consentUrl, changeRef: saved.event.commandId,
       sequence: saved.sequence, appendUntil: saved.prepared.stage.appendUntil };
-  } catch {
+  } catch (error) {
     // Hide dependency and validation values, including private custody error bodies.
-    return { status: 'unknown' as const };
+    return unknownOAuthResult(error);
   }
 }
 
