@@ -1,5 +1,4 @@
 import { registerConnectionProfileRevoke } from '../src/integrations/profile-revoke-route.ts';
-import { sha256HexOfJson } from '@opencrane/events/digest';
 import { envelope, readOwnConnectionProfile } from '@opencrane/models';
 import { z } from "zod";
 import Fastify from 'fastify';
@@ -7,6 +6,8 @@ import { createEnvelopeCodec, encodeSession } from '@opencrane/auth';
 import { expect, it, onTestFinished, vi } from 'vitest';
 import { registerPersonalOAuthRoutes } from '../src/integrations/personal-oauth-routes.ts';
 import { testAuthConfig } from './support/test-auth-config.ts';
+
+import { personalOAuthFixture } from './support/personal-oauth.ts';
 
 const config = testAuthConfig({ expectedOrgId: 'org-acme' });
 const session = { sub: 'signed-in', orgId: 'org-acme', roles: [],
@@ -41,58 +42,9 @@ async function refusesUntrustedRoutes() {
 it('checks session and origin before using OAuth dependencies', refusesUntrustedRoutes);
 
 async function connectsWithBrowserConsent(mode: 'normal' | 'lost activation reply') {
-  const { personalKeyFixture } = await import('./support/personal-key.ts');
-  const { oauthTestCustody } = await import('./support/oauth-custody.ts');
-  const { localOAuthProvider } = await import('./support/oauth-provider.ts');
-  const { remoteFixture } = await import('@opencrane/models/testing/remote-mcp');
-  const callbackUri = 'https://app.example.test/api/my/tools/oauth/callback';
-  const provider = await localOAuthProvider(callbackUri);
-  const storage = await oauthTestCustody();
-  async function closeProvider() { await provider.app.close(); }
-  onTestFinished(closeProvider);
-  onTestFinished(storage.close);
-  const setup = await personalKeyFixture();
-  const policy = await setup.publish();
-  await setup.grant('alice');
-  const tools: Record<string, string[]> = {};
-  for (const tool of policy.tools) tools[tool.name] = ['records.read'];
-  const configuration = { serverId: setup.serverId, connectionId: policy.connectionId,
-    endpointDigest: sha256HexOfJson('https://mcp.example.test/mcp'), policyRevision: policy.policyRevision,
-    issuer: provider.issuer, consentEndpoint: `${provider.issuer}authorize`,
-    tokenEndpoint: `${provider.issuer}token`, redirectUri: callbackUri,
-    clientId: provider.clientId, protocolScopes: ['openid'], toolScopes: tools,
-    identityVerification: { algorithm: 'RS256', publicKey: provider.publicKey } };
-  function loadConfiguration() { return Promise.resolve(configuration); }
-  function memberId(_silo: string, _issuer: string, sub: string) {
-    return Promise.resolve(sub === session.sub ? 'alice' : undefined);
-  }
-  async function forward(request: import('node:http').IncomingMessage,
-    reply: import('node:http').ServerResponse) {
-    const chunks: Buffer[] = [];
-    for await (const chunk of request) {
-      if (!Buffer.isBuffer(chunk)) throw new Error('Invalid provider request');
-      chunks.push(chunk);
-    }
-    const response = await provider.app.inject({ method: 'POST', url: '/token',
-      headers: { 'content-type': 'application/x-www-form-urlencoded' },
-      payload: Buffer.concat(chunks).toString() });
-    reply.writeHead(response.statusCode, { 'content-type': 'application/json' });
-    reply.end(response.body);
-  }
-  function handle(request: import('node:http').IncomingMessage,
-    reply: import('node:http').ServerResponse) { void forward(request, reply); }
-  const remote = await remoteFixture(false, handle);
-  onTestFinished(remote.close);
-  const app = Fastify();
-  async function closeApp() { await app.close(); }
-  onTestFinished(closeApp);
-  const options = { silo: 'test', binding: setup.binding, store: setup.nats.store, db: setup.db,
-    feed: { memberId }, loadOAuthConfiguration: loadConfiguration,
-    personalOAuth: { custody: storage.custody, db: setup.db, network: remote.network } };
-  registerPersonalOAuthRoutes(app, config, options);
+  const fixture = await personalOAuthFixture();
+  const { app, setup, provider, sessionCookie, headers, callbackUri, options } = fixture;
   registerConnectionProfileRevoke(app, config, options);
-  const sessionCookie = `${config.cookieName}=${encodeSession(config, session)}`;
-  const headers = { cookie: sessionCookie, origin: 'https://app.example.test' };
   const start = await app.inject({ method: 'POST',
     url: `/api/my/tools/${setup.serverId}/oauth/consent`, headers,
     payload: { profileId: 'oauth', changeRef: 'connect' } });
