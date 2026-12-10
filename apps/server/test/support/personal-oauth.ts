@@ -10,7 +10,7 @@ const config = testAuthConfig({ expectedOrgId: 'org-acme' });
 const session = { sub: 'signed-in', orgId: 'org-acme', roles: [],
   authTime: 1790856000, exp: 2000000000 };
 
-export async function personalOAuthFixture(accessToken?: string) {
+export async function personalOAuthFixture(accessToken?: string, beforeRefresh?: () => Promise<void>) {
   const { personalKeyFixture } = await import('./personal-key.ts');
   const { oauthTestCustody } = await import('./oauth-custody.ts');
   const { localOAuthProvider } = await import('./oauth-provider.ts');
@@ -51,9 +51,14 @@ export async function personalOAuthFixture(accessToken?: string) {
       }
       chunks.push(chunk);
     }
+    const payload = Buffer.concat(chunks).toString();
+    const form = new URLSearchParams(payload);
+    if (form.get('grant_type') === 'refresh_token') {
+      await beforeRefresh?.();
+    }
     const response = await provider.app.inject({ method: 'POST', url: '/token',
       headers: { 'content-type': 'application/x-www-form-urlencoded' },
-      payload: Buffer.concat(chunks).toString() });
+      payload });
     reply.writeHead(response.statusCode, { 'content-type': 'application/json' });
     reply.end(response.body);
   }

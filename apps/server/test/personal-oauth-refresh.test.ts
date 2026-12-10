@@ -10,8 +10,8 @@ import { startConsent, providerDecision } from './support/oauth-consent.ts';
 import { personalOAuthFixture } from './support/personal-oauth.ts';
 import { turnToolReaders } from '../src/chat/turn-tool-readers.ts';
 
-async function connectedFixture(refreshable = true) {
-  const fixture = await personalOAuthFixture();
+async function connectedFixture(refreshable = true, beforeRefresh?: () => Promise<void>) {
+  const fixture = await personalOAuthFixture(undefined, beforeRefresh);
   const { options, setup } = fixture;
   await connectionProfiles.create(setup.db);
   await setup.project();
@@ -331,3 +331,31 @@ async function accessOnlyAccountNeedsReconnectAfterExpiry() {
 }
 it('offers Reconnect after an access-only consent expires and restores use after consent',
   accessOnlyAccountNeedsReconnectAfterExpiry, 120_000);
+
+async function releasesDatabaseBeforeProviderCall() {
+  let heldConnections = 0;
+  let connectionsAtProvider: number | undefined;
+  async function beforeRefresh() {
+    connectionsAtProvider = heldConnections;
+  }
+  const fixture = await connectedFixture(true, beforeRefresh);
+  await expire(fixture);
+  async function lock<Result>(name: string, work: (db: Db) => Promise<Result>) {
+    async function trackConnection(locked: Db) {
+      heldConnections += 1;
+      try {
+        return await work(locked);
+      } finally {
+        heldConnections -= 1;
+      }
+    }
+    return fixture.setup.db.lock(name, trackConnection);
+  }
+  const settings = { ...fixture.settings, db: { lock } };
+  const refresh = personalOAuthRefresh(settings);
+  await refresh('alice', fixture.setup.serverId);
+  expect(connectionsAtProvider).toBe(0);
+  expect(await fixture.selection()).toMatchObject({ status: 'verified', generation: 2 });
+}
+it('releases every database connection before waiting for the OAuth provider',
+  releasesDatabaseBeforeProviderCall, 120_000);

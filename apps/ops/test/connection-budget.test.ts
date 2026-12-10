@@ -47,7 +47,7 @@ async function installedServicesFitTheDatabase() {
       new URL('../../server/src/models-main.ts', import.meta.url), 'utf8');
     const serverReadPools = serverSource.match(/connectProjectionDb\(/gu) ?? [];
     const modelsReadPools = modelsSource.match(/connectProjectionDb\(/gu) ?? [];
-    expect(serverReadPools).toHaveLength(3);
+    expect(serverReadPools).toHaveLength(2);
     expect(modelsReadPools).toHaveLength(2);
     // Include the server's separate Memory and personal OAuth pools.
     serverConnections += (serverReadPools.length - 1) * ordinaryConnections;
@@ -64,8 +64,8 @@ async function installedServicesFitTheDatabase() {
     const backupAndCheckConnections = 4;
     const total = serverConnections + dispatcherConnections + projectionConnections +
       routineLeadershipConnections + modelConnections + openfgaConnections + backupAndCheckConnections;
-    expect(total).toBeLessThanOrEqual(100 - 3);
-    expect(total).toBe(97);
+    expect(total).toBeLessThanOrEqual(95);
+    expect(total).toBe(95);
     expect(dispatcherConnections).toBe(27);
     expect(handlerWorkerConcurrency).toBe(1);
     for (const pool of serverPools) {
