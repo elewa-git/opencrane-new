@@ -1,5 +1,125 @@
 # Personal OAuth refresh and reconnect
 
+Journey on a fresh dev stack: **PASS** on product source `300779cf0`.
+Both widths passed expiry, refused refresh, Reconnect, tool use and catalogue replay.
+The original shell wrapper ended with signal status 143 after writing PASS; the
+same-install cleanup probe and stack teardown passed separately. The table below
+keeps those outcomes distinct. These are the builder’s own checks.
+
+## Repair evidence
+
+Product source: `300779cf0`. Base: `fc96f0c39`. The rebase finished and kept
+main’s restriction on Memory tools. These are the builder’s own checks.
+
+### Startup response
+
+The earlier 503 came from the server’s
+`POST /api/conversations/:conversationId/messages` route during the PDF proof.
+The request took 2,054 ms. The route returned an unavailable event append; the old
+logs did not retain its native cause. The message writer and access checks match
+main. Tool preparation follows the saved message, and no personal OAuth account
+existed at that startup check. The logs do not show a provider renewal causing it.
+Unconfirmed appends now log their cause without changing the reply or write checks.
+
+A fresh comparison on `origin/main` passed all 38 startup checks, including the
+PDF proof and replay. Its 21 message POSTs returned 200. One background approval
+poll returned 503 after 2,156 ms; startup still passed. This was a different route,
+`GET /api/conversations/:conversationId/approvals`. The original write failure was
+not reproduced. The missing original native cause remains a limit of this evidence.
+
+The first comparison checkout omitted the server’s nested dependencies. It stopped
+before chat startup. An import check identified the missing `ajv` package. The
+corrected checkout passed. Startup and worker logs were kept before teardown;
+container logs were also kept for the corrected run. The comparison slot was released.
+The normal upload checks deliberately lost one response at each width and used the
+shipped Retry upload action. Those checks passed without duplicate uploads.
+
+### Independent tool failures
+
+The models process held one of its two database sessions for leadership. Personal
+credential work could hold the other while waiting for private material or a
+provider. Catalogue membership reads then reached their one-second limit. That
+failure paused both watched servers and saved failed catalogue checks. Those new
+checks invalidated the already prepared credential release after Reconnect. The
+saved dispatch was refused before the provider request.
+
+The old watch log did not keep its exception. A real PostgreSQL regression test
+reproduced the shared-pool failure. A second test showed that an ordinary chat read
+also expired while a personal profile held the spare session. The repair keeps
+personal coordination in its own two-connection pool. Catalogue reads reuse the
+held leadership session. One failed personal renewal omits only that server from
+the offer and logs its cause. Other tools still pass their normal access checks.
+The repair adds no retry and raises no timeout. It removes no token, state, membership,
+silo, consent or money check. The final branch has 497 added plus removed lines of shipped
+code, including the live driver; tests and documents are excluded.
+
+### Own repair checks
+
+- PASS: test-first commits `4d0762385` and `93857f610` failed for the reproduced
+  pool and unrelated-tool failures before their fixes.
+- PASS: 38 related tests twice, in 50.37 s and 59.01 s. After the broader pool
+  correction, 25 affected tests passed twice, in 41.00 s and 42.34 s.
+- PASS: the final catalogue assertion passed twice, in 14.27 s and 12.18 s.
+  Its first fixture incorrectly expected server ids from the watch. It now checks
+  the actual void results, continued access and unchanged policy revision.
+- PASS: three selected chat append checks; eight local-provider launcher checks,
+  repeated after the final entrypoint change.
+- PASS: full workspace, package and dev-stack typechecks; server typecheck repeated
+  after the final pool change. ESLint passed on every changed code file.
+- PASS: event catalogue, Knip, changelog, Markdown, size debt, README checks and
+  public privacy and secret scans. Whole-stream reads remain 302 plus five rebuild
+  reads. Knip retains two existing configuration hints.
+
+Tests, lint, builds and typechecks ran under `nice -n 10`. No full root test suite
+ran locally. Raw logs stay outside the repository. Their names include
+`personal-capacity-red.log`, `personal-capacity-green1.log`,
+`personal-capacity-green2.log` and the startup and service logs.
+
+### Fresh qualification
+
+The quiet window ended at 17:27:04 UTC on 10 December 2026, after 200 seconds
+below eight. No other spare stack was in use; the live pilot was excluded from
+that wait and left untouched. Slot 1 was claimed through `claim.sh` and started
+with `up.sh --fresh --id 1` on product source `300779cf0`.
+
+| Check | Result |
+| --- | --- |
+| Fresh startup and core journey | PASS, 38 checks; 21 message POSTs returned 200; zero HTTP 503 responses |
+| 1280 px consent, real token expiry, silent renewal and quote in chat | PASS |
+| 1280 px refused refresh, Reconnect, new consent and quote in chat | PASS |
+| 390 px consent, real token expiry, silent renewal and quote in chat | PASS |
+| 390 px refused refresh, Reconnect, new consent and quote in chat | PASS |
+| Catalogue replay and Connected at both widths | PASS |
+| Original driver shell wrapper | PARTIAL; signal status 143 after all assertions and the PASS result were written |
+| Browser and event-store cleanup in an isolated process on the same install | PASS, exit 0 |
+| Owned launcher shutdown, teardown and free-slot check | PASS; down exited 0; no slot-1 containers remained |
+
+The focused journey ran once. The driver completed all 16 recorded steps and wrote
+[its PASS result](fix1/results.json). No product step was retried. The wrapper did
+not save the child exit code before receiving its unexplained signal. The remaining
+cleanup was checked once on the same install in its own process session. It closed
+the same browser and event-store dependencies and exited 0. This was a cleanup-only
+harness retry; there was no reinstall and no second OAuth journey. Raw details remain
+in `oauth-journey.log`, `cleanup-probe.log` and `cleanup-probe-result.json`.
+
+Startup and service logs were saved before teardown. At the end of the OAuth journey,
+the dispatcher contained **0** lines matching `timeout exceeded when trying to connect`.
+The OAuth models log contained **0** catalogue-watch error lines. The local provider
+recorded **4** refresh requests. It and the free model spent **0 euro cents**. The
+owner stack, pilot slot 2 and its forwarder were untouched. No fleet guard was bypassed.
+The [small check result](fix1/checks.json) records the counts and own check verdicts.
+
+| Evidence | 1280 px | 390 px |
+| --- | --- | --- |
+| Connected | [desktop](fix1/connected-1280.png) | [mobile](fix1/connected-390.png) |
+| Quote after expiry | [desktop](fix1/chat-after-expiry-1280.png) | [mobile](fix1/chat-after-expiry-390.png) |
+| Refused refresh and Reconnect | [desktop](fix1/needs-attention-1280.png) | [mobile](fix1/needs-attention-390.png) |
+| Reviewed new consent | [desktop](fix1/reconnect-scopes-1280.png) | [mobile](fix1/reconnect-scopes-390.png) |
+| Quote after Reconnect | [desktop](fix1/chat-after-reconnect-1280.png) | [mobile](fix1/chat-after-reconnect-390.png) |
+| Connected after replay | [desktop](fix1/replayed-connection-1280.png) | [mobile](fix1/replayed-connection-390.png) |
+
+## Earlier source and journeys
+
 Journey on a fresh dev stack: **FAIL** on product source `1efa43ff3`.
 
 Fresh-stack startup failed when the uploaded-file proof chat returned HTTP 503.
