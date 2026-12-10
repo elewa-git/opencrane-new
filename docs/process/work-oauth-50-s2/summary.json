@@ -1,0 +1,26 @@
+{
+  "productSource": "1efa43ff3",
+  "journeyVerdict": "FAIL",
+  "freshStackStartup": {
+    "verdict": "FAIL",
+    "reason": "uploaded-file proof chat POST returned 503"
+  },
+  "desktop1280": {
+    "refreshAfterExpiry": "PASS",
+    "reconnectConsent": "PASS",
+    "toolAfterReconnect": "FAIL",
+    "dispatchOutcome": "not_dispatched",
+    "dispatchEvidence": "adapter_dispatch_refused"
+  },
+  "mobile390Diagnostic": {
+    "verdict": "PASS",
+    "catalogueReplay": "PASS"
+  },
+  "dispatcherConnectionTimeoutLines": 0,
+  "cleanup": {
+    "downExitCode": 143,
+    "slotStatus": "free",
+    "remainingSlotContainers": 0
+  },
+  "realModelSpendCents": 0
+}

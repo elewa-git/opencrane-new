@@ -1,0 +1,377 @@
+# Personal OAuth refresh and reconnect
+
+Journey on a fresh dev stack: **FAIL** on product source `1efa43ff3`.
+
+Fresh-stack startup failed when the uploaded-file proof chat returned HTTP 503.
+The focused 1280 px run connected, refreshed after expiry and reconnected, but
+its final chat dispatch was refused. A separate 390 px check passed the complete
+OAuth path and catalogue replay. That diagnostic does not replace the failed run.
+The capability is not fully live-qualified. This is the builder's own evidence.
+
+## Own source checks
+
+Final product source: `1efa43ff3`. All tests, typechecks, lint checks and builds run under `nice -n 10`. No full root
+test suite runs. The full browser suite uses two workers.
+
+| Check | Result |
+| --- | --- |
+| Broader server and model tests | PASS, 56 tests |
+| Changed server and provider tests | PASS, 11 tests twice (155.82 s and 109.95 s) |
+| Refresh and bridge tests after the live failure | PASS, 29 tests twice (87.42 s and 84.01 s) |
+| Account-status and refresh tests | PASS, 17 tests twice (132.30 s and 153.98 s); 17 pass after splitting the status calculation (147.57 s) |
+| Final reconnect and refusal checks | PASS, 21 tests twice (117.77 s and 134.10 s), then 22 tests (143.00 s); the new four-callback case also passes separately (38.65 s) |
+| Catalogue recovery and final reconnect checks | PASS, 24 tests twice (189.30 s and 172.80 s); 13 existing preparation checks pass, with 602 unrelated cases skipped |
+| Confirmation and native-write tests | PASS; 28 final tests twice (172.67 s and 205.90 s), plus 36 security and preparation checks with 583 unrelated cases skipped |
+| Browser connection tests | PASS, 10 tests |
+| Full browser test suite | PASS, 1,745 tests in 101 files |
+| Website build | PASS; existing Mermaid, stylesheet budget and CommonJS warnings remain |
+| Full workspace, package and dev-stack typechecks | PASS again on the final source |
+| Focused checks after cleanup | PASS, seven refresh tests and one selected personal-call test; 221 other MCP cases were skipped |
+| Local-provider launcher tests | PASS, eight tests; both changed wiring checks also pass again |
+| Event catalogue | PASS, 179 event types |
+| Whole-stream reads | PASS, 303 recorded reads and five rebuild reads; no new whole-stream read |
+| Changed-file ESLint | PASS, no warnings in checked code; infrastructure follows its existing exclusion |
+| Size-debt check | PASS |
+| Knip | PASS, two existing configuration hints |
+| Markdown and changelog | PASS after the final receipt update |
+| Public privacy and secret checks | PASS on the staged source and receipt |
+
+The first test commit, `cce0841c3`, failed because the provider had no expiry/refusal
+controls and My tools had no Reconnect state. A changed-choice regression also
+failed before its guard was restored. The code now skips a choice changed while
+waiting for the profile lock.
+
+Early fixture runs exposed two mistakes in the tests: a two-second token could
+expire during consent on a busy box, and advancing the clock by an hour also
+expired the tool catalogue. Source tests now advance time after consent and keep
+the catalogue valid while checking another refresh generation. The live journey
+waits for real token expiry.
+
+The optional broad MCP module run after cleanup was stopped because it included
+unrelated approval and budget cases. Its result is PARTIAL. The selected personal
+credential path and refresh tests are checked separately. Existing fixture signal
+handlers stopped the owned test services.
+
+The first full browser suite used the default worker count. It was stopped after
+an unrelated model-settings timing failure under load. The complete suite then
+passed with two workers and unchanged timeouts and assertions.
+
+## First live attempt
+
+Slot 1 became free and load stayed below eight for three minutes, ending at
+10:51:39 UTC on 10 December 2026. A fresh source stack passed all 38 startup and
+core journey checks. The local OAuth provider and free model then started through
+the existing guarded launcher.
+
+At 1280 px, scope review, reload, cancellation and connection passed. After expiry,
+chat said the demo tool returned no quote. The provider counted two refreshes.
+The bridge logged one failure to build the tool list. The screenshot shows the
+missing-account notice and failed result: [failed chat](initial/failed-1280.png).
+This attempt is FAIL. The 390 px refresh journey was NOT RUN in this attempt.
+
+A new failing test in `bbddfc836` showed that chat sent its tool offer before a
+held renewal completed. Renewal was running inside the tool list's one-second
+read limit. The correction finishes provider writes between the catalogue read
+and the final tool reads. Both reads retain their shared one-second limit. Access and
+Stops are checked again before the turn is sent. No operation timeout was raised.
+A second failing test in `bb3924f24` pins that shared read budget. All 29 bridge and refresh tests then passed twice. A closure declaration error found by typechecking was corrected; the affected typechecks passed again.
+
+Startup and service logs were copied before teardown. Raw files remain outside
+the repository as `startup.log`, `launcher.log`, `journey.log`, `stage-b-server.log`
+and `models.log`, with the other service logs. The dispatcher contained **0** lines
+matching `timeout exceeded when trying to connect`. The owned launcher stopped,
+and `down.sh --id 1` passed. Status then reported the slot free.
+
+## Second live attempt
+
+A fresh slot 1 stack on `3e243a937` passed all 38 core checks. The quiet check ended
+at 11:40:29 UTC after 181 seconds below eight. The 1280 px chat returned the quote
+after real expiry: [quote after expiry](second/chat-after-expiry-1280.png).
+Visual inspection found a false missing-key notice under that successful result.
+The browser had read the expired account before renewal, and kept that notice.
+
+The provider launcher later exited with code zero before the refusal step. The
+provider request then failed with a connection refusal. The exact reason for the
+launcher exit is unknown. The failure is saved in [the final screenshot](second/failed-1280.png).
+This attempt is FAIL; the 390 px steps were NOT RUN. Startup and service logs were
+copied before teardown. Dispatcher connection-timeout lines: **0**. Teardown passed.
+
+Failing tests in `62ca83ee5` and `dac8e7694` pin expected expiry and read-only status.
+The status reader now returns `refresh_required` only when asked for connection
+status. My tools keeps the otherwise current account Connected, and chat shows no
+missing-key notice. The ordinary account reader still refuses expired access.
+Pending renewal and revocation still ask for Reconnect. A storage outage keeps
+last-confirmed consent visible while expired credential release stays refused;
+status reads do not probe private storage. Complexity and type checks prompted a
+small status function and an explicit boolean. The tests pass after that split.
+
+The next launcher runs in its own process session, with a recorded PID and checked
+cleanup, instead of living inside a tool session. This changes only
+how the test fixture starts. No product retry or longer timeout was added.
+
+## Third live attempt
+
+The quiet window ended at 12:26:58 UTC after 420 seconds below eight. The fresh
+stack's core upload journey failed: initial Memory loading timed out while the
+computer was replying to an uploaded image. Raw evidence is saved as
+`qualification-failure.log`, `last-error.log` and the service logs. This startup
+is FAIL. The OAuth code does not change that upload or Memory path.
+
+The stack remained healthy, so the focused driver ran for diagnosis. At 1280 px,
+expiry, silent renewal, refused refresh, Reconnect, consent and the final chat
+quote all passed. At 390 px, expiry and silent renewal passed with no missing-key
+notice. Refusal showed Reconnect. The fourth consent callback saved its new
+account but returned `unknown` before saving its selection. It never showed
+Connected. This is FAIL; catalogue replay was NOT RUN. The earlier callback
+refusal's exact cause remains unknown.
+
+The saved account and unchanged tool policy were valid and unexpired at that
+callback's time. Fixed selection diagnostic labels were added after five failing
+tests, without exposing private errors. A real HTTP test also completed four
+consecutive consent callbacks; it did not reproduce this refusal. The duplicated
+sixty-second renewal check is now one shared function, with the earlier behaviour
+pinned by the refresh tests.
+
+The detached local provider stayed alive throughout the focused run. Its recorded
+PID was checked before it was stopped. Logs and screenshots were saved before
+`down.sh --id 1`, which passed. Dispatcher connection-timeout lines: **0**.
+The core failure and incomplete mobile path are retained; this attempt is not a PASS.
+
+## Fourth live attempt
+
+The quiet window ended at 13:18:58 UTC. A fresh stack on `ed0e4134d` passed all
+38 core checks. Desktop chat returned the quote after real expiry, without a
+missing-key notice. The next expiry check failed because My tools no longer
+reported Connected. Provider refusal, reconnect, 390 px and replay were NOT RUN.
+
+Two failed catalogue checks had advanced `policyRevision`. A later unchanged
+check restored the same reviewed tools and their acknowledged publication. The
+OAuth settings still named that publication, so the old exact counter comparison
+rejected the account despite its unchanged rules. There was no pending refresh.
+
+A failing regression in `49166bc77` reproduces the loss of consent after recovery.
+The new shared `oauthPolicyCurrent` guard uses the existing review check. Personal
+consent, selection and refresh accept the same acknowledged publication after
+unchanged recovery. Old approvals remain invalid. A real tool-policy edit still
+refuses the old settings; the separate negative test passes. Company preparation
+keeps its exact revision comparison.
+
+Logs and screenshots were copied before stopping the recorded, owned fixture PID
+and running `down.sh --id 1`. Teardown passed. Dispatcher connection-timeout lines:
+**0**. This attempt is FAIL.
+
+## Fifth live attempt
+
+The quiet check ended at 14:50:27 UTC after 210 seconds below eight. Slot 1 was
+claimed and started fresh on `9fec5911e`. Startup is FAIL: initial Memory refused
+with `operation_timed_out` before the chat Stop check could see streamed text.
+Browser transport failures were absent. The service health checks still passed.
+Startup logs and screenshots were copied before teardown.
+
+The focused diagnostic connected at 1280 px, waited for real expiry and obtained
+the chat quote with no missing-key notice. The account stayed Connected through
+the next expected expiry. Refused renewal showed Needs your attention and Reconnect.
+Consent then returned `unknown`, with `oauth_activation_unconfirmed` in the safe
+log labels. The new profile had its start and claim but no activation. Chat events
+were arriving during the write. The older error did not retain the append result,
+so the exact native refusal is unknown. This focused run is FAIL. The 390 px and
+replay steps were NOT RUN.
+
+A new failing test pins the checked log position passed to the native write.
+Confirmation had been starting another full access snapshot inside that write.
+The correction keeps the completed snapshot, its two-second deadline and token
+expiry bound. A small callback still rechecks settings and the original access
+streams. Existing tests caught the need for that final settings check; all 36
+focused security and preparation cases now pass. No retry or longer timeout was
+added. The native condition still refuses an intervening event.
+
+Logs and screenshots were saved before stopping the verified fixture PID and
+running `down.sh --id 1`. Teardown passed and status reported free. Dispatcher
+connection-timeout lines: **0**.
+
+## Final live journey
+
+The quiet check ended at 15:46:56 UTC on 10 December 2026, after 180 seconds below
+eight. Slot 1 was claimed and started fresh on `1efa43ff3`. Startup is **FAIL**:
+the uploaded-file proof chat POST returned 503 instead of 200. Its exact cause is
+not identified. Startup logs, failure details and screenshots were saved before
+teardown. The services were healthy, so the guarded local provider and free model
+were started for the focused check.
+
+| Step at 1280 px | Result |
+| --- | --- |
+| Refused malformed start, reviewed scopes, reloaded, cancelled and then allowed consent | PASS |
+| Connected and reloaded My tools | PASS |
+| Waited for real access-token expiry and obtained the quote in chat | PASS |
+| Kept Connected during expected replacement-token expiry | PASS |
+| Refused provider refresh and showed Needs your attention and Reconnect | PASS |
+| Repeated consent and returned to Connected | PASS |
+| Obtained the tool quote after reconnect | FAIL; the completed reply said the demo tool returned no quote |
+| Continued to 390 px and catalogue replay in this run | NOT RUN; the driver stopped at the desktop failure |
+
+The model was offered the tool and the policy decision allowed it. The dispatch
+record says `not_dispatched`, with `adapter_dispatch_refused`. Failed catalogue
+checks were recorded just before that refusal. Unchanged checks recovered the
+catalogue shortly afterwards. The dispatch log does not identify which final guard
+refused. No timeout was raised and no failed call was retried to change this verdict.
+Safe event metadata is retained outside the repository as `dispatch-metadata.json`.
+
+### Separate 390 px check
+
+The same driver then ran at 390 px alone on this stack, with unchanged assertions
+and time limits. It wrote separate evidence under `mobile-only/`. Only width
+selection, output location and the diagnostic result label changed; the temporary
+selector was deleted afterwards. This check is **PASS**, including:
+
+1. Refuse a malformed start, review permissions, reload, cancel and then allow consent.
+2. Show Connected, wait for real access-token expiry, and receive the quote in chat.
+3. Refuse the next refresh and show Needs your attention with plain Reconnect.
+4. Review permissions again, allow consent, return to Connected and receive the quote.
+5. Replay the catalogue and keep the account Connected.
+
+[The mobile result](mobile-only/results.json) records only this diagnostic.
+The full fresh-stack verdict remains **FAIL**. The desktop refusal and startup 503
+need investigation before merge.
+
+## What was made clearer
+
+The running callers reuse the existing refresh start, claim, save, profile lock
+and credential store. No dependency or event type was added. A pending refresh
+prevents use of the earlier access token. Recovery never resends the same refresh
+token. The refresh reader uses the existing incremental stream reader.
+
+The My tools account-status calculation is a separate small function. Consent
+test steps are shared in one helper and their old copies were removed. Tool
+preparation uses the existing credential settings object, so the large decision
+handler keeps its earlier length. Renewal is separate from the short tool reads. The renewal timing and personal
+OAuth policy comparison each have one shared function. Consent confirmation shares
+one settings comparison and removes the second full access snapshot from the write.
+It retains the original access check, deadline and native conditional write.
+The change contains 429 added plus deleted lines of shipped code, including the live driver. Tests and documents are excluded.
+
+## Stack and cleanup
+
+Only secondary slot 1 was used. The live pilot in slot 2, its forwarder and the
+owner stack were untouched. No fleet guard was bypassed. The local provider and
+free model spent **0 euro cents**. All six attempts recorded **0** dispatcher lines matching
+`timeout exceeded when trying to connect`, counted before teardown. The final
+`down.sh --id 1` command ended with signal status 143 and no result text. A subsequent
+status check reported free, and no slot-1 containers remained. Cleanup was verified
+from those checks; the command itself is not reported as PASS.
+Only safe summaries, small results and screenshots are stored in this folder.
+
+## Saved screenshots
+
+Earlier failures remain visible beside the final result.
+
+### Initial attempt
+
+| Step | Screenshot |
+| --- | --- |
+| cancelled 1280 | [cancelled 1280](initial/cancelled-1280.png) |
+| connected 1280 | [connected 1280](initial/connected-1280.png) |
+| failed 1280 | [failed 1280](initial/failed-1280.png) |
+| provider 1280 | [provider 1280](initial/provider-1280.png) |
+| refused start 1280 | [refused start 1280](initial/refused-start-1280.png) |
+| reloaded scopes 1280 | [reloaded scopes 1280](initial/reloaded-scopes-1280.png) |
+| scopes 1280 | [scopes 1280](initial/scopes-1280.png) |
+
+### Second attempt
+
+| Step | Screenshot |
+| --- | --- |
+| cancelled 1280 | [cancelled 1280](second/cancelled-1280.png) |
+| chat after expiry 1280 | [chat after expiry 1280](second/chat-after-expiry-1280.png) |
+| connected 1280 | [connected 1280](second/connected-1280.png) |
+| failed 1280 | [failed 1280](second/failed-1280.png) |
+| provider 1280 | [provider 1280](second/provider-1280.png) |
+| refused start 1280 | [refused start 1280](second/refused-start-1280.png) |
+| reloaded scopes 1280 | [reloaded scopes 1280](second/reloaded-scopes-1280.png) |
+| scopes 1280 | [scopes 1280](second/scopes-1280.png) |
+
+### Third attempt
+
+| Step | Screenshot |
+| --- | --- |
+| cancelled 1280 | [cancelled 1280](third/cancelled-1280.png) |
+| cancelled 390 | [cancelled 390](third/cancelled-390.png) |
+| chat after expiry 1280 | [chat after expiry 1280](third/chat-after-expiry-1280.png) |
+| chat after expiry 390 | [chat after expiry 390](third/chat-after-expiry-390.png) |
+| chat after reconnect 1280 | [chat after reconnect 1280](third/chat-after-reconnect-1280.png) |
+| connected 1280 | [connected 1280](third/connected-1280.png) |
+| connected 390 | [connected 390](third/connected-390.png) |
+| failed 390 | [failed 390](third/failed-390.png) |
+| needs attention 1280 | [needs attention 1280](third/needs-attention-1280.png) |
+| needs attention 390 | [needs attention 390](third/needs-attention-390.png) |
+| provider 1280 | [provider 1280](third/provider-1280.png) |
+| provider 390 | [provider 390](third/provider-390.png) |
+| reconnect scopes 1280 | [reconnect scopes 1280](third/reconnect-scopes-1280.png) |
+| reconnect scopes 390 | [reconnect scopes 390](third/reconnect-scopes-390.png) |
+| reconnected 1280 | [reconnected 1280](third/reconnected-1280.png) |
+| refused start 1280 | [refused start 1280](third/refused-start-1280.png) |
+| refused start 390 | [refused start 390](third/refused-start-390.png) |
+| reloaded scopes 1280 | [reloaded scopes 1280](third/reloaded-scopes-1280.png) |
+| reloaded scopes 390 | [reloaded scopes 390](third/reloaded-scopes-390.png) |
+| scopes 1280 | [scopes 1280](third/scopes-1280.png) |
+| scopes 390 | [scopes 390](third/scopes-390.png) |
+
+### Fourth attempt
+
+| Step | Screenshot |
+| --- | --- |
+| cancelled 1280 | [cancelled 1280](fourth/cancelled-1280.png) |
+| chat after expiry 1280 | [chat after expiry 1280](fourth/chat-after-expiry-1280.png) |
+| connected 1280 | [connected 1280](fourth/connected-1280.png) |
+| failed 1280 | [failed 1280](fourth/failed-1280.png) |
+| provider 1280 | [provider 1280](fourth/provider-1280.png) |
+| refused start 1280 | [refused start 1280](fourth/refused-start-1280.png) |
+| reloaded scopes 1280 | [reloaded scopes 1280](fourth/reloaded-scopes-1280.png) |
+| scopes 1280 | [scopes 1280](fourth/scopes-1280.png) |
+
+### Fifth attempt
+
+| Step | Screenshot |
+| --- | --- |
+| cancelled 1280 | [cancelled 1280](fifth/cancelled-1280.png) |
+| chat after expiry 1280 | [chat after expiry 1280](fifth/chat-after-expiry-1280.png) |
+| connected 1280 | [connected 1280](fifth/connected-1280.png) |
+| failed 1280 | [failed 1280](fifth/failed-1280.png) |
+| needs attention 1280 | [needs attention 1280](fifth/needs-attention-1280.png) |
+| provider 1280 | [provider 1280](fifth/provider-1280.png) |
+| reconnect scopes 1280 | [reconnect scopes 1280](fifth/reconnect-scopes-1280.png) |
+| refused start 1280 | [refused start 1280](fifth/refused-start-1280.png) |
+| reloaded scopes 1280 | [reloaded scopes 1280](fifth/reloaded-scopes-1280.png) |
+| scopes 1280 | [scopes 1280](fifth/scopes-1280.png) |
+
+### Final source
+
+| Step | Screenshot |
+| --- | --- |
+| cancelled 1280 | [cancelled 1280](cancelled-1280.png) |
+| chat after expiry 1280 | [chat after expiry 1280](chat-after-expiry-1280.png) |
+| connected 1280 | [connected 1280](connected-1280.png) |
+| failed 1280 | [failed 1280](failed-1280.png) |
+| needs attention 1280 | [needs attention 1280](needs-attention-1280.png) |
+| provider 1280 | [provider 1280](provider-1280.png) |
+| reconnect scopes 1280 | [reconnect scopes 1280](reconnect-scopes-1280.png) |
+| reconnected 1280 | [reconnected 1280](reconnected-1280.png) |
+| refused start 1280 | [refused start 1280](refused-start-1280.png) |
+| reloaded scopes 1280 | [reloaded scopes 1280](reloaded-scopes-1280.png) |
+| scopes 1280 | [scopes 1280](scopes-1280.png) |
+
+### Mobile-only attempt
+
+| Step | Screenshot |
+| --- | --- |
+| cancelled 390 | [cancelled 390](mobile-only/cancelled-390.png) |
+| chat after expiry 390 | [chat after expiry 390](mobile-only/chat-after-expiry-390.png) |
+| chat after reconnect 390 | [chat after reconnect 390](mobile-only/chat-after-reconnect-390.png) |
+| connected 390 | [connected 390](mobile-only/connected-390.png) |
+| needs attention 390 | [needs attention 390](mobile-only/needs-attention-390.png) |
+| provider 390 | [provider 390](mobile-only/provider-390.png) |
+| reconnect scopes 390 | [reconnect scopes 390](mobile-only/reconnect-scopes-390.png) |
+| reconnected 390 | [reconnected 390](mobile-only/reconnected-390.png) |
+| refused start 390 | [refused start 390](mobile-only/refused-start-390.png) |
+| reloaded scopes 390 | [reloaded scopes 390](mobile-only/reloaded-scopes-390.png) |
+| replayed connection 390 | [replayed connection 390](mobile-only/replayed-connection-390.png) |
+| scopes 390 | [scopes 390](mobile-only/scopes-390.png) |
