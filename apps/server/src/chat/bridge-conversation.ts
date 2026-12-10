@@ -398,8 +398,7 @@ async function toolsForMessageOrEmpty(sentTurns: Map<string, TurnDelivery>,
   conversationId: string, turnId: string,
   build: () => Promise<Awaited<ReturnType<typeof buildTurnTools>>>) {
   try {
-    return await toolsForMessage(sentTurns, conversationId, turnId,
-      () => withToolBuildLimit(build));
+    return await toolsForMessage(sentTurns, conversationId, turnId, build);
   } catch {
     logger.error({ operation: 'chat.turn_tools', reason: 'build_failed' },
       'Tool list unavailable; sending turn without tools');
@@ -407,10 +406,10 @@ async function toolsForMessageOrEmpty(sentTurns: Map<string, TurnDelivery>,
   }
 }
 
-async function withToolBuildLimit<T>(build: () => Promise<T>) {
+async function withToolBuildLimit<T>(build: () => Promise<T>, limitMs = toolBuildLimitMs) {
   let timeout: ReturnType<typeof setTimeout> | undefined;
   const deadline = new Promise<never>((_resolve, reject) => {
-    timeout = setTimeout(toolBuildDeadline(reject), toolBuildLimitMs);
+    timeout = setTimeout(toolBuildDeadline(reject), limitMs);
   });
   try {
     return await Promise.race([build(), deadline]);
@@ -439,18 +438,29 @@ async function toolsForTurn(options: WatchOptions, turn: ReturnType<typeof turnM
   if (!options.binding || typeof turn.requesterId !== 'string') {
     return [];
   }
-  if (configuration.tools !== 'reviewed_mcp' || !options.catalogue) {
+  const catalogue = options.catalogue;
+  if (configuration.tools !== 'reviewed_mcp' || !catalogue) {
     return [];
   }
 
-  const catalogueRows = await options.catalogue.rows(options.silo);
-  const readers = turnToolReaders({ ...options, binding: options.binding });
+  const readCatalogue = async function readCatalogue() {
+    return catalogue.rows(options.silo);
+  };
+  const readStarted = performance.now();
+  const catalogueRows = await withToolBuildLimit(readCatalogue);
+  const remainingReadMs = toolBuildLimitMs - (performance.now() - readStarted);
+  const { preparePersonalOAuth, ...readOptions } = options;
+  const readers = turnToolReaders({ ...readOptions, binding: options.binding });
   const serializedMessageBytes = Buffer.byteLength(JSON.stringify(turn), 'utf8');
   function serverReference(row: (typeof catalogueRows)[number]) {
     return { serverId: row.serverId };
   }
   const readyRows = catalogueRows.filter(isPublishedServer);
   const serverRows = readyRows.map(serverReference);
+  // Finish provider writes before the short read limit; check access again before sending.
+  for (const server of serverRows) {
+    await preparePersonalOAuth?.(turn.requesterId, server.serverId);
+  }
   const toolInput = {
     rows: serverRows,
     requesterId: turn.requesterId,
@@ -459,7 +469,10 @@ async function toolsForTurn(options: WatchOptions, turn: ReturnType<typeof turnM
     approvalWaiting,
     ...readers,
   };
-  return buildTurnTools(toolInput, configuration.memory === 'personal');
+  function build() {
+    return buildTurnTools(toolInput, configuration.memory === 'personal');
+  }
+  return withToolBuildLimit(build, remainingReadMs);
 }
 
 function isPublishedServer(

@@ -1777,8 +1777,10 @@ turn stays below 120 KiB, leaving room below the computer socket's 128 KiB limit
 The bridge counts the encoded turn, including its text and attachments, before
 choosing tools. It logs how many servers did not fit.
 
-The bridge saves the selected list beside that message's sent-turn record. A build
-has a one-second limit. If the catalogue, event log or OpenFGA cannot answer, the
+The bridge saves the selected list beside that message's sent-turn record. Catalogue
+reads and the final tool reads share a one-second limit. OAuth renewal finishes
+between those reads and uses none of that read budget. If the catalogue, event log
+or OpenFGA cannot answer, the
 bridge logs one fixed reason, saves an empty list and sends the turn without `tools`.
 One-second resends reuse that result, so a waiting turn does not repeat catalogue,
 event-stream or OpenFGA reads. The list is an offer to Codex only. The gateway checks

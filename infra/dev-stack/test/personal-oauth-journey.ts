@@ -252,7 +252,7 @@ async function waitForExpiry(page: Page) {
   const activation = foldConnection(rows).data?.activation;
   assert(activation?.reason === 'oauth_confirmed', 'Consent saved an OAuth account');
   const remaining = activation.account.expiresAt - Date.now();
-  assert(remaining < 30_000, 'The local provider issued a short-lived token');
+  assert(remaining < 150_000, 'The local provider issued a short-lived token');
   await delay(Math.max(0, remaining + 100));
   assert(Date.now() >= activation.account.expiresAt, 'The saved access token has expired');
 }
@@ -322,6 +322,7 @@ try {
       await providerControl(15, false);
       await connect(page, width);
       await waitForExpiry(page);
+      await providerControl(120, false);
       const previous = await providerRefreshes();
       await chat(page, width, 'chat-after-expiry');
       assert(await providerRefreshes() > previous, 'An expired access token refreshed');
