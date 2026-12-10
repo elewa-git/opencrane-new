@@ -164,6 +164,19 @@ async function revokedConnectionReconnects() {
 }
 it('does not refresh a revoked account and permits new consent', revokedConnectionReconnects, 120_000);
 
+async function consecutiveConsentsSelectLatest() {
+  const fixture = await connectedFixture();
+  await controls(fixture, { expiresIn: 3600, refuseRefresh: false });
+  for (let index = 0; index < 3; index++) {
+    const connection = await connect(fixture);
+    expect(await fixture.selection()).toMatchObject({ status: 'verified',
+      profileId: connection.profileId });
+  }
+  expect(fixture.provider.exchanges()).toBe(4);
+}
+it('selects the latest account across four consecutive consent callbacks',
+  consecutiveConsentsSelectLatest, 120_000);
+
 async function refusesRemovedAccess() {
   const fixture = await connectedFixture();
   await expire(fixture);

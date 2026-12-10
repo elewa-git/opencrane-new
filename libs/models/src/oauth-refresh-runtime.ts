@@ -14,6 +14,7 @@ import { startPersonalOAuthRefresh, claimPersonalOAuthRefresh } from './oauth-re
 import { savePersonalOAuthRefresh } from './oauth-refresh-save.ts';
 import type { OAuthConfigurationLoader } from './oauth-selection.ts';
 import type { RemoteNetwork } from './remote-https.ts';
+import { oauthRefreshDue } from './oauth-refresh-fold.ts';
 
 export interface PersonalOAuthRefreshOptions {
   store: EventStore;
@@ -77,7 +78,7 @@ async function refreshProfile(options: PersonalOAuthRefreshOptions, userId: stri
   const state = foldConnection(rows);
   const activation = state.data?.activation;
   if (activation?.reason !== 'oauth_confirmed' ||
-      Date.now() < activation.account.expiresAt - 60_000) {
+      !oauthRefreshDue(activation.account.expiresAt)) {
     return;
   }
   const membership = await currentMembership(store, binding.silo, userId,

@@ -6392,7 +6392,7 @@ so expected OAuth expiry does not ask the member for a key. Tool offers and cred
 release still require a newly verified, unexpired token.
 Personal-key and needs refusals include a typed `reason`. Failure logs retain causal
 order using only fixed diagnostic labels, including TLS and custody transport codes.
-OAuth logs also distinguish callback state, handoff, exchange and identity failures.
+OAuth logs also distinguish callback state, handoff, exchange, identity and selection failures.
 The underlying causes stay inside the server; replies still use the fixed `unknown` status.
 
 ## Explicit personal account choice through HTTP (Part of #49)
