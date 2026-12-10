@@ -70,12 +70,20 @@ async function serverReadsSurviveTwoPersonalRenewals() {
   const source = await readFile(new URL('../src/main.ts', import.meta.url), 'utf8');
   const construction = /const refreshOptions = (\{[^;]+\});/u.exec(source);
   expect(construction).not.toBeNull();
+  let coordination: Db | undefined;
+  function personalOAuthRefresh(options: { db: Db }) {
+    coordination = options.db;
+  }
   const context = { chat: { store: {}, binding: {} }, modelDb, personalDb,
-    connectionCustody: {}, oauthFile: '', oauthConfigurationFromFile };
+    connectionCustody: {}, oauthFile: '', oauthConfigurationFromFile, personalOAuthRefresh };
   function oauthConfigurationFromFile() {
     return undefined;
   }
-  const options = runInNewContext(`(${construction![1]!})`, context) as { db: Db };
+  runInNewContext(`personalOAuthRefresh(${construction![1]!})`, context);
+  if (!coordination) {
+    throw new Error('Server did not configure personal credential coordination');
+  }
+  const credentials = coordination;
   async function firstProviderWait() {
     async function secondProviderWait() {
       const queryOptions = { deadline: performance.now() + 1000 };
@@ -83,9 +91,9 @@ async function serverReadsSurviveTwoPersonalRenewals() {
       expect(result.rows).toEqual([{ healthy: 1 }]);
     }
     // Hold different members' sessions together, as two unfinished provider requests do.
-    await options.db.lock!('connection-stage:second-member', secondProviderWait);
+    await credentials.lock!('connection-stage:second-member', secondProviderWait);
   }
-  await options.db.lock!('connection-stage:first-member', firstProviderWait);
+  await credentials.lock!('connection-stage:first-member', firstProviderWait);
 }
 it('keeps server reads available while two different members wait for OAuth renewal',
   serverReadsSurviveTwoPersonalRenewals);

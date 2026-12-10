@@ -32,7 +32,8 @@ const bearerActivationSchema = activationFields.extend({
 const connectionActivationSchema = z.discriminatedUnion('reason', [
   bearerActivationSchema,
   activationFields.extend({ reason: z.literal('oauth_confirmed'),
-    configurationDigest: digestSchema.optional(), account: connectionAccountSchema }),
+    configurationDigest: digestSchema.optional(), refreshable: z.boolean().optional(),
+    account: connectionAccountSchema }),
 ]);
 export const connectionCreatedDataSchema = z
   .object({ userId: id, serverId: id, profile: id, secretRef: secretRefSchema,

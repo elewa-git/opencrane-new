@@ -40,8 +40,8 @@ The message links to the welcome and keeps their typed draft.
 - Open web addresses, email addresses, shared files and app pages from chat messages.
 - Upload and preview files, explain refusals and show when files are ready to send.
   Offer Share when an assistant mentions a file it has not shared.
-- Offer Reconnect when a personal OAuth account needs attention. Show tool approvals and let people watch their personal assistant's running computer
-  from the chat.
+- Offer Reconnect when a personal OAuth account needs attention. Show tool approvals and
+  let people watch their personal assistant's running computer from the chat.
 - Show permitted memory facts and support personal saving, correction and forgetting.
 - Show the organisation's tools, each member's access and their add-on requests.
   Owners and admins can add or decline requests. Members can connect

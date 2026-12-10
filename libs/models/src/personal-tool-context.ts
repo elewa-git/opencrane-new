@@ -63,7 +63,9 @@ export async function personalToolContext(store: EventStore, binding: Binding,
     throw new Error('Personal tool unavailable');
   }
   const account = connectionAccount(saved.activation);
-  if (!account) throw new Error('Personal tool unavailable');
+  if (!account) {
+    throw new Error('Personal tool unavailable');
+  }
   return {
     requesterId, serverId, connectionId: saved.activation.connectionId,
     profileId: selected.profileId, profileRevision: selected.profileRevision,
@@ -89,19 +91,27 @@ export interface PersonalCallRequest {
 export async function preparePersonalCall(store: EventStore, binding: Binding,
   turn: z.infer<typeof legacyTurnSchema>, request: PersonalCallRequest) {
   const match = /^\/authorize\/mcp\/([\w-]+)\/([\w-]+)$/u.exec(request.url ?? '');
-  if (!match) throw new Error('Unknown MCP route');
+  if (!match) {
+    throw new Error('Unknown MCP route');
+  }
   const serverId = match[1]!;
   const rows = await readServerRows(store, binding.silo, serverId, performance.now() + 10_000);
   const policy = toolPolicyFromRows(rows);
-  if (policy.accountMode !== 'personal') return undefined;
+  if (policy.accountMode !== 'personal') {
+    return undefined;
+  }
   const credentials = request.credentials;
-  if (!credentials) throw new Error('Personal tool unavailable');
+  if (!credentials) {
+    throw new Error('Personal tool unavailable');
+  }
   const parsed = parseMcpCall(request.body);
   function matchesServer(selection: NonNullable<typeof turn.personalSelections>[number]) {
     return selection.serverId === serverId;
   }
   const boundSelection = turn.personalSelections?.find(matchesServer);
-  if (!boundSelection) throw new Error('Personal tool unavailable');
+  if (!boundSelection) {
+    throw new Error('Personal tool unavailable');
+  }
   await credentials.preparePersonalOAuth?.(turn.requester, serverId);
   const personalRequest = { assistantId: request.assistantId, toolName: parsed.call.params.name,
     loadConfiguration: credentials.loadConfiguration, boundSelection, serverRows: rows };

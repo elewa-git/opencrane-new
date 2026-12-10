@@ -2765,6 +2765,9 @@ widths. The same driver sets a short token lifetime, waits for real expiry, and 
 that chat still returns the tool result after refresh. The provider can then refuse a
 refresh. My tools must show Needs your attention and Reconnect; new consent must restore
 Connected and a working tool in chat. The provider’s loopback `/controls` route accepts
-`expiresIn` and `refuseRefresh` and reports safe request counts. It returns no tokens.
+`expiresIn`, `refuseRefresh` and optional `issueRefreshToken` and reports safe request
+counts. With `issueRefreshToken: false`, consent supplies access material only. The
+journey checks Connected before expiry and Reconnect after expiry at both widths,
+then signs in again and checks the tool in chat before replay. It returns no tokens.
 Images and a small result file go to the branch receipt folder. Raw service
 logs remain outside the repository. The caller always releases the claimed slot.

@@ -124,8 +124,10 @@ have a 300 mCPU limit. The packaged worker starts `apps/ops/src/worker.ts` throu
 `worker.mjs`, so it uses the same dispatcher query and transaction pools as the
 development stack. Ordinary pools allow two connections each. The dispatcher allows
 one worker per handler and keeps four separate queue-query connections. The full
-service budget, including OpenFGA and backup checks, is 93 against PostgreSQL’s
-100 connections (three reserved for superusers). Workers and OpenFGA use `Recreate`
+service budget, including OpenFGA and backup checks, is 97 against PostgreSQL’s
+100 connections (three reserved for superusers). The server and models process each
+keep personal OAuth work in a separate two-connection pool. This leaves no spare
+ordinary connections when every pool is full. Workers and OpenFGA use `Recreate`
 updates to avoid opening two sets of pools during replacement. The
 [worker contract](../../apps/ops/README.robot.md#live-workers) owns these settings.
 

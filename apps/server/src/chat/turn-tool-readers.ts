@@ -26,7 +26,9 @@ export function turnToolReaders(options: TurnToolReaderOptions) {
       policy = applyToolPolicy(policy, row.event, row.sequence);
     }
     const discovered = policy.catalogue;
-    if (!discovered || !isToolPolicyAvailable(policy)) return undefined;
+    if (!discovered || !isToolPolicyAvailable(policy)) {
+      return undefined;
+    }
     type Catalogue = NonNullable<typeof discovered>;
     function discoveryTool(tool: NonNullable<Catalogue['tools']>[number]) {
       return {
@@ -67,7 +69,9 @@ export function turnToolReaders(options: TurnToolReaderOptions) {
     return permission.allowed;
   }
   async function readSelection(requesterId: string, serverId: string, assistantId: string) {
-    if (!options.binding) return undefined;
+    if (!options.binding) {
+      return undefined;
+    }
     if (!options.includeExpiredOAuth) {
       await options.preparePersonalOAuth?.(requesterId, serverId);
     }
@@ -82,7 +86,9 @@ export function turnToolReaders(options: TurnToolReaderOptions) {
     if (selection.status === 'unavailable' || selection.status === 'saved_unverified') {
       return undefined;
     }
-    if (selection.status === 'refresh_required' && !options.includeExpiredOAuth) return undefined;
+    if (selection.status === 'refresh_required' && !options.includeExpiredOAuth) {
+      return undefined;
+    }
     const consent = { ...selection, userId: requesterId };
     const assistantAllowed = assistantMayUsePersonalKey(consent, assistantId, rows);
     return { assistantAllowed, profileId: selection.profileId, profileRevision: selection.profileRevision,

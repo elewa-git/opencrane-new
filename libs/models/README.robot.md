@@ -332,10 +332,14 @@ Real policy edits clear that publication revision and require current OAuth sett
 Company preparation retains its exact revision check.
 
 Status readers may set `includeExpiredOAuth` to describe an otherwise current OAuth
-account as `refresh_required`. This result permits no tool offer or credential release.
+account with saved `refreshable: true` evidence as `refresh_required`. This result permits
+no tool offer or credential release.
 My tools still shows Connected, and chat shows no missing-key notice while renewal is
 expected. Pending refreshes and revoked accounts remain unavailable. Status reads
-neither load private tokens nor contact the provider.
+neither load private tokens nor contact the provider. Consent records `refreshable`
+from the private provider reply. An access-only account, or an older account without
+this evidence, becomes unavailable at expiry and offers Reconnect. A temporary private
+storage failure does not change that saved evidence.
 
 The fold accepts a replacement only after its matching refresh start and claim. It keeps
 the account and scopes, advances exactly one generation and permits the existing verified selection and credential release checks. Recovery reads exact saved history before expired private replies, checks

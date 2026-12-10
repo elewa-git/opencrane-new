@@ -1752,8 +1752,8 @@ server closure, recovered by the watcher if the server stops between those comma
 
 Models reads catalogue membership through its held leadership database session. A personal
 credential can hold the spare connection without blocking these reads or pausing other tools.
-The one-second catalogue read limit and leadership checks still apply. Personal profile
-locks use their own two-connection pool. One held profile leaves another session for
+The one-second catalogue read limit and leadership checks still apply. The server and
+models process each give personal profile locks their own two-connection pool. One held profile leaves another session for
 other personal tools and cannot consume the pool used by ordinary chat reads.
 
 Turn building reads `sessionConfiguration` from `@opencrane/events`; see
@@ -6393,7 +6393,8 @@ routes when configured. Connection settings identify OAuth servers, and My tools
 returns `connected: true` for their current verified choice. An unavailable previous
 OAuth choice returns `reconnect: true`. The server and models process call
 `personalOAuthRefresh` before turn preparation and tool authorisation, outside the
-short access check. Status reads never refresh.
+short access check. Status reads never refresh. Consent records whether the provider
+supplied a refresh token. An account without one offers Reconnect after expiry.
 My tools and chat notices accept `refresh_required` only as a connection status,
 so expected OAuth expiry does not ask the member for a key. Tool offers and credential
 release still require a newly verified, unexpired token.

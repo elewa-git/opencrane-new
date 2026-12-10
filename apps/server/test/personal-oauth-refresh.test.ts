@@ -308,6 +308,7 @@ it('does not refresh an earlier choice after assistant consent changes while wai
 async function accessOnlyAccountNeedsReconnectAfterExpiry() {
   const fixture = await connectedFixture(false);
   expect(await fixture.selection()).toMatchObject({ status: 'verified' });
+  expect((await fixture.profile()).data?.activation).toMatchObject({ refreshable: false });
   const before = await fixture.app.inject({ url: '/api/my/tools', headers: fixture.headers });
   expect(myToolsSchema.parse(before.json())).toMatchObject({
     rows: [{ status: 'ready', connected: true }],

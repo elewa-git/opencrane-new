@@ -65,8 +65,10 @@ claim can send to the provider. Recovery can finish a saved private reply but ca
 send the same refresh token again. A pending or refused refresh makes the account
 unavailable, even if its earlier access token has not expired. There is no fallback to
 another account. Reads and event replay never refresh tokens. An otherwise current
-OAuth account awaiting automatic renewal stays Connected. Status reads distinguish
-that expected expiry from a pending or refused renewal and grant no credential access.
+OAuth account with saved refresh availability awaiting automatic renewal stays Connected.
+Consent saves only a boolean indicating whether refresh material was supplied. Accounts
+without it, including older records without this evidence, offer Reconnect at expiry.
+Status reads distinguish that expected expiry from a pending or refused renewal and grant no credential access.
 
 Access and refresh tokens stay in the existing secret store. Events retain only account
 metadata and private object references. The browser receives no token or provider reply.

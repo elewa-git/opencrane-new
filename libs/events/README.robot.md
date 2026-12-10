@@ -66,6 +66,9 @@ field is accepted. Old provider events keep their original schemas.
 attemptId, configurationDigest, generation, expectedSequence and actual scopes.
 The envelope carries the original change reference and human actor. Replay retains
 the prior generation and the one attempt. No reaction subscribes or calls a provider.
+New personal OAuth confirmations include `refreshable`, a boolean recording whether
+consent supplied a refresh token. Older records may omit it; status reads require
+`true` before describing an expired account as awaiting automatic renewal.
 New OAuth confirmations include a configurationDigest; old records may omit it,
 but cannot start refresh. Neither digest contains credential material.
 

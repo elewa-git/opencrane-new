@@ -27,7 +27,7 @@ const { readEnv, authEnv } = await import('../config.ts');
 const settings = await readEnv('settings');
 const origin = settings['ORIGIN']!;
 const config = loadAuthConfig(await authEnv());
-const output = 'docs/process/work-oauth-50-s2/fix1';
+const output = 'docs/process/work-oauth-50-s2/fix2';
 await mkdir(output, { recursive: true });
 const providerSchema = z.object({ origin: z.url(), issuer: z.url(), clientId: z.string(),
   publicKey: z.string() });
@@ -171,15 +171,21 @@ async function checkRefusedStart(page: Page, width: number) {
   await screenshot(page, 'refused-start', width);
   steps.push(`${width}px: the server refused the first start and My tools offered another attempt.`);
 }
-async function connect(page: Page, width: number) {
-  await page.context().route('https://mcp.example.test/**', forwardProvider);
+async function openConsent(page: Page) {
   await page.goto(`${origin}/account/tools?serverId=${serverId}`);
   const review = page.getByRole('button', { name: 'Review sign-in permissions', exact: true });
   const open = page.getByRole('button', { name: 'Connect an account or choose a key', exact: true });
-  await review.or(open).first().waitFor();
+  const availableControls = review.or(open);
+  const firstControl = availableControls.first();
+  await firstControl.waitFor();
   if (!await review.isVisible()) {
     await open.click();
   }
+  return review;
+}
+async function connect(page: Page, width: number) {
+  await page.context().route('https://mcp.example.test/**', forwardProvider);
+  const review = await openConsent(page);
   await checkRefusedStart(page, width);
   await review.click();
   await page.getByText('records.read', { exact: true }).waitFor();
@@ -231,10 +237,10 @@ async function chat(page: Page, width: number, capture = 'chat-tool') {
   await screenshot(page, capture, width);
   steps.push(`${width}px: sent a chat request and received the local tool's quote.`);
 }
-async function providerControl(expiresIn: number, refuseRefresh: boolean) {
+async function providerControl(expiresIn: number, refuseRefresh: boolean, issueRefreshToken = true) {
   const reply = await fetch(`${provider.origin}/controls`, { method: 'POST',
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ expiresIn, refuseRefresh }) });
+    body: JSON.stringify({ expiresIn, refuseRefresh, issueRefreshToken }) });
   assert.equal(reply.status, 200, 'The local provider accepts its expiry and refusal settings');
 }
 async function providerRefreshes() {
@@ -243,7 +249,7 @@ async function providerRefreshes() {
   const status = schema.parse(await reply.json());
   return status.refreshes;
 }
-async function waitForExpiry(page: Page) {
+async function waitForExpiry(page: Page, renewable = true) {
   const contextReply = await page.request.get(`${origin}/api/chat`);
   const context = z.object({ memberId: z.string() }).parse(await contextReply.json());
   const selectionSubject = `connection-selection-${context.memberId}-${serverId}`;
@@ -263,7 +269,15 @@ async function waitForExpiry(page: Page) {
   function currentServer(row: (typeof tools.rows)[number]) {
     return row.serverId === serverId;
   }
-  assert(tools.rows.find(currentServer)?.connected, 'Expected renewal keeps the account Connected');
+  const row = tools.rows.find(currentServer);
+  assert(row, 'My tools lists the installed server');
+  if (renewable) {
+    assert(row.connected, 'Expected renewal keeps the account Connected');
+  } else {
+    assert.equal(row.status, 'needs_account', 'An access-only account needs new consent');
+    assert.equal(row.reconnect, true, 'An expired access-only account offers Reconnect');
+    assert(!row.connected, 'An expired access-only account is no longer Connected');
+  }
 }
 async function refusedRefresh(page: Page, width: number) {
   await providerControl(3600, true);
@@ -293,6 +307,29 @@ async function reconnect(page: Page, width: number) {
   await screenshot(page, 'reconnected', width);
   await chat(page, width, 'chat-after-reconnect');
   steps.push(`${width}px: Reconnect reviewed permissions, repeated consent and restored tool use in chat.`);
+}
+async function accessOnlyAccount(page: Page, width: number) {
+  await providerControl(15, false, false);
+  const review = await openConsent(page);
+  await review.click();
+  const providerLink = page.getByRole('link', { name: 'Continue to sign-in', exact: true });
+  await providerLink.click();
+  const allow = page.getByRole('button', { name: 'Allow access', exact: true });
+  await allow.click();
+  const connected = page.getByText('Connected', { exact: true });
+  await connected.waitFor();
+  await screenshot(page, 'access-only-connected', width);
+  const previous = await providerRefreshes();
+  await waitForExpiry(page, false);
+  await page.goto(`${origin}/account/tools`);
+  const attention = page.getByText('Needs your attention', { exact: true });
+  const reconnectButton = page.getByRole('button', { name: 'Reconnect', exact: true });
+  await attention.waitFor();
+  await reconnectButton.waitFor();
+  assert.equal(await providerRefreshes(), previous, 'Status reads do not try an absent refresh token');
+  await screenshot(page, 'access-only-expired', width);
+  steps.push(`${width}px: access-only consent was Connected, then offered Reconnect after expiry.`);
+  await reconnect(page, width);
 }
 async function checkReplay() {
   const execute = promisify(execFile);
@@ -339,6 +376,7 @@ try {
       await waitForExpiry(page);
       await refusedRefresh(page, width);
       await reconnect(page, width);
+      await accessOnlyAccount(page, width);
       const connectedPage = { page, width };
       connectedPages.push(connectedPage);
       console.log(`PASS personal OAuth consent and chat at ${width}px`);

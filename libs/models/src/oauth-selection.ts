@@ -43,7 +43,7 @@ export async function selectedOAuth(rows: StoredEvent[], serverRows: StoredEvent
     const parsed = await configurationFor(loader, selection.serverId);
     return oauthConfigurationDigest(parsed) === configurationDigest;
   }
-  return { refreshable: true as const, generation: account.generation,
+  return { refreshable: account.refreshable === true, generation: account.generation,
     profileRevision: current.sequence,
     expiresAt: account.account.expiresAt, configurationCurrent };
 }

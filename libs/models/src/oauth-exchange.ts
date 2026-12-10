@@ -20,7 +20,7 @@ const consentMaterialSchema = z.strictObject({
 });
 const token = z.string().regex(/^[\x21-\x7e]{1,4096}$/u);
 const materialSchema = z.union([consentMaterialSchema, z.strictObject({ refreshToken: token })]);
-const replySchema = z.looseObject({
+export const oauthProviderReplySchema = z.looseObject({
   access_token: token,
   token_type: z.string().regex(/^Bearer$/iu),
   refresh_token: token.optional(),
@@ -84,7 +84,7 @@ export function oauthProviderTransport(rawConfiguration: unknown, network: Remot
       }
       const decoder = new TextDecoder('utf-8', { fatal: true });
       const text = decoder.decode(reply.data);
-      replySchema.parse(JSON.parse(text));
+      oauthProviderReplySchema.parse(JSON.parse(text));
       // Preserve bytes for private custody. Parsing does not verify an account or activate it.
       return reply.data;
     } catch {

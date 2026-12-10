@@ -1,7 +1,7 @@
 import { unknownOAuthResult } from './oauth-failure.ts';
 import { serverEvent } from '@opencrane/event-store';
 import { isDeepStrictEqual } from 'node:util';
-import { z } from 'zod';
+import type { z } from 'zod';
 import type { Binding } from '@opencrane/authz';
 import type { EventStore, StoredEvent } from '@opencrane/event-store';
 import { connectionCreatedDataSchema } from '@opencrane/events';
@@ -12,13 +12,17 @@ import type { connectionCustody, ConnectionStage } from './connection-custody.ts
 import { withConnectionStage } from './connection-stage-lock.ts';
 import { readActiveMember } from './member-authority.ts';
 import { verifyOAuthIdentity } from './oauth-identity.ts';
+import { oauthProviderReplySchema } from './oauth-exchange.ts';
 import { oauthConfigurationDigest } from './oauth-attempt.ts';
 import { inputSchema, sessionSchema } from './oauth-start.ts';
 import { personalOAuthEvidence } from './oauth-worker.ts';
 
 type Custody = ReturnType<typeof connectionCustody>;
 type Evidence = NonNullable<ReturnType<typeof personalOAuthEvidence>>;
-const replySchema = z.object({ expires_in: z.int().positive(), scope: z.string().max(4096) });
+const confirmationReplyFields = oauthProviderReplySchema.pick({
+  expires_in: true, scope: true, refresh_token: true,
+});
+const replySchema = confirmationReplyFields.required({ expires_in: true, scope: true });
 
 /** Confirm an internal verified result explicitly. No route or replay handler calls this. */
 export async function confirmPersonalOAuth(store: EventStore, binding: Binding,
@@ -108,7 +112,7 @@ async function stageGeneration(custody: Custody, evidence: Evidence) {
       uid: staged.identity.uid, resourceVersion: staged.identity.resourceVersion,
       endpointDigest: stage.endpointDigest, operationId, changedBy: stage.userId,
       expectedSequence: stage.expectedSequence, appendUntil: stage.appendUntil,
-      reason: 'oauth_confirmed', account,
+      reason: 'oauth_confirmed', account, refreshable: reply.refresh_token !== undefined,
       configurationDigest: oauthConfigurationDigest(saved.configuration),
     } };
   const data = connectionCreatedDataSchema.parse(payload);
