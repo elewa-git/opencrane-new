@@ -1,0 +1,87 @@
+{
+  "verdict": "FAIL",
+  "source": "198bd4cfc1f44631dc4e8d487d9c987efd649405",
+  "base": "fc96f0c398ff6c726a5b57337fcb190ada2f6387",
+  "slot": 1,
+  "quietWindow": {
+    "verdict": "PASS",
+    "seconds": 197,
+    "endedAt": "2026-12-10T19:22:49Z"
+  },
+  "startup": {
+    "verdict": "PASS",
+    "checks": 38,
+    "uploadTransportRetries1280": 1,
+    "uploadTransportRetries390": 1,
+    "previewRetries": 0,
+    "longChatApprovals": "NOT RUN"
+  },
+  "desktop1280": {
+    "consent": "PASS",
+    "expiryAndTool": "PASS",
+    "refusedRefresh": "PASS",
+    "reconnectAndTool": "PASS",
+    "accessOnlyExpiry": "PASS",
+    "accessOnlyReconnectAndTool": "PASS"
+  },
+  "mobile390": {
+    "consent": "PASS",
+    "renewalSaved": "PASS",
+    "generation": 2,
+    "toolAfterExpiry": "FAIL",
+    "refusedRefresh": "NOT RUN",
+    "reconnectAndTool": "NOT RUN",
+    "accessOnlyExpiry": "NOT RUN",
+    "accessOnlyReconnectAndTool": "NOT RUN"
+  },
+  "oauthReplay": "NOT RUN",
+  "dispatcherConnectionTimeoutLines": 0,
+  "provider": {
+    "exchanges": 5,
+    "refreshes": 3,
+    "centsSpent": 0
+  },
+  "driver": {
+    "failure": "Expected quote absent; agent reported no quote",
+    "savedObservation": "dispatch_denied",
+    "wrapperExit": 143,
+    "childExitRecorded": false
+  },
+  "teardown": {
+    "verdict": "PASS",
+    "exit": 0,
+    "slotFree": true,
+    "remainingSlotContainers": 0
+  },
+  "gates": {
+    "focusedTests": {
+      "verdict": "PASS",
+      "testsPerRun": 332,
+      "runs": 2,
+      "seconds": [
+        144.7,
+        161.16
+      ]
+    },
+    "exchangeTests": {
+      "verdict": "PASS",
+      "testsPerRun": 32,
+      "runs": 2,
+      "seconds": [
+        30.95,
+        33.94
+      ]
+    },
+    "typecheck": "PASS",
+    "eventCatalogue": "PASS",
+    "knip": "PASS",
+    "changelog": "PASS",
+    "changedFileEslint": "PASS",
+    "infraDriverEslint": "NOT RUN (ignored by configuration)",
+    "infraDriverTypecheckAndInspection": "PASS",
+    "markdown": "PASS",
+    "sizeDebt": "PASS",
+    "readmes": "PASS",
+    "wholeStreamReads": "PASS"
+  }
+}

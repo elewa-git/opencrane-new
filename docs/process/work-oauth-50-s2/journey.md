@@ -1,5 +1,94 @@
 # Personal OAuth refresh and reconnect
 
+Journey on a fresh dev stack: **FAIL** on product source `198bd4cfc`.
+The desktop path passed. Mobile consent and renewal saved generation 2, but the
+chat tool did not return its quote. Later mobile checks and OAuth replay are
+**NOT RUN**. These are the builder’s own checks.
+
+## Latest repair evidence
+
+Fetched `origin` before changing code. The branch was already up to date with
+`origin/main` at `fc96f0c39`; no rebase remained unfinished.
+
+- PASS: test-first commit `2b7ce7d5c` reproduced an unrelated database read expiring
+  behind two server renewal locks. It also reproduced access-only expiry still
+  returning `ready` without Reconnect, and the missing server pool count.
+- PASS: `198bd4cfc` gives server renewal a separate two-connection pool and closes it
+  on shutdown. The existing profile lock still protects the newest saved token.
+- PASS: consent records a safe `refreshable` boolean. Expired accounts without that
+  evidence offer Reconnect. The private-storage outage test still keeps the saved
+  connection status while refusing expired access.
+- PASS: the installation test counts three server read pools and two models pools.
+  The services can use 97 of 100 connections. PostgreSQL keeps three for superusers.
+- PASS: expanded the listed guards and wrapped the website README bullet.
+  A behavioural failing test is not applicable to this formatting change.
+- NOT RUN: the owner explicitly skipped the minor test-style suggestions.
+
+### Source checks for this repair
+
+| Check | Result |
+| --- | --- |
+| Related capacity, OAuth, selection, provider and event-security tests | PASS, 332 tests twice; 144.70 s and 161.16 s |
+| Shared provider-reply parser tests | PASS, 32 tests twice; 30.95 s and 33.94 s |
+| Workspace, package and dev-stack typecheck | PASS; final driver checked again |
+| Event catalogue, Knip, changelog and changed-file ESLint | PASS; 179 event types; two existing Knip hints |
+| Infrastructure driver ESLint | NOT RUN; ignored by repository configuration; typecheck and manual inspection PASS |
+| Markdown, size debt, README and whole-stream-read checks | PASS; 302 recorded reads and five rebuild reads |
+
+All tests, lint, typechecks and builds used `nice -n 10`. No full root test suite ran
+locally. The slice has 580 added plus removed lines of shipped code, including the
+live driver. Source checks do not make the failed live journey a pass.
+
+### Latest fresh installation
+
+Slot 1 remained free while the one-minute load stayed below eight for 197 seconds.
+The quiet window ended at 19:22:49 UTC on 10 December 2026. The live pilot was excluded
+from that wait. Slot 1 was claimed through `claim.sh --id 1`, then started with
+`up.sh --fresh --id 1`. The owner stack, pilot slot 2 and its forwarder were untouched.
+
+| Check | Result |
+| --- | --- |
+| Fresh startup and built-in journey | PASS, 38 completed checks, including chat, uploads, access, budgets and replay |
+| Dedicated long-chat approvals | NOT RUN; the built-in journey skips this separate qualification |
+| 1280 px consent, expiry, renewal and quote in chat | PASS |
+| 1280 px refused refresh, Reconnect and quote in chat | PASS |
+| 1280 px access-only consent, Reconnect after expiry and working chat after new consent | PASS |
+| 390 px consent and saved renewal | PASS; generation 2 saved with refresh availability |
+| 390 px quote in chat after expiry | FAIL; the agent replied “The demo tool did not return a quote.” |
+| 390 px refused refresh, Reconnect and access-only expiry | NOT RUN |
+| OAuth catalogue replay at both widths | NOT RUN |
+| Driver wrapper | PARTIAL; status 143 after the failed assertion; no child-exit file was written |
+| Local provider shutdown, stack teardown and free-slot check | PASS; down exited 0; no slot-1 containers remained |
+
+The focused journey ran once. The failed mobile step was not retried, and the stack
+was not reinstalled. The built-in upload checks reported one transport retry at each
+width and zero preview retries. These were on the same install. The startup replay
+ran before OAuth accounts existed; it does not qualify the later OAuth replay.
+
+The failed turn saved `connection.refreshed` before it started. It later recorded a
+policy allow and a gateway `dispatch_denied` observation, without a credential-release
+event. This proves renewal saved a replacement; it does not prove tool delivery.
+The exact cause of the dispatch denial is unresolved. Host load rose above eight
+during the run, but the evidence does not establish it as the cause. No timeout,
+access check or assertion was loosened, and no additional product repair was attempted.
+
+Startup and service logs were saved before teardown. Dispatcher connection-timeout
+lines: **0**. The local provider recorded **5** code exchanges and **3** refresh
+requests. Actual provider spend: **0 euro cents**. Raw evidence remains outside the
+repository, including `startup.log`, `oauth-journey.log`, `failed-turn-events.json`,
+`failed-conversation.json`, `dispatcher.log` and `down.log`. Raw file names are given
+without private paths. The [small result](fix2/results.json) records the verdicts.
+
+| Evidence | 1280 px | 390 px |
+| --- | --- | --- |
+| Connected | [desktop](fix2/connected-1280.png) | [mobile](fix2/connected-390.png) |
+| Quote after expiry | [desktop](fix2/chat-after-expiry-1280.png) | [failure](fix2/failed-390.png) |
+| Refused refresh and Reconnect | [desktop](fix2/needs-attention-1280.png) | NOT RUN |
+| Access-only account after expiry | [desktop](fix2/access-only-expired-1280.png) | NOT RUN |
+| Quote after Reconnect | [desktop](fix2/chat-after-reconnect-1280.png) | NOT RUN |
+
+## Earlier qualification on `300779cf0`
+
 Journey on a fresh dev stack: **PASS** on product source `300779cf0`.
 Both widths passed expiry, refused refresh, Reconnect, tool use and catalogue replay.
 The original shell wrapper ended with signal status 143 after writing PASS; the
