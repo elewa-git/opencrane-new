@@ -1,3 +1,4 @@
+import { unknownOAuthResult } from './oauth-failure.ts';
 import { serverEvent } from '@opencrane/event-store';
 import { randomUUID } from 'node:crypto';
 import { isDeepStrictEqual } from 'node:util';
@@ -100,9 +101,9 @@ export async function claimPersonalOAuthCallback(store: EventStore, binding: Bin
       sequence: result.sequence, workerId });
     liveClaims.set(live, live);
     return live;
-  } catch {
+  } catch (error) {
     // Hide callback values and dependency errors, including private storage responses.
-    return { status: 'unknown' as const };
+    return unknownOAuthResult(error);
   }
 }
 
@@ -116,7 +117,7 @@ async function validateCallback(custody: Custody, saved: SavedStart, redirectUri
   // Reuse the S256 and state checks against the exact private material and saved start.
   const consent = new URL(oauthConsentUrl(saved.configuration, saved.prepared, contents));
   if (parameters.state !== consent.searchParams.get('state')) {
-    throw new Error('OAuth callback refused');
+    throw new Error('OAuth state mismatch');
   }
 }
 

@@ -20,19 +20,33 @@ const settings = await readEnv('settings');
 assert.notEqual(settings['DEV_REAL_PROVIDER'], '1', 'Only the free model may run');
 const { createDemoServer } = await import('../../apps/demo-mcp/src/server.ts');
 const accountsFile = process.env['DEMO_ACCOUNTS_FILE'];
+const oauthRedirect = process.env['LOCAL_OAUTH_REDIRECT_URI'];
 let credentials;
 if (accountsFile) {
   const { demoAccountsSchema } = await import('../../apps/demo-mcp/src/credential-tools.ts');
   const raw: unknown = JSON.parse(await readFile(accountsFile, 'utf8'));
   credentials = { accounts: demoAccountsSchema.parse(raw) };
 }
+if (oauthRedirect && !credentials) {
+  const { localOAuthCredentials } = await import('./test/oauth-demo.ts');
+  credentials = localOAuthCredentials();
+}
 const demo = createDemoServer(undefined, credentials);
+let closeOAuth: (() => Promise<void>) | undefined;
+if (oauthRedirect) {
+  if (!credentials) {
+    throw new Error('Local OAuth needs demo accounts');
+  }
+  const { addLocalOAuthProvider } = await import('./test/oauth-demo.ts');
+  closeOAuth = await addLocalOAuthProvider(demo, { redirectUri: oauthRedirect, directory,
+    accessToken: credentials.accounts[0].key });
+}
 recordDemoCalls(demo, `${directory}/demo-calls.jsonl`);
 await demo.listen({ path: `${directory}/stage-b-demo.sock` });
 const execute = promisify(execFile);
 const composeFile = `${directory}/stage-b-compose.json`;
 const entry = 'infra/dev-stack/stage-b-entry.ts';
-const override = stageBComposeOverride(root, directory, id!);
+const override = stageBComposeOverride(root, directory, id!, Boolean(oauthRedirect));
 await writeFile(composeFile, JSON.stringify(override), { mode: 0o600 });
 const composeArgs = ['compose', '--project-name', `opencrane-dev-${id}`,
   '--env-file', `${directory}/settings.env`, '-f', 'infra/dev-stack/compose.yaml',
@@ -49,7 +63,9 @@ async function fingerprint(processId: number) {
   try {
     const stat = await readFile(`/proc/${processId}/stat`, 'utf8');
     const fields = stat.slice(stat.lastIndexOf(')') + 2).split(' ');
-    if (fields[0] === 'Z') return undefined;
+    if (fields[0] === 'Z') {
+      return undefined;
+    }
     return fields[19];
   } catch {
     return undefined;
@@ -60,9 +76,14 @@ const environment = await readFile(`/proc/${pid}/environ`, 'utf8');
 const env: NodeJS.ProcessEnv = {};
 for (const field of environment.split('\0')) {
   const separator = field.indexOf('=');
-  if (separator > 0) env[field.slice(0, separator)] = field.slice(separator + 1);
+  if (separator > 0) {
+    env[field.slice(0, separator)] = field.slice(separator + 1);
+  }
 }
 env['STAGE_B_CLAIMED_ID'] = id;
+if (oauthRedirect) {
+  env['MCP_OAUTH_CONFIGURATION_FILE'] = `${directory}/models/oauth.json`;
+}
 assert.equal(await fingerprint(pid), started, 'Owned server process changed');
 process.kill(-pid, 'SIGTERM');
 for (let attempt = 0; await fingerprint(pid) === started; attempt++) {
@@ -78,6 +99,7 @@ await writeFile(`${directory}/server.pid`, `${child.pid} ${await fingerprint(chi
 async function close() {
   child.kill('SIGTERM');
   await demo.close();
+  await closeOAuth?.();
 }
 function failed() {
   process.exitCode = 1;
@@ -100,7 +122,9 @@ try {
       } catch {
         ready = false;
       }
-      if (!ready) await delay(1000);
+      if (!ready) {
+        await delay(1000);
+      }
     }
     assert(ready, 'Injected service did not become ready');
   }

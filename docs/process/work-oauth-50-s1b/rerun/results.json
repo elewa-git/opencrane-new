@@ -1,0 +1,32 @@
+{
+  "source": "e85c5752450f743576afbe2d5ac98b4cbb72e40c",
+  "verdict": "FAIL",
+  "freshInstalls": 1,
+  "slot": 1,
+  "paidModelCents": 0,
+  "widths": [1280, 390],
+  "checks": {
+    "startupChat1280": "PASS",
+    "startupChat390": "PASS",
+    "firstRefusedStart": "PASS",
+    "reviewedScopes": "PASS",
+    "reloadBeforeProviderSignIn": "PASS",
+    "providerConsentCancelled": "PASS",
+    "callbackAfterConsent": "FAIL",
+    "connectedAfterReturnAndReload": "NOT RUN",
+    "oauthChat1280": "NOT RUN",
+    "oauthChat390": "NOT RUN",
+    "catalogueReplay1280": "NOT RUN",
+    "catalogueReplay390": "NOT RUN"
+  },
+  "callback": {
+    "statusCode": 409,
+    "status": "unknown",
+    "loggedCause": "unclassified"
+  },
+  "dispatcherTimeoutPhraseCount": 0,
+  "focusedJourneyAttempts": 1,
+  "focusedJourneyWidthsAttempted": [1280],
+  "startupRetries": 0,
+  "harnessCorrections": 0
+}

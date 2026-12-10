@@ -18,9 +18,55 @@ type FailureCause = 'identity_unverified' | 'identity_invalid' | 'invalid_reply'
   'custody_unavailable' | 'network_refused' | 'connection_required' | 'redirect_refused' |
   'protocol_refused' | 'response_limit' | 'discovery_timeout' | 'unsafe_address' |
   'tls_untrusted' | 'tls_hostname' | 'connection_reset' | 'connection_refused' |
-  'dns_unavailable' | 'unclassified';
+  'dns_unavailable' | 'unclassified' | 'oauth_consent_unavailable' | 'oauth_callback_refused' |
+  'oauth_state_mismatch' | 'oauth_completion_unknown' | 'oauth_exchange_unconfirmed' |
+  'oauth_handoff_unavailable' | 'oauth_handoff_refused' | 'oauth_cancellation_refused' |
+  'oauth_membership_changed' | 'oauth_claim_changed' | 'oauth_start_refused' |
+  'oauth_profile_exists' | 'oauth_custody_unavailable' | 'oauth_configuration_changed' |
+  'oauth_access_changed' | 'oauth_attempt_expired' | 'oauth_attempt_changed' |
+  'oauth_append_unconfirmed' | 'oauth_callback_expired' | 'oauth_claim_unconfirmed' |
+  'oauth_exchange_refused' | 'oauth_send_attempted' | 'oauth_result_unavailable' |
+  'oauth_attempt_unavailable' | 'oauth_identity_expired' | 'oauth_material_unavailable' |
+  'oauth_confirmation_refused' | 'oauth_evidence_unavailable' | 'oauth_identity_unavailable' |
+  'oauth_evidence_expired' | 'oauth_generation_unavailable' | 'oauth_confirmation_expired' |
+  'oauth_activation_unconfirmed' | 'coordination_unavailable';
 
 const messages = new Map<string, FailureCause>([
+  ['OAuth consent unavailable', 'oauth_consent_unavailable'],
+  ['OAuth callback refused', 'oauth_callback_refused'],
+  ['OAuth state mismatch', 'oauth_state_mismatch'],
+  ['OAuth completion unknown', 'oauth_completion_unknown'],
+  ['OAuth exchange unconfirmed', 'oauth_exchange_unconfirmed'],
+  ['OAuth handoff unavailable', 'oauth_handoff_unavailable'],
+  ['OAuth handoff refused', 'oauth_handoff_refused'],
+  ['OAuth cancellation refused', 'oauth_cancellation_refused'],
+  ['OAuth membership changed', 'oauth_membership_changed'],
+  ['OAuth claim changed', 'oauth_claim_changed'],
+  ['OAuth start refused', 'oauth_start_refused'],
+  ['OAuth profile already exists', 'oauth_profile_exists'],
+  ['OAuth custody unavailable', 'oauth_custody_unavailable'],
+  ['OAuth configuration changed', 'oauth_configuration_changed'],
+  ['OAuth access changed', 'oauth_access_changed'],
+  ['OAuth attempt expired', 'oauth_attempt_expired'],
+  ['OAuth attempt changed', 'oauth_attempt_changed'],
+  ['OAuth append unconfirmed', 'oauth_append_unconfirmed'],
+  ['OAuth callback expired', 'oauth_callback_expired'],
+  ['OAuth claim unconfirmed', 'oauth_claim_unconfirmed'],
+  ['OAuth exchange refused', 'oauth_exchange_refused'],
+  ['OAuth send already attempted', 'oauth_send_attempted'],
+  ['OAuth result unavailable', 'oauth_result_unavailable'],
+  ['OAuth attempt unavailable', 'oauth_attempt_unavailable'],
+  ['OAuth identity expired', 'oauth_identity_expired'],
+  ['OAuth material unavailable', 'oauth_material_unavailable'],
+  ['OAuth confirmation refused', 'oauth_confirmation_refused'],
+  ['OAuth evidence unavailable', 'oauth_evidence_unavailable'],
+  ['OAuth identity unavailable', 'oauth_identity_unavailable'],
+  ['OAuth evidence expired', 'oauth_evidence_expired'],
+  ['OAuth generation unavailable', 'oauth_generation_unavailable'],
+  ['OAuth confirmation expired', 'oauth_confirmation_expired'],
+  ['OAuth activation unconfirmed', 'oauth_activation_unconfirmed'],
+  ['Connection coordination unavailable', 'coordination_unavailable'],
+
   ['Identity not verified', 'identity_unverified'], ['Identity check unavailable', 'identity_invalid'],
   ['Connection custody unavailable', 'custody_unavailable'], ['network_refused', 'network_refused'],
   ['connection_required', 'connection_required'], ['redirect_refused', 'redirect_refused'],
@@ -46,7 +92,7 @@ function classifyCause(error: Error): FailureCause {
 }
 
 export function logPersonalConnectionFailure(request: FastifyRequest, error: unknown,
-  operation: 'connection.save' | 'connection.needs' | 'connection.list') {
+  operation: 'connection.save' | 'connection.needs' | 'connection.list' | 'connection.oauth' | 'connection.revoke') {
   const causes: FailureCause[] = [];
   const seen = new Set<Error>();
   let current = error;

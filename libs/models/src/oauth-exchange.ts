@@ -1,3 +1,4 @@
+import { oauthRedirectUri } from './oauth-redirect.ts';
 import { recordIdSchema } from '@opencrane/events';
 import { z } from 'zod';
 import { remoteEndpoint } from './address-policy.ts';
@@ -33,7 +34,10 @@ function checkedConfiguration(raw: unknown) {
   try {
     const configuration = configurationSchema.parse(raw);
     const endpoints = 'revocationEndpoint' in configuration
-      ? [configuration.revocationEndpoint] : [configuration.tokenEndpoint, configuration.redirectUri];
+      ? [configuration.revocationEndpoint] : [configuration.tokenEndpoint];
+    if ('redirectUri' in configuration) {
+      oauthRedirectUri(configuration.redirectUri);
+    }
     for (const value of endpoints) {
       if (remoteEndpoint(value).href !== value) {
         throw new Error('OAuth configuration invalid');

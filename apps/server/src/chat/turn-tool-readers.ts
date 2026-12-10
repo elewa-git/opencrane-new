@@ -3,7 +3,7 @@ import type { Binding } from '@opencrane/authz';
 import { memberAuthorisation } from '@opencrane/authz';
 import type { EventStore } from '@opencrane/event-store';
 import { history as modelHistory, readPersonalToolChoice, readConnectionSelection,
-  assistantMayUsePersonalKey } from '@opencrane/models';
+  assistantMayUsePersonalKey, readPersonalKeyAssistant } from '@opencrane/models';
 import { applyToolPolicy, emptyToolPolicy, isToolPolicyAvailable } from '@opencrane/projections';
 
 export interface TurnToolReaderOptions {
@@ -66,11 +66,13 @@ export function turnToolReaders(options: TurnToolReaderOptions) {
   async function readSelection(requesterId: string, serverId: string, assistantId: string) {
     if (!options.binding) return undefined;
     const readOptions = { loadConfiguration: options.loadOAuthConfiguration };
-    const selection = await readConnectionSelection(options.store, options.binding,
+    // Load independent facts together so consent checks fit the turn's short time limit.
+    const account = readConnectionSelection(options.store, options.binding,
       requesterId, serverId, readOptions);
+    const deadline = performance.now() + 10_000;
+    const assistant = readPersonalKeyAssistant(options.store, options.silo, assistantId, deadline);
+    const [selection, rows] = await Promise.all([account, assistant]);
     if (selection.status !== 'verified') return undefined;
-    const rows = await modelHistory(options.store, `assistant-${assistantId}`, options.silo,
-      performance.now() + 10_000);
     const consent = { ...selection, userId: requesterId };
     const assistantAllowed = assistantMayUsePersonalKey(consent, assistantId, rows);
     return { assistantAllowed, profileId: selection.profileId, profileRevision: selection.profileRevision,

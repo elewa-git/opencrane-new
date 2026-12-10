@@ -234,7 +234,8 @@ exact time limits, zero reservations, zero reserved and spent cents, and no prov
 ## Local OAuth revocation (Part of #50)
 
 PR 11a is split at the saved local revocation to stay below about 600 changed lines.
-`revokePersonalOAuth` is internal, without a route, package export or replay reaction.
+`revokePersonalOAuth` is exported for the authenticated personal profile revoke route.
+It records local revocation under the profile lock and has no replay reaction.
 The authenticated actor must own the personal profile; an admin cannot revoke another
 member's personal account. Company OAuth accounts and their admin command remain later work.
 
@@ -408,7 +409,8 @@ Replay retains the generation, attempt and claim without external effects.
 
 The refresh worker above adds transport, durable send marking, response retention and
 replacement validation. The save command above handles N+1 publication. The existing
-consent worker cannot consume refresh claims. OAuth selection and release remain closed.
+consent worker cannot consume refresh claims. The refresh worker has no runtime caller.
+Initial consent accounts can be selected and used; refresh and reconnect remain later work.
 Live refresh and fresh-install qualification: NOT RUN.
 
 Own checks on 27 October 2026: PASS for lint, typecheck, catalogue, Knip and changelog.
@@ -449,7 +451,8 @@ Runs use `nice -n 10`, one Vitest worker and the supplied `PG_TEST_URL`. No root
 
 ## First OAuth account confirmation (P3-9 PR 9d; Part of #50)
 
-`confirmPersonalOAuth` is internal and has no route, package export or replay reaction.
+`confirmPersonalOAuth` is called by the authenticated personal sign-in routes after
+private identity verification. It has no replay reaction.
 The original frozen verified worker result plus explicit `true` confirmation is required
 for a new activation. Copies, unsigned results and another attempt cannot activate it.
 The worker keeps private bindings in a WeakMap. Restart recovers and verifies the saved
@@ -470,13 +473,17 @@ selection, rotation and release closed. Existing bearer and legacy folds remain 
 Original receipts return `saved`, generation 1 and `callsAvailable: false`; current owner
 membership is checked once. Receipt recovery precedes expired consent reads and performs
 no staging or exchange. It confirms a past save, never present permission to use it.
-Refresh generation saving, reconnect, OAuth revoke/use integration and UI remain later work.
+The [personal OAuth API](../../docs/api/personal-oauth.md) supplies browser consent,
+account selection and local revoke. Refresh and reconnect remain later work.
 Live: NOT RUN.
 
 ## Signed identity from private custody (P3-9 PR 9c; Part of #50)
 
 `oauth-identity.ts` verifies the identity in the exact saved response using installed
-MIT-licensed `jose`. Trusted operator configuration may supply `identityVerification`:
+MIT-licensed `jose`. The shared credential filter rejects account subjects and scopes
+that copy access, refresh or ID tokens, including encoded text and copied fragments.
+These public fields are checked before account confirmation can save an event.
+Trusted operator configuration may supply `identityVerification`:
 `algorithm: RS256` and `publicKey`, a PEM SPKI public key of at most 8,192 characters.
 The full configuration already enters the consent attempt digest. Changing the key,
 algorithm or another setting invalidates that attempt. No discovery or key URL is fetched.
@@ -546,7 +553,8 @@ replies, deadlines and cancellation. No dependencies are added. Live qualificati
 
 ## One private provider send (P3-9 PR 9b; Part of #50)
 
-`exchangePersonalOAuth` has no route, package export or replay reaction. It accepts trusted
+`exchangePersonalOAuth` is exported for the authenticated personal sign-in process.
+It has no replay reaction. It accepts trusted
 session context, original start input, current settings, custody and the database lock.
 Only the original frozen callback result grants one send; copies and readback grant none.
 The callback event remains business authority. The worker checks the exact two-event history
@@ -566,12 +574,15 @@ described above. Live qualification: NOT RUN.
 
 ## Private callback claim (P3-9 PR 8c; Part of #50)
 
-`oauth-callback.ts` supplies internal `claimPersonalOAuthCallback`. Trusted server code
+`oauth-callback.ts` supplies `claimPersonalOAuthCallback` for authenticated server code. That code
 supplies the session, configuration loader and path-loaded custody. The input names the
 original consent change and profile, exact redirect URI and unflattened URLSearchParams.
 All duplicate names refuse before parsing. Only state, code and issuer (`iss`) are accepted;
 providers without issuer identification are not supported by this closed internal step.
-Codes must contain 1–4,096 visible ASCII characters. Errors return only `unknown`.
+Codes must contain 1–4,096 visible ASCII characters. Errors serialise as only `unknown`.
+The internal start, claim, exchange and confirmation results keep their original error
+in a non-enumerable `cause` property. JSON and object spreads omit it. The server uses
+it to log only its fixed failure labels; provider and custody values remain private.
 
 The callback reuses `oauth-start.ts` checks and `oauth-attempt.ts` S256 validation.
 It matches the saved consent, original session/member revision, current installation,
@@ -598,7 +609,8 @@ Live provider and fresh-install qualification: NOT RUN.
 It is not exported from the package or called by a route. The caller supplies trusted
 member/session context and previously loaded server history. Preparation checks the
 personal remote server, exact endpoint digest and current policy revision against operator
-configuration. It accepts exact HTTPS issuer, consent and callback URLs without credentials,
+configuration. It accepts exact HTTPS issuer and consent URLs. Callback URLs also allow HTTP
+on exact `127.0.0.1` with an explicit port for local browser tests. None allows credentials,
 queries, fragments or URL normalisation. No provider request or DNS lookup runs here.
 Required scopes come from the configured map for enabled reviewed tools, plus disclosed
 protocol scopes. Blocked tools contribute nothing. Missing enabled-tool mappings refuse.
@@ -619,7 +631,10 @@ The existing scanner and deletion adapter retain every OAuth attempt, including 
 uncertain ones. Bearer folds and cleanup keep their existing behaviour. The journal holds
 no state or verifier. No dependency or licence change is needed.
 
-`oauth-start.ts` adds internal `startPersonalOAuth` for new personal profiles only.
+`oauth-start.ts` supplies `startPersonalOAuth` for new personal profiles only.
+The [personal OAuth API](../../docs/api/personal-oauth.md) calls the existing start,
+claim, exchange and confirmation functions. It recovers a saved completion before
+private reads, then records the personal account choice through the existing command.
 Trusted server code supplies the signed-in silo, member, session digest and member stream
 revision, plus a loader for current operator configuration. Input cannot choose another owner
 or add provider parameters. An admin has no override. Removal or rejoining invalidates the
@@ -4388,8 +4403,9 @@ assistant only, using its saved creation event. An empty list allows nobody.
 Tool preparation, personal call preparation and final release share that decision.
 `personal-tool-context.ts` prepares the route, policy and signed selection before
 the decision starts its short access check. Route and account preparation reuse
-one MCP history. An incremental stream summary retains the first assistant creation
-event for legacy consent and checks later rows before every use. The shared call-context type lives
+one MCP history. `readPersonalKeyAssistant` retains the first assistant creation
+event for legacy consent and checks only new rows before every use. Turn preparation
+reads this summary alongside the selected account check. The shared call-context type lives
 with personal account facts, so MCP parsing does not import its caller.
 Release still checks the exact selection revision before and after custody reads.
 The command takes optional `SelectionDependencies` as its fifth argument.
@@ -5154,7 +5170,8 @@ The helper checks the owner’s assistant consent, exact selected personal profi
 generation, owner, installation,
 profile/selection/policy positions, endpoint and account/scope fingerprints. Legacy
 bearer profiles without checked identity evidence remain saved_unverified. Their synthetic audit tests do not qualify
-account identity or make credentialed tools available. Production OAuth/company use stays closed.
+account identity or make credentialed tools available. This audit-only helper does not
+authorise live forwarding. Company OAuth remains later work.
 
 History loads before the live check. Invalid input, mismatched requester or owner, and
 failed history wait for the single permission decision, so removed members and callers

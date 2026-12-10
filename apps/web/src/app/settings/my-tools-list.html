@@ -31,7 +31,7 @@
           <div class="tool-summary">
             <div class="tool-info">
               <h2>{{ tool.name }}</h2>
-              <p role="status">{{ statusLabels[tool.status] }}</p>
+              <p role="status">{{ tool.connected ? 'Connected' : statusLabels[tool.status] }}</p>
               @if (tool.status === 'unavailable') {
                 <p>An owner or admin can give you access.</p>
               }

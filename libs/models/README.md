@@ -25,7 +25,7 @@ flowchart LR
   ops["apps/ops<br/>background workers"] -.-> models
   computer["apps/computer<br/>assistant computers"] -.-> models
   models <-->|AI, tool and web checks and refusals| gateway["agentgateway<br/>AI gateway"]
-  models -.-> auth["libs/auth and libs/authz<br/>passes and permissions"]
+  models -.->|checks personal sign-in and passes| auth["libs/auth and libs/authz<br/>passes and permissions"]
   models -.->|saves provider choices, tool rules and personal Memory grants| store["libs/event-store<br/>saved event log"]
   models -.->|reads spending and decision records| projections["libs/projections<br/>read tables"]
 ```
@@ -56,7 +56,7 @@ flowchart LR
 Not built yet:
 
 - Run automatic routines or native child tasks.
-- Use company accounts in live tool calls or offer public account sign-in routes.
+- Use company accounts in live tool calls or refresh and reconnect personal accounts in the website.
 - Start hosted tool images or wake private tool instances.
 - Deliver private memory tools in live turns or let assistants correct or forget facts.
 - Stop running computers when a spending limit is exhausted.
@@ -80,7 +80,10 @@ decline with a reason. These commands save events without granting tool access.
    A tool that needs approval saves a readable review and can use only its own approval, once.
    Changed access or a blocked tool prevents a new send.
    A successful check of the same tool catalogue keeps the current access decision valid.
-5. **A person chooses a personal account.** The library checks the saved account and
+5. **A person chooses a personal account.** Browser consent checks their signed-in session,
+   provider state and signed account identity before saving a personal OAuth account.
+   It keeps private error causes for the server to turn into safe failure categories.
+   The library checks the saved account and
    which assistants may use it. Each call checks access again before releasing its key;
    revoking the account prevents later releases.
 6. **An assistant uses saved memory.** Completing onboarding gives the member and their

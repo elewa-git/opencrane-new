@@ -121,8 +121,10 @@ async function readSettings(options: GroupOptions, memberId: string, serverId: s
     throw new Error('Connection server unavailable');
   }
   const selected = foldConnectionSelection(rows);
+  const configuration = await options.loadOAuthConfiguration?.(serverId);
+  const authentication = configuration === undefined ? 'key' : 'oauth';
   return { serverId, connectionId: policy.connectionId, identityTool: policy.identityTool,
-    selectionRevision: selected.sequence,
+    selectionRevision: selected.sequence, authentication,
     ...(selected.selected ? { selectedProfileId: selected.selected.profileId } : {}),
     ...savedAssistantConsent(selected.selected) };
 }

@@ -1,3 +1,4 @@
+import { PersonalOAuth } from './personal-oauth';
 import { recordIdSchema } from '@opencrane/protocol';
 import { ChangeDetectionStrategy, Component, ElementRef, input, output, signal, ViewChild,
   type OnChanges, type OnDestroy, type OnInit, type SimpleChanges } from '@angular/core';
@@ -25,6 +26,7 @@ type Pending = z.infer<typeof pendingSchema>;
 
 @Component({
   selector: 'oc-personal-key',
+  imports: [PersonalOAuth],
   templateUrl: './personal-key.html',
   styles: `:host { display: block; margin-block: 1.5rem; }
     form { display: grid; gap: .75rem; max-width: 36rem; }

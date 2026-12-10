@@ -19,10 +19,10 @@ The server uses shared libraries to read events, check permissions and load read
 ```mermaid
 flowchart LR
   web["apps/web<br/>the website"] <-->|requests, assignment and budget updates| server["apps/server<br/>the back end"]
-  server <-->|work, persona, saved replies and files| computer["apps/computer<br/>assistant computers"]
   server -->|reads and saves permitted events| nats["NATS<br/>the event log"]
   server -->|reads tables| postgres["PostgreSQL<br/>read tables"]
   server -->|signs people in| zitadel["Zitadel<br/>sign-in service"]
+  server -->|exchanges personal sign-in codes| oauth["Tool provider<br/>personal account sign-in"]
   server -->|checks chat and other permissions| openfga["OpenFGA<br/>permissions service"]
   server -.->|checks calls, approvals, personal choices and web domains| models["libs/models<br/>AI access rules"]
 ```
@@ -30,6 +30,8 @@ flowchart LR
 ## What it is responsible for
 
 - Sign people in and keep their browser sessions.
+- Connect personal tool accounts through browser consent and show their saved status.
+  Record safe failure categories so operators can find which sign-in step failed.
 - Check access before returning private information or saving changes.
 - Serve verified pilot restores with writes and assistant work held.
 - Carry personal assistant assignments, chat messages, live replies, stops and tool approvals.
@@ -69,6 +71,8 @@ Not built yet:
    An admin can choose a reachable connection with a passing model test as the chat default.
 4. **A person uses a tool.** A reviewed tool may need their approval before it runs.
    The server saves the decision and checks access again before allowing work.
+   A personal account can use browser consent. Its tokens stay in the secret store;
+   the existing broker checks and records each release to a tool.
 5. **An admin changes settings.** The server checks their rights and saves the change.
    Web access uses the latest saved domain list immediately; other changes also update
    read tables. The website can check a lost reply without repeating the change.

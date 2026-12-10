@@ -65,7 +65,7 @@ async function readMyTools(options: GroupOptions, catalogue: Catalogue, memberId
     const hasSavedConnection = savedConnections.has(server.serverId);
     const canManageConnection = availability.canManageConnection || hasSavedConnection;
     rows.push({ serverId: server.serverId, name: displayName(server),
-      status: availability.status, canManageConnection });
+      ...availability, canManageConnection });
   }
   return rows;
 }
@@ -80,7 +80,7 @@ function displayName({ name, serverId }: IntegrationRow) {
 const unavailable = { status: 'unavailable', canManageConnection: false } as const;
 
 async function toolAvailability(options: GroupOptions, catalogue: Catalogue, memberId: string,
-  server: IntegrationRow): Promise<Pick<MyTool, 'status' | 'canManageConnection'>> {
+  server: IntegrationRow): Promise<Pick<MyTool, 'status' | 'canManageConnection' | 'connected'>> {
   if (server.status.kind !== 'ready' || server.toolsAllowed === 0) {
     return unavailable;
   }
@@ -100,7 +100,9 @@ async function toolAvailability(options: GroupOptions, catalogue: Catalogue, mem
       const selection = await readConnectionSelection(store, binding, memberId, server.serverId,
         selectionOptions);
       const status = selection.status === 'verified' ? 'ready' : 'needs_account';
-      return { status, canManageConnection: true };
+      const configuration = await options.loadOAuthConfiguration?.(server.serverId);
+      const connected = selection.status === 'verified' && configuration !== undefined;
+      return { status, canManageConnection: true, ...(connected ? { connected: true } : {}) };
     }
     return unavailable;
   } catch (error) {

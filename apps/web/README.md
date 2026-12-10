@@ -17,7 +17,7 @@ The browser uses the website's own address for server connections.
 ```mermaid
 flowchart LR
   browser["Person's browser<br/>pages and controls"] -->|opens pages| web["apps/web<br/>the website"]
-  web -->|checks welcome, invitations, personal choices, web settings, messages and requests| server["apps/server<br/>back end"]
+  web -->|checks welcome, invitations, personal consent, choices, messages and requests| server["apps/server<br/>back end"]
   server -->|returns saved results, access refusals, assignments and budgets| web
   web -.-> protocol["libs/protocol<br/>shared messages"]
 ```
@@ -45,7 +45,8 @@ The message links to the welcome and keeps their typed draft.
 - Show permitted memory facts and support personal saving, correction and forgetting.
 - Show the organisation's tools, each member's access and their add-on requests.
   Owners and admins can add or decline requests. Members can connect
-  their own keys and choose which assistants may use them. Each person can save Ask
+  their own keys or sign in to a personal tool account and choose which assistants may use it.
+  Reload keeps the reviewed sign-in link, and a refused start lets the person start again. Each person can save Ask
   or Block for a tool in My tools. Approval prompts also offer a saved Allow when
   the organisation permits it.
 - Let admins invite people with personal assistants, change roles and review removal.

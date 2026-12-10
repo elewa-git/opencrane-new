@@ -1,0 +1,21 @@
+{
+  "verdict": "PARTIAL",
+  "steps": [
+    "1280px: reviewed scopes, cancelled the new attempt, allowed consent, saw Connected, reloaded.",
+    "1280px: sent a chat request and received the local tool's quote.",
+    "390px: reviewed scopes, cancelled the new attempt, allowed consent, saw Connected, reloaded.",
+    "390px: sent a chat request and received the local tool's quote.",
+    "1280px: the connection stayed Connected after catalogue replay.",
+    "390px: the connection stayed Connected after catalogue replay."
+  ],
+  "source": "ea392cd4528b83818bb76499dde29f07fee64237",
+  "oauthJourney": "PASS",
+  "startupChat": "FAIL",
+  "sourceCiRun": 48295639360,
+  "sourceCiOk": "PASS",
+  "harnessCorrections": 1,
+  "freshInstalls": 1,
+  "slot": 1,
+  "teardown": "PASS",
+  "shippedChangedLines": 807
+}

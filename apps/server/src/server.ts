@@ -1,3 +1,4 @@
+import { personalOAuthCallbackPath } from './integrations/personal-oauth-context.ts';
 import type { OnboardingOptions } from './onboarding/options.ts';
 import { registerOverviewRoutes } from './overview/routes.ts';
 import { registerRoutineReads } from './routine-routes.ts';
@@ -154,8 +155,12 @@ export function buildProductionServer(config: AuthConfig, options: BuildServerOp
 }
 
 async function holdRestoredWrites(request: FastifyRequest, reply: FastifyReply) {
-  const signOut = request.url.split('?')[0] === '/auth/logout';
-  if (request.method !== 'GET' && request.method !== 'HEAD' && !signOut) {
+  const path = request.url.split('?')[0];
+  const signOut = path === '/auth/logout';
+  const oauthCallback = request.routeOptions.url === personalOAuthCallbackPath;
+  const writeMethod = request.method !== 'GET' && request.method !== 'HEAD';
+  // Hold the provider callback too: its GET exchanges a code and saves an account.
+  if (oauthCallback || (writeMethod && !signOut)) {
     return reply.code(503).send({ status: 'unavailable', reason: 'restore_read_only' });
   }
   return;

@@ -15,7 +15,13 @@ clears amounts; a policy refusal also ignores later frames. Normal socket reconn
 subscribe again. `account-budget.spec.ts` covers display, live replacement and refusal.
 
 `my-tools.*` reads `GET /api/my/tools` to show each registered server by name
-and the member's status. Connect opens the key form for that server. Manage
+and the member's status. Connect opens the personal account form for that server. OAuth servers use
+`personal-oauth.ts`, the shared protocol schemas and the
+[personal OAuth API](../../../../../docs/api/personal-oauth.md). The browser stores only
+a pending marker and, after review, the consent link and scopes. Reload restores that
+link so the person can continue signing in. A refused start permits a new attempt; an
+uncertain save keeps the original connection check. It checks the saved completion
+on return and never sends a chat message. Cancelled consent allows a new attempt. Manage
 connection opens the member's saved profiles, including after a grant is
 removed. A chat link with `?serverId=<id>` opens the matching row when its
 connection can be managed. Saving a choice or revoking a key refreshes the

@@ -40,7 +40,7 @@ async function preserveProductionWiring() {
   const models = await readFile(new URL('apps/server/src/models-main.ts', root), 'utf8');
   const sources = stageBLaunchSources(server, models);
   const restoredDiscovery = sources.server.replace('discovery: stageBNetwork', 'discovery: {}');
-  const restoredKeys = restoredDiscovery.replace('db: modelDb.db, network: stageBNetwork',
+  const restoredKeys = restoredDiscovery.replaceAll('db: modelDb.db, network: stageBNetwork',
     'db: modelDb.db');
   assert.equal(restoredKeys, server);
   const restoredWatch = sources.models.replace('requireDispatchLeader, stageBNetwork);',

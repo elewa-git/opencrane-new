@@ -3,6 +3,8 @@
 Personal tool preparation and missing-key notices share `turnToolReaders`. Its selection
 reader checks `assistantMayUsePersonalKey` before an offer or signed selection. Missing
 lists allow only the owner’s personal assistant; explicit empty lists allow none.
+The selected account check and assistant creation read run together. Assistant consent
+uses `readPersonalKeyAssistant`, which retains the first creation and reads only new events.
 `assistant_not_allowed` notices contain a server id and safe server name, never an
 account name. Consent does not replace either requester or assistant server grants.
 

@@ -2707,3 +2707,36 @@ The runner makes no real provider calls. Always stop the claimed stack afterward
 | Folder | What it does |
 | --- | --- |
 | [systemd](systemd/README.md) | Schedules the daily check on a fresh spare stack. |
+
+## Local personal OAuth journey
+
+The existing guarded local TLS harness can add a browser OAuth provider when
+`LOCAL_OAUTH_REDIRECT_URI` names the claimed slot's exact callback. It still checks
+slot ownership before loading settings, and accepts only the demo root and token
+paths through its injected network. It never changes production network settings.
+`test/oauth-demo.ts` reuses the server's local provider fixture. Its public settings
+file contains the loopback browser address and verification public key, not tokens.
+
+After ordinary fresh startup, the local OAuth harness generates two synthetic accounts
+with separate opaque credentials. The permitted account is `local-account`.
+`stage-b-live.ts` shares its generated credential with the local provider and mounts
+the public OAuth settings file from the existing models directory. An optional
+`DEMO_ACCOUNTS_FILE` can supply accounts instead. The local OAuth launcher refuses
+credentials that share an eight-character piece with the public account label,
+using the product's existing credential filter. This prevents test data from
+triggering the product's credential-leak refusal during account confirmation. `test/personal-oauth-journey.ts` signs in through Zitadel, registers
+and reviews the local tool server, grants the member and their assistant access,
+and writes the operator OAuth settings for that reviewed installation.
+The browser maps only the fixture provider origin to its local listener. All product
+requests still use the claimed slot's normal server, website, event store, secret
+store, permission service, models process and assistant computer.
+
+The driver waits for the member's workspace after sign-in before opening My tools.
+The journey runs at 1280 and 390 px. It checks visible scopes, the absence of the
+blocked write tool's scope, a refused start followed by another attempt, reload
+before provider sign-in, cancellation, consent, Connected after return and reload,
+and a real local tool result in chat. The free model selects the tool and reports its
+reply. It waits for a successful models catalogue check before review and confirmed
+publication before consent. It then replays the catalogue and checks Connected at both
+widths. Images and a small result file go to the branch receipt folder. Raw service
+logs remain outside the repository. The caller always releases the claimed slot.

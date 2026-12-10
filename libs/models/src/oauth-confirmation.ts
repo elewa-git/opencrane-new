@@ -1,3 +1,4 @@
+import { unknownOAuthResult } from './oauth-failure.ts';
 import { serverEvent } from '@opencrane/event-store';
 import { isDeepStrictEqual } from 'node:util';
 import { z } from 'zod';
@@ -50,9 +51,9 @@ export async function confirmPersonalOAuth(store: EventStore, binding: Binding,
       return appendGeneration(store, checked, prepared);
     }
     return await withConnectionStage(db, profile, confirm);
-  } catch {
+  } catch (error) {
     // Discard private custody and provider errors, including attached causes.
-    return { status: 'unknown' as const };
+    return unknownOAuthResult(error);
   }
 }
 

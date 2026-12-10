@@ -45,6 +45,13 @@ or event business rules. Both [web](../../apps/web/README.md) and
 Command activity rows carry an optional label from the closed event list. Older rows
 without it still parse; other label text is refused before the website shows it.
 
+## Personal tool sign-in
+
+`personalOAuthConsentCommandSchema`, `personalOAuthConsentSchema` and
+`personalOAuthCompletionSchema` share the browser/server wire shapes. Connection
+settings optionally say `authentication: oauth`; My tools can report `connected`.
+The [personal OAuth API](../../docs/api/personal-oauth.md) owns their meaning.
+
 ## Personal tool choices
 
 Tool permission rows accept Allow, Ask, Block or no saved choice. The saved-choice
