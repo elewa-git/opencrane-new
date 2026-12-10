@@ -83,5 +83,18 @@
     "sizeDebt": "PASS",
     "readmes": "PASS",
     "wholeStreamReads": "PASS"
+  },
+  "harnessControl": {
+    "name": "refreshable",
+    "fieldNameRule": "PASS",
+    "testsPerRun": 15,
+    "runs": 2,
+    "seconds": [
+      125.93,
+      121.84
+    ],
+    "verdict": "PASS",
+    "afterLiveRun": true,
+    "productCodeChanged": false
   }
 }

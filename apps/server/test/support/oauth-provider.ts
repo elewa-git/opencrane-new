@@ -23,7 +23,7 @@ interface ProviderState {
   materials: string[];
   expiresIn: number;
   refuseRefresh: boolean;
-  issueRefreshToken: boolean;
+  refreshable: boolean;
 }
 
 /** Offer browser consent and one-use codes without a real account or an external service. */
@@ -35,7 +35,7 @@ export async function localOAuthProvider(redirectUri: string, accessToken: strin
   const clientId = 'local-oauth';
   const state: ProviderState = { redirectUri, keys, issuer, clientId, accessToken,
     approvals: new Map(), codes: new Map(), exchanges: 0, refreshes: 0,
-    refreshTokens: new Map(), materials: [], expiresIn: 3600, refuseRefresh: false, issueRefreshToken: true };
+    refreshTokens: new Map(), materials: [], expiresIn: 3600, refuseRefresh: false, refreshable: true };
   app.addContentTypeParser('application/x-www-form-urlencoded', { parseAs: 'string' }, parseForm);
   app.get('/authorize', consent);
   app.post('/decision', decision);
@@ -57,11 +57,11 @@ export async function localOAuthProvider(redirectUri: string, accessToken: strin
   }
   function controls(request: FastifyRequest) {
     const schema = z.strictObject({ expiresIn: z.int().min(1).max(86_400),
-      refuseRefresh: z.boolean(), issueRefreshToken: z.boolean().optional() });
+      refuseRefresh: z.boolean(), refreshable: z.boolean().optional() });
     const settings = schema.parse(request.body);
     state.expiresIn = settings.expiresIn;
     state.refuseRefresh = settings.refuseRefresh;
-    state.issueRefreshToken = settings.issueRefreshToken ?? true;
+    state.refreshable = settings.refreshable ?? true;
     return settings;
   }
   function status() {
@@ -153,6 +153,6 @@ async function issueTokens(state: ProviderState, input: Consent) {
   identity.setExpirationTime(issuedAt + 3600);
   const idToken = await identity.sign(state.keys.privateKey);
   return { access_token: state.accessToken, token_type: 'Bearer', expires_in: state.expiresIn,
-    ...(state.issueRefreshToken ? { refresh_token: refreshToken } : {}),
+    ...(state.refreshable ? { refresh_token: refreshToken } : {}),
     scope: input.scope, id_token: idToken };
 }

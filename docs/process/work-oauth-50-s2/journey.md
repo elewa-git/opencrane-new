@@ -30,6 +30,7 @@ Fetched `origin` before changing code. The branch was already up to date with
 | --- | --- |
 | Related capacity, OAuth, selection, provider and event-security tests | PASS, 332 tests twice; 144.70 s and 161.16 s |
 | Shared provider-reply parser tests | PASS, 32 tests twice; 30.95 s and 33.94 s |
+| Safe local-provider control name | PASS, 15 tests twice; 125.93 s and 121.84 s |
 | Workspace, package and dev-stack typecheck | PASS; final driver checked again |
 | Event catalogue, Knip, changelog and changed-file ESLint | PASS; 179 event types; two existing Knip hints |
 | Infrastructure driver ESLint | NOT RUN; ignored by repository configuration; typecheck and manual inspection PASS |
@@ -38,6 +39,12 @@ Fetched `origin` before changing code. The branch was already up to date with
 All tests, lint, typechecks and builds used `nice -n 10`. No full root test suite ran
 locally. The slice has 580 added plus removed lines of shipped code, including the
 live driver. Source checks do not make the failed live journey a pass.
+
+After the live run, the local provider fixture and driver changed their control name
+to `refreshable`. Test-first commit `67fe48ad4` showed the old provider rejecting that
+name. The new name passes the unchanged `RISKY_FIELD_NAME` rule. Server and dev-stack
+typechecks, ESLint and the affected fixtures passed again. Product code remains
+`198bd4cfc`; the failed live journey was not repeated.
 
 ### Latest fresh installation
 

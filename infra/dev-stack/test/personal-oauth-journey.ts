@@ -237,10 +237,10 @@ async function chat(page: Page, width: number, capture = 'chat-tool') {
   await screenshot(page, capture, width);
   steps.push(`${width}px: sent a chat request and received the local tool's quote.`);
 }
-async function providerControl(expiresIn: number, refuseRefresh: boolean, issueRefreshToken = true) {
+async function providerControl(expiresIn: number, refuseRefresh: boolean, refreshable = true) {
   const reply = await fetch(`${provider.origin}/controls`, { method: 'POST',
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ expiresIn, refuseRefresh, issueRefreshToken }) });
+    body: JSON.stringify({ expiresIn, refuseRefresh, refreshable }) });
   assert.equal(reply.status, 200, 'The local provider accepts its expiry and refusal settings');
 }
 async function providerRefreshes() {
