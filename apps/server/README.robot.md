@@ -3188,7 +3188,9 @@ It binds the silo, requester, assistant, computer generation, conversation, turn
 content class, selected scope and saved `inputGeneration`. It contains no fact text
 and needs no saved permit table.
 Proof bytes count towards the 16 KiB reply limit. Page-limit placeholders are excluded.
-Remember requires this proof, non-empty same-scope `dependsOn`, and empty `sources`.
+Remember requires this proof, complete same-scope `dependsOn`, and empty `sources`.
+A checked empty Recall allows the first fact with empty dependencies. A non-empty
+loaded set still requires every reference.
 The proof's references must belong to `dependsOn`. The dependencies must equal the whole
 saved loaded set, in any order, with no duplicates. Earlier recall pages remain required.
 The command checks current key status, expiry and all historical dependencies before using text.

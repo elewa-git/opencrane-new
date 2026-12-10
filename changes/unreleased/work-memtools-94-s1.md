@@ -27,3 +27,5 @@ write check, including final confirmations. Its database lock wait allows up to 
 second within that deadline. Other writes and signed passes keep two seconds.
 Database lock acquisition avoids setting an identical SQL timeout twice. Safe timings now
 include initial preparation, loading, release and access confirmations.
+Remember can save the first assistant-written fact after a checked empty Recall.
+A non-empty Memory still requires every loaded reference and a valid Recall proof.

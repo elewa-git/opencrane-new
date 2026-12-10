@@ -17,7 +17,7 @@ function checkEvidence(context: MemoryContext, evidence: Evidence, dependencies:
   target?: Reference) {
   const { saved, chat } = evidence;
   const state = chat.memoryContext;
-  if (!saved || state?.status !== 'loaded' || state.references.length === 0) {
+  if (!saved || state?.status !== 'loaded') {
     throw new MemoryRefused();
   }
   const recorded = [saved.requesterId, saved.assistantId, saved.computerId, saved.generation,
@@ -29,8 +29,12 @@ function checkEvidence(context: MemoryContext, evidence: Evidence, dependencies:
   }
   const keys = dependencies.map(referenceKey);
   const supplied = new Set(keys);
-  if (supplied.size !== dependencies.length) throw new MemoryRefused();
-  if (target) checkTargetEvidence(context.operation, dependencies, supplied, target);
+  if (supplied.size !== dependencies.length) {
+    throw new MemoryRefused();
+  }
+  if (target) {
+    checkTargetEvidence(context.operation, dependencies, supplied, target);
+  }
   if (supplied.size !== state.references.length) {
     throw new MemoryRefused();
   }

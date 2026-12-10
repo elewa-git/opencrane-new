@@ -75,7 +75,8 @@ Not built yet:
    A personal account can use browser consent. Its tokens stay in the secret store;
    the existing broker checks and records each release to a tool.
    In a personal chat, the assistant can recall, save, correct or forget that member’s
-   facts. The Memory screen shows those changes.
+   facts. A checked empty Recall lets the assistant save its first fact.
+   The Memory screen shows those changes.
 5. **An admin changes settings.** The server checks their rights and saves the change.
    Web access uses the latest saved domain list immediately; other changes also update
    read tables. The website can check a lost reply without repeating the change.

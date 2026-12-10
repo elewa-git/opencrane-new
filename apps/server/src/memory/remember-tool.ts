@@ -25,7 +25,9 @@ export async function rememberToolResult(options: MemoryOptions, secret: string,
   context: MemoryContext, admission: RememberAdmission, input: RememberInput) {
   const { evidence, rights, deadline, readiness, memory, rows } = admission;
   const writeAuthority = rights.writeAuthority!;
-  if (input.sources.length > 0) throw new Error('Agent source refused');
+  if (input.sources.length > 0) {
+    throw new Error('Agent source refused');
+  }
   checkRecallProof(secret, context, input.recallProof, input.dependsOn,
     evidence.inputGeneration);
   // Recheck Stop and computer changes as well as the original access positions.
