@@ -5,7 +5,13 @@ expiry and renewal, refused refresh, Reconnect, access-only expiry, working chat
 tools and catalogue replay. The focused journey ran once, with no harness retry
 or reinstall. These are the builder’s own checks.
 
-Product code: `d40086d6d`. Run head: `a09c2c032`. Base: `fc96f0c39`.
+The live run used `a09c2c032`, with product code from `d40086d6d` and base
+`fc96f0c39`. A later cleanup named the existing private refresh evidence and reused
+one helper for the two result files. It changes no behaviour, field or check. The
+19 affected tests passed twice afterwards, along with models and driver typechecks,
+worker ESLint, the event catalogue, Knip and changelog. No second live journey was
+needed for this naming and duplication cleanup.
+
 The latest fetch found no new main commits. No rebase remained unfinished.
 
 ## Repairs and reproductions
@@ -47,7 +53,8 @@ as previously instructed.
 | Check | Result |
 | --- | --- |
 | Focused OAuth, gateway, custody, capacity and unrelated-tool tests | PASS, 114 tests in 10 files twice; commands took 151.58 s and 151.10 s |
-| Workspace, package and dev-stack typecheck | PASS; final server and driver checks also PASS |
+| Refresh and gateway tests after the clarity cleanup | PASS, 19 tests in four files twice; 158.80 s and 129.13 s |
+| Workspace, package and dev-stack typecheck | PASS; affected models and driver checks repeated after cleanup |
 | Event catalogue | PASS, 179 event types |
 | Knip | PASS, two existing configuration hints |
 | Changelog and changed-file ESLint | PASS for files covered by ESLint; no function warnings |

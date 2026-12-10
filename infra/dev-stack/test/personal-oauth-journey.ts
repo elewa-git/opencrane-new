@@ -344,6 +344,11 @@ async function checkReplay() {
     steps.push(`${width}px: the connection stayed Connected after catalogue replay.`);
   }
 }
+async function writeJourneyResult(verdict: 'PASS' | 'FAIL') {
+  const result = { verdict, steps };
+  const contents = JSON.stringify(result, null, 2);
+  await writeFile(`${output}/results.json`, contents);
+}
 try {
   const owner = await signIn('owner', 1280);
   await setupTools(owner);
@@ -386,10 +391,10 @@ try {
     }
   }
   await checkReplay();
-  await writeFile(`${output}/results.json`, JSON.stringify({ verdict: 'PASS', steps }, null, 2));
+  await writeJourneyResult('PASS');
   console.log('PASS personal OAuth refresh and reconnect at 1280px and 390px');
 } catch (error) {
-  await writeFile(`${output}/results.json`, JSON.stringify({ verdict: 'FAIL', steps }, null, 2));
+  await writeJourneyResult('FAIL');
   throw error;
 } finally {
   await browser.close();

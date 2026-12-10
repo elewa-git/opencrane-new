@@ -105,7 +105,10 @@ export async function exchangePersonalOAuthRefresh(store: EventStore, binding: B
     if (Date.now() >= expiresAt) {
       throw new Error('OAuth refresh identity expired');
     }
-    return verifiedResult({ prepared, claimed, generation, resultStage, contents, expiresAt });
+    const refreshEvidence: Evidence = {
+      prepared, claimed, generation, resultStage, contents, expiresAt,
+    };
+    return verifiedResult(refreshEvidence);
   } catch {
     // Discard private provider and custody failures, including attached causes.
     return { status: 'unknown' as const };
