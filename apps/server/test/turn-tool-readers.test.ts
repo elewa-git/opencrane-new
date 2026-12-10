@@ -35,7 +35,7 @@ function readerFixture(ownerId = 'member', includeExpiredOAuth = false) {
     storeId: 'store', authorizationModelId: 'model' };
   const options = { store, silo: 'test', binding, includeExpiredOAuth };
   const readers = turnToolReaders(options);
-  return { readers, reads };
+  return { readers, reads, options };
 }
 
 async function parallelReads() {
@@ -76,8 +76,14 @@ async function expiredOAuthStatusOnly() {
   const turn = readerFixture();
   expect(await turn.readers.readSelection('member', 'server', 'assistant')).toBeUndefined();
   const status = readerFixture('member', true);
-  const result = await status.readers.readSelection('member', 'server', 'assistant');
+  function prepareOAuth() {
+    return Promise.resolve();
+  }
+  const prepare = vi.fn(prepareOAuth);
+  const readers = turnToolReaders({ ...status.options, preparePersonalOAuth: prepare });
+  const result = await readers.readSelection('member', 'server', 'assistant');
   expect(result).toMatchObject({ assistantAllowed: true, profileId: 'profile' });
+  expect(prepare).not.toHaveBeenCalled();
 }
 it('counts an expired renewable account only for notices, never for a turn offer',
   expiredOAuthStatusOnly);

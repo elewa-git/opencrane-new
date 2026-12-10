@@ -156,6 +156,8 @@ async function revokedConnectionReconnects() {
   await fixture.refresh('alice', setup.serverId);
   expect(fixture.provider.refreshes()).toBe(0);
   expect(await fixture.selection()).toMatchObject({ status: 'unavailable' });
+  const attention = await fixture.app.inject({ url: '/api/my/tools', headers: fixture.headers });
+  expect(attention.json()).toMatchObject({ rows: [{ reconnect: true }] });
   await controls(fixture, { expiresIn: 3600, refuseRefresh: false });
   await connect(fixture);
   expect(await fixture.selection()).toMatchObject({ status: 'verified' });
@@ -190,7 +192,8 @@ async function refusesCustodyFailure() {
   expect((await fixture.profile()).refreshAttempt).toBeUndefined();
   expect(await fixture.selection()).toMatchObject({ status: 'unavailable' });
   const response = await fixture.app.inject({ url: '/api/my/tools', headers: fixture.headers });
-  expect(response.json()).toMatchObject({ rows: [{ reconnect: true }] });
+  // Keep the confirmed consent status during a storage outage; calls still refuse expired access.
+  expect(response.json()).toMatchObject({ rows: [{ connected: true }] });
   expect(response.body + fixture.logs.join('')).not.toContain(canary);
 }
 it('keeps an expired account unavailable when private storage fails without exposing its error',
