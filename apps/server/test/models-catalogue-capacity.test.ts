@@ -52,7 +52,7 @@ async function keepsCatalogueDuringPersonalCredentialWork() {
       const before = await readToolPolicy(nats.store, 'test', 'memory');
       async function holdCredential() {
         // Keep the other session busy as a credential read or provider request would.
-        await activeWatch.check();
+        await expect(activeWatch.check()).resolves.toEqual([undefined]);
         activeWatch.requireCurrent('memory');
       }
       await database.db.lock!('connection-stage:personal', holdCredential);

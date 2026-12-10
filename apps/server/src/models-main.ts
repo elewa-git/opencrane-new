@@ -64,7 +64,14 @@ async function personalDispatchOptions(database: ReturnType<typeof connectProjec
   return { credentialDispatch: { ...credentialDispatch, preparePersonalOAuth } };
 }
 for (const signal of ['SIGINT', 'SIGTERM']) process.once(signal, () => stop.abort());
-const db = connectProjectionDb(required('DATABASE_URL'), () => stop.abort());
+function databaseFailed(error: Error) {
+  logger.error({ err: error, operation: 'models.database' }, 'Database connection failed');
+  stop.abort();
+}
+const databaseAddress = required('DATABASE_URL');
+const db = connectProjectionDb(databaseAddress, databaseFailed);
+// Keep provider waits and private credential reads away from ordinary chat database reads.
+const personalDb = connectProjectionDb(databaseAddress, databaseFailed);
 const events = await connectEventStore();
 const silo = required('SILO_ID');
 const directory = required('MODEL_STATE_DIR');
@@ -153,7 +160,7 @@ try {
           managedCalls: await readManagedMode(2000),
           qualification: readDeploymentQualification });
     }
-    const credentialOptions = await personalDispatchOptions(db.db, actor, binding);
+    const credentialOptions = await personalDispatchOptions(personalDb.db, actor, binding);
     const dispatchOptions = { acknowledged, routes: mcpRoutes, requireLeader: requireDispatchLeader,
       requireCatalogue: watch.requireCurrent, childStart };
     Object.assign(dispatchOptions, credentialOptions);
@@ -236,4 +243,7 @@ try {
   });
 } catch (error) {
   if (!stop.signal.aborted) throw error;
-} finally { await events.close(); await db.close(); }
+} finally {
+  await events.close();
+  await Promise.all([db.close(), personalDb.close()]);
+}
