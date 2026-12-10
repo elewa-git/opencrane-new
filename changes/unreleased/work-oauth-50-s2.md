@@ -1,0 +1,1 @@
+Personal OAuth accounts now refresh expired access automatically before chat turns and tool calls. A refused refresh or revoked account shows Needs your attention and Reconnect in My tools. Fresh consent returns the account to Connected. Refresh tokens remain in the existing secret store, and competing refreshes retain the newer generation.

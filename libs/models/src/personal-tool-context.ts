@@ -1,3 +1,4 @@
+import type { personalOAuthRefresh } from './oauth-refresh-runtime.ts';
 import { sha256HexOfJson as digest } from '@opencrane/events/digest';
 import type { z } from 'zod';
 import type { legacyTurnSchema } from './decision-turn-token.ts';
@@ -78,6 +79,7 @@ async function readServerRows(store: EventStore, silo: string, serverId: string,
 }
 
 export interface PersonalCallRequest {
+  preparePersonalOAuth?: ReturnType<typeof personalOAuthRefresh> | undefined;
   assistantId: string;
   url: string | undefined;
   body: string;
@@ -100,6 +102,7 @@ export async function preparePersonalCall(store: EventStore, binding: Binding,
   }
   const boundSelection = turn.personalSelections?.find(matchesServer);
   if (!boundSelection) throw new Error('Personal tool unavailable');
+  await request.preparePersonalOAuth?.(turn.requester, serverId);
   const personalRequest = { assistantId: request.assistantId, toolName: parsed.call.params.name,
     loadConfiguration: request.loadConfiguration, boundSelection, serverRows: rows };
   return personalToolContext(store, binding, turn.requester, serverId, personalRequest);

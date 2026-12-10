@@ -21,7 +21,7 @@ A missing record or history still catching up prevents a new send.
 
 ```mermaid
 flowchart LR
-  server["apps/server<br/>back end"] -.->|personal choices and approvals| models["libs/models<br/>AI access and spending"]
+  server["apps/server<br/>back end"] -.->|personal choices, refresh and approvals| models["libs/models<br/>AI access and spending"]
   ops["apps/ops<br/>background workers"] -.-> models
   computer["apps/computer<br/>assistant computers"] -.-> models
   models <-->|AI, tool and web checks and refusals| gateway["agentgateway<br/>AI gateway"]
@@ -61,7 +61,7 @@ flowchart LR
 Not built yet:
 
 - Run automatic routines or native child tasks.
-- Use company accounts in live tool calls or refresh and reconnect personal accounts in the website.
+- Use company accounts in live tool calls.
 - Start hosted tool images or wake private tool instances.
 - Stop running computers when a spending limit is exhausted.
 
@@ -90,7 +90,8 @@ decline with a reason. These commands save events without granting tool access.
    It keeps private error causes for the server to turn into safe failure categories.
    The library checks the saved account and
    which assistants may use it. Each call checks access again before releasing its key;
-   revoking the account prevents later releases.
+   revoking the account prevents later releases. Expired OAuth access refreshes before
+   a turn or tool call. A refused refresh asks the person to reconnect.
 6. **An assistant uses saved memory.** Completing onboarding gives the member and their
    own personal assistant permission to read and change that member’s Memory. Shared assistants,
    other members and admins receive none of that access. The library checks the facts loaded by each turn.

@@ -11,6 +11,8 @@ async function controlsExpiryAndRefusal() {
     payload: { expiresIn: 2, refuseRefresh: true } });
   expect(controls.statusCode, controls.body).toBe(200);
   expect(controls.json()).toEqual({ expiresIn: 2, refuseRefresh: true });
+  const status = await provider.app.inject('/controls');
+  expect(status.json()).toMatchObject({ expiresIn: 2, refuseRefresh: true, refreshes: 0 });
   const refused = await provider.app.inject({ method: 'POST', url: '/token',
     headers: { 'content-type': 'application/x-www-form-urlencoded' },
     payload: new URLSearchParams({ grant_type: 'refresh_token', client_id: provider.clientId,

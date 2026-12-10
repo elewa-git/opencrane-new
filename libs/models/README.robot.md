@@ -320,9 +320,13 @@ covers duplicate receipt recovery, staging and one conditional `connection.refre
 append. Publication checks current membership, profile, configuration, server policy,
 admin block, claim deadline and reply expiry. Private reads precede short access checks.
 
+`personalOAuthRefresh` is the exported live caller. It reads the current personal
+choice and profile through the existing incremental stream reader. It checks the
+member’s current tool grant and skips a choice changed while waiting for the lock.
+It never reads a browser cookie or starts a company refresh.
+
 The fold accepts a replacement only after its matching refresh start and claim. It keeps
-the account and scopes, advances exactly one generation and leaves OAuth unavailable
-for tool use. Recovery reads exact saved history before expired private replies, checks
+the account and scopes, advances exactly one generation and permits the existing verified selection and credential release checks. Recovery reads exact saved history before expired private replies, checks
 current membership once and returns the original sequence and generation. It never sends.
 
 After a confirmed save, custody first keeps the prior access token alone in an immutable
@@ -340,8 +344,10 @@ under the profile lock. It derives their exact private stage and expiry from acc
 account events, then retires expired copies with pinned UID/version checks. It retains
 unexpired, changed or unproved copies and retries interrupted deletion after restart,
 including after member removal. It does not send to the provider or append an event.
-Governed use, public routes and automatic refresh/revoke scheduling remain out of scope.
-Fresh-install live qualification: NOT RUN.
+The trusted `personalOAuthRefresh` caller starts these commands before chat turns and
+tool-call authorisation. A single profile lock covers the whole refresh, including the
+provider request. A competing caller then reads the saved generation. Revoke scheduling
+remains outside this process.
 
 Own checks after the member-removal fix: PASS lint (including Knip), typecheck,
 catalogue and changelog. The first broad run was FAIL: 988 tests passed and one existing
@@ -438,11 +444,12 @@ Knip and changelog; PASS for all 34 claim cases and 822 bearer/event-contract te
 ## Internal OAuth refresh start (Part of #50)
 
 `startPersonalOAuthRefresh` starts or joins one attempt within 60 seconds of expiry.
-It has no route or package export. The shared profile lock covers history, private
+The runtime refresh caller uses it without adding a public route. The shared profile lock covers history, private
 availability, append and readback. One conditional `connection.refresh_started`
 append chooses the attempt. Its exact saved receipt serves competing change references
 and retries beyond broker deduplication, including a lost reply. Changed bindings refuse.
-The receipt grants no send or credential use and does not invoke the worker. No scheduler exists.
+The receipt grants no send or credential use. The runtime caller claims and saves the
+replacement separately; reads and replay never start this process.
 
 Confirmation now saves a configuration digest from verified evidence. Old confirmations
 without it remain readable but cannot refresh. Custody checks exact generation UID/version

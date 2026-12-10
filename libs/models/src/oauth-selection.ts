@@ -49,7 +49,8 @@ export async function selectedOAuth(rows: StoredEvent[], serverRows: StoredEvent
 function matchingAccount(current: ReturnType<typeof foldConnection>,
   original: ReturnType<typeof foldConnection>, selection: Selection) {
   const saved = current.data;
-  if (!saved || saved.activation.reason !== 'oauth_confirmed') {
+  // Refuse the old access token while a refresh is unfinished, including after provider refusal.
+  if (!saved || current.refreshAttempt || saved.activation.reason !== 'oauth_confirmed') {
     return null;
   }
   const account = saved.activation;

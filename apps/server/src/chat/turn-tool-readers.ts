@@ -1,3 +1,4 @@
+import type { personalOAuthRefresh } from '@opencrane/models';
 import { effectiveToolMode } from '@opencrane/events';
 import type { Binding } from '@opencrane/authz';
 import { memberAuthorisation } from '@opencrane/authz';
@@ -7,6 +8,7 @@ import { history as modelHistory, readPersonalToolChoice, readConnectionSelectio
 import { applyToolPolicy, emptyToolPolicy, isToolPolicyAvailable } from '@opencrane/projections';
 
 export interface TurnToolReaderOptions {
+  preparePersonalOAuth?: ReturnType<typeof personalOAuthRefresh>;
   silo: string;
   store: EventStore;
   binding: Binding;
@@ -65,6 +67,7 @@ export function turnToolReaders(options: TurnToolReaderOptions) {
   }
   async function readSelection(requesterId: string, serverId: string, assistantId: string) {
     if (!options.binding) return undefined;
+    await options.preparePersonalOAuth?.(requesterId, serverId);
     const readOptions = { loadConfiguration: options.loadOAuthConfiguration };
     // Load independent facts together so consent checks fit the turn's short time limit.
     const account = readConnectionSelection(options.store, options.binding,

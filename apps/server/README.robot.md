@@ -6381,7 +6381,10 @@ Bearer choices need no OAuth configuration. Keys never enter replies or request 
 The [personal OAuth API](../../docs/api/personal-oauth.md) defines consent, callback
 and completion routes. The server supplies its existing custody and lock to those
 routes when configured. Connection settings identify OAuth servers, and My tools
-returns `connected: true` for their current verified choice.
+returns `connected: true` for their current verified choice. An unavailable previous
+OAuth choice returns `reconnect: true`. The server and models process call
+`personalOAuthRefresh` before turn preparation and tool authorisation, outside the
+short access check. Status reads never refresh.
 Personal-key and needs refusals include a typed `reason`. Failure logs retain causal
 order using only fixed diagnostic labels, including TLS and custody transport codes.
 OAuth logs also distinguish callback state, handoff, exchange and identity failures.

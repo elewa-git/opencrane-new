@@ -1,3 +1,4 @@
+import type { Binding } from '@opencrane/authz';
 import { modelGatewayRoute } from './models-route.ts';
 import { memoryModelRoute } from './models-memory.ts';
 import { routineLifecycle } from './routine-lifecycle.ts';
@@ -16,7 +17,7 @@ import { connectProjectionDb } from '@opencrane/projections';
 import { providerSecrets, BudgetActor, startDecision, startGateway, startEgress,
   ingestUsage, managedProviderCallsEnabled,
   gatewayConfigurationWorker, connectionCustodyFromFile, oauthConfigurationFromFile,
-  decisionConversationReader,
+  decisionConversationReader, personalOAuthRefresh,
 } from '@opencrane/models';
 import { createLogger } from '@opencrane/observability';
 import { z } from 'zod';
@@ -44,7 +45,8 @@ function trackEventStoreOutage(error: unknown, unavailableSince: number | undefi
   if (Date.now() - unavailableSince > MAX_EVENT_STORE_OUTAGE_MS) throw error;
   return { unavailableSince, errorName: previousErrorName };
 }
-async function personalDispatchOptions(database: ReturnType<typeof connectProjectionDb>['db']) {
+async function personalDispatchOptions(database: ReturnType<typeof connectProjectionDb>['db'],
+  actor: BudgetActor, binding: Binding) {
   const custodyFile = process.env['CONNECTION_CUSTODY_FILE'];
   const oauthFile = process.env['MCP_OAUTH_CONFIGURATION_FILE'];
   if (!custodyFile) return {};
@@ -52,7 +54,9 @@ async function personalDispatchOptions(database: ReturnType<typeof connectProjec
   if (!custody) return {};
   const credentialDispatch = { db: database, custody,
     loadConfiguration: oauthConfigurationFromFile(oauthFile) };
-  return { credentialDispatch };
+  const refreshOptions = { ...credentialDispatch, store: actor.store, binding };
+  const preparePersonalOAuth = personalOAuthRefresh(refreshOptions);
+  return { credentialDispatch: { ...credentialDispatch, preparePersonalOAuth } };
 }
 for (const signal of ['SIGINT', 'SIGTERM']) process.once(signal, () => stop.abort());
 const db = connectProjectionDb(required('DATABASE_URL'), () => stop.abort());
@@ -146,7 +150,7 @@ try {
           managedCalls: await readManagedMode(2000),
           qualification: readDeploymentQualification });
     }
-    const credentialOptions = await personalDispatchOptions(db.db);
+    const credentialOptions = await personalDispatchOptions(db.db, actor, binding);
     const dispatchOptions = { acknowledged, routes: mcpRoutes, requireLeader: requireDispatchLeader,
       requireCatalogue: watch.requireCurrent, childStart };
     Object.assign(dispatchOptions, credentialOptions);

@@ -2761,5 +2761,10 @@ before provider sign-in, cancellation, consent, Connected after return and reloa
 and a real local tool result in chat. The free model selects the tool and reports its
 reply. It waits for a successful models catalogue check before review and confirmed
 publication before consent. It then replays the catalogue and checks Connected at both
-widths. Images and a small result file go to the branch receipt folder. Raw service
+widths. The same driver sets a short token lifetime, waits for real expiry, and checks
+that chat still returns the tool result after refresh. The provider can then refuse a
+refresh. My tools must show Needs your attention and Reconnect; new consent must restore
+Connected and a working tool in chat. The provider’s loopback `/controls` route accepts
+`expiresIn` and `refuseRefresh` and reports safe request counts. It returns no tokens.
+Images and a small result file go to the branch receipt folder. Raw service
 logs remain outside the repository. The caller always releases the claimed slot.

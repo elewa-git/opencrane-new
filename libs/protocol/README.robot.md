@@ -49,7 +49,9 @@ without it still parse; other label text is refused before the website shows it.
 
 `personalOAuthConsentCommandSchema`, `personalOAuthConsentSchema` and
 `personalOAuthCompletionSchema` share the browser/server wire shapes. Connection
-settings optionally say `authentication: oauth`; My tools can report `connected`.
+settings optionally say `authentication: oauth`; My tools can report `connected` or
+`reconnect` for a previous OAuth choice that needs fresh consent. Neither flag grants
+access or returns private material.
 The [personal OAuth API](../../docs/api/personal-oauth.md) owns their meaning.
 
 ## Personal tool choices

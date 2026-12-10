@@ -18,6 +18,11 @@ interface ProviderState {
   codes: Map<string, Consent>;
   accessToken: string;
   exchanges: number;
+  refreshes: number;
+  refreshTokens: Map<string, Consent>;
+  materials: string[];
+  expiresIn: number;
+  refuseRefresh: boolean;
 }
 
 /** Offer browser consent and one-use codes without a real account or an external service. */
@@ -28,11 +33,14 @@ export async function localOAuthProvider(redirectUri: string, accessToken: strin
   const issuer = 'https://mcp.example.test/';
   const clientId = 'local-oauth';
   const state: ProviderState = { redirectUri, keys, issuer, clientId, accessToken,
-    approvals: new Map(), codes: new Map(), exchanges: 0 };
+    approvals: new Map(), codes: new Map(), exchanges: 0, refreshes: 0,
+    refreshTokens: new Map(), materials: [], expiresIn: 3600, refuseRefresh: false };
   app.addContentTypeParser('application/x-www-form-urlencoded', { parseAs: 'string' }, parseForm);
   app.get('/authorize', consent);
   app.post('/decision', decision);
   app.post('/token', exchange);
+  app.post('/controls', controls);
+  app.get('/controls', status);
   function consent(request: FastifyRequest, reply: FastifyReply) {
     return consentPage(state, request, reply);
   }
@@ -40,11 +48,29 @@ export async function localOAuthProvider(redirectUri: string, accessToken: strin
     return consentDecision(state, request, reply);
   }
   function exchange(request: FastifyRequest, reply: FastifyReply) {
+    const body = z.instanceof(URLSearchParams).parse(request.body);
+    if (body.get('grant_type') === 'refresh_token') {
+      return exchangeRefresh(state, body, reply);
+    }
     return exchangeCode(state, request, reply);
   }
+  function controls(request: FastifyRequest) {
+    const schema = z.strictObject({ expiresIn: z.int().min(1).max(86_400),
+      refuseRefresh: z.boolean() });
+    const settings = schema.parse(request.body);
+    state.expiresIn = settings.expiresIn;
+    state.refuseRefresh = settings.refuseRefresh;
+    return settings;
+  }
+  function status() {
+    return { expiresIn: state.expiresIn, refuseRefresh: state.refuseRefresh,
+      exchanges: state.exchanges, refreshes: state.refreshes };
+  }
   function exchanges() { return state.exchanges; }
+  function refreshes() { return state.refreshes; }
+  function materials() { return state.materials.slice(); }
   await app.ready();
-  return { app, issuer, clientId, publicKey, exchanges };
+  return { app, issuer, clientId, publicKey, exchanges, refreshes, materials };
 }
 
 function parseForm(_request: unknown, body: string | Buffer,
@@ -99,14 +125,32 @@ async function exchangeCode(state: ProviderState, request: FastifyRequest, reply
     return reply.code(400).send({ error: 'invalid_grant' });
   }
   state.exchanges += 1;
+  return issueTokens(state, input);
+}
+async function exchangeRefresh(state: ProviderState, body: URLSearchParams, reply: FastifyReply) {
+  state.refreshes += 1;
+  const token = body.get('refresh_token') ?? '';
+  const input = state.refreshTokens.get(token);
+  state.refreshTokens.delete(token);
+  if (!input || state.refuseRefresh || body.get('client_id') !== state.clientId) {
+    return reply.code(400).send({ error: 'invalid_grant' });
+  }
+  return issueTokens(state, input);
+}
+async function issueTokens(state: ProviderState, input: Consent) {
+  const refreshToken = randomUUID();
+  state.refreshTokens.set(refreshToken, input);
+  state.materials.push(state.accessToken, refreshToken);
   const identity = new SignJWT({ nonce: input.nonce });
   identity.setProtectedHeader({ alg: 'RS256' });
   identity.setIssuer(state.issuer);
   identity.setAudience(state.clientId);
   identity.setSubject(localOAuthSubject);
-  identity.setIssuedAt();
-  identity.setExpirationTime('1h');
+  const issuedAt = Math.floor(Date.now() / 1000);
+  identity.setIssuedAt(issuedAt);
+  identity.setExpirationTime(issuedAt + 3600);
   const idToken = await identity.sign(state.keys.privateKey);
-  return { access_token: state.accessToken, token_type: 'Bearer', expires_in: 3600,
+  return { access_token: state.accessToken, token_type: 'Bearer', expires_in: state.expiresIn,
+    refresh_token: refreshToken,
     scope: input.scope, id_token: idToken };
 }

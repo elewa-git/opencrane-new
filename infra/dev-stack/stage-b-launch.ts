@@ -11,15 +11,21 @@ export function stageBLaunchSources(server: string, models: string) {
   const keySource = replaceOnce(discoverySource,
     'personalKeys: { custody: connectionCustody, db: modelDb.db }',
     'personalKeys: { custody: connectionCustody, db: modelDb.db, network: stageBNetwork }');
-  const serverSource = replaceOnce(keySource,
+  const consentSource = replaceOnce(keySource,
     'personalOAuth: { custody: connectionCustody, db: modelDb.db }',
     'personalOAuth: { custody: connectionCustody, db: modelDb.db, network: stageBNetwork }');
+  const serverSource = replaceOnce(consentSource,
+    'custody: connectionCustody, loadConfiguration:',
+    'custody: connectionCustody, network: stageBNetwork, loadConfiguration:');
   const watchSource = replaceOnce(models,
     'remoteCatalogueWatch(db.db, events.store, silo, requireDispatchLeader);',
     'remoteCatalogueWatch(db.db, events.store, silo, requireDispatchLeader, stageBNetwork);');
-  const modelsSource = replaceOnce(watchSource,
+  const dispatchSource = replaceOnce(watchSource,
     'const dispatchOptions = { acknowledged, routes:',
     'const dispatchOptions = { remoteNetwork: stageBNetwork, acknowledged, routes:');
+  const modelsSource = replaceOnce(dispatchSource,
+    'const refreshOptions = { ...credentialDispatch,',
+    'const refreshOptions = { ...credentialDispatch, network: stageBNetwork,');
   return { server: serverSource, models: modelsSource };
 }
 

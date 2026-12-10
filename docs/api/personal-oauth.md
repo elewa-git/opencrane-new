@@ -1,8 +1,8 @@
 # Personal tool sign-in
 
 Members can connect their own account to a reviewed personal tool server through
-OAuth: the provider asks for consent and returns a one-use code. Company accounts,
-refresh and reconnection are outside this contract.
+OAuth: the provider asks for consent and returns a one-use code. Expired access
+refreshes before a chat turn or tool call. Company accounts remain outside this contract.
 
 ## Operator settings
 
@@ -49,6 +49,26 @@ profile lock. Provider revocation remains a separate action at the provider.
 New account consent allows only the person's own assistant by default; shared
 assistants still require an explicit choice. Current grants and the existing
 credential broker remain required for every tool call.
+
+## Refresh and reconnect
+
+Trusted turn preparation and tool-call authorisation call `personalOAuthRefresh` before
+starting their short access checks. It refreshes the selected personal OAuth account
+within sixty seconds of expiry, including after expiry. The existing profile lock covers
+the provider request, replacement save and removal of the earlier refresh token.
+Competing calls read the saved replacement after the first call releases the lock.
+
+The existing start, claim and save commands record the refresh. Only the original live
+claim can send to the provider. Recovery can finish a saved private reply but cannot
+send the same refresh token again. A pending or refused refresh makes the account
+unavailable, even if its earlier access token has not expired. There is no fallback to
+another account. Reads and event replay never refresh tokens.
+
+Access and refresh tokens stay in the existing secret store. Events retain only account
+metadata and private object references. The browser receives no token or provider reply.
+My tools shows Needs your attention and Reconnect for an unavailable previous OAuth
+choice. Reconnect opens the same scope review and consent flow with a new personal
+profile. Successful consent selects that account and shows Connected again.
 
 ## Browser behaviour and failures
 

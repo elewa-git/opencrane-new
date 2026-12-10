@@ -1,3 +1,4 @@
+import type { personalOAuthRefresh } from '@opencrane/models';
 import { readConversationProse } from '@opencrane/events';
 import { sessionConfiguration, sessionAssistantSchema } from '@opencrane/events';
 import { turnToolReaders } from './turn-tool-readers.ts';
@@ -30,6 +31,7 @@ type BridgeOptions = { recall?: ReturnType<typeof recallBridge> } &
   Pick<ChatOptions, 'silo' | 'store'> &
   Partial<Pick<ChatOptions, 'binding' | 'db' | 'feed' | 'memoryDb'>> & { keyDirectory?: string;
     catalogue?: Pick<ReturnType<typeof connectMcpCatalogue>, 'rows'>;
+    preparePersonalOAuth?: ReturnType<typeof personalOAuthRefresh>;
     loadOAuthConfiguration?: (serverId: string) => Promise<unknown> };
 type Tokens = Awaited<ReturnType<typeof tokenIssuer>>;
 type Report = { conversationId: string; turnId: string; threadId?: string | undefined;

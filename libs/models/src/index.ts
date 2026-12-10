@@ -162,3 +162,6 @@ export { exchangePersonalOAuth } from './oauth-worker.ts';
 export { confirmPersonalOAuth } from './oauth-confirmation.ts';
 export { oauthConfigurationSchema } from './oauth-attempt.ts';
 export { revokePersonalOAuth } from './oauth-revoke.ts';
+
+export { personalOAuthRefresh, type PersonalOAuthRefreshOptions }
+  from './oauth-refresh-runtime.ts';

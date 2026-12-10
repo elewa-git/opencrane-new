@@ -1,16 +1,23 @@
 import { randomUUID } from 'node:crypto';
-import { expect, it } from 'vitest';
+import { expect, it, onTestFinished, vi } from 'vitest';
+import { connectMcpCatalogue, connectionProfiles, type Db } from '@opencrane/projections';
+import { registerMyTools } from '../src/integrations/my-tools.ts';
 import { history, foldConnection, readConnectionSelection, personalOAuthRefresh,
-  readOwnConnectionProfile, revokePersonalOAuth } from '@opencrane/models';
+  readOwnConnectionProfile, revokePersonalOAuth, changeConnectionSelection } from '@opencrane/models';
 import { startConsent, providerDecision } from './support/oauth-consent.ts';
 import { personalOAuthFixture } from './support/personal-oauth.ts';
 import { turnToolReaders } from '../src/chat/turn-tool-readers.ts';
 
 async function connectedFixture() {
   const fixture = await personalOAuthFixture();
-  await controls(fixture, { expiresIn: 2, refuseRefresh: false });
-  const connection = await connect(fixture);
   const { options, setup } = fixture;
+  await connectionProfiles.create(setup.db);
+  await setup.project();
+  const catalogue = connectMcpCatalogue(setup.databaseUrl!);
+  onTestFinished(catalogue.close);
+  registerMyTools(fixture.app, fixture.config, options, catalogue);
+  await controls(fixture, { expiresIn: 60, refuseRefresh: false });
+  const connection = await connect(fixture);
   const settings = { store: options.store, binding: options.binding,
     ...options.personalOAuth, loadConfiguration: options.loadOAuthConfiguration };
   const refresh = personalOAuthRefresh(settings);
@@ -36,19 +43,20 @@ async function connect(fixture: Fixture) {
   const consent = await startConsent(fixture, fixture.sessionCookie);
   const callback = await providerDecision(fixture, consent.consentUrl, 'allow');
   const reply = await fixture.app.inject({ url: callback, headers: { cookie: consent.cookie } });
-  expect(reply.statusCode, reply.body).toBe(302);
+  expect(reply.statusCode, reply.body + JSON.stringify(fixture.logs)).toBe(302);
   return consent;
 }
-async function expire(fixture: Awaited<ReturnType<typeof connectedFixture>>) {
+async function expire(fixture: Awaited<ReturnType<typeof connectedFixture>>, expiresIn = 3600) {
   const state = await fixture.profile();
   const activation = state.data?.activation;
   expect(activation?.reason).toBe('oauth_confirmed');
   if (activation?.reason !== 'oauth_confirmed') throw new Error('Missing OAuth account');
-  async function expired() {
-    expect(Date.now()).toBeGreaterThanOrEqual(activation.account.expiresAt);
+  const clock = vi.spyOn(Date, 'now').mockReturnValue(activation.account.expiresAt + 100);
+  function restoreClock() {
+    clock.mockRestore();
   }
-  await expect.poll(expired, { timeout: 4000 }).toBeUndefined();
-  await controls(fixture, { expiresIn: 3600, refuseRefresh: false });
+  onTestFinished(restoreClock);
+  await controls(fixture, { expiresIn, refuseRefresh: false });
 }
 
 async function refreshesAtTurnStart() {
@@ -76,7 +84,7 @@ it('refreshes an expired selected account before preparing the chat turn',
 
 async function competingRefreshes() {
   const fixture = await connectedFixture();
-  await expire(fixture);
+  await expire(fixture, 120);
   const otherProcess = personalOAuthRefresh(fixture.settings);
   const first = fixture.refresh('alice', fixture.setup.serverId);
   const second = otherProcess('alice', fixture.setup.serverId);
@@ -86,6 +94,10 @@ async function competingRefreshes() {
   const before = await fixture.profile();
   await otherProcess('alice', fixture.setup.serverId);
   expect((await fixture.profile()).sequence).toBe(before.sequence);
+  await expire(fixture);
+  await otherProcess('alice', fixture.setup.serverId);
+  expect(await fixture.selection()).toMatchObject({ status: 'verified', generation: 3 });
+  expect(fixture.provider.refreshes()).toBe(2);
 }
 it('joins competing refreshes without replacing the newer generation', competingRefreshes, 120_000);
 
@@ -96,12 +108,18 @@ async function refusedRefreshReconnects() {
   await fixture.refresh('alice', fixture.setup.serverId);
   expect(await fixture.selection()).toMatchObject({ status: 'unavailable' });
   expect(fixture.provider.refreshes()).toBe(1);
+  const attention = await fixture.app.inject({ url: '/api/my/tools', headers: fixture.headers });
+  expect(attention.statusCode, attention.body).toBe(200);
+  expect(attention.json()).toMatchObject({ rows: [{ reconnect: true, status: 'needs_account' }] });
   await fixture.refresh('alice', fixture.setup.serverId);
   expect(fixture.provider.refreshes()).toBe(1);
   await controls(fixture, { expiresIn: 3600, refuseRefresh: false });
   const replacement = await connect(fixture);
   expect(replacement.profileId).not.toBe(fixture.connection.profileId);
   expect(await fixture.selection()).toMatchObject({ status: 'verified' });
+  const connected = await fixture.app.inject({ url: '/api/my/tools', headers: fixture.headers });
+  expect(connected.json()).toMatchObject({ rows: [{ connected: true, status: 'ready' }] });
+  expect(connected.body).not.toContain('reconnect');
 }
 it('keeps a refused refresh unavailable and accepts fresh consent', refusedRefreshReconnects, 120_000);
 
@@ -122,3 +140,62 @@ async function revokedConnectionReconnects() {
   expect(await fixture.selection()).toMatchObject({ status: 'verified' });
 }
 it('does not refresh a revoked account and permits new consent', revokedConnectionReconnects, 120_000);
+
+async function refusesRemovedAccess() {
+  const fixture = await connectedFixture();
+  await expire(fixture);
+  await fixture.setup.grant('alice', 'member', 'revoke');
+  const refreshing = fixture.refresh('alice', fixture.setup.serverId);
+  await expect(refreshing).rejects.toThrow();
+  expect(fixture.provider.refreshes()).toBe(0);
+  expect((await fixture.profile()).refreshAttempt).toBeUndefined();
+}
+it('checks the current tool grant before reading or sending refresh material',
+  refusesRemovedAccess, 120_000);
+
+async function refusesCustodyFailure() {
+  const fixture = await connectedFixture();
+  await expire(fixture);
+  const canary = 'private-custody-failure-canary';
+  const failure = new Error(canary);
+  const unavailable = vi.spyOn(fixture.settings.custody, 'hasRefreshMaterial');
+  unavailable.mockRejectedValue(failure);
+  function restoreCustody() {
+    unavailable.mockRestore();
+  }
+  onTestFinished(restoreCustody);
+  await fixture.refresh('alice', fixture.setup.serverId);
+  expect(fixture.provider.refreshes()).toBe(0);
+  expect((await fixture.profile()).refreshAttempt).toBeUndefined();
+  expect(await fixture.selection()).toMatchObject({ status: 'unavailable' });
+  const response = await fixture.app.inject({ url: '/api/my/tools', headers: fixture.headers });
+  expect(response.json()).toMatchObject({ rows: [{ reconnect: true }] });
+  expect(response.body + fixture.logs.join('')).not.toContain(canary);
+}
+it('keeps an expired account unavailable when private storage fails without exposing its error',
+  refusesCustodyFailure, 120_000);
+
+async function skipsChangedChoice() {
+  const fixture = await connectedFixture();
+  const selected = await fixture.selection();
+  expect(selected.status).toBe('verified');
+  if (selected.status !== 'verified') throw new Error('Missing selected account');
+  const profile = await fixture.profile();
+  const command = { action: 'select', serverId: fixture.setup.serverId,
+    connectionId: profile.data!.activation.connectionId, profileId: selected.profileId,
+    profileRevision: selected.profileRevision, expectedSequence: selected.sequence,
+    allowedAssistantIds: [], changeRef: randomUUID() };
+  async function lock<Result>(name: string, work: (db: Db) => Promise<Result>) {
+    await changeConnectionSelection(fixture.options.store, fixture.options.binding, 'alice',
+      command, { loadConfiguration: fixture.settings.loadConfiguration });
+    return fixture.setup.db.lock(name, work);
+  }
+  const settings = { ...fixture.settings, db: { lock } };
+  const refresh = personalOAuthRefresh(settings);
+  await refresh('alice', fixture.setup.serverId);
+  expect(fixture.provider.refreshes()).toBe(0);
+  expect((await fixture.profile()).sequence).toBe(profile.sequence);
+  expect(await fixture.selection()).toMatchObject({ allowedAssistantIds: [] });
+}
+it('does not refresh an earlier choice after assistant consent changes while waiting for the lock',
+  skipsChangedChoice, 120_000);
