@@ -1,0 +1,127 @@
+{
+  "verdict": "PASS",
+  "steps": [
+    "1280px: the server refused the first start and My tools offered another attempt.",
+    "1280px: reviewed scopes, reloaded before sign-in, refused provider consent once, allowed consent, saw Connected, reloaded.",
+    "1280px: sent a chat request and received the local tool's quote.",
+    "1280px: waited for real token expiry; chat refreshed and returned the tool result.",
+    "1280px: refused refresh in chat; My tools showed Needs your attention and Reconnect.",
+    "1280px: sent a chat request and received the local tool's quote.",
+    "1280px: Reconnect reviewed permissions, repeated consent and restored tool use in chat.",
+    "1280px: access-only consent was Connected, then offered Reconnect after expiry.",
+    "1280px: sent a chat request and received the local tool's quote.",
+    "1280px: Reconnect reviewed permissions, repeated consent and restored tool use in chat.",
+    "390px: the server refused the first start and My tools offered another attempt.",
+    "390px: reviewed scopes, reloaded before sign-in, refused provider consent once, allowed consent, saw Connected, reloaded.",
+    "390px: sent a chat request and received the local tool's quote.",
+    "390px: waited for real token expiry; chat refreshed and returned the tool result.",
+    "390px: refused refresh in chat; My tools showed Needs your attention and Reconnect.",
+    "390px: sent a chat request and received the local tool's quote.",
+    "390px: Reconnect reviewed permissions, repeated consent and restored tool use in chat.",
+    "390px: access-only consent was Connected, then offered Reconnect after expiry.",
+    "390px: sent a chat request and received the local tool's quote.",
+    "390px: Reconnect reviewed permissions, repeated consent and restored tool use in chat.",
+    "1280px: the connection stayed Connected after catalogue replay.",
+    "390px: the connection stayed Connected after catalogue replay."
+  ],
+  "source": "d40086d6d",
+  "runHead": "a09c2c032fdfcd38085a676d00da87ae30e50742",
+  "base": "fc96f0c398ff6c726a5b57337fcb190ada2f6387",
+  "slot": 1,
+  "quietWindow": {
+    "verdict": "PASS",
+    "seconds": 197,
+    "endedAt": "2026-12-10T22:00:19Z"
+  },
+  "startup": {
+    "verdict": "PASS",
+    "checks": 38,
+    "exit": 0,
+    "longChatApprovals": "NOT RUN",
+    "uploadRetries1280": 1,
+    "uploadRetries390": 1,
+    "previewRetries": 0
+  },
+  "driver": {
+    "exit": 0,
+    "wrapperExit": 0,
+    "runs": 1,
+    "harnessRetries": 0,
+    "reinstalls": 0
+  },
+  "desktop1280": {
+    "consent": "PASS",
+    "expiryRenewalAndTool": "PASS",
+    "refusedRefresh": "PASS",
+    "reconnectAndTool": "PASS",
+    "accessOnlyExpiry": "PASS",
+    "accessOnlyReconnectAndTool": "PASS",
+    "replay": "PASS"
+  },
+  "mobile390": {
+    "consent": "PASS",
+    "expiryRenewalAndTool": "PASS",
+    "refusedRefresh": "PASS",
+    "reconnectAndTool": "PASS",
+    "accessOnlyExpiry": "PASS",
+    "accessOnlyReconnectAndTool": "PASS",
+    "replay": "PASS"
+  },
+  "dispatcherConnectionTimeoutLines": 0,
+  "dispatcherAllTimeoutLines": 0,
+  "provider": {
+    "exchanges": 8,
+    "refreshes": 4,
+    "centsSpent": 0
+  },
+  "databaseBudget": {
+    "maximum": 95,
+    "ordinarySpare": 2,
+    "serverReadPools": 2,
+    "modelsReadPools": 2
+  },
+  "teardown": {
+    "verdict": "PASS",
+    "exit": 0,
+    "slotFree": true,
+    "remainingSlotContainers": 0,
+    "launcherStopped": true
+  },
+  "gates": {
+    "focusedTests": {
+      "verdict": "PASS",
+      "files": 10,
+      "testsPerRun": 114,
+      "runs": 2,
+      "commandSeconds": [
+        151.58,
+        151.1
+      ]
+    },
+    "typecheck": "PASS",
+    "serverTypecheckFinal": "PASS",
+    "driverTypecheck": "PASS",
+    "eventCatalogue": {
+      "verdict": "PASS",
+      "types": 179
+    },
+    "knip": "PASS",
+    "changelog": "PASS",
+    "changedFileEslint": "PASS",
+    "infrastructureDriverEslint": "NOT RUN (ignored)",
+    "markdown": "PASS",
+    "readmes": "PASS",
+    "sizeDebt": "PASS",
+    "wholeStreamReads": {
+      "verdict": "PASS",
+      "known": 302,
+      "rebuild": 5
+    }
+  },
+  "sourceCi": {
+    "verdict": "PASS",
+    "check": "ci-ok",
+    "head": "a09c2c032fdfcd38085a676d00da87ae30e50742",
+    "url": "https://github.com/elewa-git/opencrane-new/actions/runs/48657552737"
+  }
+}
