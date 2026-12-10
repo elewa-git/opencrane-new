@@ -65,7 +65,8 @@ export function registerIntegrationRoutes(app: FastifyInstance, config: AuthConf
       method = ['POST'];
     }
     async function handleIntegration(request: FastifyRequest, reply: FastifyReply) {
-      if (path.endsWith('/publication') || path.endsWith('/:commandId') || path.endsWith('/facts')) {
+      if (path === '/api/org/models' || path.endsWith('/publication') ||
+          path.endsWith('/:commandId') || path.endsWith('/facts')) {
         reply.header('cache-control', 'no-store');
       }
       const session = sessionFor(request, config, now());
@@ -183,13 +184,22 @@ async function authorisedRequest(path: string, request: FastifyRequest, reply: F
       }
       if (path === '/api/org/models') {
         if (request.method === 'POST') return await setBudget(request, reply, config, options, memberId);
-        if (!options.modelDb) return reply.code(503).send({ status: 'unavailable' });
-        const state = await readBudget(options.modelDb, options.silo);
-        return reply.send({ models, taskRouting, priceTableId, shortContextTokens, ...totals(state, now), budget: budgetSummary(state, now) });
+        return readModelSpending(reply, options, now);
       }
       const response: IntegrationsResponse = { rows: await options.catalogue.rows(options.silo), loadedAt: now.toISOString() };
       return reply.send(response);
  }
+
+async function readModelSpending(reply: FastifyReply, options: IntegrationOptions, now: Date) {
+  if (!options.modelDb || !options.store) {
+    return reply.code(503).send({ status: 'unavailable' });
+  }
+  const state = await readBudget(options.modelDb, options.silo, options.store);
+  const budget = budgetSummary(state, now);
+  const amounts = totals(state, now);
+  const response = { models, taskRouting, priceTableId, shortContextTokens, ...amounts, budget };
+  return reply.send(response);
+}
 
 function isStatusRead(path: string, method: string) {
   return method === 'GET' && (path.endsWith('/publication') || path.endsWith('/admission') ||
@@ -307,7 +317,8 @@ function routeError(request: FastifyRequest, reply: FastifyReply, error: unknown
   }
       if (error instanceof z.ZodError || error instanceof Error && error.message === 'invalid_endpoint') return reply.code(400).send({ status: 'invalid_request' });
       if (error instanceof Error && error.message === 'Access changed') return reply.code(403).send({ status: 'refused' });
-      request.log.error({ operation: 'mcp-catalogue.read' }, 'MCP catalogue unavailable');
+      request.log.error({ err: error, operation: 'mcp-catalogue.read' },
+        'MCP catalogue unavailable');
       return reply.code(503).send({ status: 'unavailable' });
 }
 

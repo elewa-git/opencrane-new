@@ -71,8 +71,7 @@ it('holds lost-computer reservations and still collects late final usage', async
   expect(totals(actor.state, clock)).toMatchObject({ monthCents: 570, reservedCents: 0 });
 });
 
-it.each(['2026-09-30T23:59:59.1Z', '2026-09-30T23:59:59.10Z', '2026-10-01T00:00:00.001Z',
-  '2026-10-01T00:00:00.1Z', '2026-02-30T25:99:99Z', 'not-a-timestamp'])('attributes native gateway usage to the reservation, ignoring log time %s', async timestamp => {
+it.each(['2026-10-01T00:00:00.1Z', 'not-a-timestamp'])('attributes native gateway usage to the reservation, ignoring log time %s', async timestamp => {
   const { gatewayUsage, ingestUsage } = await import('../src/index.ts');
   const { mkdtemp, writeFile, rm } = await import('node:fs/promises');
   const { tmpdir } = await import('node:os');

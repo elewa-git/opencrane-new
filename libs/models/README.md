@@ -40,6 +40,8 @@ flowchart LR
 - Check supervised web requests against the organisation’s optional domain list,
   including personal chats with Memory on. Save each connection in Activity.
 - Keep spending limits and prices as integer euro cents.
+- Read newer budget events before returning organisation totals, even if the spending
+  worker has stopped updating its read table.
 - Calculate a member’s own monthly use and assigned limit for their Account card.
 - Set money aside before a paid call, then record its cost or keep it held for review.
 - Stop further spending when a turn's allowance or a spending limit is exhausted.
