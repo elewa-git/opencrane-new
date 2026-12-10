@@ -1,258 +1,128 @@
 # Personal tool consent journey
 
-Journey source: `e85c5752450f743576afbe2d5ac98b4cbb72e40c`.
+Product source: `2db066561ec995f737bd29c15c53442d1a1ae6a3`.
 
-Journey on a fresh dev stack: FAIL.
+Journey on a fresh dev stack: PASS.
 
-Startup chat passed at both widths. The focused OAuth callback returned unknown at
-1280 px before Connected, tool use or replay. The PR remains draft. Untested steps are
-not counted as passes.
+The requested consent, chat tool and replay checks passed at 1280 and 390 px on
+one fresh install. One navigation mistake in the driver was corrected. Only the
+remaining mobile and replay steps ran again, on the SAME install. The PR remains draft.
 
-## Current fresh qualification
+## Root cause and test proof
 
-9 December 2026 (UTC). Slot 1 was claimed after the one-minute load stayed below 8
-for three minutes. One fresh install used `up.sh --fresh --id 1`. The live pilot was
-untouched. The free model and local provider used synthetic accounts; paid model spend
-was 0 euro cents.
+The previous failed run recorded `connection.oauth_exchange_claimed`: the event
+that permits exchange of the provider's one-use code. The callback had passed the
+state, member and silo checks far enough to save that claim.
 
-The built-in startup chat check passed at 390 and 1280 px. First reply text appeared
-after 25,280 ms on mobile and 14,890 ms on desktop. The slot's dispatcher log had 0
-occurrences of `timeout exceeded when trying to connect`.
+The old fixture credential shared an eight-character piece with `local-account`,
+the public account label. The existing credential-leak check correctly refused
+that identity. The HTTP test reproduces HTTP 409 after refused start, scope review,
+reload, cancellation, a new start and allowed consent with such a credential.
+The same sequence reaches Connected with an opaque credential.
 
-The focused OAuth journey ran once at 1280 px. The real server refused the first
-malformed consent start. My tools allowed another start, showed the reviewed read
-scope and kept the same provider link after reload. Cancelling provider consent
-returned to My tools and allowed another attempt. After consent was allowed, the
-callback returned HTTP 409 with `unknown`. My tools did not show Connected. The server
-logged an unclassified OAuth failure; its cause is not known.
+The local harness now generates separate opaque credentials for its two test
+accounts. It checks an optional supplied credential before launching the provider,
+using the product's existing credential filter. All state, member, silo and
+credential-leak checks remain in place.
+
+The server retains private error causes for its fixed log categories. The failing
+identity check now logs `oauth_identity_unavailable`; a wrong callback state logs
+`oauth_state_mismatch`. HTTP replies still contain only the fixed `unknown` status
+when completion is unconfirmed. Callback values, cookies and tokens stay private.
+
+Tests were committed first in `50833c294` and `4beb6dcba`. The diagnostic test failed
+on `unclassified` logging. The launcher test failed because it accepted an unsafe
+fixture. Both now pass. Removing the credential-leak check in memory makes the
+unsafe-credential callback return HTTP 302 instead of 409 and fails the regression.
+The probe changed no product file.
+
+## Fresh qualification
+
+10 December 2026 (UTC). Slot 1 was claimed at 07:18 after it was free and the
+one-minute load stayed below 8 for 197 seconds. The live pilot in slot 2 was
+excluded and untouched. One `up.sh --fresh --id 1` started empty data.
+The free model and local provider used synthetic accounts. Paid model spend was
+0 euro cents.
+
+At both widths, the member reviewed `openid` and `records.read`. The blocked write
+scope was absent. Reload retained the original provider link. Cancelling connected
+no new account. A new allowed attempt returned to Connected, which survived reload.
+Chat returned quote DEMO-001 for 12500 euro cents, acting as `local-account`.
+Catalogue replay with `--verify` preserved Connected at both widths.
 
 | Condition | 1280 px | 390 px |
 | --- | --- | --- |
-| First malformed consent start is refused | [PASS](rerun/refused-start-1280.png) | NOT RUN |
-| Review scopes and keep the sign-in link after reload | [PASS](rerun/reloaded-scopes-1280.png) | NOT RUN |
-| Cancel provider consent and allow another attempt | [PASS](rerun/cancelled-1280.png) | NOT RUN |
-| Allow consent and see Connected | [FAIL](rerun/failed-1280.png) | NOT RUN |
-| Receive the local tool's quote in chat | NOT RUN | NOT RUN |
-| Stay Connected after catalogue replay with `--verify` | NOT RUN | NOT RUN |
+| Malformed first start is refused | [PASS](round3/refused-start-1280.png) | [PASS](round3/refused-start-390.png) |
+| Review scopes and keep the link after reload | [PASS](round3/reloaded-scopes-1280.png) | [PASS](round3/reloaded-scopes-390.png) |
+| Cancel provider consent and allow another attempt | [PASS](round3/cancelled-1280.png) | [PASS](round3/cancelled-390.png) |
+| Allow consent, see Connected and reload | [PASS](round3/connected-1280.png) | [PASS](round3/connected-390.png) |
+| Receive the local tool's quote in chat | [PASS](round3/chat-tool-1280.png) | [PASS](round3/chat-tool-390.png) |
+| Stay Connected after catalogue replay | [PASS](round3/replayed-connection-1280.png) | [PASS](round3/replayed-connection-390.png) |
 
-The focused run stopped at the desktop callback failure. Chat and catalogue replay did
-not run. There was one focused attempt, no retry and no harness correction. The small
-[result summary](rerun/results.json) records this run. Startup chat screenshots are
-available at [1280 px](rerun/startup-chat-1280.png) and [390 px](rerun/startup-chat-390.png).
+The [combined result](round3/results.json) records the completed steps.
+The dispatcher log contained **0** lines with
+`timeout exceeded when trying to connect`; the [counts](round3/counts.json) also
+record one fresh install, one focused harness retry and zero paid model spend.
+All seventeen focused screenshots, including the failed navigation capture, were
+visually checked. They show no credentials or email addresses.
+The replay captures show Connected while the connection list is still loading.
+Editing the separate assistant choices was NOT RUN.
+
+## One harness correction on the same install
+
+The initial focused run passed desktop consent and chat. Mobile then failed while
+waiting for My tools controls. Its [failure capture](round3/failed-390.png) shows
+the chat page. The sign-in helper had waited only for return to the application
+origin, before the sign-in page finished opening the workspace.
+
+The driver now waits for the member's chat composer before its next navigation.
+No timeout or assertion was loosened. A continuation reused the existing reviewed
+server, settings and grants. It ran mobile consent and chat, then replay at both
+widths. Desktop consent and chat were not repeated. There was no product change,
+second install or second startup. The [initial result](round3/partial-results.json)
+keeps the first failure explicit.
 
 ## Startup and teardown
 
-Fresh startup passed owner bootstrap, provider setup, website readiness and the built-in
-browser journey. The focused browser journey then failed at the OAuth callback. The
-launcher stopped normally. `down.sh --id 1` returned 0, and the final slot status was
-free. The live pilot was not used.
+Fresh startup: PASS. Owner bootstrap, free provider setup, website readiness,
+built-in browser checks and final listener checks passed. First reply text appeared
+after 19,456 ms at 390 px and 13,889 ms at 1280 px. The built-in desktop upload
+check reported one upload retry and zero preview retries. Its assertions and
+retry behaviour were unchanged.
 
-Startup and service logs were copied before teardown. Raw files remain outside the
-repository as `dispatcher.log`, `server.log`, `stage-b-server.log` and the other service
-logs. The local account fixture and raw demo call record also remain outside the
-repository. No private log path or account key is included here.
-
-## Recovery fixes and test proof
-
-Tests were committed first in `62229daa6`. Before the fix, reloading lost the reviewed
-scopes and link, and a refused start left `pending` in storage. Both regression tests
-failed for those reasons. The fix retains the reviewed link and scopes, clears a
-pending start after HTTP 400, 401 or 403, and retains the original check after an
-uncertain reply. No provider code or token is stored in the browser.
-
-The HTTP test now uses a forged state with the required 43-character shape. It also
-checks mismatched handoff members and silos, the route's silo check, and unchanged
-event counts after refusal. The reader test retains denial for another member's
-personal assistant. Each rule was removed separately in memory; product files
-were not changed by the probes.
-
-| Rule removed in memory | Expected test failure observed |
-| --- | --- |
-| Callback state equality | HTTP 302 instead of 409 |
-| Handoff member matching | HTTP 200 instead of 409 |
-| Handoff silo matching | HTTP 200 instead of 409 |
-| Route silo matching | HTTP 409 instead of 403 |
-| Reader's assistant denial | `assistantAllowed: true` instead of `false` |
-
-All five failure proofs: PASS. Raw probe logs remain outside the repository as
-`mutation-state.log`, `mutation-member.log`, `mutation-silo.log`, `mutation-route.log`
-and `mutation-assistant.log`.
-
-The listed guards now have braces. Scope lookup and splitting use separate statements.
-Comments explain cookie purpose, session binding and cancellation checking. The unused
-handoff expiry field was removed; the actual attempt deadline remains enforced.
-
-## Current own checks
-
-All tests, lint and typechecks ran under `nice -n 10`. No full root test suite ran.
-
-| Check | Result |
-| --- | --- |
-| Focused server and model tests, twice | PASS, 46 per run |
-| Web component tests, twice | PASS, 5 per run |
-| Final HTTP test after its cookie assertion, twice | PASS, 3 per run |
-| Five in-memory failure proofs | PASS |
-| Workspace typechecks, with the corrected server checked again | PASS |
-| Package, dev-stack and explicit browser-driver typechecks | PASS |
-| Event catalogue | PASS, 179 event types |
-| Knip | PASS |
-| Changelog check | PASS |
-| Changed-file ESLint, including explicit checks for both harness files | PASS |
-| Markdown check, including this receipt | PASS |
-| Public privacy check and secret scan | PASS before this receipt push |
-| Guarded cleanup confirmation and final free-slot status | PASS |
-
-The first workspace typecheck found a possibly missing cookie in the new HTTP test.
-An explicit assertion fixed it. The server typecheck then passed; all other workspace
-checks and the package, dev-stack and browser-driver checks passed. CI run 48410860456
-passed for source head `e85c5752450f743576afbe2d5ac98b4cbb72e40c`. The receipt-only update
-will have its own CI result.
-
-## Earlier qualification
-
-Application source: `ea392cd4528b83818bb76499dde29f07fee64237`.
-
-Journey on a fresh dev stack: PARTIAL.
-The requested OAuth journey is PASS at 1280 and 390 px, including catalogue replay.
-The built-in startup chat check is FAIL, as recorded below. It is not counted as a pass.
-The live pilot in slot 2 was excluded and untouched.
-
-## Fresh OAuth journey
-
-9 December 2026 (UTC). Slot 1 was claimed at 13:24 after load stayed below 8 for
-195 seconds. One fresh install ran with `up.sh --fresh --id 1`. Every stack command
-named slot 1. The free model and guarded local provider made no real provider calls.
-The provider used only synthetic accounts and the existing checked TLS transport.
-
-At both widths, the member reviewed `openid` and `records.read`. The blocked write
-scope was absent. Cancelling created no new connection. Allowing consent returned
-to Connected in My tools, which remained Connected after reload. Chat returned the
-local quote for DEMO-001: 12500 euro cents, acting as `local-account`.
-
-`npm run replay -- mcp-catalogue --verify` then rebuilt the catalogue. My tools still
-showed Connected at both widths. The connection list was still loading in those
-screenshots; only the checked Connected status is claimed for this step.
-
-| Condition | Result | Evidence |
-| --- | --- | --- |
-| Visible scopes and local provider at 1280 px | PASS | [Scopes](scopes-1280.png), [provider](provider-1280.png) |
-| Cancelled attempt at 1280 px | PASS | [Cancellation](cancelled-1280.png) |
-| Consent and Connected at 1280 px | PASS | [Connected](connected-1280.png) |
-| Tool result in chat at 1280 px | PASS | [Chat](chat-tool-1280.png) |
-| Visible scopes and local provider at 390 px | PASS | [Scopes](scopes-390.png), [provider](provider-390.png) |
-| Cancelled attempt at 390 px | PASS | [Cancellation](cancelled-390.png) |
-| Consent and Connected at 390 px | PASS | [Connected](connected-390.png) |
-| Tool result in chat at 390 px | PASS | [Chat](chat-tool-390.png) |
-| Connected after catalogue replay at both widths | PASS | [1280 px](replayed-connection-1280.png), [390 px](replayed-connection-390.png) |
-| Guarded `down.sh --id 1`, then status reports free | PASS | Exit 0; slot released |
-
-All new screenshots were visually checked. They show no credentials or email addresses.
-The 390 px scope screenshot shows a tool-choice loading failure. That panel loaded
-later, and the consent and chat checks passed. Separate tool-choice editing was NOT RUN.
-
-## Startup failure and one harness correction
-
-Fresh startup passed bootstrap, provider setup and website readiness. Its built-in
-chat check then timed out after 120 seconds waiting for `.caret`. Status showed all
-listed services healthy. The startup check is FAIL. Its timeout and assertion were
-not changed, and startup was not rerun.
-
-The first focused attempt stopped before consent: My tools showed the local server
-as unavailable. Read-only checks found both grants saved and applied, and direct
-member access passed. The publication was still pending. Its history showed a
-publication request followed by two failed catalogue checks. Those failures required
-a new review; later successful checks could not restore the pending publication.
-[The first setup screen](setup-unavailable-1280.png) records this failure.
-
-Harness correction 1: the driver now waits for a successful models catalogue check
-before review and waits for confirmed publication before opening consent. The
-remaining steps ran on the SAME install after reviewing and publishing the current
-facts through the normal admin API. Registration, discovery and grants were not
-repeated. Both widths and replay then passed. There was no second fresh install,
-product change, longer timeout or weakened access check.
-
-Startup and service logs were saved before teardown. Raw files stay outside the
-repository: `startup.log`, `last-error.log`, `qualification-failure.log`,
-`oauth-journey.log`, `oauth-diagnose-policy.log`, `oauth-events.log`,
-`oauth-remaining.log`, `models-container-final.log`, `down.log` and the service logs.
-Waiting samples are in `quiet-watch.jsonl`. The first claim was refused at 12:37
-because another task had just taken the slot. Waiting continued until its release.
-
-## Access refusal fix
-
-The new regression test was committed before the fix. It failed with HTTP 503 on
-both OAuth write routes for a signed-in non-member. The existing test of every
-session write route failed for the same reason.
-
-The routes now look up membership before checking whether OAuth is configured.
-A non-member receives HTTP 403 with the usual refusal body, and no event is added.
-The route's session, organisation, Origin, grant and lifecycle checks remain in place.
-The existing test of every session write route is unchanged.
-
-[CI before the journey](https://github.com/elewa-git/opencrane-new/actions/runs/48295639360):
-PASS. All four test shards, fixtures and checks passed; `ci-ok` is green.
+Logs were saved after the navigation failure and again after the completed journey,
+before teardown. The local provider launcher stopped normally. `down.sh --id 1`
+returned 0, and final status reported `free`. The live pilot was untouched.
+Raw logs and startup captures remain outside the repository. Relevant file names
+are `startup.log`, `oauth-journey.log`, `oauth-remaining.log`, `dispatcher.log`,
+`stage-b-server.log` and `down.log`. No private path or credential is recorded here.
 
 ## Own checks
 
-All local tests, lint and typechecks ran under `nice -n 10`.
+Tests, lint, typechecks and builds ran under `nice -n 10`. No full root test suite
+ran, and no test batch overlapped the live-view qualification.
 
 | Check | Result |
 | --- | --- |
-| Test-first reproduction of both HTTP 503 failures | PASS |
-| Changed write-route and OAuth tests, twice: 5 tests per run | PASS |
-| Exact HTTP 403, refusal body and no added events on both routes | PASS |
-| Root typecheck | PASS |
-| Event catalogue: 179 types | PASS |
-| Knip | PASS |
-| Changelog check | PASS |
-| Changed-file ESLint, including the browser driver | PASS |
-| Browser driver typecheck | PASS |
-| Markdown check | PASS |
-| Public privacy check and secret scan before the source push | PASS |
-| Source CI, including the previously failing test shard | PASS |
+| Changed HTTP and fixture tests plus identity tests, twice | PASS, 38 per run |
+| Selected OAuth model tests | PASS, 257; the other 358 tests in that file were skipped |
+| Credential-leak failure proof in memory | PASS, the unsafe callback test failed with HTTP 302 |
+| Full workspace, package and dev-stack typechecks | PASS |
+| Explicit browser-driver typecheck after its correction | PASS |
+| Event catalogue | PASS, 179 event types |
+| Knip and changelog check | PASS |
+| Changed-file ESLint, including the corrected harness | PASS |
+| Markdown, public privacy and secret checks, including this receipt | PASS |
+| Guarded teardown and final free-slot status | PASS |
 
-No new dependency was added. After rebasing on main, the slice contains 674 changed
-shipped-code lines: 636 in application and library source, and 38 in infrastructure
-and tool code. Tests, documents and screenshots are excluded. This journey rerun added
-no shipped code. The local provider lets the flow run without a third-party account.
+The first Knip run found the fixture test using a dependency outside its owning
+workspace. Moving that test into the server package fixed it. The final Knip run
+passed. No dependency or ignore exception was added.
 
-The earlier failure below remains historical evidence.
+## Previous qualification
 
-## Initial fresh run
-
-Source: `6b3faa4d19fcb5bff9c6978cb8055b5852ed6317`. Result: FAIL.
-
-Slot 1 was free and the one-minute load stayed below 8 for 198 seconds before
-the claim at 08:56 UTC on 9 December 2026. The stack started from empty data.
-Its built-in checks reached the browser journeys, then the members replay command
-hit its existing 60-second limit. Services remained healthy. The startup check is FAIL.
-The timeout was not changed and no guard was bypassed.
-
-The focused browser journey used real application sign-in and a local OAuth provider.
-The provider had no third-party accounts. The guarded local transport retained the
-production address and TLS checks. The free model requested the actual local tool.
-
-At 1280 px, the browser reviewed read scopes, cancelled, returned with no connection,
-then approved consent and saw Connected after reloading My tools. An earlier run
-received the tool's quote but stopped on an incorrect accessible button name in the
-driver. After correcting that name, the repeated run returned no quote. The 390 px
-journey was NOT RUN.
-
-A diagnostic confirmed that the account was selected and the assistant was allowed.
-That read took 994 ms. Chat has an existing one-second tool-list limit, and the server
-recorded a failed tool-list build. Tests then reproduced the serial reads and repeated
-assistant history read. The fix reuses the incremental assistant reader and loads
-these independent facts together. It does not extend the deadline or add a retry.
-
-The latest 20 service logs were copied before teardown. Raw files remain outside the
-repository: `startup.log`, `last-error.log`, `qualification-failure.log`,
-`oauth-journey.log`, `oauth-diagnose.log` and `models-container.log`.
-The fixture was stopped and `down.sh --id 1` completed successfully.
-
-| Initial desktop evidence | Screenshot |
-| --- | --- |
-| Read scopes before leaving the application | [Scopes](initial/scopes-1280.png) |
-| Local provider consent | [Provider](initial/provider-1280.png) |
-| Cancellation leaves no connection | [Cancelled](initial/cancelled-1280.png) |
-| Saved account and Connected status | [Connected](initial/connected-1280.png) |
-| Repeated chat returned no quote | [Failed chat](initial/failed-1280.png) |
+The 9 December rerun failed at the desktop callback before Connected, tool use or
+replay. Its [result](rerun/results.json) and [failure capture](rerun/failed-1280.png)
+remain available. The root cause above explains that refusal. Earlier recovery and
+access checks are recorded in the preceding commits; they are not counted as a new
+review or a pass for a skipped condition in this run.
