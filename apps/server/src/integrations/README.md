@@ -13,6 +13,7 @@ This folder lets admins register tools an assistant can use and review their acc
   status. Reads saved personal profiles and saves account choices.
 - Reads personal tool-instance status, records stop requests and accepts reports from a registered worker.
 - Serves model prices, spending limits and saved spending-change results.
+  Spending totals include budget events saved since the read table was last updated.
 - Keeps remote checks fresh and supplies the models process with the information needed to refuse changed tools.
 
 **Finding and reviewing tools.** A [tool server](../../../../GLOSSARY.md#mcp-server-tool-server) makes outside actions available to the assistant. Remote discovery checks its public HTTPS address using shared models code. It records exact definitions and when the check expires. It also records each tool's declared zero cost and approval details, including any need for recent sign-in. Missing declarations keep tools listed but blocked. Invalid declarations exclude them from the discovered list. Admins must review both definitions and free use even for read-only tools. Reviews refuse old definitions or settings from another connection. Descriptions are untrusted text, never instructions to the server. Successful discovery without credentials saves a stable connection reference; it creates no personal or company account.

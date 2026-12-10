@@ -1,6 +1,6 @@
 import { setTimeout as delay } from 'node:timers/promises';
 import { z } from 'zod';
-import { afterAll, beforeAll, expect, it } from 'vitest';
+import { afterAll, beforeAll, expect, it, vi } from 'vitest';
 import { sessionCookie } from '@opencrane/auth/testing';
 import { createStore, memberAuthorisation } from '@opencrane/authz';
 import { databases, openfga } from '@opencrane/authz/testing';
@@ -537,3 +537,44 @@ async function overviewReplay() {
   expect(await nats.store.head()).toBe(position);
 }
 it('returns the same safe overview rows after an index rebuild', overviewReplay);
+
+async function modelTotals(sub = 'owner') {
+  const session = { sub, orgId: 'org-acme', roles: [],
+    authTime: 1790856000, exp: 2000000000 };
+  const headers = { cookie: sessionCookie(config, session).cookie };
+  return app.inject({ method: 'GET', url: '/api/org/models', headers });
+}
+
+async function readsNewHoldWithoutProjectionWorker() {
+  const summaryResponse = z.object({ budget: protocol.budgetSummarySchema });
+  const before = await modelTotals();
+  expect(before.statusCode).toBe(200);
+  const starting = summaryResponse.parse(before.json()).budget;
+  await reserve(0);
+  const position = await nats.store.head();
+  const current = await modelTotals();
+  expect(current.statusCode).toBe(200);
+  expect(current.headers['cache-control']).toBe('no-store');
+  const currentBudget = summaryResponse.parse(current.json()).budget;
+  expect(currentBudget.reservedCents).toBe(starting.reservedCents + 120);
+  const repeated = await modelTotals();
+  expect(summaryResponse.parse(repeated.json()).budget).toEqual(currentBudget);
+  expect((await modelTotals('member')).statusCode).toBe(403);
+  expect(await nats.store.head()).toBe(position);
+
+  const readStream = nats.store.readStream.bind(nats.store);
+  async function* unavailableEvents(...args: Parameters<typeof readStream>) {
+    if (args[0] === 'budget-acme') throw new Error('Event store unavailable');
+    yield* readStream(...args);
+  }
+  const reading = vi.spyOn(nats.store, 'readStream').mockImplementation(unavailableEvents);
+  try {
+    const unavailable = await modelTotals();
+    expect(unavailable.statusCode).toBe(503);
+    expect(unavailable.json()).not.toHaveProperty('budget');
+  } finally {
+    reading.mockRestore();
+  }
+}
+it('returns a new hold in the card totals without a worker and refuses unavailable reads',
+  readsNewHoldWithoutProjectionWorker);

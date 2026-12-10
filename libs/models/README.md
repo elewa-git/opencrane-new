@@ -26,7 +26,7 @@ flowchart LR
   computer["apps/computer<br/>assistant computers"] -.-> models
   models <-->|AI, tool and web checks and refusals| gateway["agentgateway<br/>AI gateway"]
   models -.->|checks personal sign-in and passes| auth["libs/auth and libs/authz<br/>passes and permissions"]
-  models -.->|reads Memory grants and saves access choices| store["libs/event-store<br/>saved event log"]
+  models -.->|reads and saves spending, access choices and Memory grants| store["libs/event-store<br/>saved event log"]
   models -.->|reads spending and decision records| projections["libs/projections<br/>read tables"]
 ```
 
@@ -40,6 +40,8 @@ flowchart LR
 - Check supervised web requests against the organisation’s optional domain list,
   including personal chats with Memory on. Save each connection in Activity.
 - Keep spending limits and prices as integer euro cents.
+- Read newer budget events before returning organisation totals, even if the spending
+  worker has stopped updating its read table.
 - Calculate a member’s own monthly use and assigned limit for their Account card.
 - Set money aside before a paid call, then record its cost or keep it held for review.
 - Stop further spending when a turn's allowance or a spending limit is exhausted.

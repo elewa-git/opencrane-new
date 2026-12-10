@@ -1362,17 +1362,25 @@ No stack or paid provider call proves this route yet.
   The saved scope result points to that root. Lost replies recover the same root;
   no preparation response permits a model or tool call.
 - `budgets` is a PostgreSQL projection using the existing runner. The worker
-  upgrades older projections to version 5 by replaying budget, call and effect rows before resuming.
+  upgrades older projections to version 6 by replaying budget, call and effect rows before resuming.
   Rebuild online with `npm run replay -- budgets --verify`; a repair changes
   the generation and preserves the live table's reader grants.
   `GET /api/org/models` uses live owner/admin authorisation and returns models, prices, the task-routing table and context threshold,
   today's/month's settled cents, outstanding reserved cents and both ceilings.
   Its `budget` field includes each configured group/assistant ceiling and totals.
+  `readBudget(db, silo, store)` loads the saved budget state, then applies budget events
+  after its saved position with the shared `applyBudget` function. It reads the new
+  events within ten seconds and changes no stored state. A failed event read fails
+  the request; it never returns the older amounts as current. The organisation
+  totals endpoint supplies the event store so a stopped projection worker cannot
+  freeze the card while the hold list shows newer records. Callers that omit the
+  store still receive the saved projection alone.
 
 The budget summary still stores reservation history in one JSON projection row.
 Call pages use separate indexed rows. Summary compaction remains later work; the
-event stream remains the source of truth. Manual resolution of uncertain effects and
-price administration are Phase 3 work. A hold that may have been sent is never
+event stream remains the source of truth. Owners and admins can record evidence to
+resolve an uncertain effect. Price administration remains future work.
+A hold that may have been sent is never
 refunded by time. A hold that was never allowed or sent is released at zero cents.
 
 ## Monthly budgets (P3-13)

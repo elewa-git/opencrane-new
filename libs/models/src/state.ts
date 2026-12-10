@@ -4,7 +4,6 @@ import { budgetExhaustedDataSchema, budgetStopReasonSchema,
   budgetCallDispatchAdmittedDataSchema, budgetRootAllowanceSetDataSchema,
   budgetRootStoppedDataSchema,
   optionalProviderTurnBindingSchema, type EventEnvelope } from '@opencrane/events';
-import type { Query } from '@opencrane/projections';
 
 // Pinned standard USD prices, 2 October 2026, at the existing EUR 95/100 planning FX.
 // Integer euro cents per billion tokens retain the $0.125 cache-write rate exactly.
@@ -468,11 +467,6 @@ export function exceededReasons(state: BudgetState, call: BudgetWork, now: Date,
     }
   }
   return reasons;
-}
-export async function readBudget(db: Query, silo: string): Promise<BudgetState> {
-  const result = await db.query<{ state: unknown }>('SELECT state FROM model_budgets WHERE silo = $1', [silo]);
-  if (!result.rows[0]) throw new Error('Budget not initialised');
-  return stateSchema.parse(result.rows[0].state);
 }
 export type ModelUsage = {
   inputTokens: number;
