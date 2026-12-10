@@ -363,7 +363,7 @@ it('releases every database connection before waiting for the OAuth provider',
 
 async function revocationDuringProviderReplyPreventsReplacement() {
   async function revokeDuringReply() {
-    const command = { serverId: fixture.setup.serverId,
+    const command = { userId: 'alice', serverId: fixture.setup.serverId,
       connectionId: original.data!.activation.connectionId, profileId: fixture.connection.profileId,
       changeRef: randomUUID(), expectedSequence: original.sequence,
       expectedGeneration: original.data!.activation.generation };

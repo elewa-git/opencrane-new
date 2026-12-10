@@ -1,12 +1,13 @@
 import { randomUUID } from 'node:crypto';
 import { expect, it, onTestFinished, vi } from 'vitest';
 import { fixture } from '@opencrane/models/testing';
+import type { Db } from '@opencrane/projections';
 import { foldConnection, history, personalOAuthRefresh, readConnectionSelection }
   from '@opencrane/models';
 import { personalOAuthFixture } from './support/personal-oauth.ts';
 import { startConsent, providerDecision } from './support/oauth-consent.ts';
 
-async function dispatchesRenewedAccountThroughGateway() {
+async function renewedOAuthFixture() {
   const runtime = await fixture();
   onTestFinished(runtime.close.bind(runtime));
   const oauth = await personalOAuthFixture(undefined, undefined, runtime);
@@ -37,12 +38,20 @@ async function dispatchesRenewedAccountThroughGateway() {
     'alice', oauth.setup.serverId, { loadConfiguration: settings.loadConfiguration });
   expect(selection).toMatchObject({ status: 'verified', generation: 2 });
   clock.mockRestore();
+  return { runtime, oauth, settings, selection, consent };
+}
+
+async function dispatchesRenewedAccountThroughGateway() {
+  const { runtime, oauth, settings, selection, consent } = await renewedOAuthFixture();
+  const connectionAvailable = Promise.withResolvers<void>();
   let redundantLocks = 0;
-  function refuseRedundantLock(): Promise<never> {
+  async function waitForRenewalConnection<Result>(name: string,
+    work: (db: Db) => Promise<Result>) {
     redundantLocks += 1;
-    return Promise.reject(new Error('Renewal connection unavailable'));
+    await connectionAvailable.promise;
+    return settings.db.lock(name, work);
   }
-  const refreshSettings = { ...settings, db: { lock: refuseRedundantLock } };
+  const refreshSettings = { ...settings, db: { lock: waitForRenewalConnection } };
   const preparePersonalOAuth = personalOAuthRefresh(refreshSettings);
   runtime.dispatchOptions.credentialDispatch = { ...settings, preparePersonalOAuth };
   const materialRead = vi.spyOn(settings.custody, 'readAccessMaterial');
@@ -65,9 +74,15 @@ async function dispatchesRenewedAccountThroughGateway() {
       'io.modelcontextprotocol/clientCapabilities': {}, threadId: 'thread', callId: randomUUID() },
   } });
   const path = `/mcp/${oauth.setup.serverId}/${oauth.policy.connectionId}`;
-  const result = await fetch(`http://127.0.0.1:${runtime.options.port}${path}`,
-    { method: 'POST', headers, body });
-  expect(redundantLocks, 'Fresh access needs no renewal connection').toBe(0);
+  let result: Response;
+  try {
+    result = await fetch(`http://127.0.0.1:${runtime.options.port}${path}`,
+      { method: 'POST', headers, body });
+  } finally {
+    connectionAvailable.resolve();
+  }
+  const diagnostic = `Fresh access needs no renewal connection; gateway returned ${result.status}`;
+  expect(redundantLocks, diagnostic).toBe(0);
   expect(result.status, await result.clone().text()).toBe(200);
   expect(await result.json()).toMatchObject({ result: { isError: false,
     structuredContent: { quoteId: 'DEMO-001', actedAs: 'account-a' } } });
