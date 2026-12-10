@@ -1,9 +1,15 @@
 import { expect, it, onTestFinished, vi } from 'vitest';
 import { setTimeout as delay } from 'node:timers/promises';
 import type { AppendCommand } from '@opencrane/event-store';
+import { parseEventByType } from '@opencrane/events';
 import { history, foldConnection, envelope } from '@opencrane/models';
 import { startConsent, providerDecision } from './support/oauth-consent.ts';
 import { personalOAuthFixture } from './support/personal-oauth.ts';
+
+function isAccountSave(command: AppendCommand) {
+  const parsed = parseEventByType(command.event);
+  return parsed.success && parsed.event.type === 'connection.created';
+}
 
 async function bindsConfirmationToCheckedPosition() {
   const fixture = await personalOAuthFixture();
@@ -12,8 +18,7 @@ async function bindsConfirmationToCheckedPosition() {
   let confirmations = 0;
   let confirmation: AppendCommand | undefined;
   async function observeAppend(command: AppendCommand) {
-    const event = command.event as { type?: string };
-    if (event.type === 'connection.created') {
+    if (isAccountSave(command)) {
       confirmations++;
       confirmation = command;
     }
@@ -21,16 +26,17 @@ async function bindsConfirmationToCheckedPosition() {
   }
   const observer = vi.spyOn(store, 'append');
   observer.mockImplementation(observeAppend);
-  onTestFinished(observer.mockRestore);
+  const restore = observer.mockRestore.bind(observer);
+  onTestFinished(restore);
   const consent = await startConsent(fixture, fixture.sessionCookie);
   const callback = await providerDecision(fixture, consent.consentUrl, 'allow');
   const request = { url: callback, headers: { cookie: consent.cookie } };
   const completed = await fixture.app.inject(request);
   expect(completed.statusCode, completed.body + JSON.stringify(fixture.logs)).toBe(302);
   expect(confirmations).toBe(1);
-  // Bind the completed access check to the native write, without starting it again.
+  // Keep the completed snapshot while retaining the final settings check.
   expect(confirmation?.expectedGlobalSequence).toBeGreaterThan(0);
-  expect(confirmation?.checkAccess).toBeUndefined();
+  expect(confirmation?.checkAccess).toBeTypeOf('function');
   expect(confirmation?.deadline).toBeLessThanOrEqual(performance.now() + 2000);
 }
 it('publishes confirmation against its completed access snapshot within the original deadline',
@@ -41,8 +47,7 @@ async function refusesAccessChangedAfterSnapshot() {
   const store = fixture.options.store;
   const append = store.append.bind(store);
   async function revokeBeforeAppend(command: AppendCommand) {
-    const event = command.event as { type?: string };
-    if (event.type === 'connection.created') {
+    if (isAccountSave(command)) {
       const removal = { memberId: 'alice', removedBy: 'admin' };
       const removed = envelope('test', 'member-alice', 'member.removed', removal);
       await fixture.setup.nats.seed([removed]);
@@ -51,7 +56,8 @@ async function refusesAccessChangedAfterSnapshot() {
   }
   const observer = vi.spyOn(store, 'append');
   observer.mockImplementation(revokeBeforeAppend);
-  onTestFinished(observer.mockRestore);
+  const restore = observer.mockRestore.bind(observer);
+  onTestFinished(restore);
   const consent = await startConsent(fixture, fixture.sessionCookie);
   const callback = await providerDecision(fixture, consent.consentUrl, 'allow');
   const request = { url: callback, headers: { cookie: consent.cookie } };
@@ -72,15 +78,15 @@ async function refusesExpiredSnapshot() {
   const store = fixture.options.store;
   const append = store.append.bind(store);
   async function delayConfirmation(command: AppendCommand) {
-    const event = command.event as { type?: string };
-    if (event.type === 'connection.created') {
+    if (isAccountSave(command)) {
       await delay(2100);
     }
     return append(command);
   }
   const observer = vi.spyOn(store, 'append');
   observer.mockImplementation(delayConfirmation);
-  onTestFinished(observer.mockRestore);
+  const restore = observer.mockRestore.bind(observer);
+  onTestFinished(restore);
   const consent = await startConsent(fixture, fixture.sessionCookie);
   const callback = await providerDecision(fixture, consent.consentUrl, 'allow');
   const request = { url: callback, headers: { cookie: consent.cookie } };

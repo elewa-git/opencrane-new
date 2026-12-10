@@ -114,11 +114,14 @@ export async function checkPersonalOAuthStart(store: EventStore, binding: Bindin
     data, data.attemptId), commandId: input.changeRef,
     principal: { kind: 'human' as const, id: session.userId } });
   const appendUntil = Math.min(prepared.stage.appendUntil, server.expiresAt);
-  async function checkDependencies(sequence: number, deadline: number) {
+  async function checkConfiguration() {
     const current = oauthConfigurationSchema.parse(await loadConfiguration(input.serverId));
     if (!isDeepStrictEqual(current, configuration)) {
       throw new Error('OAuth configuration changed');
     }
+  }
+  async function checkDependencies(sequence: number, deadline: number) {
+    await checkConfiguration();
     // Check positions after loading configuration, which may wait for private storage.
     if (await store.head(controlSubject, deadline) !== 0 ||
         await store.head(subject, deadline) !== sequence ||
@@ -149,7 +152,8 @@ export async function checkPersonalOAuthStart(store: EventStore, binding: Bindin
       throw new Error('OAuth attempt expired');
     }
     const deadline = Math.min(fresh.deadline, performance.now() + appendUntil - Date.now());
-    return { categorySequence, deadline, checkAccess: fresh };
+    return { categorySequence, deadline, checkAccess: fresh,
+      checkConfiguration, globalSequence: checkedPosition };
   }
   if (original && !sameStart(original.event, event)) {
     throw new Error('OAuth attempt changed');

@@ -121,17 +121,24 @@ async function stageGeneration(custody: Custody, evidence: Evidence) {
 async function appendGeneration(store: EventStore, evidence: Evidence,
   prepared: Awaited<ReturnType<typeof stageGeneration>>) {
   const checked = await evidence.saved.checkCurrent(evidence.claimed.sequence);
-  async function checkAccess() {
-    // Recheck settings at publication as well as membership, without extending this deadline.
-    await evidence.saved.checkCurrent(evidence.claimed.sequence);
-    if (performance.now() >= checked.deadline || Date.now() >= prepared.identityUntil) {
-      throw new Error('OAuth confirmation expired');
-    }
+  const identityDeadline = performance.now() + prepared.identityUntil - Date.now();
+  const deadline = Math.min(checked.deadline, identityDeadline);
+  if (performance.now() >= deadline) {
+    throw new Error('OAuth confirmation expired');
   }
+  async function checkAccess() {
+    await checked.checkConfiguration();
+    await checked.checkAccess();
+  }
+  // Reuse the original access check. A new snapshot repeats slow membership work while
+  // chat events can move the log position.
   const command = { event: prepared.event, expectedSequence: checked.categorySequence,
     expectedSubject: 'connection-*', historyChecked: true as const,
-    deadline: checked.deadline, checkAccess };
+    expectedGlobalSequence: checked.globalSequence, deadline, checkAccess };
   const result = await store.append(command);
+  if (result.status === 'unavailable') {
+    throw new Error('OAuth activation unconfirmed', { cause: result.cause });
+  }
   if (result.status !== 'appended') {
     throw new Error('OAuth activation unconfirmed');
   }

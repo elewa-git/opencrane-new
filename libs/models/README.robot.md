@@ -494,6 +494,9 @@ recovery cannot extend it. Missing lifetime or scopes refuse activation. The ful
 is staged unchanged as generation 1. No token value or material-derived digest is public.
 Current membership, settings, policy and admin blocks are rechecked at publication,
 inside the original two-second deadline. A changed verification key refuses recovery.
+The native conditional append receives the stable log position from that check and
+the same deadline, also bounded by token expiry. It does not start a second access
+snapshot inside the append. A later event still refuses the write.
 
 The fold accepts exactly consent, callback claim and first activation in that order.
 It retains the exact generation references but reports `unavailable`, keeping bearer

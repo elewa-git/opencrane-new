@@ -94,6 +94,8 @@ An optional `checkAccess` runs the caller's existing access check inside each ap
 attempt. The store samples the global log position before this check and uses the
 existing conditional publish headers to require that position and the expected subject
 position together. A supplied `expectedGlobalSequence` stays stricter and is not replaced.
+Account creation accepts that supplied position, so OAuth confirmation can use its
+completed access check without starting another snapshot inside the append.
 `snapshotPositions(store, positions, deadline)` captures one global log position. It then
 asks for the first event after each supplied subject position. Only an event at or
 before the captured global position means that subject changed in the snapshot.

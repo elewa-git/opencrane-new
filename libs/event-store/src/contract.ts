@@ -198,6 +198,7 @@ function validGlobalPosition(command: AppendCommand, event: EventEnvelope) {
     return true;
   }
   const supported = event.type === 'conversation.child_result_published' ||
+    event.type === 'connection.created' ||
     event.type === 'mcp.configuration_observed' ||
     event.type === 'ownership.seeded' ||
     event.type === 'provider.managed_calls_drain_set' ||
