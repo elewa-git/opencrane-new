@@ -1,0 +1,75 @@
+import { randomUUID } from 'node:crypto';
+import { expect, it, onTestFinished, vi } from 'vitest';
+import { fixture } from '@opencrane/models/testing';
+import { foldConnection, history, personalOAuthRefresh, readConnectionSelection }
+  from '@opencrane/models';
+import { personalOAuthFixture } from './support/personal-oauth.ts';
+import { startConsent, providerDecision } from './support/oauth-consent.ts';
+
+async function dispatchesRenewedAccountThroughGateway() {
+  const runtime = await fixture();
+  onTestFinished(runtime.close.bind(runtime));
+  const oauth = await personalOAuthFixture(undefined, undefined, runtime);
+  await oauth.setup.grant('assistant', 'assistant');
+  await oauth.provider.app.inject({ method: 'POST', url: '/controls',
+    payload: { expiresIn: 15, refuseRefresh: false } });
+  const consent = await startConsent(oauth, oauth.sessionCookie);
+  const callback = await providerDecision(oauth, consent.consentUrl, 'allow');
+  const connected = await oauth.app.inject({ url: callback, headers: { cookie: consent.cookie } });
+  expect(connected.statusCode, connected.body).toBe(302);
+  const subject = `connection-alice-${oauth.setup.serverId}-${consent.profileId}`;
+  const rows = await history(runtime.nats.store, subject, 'test');
+  const activation = foldConnection(rows).data?.activation;
+  if (activation?.reason !== 'oauth_confirmed') {
+    throw new Error('Missing OAuth account');
+  }
+  // Advance only the account clock; keep catalogue, turn and gateway evidence live.
+  const clock = vi.spyOn(Date, 'now');
+  clock.mockReturnValue(activation.account.expiresAt + 100);
+  onTestFinished(clock.mockRestore.bind(clock));
+  const settings = { ...oauth.options.personalOAuth, store: runtime.nats.store,
+    binding: runtime.binding, loadConfiguration: oauth.options.loadOAuthConfiguration };
+  const refresh = personalOAuthRefresh(settings);
+  await oauth.provider.app.inject({ method: 'POST', url: '/controls',
+    payload: { expiresIn: 3600, refuseRefresh: false } });
+  await refresh('alice', oauth.setup.serverId);
+  const selection = await readConnectionSelection(runtime.nats.store, runtime.binding,
+    'alice', oauth.setup.serverId, { loadConfiguration: settings.loadConfiguration });
+  expect(selection).toMatchObject({ status: 'verified', generation: 2 });
+  clock.mockRestore();
+  let redundantLocks = 0;
+  function refuseRedundantLock(): Promise<never> {
+    redundantLocks += 1;
+    return Promise.reject(new Error('Renewal connection unavailable'));
+  }
+  const refreshSettings = { ...settings, db: { lock: refuseRedundantLock } };
+  const preparePersonalOAuth = personalOAuthRefresh(refreshSettings);
+  runtime.dispatchOptions.credentialDispatch = { ...settings, preparePersonalOAuth };
+  const claims = { ...runtime.t, personalSelections: [{ serverId: oauth.setup.serverId,
+    profileId: consent.profileId, selectionRevision: selection.sequence }] };
+  const token = await runtime.sign(claims, 'decision-service');
+  const member = oauth.policy.record.members[0]!;
+  const headers = { ...runtime.headers, 'x-turn-token': token,
+    'mcp-protocol-version': '2026-07-28', 'mcp-method': 'tools/call',
+    'mcp-name': 'read_fixture_quote', 'x-opencrane-gateway-generation':
+      String(oauth.policy.record.generation),
+    'x-opencrane-record-digest': oauth.policy.record.recordDigest,
+    'x-opencrane-server-id': oauth.setup.serverId,
+    'x-opencrane-connection-id': oauth.policy.connectionId!,
+    'x-opencrane-review-revision': String(member.entry.reviewRevision) };
+  const body = JSON.stringify({ jsonrpc: '2.0', id: randomUUID(), method: 'tools/call', params: {
+    name: 'read_fixture_quote', arguments: { quoteId: 'DEMO-001' },
+    _meta: { 'io.modelcontextprotocol/protocolVersion': '2026-07-28',
+      'io.modelcontextprotocol/clientCapabilities': {}, threadId: 'thread', callId: randomUUID() },
+  } });
+  const path = `/mcp/${oauth.setup.serverId}/${oauth.policy.connectionId}`;
+  const result = await fetch(`http://127.0.0.1:${runtime.options.port}${path}`,
+    { method: 'POST', headers, body });
+  expect(redundantLocks, 'Fresh access needs no renewal connection').toBe(0);
+  expect(result.status, await result.clone().text()).toBe(200);
+  expect(await result.json()).toMatchObject({ result: { isError: false,
+    structuredContent: { quoteId: 'DEMO-001', actedAs: 'account-a' } } });
+  expect(oauth.provider.refreshes()).toBe(1);
+}
+it('dispatches a renewed account without acquiring another renewal connection',
+  dispatchesRenewedAccountThroughGateway, 120_000);
