@@ -317,8 +317,7 @@ function routeError(request: FastifyRequest, reply: FastifyReply, error: unknown
   }
       if (error instanceof z.ZodError || error instanceof Error && error.message === 'invalid_endpoint') return reply.code(400).send({ status: 'invalid_request' });
       if (error instanceof Error && error.message === 'Access changed') return reply.code(403).send({ status: 'refused' });
-      request.log.error({ err: error, operation: 'mcp-catalogue.read' },
-        'MCP catalogue unavailable');
+      request.log.error({ operation: 'mcp-catalogue.read' }, 'MCP catalogue unavailable');
       return reply.code(503).send({ status: 'unavailable' });
 }
 
