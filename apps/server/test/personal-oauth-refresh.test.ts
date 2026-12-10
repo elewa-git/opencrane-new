@@ -4,7 +4,8 @@ import { connectMcpCatalogue, connectionProfiles, type Db } from '@opencrane/pro
 import { myToolsSchema } from '@opencrane/protocol';
 import { registerMyTools } from '../src/integrations/my-tools.ts';
 import { history, foldConnection, readConnectionSelection, personalOAuthRefresh,
-  readOwnConnectionProfile, revokePersonalOAuth, changeConnectionSelection } from '@opencrane/models';
+  readOwnConnectionProfile, revokePersonalOAuth, changeConnectionSelection,
+  readToolPolicy, envelope, setToolPolicy } from '@opencrane/models';
 import { startConsent, providerDecision } from './support/oauth-consent.ts';
 import { personalOAuthFixture } from './support/personal-oauth.ts';
 import { turnToolReaders } from '../src/chat/turn-tool-readers.ts';
@@ -102,6 +103,73 @@ async function expiryNeedsNoAttention() {
 }
 it('keeps a renewable expired account connected without refreshing from a status read',
   expiryNeedsNoAttention, 120_000);
+
+async function recoverCatalogue(fixture: Awaited<ReturnType<typeof connectedFixture>>) {
+  const { setup } = fixture;
+  const policy = await readToolPolicy(setup.nats.store, 'test', setup.serverId);
+  if (!policy.catalogue) throw new Error('Missing catalogue');
+  const subject = `mcp-${setup.serverId}`;
+  const checkedAt = new Date(Date.now()).toISOString();
+  const failed = { serverId: setup.serverId, outcome: 'failed', checkedAt,
+    reason: 'catalogue_watch_unavailable' };
+  const failure = envelope('test', subject, 'mcp.catalogue_checked', failed);
+  await setup.nats.seed([failure]);
+  expect(await fixture.selection()).toMatchObject({ status: 'unavailable' });
+  const capturedAt = Date.now();
+  const recovered = { serverId: setup.serverId, outcome: 'unchanged',
+    checkedAt: new Date(capturedAt).toISOString(),
+    expiresAt: new Date(capturedAt + 300_000).toISOString(),
+    schemaDigest: policy.catalogue.schemaDigest };
+  const success = envelope('test', subject, 'mcp.catalogue_checked', recovered);
+  await setup.nats.seed([success]);
+  await setup.project();
+}
+
+async function unchangedCatalogueKeepsConsent() {
+  const fixture = await connectedFixture();
+  await recoverCatalogue(fixture);
+  expect(await fixture.selection()).toMatchObject({ status: 'verified' });
+  await expire(fixture, 60);
+  await fixture.refresh('alice', fixture.setup.serverId);
+  expect(await fixture.selection()).toMatchObject({ status: 'verified', generation: 2 });
+  await controls(fixture, { expiresIn: 3600, refuseRefresh: true });
+  await fixture.refresh('alice', fixture.setup.serverId);
+  expect(await fixture.selection()).toMatchObject({ status: 'unavailable' });
+  await controls(fixture, { expiresIn: 3600, refuseRefresh: false });
+  const replacement = await connect(fixture);
+  expect(await fixture.selection()).toMatchObject({ status: 'verified',
+    profileId: replacement.profileId });
+}
+it('keeps consent, refresh and reconnect after an unchanged catalogue recovers',
+  unchangedCatalogueKeepsConsent, 120_000);
+
+async function changedToolPolicyStillRefuses() {
+  const fixture = await connectedFixture();
+  await recoverCatalogue(fixture);
+  const { setup } = fixture;
+  const policy = await readToolPolicy(setup.nats.store, 'test', setup.serverId);
+  function quoteTool(tool: (typeof policy.tools)[number]) {
+    return tool.name === 'read_fixture_quote';
+  }
+  const tool = policy.tools.find(quoteTool);
+  if (!tool) throw new Error('Missing quote tool');
+  const command = { commandId: randomUUID(), expectedSequence: policy.sequence,
+    connectionId: policy.connectionId, toolName: tool.name, toolRevision: tool.revision,
+    mode: 'block' };
+  await setToolPolicy(setup.nats.store, setup.binding, 'admin', setup.serverId, command);
+  await expire(fixture);
+  await fixture.refresh('alice', setup.serverId);
+  expect(fixture.provider.refreshes()).toBe(0);
+  expect(await fixture.selection()).toMatchObject({ status: 'unavailable' });
+  const consentCommand = { profileId: randomUUID(), changeRef: randomUUID() };
+  const consent = await fixture.app.inject({ method: 'POST',
+    url: `/api/my/tools/${setup.serverId}/oauth/consent`, headers: fixture.headers,
+    payload: consentCommand });
+  expect(consent.statusCode).toBe(409);
+  expect(fixture.provider.exchanges()).toBe(1);
+}
+it('refuses old OAuth settings after a real tool-policy edit despite catalogue recovery',
+  changedToolPolicyStillRefuses, 120_000);
 
 async function competingRefreshes() {
   const fixture = await connectedFixture();
