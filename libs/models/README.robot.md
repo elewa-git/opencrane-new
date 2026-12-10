@@ -1378,8 +1378,9 @@ No stack or paid provider call proves this route yet.
 
 The budget summary still stores reservation history in one JSON projection row.
 Call pages use separate indexed rows. Summary compaction remains later work; the
-event stream remains the source of truth. Manual resolution of uncertain effects and
-price administration are Phase 3 work. A hold that may have been sent is never
+event stream remains the source of truth. Owners and admins can record evidence to
+resolve an uncertain effect. Price administration remains future work.
+A hold that may have been sent is never
 refunded by time. A hold that was never allowed or sent is released at zero cents.
 
 ## Monthly budgets (P3-13)

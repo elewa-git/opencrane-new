@@ -1,0 +1,22 @@
+{
+  "source": "43ff7871c92e6f933b49f5f1bd616f1942302a45",
+  "journey": "NOT RUN",
+  "reason": "The two-hour wait ended without a successful secondary stack claim.",
+  "waitStartedAt": "2026-12-10T10:15:30Z",
+  "waitEndedAt": "2026-12-10T12:15:30Z",
+  "claimedStack": null,
+  "desktop1280": "NOT RUN",
+  "phone390": "NOT RUN",
+  "dispatcherTimeoutLines": null,
+  "paidModelCents": 0,
+  "postRebaseMoneyTestRuns": [
+    {
+      "tests": 86,
+      "result": "PASS"
+    },
+    {
+      "tests": 86,
+      "result": "PASS"
+    }
+  ]
+}
