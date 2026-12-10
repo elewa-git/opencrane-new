@@ -10,13 +10,13 @@ const config = testAuthConfig({ expectedOrgId: 'org-acme' });
 const session = { sub: 'signed-in', orgId: 'org-acme', roles: [],
   authTime: 1790856000, exp: 2000000000 };
 
-export async function personalOAuthFixture() {
+export async function personalOAuthFixture(accessToken?: string) {
   const { personalKeyFixture } = await import('./personal-key.ts');
   const { oauthTestCustody } = await import('./oauth-custody.ts');
   const { localOAuthProvider } = await import('./oauth-provider.ts');
   const { remoteFixture } = await import('@opencrane/models/testing/remote-mcp');
   const callbackUri = 'https://app.example.test/api/my/tools/oauth/callback';
-  const provider = await localOAuthProvider(callbackUri);
+  const provider = await localOAuthProvider(callbackUri, accessToken);
   const storage = await oauthTestCustody();
   async function closeProvider() { await provider.app.close(); }
   onTestFinished(closeProvider);

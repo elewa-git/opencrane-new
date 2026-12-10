@@ -33,8 +33,7 @@ async function providerDecision(fixture: Fixture, consentUrl: string,
   return callback.pathname + callback.search;
 }
 
-async function cancelThenAllow() {
-  const fixture = await personalOAuthFixture();
+async function consentAfterCancellation(fixture: Fixture) {
   const { app, setup, headers, sessionCookie, provider } = fixture;
   const beforeRefusal = await setup.nats.store.head();
   const refused = await app.inject({ method: 'POST',
@@ -60,13 +59,21 @@ async function cancelThenAllow() {
   expect(second.consentUrl).not.toBe(first.consentUrl);
   const callbackUrl = await providerDecision(fixture, second.consentUrl, 'allow');
   const completed = await app.inject({ url: callbackUrl, headers: { cookie: second.cookie } });
+  return { fixture, completed, cookie: second.cookie, profileId: second.profileId };
+}
+
+async function cancelThenAllow() {
+  const fixture = await personalOAuthFixture();
+  const result = await consentAfterCancellation(fixture);
+  const { completed, cookie, profileId } = result;
+  const { app, setup, provider } = fixture;
   expect(completed.statusCode, completed.body).toBe(302);
   expect(completed.headers.location).toBe(`/account/tools?serverId=${setup.serverId}`);
   const status = await app.inject({ url: '/api/my/tools/oauth/completion',
-    headers: { cookie: second.cookie } });
+    headers: { cookie } });
   expect(status.statusCode, status.body).toBe(200);
   expect(status.json()).toEqual({ status: 'connected', serverId: setup.serverId,
-    profileId: second.profileId });
+    profileId });
   expect(provider.exchanges()).toBe(1);
 }
 it('completes new consent after a refused start, scope review, reload and provider cancellation',
@@ -98,3 +105,21 @@ async function classifiesCallbackRefusal() {
 }
 it('classifies the callback refusal while keeping callback values and cookies private',
   classifiesCallbackRefusal, 120_000);
+
+async function refusesCredentialOverlap() {
+  const accessToken = `local-account-${randomUUID()}`;
+  const fixture = await personalOAuthFixture(accessToken);
+  const { completed, cookie } = await consentAfterCancellation(fixture);
+  expect(completed.statusCode, completed.body).toBe(409);
+  expect(completed.json()).toEqual({ status: 'unknown' });
+  expect(fixture.provider.exchanges()).toBe(1);
+  expect(fixture.logs.join('')).toContain('oauth_identity_unavailable');
+  const status = await fixture.app.inject({ url: '/api/my/tools/oauth/completion',
+    headers: { cookie } });
+  expect(status.statusCode).toBe(200);
+  expect(status.json()).toEqual({ status: 'unknown' });
+  const logs = fixture.logs.join('');
+  expect(logs).not.toContain(accessToken);
+}
+it('refuses a fixture key copied in part into the public identity after cancel then allow',
+  refusesCredentialOverlap, 120_000);
