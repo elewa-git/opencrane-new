@@ -1,6 +1,10 @@
 import type { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';
+import { randomUUID } from 'node:crypto';
+import type { DemoCredentials } from '../../../apps/demo-mcp/src/credential-tools.ts';
+import { credentialPatterns, containsCredentialText }
+  from '../../../libs/models/src/credential-patterns.ts';
 import { writeFile } from 'node:fs/promises';
-import { localOAuthProvider } from '../../../apps/server/test/support/oauth-provider.ts';
+import { localOAuthProvider, localOAuthSubject } from '../../../apps/server/test/support/oauth-provider.ts';
 
 export interface LocalOAuthDemo {
   redirectUri: string;
@@ -8,7 +12,18 @@ export interface LocalOAuthDemo {
   accessToken: string;
 }
 
+export function localOAuthCredentials(): DemoCredentials {
+  const allowed = { account: localOAuthSubject, key: randomUUID(), permitted: true };
+  const denied = { account: 'denied-account', key: randomUUID(), permitted: false };
+  return { accounts: [allowed, denied] };
+}
+
 export async function addLocalOAuthProvider(demo: FastifyInstance, settings: LocalOAuthDemo) {
+  const patterns = credentialPatterns(settings.accessToken);
+  // Refuse fixture keys that the product would find copied into its public account label.
+  if (containsCredentialText(localOAuthSubject, patterns)) {
+    throw new Error('Local OAuth test credential overlaps the public account label');
+  }
   const provider = await localOAuthProvider(settings.redirectUri, settings.accessToken);
   const origin = await provider.app.listen({ host: '127.0.0.1', port: 0 });
   const publicSettings = { origin, issuer: provider.issuer, clientId: provider.clientId,

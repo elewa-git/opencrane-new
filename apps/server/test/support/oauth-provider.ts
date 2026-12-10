@@ -3,6 +3,8 @@ import { createHash, randomUUID } from 'node:crypto';
 import { exportSPKI, generateKeyPair, SignJWT } from 'jose';
 import { z } from 'zod';
 
+export const localOAuthSubject = 'local-account';
+
 const consentSchema = z.object({ response_type: z.literal('code'), client_id: z.string(),
   redirect_uri: z.url(), scope: z.string(), state: z.string(), nonce: z.string(),
   code_challenge: z.string(), code_challenge_method: z.literal('S256') });
@@ -101,7 +103,7 @@ async function exchangeCode(state: ProviderState, request: FastifyRequest, reply
   identity.setProtectedHeader({ alg: 'RS256' });
   identity.setIssuer(state.issuer);
   identity.setAudience(state.clientId);
-  identity.setSubject('local-account');
+  identity.setSubject(localOAuthSubject);
   identity.setIssuedAt();
   identity.setExpirationTime('1h');
   const idToken = await identity.sign(state.keys.privateKey);

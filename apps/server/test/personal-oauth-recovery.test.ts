@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { expect, it } from 'vitest';
 import { z } from 'zod';
+import { localOAuthSubject } from './support/oauth-provider.ts';
 import { personalOAuthFixture } from './support/personal-oauth.ts';
 
 type Fixture = Awaited<ReturnType<typeof personalOAuthFixture>>;
@@ -107,7 +108,7 @@ it('classifies the callback refusal while keeping callback values and cookies pr
   classifiesCallbackRefusal, 120_000);
 
 async function refusesCredentialOverlap() {
-  const accessToken = `local-account-${randomUUID()}`;
+  const accessToken = `${localOAuthSubject}-${randomUUID()}`;
   const fixture = await personalOAuthFixture(accessToken);
   const { completed, cookie } = await consentAfterCancellation(fixture);
   expect(completed.statusCode, completed.body).toBe(409);

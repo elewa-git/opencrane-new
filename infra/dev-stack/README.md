@@ -57,6 +57,8 @@ flowchart LR
   and mounts from the installed computer template and keep each member's home.
   They check running computers are ready and restore the previous template on failure.
 - Provide guarded demo checks, a local browser consent provider and a daily fresh-stack check.
+  Generate separate test credentials for local consent and refuse credentials copied
+  in part into the public account label.
 - Schedule scanner updates for a running package on the host.
 
 Not built yet:

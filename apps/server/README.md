@@ -31,6 +31,7 @@ flowchart LR
 
 - Sign people in and keep their browser sessions.
 - Connect personal tool accounts through browser consent and show their saved status.
+  Record safe failure categories so operators can find which sign-in step failed.
 - Check access before returning private information or saving changes.
 - Serve verified pilot restores with writes and assistant work held.
 - Carry personal assistant assignments, chat messages, live replies, stops and tool approvals.

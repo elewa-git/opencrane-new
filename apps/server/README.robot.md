@@ -6374,6 +6374,8 @@ routes when configured. Connection settings identify OAuth servers, and My tools
 returns `connected: true` for their current verified choice.
 Personal-key and needs refusals include a typed `reason`. Failure logs retain causal
 order using only fixed diagnostic labels, including TLS and custody transport codes.
+OAuth logs also distinguish callback state, handoff, exchange and identity failures.
+The underlying causes stay inside the server; replies still use the fixed `unknown` status.
 
 ## Explicit personal account choice through HTTP (Part of #49)
 

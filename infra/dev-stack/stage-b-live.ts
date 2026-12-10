@@ -20,14 +20,18 @@ const settings = await readEnv('settings');
 assert.notEqual(settings['DEV_REAL_PROVIDER'], '1', 'Only the free model may run');
 const { createDemoServer } = await import('../../apps/demo-mcp/src/server.ts');
 const accountsFile = process.env['DEMO_ACCOUNTS_FILE'];
+const oauthRedirect = process.env['LOCAL_OAUTH_REDIRECT_URI'];
 let credentials;
 if (accountsFile) {
   const { demoAccountsSchema } = await import('../../apps/demo-mcp/src/credential-tools.ts');
   const raw: unknown = JSON.parse(await readFile(accountsFile, 'utf8'));
   credentials = { accounts: demoAccountsSchema.parse(raw) };
 }
+if (oauthRedirect && !credentials) {
+  const { localOAuthCredentials } = await import('./test/oauth-demo.ts');
+  credentials = localOAuthCredentials();
+}
 const demo = createDemoServer(undefined, credentials);
-const oauthRedirect = process.env['LOCAL_OAUTH_REDIRECT_URI'];
 let closeOAuth: (() => Promise<void>) | undefined;
 if (oauthRedirect) {
   if (!credentials) {

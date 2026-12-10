@@ -579,7 +579,10 @@ supplies the session, configuration loader and path-loaded custody. The input na
 original consent change and profile, exact redirect URI and unflattened URLSearchParams.
 All duplicate names refuse before parsing. Only state, code and issuer (`iss`) are accepted;
 providers without issuer identification are not supported by this closed internal step.
-Codes must contain 1–4,096 visible ASCII characters. Errors return only `unknown`.
+Codes must contain 1–4,096 visible ASCII characters. Errors serialise as only `unknown`.
+The internal start, claim, exchange and confirmation results keep their original error
+in a non-enumerable `cause` property. JSON and object spreads omit it. The server uses
+it to log only its fixed failure labels; provider and custody values remain private.
 
 The callback reuses `oauth-start.ts` checks and `oauth-attempt.ts` S256 validation.
 It matches the saved consent, original session/member revision, current installation,

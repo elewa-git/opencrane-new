@@ -26,7 +26,7 @@ const { readEnv, authEnv } = await import('../config.ts');
 const settings = await readEnv('settings');
 const origin = settings['ORIGIN']!;
 const config = loadAuthConfig(await authEnv());
-const output = 'docs/process/work-oauth-50-s1b/round2';
+const output = 'docs/process/work-oauth-50-s1b/round3';
 await mkdir(output, { recursive: true });
 const providerSchema = z.object({ origin: z.url(), issuer: z.url(), clientId: z.string(),
   publicKey: z.string() });

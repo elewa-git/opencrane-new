@@ -68,7 +68,11 @@ Signed-out requests return 401, refused organisation, origin or membership retur
 services configured, non-members are refused before the OAuth dependency check.
 These refusals add no events. Unconfirmed
 operations return 409 with a fixed `unknown` status. Logs keep fixed cause labels,
-never callback values, provider replies or token material. Signed account subjects
+never callback values, provider replies or token material. The labels distinguish callback
+state refusal, handoff refusal, exchange failure and identity verification failure.
+The internal start, claim, exchange and confirmation results retain their original
+cause as a property that JSON serialisation omits. Only the server's fixed diagnostic
+labels are logged; the HTTP reply remains `{ status: 'unknown' }`. Signed account subjects
 and returned scopes are also checked with the shared credential filter before
 confirmation, so a provider cannot copy its token into a public account field.
 

@@ -2717,10 +2717,14 @@ paths through its injected network. It never changes production network settings
 `test/oauth-demo.ts` reuses the server's local provider fixture. Its public settings
 file contains the loopback browser address and verification public key, not tokens.
 
-After ordinary fresh startup, the local harness uses a synthetic two-account file
-through `DEMO_ACCOUNTS_FILE`. `stage-b-live.ts` shares the configured first test key
-with the local provider and mounts the public OAuth settings file from the existing
-models directory. `test/personal-oauth-journey.ts` signs in through Zitadel, registers
+After ordinary fresh startup, the local OAuth harness generates two synthetic accounts
+with separate opaque credentials. The permitted account is `local-account`.
+`stage-b-live.ts` shares its generated credential with the local provider and mounts
+the public OAuth settings file from the existing models directory. An optional
+`DEMO_ACCOUNTS_FILE` can supply accounts instead. The local OAuth launcher refuses
+credentials that share an eight-character piece with the public account label,
+using the product's existing credential filter. This prevents test data from
+triggering the product's credential-leak refusal during account confirmation. `test/personal-oauth-journey.ts` signs in through Zitadel, registers
 and reviews the local tool server, grants the member and their assistant access,
 and writes the operator OAuth settings for that reviewed installation.
 The browser maps only the fixture provider origin to its local listener. All product

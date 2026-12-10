@@ -82,6 +82,7 @@ decline with a reason. These commands save events without granting tool access.
    A successful check of the same tool catalogue keeps the current access decision valid.
 5. **A person chooses a personal account.** Browser consent checks their signed-in session,
    provider state and signed account identity before saving a personal OAuth account.
+   It keeps private error causes for the server to turn into safe failure categories.
    The library checks the saved account and
    which assistants may use it. Each call checks access again before releasing its key;
    revoking the account prevents later releases.
