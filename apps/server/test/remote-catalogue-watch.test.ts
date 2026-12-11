@@ -1,7 +1,7 @@
 import { setTimeout as pause } from 'node:timers/promises';
 import { z } from 'zod';
 import { databases } from '@opencrane/authz/testing';
-import { natsFixture } from '@opencrane/event-store/testing';
+import { countReads, natsFixture } from '@opencrane/event-store/testing';
 import { envelope, history, installMemoryPolicy, readToolPolicy } from '@opencrane/models';
 import { remoteFixture } from '@opencrane/models/testing/remote-mcp';
 import { mcpCatalogue, pgDb } from '@opencrane/projections';
@@ -336,3 +336,27 @@ async function renewsBuiltInMemory() {
 }
 it('renews the bundled Memory policy beyond five minutes without a remote request',
   renewsBuiltInMemory);
+
+async function capturesWithoutReplayingOldChecks() {
+  const setup = await fixture();
+  await setup.register('large');
+  const before = await readToolPolicy(setup.nats.store, 'test', 'large');
+  const checks = [];
+  for (let index = 0; index < 1000; index++) {
+    const data = { serverId: 'large', outcome: 'unchanged',
+      schemaDigest: before.catalogue!.schemaDigest,
+      checkedAt: before.checkedAt, expiresAt: before.expiresAt };
+    checks.push(envelope('test', 'mcp-large', 'mcp.catalogue_checked', data));
+  }
+  await setup.nats.seed(checks);
+  const saved = await readToolPolicy(setup.nats.store, 'test', 'large');
+  const reads = countReads(setup.nats.store);
+  await setup.watch.check();
+  setup.watch.requireCurrent('large');
+  for (const call of reads.calls) {
+    expect(call.subject).toBe('mcp-large');
+    expect(call.fromSequence).toBeGreaterThan(saved.sequence);
+  }
+  expect(setup.remote.calls).toHaveLength(2);
+}
+it('captures a remote catalogue without replaying its old checks', capturesWithoutReplayingOldChecks);
