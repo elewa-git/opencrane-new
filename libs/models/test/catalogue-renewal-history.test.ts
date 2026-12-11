@@ -3,6 +3,7 @@ import { countReads, natsFixture } from '@opencrane/event-store/testing';
 import { personalMemoryCatalogue } from '@opencrane/events/memory-recall';
 import { envelope, history } from '../src/actor.ts';
 import { installMemoryPolicy } from '../src/memory-policy.ts';
+import { preparePersonalCall } from '../src/personal-tool-context.ts';
 import { mcpPolicy, parseMcpCall } from '../src/mcp.ts';
 import { mcpCatalogueWatch } from '../src/mcp-catalogue-watch.ts';
 import { readToolPolicy, toolPolicyFromRows } from '../src/tool-policy.ts';
@@ -67,6 +68,23 @@ async function renewsLargeExpiredHistory() {
     decisionStarted + 1000);
   expect(decision.outcome).toBe('allow');
   expect(performance.now() - decisionStarted).toBeLessThan(1000);
+  const binding = { silo: 'test', apiUrl: 'https://fga.example.test',
+    storeId: 'store', authorizationModelId: 'model' };
+  const turn = { silo: 'test', typ: 'turn' as const, assistant: 'assistant',
+    conversation: 'chat', turn: 'turn', requester: 'alice', thread: 'thread',
+    task: 'chat_turn', model: 'fixture', delegation: ['assistant'], iat: 1, exp: 2 };
+  const personalRequest = { assistantId: 'assistant', credentials: undefined,
+    url: '/authorize/mcp/memory/server', body: '' };
+  const checkedReads = reads.calls.length;
+  const personalStarted = performance.now();
+  const personal = await preparePersonalCall(nats.store, binding, turn, personalRequest);
+  expect(personal).toBeUndefined();
+  expect(performance.now() - personalStarted).toBeLessThan(1000);
+  const personalReads = reads.calls.slice(checkedReads);
+  for (const read of personalReads) {
+    expect(read.fromSequence).toBeGreaterThan(before.sequence);
+    expect(read.rows).toBe(0);
+  }
   const expiredCheck = { serverId: 'memory', outcome: 'unchanged',
     schemaDigest: catalogue.schemaDigest, checkedAt, expiresAt };
   await nats.seed([envelope('test', 'mcp-memory', 'mcp.catalogue_checked', expiredCheck)]);
