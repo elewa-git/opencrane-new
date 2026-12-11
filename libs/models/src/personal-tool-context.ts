@@ -13,7 +13,7 @@ export type { PersonalToolContext } from './personal-account.ts';
 import { assistantMayUsePersonalKey, readPersonalKeyAssistant } from './personal-key-consent.ts';
 import { connectionAccount } from './connection-account.ts';
 import type { OAuthConfigurationLoader } from './oauth-selection.ts';
-import { toolPolicyFromRows } from './tool-policy.ts';
+import { readToolPolicy, toolPolicyFromRows } from './tool-policy.ts';
 
 /** Bind one verified choice to the authenticated requester before the short access check. */
 export interface PersonalToolRequest {
@@ -95,11 +95,12 @@ export async function preparePersonalCall(store: EventStore, binding: Binding,
     throw new Error('Unknown MCP route');
   }
   const serverId = match[1]!;
-  const rows = await readServerRows(store, binding.silo, serverId, performance.now() + 10_000);
-  const policy = toolPolicyFromRows(rows);
+  const deadline = performance.now() + 10_000;
+  const policy = await readToolPolicy(store, binding.silo, serverId, deadline);
   if (policy.accountMode !== 'personal') {
     return undefined;
   }
+  const rows = await readServerRows(store, binding.silo, serverId, deadline);
   const credentials = request.credentials;
   if (!credentials) {
     throw new Error('Personal tool unavailable');

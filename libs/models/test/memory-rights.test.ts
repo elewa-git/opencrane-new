@@ -166,7 +166,9 @@ async function refusesAssistant({ field, value, message }: typeof assistantChang
 it.each(assistantChanges)('checks the assistant record independently: $field', refusesAssistant);
 
 function grantRefusal(change: string) {
-  if (change === 'silo') return 'Stream silo mismatch';
+  if (change === 'silo') {
+    return 'Stream silo mismatch';
+  }
   return 'Recorded memory grant refused';
 }
 

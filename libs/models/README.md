@@ -102,7 +102,9 @@ decline with a reason. These commands save events without granting tool access.
    A correction, expiry or loss of access prevents a later call using those facts.
    Initial Memory reads allow busy services to finish every check. Saving a change
    and using a signed tool pass keep their short limits.
-   Remember keeps the history it has already read. Each confirmation
+   Memory keeps saved access and fact events and reads later changes on its next check.
+   Each access check selects events at its own original position.
+   Remember keeps the policy it has already checked. Each confirmation
    still checks live permissions, later access changes and the original time limit.
 
 ## How to run or test it

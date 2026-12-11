@@ -10,6 +10,7 @@ import { mcpServerDiscoveredDataSchema, memoryTextSchema,
   memoryWrittenDataSchema } from '@opencrane/events';
 import { history } from './actor.ts';
 import { losslessJson, type JsonValue } from '@opencrane/events/lossless-json';
+import { memoryHistory } from './memory-history.ts';
 import { readCatalogueState } from './catalogue-authority.ts';
 import { toolPolicyFromRows } from './tool-policy.ts';
 import type { PersonalToolContext } from './personal-account.ts';
@@ -93,18 +94,24 @@ export async function mcpPolicy(store: EventStore, silo: string, server: string,
 async function readPolicyEvidence(store: EventStore, silo: string, server: string,
   deadline: number) {
   if (server === 'memory') {
-    // Reuse the checked Memory policy so old catalogue checks do not spend this deadline again.
-    const state = await readCatalogueState(store, silo, server, deadline);
-    if (state.policy.publication === undefined) {
-      const rows: StoredEvent[] = [];
-      if (state.registration) {
-        rows.push(state.registration);
-      }
-      return { rows, policy: state.policy };
+    return readMemoryPolicyEvidence(store, silo, deadline);
+  }
+  const rows = await history(store, `mcp-${server}`, silo, deadline);
+  const policy = toolPolicyFromRows(rows);
+  return { rows, policy };
+}
+
+async function readMemoryPolicyEvidence(store: EventStore, silo: string, deadline: number) {
+  const state = await readCatalogueState(store, silo, 'memory', deadline);
+  if (state.policy.publication === undefined) {
+    const rows: StoredEvent[] = [];
+    if (state.registration) {
+      rows.push(state.registration);
     }
+    return { rows, policy: state.policy };
   }
   // Keep every saved publication record for the gateway's managed binding checks.
-  const rows = await history(store, `mcp-${server}`, silo, deadline);
+  const rows = await memoryHistory(store, 'mcp-memory', silo, deadline);
   const policy = toolPolicyFromRows(rows);
   return { rows, policy };
 }

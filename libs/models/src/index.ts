@@ -165,3 +165,5 @@ export { revokePersonalOAuth } from './oauth-revoke.ts';
 
 export { personalOAuthRefresh, type PersonalOAuthRefreshOptions }
   from './oauth-refresh-runtime.ts';
+
+export { memoryHistory } from './memory-history.ts';

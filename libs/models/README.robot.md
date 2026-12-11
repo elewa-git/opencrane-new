@@ -5409,8 +5409,14 @@ is saved. Memory writes retain their full permission checks.
 MCP and memory `currentAuthority` calls, scope selection and recorded-grant checks
 in one snapshot. The reader retains only rows
 at the original position and keeps the original deadline. Every authority call still
-checks receipts, live permissions, turn activity and changed access positions. No reader
-is shared between separate checks, commands or turns. Remember reuses its reader
+checks receipts, live permissions, turn activity and changed access positions.
+Memory access and scope history use the shared incremental reader. Its saved events
+belong to one store and silo. Each access check copies only events at its original
+position. This saves repeated broker reads without retaining permission results.
+The cache holds at most 64 streams and has a 72 MiB size budget.
+A cold catalogue catch-up happens before the short access check; that check reads
+policy again and still validates expiry and later changes. The ten-second operation
+limit and all shorter caller limits remain in force. Remember reuses its reader
 through its confirmations because they keep the same original access check. Correct
 and Forget keep their separate history reads at each confirmation. Live
 permission checks, watched positions and the original deadline still run each time.

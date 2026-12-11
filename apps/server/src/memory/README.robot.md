@@ -40,7 +40,12 @@ records the two evidence commands and their checks. The
 one-use internal consumer, current-reference checks and complete input limits.
 
 Personal Remember calls require the one-use history preparation from the gateway.
-Preparation reads both the chat history and the member's saved facts. The write reads
+Preparation reads both the chat history and the member's saved facts.
+Grant and supporting fact reads resume after their last saved position.
+Membership reads select only the member and ownership streams. Each access check
+uses its original event position and still checks later membership, grant and turn changes.
+The fixed `memory.preparation_step` log records catalogue, policy, grant, scope and
+loaded-fact confirmation times. It contains no identities, fact text or credentials. The write reads
 only later changes during its short signed access check.
 Older calls without initial personal loading retain their existing contract.
 Other-scope writes retain their existing refusal before history preparation.

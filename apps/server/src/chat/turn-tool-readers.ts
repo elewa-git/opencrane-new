@@ -3,9 +3,9 @@ import { effectiveToolMode } from '@opencrane/events';
 import type { Binding } from '@opencrane/authz';
 import { memberAuthorisation } from '@opencrane/authz';
 import type { EventStore } from '@opencrane/event-store';
-import { history as modelHistory, readPersonalToolChoice, readConnectionSelection,
+import { readToolPolicy, readPersonalToolChoice, readConnectionSelection,
   assistantMayUsePersonalKey, readPersonalKeyAssistant } from '@opencrane/models';
-import { applyToolPolicy, emptyToolPolicy, isToolPolicyAvailable } from '@opencrane/projections';
+import { isToolPolicyAvailable } from '@opencrane/projections';
 
 export interface TurnToolReaderOptions {
   includeExpiredOAuth?: boolean;
@@ -19,12 +19,8 @@ export interface TurnToolReaderOptions {
 /** Share the live turn's access and verified-account readers with connection notices. */
 export function turnToolReaders(options: TurnToolReaderOptions) {
   async function readServer(serverId: string, requesterId?: string) {
-    const rows = await modelHistory(options.store, `mcp-${serverId}`, options.silo,
+    const policy = await readToolPolicy(options.store, options.silo, serverId,
       performance.now() + 10_000);
-    let policy = emptyToolPolicy();
-    for (const row of rows) {
-      policy = applyToolPolicy(policy, row.event, row.sequence);
-    }
     const discovered = policy.catalogue;
     if (!discovered || !isToolPolicyAvailable(policy)) {
       return undefined;

@@ -1,4 +1,6 @@
-import { readStreamSummary, type EventStore, type StoredEvent,
+import { memoryHistory } from './memory-history.ts';
+import { measureMemoryStep } from './memory-timing.ts';
+import { readStreamSummary, peekStreamSummary, type EventStore, type StoredEvent,
   type SummaryKind } from '@opencrane/event-store';
 import { applyToolPolicy, emptyToolPolicy, isToolPolicyAvailable } from '@opencrane/projections';
 import type { ToolPolicy } from '@opencrane/protocol';
@@ -25,6 +27,21 @@ function currentPolicy(summary: PolicySummary) {
   return { ...policy, published: isToolPolicyAvailable(policy) };
 }
 
+export async function prepareCatalogueHistory(store: EventStore, silo: string,
+  serverId: string, deadline: number) {
+  const subject = `mcp-${serverId}`;
+  const through = await store.head(subject, deadline);
+  const saved = peekStreamSummary(store, silo, subject, catalogueAuthoritySummary, through);
+  let policy = saved?.summary.policy;
+  if (!policy) {
+    const current = await readCatalogueState(store, silo, serverId, deadline);
+    policy = current.policy;
+  }
+  if (policy.publication) {
+    await memoryHistory(store, subject, silo, deadline);
+  }
+}
+
 export function readCataloguePolicy(store: EventStore, silo: string, serverId: string,
   deadline: number) {
   // Read every new event before returning, including failures followed by successful checks.
@@ -40,8 +57,11 @@ function savedCatalogueState(summary: PolicySummary) {
 
 export function readCatalogueState(store: EventStore, silo: string, serverId: string,
   deadline: number) {
-  return readStreamSummary(store, silo, `mcp-${serverId}`, catalogueAuthoritySummary,
-    deadline, savedCatalogueState);
+  function read() {
+    return readStreamSummary(store, silo, `mcp-${serverId}`, catalogueAuthoritySummary,
+      deadline, savedCatalogueState);
+  }
+  return measureMemoryStep('catalogue_history', read);
 }
 
 export type CatalogueAuthorityPosition = {

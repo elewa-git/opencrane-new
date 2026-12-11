@@ -322,13 +322,18 @@ function relevantGrant(event: DecisionGrantRow['event'], resourceType: string, r
 // Reuse only immutable rows at this request's original position. Keep live IAM and
 // later-event checks in currentAuthority; saved history cannot prove current access.
 export function authorityHistoryReader(store: EventStore,
-  fresh: Awaited<ReturnType<typeof authorityFence>>) {
+  fresh: Awaited<ReturnType<typeof authorityFence>>,
+  savedHistory?: (subject: string, head: number, deadline: number) => Promise<StoredEvent[]>) {
   const { head, deadline } = fresh;
   const reads = new Map<string, Promise<StoredEvent[]>>();
   function readSubject(subject: string) {
     let rows = reads.get(subject);
     if (!rows) {
-      rows = readAt(store, subject, head, deadline);
+      if (savedHistory) {
+        rows = savedHistory(subject, head, deadline);
+      } else {
+        rows = readAt(store, subject, head, deadline);
+      }
       reads.set(subject, rows);
     }
     return rows;

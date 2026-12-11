@@ -1,7 +1,7 @@
 import { rememberPreparationMs } from '@opencrane/events/memory-recall';
 import { memoryKeys } from '@opencrane/projections';
 import { randomUUID } from 'node:crypto';
-import { history, memoryReferences, memoryRights, prepareMemoryReads, prepareLoadedMemory,
+import { memoryHistory, memoryReferences, memoryRights, prepareMemoryReads, prepareLoadedMemory,
   type MemoryContext, type parseMemoryRequest }
   from '@opencrane/models';
 import type { MemoryOptions } from './access.ts';
@@ -60,7 +60,7 @@ async function load(options: MemoryOptions, context: MemoryContext,
 }
 
 function readScope(options: MemoryOptions, scopeId: string) {
-  return history(options.store, `scope-${scopeId}`, options.silo, performance.now() + 10_000);
+  return memoryHistory(options.store, `scope-${scopeId}`, options.silo, performance.now() + 10_000);
 }
 
 export function memoryPreparations(options: MemoryOptions, secret: string) {
