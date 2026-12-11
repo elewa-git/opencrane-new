@@ -948,7 +948,10 @@ async function checksOnlyNewScopeRows(revoke: boolean) {
     if (args[0] === `scope-${scopeId}`) {
       starts.push(args[1] ?? 1);
       if (args[1] === 1) await delay(2100);
-      if (revoke && args[1] === position + 1) await changeLoadedMemory('assistant_read');
+      // Revoke during final confirmation, after the reservation has been made.
+      if (revoke && starts.length === 2 && args[1] === position + 1) {
+        await changeLoadedMemory('assistant_read');
+      }
     }
     yield* read(...args);
   }
@@ -956,11 +959,7 @@ async function checksOnlyNewScopeRows(revoke: boolean) {
   spy.mockImplementation(observe);
   try {
     expect((await setup.call()).status).toBe(revoke ? 403 : 200);
-    if (revoke) {
-      expect(starts).toEqual([position + 1]);
-    } else {
-      expect(starts).toEqual([position + 1, position + 1]);
-    }
+    expect(starts).toEqual([position + 1, position + 1]);
     if (revoke) {
       expect(setup.received()).toBe(0);
       expect(setup.actor.state.reservations[0]?.settledCents).toBe(0);
