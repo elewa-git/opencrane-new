@@ -1,6 +1,8 @@
-import { afterEach, expect, it, vi } from 'vitest';
+import { afterEach, expect, it, onTestFinished, vi } from 'vitest';
 import { systemClock, type EventStore, type StoredEvent } from '@opencrane/event-store';
-import { envelope } from '@opencrane/models';
+import { seedMemoryHistory } from './support/memory-history-seed.ts';
+import { countReads, natsFixture } from '@opencrane/event-store/testing';
+import { envelope, installMemoryPolicy, readToolPolicy } from '@opencrane/models';
 import { turnToolReaders } from '../src/chat/turn-tool-readers.ts';
 
 function selectionMocks() {
@@ -95,3 +97,27 @@ async function refusesAnotherOwnersAssistant() {
   expect(result).toMatchObject({ assistantAllowed: false, profileId: 'profile' });
 }
 it('retains the refusal for another member’s personal assistant', refusesAnotherOwnersAssistant);
+
+async function readsOnlyLaterCatalogueChecks() {
+  const nats = await natsFixture();
+  onTestFinished(nats.close);
+  await installMemoryPolicy(nats.store, 'test');
+  await seedMemoryHistory(nats.store, nats.seed.bind(nats), 4000);
+  const policy = await readToolPolicy(nats.store, 'test', 'memory');
+  const reads = countReads(nats.store);
+  const fixture = readerFixture();
+  const options = { ...fixture.options, store: nats.store };
+  const readers = turnToolReaders(options);
+  const started = performance.now();
+  const first = await readers.readServer('memory');
+  const second = await readers.readServer('memory');
+  expect(first).toMatchObject({ published: true });
+  expect(second).toEqual(first);
+  expect(performance.now() - started).toBeLessThan(1000);
+  for (const read of reads.calls) {
+    expect(read.fromSequence).toBe(policy.sequence + 1);
+    expect(read.rows).toBe(0);
+  }
+}
+it('offers Memory tools from the checked catalogue without replaying 3500 old checks',
+  readsOnlyLaterCatalogueChecks, 120_000);
