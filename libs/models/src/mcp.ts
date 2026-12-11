@@ -10,6 +10,7 @@ import { mcpServerDiscoveredDataSchema, memoryTextSchema,
   memoryWrittenDataSchema } from '@opencrane/events';
 import { history } from './actor.ts';
 import { losslessJson, type JsonValue } from '@opencrane/events/lossless-json';
+import { readCatalogueState } from './catalogue-authority.ts';
 import { toolPolicyFromRows } from './tool-policy.ts';
 import type { PersonalToolContext } from './personal-account.ts';
 
@@ -58,10 +59,10 @@ export async function mcpPolicy(store: EventStore, silo: string, server: string,
       headers['mcp-method'] !== call.method || headers['mcp-name'] !== call.params.name) {
     throw new Error('MCP protocol refused');
   }
-  // Use the same saved events for policy and review details. A second read spends
-  // the short access deadline again and can describe a different registration.
-  const rows = await history(store, `mcp-${server}`, silo, deadline);
-  const savedPolicy = toolPolicyFromRows(rows);
+  // Use the same saved facts for policy and review details.
+  const evidence = await readPolicyEvidence(store, silo, server, deadline);
+  const rows = evidence.rows;
+  const savedPolicy = evidence.policy;
   const gatewayBinding = await gatewayAdmission(store, silo, server, connection, rows,
     savedPolicy, headers, deadline, acknowledged);
   const policy = { ...savedPolicy, published: savedPolicy.published || gatewayBinding !== undefined };
@@ -87,6 +88,25 @@ export async function mcpPolicy(store: EventStore, silo: string, server: string,
     ...(personalAvailable ? { personal } : {}),
     waitLimited: offeredMode === 'ask', expectedApproval,
     policy, revision: tool?.revision, name: call.params.name, args, ...review };
+}
+
+async function readPolicyEvidence(store: EventStore, silo: string, server: string,
+  deadline: number) {
+  if (server === 'memory') {
+    // Reuse the checked Memory policy so old catalogue checks do not spend this deadline again.
+    const state = await readCatalogueState(store, silo, server, deadline);
+    if (state.policy.publication === undefined) {
+      const rows: StoredEvent[] = [];
+      if (state.registration) {
+        rows.push(state.registration);
+      }
+      return { rows, policy: state.policy };
+    }
+  }
+  // Keep every saved publication record for the gateway's managed binding checks.
+  const rows = await history(store, `mcp-${server}`, silo, deadline);
+  const policy = toolPolicyFromRows(rows);
+  return { rows, policy };
 }
 
 function matchesPersonalPolicy(policy: ReturnType<typeof toolPolicyFromRows>,

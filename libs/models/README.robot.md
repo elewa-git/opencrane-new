@@ -66,7 +66,9 @@ It folds saved history once per retained stream, then reads only events after th
 saved position. Every event still passes the tool-policy projection checks. Callers
 receive a separate copy, with availability checked against the current time.
 The watcher reuses this checked history when saving a failed check. Its two-second
-recovery limit remains unchanged.
+recovery limit remains unchanged. Memory tool decisions use the same policy and
+registration copy for installation defaults. Managed publications retain their full
+gateway binding checks. Tool availability, review, protocol and expiry checks still run.
 
 ## Original Ask call status
 

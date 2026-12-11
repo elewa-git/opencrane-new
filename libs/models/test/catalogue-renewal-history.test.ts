@@ -67,6 +67,12 @@ async function renewsLargeExpiredHistory() {
     decisionStarted + 1000);
   expect(decision.outcome).toBe('allow');
   expect(performance.now() - decisionStarted).toBeLessThan(1000);
+  const expiredCheck = { serverId: 'memory', outcome: 'unchanged',
+    schemaDigest: catalogue.schemaDigest, checkedAt, expiresAt };
+  await nats.seed([envelope('test', 'mcp-memory', 'mcp.catalogue_checked', expiredCheck)]);
+  const refused = mcpPolicy(nats.store, 'test', 'memory', 'server', call, headers,
+    performance.now() + 1000);
+  await expect(refused).rejects.toThrow('MCP context unavailable');
 }
 it('renews an expired catalogue with 3000 checks using only new events',
   renewsLargeExpiredHistory);
