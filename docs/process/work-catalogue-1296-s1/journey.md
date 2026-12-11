@@ -2,8 +2,47 @@
 
 Journey on a fresh dev stack: FAIL
 
-Final product source: `ea25541195424a1ef442e719a19c088f3171b45b`.
-Only secondary slot 1 was used. Both fresh starts followed a free-slot check and
+## Latest fresh install
+
+Run date: 11 December 2026. Source: `ee476c7664a7afb073ffda0e3a16fcfb2dda1b9b`.
+The journey used fresh secondary slot 1 and the free model stand-in. It spent
+0 cents. The package stack had stopped, slot 1 was free, and the one-minute load
+stayed below eight for more than three minutes before the slot was claimed.
+
+The journey saved 1,000 expired catalogue checks in 10,982 ms. The production
+watcher renewed the catalogue in 12,893 ms. Before opening a chat, the harness
+waited 155,372 ms for all 18 active projection checkpoints to reach position 1511.
+It did not start a chat before that wait finished.
+
+The Memory page saved the synthetic fact. A new chat at 1280 px completed with a
+reply in 29,752 ms. The next, separate chat asked Recall for that fact. Initial
+Memory refused it at stage `prepare` with `operation_timed_out`, 10,769 ms after
+that turn started. The browser wait ended after 123,750 ms. This was a new turn
+after all 18 projections had caught up. No turn was resent. Recall at 1280 px and
+all 390 px steps were not run after the refusal.
+
+| Latest run step | Verdict | Evidence |
+| --- | --- | --- |
+| Fresh startup | PASS | Standard checks and stack readiness passed |
+| Seed expired catalogue checks | PASS | 1,000 checks; 10,982 ms |
+| Renew catalogue | PASS | 12,893 ms, including models startup |
+| Wait for seeded projections | PASS | All 18 reached position 1511 in 155,372 ms |
+| Save personal fact | PASS | Memory page confirmed the save |
+| New chat at 1280 px | PASS | Reply completed in 29,752 ms; [screenshot](chat-1280.png) |
+| New Recall turn at 1280 px | FAIL | `operation_timed_out` at `prepare`; [screenshot](failure.png) |
+| Memory refusal count | FAIL | 1; stage `prepare`, reason `operation_timed_out` |
+| Reconciliation failures | PASS | 0 |
+| Dispatcher timeouts | PASS | 0 |
+| Chat and Recall at 390 px | NOT RUN | Stopped after the 1280 px refusal |
+| Release slot 1 | PASS | Slot reported free after teardown |
+
+The small [result file](result.json) records the checkpoint positions, timing and
+counts. Sanitised startup and service logs stay outside the repository. This run
+shows a Memory refusal after the seeded projection backlog had drained. It is a
+product failure for the owner to assess; this run made no product-code changes.
+
+Earlier run source: `ea25541195424a1ef442e719a19c088f3171b45b`.
+That run used only secondary slot 1. Both fresh starts followed a free-slot check and
 at least three minutes with the one-minute load below eight. The pilot was excluded
 from that wait and was not touched. Each fresh startup passed its 38 standard checks.
 The focused runs used the free model stand-in. Paid spend: 0 cents.
@@ -41,7 +80,7 @@ Both regression cases pass. Across three polls the normal read starts are
 delivered once. The existing error logs and discovery checks remain in place.
 No product deadline, access check or refusal was weakened.
 
-## Final fresh install and same-install harness retry
+## Earlier fresh install and same-install harness retry
 
 After the product change, a new fresh stack passed all 38 standard checks.
 The corrected installer logged zero reconciliation failures throughout this install.
