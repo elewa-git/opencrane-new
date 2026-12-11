@@ -1,3 +1,5 @@
+import { seedMemoryHistory } from './support/memory-history-seed.ts';
+import { initialMemoryTiming } from './support/initial-memory-timing.ts';
 import { randomUUID } from 'node:crypto';
 import { expect, it, vi } from 'vitest';
 import { grantStream } from '@opencrane/authz';
@@ -514,3 +516,31 @@ async function refusesUnpreparedPersonalRemember() {
 }
 it('requires one-use history preparation for a personal Remember even with a valid signed pass',
   refusesUnpreparedPersonalRemember, 120_000);
+
+async function recallsWithLongInstallationHistory(eventCount: number) {
+  const test = await recallBackend(true, true);
+  test.deployment.remove();
+  await seedMemoryHistory(test.memory.store, test.setup.nats.seed.bind(test.setup.nats), eventCount);
+  // Build the catalogue once, as installation does before accepting turns.
+  await readToolPolicy(test.memory.store, 'test', 'memory');
+  const timing = initialMemoryTiming(test.memory, false);
+  await timing.measure('prepare', test.start);
+  test.finish();
+  async function completed() {
+    const chat = await readChatFacts(test.setup.nats.store, 'test', 'chat', test.turnId);
+    expect(chat.turnEnded).toBe(true);
+  }
+  await vi.waitFor(completed);
+  const next = await test.admit();
+  await timing.measure('prepare', next.start);
+  async function recall() {
+    return test.native.recall(threadId, { scopeId });
+  }
+  const started = performance.now();
+  const response = await timing.measure('signed', recall);
+  expect(performance.now() - started).toBeLessThan(2000);
+  const recalled = page.parse(response);
+  expect(recalled.result.structuredContent.facts[0]?.text).toBe(factText);
+}
+it.each([1500, 4000])('returns Recall in a separate turn with %i installation events',
+  recallsWithLongInstallationHistory, 120_000);

@@ -1,9 +1,13 @@
 import { vi } from 'vitest';
 import type { Db } from '@opencrane/projections';
 import type { MemoryOptions } from '../../src/memory/access.ts';
+import * as memoryOperations from '../../src/memory/initial-refusal.ts';
+import * as loadedMemory from '../../../../libs/models/src/loaded-memory.ts';
+import * as mcp from '../../../../libs/models/src/mcp.ts';
+import * as catalogue from '../../../../libs/models/src/catalogue-authority.ts';
 import * as activity from '../../../../libs/models/src/decision-activity.ts';
 
-type Stage = 'prepare' | 'load' | 'release';
+type Stage = 'prepare' | 'load' | 'release' | 'signed';
 
 function accessWindows() {
   const windows = new Map<number, { limitMs: number; elapsedMs: number; started: number }>();
@@ -36,6 +40,46 @@ export function initialMemoryTiming(options: MemoryOptions, slowDatabase: boolea
   let windows = accessWindows();
   let databaseReads = 0;
   let positionReads = 0;
+  const operations: { operation: string; durationMs: number; outcome: string }[] = [];
+  async function timed<Result>(operation: string, work: () => Promise<Result>) {
+    const started = performance.now();
+    let outcome = 'refused';
+    try {
+      const result = await work();
+      outcome = 'complete';
+      return result;
+    } finally {
+      const durationMs = Math.round(performance.now() - started);
+      operations.push({ operation, durationMs, outcome });
+    }
+  }
+  const measureOperation = memoryOperations.measureMemoryOperation;
+  function operation<Result>(name: Parameters<typeof measureOperation>[0],
+    work: () => Promise<Result>) {
+    const measured = measureOperation.bind(undefined, name, work);
+    return timed(name, measured);
+  }
+  const prepareLoaded = loadedMemory.prepareLoadedMemory;
+  async function dependencies(...args: Parameters<typeof prepareLoaded>) {
+    const result = await prepareLoaded(...args);
+    function confirm(...args: Parameters<typeof result.confirm>) {
+      const check = result.confirm.bind(undefined, ...args);
+      return timed('loaded_confirmation', check);
+    }
+    return { ...result, confirm };
+  }
+  const readPolicy = mcp.mcpPolicy;
+  function policy(...args: Parameters<typeof readPolicy>) {
+    return timed('policy_history', readPolicy.bind(undefined, ...args));
+  }
+  const readCatalogue = catalogue.readCatalogueState;
+  function catalogueHistory(...args: Parameters<typeof readCatalogue>) {
+    return timed('catalogue_history', readCatalogue.bind(undefined, ...args));
+  }
+  vi.spyOn(memoryOperations, 'measureMemoryOperation').mockImplementation(operation);
+  vi.spyOn(loadedMemory, 'prepareLoadedMemory').mockImplementation(dependencies);
+  vi.spyOn(mcp, 'mcpPolicy').mockImplementation(policy);
+  vi.spyOn(catalogue, 'readCatalogueState').mockImplementation(catalogueHistory);
   const query = options.db.query.bind(options.db);
   const head = options.store.head.bind(options.store);
   const readStream = options.store.readStream.bind(options.store);
@@ -100,13 +144,14 @@ export function initialMemoryTiming(options: MemoryOptions, slowDatabase: boolea
     databaseReads = 0;
     positionReads = 0;
     histories.length = 0;
+    operations.length = 0;
     const started = performance.now();
     try {
       return await work();
     } finally {
       const durationMs = Math.round(performance.now() - started);
       const result = { stage, slowDatabase, positionLatencyMs, durationMs,
-        databaseReads, positionReads, histories, accessChecks: windows.samples() };
+        databaseReads, positionReads, histories, operations, accessChecks: windows.samples() };
       process.stdout.write(`Initial Memory timing: ${JSON.stringify(result)}\n`);
     }
   }

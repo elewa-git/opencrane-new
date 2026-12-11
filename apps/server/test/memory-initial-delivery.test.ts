@@ -1512,7 +1512,7 @@ it('releases checked empty initial Memory when all position reads take 150 ms',
 
 async function preparesWithLongInstallationHistory(eventCount: number) {
   await fact();
-  await seedMemoryHistory(options.store, setup.nats.seed, eventCount);
+  await seedMemoryHistory(options.store, setup.nats.seed.bind(setup.nats), eventCount);
   const timing = initialMemoryTiming(options, false);
   const pending = await timing.measure('prepare', prepare);
   await timing.measure('load', pending.load);
