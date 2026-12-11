@@ -2,40 +2,71 @@
 
 Live operator journey on secondary slot 1: **FAIL**.
 
-## Operator run on 11 December 2026
+## Latest operator run on 11 December 2026
 
-The run used slot 1. The intended package settings use the secondary stand-in
-model; no package or real model call ran. The previous release's application and
-scanner approval artifacts were refreshed and present. Both also succeeded for
-the current branch's receipt-only head, `ee54ce006e4439b1665ad22860b0a282badf2784`;
-its product code is unchanged from
-`3fd277a75b3f98f619f2f04dc2cdb4a762640bf5`.
+Live evidence: **FAIL**. Approval checks passed, but the slot-1 claim was refused
+while another worktree was starting its stack. This run did not own slot 1,
+install a package, run an update or make a model call. It did not stop or remove
+the other run. This is an operator scheduling blocker, not an installation or
+update failure.
+
+The requested branch head was `e31a06e3a2b001ca89e8751cb08017952f30d344`.
+Only the two receipt files differ from approved product commit
+`3fd277a75b3f98f619f2f04dc2cdb4a762640bf5`. The new detached proof worktree
+was at previous release `305e1e7ebe4885846394e0548121612a005c1fed`.
+Its lockfile dependency installation passed. The generated stack directory was
+printed and checked to end in `dev-stack-1` before the claim command.
 
 | Step | Verdict | Evidence |
 | --- | --- | --- |
-| 1. Wait for exact-source approvals | PASS | Previous release `305e1e7ebe4885846394e0548121612a005c1fed`: [application run 48814741445](https://github.com/elewa-git/opencrane-new/actions/runs/48814741445) and [scanner run 48814746961](https://github.com/elewa-git/opencrane-new/actions/runs/48814746961) succeeded with artifacts. Branch head `ee54ce006e4439b1665ad22860b0a282badf2784`: [application run 48820261603](https://github.com/elewa-git/opencrane-new/actions/runs/48820261603) and [scanner run 48820268283](https://github.com/elewa-git/opencrane-new/actions/runs/48820268283) succeeded with artifacts. The earlier `3fd277a75` approvals also remained present when checked. |
-| 2. Install previous release on slot 1 | FAIL | A fresh worktree at `305e1e7` claimed slot 1 and `package-prepare --id 1` completed. `package-up --id 1` was invoked without the generated values file and refused with the exact public message: `Package command refused; check pins, named secrets and slot ownership`. No package was installed. |
-| 3. Run guarded update | NOT RUN | The previous-release package was not installed. |
-| 4. Check readiness, `/chat`, stand-in turn and environment match | NOT RUN | No package deployment was created. |
-| 5. Record rollback-impossible refusal and retry update | NOT RUN | The update command was not reached. |
-| 6. Remove package and release slot 1 | PASS | `package-down --id 1` and `down.sh --id 1` completed. `status --id 1` reported `free`. |
+| 1. Check exact-source approvals | PASS | Previous release: [application run 48814741445](https://github.com/elewa-git/opencrane-new/actions/runs/48814741445) and [scanner run 48814746961](https://github.com/elewa-git/opencrane-new/actions/runs/48814746961) succeeded. Both approval and image artifacts were present and unexpired. Approved product commit: [application run 48809127221](https://github.com/elewa-git/opencrane-new/actions/runs/48809127221) and [scanner run 48809133078](https://github.com/elewa-git/opencrane-new/actions/runs/48809133078) succeeded with both artifacts present. The later receipt-only commit `ee54ce006` also retained both approvals and images. |
+| 2. Install previous release on slot 1 | FAIL | `claim.sh --id 1` returned exit 1 because the slot-1 lock was held by `catalogue-1296-s1`, running `up --fresh`. This run did not claim the slot. Package preparation, private settings preparation and installation were NOT RUN. |
+| 3. Run guarded update | NOT RUN | The previous-release package was not installed by this run. A separate checkout constraint also needs an operator decision, described below. |
+| 4. Check readiness, `/chat`, stand-in turn and environments | NOT RUN | Helpers were prepared outside the repository and passed syntax checks. They were not executed against the occupied slot. No browser screenshots or live environment comparisons are claimed. |
+| 5. Record scanner refusal and successful update | NOT RUN | No update command ran. Neither a live scanner refusal nor a successful update is claimed. |
+| 6. Tear down and confirm slot free | NOT RUN | This run had no claim or package to remove. The slot was still occupied by the other run at the final observation, so it was not reported free. No teardown command was issued against that run. |
 
-The first two slot-1 claim attempts stopped before claiming because the fresh
-worktree lacked dependencies matching the old release. A lockfile install fixed
-that tooling issue, and the next `claim.sh --id 1` succeeded. Package preparation
-then completed. The package-up command needs the generated `package-values.json`
-passed with `--values`; that corrected installation attempt was not made.
+The approval helper also requires a named checkout: `approvalSource` in
+`infra/clamav/ci-approval.mjs` reads `git branch --show-current` and refuses an
+empty result. The proof worktree is detached, as instructed, so its branch name
+is empty. This prevents approved package preparation even after slot 1 becomes
+free. The operator was asked whether attaching the existing approved branches
+was allowed; no answer had arrived when this receipt was written. No branch
+attachment, approval bypass or product change was made. No local `main` ref was
+moved, and the release branch was retained.
 
-During diagnosis, a helper read the default owner stack directory because it was
-run without `DEV_STACK_ID=1`. It listed filenames and passed the owner's
-`failure.log` through the sanitiser, which emitted `Error: Unknown stack action`.
-No owner command or port 44200 connection was made, and no secret value was
-printed. This crossed the owner-stack boundary, so the live journey stopped.
-No slot 2 command, forwarder or private file was accessed.
+A queued slot-1 status command was stopped before it acquired the lock. Only
+this run's queued process was stopped. The occupying process was left alone.
+The slot lock and its holder were checked without reading the other stack's
+private settings. Slot 2, its forwarder and private files, the owner stack and
+port 44200 were untouched. Every shell exported `DEV_STACK_ID=1`; every stack
+command explicitly selected `--id 1`. No key, token, password or client secret
+was printed. No root test suite or fleet batch ran.
 
-The update duration was **not run**. Models restarts were **0**; no package
-deployment was created. No update settings, `/chat` check, stand-in reply or
-environment comparison are claimed. Slot 1 is free.
+Update duration: **NOT RUN**. Models restarts: **NOT RUN** (expected 0).
+No models container was created or inspected by this run. The intended model
+was the qualification stand-in; real model calls and model spend were zero.
+
+[CI run 48822547556](https://github.com/elewa-git/opencrane-new/actions/runs/48822547556)
+passed for requested receipt head `e31a06e3a`. This does not turn the live journey
+into a PASS. The independent review's live operator gate remains open.
+
+## Earlier operator runs
+
+The first run stopped because the old release's approval artifacts had expired.
+Those artifacts were refreshed before the later attempts.
+
+The second run fetched the old release's application and scanner approvals and
+prepared its package namespace on slot 1. Installation was invoked without the
+generated `--values` path and refused with:
+`Package command refused; check pins, named secrets and slot ownership`.
+The guarded update and health checks were not run. Its `package-down --id 1`
+and `down.sh --id 1` completed, and status then reported `free`.
+
+During that earlier run, a helper read the default owner directory's file
+listing and sanitised `failure.log` without exporting `DEV_STACK_ID=1`.
+No owner command or port 44200 connection ran, and no secret value was printed.
+That boundary crossing stopped that run. It did not recur in the latest run.
 
 ## What the source checks prove
 
@@ -46,7 +77,7 @@ instruction before their fixes were applied. The earlier failing-test commit was
 
 | Finding | Repair and evidence |
 | --- | --- |
-| Live proof | FAIL at previous-release package installation. Fresh approvals and package preparation succeeded, but `package-up` lacked its generated values-file argument. No update ran. |
+| Live proof | FAIL. Exact-source approvals are available, but the latest slot-1 claim was refused because another run occupied the slot. The detached checkout also needs an operator decision because approval fetching requires a named branch. No update ran. |
 | Missing generated settings | Both update steps supply `runtimeSettings`. One chart helper gives the generated defaults to every server, model, worker and backup container that reads the runtime Secret. Tests compare full environments with actual public preparation output in all three model modes, resolving Secret references. They keep the old Secret's keys fixed so new defaults cannot leak into that fixture. The completed bootstrap Job stays unchanged. |
 | Refusal happens too late | The public `upgradePackage` entrypoint checks the saved release's scanner approval before publication or host preflight. Its fixture records zero publication calls, zero host checks, zero cluster mutations and no backup or Helm update on refusal. Checks before backup and before Helm remain. |
 | Misleading recovery instruction | The message explains that the saved approval has expired or has less than an hour left. Scanner-only refresh changes the serving Deployment and ConfigMap, not the saved Helm revision. The next step is an operator recovery plan from a verified backup into a fresh installation. A fixture with a fresh serving scanner and an expired saved approval still refuses. This is source evidence, not a live recovery qualification. |
@@ -97,7 +128,7 @@ The receipt commit changes no product code.
 | Changed-file ESLint | PASS | The normal configuration skips infrastructure; the supplemental result is above |
 | Public privacy and secret scan | PASS | No finding in tracked text or the branch commit range |
 | Web tests and build | NOT RUN | No web code changed |
-| Live operator journey | FAIL | Slot 1 cleanup passed, but old exact-source approval artifacts were unavailable before installation |
+| Live operator journey | FAIL | Latest slot-1 claim refused while another run held the lock; update and health checks NOT RUN. Old and target approvals are available. |
 
 The normal ESLint configuration excludes infrastructure. The supplemental check uses
 the installed rules with the repository's complexity, size and parameter limits.

@@ -1,24 +1,29 @@
 # Last operator run
 
-Date: 11 December 2026. Product code prepared for the update:
-`3fd277a75b3f98f619f2f04dc2cdb4a762640bf5`.
-Receipt-only branch head: `ee54ce006e4439b1665ad22860b0a282badf2784`.
+Date: 11 December 2026. Requested branch head:
+`e31a06e3a2b001ca89e8751cb08017952f30d344`.
+Product code is unchanged from `3fd277a75b3f98f619f2f04dc2cdb4a762640bf5`.
+Previous release: `305e1e7ebe4885846394e0548121612a005c1fed`.
 
 | Step | Verdict | Summary |
 | --- | --- | --- |
-| 1. Wait for approvals | PASS | Previous release application run `48814741445` and scanner run `48814746961` succeeded with artifacts. Branch head `ee54ce006` application run `48820261603` and scanner run `48820268283` also succeeded with artifacts. |
-| 2. Install previous release on slot 1 | FAIL | Slot 1 claim and `package-prepare --id 1` passed. `package-up --id 1` lacked the generated `--values` argument and refused: `Package command refused; check pins, named secrets and slot ownership`. No package was installed. |
-| 3. Run guarded update | NOT RUN | Previous-release installation did not complete. |
-| 4. Check readiness, `/chat`, stand-in turn and environment match | NOT RUN | No package deployment was created. |
-| 5. Record rollback-impossible refusal and retry update | NOT RUN | The update command was not reached. |
-| 6. Tear down and confirm slot free | PASS | `package-down --id 1`; `down.sh --id 1`; `status --id 1` returned `free`. |
+| 1. Check approvals | PASS | Both old-release and target approval workflows succeeded; approval and image artifacts are present and unexpired. CI for requested head `e31a06e3a` passed. |
+| 2. Install previous release on slot 1 | FAIL | Detached worktree and dependency installation passed. The directory was checked to end in `dev-stack-1`. `claim.sh --id 1` returned 1 while another run in `catalogue-1296-s1` held the slot lock for `up --fresh`. No claim or package was created by this run. |
+| 3. Run guarded update | NOT RUN | Installation was blocked. Approval fetching also refuses a detached checkout because it needs a named branch; the requested exception remains unanswered. |
+| 4. Check health, stand-in turn and environments | NOT RUN | Helpers passed syntax checks only. No live check or screenshot is claimed. |
+| 5. Check scanner refusal and successful update | NOT RUN | No update command ran. |
+| 6. Tear down and confirm slot free | NOT RUN | This run did not own the slot. It remains occupied by the other run; its stack was left alone. Only this run's queued status command was stopped. |
 
-Update duration: **NOT RUN** (0 seconds).
+Update duration: **NOT RUN**.
 
-Models restarts: **0** (expected 0; no models Deployment was created).
+Models restarts: **NOT RUN** (expected 0). This run created no models container.
 
-Overall live evidence: **FAIL**. Slot 1 is free. The owner-stack boundary was
-crossed during diagnostics: a helper read the owner directory's file listing and
-sanitised `failure.log` after resolving the default directory without slot 1 set.
-No owner command or port 44200 connection ran, and no secret value was printed.
-No slot 2 command, forwarder or private file was accessed.
+Overall live evidence: **FAIL**. No local `main` ref moved. The release branch
+was retained. Slot 2, its forwarder and private files, the owner stack and port
+44200 were untouched. No secret value was printed. Every shell exported
+`DEV_STACK_ID=1`; every stack command explicitly selected `--id 1`.
+Real model calls and model spend were zero. No root test suite or fleet batch ran.
+
+Before another attempt, the orchestrator needs to release slot 1 and resolve
+the conflict between detached-only worktrees and the approval helper's required
+branch name. The prepared helpers remain outside the repository for that attempt.
