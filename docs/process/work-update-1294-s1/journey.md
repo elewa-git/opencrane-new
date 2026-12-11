@@ -4,28 +4,38 @@ Live operator journey on secondary slot 1: **FAIL**.
 
 ## Operator run on 11 December 2026
 
-The operator used only secondary slot 1. Slot 2, its forwarder and private files,
-and the owner stack were not accessed. No real model call was made. The stand-in
-model was the intended provider for the planned package journey.
+The run used slot 1. The intended package settings use the secondary stand-in
+model; no package or real model call ran. The previous release's application and
+scanner approval artifacts were refreshed and present. Both also succeeded for
+the current branch's receipt-only head, `ee54ce006e4439b1665ad22860b0a282badf2784`;
+its product code is unchanged from
+`3fd277a75b3f98f619f2f04dc2cdb4a762640bf5`.
 
 | Step | Verdict | Evidence |
 | --- | --- | --- |
-| 1. Wait for exact-head approvals | PASS | Both checks succeeded for `3fd277a75b3f98f619f2f04dc2cdb4a762640bf5`: [application run 48809127221](https://github.com/elewa-git/opencrane-new/actions/runs/48809127221) and [scanner run 48809133078](https://github.com/elewa-git/opencrane-new/actions/runs/48809133078). |
-| 2. Install previous release `305e1e7ebe4885846394e0548121612a005c1fed` | FAIL | The successful old-release approval runs were [scanner run 47891268431](https://github.com/elewa-git/opencrane-new/actions/runs/47891268431) and [application run 47857261518](https://github.com/elewa-git/opencrane-new/actions/runs/47857261518), but GitHub reported zero retained artifacts for both. After correcting an initial detached-checkout setup error, `package-prepare --id 1` refused with the exact public message: `Package command refused; check pins, named secrets and slot ownership`. No approved image could be fetched, so installation did not start. |
-| 3. Run guarded update from `3fd277a75` | NOT RUN | There was no previous-release package to update. |
-| 4. Check update health, `/chat`, stand-in turn and fresh-preparation environment match | NOT RUN | No package was installed. Readiness, a chat turn and the rendered environment comparison were not exercised. |
-| 5. Record rollback-impossible refusal and retry update | NOT RUN | The update command was not reached, so no rollback-impossible scanner message was produced. |
+| 1. Wait for exact-source approvals | PASS | Previous release `305e1e7ebe4885846394e0548121612a005c1fed`: [application run 48814741445](https://github.com/elewa-git/opencrane-new/actions/runs/48814741445) and [scanner run 48814746961](https://github.com/elewa-git/opencrane-new/actions/runs/48814746961) succeeded with artifacts. Branch head `ee54ce006e4439b1665ad22860b0a282badf2784`: [application run 48820261603](https://github.com/elewa-git/opencrane-new/actions/runs/48820261603) and [scanner run 48820268283](https://github.com/elewa-git/opencrane-new/actions/runs/48820268283) succeeded with artifacts. The earlier `3fd277a75` approvals also remained present when checked. |
+| 2. Install previous release on slot 1 | FAIL | A fresh worktree at `305e1e7` claimed slot 1 and `package-prepare --id 1` completed. `package-up --id 1` was invoked without the generated values file and refused with the exact public message: `Package command refused; check pins, named secrets and slot ownership`. No package was installed. |
+| 3. Run guarded update | NOT RUN | The previous-release package was not installed. |
+| 4. Check readiness, `/chat`, stand-in turn and environment match | NOT RUN | No package deployment was created. |
+| 5. Record rollback-impossible refusal and retry update | NOT RUN | The update command was not reached. |
 | 6. Remove package and release slot 1 | PASS | `package-down --id 1` and `down.sh --id 1` completed. `status --id 1` reported `free`. |
 
-The first preparation attempt used a detached checkout, which has no branch name
-for the exact-source approval guard. It was cleaned up. The retry used a fresh
-checkout with a local `main` branch at the old release and reached the approval
-lookup; it still refused because the old artifacts had expired. No local approval
-or alternate image was used.
+The first two slot-1 claim attempts stopped before claiming because the fresh
+worktree lacked dependencies matching the old release. A lockfile install fixed
+that tooling issue, and the next `claim.sh --id 1` succeeded. Package preparation
+then completed. The package-up command needs the generated `package-values.json`
+passed with `--values`; that corrected installation attempt was not made.
+
+During diagnosis, a helper read the default owner stack directory because it was
+run without `DEV_STACK_ID=1`. It listed filenames and passed the owner's
+`failure.log` through the sanitiser, which emitted `Error: Unknown stack action`.
+No owner command or port 44200 connection was made, and no secret value was
+printed. This crossed the owner-stack boundary, so the live journey stopped.
+No slot 2 command, forwarder or private file was accessed.
 
 The update duration was **not run**. Models restarts were **0**; no package
-deployment was created. No update settings, browser screenshots, saved chats,
-or model replies are claimed. Slot 1 is free.
+deployment was created. No update settings, `/chat` check, stand-in reply or
+environment comparison are claimed. Slot 1 is free.
 
 ## What the source checks prove
 
@@ -36,7 +46,7 @@ instruction before their fixes were applied. The earlier failing-test commit was
 
 | Finding | Repair and evidence |
 | --- | --- |
-| Live proof | FAIL at previous-release package preparation. The old exact-source application and scanner artifacts had expired, so the guarded update was not run. |
+| Live proof | FAIL at previous-release package installation. Fresh approvals and package preparation succeeded, but `package-up` lacked its generated values-file argument. No update ran. |
 | Missing generated settings | Both update steps supply `runtimeSettings`. One chart helper gives the generated defaults to every server, model, worker and backup container that reads the runtime Secret. Tests compare full environments with actual public preparation output in all three model modes, resolving Secret references. They keep the old Secret's keys fixed so new defaults cannot leak into that fixture. The completed bootstrap Job stays unchanged. |
 | Refusal happens too late | The public `upgradePackage` entrypoint checks the saved release's scanner approval before publication or host preflight. Its fixture records zero publication calls, zero host checks, zero cluster mutations and no backup or Helm update on refusal. Checks before backup and before Helm remain. |
 | Misleading recovery instruction | The message explains that the saved approval has expired or has less than an hour left. Scanner-only refresh changes the serving Deployment and ConfigMap, not the saved Helm revision. The next step is an operator recovery plan from a verified backup into a fresh installation. A fixture with a fresh serving scanner and an expired saved approval still refuses. This is source evidence, not a live recovery qualification. |
