@@ -320,9 +320,32 @@ covers duplicate receipt recovery, staging and one conditional `connection.refre
 append. Publication checks current membership, profile, configuration, server policy,
 admin block, claim deadline and reply expiry. Private reads precede short access checks.
 
+`personalOAuthRefresh` is the exported live caller. It reads the current personal
+choice and profile through the existing incremental stream reader. It checks the
+member’s current tool grant and skips a choice changed while waiting for the lock.
+It reads and claims under the profile lock, releases the database connection before
+calling the provider, then saves under the same profile lock. The saved claim permits
+one provider request. Access and generation checks still run before saving.
+It never reads a browser cookie or starts a company refresh.
+
+`oauthPolicyCurrent` accepts the configured personal revision or its still-current,
+acknowledged publication. A failed catalogue check still invalidates old approvals.
+Once unchanged evidence returns, the same reviewed tools can use their existing consent.
+Real policy edits clear that publication revision and require current OAuth settings.
+Company preparation retains its exact revision check.
+
+Status readers may set `includeExpiredOAuth` to describe an otherwise current OAuth
+account with saved `refreshable: true` evidence as `refresh_required`. This result permits
+no tool offer or credential release.
+My tools still shows Connected, and chat shows no missing-key notice while renewal is
+expected. Pending refreshes and revoked accounts remain unavailable. Status reads
+neither load private tokens nor contact the provider. Consent records `refreshable`
+from the private provider reply. An access-only account, or an older account without
+this evidence, becomes unavailable at expiry and offers Reconnect. A temporary private
+storage failure does not change that saved evidence.
+
 The fold accepts a replacement only after its matching refresh start and claim. It keeps
-the account and scopes, advances exactly one generation and leaves OAuth unavailable
-for tool use. Recovery reads exact saved history before expired private replies, checks
+the account and scopes, advances exactly one generation and permits the existing verified selection and credential release checks. Recovery reads exact saved history before expired private replies, checks
 current membership once and returns the original sequence and generation. It never sends.
 
 After a confirmed save, custody first keeps the prior access token alone in an immutable
@@ -340,8 +363,11 @@ under the profile lock. It derives their exact private stage and expiry from acc
 account events, then retires expired copies with pinned UID/version checks. It retains
 unexpired, changed or unproved copies and retries interrupted deletion after restart,
 including after member removal. It does not send to the provider or append an event.
-Governed use, public routes and automatic refresh/revoke scheduling remain out of scope.
-Fresh-install live qualification: NOT RUN.
+The trusted `personalOAuthRefresh` caller starts these commands before chat turns and
+tool-call authorisation. Fresh accounts skip renewal locks. Due accounts claim under
+the profile lock, release it before the provider request and save under that lock.
+A competing caller reads the saved attempt or replacement and cannot send it again.
+Revoke scheduling remains outside this process.
 
 Own checks after the member-removal fix: PASS lint (including Knip), typecheck,
 catalogue and changelog. The first broad run was FAIL: 988 tests passed and one existing
@@ -363,8 +389,9 @@ PR 10c is split at verified private reply recovery to keep the change below abou
 600 lines. `exchangePersonalOAuthRefresh` has no route, package export or replay
 reaction. It consumes the original live refresh claim once, takes the profile lock,
 reads the exact generation UID/version and checks current owner access and settings.
-The existing durable send marker and guarded HTTPS transport send one fixed refresh
-grant. Copies, duplicates, races and restart cannot grant another send.
+The existing durable send marker permits one fixed refresh grant. The worker releases
+the lock and its database connection before calling the guarded HTTPS transport.
+Copies, duplicates, races and restart cannot grant another send.
 
 The worker retains a received reply in immutable private custody even if access changes
 while the provider is replying. Lost staging replies recover the pinned UID/version.
@@ -438,11 +465,12 @@ Knip and changelog; PASS for all 34 claim cases and 822 bearer/event-contract te
 ## Internal OAuth refresh start (Part of #50)
 
 `startPersonalOAuthRefresh` starts or joins one attempt within 60 seconds of expiry.
-It has no route or package export. The shared profile lock covers history, private
+The runtime refresh caller uses it without adding a public route. The shared profile lock covers history, private
 availability, append and readback. One conditional `connection.refresh_started`
 append chooses the attempt. Its exact saved receipt serves competing change references
 and retries beyond broker deduplication, including a lost reply. Changed bindings refuse.
-The receipt grants no send or credential use and does not invoke the worker. No scheduler exists.
+The receipt grants no send or credential use. The runtime caller claims and saves the
+replacement separately; reads and replay never start this process.
 
 Confirmation now saves a configuration digest from verified evidence. Old confirmations
 without it remain readable but cannot refresh. Custody checks exact generation UID/version
@@ -475,6 +503,9 @@ recovery cannot extend it. Missing lifetime or scopes refuse activation. The ful
 is staged unchanged as generation 1. No token value or material-derived digest is public.
 Current membership, settings, policy and admin blocks are rechecked at publication,
 inside the original two-second deadline. A changed verification key refuses recovery.
+The native conditional append receives the stable log position from that check and
+the same deadline, also bounded by token expiry. It does not start a second access
+snapshot inside the append. A later event still refuses the write.
 
 The fold accepts exactly consent, callback claim and first activation in that order.
 It retains the exact generation references but reports `unavailable`, keeping bearer
@@ -617,8 +648,9 @@ Live provider and fresh-install qualification: NOT RUN.
 `oauth-attempt.ts` supplies internal `prepareOAuthAttempt(custody, context, configuration, rows)`.
 It is not exported from the package or called by a route. The caller supplies trusted
 member/session context and previously loaded server history. Preparation checks the
-personal remote server, exact endpoint digest and current policy revision against operator
-configuration. It accepts exact HTTPS issuer and consent URLs. Callback URLs also allow HTTP
+personal remote server, exact endpoint digest and accepted published tool rules against operator
+configuration. Personal consent survives an unchanged recovery; real policy edits require new
+settings. It accepts exact HTTPS issuer and consent URLs. Callback URLs also allow HTTP
 on exact `127.0.0.1` with an explicit port for local browser tests. None allows credentials,
 queries, fragments or URL normalisation. No provider request or DNS lookup runs here.
 Required scopes come from the configured map for enabled reviewed tools, plus disclosed

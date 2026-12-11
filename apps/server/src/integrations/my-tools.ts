@@ -14,6 +14,7 @@ import type { IntegrationOptions } from './routes.ts';
 
 const emptyQuery = z.strictObject({});
 type Catalogue = IntegrationOptions['catalogue'];
+type Availability = Pick<MyTool, 'status' | 'canManageConnection' | 'connected' | 'reconnect'>;
 
 export function registerMyTools(app: FastifyInstance, config: AuthConfig,
   options?: GroupOptions, catalogue?: Catalogue) {
@@ -80,7 +81,7 @@ function displayName({ name, serverId }: IntegrationRow) {
 const unavailable = { status: 'unavailable', canManageConnection: false } as const;
 
 async function toolAvailability(options: GroupOptions, catalogue: Catalogue, memberId: string,
-  server: IntegrationRow): Promise<Pick<MyTool, 'status' | 'canManageConnection' | 'connected'>> {
+  server: IntegrationRow): Promise<Availability> {
   if (server.status.kind !== 'ready' || server.toolsAllowed === 0) {
     return unavailable;
   }
@@ -95,14 +96,7 @@ async function toolAvailability(options: GroupOptions, catalogue: Catalogue, mem
       return { status: 'ready', canManageConnection: false };
     }
     if (policy.accountMode === 'personal' && policy.identityTool) {
-      const selectionOptions = { loadConfiguration: options.loadOAuthConfiguration,
-        requireGrant: true };
-      const selection = await readConnectionSelection(store, binding, memberId, server.serverId,
-        selectionOptions);
-      const status = selection.status === 'verified' ? 'ready' : 'needs_account';
-      const configuration = await options.loadOAuthConfiguration?.(server.serverId);
-      const connected = selection.status === 'verified' && configuration !== undefined;
-      return { status, canManageConnection: true, ...(connected ? { connected: true } : {}) };
+      return await personalAvailability(options, memberId, server.serverId);
     }
     return unavailable;
   } catch (error) {
@@ -112,4 +106,20 @@ async function toolAvailability(options: GroupOptions, catalogue: Catalogue, mem
     }
     throw error;
   }
+}
+
+async function personalAvailability(options: GroupOptions, memberId: string,
+  serverId: string): Promise<Availability> {
+  const { store, binding } = options;
+  const selectionOptions = { loadConfiguration: options.loadOAuthConfiguration,
+    requireGrant: true, includeExpiredOAuth: true };
+  const selection = await readConnectionSelection(store, binding, memberId, serverId,
+    selectionOptions);
+  const available = selection.status === 'verified' || selection.status === 'refresh_required';
+  const status = available ? 'ready' : 'needs_account';
+  const configuration = await options.loadOAuthConfiguration?.(serverId);
+  const connected = available && configuration !== undefined;
+  const reconnect = !connected && configuration !== undefined && selection.sequence > 0;
+  return { status, canManageConnection: true, ...(connected ? { connected: true } : {}),
+    ...(reconnect ? { reconnect: true } : {}) };
 }

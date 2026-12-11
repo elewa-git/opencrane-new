@@ -31,7 +31,11 @@
           <div class="tool-summary">
             <div class="tool-info">
               <h2>{{ tool.name }}</h2>
-              <p role="status">{{ tool.connected ? 'Connected' : statusLabels[tool.status] }}</p>
+              <p role="status">@if (tool.reconnect) {
+                  Needs your attention
+                } @else {
+                  {{ tool.connected ? 'Connected' : statusLabels[tool.status] }}
+                }</p>
               @if (tool.status === 'unavailable') {
                 <p>An owner or admin can give you access.</p>
               }
@@ -41,6 +45,8 @@
                 (click)="toggleConnection(tool.serverId)">
                 @if (activeServerId() === tool.serverId) {
                   Close connection
+                } @else if (tool.reconnect) {
+                  Reconnect
                 } @else if (tool.status === 'needs_account') {
                   Connect
                 } @else {

@@ -1,3 +1,4 @@
+import type { personalOAuthRefresh } from './oauth-refresh-runtime.ts';
 import type { EventStore } from '@opencrane/event-store';
 import type { Db } from '@opencrane/projections';
 import type { toolCredentialReleaseSchema } from '@opencrane/events';
@@ -7,6 +8,7 @@ import type { OAuthConfigurationLoader } from './oauth-selection.ts';
 import { credentialBroker, credentialBrokerContext } from './credential-broker.ts';
 
 export interface PersonalCredentialDispatch {
+  preparePersonalOAuth?: ReturnType<typeof personalOAuthRefresh>;
   db: Pick<Db, 'lock'>;
   custody: Pick<ReturnType<typeof connectionCustody>, 'readAccessMaterial'>;
   loadConfiguration: OAuthConfigurationLoader;

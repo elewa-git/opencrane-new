@@ -1,3 +1,4 @@
+import type { personalOAuthRefresh } from '@opencrane/models';
 import { effectiveToolMode } from '@opencrane/events';
 import type { Binding } from '@opencrane/authz';
 import { memberAuthorisation } from '@opencrane/authz';
@@ -7,6 +8,8 @@ import { history as modelHistory, readPersonalToolChoice, readConnectionSelectio
 import { applyToolPolicy, emptyToolPolicy, isToolPolicyAvailable } from '@opencrane/projections';
 
 export interface TurnToolReaderOptions {
+  includeExpiredOAuth?: boolean;
+  preparePersonalOAuth?: ReturnType<typeof personalOAuthRefresh>;
   silo: string;
   store: EventStore;
   binding: Binding;
@@ -23,7 +26,9 @@ export function turnToolReaders(options: TurnToolReaderOptions) {
       policy = applyToolPolicy(policy, row.event, row.sequence);
     }
     const discovered = policy.catalogue;
-    if (!discovered || !isToolPolicyAvailable(policy)) return undefined;
+    if (!discovered || !isToolPolicyAvailable(policy)) {
+      return undefined;
+    }
     type Catalogue = NonNullable<typeof discovered>;
     function discoveryTool(tool: NonNullable<Catalogue['tools']>[number]) {
       return {
@@ -64,15 +69,26 @@ export function turnToolReaders(options: TurnToolReaderOptions) {
     return permission.allowed;
   }
   async function readSelection(requesterId: string, serverId: string, assistantId: string) {
-    if (!options.binding) return undefined;
-    const readOptions = { loadConfiguration: options.loadOAuthConfiguration };
+    if (!options.binding) {
+      return undefined;
+    }
+    if (!options.includeExpiredOAuth) {
+      await options.preparePersonalOAuth?.(requesterId, serverId);
+    }
+    const readOptions = { loadConfiguration: options.loadOAuthConfiguration,
+      includeExpiredOAuth: options.includeExpiredOAuth === true };
     // Load independent facts together so consent checks fit the turn's short time limit.
     const account = readConnectionSelection(options.store, options.binding,
       requesterId, serverId, readOptions);
     const deadline = performance.now() + 10_000;
     const assistant = readPersonalKeyAssistant(options.store, options.silo, assistantId, deadline);
     const [selection, rows] = await Promise.all([account, assistant]);
-    if (selection.status !== 'verified') return undefined;
+    if (selection.status === 'unavailable' || selection.status === 'saved_unverified') {
+      return undefined;
+    }
+    if (selection.status === 'refresh_required' && !options.includeExpiredOAuth) {
+      return undefined;
+    }
     const consent = { ...selection, userId: requesterId };
     const assistantAllowed = assistantMayUsePersonalKey(consent, assistantId, rows);
     return { assistantAllowed, profileId: selection.profileId, profileRevision: selection.profileRevision,

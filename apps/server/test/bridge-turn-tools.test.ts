@@ -338,6 +338,90 @@ async function freezesEmptyOfferAfterToolBuildDeadline() {
 it('keeps the first empty tool offer after a build exceeds one second and completes late',
   freezesEmptyOfferAfterToolBuildDeadline);
 
+async function preparesOAuthBeforeToolReadDeadline() {
+  const fixture = bridgeFixture({ binding: true });
+  const renewal = Promise.withResolvers<void>();
+  function waitForProvider() {
+    return renewal.promise;
+  }
+  const prepare = vi.fn(waitForProvider);
+  fixture.watchOptions.preparePersonalOAuth = prepare;
+  use.mockResolvedValue({ allowed: true });
+  vi.useFakeTimers();
+  try {
+    const processing = fixture.process();
+    await vi.advanceTimersByTimeAsync(1001);
+    expect(fixture.sent).toEqual([]);
+    renewal.resolve();
+    await processing;
+    expect(prepare).toHaveBeenCalledExactlyOnceWith('person', 'fixture');
+    expect(JSON.parse(fixture.sent[0]!)).toMatchObject({ tools: [{ definitions: [definition] }] });
+  } finally {
+    renewal.resolve();
+    vi.useRealTimers();
+  }
+}
+it('waits for OAuth renewal before starting the one-second tool read limit',
+  preparesOAuthBeforeToolReadDeadline);
+
+async function keepsOtherToolsAfterRenewalFailure() {
+  const fixture = bridgeFixture({ binding: true });
+  const rows = await fixture.rows();
+  const unavailableRow = { ...rows[0]!, serverId: 'unavailable' };
+  function readRows() {
+    return Promise.resolve([unavailableRow, ...rows]);
+  }
+  function prepareOAuth(_requesterId: string, serverId: string) {
+    if (serverId === 'unavailable') {
+      return Promise.reject(new Error('PRIVATE_PROVIDER_FAILURE'));
+    }
+    return Promise.resolve();
+  }
+  fixture.rows.mockImplementation(readRows);
+  fixture.watchOptions.preparePersonalOAuth = vi.fn(prepareOAuth);
+  use.mockResolvedValue({ allowed: true });
+
+  await fixture.process();
+
+  expect(JSON.parse(fixture.sent[0]!)).toMatchObject({
+    tools: [{ serverId: 'fixture', definitions: [definition] }],
+  });
+  expect(fixture.sent[0]).not.toContain('PRIVATE_PROVIDER_FAILURE');
+  expect(fixture.watchOptions.preparePersonalOAuth).toHaveBeenCalledWith('person', 'fixture');
+}
+it('keeps unrelated tools when one personal OAuth renewal fails',
+  keepsOtherToolsAfterRenewalFailure);
+
+async function sharesToolReadBudget() {
+  const fixture = bridgeFixture({ binding: true });
+  const catalogue = Promise.withResolvers<IntegrationRow[]>();
+  const rows = await fixture.rows();
+  function waitForCatalogue() {
+    return catalogue.promise;
+  }
+  fixture.rows.mockImplementation(waitForCatalogue);
+  const grant = Promise.withResolvers<{ allowed: boolean }>();
+  function waitForGrant() {
+    return grant.promise;
+  }
+  use.mockImplementation(waitForGrant);
+  vi.useFakeTimers();
+  try {
+    const processing = fixture.process();
+    await vi.advanceTimersByTimeAsync(600);
+    catalogue.resolve(rows);
+    await vi.advanceTimersByTimeAsync(401);
+    expect(fixture.sent).toHaveLength(1);
+    expect(JSON.parse(fixture.sent[0]!)).not.toHaveProperty('tools');
+    await processing;
+  } finally {
+    catalogue.resolve(rows);
+    grant.resolve({ allowed: true });
+    vi.useRealTimers();
+  }
+}
+it('keeps the same one-second budget across catalogue and tool reads', sharesToolReadBudget);
+
 it('sends only the reviewed tool definition and omits private discovery fields', async () => {
   const fixture = bridgeFixture({ binding: true });
   use.mockResolvedValue({ allowed: true });

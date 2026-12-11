@@ -201,7 +201,7 @@ export async function startDecision(
       let preparedPersonal: PersonalToolContext | undefined;
       if (route === 'mcp' && !memoryRoute) {
         const personalRequest = { assistantId: computer.assistant, url: req.url, body: raw,
-          loadConfiguration: dispatchOptions?.credentialDispatch?.loadConfiguration };
+          credentials: dispatchOptions?.credentialDispatch };
         preparedPersonal = await preparePersonalCall(actor.store, binding, turnToken, personalRequest);
       }
       const preparedMemory = await prepareMemoryDecision(memoryRoute, actor.store, binding,

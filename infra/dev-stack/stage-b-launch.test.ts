@@ -42,14 +42,18 @@ async function preserveProductionWiring() {
   const restoredDiscovery = sources.server.replace('discovery: stageBNetwork', 'discovery: {}');
   const restoredKeys = restoredDiscovery.replaceAll('db: modelDb.db, network: stageBNetwork',
     'db: modelDb.db');
-  assert.equal(restoredKeys, server);
+  const restoredRefresh = restoredKeys.replace('custody: connectionCustody, network: stageBNetwork,',
+    'custody: connectionCustody,');
+  assert.equal(restoredRefresh, server);
   const restoredWatch = sources.models.replace('requireDispatchLeader, stageBNetwork);',
     'requireDispatchLeader);');
   const restoredDispatch = restoredWatch.replace('remoteNetwork: stageBNetwork, acknowledged,',
     'acknowledged,');
-  assert.equal(restoredDispatch, models);
+  const restoredModelsRefresh = restoredDispatch.replace('...credentialDispatch, network: stageBNetwork,',
+    '...credentialDispatch,');
+  assert.equal(restoredModelsRefresh, models);
 }
-test('only discovery, identity, watch and dispatch transports change in the complete entrypoints',
+test('only discovery, identity, refresh, watch and dispatch transports change in the entrypoints',
   preserveProductionWiring);
 
 async function suppliesDispatchNetwork() {
@@ -199,3 +203,15 @@ async function deterministicCalls() {
 }
 test('the free model calls only an offered demo tool and never repeats after its result',
   deterministicCalls);
+
+async function suppliesRefreshNetworks() {
+  const { stageBLaunchSources } = await import('./stage-b-launch.ts');
+  const server = await readFile(new URL('apps/server/src/main.ts', root), 'utf8');
+  const models = await readFile(new URL('apps/server/src/models-main.ts', root), 'utf8');
+  const sources = stageBLaunchSources(server, models);
+  assert.match(sources.server,
+    /custody: connectionCustody, network: stageBNetwork, loadConfiguration:/u);
+  assert.match(sources.models,
+    /const refreshOptions = \{ \.\.\.credentialDispatch, network: stageBNetwork,/u);
+}
+test('the local provider transport reaches both runtime refresh callers', suppliesRefreshNetworks);

@@ -31,7 +31,7 @@ export async function personalConnectionNeeds(options: PersonalConnectionNeedsOp
         name: server.serverInfo?.name ?? server.serverId, ...(reason ? { reason } : {}) };
       needs.push(missing);
     }
-    const readers = turnToolReaders(options);
+    const readers = turnToolReaders({ ...options, includeExpiredOAuth: true });
     const toolInput = { rows, requesterId, assistantId, ...readers,
       baseMessageBytes: 0, missingConnection };
     await buildTurnTools(toolInput);

@@ -1750,6 +1750,14 @@ server closure, recovered by the watcher if the server stops between those comma
 
 ## Tools offered with a chat turn
 
+Models reads catalogue membership through its held leadership database session. A personal
+credential can hold the spare connection without blocking these reads or pausing other tools.
+The one-second catalogue read limit and leadership checks still apply. Models gives
+personal profile locks a separate two-connection pool. The server uses its ordinary
+pool for short renewal locks. Both release the profile lock and database connection
+before calling the OAuth provider, then save under the same profile lock. The saved
+claim permits one provider request; recovery reads its saved reply without sending again.
+
 Turn building reads `sessionConfiguration` from `@opencrane/events`; see
 [the session contract](../../libs/events/README.robot.md#session-configuration).
 Current grants, spending checks and the short write access checks still run locally.
@@ -1757,10 +1765,10 @@ Current grants, spending checks and the short write access checks still run loca
 The bridge reads server ids from the MCP catalogue projection. It considers only
 published rows, then reads each server's `mcp-<id>` stream once. It builds the current
 policy and finds the latest discovery from those same saved events. It keeps a server
-only when it is published, uses `accountMode: none`, and both the requester and
-assistant have the `use` grant.
-The tool list is sent only for a personal assistant's memory-free turn. Team turns,
-private turns and turns without a binding get no list.
+only when it is published and both the requester and assistant have the `use` grant.
+It accepts servers without accounts and personal servers with a verified selection and
+assistant consent. Personal assistants receive these tools in both Memory modes.
+Team turns and turns without a binding get no list.
 
 The bridge joins the saved discovery definitions to the current tool policy by name
 and revision. It applies the requester’s personal choice before selecting tools.
@@ -1777,9 +1785,12 @@ turn stays below 120 KiB, leaving room below the computer socket's 128 KiB limit
 The bridge counts the encoded turn, including its text and attachments, before
 choosing tools. It logs how many servers did not fit.
 
-The bridge saves the selected list beside that message's sent-turn record. A build
-has a one-second limit. If the catalogue, event log or OpenFGA cannot answer, the
-bridge logs one fixed reason, saves an empty list and sends the turn without `tools`.
+The bridge saves the selected list beside that message's sent-turn record. Catalogue
+reads and the final tool reads share a one-second limit. OAuth renewal finishes
+between those reads and uses none of that read budget. A failed personal renewal omits
+only that server and logs the cause. Other tools still receive their normal access checks.
+If the catalogue, event log or OpenFGA cannot answer, the bridge logs the cause and
+a fixed reason, saves an empty list and sends the turn without `tools`.
 One-second resends reuse that result, so a waiting turn does not repeat catalogue,
 event-stream or OpenFGA reads. The list is an offer to Codex only. The gateway checks
 every call again against current grants and tool rules, so a grant removal or a
@@ -6381,10 +6392,17 @@ Bearer choices need no OAuth configuration. Keys never enter replies or request 
 The [personal OAuth API](../../docs/api/personal-oauth.md) defines consent, callback
 and completion routes. The server supplies its existing custody and lock to those
 routes when configured. Connection settings identify OAuth servers, and My tools
-returns `connected: true` for their current verified choice.
+returns `connected: true` for their current verified choice. An unavailable previous
+OAuth choice returns `reconnect: true`. The server and models process call
+`personalOAuthRefresh` before turn preparation and tool authorisation, outside the
+short access check. Status reads never refresh. Consent records whether the provider
+supplied a refresh token. An account without one offers Reconnect after expiry.
+My tools and chat notices accept `refresh_required` only as a connection status,
+so expected OAuth expiry does not ask the member for a key. Tool offers and credential
+release still require a newly verified, unexpired token.
 Personal-key and needs refusals include a typed `reason`. Failure logs retain causal
 order using only fixed diagnostic labels, including TLS and custody transport codes.
-OAuth logs also distinguish callback state, handoff, exchange and identity failures.
+OAuth logs also distinguish callback state, handoff, exchange, identity and selection failures.
 The underlying causes stay inside the server; replies still use the fixed `unknown` status.
 
 ## Explicit personal account choice through HTTP (Part of #49)

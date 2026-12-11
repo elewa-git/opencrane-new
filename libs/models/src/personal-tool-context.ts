@@ -1,3 +1,4 @@
+import type { PersonalCredentialDispatch } from './personal-mcp-dispatch.ts';
 import { sha256HexOfJson as digest } from '@opencrane/events/digest';
 import type { z } from 'zod';
 import type { legacyTurnSchema } from './decision-turn-token.ts';
@@ -62,7 +63,9 @@ export async function personalToolContext(store: EventStore, binding: Binding,
     throw new Error('Personal tool unavailable');
   }
   const account = connectionAccount(saved.activation);
-  if (!account) throw new Error('Personal tool unavailable');
+  if (!account) {
+    throw new Error('Personal tool unavailable');
+  }
   return {
     requesterId, serverId, connectionId: saved.activation.connectionId,
     profileId: selected.profileId, profileRevision: selected.profileRevision,
@@ -78,29 +81,39 @@ async function readServerRows(store: EventStore, silo: string, serverId: string,
 }
 
 export interface PersonalCallRequest {
+  credentials: PersonalCredentialDispatch | undefined;
   assistantId: string;
   url: string | undefined;
   body: string;
-  loadConfiguration: OAuthConfigurationLoader | undefined;
 }
 
 /** Prepare personal account history before the decision's short access check starts. */
 export async function preparePersonalCall(store: EventStore, binding: Binding,
   turn: z.infer<typeof legacyTurnSchema>, request: PersonalCallRequest) {
   const match = /^\/authorize\/mcp\/([\w-]+)\/([\w-]+)$/u.exec(request.url ?? '');
-  if (!match) throw new Error('Unknown MCP route');
+  if (!match) {
+    throw new Error('Unknown MCP route');
+  }
   const serverId = match[1]!;
   const rows = await readServerRows(store, binding.silo, serverId, performance.now() + 10_000);
   const policy = toolPolicyFromRows(rows);
-  if (policy.accountMode !== 'personal') return undefined;
-  if (!request.loadConfiguration) throw new Error('Personal tool unavailable');
+  if (policy.accountMode !== 'personal') {
+    return undefined;
+  }
+  const credentials = request.credentials;
+  if (!credentials) {
+    throw new Error('Personal tool unavailable');
+  }
   const parsed = parseMcpCall(request.body);
   function matchesServer(selection: NonNullable<typeof turn.personalSelections>[number]) {
     return selection.serverId === serverId;
   }
   const boundSelection = turn.personalSelections?.find(matchesServer);
-  if (!boundSelection) throw new Error('Personal tool unavailable');
+  if (!boundSelection) {
+    throw new Error('Personal tool unavailable');
+  }
+  await credentials.preparePersonalOAuth?.(turn.requester, serverId);
   const personalRequest = { assistantId: request.assistantId, toolName: parsed.call.params.name,
-    loadConfiguration: request.loadConfiguration, boundSelection, serverRows: rows };
+    loadConfiguration: credentials.loadConfiguration, boundSelection, serverRows: rows };
   return personalToolContext(store, binding, turn.requester, serverId, personalRequest);
 }

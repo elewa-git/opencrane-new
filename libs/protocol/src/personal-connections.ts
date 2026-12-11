@@ -8,6 +8,7 @@ const myToolSchema = integrationRowSchema.pick({ name: true }).extend({
   status: z.enum(['ready', 'needs_account', 'unavailable']),
   canManageConnection: z.boolean(),
   connected: z.boolean().optional(),
+  reconnect: z.boolean().optional(),
 });
 export const myToolsSchema = z.strictObject({ rows: z.array(myToolSchema) });
 export type MyTool = z.infer<typeof myToolSchema>;

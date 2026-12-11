@@ -17,7 +17,7 @@ The browser uses the website's own address for server connections.
 ```mermaid
 flowchart LR
   browser["Person's browser<br/>pages and controls"] -->|opens pages| web["apps/web<br/>the website"]
-  web -->|checks welcome, invitations, personal consent, choices, messages and requests| server["apps/server<br/>back end"]
+  web -->|checks welcome, invitations, personal consent, reconnect, choices, messages and requests| server["apps/server<br/>back end"]
   server -->|returns saved results, access refusals, assignments and budgets| web
   web -.-> protocol["libs/protocol<br/>shared messages"]
 ```
@@ -40,8 +40,8 @@ The message links to the welcome and keeps their typed draft.
 - Open web addresses, email addresses, shared files and app pages from chat messages.
 - Upload and preview files, explain refusals and show when files are ready to send.
   Offer Share when an assistant mentions a file it has not shared.
-- Show tool approvals and let people watch their personal assistant's running computer
-  from the chat.
+- Offer Reconnect when a personal OAuth account needs attention. Show tool approvals and
+  let people watch their personal assistant's running computer from the chat.
 - Show permitted memory facts and support personal saving, correction and forgetting.
 - Show the organisation's tools, each member's access and their add-on requests.
   Owners and admins can add or decline requests. Members can connect

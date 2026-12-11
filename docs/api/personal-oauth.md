@@ -1,8 +1,8 @@
 # Personal tool sign-in
 
 Members can connect their own account to a reviewed personal tool server through
-OAuth: the provider asks for consent and returns a one-use code. Company accounts,
-refresh and reconnection are outside this contract.
+OAuth: the provider asks for consent and returns a one-use code. Expired access
+refreshes before a chat turn or tool call. Company accounts remain outside this contract.
 
 ## Operator settings
 
@@ -11,6 +11,8 @@ The server and models processes read the existing `CONNECTION_CUSTODY_FILE` and
 the reviewed installation, policy revision, endpoint digest, issuer, client,
 consent and token destinations, scope map and RS256 public verification key.
 Missing identity verification or token settings prevent sign-in.
+The personal policy revision may name the still-current acknowledged publication after
+a failed catalogue check recovers unchanged tools. Real policy edits require new settings.
 The configured callback must exactly match the application origin and
 `/api/my/tools/oauth/callback`. HTTPS is required, with one local development
 exception: an exact HTTP callback on `127.0.0.1` with an explicit port. This exception
@@ -49,6 +51,31 @@ profile lock. Provider revocation remains a separate action at the provider.
 New account consent allows only the person's own assistant by default; shared
 assistants still require an explicit choice. Current grants and the existing
 credential broker remain required for every tool call.
+
+## Refresh and reconnect
+
+Trusted turn preparation and tool-call authorisation call `personalOAuthRefresh` before
+starting their short access checks. It refreshes the selected personal OAuth account
+within sixty seconds of expiry, including after expiry. Fresh accounts skip renewal
+locks. The existing profile lock protects the claim and replacement save. The provider
+request runs between these steps, with no database connection held. Competing calls
+read the saved attempt or replacement. Only the live claim can send to the provider.
+
+The existing start, claim and save commands record the refresh. Only the original live
+claim can send to the provider. Recovery can finish a saved private reply but cannot
+send the same refresh token again. A pending or refused refresh makes the account
+unavailable, even if its earlier access token has not expired. There is no fallback to
+another account. Reads and event replay never refresh tokens. An otherwise current
+OAuth account with saved refresh availability awaiting automatic renewal stays Connected.
+Consent saves only a boolean indicating whether refresh material was supplied. Accounts
+without it, including older records without this evidence, offer Reconnect at expiry.
+Status reads distinguish that expected expiry from a pending or refused renewal and grant no credential access.
+
+Access and refresh tokens stay in the existing secret store. Events retain only account
+metadata and private object references. The browser receives no token or provider reply.
+My tools shows Needs your attention and Reconnect for an unavailable previous OAuth
+choice. Reconnect opens the same scope review and consent flow with a new personal
+profile. Successful consent selects that account and shows Connected again.
 
 ## Browser behaviour and failures
 

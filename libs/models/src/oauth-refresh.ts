@@ -18,6 +18,8 @@ import { currentMembership } from './ownership.ts';
 import { oauthConfigurationDigest, oauthConfigurationSchema } from './oauth-attempt.ts';
 import { inputSchema, sessionSchema } from './oauth-start.ts';
 import { toolPolicyFromRows } from './tool-policy.ts';
+import { oauthRefreshDue } from './oauth-refresh-fold.ts';
+import { oauthPolicyCurrent } from './oauth-policy.ts';
 
 export const refreshInput = inputSchema.extend({ expectedSequence: z.int().positive(),
   expectedGeneration: z.int().positive() });
@@ -176,7 +178,7 @@ export async function prepareRefresh(store: EventStore, binding: Binding, sessio
       throw new Error('OAuth change reference reused');
     }
   }
-  const due = Date.now() >= generation.activation.account.expiresAt - 60_000;
+  const due = oauthRefreshDue(generation.activation.account.expiresAt);
   return { input, subject, membership, configuration, state, server, due, ...generation };
 }
 function refreshGeneration(state: ReturnType<typeof foldConnection>, input: Input) {
@@ -200,7 +202,7 @@ function refreshServer(rows: StoredEvent[], configuration: z.infer<typeof oauthC
   const policy = toolPolicyFromRows(rows);
   if (!server.available || configuration.serverId !== input.serverId ||
       configuration.connectionId !== input.connectionId || policy.silo !== siloId ||
-      configuration.policyRevision !== policy.policyRevision ||
+      !oauthPolicyCurrent(policy, configuration.policyRevision) ||
       configuration.endpointDigest !== server.endpointDigest) {
     throw new Error('OAuth configuration changed');
   }

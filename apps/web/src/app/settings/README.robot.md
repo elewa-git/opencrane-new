@@ -15,7 +15,8 @@ clears amounts; a policy refusal also ignores later frames. Normal socket reconn
 subscribe again. `account-budget.spec.ts` covers display, live replacement and refusal.
 
 `my-tools.*` reads `GET /api/my/tools` to show each registered server by name
-and the member's status. Connect opens the personal account form for that server. OAuth servers use
+and the member's status. An unavailable previous OAuth account shows Needs your attention
+and Reconnect, which opens consent again. Connect opens the personal account form for that server. OAuth servers use
 `personal-oauth.ts`, the shared protocol schemas and the
 [personal OAuth API](../../../../../docs/api/personal-oauth.md). The browser stores only
 a pending marker and, after review, the consent link and scopes. Reload restores that

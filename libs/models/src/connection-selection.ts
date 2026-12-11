@@ -448,15 +448,32 @@ export async function readConnectionSelection(store: EventStore, binding: Bindin
       }
       throw error;
     }
-    if (Date.now() >= Math.min(serverExpiresAt, checked.oauth.expiresAt)) {
+    const status = accountStatus(checked.oauth, serverExpiresAt, options.includeExpiredOAuth === true);
+    if (status === 'unavailable') {
       return unavailable;
     }
-    return { status: 'verified' as const, sequence: state.sequence,
+    return { status, sequence: state.sequence,
       profileId: state.selected.profileId, profileRevision: checked.oauth.profileRevision,
       generation: checked.oauth.generation, ...savedAssistantConsent(state.selected) };
   }
   return { status: 'saved_unverified' as const, sequence: state.sequence,
     profileId: state.selected.profileId, profileRevision: state.selected.profileRevision };
+}
+
+type AccountEvidence = NonNullable<Awaited<ReturnType<typeof selectedPersonalAccount>>>;
+
+function accountStatus(account: AccountEvidence, serverExpiresAt: number, includeExpiredOAuth: boolean) {
+  if (Date.now() >= serverExpiresAt) {
+    return 'unavailable' as const;
+  }
+  if (Date.now() < account.expiresAt) {
+    return 'verified' as const;
+  }
+  // Describe expected renewal only for status reads. This result never permits token release.
+  if (includeExpiredOAuth && 'refreshable' in account && account.refreshable) {
+    return 'refresh_required' as const;
+  }
+  return 'unavailable' as const;
 }
 
 /** Reuse the same member and grant checks before sending a key for its identity check. */
@@ -483,6 +500,7 @@ function preservedConsent(command: z.infer<typeof inputSchema>, rows: StoredEven
 }
 
 export interface PersonalSelectionRead {
+  includeExpiredOAuth?: boolean;
   requireGrant?: boolean;
   loadConfiguration?: OAuthConfigurationLoader | undefined;
   toolName?: string | undefined;

@@ -1,3 +1,4 @@
+import type { Binding } from '@opencrane/authz';
 import { modelGatewayRoute } from './models-route.ts';
 import { memoryModelRoute } from './models-memory.ts';
 import { routineLifecycle } from './routine-lifecycle.ts';
@@ -16,7 +17,7 @@ import { connectProjectionDb } from '@opencrane/projections';
 import { providerSecrets, BudgetActor, startDecision, startGateway, startEgress,
   ingestUsage, managedProviderCallsEnabled,
   gatewayConfigurationWorker, connectionCustodyFromFile, oauthConfigurationFromFile,
-  decisionConversationReader,
+  decisionConversationReader, personalOAuthRefresh,
 } from '@opencrane/models';
 import { createLogger } from '@opencrane/observability';
 import { z } from 'zod';
@@ -30,6 +31,11 @@ function required(name: string): string {
 }
 const stop = new AbortController();
 const logger = createLogger('models');
+
+function watchFailed(error: unknown) {
+  logger.error({ err: error, operation: 'models.catalogue_watch' },
+    'MCP catalogue watch unavailable; calls remain held');
+}
 // Exit before NATS exhausts its reconnect attempts, so the supervisor can reconnect cleanly.
 const MAX_EVENT_STORE_OUTAGE_MS = 15_000;
 
@@ -44,7 +50,8 @@ function trackEventStoreOutage(error: unknown, unavailableSince: number | undefi
   if (Date.now() - unavailableSince > MAX_EVENT_STORE_OUTAGE_MS) throw error;
   return { unavailableSince, errorName: previousErrorName };
 }
-async function personalDispatchOptions(database: ReturnType<typeof connectProjectionDb>['db']) {
+async function personalDispatchOptions(database: ReturnType<typeof connectProjectionDb>['db'],
+  actor: BudgetActor, binding: Binding) {
   const custodyFile = process.env['CONNECTION_CUSTODY_FILE'];
   const oauthFile = process.env['MCP_OAUTH_CONFIGURATION_FILE'];
   if (!custodyFile) return {};
@@ -52,10 +59,19 @@ async function personalDispatchOptions(database: ReturnType<typeof connectProjec
   if (!custody) return {};
   const credentialDispatch = { db: database, custody,
     loadConfiguration: oauthConfigurationFromFile(oauthFile) };
-  return { credentialDispatch };
+  const refreshOptions = { ...credentialDispatch, store: actor.store, binding };
+  const preparePersonalOAuth = personalOAuthRefresh(refreshOptions);
+  return { credentialDispatch: { ...credentialDispatch, preparePersonalOAuth } };
 }
 for (const signal of ['SIGINT', 'SIGTERM']) process.once(signal, () => stop.abort());
-const db = connectProjectionDb(required('DATABASE_URL'), () => stop.abort());
+function databaseFailed(error: Error) {
+  logger.error({ err: error, operation: 'models.database' }, 'Database connection failed');
+  stop.abort();
+}
+const databaseAddress = required('DATABASE_URL');
+const db = connectProjectionDb(databaseAddress, databaseFailed);
+// Keep provider waits and private credential reads away from ordinary chat database reads.
+const personalDb = connectProjectionDb(databaseAddress, databaseFailed);
 const events = await connectEventStore();
 const silo = required('SILO_ID');
 const directory = required('MODEL_STATE_DIR');
@@ -121,10 +137,8 @@ try {
     async function requireRoutineBudgetLeader() {
       await routineBudgetOwner.requireCurrent(performance.now() + 2000);
     }
-    const watch = remoteCatalogueWatch(db.db, events.store, silo, requireDispatchLeader);
-    function watchFailed() {
-      logger.error('MCP catalogue watch unavailable; calls remain held');
-    }
+    // Reuse the leadership session so a personal credential cannot starve catalogue reads.
+    const watch = remoteCatalogueWatch(locked, events.store, silo, requireDispatchLeader);
     let configurationWorker: ReturnType<typeof gatewayConfigurationWorker> | undefined;
     function acknowledged() {
       return configurationWorker?.acknowledged() ?? null;
@@ -146,7 +160,7 @@ try {
           managedCalls: await readManagedMode(2000),
           qualification: readDeploymentQualification });
     }
-    const credentialOptions = await personalDispatchOptions(db.db);
+    const credentialOptions = await personalDispatchOptions(personalDb.db, actor, binding);
     const dispatchOptions = { acknowledged, routes: mcpRoutes, requireLeader: requireDispatchLeader,
       requireCatalogue: watch.requireCurrent, childStart };
     Object.assign(dispatchOptions, credentialOptions);
@@ -229,4 +243,7 @@ try {
   });
 } catch (error) {
   if (!stop.signal.aborted) throw error;
-} finally { await events.close(); await db.close(); }
+} finally {
+  await events.close();
+  await Promise.all([db.close(), personalDb.close()]);
+}

@@ -14,6 +14,10 @@ export function connectionOperationId(silo: string, subject: string, changeRef: 
   return sha256HexOfJson([silo, subject, changeRef]);
 }
 
+export function oauthRefreshDue(expiresAt: number) {
+  return Date.now() >= expiresAt - 60_000;
+}
+
 /** Rebuild a replacement only after its matching attempt and claim, without private effects. */
 export function refreshedOAuth(previous: State, row: StoredEvent, data: Saved, silo?: string) {
   const claim = previous.refreshClaim;

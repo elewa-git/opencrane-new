@@ -7,6 +7,8 @@ It runs as a Node.js service that answers requests from the website.
 It checks access, saves changes in the [event log](../../GLOSSARY.md#event-log-event-store)
 and passes assistant work to the right computer.
 A separate program here checks AI calls against spending limits and tool rules.
+A failed personal tool renewal leaves other chat tools available.
+Renewal releases its database connection while the tool provider replies.
 
 ## Where it fits
 
@@ -22,7 +24,7 @@ flowchart LR
   server -->|reads and saves permitted events| nats["NATS<br/>the event log"]
   server -->|reads tables| postgres["PostgreSQL<br/>read tables"]
   server -->|signs people in| zitadel["Zitadel<br/>sign-in service"]
-  server -->|exchanges personal sign-in codes| oauth["Tool provider<br/>personal account sign-in"]
+  server -->|signs in and renews each personal tool separately| oauth["Tool provider<br/>personal account sign-in"]
   server -->|checks chat and other permissions| openfga["OpenFGA<br/>permissions service"]
   server -.->|checks calls, personal Memory tools and approvals| models["libs/models<br/>AI access rules"]
 ```
@@ -30,7 +32,7 @@ flowchart LR
 ## What it is responsible for
 
 - Sign people in and keep their browser sessions.
-- Connect personal tool accounts through browser consent and show their saved status.
+- Connect personal tool accounts through browser consent, refresh access and offer reconnect.
   Record safe failure categories so operators can find which sign-in step failed.
 - Check access before returning private information or saving changes.
 - Serve verified pilot restores with writes and assistant work held.
@@ -72,7 +74,8 @@ Not built yet:
    An admin can choose a reachable connection with a passing model test as the chat default.
 4. **A person uses a tool.** A reviewed tool may need their approval before it runs.
    The server saves the decision and checks access again before allowing work.
-   A personal account can use browser consent. Its tokens stay in the secret store;
+   A personal account can use browser consent and reconnect after a refused refresh.
+   Its tokens stay in the secret store;
    the existing broker checks and records each release to a tool.
    In a personal chat, the assistant can recall, save, correct or forget that member’s
    facts. A checked empty Recall lets the assistant save its first fact.

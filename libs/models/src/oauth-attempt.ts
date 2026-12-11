@@ -10,6 +10,7 @@ import { connectionOperationId } from './bearer-connections.ts';
 import { connectionServer } from './connection-server.ts';
 import { remoteEndpoint } from './address-policy.ts';
 import { toolPolicyFromRows } from './tool-policy.ts';
+import { oauthPolicyCurrent } from './oauth-policy.ts';
 
 const id = recordIdSchema;
 const digestSchema = z.string().regex(/^[a-f0-9]{64}$/u);
@@ -115,7 +116,7 @@ export async function prepareOAuthAttempt(custody: Custody, rawContext: unknown,
         policy.serverId !== context.serverId || configuration.serverId !== context.serverId ||
         configuration.connectionId !== context.connectionId ||
         configuration.endpointDigest !== server.endpointDigest ||
-        configuration.policyRevision !== policy.policyRevision) {
+        !oauthPolicyCurrent(policy, configuration.policyRevision, purpose)) {
       return { status: 'unknown' as const };
     }
     const requestedScopes = requiredScopes(configuration, policy);

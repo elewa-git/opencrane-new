@@ -29,9 +29,16 @@ type FailureCause = 'identity_unverified' | 'identity_invalid' | 'invalid_reply'
   'oauth_attempt_unavailable' | 'oauth_identity_expired' | 'oauth_material_unavailable' |
   'oauth_confirmation_refused' | 'oauth_evidence_unavailable' | 'oauth_identity_unavailable' |
   'oauth_evidence_expired' | 'oauth_generation_unavailable' | 'oauth_confirmation_expired' |
-  'oauth_activation_unconfirmed' | 'coordination_unavailable';
+  'oauth_activation_unconfirmed' | 'coordination_unavailable' |
+  'selection_conflict' | 'selection_unavailable' | 'selection_access_unavailable' |
+  'selection_append_unconfirmed' | 'selection_authority_changed';
 
 const messages = new Map<string, FailureCause>([
+  ['Selection conflict', 'selection_conflict'],
+  ['Selection unavailable', 'selection_unavailable'],
+  ['Selection access unavailable', 'selection_access_unavailable'],
+  ['Selection append unconfirmed', 'selection_append_unconfirmed'],
+  ['Authority changed', 'selection_authority_changed'],
   ['OAuth consent unavailable', 'oauth_consent_unavailable'],
   ['OAuth callback refused', 'oauth_callback_refused'],
   ['OAuth state mismatch', 'oauth_state_mismatch'],

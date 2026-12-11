@@ -1,9 +1,10 @@
+import { createLogger } from '@opencrane/observability';
 import { storageSafeTextSchema } from '@opencrane/events';
 import { isDeepStrictEqual } from 'node:util';
 import { serverEvent } from '@opencrane/event-store';
 import { z } from 'zod';
 import { readEventAt,
-  type EventStore, type StoredEvent } from '@opencrane/event-store';
+  type AppendResult, type EventStore, type StoredEvent } from '@opencrane/event-store';
 import { chatIdSchema, groupConversationCommandSchema,
   conversationCreatedDataSchema, messagePostedDataSchema, getEventDefinition } from '@opencrane/events';
 import { fileUploadedDataSchema } from '@opencrane/events';
@@ -11,6 +12,7 @@ import { participationClosed } from './participation.ts';
 import { chatWrite } from './write-priority.ts';
 import { readChatCommandFacts } from './chat-summary.ts';
 
+const logger = createLogger('chat');
 const id = chatIdSchema;
 function isUserConversation(conversationId: string) {
   return !conversationId.startsWith('provider-');
@@ -185,12 +187,21 @@ async function saveChatCommand(
   const command = { expectedSequence: facts.sequence, historyChecked: true as const,
     event, ...(deadline === undefined ? {} : { deadline }) };
   const result = await store.append(command);
+  reportUnavailableAppend(result);
   if (result.status !== 'appended') return result;
   // Verify the saved payload because the adapter may have found a concurrent retry.
   const saved = await readEventAt(store, subject, result.sequence, performance.now() + 10_000);
   if (!saved) throw new Error('Append outcome unavailable');
   verifyRetry(saved, input, context);
   return { status: 'appended' as const, sequence: saved.sequence };
+}
+
+function reportUnavailableAppend(result: AppendResult) {
+  if (result.status !== 'unavailable') {
+    return;
+  }
+  logger.error({ err: result.cause, operation: 'chat.command_append' },
+    'Chat append unavailable');
 }
 
 function commandData(input: Input, context: Context) {

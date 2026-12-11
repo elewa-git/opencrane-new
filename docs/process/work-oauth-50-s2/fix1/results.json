@@ -1,0 +1,21 @@
+{
+  "verdict": "PASS",
+  "steps": [
+    "1280px: the server refused the first start and My tools offered another attempt.",
+    "1280px: reviewed scopes, reloaded before sign-in, refused provider consent once, allowed consent, saw Connected, reloaded.",
+    "1280px: sent a chat request and received the local tool's quote.",
+    "1280px: waited for real token expiry; chat refreshed and returned the tool result.",
+    "1280px: refused refresh in chat; My tools showed Needs your attention and Reconnect.",
+    "1280px: sent a chat request and received the local tool's quote.",
+    "1280px: Reconnect reviewed permissions, repeated consent and restored tool use in chat.",
+    "390px: the server refused the first start and My tools offered another attempt.",
+    "390px: reviewed scopes, reloaded before sign-in, refused provider consent once, allowed consent, saw Connected, reloaded.",
+    "390px: sent a chat request and received the local tool's quote.",
+    "390px: waited for real token expiry; chat refreshed and returned the tool result.",
+    "390px: refused refresh in chat; My tools showed Needs your attention and Reconnect.",
+    "390px: sent a chat request and received the local tool's quote.",
+    "390px: Reconnect reviewed permissions, repeated consent and restored tool use in chat.",
+    "1280px: the connection stayed Connected after catalogue replay.",
+    "390px: the connection stayed Connected after catalogue replay."
+  ]
+}
