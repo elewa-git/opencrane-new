@@ -30,7 +30,7 @@ flowchart LR
   stack -->|prepares test sign-in| zitadel["Zitadel<br/>sign-in service"]
   stack -->|checks tool calls and personal consent through TLS| demo["Demo tool server<br/>synthetic effects"]
   stack -.->|reuses website proxy handling| package
-  stack -->|installs, shares model defaults, checks rollback and restores releases| package["infra/package<br/>Helm install"]
+  stack -->|installs, shares runtime defaults, checks rollback and restores releases| package["infra/package<br/>Helm install"]
 ```
 
 ## What it is responsible for
@@ -53,7 +53,7 @@ flowchart LR
   local host-risk exception. Back up before operator updates, return failed updates to the
   saved images while their scanner approval is valid, and let the operator resume an
   interrupted rollback. Refuse fleet maintenance and updates whose installed scanner
-  approval cannot support rollback. Use the same model defaults for fresh installs
+  approval cannot support rollback. Use the same generated runtime defaults for fresh installs
   and updates. Wait for read tables
   and event delivery, run one backup, warm sign-in and check computer images before
   a package install or update reports ready. Updates copy temporary volumes

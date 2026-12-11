@@ -79,6 +79,7 @@ spec:
           envFrom:
             - secretRef: { name: {{ $root.Values.secrets.runtime | quote }} }
           env:
+            {{- include "opencrane.runtimeEnvironment" $root | nindent 12 }}
             - name: DATABASE_URL
               valueFrom:
                 secretKeyRef:
@@ -98,7 +99,6 @@ spec:
             {{- if $memoryWriter }}
             {{- include "opencrane.memoryKeyEnvironment" . | nindent 12 }}
             {{- end }}
-            - { name: MODEL_DECISION_URL, value: "http://server:43001" }
             {{- if $dispatcher }}
             - { name: KUBECONFIG, value: "/run/kubeconfig/config.json" }
             - name: KUBE_NAMESPACE
@@ -126,6 +126,7 @@ spec:
           envFrom:
             - secretRef: { name: {{ $root.Values.secrets.runtime | quote }} }
           env:
+            {{- include "opencrane.runtimeEnvironment" $root | nindent 12 }}
             - name: DATABASE_URL
               valueFrom:
                 secretKeyRef:

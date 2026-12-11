@@ -100,6 +100,10 @@ export async function checkUpdateScanners(owner: PackageOwner, revision: string,
   const targetSettings = await scannerSettings(owner, target, join(directory, 'update-scanner'));
   await readApprovedRelease(targetSettings, Date.now());
   await checkTargetLayout(owner, installed, settings);
+  await checkRollbackScanner(owner, revision);
+}
+
+export async function checkRollbackScanner(owner: PackageOwner, revision: string) {
   try {
     await checkScanner(owner, revision, 3_600_000);
   } catch (cause) {

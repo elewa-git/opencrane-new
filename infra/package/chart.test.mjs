@@ -13,7 +13,6 @@ import ts from 'typescript';
 import { parseAllDocuments } from 'yaml';
 import { checkPublicSettings } from './public-settings.mjs';
 import { readBootstrapToken } from '../../apps/server/src/bootstrap-token.ts';
-import { modelRuntimeSettings } from './model-settings.ts';
 import { renderedResources, chartResources } from './chart-render-fixture.mjs';
 import { updateFixture } from '../dev-stack/test/package-update-fixture.ts';
 import { applicationApprovalFixture } from './application-approval-fixture.mjs';
@@ -1266,7 +1265,15 @@ function containerEnvironment(container, secrets) {
     Object.assign(environment, secrets.get(source.secretRef.name));
   }
   for (const setting of container.env ?? []) {
-    environment[setting.name] = setting.value ?? setting.valueFrom;
+    const reference = setting.valueFrom?.secretKeyRef;
+    if (reference) {
+      const data = secrets.get(reference.name);
+      const description = `Resolve ${reference.name}.${reference.key}`;
+      assert.ok(data && Object.hasOwn(data, reference.key), description);
+      environment[setting.name] = data[reference.key];
+    } else {
+      environment[setting.name] = setting.value ?? setting.valueFrom;
+    }
   }
   return environment;
 }
@@ -1328,6 +1335,29 @@ function comparePreparedContainers(prepared, result) {
   assert.ok(compared > 30, 'Compare every rendered service, worker and backup container');
 }
 
+function previousRuntimeFixture(prepared) {
+  // Keep the installed keys fixed so new preparation defaults cannot enter the old Secret.
+  const names = [
+    'NODE_ENV', 'OIDC_EXPECTED_ORG_ID', 'OIDC_COOKIE_SECURE', 'OIDC_REDIRECT_URI',
+    'BOOTSTRAP_TOKEN_FILE', 'NATS_URL', 'NATS_CA_FILE', 'NATS_CERT_FILE', 'NATS_KEY_FILE',
+    'NATS_NKEY_SEED_FILE', 'NATS_INBOX_PREFIX', 'NATS_REPLICAS', 'COMMAND_NATS_URL',
+    'COMMAND_NATS_CA_FILE', 'COMMAND_NATS_CERT_FILE', 'COMMAND_NATS_KEY_FILE',
+    'COMMAND_NATS_NKEY_SEED_FILE', 'COMMAND_NATS_INBOX_PREFIX', 'COMMAND_NATS_REPLICAS',
+    'DATABASE_URL', 'PROJECTION_DATABASE_URL', 'HANDLER_DATABASE_URL', 'SILO_ID',
+    'OPENFGA_API_URL', 'OPENFGA_STORE_ID', 'OPENFGA_MODEL_ID', 'OWNER_BOOTSTRAP_READY',
+    'TOKEN_SIGNING_KEY_FILE', 'TOKEN_ISSUER', 'OPENCRANE_FLEET_TASK', 'MINIO_URL',
+    'MINIO_CREDENTIALS_FILE', 'SCANNER_URL', 'SCANNER_CA_FILE',
+  ];
+  const generated = prepared.settings.get('package-runtime');
+  const runtime = {};
+  for (const name of names) {
+    if (Object.hasOwn(generated, name)) {
+      runtime[name] = generated[name];
+    }
+  }
+  return runtime;
+}
+
 for (const models of [
   { mode: 'stub' }, { mode: 'provider' }, { mode: 'provider', qualification: true },
 ]) {
@@ -1336,15 +1366,13 @@ for (const models of [
       enabled: true, host: 'fixture.invalid', tlsSecret: 'public-tls',
     } } };
     const prepared = await preparedSecretsFixture(true, false, false, publicValues);
-    const runtime = { ...prepared.settings.get('package-runtime') };
-    for (const name of Object.keys(modelRuntimeSettings(models))) {
-      delete runtime[name];
-    }
+    const runtime = previousRuntimeFixture(prepared);
     let condition = models.mode;
     if (models.qualification) {
       condition = 'qualification';
     }
-    const result = await updateFixture(false, condition, { runtime });
+    const fixtureOptions = { runtime };
+    const result = await updateFixture(false, condition, fixtureOptions);
     assert.equal(result.output, '');
     comparePreparedContainers(prepared, result);
   }

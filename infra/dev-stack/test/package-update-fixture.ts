@@ -88,6 +88,8 @@ export async function updateFixture(fail: boolean, condition = '', options: Fixt
       rendered: string;
       values: Record<string, unknown>;
       effects: string[];
+      servingScanner: { image: string; approvedSha: string };
+      savedScanner: { approvedSha: string };
       refusal?: { message: string; publicMessage: string };
       revision: string;
       computerImage: string;

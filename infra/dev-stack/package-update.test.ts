@@ -305,19 +305,19 @@ for (const guard of expiredScannerRefusals) {
   test(`an expired scanner does not bypass ${guard.condition}`, refusesMoreThanExpiry);
 }
 
-for (const condition of ['expired-wrong-context', 'expired-wrong-slot', 'expired-application']) {
+for (const condition of ['expired-wrong-context', 'expired-wrong-slot', 'unapproved-application']) {
   async function refusesUnapprovedPilotTarget() {
     const options = { entry: true };
     const result = await updateFixture(false, condition, options);
     let expected = 'Package ownership differs from the recorded namespace\n';
-    if (condition === 'expired-application') {
+    if (condition === 'unapproved-application') {
       expected = 'CI approval refused\n';
     }
     assert.equal(result.output, expected);
     assert.equal(result.calls.some(isUpgrade), false);
     assert.equal(result.revision, '2');
   }
-  test(`installed expiry does not bypass ${condition}`, refusesUnapprovedPilotTarget);
+  test(`the public update independently refuses ${condition}`, refusesUnapprovedPilotTarget);
 }
 
 async function expiredScannerCannotBypassFleetGuard() {
@@ -471,9 +471,9 @@ for (const models of modelModes) {
     const upgrades = result.calls.filter(isUpgrade);
     for (const args of upgrades) {
       function selectsRuntime(argument: string) {
-        return argument.startsWith('models.runtimeSettings=');
+        return argument.startsWith('runtimeSettings=');
       }
-      assert.ok(args.some(selectsRuntime), 'Both Helm steps must supply the shared model settings');
+      assert.ok(args.some(selectsRuntime), 'Both Helm steps must supply the shared runtime settings');
     }
   }
   const qualification = Boolean(models.qualification);
@@ -504,11 +504,14 @@ for (const condition of ['expired-target-stale', 'expired-target-after-build']) 
 async function refusesBeforeAnyPublicationOrMutation() {
   const options = { entry: true };
   const result = await updateFixture(false, 'expired-valid-target', options);
-  assert.match(result.output, /Cannot start the update/u);
+  assert.match(result.refusal?.publicMessage ?? '', /Cannot start the update/u);
   assert.deepEqual(result.effects, [], 'Refuse before image publication or host preflight');
   function changesCluster(args: string[]) {
-    return args[0] === 'kubectl' &&
-      ['create', 'patch', 'apply', 'scale', 'run', 'delete'].some(args.includes.bind(args));
+    const mutations = ['create', 'patch', 'apply', 'scale', 'run', 'delete'];
+    function changesResource(argument: string) {
+      return mutations.includes(argument);
+    }
+    return args[0] === 'kubectl' && args.some(changesResource);
   }
   assert.equal(result.calls.some(changesCluster), false);
   assert.equal(result.calls.some(isBackupVerification), false);
@@ -519,6 +522,7 @@ test('the public update refuses impossible rollback before publication or any cl
 
 async function explainsSavedApprovalAndRecovery() {
   const result = await updateFixture(false, 'expired-refreshed-scanner');
+  assert.notEqual(result.servingScanner.approvedSha, result.savedScanner.approvedSha);
   const message = result.refusal?.publicMessage ?? '';
   assert.match(message, /saved.*approval.*expired/iu);
   assert.match(message, /scanner-only refresh does not renew/iu);

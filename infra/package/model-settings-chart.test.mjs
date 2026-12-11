@@ -9,7 +9,8 @@ function carriesGeneratedModelSettingsWithoutChangingBootstrap() {
   const modelMode = { mode: 'stub' };
   const settings = modelRuntimeSettings(modelMode);
   settings['NEXT_REQUIRED_MODEL_SETTING'] = 'new-release-default';
-  values.models = { mode: 'stub', runtimeSettings: settings };
+  values.models = { mode: 'stub' };
+  values.runtimeSettings = settings;
   const updated = renderedResources(values, ['--is-upgrade']);
   const containers = updated.get('Deployment/server').spec.template.spec.containers;
   function isModels(container) {
@@ -23,7 +24,8 @@ function carriesGeneratedModelSettingsWithoutChangingBootstrap() {
   for (const [name, value] of Object.entries(settings)) {
     assert.equal(environment[name], value, `Render the release's model setting ${name}`);
   }
-  assert.deepEqual(models.envFrom, [{ secretRef: { name: values.secrets.runtime } }]);
+  const runtimeSource = [{ secretRef: { name: values.secrets.runtime } }];
+  assert.deepEqual(models.envFrom, runtimeSource);
   assert.deepEqual(updated.get('Job/bootstrap'), original.get('Job/bootstrap'));
 }
 

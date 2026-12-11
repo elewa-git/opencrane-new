@@ -1,4 +1,6 @@
-Packaged in-place updates now carry every current model default, including the
-internal Memory address, from the same source as fresh installs. Updates refuse
-before starting if the installed scanner approval has less than an hour left for
-rollback, and tell the operator to refresh it first.
+Packaged in-place updates now give server, model, worker and backup containers the
+same generated runtime defaults as fresh installs, including the internal Memory
+address. Updates refuse before publishing images or changing the installation if
+the saved release's scanner approval has less than an hour left for rollback. The
+message explains why scanner-only refresh cannot renew that approval and asks an
+operator to plan recovery from a verified backup into a fresh installation.

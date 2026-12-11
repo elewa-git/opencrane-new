@@ -143,6 +143,7 @@ spec:
                 - secretRef: { name: {{ $root.Values.secrets.runtime | quote }} }
                 - secretRef: { name: {{ $root.Values.secrets.bootstrap | quote }} }
               env:
+                {{- include "opencrane.runtimeEnvironment" $root | nindent 16 }}
                 - { name: RUNTIME_SECRET, value: {{ $root.Values.secrets.runtime | quote }} }
                 - name: KUBE_NAMESPACE
                   valueFrom:

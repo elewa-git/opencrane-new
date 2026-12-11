@@ -200,14 +200,14 @@ export async function updatePilot(owner: PackageOwner, previous: string, setting
     await checkRecordedTarget(owner, record);
     await checkUpdateScanners(owner, previous, settings);
     await requireUpdateSource(sourceRevision);
-    // Replace old Secret defaults with the same model settings used by fresh preparation.
+    // Override old Secret defaults in every process with the settings from fresh preparation.
     const values = await installedValues(owner);
-    const modelSettings = modelRuntimeSettings(values.models);
+    const runtimeSettings = modelRuntimeSettings(values.models);
     // Keep the original release Secret and the completed bootstrap Job for rollback.
     const chart = resolve(root, 'infra/package/chart');
     const args = ['upgrade', owner.release, chart, '--reuse-values',
       '--history-max', '0', '--wait=false', '--set-string', `images.computer=${image}`,
-      '--set-json', `models.runtimeSettings=${JSON.stringify(modelSettings)}`];
+      '--set-json', `runtimeSettings=${JSON.stringify(runtimeSettings)}`];
     for (const setting of settings) {
       args.push('--set-string', setting);
     }

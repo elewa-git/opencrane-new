@@ -87,10 +87,11 @@ if (previousValues.models.mode === 'stub') {
 }
 
 let values = structuredClone(previousValues);
+const servingScanner = { image: oldImage, approvedSha: installedScanner.approvedSha };
 if (condition === 'expired-refreshed-scanner') {
-  // Keep the saved Helm revision after a scanner refresh changes the serving approval.
-  values.images.scanner = newImage;
-  values.scanner.approvedSha = targetScanner.approvedSha;
+  // Model a refresh of the Deployment and ConfigMap; keep Helm and its Secret unchanged.
+  servingScanner.image = newImage;
+  servingScanner.approvedSha = targetScanner.approvedSha;
 }
 let rendered = '';
 if (condition === 'recovery') {
@@ -175,8 +176,9 @@ function resumeComputers() {
 }
 
 function modelData() {
+  // Match Kubernetes: explicit environment values override defaults from the unchanged Secret.
   const data = { ...originalRuntimeData };
-  for (const [key, value] of Object.entries(values.models.runtimeSettings ?? {})) {
+  for (const [key, value] of Object.entries(values.runtimeSettings ?? {})) {
     const bytes = Buffer.from(value);
     data[key] = bytes.toString('base64');
   }
@@ -184,7 +186,8 @@ function modelData() {
 }
 
 function snapshot() {
-  const result = { calls, effects, gateway, revision, rendered, values,
+  const result = { calls, effects, gateway, revision, rendered, values, servingScanner,
+    savedScanner: previousValues.scanner,
     refusal: globalThis.packageUpdateFailure,
     runtimeData: modelData(), originalRuntimeData,
     computerImage: computer.spec.podTemplate.spec.containers[0].image,
@@ -226,28 +229,19 @@ function unsplitScannerChart(output) {
   return changed.join('\n---\n');
 }
 
-function helm(args) {
-  if (args[0] === 'template') {
-    const options = { encoding: 'utf8' };
-    const output = childProcess.execFileSync('helm', args, options);
-    if (condition === 'expired-old-layout') {
-      return output.replace('SCANNER_APPROVED_MANIFEST_FILE', 'OLD_SCANNER_APPROVAL');
-    }
-    if (condition === 'expired-unsplit-layout') {
-      return unsplitScannerChart(output);
-    }
-    return output;
+function renderTemplate(args) {
+  const options = { encoding: 'utf8' };
+  const output = childProcess.execFileSync('helm', args, options);
+  if (condition === 'expired-old-layout') {
+    return output.replace('SCANNER_APPROVED_MANIFEST_FILE', 'OLD_SCANNER_APPROVAL');
   }
-  if (args[0] === 'history') {
-    const history = [{ revision: Number(revision), status: 'deployed' }];
-    return JSON.stringify(history);
+  if (condition === 'expired-unsplit-layout') {
+    return unsplitScannerChart(output);
   }
-  if (args[0] === 'get') {
-    return JSON.stringify(args.includes('--revision') ? previousValues : values);
-  }
-  if (args[0] !== 'upgrade' && args[0] !== 'rollback') {
-    return '';
-  }
+  return output;
+}
+
+function checkReleaseChange(args) {
   if (args[0] === 'upgrade' && condition === 'pull-failed') {
     const error = new Error('Fixture image pull failed');
     error.stderr = 'Error: UPGRADE FAILED: failed pre-upgrade: resource ' +
@@ -259,6 +253,20 @@ function helm(args) {
     rollbackFailed = true;
     throw new Error('Fixture connection interrupted before rollback');
   }
+}
+
+function applyRuntimeSettings(args) {
+  values.images.computer = newImage;
+  for (const argument of args) {
+    if (argument.startsWith('runtimeSettings=')) {
+      values.runtimeSettings = JSON.parse(argument.slice('runtimeSettings='.length));
+    }
+  }
+  installedPod = targetPod;
+}
+
+function changeRelease(args) {
+  checkReleaseChange(args);
   if (condition === 'expired-after-upgrade' && args[0] === 'upgrade') {
     Date.now = expiredClock;
   }
@@ -268,20 +276,11 @@ function helm(args) {
     values = structuredClone(previousValues);
     installedPod = oldReleasePod;
   } else {
-    values.images.computer = newImage;
-    for (const argument of args) {
-      if (argument.startsWith('runtimeSettings=')) {
-        values.runtimeSettings = JSON.parse(argument.slice('runtimeSettings='.length));
-      }
-      if (argument.startsWith('models.runtimeSettings=')) {
-        values.models.runtimeSettings = JSON.parse(argument.slice('models.runtimeSettings='.length));
-      }
-    }
-    installedPod = targetPod;
+    applyRuntimeSettings(args);
   }
   const renderOptions = { encoding: 'utf8', input: JSON.stringify(values) };
-  const renderArgs = ['template', owner.release, 'infra/package/chart', '--values', '-',
-    '--is-upgrade'];
+  const renderArgs = ['template', 'chart-test', 'infra/package/chart', '--values', '-',
+    '--namespace', 'cluster-test', '--is-upgrade'];
   rendered = childProcess.execFileSync('helm', renderArgs, renderOptions);
   if (args.includes('pilotUpdatePaused=false')) {
     if (condition !== 'worker-does-not-resume') {
@@ -290,6 +289,23 @@ function helm(args) {
     if (condition === 'added-home' || condition === 'added-home-failed-update') {
       addHome();
     }
+  }
+  return '';
+}
+
+function helm(args) {
+  if (args[0] === 'template') {
+    return renderTemplate(args);
+  }
+  if (args[0] === 'history') {
+    const history = [{ revision: Number(revision), status: 'deployed' }];
+    return JSON.stringify(history);
+  }
+  if (args[0] === 'get') {
+    return JSON.stringify(args.includes('--revision') ? previousValues : values);
+  }
+  if (args[0] === 'upgrade' || args[0] === 'rollback') {
+    return changeRelease(args);
   }
   return '';
 }
@@ -435,14 +451,27 @@ function kubectlRead(args) {
   return workloadRead(args);
 }
 
-function workloadRead(args) {
-  if (args.includes('pod') && args.includes('computer-two')) {
-    const second = computers[1];
-    if (args.includes('jsonpath={.status.containerStatuses[0].imageID}')) {
-      return second.spec.podTemplate.spec.containers[0].image;
+function computerRead(args, current) {
+  if (!args.includes('pod') || !args.includes(current.metadata.name)) {
+    return undefined;
+  }
+  if (args.includes('jsonpath={.status.containerStatuses[0].imageID}')) {
+    if (condition === 'running-image' && current === computer) {
+      return oldImage;
     }
-    if (second.spec.operatingMode !== 'Suspended') {
-      return 'pod/computer-two';
+    return current.spec.podTemplate.spec.containers[0].image;
+  }
+  if (current.spec.operatingMode !== 'Suspended') {
+    return `pod/${current.metadata.name}`;
+  }
+  return undefined;
+}
+
+function workloadRead(args) {
+  for (const current of computers) {
+    const output = computerRead(args, current);
+    if (output !== undefined) {
+      return output;
     }
   }
   if (args.includes('jobs')) {
@@ -451,17 +480,6 @@ function workloadRead(args) {
   if (args.includes('job') && args.includes('bootstrap')) {
     const result = { status: { conditions: [{ type: 'Complete', status: 'True' }] } };
     return JSON.stringify(result);
-  }
-  if (args.includes('pod') && args.includes('computer-one')) {
-    if (args.includes('jsonpath={.status.containerStatuses[0].imageID}')) {
-      if (condition === 'running-image') {
-        return oldImage;
-      }
-      return computer.spec.podTemplate.spec.containers[0].image;
-    }
-    if (computer.spec.operatingMode !== 'Suspended') {
-      return 'pod/computer-one';
-    }
   }
   if (args.includes('pod') && args.includes(lockPod) && args.includes('get')) {
     return `pod/${lockPod}`;
@@ -502,7 +520,7 @@ function kubectl(args) {
   return kubectlRead(args);
 }
 
-function checkWorkloadOutcome(args) {
+function checkComputerReadiness(args) {
   if (condition === 'worker-does-not-resume' && args.includes('sandbox/computer-one') &&
       args.includes('--for=condition=Ready') && computer.spec.operatingMode === 'Suspended') {
     throw new Error('Fixture computer did not resume');
@@ -512,13 +530,17 @@ function checkWorkloadOutcome(args) {
     failed = true;
     throw new Error('Fixture computer did not become ready');
   }
-  if (condition === 'warm-up-catch-up' &&
-      args.includes('infra/package/scheduled-backup-checkpoints.ts')) {
-    throw new Error('Fixture catch-up failed');
-  }
   if (args.includes('--for=condition=Ready') && args.includes('pod/computer-one') &&
       computer.spec.operatingMode === 'Suspended') {
     throw new Error('An idle computer has no running Pod');
+  }
+}
+
+function checkWorkloadOutcome(args) {
+  checkComputerReadiness(args);
+  if (condition === 'warm-up-catch-up' &&
+      args.includes('infra/package/scheduled-backup-checkpoints.ts')) {
+    throw new Error('Fixture catch-up failed');
   }
   if (args.includes('rollout') && process.env.UPDATE_FIXTURE_FAILURE === '1' && !failed) {
     failed = true;
@@ -626,7 +648,7 @@ function load(url, context, nextLoad) {
       }
       export function publishApprovedApplication() {
         globalThis.packageUpdateEffects.push('application publication');
-        if (process.env.UPDATE_FIXTURE_CONDITION === 'expired-application') {
+        if (process.env.UPDATE_FIXTURE_CONDITION === 'unapproved-application') {
           throw new Error('CI approval refused');
         }
         return { image: ${JSON.stringify(newImage)}, runId: 'fixture' };

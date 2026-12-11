@@ -64,15 +64,19 @@ replacement Pods must become Ready and pass the image-digest check or the update
 fails, even if the worker has not resumed them when the checks start. Rollback uses the
 same replacement function with the restored release's SandboxTemplate.
 Both update steps use `modelRuntimeSettings` from `infra/package/model-settings.ts`,
-the same function used by fresh preparation. Helm receives these defaults as
-`models.runtimeSettings` and sets them directly on the models container. This replaces
-old defaults from the installed runtime Secret without changing credentials, the
-Secret reference or the completed bootstrap Job. Rollback restores the earlier
-container settings from the saved Helm revision.
+the same function used by fresh preparation. Helm receives these generated defaults
+as `runtimeSettings`. It sets them directly on the server, models, workers and backup
+containers that read the runtime Secret. These values replace old defaults without
+changing credentials, the Secret reference or the completed bootstrap Job. Rollback
+restores the earlier container settings from the saved Helm revision.
 A failed update returns automatically to the recorded images while their scanner
-approval is valid. Before backup and again before Helm, the update requires that
-approval to remain valid for another hour. An expired or nearly expired approval
-refuses with a plain message to refresh the installed scanner first.
+approval is valid. Before publishing images, writing host preflight results or creating
+scanner Secrets, the update checks that the saved release's approval remains valid for
+another hour. It repeats this check before backup and before Helm changes.
+An expired or nearly expired saved approval refuses the update. Scanner-only refresh
+changes the running scanner and its ConfigMap, but does not renew the approval in the
+saved Helm revision. The operator must plan recovery from a verified backup into a
+fresh installation; refreshing the scanner alone cannot make a retry succeed.
 Rollback still refuses expired approvals.
 `package-rollback --revision` checks the same recorded installation before returning
 it to the saved revision; a recovery slot cannot use that record. See the
