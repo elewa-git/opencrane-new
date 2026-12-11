@@ -1,29 +1,37 @@
 # Last operator run
 
-Date: 11 December 2026. Requested branch head:
-`e31a06e3a2b001ca89e8751cb08017952f30d344`.
-Product code is unchanged from `3fd277a75b3f98f619f2f04dc2cdb4a762640bf5`.
+Date: 11 December 2026. Overall live evidence: **FAIL**.
+
+Tested target: `e06d224074496f6f8f59f5d73aa650b235eeddf3` on
+`work/update-1294-s1`. Product code is unchanged from
+`3fd277a75b3f98f619f2f04dc2cdb4a762640bf5`.
 Previous release: `305e1e7ebe4885846394e0548121612a005c1fed`.
 
 | Step | Verdict | Summary |
 | --- | --- | --- |
-| 1. Check approvals | PASS | Both old-release and target approval workflows succeeded; approval and image artifacts are present and unexpired. CI for requested head `e31a06e3a` passed. |
-| 2. Install previous release on slot 1 | FAIL | Detached worktree and dependency installation passed. The directory was checked to end in `dev-stack-1`. `claim.sh --id 1` returned 1 while another run in `catalogue-1296-s1` held the slot lock for `up --fresh`. No claim or package was created by this run. |
-| 3. Run guarded update | NOT RUN | Installation was blocked. Approval fetching also refuses a detached checkout because it needs a named branch; the requested exception remains unanswered. |
-| 4. Check health, stand-in turn and environments | NOT RUN | Helpers passed syntax checks only. No live check or screenshot is claimed. |
-| 5. Check scanner refusal and successful update | NOT RUN | No update command ran. |
-| 6. Tear down and confirm slot free | NOT RUN | This run did not own the slot. It remains occupied by the other run; its stack was left alone. Only this run's queued status command was stopped. |
+| 1. Check approvals | PASS | Old-release, approved-product and exact target-head application and scanner workflows succeeded. All six runs had both artifacts present and unexpired. Target CI passed. |
+| 2. Install previous release on slot 1 | PASS | Slot claimed without breaking a lock. Installed the approved old release with generated values and separate secondary settings; package check, sign-in and `/chat` HTTP 200 passed. |
+| 3. Run guarded update | PASS | The documented command completed with exit 0, a verified copied backup, checked computer image and warm-up. No timeout, manual environment change or automatic rollback. |
+| 4. Check health, chat and environments | FAIL | Models Ready with 0 restarts; live server and models have `MEMORY_MCP_UPSTREAM`; `/chat` HTTP 200; all 59 rendered container environments match fresh defaults; original installation identities and Secrets retained. After completing the member welcome, both desktop and phone replies failed. Computer reason: `model_error`. |
+| 5. Check scanner refusal and successful path | PARTIAL | Successful guarded update PASS. Installed approval remained valid, so live expired-approval refusal was NOT RUN. No approval was changed or bypassed. |
+| 6. Tear down and confirm slot free | PASS | Temporary sign-in app removed. `package-down --id 1` and `down.sh --id 1` passed; final status reported `free`. |
 
-Update duration: **NOT RUN**.
+Update duration: **795.813 seconds — 13 minutes 15.813 seconds**.
+Started 18:41:02.419 UTC; finished 18:54:18.229 UTC.
 
-Models restarts: **NOT RUN** (expected 0). This run created no models container.
+Models restarts: **0**, including the final check after both failed turns.
+Final models state: **Ready**.
 
-Overall live evidence: **FAIL**. No local `main` ref moved. The release branch
-was retained. Slot 2, its forwarder and private files, the owner stack and port
-44200 were untouched. No secret value was printed. Every shell exported
-`DEV_STACK_ID=1`; every stack command explicitly selected `--id 1`.
-Real model calls and model spend were zero. No root test suite or fleet batch ran.
+The old release also failed an additional baseline reply. Preservation of an
+already successful reply and PDF was NOT RUN. The receipt records the helper
+corrections separately: public settings on install, current cookie and invitation
+controls, the required welcome, and an absent field in saved volume snapshots.
+All corrected installation and environment checks passed. The final reply failures
+are product outcomes, with screenshots at 1280 px and 390 px.
 
-Before another attempt, the orchestrator needs to release slot 1 and resolve
-the conflict between detached-only worktrees and the approval helper's required
-branch name. The prepared helpers remain outside the repository for that attempt.
+The same clean worktree path was used for both named revisions to preserve the
+ownership guard. No local `main` ref moved; the release branch was retained.
+Slot 2, its forwarder and private files, the owner stack and port 44200 were
+untouched. Every shell exported `DEV_STACK_ID=1`; every stack command selected
+`--id 1`. No secret value was printed. Stand-in model spend was 0 cents.
+No root suite or fleet batch ran. The full live gate remains open.

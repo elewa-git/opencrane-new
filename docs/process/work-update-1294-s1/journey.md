@@ -4,54 +4,116 @@ Live operator journey on secondary slot 1: **FAIL**.
 
 ## Latest operator run on 11 December 2026
 
-Live evidence: **FAIL**. Approval checks passed, but the slot-1 claim was refused
-while another worktree was starting its stack. This run did not own slot 1,
-install a package, run an update or make a model call. It did not stop or remove
-the other run. This is an operator scheduling blocker, not an installation or
-update failure.
+Live evidence: **FAIL**. The guarded update completed successfully, and the
+runtime settings repair passed its live checks. A stand-in chat turn did not
+complete after the update. Both desktop and phone showed **Reply failed**;
+the computer recorded `model_error` for both turns. This does not qualify the
+complete user journey or close the independent review's live gate.
 
-The requested branch head was `e31a06e3a2b001ca89e8751cb08017952f30d344`.
-Only the two receipt files differ from approved product commit
-`3fd277a75b3f98f619f2f04dc2cdb4a762640bf5`. The new detached proof worktree
-was at previous release `305e1e7ebe4885846394e0548121612a005c1fed`.
-Its lockfile dependency installation passed. The generated stack directory was
-printed and checked to end in `dev-stack-1` before the claim command.
+The run started at 18:18:29 UTC. The requested and tested target was
+`e06d224074496f6f8f59f5d73aa650b235eeddf3` on `work/update-1294-s1`.
+Its product code is unchanged from
+`3fd277a75b3f98f619f2f04dc2cdb4a762640bf5`.
+The previous release was `305e1e7ebe4885846394e0548121612a005c1fed`.
+Only receipts and screenshots are added by this operator run.
 
 | Step | Verdict | Evidence |
 | --- | --- | --- |
-| 1. Check exact-source approvals | PASS | Previous release: [application run 48814741445](https://github.com/elewa-git/opencrane-new/actions/runs/48814741445) and [scanner run 48814746961](https://github.com/elewa-git/opencrane-new/actions/runs/48814746961) succeeded. Both approval and image artifacts were present and unexpired. Approved product commit: [application run 48809127221](https://github.com/elewa-git/opencrane-new/actions/runs/48809127221) and [scanner run 48809133078](https://github.com/elewa-git/opencrane-new/actions/runs/48809133078) succeeded with both artifacts present. The later receipt-only commit `ee54ce006` also retained both approvals and images. |
-| 2. Install previous release on slot 1 | FAIL | `claim.sh --id 1` returned exit 1 because the slot-1 lock was held by `catalogue-1296-s1`, running `up --fresh`. This run did not claim the slot. Package preparation, private settings preparation and installation were NOT RUN. |
-| 3. Run guarded update | NOT RUN | The previous-release package was not installed by this run. A separate checkout constraint also needs an operator decision, described below. |
-| 4. Check readiness, `/chat`, stand-in turn and environments | NOT RUN | Helpers were prepared outside the repository and passed syntax checks. They were not executed against the occupied slot. No browser screenshots or live environment comparisons are claimed. |
-| 5. Record scanner refusal and successful update | NOT RUN | No update command ran. Neither a live scanner refusal nor a successful update is claimed. |
-| 6. Tear down and confirm slot free | NOT RUN | This run had no claim or package to remove. The slot was still occupied by the other run at the final observation, so it was not reported free. No teardown command was issued against that run. |
+| 1. Check exact-source approvals | PASS | Old release: [application 48814741445](https://github.com/elewa-git/opencrane-new/actions/runs/48814741445) and [scanner 48814746961](https://github.com/elewa-git/opencrane-new/actions/runs/48814746961). Approved product commit: [application 48809127221](https://github.com/elewa-git/opencrane-new/actions/runs/48809127221) and [scanner 48809133078](https://github.com/elewa-git/opencrane-new/actions/runs/48809133078). All succeeded with both approval and image artifacts present and unexpired. |
+| 2. Install previous release on slot 1 | PASS | Claimed slot 1 without breaking a lock. Prepared and installed the named old release with the generated values file and separate secondary test settings. Package check passed; `/chat` returned HTTP 200 and real test-account sign-in passed. |
+| 3. Run guarded update | PASS | Ran the documented `package-upgrade --id 1` with the dev-box host-risk setting. It verified a copied backup, built and checked the computer image, applied the release and completed warm-up. Exit 0; no timeout or automatic rollback. Duration: **795.813 seconds**. |
+| 4. Check health, stand-in turn and environments | FAIL | Models Ready with **0 restarts**; `/chat` HTTP 200; live server and models have `MEMORY_MCP_UPSTREAM=127.0.0.1:8080`. All **59** rendered container environments match fresh runtime defaults, including saved Helm hooks. Existing namespace, volumes, bootstrap, runtime Secret and sign-in settings were retained. After completing the member welcome, both 1280 px and 390 px turns failed with `model_error`. |
+| 5. Record scanner refusal and successful path | PARTIAL | The installed approval remained valid for rollback, so no scanner-expiry refusal occurred. The successful guarded update path passed in step 3. Live expired-approval refusal: **NOT RUN**; no approval was changed or bypassed to force it. |
+| 6. Tear down and confirm slot free | PASS | Removed this run's temporary sign-in app. `package-down --id 1` and `down.sh --id 1` passed. Final `status.sh --id 1` reported `free`. |
 
-The approval helper also requires a named checkout: `approvalSource` in
-`infra/clamav/ci-approval.mjs` reads `git branch --show-current` and refuses an
-empty result. The proof worktree is detached, as instructed, so its branch name
-is empty. This prevents approved package preparation even after slot 1 becomes
-free. The operator was asked whether attaching the existing approved branches
-was allowed; no answer had arrived when this receipt was written. No branch
-attachment, approval bypass or product change was made. No local `main` ref was
-moved, and the release branch was retained.
+The old release's named branch already had its renewed approvals. The current
+receipt-only target head did not have its own image approvals, so this run
+requested both workflows for that exact head. [Application 48846009561](https://github.com/elewa-git/opencrane-new/actions/runs/48846009561)
+and [scanner 48846014683](https://github.com/elewa-git/opencrane-new/actions/runs/48846014683)
+both succeeded with their approval and image artifacts present and unexpired.
+The update reported that it applied application approval run 48846009561.
+[CI 48828911189](https://github.com/elewa-git/opencrane-new/actions/runs/48828911189)
+passed for the tested target head.
 
-A queued slot-1 status command was stopped before it acquired the lock. Only
-this run's queued process was stopped. The occupying process was left alone.
-The slot lock and its holder were checked without reading the other stack's
-private settings. Slot 2, its forwarder and private files, the owner stack and
-port 44200 were untouched. Every shell exported `DEV_STACK_ID=1`; every stack
-command explicitly selected `--id 1`. No key, token, password or client secret
-was printed. No root test suite or fleet batch ran.
+The ownership guard requires installation and update to use the same worktree
+path. This run temporarily switched the clean target worktree to the existing
+named release branch for installation, then back to `work/update-1294-s1` for
+update. Both checkouts were clean and their exact commits were checked. No
+ownership file, namespace annotation, approval or guard was edited. No local
+`main` ref moved. The old release branch was retained.
 
-Update duration: **NOT RUN**. Models restarts: **NOT RUN** (expected 0).
-No models container was created or inspected by this run. The intended model
-was the qualification stand-in; real model calls and model spend were zero.
+### Update timing and retained state
 
-[CI run 48822547556](https://github.com/elewa-git/opencrane-new/actions/runs/48822547556)
-passed for requested receipt head `e31a06e3a`. This does not turn the live journey
-into a PASS. The independent review's live operator gate remains open.
+The guarded command started at **18:41:02.419 UTC** and finished at
+**18:54:18.229 UTC**: **13 minutes 15.813 seconds**, exit 0.
+It recorded previous Helm revision 1 and completed without a scanner refusal,
+a timeout or a manual change to the installed environment.
+
+The old runtime Secret had no `MEMORY_MCP_UPSTREAM`. Its identity and complete
+stored data remained unchanged after update. The rendered settings supplied
+the missing value to the live server and models processes. Namespace identity,
+all claim identities and bound volumes, the completed bootstrap Job and the
+sign-in Secret's identity and data also remained unchanged. The environment
+comparison allows only the documented server scanner digest difference from
+fresh preparation and checks that digest's exact approved value.
+
+The models container was Ready with zero restarts during rollout, after update
+and after the failed browser turns. Final pod: `server-f4bff64df-29hp7`.
+Its approved application image digest was
+`sha256:51ddc592c481b11f06d8bff742ac4364765cb3d42dbeed7fe7ae668d70ee2fb2`.
+
+### Browser evidence and tooling corrections
+
+The old release passed sign-in, first-owner claim, applied owner permissions,
+qualification-provider verification and member invitation acceptance. Its
+additional baseline reply failed before update. Preservation of an already
+successful reply and PDF was therefore **NOT RUN**.
+
+- [Old release: failed reply at 1280 px](screenshots/previous-release-reply-failed-1280.png).
+- [Updated release: failed reply at 1280 px](screenshots/updated-reply-failed-1280.png).
+- [Updated release: failed reply at 390 px](screenshots/updated-reply-failed-390.png).
+
+The operator corrected these helper mistakes and reran the affected steps:
+
+- The first install command omitted the public sign-in settings file. Preflight
+  refused before installation. Supplying that file let the same install pass.
+- The browser helper expected the earlier cookie name and an invitation selector
+  that no longer exists. It now checks the secure `__Host-` cookie and uses the
+  ordinary invitation flow, which creates the assistant automatically.
+- The first updated browser attempt omitted the required member welcome. Its
+  screenshots show **Finish the welcome**. The existing `completePersonalWelcome`
+  helper then completed the ordinary survey, persona approval and welcome. Only
+  after that did the final desktop and phone turns run and fail in the product.
+- The first retained-volume comparison included an `undefined` field in live
+  objects that was absent from the saved JSON. Comparing the existing identity
+  fields showed no changed, added or removed claim. Omitting that absent field
+  in the live snapshot made the complete inspection pass.
+
+These corrections changed only private operator helpers. No product code,
+installed defaults, timeout, approval or rollback guard was changed. Completed
+claim and provider commands were not resubmitted, and failed turns were not
+replayed to obtain a passing result. The final browser attempts used separate
+ordinary sessions for the two requested widths.
+
+Private logs remain in the operator receipt directory
+`dev-stack-1-update-1294-run4`, including `package-upgrade.log`,
+`update-duration.json`, `after-corrected.log`, `updated-corrected.log`,
+`final-health-summary.json`, computer diagnostics and teardown logs. Secret
+values, raw environments and private snapshots are not committed.
+
+Only slot 1 was operated. Every shell exported `DEV_STACK_ID=1`; each stack
+command explicitly selected `--id 1`. The generated directory was printed and
+checked to contain `dev-stack-1` before use. Slot 2, its forwarder and private
+files, the owner stack and port 44200 were untouched. No secret value was
+printed. Model traffic used the qualification stand-in; real model calls and
+spend were zero. No root test suite or fleet batch ran.
 
 ## Earlier operator runs
+
+The third run stopped at a refused slot-1 claim while another worktree held
+the slot. It did not install or update a package or remove the occupying stack.
+Its detached checkout could not fetch approvals; the current run used named
+branches without moving any local `main` ref.
 
 The first run stopped because the old release's approval artifacts had expired.
 Those artifacts were refreshed before the later attempts.
@@ -77,7 +139,7 @@ instruction before their fixes were applied. The earlier failing-test commit was
 
 | Finding | Repair and evidence |
 | --- | --- |
-| Live proof | FAIL. Exact-source approvals are available, but the latest slot-1 claim was refused because another run occupied the slot. The detached checkout also needs an operator decision because approval fetching requires a named branch. No update ran. |
+| Live proof | FAIL. The guarded update passed in 795.813 seconds. Final models were Ready with zero restarts, the Memory setting reached both live processes and all 59 container environments matched fresh defaults. Desktop and phone stand-in replies failed with `model_error` after the member welcome completed. |
 | Missing generated settings | Both update steps supply `runtimeSettings`. One chart helper gives the generated defaults to every server, model, worker and backup container that reads the runtime Secret. Tests compare full environments with actual public preparation output in all three model modes, resolving Secret references. They keep the old Secret's keys fixed so new defaults cannot leak into that fixture. The completed bootstrap Job stays unchanged. |
 | Refusal happens too late | The public `upgradePackage` entrypoint checks the saved release's scanner approval before publication or host preflight. Its fixture records zero publication calls, zero host checks, zero cluster mutations and no backup or Helm update on refusal. Checks before backup and before Helm remain. |
 | Misleading recovery instruction | The message explains that the saved approval has expired or has less than an hour left. Scanner-only refresh changes the serving Deployment and ConfigMap, not the saved Helm revision. The next step is an operator recovery plan from a verified backup into a fresh installation. A fixture with a fresh serving scanner and an expired saved approval still refuses. This is source evidence, not a live recovery qualification. |
@@ -128,7 +190,7 @@ The receipt commit changes no product code.
 | Changed-file ESLint | PASS | The normal configuration skips infrastructure; the supplemental result is above |
 | Public privacy and secret scan | PASS | No finding in tracked text or the branch commit range |
 | Web tests and build | NOT RUN | No web code changed |
-| Live operator journey | FAIL | Latest slot-1 claim refused while another run held the lock; update and health checks NOT RUN. Old and target approvals are available. |
+| Live operator journey | FAIL | Guarded update and environment checks PASS; desktop and phone stand-in replies FAIL with `model_error`. Full teardown PASS; slot 1 is free. |
 
 The normal ESLint configuration excludes infrastructure. The supplemental check uses
 the installed rules with the repository's complexity, size and parameter limits.
