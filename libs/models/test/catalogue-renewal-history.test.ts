@@ -1,0 +1,51 @@
+import { expect, it, onTestFinished } from 'vitest';
+import { countReads, natsFixture } from '@opencrane/event-store/testing';
+import { personalMemoryCatalogue } from '@opencrane/events/memory-recall';
+import { envelope } from '../src/actor.ts';
+import { installMemoryPolicy } from '../src/memory-policy.ts';
+import { mcpCatalogueWatch } from '../src/mcp-catalogue-watch.ts';
+import { readToolPolicy, toolPolicyFromRows } from '../src/tool-policy.ts';
+
+async function renewsLargeExpiredHistory() {
+  const nats = await natsFixture();
+  onTestFinished(nats.close);
+  const catalogue = personalMemoryCatalogue();
+  const checkedAt = new Date(Date.now() - 600_000).toISOString();
+  const expiresAt = new Date(Date.now() - 300_000).toISOString();
+  await installMemoryPolicy(nats.store, 'test');
+  const events = [];
+  for (let index = 0; index < 3000; index++) {
+    const check = { serverId: 'memory', outcome: 'unchanged',
+      schemaDigest: catalogue.schemaDigest, checkedAt, expiresAt };
+    events.push(envelope('test', 'mcp-memory', 'mcp.catalogue_checked', check));
+  }
+  await nats.seed(events);
+  // Build the saved policy once, as installation does before starting the watcher.
+  const before = await readToolPolicy(nats.store, 'test', 'memory');
+  const reads = countReads(nats.store);
+  async function capture() {
+    return personalMemoryCatalogue();
+  }
+  async function requireLeader() {}
+  const options = { serverIds: ['memory'], capture, requireLeader, timeoutMs: 1000 };
+  const watch = mcpCatalogueWatch(nats.store, 'test', options);
+  onTestFinished(watch.close);
+  const started = performance.now();
+  await watch.check('memory');
+  expect(performance.now() - started).toBeLessThan(1000);
+  watch.requireCurrent('memory');
+  const after = await readToolPolicy(nats.store, 'test', 'memory');
+  expect(after.policyRevision).toBeGreaterThan(before.policyRevision);
+  let readRows = 0;
+  for (const call of reads.calls) {
+    expect(call.fromSequence).toBeGreaterThan(before.sequence);
+    readRows += call.rows;
+  }
+  expect(readRows).toBe(2);
+  const rows = await Array.fromAsync(nats.store.readStream('mcp-memory'));
+  expect(after).toEqual(toolPolicyFromRows(rows));
+  expect(rows.at(-2)?.event.data).toMatchObject({ outcome: 'failed' });
+  expect(rows.at(-1)?.event.data).toMatchObject({ outcome: 'unchanged' });
+}
+it('renews an expired catalogue with 3000 checks using only new events',
+  renewsLargeExpiredHistory);
