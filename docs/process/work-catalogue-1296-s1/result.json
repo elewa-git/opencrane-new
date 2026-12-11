@@ -1,94 +1,261 @@
 {
-  "sourceCommit": "ee476c7664a7afb073ffda0e3a16fcfb2dda1b9b",
-  "result": "FAIL",
+  "sourceCommit": "bf0fa5439aea2aacf1f47a34668c7f30a19dc3c2",
+  "result": "PASS",
   "seededChecks": 1000,
   "expiredBeforeRestart": true,
-  "renewalMs": 12893,
+  "renewalMs": 12617,
   "widths": [
     {
       "width": 1280,
       "chat": "PASS",
-      "recall": "NOT RUN",
-      "chatMs": 29752
+      "recall": "PASS",
+      "chatMs": 28496,
+      "recallMs": 25857
     },
     {
       "width": 390,
-      "chat": "NOT RUN",
-      "recall": "NOT RUN"
+      "chat": "PASS",
+      "recall": "PASS",
+      "chatMs": 18098,
+      "recallMs": 19378
     }
   ],
   "realProviderCalls": 0,
   "centsSpent": 0,
   "dispatcherTimeoutLinesBefore": 0,
   "dispatcherTimeoutLinesAfter": 0,
-  "lastSeededPosition": 1508,
-  "seedMs": 10982,
+  "lastSeededPosition": 1324,
+  "seedMs": 11029,
   "projectionBeforeWait": {
-    "addon-requests": 862,
-    "audit": 750,
-    "child-requests-v4": 878,
-    "computers": 909,
-    "connection-profiles": 553,
-    "conversations": 543,
-    "egress-policy": 508,
-    "files": 930,
-    "groups": 782,
-    "mcp catalogue": 512,
-    "members": 513,
-    "memory": 854,
-    "model-access": 508,
-    "model-budgets": 913,
-    "personal-settings": 536,
-    "personal-tool-permissions": 508,
-    "providers": 628,
-    "routines": 908
+    "addon-requests": 369,
+    "audit": 574,
+    "child-requests-v4": 363,
+    "computers": 717,
+    "connection-profiles": 686,
+    "conversations": 651,
+    "egress-policy": 325,
+    "files": 733,
+    "groups": 370,
+    "mcp catalogue": 345,
+    "members": 351,
+    "memory": 686,
+    "model-access": 324,
+    "model-budgets": 736,
+    "personal-settings": 683,
+    "personal-tool-permissions": 324,
+    "providers": 324,
+    "routines": 716
   },
-  "projectionTargetPosition": 1511,
+  "projectionTargetPosition": 1327,
   "projectionAfterWait": {
-    "addon-requests": 1511,
-    "audit": 1511,
-    "child-requests-v4": 1511,
-    "computers": 1511,
-    "connection-profiles": 1511,
-    "conversations": 1511,
-    "egress-policy": 1511,
-    "files": 1511,
-    "groups": 1511,
-    "mcp catalogue": 1511,
-    "members": 1511,
-    "memory": 1511,
-    "model-access": 1511,
-    "model-budgets": 1511,
-    "personal-settings": 1511,
-    "personal-tool-permissions": 1511,
-    "providers": 1511,
-    "routines": 1511
+    "addon-requests": 1327,
+    "audit": 1327,
+    "child-requests-v4": 1327,
+    "computers": 1327,
+    "connection-profiles": 1327,
+    "conversations": 1327,
+    "egress-policy": 1327,
+    "files": 1327,
+    "groups": 1327,
+    "mcp catalogue": 1327,
+    "members": 1327,
+    "memory": 1327,
+    "model-access": 1327,
+    "model-budgets": 1327,
+    "personal-settings": 1327,
+    "personal-tool-permissions": 1327,
+    "providers": 1327,
+    "routines": 1327
   },
-  "projectionWaitMs": 155372,
-  "initialMemoryRefusalLinesBefore": 0,
+  "projectionWaitMs": 115085,
+  "preparationMeasurementStartedAt": 1797026701209,
+  "initialMemoryRefusalLinesBefore": 1,
   "reconciliationUnavailableLinesBefore": 0,
-  "failedStage": "recall-1280",
-  "failureElapsedMs": 123750,
-  "initialMemoryRefusals": [
+  "turns": [
     {
-      "journeyStage": "recall-1280",
-      "stage": "prepare",
-      "reason": "operation_timed_out",
-      "occurredAt": "2026-12-11T19:33:12.499Z",
-      "elapsedMs": 10769
+      "conversationId": "c731ee5d-be54-4ae4-a1da-ff2f800763b9",
+      "createCompletedAt": 1797026706633,
+      "completedAt": 1797026729287
+    },
+    {
+      "conversationId": "313583fc-9286-4ff4-a065-27e9487b8f7f",
+      "createCompletedAt": 1797026735575,
+      "completedAt": 1797026758604
+    },
+    {
+      "conversationId": "53d4dba1-4e6b-4142-a0a7-55c64728a393",
+      "createCompletedAt": 1797026762554,
+      "completedAt": 1797026776900
+    },
+    {
+      "conversationId": "f7f5093e-4013-4648-b1a7-dea8cdb51a38",
+      "createCompletedAt": 1797026778904,
+      "completedAt": 1797026796196
     }
   ],
-  "memoryRefusal": {
-    "journeyStage": "recall-1280",
-    "stage": "prepare",
-    "reason": "operation_timed_out",
-    "occurredAt": "2026-12-11T19:33:12.499Z",
-    "elapsedMs": 10769
-  },
-  "failureKind": "timeout",
+  "factSaved": true,
   "initialMemoryRefusalLines": 1,
-  "initialMemoryRefusalLinesDuringJourney": 1,
   "reconciliationUnavailableLines": 0,
+  "initialMemoryRefusalLinesDuringJourney": 0,
   "reconciliationUnavailableLinesDuringJourney": 0,
-  "qualification": "FAIL: a new Recall turn was refused by initial Memory after all 18 projections caught up; no retry or 390px step was run"
+  "initialMemoryRefusals": [],
+  "preparationTimings": {
+    "initial_permissions": {
+      "calls": 12,
+      "totalMs": 1394,
+      "maxMs": 227,
+      "minMs": 56,
+      "refused": 0
+    },
+    "catalogue_history": {
+      "calls": 35,
+      "totalMs": 2571,
+      "maxMs": 2211,
+      "minMs": 3,
+      "refused": 0
+    },
+    "policy_history": {
+      "calls": 32,
+      "totalMs": 337,
+      "maxMs": 26,
+      "minMs": 4,
+      "refused": 0
+    },
+    "access_history": {
+      "calls": 555,
+      "totalMs": 6914,
+      "maxMs": 85,
+      "minMs": 2,
+      "refused": 0
+    },
+    "grant_history": {
+      "calls": 366,
+      "totalMs": 4321,
+      "maxMs": 81,
+      "minMs": 2,
+      "refused": 0
+    },
+    "scope_history": {
+      "calls": 10,
+      "totalMs": 93,
+      "maxMs": 30,
+      "minMs": 3,
+      "refused": 0
+    },
+    "initial_confirmation": {
+      "calls": 56,
+      "totalMs": 1487,
+      "maxMs": 89,
+      "minMs": 5,
+      "refused": 0
+    },
+    "loaded_confirmation": {
+      "calls": 32,
+      "totalMs": 853,
+      "maxMs": 89,
+      "minMs": 5,
+      "refused": 0
+    },
+    "initial_prepare": {
+      "calls": 4,
+      "totalMs": 10397,
+      "maxMs": 3964,
+      "minMs": 2040,
+      "refused": 0
+    },
+    "initial_load": {
+      "calls": 4,
+      "totalMs": 4013,
+      "maxMs": 1207,
+      "minMs": 841,
+      "refused": 0
+    },
+    "initial_release": {
+      "calls": 4,
+      "totalMs": 1653,
+      "maxMs": 468,
+      "minMs": 374,
+      "refused": 0
+    },
+    "lock_wait": {
+      "calls": 1,
+      "totalMs": 20,
+      "maxMs": 20,
+      "minMs": 20,
+      "refused": 0
+    },
+    "command_history": {
+      "calls": 1,
+      "totalMs": 22,
+      "maxMs": 22,
+      "minMs": 22,
+      "refused": 0
+    },
+    "append": {
+      "calls": 1,
+      "totalMs": 33,
+      "maxMs": 33,
+      "minMs": 33,
+      "refused": 0
+    },
+    "write_lock": {
+      "calls": 1,
+      "totalMs": 197,
+      "maxMs": 197,
+      "minMs": 197,
+      "refused": 0
+    },
+    "tool_preparation": {
+      "calls": 2,
+      "totalMs": 979,
+      "maxMs": 647,
+      "minMs": 332,
+      "refused": 0
+    },
+    "signed_access_check": {
+      "calls": 2,
+      "totalMs": 873,
+      "maxMs": 503,
+      "minMs": 370,
+      "refused": 0
+    }
+  },
+  "startupJourney": "FAIL",
+  "startupRefusal": {
+    "stage": "load",
+    "reason": "operation_timed_out",
+    "durationMs": 5074
+  },
+  "overallQualification": "PARTIAL",
+  "harnessRetries": 0,
+  "slotReleased": true,
+  "validation": {
+    "changedArea": {
+      "result": "PASS",
+      "testsPerRun": 383,
+      "repeats": 2
+    },
+    "focusedDispatch": {
+      "result": "PASS",
+      "testsPerRun": 6,
+      "repeats": 2,
+      "skippedPerRun": 92,
+      "durationsMs": [
+        54720,
+        50190
+      ]
+    },
+    "widerDispatch": {
+      "result": "FAIL",
+      "passed": 96,
+      "failed": 2,
+      "durationMs": 665080
+    },
+    "rootTypecheck": "PASS",
+    "changedFileEslint": "PASS",
+    "eventCatalogue": "PASS",
+    "knip": "PASS",
+    "changelog": "PASS",
+    "markdown": "PASS"
+  }
 }

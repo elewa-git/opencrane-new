@@ -1,187 +1,205 @@
-# Catalogue renewal journey
+# Catalogue and Memory preparation journey
 
-Journey on a fresh dev stack: FAIL
+Journey on a fresh dev stack: PARTIAL
 
-## Latest fresh install
+The requested seeded chat and Recall checks: PASS at 1280 and 390 px.
+The startup journey: FAIL during an uploaded-file reply. The refusal is recorded
+below. The PR stays a draft. No further product repair was attempted after this
+qualification, in the final agreed repair round.
 
-Run date: 11 December 2026. Source: `ee476c7664a7afb073ffda0e3a16fcfb2dda1b9b`.
-The journey used fresh secondary slot 1 and the free model stand-in. It spent
-0 cents. The package stack had stopped, slot 1 was free, and the one-minute load
-stayed below eight for more than three minutes before the slot was claimed.
+## What was measured before the repair
 
-The journey saved 1,000 expired catalogue checks in 10,982 ms. The production
-watcher renewed the catalogue in 12,893 ms. Before opening a chat, the harness
-waited 155,372 ms for all 18 active projection checkpoints to reach position 1511.
-It did not start a chat before that wait finished.
+The store contained 1,500 seeded events: 1,000 catalogue checks, 250 member events,
+125 settings events and 125 connection-profile events. The ordinary fixture events
+were present too. These measurements used the earlier product code and the new
+safe timing probes. Raw samples remain outside the repository.
 
-The Memory page saved the synthetic fact. A new chat at 1280 px completed with a
-reply in 29,752 ms. The next, separate chat asked Recall for that fact. Initial
-Memory refused it at stage `prepare` with `operation_timed_out`, 10,769 ms after
-that turn started. The browser wait ended after 123,750 ms. This was a new turn
-after all 18 projections had caught up. No turn was resent. Recall at 1280 px and
-all 390 px steps were not run after the refusal.
+With 4,000 seeded events, reading 3,500 previously unseen checks took 8,711 ms.
+That spent the original short access window before the assistant record was read.
+The initial preparation was refused. No deadline was increased.
 
-| Latest run step | Verdict | Evidence |
+The joined turn test exposed further reads outside the initial loader. Two tool
+list reads replayed 3,500 checks in 17,292 ms. Before a signed Memory call, personal
+account preparation replayed roughly 3,000 checks in 8,956 ms just to establish
+that Memory needs no personal account. Both focused tests failed before the repair.
+
+## Reads and their replacements
+
+| Reader | Earlier behaviour | Current behaviour |
 | --- | --- | --- |
-| Fresh startup | PASS | Stack reached ready; startup marked long-chat approvals SKIP |
-| Seed expired catalogue checks | PASS | 1,000 checks; 10,982 ms |
-| Renew catalogue | PASS | 12,893 ms, including models startup |
-| Wait for seeded projections | PASS | All 18 reached position 1511 in 155,372 ms |
-| Save personal fact | PASS | Memory page confirmed the save |
-| New chat at 1280 px | PASS | Reply completed in 29,752 ms; [screenshot](chat-1280.png) |
-| New Recall turn at 1280 px | FAIL | `operation_timed_out` at `prepare`; [screenshot](failure.png) |
-| Memory refusal count | FAIL | 1; stage `prepare`, reason `operation_timed_out` |
-| Reconciliation failures | PASS | 0 |
-| Dispatcher timeouts | PASS | 0 |
-| Chat and Recall at 390 px | NOT RUN | Stopped after the 1280 px refusal |
-| Release slot 1 | PASS | Slot reported free after teardown |
+| Turn tool list | Read and folded the whole server stream | Uses the existing checked policy reader |
+| Personal account preparation | Read the whole server stream before checking account mode | Checks the incremental policy first; personal accounts keep their original history checks |
+| Recall preparation positions | Read assistant and catalogue history only to get their positions | Reads those two current positions directly |
+| Memory policy checks | Could spend the short window catching up a cold catalogue | Catches up before that window and checks policy again inside it |
+| Managed Memory publication | Replayed all saved publication records | Reads later events; keeps every gateway binding check |
+| Access and grant records | Repeated scoped history reads | Uses the existing incremental reader, then selects rows at the original access position |
+| Supporting fact history | Repeated scope history reads | Uses incremental scope history and keeps later-change and reference checks |
 
-The small [result file](result.json) records the checkpoint positions, timing and
-counts. A startup summary and sanitised service logs stay outside the repository.
-They are saved as `startup-summary.log`, `server.log`, `dispatcher.log`,
-`members.log`, `mcp-catalogue.log`, `conversations.log` and the other service log
-files. This run shows a Memory refusal after the seeded projection backlog had
-drained. It is a product failure for the owner to assess; this run made no
-product-code changes.
+The member and ownership reads already select only the relevant small streams.
+Conversation activity already uses its incremental reader. Creation reads select
+one event. Personal tool choices read their exact saved position. Those reads do
+not grow with unrelated catalogue, member, settings or connection events.
 
-Earlier run source: `ea25541195424a1ef442e719a19c088f3171b45b`.
-That run used only secondary slot 1. Both fresh starts followed a free-slot check and
-at least three minutes with the one-minute load below eight. The pilot was excluded
-from that wait and was not touched. Each fresh startup passed its 38 standard checks.
-The focused runs used the free model stand-in. Paid spend: 0 cents.
+A cold cache still has to read its saved events once. Later reads start after the
+last saved position. The reader retains events, never permission results. Remember
+still makes one checked policy read throughout its original access check.
 
-## What caused the original 48-second wait
+## Tests and checks
 
-The original conversation creation returned 200, but its database update finished
-47,962 ms later. The update itself took 22 ms. The worker still had 421 catalogue
-checks to process, then caught up its child-request tables before returning to
-conversations. Those three parts took 26,476 ms, 21,292 ms and 194 ms.
+PASS: both clean repeats passed all 383 tests across nine changed and nearby files.
+The repeats took 1,271.75 and 1,306.92 seconds. The original Remember test still
+checks exactly one policy read through its original write access check.
+The first wider run found fixture assumptions about reads starting at position 1,
+shared mutable history between independent cases, and a timing probe wrapping an
+existing spy. The repaired fixtures keep exact read counts and add saved-position
+assertions. They charge empty broker reads too. Foreign-silo records are refused
+by the shared reader before the record-specific checks. Each independent mock case
+now has its own reader, as independent real stores do.
 
-The 1,000 seeded checks took 70,596 ms to pass through the conversation projection.
-A projection is a database table rebuilt from saved events. The median handler time
-was 46.5 ms for the first 500 checks and 42 ms for the last 500. This code reads only
-events after its saved position. It does not read the whole history for each update.
-The original queued draft was a harness backlog: chat started before setup had drained.
-The [small diagnosis](setup-diagnosis.json) records these measurements.
+Removing the original-position filter failed the unchanged snapshot assertion.
+Returning the cached rows directly failed the unchanged copy-protection assertion.
+Forcing the old grant reader failed the unchanged saved-position assertion.
+All three guards were restored, and the original Remember API check passed again. No access, grant, money, key, Stop, reference or expiry
+check was removed. No dependency, event type or longer deadline was added.
 
-## Product repair found during qualification
+## Fresh installation
 
-The background installer did read all old `mcp-*` events again on every poll.
-The first repair run renewed the catalogue and completed a plain chat at 1280 px,
-but Recall failed. Its server log contained one `memory.initial_refused` with
-`start_replayed`, and two installation reconciliation failures naming
-`event_store_unavailable`. Dispatcher timeouts stayed at zero.
+The seeded journey passed once on this fresh installation, after the startup failure.
+The startup journey failed while waiting for an uploaded-file reply to finish.
+Its Memory load took 5,074 ms and was refused with `operation_timed_out`. The initial confirmation took 320 ms. The services
+remained healthy. The failed turn was never resent. Logs were saved before any
+teardown. This is a product refusal, not a selector repair.
 
-A committed failing regression reproduced the repeated scans with 1,000 catalogue
-checks. It also interrupted a read after 100 delivered events. The installer now
-resumes after its last completed event position. It advances only after handling
-an event, including its discovery check. A failed read or discovery leaves that work
-pending. Restart still checks saved history from the beginning.
+The 1-minute host load was 2.87 after the three-minute quiet wait before the claim.
+It reached 12.24 during startup. No local tests ran while this stack was live.
+Slot 1 was claimed through `claim.sh --id 1`. The stack was started with
+`up.sh --fresh --id 1`, checked with `status.sh --id 1`, and stopped with
+`down.sh --id 1`. The final status was `free`. Slot 2 is the live pilot and has not
+been queried.
+The owner stack has not been queried. The free stand-in costs 0 cents.
 
-Both regression cases pass. Across three polls the normal read starts are
-`1, 1001, 1001`; after interruption they are `1, 101, 1001`. Each old check is
-delivered once. The existing error logs and discovery checks remain in place.
-No product deadline, access check or refusal was weakened.
+## Earlier qualification
 
-## Earlier fresh install and same-install harness retry
+The earlier fresh installation renewed after 1,000 expired checks. All 18 active
+projection checkpoints reached position 1511 before chat. A new 1280 px chat replied.
+The next separate Recall turn was refused at stage `prepare` with
+`operation_timed_out`, 10,769 ms after turn start. Reconciliation failures and
+dispatcher timeouts were both zero. Mobile checks were not run after that refusal.
+The owner then authorised measuring and repairing every slow per-turn preparation
+read in the final repair round. This work follows that decision.
 
-After the product change, a new fresh stack passed all 38 standard checks.
-The corrected installer logged zero reconciliation failures throughout this install.
-The focused journey seeded 1,000 expired checks and renewed the catalogue in
-14,321 ms, including models process startup. The two-second recovery deadline was
-unchanged.
+## Work log
 
-The first harness wait covered conversations and child requests. They caught up
-in 65,064 ms, but that was not enough: other workers were still processing the
-burst. After initial Memory preparation timed out, the members worker still handled
-990 seeded checks, personal settings 867, and connection profiles 757.
+Failing tests were committed before the product repairs. The repairs reuse the
+existing event reader and policy fold. Diagnostic output contains fixed step names,
+durations and safe refusal labels.
+The source repair is `bf0fa5439aea2aacf1f47a34668c7f30a19dc3c2`.
+The seeded journey used that source. Subsequent changes update test expectations
+and this receipt, not product behaviour. Slot 1 was released before tests resumed.
 
-The harness was corrected to wait for all 18 active projection checkpoints.
-Only the remaining chat and Recall steps were retried on the same install.
-The catalogue was not seeded again, models were not restarted, and the saved fact
-was not written again. Before retrying, all 18 checkpoints were at position 1518,
-covering the captured event position. That check took 41 ms.
+## Measured repair
 
-The retry still failed before a chat reply. Initial Memory refused the start as
-`start_replayed`. The [1280 px screenshot](failure.png) shows the failed reply.
-The [result file](result.json) keeps the checkpoint positions, refusal totals and
-one harness retry. No further repair or journey was attempted after this result.
+All times below are milliseconds. Policy and catalogue columns show the longest
+checked read, after the cold catch-up. Each row uses the normal member, settings
+and connection-profile shape as well as catalogue checks.
 
-| Final install step | Verdict | Evidence |
-| --- | --- | --- |
-| Fresh startup | PASS | 38 standard checks |
-| Seed catalogue history | PASS | 1,000 successful conditional appends; catalogue expired |
-| Production catalogue renewal | PASS | 14,321 ms including process startup |
-| Save a personal fact through the browser | PASS | Normal Memory screen confirmed the save |
-| Wait for all active projections before retry | PASS | All 18 through position 1518 |
-| Chat at 1280 px | FAIL | `start_replayed` before a reply |
-| Assistant Recall at 1280 px | NOT RUN | Chat setup failed first |
-| Chat and Recall at 390 px | NOT RUN | Required earlier step failed |
-| No initial Memory refusals | FAIL | 2 total: `operation_timed_out`, then `start_replayed` |
-| No installation reconciliation failures | PASS | 0 throughout the final fresh install |
-| Dispatcher timeout lines | PASS | 0 before and 0 after |
-| Release the claimed stack | PASS | Slot 1 released after copying logs |
+| Step | Before, 1,500 events | After, 1,500 events | After, 4,000 events |
+| --- | ---: | ---: | ---: |
+| Cold initial preparation, including catch-up | 2,798 | 3,360 | 7,051 |
+| Cold catalogue catch-up | 1,919 | 2,406 | 6,177 |
+| Checked policy read, longest call | 1,921 | 8 | 5 |
+| Checked catalogue read, longest call | 1,919 | 7 | 4 |
+| Grant history read, longest call | 9 | 18 | 13 |
+| Loaded-fact confirmation, longest call | 65 | 84 | 88 |
+| Direct signed-access check | 103 | 124 | 107 |
+| Initial load | 413 | 494 | 470 |
+| Initial release | 289 | 312 | 370 |
 
-The assumption that catching up the seeded database tables would make the remaining
-Memory start succeed did not hold. Both the two-projection wait and the all-projection
-wait failed the chat check. The owner rule requires stopping after two fixes based on
-the same assumption fail the same check. Further Memory-start repair needs an owner
-choice. This receipt does not claim that Recall works or that the capability is done.
+The cold read is still proportional to the events it has not seen. It happens
+before the short access window and finishes inside the unchanged ten-second
+operation window in these cases. The joined separate-turn Recall checks include
+the actual per-turn preparation and signed call. They took 1,351 / 749 ms at
+1,500 / 4,000 events in the first clean run, and 799 / 737 ms in the second.
+Both runs stayed inside the unchanged two-second assertion.
 
-## Local checks
+`step-timings.json` contains the safe step counts and times. Raw timing samples
+are kept only in `baseline-all-steps.log`, `tests2.log` and `tests3.log` outside
+the repository.
 
-| Check | Verdict | Evidence |
-| --- | --- | --- |
-| Catalogue and nearby regressions | PASS | 52 tests twice: 69.45 s and 70.96 s |
-| Installation history, failure logs and discovery | PASS | 58 tests twice: 47.94 s and 61.14 s |
-| Full personal Memory delivery file | PASS | 17 tests twice: 255.65 s and 193.26 s |
-| Changed Memory races and final catalogue read race | PASS | 5 cases twice: 61.06 s and 60.92 s; other cases were not selected |
-| Remember policy read assertion | PASS | Old full-history path failed the new start-position assertion; restored incremental path passed |
-| Root typecheck | PASS | Repeated after the product and fixture fixes; package and dev-stack scripts included |
-| Changed-file ESLint | PASS | No errors or warnings |
-| Event catalogue | PASS | 179 event types agree |
-| Knip | PASS | No unused-code findings; two existing configuration hints |
-| Changelog and Markdown | PASS | Branch note present; Markdown clean |
-| Whole-stream read guard | PASS | Allowance reduced to 299 |
+## Seeded browser checks
 
-The initial CI run found a fixture that counted full policy-history reads and
-expected one. Remember saved successfully, but the fixture counted zero because
-the checked policy was already available. A failing test commit added the saved
-position assertion. The repair still requires exactly one policy read, now starting
-after that position, and still checks the saved fact through the Memory API.
+The free stand-in crossed the real Memory gateway. It made no paid provider call.
+The harness seeded exactly 1,000 expired catalogue checks. The production watcher
+renewed the catalogue in 12,617 ms. All 18 projection checkpoints then reached
+position 1327; the wait took 115,085 ms. Only the claimed slot's own database was
+sampled. No query used the owner or pilot database.
 
-An optional wider two-file test run was interrupted when it competed with the first
-fresh startup. It is not counted as a pass. The changed cases later passed twice.
-All local checks finished before the final fresh startup. Tests, lint, typechecks
-and builds ran under `nice -n 10`. No full root suite was run locally.
-Remote CI is reported on the PR. Independent review was not run by this builder.
+The Memory page saved this synthetic fact: “My saved walking destination is the
+synthetic Winter Garden.” Every chat below started a new conversation. Neither the
+startup failure nor any other failed turn was resent.
 
-## Reproduction and retained evidence
+| Width and turn | Result | End-to-end ms | Prepare ms | Load ms | Release ms | Signed access ms |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| 1280 px, plain chat | PASS | 28,496 | 3,964 | 841 | 429 | — |
+| 1280 px, separate Recall | PASS | 25,857 | 2,199 | 1,207 | 468 | 503 |
+| 390 px, plain chat | PASS | 18,098 | 2,194 | 903 | 374 | — |
+| 390 px, separate Recall | PASS | 19,378 | 2,040 | 1,062 | 382 | 370 |
 
-The commands used were `claim.sh --id 1`, `up.sh --fresh --id 1`,
-`status.sh --id 1`, and the retained `catalogue-renewal-journey.mjs` browser driver
-with `DEV_STACK_ID=1`. The one harness correction resumed only the remaining steps
-with `CATALOGUE_JOURNEY_RESUME=1`. Cleanup used `down.sh --id 1` each time.
-The driver checks slot ownership, the stand-in provider, browser origin and the
-claimed slot's database address before reading projection positions.
+Both Recall replies returned the saved fact. Screenshots are `chat-1280.png`,
+`recall-1280.png`, `chat-390.png` and `recall-390.png`.
 
-Raw logs were copied before teardown. They stay outside the repository as
-`startup.log`, `startup-final.log`, `focused-journey.log`, `focused-final.log`,
-`focused-remaining.log`, `models-final.log`, `server.log`, `members.log`,
-`mcp-catalogue.log`, `conversations.log`, `dispatcher.log` and computer logs.
-Only short safe summaries, small JSON results and the failure screenshot are kept here.
+| Live preparation step | Calls | Longest call, ms | Refusals |
+| --- | ---: | ---: | ---: |
+| Policy history | 32 | 26 | 0 |
+| Catalogue history, including first catch-up | 35 | 2,211 | 0 |
+| Catalogue history after first catch-up | 34 | 65 | 0 |
+| Access history | 555 | 85 | 0 |
+| Grant history | 366 | 81 | 0 |
+| Supporting fact history | 10 | 30 | 0 |
+| Loaded-fact confirmation | 32 | 89 | 0 |
+| Initial permissions | 12 | 227 | 0 |
+| Initial confirmation | 56 | 89 | 0 |
+| Tool preparation | 2 | 647 | 0 |
+| Signed access | 2 | 503 | 0 |
 
-## Make it right and work log
+During these four seeded turns: Memory refusals **0**, installation reconciliation
+failures **0**, dispatcher timeouts **0**. The refusal list is empty. Across the
+entire installation, including startup, there was **one** Memory load timeout.
+It is not subtracted from the overall qualification verdict. The startup journey
+stopped at the uploaded-file reply and did not finish its remaining checks.
+It skipped long-chat approval checks, as the default startup journey does.
+There was no harness repair or retry.
 
-The policy, latest registration, renewal and Memory decisions share the existing
-incremental reader. Managed publications keep their full gateway binding checks.
-The installation poll keeps only a completed position, and retains its existing
-conditional appends and safe error handling. The Remember fixture keeps its exact
-read count and adds the saved-position assertion. Replaced repeated scans were removed.
-No dependency, event type, longer deadline or size-limit override was added.
-Shipped source: 146 added plus 35 deleted lines, 181 in total.
+`result.json` contains the safe counts, timings and projection positions. Raw files
+`startup.log`, `focused-journey.log`, `server.log`, `models.log`, `last-error.log`
+and `failure.log` were saved outside the repository before teardown. No raw log,
+credential file or large capture is committed. Spend: **0 cents**.
 
-Failing test commits preceded the fixture correction and installation repair.
-Local gates passed. Qualification then exposed the incomplete harness wait; its
-same-install correction showed that the remaining Memory failure needs a new
-explanation. Both claimed stacks were released. The worktree remains for review.
+## Final gates
+
+PASS: root typecheck, changed-file ESLint, 179 event types, Knip, changelog,
+Markdown, the whole-stream read guard at 292, package README checks, public privacy
+and secret scan on the source push. No full root suite ran locally.
+
+The first source CI run passed checks and two test shards. Another shard found an
+unchanged kubectl local-patch test timing out at its existing ten-second limit.
+That exact local test passed in 582 ms. No kubectl code or deadline was changed.
+The remaining shard found three scope-fixture expectations for reads starting at
+position 1. The updated expectations check the exact saved positions instead.
+They retain exact read counts, revocation refusals, zero backend calls and zero
+settled cents after revocation. The revocation fixture still injects its change during final confirmation, after
+a reservation exists. It now selects that read by its phase as well as its saved
+position, because the earlier incremental read uses the same starting position.
+
+The first wider local dispatch run passed 96 of 98 cases. One failed because the
+fixture injected revocation before the reservation existed; the zero-cents
+assertion caught that mistake and remains unchanged. The other returned an upstream
+timeout instead of the expected refusal for an incomplete history. No product code
+or deadline was changed for either result. The final focused repeats include both
+incomplete and backwards history, as well as every changed scope case.
+
+PASS: all six focused dispatch checks passed twice, in 54.72 and 50.19 seconds.
+Each focused run skipped the other 92 cases; those skipped cases are not counted
+as passes. The final root typecheck passed again after the fixture changes.
+The final-head CI status is recorded in the PR Evidence line.
+Independent review is not claimed.
