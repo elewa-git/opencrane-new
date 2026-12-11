@@ -205,6 +205,7 @@ jobs:
 
       - name: Check image approvals and digest publication
         run: |
+          nice -n 10 python3 infra/package/image-layers.test.py SourceReviewTests
           nice -n 10 python3 infra/package/check-application.test.py
           nice -n 10 python3 infra/package/publish-image.test.py
 

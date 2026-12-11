@@ -662,6 +662,11 @@ PACKAGE_IMAGE_NAME=<local-image> \
 
 All three environment variables are required; a missing archive fails the test.
 The archive must identify the same image that the container checks exercise.
+Pull request CI runs `nice -n 10 python3 infra/package/image-layers.test.py SourceReviewTests`
+without Docker or an image archive. It checks each dev-stack exception in `.dockerignore`
+against the same allowlist used for saved image layers. It requires the dev-stack folder
+to stay excluded except for named files, and refuses broad exceptions. The Memory helper
+is allowed because `model-stub.ts` loads it when rehearsing Recall and Remember.
 The recursive import check compares the packaged TypeScript files with the source
 checkout. It follows runtime imports after removing TypeScript types, starting at
 both bootstrap programs, `scheduled-backup-run.ts` and `infra/dev-stack/secondary-models.ts`,

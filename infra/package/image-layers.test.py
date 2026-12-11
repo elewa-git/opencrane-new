@@ -39,6 +39,44 @@ def read_checked_blob(archive, digest):
 
 
 class SourceReviewTests(unittest.TestCase):
+    def check_development_context(self, contents):
+        rules = []
+        for line in contents.splitlines():
+            rule = line.strip()
+            if rule.lstrip("!").startswith("infra/dev-stack"):
+                rules.append(rule)
+        # Require named exceptions so this check does not need to copy Docker's glob rules.
+        self.assertEqual(rules[:3], [
+            "infra/dev-stack", "!infra/dev-stack", "infra/dev-stack/*",
+        ])
+        checker = ImageLayerTests("test_development_files_stay_within_the_narrow_allowlist")
+        checker.paths = {"app/infra/package/web-page.mjs"}
+        for rule in rules[3:]:
+            self.assertTrue(rule.startswith("!infra/dev-stack/"), rule)
+            checker.paths.add("app/" + rule.removeprefix("!"))
+        checker.test_development_files_stay_within_the_narrow_allowlist()
+
+    def test_docker_context_development_files_use_the_image_allowlist(self):
+        self.check_development_context(Path(".dockerignore").read_text())
+
+    def test_new_development_context_file_requires_review(self):
+        contents = Path(".dockerignore").read_text()
+        contents += "\n!infra/dev-stack/unreviewed-helper.ts\n"
+        with self.assertRaisesRegex(AssertionError, "unreviewed-helper.ts"):
+            self.check_development_context(contents)
+
+    def test_broad_development_context_exception_is_refused(self):
+        contents = Path(".dockerignore").read_text()
+        contents += "\n!infra/dev-stack/*.ts\n"
+        with self.assertRaises(AssertionError):
+            self.check_development_context(contents)
+
+    def test_missing_development_context_exclusion_is_refused(self):
+        contents = Path(".dockerignore").read_text()
+        contents = contents.replace("infra/dev-stack/*\n", "")
+        with self.assertRaises(AssertionError):
+            self.check_development_context(contents)
+
     def test_instruction_files_have_reviewed_hashes(self):
         review = json.loads(Path("infra/package/native-runtime-inventory.json").read_text())
         required = ["app/apps/computer/src/assistant-brief.ts"]
@@ -237,9 +275,11 @@ class ImageLayerTests(unittest.TestCase):
                 self.assertEqual(result.stderr, "FAIL packaged runtime imports\n")
 
     def test_development_files_stay_within_the_narrow_allowlist(self):
+        # Keep the Memory helper because the packaged model stub loads it for Recall and Remember.
         allowed = {"config.ts", "identity.ts", "owner-bootstrap.ts", "private-directories.ts",
                    "connection-custody-bridge.ts", "model-stub.ts", "stage-b-model.ts",
                    "chat-links-model.ts", "file-sharing-model.ts", "exec-tool-call.ts",
+                   "memory-tool-model.ts",
                    "terminal-masking-example.ts",
                    "secondary-models.ts", "journey-guard.ts", "zitadel.json"}
         package_files = {"bootstrap.ts", "web.mjs", "web-page.mjs", "worker.mjs", "kubeconfig.mjs",
