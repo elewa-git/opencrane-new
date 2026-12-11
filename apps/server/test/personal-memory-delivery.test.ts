@@ -132,13 +132,16 @@ async function remembersWithoutRepeatedPolicyHistory() {
   const recalled = page.parse(await test.native.recall(threadId, { scopeId }));
   const args = personalRememberArguments(recalled.result.structuredContent.recallProof,
     'remember-policy-read');
+  const policy = await readToolPolicy(test.setup.nats.store, 'test', 'memory');
   const originalRead = test.setup.nats.store.readStream.bind(test.setup.nats.store);
   let policyReads = 0;
+  const policyReadStarts: number[] = [];
   async function* measuredRead(...parameters: Parameters<typeof originalRead>) {
     const [subject, from = 1] = parameters;
     const fullPolicyRead = test.wire.executing && subject === 'mcp-memory' && from === 1;
     if (fullPolicyRead) {
       policyReads += 1;
+      policyReadStarts.push(from);
     }
     for await (const row of originalRead(...parameters)) {
       // Model a finite broker read without sleeping or extending the signed check.
@@ -151,6 +154,7 @@ async function remembersWithoutRepeatedPolicyHistory() {
   const response = await test.native.call(threadId, 'remember', args);
   expect(response).toMatchObject({ result: { structuredContent: { outcome: 'saved', scopeId } } });
   expect(policyReads).toBe(1);
+  expect(policyReadStarts).toEqual([policy.sequence + 1]);
   await test.setup.runner.run(test.projection);
   expect(await memoryScreenFacts(test)).toContain(args.text);
 }
