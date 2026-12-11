@@ -23,7 +23,7 @@ all 390 px steps were not run after the refusal.
 
 | Latest run step | Verdict | Evidence |
 | --- | --- | --- |
-| Fresh startup | PASS | Standard checks and stack readiness passed |
+| Fresh startup | PASS | Stack reached ready; startup marked long-chat approvals SKIP |
 | Seed expired catalogue checks | PASS | 1,000 checks; 10,982 ms |
 | Renew catalogue | PASS | 12,893 ms, including models startup |
 | Wait for seeded projections | PASS | All 18 reached position 1511 in 155,372 ms |
@@ -37,9 +37,12 @@ all 390 px steps were not run after the refusal.
 | Release slot 1 | PASS | Slot reported free after teardown |
 
 The small [result file](result.json) records the checkpoint positions, timing and
-counts. Sanitised startup and service logs stay outside the repository. This run
-shows a Memory refusal after the seeded projection backlog had drained. It is a
-product failure for the owner to assess; this run made no product-code changes.
+counts. A startup summary and sanitised service logs stay outside the repository.
+They are saved as `startup-summary.log`, `server.log`, `dispatcher.log`,
+`members.log`, `mcp-catalogue.log`, `conversations.log` and the other service log
+files. This run shows a Memory refusal after the seeded projection backlog had
+drained. It is a product failure for the owner to assess; this run made no
+product-code changes.
 
 Earlier run source: `ea25541195424a1ef442e719a19c088f3171b45b`.
 That run used only secondary slot 1. Both fresh starts followed a free-slot check and
