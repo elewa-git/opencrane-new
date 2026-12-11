@@ -956,7 +956,11 @@ async function checksOnlyNewScopeRows(revoke: boolean) {
   spy.mockImplementation(observe);
   try {
     expect((await setup.call()).status).toBe(revoke ? 403 : 200);
-    expect(starts).toEqual([1, position + 1]);
+    if (revoke) {
+      expect(starts).toEqual([position + 1]);
+    } else {
+      expect(starts).toEqual([position + 1, position + 1]);
+    }
     if (revoke) {
       expect(setup.received()).toBe(0);
       expect(setup.actor.state.reservations[0]?.settledCents).toBe(0);
@@ -966,7 +970,7 @@ async function checksOnlyNewScopeRows(revoke: boolean) {
     admission.mockRestore();
   }
 }
-it.each([false, true])('loads slow scope history before access and checks new rows, revoke=%s',
+it.each([false, true])('reads saved scope changes and checks new rows, revoke=%s',
   checksOnlyNewScopeRows);
 
 async function refusesPassAfterAnotherRecall() {
@@ -1322,9 +1326,11 @@ it.each(['correct', 'forget', 'assistant_read', 'member_mcp'] as const)(
   'refuses turn renewal when %s arrives during signing', refusesMemoryDuringSigning);
 
 async function allowsMemoryRenewal(loaded: boolean) {
+  let savedPosition = 0;
   if (loaded) {
     await seedRecallFact();
     expect((await directRecall('load')).statusCode).toBe(200);
+    savedPosition = await setup.nats.store.head(`scope-${scopeId}`);
     await changeLoadedMemory('forget', 'unloaded');
   } else {
     await changeLoadedMemory('assistant_read');
@@ -1359,7 +1365,10 @@ async function allowsMemoryRenewal(loaded: boolean) {
       expect(reply).toHaveProperty('token');
       expect(reply).not.toHaveProperty('refused');
       expect(reply).not.toHaveProperty('initialInput');
-      if (loaded) expect(starts).toEqual([1, position + 1]);
+      if (loaded) {
+        expect(starts).toEqual([savedPosition + 1, position + 1]);
+        savedPosition = position;
+      }
     }
     if (!loaded) expect(scopeReads).toBe(0);
   } finally {
