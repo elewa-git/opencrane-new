@@ -1,3 +1,5 @@
+import { loadedChanges, seedMemoryChange, writeLoadedMemoryChange,
+  type LoadedChange, type MemoryChangeWriter } from './support/memory-dispatch-changes.ts';
 /* eslint max-lines: ["error", { max: 1889, skipBlankLines: true, skipComments: true }] */
 import { invalidateMemoryContext } from '../src/memory/invalidation.ts';
 import { once } from 'node:events';
@@ -732,28 +734,9 @@ async function refusesForgottenLoadedFact() {
 }
 it('refuses a model call after a loaded fact is forgotten', refusesForgottenLoadedFact);
 
-const loadedChanges = ['correct', 'forget', 'member_read', 'assistant_read',
-  'member_mcp', 'assistant_mcp'] as const;
-type LoadedChange = typeof loadedChanges[number];
-async function changeLoadedMemory(change: LoadedChange, memoryId = 'private-fact') {
-  if (change === 'forget' || change === 'correct') {
-    const fields = { scopeId, memoryId };
-    if (change === 'forget') {
-      await setup.append(`scope-${scopeId}`, 'memory.forgotten', fields);
-    } else {
-      const corrected = { ...fields, ciphertext: 'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=',
-        keyId: `key:${'a'.repeat(64)}` };
-      await setup.append(`scope-${scopeId}`, 'memory.corrected', corrected);
-    }
-    return;
-  }
-  const resourceType = change.endsWith('read') ? 'memory_read' : 'mcp_server';
-  const resourceId = resourceType === 'memory_read' ? scopeId : 'memory';
-  const granteeKind = change.startsWith('member') ? 'member' : 'assistant';
-  const granteeId = granteeKind === 'member' ? 'alice' : 'assistant';
-  const revoked = { resourceType, resourceId, granteeKind, granteeId, revokedBy: 'alice' };
-  // Leave IAM and notifications behind. Saved revocation alone must prevent the send.
-  await setup.append(grantStream(resourceType, resourceId), 'grant.revoked', revoked);
+async function changeLoadedMemory(change: LoadedChange, memoryId = 'private-fact',
+  saveChange: MemoryChangeWriter = setup.append) {
+  await writeLoadedMemoryChange(saveChange, scopeId, change, memoryId);
 }
 
 const externalTool = toolEvidence({ name: 'read', reviewed: true, costCents: 0 });
@@ -838,8 +821,10 @@ async function changesBeforeFinalConfirm(change: LoadedChange, destination: 'mod
   const dispatches = setup.actor.state.dispatches.length;
   const received = backendRequests;
   const admit = setup.actor.admitDispatch.bind(setup.actor);
+  const seedMemoryEvents = setup.nats.seed.bind(setup.nats);
+  const saveConcurrentMemoryChange = seedMemoryChange.bind(undefined, seedMemoryEvents);
   async function changeBeforeConfirm(...args: Parameters<typeof admit>) {
-    await changeLoadedMemory(change);
+    await changeLoadedMemory(change, 'private-fact', saveConcurrentMemoryChange);
     return admit(...args);
   }
   const spy = vi.spyOn(setup.actor, 'admitDispatch');
