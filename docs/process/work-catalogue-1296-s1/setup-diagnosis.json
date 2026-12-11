@@ -1,0 +1,11 @@
+{
+  "conversationCreateStatus": 200,
+  "conversationCreateCompletedAt": "2026-12-11T15:47:47.561000+00:00",
+  "conversationProjectionCompletedAt": "2026-12-11T15:48:35.523000+00:00",
+  "projectionDelayMs": 47962,
+  "laterPostRequests": 0,
+  "initialMemoryOperationsAfterCreate": 0,
+  "initialMemoryRefusalsAfterCreate": 0,
+  "diagnosis": "The seeded event burst delayed the conversation projection. The browser kept the draft queued before any chat turn was sent.",
+  "fixtureCorrection": "Wait for the conversation projection checkpoint to cover the seeded position before browser steps."
+}

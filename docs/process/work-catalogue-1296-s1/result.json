@@ -1,0 +1,14 @@
+{
+  "sourceCommit": "43d1225e8d7c502476411ac0295c4f66779e4f76",
+  "result": "FAIL",
+  "seededChecks": 1000,
+  "expiredBeforeRestart": true,
+  "renewalMs": 12590,
+  "widths": [],
+  "realProviderCalls": 0,
+  "centsSpent": 0,
+  "dispatcherTimeoutLinesBefore": 0,
+  "dispatcherTimeoutLinesAfter": 0,
+  "failedStage": "chat-1280",
+  "failureKind": "timeout"
+}
