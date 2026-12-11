@@ -138,14 +138,18 @@ async function remembersWithoutRepeatedPolicyHistory() {
   const policyReadStarts: number[] = [];
   async function* measuredRead(...parameters: Parameters<typeof originalRead>) {
     const [subject, from = 1] = parameters;
-    const fullPolicyRead = test.wire.executing && subject === 'mcp-memory' && from === 1;
-    if (fullPolicyRead) {
+    const policyRead = test.wire.executing && subject === 'mcp-memory';
+    if (policyRead) {
       policyReads += 1;
       policyReadStarts.push(from);
+      // Charge each broker request even when the checked catalogue has no newer events.
+      clock.advance(50);
     }
     for await (const row of originalRead(...parameters)) {
       // Model a finite broker read without sleeping or extending the signed check.
-      if (fullPolicyRead) clock.advance(50);
+      if (policyRead) {
+        clock.advance(50);
+      }
       yield row;
     }
   }
@@ -158,7 +162,7 @@ async function remembersWithoutRepeatedPolicyHistory() {
   await test.setup.runner.run(test.projection);
   expect(await memoryScreenFacts(test)).toContain(args.text);
 }
-it('keeps one checked policy history throughout the original Remember access check',
+it('keeps one incremental policy read throughout the original Remember access check',
   remembersWithoutRepeatedPolicyHistory, 120_000);
 
 async function confirmsSavedRememberBeforeExpiry() {
