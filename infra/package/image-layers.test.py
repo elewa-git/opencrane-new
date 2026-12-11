@@ -275,9 +275,11 @@ class ImageLayerTests(unittest.TestCase):
                 self.assertEqual(result.stderr, "FAIL packaged runtime imports\n")
 
     def test_development_files_stay_within_the_narrow_allowlist(self):
+        # Keep the Memory helper because the packaged model stub loads it for Recall and Remember.
         allowed = {"config.ts", "identity.ts", "owner-bootstrap.ts", "private-directories.ts",
                    "connection-custody-bridge.ts", "model-stub.ts", "stage-b-model.ts",
                    "chat-links-model.ts", "file-sharing-model.ts", "exec-tool-call.ts",
+                   "memory-tool-model.ts",
                    "terminal-masking-example.ts",
                    "secondary-models.ts", "journey-guard.ts", "zitadel.json"}
         package_files = {"bootstrap.ts", "web.mjs", "web-page.mjs", "worker.mjs", "kubeconfig.mjs",
