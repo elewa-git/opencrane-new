@@ -35,7 +35,7 @@
     "apps/server/src/integrations/company-opt-in-read.ts": 2,
     "apps/server/src/integrations/facts.ts": 1,
     "apps/server/src/integrations/hosted-capture.ts": 1,
-    "apps/server/src/integrations/install-worker.ts": 3,
+    "apps/server/src/integrations/install-worker.ts": 2,
     "apps/server/src/integrations/personal-key-routes.ts": 1,
     "apps/server/src/integrations/profile-list.ts": 1,
     "apps/server/src/integrations/registration.ts": 2,

@@ -2055,8 +2055,13 @@ Its expiring in-memory identity alone admits POST
 `/internal/mcp/:serverId`, bound to that registered server and limited to
 `server/discover` and `tools/list`. Computers have no such identity. This route
 selects its endpoint from events, strips caller headers and never invokes tools.
-Restart reconciles unfinished registrations; terminal evidence is never rediscovered
-by this worker. PostgreSQL replay only rebuilds the register.
+Each run resumes after its last completed event position. A registration advances that
+position only after its discovery check finishes. A failed read or discovery keeps
+unfinished work pending.
+Restart reads from the beginning and reconciles unfinished registrations; terminal
+evidence is never rediscovered by this worker. PostgreSQL replay only rebuilds the register.
+`test/install-worker-history.test.ts` checks 1,000 old catalogue checks across repeated
+runs and an interrupted read. Each old event is delivered once while the worker runs.
 
 `isPublicAddress` and `remoteEndpoint` now live in `libs/models/src/address-policy.ts`.
 Remote discovery and registration import them from `@opencrane/models`; the code

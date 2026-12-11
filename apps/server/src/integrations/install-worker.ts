@@ -83,9 +83,10 @@ function startReconciliation(app: FastifyInstance, store: EventStore, silo: stri
   discover: (serverId: string) => Promise<void>) {
   let active: Promise<void> | undefined;
   let stopped = false;
+  let position = 0;
   // Reconcile only unfinished registrations. Rebuilding projections never runs this worker.
   async function run() {
-    for await (const row of store.readStream('mcp-*')) {
+    for await (const row of store.readStream('mcp-*', position + 1)) {
       if (stopped) {
         return;
       }
@@ -95,6 +96,8 @@ function startReconciliation(app: FastifyInstance, store: EventStore, silo: stri
           await discover(data.serverId);
         }
       }
+      // Advance only after discovery succeeds so an interrupted registration is checked again.
+      position = row.sequence;
     }
   }
   function logFailure(error: unknown) {
