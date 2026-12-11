@@ -14,7 +14,9 @@ const oldImage = `registry.invalid/package@sha256:${'a'.repeat(64)}`;
 const newImage = `registry.invalid/package@sha256:${'b'.repeat(64)}`;
 const reviewText = readFileSync('infra/package/reviewed-images.json', 'utf8');
 const review = JSON.parse(reviewText);
-const expiredInstalled = condition.startsWith('expired-') && condition !== 'expired-after-upgrade' && condition !== 'expired-target-after-build';
+const advancesClockDuringUpdate = condition === 'expired-after-upgrade' ||
+  condition === 'expired-target-after-build';
+const expiredInstalled = condition.startsWith('expired-') && !advancesClockDuringUpdate;
 function installedScannerAge() {
   if (expiredInstalled) {
     return 90_000_000;
@@ -48,14 +50,15 @@ const secretReferences = {};
 for (const role of review.requiredSecrets) {
   secretReferences[role] = `fixture-${role.toLowerCase()}`;
 }
+const providerMode = condition === 'provider' || condition === 'qualification';
+const modelMode = providerMode ? 'provider' : 'stub';
 const previousValues = {
   chartVersion: review.chartVersion,
   exposure: { public: { enabled: true, host: 'fixture.invalid', tlsSecret: 'public-tls' } },
   images: { ...review.images, server: oldImage, web: oldImage, scanner: oldImage, computer: oldImage },
   scanner: { approvedSha: installedScanner.approvedSha },
   secrets: { ...secretReferences, scanner: 'scanner-original' },
-  models: { mode: condition === 'provider' || condition === 'qualification' ? 'provider' : 'stub',
-    qualification: condition === 'qualification' },
+  models: { mode: modelMode, qualification: condition === 'qualification' },
 };
 const originalRuntimeData = {
   OIDC_COOKIE_SECRET: Buffer.from('synthetic-cookie-value').toString('base64'),

@@ -15,7 +15,7 @@ in the recorded Kubernetes cluster.
 
 ```mermaid
 flowchart LR
-  stack["infra/dev-stack<br/>slot ownership and host timer"] --> package["infra/package<br/>Helm install, update and rollback"]
+  stack["infra/dev-stack<br/>slot ownership and host timer"] --> package["infra/package<br/>Helm install, model defaults, update and rollback"]
   ci["GitHub packaging job<br/>approved images"] --> package
   package -->|installs apps and workers with bounded database pools| apps["Apps and assistant computers<br/>sign-in, chat, web requests and spending"]
   tailnet["Pilot users<br/>Tailscale Serve"] -->|through the loopback forwarder| apps
@@ -87,10 +87,10 @@ Not built yet:
    personas, surviving facts and files. Missing keys or current deletion evidence
    keep the site closed. Workers and effects remain stopped.
 10. **An operator updates a pilot.** A verified backup comes first. Approved images
-   replace the apps and computers while storage and sign-in stay in place.
-   Every computer must become ready. A failed health check restores the previous
-   release while its scanner approval remains valid. Interrupted rollback can resume.
-   Fleet tasks cannot update or roll back the pilot.
+   replace apps and computers with the same model defaults as fresh installs.
+   Storage and sign-in stay in place. Updates need an hour left on the scanner approval.
+   Every computer must become ready. Failed health checks restore the previous release
+   while its scanner approval is valid. Rollback can resume. Fleet maintenance is refused.
 11. **A developer checks or removes an install.** Fresh checks verify chat, spending
    and unauthenticated refusal; cleanup checks ownership before removing a package.
    Provider journeys name failed steps and expected conditions, and refuse unreadable

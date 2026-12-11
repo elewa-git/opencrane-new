@@ -12,6 +12,7 @@ import { directory, root } from './config.ts';
 import { readBoundedJson, readBoundedText } from './bounded-input.ts';
 import { backupBeforeUpdate, requireIdleBackup, updateBackupLock } from './pilot-update-backup.ts';
 import { checkScanner, checkUpdateScanners } from './pilot-update-scanner.ts';
+import { modelRuntimeSettings } from '../package/model-settings.ts';
 import { checkComputerImages, recordComputers, refreshComputers, replaceComputerTemplates,
   type SavedComputer } from './pilot-computers.ts';
 import { command, configureComputerGateway, installedValues, ownedKubectl,
@@ -199,10 +200,14 @@ export async function updatePilot(owner: PackageOwner, previous: string, setting
     await checkRecordedTarget(owner, record);
     await checkUpdateScanners(owner, previous, settings);
     await requireUpdateSource(sourceRevision);
+    // Replace old Secret defaults with the same model settings used by fresh preparation.
+    const values = await installedValues(owner);
+    const modelSettings = modelRuntimeSettings(values.models);
     // Keep the original release Secret and the completed bootstrap Job for rollback.
     const chart = resolve(root, 'infra/package/chart');
     const args = ['upgrade', owner.release, chart, '--reuse-values',
-      '--history-max', '0', '--wait=false', '--set-string', `images.computer=${image}`];
+      '--history-max', '0', '--wait=false', '--set-string', `images.computer=${image}`,
+      '--set-json', `models.runtimeSettings=${JSON.stringify(modelSettings)}`];
     for (const setting of settings) {
       args.push('--set-string', setting);
     }

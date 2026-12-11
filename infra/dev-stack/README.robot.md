@@ -63,11 +63,17 @@ the build and records which are still running. Those Sandboxes and their
 replacement Pods must become Ready and pass the image-digest check or the update
 fails, even if the worker has not resumed them when the checks start. Rollback uses the
 same replacement function with the restored release's SandboxTemplate.
-A failed update returns automatically to those recorded images while their scanner
-approval is valid. The update allows an expired installed scanner only when every
-other check passes and the target has a fresh approval and the refresh layout.
-Rollback still refuses expired approvals. Older pilots are updated before their
-scanner refresh timer is installed.
+Both update steps use `modelRuntimeSettings` from `infra/package/model-settings.ts`,
+the same function used by fresh preparation. Helm receives these defaults as
+`models.runtimeSettings` and sets them directly on the models container. This replaces
+old defaults from the installed runtime Secret without changing credentials, the
+Secret reference or the completed bootstrap Job. Rollback restores the earlier
+container settings from the saved Helm revision.
+A failed update returns automatically to the recorded images while their scanner
+approval is valid. Before backup and again before Helm, the update requires that
+approval to remain valid for another hour. An expired or nearly expired approval
+refuses with a plain message to refresh the installed scanner first.
+Rollback still refuses expired approvals.
 `package-rollback --revision` checks the same recorded installation before returning
 it to the saved revision; a recovery slot cannot use that record. See the
 [pilot update steps](../package/README.robot.md#update-the-running-pilot).

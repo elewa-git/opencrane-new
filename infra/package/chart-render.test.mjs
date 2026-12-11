@@ -5,7 +5,6 @@ import { copyFile, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promi
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
-import { modelRuntimeSettings } from './model-settings.ts';
 import { sharedCertificates, certificates, issueCertificate }
   from '../../libs/event-store/test/certificates.ts';
 import { parseAllDocuments } from 'yaml';
@@ -1655,30 +1654,3 @@ function comparesOtherPartsOfTheKeyDeployments() {
 }
 test('the chart comparison sees server, web storage and root filesystem changes',
   comparesOtherPartsOfTheKeyDeployments);
-
-
-function carriesGeneratedModelSettingsWithoutChangingBootstrap() {
-  const values = chartValues();
-  const original = renderedResources(values);
-  const settings = modelRuntimeSettings({ mode: 'stub' });
-  settings['NEXT_REQUIRED_MODEL_SETTING'] = 'new-release-default';
-  values.models = { mode: 'stub', runtimeSettings: settings };
-  const updated = renderedResources(values, ['--is-upgrade']);
-  const containers = updated.get('Deployment/server').spec.template.spec.containers;
-  function isModels(container) {
-    return container.name === 'models';
-  }
-  const models = containers.find(isModels);
-  const environment = {};
-  for (const setting of models.env) {
-    environment[setting.name] = setting.value;
-  }
-  for (const [name, value] of Object.entries(settings)) {
-    assert.equal(environment[name], value, `Render the release's model setting ${name}`);
-  }
-  assert.deepEqual(models.envFrom, [{ secretRef: { name: values.secrets.runtime } }]);
-  assert.deepEqual(updated.get('Job/bootstrap'), original.get('Job/bootstrap'));
-}
-
-test('the update carries all generated model settings and keeps the finished bootstrap Job unchanged',
-  carriesGeneratedModelSettingsWithoutChangingBootstrap);

@@ -1,11 +1,15 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { parseAllDocuments } from 'yaml';
+import { createLogger } from '@opencrane/observability';
 import { readApprovedRelease } from '../clamav/release.mjs';
 import { requireScannerRefreshLayout } from '../package/scanner-refresh.mjs';
 import { directory, root } from './config.ts';
+import { PackageUpdateRefused } from './package-error.ts';
 import { command, installedValues, ownedKubectl, releaseCommand,
   type PackageOwner } from './packaged.ts';
+
+const logger = createLogger('pilot-update-scanner');
 
 type ScannerValues = Awaited<ReturnType<typeof installedValues>>;
 type RenderedResource = { kind: string; metadata: { name: string } };
@@ -36,21 +40,13 @@ async function scannerSettings(owner: PackageOwner, values: ScannerValues, desti
 }
 
 export async function checkScanner(owner: PackageOwner, revision: string,
-  margin = 0, allowExpired = false) {
+  margin = 0) {
   const output = await releaseCommand(owner, ['get', 'values', owner.release, '--revision',
     revision, '-o', 'json']);
   const values = JSON.parse(output) as ScannerValues;
   const settings = await scannerSettings(owner, values, join(directory, 'rollback-scanner'));
   const now = Date.now();
-  // Check every hash, date and release binding before allowing age to be the only failure.
-  try {
-    await readApprovedRelease(settings, now);
-  } catch (cause) {
-    if (allowExpired && cause instanceof Error && cause.cause === 'expired') {
-      return;
-    }
-    throw cause;
-  }
+  await readApprovedRelease(settings, now);
   if (margin) {
     // Keep a full maintenance hour when the previous approval is still current.
     await readApprovedRelease(settings, now + margin);
@@ -104,5 +100,14 @@ export async function checkUpdateScanners(owner: PackageOwner, revision: string,
   const targetSettings = await scannerSettings(owner, target, join(directory, 'update-scanner'));
   await readApprovedRelease(targetSettings, Date.now());
   await checkTargetLayout(owner, installed, settings);
-  await checkScanner(owner, revision, 3_600_000, true);
+  try {
+    await checkScanner(owner, revision, 3_600_000);
+  } catch (cause) {
+    if (cause instanceof Error && cause.cause === 'expired') {
+      const failure = { err: cause };
+      logger.error(failure, 'The installed scanner approval cannot support rollback');
+      throw new PackageUpdateRefused(cause);
+    }
+    throw cause;
+  }
 }

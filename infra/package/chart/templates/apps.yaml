@@ -216,6 +216,10 @@ spec:
           envFrom:
             - secretRef: { name: {{ .Values.secrets.runtime | quote }} }
           env:
+{{- range $name, $value := .Values.models.runtimeSettings }}
+            - name: {{ $name | quote }}
+              value: {{ $value | quote }}
+{{- end }}
             - name: MEMORY_MCP_GENERATION
               valueFrom:
                 fieldRef: { fieldPath: metadata.uid }

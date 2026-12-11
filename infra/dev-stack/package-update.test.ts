@@ -34,7 +34,8 @@ async function updateFixture(fail: boolean, condition = '', options: FixtureOpti
             '${'a'.repeat(40)}');
         }
       } catch (error) {
-        if (condition === 'expired-valid-target' || condition === 'scanner-margin') {
+        if ((condition === 'expired-valid-target' || condition === 'scanner-margin') &&
+            process.env.OPENCRANE_FLEET_TASK === undefined) {
           console.log(packageCommandMessage(error));
         } else {
           console.log(error.message);
@@ -553,7 +554,8 @@ for (const models of modelModes) {
       const encoded = Buffer.from(value).toString('base64');
       assert.equal(result.runtimeData[name], encoded, `Carry the fresh install setting ${name}`);
     }
-    assert.equal(result.runtimeData['OIDC_COOKIE_SECRET'], result.originalRuntimeData['OIDC_COOKIE_SECRET']);
+    const originalCookie = result.originalRuntimeData['OIDC_COOKIE_SECRET'];
+    assert.equal(result.runtimeData['OIDC_COOKIE_SECRET'], originalCookie);
     assert.equal(result.originalRuntimeData['MEMORY_MCP_UPSTREAM'], undefined);
     const upgrades = result.calls.filter(isUpgrade);
     for (const args of upgrades) {
@@ -563,8 +565,9 @@ for (const models of modelModes) {
       assert.ok(args.some(selectsRuntime), 'Both Helm steps must supply the shared model settings');
     }
   }
-  test(`the ${models.mode} update carries every fresh model setting (qualification ${Boolean(models.qualification)})`,
-    carriesEveryModelSetting);
+  const qualification = Boolean(models.qualification);
+  const name = `the ${models.mode} update carries every fresh model setting (${qualification})`;
+  test(name, carriesEveryModelSetting);
 }
 
 async function keepsOriginalSettingsForRollback() {

@@ -16,6 +16,19 @@ export class ComputerImagePullRefused extends Error {
   }
 }
 
+export type PackageUpdateReason = 'scanner-approval';
+
+export class PackageUpdateRefused extends Error {
+  readonly reason: PackageUpdateReason = 'scanner-approval';
+
+  constructor(cause: unknown) {
+    const message = 'Cannot start the update: rollback needs the installed scanner approval ' +
+      'to stay valid for another hour. Refresh the installed scanner before updating.';
+    const errorOptions = { cause };
+    super(message, errorOptions);
+  }
+}
+
 export type PackageWarmUpStep = 'catch-up' | 'backup' | 'sign-in' | 'computer image';
 
 export class PackageWarmUpRefused extends Error {
@@ -82,7 +95,8 @@ export function packageCommandMessage(error: unknown): string {
   if (hostRefusal) {
     return hostRefusal;
   }
-  if (error instanceof ComputerImagePullRefused || error instanceof PackageWarmUpRefused) {
+  if (error instanceof ComputerImagePullRefused || error instanceof PackageWarmUpRefused ||
+      error instanceof PackageUpdateRefused) {
     return error.message;
   }
   if (error instanceof ScannerRefreshRefusal) {
