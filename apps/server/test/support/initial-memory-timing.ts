@@ -38,6 +38,22 @@ export function initialMemoryTiming(options: MemoryOptions, slowDatabase: boolea
   let positionReads = 0;
   const query = options.db.query.bind(options.db);
   const head = options.store.head.bind(options.store);
+  const readStream = options.store.readStream.bind(options.store);
+  const histories: { stage: Stage; subject: string; from: number; rows: number; durationMs: number }[] = [];
+  async function* readHistory(...args: Parameters<typeof readStream>) {
+    const started = performance.now();
+    const sample = { stage, subject: args[0], from: args[1] ?? 1, rows: 0, durationMs: 0 };
+    try {
+      for await (const row of readStream(...args)) {
+        sample.rows += 1;
+        yield row;
+      }
+    } finally {
+      sample.durationMs = Math.round(performance.now() - started);
+      histories.push(sample);
+    }
+  }
+  vi.spyOn(options.store, 'readStream').mockImplementation(readHistory);
   const confirm = activity.confirmDecisionAccess;
   let now = performance.now();
   function clock() {
@@ -83,13 +99,14 @@ export function initialMemoryTiming(options: MemoryOptions, slowDatabase: boolea
     windows = accessWindows();
     databaseReads = 0;
     positionReads = 0;
+    histories.length = 0;
     const started = performance.now();
     try {
       return await work();
     } finally {
       const durationMs = Math.round(performance.now() - started);
       const result = { stage, slowDatabase, positionLatencyMs, durationMs,
-        databaseReads, positionReads, accessChecks: windows.samples() };
+        databaseReads, positionReads, histories, accessChecks: windows.samples() };
       process.stdout.write(`Initial Memory timing: ${JSON.stringify(result)}\n`);
     }
   }
