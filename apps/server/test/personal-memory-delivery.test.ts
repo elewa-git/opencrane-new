@@ -87,6 +87,8 @@ async function personalToolsSaveToMemory() {
   let fullScopeReadAfterAdmission = false;
   let writeGrantReads = 0;
   const writeGrantSubject = grantStream('memory_write', scopeId);
+  const grantPosition = await test.setup.nats.store.head(writeGrantSubject);
+  const writeReadStarts: number[] = [];
   const originalRead = test.setup.nats.store.readStream.bind(test.setup.nats.store);
   async function* rejectHistoryInShortCheck(...args: Parameters<typeof originalRead>) {
     const [subject, from = 1, deadline] = args;
@@ -94,8 +96,9 @@ async function personalToolsSaveToMemory() {
       fullScopeReadAfterAdmission = true;
       throw new Error('Personal Remember read full scope history after admission');
     }
-    if (remembering && test.wire.executing && subject === writeGrantSubject && from === 1) {
+    if (remembering && test.wire.executing && subject === writeGrantSubject) {
       writeGrantReads += 1;
+      writeReadStarts.push(from);
       if (writeGrantReads > 1) {
         throw new Error('Personal Remember reread its original write grant history');
       }
@@ -118,6 +121,7 @@ async function personalToolsSaveToMemory() {
   remembering = false;
   expect(fullScopeReadAfterAdmission).toBe(false);
   expect(writeGrantReads).toBe(1);
+  expect(writeReadStarts).toEqual([grantPosition + 1]);
   expect(saved).toMatchObject({ result: { structuredContent: { outcome: 'saved', scopeId } } });
   await test.setup.runner.run(test.projection);
   const visible = await memoryScreenFacts(test);

@@ -1,13 +1,8 @@
 import { vi } from 'vitest';
 import type { Db } from '@opencrane/projections';
 import type { MemoryOptions } from '../../src/memory/access.ts';
-import * as memoryOperations from '../../src/memory/initial-refusal.ts';
-import * as loadedMemory from '../../../../libs/models/src/loaded-memory.ts';
-import * as mcp from '../../../../libs/models/src/mcp.ts';
-import * as catalogue from '../../../../libs/models/src/catalogue-authority.ts';
-import * as activity from '../../../../libs/models/src/decision-activity.ts';
-
-type Stage = 'prepare' | 'load' | 'release' | 'signed';
+import { memoryOperationTiming, memoryHistoryTiming, memoryConfirmationTiming,
+  type MemoryTimingStage as Stage } from './memory-step-timing.ts';
 
 function accessWindows() {
   const windows = new Map<number, { limitMs: number; elapsedMs: number; started: number }>();
@@ -40,65 +35,14 @@ export function initialMemoryTiming(options: MemoryOptions, slowDatabase: boolea
   let windows = accessWindows();
   let databaseReads = 0;
   let positionReads = 0;
-  const operations: { operation: string; durationMs: number; outcome: string }[] = [];
-  async function timed<Result>(operation: string, work: () => Promise<Result>) {
-    const started = performance.now();
-    let outcome = 'refused';
-    try {
-      const result = await work();
-      outcome = 'complete';
-      return result;
-    } finally {
-      const durationMs = Math.round(performance.now() - started);
-      operations.push({ operation, durationMs, outcome });
-    }
-  }
-  const measureOperation = memoryOperations.measureMemoryOperation;
-  function operation<Result>(name: Parameters<typeof measureOperation>[0],
-    work: () => Promise<Result>) {
-    const measured = measureOperation.bind(undefined, name, work);
-    return timed(name, measured);
-  }
-  const prepareLoaded = loadedMemory.prepareLoadedMemory;
-  async function dependencies(...args: Parameters<typeof prepareLoaded>) {
-    const result = await prepareLoaded(...args);
-    function confirm(...args: Parameters<typeof result.confirm>) {
-      const check = result.confirm.bind(undefined, ...args);
-      return timed('loaded_confirmation', check);
-    }
-    return { ...result, confirm };
-  }
-  const readPolicy = mcp.mcpPolicy;
-  function policy(...args: Parameters<typeof readPolicy>) {
-    return timed('policy_history', readPolicy.bind(undefined, ...args));
-  }
-  const readCatalogue = catalogue.readCatalogueState;
-  function catalogueHistory(...args: Parameters<typeof readCatalogue>) {
-    return timed('catalogue_history', readCatalogue.bind(undefined, ...args));
-  }
-  vi.spyOn(memoryOperations, 'measureMemoryOperation').mockImplementation(operation);
-  vi.spyOn(loadedMemory, 'prepareLoadedMemory').mockImplementation(dependencies);
-  vi.spyOn(mcp, 'mcpPolicy').mockImplementation(policy);
-  vi.spyOn(catalogue, 'readCatalogueState').mockImplementation(catalogueHistory);
+  const operations = memoryOperationTiming();
   const query = options.db.query.bind(options.db);
   const head = options.store.head.bind(options.store);
-  const readStream = options.store.readStream.bind(options.store);
-  const histories: { stage: Stage; subject: string; from: number; rows: number; durationMs: number }[] = [];
-  async function* readHistory(...args: Parameters<typeof readStream>) {
-    const started = performance.now();
-    const sample = { stage, subject: args[0], from: args[1] ?? 1, rows: 0, durationMs: 0 };
-    try {
-      for await (const row of readStream(...args)) {
-        sample.rows += 1;
-        yield row;
-      }
-    } finally {
-      sample.durationMs = Math.round(performance.now() - started);
-      histories.push(sample);
-    }
+  function currentStage() {
+    return stage;
   }
-  vi.spyOn(options.store, 'readStream').mockImplementation(readHistory);
-  const confirm = activity.confirmDecisionAccess;
+  const histories = memoryHistoryTiming(options.store, currentStage);
+  memoryConfirmationTiming(currentStage, slowDatabase);
   let now = performance.now();
   function clock() {
     return now;
@@ -125,19 +69,8 @@ export function initialMemoryTiming(options: MemoryOptions, slowDatabase: boolea
       windows.observe(args[1], measuredStart, performance.now());
     }
   }
-  async function confirmation(...args: Parameters<typeof confirm>) {
-    const started = performance.now();
-    try {
-      return await confirm(...args);
-    } finally {
-      const durationMs = Math.round(performance.now() - started);
-      const result = { stage, step: 'confirmation', slowDatabase, durationMs };
-      process.stdout.write(`Initial Memory timing: ${JSON.stringify(result)}\n`);
-    }
-  }
   vi.spyOn(options.db, 'query').mockImplementation(database);
   vi.spyOn(options.store, 'head').mockImplementation(position);
-  vi.spyOn(activity, 'confirmDecisionAccess').mockImplementation(confirmation);
   async function measure<Value>(nextStage: Stage, work: () => Promise<Value>) {
     stage = nextStage;
     windows = accessWindows();
