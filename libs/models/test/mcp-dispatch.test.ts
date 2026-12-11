@@ -17,7 +17,7 @@ import { startDecision } from '../src/decision.ts';
 import { envelope } from '../src/actor.ts';
 import { recordAdapterObservation, recordToolObservation, toolObservation } from '../src/tool-dispatch.ts';
 import { gatewayDelivery } from '../src/gateway-delivery.ts';
-import type { AppendCommand, StoredEvent } from '@opencrane/event-store';
+import { createEventStore, type AppendCommand, type StoredEvent } from '@opencrane/event-store';
 import { setTimeout as pause } from 'node:timers/promises';
 import { z } from 'zod';
 import { expect, it, onTestFinished, vi } from 'vitest';
@@ -2332,6 +2332,10 @@ async function refusesReloadDuringFinalRead() {
   try {
     const { headers, watch } = await reviewedReloadFixture(setup);
     const approvalId = await approvalForReviewedTool(setup, headers, true);
+    // Give the concurrent publisher its own reader while the watch's read stays open.
+    const publisherStore = await createEventStore(setup.nats.connection);
+    const publisherNats = { ...setup.nats, store: publisherStore };
+    const publisher = { ...setup, nats: publisherNats };
     const readStream = setup.nats.store.readStream.bind(setup.nats.store);
     const append = setup.nats.store.append.bind(setup.nats.store);
     let captureSaved = false;
@@ -2345,7 +2349,7 @@ async function refusesReloadDuringFinalRead() {
     async function* reloadDuringRead(...parameters: Parameters<typeof readStream>) {
       if (parameters[0] === 'mcp-fixture' && captureSaved && !changed) {
         changed = true;
-        await publishRestoration(setup, 'reload-final-read');
+        await publishRestoration(publisher, 'reload-final-read');
       }
       yield* readStream(...parameters);
     }
