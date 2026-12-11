@@ -2,96 +2,83 @@
 
 Journey on a fresh dev stack: NOT RUN
 
-## Why the journey could not run
+## Live work still needed
 
-The original shell has `OPENCRANE_FLEET_TASK` set. The production update entrypoint
-calls `requirePilotOperator`, which refuses every fleet marker, including an empty
-one, before it reads the installation. This task requires keeping that marker and
-honouring any development-stack guard. The marker was not removed or changed.
-
-Calling the production `upgradePackage` entrypoint with `DEV_STACK_ID=1` confirmed
-its refusal: "Fleet tasks cannot update or roll back a pilot." This ran before any
-installation read or change. The raw output is in `journey-guard.log`. This confirms
-the guard, not a successful package journey.
-
-The required package install and update from the previous release could not be
-qualified in this shell. No secondary slot was claimed or started. No teardown was
-needed. The live pilot in slot 2 and the owner stack were not accessed.
+This task is a fleet task. `requirePilotOperator` refuses a fleet marker, including
+an empty marker, before reading an installation. This repair round did not run a
+live update, claim a stack or remove that marker. No pilot files, owner services or
+Tailscale settings were accessed. The orchestrator will arrange an operator run on
+slot 1 after this round. That run remains a landing requirement.
 
 | Required live condition | Verdict |
 | --- | --- |
-| Fresh secondary stack | NOT RUN |
-| Install the previous release as a package | NOT RUN |
-| Guarded update with no hand changes | NOT RUN |
-| Models container stays Ready | NOT RUN |
-| `/chat` returns HTTP 200 | NOT RUN |
-| Browser journey at 1280 px and 390 px | NOT RUN |
-| Browser screenshots | NOT RUN |
+| Fresh secondary stack and previous-release installation | NOT RUN |
+| Guarded update without hand changes | NOT RUN |
+| Models container remains Ready and `/chat` returns HTTP 200 | NOT RUN |
+| Browser journey and screenshots at 1280 px and 390 px | NOT RUN |
 | Installed-scanner expiry refusal on a running package | NOT RUN |
 
-There are no browser screenshots because no browser journey ran. No provider calls
-were made, so the cost was zero euro cents.
+No browser ran and no provider request was made. Cost: zero euro cents. No teardown
+was needed because no stack was claimed. The original guard check is recorded in
+`journey-guard.log`; it proves refusal, not a successful update.
 
-## Steps and source checks
+## What the source checks prove
 
-1. Read issue #1294 and the operator's read-only `events.jsonl`. The updater reused
-   the old runtime Secret. Fresh preparation had added the Memory address there.
-2. Commit the failing regression tests first. The old code omitted model defaults
-   and accepted an expired installed scanner even though rollback would reject it.
-3. Use `modelRuntimeSettings` for both preparation and updates. Both Helm update
-   steps pass the complete result into the models container. Keep the runtime Secret
-   reference and completed bootstrap Job unchanged.
-4. Remove the installed-scanner expiry exception. Refuse before backup and again
-   before Helm if the previous approval has less than an hour left. Keep its normal
-   hash, release and expiry checks. Refresh must happen first; an older layout that
-   cannot refresh needs an operator recovery plan.
-5. Render a synthetic future setting through real Helm. Check that every setting
-   reaches the models container and the bootstrap Job remains unchanged.
-6. Temporarily omit `MEMORY_MCP_UPSTREAM`. All three model-mode tests fail on that
-   exact setting. Restore the code. Temporarily bypass the installed-scanner check.
-   The expiry-refusal test fails. Restore the code before the passing runs.
+The failing-test commit for this repair round is `549838a87`. Tests reproduced the
+missing server settings, publication before refusal and misleading scanner-refresh
+instruction before their fixes were applied. The earlier failing-test commit was
+`66d75bbcc`.
 
-Preflight refusal is the smaller safe repair. Approval when installed does not make
-an expired virus list safe for later uploads. The update now explains why rollback
-would be unavailable before it starts. It still cannot promise rollback if an
-operation outlasts the reserved hour; an unconfirmed rollback keeps the backup and
-maintenance lock for recovery.
+| Finding | Repair and evidence |
+| --- | --- |
+| Live proof | NOT RUN. Reserved for the operator run described above. |
+| Missing generated settings | Both update steps supply `runtimeSettings`. One chart helper gives the generated defaults to every server, model, worker and backup container that reads the runtime Secret. Tests compare full environments with actual public preparation output in all three model modes, resolving Secret references. They keep the old Secret's keys fixed so new defaults cannot leak into that fixture. The completed bootstrap Job stays unchanged. |
+| Refusal happens too late | The public `upgradePackage` entrypoint checks the saved release's scanner approval before publication or host preflight. Its fixture records zero publication calls, zero host checks, zero cluster mutations and no backup or Helm update on refusal. Checks before backup and before Helm remain. |
+| Misleading recovery instruction | The message explains that the saved approval has expired or has less than an hour left. Scanner-only refresh changes the serving Deployment and ConfigMap, not the saved Helm revision. The next step is an operator recovery plan from a verified backup into a fresh installation. A fixture with a fresh serving scanner and an expired saved approval still refuses. This is source evidence, not a live recovery qualification. |
+| Expired-target tests | The installed approval remains valid while only the target expires, either before backup or during the build. Tests assert the actual exception separately from structured logs. Removing the target check in memory makes both tests fail because the update succeeds. The margin case also asserts that no backup ran. |
+| Helper style | Helm rendering and release changes have separate named functions. Buffer conversions name the bytes first. The fixture explains why explicit values override the unchanged Secret. The expected Secret reference has a name. |
+
+The server's new scanner digest is the expected update-only environment difference;
+the comparison checks its exact approved value. Every other compared value must match
+fresh preparation. A future `NEXT_REQUIRED_SERVER_SETTING` added only to preparation
+in memory makes all three environment tests fail on that missing setting.
+
+The pilot guard moved unchanged to `journey-guard.ts`, beside the other fleet checks.
+Tests still refuse empty and populated markers for update and rollback before cluster
+access. This also keeps the already-large package command file from growing.
 
 ## Checks
 
+Both final runs checked the product code in `6bd11666bc5c8202dc006056bac7a05166701bb6`.
+The first took 176 seconds and the second took 163 seconds. The receipt commit
+changes no product code.
+
 | Check | Verdict | Evidence |
 | --- | --- | --- |
-| Focused package and existing chart tests | PASS | 350 tests |
-| Final changed tests, first run | PASS | 66 tests |
-| Final changed tests, second run | PASS | 66 tests |
-| Public scanner refusal, after the logging cleanup | PASS | Two tests, twice |
-| Deliberate missing-Memory change | PASS | All three mode tests rejected it |
-| Deliberate scanner-check bypass | PASS | The expiry test rejected it |
+| Final changed tests, first run | PASS | 114 Node tests; `round1-verified-tests-1.log` |
+| Final changed tests, second run | PASS | 114 Node tests; `round1-verified-tests-2.log` |
+| Scanner refresh regression suite | PASS | 59 Vitest tests |
+| Early rollback-check removal in memory | PASS | The public test rejected publication before refusal |
+| Target-check removal in memory | PASS | Both expired-target tests rejected the omission |
+| Future server setting in memory | PASS | All three modes detected the missing setting |
+| Preload complexity | PASS | Every function is within 15; the old Helm helper scored 24 |
+| Changed-function supplemental style | PASS | No new or increased finding against the reviewed source |
+| Existing supplemental style debt | PARTIAL | Twelve findings in unchanged functions or file limits remain outside this repair |
 | Full repository typecheck | PASS | Workspaces, package and development stack |
-| Event catalogue | PASS | 179 event types agree |
-| knip | PASS | No unused code finding; two existing configuration hints |
-| Changelog and README checks | PASS | Branch note and current package guides |
-| Supplemental ESLint | PASS | No errors or warnings on changed code |
-| Markdown checks | PASS | All configured Markdown files |
-| Public privacy and secret scan | PASS | No finding |
+| Event catalogue | PASS | All 179 event types agree |
+| knip | PASS | Two existing configuration hints; no unused-code finding |
+| Changelog, README and Markdown checks | PASS | Current guides and branch release note |
+| Changed-file ESLint | PASS | The normal configuration skips infrastructure; the supplemental result is above |
+| Public privacy and secret scan | PASS | No finding in tracked text or the branch commit range |
 | Web tests and build | NOT RUN | No web code changed |
+| Live operator journey | NOT RUN | Requires the operator run on slot 1 |
 
-All tests, typechecks and lint commands ran under `nice -n 10`. No full root test
-suite or local fleet batch ran. The first failing-test commit is `66d75bbcc`.
-The operator log and all task logs were treated as read-only evidence or saved
-outside the repository; no private pilot file was read.
+The normal ESLint configuration excludes infrastructure. The supplemental check uses
+the installed rules with the repository's complexity, size and parameter limits.
+It reports the existing findings separately instead of calling the whole files clean.
+No lint limit or repository configuration was raised or disabled.
 
-The normal ESLint configuration excludes infrastructure. A temporary configuration
-outside the repository applies the installed recommended JavaScript and TypeScript
-rules, plus the existing size, complexity and parameter limits, to the changed code.
-It reports no errors or warnings. No repository lint configuration or limit changed.
-The chart regression has its own small test file rather than adding to the already
-large chart test file. CI runs that file in its existing Node test job.
-
-The runtime change adds and removes 54 lines in total, plus three lines in the CI
-workflow. Tests, fixtures and documentation are excluded from that count. The
-changed functions remain under 80 counted lines and five parameters. No dependency
-was added. Both package guides and their detailed guides describe the current rules.
-
-Raw command logs stay outside the repository. The public receipt contains no
-credentials or private directory names. No independent review was run or claimed.
+All tests, typechecks and lint commands use `nice -n 10`. No full root test suite or
+local fleet batch ran. No dependency was added. Both package guides describe the
+current settings and recovery rules. Raw logs stay outside the repository; only safe
+summaries and filenames appear here.
