@@ -1,14 +1,16 @@
 {
-  "sourceCommit": "a23892bf7cc716bdc7106946bcd74774864c0fcc",
-  "environment": "fresh slot-1 packaged installs",
+  "sourceCommit": "8e1afc451f7fdc2af580a8561fab81aacab574d5",
+  "environment": "approved source commit; packaged journey did not start",
   "freshInstallOne": "NOT RUN",
   "fullTeardownBetweenInstalls": "NOT RUN",
   "secondInstallSignIn390": "NOT RUN",
   "invitation401AndReturnLink1280": "NOT RUN",
   "invitation401AndReturnLink390": "NOT RUN",
-  "reason": "Run 1 had no approval for the receipt branch. Run 2 used code under test main at a23892bf7cc716bdc7106946bcd74774864c0fcc, but package preparation could not start because minio was not installed in that checkout. The local main branch belongs to the live pilot worktree, and slot 1 was shared with an active task. No guard was bypassed.",
-  "slotOne": "Released after removing the partial package namespace.",
+  "reason": "The application image approval failed its packaged-file allowlist test because memory-tool-model.ts was not listed. No application approval artifact was produced. The checked-out branch also differs from the main branch that owns the scanner approval.",
+  "slotOne": "Free; no package namespace was created",
   "modelSpendCents": 0,
-  "productCommit": "a23892bf7cc716bdc7106946bcd74774864c0fcc",
-  "packagePreparation": "NOT RUN to completion"
+  "productCommit": "8e1afc451f7fdc2af580a8561fab81aacab574d5",
+  "applicationApproval": "FAIL",
+  "scannerApproval": "PASS",
+  "packagePreparation": "NOT RUN"
 }
