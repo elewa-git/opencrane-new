@@ -18,7 +18,7 @@ import { checkComputerPullCoverage, computerPullArguments, computerPullNodes,
   computerPullProcessTimeout } from './computer-image-pull.ts';
 import { checkPublicSettings, type PublicPackageValues } from '../package/public-settings.mjs';
 import { checkNatsInputs } from '../package/check-nats-inputs.ts';
-import { requireFleetStandInProvider } from './journey-guard.ts';
+import { requireFleetStandInProvider, requirePilotOperator } from './journey-guard.ts';
 
 import { checkModelSecrets, type PackageModels } from '../package/model-settings.ts';
 
@@ -609,12 +609,6 @@ async function createUpgradeSecret(owner: PackageOwner, secret: unknown) {
   }
 }
 
-function requirePilotOperator() {
-  if (process.env['OPENCRANE_FLEET_TASK'] !== undefined) {
-    throw new Error('Fleet tasks cannot update or roll back a pilot');
-  }
-}
-
 export async function upgradePackage() {
   requirePilotOperator();
   const { publishApprovedApplication } = await import('../package/publish-approved-images.mjs');
@@ -627,6 +621,10 @@ export async function upgradePackage() {
   const revision = await command('git', ['rev-parse', 'HEAD']);
   const { requireUpdateSource } = await import('./pilot-update.ts');
   await requireUpdateSource(revision);
+  const previous = await deployedRevision(owner);
+  const { checkRollbackScanner } = await import('./pilot-update-scanner.ts');
+  // Refuse an unusable rollback before publishing images or changing the installation.
+  await checkRollbackScanner(owner, previous);
   const approvals = resolve(directory, 'release-approvals', revision);
   const approval = await publishApprovedApplication(approvals);
   if (approval.image === serverImage) {
@@ -635,7 +633,6 @@ export async function upgradePackage() {
   await recordHostPreflight(owner, approval.image);
   await checkLiveExposure(owner);
   const scanner = await prepareUpgradeScanner(owner, scannerSecret, approvals);
-  const previous = await deployedRevision(owner);
   await applyPilotUpdate(owner, previous, [`images.server=${approval.image}`,
     `images.web=${approval.image}`, `images.scanner=${scanner.image}`,
     `scanner.approvedSha=${scanner.approvedSha}`, `secrets.scanner=${scanner.name}`,

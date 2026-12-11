@@ -7,6 +7,8 @@ import { parseAllDocuments, stringify } from 'yaml';
 import { updateScannerFixture } from './update-scanner-fixture.mjs';
 
 const calls = [];
+const effects = [];
+globalThis.packageUpdateEffects = effects;
 const condition = process.env.UPDATE_FIXTURE_CONDITION;
 const slot = process.env.DEV_STACK_ID;
 const directory = process.env.UPDATE_FIXTURE_DIRECTORY;
@@ -14,7 +16,10 @@ const oldImage = `registry.invalid/package@sha256:${'a'.repeat(64)}`;
 const newImage = `registry.invalid/package@sha256:${'b'.repeat(64)}`;
 const reviewText = readFileSync('infra/package/reviewed-images.json', 'utf8');
 const review = JSON.parse(reviewText);
-const expiredInstalled = condition.startsWith('expired-') && condition !== 'expired-after-upgrade';
+const advancesClockDuringUpdate = condition === 'expired-after-upgrade' ||
+  condition === 'expired-target-after-build';
+const expiredInstalled = condition.startsWith('expired-') && !advancesClockDuringUpdate &&
+  condition !== 'expired-target-stale';
 function installedScannerAge() {
   if (expiredInstalled) {
     return 90_000_000;
@@ -28,7 +33,16 @@ const installedAge = installedScannerAge();
 const invalidUpdateEvidence = condition === 'expired-malformed-database';
 const installedScanner = await updateScannerFixture(directory, oldImage, installedAge,
   invalidUpdateEvidence);
-const targetAge = condition === 'expired-target-stale' ? 90_000_000 : 0;
+function targetScannerAge() {
+  if (condition === 'expired-target-stale') {
+    return 90_000_000;
+  }
+  if (condition === 'expired-target-after-build') {
+    return 83_000_000;
+  }
+  return 0;
+}
+const targetAge = targetScannerAge();
 const targetScanner = await updateScannerFixture(directory, newImage, targetAge);
 if (condition === 'expired-malformed-release') {
   const release = JSON.parse(installedScanner.files['release.json']);
@@ -48,15 +62,38 @@ const secretReferences = {};
 for (const role of review.requiredSecrets) {
   secretReferences[role] = `fixture-${role.toLowerCase()}`;
 }
+const providerMode = condition === 'provider' || condition === 'qualification';
+const modelMode = providerMode ? 'provider' : 'stub';
 const previousValues = {
   chartVersion: review.chartVersion,
   exposure: { public: { enabled: true, host: 'fixture.invalid', tlsSecret: 'public-tls' } },
   images: { ...review.images, server: oldImage, web: oldImage, scanner: oldImage, computer: oldImage },
   scanner: { approvedSha: installedScanner.approvedSha },
   secrets: { ...secretReferences, scanner: 'scanner-original' },
-  models: { mode: 'stub' },
+  models: { mode: modelMode, qualification: condition === 'qualification' },
 };
+const originalRuntimeData = {};
+const suppliedRuntime = process.env.UPDATE_FIXTURE_RUNTIME;
+const runtime = suppliedRuntime ? JSON.parse(suppliedRuntime) : {
+  OIDC_COOKIE_SECRET: 'synthetic-cookie-value',
+};
+for (const [name, value] of Object.entries(runtime)) {
+  const bytes = Buffer.from(value);
+  originalRuntimeData[name] = bytes.toString('base64');
+}
+if (previousValues.models.mode === 'stub') {
+  const upstreamBytes = Buffer.from('127.0.0.1:43003');
+  originalRuntimeData.MODEL_UPSTREAM = upstreamBytes.toString('base64');
+}
+
 let values = structuredClone(previousValues);
+const servingScanner = { image: oldImage, approvedSha: installedScanner.approvedSha };
+if (condition === 'expired-refreshed-scanner') {
+  // Model a refresh of the Deployment and ConfigMap; keep Helm and its Secret unchanged.
+  servingScanner.image = newImage;
+  servingScanner.approvedSha = targetScanner.approvedSha;
+}
+let rendered = '';
 if (condition === 'recovery') {
   values.pilotRestore = { enabled: true };
 }
@@ -122,6 +159,9 @@ let desiredComputerMode = initialMode;
 const fixtureTime = Date.now();
 
 function expiredClock() {
+  if (condition === 'expired-target-after-build') {
+    return fixtureTime + 7_200_000;
+  }
   return fixtureTime + 90_000_000;
 }
 
@@ -135,8 +175,21 @@ function resumeComputers() {
   }
 }
 
+function modelData() {
+  // Match Kubernetes: explicit environment values override defaults from the unchanged Secret.
+  const data = { ...originalRuntimeData };
+  for (const [key, value] of Object.entries(values.runtimeSettings ?? {})) {
+    const bytes = Buffer.from(value);
+    data[key] = bytes.toString('base64');
+  }
+  return data;
+}
+
 function snapshot() {
-  const result = { calls, gateway, revision,
+  const result = { calls, effects, gateway, revision, rendered, values, servingScanner,
+    savedScanner: previousValues.scanner,
+    refusal: globalThis.packageUpdateFailure,
+    runtimeData: modelData(), originalRuntimeData,
     computerImage: computer.spec.podTemplate.spec.containers[0].image,
     computerMode: computer.spec.operatingMode, volumes,
     computerPod: computer.spec.podTemplate.spec,
@@ -176,28 +229,19 @@ function unsplitScannerChart(output) {
   return changed.join('\n---\n');
 }
 
-function helm(args) {
-  if (args[0] === 'template') {
-    const options = { encoding: 'utf8' };
-    const output = childProcess.execFileSync('helm', args, options);
-    if (condition === 'expired-old-layout') {
-      return output.replace('SCANNER_APPROVED_MANIFEST_FILE', 'OLD_SCANNER_APPROVAL');
-    }
-    if (condition === 'expired-unsplit-layout') {
-      return unsplitScannerChart(output);
-    }
-    return output;
+function renderTemplate(args) {
+  const options = { encoding: 'utf8' };
+  const output = childProcess.execFileSync('helm', args, options);
+  if (condition === 'expired-old-layout') {
+    return output.replace('SCANNER_APPROVED_MANIFEST_FILE', 'OLD_SCANNER_APPROVAL');
   }
-  if (args[0] === 'history') {
-    const history = [{ revision: Number(revision), status: 'deployed' }];
-    return JSON.stringify(history);
+  if (condition === 'expired-unsplit-layout') {
+    return unsplitScannerChart(output);
   }
-  if (args[0] === 'get') {
-    return JSON.stringify(args.includes('--revision') ? previousValues : values);
-  }
-  if (args[0] !== 'upgrade' && args[0] !== 'rollback') {
-    return '';
-  }
+  return output;
+}
+
+function checkReleaseChange(args) {
   if (args[0] === 'upgrade' && condition === 'pull-failed') {
     const error = new Error('Fixture image pull failed');
     error.stderr = 'Error: UPGRADE FAILED: failed pre-upgrade: resource ' +
@@ -209,6 +253,20 @@ function helm(args) {
     rollbackFailed = true;
     throw new Error('Fixture connection interrupted before rollback');
   }
+}
+
+function applyRuntimeSettings(args) {
+  values.images.computer = newImage;
+  for (const argument of args) {
+    if (argument.startsWith('runtimeSettings=')) {
+      values.runtimeSettings = JSON.parse(argument.slice('runtimeSettings='.length));
+    }
+  }
+  installedPod = targetPod;
+}
+
+function changeRelease(args) {
+  checkReleaseChange(args);
   if (condition === 'expired-after-upgrade' && args[0] === 'upgrade') {
     Date.now = expiredClock;
   }
@@ -218,9 +276,12 @@ function helm(args) {
     values = structuredClone(previousValues);
     installedPod = oldReleasePod;
   } else {
-    values.images.computer = newImage;
-    installedPod = targetPod;
+    applyRuntimeSettings(args);
   }
+  const renderOptions = { encoding: 'utf8', input: JSON.stringify(values) };
+  const renderArgs = ['template', 'chart-test', 'infra/package/chart', '--values', '-',
+    '--namespace', 'cluster-test', '--is-upgrade'];
+  rendered = childProcess.execFileSync('helm', renderArgs, renderOptions);
   if (args.includes('pilotUpdatePaused=false')) {
     if (condition !== 'worker-does-not-resume') {
       resumeComputers();
@@ -232,11 +293,33 @@ function helm(args) {
   return '';
 }
 
+function helm(args) {
+  if (args[0] === 'template') {
+    return renderTemplate(args);
+  }
+  if (args[0] === 'history') {
+    const history = [{ revision: Number(revision), status: 'deployed' }];
+    return JSON.stringify(history);
+  }
+  if (args[0] === 'get') {
+    return JSON.stringify(args.includes('--revision') ? previousValues : values);
+  }
+  if (args[0] === 'upgrade' || args[0] === 'rollback') {
+    return changeRelease(args);
+  }
+  return '';
+}
+
 function secret(args) {
+  if (condition === 'expired-valid-target' && args.includes(targetSecret) &&
+      args.includes('--ignore-not-found')) {
+    return '';
+  }
   const evidence = args.includes(targetSecret) ? targetScanner : installedScanner;
   const data = {};
   for (const name of ['signatures.json', 'release.json', 'server.key', 'server.crt', 'trust.json']) {
-    data[name] = Buffer.from(evidence.files[name] ?? '{}').toString('base64');
+    const bytes = Buffer.from(evidence.files[name] ?? '{}');
+    data[name] = bytes.toString('base64');
   }
   const metadata = { uid: owner.releaseSecretUid,
     labels: { 'opencrane.dev/install-id': owner.installId } };
@@ -368,14 +451,27 @@ function kubectlRead(args) {
   return workloadRead(args);
 }
 
-function workloadRead(args) {
-  if (args.includes('pod') && args.includes('computer-two')) {
-    const second = computers[1];
-    if (args.includes('jsonpath={.status.containerStatuses[0].imageID}')) {
-      return second.spec.podTemplate.spec.containers[0].image;
+function computerRead(args, current) {
+  if (!args.includes('pod') || !args.includes(current.metadata.name)) {
+    return undefined;
+  }
+  if (args.includes('jsonpath={.status.containerStatuses[0].imageID}')) {
+    if (condition === 'running-image' && current === computer) {
+      return oldImage;
     }
-    if (second.spec.operatingMode !== 'Suspended') {
-      return 'pod/computer-two';
+    return current.spec.podTemplate.spec.containers[0].image;
+  }
+  if (current.spec.operatingMode !== 'Suspended') {
+    return `pod/${current.metadata.name}`;
+  }
+  return undefined;
+}
+
+function workloadRead(args) {
+  for (const current of computers) {
+    const output = computerRead(args, current);
+    if (output !== undefined) {
+      return output;
     }
   }
   if (args.includes('jobs')) {
@@ -384,17 +480,6 @@ function workloadRead(args) {
   if (args.includes('job') && args.includes('bootstrap')) {
     const result = { status: { conditions: [{ type: 'Complete', status: 'True' }] } };
     return JSON.stringify(result);
-  }
-  if (args.includes('pod') && args.includes('computer-one')) {
-    if (args.includes('jsonpath={.status.containerStatuses[0].imageID}')) {
-      if (condition === 'running-image') {
-        return oldImage;
-      }
-      return computer.spec.podTemplate.spec.containers[0].image;
-    }
-    if (computer.spec.operatingMode !== 'Suspended') {
-      return 'pod/computer-one';
-    }
   }
   if (args.includes('pod') && args.includes(lockPod) && args.includes('get')) {
     return `pod/${lockPod}`;
@@ -435,7 +520,7 @@ function kubectl(args) {
   return kubectlRead(args);
 }
 
-function checkWorkloadOutcome(args) {
+function checkComputerReadiness(args) {
   if (condition === 'worker-does-not-resume' && args.includes('sandbox/computer-one') &&
       args.includes('--for=condition=Ready') && computer.spec.operatingMode === 'Suspended') {
     throw new Error('Fixture computer did not resume');
@@ -445,13 +530,17 @@ function checkWorkloadOutcome(args) {
     failed = true;
     throw new Error('Fixture computer did not become ready');
   }
-  if (condition === 'warm-up-catch-up' &&
-      args.includes('infra/package/scheduled-backup-checkpoints.ts')) {
-    throw new Error('Fixture catch-up failed');
-  }
   if (args.includes('--for=condition=Ready') && args.includes('pod/computer-one') &&
       computer.spec.operatingMode === 'Suspended') {
     throw new Error('An idle computer has no running Pod');
+  }
+}
+
+function checkWorkloadOutcome(args) {
+  checkComputerReadiness(args);
+  if (condition === 'warm-up-catch-up' &&
+      args.includes('infra/package/scheduled-backup-checkpoints.ts')) {
+    throw new Error('Fixture catch-up failed');
   }
   if (args.includes('rollout') && process.env.UPDATE_FIXTURE_FAILURE === '1' && !failed) {
     failed = true;
@@ -558,12 +647,14 @@ function load(url, context, nextLoad) {
         return ${JSON.stringify(newImage)};
       }
       export function publishApprovedApplication() {
-        if (process.env.UPDATE_FIXTURE_CONDITION === 'expired-application') {
+        globalThis.packageUpdateEffects.push('application publication');
+        if (process.env.UPDATE_FIXTURE_CONDITION === 'unapproved-application') {
           throw new Error('CI approval refused');
         }
         return { image: ${JSON.stringify(newImage)}, runId: 'fixture' };
       }
       export function publishApprovedScanner() {
+        globalThis.packageUpdateEffects.push('scanner publication');
         return { image: ${JSON.stringify(newImage)}, approvedSha: '${targetScanner.approvedSha}',
           destination: ${JSON.stringify(directory)} };
       }`);
@@ -571,6 +662,7 @@ function load(url, context, nextLoad) {
   if (url.endsWith('/infra/dev-stack/package-hosts.ts')) {
     return replacementModule(`
       export async function checkPackageHosts() {
+        globalThis.packageUpdateEffects.push('host preflight');
         return {};
       }
       export function publicHostRefusal() {
@@ -654,6 +746,7 @@ writeFileSync(`${directory}/stack-owner`, `worktree=${owner.worktree}\n`);
 writeFileSync(`${directory}/package-owner.json`, JSON.stringify(owner));
 writeFileSync(`${directory}/signatures.json`, targetScanner.files['signatures.json']);
 writeFileSync(`${directory}/release.json`, targetScanner.files['release.json']);
+globalThis.snapshotPackageUpdate = snapshot;
 globalThis.packageUpdateOwner = owner;
 globalThis.packageUpdateSettings = targetSettings;
 globalThis.replaceUpdateIdentity = replaceUpdateIdentity;

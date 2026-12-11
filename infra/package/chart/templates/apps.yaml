@@ -133,6 +133,7 @@ spec:
           image: {{ required "server pin" .Values.images.server | quote }}
           command: [node, --experimental-strip-types, apps/server/src/main.ts]
           env:
+            {{- include "opencrane.runtimeEnvironment" .Values.runtimeSettings | nindent 12 }}
             {{- if .Release.IsUpgrade }}
             - name: SCANNER_MANIFEST_DIGEST
               value: {{ printf "sha256:%s" .Values.scanner.approvedSha | quote }}
@@ -216,6 +217,7 @@ spec:
           envFrom:
             - secretRef: { name: {{ .Values.secrets.runtime | quote }} }
           env:
+            {{- include "opencrane.runtimeEnvironment" .Values.runtimeSettings | nindent 12 }}
             - name: MEMORY_MCP_GENERATION
               valueFrom:
                 fieldRef: { fieldPath: metadata.uid }

@@ -43,3 +43,9 @@ export function requireFleetStandInProvider(real: boolean) {
     throw new Error(fleetProviderRefusal);
   }
 }
+
+export function requirePilotOperator() {
+  if (process.env['OPENCRANE_FLEET_TASK'] !== undefined) {
+    throw new Error('Fleet tasks cannot update or roll back a pilot');
+  }
+}

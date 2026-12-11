@@ -16,6 +16,21 @@ export class ComputerImagePullRefused extends Error {
   }
 }
 
+export type PackageUpdateReason = 'scanner-approval';
+
+export class PackageUpdateRefused extends Error {
+  readonly reason: PackageUpdateReason = 'scanner-approval';
+
+  constructor(cause: unknown) {
+    const message = "Cannot start the update: rollback needs the installed release's saved " +
+      'scanner approval to stay valid for another hour. That saved approval is expired or ' +
+      'has less than an hour left. A scanner-only refresh does not renew it. Ask an operator ' +
+      'to plan recovery from a verified backup into a fresh installation before updating.';
+    const errorOptions = { cause };
+    super(message, errorOptions);
+  }
+}
+
 export type PackageWarmUpStep = 'catch-up' | 'backup' | 'sign-in' | 'computer image';
 
 export class PackageWarmUpRefused extends Error {
@@ -82,7 +97,8 @@ export function packageCommandMessage(error: unknown): string {
   if (hostRefusal) {
     return hostRefusal;
   }
-  if (error instanceof ComputerImagePullRefused || error instanceof PackageWarmUpRefused) {
+  if (error instanceof ComputerImagePullRefused || error instanceof PackageWarmUpRefused ||
+      error instanceof PackageUpdateRefused) {
     return error.message;
   }
   if (error instanceof ScannerRefreshRefusal) {

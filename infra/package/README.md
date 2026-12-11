@@ -15,7 +15,7 @@ in the recorded Kubernetes cluster.
 
 ```mermaid
 flowchart LR
-  stack["infra/dev-stack<br/>slot ownership and host timer"] --> package["infra/package<br/>Helm install, update and rollback"]
+  stack["infra/dev-stack<br/>slot ownership and host timer"] --> package["infra/package<br/>Helm install, runtime defaults, update and rollback"]
   ci["GitHub packaging job<br/>approved images"] --> package
   package -->|installs apps and workers with bounded database pools| apps["Apps and assistant computers<br/>sign-in, chat, web requests and spending"]
   tailnet["Pilot users<br/>Tailscale Serve"] -->|through the loopback forwarder| apps
@@ -87,10 +87,12 @@ Not built yet:
    personas, surviving facts and files. Missing keys or current deletion evidence
    keep the site closed. Workers and effects remain stopped.
 10. **An operator updates a pilot.** A verified backup comes first. Approved images
-   replace the apps and computers while storage and sign-in stay in place.
-   Every computer must become ready. A failed health check restores the previous
-   release while its scanner approval remains valid. Interrupted rollback can resume.
-   Fleet tasks cannot update or roll back the pilot.
+   replace apps and computers with the same generated runtime defaults as fresh installs.
+   Storage and sign-in stay in place. Updates check the saved release's scanner approval before publishing or changing anything.
+   It needs an hour left. Scanner-only refresh does not renew it; expiry needs operator
+   recovery from a verified backup into a fresh installation. Failed health checks restore
+   the previous release while its scanner approval is valid. Every computer must become ready.
+   Rollback can resume; fleet maintenance is refused.
 11. **A developer checks or removes an install.** Fresh checks verify chat, spending
    and unauthenticated refusal; cleanup checks ownership before removing a package.
    Provider journeys name failed steps and expected conditions, and refuse unreadable
@@ -98,13 +100,11 @@ Not built yet:
 
 ## How to run or test it
 
-The [test commands](README.robot.md) cover chart settings and rendered Kubernetes files.
-They use Helm, tar and the original chart in Git history.
+The [test commands](README.robot.md) check chart settings with Helm, tar and Git history.
 
 For a running install, follow the [operator commands](README.robot.md) to claim a
 spare stack, prepare private values, start Helm, forward the website and clean up.
-That guide also explains image approval, production sign-in checks and the one-time
-owner claim. Preparation reports a safe reason code for a missing values filename or
+That guide explains image approval, production sign-in checks and the one-time owner claim. Preparation reports a safe reason code for a missing values filename or
 conflicting filename arguments. Public-address mode currently creates no public listener.
 Sign-in checks save a safe failure code and step, and a screenshot with form values hidden.
 

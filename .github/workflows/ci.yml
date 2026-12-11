@@ -193,7 +193,8 @@ jobs:
           infra/package/nats-placement-collect.test.ts
           infra/package/chart-render.test.mjs infra/package/file-services.test.mjs
           infra/package/provider-secrets.test.mjs
-          infra/package/model-settings.test.ts infra/package/runtime-context.test.mjs
+          infra/package/model-settings.test.ts infra/package/model-settings-chart.test.mjs
+          infra/package/runtime-context.test.mjs
           infra/package/web-page.test.mjs infra/package/web-proxy.test.mjs
           infra/package/prepare-nats-routes.test.mjs infra/package/cnpg-install.test.mjs
           infra/dev-stack/cnpg-backup.test.ts

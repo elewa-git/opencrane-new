@@ -512,8 +512,13 @@ This command requires the server's approval-file mount and the scanner's split
 Secret sources. For an older pilot, the operator first runs the guarded
 [package update](#update-the-running-pilot), which installs that layout and a fresh
 scanner, then installs the refresh timer. Scanner-only refresh refuses the old
-layout. The update can replace an expired installed scanner when expiry is its
-only failed approval check; every other update check still applies.
+layout. The update requires the installed scanner approval to have at least an hour
+left so it can roll back safely. It refuses an expired approval before starting.
+Scanner-only refresh can replace an expired scanner when the installed layout
+already supports refresh. It changes the running scanner and its ConfigMap, not the
+approval saved in the Helm revision. Once that saved approval expires, package updates
+still refuse and need an operator recovery plan from a verified backup into a fresh
+installation.
 
 The operator installs the user systemd timer on the host from the worktree that
 owns the running package. `DEV_STACK_ID` is the installed secondary slot. The
@@ -1348,27 +1353,44 @@ update directory and checks the copied bytes again. An old installation whose
 backup cannot verify is refused. It needs a separate recovery plan or a fresh
 install; this command does not bypass the backup check.
 
+Fresh preparation and in-place updates use `modelRuntimeSettings` from
+`model-settings.ts` for generated runtime defaults, including `MEMORY_MCP_UPSTREAM`.
+Preparation writes them into the runtime Secret. Updates pass the complete result
+through `runtimeSettings` into every server, model, worker and backup container that
+reads that Secret. These values override old defaults without changing credentials
+or the completed bootstrap Job. A saved Helm revision retains its earlier environment.
+The regression tests compare each container's full environment with actual public
+preparation output in all three model modes. They also render a future setting and
+check that bootstrap is unchanged.
+
 Both CI image approvals must cover the exact checkout and still have their
 artifacts. Tracked changes and any untracked chart file refuse the update. The
 computer builder uses that clean commit, checks its image identity and runtime
 licences, and checks that its non-root user can read the source. Its checked
 archive is published by digest. The build has a 30-minute limit. Cancellation
 stops its child process group, then forces it to stop after a five-second grace
-period if needed. A current installed scanner approval must remain valid
-for another hour so there is time to return to it. An already expired installed
-approval is allowed only when every other check passes and the target has a fresh,
-valid scanner approval and the layout needed for refresh. The command checks all
-installed hashes, dates and release bindings before allowing this exception. It
-checks the target again after the computer build and before Helm changes.
-Rollback still refuses an expired scanner. If the update fails and the old scanner
-has expired, the saved backup and maintenance lock remain for operator recovery.
+period if needed. The installed release's saved scanner approval must remain valid for another
+hour so there is time to return to it. An expired or nearly expired approval refuses
+before image publication, host preflight writes, scanner Secret creation and backup.
+The message explains that scanner-only refresh does not renew this saved approval.
+It asks an operator to plan recovery from a verified backup into a fresh installation
+before updating. Refreshing the scanner alone cannot make a retry succeed.
+The command checks hashes, dates and release bindings for both scanners. It repeats
+these checks after the computer build and before Helm changes.
+This refusal keeps the scanner's normal expiry checks in place. Having been approved
+when installed does not make an old virus list safe for new uploads.
+Rollback still refuses an expired scanner. If an update outlasts the reserved hour
+and rollback cannot complete, the saved backup and maintenance lock remain for
+operator recovery.
 
 For an older pilot, the operator first updates it from its owning checkout with
 the merged server and chart. This installs the approval-file mount, split scanner
 Secret sources and a fresh scanner. The operator then checks the package and
 installs the refresh timer. Scanner-only refresh cannot migrate the older layout.
-An expired scanner may fail `package-check` before this update, so that check is
-made after the update. A verified backup is still required before Helm changes.
+A saved approval that has expired cannot support rollback, even after the running
+scanner has been refreshed. The operator needs a recovery plan from a verified backup
+into a fresh installation. This command does not renew a saved Helm revision or bypass
+its approval checks. A verified backup is still required before Helm changes.
 
 Save the live slot separately from `DEV_STACK_ID` before any recovery drill:
 

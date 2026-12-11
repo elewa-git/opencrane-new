@@ -13,6 +13,8 @@ import ts from 'typescript';
 import { parseAllDocuments } from 'yaml';
 import { checkPublicSettings } from './public-settings.mjs';
 import { readBootstrapToken } from '../../apps/server/src/bootstrap-token.ts';
+import { renderedResources, chartResources } from './chart-render-fixture.mjs';
+import { updateFixture } from '../dev-stack/test/package-update-fixture.ts';
 import { applicationApprovalFixture } from './application-approval-fixture.mjs';
 import { scannerApprovalFixture } from '../clamav/approval-fixture.mjs';
 import { setTimeout as delay } from 'node:timers/promises';
@@ -1256,3 +1258,127 @@ function replacesDatabaseClientsWithoutOverlappingPods() {
 
 test('replaces database clients without overlapping Pods',
   replacesDatabaseClientsWithoutOverlappingPods);
+
+function containerEnvironment(container, secrets) {
+  const environment = {};
+  for (const source of container.envFrom ?? []) {
+    Object.assign(environment, secrets.get(source.secretRef.name));
+  }
+  const names = new Set();
+  for (const setting of container.env ?? []) {
+    assert.equal(names.has(setting.name), false, `Do not repeat ${setting.name}`);
+    names.add(setting.name);
+    const reference = setting.valueFrom?.secretKeyRef;
+    if (reference) {
+      const data = secrets.get(reference.name);
+      const description = `Resolve ${reference.name}.${reference.key}`;
+      assert.ok(data && Object.hasOwn(data, reference.key), description);
+      environment[setting.name] = data[reference.key];
+    } else {
+      environment[setting.name] = setting.value ?? setting.valueFrom;
+    }
+  }
+  return environment;
+}
+
+function resourceContainers(resource) {
+  const pod = resource.spec?.jobTemplate?.spec?.template ?? resource.spec?.template;
+  if (!pod) {
+    return [];
+  }
+  return [...pod.spec.initContainers ?? [], ...pod.spec.containers];
+}
+
+function comparePreparedContainers(prepared, result) {
+  const freshValues = structuredClone(result.values);
+  delete freshValues.runtimeSettings;
+  delete freshValues.models.runtimeSettings;
+  const fresh = renderedResources(freshValues);
+  const updated = chartResources(result.rendered);
+  const freshSecrets = new Map();
+  for (const [name, data] of prepared.secrets) {
+    const decoded = {};
+    for (const [key, bytes] of Object.entries(data)) {
+      decoded[key] = bytes.toString('utf8');
+    }
+    freshSecrets.set(name, decoded);
+  }
+  for (const [role, name] of Object.entries(freshValues.secrets)) {
+    const preparedName = role === 'runtimeFiles' ? 'runtime-files' : role;
+    freshSecrets.set(name, freshSecrets.get(preparedName));
+  }
+  const installedSecrets = new Map(freshSecrets);
+  const installedRuntime = {};
+  for (const [name, encoded] of Object.entries(result.originalRuntimeData)) {
+    const bytes = Buffer.from(encoded, 'base64');
+    installedRuntime[name] = bytes.toString('utf8');
+  }
+  installedSecrets.set(freshValues.secrets.runtime, installedRuntime);
+  let compared = 0;
+  for (const [name, resource] of fresh) {
+    assert.ok(updated.has(name), name);
+    const containers = resourceContainers(resource);
+    const replacements = resourceContainers(updated.get(name));
+    assert.equal(replacements.length, containers.length, name);
+    if (name === 'Job/bootstrap') {
+      assert.deepEqual(updated.get(name), resource, 'Keep the completed bootstrap Job unchanged');
+      continue;
+    }
+    for (let index = 0; index < containers.length; index++) {
+      const expected = containerEnvironment(containers[index], freshSecrets);
+      const actual = containerEnvironment(replacements[index], installedSecrets);
+      if (name === 'Deployment/server' && containers[index].name === 'server') {
+        // Select the new scanner approval when updating the server.
+        expected.SCANNER_MANIFEST_DIGEST = `sha256:${freshValues.scanner.approvedSha}`;
+      }
+      assert.deepEqual(actual, expected, `${name}/${containers[index].name}`);
+      compared += 1;
+    }
+  }
+  assert.ok(compared > 30, 'Compare every rendered service, worker and backup container');
+}
+
+function previousRuntimeFixture(prepared) {
+  // Keep the installed keys fixed so new preparation defaults cannot enter the old Secret.
+  const names = [
+    'NODE_ENV', 'OIDC_EXPECTED_ORG_ID', 'OIDC_COOKIE_SECURE', 'OIDC_REDIRECT_URI',
+    'BOOTSTRAP_TOKEN_FILE', 'NATS_URL', 'NATS_CA_FILE', 'NATS_CERT_FILE', 'NATS_KEY_FILE',
+    'NATS_NKEY_SEED_FILE', 'NATS_INBOX_PREFIX', 'NATS_REPLICAS', 'COMMAND_NATS_URL',
+    'COMMAND_NATS_CA_FILE', 'COMMAND_NATS_CERT_FILE', 'COMMAND_NATS_KEY_FILE',
+    'COMMAND_NATS_NKEY_SEED_FILE', 'COMMAND_NATS_INBOX_PREFIX', 'COMMAND_NATS_REPLICAS',
+    'DATABASE_URL', 'PROJECTION_DATABASE_URL', 'HANDLER_DATABASE_URL', 'SILO_ID',
+    'OPENFGA_API_URL', 'OPENFGA_STORE_ID', 'OPENFGA_MODEL_ID', 'OWNER_BOOTSTRAP_READY',
+    'TOKEN_SIGNING_KEY_FILE', 'TOKEN_ISSUER', 'OPENCRANE_FLEET_TASK', 'MINIO_URL',
+    'MINIO_CREDENTIALS_FILE', 'SCANNER_URL', 'SCANNER_CA_FILE',
+  ];
+  const generated = prepared.settings.get('package-runtime');
+  const runtime = {};
+  for (const name of names) {
+    if (Object.hasOwn(generated, name)) {
+      runtime[name] = generated[name];
+    }
+  }
+  return runtime;
+}
+
+for (const models of [
+  { mode: 'stub' }, { mode: 'provider' }, { mode: 'provider', qualification: true },
+]) {
+  async function matchesActualPreparationAfterUpdate() {
+    const publicValues = { models, exposure: { ...values.exposure, public: {
+      enabled: true, host: 'fixture.invalid', tlsSecret: 'public-tls',
+    } } };
+    const prepared = await preparedSecretsFixture(true, false, false, publicValues);
+    const runtime = previousRuntimeFixture(prepared);
+    let condition = models.mode;
+    if (models.qualification) {
+      condition = 'qualification';
+    }
+    const fixtureOptions = { runtime };
+    const result = await updateFixture(false, condition, fixtureOptions);
+    assert.equal(result.output, '');
+    comparePreparedContainers(prepared, result);
+  }
+  test(`every updated container matches actual public preparation: ${JSON.stringify(models)}`,
+    matchesActualPreparationAfterUpdate);
+}

@@ -1,90 +1,8 @@
 import assert from 'node:assert/strict';
-import { execFile } from 'node:child_process';
-import { mkdtemp, readFile, rm } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
 import { test } from 'node:test';
-import { promisify } from 'node:util';
+import { modelRuntimeSettings, type PackageModels } from '../package/model-settings.ts';
+import { updateFixture, type PodVolumes } from './test/package-update-fixture.ts';
 
-const execute = promisify(execFile);
-
-type PodVolumes = {
-  volumes: object[];
-  containers: Array<{ volumeMounts: object[] }>;
-};
-
-type FixtureOptions = { slot?: string; entry?: boolean; fleet?: string };
-
-async function updateFixture(fail: boolean, condition = '', options: FixtureOptions = {}) {
-  const directory = await mkdtemp(join(tmpdir(), 'pilot-update-'));
-  try {
-    const source = `
-      import { applyPilotUpdate, upgradePackage, rollbackPackage, verifyPackageOwner } from
-        './infra/dev-stack/packaged.ts';
-      const condition = process.env.UPDATE_FIXTURE_CONDITION;
-      try {
-        if (condition === 'ownership-without-warm-up') {
-          await verifyPackageOwner();
-        } else if (process.env.UPDATE_FIXTURE_ENTRY === '1') {
-          await upgradePackage();
-        } else {
-          await applyPilotUpdate(globalThis.packageUpdateOwner, '2', globalThis.packageUpdateSettings,
-            '${'a'.repeat(40)}');
-        }
-      } catch (error) {
-        console.log(error.message);
-        if (condition === 'rollback-error' && error instanceof AggregateError &&
-            error.errors.includes(error.cause)) {
-          console.log('Rollback cause retained');
-        }
-      }
-      const manual = condition?.startsWith('wrong-') || [
-        'manual-rollback', 'rollback-error', 'rollback-recovery', 'added-home-manual',
-        'fleet-rollback', 'foreign-lock',
-      ].includes(condition);
-      if (manual) {
-        try {
-          globalThis.replaceUpdateIdentity(condition);
-          globalThis.prepareRollback();
-          if (condition === 'fleet-rollback') {
-            process.env.OPENCRANE_FLEET_TASK = process.env.UPDATE_FIXTURE_FLEET;
-          }
-          await rollbackPackage('2');
-        } catch (error) {
-          console.log(error.message);
-        }
-      }`;
-    const args = ['--experimental-strip-types', '--import',
-      './infra/dev-stack/test/package-update-preload.mjs', '--input-type=module', '-e', source];
-    const env: NodeJS.ProcessEnv = { ...process.env, DEV_STACK_ID: options.slot ?? '1',
-      UPDATE_FIXTURE_ENTRY: options.entry ? '1' : '0', UPDATE_FIXTURE_FLEET: options.fleet,
-      UPDATE_FIXTURE_DIRECTORY: directory,
-      UPDATE_FIXTURE_FAILURE: fail ? '1' : '0', UPDATE_FIXTURE_CONDITION: condition };
-    delete env['OPENCRANE_FLEET_TASK'];
-    if (options.fleet !== undefined && condition !== 'fleet-rollback') {
-      env['OPENCRANE_FLEET_TASK'] = options.fleet;
-    }
-    const output = await execute(process.execPath, args, { env, timeout: 30_000 });
-    const text = await readFile(join(directory, 'result.json'), 'utf8');
-    const result = JSON.parse(text) as {
-      gateway: string;
-      revision: string;
-      computerImage: string;
-      computerMode: string;
-      computerPod: PodVolumes;
-      computerPods: PodVolumes[];
-      expectedPod: PodVolumes;
-      originalPod: PodVolumes;
-      volumeClaimTemplates: object[];
-      calls: string[][];
-      locked: boolean;
-      volumes: Array<{ metadata: { name: string; uid: string } }>;
-    };
-    return { ...result, output: output.stdout };
-  } finally {
-    await rm(directory, { recursive: true, force: true });
-  }
-}
 
 async function restoresGatewayAfterUpgrade() {
   const result = await updateFixture(false);
@@ -142,13 +60,12 @@ async function refusesManualBackup() {
   assert.equal(result.calls.some(isUpgrade), false);
 }
 
-async function acceptsExpiredInstalledScanner() {
+async function refusesExpiredInstalledScanner() {
   const result = await updateFixture(false, 'expired-valid-target');
-  assert.equal(result.output, '');
-  assert.equal(result.revision, '3');
-  const backup = result.calls.findIndex(isBackupVerification);
-  const upgrade = result.calls.findIndex(isUpgrade);
-  assert.ok(backup >= 0 && backup < upgrade, 'Verify backup before replacing an expired scanner');
+  assert.match(result.output, /Cannot start the update.*rollback.*scanner approval/iu);
+  assert.equal(result.revision, '2');
+  assert.equal(result.calls.some(isUpgrade), false);
+  assert.equal(result.calls.some(isBackupVerification), false);
 }
 
 async function refusesUntrackedChart() {
@@ -222,8 +139,8 @@ test('an in-place update repairs the gateway that Helm resets', restoresGatewayA
 test('a failed update restores the recorded revision and its gateway', restoresGatewayAfterRollback);
 test('the update verifies its backup before changing the release', backsUpBeforeChangingRelease);
 test('a manual backup blocks the update before Helm changes', refusesManualBackup);
-test('only installed scanner expiry allows an update with a fresh scanner and layout',
-  acceptsExpiredInstalledScanner);
+test('an expired installed scanner refuses the update before backup or Helm changes',
+  refusesExpiredInstalledScanner);
 test('an untracked chart object blocks the update', refusesUntrackedChart);
 test('a different checkout cannot use the earlier source approval', refusesChangedSource);
 test('manual rollback refuses another installation even when the revision number matches',
@@ -337,7 +254,7 @@ test('automatic rollback preserves a home created after restart', rollsBackWithN
 test('manual rollback preserves a home created after the update', manuallyRollsBackWithNewHome);
 
 const guardCases = [
-  { condition: 'scanner-margin', message: /Scanner release refused/u },
+  { condition: 'scanner-margin', message: /Cannot start the update.*rollback.*scanner approval/iu },
   { condition: 'computer-source', message: /computer source revision differs/u },
   { condition: 'tracked-chart', message: /Package command failed/u },
   { condition: 'backup-image', message: /backup used different package images/u },
@@ -352,6 +269,9 @@ for (const guard of guardCases) {
     const result = await updateFixture(false, guard.condition);
     assert.match(result.output, guard.message);
     assert.equal(result.revision, '2');
+    if (guard.condition === 'scanner-margin') {
+      assert.equal(result.calls.some(isBackupVerification), false);
+    }
   }
   test(`the update independently refuses ${guard.condition}`, refusesUnsafeUpdate);
 }
@@ -370,12 +290,10 @@ const expiredScannerRefusals = [
   { condition: 'expired-malformed-release', message: /Scanner release refused/u },
   { condition: 'expired-malformed-manifest', message: /Scanner release refused/u },
   { condition: 'expired-malformed-database', message: /Scanner release refused/u },
-  { condition: 'expired-target-stale', message: /Scanner release refused/u },
-  { condition: 'expired-target-missing', message: /scanner/i },
+    { condition: 'expired-target-missing', message: /scanner/i },
   { condition: 'expired-backup', message: /backup/u },
   { condition: 'expired-old-layout', message: /scanner refresh settings/u },
   { condition: 'expired-unsplit-layout', message: /scanner refresh settings/u },
-  { condition: 'expired-target-after-build', message: /Scanner release refused/u },
 ];
 for (const guard of expiredScannerRefusals) {
   async function refusesMoreThanExpiry() {
@@ -387,19 +305,19 @@ for (const guard of expiredScannerRefusals) {
   test(`an expired scanner does not bypass ${guard.condition}`, refusesMoreThanExpiry);
 }
 
-for (const condition of ['expired-wrong-context', 'expired-wrong-slot', 'expired-application']) {
+for (const condition of ['expired-wrong-context', 'expired-wrong-slot', 'unapproved-application']) {
   async function refusesUnapprovedPilotTarget() {
     const options = { entry: true };
     const result = await updateFixture(false, condition, options);
     let expected = 'Package ownership differs from the recorded namespace\n';
-    if (condition === 'expired-application') {
+    if (condition === 'unapproved-application') {
       expected = 'CI approval refused\n';
     }
     assert.equal(result.output, expected);
     assert.equal(result.calls.some(isUpgrade), false);
     assert.equal(result.revision, '2');
   }
-  test(`installed expiry does not bypass ${condition}`, refusesUnapprovedPilotTarget);
+  test(`the public update independently refuses ${condition}`, refusesUnapprovedPilotTarget);
 }
 
 async function expiredScannerCannotBypassFleetGuard() {
@@ -526,3 +444,92 @@ async function updatesComputerCreatedDuringBuild() {
 
 test('a computer created during the image build receives the new volumes too',
   updatesComputerCreatedDuringBuild);
+
+
+const modelModes: PackageModels[] = [
+  { mode: 'stub' },
+  { mode: 'provider' },
+  { mode: 'provider', qualification: true },
+];
+for (const models of modelModes) {
+  async function carriesEveryModelSetting() {
+    let condition: string = models.mode;
+    if (models.qualification) {
+      condition = 'qualification';
+    }
+    const result = await updateFixture(false, condition);
+    assert.equal(result.output, '');
+    const expected = modelRuntimeSettings(models);
+    for (const [name, value] of Object.entries(expected)) {
+      const bytes = Buffer.from(value);
+      const encoded = bytes.toString('base64');
+      assert.equal(result.runtimeData[name], encoded, `Carry the fresh install setting ${name}`);
+    }
+    const originalCookie = result.originalRuntimeData['OIDC_COOKIE_SECRET'];
+    assert.equal(result.runtimeData['OIDC_COOKIE_SECRET'], originalCookie);
+    assert.equal(result.originalRuntimeData['MEMORY_MCP_UPSTREAM'], undefined);
+    const upgrades = result.calls.filter(isUpgrade);
+    for (const args of upgrades) {
+      function selectsRuntime(argument: string) {
+        return argument.startsWith('runtimeSettings=');
+      }
+      assert.ok(args.some(selectsRuntime), 'Both Helm steps must supply the shared runtime settings');
+    }
+  }
+  const qualification = Boolean(models.qualification);
+  const name = `the ${models.mode} update carries every fresh model setting (${qualification})`;
+  test(name, carriesEveryModelSetting);
+}
+
+async function keepsOriginalSettingsForRollback() {
+  const result = await updateFixture(true);
+  assert.match(result.output, /revision 2 was restored/u);
+  assert.deepEqual(result.runtimeData, result.originalRuntimeData);
+}
+test('rollback keeps the previous runtime Secret unchanged', keepsOriginalSettingsForRollback);
+
+for (const condition of ['expired-target-stale', 'expired-target-after-build']) {
+  async function refusesOnlyExpiredTarget() {
+    const result = await updateFixture(false, condition);
+    assert.equal(result.refusal?.message, 'Scanner release refused');
+    assert.equal(result.output, 'Scanner release refused\n');
+    assert.equal(result.calls.some(isUpgrade), false);
+    assert.equal(result.revision, '2');
+    const backedUp = result.calls.some(isBackupVerification);
+    assert.equal(backedUp, condition === 'expired-target-after-build');
+  }
+  test(`a valid installed approval cannot hide ${condition}`, refusesOnlyExpiredTarget);
+}
+
+async function refusesBeforeAnyPublicationOrMutation() {
+  const options = { entry: true };
+  const result = await updateFixture(false, 'expired-valid-target', options);
+  assert.match(result.refusal?.publicMessage ?? '', /Cannot start the update/u);
+  assert.deepEqual(result.effects, [], 'Refuse before image publication or host preflight');
+  function changesCluster(args: string[]) {
+    const mutations = ['create', 'patch', 'apply', 'scale', 'run', 'delete'];
+    function changesResource(argument: string) {
+      return mutations.includes(argument);
+    }
+    return args[0] === 'kubectl' && args.some(changesResource);
+  }
+  assert.equal(result.calls.some(changesCluster), false);
+  assert.equal(result.calls.some(isBackupVerification), false);
+  assert.equal(result.calls.some(isUpgrade), false);
+}
+test('the public update refuses impossible rollback before publication or any cluster change',
+  refusesBeforeAnyPublicationOrMutation);
+
+async function explainsSavedApprovalAndRecovery() {
+  const result = await updateFixture(false, 'expired-refreshed-scanner');
+  assert.notEqual(result.servingScanner.approvedSha, result.savedScanner.approvedSha);
+  const message = result.refusal?.publicMessage ?? '';
+  assert.match(message, /saved.*approval.*expired/iu);
+  assert.match(message, /scanner-only refresh does not renew/iu);
+  assert.match(message, /operator.*verified backup.*fresh installation/iu);
+  assert.doesNotMatch(result.output, /Refresh the installed scanner before updating/u);
+  assert.equal(result.calls.some(isBackupVerification), false);
+  assert.equal(result.calls.some(isUpgrade), false);
+}
+test('a refreshed scanner does not renew the saved approval and the refusal names recovery',
+  explainsSavedApprovalAndRecovery);
