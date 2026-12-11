@@ -84,6 +84,7 @@ decline with a reason. These commands save events without granting tool access.
    A tool that needs approval saves a readable review and can use only its own approval, once.
    Changed access or a blocked tool prevents a new send.
    A successful check of the same tool catalogue keeps the current access decision valid.
+   Renewal reads new saved events after its first read, so old checks do not slow each renewal.
    Shared side chats cannot use a tool server or prepare personal Memory.
 5. **A person chooses a personal account.** Browser consent checks their signed-in session,
    provider state and signed account identity before saving a personal OAuth account.

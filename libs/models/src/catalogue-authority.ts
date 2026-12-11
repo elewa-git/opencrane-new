@@ -3,7 +3,7 @@ import { readStreamSummary, type EventStore, type StoredEvent,
 import { applyToolPolicy, emptyToolPolicy, isToolPolicyAvailable } from '@opencrane/projections';
 import type { ToolPolicy } from '@opencrane/protocol';
 
-type PolicySummary = { policy: ToolPolicy };
+type PolicySummary = { policy: ToolPolicy; registration?: StoredEvent };
 
 function emptyPolicy(): PolicySummary {
   return { policy: emptyToolPolicy() };
@@ -11,11 +11,38 @@ function emptyPolicy(): PolicySummary {
 
 function addPolicy(summary: PolicySummary, row: StoredEvent) {
   summary.policy = applyToolPolicy(summary.policy, row.event, row.sequence);
+  if (row.event.type === 'mcp.server_registered') {
+    summary.registration = row;
+  }
 }
 
 const catalogueAuthoritySummary: SummaryKind<PolicySummary> = {
   name: 'catalogue-authority', keep: 64, empty: emptyPolicy, add: addPolicy,
 };
+
+function currentPolicy(summary: PolicySummary) {
+  const policy = structuredClone(summary.policy);
+  return { ...policy, published: isToolPolicyAvailable(policy) };
+}
+
+export function readCataloguePolicy(store: EventStore, silo: string, serverId: string,
+  deadline: number) {
+  // Read every new event before returning, including failures followed by successful checks.
+  return readStreamSummary(store, silo, `mcp-${serverId}`, catalogueAuthoritySummary,
+    deadline, currentPolicy);
+}
+
+function savedCatalogueState(summary: PolicySummary) {
+  const policy = currentPolicy(summary);
+  const registration = structuredClone(summary.registration);
+  return { policy, registration };
+}
+
+export function readCatalogueState(store: EventStore, silo: string, serverId: string,
+  deadline: number) {
+  return readStreamSummary(store, silo, `mcp-${serverId}`, catalogueAuthoritySummary,
+    deadline, savedCatalogueState);
+}
 
 export type CatalogueAuthorityPosition = {
   silo: string;

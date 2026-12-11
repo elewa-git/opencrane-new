@@ -61,6 +61,12 @@ the installation system principal. Older Recall-only events remain replayable.
 Installation upgrades untouched Recall-only defaults once. It can resume after
 interruption and keeps later Block and unpublish choices. The catalogue watcher
 renews its five-minute checks from the bundled definitions without a network request.
+`readToolPolicy` shares the bounded policy summary used by `confirmCatalogueRenewal`.
+It folds saved history once per retained stream, then reads only events after the
+saved position. Every event still passes the tool-policy projection checks. Callers
+receive a separate copy, with availability checked against the current time.
+The watcher reuses this checked history when saving a failed check. Its two-second
+recovery limit remains unchanged.
 
 ## Original Ask call status
 

@@ -3,7 +3,7 @@ import { isMemoryPolicyInstallation, memoryPolicyLocator, personalMemoryCatalogu
 import { recordIdSchema } from '@opencrane/events';
 import type { EventStore } from '@opencrane/event-store';
 import type { Query } from '@opencrane/projections';
-import { history, mcpCatalogueWatch, toolPolicyFromRows } from '@opencrane/models';
+import { mcpCatalogueWatch, readCatalogueState } from '@opencrane/models';
 import { z } from 'zod';
 import { discoverInventory } from './inventory.ts';
 import { remoteRequest, type RemoteNetwork } from './remote.ts';
@@ -101,11 +101,9 @@ export function remoteCatalogueWatch(db: Query, store: EventStore, silo: string,
 
 async function captureRemoteCatalogue(store: EventStore, silo: string, network: RemoteNetwork,
   serverId: string, signal: AbortSignal) {
-  const rows = await history(store, `mcp-${serverId}`, silo, performance.now() + 30_000);
-  function registered(row: typeof rows[number]) {
-    return row.event.type === 'mcp.server_registered';
-  }
-  const saved = rows.findLast(registered);
+  const deadline = performance.now() + 30_000;
+  const state = await readCatalogueState(store, silo, serverId, deadline);
+  const saved = state.registration;
   const source = registration.parse(saved?.event.data);
   // Renew the bundled Memory definitions locally because its locator is not a remote server.
   // Check its installation record first so an unrelated registration cannot use this path.
@@ -117,7 +115,7 @@ async function captureRemoteCatalogue(store: EventStore, silo: string, network: 
     signal.throwIfAborted();
     return personalMemoryCatalogue();
   }
-  const policy = toolPolicyFromRows(rows);
+  const policy = state.policy;
   const accountMode = policy.accountMode;
   if (source.serverId !== serverId || !policy.connectionId ||
       (accountMode !== 'none' && accountMode !== 'personal')) {

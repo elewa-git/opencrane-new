@@ -3,16 +3,13 @@ import { expect, it, onTestFinished, vi } from 'vitest';
 import { TimeoutError, natsFixture } from '@opencrane/event-store/testing';
 import { installWorker } from '../src/integrations/install-worker.ts';
 
-async function logsSafeReconciliationCause() {
+async function logsSafeReconciliationCause(error: unknown, causes: string[]) {
   const nats = await natsFixture();
   onTestFinished(nats.close);
   const app = Fastify();
   const warning = vi.spyOn(app.log, 'error');
   const reader = vi.spyOn(nats.store, 'readStream');
-  const cause = new TimeoutError();
-  const error = new Error('Discovery append unavailable', { cause });
-  Object.assign(error, { token: 'PRIVATE_TOKEN', arguments: { text: 'PRIVATE_FACT' } });
-  async function* failRead(): AsyncGenerator<never> {
+  function failRead(): never {
     throw error;
   }
   reader.mockImplementation(failRead);
@@ -22,8 +19,7 @@ async function logsSafeReconciliationCause() {
   await app.ready();
   try {
     await vi.advanceTimersByTimeAsync(1000);
-    const details = { event: 'mcp.install_reconciliation_failed',
-      causes: ['discovery_append_unavailable', 'event_store_unavailable'] };
+    const details = { event: 'mcp.install_reconciliation_failed', causes };
     expect(warning).toHaveBeenCalledExactlyOnceWith(details,
       'MCP install reconciliation unavailable');
   } finally {
@@ -32,4 +28,15 @@ async function logsSafeReconciliationCause() {
     vi.restoreAllMocks();
   }
 }
-it('logs fixed reconciliation causes without private exception fields', logsSafeReconciliationCause);
+const cause = new TimeoutError();
+const appendFailure = new Error('Discovery append unavailable', { cause });
+Object.assign(appendFailure, { token: 'PRIVATE_TOKEN', arguments: { text: 'PRIVATE_FACT' } });
+const privateFailure = new Error('PRIVATE_FACT and PRIVATE_TOKEN');
+privateFailure.cause = privateFailure;
+const failures: [unknown, string[]][] = [
+  [appendFailure, ['discovery_append_unavailable', 'event_store_unavailable']],
+  [privateFailure, ['unclassified']],
+  [{ token: 'PRIVATE_TOKEN' }, ['unclassified']],
+];
+it.each(failures)('logs fixed reconciliation causes without private fields: %#',
+  logsSafeReconciliationCause);

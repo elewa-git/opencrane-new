@@ -229,8 +229,9 @@ export function mcpCatalogueWatch(store: EventStore, silo: string, options: Opti
     const data = { serverId, outcome: 'failed', checkedAt: new Date().toISOString(),
       reason: 'catalogue_watch_unavailable' };
     const event = envelope(silo, `mcp-${serverId}`, 'mcp.catalogue_checked', data);
+    // Use the policy already checked above; this new event id cannot be a replay.
     const command = { event, expectedSequence: policy.sequence, deadline,
-      ...(signal ? { signal } : {}) };
+      historyChecked: true as const, ...(signal ? { signal } : {}) };
     const result = await store.append(command);
     if (result.status !== 'appended') throw new Error('Catalogue failure append unconfirmed');
   }

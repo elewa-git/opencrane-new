@@ -1,7 +1,7 @@
 import { expect, it, onTestFinished } from 'vitest';
 import { countReads, natsFixture } from '@opencrane/event-store/testing';
 import { personalMemoryCatalogue } from '@opencrane/events/memory-recall';
-import { envelope } from '../src/actor.ts';
+import { envelope, history } from '../src/actor.ts';
 import { installMemoryPolicy } from '../src/memory-policy.ts';
 import { mcpCatalogueWatch } from '../src/mcp-catalogue-watch.ts';
 import { readToolPolicy, toolPolicyFromRows } from '../src/tool-policy.ts';
@@ -13,6 +13,15 @@ async function renewsLargeExpiredHistory() {
   const checkedAt = new Date(Date.now() - 600_000).toISOString();
   const expiresAt = new Date(Date.now() - 300_000).toISOString();
   await installMemoryPolicy(nats.store, 'test');
+  const rows = await history(nats.store, 'mcp-memory', 'test');
+  const read = nats.store.readStream.bind(nats.store);
+  async function* collectRows(...parameters: Parameters<typeof read>) {
+    for await (const row of read(...parameters)) {
+      rows.push(row);
+      yield row;
+    }
+  }
+  nats.store.readStream = collectRows;
   const events = [];
   for (let index = 0; index < 3000; index++) {
     const check = { serverId: 'memory', outcome: 'unchanged',
@@ -23,8 +32,8 @@ async function renewsLargeExpiredHistory() {
   // Build the saved policy once, as installation does before starting the watcher.
   const before = await readToolPolicy(nats.store, 'test', 'memory');
   const reads = countReads(nats.store);
-  async function capture() {
-    return personalMemoryCatalogue();
+  function capture() {
+    return Promise.resolve(personalMemoryCatalogue());
   }
   async function requireLeader() {}
   const options = { serverIds: ['memory'], capture, requireLeader, timeoutMs: 1000 };
@@ -42,7 +51,6 @@ async function renewsLargeExpiredHistory() {
     readRows += call.rows;
   }
   expect(readRows).toBe(2);
-  const rows = await Array.fromAsync(nats.store.readStream('mcp-memory'));
   expect(after).toEqual(toolPolicyFromRows(rows));
   expect(rows.at(-2)?.event.data).toMatchObject({ outcome: 'failed' });
   expect(rows.at(-1)?.event.data).toMatchObject({ outcome: 'unchanged' });

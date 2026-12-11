@@ -124,6 +124,8 @@ save command, database lock and append. `lock_wait` records the wait for the dat
 lock. The database-lock total includes the work done while holding it; the other stage
 totals show that work separately. A failed operation
 keeps its original error and logs only the fixed refusal reason.
+`MCP context unavailable` is recorded as `mcp_context_unavailable`, including when
+wrapped by the generic Memory refusal. The log contains no exception text.
 
 Renewal is settled at its final access check's read. Correct or Forget saved after that
 read is ordered after renewal and enforced at the next confirmation. Renewal releases

@@ -3,12 +3,16 @@ import { discoverInventory } from './inventory.ts';
 import { randomBytes } from 'node:crypto';
 import { z } from 'zod';
 import type { FastifyInstance } from 'fastify';
-import type { EventStore, StoredEvent } from '@opencrane/event-store';
+import { isEventStoreUnavailable, type EventStore, type StoredEvent }
+  from '@opencrane/event-store';
 import { envelope, history, losslessJson } from '@opencrane/models';
 import { remoteRequest, type RemoteNetwork } from './remote.ts';
 
 const input = z.object({ method: z.enum(['server/discover', 'tools/list']), cursor: z.string().min(1).max(4096).optional() }).strict().refine(c => c.method === 'tools/list' || c.cursor === undefined);
 const reasons = new Set(['unsafe_address', 'invalid_endpoint', 'connection_required', 'redirect_refused', 'protocol_refused', 'request_limit', 'response_limit', 'network_refused', 'duplicate_tools', 'inventory_limit', 'pagination_limit']);
+
+const registrationFields = { serverId: z.string(), kind: z.string() };
+const registrationData = z.object(registrationFields);
 
 /** The in-process install identity is an expiring, server-scoped bearer held only by this worker. */
 export function installWorker(app: FastifyInstance, store: EventStore, silo: string, network: RemoteNetwork = {}) {
@@ -71,26 +75,51 @@ export function installWorker(app: FastifyInstance, store: EventStore, silo: str
       if (result.status !== 'appended' && result.status !== 'conflict') throw new Error('Discovery append unavailable', { cause: error });
     } finally { clearTimeout(timer); controller.abort(); leases.delete(authorization); }
   }
-  function start() {
-    let active: Promise<void> | undefined;
-    let stopped = false;
-    // Reconcile only unfinished registrations. Rebuilding projections never runs this worker.
-    const run = async () => {
-      for await (const row of store.readStream('mcp-*')) {
-        if (stopped) return;
-        if (row.event.silo === silo && row.event.type === 'mcp.server_registered') {
-          const data = z.object({ serverId: z.string(), kind: z.string() }).parse(row.event.data);
-          if (data.kind === 'remote' || data.kind === 'hosted') await discover(data.serverId);
+  const start = startReconciliation.bind(undefined, app, store, silo, discover);
+  return { discover, start };
+}
+
+function startReconciliation(app: FastifyInstance, store: EventStore, silo: string,
+  discover: (serverId: string) => Promise<void>) {
+  let active: Promise<void> | undefined;
+  let stopped = false;
+  // Reconcile only unfinished registrations. Rebuilding projections never runs this worker.
+  async function run() {
+    for await (const row of store.readStream('mcp-*')) {
+      if (stopped) {
+        return;
+      }
+      if (row.event.silo === silo && row.event.type === 'mcp.server_registered') {
+        const data = registrationData.parse(row.event.data);
+        if (data.kind === 'remote' || data.kind === 'hosted') {
+          await discover(data.serverId);
         }
       }
-    };
-    const timer = setInterval(() => {
-      if (!active) active = run().catch(() => { app.log.error('MCP install reconciliation unavailable'); }).finally(() => { active = undefined; });
-    }, 1000);
-    timer.unref();
-    app.addHook('onClose', async () => { stopped = true; clearInterval(timer); await active; });
+    }
   }
-  return { discover, start };
+  function logFailure(error: unknown) {
+    const causes = reconciliationCauses(error);
+    const details = { event: 'mcp.install_reconciliation_failed', causes };
+    app.log.error(details, 'MCP install reconciliation unavailable');
+  }
+  function finished() {
+    active = undefined;
+  }
+  function tick() {
+    if (!active) {
+      const running = run();
+      const logged = running.catch(logFailure);
+      active = logged.finally(finished);
+    }
+  }
+  const timer = setInterval(tick, 1000);
+  timer.unref();
+  async function close() {
+    stopped = true;
+    clearInterval(timer);
+    await active;
+  }
+  app.addHook('onClose', close);
 }
 
 async function reviewHostedRegistration(store: EventStore, silo: string, serverId: string,
@@ -109,4 +138,36 @@ async function reviewHostedRegistration(store: EventStore, silo: string, serverI
   if (result.status !== 'appended' && result.status !== 'conflict') {
     throw new Error('Discovery append unavailable');
   }
+}
+
+function reconciliationCauses(error: unknown): string[] {
+  const causes: string[] = [];
+  const seen = new Set<Error>();
+  let current = error;
+  // Keep causal order using fixed labels. Exception messages and fields may contain credentials.
+  while (current instanceof Error && !seen.has(current) && causes.length < 8) {
+    seen.add(current);
+    causes.push(reconciliationCause(current));
+    current = current.cause;
+  }
+  if (causes.length === 0) {
+    causes.push('unclassified');
+  }
+  return causes;
+}
+
+function reconciliationCause(error: Error): string {
+  if (isEventStoreUnavailable(error)) {
+    return 'event_store_unavailable';
+  }
+  if (error instanceof z.ZodError) {
+    return 'invalid_registration';
+  }
+  if (error.message === 'Discovery append unavailable') {
+    return 'discovery_append_unavailable';
+  }
+  if (error.message === 'Wrong silo') {
+    return 'wrong_silo';
+  }
+  return 'unclassified';
 }
