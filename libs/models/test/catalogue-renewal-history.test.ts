@@ -3,6 +3,7 @@ import { countReads, natsFixture } from '@opencrane/event-store/testing';
 import { personalMemoryCatalogue } from '@opencrane/events/memory-recall';
 import { envelope, history } from '../src/actor.ts';
 import { installMemoryPolicy } from '../src/memory-policy.ts';
+import { mcpPolicy, parseMcpCall } from '../src/mcp.ts';
 import { mcpCatalogueWatch } from '../src/mcp-catalogue-watch.ts';
 import { readToolPolicy, toolPolicyFromRows } from '../src/tool-policy.ts';
 
@@ -54,6 +55,18 @@ async function renewsLargeExpiredHistory() {
   expect(after).toEqual(toolPolicyFromRows(rows));
   expect(rows.at(-2)?.event.data).toMatchObject({ outcome: 'failed' });
   expect(rows.at(-1)?.event.data).toMatchObject({ outcome: 'unchanged' });
+  const metadata = { 'io.modelcontextprotocol/protocolVersion': '2026-07-28',
+    'io.modelcontextprotocol/clientCapabilities': {}, threadId: 'thread', callId: 'call_recall' };
+  const request = { jsonrpc: '2.0', id: 'recall', method: 'tools/call', params: {
+    name: 'recall', arguments: {}, _meta: metadata } };
+  const call = parseMcpCall(JSON.stringify(request));
+  const headers = { 'mcp-protocol-version': '2026-07-28',
+    'mcp-method': 'tools/call', 'mcp-name': 'recall' };
+  const decisionStarted = performance.now();
+  const decision = await mcpPolicy(nats.store, 'test', 'memory', 'server', call, headers,
+    decisionStarted + 1000);
+  expect(decision.outcome).toBe('allow');
+  expect(performance.now() - decisionStarted).toBeLessThan(1000);
 }
 it('renews an expired catalogue with 3000 checks using only new events',
   renewsLargeExpiredHistory);
