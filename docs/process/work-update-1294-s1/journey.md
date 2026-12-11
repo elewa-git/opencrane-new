@@ -49,14 +49,25 @@ access. This also keeps the already-large package command file from growing.
 
 ## Checks
 
-Both final runs checked the product code in `6bd11666bc5c8202dc006056bac7a05166701bb6`.
-The first took 176 seconds and the second took 163 seconds. The receipt commit
-changes no product code.
+The first two focused runs passed 114 tests each on `6bd11666b`, in 176 and 163 seconds.
+CI then caught one fresh-chart compatibility failure: removing the worker's explicit
+`MODEL_DECISION_URL` changed the approved chart output. The existing compatibility
+test reproduced that failure locally before the repair. Its assertion was unchanged.
+
+`e76cd13e8831adc52a3e2eeb6d6d92cedaee1c1f` preserves the worker entry in its original
+place and reads its value from the generated update settings. The shared list omits
+that one name for workers so it cannot appear twice. The full environment comparison
+also rejects duplicate names. The targeted compatibility and environment checks pass.
+The final runs include the full chart compatibility suite as well as the changed tests.
+The receipt commit changes no product code.
 
 | Check | Verdict | Evidence |
 | --- | --- | --- |
-| Final changed tests, first run | PASS | 114 Node tests; `round1-verified-tests-1.log` |
-| Final changed tests, second run | PASS | 114 Node tests; `round1-verified-tests-2.log` |
+| Earlier focused runs | PASS | 114 Node tests, twice |
+| First CI run | FAIL | One fresh-chart compatibility assertion; reproduced locally and repaired |
+| Compatibility repair | PASS | Five focused chart and environment tests; original assertion retained |
+| Final expanded tests, first run | PASS | 398 Node tests; 177 seconds |
+| Final expanded tests, second run | PASS | 398 Node tests; 150 seconds |
 | Scanner refresh regression suite | PASS | 59 Vitest tests |
 | Early rollback-check removal in memory | PASS | The public test rejected publication before refusal |
 | Target-check removal in memory | PASS | Both expired-target tests rejected the omission |
