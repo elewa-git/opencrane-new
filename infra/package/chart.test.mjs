@@ -1264,7 +1264,10 @@ function containerEnvironment(container, secrets) {
   for (const source of container.envFrom ?? []) {
     Object.assign(environment, secrets.get(source.secretRef.name));
   }
+  const names = new Set();
   for (const setting of container.env ?? []) {
+    assert.equal(names.has(setting.name), false, `Do not repeat ${setting.name}`);
+    names.add(setting.name);
     const reference = setting.valueFrom?.secretKeyRef;
     if (reference) {
       const data = secrets.get(reference.name);

@@ -1,4 +1,8 @@
 {{- $root := . -}}
+{{- $runtimeSettings := default dict $root.Values.runtimeSettings -}}
+{{- /* Keep the existing worker entry in place and avoid rendering its name twice. */ -}}
+{{- $workerRuntimeSettings := omit $runtimeSettings "MODEL_DECISION_URL" -}}
+{{- $modelDecisionUrl := default "http://server:43001" $runtimeSettings.MODEL_DECISION_URL -}}
 {{- $modes := list "members" "mcp-catalogue" "computers" "conversations" "files" "budgets" "audit" "dispatcher" "routines" -}}
 {{- range $mode := $modes }}
 {{- $dispatcher := eq $mode "dispatcher" }}
@@ -79,7 +83,7 @@ spec:
           envFrom:
             - secretRef: { name: {{ $root.Values.secrets.runtime | quote }} }
           env:
-            {{- include "opencrane.runtimeEnvironment" $root | nindent 12 }}
+            {{- include "opencrane.runtimeEnvironment" $workerRuntimeSettings | nindent 12 }}
             - name: DATABASE_URL
               valueFrom:
                 secretKeyRef:
@@ -99,6 +103,7 @@ spec:
             {{- if $memoryWriter }}
             {{- include "opencrane.memoryKeyEnvironment" . | nindent 12 }}
             {{- end }}
+            - { name: MODEL_DECISION_URL, value: {{ $modelDecisionUrl | quote }} }
             {{- if $dispatcher }}
             - { name: KUBECONFIG, value: "/run/kubeconfig/config.json" }
             - name: KUBE_NAMESPACE
@@ -126,7 +131,7 @@ spec:
           envFrom:
             - secretRef: { name: {{ $root.Values.secrets.runtime | quote }} }
           env:
-            {{- include "opencrane.runtimeEnvironment" $root | nindent 12 }}
+            {{- include "opencrane.runtimeEnvironment" $runtimeSettings | nindent 12 }}
             - name: DATABASE_URL
               valueFrom:
                 secretKeyRef:
