@@ -7,6 +7,8 @@ import { parseAllDocuments, stringify } from 'yaml';
 import { updateScannerFixture } from './update-scanner-fixture.mjs';
 
 const calls = [];
+const effects = [];
+globalThis.packageUpdateEffects = effects;
 const condition = process.env.UPDATE_FIXTURE_CONDITION;
 const slot = process.env.DEV_STACK_ID;
 const directory = process.env.UPDATE_FIXTURE_DIRECTORY;
@@ -16,7 +18,8 @@ const reviewText = readFileSync('infra/package/reviewed-images.json', 'utf8');
 const review = JSON.parse(reviewText);
 const advancesClockDuringUpdate = condition === 'expired-after-upgrade' ||
   condition === 'expired-target-after-build';
-const expiredInstalled = condition.startsWith('expired-') && !advancesClockDuringUpdate;
+const expiredInstalled = condition.startsWith('expired-') && !advancesClockDuringUpdate &&
+  condition !== 'expired-target-stale';
 function installedScannerAge() {
   if (expiredInstalled) {
     return 90_000_000;
@@ -30,7 +33,16 @@ const installedAge = installedScannerAge();
 const invalidUpdateEvidence = condition === 'expired-malformed-database';
 const installedScanner = await updateScannerFixture(directory, oldImage, installedAge,
   invalidUpdateEvidence);
-const targetAge = condition === 'expired-target-stale' ? 90_000_000 : 0;
+function targetScannerAge() {
+  if (condition === 'expired-target-stale') {
+    return 90_000_000;
+  }
+  if (condition === 'expired-target-after-build') {
+    return 83_000_000;
+  }
+  return 0;
+}
+const targetAge = targetScannerAge();
 const targetScanner = await updateScannerFixture(directory, newImage, targetAge);
 if (condition === 'expired-malformed-release') {
   const release = JSON.parse(installedScanner.files['release.json']);
@@ -60,14 +72,27 @@ const previousValues = {
   secrets: { ...secretReferences, scanner: 'scanner-original' },
   models: { mode: modelMode, qualification: condition === 'qualification' },
 };
-const originalRuntimeData = {
-  OIDC_COOKIE_SECRET: Buffer.from('synthetic-cookie-value').toString('base64'),
+const originalRuntimeData = {};
+const suppliedRuntime = process.env.UPDATE_FIXTURE_RUNTIME;
+const runtime = suppliedRuntime ? JSON.parse(suppliedRuntime) : {
+  OIDC_COOKIE_SECRET: 'synthetic-cookie-value',
 };
+for (const [name, value] of Object.entries(runtime)) {
+  const bytes = Buffer.from(value);
+  originalRuntimeData[name] = bytes.toString('base64');
+}
 if (previousValues.models.mode === 'stub') {
-  originalRuntimeData.MODEL_UPSTREAM = Buffer.from('127.0.0.1:43003').toString('base64');
+  const upstreamBytes = Buffer.from('127.0.0.1:43003');
+  originalRuntimeData.MODEL_UPSTREAM = upstreamBytes.toString('base64');
 }
 
 let values = structuredClone(previousValues);
+if (condition === 'expired-refreshed-scanner') {
+  // Keep the saved Helm revision after a scanner refresh changes the serving approval.
+  values.images.scanner = newImage;
+  values.scanner.approvedSha = targetScanner.approvedSha;
+}
+let rendered = '';
 if (condition === 'recovery') {
   values.pilotRestore = { enabled: true };
 }
@@ -133,6 +158,9 @@ let desiredComputerMode = initialMode;
 const fixtureTime = Date.now();
 
 function expiredClock() {
+  if (condition === 'expired-target-after-build') {
+    return fixtureTime + 7_200_000;
+  }
   return fixtureTime + 90_000_000;
 }
 
@@ -149,13 +177,15 @@ function resumeComputers() {
 function modelData() {
   const data = { ...originalRuntimeData };
   for (const [key, value] of Object.entries(values.models.runtimeSettings ?? {})) {
-    data[key] = Buffer.from(value).toString('base64');
+    const bytes = Buffer.from(value);
+    data[key] = bytes.toString('base64');
   }
   return data;
 }
 
 function snapshot() {
-  const result = { calls, gateway, revision,
+  const result = { calls, effects, gateway, revision, rendered, values,
+    refusal: globalThis.packageUpdateFailure,
     runtimeData: modelData(), originalRuntimeData,
     computerImage: computer.spec.podTemplate.spec.containers[0].image,
     computerMode: computer.spec.operatingMode, volumes,
@@ -240,12 +270,19 @@ function helm(args) {
   } else {
     values.images.computer = newImage;
     for (const argument of args) {
+      if (argument.startsWith('runtimeSettings=')) {
+        values.runtimeSettings = JSON.parse(argument.slice('runtimeSettings='.length));
+      }
       if (argument.startsWith('models.runtimeSettings=')) {
         values.models.runtimeSettings = JSON.parse(argument.slice('models.runtimeSettings='.length));
       }
     }
     installedPod = targetPod;
   }
+  const renderOptions = { encoding: 'utf8', input: JSON.stringify(values) };
+  const renderArgs = ['template', owner.release, 'infra/package/chart', '--values', '-',
+    '--is-upgrade'];
+  rendered = childProcess.execFileSync('helm', renderArgs, renderOptions);
   if (args.includes('pilotUpdatePaused=false')) {
     if (condition !== 'worker-does-not-resume') {
       resumeComputers();
@@ -258,10 +295,15 @@ function helm(args) {
 }
 
 function secret(args) {
+  if (condition === 'expired-valid-target' && args.includes(targetSecret) &&
+      args.includes('--ignore-not-found')) {
+    return '';
+  }
   const evidence = args.includes(targetSecret) ? targetScanner : installedScanner;
   const data = {};
   for (const name of ['signatures.json', 'release.json', 'server.key', 'server.crt', 'trust.json']) {
-    data[name] = Buffer.from(evidence.files[name] ?? '{}').toString('base64');
+    const bytes = Buffer.from(evidence.files[name] ?? '{}');
+    data[name] = bytes.toString('base64');
   }
   const metadata = { uid: owner.releaseSecretUid,
     labels: { 'opencrane.dev/install-id': owner.installId } };
@@ -583,12 +625,14 @@ function load(url, context, nextLoad) {
         return ${JSON.stringify(newImage)};
       }
       export function publishApprovedApplication() {
+        globalThis.packageUpdateEffects.push('application publication');
         if (process.env.UPDATE_FIXTURE_CONDITION === 'expired-application') {
           throw new Error('CI approval refused');
         }
         return { image: ${JSON.stringify(newImage)}, runId: 'fixture' };
       }
       export function publishApprovedScanner() {
+        globalThis.packageUpdateEffects.push('scanner publication');
         return { image: ${JSON.stringify(newImage)}, approvedSha: '${targetScanner.approvedSha}',
           destination: ${JSON.stringify(directory)} };
       }`);
@@ -596,6 +640,7 @@ function load(url, context, nextLoad) {
   if (url.endsWith('/infra/dev-stack/package-hosts.ts')) {
     return replacementModule(`
       export async function checkPackageHosts() {
+        globalThis.packageUpdateEffects.push('host preflight');
         return {};
       }
       export function publicHostRefusal() {
@@ -679,6 +724,7 @@ writeFileSync(`${directory}/stack-owner`, `worktree=${owner.worktree}\n`);
 writeFileSync(`${directory}/package-owner.json`, JSON.stringify(owner));
 writeFileSync(`${directory}/signatures.json`, targetScanner.files['signatures.json']);
 writeFileSync(`${directory}/release.json`, targetScanner.files['release.json']);
+globalThis.snapshotPackageUpdate = snapshot;
 globalThis.packageUpdateOwner = owner;
 globalThis.packageUpdateSettings = targetSettings;
 globalThis.replaceUpdateIdentity = replaceUpdateIdentity;
