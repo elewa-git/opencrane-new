@@ -14,7 +14,7 @@ const oldImage = `registry.invalid/package@sha256:${'a'.repeat(64)}`;
 const newImage = `registry.invalid/package@sha256:${'b'.repeat(64)}`;
 const reviewText = readFileSync('infra/package/reviewed-images.json', 'utf8');
 const review = JSON.parse(reviewText);
-const expiredInstalled = condition.startsWith('expired-') && condition !== 'expired-after-upgrade';
+const expiredInstalled = condition.startsWith('expired-') && condition !== 'expired-after-upgrade' && condition !== 'expired-target-after-build';
 function installedScannerAge() {
   if (expiredInstalled) {
     return 90_000_000;
@@ -54,8 +54,16 @@ const previousValues = {
   images: { ...review.images, server: oldImage, web: oldImage, scanner: oldImage, computer: oldImage },
   scanner: { approvedSha: installedScanner.approvedSha },
   secrets: { ...secretReferences, scanner: 'scanner-original' },
-  models: { mode: 'stub' },
+  models: { mode: condition === 'provider' || condition === 'qualification' ? 'provider' : 'stub',
+    qualification: condition === 'qualification' },
 };
+const originalRuntimeData = {
+  OIDC_COOKIE_SECRET: Buffer.from('synthetic-cookie-value').toString('base64'),
+};
+if (previousValues.models.mode === 'stub') {
+  originalRuntimeData.MODEL_UPSTREAM = Buffer.from('127.0.0.1:43003').toString('base64');
+}
+
 let values = structuredClone(previousValues);
 if (condition === 'recovery') {
   values.pilotRestore = { enabled: true };
@@ -135,8 +143,17 @@ function resumeComputers() {
   }
 }
 
+function modelData() {
+  const data = { ...originalRuntimeData };
+  for (const [key, value] of Object.entries(values.models.runtimeSettings ?? {})) {
+    data[key] = Buffer.from(value).toString('base64');
+  }
+  return data;
+}
+
 function snapshot() {
   const result = { calls, gateway, revision,
+    runtimeData: modelData(), originalRuntimeData,
     computerImage: computer.spec.podTemplate.spec.containers[0].image,
     computerMode: computer.spec.operatingMode, volumes,
     computerPod: computer.spec.podTemplate.spec,
@@ -219,6 +236,11 @@ function helm(args) {
     installedPod = oldReleasePod;
   } else {
     values.images.computer = newImage;
+    for (const argument of args) {
+      if (argument.startsWith('models.runtimeSettings=')) {
+        values.models.runtimeSettings = JSON.parse(argument.slice('models.runtimeSettings='.length));
+      }
+    }
     installedPod = targetPod;
   }
   if (args.includes('pilotUpdatePaused=false')) {

@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { promisify } from 'node:util';
+import { modelRuntimeSettings, type PackageModels } from '../package/model-settings.ts';
 
 const execute = promisify(execFile);
 
@@ -21,6 +22,7 @@ async function updateFixture(fail: boolean, condition = '', options: FixtureOpti
     const source = `
       import { applyPilotUpdate, upgradePackage, rollbackPackage, verifyPackageOwner } from
         './infra/dev-stack/packaged.ts';
+      import { packageCommandMessage } from './infra/dev-stack/package-error.ts';
       const condition = process.env.UPDATE_FIXTURE_CONDITION;
       try {
         if (condition === 'ownership-without-warm-up') {
@@ -32,7 +34,11 @@ async function updateFixture(fail: boolean, condition = '', options: FixtureOpti
             '${'a'.repeat(40)}');
         }
       } catch (error) {
-        console.log(error.message);
+        if (condition === 'expired-valid-target' || condition === 'scanner-margin') {
+          console.log(packageCommandMessage(error));
+        } else {
+          console.log(error.message);
+        }
         if (condition === 'rollback-error' && error instanceof AggregateError &&
             error.errors.includes(error.cause)) {
           console.log('Rollback cause retained');
@@ -68,6 +74,8 @@ async function updateFixture(fail: boolean, condition = '', options: FixtureOpti
     const text = await readFile(join(directory, 'result.json'), 'utf8');
     const result = JSON.parse(text) as {
       gateway: string;
+      runtimeData: Record<string, string>;
+      originalRuntimeData: Record<string, string>;
       revision: string;
       computerImage: string;
       computerMode: string;
@@ -142,13 +150,12 @@ async function refusesManualBackup() {
   assert.equal(result.calls.some(isUpgrade), false);
 }
 
-async function acceptsExpiredInstalledScanner() {
+async function refusesExpiredInstalledScanner() {
   const result = await updateFixture(false, 'expired-valid-target');
-  assert.equal(result.output, '');
-  assert.equal(result.revision, '3');
-  const backup = result.calls.findIndex(isBackupVerification);
-  const upgrade = result.calls.findIndex(isUpgrade);
-  assert.ok(backup >= 0 && backup < upgrade, 'Verify backup before replacing an expired scanner');
+  assert.match(result.output, /Cannot start the update.*rollback.*scanner approval/iu);
+  assert.equal(result.revision, '2');
+  assert.equal(result.calls.some(isUpgrade), false);
+  assert.equal(result.calls.some(isBackupVerification), false);
 }
 
 async function refusesUntrackedChart() {
@@ -222,8 +229,8 @@ test('an in-place update repairs the gateway that Helm resets', restoresGatewayA
 test('a failed update restores the recorded revision and its gateway', restoresGatewayAfterRollback);
 test('the update verifies its backup before changing the release', backsUpBeforeChangingRelease);
 test('a manual backup blocks the update before Helm changes', refusesManualBackup);
-test('only installed scanner expiry allows an update with a fresh scanner and layout',
-  acceptsExpiredInstalledScanner);
+test('an expired installed scanner refuses the update before backup or Helm changes',
+  refusesExpiredInstalledScanner);
 test('an untracked chart object blocks the update', refusesUntrackedChart);
 test('a different checkout cannot use the earlier source approval', refusesChangedSource);
 test('manual rollback refuses another installation even when the revision number matches',
@@ -337,7 +344,7 @@ test('automatic rollback preserves a home created after restart', rollsBackWithN
 test('manual rollback preserves a home created after the update', manuallyRollsBackWithNewHome);
 
 const guardCases = [
-  { condition: 'scanner-margin', message: /Scanner release refused/u },
+  { condition: 'scanner-margin', message: /Cannot start the update.*rollback.*scanner approval/iu },
   { condition: 'computer-source', message: /computer source revision differs/u },
   { condition: 'tracked-chart', message: /Package command failed/u },
   { condition: 'backup-image', message: /backup used different package images/u },
@@ -526,3 +533,43 @@ async function updatesComputerCreatedDuringBuild() {
 
 test('a computer created during the image build receives the new volumes too',
   updatesComputerCreatedDuringBuild);
+
+
+const modelModes: PackageModels[] = [
+  { mode: 'stub' },
+  { mode: 'provider' },
+  { mode: 'provider', qualification: true },
+];
+for (const models of modelModes) {
+  async function carriesEveryModelSetting() {
+    let condition: string = models.mode;
+    if (models.qualification) {
+      condition = 'qualification';
+    }
+    const result = await updateFixture(false, condition);
+    assert.equal(result.output, '');
+    const expected = modelRuntimeSettings(models);
+    for (const [name, value] of Object.entries(expected)) {
+      const encoded = Buffer.from(value).toString('base64');
+      assert.equal(result.runtimeData[name], encoded, `Carry the fresh install setting ${name}`);
+    }
+    assert.equal(result.runtimeData['OIDC_COOKIE_SECRET'], result.originalRuntimeData['OIDC_COOKIE_SECRET']);
+    assert.equal(result.originalRuntimeData['MEMORY_MCP_UPSTREAM'], undefined);
+    const upgrades = result.calls.filter(isUpgrade);
+    for (const args of upgrades) {
+      function selectsRuntime(argument: string) {
+        return argument.startsWith('models.runtimeSettings=');
+      }
+      assert.ok(args.some(selectsRuntime), 'Both Helm steps must supply the shared model settings');
+    }
+  }
+  test(`the ${models.mode} update carries every fresh model setting (qualification ${Boolean(models.qualification)})`,
+    carriesEveryModelSetting);
+}
+
+async function keepsOriginalSettingsForRollback() {
+  const result = await updateFixture(true);
+  assert.match(result.output, /revision 2 was restored/u);
+  assert.deepEqual(result.runtimeData, result.originalRuntimeData);
+}
+test('rollback keeps the previous runtime Secret unchanged', keepsOriginalSettingsForRollback);
