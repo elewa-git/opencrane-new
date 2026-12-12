@@ -22,7 +22,10 @@ button:focus-visible, a:focus-visible, .overview-row:focus-visible {
 .overview-notice button { margin-top: 14px; }
 .overview-notice.stale { border-color: #e5b77c; background: #fff7ec; }
 .overview-notice.clear { border-color: #a8cdb5; }
-.overview-notice.setup { padding: 24px; }
+.overview-notice.setup { padding: 24px; background: #f1f9f9; border-color: #b9dddd; }
+.overview-notice.setup strong { font-size: 18px; }
+.overview-notice.setup a { background: #00757b; color: white; border-color: #00757b; }
+.overview-notice.setup a:hover { background: #005e63; }
 .overview-ready { margin-top: 28px; }
 .overview-ready h2 { margin: 0 0 12px; font-size: 20px; }
 .overview-ready .overview-list { margin-top: 0; }

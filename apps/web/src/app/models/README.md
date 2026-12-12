@@ -13,8 +13,9 @@ This folder shows Models & providers, where owners and admins connect companies 
   and an enabled chat model. The list points to the right control when a check is
   unfinished or a model needs enabling. The owner can check reachability again after
   a free check finishes without confirming it. Only ready connections offer the pause.
+  The switch applies across the organisation. Each chat still needs access and a budget.
 - Grants or removes access for one person, group or assistant at a time. A grant is explicit permission; setup uses the same editor for each selected model.
-- Reports confirmed setup changes separately from pending ones. Saved model choices and unresolved access changes keep their required checks available.
+- Shows a connection summary and points the owner to chat setup for that provider. Saved model choices and unresolved access changes keep their required checks available.
 - Warns when a shared assistant lacks its own model grant only after a complete check. Missing or still-updating information stays unchecked.
 
 The access editor loads more people, groups or assistants when requested. An uncertain

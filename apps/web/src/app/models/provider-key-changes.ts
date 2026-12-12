@@ -40,6 +40,23 @@ export class ProviderKeyChanges extends ProviderPageState {
     this.setupOpen.set(true);
   }
 
+  private chatSetupTarget: string | undefined;
+
+  protected goToModels(): void {
+    if (this.pendingAccessModels().length || this.busy()) return;
+    const connection = this.activeProvider();
+    if (connection) {
+      // A new connection can be created while Overview filters the list to a different one.
+      const address = new URL(location.href);
+      if (address.searchParams.has('provider')) {
+        address.searchParams.set('provider', connection.providerId);
+        history.replaceState(history.state, '', address);
+      }
+      if (connection.provider === 'openai') this.chatSetupTarget = connection.providerId;
+    }
+    this.closeSetup();
+  }
+
   protected closeSetup(): void {
     if (this.busy() || this.pendingAccessModels().length > 0) {
       return;
@@ -57,6 +74,9 @@ export class ProviderKeyChanges extends ProviderPageState {
     this.clearKeyDraft();
     this.focusedOpener = undefined;
     this.resetQuote();
+    const id = this.chatSetupTarget;
+    this.chatSetupTarget = undefined;
+    if (id) document.getElementById('chat-setup-' + id)?.focus();
   }
 
   protected providerChanged(event: Event): void {

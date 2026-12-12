@@ -234,6 +234,15 @@ it('submits the provider name once when Enter is pressed in the field', async ()
   });
 
   clickButton(fixture, 'Connect a provider');
+  const anthropic = screenElement(fixture).querySelector<HTMLInputElement>(
+    'dialog[open] input[value="anthropic"]');
+  anthropic?.click();
+  await settle(fixture);
+  expect(screenElement(fixture).querySelector('dialog[open]')?.textContent)
+    .toContain('Anthropic cannot run member chats yet');
+  screenElement(fixture).querySelector<HTMLInputElement>('dialog[open] input[value="openai"]')
+    ?.click();
+  await settle(fixture);
   await submitNameWithEnter(fixture, 'Primary');
   await settle(fixture);
   await waitForText(fixture, 'Step 2 of 6');

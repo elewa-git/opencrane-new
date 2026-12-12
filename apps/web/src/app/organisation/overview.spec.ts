@@ -17,9 +17,9 @@ function row(id: string, priority: Row['priority'], source: Row['source'] = 'pro
 }
 
 function reply(rows: unknown[], next: string | null = null, status = 200,
-  sourceList = sources) {
+  sourceList = sources, capabilities = { providers: { read: true, manage: true } }) {
   const body = { rows, next, allClear: rows.length === 0, sources: sourceList,
-    viewer: { role: 'admin' }, capabilities: {} };
+    viewer: { role: 'admin' }, capabilities };
   return new Response(JSON.stringify(body), { status });
 }
 
@@ -81,7 +81,7 @@ it('does not suggest provider setup when the provider source is unavailable', as
     fixture.detectChanges();
     expect(root(fixture).textContent).toContain('Some tasks are unavailable');
   });
-  expect(root(fixture).textContent).not.toContain('Connect a model provider first');
+  expect(root(fixture).querySelector('.overview-notice.setup')).toBeNull();
 });
 
 it('keeps rows from current sources when another source is unavailable', async () => {
@@ -192,14 +192,46 @@ it('keeps the loaded page cursor after a failed refresh', async () => {
   expect(root(fixture).querySelector('.overview-more')).not.toBeNull();
 });
 
-it('shows a dated all-clear only when every source is current', async () => {
+it('shows the missing provider beside invitation work only after the last page', async () => {
+  const invitation = row('member', 'needs_input', 'people', '/org/people');
+  const request = vi.spyOn(globalThis, 'fetch');
+  request.mockResolvedValueOnce(reply([invitation], 'cursor'));
+  request.mockResolvedValueOnce(reply([row('second', 'failure', 'people', '/org/people')]));
+  const fixture = await mount();
+  await vi.waitFor(() => {
+    fixture.detectChanges();
+    expect(root(fixture).querySelector('.overview-more')).not.toBeNull();
+  });
+  expect(root(fixture).querySelector('.overview-notice.setup')).toBeNull();
+  root(fixture).querySelector<HTMLButtonElement>('.overview-more')?.click();
+  await vi.waitFor(() => {
+    fixture.detectChanges();
+    expect(root(fixture).querySelectorAll('.overview-row')).toHaveLength(2);
+  });
+  expect(root(fixture).querySelector('.overview-notice.setup a')?.getAttribute('href'))
+    .toBe('/org/models');
+});
+
+it('keeps provider setup hidden without permission to see Models', async () => {
+  const providers = { read: false, manage: false };
+  vi.spyOn(globalThis, 'fetch').mockResolvedValue(reply([], null, 200, sources, { providers }));
+  const fixture = await mount();
+  await vi.waitFor(() => {
+    fixture.detectChanges();
+    expect(root(fixture).textContent).toContain('Some tasks are unavailable');
+  });
+  expect(root(fixture).querySelector('.overview-notice.setup')).toBeNull();
+});
+
+it('shows setup without an all-clear when provider checks are missing', async () => {
   const current = sources.map(source => ({ ...source, status: 'current' }));
   vi.spyOn(globalThis, 'fetch').mockResolvedValue(reply([], null, 200, current));
   const fixture = await mount();
   await vi.waitFor(() => {
     fixture.detectChanges();
-    expect(root(fixture).textContent).toContain('Nothing needs your attention');
+    expect(root(fixture).textContent).toContain('Connect a provider');
   });
+  expect(root(fixture).textContent).not.toContain('Nothing needs your attention');
   expect(root(fixture).textContent).toContain('8 Nov 2026');
   expect(root(fixture).textContent).toContain('Connect a provider');
   expect(root(fixture).querySelector('.overview-notice.setup a')).not.toBeNull();
@@ -232,6 +264,9 @@ it('separates current Ready evidence from tasks in server order', async () => {
   });
   expect(root(fixture).querySelectorAll('.overview-tasks .overview-row')).toHaveLength(1);
   expect(root(fixture).querySelectorAll('.overview-ready .overview-row')).toHaveLength(2);
+  expect(root(fixture).querySelector('.overview-ready .status-text')?.textContent)
+    .toContain('Checks passed');
+  expect(root(fixture).querySelector('.overview-notice.setup')).toBeNull();
 });
 
 it('distinguishes two providers with the same priority and opens their evidence', async () => {

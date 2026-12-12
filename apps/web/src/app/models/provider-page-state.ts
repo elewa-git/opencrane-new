@@ -13,7 +13,7 @@ type LoadState = 'loading' | 'ready' | 'failed' | 'retrying' | 'access' | 'forbi
 
 const steps: readonly SetupStep[] = ['provider', 'key', 'verify', 'models', 'access', 'done'];
 const stepLabels: Record<SetupStep, string> = { provider: 'Provider', key: 'Key', verify: 'Verify',
-  models: 'Models', access: 'Access', done: 'Done' };
+  models: 'Models', access: 'Access', done: 'Summary' };
 
 @Directive()
 export class ProviderPageState implements OnInit, OnDestroy {

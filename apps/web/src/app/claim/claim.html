@@ -3,8 +3,10 @@
   <section aria-labelledby="claim-heading">
     @if (state() === 'claimed') {
       <h1 id="claim-heading">You are the silo owner</h1>
-      <p>Your account is recorded as the owner. Your assistant and permissions are being prepared.</p>
-      <a class="button" href="/workspace">Open workspace</a>
+      <p>We’re preparing your assistant and permissions. To get your first reply, connect
+        OpenAI, choose a default model and switch on member chats.</p>
+      <a class="button" href="/org/models">Set up member chats</a>
+      <p><a href="/workspace">Open workspace</a></p>
     } @else {
       <p class="eyebrow">First-time setup</p>
       <h1 id="claim-heading">Claim this silo</h1>

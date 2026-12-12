@@ -19,7 +19,9 @@
     </nav>
     <h1>Tools &amp; access</h1>
     <p class="intro">Choose a mode for each tool. New tools start Block.</p>
-    <oc-add-flow-steps [current]="3" />
+    @if (!policy()?.published) {
+      <oc-add-flow-steps [current]="3" />
+    }
 
     <div id="tool-status" class="status-region" [class.status-failed]="statusKind() === 'failed'"
       [class.status-unknown]="statusKind() === 'unknown'"
@@ -118,8 +120,9 @@
           }
         </section>
       }
-      @if (canReviewUnpublished(policy)) {
-        <oc-tool-audience [serverId]="serverId()" [toolName]="policy.tools[0]?.name ?? ''"
+      @if (showAudience(policy, serverId())) {
+        <oc-tool-audience [serverId]="serverId()" [published]="policy.published"
+          [toolName]="policy.tools[0]?.name ?? ''"
           [disabled]="state() !== 'ready'" (ready)="audienceReady.set($event)"
           (pendingChange)="audiencePending.set($event)"
           (accessEnded)="clearOnAccessLoss($event)" />
@@ -131,12 +134,12 @@
         </button>
         <a class="review-back" [href]="'/org/integrations/' + serverId()">Back</a>
       }
-      @if (!canReviewUnpublished(policy)) {
+      @if (!showAudience(policy, serverId())) {
       <section class="audience" aria-labelledby="audience-heading">
         <h2 id="audience-heading">Audience</h2>
         <oc-shared-state kind="not_configured" message="Not available yet"
-          detail="People and assistant access can't be set here yet. Both the person asking and
-            the assistant will need a current grant." [showAction]="false" />
+          detail="Grants can't be read here yet. Check the app’s discovery status in Integration details."
+          [showAction]="false" />
       </section>
       }
     }

@@ -46,7 +46,7 @@ function response(state) {
   if (state.sourceOutage) currentRows = rows.slice(1);
   const body = { rows: currentRows, next: null, allClear: state.empty,
     sources: sources(state.allCurrent, state.sourceOutage), viewer: { role: 'admin' },
-    capabilities: {} };
+    capabilities: { providers: { read: true, manage: true } } };
   return { status: 200, body: JSON.stringify(body) };
 }
 
@@ -105,9 +105,10 @@ async function show(browser, width, name) {
       await page.getByRole('button', { name: 'Refresh list' }).click();
       await page.getByText('Access changed').waitFor();
     } else if (name === 'OVR-02') {
-      await page.getByText('Nothing needs your attention').waitFor();
-      assert(await page.locator('.overview-notice.setup a').isVisible(),
-        'OVR-02 shows setup beside the dated clear notice');
+      await page.getByText('Start by connecting a model provider').waitFor();
+      assert(await page.locator('.overview-notice.setup a').isVisible());
+      assert.equal(await page.getByText('Nothing needs your attention').count(), 0,
+        'OVR-02 keeps the next step visible without saying setup is finished');
     } else if (name === 'OVR-02-fresh') {
       await page.getByText('Start by connecting a model provider').waitFor();
     } else {

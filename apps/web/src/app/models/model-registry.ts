@@ -305,8 +305,9 @@ export class ModelsScreen extends ProviderKeyChanges {
   }
 
   protected setupTitle(): string {
-    return this.step() === 'done' ? 'Provider setup receipts' : 'Connect a provider';
+    return this.step() === 'done' ? 'Connection summary' : 'Connect a provider';
   }
+
   protected isOpenAiDraft(): boolean {
     return this.draft().provider === 'openai';
   }

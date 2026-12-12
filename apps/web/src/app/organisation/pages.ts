@@ -94,7 +94,7 @@ export function organisationPage(pathname: string): OrganisationPage | undefined
   if (toolExplanationServerId(pathname) !== undefined) {
     return 'integrations';
   }
-  if (/^\/org\/integrations\/[\w-]+\/tools$/u.test(pathname)) {
+  if (/^\/org\/integrations\/[\w-]+\/(?:tools|changes)$/u.test(pathname)) {
     return 'integrations';
   }
   if (/^\/org\/integrations\/[\w-]+$/u.test(pathname)) {

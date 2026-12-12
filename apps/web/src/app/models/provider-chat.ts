@@ -79,7 +79,9 @@ function chatChangeRefusal(path: string, result: ChatRefusal): string {
   selector: 'oc-provider-chat',
   template: `
     <section aria-label="Member chat setup">
-      <h3>Use this provider for member chats</h3>
+      <h3 [id]="'chat-setup-' + provider().providerId" tabindex="-1">
+        Use this provider for member chats
+      </h3>
       @if (nextStep(); as step) {
         <p>{{ step }}</p>
       } @else if (!status()) {
@@ -90,7 +92,9 @@ function chatChangeRefusal(path: string, result: ChatRefusal): string {
         <p>Select a default, pause new calls, then switch on after existing calls finish.</p>
       }
       @if (status()?.enabled) {
-        <p>Member chats switched on</p>
+        <p><strong>Member chats switched on</strong></p>
+        <p>This is an organisation-wide setting. Each chat still needs a model, permission
+          and a budget. <a href="/workspace">Try a chat</a></p>
       }
       @if (provider().enabledModels.length > 0) {
         <label>Chat model
@@ -171,7 +175,9 @@ export class ProviderChat {
     const result = await readJson(`${this.route()}/drain`, drainSchema, this.controller.signal);
     if (result.kind !== 'ok') {
       this.status.set(undefined);
-      this.message.set('Chat setup is unavailable. Check access and refresh.');
+      if (!this.pending()) {
+        this.message.set('Chat setup is unavailable. Check access and refresh.');
+      }
       return undefined;
     }
     this.status.set(result.value);
@@ -288,7 +294,11 @@ export class ProviderChat {
           this.message.set(message);
         }
       }
-      await this.readStatus();
+      const status = await this.readStatus();
+      // A status read cannot tell us whether an earlier change was recorded.
+      if (status && !commandId) {
+        this.message.set(status.enabled ? 'Member chats are on.' : 'Member chats are off.');
+      }
     } finally {
       this.busy.set(false);
     }

@@ -55,6 +55,12 @@ export function canReviewUnpublished(policy: ToolPolicy | undefined): boolean {
   return !!policy?.catalogue && !policy.driftHeld && !policy.publication && !policy.published;
 }
 
+export function showAudience(policy: ToolPolicy, serverId: string): boolean {
+  if (canReviewUnpublished(policy)) return true;
+  return policy.published && !!policy.catalogue && policy.serverId === serverId
+    && !policy.driftHeld && !policy.rejected && !policy.startupReviewRequired;
+}
+
 export function initialModeDisabled(policy: ToolPolicy | undefined, name: string): boolean {
   for (const declaration of policy?.catalogue?.tools ?? []) {
     if (declaration.name === name) {
