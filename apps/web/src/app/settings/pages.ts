@@ -1,3 +1,4 @@
+import { recordIdSchema } from '@opencrane/protocol';
 import { normalisePathname } from '../organisation/pages';
 
 export const personalSettingsPages = [
@@ -26,4 +27,20 @@ export function personalSettingsPageLabel(pageId: PersonalSettingsPage | undefin
     }
   }
   return 'Personal settings';
+}
+
+export function toolsConversation(serverId?: string): string | undefined {
+  if (personalSettingsPage(location.pathname) !== 'tools') return;
+  const params = new URLSearchParams(location.search);
+  const servers = params.getAll('serverId');
+  const chats = params.getAll('conversation');
+  if (chats.length !== 1 || servers.length !== 1 || !recordIdSchema.safeParse(servers[0]).success) {
+    return;
+  }
+  if (serverId !== undefined && servers[0] !== serverId) return;
+  return recordIdSchema.safeParse(chats[0]).data;
+}
+
+export function workspaceLink(conversation?: string): string {
+  return conversation ? '/workspace?conversation=' + encodeURIComponent(conversation) : '/workspace';
 }

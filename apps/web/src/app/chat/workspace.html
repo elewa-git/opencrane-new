@@ -8,7 +8,7 @@
       @if (isOwnerOrAdmin(chat.role())) {
         <a href="/org/integrations"><oc-icon name="settings" /> Settings</a>
       }
-      <a class="current-user" href="/account"><span class="avatar user">{{ initials() }}</span><span><strong>{{ chat.displayName() }}</strong><small>{{ organisation }} · Personal</small></span></a>
+      <ng-container [ngTemplateOutlet]="accountEntry" />
       <oc-sign-out />
     </footer>
   </nav>
@@ -20,7 +20,7 @@
       <div class="header-title">
         <div class="header-main">
           @if (chat.selected()) { <span class="hash" aria-hidden="true">#</span> }
-          <h1 tabindex="-1" [class.draft-title]="!chat.selected()" [title]="title()">
+          <h1 tabindex="-1" [title]="title()">
             {{ title() }}
           </h1>
         </div>
@@ -137,15 +137,9 @@
         @if (!chat.selected() && !chat.loading() && !chat.railUnavailable()
           && !chat.denied() && !chat.requestedUnavailable()
           && !chat.requestedLookupFailed()) {
-          <section class="draft" [class.no-agent]="!chat.assistantId()" aria-label="Session recipients">
-            <a class="shared-assistant-link" href="/workspace/shared">Use a shared assistant</a>
-            <div class="to-line"><span class="to-label">To:</span>
-              @if (!chat.assistantId()) { <span class="recipient unavailable"><oc-icon name="agent" /> Your agent</span> }
-              @else if (recipient()) { <span class="recipient" [ocDogEar]="true"><oc-icon name="agent" /> Your agent <button type="button" aria-label="Remove agent recipient" (click)="recipient.set(false)"><oc-icon name="close" /></button></span> }
-              @else { <button class="recipient" type="button" (click)="recipient.set(true)"><oc-icon name="plus" /> Add your agent</button> }
-            </div>
-            <p class="draft-note">@if (!chat.assistantId()) { No personal agent yet. Your agent is being prepared. } @else if (recipient()) { <oc-icon name="agent" /> Agent session — every message starts a governed run. Locks when you send. } @else { Choose your agent to start a session. }</p>
-          </section>
+          <oc-draft-welcome [assigned]="!!chat.assistantId()" [recipient]="recipient()"
+            [canSuggest]="!reason() && !draft() && !chat.queued() && !chat.busy()"
+            (recipientChange)="recipient.set($event)" (starter)="useStarter($event)" />
         }
         @if (chat.selected() && !chat.loading() && !chat.error() && !chat.denied()
           && !chat.busy() && !chat.turns().length) {
@@ -292,7 +286,9 @@
           </div>
         }
         @if (chat.personalConnections() && !chat.denied() && chat.selectedAssistantId(); as assistantId) {
-          <oc-personal-connection-notice [assistantId]="assistantId" />
+          <oc-personal-connection-notice [assistantId]="assistantId"
+            [conversationId]="chat.selected()"
+            [hasDraft]="!!draft() || chat.uploadBatch.chips().length > 0 || chat.queued()" />
         }
         @if (chat.selected() && !chat.denied() && !isClosedConversation()) {
           <oc-approval-cards [conversationId]="chat.selected()" [viewerId]="chat.memberId()"
@@ -357,7 +353,7 @@
         (attachmentRetried)="chat.retryUpload($event)"
         [reason]="reason()" [queued]="chat.queued()"
         [teamSession]="teamSession()" [memoryFree]="chat.executionMode() === 'memory_free'"
-        (memoryFreeSelected)="selectMemoryFree()" (privateSelected)="selectPrivate()"
+        (memoryFreeSelected)="selectMemoryFree()" (privateSelected)="chat.choosePrivate()"
         (draftChange)="draft.set($event)" (submitted)="send($event)"
         (stopped)="chat.stop()" />
       <p class="composer-footnote" [class.team-footnote]="teamSession()">
@@ -368,7 +364,7 @@
             Private to you · this turn is not saved on the shared computer's disk
           }
         } @else {
-          Your personal Agent · private to you
+          Your personal assistant · private to you
         }
       </p>
       }
@@ -389,10 +385,7 @@
         @if (isOwnerOrAdmin(chat.role())) {
           <a href="/org/integrations">Settings</a>
         }
-        <a class="current-user" href="/account"><span>
-          <strong>{{ chat.displayName() }} · Account</strong>
-          <small>{{ organisation }} · Personal</small>
-        </span></a>
+        <ng-container [ngTemplateOutlet]="accountEntry" />
         <oc-sign-out />
       </footer>
     }
@@ -432,17 +425,28 @@
       </oc-hinge-drawer>
     }
   }
+  <ng-template #accountEntry>
+    <a class="current-user" href="/account" target="_blank" rel="noopener">
+      <span class="avatar user" aria-hidden="true">{{ initials() }}</span>
+      <span>
+        <strong>{{ chat.displayName() }}</strong>
+        <small>{{ organisation }} · Personal</small>
+        <span class="account-link">Account &amp; budget</span>
+        <span class="sr-only">(opens in a new tab)</span>
+      </span>
+    </a>
+  </ng-template>
   <ng-template #sessionNavigation>
     <div class="rail-content" [attr.aria-busy]="chat.railLoading()">
-      <button type="button" class="new-session" [class.active]="!chat.selected()"
+      <button type="button" class="new-session"
         [disabled]="!canOpenDraft()" (click)="newSession()">
         <oc-icon name="plus" /> New session <kbd>⌘N</kbd>
       </button>
-      <button type="button" class="ask" [disabled]="!canOpenDraft()" (click)="newSession()">
-        <oc-icon name="agent" /> Ask your agent <kbd>⌘⇧A</kbd>
-      </button>
-      <a class="new-direct" href="/workspace/direct">New direct chat</a>
-      <a class="new-direct" href="/workspace/conversations">Recent conversations</a>
+      <a class="new-direct" href="/workspace/direct"><oc-icon name="reply" /> New direct chat</a>
+      <a class="new-direct" href="/workspace/conversations"><oc-icon name="clock" /> Recent conversations</a>
+      <a class="new-direct" href="/account/tools" target="_blank" rel="noopener">
+        <oc-icon name="apps" /> Browse apps <span class="sr-only">(opens in a new tab)</span>
+      </a>
       @if (teamConversations().length) {
         <h2>Shared</h2>
         @for (conversation of teamConversations(); track conversation.conversationId;
@@ -512,19 +516,13 @@
       </div>
     } @else if (!chat.assistantId() && !chat.denied()) {
       <div class="rail-card">
-        <strong>No assistant assigned</strong>
-        <p>Your account is in, but no agent is provisioned yet.</p>
-        <small>computer: … · waiting</small>
+        <strong>Setting up your assistant</strong>
+        <p>We’ll let you know here when you can start chatting.</p>
       </div>
     } @else if (!chat.conversations().length && !chat.listHasMore() && !chat.denied()) {
       <div class="rail-card rail-empty">
-        <svg width="36" height="28" viewBox="0 0 32 24" aria-hidden="true">
-          <path d="m3 5 10 10 3-12 3 12 11-8-8 13-5 1-6-5Z" fill="#9fdde8"/>
-          <path d="m3 5-3 3h5" fill="#f47920"/>
-        </svg>
         <strong>No conversations yet</strong>
-        <p>Start one and it will live here.</p>
-        <button type="button" [disabled]="!canOpenDraft()" (click)="newSession()">New session</button>
+        <p>Your chats will appear here after you send your first message.</p>
       </div>
     }
   </ng-template>

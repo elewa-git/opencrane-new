@@ -3142,9 +3142,15 @@ async function missingKeyNoticeUsesSelectedAssistant(personalAssistantId: string
   chat.personalConnections.set(true);
   function noticeIsVisible() {
     context.fixture.detectChanges();
-    expect(context.root.textContent).toContain('Connect your key in My tools');
+    const link = context.root.querySelector('oc-personal-connection-notice a');
+    expect(link?.textContent).toContain('Connect in My tools');
+    expect(link?.getAttribute('href')).toBe('/account/tools?serverId=fixture&conversation=chat');
   }
   await vi.waitFor(noticeIsVisible);
+  chat.uploadBatch.start(new File(['draft'], 'notes.txt'), 'chat');
+  context.fixture.detectChanges();
+  const link = context.root.querySelector('oc-personal-connection-notice a');
+  expect(link?.getAttribute('target')).toBe('_blank');
   expect(requested).toEqual(['assistant']);
   context.fixture.destroy();
 }

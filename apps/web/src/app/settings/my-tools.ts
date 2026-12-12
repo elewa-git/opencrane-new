@@ -5,7 +5,7 @@ import { PersonalKey } from './personal-key';
 import { myToolsSchema, personalProfileMetadataSchema, recordIdSchema, type MyTool,
   type PersonalProfileMetadata } from '@opencrane/protocol';
 import {
-  ChangeDetectionStrategy, Component, ElementRef, input, output, signal, ViewChild,
+  ChangeDetectionStrategy, Component, computed, ElementRef, input, output, signal, ViewChild,
   type OnDestroy, type OnInit,
 } from '@angular/core';
 import { z } from 'zod';
@@ -351,6 +351,9 @@ export class ToolConnections implements OnInit, OnDestroy {
 export class MyTools implements OnInit, OnDestroy {
   readonly serverId = input('');
   protected readonly tools = signal<MyTool[]>([]);
+  protected readonly search = signal('');
+  protected readonly matches = computed(this.findTools.bind(this));
+  protected readonly permissions = signal(new Set<string>());
   protected readonly loadState = signal<LoadState>('loading');
   protected readonly activeServerId = signal('');
   protected readonly statusLabels: Record<MyTool['status'], string> = {
@@ -374,6 +377,23 @@ export class MyTools implements OnInit, OnDestroy {
     const request = new AbortController();
     this.request = request;
     void this.load(request.signal);
+  }
+
+  private findTools(): MyTool[] {
+    const query = this.search().trim().toLocaleLowerCase('en-GB');
+    const requested = this.serverId();
+    const matches: MyTool[] = [];
+    for (const tool of this.tools()) {
+      if (!tool.name.toLocaleLowerCase('en-GB').includes(query)) continue;
+      if (tool.serverId === requested) matches.unshift(tool);
+      else matches.push(tool);
+    }
+    return matches;
+  }
+
+  protected showPermissions(serverId: string, open: boolean): void {
+    if (!open || this.permissions().has(serverId)) return;
+    this.permissions.set(new Set(this.permissions()).add(serverId));
   }
 
   protected toggleConnection(serverId: string): void {

@@ -185,10 +185,13 @@ async function draftDuringFirstLoad(): Promise<void> {
     await vi.waitFor(readyForDraft);
     newSession.click();
     expect(location.search).toBe('');
+    fixture.detectChanges();
+    expect(root.querySelector('.starter')).toBeNull();
     openAssignmentSocket();
     assignment();
     fixture.detectChanges();
     expect(root.querySelector<HTMLTextAreaElement>('textarea#message')!.disabled).toBe(false);
+    expect(root.querySelectorAll('.starter')).toHaveLength(3);
     expect(requests.filter(isContextRead)).toHaveLength(1);
   } finally {
     releaseIdentity();
@@ -333,12 +336,9 @@ async function keepsSavedLinkUntilFirstSuccessfulList(): Promise<void> {
     expect(listReads).toBe(1);
     expect(root.querySelector('.retry-countdown')?.textContent).toContain('6s');
     const newSession = root.querySelector<HTMLButtonElement>('button.new-session')!;
-    const askAgent = root.querySelector<HTMLButtonElement>('button.ask')!;
+    expect(root.querySelectorAll('.rail button.new-session')).toHaveLength(1);
     expect.soft(newSession.disabled).toBe(true);
-    expect.soft(askAgent.disabled).toBe(true);
     newSession.click();
-    expect.soft(location.search).toBe('?conversation=requested');
-    askAgent.click();
     expect.soft(location.search).toBe('?conversation=requested');
     pressNewSessionShortcut({ ctrlKey: true });
     expect.soft(location.search).toBe('?conversation=requested');
@@ -354,7 +354,6 @@ async function keepsSavedLinkUntilFirstSuccessfulList(): Promise<void> {
     expect(root.querySelector('.session-row[aria-current="page"]')?.textContent)
       .toContain('Requested chat');
     expect(newSession.disabled).toBe(false);
-    expect(askAgent.disabled).toBe(false);
   } finally {
     fixture.destroy();
     loads.mockRestore();

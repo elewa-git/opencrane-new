@@ -25,23 +25,41 @@
   }
 
   @if (tools().length) {
+    <p>Find an app your organisation has added. Connect your account or review what your assistant can do.</p>
+    <div class="search">
+      <label for="app-search">Find an app</label>
+      <input #query id="app-search" type="search" autocomplete="off" placeholder="Search by name"
+        [value]="search()" (input)="search.set(query.value)" />
+      @if (loadState() === 'ready') {
+        <button class="request" type="button" (click)="requestPanel.focus()">Need another app?</button>
+      }
+    </div>
+    @if (!matches().length) {
+      <p role="status">No matching apps. Try another name.
+        @if (loadState() === 'ready') { You can also request an add-on below. }
+      </p>
+    }
     <ul class="tools" aria-label="Tools added by your organisation">
-      @for (tool of tools(); track tool.serverId) {
-        <li>
+      @for (tool of matches(); track tool.serverId) {
+        <li [class.active]="activeServerId() === tool.serverId && tool.canManageConnection">
           <div class="tool-summary">
+            <span class="initial" aria-hidden="true">{{ tool.name.charAt(0) }}</span>
             <div class="tool-info">
               <h2>{{ tool.name }}</h2>
-              <p role="status">@if (tool.reconnect) {
+              <p role="status" [class.ready]="tool.status === 'ready'" [class.attention]="tool.reconnect">
+                @if (tool.reconnect) {
                   Needs your attention
                 } @else {
                   {{ tool.connected ? 'Connected' : statusLabels[tool.status] }}
-                }</p>
+                }
+              </p>
               @if (tool.status === 'unavailable') {
-                <p>An owner or admin can give you access.</p>
+                <p>Ask an owner or admin for access.</p>
               }
             </div>
             @if (tool.canManageConnection) {
               <button type="button" [attr.aria-expanded]="activeServerId() === tool.serverId"
+                [class.connect]="tool.status === 'needs_account' && activeServerId() !== tool.serverId"
                 (click)="toggleConnection(tool.serverId)">
                 @if (activeServerId() === tool.serverId) {
                   Close connection
@@ -55,19 +73,26 @@
               </button>
             }
           </div>
-          @if (tool.status !== 'unavailable') {
-            <oc-tool-permissions [serverId]="tool.serverId" />
-          }
           @if (tool.canManageConnection && activeServerId() === tool.serverId) {
             <oc-tool-connections [serverId]="tool.serverId" [name]="tool.name"
               [canConnect]="tool.status !== 'unavailable'"
               [startConnecting]="tool.status === 'needs_account'" (changed)="refresh()" />
           }
+          @if (tool.status !== 'unavailable') {
+            <details #choices (toggle)="showPermissions(tool.serverId, choices.open)">
+              <summary>Tool permissions</summary>
+              @if (permissions().has(tool.serverId)) {
+                <oc-tool-permissions [serverId]="tool.serverId" />
+              }
+            </details>
+          }
         </li>
       }
     </ul>
   }
-  @if (loadState() === 'ready') {
-    <oc-addon-requests />
-  }
+  <div #requestPanel tabindex="-1">
+    @if (loadState() === 'ready') {
+      <oc-addon-requests />
+    }
+  </div>
 </section>

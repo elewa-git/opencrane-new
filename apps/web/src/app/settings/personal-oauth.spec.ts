@@ -123,3 +123,71 @@ async function retainsUncertainConsent() {
   expect(send).toHaveBeenCalledTimes(1);
 }
 it('keeps the original connection check after an uncertain consent reply', retainsUncertainConsent);
+
+async function chatReturn(conversation: string, sameProfile: boolean, destination: string) {
+  const previousUrl = location.href;
+  const send = vi.fn<typeof fetch>();
+  send.mockResolvedValueOnce(Response.json({
+    consentUrl: 'https://provider.example.test/authorize', scopes: ['records.read'],
+  }));
+  vi.stubGlobal('fetch', send);
+  try {
+    history.replaceState({}, '', '/account/tools?serverId=local&conversation=' + conversation);
+    const first = oauthForm();
+    first.element.querySelector<HTMLButtonElement>('button')!.click();
+    await first.fixture.whenStable();
+    first.fixture.detectChanges();
+    const scopeLink = first.element.querySelector('a');
+    expect(scopeLink?.getAttribute('rel')).toContain('noreferrer');
+    expect(scopeLink?.href).toBe('https://provider.example.test/authorize');
+    const body = send.mock.calls[0]?.[1]?.body;
+    if (typeof body !== 'string') throw new Error('Missing consent request');
+    expect(body).not.toContain('conversation');
+    const profileId = /"profileId":"([a-z0-9-]+)"/u.exec(body)?.[1];
+    expect(profileId).toBeDefined();
+    first.fixture.destroy();
+    history.replaceState({}, '', '/account/tools?serverId=local');
+    send.mockResolvedValueOnce(Response.json({ status: 'connected', serverId: 'local',
+      profileId: sameProfile ? profileId : 'unrelated' }));
+    const callback = oauthForm();
+    function connected() {
+      callback.fixture.detectChanges();
+      expect(callback.element.textContent).toContain('Connected.');
+      expect(callback.element.querySelector('a')?.getAttribute('href')).toBe(destination);
+    }
+    await vi.waitFor(connected);
+    expect(sessionStorage.getItem('personal-oauth:local')).toBeNull();
+    expect(send).toHaveBeenCalledTimes(2);
+    callback.fixture.destroy();
+  } finally {
+    history.replaceState({}, '', previousUrl);
+  }
+}
+it.each([
+  ['thread-7', true, '/workspace?conversation=thread-7'],
+  ['thread-7', false, '/workspace'],
+  ['https://other.example', true, '/workspace'],
+  ['thread-7&conversation=thread-8', true, '/workspace'],
+  ['thread-7&serverId=other', true, '/workspace'],
+] as const)('returns only to the originating chat for %s after matching sign-in (%s)', chatReturn);
+
+async function expiredChatReturn() {
+  const profileId = crypto.randomUUID();
+  const consent = {
+    consentUrl: 'https://provider.example.test/authorize', scopes: ['records.read'],
+    chat: { conversation: 'thread-2', profileId, expiresAt: Date.now() - 1 },
+  };
+  sessionStorage.setItem('personal-oauth:local', JSON.stringify(consent));
+  const send = vi.fn<typeof fetch>();
+  send.mockResolvedValueOnce(Response.json({ status: 'connected', serverId: 'local', profileId }));
+  vi.stubGlobal('fetch', send);
+  const { fixture, element } = oauthForm();
+  function connected() {
+    fixture.detectChanges();
+    expect(element.textContent).toContain('Connected.');
+    expect(element.querySelector('a')?.getAttribute('href')).toBe('/workspace');
+  }
+  await vi.waitFor(connected);
+  expect(sessionStorage.getItem('personal-oauth:local')).toBeNull();
+}
+it('drops an expired chat reference even for a confirmed account', expiredChatReturn);

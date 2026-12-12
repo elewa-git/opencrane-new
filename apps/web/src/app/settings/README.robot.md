@@ -9,24 +9,38 @@ menu. `pages.ts` names Account, Preferences, Assistant and My tools routes.
 
 `account-budget.*` subscribes to the existing `chat-context` socket with `budget: true`.
 It shows the assigned monthly limit, the member’s own used and remaining cents,
-per-model amounts and the UTC reset date. Null limits show “No limit set” and ask
-an owner. One note explains pending charges and shared limits. A closed connection
+per-model amounts and the UTC reset date. The remaining budget meter uses the
+server’s `leftCents` and `limitCents`. It appears only for a known remaining amount
+and a positive limit. It measures OpenCrane spending in euros. The provider sets
+its own usage limits. Null limits show “No limit set” and ask an owner. One note explains pending charges and shared limits. A closed connection
 clears amounts; a policy refusal also ignores later frames. Normal socket reconnects
 subscribe again. `account-budget.spec.ts` covers display, live replacement and refusal.
 
 `my-tools.*` reads `GET /api/my/tools` to show each registered server by name
-and the member's status. An unavailable previous OAuth account shows Needs your attention
+and the member's status. Search filters those names locally. A matching chat link
+puts its app first. Tool permissions load when the member opens that app's choices.
+An unavailable previous OAuth account shows Needs your attention
 and Reconnect, which opens consent again. Connect opens the personal account form for that server. OAuth servers use
 `personal-oauth.ts`, the shared protocol schemas and the
-[personal OAuth API](../../../../../docs/api/personal-oauth.md). The browser stores only
-a pending marker and, after review, the consent link and scopes. Reload restores that
-link so the person can continue signing in. A refused start permits a new attempt; an
-uncertain save keeps the original connection check. It checks the saved completion
-on return and never sends a chat message. Cancelled consent allows a new attempt. Manage
-connection opens the member's saved profiles, including after a grant is
-removed. A chat link with `?serverId=<id>` opens the matching row when its
-connection can be managed. Saving a choice or revoking a key refreshes the
-tool statuses. `tool-permissions.*` shows saved Allow, Ask or Block and saves only Ask or Block
+[personal OAuth API](../../../../../docs/api/personal-oauth.md). The tab stores a
+pending marker and, after review, the consent link and scopes. Reload restores that
+link so the person can continue signing in. A refused start permits a new attempt.
+An uncertain save keeps the original connection check. Cancelled consent allows
+a new attempt.
+
+A chat link with `?serverId=<id>&conversation=<id>` opens the matching row if
+the member can manage that connection. Both ids must pass the shared record id
+check and occur only once for the conversation link to work. The tab keeps the
+conversation id, random profile id and ten-minute deadline with reviewed consent
+for the requested server. The provider link omits the referrer. Return to chat
+offers the original conversation only for a matching, timely OAuth completion
+or after the person selects their verified key. Other successful sign-ins link
+to `/workspace`. The workspace checks chat access. The return link never carries
+message text or sends a message. Completion and cancellation clear the saved
+consent.
+
+Manage connection opens the member's saved profiles, including after a grant is
+removed. Saving a choice or revoking a key refreshes the tool statuses. `tool-permissions.*` shows saved Allow, Ask or Block and saves only Ask or Block
 choices through `/api/my/tools/:serverId/permissions`. A missing choice shows
 Organisation default. Each save uses the last saved position; a conflict or lost
 reply asks the person to reload before another change. The shared `ui/addon-requests.*` form sends a generated request id,

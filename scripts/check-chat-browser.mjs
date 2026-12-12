@@ -130,11 +130,19 @@ try {
   await unreachable.page.locator('.session-row').first().waitFor();
   await unreachable.page.close();
   const draft = await open('draft');
+  const draftField = draft.page.getByRole('textbox', { name: 'Message your agent' });
+  await draft.page.getByRole('button', { name: 'Prepare for a meeting' }).click();
+  await draft.page.locator('#message:focus:not(:placeholder-shown)').waitFor();
+  assert.match(await draftField.inputValue(), /^Help me prepare for a meeting/);
+  assert.equal(await draft.page.locator(':focus').getAttribute('id'), 'message');
+  await draft.page.getByText('Draft', { exact: true }).waitFor();
   await draft.page.getByRole('button', { name: 'Remove agent recipient' }).click({ timeout: 3000 });
   await draft.page.locator('#composer-reason').waitFor();
   assert.equal(await draft.page.getByRole('textbox', { name: 'Message your agent' }).isVisible(), false);
   await draft.page.getByRole('button', { name: 'Add your agent' }).click();
-  await draft.page.getByRole('textbox', { name: 'Message your agent' }).fill('Draft recipient restored');
+  await draftField.waitFor();
+  assert.match(await draftField.inputValue(), /^Help me prepare for a meeting/);
+  await draftField.fill('Draft recipient restored');
   await draft.page.getByRole('button', { name: 'Send message' }).click();
   await draft.page.getByRole('article', { name: 'Your message', exact: true }).filter({ hasText: 'Draft recipient restored' }).waitFor();
   await draft.page.close();
@@ -228,7 +236,7 @@ try {
     assert(fixture.commands.some(command => command.text === 'Keyboard\nmessage'));
     if (width === 390) {
       await page.getByRole('button', { name: 'Open session navigation' }).click();
-      await page.getByRole('button', { name: /Ask your agent/ }).focus(); await page.keyboard.press('Enter');
+      await page.getByRole('button', { name: /New session/ }).focus(); await page.keyboard.press('Enter');
       await page.getByRole('button', { name: 'Session panel', exact: true }).click();
       await page.getByRole('dialog', { name: 'Session', exact: true }).waitFor(); await page.keyboard.press('Escape');
       assert.equal(await page.locator(':focus').getAttribute('id'), 'panel-toggle');

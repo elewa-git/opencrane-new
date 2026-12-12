@@ -18,6 +18,7 @@ This folder contains the workspace where people talk to their assistant, exchang
   in place of the message box.
 - Opens assistant sessions at the newest messages. Scrolling up loads older messages and keeps
   the visible message in place. Reconnecting starts after the newest saved position.
+- Offers three editable starting points in an empty personal draft. Choosing one fills and focuses the message box. The member can change the text or clear it to see the suggestions again. Only sending starts the session. Browse apps opens My tools in a new tab so the current draft stays on this page.
 - Opens new assistant drafts after the member's identity and session list first load successfully. Keeps the requested session address through retries. A draft can show live replies while an earlier transcript read finishes. An assistant assigned later appears without a reload. Keeps drafts with their conversations, resumes live updates from the last saved position and records the read place in colleague chats once new messages are visible. Lost access clears messages, drafts, names and files, including late replies.
 - Reviews recipients and participants. More than three recipients require a full review before sending. A group chat's creator manages other participants and stays in the chat; others can leave. Company group membership and chat participants are separate lists.
 - Shows tool reviews to participants while only the requester can allow once, deny, or save Block. A personal Ask under an
@@ -29,7 +30,7 @@ This folder contains the workspace where people talk to their assistant, exchang
 
 | File | What it does |
 | --- | --- |
-| `workspace.ts`, `workspace.html`, `composer.*` | Draw the assistant workspace, side panel and message box. |
+| `workspace.ts`, `workspace.html`, `draft-welcome.*`, `composer.*` | Draw the assistant workspace, side panel and message box. |
 | `chat-session*.ts`, `chat-state.ts`, `turn-failure.ts`, `chat-announcement.ts` | Load history, send messages with files, derive reply status and announce new activity. |
 | `direct-chat*.ts`, `direct-chat.html`, `recipient-picker.*` | Handle colleague chats, recipients, participant changes, archives and drafts. |
 | `close-review*` | Review closing and check a saved close with its original request id. |

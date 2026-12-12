@@ -2,42 +2,43 @@
 
 /* Copied from OpenCrane 1; commit 10abd0ef6. */
 :host { display: block; min-width: 0; }
-.composer { position: relative; background: #fff; border: 1px solid #d9dfe0; border-radius: 12px; box-shadow: 0 3px 14px #16191a08; padding: 12px 14px 8px; }
-.composer:focus-within { border-color: #9fdde8; }
-textarea { width: 100%; resize: none; border: 0; background: transparent; color: #2b3133; font: 14px/1.6 var(--oc-font-sans); min-height: 54px; field-sizing: content; max-height: 180px; }
+.composer { position: relative; background: #fff; border: 1px solid #c7dbdf; border-radius: 16px; box-shadow: 0 4px 20px #1737450a; padding: 12px 14px 8px; }
+.composer:focus-within { border-color: var(--oc-accent-dark); }
+textarea { width: 100%; resize: none; border: 0; background: transparent; color: #173745; font: 16px/1.5 var(--oc-font-sans); min-height: 54px; field-sizing: content; max-height: 180px; }
 textarea:focus-visible { outline: var(--oc-focus-width) solid var(--oc-focus-ring);
   outline-offset: var(--oc-focus-offset); }
 .toolbar { display: flex; gap: 8px; align-items: center; }
-.toolbar button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 32px; min-height: 32px; border-radius: 7px; color: #81888a; }
+.toolbar button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 32px; min-height: 32px; border-radius: 7px; color: var(--oc-ink-muted); }
 .toolbar button.selected { background: #eef1f2; }
 .mode-choice { display: inline-flex; align-items: center; gap: 4px; }
 .toolbar .mode-choice button { min-height: 32px; padding: 0 8px; color: #535c5e; }
 .toolbar .mode-choice button[aria-pressed="true"] {
   background: #e4f6f9;
-  color: #087f90;
+  color: var(--oc-accent-dark);
   font-weight: 600;
 }
 .mobile-mode-label { display: none; }
 .spacer { flex: 1; }
-.mode,.mobile-mode { display: inline-flex; align-items: center; gap: 5px; color: #0a94a7; font-size: 11px; white-space: nowrap; }
+.mode,.mobile-mode { display: inline-flex; align-items: center; gap: 5px; color: var(--oc-accent-dark); font-size: 11px; white-space: nowrap; }
 .mode { border-left: 1px solid #dee3e4; padding-left: 10px; }
 .mode oc-icon,.mobile-mode oc-icon { color: #0db5cc; width: 12px; height: 12px; }
-.hint { color: #81888a; font-size: 11px; }
+.hint { color: var(--oc-ink-muted); font-size: 11px; }
 kbd { font: 11px var(--oc-font-mono); background: #eef1f2; border: 1px solid #dee3e4; border-radius: 4px; padding: 1px 3px; }
-.toolbar .send { background: #0db5cc; color: white; }
+.toolbar .send { background: var(--oc-accent-dark); border-radius: 10px; color: white; }
+.toolbar .send:enabled:hover { background: #075f6c; }
 .toolbar .send.waiting { padding: 0 8px; font-size: 11px; }
-.toolbar .send:disabled { background: #c9d1d2; cursor: default; }
+.toolbar .send:disabled { background: #deebed; color: #536e75; cursor: default; }
 .toolbar .stop { font-size: 12px; border: 1px solid #ecd2cf; padding: 0 10px; }
 .stop oc-icon { color: #c1392b; }
 .attach-menu { position: absolute; z-index: 5; bottom: calc(100% + 9px); left: 0; width: min(300px, 100%); border: 1px solid #d9dfe0; border-radius: 10px; background: white; box-shadow: var(--oc-shadow-paper); padding: 8px; animation: oc-deal .38s var(--oc-ease-fold); }
-.attach-menu p { font-size: 12px; color: #81888a; border-top: 1px solid #dee3e4; padding: 10px 4px 0; margin: 8px 0 4px; }
+.attach-menu p { font-size: 12px; color: var(--oc-ink-muted); border-top: 1px solid #dee3e4; padding: 10px 4px 0; margin: 8px 0 4px; }
 .attach-menu button { width: 100%; display: flex; gap: 8px; align-items: center; min-height: 32px; padding: 4px; text-align: left; font-size: 12px; border-radius: 5px; }
 .attach-menu button:hover { background: #eef1f2; }
-.attach-menu small { color: #81888a; margin-left: auto; }
-.attach-menu oc-icon { color: #81888a; }
+.attach-menu small { color: var(--oc-ink-muted); margin-left: auto; }
+.attach-menu oc-icon { color: var(--oc-ink-muted); }
 .notice { color: #616a6c; font-size: 11px; margin: 8px 2px 0; }
 .mobile-mode { display: none; }
-.disabled { background: #eef1f2; color: #91989a; }
+.disabled { background: #eff8f8; color: var(--oc-ink-muted); }
 .disabled textarea { display: none; }
 .disabled-field { display: flex; align-items: center; gap: 10px; min-height: 54px; font-size: 13px; }
 @media(max-width: 700px) {

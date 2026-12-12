@@ -41,6 +41,7 @@ import {
   type ChatAttachment, type ToolActivityRecord, type Turn,
 } from './chat-state';
 import { ChatComposer } from './composer';
+import { DraftWelcome } from './draft-welcome';
 import { CloseReview } from './close-review';
 import { CloseReviewDialog } from './close-review-dialog';
 import { FileDrop } from './file-drop';
@@ -64,7 +65,7 @@ import {
     PersonalConnectionNotice, HingeDrawer, NavigationMenu, PaperSurface, DogEar, GrainLoader, FlutterLoader,
     SharedState, ApprovalCards, BudgetStopNotice, ConversationFileCard, CaptureStatus,
     ToolActivityLine, RecoveryNotice, MemoryFreeNotice, MemoryPanel, AssistantMarkdown,
-    FoldLoader, ChatComposer, FileDrop, FilePreview, LiveView, CloseReviewDialog,
+    FoldLoader, ChatComposer, DraftWelcome, FileDrop, FilePreview, LiveView, CloseReviewDialog,
     NgTemplateOutlet, ChatIcon, BrandMark, SignOut,
   ],
   providers: [ChatSession, WebSocketService, ScreenshotCapture],
@@ -104,7 +105,7 @@ export class Workspace implements OnInit {
   protected readonly activityExpanded = activityExpanded;
   protected readonly toolKind = getToolKind;
   protected readonly desktop = signal(globalThis.innerWidth >= 1100);
-  protected readonly panel = signal(this.desktop());
+  private readonly panel = signal<boolean | undefined>(undefined);
   protected readonly panelExpanded = computed(this.isPanelExpanded.bind(this));
   protected readonly preview = signal('');
   protected readonly search = signal('');
@@ -172,16 +173,17 @@ export class Workspace implements OnInit {
     this.chat.chooseMemoryFree();
     this.focusComposer();
   }
-  protected selectPrivate(): void {
-    this.chat.choosePrivate();
+  protected useStarter(prompt: string): void {
+    if (this.draft() || this.reason() || this.chat.selected() || this.chat.busy() || this.chat.queued()) return;
+    this.draft.set(prompt);
+    this.focusComposer();
   }
   protected readonly panelTabKeydown = movePanelTab;
   protected readonly turnOutcome = turnOutcome;
   protected readonly turnStatusIcon = turnStatusIcon;
   protected readonly stoppedTurnIds = computed(() => budgetStoppedTurnIds(this.chat.turns()));
   protected memoryAdmissionDetail(): string {
-    const failing = this.chat.memoryAdmission().failing;
-    return failing.join(' ');
+    return this.chat.memoryAdmission().failing.join(' ');
   }
   private messagePlaceholder(): string {
     if (!this.teamSession()) return 'Message your agent…';
@@ -231,7 +233,7 @@ export class Workspace implements OnInit {
     if (!this.desktop()) {
       this.panelOverlay.set(true);
     } else {
-      this.panel.set(!this.panel());
+      this.panel.set(!this.panelExpanded());
     }
   }
   protected jumpToTool(id: string): void {
@@ -532,7 +534,7 @@ export class Workspace implements OnInit {
   }
   private isPanelExpanded(): boolean {
     if (this.chat.requestedUnavailable() || this.chat.requestedLookupFailed()) return false;
-    if (this.desktop()) return this.panel();
+    if (this.desktop()) return this.panel() ?? (!!this.chat.selected() || this.chat.denied());
     return this.panelOverlay();
   }
   private currentTitle(): string {

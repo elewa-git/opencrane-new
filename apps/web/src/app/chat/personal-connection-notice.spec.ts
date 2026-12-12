@@ -16,7 +16,7 @@ async function explainsConsentRefusal() {
   const element = rendered;
   function refusalShown() {
     fixture.detectChanges();
-    expect(element.textContent).toContain('Your key is not allowed for this assistant');
+    expect(element.textContent).toContain('This assistant can’t use your connection');
   }
   await vi.waitFor(refusalShown);
   expect(element.querySelector('a')?.getAttribute('href')).toBe('/account/tools?serverId=fixture');
@@ -28,3 +28,37 @@ async function explainsConsentRefusal() {
 }
 it('explains a refused assistant without naming an account and links to My tools',
   explainsConsentRefusal);
+
+async function linksToApp() {
+  const rows = [{ serverId: 'fixture', name: 'Demo server', reason: 'connection_required' }];
+  vi.spyOn(globalThis, 'fetch').mockResolvedValue(Response.json({ rows }));
+  const fixture = TestBed.createComponent(PersonalConnectionNotice);
+  try {
+    fixture.componentRef.setInput('assistantId', 'own');
+    fixture.componentRef.setInput('conversationId', 'thread-7');
+    const element: unknown = fixture.nativeElement;
+    if (!(element instanceof HTMLElement)) throw new Error('Missing connection notice');
+    const root = element;
+    function loaded() {
+      fixture.detectChanges();
+      expect(root.textContent).toContain('Demo server');
+    }
+    await vi.waitFor(loaded);
+    const link = root.querySelector('a');
+    expect(link?.textContent).toContain('Connect in My tools');
+    expect(link?.getAttribute('href')).toBe('/account/tools?serverId=fixture&conversation=thread-7');
+    expect(root.textContent).not.toContain('key');
+    expect(link?.getAttribute('target')).toBeNull();
+    fixture.componentRef.setInput('hasDraft', true);
+    fixture.detectChanges();
+    expect(link?.getAttribute('target')).toBe('_blank');
+    expect(link?.getAttribute('rel')).toContain('noopener');
+    fixture.componentRef.setInput('conversationId', 'https://other.example/?text=private');
+    fixture.detectChanges();
+    expect(link?.getAttribute('href')).toBe('/account/tools?serverId=fixture');
+  } finally {
+    fixture.destroy();
+    vi.restoreAllMocks();
+  }
+}
+it('links to the named app without assuming a key or forwarding arbitrary text', linksToApp);

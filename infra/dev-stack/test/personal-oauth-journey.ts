@@ -232,7 +232,7 @@ async function chat(page: Page, width: number, capture = 'chat-tool') {
     .waitFor({ timeout: 120_000 });
   await page.locator('oc-chat-composer')
     .getByRole('button', { name: 'Send message', exact: true }).waitFor();
-  const missingAccount = page.getByText(/needs your personal key\./u);
+  const missingAccount = page.locator('oc-personal-connection-notice a');
   assert.equal(await missingAccount.count(), 0, 'Successful renewal needs no missing-key notice');
   await screenshot(page, capture, width);
   steps.push(`${width}px: sent a chat request and received the local tool's quote.`);

@@ -1,8 +1,9 @@
 import { PersonalOAuth } from './personal-oauth';
-import { recordIdSchema } from '@opencrane/protocol';
+import { toolsConversation, workspaceLink } from './pages';
 import { ChangeDetectionStrategy, Component, ElementRef, input, output, signal, ViewChild,
   type OnChanges, type OnDestroy, type OnInit, type SimpleChanges } from '@angular/core';
 import { personalConnectionSettingsSchema, personalProfileMetadataSchema, personalKeyCommandSchema,
+  recordIdSchema,
   type PersonalProfileMetadata } from '@opencrane/protocol';
 import { z } from 'zod';
 
@@ -32,6 +33,8 @@ type Pending = z.infer<typeof pendingSchema>;
     form { display: grid; gap: .75rem; max-width: 36rem; }
     input { min-width: 0; width: 100%; box-sizing: border-box; padding: .75rem; }
     button { padding: .65rem 1rem; justify-self: start; }
+    a { display: inline-flex; align-items: center; min-height: 44px; margin-bottom: 12px;
+      color: var(--oc-accent-dark); font-weight: 600; }
     p { overflow-wrap: anywhere; }`,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -45,6 +48,7 @@ export class PersonalKey implements OnInit, OnDestroy, OnChanges {
   protected readonly settings = signal<z.infer<typeof personalConnectionSettingsSchema> | null>(null);
   protected readonly pending = signal<Pending | null>(null);
   protected readonly busy = signal(false);
+  protected readonly returnTo = signal('');
   protected readonly message = signal('Checking connection settings…');
   private request = new AbortController();
 
@@ -71,6 +75,7 @@ export class PersonalKey implements OnInit, OnDestroy, OnChanges {
     this.request.abort();
     this.request = new AbortController();
     this.settings.set(null);
+    this.returnTo.set('');
     this.pending.set(null);
     void this.loadSettings();
   }
@@ -108,8 +113,8 @@ export class PersonalKey implements OnInit, OnDestroy, OnChanges {
       this.settings.set(settings);
       if (this.pending()) {
         this.message.set('Outcome unknown. Check the original change.');
-      } else {
-        this.message.set('Your key is checked with the reviewed identity tool before use.');
+      } else if (!this.returnTo() && settings.authentication !== 'oauth') {
+        this.message.set('We’ll check which account this key belongs to before you choose it.');
         requestAnimationFrame(this.focusInput.bind(this));
       }
     } catch {
@@ -117,7 +122,7 @@ export class PersonalKey implements OnInit, OnDestroy, OnChanges {
         return;
       }
       this.settings.set(null);
-      this.message.set('A personal key cannot be connected for this server right now.');
+      this.message.set('We couldn’t check how to connect this app. Try again later.');
     }
   }
 
@@ -128,6 +133,7 @@ export class PersonalKey implements OnInit, OnDestroy, OnChanges {
   private remember(pending: Pending): void {
     const stored = JSON.stringify(pending);
     sessionStorage.setItem(this.storageKey(), stored);
+    this.returnTo.set('');
     this.pending.set(pending);
   }
 
@@ -293,6 +299,7 @@ export class PersonalKey implements OnInit, OnDestroy, OnChanges {
     }
     this.forget();
     this.message.set('This key is selected. Return to chat and send your request.');
+    this.returnTo.set(workspaceLink(toolsConversation(this.serverId())));
     this.changed.emit();
     void this.loadSettings();
   }

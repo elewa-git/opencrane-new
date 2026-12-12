@@ -89,6 +89,11 @@ A consent start refused with HTTP 400, 401 or 403 allows a new attempt. An uncer
 reply keeps Check connection and does not create another attempt.
 No provider code or token is kept in browser storage. Session storage holds a pending
 marker and, after review, the consent link and scopes until completion or cancellation.
+A link from chat can include one validated conversation id. The tab keeps that id with
+the random profile id and a ten-minute deadline. Only completion for that server and
+profile within the deadline offers the original chat. Other successful sign-ins offer
+the workspace. The provider receives no chat id or message text. Opening the chat
+checks access again.
 
 Signed-out requests return 401, refused organisation, origin or membership returns
 403, malformed input returns 400, and missing dependencies return 503. With membership

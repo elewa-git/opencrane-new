@@ -72,6 +72,12 @@ async function showsLiveBudget(): Promise<void> {
   receive(summary);
   fixture.detectChanges();
   expect(root.textContent).toContain('Monthly budget');
+  expect(root.textContent).toContain('Your provider sets separate usage limits.');
+  const meter = root.querySelector('meter');
+  expect(meter?.getAttribute('aria-label')).toBe('Monthly budget remaining');
+  expect(meter?.getAttribute('aria-valuetext')).toBe('€19.57 left of €20.00');
+  expect(meter?.max).toBe(2000);
+  expect(meter?.value).toBe(1957);
   expect(root.textContent).toContain('€20.00');
   expect(root.textContent).toContain('€0.43');
   expect(root.textContent).toContain('€19.57');
@@ -85,7 +91,9 @@ async function showsLiveBudget(): Promise<void> {
   receive(updatedSummary);
   fixture.detectChanges();
   expect(root.textContent).toContain('€0.50');
-  expect(root.textContent).toContain('€19.50');
+  expect(root.textContent).toContain('€19.50 left');
+  expect(meter?.value).toBe(1950);
+  expect(meter?.getAttribute('aria-valuetext')).toBe('€19.50 left of €20.00');
   expect(root.textContent).not.toContain('€0.43');
 }
 it('shows one monthly budget card and updates amounts without reloading Account',
@@ -100,6 +108,7 @@ async function clearsRefusedBudget(): Promise<void> {
   fixture.detectChanges();
   expect(root.textContent).toContain('No limit set');
   expect(root.textContent).toContain('Ask an owner');
+  expect(root.querySelector('meter')).toBeNull();
   receive(summary);
   fixture.detectChanges();
   const refusalOptions = { code: 1008 };
@@ -108,9 +117,29 @@ async function clearsRefusedBudget(): Promise<void> {
   fixture.detectChanges();
   expect(root.textContent).not.toContain('€20.00');
   expect(root.textContent).not.toContain('gpt-6.1-sol');
+  expect(root.querySelector('meter')).toBeNull();
   receive(summary);
   fixture.detectChanges();
   expect(root.textContent).not.toContain('€20.00');
 }
 it('shows no assigned limit clearly and clears amounts when access is refused',
   clearsRefusedBudget);
+
+async function handlesEmptyAndUnknownBalances(): Promise<void> {
+  const { fixture, root } = await mount();
+  receive({ ...summary, usedCents: 2000, leftCents: 0 });
+  fixture.detectChanges();
+  expect(root.querySelector('meter')?.value).toBe(0);
+  expect(root.textContent).toContain('€0.00 left');
+  receive({ ...summary, limitCents: 0, leftCents: 0 });
+  fixture.detectChanges();
+  expect(root.querySelector('meter')).toBeNull();
+  expect(root.textContent).toContain('€0.00 left');
+  expect(root.textContent).not.toContain('No limit set');
+  receive({ ...summary, leftCents: null });
+  fixture.detectChanges();
+  expect(root.querySelector('meter')).toBeNull();
+  expect(root.textContent).not.toContain('€0.00 left');
+}
+it('shows zero remaining and draws a meter only for a known balance and positive limit',
+  handlesEmptyAndUnknownBalances);

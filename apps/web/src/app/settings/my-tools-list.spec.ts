@@ -91,6 +91,37 @@ function myToolsList() {
   it('names all tools, shows the three statuses and opens the existing key form',
     toolStatusesAndKeyForm);
 
+  async function appSearch() {
+    function read(url: RequestInfo | URL) {
+      return response({ rows: url === '/api/my/tools' ? [personal, ready, unavailable] : [] });
+    }
+    const send = vi.spyOn(globalThis, 'fetch').mockImplementation(read);
+    const { fixture, element } = view();
+    function loaded() {
+      fixture.detectChanges();
+      expect(element.textContent).toContain('Calendar');
+    }
+    await vi.waitFor(loaded);
+    function search(value: string) {
+      const input = element.querySelector<HTMLInputElement>('#app-search');
+      if (!input) throw new Error('Missing app search');
+      input.value = value;
+      input.dispatchEvent(new Event('input'));
+      fixture.detectChanges();
+      return element.querySelectorAll('.tools > li');
+    }
+    expect(search('  ALeN  ')).toHaveLength(1);
+    expect(element.querySelector('li h2')?.textContent).toBe('Calendar');
+    expect(search('nothing')).toHaveLength(0);
+    expect(element.textContent).toContain('No matching apps');
+    element.querySelector<HTMLButtonElement>('.request')?.click();
+    expect(document.activeElement?.querySelector('oc-addon-requests button')?.textContent)
+      .toContain('Request an add-on');
+    expect(search('')).toHaveLength(3);
+    expect(send).toHaveBeenCalledTimes(2);
+  }
+  it('searches by app name locally and still offers a request when nothing matches', appSearch);
+
   async function reconnectsOAuth() {
     const tool = { ...personal, reconnect: true };
     function read(url: RequestInfo | URL) {
@@ -144,8 +175,15 @@ function myToolsList() {
       return url;
     }
     const requestedUrls = fetchTools.mock.calls.map(requestUrl);
-    expect(requestedUrls).toEqual(['/api/my/tools',
-      '/api/my/tools/personal-tool/permissions', '/api/my/addon-requests']);
+    expect(requestedUrls).toEqual(['/api/my/tools', '/api/my/addon-requests']);
+    expect(element.querySelectorAll('summary')).toHaveLength(1);
+    const choices = element.querySelector('details');
+    if (!choices) throw new Error('Missing tool permissions');
+    choices.open = true;
+    choices.dispatchEvent(new Event('toggle'));
+    fixture.detectChanges();
+    expect(fetchTools.mock.calls.map(requestUrl)).toEqual([...requestedUrls,
+      '/api/my/tools/personal-tool/permissions']);
   }
 
   it('only opens chat links for tools the member can connect', chatLinks);
@@ -187,7 +225,9 @@ async function refreshAfterKeySelection() {
   }
   const fetchTools = vi.spyOn(globalThis, 'fetch');
   fetchTools.mockImplementation(serve);
+  const previousUrl = location.href;
   try {
+    history.replaceState({}, '', '/account/tools?serverId=personal-tool&conversation=thread-B');
     const { fixture, element } = view('personal-tool');
     function keyInput() {
       fixture.detectChanges();
@@ -216,9 +256,12 @@ async function refreshAfterKeySelection() {
       fixture.detectChanges();
       expect(element.textContent).toContain('Ready for you');
       expect(element.textContent).not.toContain('Needs your account');
+      expect(element.querySelector('oc-personal-key a')?.getAttribute('href'))
+        .toBe('/workspace?conversation=thread-B');
     }
     await vi.waitFor(readyStatus);
   } finally {
+    history.replaceState({}, '', previousUrl);
     vi.restoreAllMocks();
     TestBed.resetTestingModule();
   }
