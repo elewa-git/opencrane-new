@@ -47,7 +47,11 @@ Personal Memory replies, command results and checked files use the ordinary save
 `bridge-conversation.ts` offers the fixed Recall, Remember, Correct and Forget definitions
 from the reviewed, free Allow policy on personal Memory turns. It shares the ordinary
 tool-list size limit with other reviewed tools. Memory-free, shared and routine turns
-keep their existing offers. Ordinary personal threads do not start the isolated Recall
+keep their existing offers. Personal Memory tool preparation reuses saved grant and assistant events and reads
+later changes. It uses the shared catalogue reader. Membership reads select only
+the member and ownership streams. It checks the original saved positions before
+offering tools.
+Ordinary personal threads do not start the isolated Recall
 discovery exchange. The gateway checks the signed turn and saved grants on every call.
 Turn frames use the assistant kind checked from its creation event before choosing
 attachments. The open-conversation read does not supply that kind. Personal Memory

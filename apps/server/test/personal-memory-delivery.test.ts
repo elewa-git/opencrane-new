@@ -1,3 +1,5 @@
+import { seedMemoryHistory } from './support/memory-history-seed.ts';
+import { initialMemoryTiming } from './support/initial-memory-timing.ts';
 import { randomUUID } from 'node:crypto';
 import { expect, it, vi } from 'vitest';
 import { grantStream } from '@opencrane/authz';
@@ -85,6 +87,8 @@ async function personalToolsSaveToMemory() {
   let fullScopeReadAfterAdmission = false;
   let writeGrantReads = 0;
   const writeGrantSubject = grantStream('memory_write', scopeId);
+  const grantPosition = await test.setup.nats.store.head(writeGrantSubject);
+  const writeReadStarts: number[] = [];
   const originalRead = test.setup.nats.store.readStream.bind(test.setup.nats.store);
   async function* rejectHistoryInShortCheck(...args: Parameters<typeof originalRead>) {
     const [subject, from = 1, deadline] = args;
@@ -92,8 +96,9 @@ async function personalToolsSaveToMemory() {
       fullScopeReadAfterAdmission = true;
       throw new Error('Personal Remember read full scope history after admission');
     }
-    if (remembering && test.wire.executing && subject === writeGrantSubject && from === 1) {
+    if (remembering && test.wire.executing && subject === writeGrantSubject) {
       writeGrantReads += 1;
+      writeReadStarts.push(from);
       if (writeGrantReads > 1) {
         throw new Error('Personal Remember reread its original write grant history');
       }
@@ -116,6 +121,7 @@ async function personalToolsSaveToMemory() {
   remembering = false;
   expect(fullScopeReadAfterAdmission).toBe(false);
   expect(writeGrantReads).toBe(1);
+  expect(writeReadStarts).toEqual([grantPosition + 1]);
   expect(saved).toMatchObject({ result: { structuredContent: { outcome: 'saved', scopeId } } });
   await test.setup.runner.run(test.projection);
   const visible = await memoryScreenFacts(test);
@@ -132,17 +138,24 @@ async function remembersWithoutRepeatedPolicyHistory() {
   const recalled = page.parse(await test.native.recall(threadId, { scopeId }));
   const args = personalRememberArguments(recalled.result.structuredContent.recallProof,
     'remember-policy-read');
+  const policy = await readToolPolicy(test.setup.nats.store, 'test', 'memory');
   const originalRead = test.setup.nats.store.readStream.bind(test.setup.nats.store);
   let policyReads = 0;
+  const policyReadStarts: number[] = [];
   async function* measuredRead(...parameters: Parameters<typeof originalRead>) {
     const [subject, from = 1] = parameters;
-    const fullPolicyRead = test.wire.executing && subject === 'mcp-memory' && from === 1;
-    if (fullPolicyRead) {
+    const policyRead = test.wire.executing && subject === 'mcp-memory';
+    if (policyRead) {
       policyReads += 1;
+      policyReadStarts.push(from);
+      // Charge each broker request even when the checked catalogue has no newer events.
+      clock.advance(50);
     }
     for await (const row of originalRead(...parameters)) {
       // Model a finite broker read without sleeping or extending the signed check.
-      if (fullPolicyRead) clock.advance(50);
+      if (policyRead) {
+        clock.advance(50);
+      }
       yield row;
     }
   }
@@ -151,10 +164,11 @@ async function remembersWithoutRepeatedPolicyHistory() {
   const response = await test.native.call(threadId, 'remember', args);
   expect(response).toMatchObject({ result: { structuredContent: { outcome: 'saved', scopeId } } });
   expect(policyReads).toBe(1);
+  expect(policyReadStarts).toEqual([policy.sequence + 1]);
   await test.setup.runner.run(test.projection);
   expect(await memoryScreenFacts(test)).toContain(args.text);
 }
-it('keeps one checked policy history throughout the original Remember access check',
+it('keeps one incremental policy read throughout the original Remember access check',
   remembersWithoutRepeatedPolicyHistory, 120_000);
 
 async function confirmsSavedRememberBeforeExpiry() {
@@ -506,3 +520,31 @@ async function refusesUnpreparedPersonalRemember() {
 }
 it('requires one-use history preparation for a personal Remember even with a valid signed pass',
   refusesUnpreparedPersonalRemember, 120_000);
+
+async function recallsWithLongInstallationHistory(eventCount: number) {
+  const test = await recallBackend(true, true);
+  test.deployment.remove();
+  await seedMemoryHistory(test.memory.store, test.setup.nats.seed.bind(test.setup.nats), eventCount);
+  // Build the catalogue once, as installation does before accepting turns.
+  await readToolPolicy(test.memory.store, 'test', 'memory');
+  const timing = initialMemoryTiming(test.memory, false);
+  await timing.measure('prepare', test.start);
+  test.finish();
+  async function completed() {
+    const chat = await readChatFacts(test.setup.nats.store, 'test', 'chat', test.turnId);
+    expect(chat.turnEnded).toBe(true);
+  }
+  await vi.waitFor(completed);
+  const next = await test.admit();
+  await timing.measure('prepare', next.start);
+  async function recall() {
+    return test.native.recall(threadId, { scopeId });
+  }
+  const started = performance.now();
+  const response = await timing.measure('signed', recall);
+  expect(performance.now() - started).toBeLessThan(2000);
+  const recalled = page.parse(response);
+  expect(recalled.result.structuredContent.facts[0]?.text).toBe(factText);
+}
+it.each([1500, 4000])('returns Recall in a separate turn with %i installation events',
+  recallsWithLongInstallationHistory, 120_000);

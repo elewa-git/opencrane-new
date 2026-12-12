@@ -21,7 +21,7 @@ The server uses shared libraries to read events, check permissions and load read
 ```mermaid
 flowchart LR
   web["apps/web<br/>the website"] <-->|requests, assignment and budget updates| server["apps/server<br/>the back end"]
-  server -->|reads and saves permitted events| nats["NATS<br/>the event log"]
+  server -->|reads tool updates and saves permitted events| nats["NATS<br/>the event log"]
   server -->|reads tables| postgres["PostgreSQL<br/>read tables"]
   server -->|signs people in| zitadel["Zitadel<br/>sign-in service"]
   server -->|signs in and renews each personal tool separately| oauth["Tool provider<br/>personal account sign-in"]
@@ -83,6 +83,8 @@ Not built yet:
 5. **An admin changes settings.** The server checks their rights and saves the change.
    Web access uses the latest saved domain list immediately; other changes also update
    read tables. The website can check a lost reply without repeating the change.
+   The background tool installer remembers which events it has read while the server runs.
+   Later tool checks do not make it read that old history again.
 6. **A person opens their data.** The server loads the requested history, files or
    memory facts, then checks current access before replying.
    Losing access prevents further private reads.

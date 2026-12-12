@@ -2048,12 +2048,20 @@ a lost registration reply without creating anything. Both require current admin
 access. HTTP 400 refuses the source; 503 is an unknown outcome requiring status.
 
 With the existing event store and catalogue configuration, `main.ts` starts the
-install worker. Its expiring in-memory identity alone admits POST
+install worker. Failed reconciliation records an ordered list of fixed cause labels.
+It distinguishes event-store outages, invalid registrations and unconfirmed discovery
+appends without logging exception messages, stacks, credentials or tool arguments.
+Its expiring in-memory identity alone admits POST
 `/internal/mcp/:serverId`, bound to that registered server and limited to
 `server/discover` and `tools/list`. Computers have no such identity. This route
 selects its endpoint from events, strips caller headers and never invokes tools.
-Restart reconciles unfinished registrations; terminal evidence is never rediscovered
-by this worker. PostgreSQL replay only rebuilds the register.
+Each run resumes after its last completed event position. A registration advances that
+position only after its discovery check finishes. A failed read or discovery keeps
+unfinished work pending.
+Restart reads from the beginning and reconciles unfinished registrations; terminal
+evidence is never rediscovered by this worker. PostgreSQL replay only rebuilds the register.
+`test/install-worker-history.test.ts` checks 1,000 old catalogue checks across repeated
+runs and an interrupted read. Each old event is delivered once while the worker runs.
 
 `isPublicAddress` and `remoteEndpoint` now live in `libs/models/src/address-policy.ts`.
 Remote discovery and registration import them from `@opencrane/models`; the code
@@ -3967,8 +3975,9 @@ watch, reconciliation saves the failure so recovery cannot reuse old approvals. 
 save retains the held watch for retry. Membership polls
 continue while captures run; a stalled worker cannot extend saved catalogue expiry.
 
-The same event history supplies the saved locator and credential-free connection.
-The watch folds those rows once rather than reading them again during capture. `remoteRequest`
+The shared policy summary keeps the latest saved registration and credential-free
+connection. Renewal and capture read only events after its saved position. The
+registration still identifies the server and checks the bundled Memory installation. `remoteRequest`
 and `discoverInventory` check public DNS, pin addresses and verify hostname TLS. Production
 injects no resolver or CA. The shared watch keeps its 30-second attempt, inventory bounds,
 one capture per server and shortest discovery/page TTL, capped at 300000 ms.

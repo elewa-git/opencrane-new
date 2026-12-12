@@ -6,7 +6,7 @@ import type { StoredEvent } from '@opencrane/event-store';
 import { memoryContextRecordedEventSchema, type MemoryContextRecord } from '@opencrane/events';
 import { approvalActivity, changesDecisionActivity, confirmCatalogueRenewal, confirmDecisionAccess,
   decisionAuthorityFence, foldMemoryContext,
-  history, LoadedMemoryRefused, memoryReferences, memoryRights, parseMemoryRequest, prepareLoadedMemory,
+  memoryHistory, LoadedMemoryRefused, memoryReferences, memoryRights, parseMemoryRequest, prepareLoadedMemory,
   type MemoryContext, type InitialMemoryReadStart } from '@opencrane/models';
 import { readChatFacts } from '../chat/chat-summary.ts';
 import { creationEvent } from '../chat/private-session.ts';
@@ -286,7 +286,7 @@ async function confirmInitialRelease(options: MemoryOptions, selection: Selectio
   }
   const rights = await memoryRights(options.store, options.binding, binding, parsed, deadline,
     include, undefined, permissions);
-  const rows = await history(options.store, `scope-${scope.scopeId}`, options.silo, deadline);
+  const rows = await memoryHistory(options.store, `scope-${scope.scopeId}`, options.silo, deadline);
   // Read stored grants before starting the final delivery check.
   const preparation = await initialReleaseAccess(options, selection, activity, deadline, include);
   await memory.confirm(preparation);

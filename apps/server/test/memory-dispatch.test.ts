@@ -1,3 +1,5 @@
+import { loadedChanges, seedMemoryChange, writeLoadedMemoryChange,
+  type LoadedChange, type MemoryChangeWriter } from './support/memory-dispatch-changes.ts';
 /* eslint max-lines: ["error", { max: 1889, skipBlankLines: true, skipComments: true }] */
 import { invalidateMemoryContext } from '../src/memory/invalidation.ts';
 import { once } from 'node:events';
@@ -732,28 +734,9 @@ async function refusesForgottenLoadedFact() {
 }
 it('refuses a model call after a loaded fact is forgotten', refusesForgottenLoadedFact);
 
-const loadedChanges = ['correct', 'forget', 'member_read', 'assistant_read',
-  'member_mcp', 'assistant_mcp'] as const;
-type LoadedChange = typeof loadedChanges[number];
-async function changeLoadedMemory(change: LoadedChange, memoryId = 'private-fact') {
-  if (change === 'forget' || change === 'correct') {
-    const fields = { scopeId, memoryId };
-    if (change === 'forget') {
-      await setup.append(`scope-${scopeId}`, 'memory.forgotten', fields);
-    } else {
-      const corrected = { ...fields, ciphertext: 'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=',
-        keyId: `key:${'a'.repeat(64)}` };
-      await setup.append(`scope-${scopeId}`, 'memory.corrected', corrected);
-    }
-    return;
-  }
-  const resourceType = change.endsWith('read') ? 'memory_read' : 'mcp_server';
-  const resourceId = resourceType === 'memory_read' ? scopeId : 'memory';
-  const granteeKind = change.startsWith('member') ? 'member' : 'assistant';
-  const granteeId = granteeKind === 'member' ? 'alice' : 'assistant';
-  const revoked = { resourceType, resourceId, granteeKind, granteeId, revokedBy: 'alice' };
-  // Leave IAM and notifications behind. Saved revocation alone must prevent the send.
-  await setup.append(grantStream(resourceType, resourceId), 'grant.revoked', revoked);
+async function changeLoadedMemory(change: LoadedChange, memoryId = 'private-fact',
+  saveChange: MemoryChangeWriter = setup.append) {
+  await writeLoadedMemoryChange(saveChange, scopeId, change, memoryId);
 }
 
 const externalTool = toolEvidence({ name: 'read', reviewed: true, costCents: 0 });
@@ -838,8 +821,10 @@ async function changesBeforeFinalConfirm(change: LoadedChange, destination: 'mod
   const dispatches = setup.actor.state.dispatches.length;
   const received = backendRequests;
   const admit = setup.actor.admitDispatch.bind(setup.actor);
+  const seedMemoryEvents = setup.nats.seed.bind(setup.nats);
+  const saveConcurrentMemoryChange = seedMemoryChange.bind(undefined, seedMemoryEvents);
   async function changeBeforeConfirm(...args: Parameters<typeof admit>) {
-    await changeLoadedMemory(change);
+    await changeLoadedMemory(change, 'private-fact', saveConcurrentMemoryChange);
     return admit(...args);
   }
   const spy = vi.spyOn(setup.actor, 'admitDispatch');
@@ -963,7 +948,10 @@ async function checksOnlyNewScopeRows(revoke: boolean) {
     if (args[0] === `scope-${scopeId}`) {
       starts.push(args[1] ?? 1);
       if (args[1] === 1) await delay(2100);
-      if (revoke && args[1] === position + 1) await changeLoadedMemory('assistant_read');
+      // Revoke during final confirmation, after the reservation has been made.
+      if (revoke && starts.length === 2 && args[1] === position + 1) {
+        await changeLoadedMemory('assistant_read');
+      }
     }
     yield* read(...args);
   }
@@ -971,7 +959,7 @@ async function checksOnlyNewScopeRows(revoke: boolean) {
   spy.mockImplementation(observe);
   try {
     expect((await setup.call()).status).toBe(revoke ? 403 : 200);
-    expect(starts).toEqual([1, position + 1]);
+    expect(starts).toEqual([position + 1, position + 1]);
     if (revoke) {
       expect(setup.received()).toBe(0);
       expect(setup.actor.state.reservations[0]?.settledCents).toBe(0);
@@ -981,7 +969,7 @@ async function checksOnlyNewScopeRows(revoke: boolean) {
     admission.mockRestore();
   }
 }
-it.each([false, true])('loads slow scope history before access and checks new rows, revoke=%s',
+it.each([false, true])('reads saved scope changes and checks new rows, revoke=%s',
   checksOnlyNewScopeRows);
 
 async function refusesPassAfterAnotherRecall() {
@@ -1337,9 +1325,11 @@ it.each(['correct', 'forget', 'assistant_read', 'member_mcp'] as const)(
   'refuses turn renewal when %s arrives during signing', refusesMemoryDuringSigning);
 
 async function allowsMemoryRenewal(loaded: boolean) {
+  let savedPosition = 0;
   if (loaded) {
     await seedRecallFact();
     expect((await directRecall('load')).statusCode).toBe(200);
+    savedPosition = await setup.nats.store.head(`scope-${scopeId}`);
     await changeLoadedMemory('forget', 'unloaded');
   } else {
     await changeLoadedMemory('assistant_read');
@@ -1374,7 +1364,10 @@ async function allowsMemoryRenewal(loaded: boolean) {
       expect(reply).toHaveProperty('token');
       expect(reply).not.toHaveProperty('refused');
       expect(reply).not.toHaveProperty('initialInput');
-      if (loaded) expect(starts).toEqual([1, position + 1]);
+      if (loaded) {
+        expect(starts).toEqual([savedPosition + 1, position + 1]);
+        savedPosition = position;
+      }
     }
     if (!loaded) expect(scopeReads).toBe(0);
   } finally {

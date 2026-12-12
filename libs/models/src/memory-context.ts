@@ -1,3 +1,4 @@
+import { measureMemoryStep } from './memory-timing.ts';
 import { memoryContextLifetimeMs } from '@opencrane/events/memory-recall';
 import { recordIdSchema } from '@opencrane/events';
 import { createLocalJWKSet, jwtVerify, type JSONWebKeySet } from 'jose';
@@ -13,6 +14,8 @@ import { type AuthorityPermissions, type authorityFence, authorityHistoryReader,
 import { confirmDecisionAccess, decisionActivity, type ActivityReadOptions } from './decision-activity.ts';
 import { mcpPolicy, parseMcpCall, parseMemoryRequest, toolDecision } from './mcp.ts';
 import { closesDecisionTurn } from './approvals.ts';
+import { memoryHistoryAt } from './memory-history.ts';
+import { prepareCatalogueHistory } from './catalogue-authority.ts';
 import { data } from './state.ts';
 import { groupMembership } from './paying-group.ts';
 import type { IncomingHttpHeaders } from 'node:http';
@@ -80,8 +83,9 @@ export async function memoryRights(store: EventStore, binding: Binding,
   const activity = prepared?.activity ??
     await prepareMemoryActivity(store, binding, claims, parsed, deadline);
   if (prepared) await activity.confirm(deadline, false, true);
+  await preparePolicyHistory(store, binding.silo, parsed, deadline);
   const applied = prepared?.applied;
-  const historyForCheck = memoryHistoryReader(store, parsed.input?.operation);
+  const historyForCheck = memoryHistoryReader(store, binding.silo, parsed.input?.operation);
   const readPolicy = memoryPolicyReader(store, binding.silo, parsed);
   let writeAuthority: Awaited<ReturnType<typeof decisionAuthorityFence>> | undefined;
   let readAuthority: Awaited<ReturnType<typeof decisionAuthorityFence>> | undefined;
@@ -157,6 +161,15 @@ export async function memoryRights(store: EventStore, binding: Binding,
   }
 }
 
+function preparePolicyHistory(store: EventStore, silo: string,
+  parsed: ReturnType<typeof parseMemoryRequest>, deadline: number) {
+  // Catch up before the short check. Keep Remember's one checked policy read inside it.
+  if (parsed.input?.operation === 'remember') {
+    return;
+  }
+  return prepareCatalogueHistory(store, silo, 'memory', deadline);
+}
+
 function memoryAccessStart(parsed: ReturnType<typeof parseMemoryRequest>,
   permissions: AuthorityPermissions | undefined): number | InitialMemoryReadStart | RememberWriteStart {
   const started = performance.now();
@@ -190,18 +203,21 @@ function memoryPolicyReader(store: EventStore, silo: string,
   return read;
 }
 
-function memoryHistoryReader(store: EventStore, operation: MemoryContext['operation'] | undefined) {
+function memoryHistoryReader(store: EventStore, silo: string, operation: MemoryContext['operation'] | undefined) {
   type Authority = Awaited<ReturnType<typeof decisionAuthorityFence>>;
   type HistoryReader = ReturnType<typeof authorityHistoryReader>;
   const readers = new WeakMap<Authority, HistoryReader>();
+  function savedHistory(subject: string, head: number, deadline: number) {
+    return memoryHistoryAt(store, silo, subject, head, deadline);
+  }
   function historyForCheck(authority: Authority,
     fresh: Awaited<ReturnType<typeof authorityFence>>) {
     if (operation !== 'remember') {
-      return authorityHistoryReader(store, fresh);
+      return authorityHistoryReader(store, fresh, savedHistory);
     }
     let reader = readers.get(authority);
     if (!reader) {
-      reader = authorityHistoryReader(store, fresh);
+      reader = authorityHistoryReader(store, fresh, savedHistory);
       readers.set(authority, reader);
     }
     return reader;
@@ -362,7 +378,10 @@ async function memoryToolPolicy(store: EventStore, silo: string,
     // Report Ask as a configuration refusal even when the caller offered Allow.
     delete headers['x-opencrane-tool-mode'];
   }
-  return mcpPolicy(store, silo, 'memory', 'server', call, headers, deadline);
+  function readPolicy() {
+    return mcpPolicy(store, silo, 'memory', 'server', call, headers, deadline);
+  }
+  return measureMemoryStep('policy_history', readPolicy);
 }
 
 type ThreadIdentity = Pick<MemoryContext, 'silo' | 'requester' | 'assistant' | 'computer' |
@@ -445,7 +464,10 @@ export async function loadedMemoryRights(store: EventStore, binding: Binding,
   conversation: StoredEvent[], applied: (eventId: string) => Promise<boolean>,
   permissions?: AuthorityPermissions) {
   // Share immutable history across the two resources within this access check only.
-  const readHistory = authorityHistoryReader(store, fresh);
+  function savedHistory(subject: string, head: number, deadline: number) {
+    return memoryHistoryAt(store, binding.silo, subject, head, deadline);
+  }
+  const readHistory = authorityHistoryReader(store, fresh, savedHistory);
   await currentAuthority(store, binding, claims.requester, claims.assistant,
     claims.conversation, 'mcp_server', 'memory', fresh, conversation, undefined,
     applied, readHistory, permissions);

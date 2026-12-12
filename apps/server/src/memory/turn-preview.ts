@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { computerSummary } from '@opencrane/auth';
 import { grantStream, memberAuthorisation } from '@opencrane/authz';
 import { readStreamSummary } from '@opencrane/event-store';
-import { authorityFence, history, memoryReferences, memoryRights, parseMemoryRequest,
+import { authorityFence, memoryHistory, memoryReferences, memoryRights, parseMemoryRequest,
   } from '@opencrane/models';
 import { memoryKeys } from '@opencrane/projections';
 import { creationEvent } from '../chat/private-session.ts';
@@ -259,7 +259,7 @@ async function readCandidates(options: MemoryOptions, claims: Claims, scopes: Sc
       throw new Error('Memory keys unavailable');
     }
     // Read supporting history before the short access check starts.
-    const rows = await history(options.store, `scope-${scope.scopeId}`, options.silo,
+    const rows = await memoryHistory(options.store, `scope-${scope.scopeId}`, options.silo,
       performance.now() + 10_000);
     const keys = memoryKeys(options.keyDirectory);
     const references = memoryReferences(rows, options.silo, scope.scopeId, keys);

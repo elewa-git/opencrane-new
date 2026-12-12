@@ -8,7 +8,7 @@ import { grantStream, memberAuthorisation, type Binding } from '@opencrane/authz
 import type { EventStore } from '@opencrane/event-store';
 import { grantGivenDataSchema, grantRevokedDataSchema } from '@opencrane/events';
 import { approvalActivity, confirmDecisionAccess, decisionAuthorityFence,
-  currentMembership, history, LoadedMemoryRefused, MemberAccessRefused,
+  currentMembership, memoryHistory, LoadedMemoryRefused, MemberAccessRefused,
   prepareLoadedMemory, readToolPolicy } from '@opencrane/models';
 import { buildPrivateTurnCorrectTools, buildPrivateTurnForgetTools,
   buildPrivateTurnMemoryTools, buildPrivateTurnRecallTools, buildPrivateTurnRememberTools,
@@ -135,7 +135,7 @@ async function preparationAccess(input: Input, membership: Membership, deadline:
 async function accessFacts(input: Input, membership: Membership, deadline: number) {
   const facts = [...membership.facts];
   async function capture(subject: string) {
-    const rows = await history(input.store, subject, input.silo, deadline);
+    const rows = await memoryHistory(input.store, subject, input.silo, deadline);
     membership.positions.set(subject, rows.at(-1)?.sequence ?? 0);
     facts.push(...rows);
     return rows;
@@ -247,8 +247,8 @@ async function prepareRecallRequest(input: Input, pending: unknown, deadline: nu
   requireSameReceipt(receipt, expected, 'recall_pending');
   await accessFacts(input, membership, deadline);
   for (const subject of [`assistant-${input.assistantId}`, 'mcp-memory']) {
-    const rows = await history(input.store, subject, input.silo, deadline);
-    membership.positions.set(subject, rows.at(-1)?.sequence ?? 0);
+    const position = await input.store.head(subject, deadline);
+    membership.positions.set(subject, position);
   }
   const measured = await readDeploymentQualification(input.silo);
   const prepared = await savedRecallTools(input, measured, membership.positions, deadline);
@@ -424,7 +424,7 @@ async function readRecallActivity(input: Input, grant: NonNullable<Input['grant'
 }
 
 async function requirePersonalRecallOwner(input: Input, deadline: number) {
-  const assistants = await history(input.store, `assistant-${input.assistantId}`,
+  const assistants = await memoryHistory(input.store, `assistant-${input.assistantId}`,
     input.silo, deadline);
   function isCreation(row: typeof assistants[number]) {
     return row.event.type === 'assistant.created';

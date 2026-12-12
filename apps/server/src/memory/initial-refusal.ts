@@ -4,7 +4,7 @@ const logger = createLogger('server-memory');
 type RefusalReason = 'access_check_expired' | 'access_changed' | 'access_unavailable'
   | 'preparation_expired' | 'turn_mismatch' | 'thread_mismatch' | 'turn_ended'
   | 'computer_control_pending' | 'tool_policy_refused' | 'tool_configuration_refused'
-  | 'memory_context_unavailable' | 'unexpected_error' | 'dependencies_unavailable'
+  | 'memory_context_unavailable' | 'mcp_context_unavailable' | 'unexpected_error' | 'dependencies_unavailable'
   | 'start_replayed' | 'computer_mismatch' | 'event_read_expired' | 'permissions_pending'
   | 'access_refused' | 'projection_unavailable' | 'memory_changed' | 'operation_timed_out'
   | 'release_context_missing' | 'release_access_changed' | 'release_access_expired'
@@ -25,6 +25,7 @@ const safeReasons = new Map<string, RefusalReason>([
   ['Memory tool policy refused', 'tool_policy_refused'],
   ['memory_tool_configuration', 'tool_configuration_refused'],
   ['memory_context_unavailable', 'memory_context_unavailable'],
+  ['MCP context unavailable', 'mcp_context_unavailable'],
   ['Initial Memory dependencies unavailable', 'dependencies_unavailable'],
   ['Initial Memory start replayed', 'start_replayed'],
   ['Initial Memory computer mismatch', 'computer_mismatch'],

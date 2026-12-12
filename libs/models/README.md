@@ -84,6 +84,8 @@ decline with a reason. These commands save events without granting tool access.
    A tool that needs approval saves a readable review and can use only its own approval, once.
    Changed access or a blocked tool prevents a new send.
    A successful check of the same tool catalogue keeps the current access decision valid.
+   Renewal reads new saved events after its first read, so old checks do not slow each renewal.
+   Memory tool decisions reuse that checked policy and registration.
    Shared side chats cannot use a tool server or prepare personal Memory.
 5. **A person chooses a personal account.** Browser consent checks their signed-in session,
    provider state and signed account identity before saving a personal OAuth account.
@@ -100,7 +102,9 @@ decline with a reason. These commands save events without granting tool access.
    A correction, expiry or loss of access prevents a later call using those facts.
    Initial Memory reads allow busy services to finish every check. Saving a change
    and using a signed tool pass keep their short limits.
-   Remember keeps the history it has already read. Each confirmation
+   Memory keeps saved access and fact events and reads later changes on its next check.
+   Each access check selects events at its own original position.
+   Remember keeps the policy it has already checked. Each confirmation
    still checks live permissions, later access changes and the original time limit.
 
 ## How to run or test it

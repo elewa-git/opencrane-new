@@ -22,6 +22,7 @@ import type { MemoryOptions } from '../src/memory/access.ts';
 import { sessionCookie, testAuthConfig } from '@opencrane/auth/testing';
 import { buildServer } from '../src/server.ts';
 import { completeWelcome } from './support/completed-welcome.ts';
+import { seedMemoryHistory } from './support/memory-history-seed.ts';
 import { initialMemoryTiming } from './support/initial-memory-timing.ts';
 import * as memoryOperations from '../src/memory/initial-refusal.ts';
 
@@ -248,7 +249,8 @@ async function preparesGrantHistoryBeforeRelease() {
   let chargedReads = 0;
   async function* slowGrantHistory(...args: Parameters<typeof read>) {
     yield* read(...args);
-    if (subjects.has(args[0]) && args[1] === 1) {
+    if (subjects.has(args[0])) {
+      // Charge the broker request even when no later events are returned.
       chargedReads += 1;
       advance(600);
     }
@@ -424,17 +426,21 @@ async function oneDecisionPerCommand() {
 }
 it('keeps one membership and permission decision per successful command', oneDecisionPerCommand);
 
-async function revokedCheckedPermission() {
-  const deadline = performance.now() + 10_000;
-  const access = await initialMemoryAccess(options, 'alice', deadline);
-  const metadata = { threadId: 'thread', callId: 'permission-confirmation',
+function recallRequest(callId: string) {
+  const metadata = { threadId: 'thread', callId,
     'io.modelcontextprotocol/protocolVersion': '2026-07-28',
     'io.modelcontextprotocol/clientCapabilities': {} };
   const request = { jsonrpc: '2.0', id: 1, method: 'tools/call', params: {
     name: 'recall', arguments: { scopeId }, _meta: metadata } };
   const headers = { 'mcp-method': 'tools/call', 'mcp-name': 'recall',
     'mcp-protocol-version': '2026-07-28' };
-  const parsed = parseMemoryRequest(JSON.stringify(request), headers);
+  return parseMemoryRequest(JSON.stringify(request), headers);
+}
+
+async function revokedCheckedPermission() {
+  const deadline = performance.now() + 10_000;
+  const access = await initialMemoryAccess(options, 'alice', deadline);
+  const parsed = recallRequest('permission-confirmation');
   const rights = await memoryRights(options.store, options.binding, claims, parsed,
     deadline, undefined, undefined, access);
   const revoked = { resourceType: 'memory_read', resourceId: scopeId,
@@ -1508,3 +1514,31 @@ async function initialMemoryWithEmptySelection() {
 }
 it('releases checked empty initial Memory when all position reads take 150 ms',
   initialMemoryWithEmptySelection);
+
+async function preparesWithLongInstallationHistory(eventCount: number) {
+  await fact();
+  await seedMemoryHistory(options.store, setup.nats.seed.bind(setup.nats), eventCount);
+  const timing = initialMemoryTiming(options, false);
+  const pending = await timing.measure('prepare', prepare);
+  await timing.measure('load', pending.load);
+  let input = '';
+  function take(block: string) {
+    input = block;
+  }
+  async function release() {
+    await pending.consume(take);
+  }
+  await timing.measure('release', release);
+  expect(input).toContain(canary);
+  const parsed = recallRequest('measured-signed-access');
+  function signedAccess() {
+    return memoryRights(options.store, options.binding, claims, parsed,
+      performance.now() + 2000);
+  }
+  const started = performance.now();
+  const rights = await timing.measure('signed', signedAccess);
+  expect(rights.scope.scopeId).toBe(scopeId);
+  expect(performance.now() - started).toBeLessThan(2000);
+}
+it.each([1500, 4000])('prepares personal Memory with %i installation events',
+  preparesWithLongInstallationHistory, 120_000);

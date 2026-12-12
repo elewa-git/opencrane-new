@@ -1,5 +1,6 @@
 import { serverEvent } from '@opencrane/event-store';
 import { recordIdSchema } from '@opencrane/events';
+import { readCataloguePolicy } from './catalogue-authority.ts';
 import { publicationEntry, publicationDigest } from './publication.ts';
 import { authorityFence } from './authority.ts';
 import { currentMembership } from './ownership.ts';
@@ -29,8 +30,7 @@ function foldPolicy(rows: StoredEvent[]) {
 
 export async function readToolPolicy(store: EventStore, silo: string, serverId: string,
   deadline = Infinity) {
-  const rows = await history(store, `mcp-${serverId}`, silo, deadline);
-  return toolPolicyFromRows(rows);
+  return readCataloguePolicy(store, silo, serverId, deadline);
 }
 const id = recordIdSchema;
 const commandFields = { commandId: id, expectedSequence: z.int().nonnegative() };

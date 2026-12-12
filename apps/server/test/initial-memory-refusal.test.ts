@@ -143,3 +143,16 @@ async function logsMcpRefusal(stage: 'prepare' | 'execute') {
 }
 it.each(['prepare', 'execute'] as const)('logs the safe reason for an MCP %s refusal',
   logsMcpRefusal);
+
+function mcpUnavailable(wrapped: boolean) {
+  const cause = new Error('MCP context unavailable');
+  let error = cause;
+  if (wrapped) {
+    error = new Error('memory_context_unavailable', { cause });
+  }
+  logInitialMemoryRefusal(error, 'load');
+  const expected = { event: 'memory.initial_refused', stage: 'load',
+    reason: 'mcp_context_unavailable' };
+  expect(warning).toHaveBeenCalledExactlyOnceWith(expected, 'Initial personal Memory refused');
+}
+it.each([false, true])('names an unavailable MCP catalogue (wrapped: %s)', mcpUnavailable);

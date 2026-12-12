@@ -61,6 +61,14 @@ the installation system principal. Older Recall-only events remain replayable.
 Installation upgrades untouched Recall-only defaults once. It can resume after
 interruption and keeps later Block and unpublish choices. The catalogue watcher
 renews its five-minute checks from the bundled definitions without a network request.
+`readToolPolicy` shares the bounded policy summary used by `confirmCatalogueRenewal`.
+It folds saved history once per retained stream, then reads only events after the
+saved position. Every event still passes the tool-policy projection checks. Callers
+receive a separate copy, with availability checked against the current time.
+The watcher reuses this checked history when saving a failed check. Its two-second
+recovery limit remains unchanged. Memory tool decisions use the same policy and
+registration copy for installation defaults. Managed publications retain their full
+gateway binding checks. Tool availability, review, protocol and expiry checks still run.
 
 ## Original Ask call status
 
@@ -5401,8 +5409,14 @@ is saved. Memory writes retain their full permission checks.
 MCP and memory `currentAuthority` calls, scope selection and recorded-grant checks
 in one snapshot. The reader retains only rows
 at the original position and keeps the original deadline. Every authority call still
-checks receipts, live permissions, turn activity and changed access positions. No reader
-is shared between separate checks, commands or turns. Remember reuses its reader
+checks receipts, live permissions, turn activity and changed access positions.
+Memory access and scope history use the shared incremental reader. Its saved events
+belong to one store and silo. Each access check copies only events at its original
+position. This saves repeated broker reads without retaining permission results.
+The cache holds at most 64 streams and has a 72 MiB size budget.
+A cold catalogue catch-up happens before the short access check; that check reads
+policy again and still validates expiry and later changes. The ten-second operation
+limit and all shorter caller limits remain in force. Remember reuses its reader
 through its confirmations because they keep the same original access check. Correct
 and Forget keep their separate history reads at each confirmation. Live
 permission checks, watched positions and the original deadline still run each time.
