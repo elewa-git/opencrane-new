@@ -76,10 +76,18 @@ Shared group assistants stay as they are today: members share one disk and uploa
 
 Use a familiar task as the starting point. A person can prepare for a meeting, draft a reply or
 summarise notes, change the wording and decide when to send. Keep the session panel available
-on demand. Keep the current pilot qualification order above.
+on demand. Keep the current pilot qualification order above. Use the
+[workspace journey review](docs/product/workspace-journey-review.md) to check the
+handoff from saved preferences to a first reply, app access and recovery.
+
+Before offering a first personal chat, check the current assignment, welcome, model
+selection, both use grants and the minimum spend. Point to a remedy when blocked.
+For an invitation without a personal assistant, offer colleague or shared chats.
+A saved welcome can stand on its own. Count the first reply only after it arrives.
 
 1. **Find and connect an app.** The workspace opens My tools without losing a draft. Members
-   search apps added by their organisation, see whether they have access, request an app or
+   see Microsoft 365 and Google Workspace first, search the organisation’s apps,
+   check whether they have access, request an app or
    connect their account. Show the provider’s requested permissions before sign-in. Offer a link
    back to the exact chat after confirmation. Never retry a message or tool call automatically.
 2. **Find and review an integration.** An admin searches the

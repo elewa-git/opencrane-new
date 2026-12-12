@@ -12,6 +12,12 @@ status in the browser console. Reply bodies, domain lists and exception messages
 are not logged. Both buttons use the shared primary and secondary button styles,
 including the 44 px minimum height for touch controls.
 
+Welcome and Workspace use `oc-chat-setup` with the latest chat context.
+A saved welcome alone never opens the composer. A successful check offers a new
+session at `/workspace?new=1`. Chat keeps draft text and confirmed file references
+per session in page memory. Delivery evidence must load again before sending.
+A confirmed send keeps later edits. Access loss clears all those drafts.
+
 The personal draft has three prompts. Selecting one edits the composer without sending.
 Browse apps opens My tools in a new tab. Account & budget opens the live monthly euro balance.
 The meter only appears for a known positive limit and known balance. It measures the
@@ -1261,7 +1267,8 @@ person and assistant choices. `/api/members/:memberId/access` supplies assistant
 the selected server row. It uses the same member inventory as the explanation route.
 Grant order never supplies the relationship. The link stays hidden while the read
 is pending, when it fails, or when no assistant can be checked. The server rule is unchanged.
-Published editing, groups and multi-save recovery await their frames.
+After publication each saved grant can take effect immediately. The same screen
+supports one member or assistant at a time. Group and bulk changes remain outside it.
 `npm run visual:screen-tools-access` captures intercepted replies at both widths.
 
 ## Upload readiness

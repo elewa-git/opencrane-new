@@ -22,8 +22,10 @@ flowchart LR
   web -.-> protocol["libs/protocol<br/>shared messages"]
 ```
 
-Personal chat asks members to finish the welcome before sending a message.
-The message links to the welcome and keeps their typed draft.
+The welcome page confirms saved preferences separately from chat setup.
+People can see what needs attention, check again or message a colleague.
+My tools can find Outlook under Microsoft 365 and Gmail under Google Workspace.
+Each result shows its own permissions. A missing app opens an editable request.
 
 ## What it is responsible for
 
