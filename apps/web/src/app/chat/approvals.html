@@ -69,11 +69,15 @@
               }
               <button class="details" type="button" (click)="openDrawerFromEvent(card, $event)">Details</button>
             </div>
-            <p>Allow once and Deny apply only to this action. Block saves your choice for this tool.</p>
-            @if (card.personalChoice?.canAllowAlways) {
-              <p>Allow always saves Allow for this tool. You can change saved choices in My tools.</p>
+            @if (canApprove(card) && canDeny(card)) {
+              <p>Allow once and Deny apply only to this action.</p>
             }
-          } @else {
+            @if (card.personalChoice && canDeny(card)) {
+              <p>Block saves your choice for this tool.
+                @if (card.personalChoice.canAllowAlways) { Allow always saves Allow for this tool. }
+                You can change saved choices in My tools.</p>
+            }
+          } @else if (!isStopped(card)) {
             <p class="only-requester"><strong>Waiting for the requester</strong><br>
               Only the requester can decide.</p>
           }

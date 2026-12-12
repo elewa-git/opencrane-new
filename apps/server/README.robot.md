@@ -1877,7 +1877,15 @@ Reads use no authority fence. Writes read history with its own ten-second limit
 before opening their short access check.
 
 `GET /api/chat` returns the authenticated member id, display name, own role
-(`owner`, `admin` or `member`) and personal assistant id (null while provisioning).
+(`owner`, `admin` or `member`) and personal assistant id (null while provisioning
+or after an invitation without an assistant). `personalChatIssue` gives one reason
+to hold the composer. It checks restore mode, the invitation, welcome completion,
+the active provider and selected model, both use grants and the minimum reservation.
+The server reads the same `PACKAGE_PROVIDER_MODE` as the model service in a package.
+A failed check returns `unavailable` while saved chats remain readable. This check
+cannot reserve money, test the provider or replace the checks when a turn starts.
+The socket checks a new assistant assignment once on the workspace subscription.
+It skips that work during ordinary polls and on the Account budget subscription.
 `chatContextSchema` checks this reply; its optional role keeps older replies readable. It requires live silo membership and `acts_for`;
 it does not expose the organisation computer register. The `chat-context` socket
 subscription uses the same context builder. It checks the issuer-bound session and

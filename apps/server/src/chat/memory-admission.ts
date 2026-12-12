@@ -1,5 +1,7 @@
 // Explain which unfinished or failed checks keep private memory disabled.
-export const memoryAdmission = {
+import type { MemoryAdmission } from '@opencrane/protocol';
+
+export const memoryAdmission: MemoryAdmission = {
   state: 'disabled',
-  failing: ['The P4-15 private memory checks have not run yet.'],
-} as const;
+  failing: ['Private memory checks are still pending for this chat.'],
+};

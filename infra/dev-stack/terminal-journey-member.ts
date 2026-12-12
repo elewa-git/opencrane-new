@@ -1,3 +1,4 @@
+import { completePersonalWelcome } from './browser-persona.ts';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { setTimeout as delay } from 'node:timers/promises';
@@ -62,7 +63,9 @@ export async function admitTerminalMember(owner: Page, member: Page): Promise<vo
   await accept.click();
   const skipOptions = { name: 'Skip welcome setup', exact: true };
   const skip = member.getByRole('button', skipOptions);
-  await skip.click();
+  await skip.waitFor();
+  await completePersonalWelcome(member, localOrigin);
+  await member.goto(`${localOrigin}/workspace`);
   const composerOptions = { name: 'Message your agent' };
   const composer = member.getByRole('textbox', composerOptions);
   await composer.waitFor();

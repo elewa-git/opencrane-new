@@ -1,6 +1,9 @@
-import { afterEveryRender, afterNextRender, ChangeDetectionStrategy, Component,
+import { afterRenderEffect, afterNextRender, ChangeDetectionStrategy, Component,
   ElementRef, signal, viewChild, type OnDestroy }
   from '@angular/core';
+import { ChatSetup } from '../ui/chat-setup';
+import { BrandMark } from '../ui/brand-mark';
+import { chatContextSchema, type ChatContext } from '@opencrane/protocol';
 import { DatePipe } from '@angular/common';
 import { z } from 'zod';
 import { NavigationMenu } from '../ui/navigation-menu';
@@ -35,7 +38,7 @@ type ScreenState = 'loading' | 'start' | 'survey' | 'persona' | 'active' | 'savi
 
 @Component({
   selector: 'oc-welcome-chat',
-  imports: [DatePipe, NavigationMenu],
+  imports: [DatePipe, NavigationMenu, ChatSetup, BrandMark],
   templateUrl: './welcome-chat.html',
   styleUrl: './welcome-chat.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -49,7 +52,12 @@ export class WelcomeChat implements OnDestroy {
   protected readonly navigationOpener = viewChild<ElementRef<HTMLButtonElement>>('menuOpener');
   protected readonly assigned = signal<boolean | null>(null);
   protected readonly resumed = signal(false);
+  protected readonly checkingChat = signal(false);
+  protected readonly chatIssue = signal<ChatContext['personalChatIssue']>(undefined);
+  protected readonly chatRole = signal<ChatContext['role']>(undefined);
+  protected readonly chatAssigned = signal(false);
   protected readonly stillSaving = signal(false);
+  private readonly answer = viewChild<ElementRef<HTMLTextAreaElement>>('answer');
   private completionTimer: ReturnType<typeof setTimeout> | null = null;
   private completionChecks = 0;
   private startedHere = false;
@@ -60,15 +68,12 @@ export class WelcomeChat implements OnDestroy {
 
   constructor() {
     afterNextRender(this.begin.bind(this));
-    afterEveryRender(this.focusComposer.bind(this));
+    afterRenderEffect(this.focusComposer.bind(this));
   }
 
   private focusComposer(): void {
-    if (this.state() !== 'active') return;
-    const composer = document.getElementById('welcome-answer');
-    if (composer instanceof HTMLTextAreaElement && document.activeElement !== composer) {
-      composer.focus({ preventScroll: true });
-    }
+    // Only focus a newly rendered question so Escape can return to the menu button.
+    this.answer()?.nativeElement.focus({ preventScroll: true });
   }
 
   ngOnDestroy(): void {
@@ -87,6 +92,10 @@ export class WelcomeChat implements OnDestroy {
     this.generation = null;
     this.assigned.set(null);
     this.archive.clear();
+    this.checkingChat.set(false);
+    this.chatIssue.set(undefined);
+    this.chatRole.set(undefined);
+    this.chatAssigned.set(false);
   }
 
   private denied(status: number): boolean {
@@ -160,6 +169,31 @@ export class WelcomeChat implements OnDestroy {
     }
     if (saved.status === 'completed') {
       void this.archive.load(saved.welcomeId, this.request.signal);
+      if (saved.variant === 'assistant') void this.checkChat();
+    }
+  }
+
+  protected async checkChat(): Promise<void> {
+    if (this.checkingChat()) return;
+    const request = this.request;
+    this.checkingChat.set(true);
+    try {
+      const signal = AbortSignal.any([request.signal, AbortSignal.timeout(15_000)]);
+      const response = await fetch('/api/chat', { cache: 'no-store', signal });
+      if (request.signal.aborted || this.denied(response.status)) return;
+      if (!response.ok) throw new Error('Chat setup unavailable');
+      const context = chatContextSchema.parse(await response.json());
+      if (request.signal.aborted) return;
+      this.chatAssigned.set(Boolean(context.assistantId));
+      this.chatRole.set(context.role);
+      this.chatIssue.set(context.personalChatIssue);
+    } catch (error) {
+      if (request.signal.aborted) return;
+      const cause = error instanceof Error ? error.name : 'Unknown';
+      console.warn('Could not check personal chat', { cause });
+      this.chatIssue.set('unavailable');
+    } finally {
+      if (!request.signal.aborted) this.checkingChat.set(false);
     }
   }
 
@@ -201,12 +235,6 @@ export class WelcomeChat implements OnDestroy {
     const saved = this.saved();
     if (saved?.status !== 'completed') return;
     void this.archive.load(saved.welcomeId, this.request.signal);
-  }
-
-  protected assistantAvailable(): boolean {
-    const welcome = this.saved();
-    if (welcome?.status === 'not_started') return welcome.assistantAssigned;
-    return welcome?.variant === 'assistant';
   }
 
   protected updateDraft(event: Event): void {

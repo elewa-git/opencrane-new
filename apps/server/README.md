@@ -6,6 +6,8 @@ The back end for OpenCrane sign-in, conversations and organisation settings.
 It runs as a Node.js service that answers requests from the website.
 It checks access, saves changes in the [event log](../../GLOSSARY.md#event-log-event-store)
 and passes assistant work to the right computer.
+Before the first personal message, the website can check welcome progress, the
+assigned assistant, the model and the smallest amount needed for a reply.
 A separate program here checks AI calls against spending limits and tool rules.
 A failed personal tool renewal leaves other chat tools available.
 Renewal releases its database connection while the tool provider replies.

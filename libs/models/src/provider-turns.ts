@@ -1,4 +1,6 @@
-import { applyBudget, budgetStopId, emptyBudget, type BudgetState } from './state.ts';
+import { chatOutputLimit } from './routing.ts';
+import { requestReservationCents, applyBudget, budgetStopId, emptyBudget, exceededReasons, scopeStopId,
+  type BudgetState } from './state.ts';
 import { providerBindingSchema, providerDrainSchema, providerRetiredSchema } from '@opencrane/events';
 import { readStreamSummary, type EventStore, type StoredEvent,
   type SummaryKind } from '@opencrane/event-store';
@@ -105,6 +107,22 @@ export function queuedPersonalPayer(store: EventStore, silo: string,
   }
   // Keep the message's payer through later default changes, including delayed stop delivery.
   return readStreamSummary(store, silo, `budget-${silo}`, providerMode, deadline, takePayer);
+}
+
+// Before the person types we can only rule out budgets too small for any message.
+// The actual call still needs a hold for the full request, including tools and history.
+export function personalBudgetBlocked(store: EventStore, silo: string,
+  assistantId: string, model: string, deadline: number) {
+  const minimumCents = requestReservationCents({ model, max_output_tokens: chatOutputLimit });
+  function blocked(summary: Mode) {
+    const payingGroupId = summary.budget.defaultPayingGroupId;
+    if (!payingGroupId) return true;
+    const scope = { assistantId, payingGroupId };
+    const now = new Date();
+    if (scopeStopId(summary.budget, scope, now)) return true;
+    return exceededReasons(summary.budget, scope, now, minimumCents).length > 0;
+  }
+  return readStreamSummary(store, silo, `budget-${silo}`, providerMode, deadline, blocked);
 }
 
 export async function providerTurnAdmission(store: EventStore, silo: string,

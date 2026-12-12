@@ -35,6 +35,7 @@ import { colleagues, chatChange } from './reads.ts';
 import { chatCommand, chatInput, ChatConflict } from './commands.ts';
 import { chatGroups, chatGroupSnapshot, reviewedGroup, GroupSnapshotTooLarge } from './groups.ts';
 import { personalContext } from './context.ts';
+import { withPersonalSetup } from './personal-chat-setup.ts';
 import { stateCommand, stateChange, listPreference } from './state.ts';
 import { closeCommand } from './close.ts';
 import { welcomeListChoice } from './list-welcome.ts';
@@ -205,7 +206,12 @@ async function read(
     const { groupId } = z.object({ groupId: id }).parse(request.params);
     return chatGroupSnapshot(options, memberId, groupId);
   }
-  if (request.routeOptions.url === '/api/chat') return personalContext(options, memberId);
+  if (request.routeOptions.url === '/api/chat') {
+    const context = await personalContext(options, memberId);
+    const checked = await withPersonalSetup(options, context, request.log);
+    await activeChatMember(options, memberId);
+    return checked;
+  }
   return conversationList(options, memberId, request.query, secret);
 }
 

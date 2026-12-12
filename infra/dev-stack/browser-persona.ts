@@ -22,7 +22,7 @@ export async function completePersonalWelcome(page: Page, origin: string): Promi
   const send = page.getByRole('button', sendOptions);
   await send.click();
   const completedOptions = { exact: true };
-  const completed = page.getByText('This welcome is complete and read-only.', completedOptions);
+  const completed = page.getByText('Your welcome is saved and read-only.', completedOptions);
   await completed.waitFor();
 }
 

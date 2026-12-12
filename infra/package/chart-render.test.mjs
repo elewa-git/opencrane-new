@@ -1407,7 +1407,7 @@ function rendersPrivateProviderStorage() {
     } else {
       assert.equal(environment.PROVIDER_SECRETS_DIR, undefined);
     }
-    if (container.name === 'models') {
+    if (container.name === 'models' || container.name === 'server') {
       assert.equal(environment.PACKAGE_PROVIDER_MODE, '1');
       assert.equal(environment.DEV_REAL_PROVIDER, undefined);
     }

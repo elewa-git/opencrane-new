@@ -329,7 +329,10 @@ available when running the package tests.
 `models.mode` accepts `stub` (default) or `provider`. Preflight and Helm refuse other
 values. Stub mode does not install the provider key volume. Provider preparation
 writes no fallback key or local stub settings. The launcher starts managed routing
-before setup; recorded switch-on is still required for admission.
+before setup. Both server and models read `PACKAGE_PROVIDER_MODE` so the
+workspace can explain when a provider still needs to be switched on.
+The provider journey starts from the organisation overview because a new
+admin may still be at the welcome survey. The member finishes welcome first.
 The provider-mode server Deployment uses `Recreate`. Its one models process
 holds the budget lock for its lifetime. An update stops that Pod before starting
 its replacement, which takes the lock before reporting readiness. This includes

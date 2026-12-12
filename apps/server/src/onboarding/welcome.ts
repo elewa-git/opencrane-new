@@ -30,7 +30,8 @@ type Input = z.infer<typeof inputSchema>;
 type History = Awaited<ReturnType<typeof surveyHistory>>;
 type Saved = NonNullable<Awaited<ReturnType<typeof savedCommand>>>;
 
-async function admissionChoice(options: OnboardingOptions, memberId: string, deadline: number) {
+export async function admissionChoice(options: Pick<OnboardingOptions, 'store' | 'silo'>,
+  memberId: string, deadline: number) {
   const member = await currentMembership(options.store, options.silo, memberId,
     undefined, deadline);
   function isJoin(row: typeof member.facts[number]) {

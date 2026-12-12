@@ -7,17 +7,19 @@
          state() === 'edit_unknown' || state() === 'restart_review' ||
          state() === 'restarting' || state() === 'restart_unknown') {
       <h1 id="review-title">Review your assistant’s persona</h1>
-      <p class="subtitle">SOUL.md · private instructions, not a shared file on the computer</p>
+      <p class="subtitle">These private instructions guide how your assistant responds to you. You can edit them before approving.</p>
       @if (approvedRevision() !== null) {
         <div class="approval-note" role="status">
           <strong>Approved revision r{{ approvedRevision() }}</strong>
-          <span>Only your personal turns use this ·
+          <span>For your personal chats ·
             <time [attr.datetime]="approvalTime()">{{ formattedApprovalTime() }}</time></span>
         </div>
       }
       <p class="revision">Proposed persona · Revision r{{ detail()?.revision }}</p>
       <div class="persona-text">{{ detail()?.replacement }}</div>
-      <p class="note">Only your personal turns use this.</p>
+      @if (state() === 'approved') {
+        <p class="note">One last welcome question, then we’ll check your chat setup.</p>
+      }
       @if (state() === 'ready') {
         <button class="approve" type="button" (click)="approve()">Approve this version</button>
       } @else if (state() === 'saving' || state() === 'edit_saving' ||
@@ -37,7 +39,6 @@
       @if (approvedRevision() !== null && state() === 'ready') {
         <a class="button-link" href="/welcome">Open welcome chat with approved revision</a>
       }
-      <p class="unavailable-controls">Replacing an older revision is not available yet.</p>
     } @else {
       <h1 id="review-title">Review your assistant’s persona</h1>
       @if (state() === 'loading') {

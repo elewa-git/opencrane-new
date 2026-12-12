@@ -103,9 +103,10 @@ it('serves private chat commands and reads to joined members, refusing other org
       assistantId: 'assistant',
       displayName: 'Alice',
       role: 'member',
+      personalChatIssue: 'welcome',
       memoryAdmission: {
         state: 'disabled',
-        failing: ['The P4-15 private memory checks have not run yet.'],
+        failing: ['Private memory checks are still pending for this chat.'],
       },
     });
     expect((await app.inject({ url: '/api/chat', headers: headers('wrong') })).statusCode).toBe(403);

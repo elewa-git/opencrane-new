@@ -4,6 +4,8 @@ This folder contains the workspace where people talk to their assistant, exchang
 
 ## What it is responsible for
 
+- Shows what is missing before a personal chat can start. Shared sessions honour read-only restores.
+- Keeps unsent text and confirmed attachments with the right session until the page closes. Wait for the file delivery record to load again before sending. A failed upload needs a new attempt after switching sessions.
 - Runs assistant sessions at `/workspace`, with replies shown as they arrive, uploads, file previews and tool activity. Stop asks the assistant to end its reply; it waits for confirmation, keeps partial text and preserves real failure messages. A budget stop means a spending limit ended work and has its own explanation and reset time.
 - Explains when a saved message waits for assistant service maintenance beyond a normal computer start. The notice returns to computer startup when the service is ready.
 - Checks the original send for a short time when its reply is lost. The message

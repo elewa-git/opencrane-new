@@ -148,6 +148,7 @@ spec:
             - { name: PERSONAL_KEY_DIRECTORY, value: /var/lib/opencrane/personal-secrets/keys }
             {{- include "opencrane.memoryKeyEnvironment" . | nindent 12 }}
 {{- if eq (toString .Values.models.mode) "provider" }}
+            - { name: PACKAGE_PROVIDER_MODE, value: "1" }
             - { name: PROVIDER_SECRETS_DIR, value: "/var/lib/opencrane/provider-secrets/keys" }
 {{- end }}
             - { name: HOST, value: "0.0.0.0" }

@@ -27,8 +27,10 @@ const providerSummary: SummaryKind<ProviderSummary> = {
   name: 'decision-provider', keep: 64, empty: emptyProvider, add: addProvider,
 };
 
-export async function decisionProvider(store: EventStore, silo: string,
-  choice: { providerId: string; model: string }, historyDeadline: number, head: number) {
+type ProviderChoice = { providerId: string; model: string };
+
+async function currentProvider(store: EventStore, silo: string,
+  choice: ProviderChoice, historyDeadline: number) {
   const subject = `provider-${choice.providerId}`;
   const current = await readStreamSummary(store, silo, subject,
     providerSummary, historyDeadline, takeProvider);
@@ -36,14 +38,29 @@ export async function decisionProvider(store: EventStore, silo: string,
   if (!state || state.retired || state.providerId !== choice.providerId ||
       state.provider !== 'openai' ||
       !state.secretRef || !current.savedCommandId || !state.enabledModels.includes(choice.model)) {
-    throw new Error('Provider unavailable');
+    return undefined;
   }
   const reference = providerSecretRef(silo, choice.providerId, current.savedCommandId);
-  if (reference !== state.secretRef) throw new Error('Provider unavailable');
+  if (reference !== state.secretRef) return undefined;
+  return { subject, reference, sequence: current.sequence };
+}
+
+// The setup page can check the saved selection without seeing a key or its reference.
+export async function providerModelAvailable(store: EventStore, silo: string,
+  choice: ProviderChoice, deadline: number) {
+  const current = await currentProvider(store, silo, choice, deadline);
+  return current !== undefined;
+}
+
+export async function decisionProvider(store: EventStore, silo: string,
+  choice: ProviderChoice, historyDeadline: number, head: number) {
+  const current = await currentProvider(store, silo, choice, historyDeadline);
+  if (!current) throw new Error('Provider unavailable');
+  const { subject, reference, sequence } = current;
   let position = head;
   async function confirm(deadline: number) {
     const latest = await store.head(subject, deadline);
-    if (latest < current.sequence) throw new Error('Provider history changed');
+    if (latest < sequence) throw new Error('Provider history changed');
     if (latest <= position) return false;
     for await (const row of store.readStream(subject, position + 1, deadline)) {
       if (row.sequence > latest) break;

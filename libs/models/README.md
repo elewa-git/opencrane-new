@@ -3,6 +3,8 @@
 ## What this is
 
 The AI access and spending library for OpenCrane.
+It can check that a chat model is still available and estimate the smallest
+amount needed for a message without contacting the provider.
 It checks whether an assistant may use an AI model or tool and whether there is enough
 money for the call. It keeps spending limits, organisation and personal tool rules, and approvals.
 Its running part is the [models process](../../GLOSSARY.md#models-process),

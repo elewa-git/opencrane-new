@@ -29,10 +29,10 @@ import {
 import { NgTemplateOutlet } from '@angular/common';
 import { ChatIcon } from './icon';
 import { BrandMark } from '../ui/brand-mark';
-import type { ChatConversation } from '@opencrane/protocol';
-import { workspaceTitle } from './conversations-data';
+import { findSessions, personalSessions, teamSessions } from './session-search';
+import { isTeamConversation, workspaceTitle } from './conversations-data';
 import { ChatSession } from './chat-session';
-import { canShareFile, requestFileShare, sendDraft } from './file-sharing';
+import { canShareFile, requestFileShare } from './file-sharing';
 import { PayingGroupName } from './paying-group-name';
 import { ScreenshotCapture, captureView } from './screenshot-capture';
 import {
@@ -41,6 +41,7 @@ import {
   type ChatAttachment, type ToolActivityRecord, type Turn,
 } from './chat-state';
 import { ChatComposer } from './composer';
+import { ChatSetup } from '../ui/chat-setup';
 import { DraftWelcome } from './draft-welcome';
 import { CloseReview } from './close-review';
 import { CloseReviewDialog } from './close-review-dialog';
@@ -65,7 +66,7 @@ import {
     PersonalConnectionNotice, HingeDrawer, NavigationMenu, PaperSurface, DogEar, GrainLoader, FlutterLoader,
     SharedState, ApprovalCards, BudgetStopNotice, ConversationFileCard, CaptureStatus,
     ToolActivityLine, RecoveryNotice, MemoryFreeNotice, MemoryPanel, AssistantMarkdown,
-    FoldLoader, ChatComposer, DraftWelcome, FileDrop, FilePreview, LiveView, CloseReviewDialog,
+    FoldLoader, ChatComposer, DraftWelcome, ChatSetup, FileDrop, FilePreview, LiveView, CloseReviewDialog,
     NgTemplateOutlet, ChatIcon, BrandMark, SignOut,
   ],
   providers: [ChatSession, WebSocketService, ScreenshotCapture],
@@ -90,7 +91,7 @@ export class Workspace implements OnInit {
   protected readonly closeReview = new CloseReview(
     this.chat.load.bind(this.chat), this.chat.clearAfterAccessChange.bind(this.chat));
   protected readonly capture = inject(ScreenshotCapture);
-  protected readonly draft = signal('');
+  protected readonly draft = this.chat.drafts.text;
   protected readonly recipient = signal(true);
   protected readonly organisation = organisationName() || 'Your organisation';
   protected readonly initials = computed(() => this.chat.displayName().split(/\s+/).map(word => word[0]).slice(0, 2).join('').toUpperCase());
@@ -109,6 +110,8 @@ export class Workspace implements OnInit {
   protected readonly panelExpanded = computed(this.isPanelExpanded.bind(this));
   protected readonly preview = signal('');
   protected readonly search = signal('');
+  protected readonly matchingSessions = computed(
+    findSessions.bind(null, this.chat.conversations, this.search));
   protected readonly transcriptElement = viewChild<ElementRef<HTMLElement>>('transcript');
   private olderScroll: { height: number; top: number; conversationId: string } | undefined;
   protected readonly toolDetails = signal<{
@@ -130,8 +133,8 @@ export class Workspace implements OnInit {
   protected readonly title = computed(this.currentTitle.bind(this));
   protected readonly payingGroup = new PayingGroupName(
     this.chat.clearAfterAccessChange.bind(this.chat));
-  protected readonly teamConversations = computed(this.listTeamConversations.bind(this));
-  protected readonly personalConversations = computed(this.listPersonalConversations.bind(this));
+  protected readonly teamConversations = computed(teamSessions.bind(null, this.chat.conversations));
+  protected readonly personalConversations = computed(personalSessions.bind(null, this.chat.conversations));
   protected readonly reason = computed(this.composerReason.bind(this));
   protected readonly lastConfirmedTurnAt = this.chat.lastConfirmedTurnAt;
   protected readonly teamSession = this.chat.teamSession;
@@ -166,9 +169,9 @@ export class Workspace implements OnInit {
     if (this.chat.denied()) this.closeReview.clear();
   }
 
-  protected readonly send = sendDraft.bind(null, this.chat, this.draft);
-  protected readonly shareFile = requestFileShare.bind(null, this.chat, this.draft);
-  protected readonly canShareFile = canShareFile.bind(null, this.chat, this.draft);
+  protected readonly send = this.chat.send.bind(this.chat);
+  protected readonly shareFile = requestFileShare.bind(null, this.chat);
+  protected readonly canShareFile = canShareFile.bind(null, this.chat);
   protected selectMemoryFree(): void {
     this.chat.chooseMemoryFree();
     this.focusComposer();
@@ -191,17 +194,15 @@ export class Workspace implements OnInit {
     if (!sessionTitle) return 'Message this private session…';
     return `Message #${sessionTitle}`;
   }
-  private isTeamConversation(row: ChatConversation): boolean {
-    return row.mode === 'agent_session' && row.assistantKind === 'team';
-  }
-  private listTeamConversations(): ChatConversation[] {
-    return this.chat.conversations().filter(this.isTeamConversation.bind(this));
-  }
-  private listPersonalConversations(): ChatConversation[] {
-    return this.chat.conversations().filter(this.isPersonalConversation.bind(this));
-  }
-  private isPersonalConversation(row: ChatConversation): boolean {
-    return row.mode === 'agent_session' && row.assistantKind !== 'team';
+  protected readonly isTeamConversation = isTeamConversation;
+  protected async checkSetup(): Promise<void> {
+    const session = this.chat.selected();
+    await this.chat.assignment.recheck();
+    if (session !== this.chat.selected() || this.chat.setupIssue() || this.chat.denied()) return;
+    if (document.activeElement === document.body || document.activeElement?.closest('oc-chat-setup')) {
+      this.focusComposerAfterNavigation = true;
+      if (document.getElementById('message')) this.focusPendingComposer();
+    }
   }
   protected newSession(): void {
     if (!this.canOpenDraft()) return;
@@ -421,7 +422,6 @@ export class Workspace implements OnInit {
     }
     if (accessWasRevoked) {
       this.focusAccess = true;
-      this.draft.set('');
       this.search.set('');
       this.toolDetails.set(undefined);
       this.nativeDetailState.set('ready');
@@ -574,9 +574,8 @@ export class Workspace implements OnInit {
   }
   private composerReason(): string {
     if (this.isClosedConversation()) return 'This session is closed. Start a new session to continue.';
-    if (this.chat.computer() === 'recovering') {
-      return 'Your computer is recovering. Sending is paused until it is ready.';
-    }
+    if (this.chat.setupIssue() && !this.chat.active()) return 'Personal chat needs attention.';
+    if (this.chat.computer() === 'recovering') return 'Your computer is recovering. Sending is paused until it is ready.';
     if (this.chat.denied()) return 'Sign in to send messages.';
     if (this.chat.loading()) return 'Loading your workspace…';
     if (this.chat.railUnavailable()) return 'Reconnect to your computer to start a session.';
@@ -584,7 +583,7 @@ export class Workspace implements OnInit {
     if (!this.chat.selectedAssistantId()) return 'Your personal agent is being prepared.';
     return '';
   }
-  protected searchChanged(event: Event): void { if (event.target instanceof HTMLInputElement) this.search.set(event.target.value); }
+
   protected readonly fileCreator = fileCreator;
   protected readonly fileUrl = fileUrl;
   protected readonly imageThumbnailUrl = imageThumbnailUrl;

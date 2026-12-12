@@ -1398,7 +1398,8 @@ The sign-in check confirms the browser session even when sign-in opens the
 welcome survey. The chat and sign-out checks open the workspace from that
 session. On a phone, the sign-out form is in the session navigation drawer.
 
-The joined member opens **Open workspace**, sends through the composer, observes
+A newly joined member completes the survey, persona and welcome question before
+chat and terminal checks. The member sends through the composer, observes
 streamed stub text, reloads and reads the saved answer. A second turn is stopped
 mid-stream and its partial text survives reload. Both 1280px and 390px use real
 sign-in; live screenshots go to `docs/design/chat/live/`. The journey records

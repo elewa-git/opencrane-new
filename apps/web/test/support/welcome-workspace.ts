@@ -24,7 +24,7 @@ function messageBody(options: RequestInit): unknown {
   return JSON.parse(options.body) as unknown;
 }
 
-export async function mountWelcomeWorkspace() {
+export async function mountWelcomeWorkspace(context: Record<string, unknown> = {}) {
   const original = { conversationId: 'chat', assistantId: 'assistant',
     assistantKind: 'personal' as const, createdBy: 'me', createdAt: '2026-12-07T10:00:00Z',
     mode: 'agent_session' as const, title: 'Personal chat', status: 'open' as const };
@@ -39,7 +39,7 @@ export async function mountWelcomeWorkspace() {
     const path = new URL(address, location.origin).pathname;
     let result: unknown = {};
     if (path === '/auth/me') result = { authenticated: true, user: { name: 'Alex' } };
-    if (path === '/api/chat') result = { memberId: 'me', assistantId: 'assistant' };
+    if (path === '/api/chat') result = { memberId: 'me', assistantId: 'assistant', ...context };
     if (path === '/api/conversations') {
       if (options?.method === 'POST') {
         const command = creationSchema.parse(messageBody(options));

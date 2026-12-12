@@ -9,7 +9,7 @@ Replies carry the person's allowed assistants and refusals for assistants withou
 They show safe account status, consent scopes, completion and Reconnect without returning a key.
 
 Chat context updates can deliver a personal assistant assignment and the member’s own monthly budget.
-Chat replies can name the files attached to a saved message. Older replies still work.
+Chat replies can explain missing setup or name the files attached to a saved message.
 Conversation lists can also carry one completed welcome with its own kind and route.
 Activity replies can show masked views to current chat members; older activity keeps its plain label.
 

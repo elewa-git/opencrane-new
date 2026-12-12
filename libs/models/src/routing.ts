@@ -1,3 +1,6 @@
+// Match the response limit set by the computer proxy when checking and pricing a chat.
+export const chatOutputLimit = 2_000;
+
 // Owner decision, 2 October 2026: choose for the task, then keep optimising.
 // Refine these rows from measured task success, latency and spend; no inferred router.
 export const taskRouting = {

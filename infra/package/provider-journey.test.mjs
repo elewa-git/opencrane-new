@@ -22,6 +22,7 @@ import { providerEventDisclosureScript, providerKeyModesScript, qualificationReq
   from './provider-probe.ts';
 import { createProviderConnection, finishSelectingProviderModels, providerSetup, saveProviderKey,
   selectChatDefault, verifyProvider } from './provider-settings.ts';
+import { completePersonalWelcome } from '../dev-stack/browser-persona.ts';
 import { completeProviderSignIn } from '../dev-stack/browser-signin.ts';
 import { packageConnectionArgs, verifyPackageOwner } from '../dev-stack/packaged.ts';
 
@@ -178,11 +179,9 @@ async function waitForModels(page, providerId) {
 
 async function openProviderSettings(admin) {
   step('open Settings', 'The person setting up the provider must reach Models & providers.');
-  await navigateWithReplies(admin, `${origin}/workspace`, responses);
-  const settingsOptions = { name: 'Settings', exact: true };
-  const settings = admin.getByRole('link', settingsOptions);
-  await settings.click();
-  const modelsOptions = { name: /Models/ };
+  // A new admin's workspace starts at the private welcome survey.
+  await navigateWithReplies(admin, `${origin}/org/overview`, responses);
+  const modelsOptions = { name: 'Models & providers', exact: true };
   const models = admin.getByRole('link', modelsOptions);
   await models.click();
   const headingOptions = { name: 'Models & providers', exact: true };
@@ -464,6 +463,8 @@ async function runProviderJourney() {
   const member = await invite(ownerPage, 'member', 'member');
   step('Settings setup', 'Provider setup must finish before starting member chats.');
   await connect(budget ? ownerPage : admin.page);
+  step('member welcome', 'The new member must complete welcome before the first personal chat.');
+  await completePersonalWelcome(member.page, origin);
   await runMemberJourney(ownerPage, admin, member);
   step('credential disclosure checks', 'No inspected artifact or event may disclose a credential.');
   await checkDisclosure();

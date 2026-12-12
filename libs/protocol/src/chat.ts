@@ -208,6 +208,8 @@ export const chatContextSchema = z.object({
   memberId: z.string(), displayName: z.string().nullable().optional(),
   role: memberHeaderSchema.shape.role.optional(),
   personalConnections: z.boolean().optional(),
+  personalChatIssue: z.enum(['welcome', 'unassigned', 'provider', 'model_access',
+    'spending', 'unavailable', 'read_only']).optional(),
   assistantId: z.string().nullable(), memoryAdmission: memoryAdmissionSchema.optional(),
 });
 export type ChatContext = z.infer<typeof chatContextSchema>;

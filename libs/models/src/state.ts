@@ -427,15 +427,17 @@ export function budgetStopId(state: BudgetState, call: BudgetWork, now: Date,
       return work.stopId;
     }
   }
+  return scopeStopId(state, call, now, admittedAt);
+}
+
+type BudgetScope = Pick<ModelCall, 'assistantId' | 'payingGroupId'>;
+export function scopeStopId(state: BudgetState, call: BudgetScope, now: Date, admittedAt?: number) {
   // Keep zero ceilings binding after their first period resets.
   for (const limit of state.limits) {
     if (matchesScope(limit, call) && limit.ceilingCents === 0) {
       return limit.configurationId;
     }
   }
-  return scopeStopId(state, call, now, admittedAt);
-}
-function scopeStopId(state: BudgetState, call: BudgetWork, now: Date, admittedAt?: number) {
   for (const stop of state.stops) {
     for (const reason of stop.reasons) {
       if (!matchesScope(reason, call)) continue;
@@ -453,7 +455,7 @@ function scopeStopId(state: BudgetState, call: BudgetWork, now: Date, admittedAt
   }
   return undefined;
 }
-export function exceededReasons(state: BudgetState, call: BudgetWork, now: Date,
+export function exceededReasons(state: BudgetState, call: BudgetScope, now: Date,
   attemptedBoundCents: number): StopReason[] {
   const reasons: StopReason[] = [];
   for (const limit of state.limits) {

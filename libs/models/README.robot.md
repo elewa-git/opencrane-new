@@ -36,6 +36,15 @@ The default fixture still uses real time. `accessDeadline` takes named options
 
 For people, read [README.md](README.md) first.
 
+## Personal chat setup
+
+`providerModelAvailable` checks the selected model against the current provider
+before both the setup answer and the provider decision. No key is read for setup.
+`personalBudgetBlocked` uses the same spending rules and `requestReservationCents`
+as a turn. The request limit matches the computer proxy's 2,000 output tokens.
+Only the minimum input allowance enters this estimate. A longer message, new
+reservation or subsequent access change can still stop the actual turn.
+
 ## Saved welcome completion
 
 `welcomeCompletionHandler` lives here so the ops worker and its HTTP fixture

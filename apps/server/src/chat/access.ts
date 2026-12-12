@@ -13,6 +13,8 @@ import type { RetainedCall } from '@opencrane/models';
 import type { createRoutineWake } from './routine-wake.ts';
 
 export interface ChatOptions {
+  managedOnly?: boolean;
+  readOnly?: boolean;
   readApprovedPersona?: (memberId: string, assistantId: string) => Promise<string | undefined>;
   silo: string;
   store: EventStore;

@@ -1,12 +1,13 @@
 import { isDeepStrictEqual } from 'node:util';
 import { memberBudgetSummary, readBudget } from '@opencrane/models';
-import type { MemberBudget } from '@opencrane/protocol';
+import type { ChatContext, MemberBudget } from '@opencrane/protocol';
 import type { WebSocket } from 'ws';
 import type { FastifyBaseLogger } from 'fastify';
 import type { AuthConfig, SessionData } from '@opencrane/auth';
 import { validChatSession } from './session-auth.ts';
 import { activeChatMember, isChatRefused, type ChatOptions } from './access.ts';
 import { personalContext } from './context.ts';
+import { withPersonalSetup } from './personal-chat-setup.ts';
 
 // Reuse the member's context subscription for Account's private budget updates.
 export function contextSubscription(
@@ -46,6 +47,11 @@ export function contextSubscription(
       await activeChatMember(options, memberId);
       const frame = await currentContextFrame(options, memberId, budgetRequested);
       const { data: context, budget } = frame;
+      // Only check setup on a new assignment. The ordinary poll and Account's
+      // budget feed never need to read welcome progress or model grants.
+      if (needsSetup(budgetRequested, previousAssistant, context.assistantId)) {
+        frame.data = await withPersonalSetup(options, context, logger);
+      }
       // Check removal again after reading content. A slow read must not deliver after closure.
       await activeChatMember(options, memberId);
       if (socket.readyState !== socket.OPEN) {
@@ -63,13 +69,7 @@ export function contextSubscription(
       previousAssistant = context.assistantId;
       previousBudget = budget;
     } catch (error) {
-      if (isChatRefused(error)) {
-        socket.close(1008, 'subscription refused');
-      } else {
-        const failure = { err: error, operation: 'chat.context' };
-        logger.error(failure, 'chat context unavailable');
-        expire();
-      }
+      contextFailure(socket, logger, error);
     } finally {
       clearTimeout(watchdog);
       running = false;
@@ -90,8 +90,22 @@ export function contextSubscription(
   };
 }
 
+function needsSetup(budget: boolean, previous: string | null | undefined, current: string | null) {
+  return !budget && current && previous !== current;
+}
+
+function contextFailure(socket: WebSocket, logger: FastifyBaseLogger, error: unknown) {
+  if (isChatRefused(error)) {
+    socket.close(1008, 'subscription refused');
+    return;
+  }
+  const failure = { err: error, operation: 'chat.context' };
+  logger.error(failure, 'chat context unavailable');
+  socket.close(1013, 'chat context unavailable');
+}
+
 async function currentContextFrame(options: ChatOptions, memberId: string, includeBudget: boolean) {
-  const context = await personalContext(options, memberId);
+  const context: ChatContext = await personalContext(options, memberId);
   let budget: MemberBudget | undefined;
   if (includeBudget) {
     const state = await readBudget(options.db, options.silo);

@@ -62,7 +62,7 @@ Not built yet:
 3. **An owner connects a model provider.** With `models.mode: provider`, they save
    its key in Settings, run the quoted test, select the chat model and switch on.
    Members can then get real replies. The default install keeps the stand-in.
-   Fleet tasks can use provider mode with the restricted free stand-in.
+   The free provider test takes a new member through welcome before chat.
 4. **An admin sets a monthly ceiling.** In Spending, they choose the paying group
    and enter the limit in whole euro cents. A member's reply uses that group's budget.
    Change history shows that turn's reservation and charge. Spending shows the total.

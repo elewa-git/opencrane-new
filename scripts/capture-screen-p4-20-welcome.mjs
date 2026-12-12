@@ -30,6 +30,10 @@ function progress() {
 
 async function serve(fixture, route) {
   const address = new URL(route.request().url());
+  if (address.pathname === '/api/chat') {
+    await route.fulfill({ json: { memberId: 'alex', assistantId: 'personal' } });
+    return;
+  }
   if (address.pathname === '/api/onboarding/welcome') {
     if (fixture.state === 'denied') {
       await route.fulfill({ status: 403, json: { status: 'refused' } });
@@ -44,6 +48,14 @@ async function serve(fixture, route) {
     } else {
       await route.fulfill({ json: saved(fixture.state) });
     }
+    return;
+  }
+  if (address.pathname === '/api/conversations') {
+    const welcome = saved(fixture.state);
+    const row = { kind: 'welcome', welcomeId: welcome.welcomeId, route: '/welcome',
+      title: 'Welcome', createdAt: welcome.startedAt, activityAt: welcome.completedAt, unread: 0,
+      archived: fixture.state === 'ONB-33', archivePosition: 1 };
+    await route.fulfill({ json: { rows: [row], nextCursor: null } });
     return;
   }
   if (address.pathname === '/api/onboarding') {

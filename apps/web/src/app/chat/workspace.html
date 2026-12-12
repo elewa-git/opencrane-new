@@ -137,12 +137,17 @@
         @if (!chat.selected() && !chat.loading() && !chat.railUnavailable()
           && !chat.denied() && !chat.requestedUnavailable()
           && !chat.requestedLookupFailed()) {
-          <oc-draft-welcome [assigned]="!!chat.assistantId()" [recipient]="recipient()"
-            [canSuggest]="!reason() && !draft() && !chat.queued() && !chat.busy()"
-            (recipientChange)="recipient.set($event)" (starter)="useStarter($event)" />
+          @if (chat.setupIssue(); as issue) {
+            <oc-chat-setup [issue]="issue" [role]="chat.role()" [checking]="chat.assignment.checking()"
+              (retry)="checkSetup()" />
+          } @else {
+            <oc-draft-welcome [assigned]="!!chat.assistantId()" [recipient]="recipient()"
+              [canSuggest]="!reason() && !draft() && !chat.queued() && !chat.busy()"
+              (recipientChange)="recipient.set($event)" (starter)="useStarter($event)" />
+          }
         }
         @if (chat.selected() && !chat.loading() && !chat.error() && !chat.denied()
-          && !chat.busy() && !chat.turns().length) {
+          && !chat.busy() && !chat.setupIssue() && !chat.turns().length) {
           <section class="draft" aria-label="Empty conversation">
             <oc-shared-state kind="not_configured" message="No messages yet"
               [detail]="isClosedConversation()
@@ -285,7 +290,13 @@
             Reconnected at {{ time(chat.reconnectedAt()!) }}. You're caught up.
           </div>
         }
-        @if (chat.personalConnections() && !chat.denied() && chat.selectedAssistantId(); as assistantId) {
+        @if (chat.selected() && !chat.denied() && !chat.loading() && !isClosedConversation()) {
+          @if (chat.setupIssue(); as issue) {
+            <oc-chat-setup [issue]="issue" [role]="chat.role()" [checking]="chat.assignment.checking()"
+              (retry)="checkSetup()" />
+          }
+        }
+        @if (!chat.setupIssue() && chat.personalConnections() && !chat.denied() && chat.selectedAssistantId(); as assistantId) {
           <oc-personal-connection-notice [assistantId]="assistantId"
             [conversationId]="chat.selected()"
             [hasDraft]="!!draft() || chat.uploadBatch.chips().length > 0 || chat.queued()" />
@@ -314,6 +325,9 @@
                 } @else {
                   Your draft is still on this page. Retry to send it.
                 }
+                @if (draft() && draft() !== chat.drafts.submitted()) {
+                  Your next draft is still here. It will reappear once this message is confirmed.
+                }
               } @else if (chat.waitingForMaintenance()) {
                 The assistant service is waiting for maintenance. Your message is saved and will
                 run afterwards.
@@ -328,7 +342,7 @@
               <button type="button" [disabled]="chat.busy() || chat.computer() === 'recovering'"
                 [title]="chat.computer() === 'recovering'
                   ? 'Sending is paused until your computer is ready' : ''"
-                (click)="send(draft())">Retry</button>
+                (click)="send(chat.drafts.submitted())">Retry</button>
             } @else if (chat.waiting() === 'reconnecting') {
               <button type="button" (click)="chat.reconnect()">Retry</button>
             }
@@ -340,8 +354,9 @@
             detail="Memory-free turns use local tools and write to the shared computer disk. This mode applies to your next turn."
             [showAction]="false" />
         }
-      @if (!chat.denied()) {
-      <oc-chat-composer [draft]="draft()" [placeholder]="composerPlaceholder()"
+      @if (!chat.denied() && (!chat.setupIssue() || chat.active())) {
+      <oc-chat-composer [draft]="chat.queued() ? chat.drafts.submitted() : draft()"
+        [placeholder]="composerPlaceholder()"
         [attachments]="chat.uploadBatch.chips()" [waitingForFiles]="chat.uploadWaitReason()"
         [uploadsInProgress]="chat.uploadBatch.batchRunning() || chat.uploadBatch.uploading()"
         [fileDrag]="fileDrop.active()"
@@ -514,7 +529,7 @@
         <p class="retry-countdown">Retrying in {{ chat.retryIn() }}s</p>
         <button type="button" (click)="chat.load()">Retry now</button>
       </div>
-    } @else if (!chat.assistantId() && !chat.denied()) {
+    } @else if (!chat.assistantId() && !chat.denied() && !chat.assignment.issue()) {
       <div class="rail-card">
         <strong>Setting up your assistant</strong>
         <p>We’ll let you know here when you can start chatting.</p>
@@ -531,7 +546,8 @@
       <header class="panel-header">
         <strong>Session</strong>
         <span class="panel-scope">
-          <span class="scope" aria-hidden="true">▱<br>▱<br>▱<br><b>▬</b></span> personal
+          <span class="scope" aria-hidden="true">▱<br>▱<br>▱<br><b>▬</b></span>
+          {{ teamSession() ? 'Shared assistant' : 'Personal assistant' }}
         </span>
       </header>
     }
@@ -628,7 +644,23 @@
       </section>
     }
   </ng-template>
-  <dialog class="search-dialog" #searchDialog aria-label="Find a session"><form method="dialog"><button type="submit" aria-label="Close session search">×</button></form><label for="session-search">Find a session</label><input id="session-search" type="search" placeholder="Session id" (input)="searchChanged($event)">@for (conversation of chat.conversations(); track conversation.conversationId) { @if (conversation.conversationId.includes(search())) { <button type="button" (click)="select(conversation.conversationId)"># session-{{ conversation.conversationId.slice(0, 8) }}</button> } }</dialog>
+  <dialog class="search-dialog" #searchDialog aria-label="Find a session">
+    <form method="dialog">
+      <button type="submit" aria-label="Close session search">×</button>
+    </form>
+    <label for="session-search">Find a session</label>
+    <input #query id="session-search" type="search" placeholder="Title or session ID"
+      [value]="search()" (input)="search.set(query.value)" />
+    @for (conversation of matchingSessions(); track conversation.conversationId) {
+      <button type="button" (click)="select(conversation.conversationId)">
+        {{ conversation.title || 'New session' }} ·
+        {{ isTeamConversation(conversation) ? 'Shared assistant' : 'Personal assistant' }}
+      </button>
+    } @empty {
+      <p role="status">No matching sessions here.</p>
+    }
+    <a href="/workspace/conversations" target="_blank" rel="noopener">Search all conversations in a new tab</a>
+  </dialog>
   @if (preview()) { <oc-file-preview [path]="preview()" [conversationId]="chat.selected()"
     [screenshot]="screenshotFactsForPath(preview())" [createdBy]="screenshotCreator(preview())"
     [conversationTitle]="title()" [downloadAllowed]="canDownloadPreview(preview())"
