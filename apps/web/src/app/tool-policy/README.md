@@ -5,7 +5,7 @@ This folder shows Tools & access for a registered tool server. Admins choose whe
 ## What it is responsible for
 
 - Opens `/org/integrations/<server>/tools` and shows current tool definitions and rules.
-- Offers Allow automatically, Ask and Block, with cost and approval details needed for review.
+- Offers Allow automatically, Ask and Block, and explains why a tool must stay blocked when a zero cost or a description of its effects cannot be confirmed.
 - Saves individual rule changes and shows conflicts when saved settings changed elsewhere.
 - Adds or removes initial access for one named person or assistant at a time. Both need a grant, meaning explicit permission, before tools can be used.
 - Checks each saved permission and the current audience before offering review. Draft permissions give no access before publication, when reviewed settings are sent to the AI gateway.

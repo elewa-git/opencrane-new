@@ -260,7 +260,7 @@ describe('MCP register', () => {
     await vi.waitFor(() => expect(root(fixture).querySelector('.empty')).not.toBeNull());
     expect(root(fixture).querySelector('.empty')?.textContent).toContain('No integrations yet');
     expect(root(fixture).querySelector('.empty')?.textContent)
-      .toContain('Nothing reaches an assistant');
+      .toContain('Find an app in the MCP Registry');
     expect(root(fixture).querySelector('.empty [data-state]')?.getAttribute('data-state'))
       .toBe('not_configured');
     expect(root(fixture).querySelectorAll('.empty .message')).toHaveLength(1);
@@ -274,7 +274,7 @@ describe('MCP register', () => {
     await fixture.whenStable();
     expect(root(fixture).querySelector('.empty')?.textContent)
       .toContain('No servers are pending review');
-    expect(root(fixture).textContent).not.toContain('Nothing reaches an assistant');
+    expect(root(fixture).textContent).not.toContain('Find an app in the MCP Registry');
   });
 
   it('shows a no-match message only after a search was entered', async () => {
@@ -403,7 +403,7 @@ describe('MCP register', () => {
     expect(root(fixture).querySelector<HTMLAnchorElement>('.row-link')?.getAttribute('href'))
       .toBe('/org/integrations/odoo');
     expect(root(fixture).textContent).not.toContain('Set up again');
-    expect(root(fixture).querySelector('a[href="/org/integrations/new"]')?.textContent)
+    expect(root(fixture).querySelector('a[href="/org/integrations/new?source=catalogue"]')?.textContent)
       .toBe('Add an integration');
   });
 
@@ -417,7 +417,7 @@ describe('MCP register', () => {
     // Show guidance without a button because people cannot request access yet.
     expect(root(fixture).querySelector('.access-state button')).toBeNull();
     expect(root(fixture).querySelector('.register')).toBeNull();
-    expect(root(fixture).querySelector('a[href="/org/integrations/new"]')).toBeNull();
+    expect(root(fixture).querySelector('a[href="/org/integrations/new?source=catalogue"]')).toBeNull();
     expect(root(fixture).querySelector('#refresh-integrations')).toBeNull();
   });
 
@@ -434,7 +434,7 @@ describe('MCP register', () => {
       .toBe(globalThis.document.activeElement);
     expect(root(fixture).querySelector('[role="tablist"]')).toBeNull();
     expect(root(fixture).querySelector('#integration-search')).toBeNull();
-    expect(root(fixture).querySelector('a[href="/org/integrations/new"]')).toBeNull();
+    expect(root(fixture).querySelector('a[href="/org/integrations/new?source=catalogue"]')).toBeNull();
     expect(root(fixture).querySelector('#refresh-integrations')).toBeNull();
   });
 

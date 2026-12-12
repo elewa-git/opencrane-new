@@ -1,7 +1,7 @@
 import { SharedState, type PresentationState } from '../shared-state/shared-state';
 import { IntegrationsAccessLost } from '../integrations/integrations-access-lost';
 import { AddFlowSteps } from '../integrations/add-flow-steps';
-import { DogEar } from '../ui/paper';
+import { RegistrySearch } from './registry-search';
 import { HostedInstall } from './hosted-install';
 import { DOCUMENT } from '@angular/common';
 import {
@@ -13,6 +13,13 @@ import {
   type OnInit,
 } from '@angular/core';
 import { z } from 'zod';
+
+type InstallSource = 'remote' | 'hosted' | 'catalogue';
+
+function initialSource(): InstallSource {
+  const query = new URLSearchParams(globalThis.location.search);
+  return query.get('source') === 'catalogue' ? 'catalogue' : 'remote';
+}
 
 const REFUSED_ADDRESS_DETAIL = 'Use a public HTTPS hostname. IP addresses, including private '
   + 'addresses, are not accepted. Nothing was registered.';
@@ -42,7 +49,7 @@ type DiscoveryStatus = z.infer<typeof statusSchema>;
 
 @Component({
   selector: 'oc-mcp-install',
-  imports: [SharedState, DogEar, IntegrationsAccessLost, AddFlowSteps, HostedInstall],
+  imports: [SharedState, RegistrySearch, IntegrationsAccessLost, AddFlowSteps, HostedInstall],
   templateUrl: './mcp-install.html',
   styleUrl: './mcp-install.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -52,7 +59,7 @@ export class McpInstall implements OnInit {
   protected readonly toolGroups = [true, false];
   protected readonly serverId = new URLSearchParams(globalThis.location.search).get('server');
   protected readonly locator = signal('');
-  protected readonly source = signal<'remote' | 'hosted'>('remote');
+  protected readonly source = signal<InstallSource>(initialSource());
   protected readonly phase = signal<
     'draft' | 'checking' | 'unknown' | 'needs_input' | 'failed' | 'access' | 'refused'
   >('draft');
@@ -75,6 +82,7 @@ export class McpInstall implements OnInit {
     }
     const savedAddress = sessionStorage.getItem('mcp-registration');
     if (!savedAddress) return;
+    this.source.set('remote');
     this.locator.set(savedAddress);
     this.phase.set('unknown');
     this.message.set('Outcome unknown. Check status to restore your change.');
@@ -87,7 +95,19 @@ export class McpInstall implements OnInit {
     this.message.set('Enter the server address to discover its tools.');
   }
 
-  protected chooseSource(source: 'remote' | 'hosted'): void {
+  protected useAddress(address: string): void {
+    if (this.phase() !== 'draft') return;
+    this.locator.set(address);
+    this.source.set('remote');
+    this.message.set('Check this address before registering. You can review the tools next.');
+    globalThis.setTimeout(this.focusAddress, 0);
+  }
+
+  protected chooseSource(source: InstallSource): void {
+    if (this.phase() === 'refused') {
+      this.phase.set('draft');
+      this.message.set('Enter the server address to discover its tools.');
+    }
     if (this.phase() !== 'draft') return;
     this.source.set(source);
   }
@@ -186,6 +206,10 @@ export class McpInstall implements OnInit {
   }
 
   private applyDiscoveryStatus(status: DiscoveryStatus): void {
+    if (!this.serverId && status.state !== 'checking'
+      && sessionStorage.getItem('mcp-registration') === this.locator()) {
+      sessionStorage.removeItem('mcp-registration');
+    }
     this.phase.set(status.state);
     this.changeRef.set(status.changeRef);
     this.discoveredServerId.set(status.serverId);
@@ -198,7 +222,10 @@ export class McpInstall implements OnInit {
       return 'Validating the server and discovering tools…';
     }
     if (reason === 'connection_required') {
-      return 'A scoped validation connection is required. Protected discovery is unavailable.';
+      return 'The server needs sign-in or more access. We can’t list its tools yet.';
+    }
+    if (reason === 'protocol_refused') {
+      return 'We couldn’t read this server’s tool list. Check that it supports MCP 2026-07-28.';
     }
     if (state === 'needs_input') return 'Pending review. These tools are blocked.';
     return 'Server rejected. The address, protocol or tool inventory did not pass validation.';
@@ -236,6 +263,11 @@ export class McpInstall implements OnInit {
 
   private clearOnAccessLoss(response: Response): boolean {
     if (response.status !== 401 && response.status !== 403) return false;
+    this.accessLost();
+    return true;
+  }
+
+  protected accessLost(): void {
     this.inventory.set(undefined);
     this.changeRef.set('');
     this.locator.set('');
@@ -244,7 +276,6 @@ export class McpInstall implements OnInit {
     this.phase.set('access');
     this.message.set('You no longer have permission. Ask an Owner or Admin.');
     globalThis.setTimeout(this.focusAccessHeading, 0);
-    return true;
   }
 
   private setUnknown(): void {

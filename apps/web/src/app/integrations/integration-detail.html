@@ -68,7 +68,7 @@
           <p>{{ integration.name }}</p>
         </div>
       </header>
-      @if (initialPolicy()) { <oc-add-flow-steps [current]="5" /> }
+      @if (initialPolicy()) { <oc-add-flow-steps [current]="4" /> }
       @if (changeState() === 'conflict') {
         <section class="draft-notice publication-conflict" role="status">
           <h2>Access changed while you were editing</h2>
@@ -123,7 +123,7 @@
         </button>
       </div>
     </header>
-    @if (initialPolicy()) { <oc-add-flow-steps [current]="5" /> }
+    @if (initialPolicy()) { <oc-add-flow-steps [current]="4" /> }
     @if (toolsReadState() === 'failed' && !refreshing()) {
       <div class="policy-failure" aria-hidden="true">
         <oc-shared-state kind="failed" message="Couldn't check the tool policy."

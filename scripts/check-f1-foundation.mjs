@@ -85,7 +85,9 @@ function focusRing(node) {
 
 function textureStyle(node) {
   const style = globalThis.getComputedStyle(node, '::before');
-  return [style.opacity, style.backgroundSize, style.pointerEvents];
+  // Chromium can omit the implicit auto height from a single background size.
+  const size = style.backgroundSize === '280px' ? '280px auto' : style.backgroundSize;
+  return [style.opacity, size, style.pointerEvents];
 }
 
 function cornerSize(node) {
@@ -216,7 +218,7 @@ async function checkRegister(page, width, motion) {
   await page.locator('.register-row').last().waitFor();
   assert.equal(await page.locator('.register').getAttribute('aria-busy'), 'false');
   assert.equal(await status.evaluate(nodeConnected), true, 'Loading status persists');
-  assert.equal(await page.locator('main [role=status]').innerText(), '4 integrations');
+  assert.equal(await status.innerText(), '4 integrations');
   assert.equal(await page.locator('.register-row [aria-live]').count(), 0);
   const addServer = page.getByRole('link', { name: 'Add an integration', exact: true });
   assert.equal(await addServer.evaluate(textColour), 'rgb(22, 25, 26)');
@@ -334,7 +336,7 @@ async function submitCorrectedInstall(page, submission) {
   assert.equal(await address.inputValue(), 'https://corrected.example/mcp');
   const draftState = page.locator('oc-mcp-install [data-state=draft]');
   await draftState.waitFor();
-  const discover = page.getByRole('button', { name: 'Discover tools' });
+  const discover = page.getByRole('button', { name: 'Continue and discover tools' });
   assert.equal(await discover.isVisible(), true);
   const request = page.waitForRequest(correctedInstallRequest);
   if (submission === 'button') {
@@ -355,6 +357,10 @@ async function previewReply(route) {
   await route.fulfill({ contentType: 'text/plain', body: 'The board pack is ready for review.' });
 }
 
+function cardBackground(node) {
+  return globalThis.getComputedStyle(node).backgroundColor;
+}
+
 async function checkEditors(page, width, motion) {
   await page.route('**/api/org/models', modelsReply);
   await page.route('**/api/org/effects', effectsReply);
@@ -371,7 +377,7 @@ async function checkEditors(page, width, motion) {
   await page.route('**/api/org/integrations', refuseInstall);
   await page.goto(`${origin}/org/integrations/new`);
   await page.getByLabel('Server URL').fill('https://private.example/mcp');
-  await page.getByRole('button', { name: 'Discover tools' }).click();
+  await page.getByRole('button', { name: 'Continue and discover tools' }).click();
   await page.getByText('This address was refused.', { exact: false }).waitFor();
   assert.equal(await page.locator('oc-mcp-install [data-state]').getAttribute('data-state'), 'refused');
   assert.equal(await page.getByRole('button', { name: 'Check status' }).count(), 0);
@@ -379,7 +385,9 @@ async function checkEditors(page, width, motion) {
   await submitCorrectedInstall(page, 'button');
   await submitCorrectedInstall(page, 'Enter');
   const sourceCard = page.locator('.sources .selected');
-  await checkFold(sourceCard, 12);
+  assert(await sourceCard.getByRole('radio', { name: /Remote server/ }).isChecked());
+  const otherCard = page.locator('.sources .source-card:not(.selected)').first();
+  assert.notEqual(await sourceCard.evaluate(cardBackground), await otherCard.evaluate(cardBackground));
   await checkStatusRegions(page);
   await capture(page, 'mcp-install', width, motion);
 }

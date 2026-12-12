@@ -5,11 +5,10 @@
   <div class="page-heading">
     <div>
       <h1>Integrations</h1>
-      <p>MCP servers your assistants can reach. Reviewing or publishing a server grants nobody
-        access. Access is set for each tool.</p>
+      <p>Choose which apps your assistants can use and who can use each tool.</p>
     </div>
     <div class="page-actions">
-      <a class="button primary" href="/org/integrations/new">Add an integration</a>
+      <a class="button primary" href="/org/integrations/new?source=catalogue">Add an integration</a>
       <button id="refresh-integrations" type="button" class="button secondary" (click)="refresh()"
         [attr.aria-disabled]="loadState() === 'loading' || loadState() === 'retrying'">
         {{ loadState() === 'retrying' ? 'Refreshing list…' : 'Refresh list' }}
@@ -89,9 +88,8 @@
     } @else if (rows().length === 0) {
       <div class="empty">
         <oc-shared-state kind="not_configured" message="No integrations yet"
-          detail="Add an MCP server from a remote URL. Nothing reaches an assistant until its tools
-            are reviewed and access is published." [showAction]="false" />
-        <a class="button primary" href="/org/integrations/new">Add an integration</a>
+          detail="Find an app in the MCP Registry or enter its address. You decide who can use it." [showAction]="false" />
+        <a class="button primary" href="/org/integrations/new?source=catalogue">Add an integration</a>
       </div>
     } @else if (visibleRows().length === 0 && search().trim()) {
       <div class="empty">

@@ -4,7 +4,6 @@ import { conversationHistoryFixture } from '@opencrane/models/testing';
 import type { AppendCommand } from '@opencrane/event-store';
 import { Writable } from 'node:stream';
 import { prepareGatewayConfiguration, gatewayConfigurationCurrent, publicationEntry, envelope } from '@opencrane/models';
-import { toolPolicySchema } from '@opencrane/protocol';
 import { catalogueDigest, toolReviewDigest } from '@opencrane/events/mcp-catalogue';
 import { losslessJson } from '@opencrane/events/lossless-json';
 import { installWorker } from '../src/integrations/install-worker.ts';
@@ -30,7 +29,7 @@ import { auditTrail, computers, connectComputers, connectMcpCatalogue, connectMe
 } from '@opencrane/projections';
 import {
   auditResponseSchema, computersResponseSchema, effectDetailResponseSchema, effectListResponseSchema,
-  integrationsResponseSchema,
+  integrationsResponseSchema, toolPolicySchema,
 } from '@opencrane/protocol';
 import { buildServer } from '../src/server.ts';
 import { testAuthConfig } from './support/test-auth-config.ts';
@@ -265,12 +264,13 @@ it('loads through the dev proxy and preserves the accessible refresh journey in 
     expect(await page.locator('.register-row').count()).toBe(6);
 
     await page.getByRole('link', { name: 'Add an integration', exact: true }).click();
-    await page.getByRole('heading', { name: 'Add an integration' }).waitFor();
+    await page.getByLabel('Find an app by name').waitFor();
     for (const width of [1280, 390]) {
       await page.setViewportSize({ width, height: 900 });
       expect(await page.evaluate('document.documentElement.scrollWidth <= innerWidth')).toBe(true);
       await page.screenshot({ path: `/tmp/p3-3-source-${width}.png`, fullPage: true });
     }
+    await page.getByRole('radio', { name: /Remote server/ }).check();
     await page.getByLabel('Server URL', { exact: true }).fill('https://mcp.example.test/mcp');
     const registrations: string[] = [];
     page.on('request', request => { if (request.method() === 'POST' && request.url().endsWith('/api/org/integrations')) registrations.push(request.url()); });
@@ -317,7 +317,7 @@ it('loads through the dev proxy and preserves the accessible refresh journey in 
     }
     await vi.waitFor(checkProtectedDiscovery, { timeout: 10_000 });
     // Wait for Angular to apply the response before checking the message on screen.
-    await page.getByText('A scoped validation connection is required.', { exact: false }).waitFor();
+    await page.getByText('The server needs sign-in or more access.', { exact: false }).waitFor();
     expect(await page.getByRole('region', { name: 'Tool inventory' }).count()).toBe(0);
     await page.getByRole('link', { name: 'Integrations', exact: true }).click();
     await page.locator('.register-row').first().waitFor();
@@ -413,7 +413,7 @@ it('loads through the dev proxy and preserves the accessible refresh journey in 
     await focused(page, 'integrations-panel');
 
     expect(await page.getByRole('link', { name: 'Add an integration' }).getAttribute('href'))
-      .toBe('/org/integrations/new');
+      .toBe('/org/integrations/new?source=catalogue');
     expect(await page.locator('.register-row button').count()).toBe(0);
     const interactive = page.locator('button:visible, a:visible');
     const targets = await Promise.all(Array.from({ length: await interactive.count() }, async (_, index) => {

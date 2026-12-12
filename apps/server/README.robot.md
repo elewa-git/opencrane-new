@@ -2038,6 +2038,22 @@ beside a slow computer read. Losing chat access closes a view within two seconds
 
 ## Remote MCP registration (P3-3)
 
+An owner or admin can use `GET /api/org/integrations/registry?search=...` with
+one name search (2 to 80 characters after trimming). It sends only that term
+and the fixed filters `version=latest` and `limit=100` to the
+[official MCP Registry](https://registry.modelcontextprotocol.io/docs)
+at `https://registry.modelcontextprotocol.io/v0.1/servers`. The request has a
+five-second deadline and a 1 MiB response limit. It follows no redirects.
+
+A successful search returns `{ rows: [{ name, description, version, locator }] }`.
+The first page supplies at most 20 distinct direct HTTPS addresses for active,
+latest Streamable HTTP entries. The server ignores package commands, icons,
+provider headers, templates and publisher links. It never contacts a listed
+address during search. A result does not confirm DNS, protocol support or
+approval. Registration still applies the address and discovery checks below.
+Invalid queries return 400. If the public service is unreachable or the page
+cannot be read, the route returns 503 and manual registration stays available.
+
 Owner/Admin `POST /api/org/integrations` accepts `{locator}` with the exact session
 Origin. It conditionally appends one registration per normalised HTTPS source and
 returns `{serverId, changeRef}` with HTTP 202. Repeating the same source, including

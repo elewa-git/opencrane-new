@@ -1,9 +1,12 @@
 # Add an integration
 
-This folder shows the Add an integration page. Admins can register an outside tool server by its address, or submit an exact software package for safety checks before it can run.
+This folder shows the Add an integration page. Admins can search for an app, enter a tool server address or submit an exact software package for safety checks before it can run.
 
 ## What it is responsible for
 
+- Searches the [official MCP Registry](https://modelcontextprotocol.io/registry/about) when
+  an admin submits an app name. Choosing an address fills the form for review.
+  Only Continue and discover tools sends it for registration.
 - Offers a remote HTTPS address at `/org/integrations/new`. [MCP, the Model Context Protocol](../../../../../GLOSSARY.md#mcp-server-tool-server), is the standard used by these tool servers.
 - Shows discovered tools, separating read-only tools from tools that change data or have unclear effects. Every tool starts unreviewed and unavailable for calls.
 - Accepts a package image fixed by a SHA-256 digest, a content fingerprint that identifies one exact version, with its platform, upstream host and port.
@@ -19,6 +22,7 @@ reference for a status check before another action is offered.
 
 | File | What it does |
 | --- | --- |
+| `registry-search.*` | Search by name and show the listed version and full address. |
 | `mcp-install.*` | Draw the source choices and handle remote registration and tool discovery. |
 | `hosted-install.*` | Submit exact packages and display their admission checks. |
 
@@ -30,5 +34,6 @@ Remote discovery leads to [Tools & access](../tool-policy/README.md).
 
 ## Not done here
 
-Catalogue selection is unavailable. Package discovery is unavailable, so Continue stays
+Search lists public remote addresses. It cannot confirm that a server supports discovery or tool calls.
+Package discovery is unavailable, so Continue stays
 disabled even when its four checks pass. Saving a package gives nobody access.

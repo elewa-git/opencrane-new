@@ -19,7 +19,7 @@
     </nav>
     <h1>Tools &amp; access</h1>
     <p class="intro">Choose a mode for each tool. New tools start Block.</p>
-    <oc-add-flow-steps [current]="4" />
+    <oc-add-flow-steps [current]="3" />
 
     <div id="tool-status" class="status-region" [class.status-failed]="statusKind() === 'failed'"
       [class.status-unknown]="statusKind() === 'unknown'"
@@ -74,7 +74,14 @@
               [attr.aria-describedby]="policy.connectionId === null ? 'connection-note' : null">
               <legend>{{ tool.name }}</legend>
               <span class="data-chip">{{ tool.readOnly ? 'Reads data' : 'May change data' }}</span>
-              @if (!tool.reviewed) {
+              @let needsDetails = modeDisabled(tool, 'allow');
+              @if (needsDetails) {
+                <p [id]="toolDescriptionId(tool)">
+                  <oc-shared-state kind="blocked" message="This tool must stay blocked"
+                    detail="OpenCrane needs confirmation that the tool is free to run and a description of its effects."
+                    [showAction]="false" />
+                </p>
+              } @else if (!tool.reviewed) {
                 <p [id]="toolDescriptionId(tool)">
                   <oc-shared-state kind="blocked"
                     message="Unreviewed — blocked until reviewed" [showAction]="false" />
@@ -88,14 +95,16 @@
               @if (hasUnsavedChoice(tool)) {
                 <p class="unsaved-choice">Your unsaved choice</p>
               }
-              <p class="suggestion">{{ suggestion(tool) }}</p>
+              @if (!needsDetails) {
+                <p class="suggestion">{{ suggestion(tool) }}</p>
+              }
               <div class="modes" role="radiogroup" [attr.aria-label]="'Mode for ' + tool.name">
                 @for (mode of modeOptions; track mode.value) {
                   <label>
                     <input type="radio" [name]="'mode-' + tool.name" [value]="mode.value"
                       [checked]="selected(tool) === mode.value"
                       [disabled]="modeDisabled(tool, mode.value)"
-                      [attr.aria-describedby]="!tool.reviewed ? toolDescriptionId(tool) : null"
+                      [attr.aria-describedby]="needsDetails || !tool.reviewed ? toolDescriptionId(tool) : null"
                       (change)="choose(tool, mode.value)" />
                     <span>{{ mode.label }}</span>
                   </label>

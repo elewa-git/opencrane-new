@@ -23,6 +23,7 @@ flowchart LR
   web["apps/web<br/>the website"] <-->|requests, assignment and budget updates| server["apps/server<br/>the back end"]
   server -->|reads tool updates and saves permitted events| nats["NATS<br/>the event log"]
   server -->|reads tables| postgres["PostgreSQL<br/>read tables"]
+  server -->|searches public listings by name| registry["Official MCP Registry<br/>tool server directory"]
   server -->|signs people in| zitadel["Zitadel<br/>sign-in service"]
   server -->|signs in and renews each personal tool separately| oauth["Tool provider<br/>personal account sign-in"]
   server -->|checks chat and other permissions| openfga["OpenFGA<br/>permissions service"]
@@ -45,6 +46,8 @@ flowchart LR
 - Check and scan files before storing them or passing them to a computer.
 - Check chat access before opening a desktop view or saving a screenshot.
   Refuse signed-out view requests without adding events, and audit signed-in refusals.
+- Let admins search the public MCP Registry by name. An admin chooses a remote
+  address before the usual registration, review and publication checks.
 - Manage members, groups, ownership, providers, tool servers, web access and spending settings.
 - Return permitted history, saved results, memory facts and routine details.
 - Deliver the member’s reviewed Memory tools in personal assistant chats.

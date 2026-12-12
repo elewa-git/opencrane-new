@@ -7,6 +7,7 @@ it blank allows every domain. The gateway checks each request, including redirec
 
 ## What it is responsible for
 
+- Opens the [app search](../mcp-install/README.md) for a new integration.
 - Searches and filters the register at `/org/integrations`, and opens each server's details.
 - Separates installed, connected, allowed-for and assistant-availability facts. Missing information stays unavailable; a tool mode alone grants nobody access.
 - Compares saved tool lists on the changes page, including field types, limits and full definitions. Missing comparisons block review; expired checks and changed tools keep calls paused.
