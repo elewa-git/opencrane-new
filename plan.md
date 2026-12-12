@@ -72,6 +72,38 @@ Shared group assistants stay as they are today: members share one disk and uploa
 
 **Done when** the pilot is reinstalled fresh on the new version after the onboarding fixes, and the owner goes through the real onboarding with a new invitation (owner, 26 November 2026; step 6). This is the current accepted completion bar. The unresolved hosting question is whether to move the pilot to an EU server; it does not change this bar. The pilot does not wait for the Phase 3 and Phase 4 qualification tickets (#63, #110); those still decide when the full MVP is done.
 
+## Workspace and connected apps
+
+Use a familiar task as the starting point. A person can prepare for a meeting, draft a reply or
+summarise notes, change the wording and decide when to send. Keep the session panel available
+on demand. Keep the current pilot qualification order above.
+
+1. **Find and connect an app.** The workspace opens My tools without losing a draft. Members
+   search apps added by their organisation, see whether they have access, request an app or
+   connect their account. Show the provider’s requested permissions before sign-in. Offer a link
+   back to the exact chat after confirmation. Never retry a message or tool call automatically.
+2. **Find and review an integration.** An admin searches the
+   [official MCP Registry](https://modelcontextprotocol.io/registry/about) for public remote
+   addresses or enters one directly. Show the exact address, including its path. Use the
+   existing organisation catalogue for review, publication and grants. A listing confers no
+   trust. Keep access to private listings and requests local. No background imports.
+3. **Support ordinary servers (#1111).** Keep review information inside OpenCrane. Bind the
+   operator’s assessment of cost and effects to the reviewed endpoint and exact tool revision.
+   Pause on changes. Where discovery needs sign-in, distinguish a credential challenge from an
+   access refusal. Test unmodified public and protected servers with two users, drift and revoked
+   access. Preserve the [dispatch guarantee](docs/specs/phase-3/p3-6-p3-7-hosted-mcp.md#3-catalogue-capture-drift-and-the-last-dispatch-check)
+   until the owner decides which mutable endpoints may accept a weaker check. Keep supplier
+   integrations out of the general path (#1052).
+4. **Make the payer visible (#1173).** Show the actual monthly euro balance and reset date under
+   Account. Keep personal ChatGPT sign-in, plan limits and organisation billing distinct. Follow
+   the [personal sign-in proposal](docs/specs/phase-3/personal-model-sign-in.md) before enabling
+   a personal provider. A missing limits feed must never appear as zero remaining.
+
+The first two journeys and the monthly budget display have local implementation. Fresh-install
+qualification, broader MCP dispatch and personal model sign-in remain open. Qualify the UI at
+1280 and 390 pixels with separate admin and member sessions. Verify a cancelled sign-in, the
+exact return chat, a refused registration, an unavailable Registry and a second installation.
+
 ## Simplification track
 
 Owner direction (29 November 2026), given after two external reviews of this repository and the replies to them:
@@ -170,10 +202,12 @@ Decisions happen in `ext_authz`; the server around it handles what happens befor
 
 ### Installing an MCP server
 
-1. **Register:** the admin enters a URL or picks an image.
+1. **Register.** The admin checks a Registry result, enters a URL or picks an image.
+   Only explicit confirmation starts registration.
 2. **Validate:** SSRF guard for remote servers. Signed, scanned images for hosted servers, deployed in `<silo>-mcp` with egress to their upstream only.
 3. **Discover:** `server/discover` (2026-07-28 required) and the tool list, through a quarantine route. Store schema digests.
-4. **Review:** Allow automatically / Ask / Block per tool. Defaults come from MCP hints: read-only → Allow, destructive → Ask.
+4. **Review.** Every tool starts blocked. Hints can suggest a mode. An admin reviews the exact
+   tool definition, cost and effects before selecting Allow automatically or Ask.
 5. **Publish:** generate the gateway route, CEL allowlist and `ext_authz` binding.
 6. **Grant:** OpenFGA relations for people, teams and assistants.
 7. **Connect** (if the server needs credentials): the person or admin completes OAuth or a bearer login in OpenCrane. Credentials go to the secret store, bound to user + profile.

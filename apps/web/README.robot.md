@@ -12,7 +12,13 @@ status in the browser console. Reply bodies, domain lists and exception messages
 are not logged. Both buttons use the shared primary and secondary button styles,
 including the 44 px minimum height for touch controls.
 
-My tools shows each person's saved Allow, Ask or Block choice for individual tools.
+The personal draft has three prompts. Selecting one edits the composer without sending.
+Browse apps opens My tools in a new tab. Account & budget opens the live monthly euro balance.
+The meter only appears for a known positive limit and known balance. It measures the
+organisation’s monthly budget. A provider may enforce separate usage limits.
+
+My tools filters the organisation’s apps locally by name and offers an add-on request.
+Opening Tool permissions first loads the person's Allow, Ask or Block choice for each tool.
 It offers Ask and Block. Chat offers Allow once and Deny for the exact action,
 and Block as a saved choice. Allow always is offered only when the admin rule is
 Allow and the person's own choice requires Ask. The browser saves the personal
@@ -321,7 +327,12 @@ The check-start API and dated restored view are unavailable here. Run
 `npm run visual:screen-p3-7-drift` and `npm run visual:screen-p3-7-drift2` for
 intercepted desktop and phone captures.
 
-The add page accepts a remote HTTPS address and follows discovery status. It also accepts
+The register’s Add action opens `/org/integrations/new?source=catalogue`. Only submitting
+the name calls `GET /api/org/integrations/registry?search=…`. A result fills the editable
+HTTPS field. The admin must still submit that address. Earlier lookups are cancelled on
+edit or source change. An unresolved registration takes priority on return. A confirmed
+discovery clears its saved address, so the next Add opens search again.
+The direct add page accepts a remote HTTPS address and follows discovery status. It also accepts
 a hosted package only as a sha256 digest locator, one supported Linux platform and a
 public upstream host and port. It posts one command id.
 The hosted admission page renders the admission GET's checking, rejected, unavailable,
@@ -777,9 +788,9 @@ Tools & access lives at `/org/integrations/:serverId/tools`. Native radio groups
 Allow automatically, Ask and Block. Saves need the validation connection returned by
 the policy read. A 409 offers a GET to review current modes or discard edits. A lost save
 reply keeps its command id in memory and offers GET-only status checks. Access refusal
-aborts reads, clears the policy and focuses the shared access-lost heading. Publishing,
-grants and review marking wait for server support. The add flow offers remote URLs;
-catalogue and hosted packages remain unavailable.
+aborts reads, clears the policy and focuses the shared access-lost heading. The four setup steps are Find an app, Check tools, Tools & access and Publish.
+A tool without the required zero cost and approval details explains why it must stay blocked.
+Publication, access grants and personal connections are separate decisions.
 
 `/org/models` is Models & providers. Owners and admins can create provider connections
 and save or replace their keys. The browser keeps one pending command per provider
@@ -1503,7 +1514,7 @@ a saved message keeps the current subscription instead of opening it twice.
    server. Once the newest message appears in a visible tab, the website saves the read place
    for that direct or group chat.
    Access loss clears protected chat details and late replies.
-5. **An admin adds a tool server.** MCP (Model Context Protocol) lets an assistant use tools from another server. The website accepts a remote HTTPS address and shows the discovery result. When tools are ready, the admin can continue to set each tool to Allow automatically, Ask or Block. If a save reply is lost, the website checks the saved modes before offering another action. It never sends the save again.
+5. **An admin adds a tool server.** MCP (Model Context Protocol) lets an assistant use tools from another server. The admin searches the public Registry or supplies an HTTPS address. The website shows the discovery result. When tools are ready, the admin can continue to set each tool to Allow automatically, Ask or Block. If a save reply is lost, the website checks the saved modes before offering another action. It never sends the save again.
 6. **An admin checks an integration.** The website shows registered MCP servers and the facts it can read for each one. An admin reviews changed tools, saves publication and checks its progress before calls resume. Refresh keeps the current page and keyboard focus in place while it reads again. A tool access explanation shows the two grants and account check from a dated server reply. It does not say that a call can run.
 7. **A person watches a computer.** The website opens a read-only live view. A screenshot can be saved to the conversation. The transcript and Files panel show its name and capture facts. The preview shows the image and offers a download. Failed saves, scan refusals and access changes have separate messages. If the reply is lost, the website checks Files before it offers another action. The same status appears in the viewer and chat, and keeps keyboard focus while Files are checked.
 8. **An admin checks a change.** The website shows organisation history to people with access.
@@ -1579,7 +1590,9 @@ this cause. This adds no desktop control screen or action.
 
 `chatContextSchema.personalConnections` advertises the personal connection routes.
 `personal-connection-notice.ts` reads the current requester's missing connections for
-their personal assistant. Each notice links directly to My tools with the server id.
+their personal assistant. Each notice links directly to My tools with the server id
+and a validated conversation id. A draft, attachment or queued message keeps chat open in
+its original tab. Only identifiers travel in the link.
 The read uses the same server, access and verified selection readers as tool offers.
 A failed notice read clears notices but does not disturb conversation access or history.
 Window focus refreshes the read after a member returns from My tools.
@@ -1732,7 +1745,7 @@ widths under `docs/process/evidence/chat-tail-window/` using browser fixtures.
 | [core](src/app/core/README.md) | Browser navigation and the live server connection. |
 | [integrations](src/app/integrations/README.md) | Tool-server lists, details, changed tools and publication. |
 | [live-view](src/app/live-view/README.md) | Read-only viewing of an assistant's computer. |
-| [mcp-install](src/app/mcp-install/README.md) | Remote tool-server registration and package safety checks. |
+| [mcp-install](src/app/mcp-install/README.md) | Registry search, remote tool-server registration and package safety checks. |
 | [memory](src/app/memory/README.md) | Search, saving and forgetting of permitted memory facts. |
 | [models](src/app/models/README.md) | Provider setup, model choices and model permissions. |
 | [organisation](src/app/organisation/README.md) | Shared navigation for organisation settings. |

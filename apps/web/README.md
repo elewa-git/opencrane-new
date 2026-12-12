@@ -17,8 +17,8 @@ The browser uses the website's own address for server connections.
 ```mermaid
 flowchart LR
   browser["Person's browser<br/>pages and controls"] -->|opens pages| web["apps/web<br/>the website"]
-  web -->|checks welcome, invitations, personal consent, reconnect, choices, messages and requests| server["apps/server<br/>back end"]
-  server -->|returns saved results, access refusals, assignments and budgets| web
+  web -->|checks accounts, app searches, consent, messages and requests| server["apps/server<br/>back end"]
+  server -->|returns listings, saved results, access refusals and budgets| web
   web -.-> protocol["libs/protocol<br/>shared messages"]
 ```
 
@@ -51,6 +51,9 @@ The message links to the welcome and keeps their typed draft.
   the organisation permits it.
 - Let admins invite people with personal assistants, change roles and review removal.
   The review says removal cannot be undone.
+- Give people editable ideas for a first message and a shortcut to their monthly budget.
+- Let people browse their organisation’s apps, open permissions, connect and return to chat.
+- Let admins search the official MCP Registry by name, check an address and review the tools.
 - Let admins manage groups, assistants, model providers and tool servers.
 - Connect and test providers, choose the chat default and switch on member chats through Settings.
 - Show personal monthly budgets and model use in Account, and spending and history to admins.
