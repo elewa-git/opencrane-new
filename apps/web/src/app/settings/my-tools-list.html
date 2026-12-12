@@ -5,7 +5,7 @@
       <p role="status">Loading your tools…</p>
     }
     @case ('access') {
-      <p role="status">Sign in again to see your tools.</p>
+      <p role="status"><a href="/">Sign in again</a> to see your tools.</p>
     }
     @case ('failed') {
       <p role="status">
@@ -18,6 +18,22 @@
       <button type="button" (click)="refresh()">Try again</button>
     }
     @case ('ready') {
+      @if (signInUnconfirmed) {
+        <p class="notice" role="status">
+          <strong>We couldn’t confirm sign-in.</strong>
+          @if (tools().length) {
+            Open the app below to check your connection before starting again.
+          } @else {
+            Ask an owner or admin to check whether the app is still available.
+          }
+        </p>
+      }
+      @if (missingApp()) {
+        <p class="notice" role="status">
+          <strong>We couldn’t find the app in that link.</strong>
+          Ask an owner or admin to check the app, or request it below.
+        </p>
+      }
       @if (tools().length === 0) {
         <p role="status">No tools have been added yet.</p>
       }
@@ -28,12 +44,27 @@
     <p>Find an app your organisation has added. Connect your account or review what your assistant can do.</p>
     <div class="search">
       <label for="app-search">Find an app</label>
-      <input #query id="app-search" type="search" autocomplete="off" placeholder="Search by name"
+      <input #query id="app-search" type="search" autocomplete="off" placeholder="Try Outlook, Teams or Drive"
         [value]="search()" (input)="search.set(query.value)" />
       @if (loadState() === 'ready') {
         <button class="request" type="button" (click)="requestPanel.focus()">Need another app?</button>
       }
     </div>
+  }
+  @if (loadState() === 'ready') {
+    <div class="shortcuts" role="group" aria-label="Popular apps">
+      @for (app of shortcuts(); track app.name) {
+        <button type="button" [class.found]="app.found"
+          [disabled]="!app.found && !requests()?.canRequest()"
+          [attr.aria-label]="app.found ? 'View ' + app.name + ' matches' : 'Request ' + app.name"
+          (click)="chooseApp(app.name, app.found)">
+          {{ app.name }}
+          <small>{{ app.found ? 'View matches' : 'Request' }}</small>
+        </button>
+      }
+    </div>
+  }
+  @if (tools().length) {
     @if (!matches().length) {
       <p role="status">No matching apps. Try another name.
         @if (loadState() === 'ready') { You can also request an add-on below. }
@@ -45,12 +76,14 @@
           <div class="tool-summary">
             <span class="initial" aria-hidden="true">{{ tool.name.charAt(0) }}</span>
             <div class="tool-info">
-              <h2>{{ tool.name }}</h2>
+              <h2 #match tabindex="-1">{{ tool.name }}</h2>
               <p role="status" [class.ready]="tool.status === 'ready'" [class.attention]="tool.reconnect">
-                @if (tool.reconnect) {
+                @if (tool.status === 'unavailable') {
+                  {{ statusLabels.unavailable }}
+                } @else if (tool.reconnect) {
                   Needs your attention
                 } @else {
-                  {{ tool.connected ? 'Connected' : statusLabels[tool.status] }}
+                  {{ tool.status === 'ready' && tool.connected ? 'Connected' : statusLabels[tool.status] }}
                 }
               </p>
               @if (tool.status === 'unavailable') {
@@ -63,7 +96,7 @@
                 (click)="toggleConnection(tool.serverId)">
                 @if (activeServerId() === tool.serverId) {
                   Close connection
-                } @else if (tool.reconnect) {
+                } @else if (tool.status === 'needs_account' && tool.reconnect) {
                   Reconnect
                 } @else if (tool.status === 'needs_account') {
                   Connect
@@ -91,7 +124,7 @@
     </ul>
   }
   <div #requestPanel tabindex="-1">
-    @if (loadState() === 'ready') {
+    @if (loadState() === 'ready' || tools().length) {
       <oc-addon-requests />
     }
   </div>

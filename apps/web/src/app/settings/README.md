@@ -30,6 +30,8 @@ flowchart LR
 - Show desktop navigation and a phone menu for personal settings.
 - Link Assistant to saved persona review.
 - Save a personal key only after the reviewed server verifies its account, then choose it for use.
+- Find apps by familiar names such as Office 365, Outlook and Gmail. A shortcut
+  shows the matching apps or opens a request that the person can edit before sending.
 - Show each tool and whether the person can use it, needs to connect an account
   or needs access from an owner or admin.
 - Let the person choose which assistants may use their selected key and keep confirmed

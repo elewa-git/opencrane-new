@@ -17,14 +17,19 @@ clears amounts; a policy refusal also ignores later frames. Normal socket reconn
 subscribe again. `account-budget.spec.ts` covers display, live replacement and refusal.
 
 `my-tools.*` reads `GET /api/my/tools` to show each registered server by name
-and the member's status. Search filters those names locally. A matching chat link
+and the member's status. Search and popular shortcuts use `featured-apps.ts`
+for local matches. Office 365 aliases also find individual Microsoft services.
+Matches retain each actual server's permissions. A missing app can prefill an
+unsent request. Existing request text takes priority. A matching chat link
 puts its app first. Tool permissions load when the member opens that app's choices.
 An unavailable previous OAuth account shows Needs your attention
 and Reconnect, which opens consent again. Connect opens the personal account form for that server. OAuth servers use
 `personal-oauth.ts`, the shared protocol schemas and the
 [personal OAuth API](../../../../../docs/api/personal-oauth.md). The tab stores a
-pending marker and, after review, the consent link and scopes. Reload restores that
-link so the person can continue signing in. A refused start permits a new attempt.
+random profile id and, after review, the consent link and scopes. Reload restores
+a link for at most ten minutes. Both status and recovery name this server and
+profile. A replaced attempt in another tab cannot confirm the current sign-in.
+A refused start permits a new attempt.
 An uncertain save keeps the original connection check. Cancelled consent allows
 a new attempt.
 

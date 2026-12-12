@@ -30,6 +30,11 @@ function catalogue() {
   return { root, fixture, change, search };
 }
 
+function resetPendingRegistration() {
+  sessionStorage.removeItem('mcp-registration');
+}
+beforeEach(resetPendingRegistration);
+
 afterEach(() => {
   vi.restoreAllMocks();
   sessionStorage.clear();

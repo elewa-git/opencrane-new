@@ -1,3 +1,4 @@
+import { appMatches, featuredApps } from './featured-apps';
 import { ToolPermissions } from './tool-permissions';
 import { AddonRequests } from '../ui/addon-requests';
 import { KeyAssistants } from './key-assistants';
@@ -5,7 +6,8 @@ import { PersonalKey } from './personal-key';
 import { myToolsSchema, personalProfileMetadataSchema, recordIdSchema, type MyTool,
   type PersonalProfileMetadata } from '@opencrane/protocol';
 import {
-  ChangeDetectionStrategy, Component, computed, ElementRef, input, output, signal, ViewChild,
+  afterNextRender, ChangeDetectionStrategy, Component, computed, ElementRef, inject, Injector,
+  input, output, signal, ViewChild, viewChild,
   type OnDestroy, type OnInit,
 } from '@angular/core';
 import { z } from 'zod';
@@ -351,7 +353,13 @@ export class ToolConnections implements OnInit, OnDestroy {
 export class MyTools implements OnInit, OnDestroy {
   readonly serverId = input('');
   protected readonly tools = signal<MyTool[]>([]);
+  protected readonly signInUnconfirmed =
+    new URLSearchParams(globalThis.location.search).get('signIn') === 'unconfirmed';
   protected readonly search = signal('');
+  protected readonly requests = viewChild(AddonRequests);
+  private readonly injector = inject(Injector);
+  private readonly firstMatch = viewChild<ElementRef<HTMLHeadingElement>>('match');
+  protected readonly shortcuts = computed(this.appShortcuts.bind(this));
   protected readonly matches = computed(this.findTools.bind(this));
   protected readonly permissions = signal(new Set<string>());
   protected readonly loadState = signal<LoadState>('loading');
@@ -379,12 +387,40 @@ export class MyTools implements OnInit, OnDestroy {
     void this.load(request.signal);
   }
 
+  protected missingApp(): boolean {
+    const requested = this.serverId();
+    if (!requested) return false;
+    for (const tool of this.tools()) {
+      if (tool.serverId === requested) return false;
+    }
+    return true;
+  }
+
+  private appShortcuts() {
+    return featuredApps(this.tools());
+  }
+
+  protected chooseApp(name: string, found: boolean): void {
+    if (found) {
+      this.search.set(name);
+      afterNextRender(this.focusFirstMatch.bind(this), { injector: this.injector });
+    } else {
+      this.requests()?.prepareRequest(name);
+    }
+  }
+
+  private focusFirstMatch(): void {
+    const heading = this.firstMatch()?.nativeElement;
+    heading?.focus();
+    heading?.scrollIntoView?.({ block: 'center' });
+  }
+
   private findTools(): MyTool[] {
-    const query = this.search().trim().toLocaleLowerCase('en-GB');
+    const query = this.search();
     const requested = this.serverId();
     const matches: MyTool[] = [];
     for (const tool of this.tools()) {
-      if (!tool.name.toLocaleLowerCase('en-GB').includes(query)) continue;
+      if (!appMatches(tool.name, query)) continue;
       if (tool.serverId === requested) matches.unshift(tool);
       else matches.push(tool);
     }

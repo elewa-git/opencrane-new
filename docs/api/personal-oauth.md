@@ -37,6 +37,14 @@ exact application Origin. Request bodies and queries reject extra fields.
 | `GET /api/my/tools/oauth/completion` | Returns `connected` with server and profile ids only when that profile is the current verified choice and access still allows it. Otherwise returns `unknown` or a checked `cancelled`. It never starts or exchanges consent. |
 | `POST /api/my/tools/oauth/completion` | Accepts `{}`. Recovers the original saved reply or activation and account choice. It cannot resend a code whose one-use worker claim has gone. |
 
+The browser sends `X-OpenCrane-OAuth-Server` and `X-OpenCrane-OAuth-Profile`
+on both completion requests. They must match the server and profile in the
+encrypted cookie. A mismatch returns 412 and `unknown` before any recovery or
+cancellation result. POST requires both headers. A read-only GET without either
+header can still inspect the current cookie. On a failed callback a browser
+navigation returns to `/account/tools?signIn=unconfirmed` without any provider
+parameters. Other requests keep the original failure status.
+
 The browser handoff uses the existing encrypted cookie format with its own key
 purpose. It binds the silo, member, exact sign-in cookie digest, member revision,
 server, profile, installed connection, original change and selection revision.

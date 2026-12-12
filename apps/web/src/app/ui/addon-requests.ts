@@ -1,5 +1,5 @@
-import { ChangeDetectionStrategy, Component, input, signal, type OnInit,
-  type OnDestroy } from '@angular/core';
+import { afterNextRender, ChangeDetectionStrategy, Component, type ElementRef, inject,
+  Injector, input, signal, viewChild, type OnInit, type OnDestroy } from '@angular/core';
 import { addonRequestInputSchema, addonDecisionInputSchema, addonRequestsSchema,
   type AddonRequestRow } from '@opencrane/protocol';
 
@@ -17,6 +17,11 @@ export class AddonRequests implements OnInit, OnDestroy {
   protected readonly tools = signal<ReviewedTool[]>([]);
   protected readonly showForm = signal(false);
   protected readonly busy = signal(false);
+  protected readonly suggestion = signal('');
+  protected edited = false;
+  protected readonly accessLost = signal(false);
+  private readonly purpose = viewChild<ElementRef<HTMLTextAreaElement>>('purpose');
+  private readonly injector = inject(Injector);
   protected readonly message = signal('');
   private readonly request = new AbortController();
 
@@ -26,6 +31,43 @@ export class AddonRequests implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     this.request.abort();
+  }
+
+  canRequest(): boolean {
+    return !this.admin() && !this.busy() && !this.accessLost();
+  }
+
+  prepareRequest(name: string): void {
+    if (!this.canRequest()) return;
+    if (this.edited) {
+      if (!this.message()) {
+        this.message.set('Your draft is still here. Finish or cancel it before starting another.');
+      }
+    } else {
+      this.message.set('');
+      this.suggestion.set(name);
+      this.showForm.set(true);
+    }
+    afterNextRender(this.focusPurpose.bind(this), { injector: this.injector });
+  }
+
+  private focusPurpose(): void {
+    this.purpose()?.nativeElement.focus();
+  }
+
+  protected toggleForm(): void {
+    this.message.set('');
+    if (this.showForm()) {
+      this.closeForm();
+    } else {
+      this.showForm.set(true);
+    }
+  }
+
+  private closeForm(): void {
+    this.suggestion.set('');
+    this.edited = false;
+    this.showForm.set(false);
   }
 
   protected refresh(): void {
@@ -48,8 +90,7 @@ export class AddonRequests implements OnInit, OnDestroy {
       return;
     }
     if (await this.save('/api/my/addon-requests', parsed.data)) {
-      form.reset();
-      this.showForm.set(false);
+      this.closeForm();
     }
   }
 
@@ -113,13 +154,14 @@ export class AddonRequests implements OnInit, OnDestroy {
     if (reply.status !== 401 && reply.status !== 403) {
       return false;
     }
+    this.accessLost.set(true);
     this.request.abort();
     this.rows.set([]);
     this.tools.set([]);
-    this.showForm.set(false);
+    this.closeForm();
     const message = this.admin()
       ? 'Access refused. An owner or admin must decide add-on requests.'
-      : 'Access refused. Sign in again to see your add-on requests.';
+      : 'Access refused.';
     this.message.set(message);
     return true;
   }

@@ -12,7 +12,7 @@ import { invalidBody } from './instance-routes.ts';
 import { logPersonalConnectionFailure } from './personal-connection-failure.ts';
 import { beginPersonalOAuth, finishPersonalOAuth, personalOAuthStatus, cancelPersonalOAuth }
   from './personal-oauth-actions.ts';
-import { oauthSessionDigest, readOAuthHandoff, saveOAuthHandoff, personalOAuthCallbackPath,
+import { sameAttempt, oauthSessionDigest, readOAuthHandoff, saveOAuthHandoff, personalOAuthCallbackPath,
   type PersonalOAuthContext, type PersonalOAuthCallback } from './personal-oauth-context.ts';
 
 const parametersSchema = z.strictObject({ serverId: recordIdSchema });
@@ -36,20 +36,16 @@ export function registerPersonalOAuthRoutes(app: FastifyInstance, config: AuthCo
     reply.header('referrer-policy', 'no-referrer');
     const session = sessionFor(request, config, new Date());
     if (!session) {
-      reply.code(401);
-      return reply.send(refusedReply);
+      return failedSignIn(request, reply, 401, refusedReply);
     }
     if (!trustedRequest(request, config, session)) {
-      reply.code(403);
-      return reply.send(refusedReply);
+      return failedSignIn(request, reply, 403, refusedReply);
     }
     if (!options) {
-      reply.code(503);
-      return reply.send(unavailableReply);
+      return failedSignIn(request, reply, 503, unavailableReply);
     }
     if (options.silo !== options.binding.silo) {
-      reply.code(403);
-      return reply.send(refusedReply);
+      return failedSignIn(request, reply, 403, refusedReply);
     }
     try {
       const memberId = await options.feed.memberId(options.silo, config.issuerUrl, session.sub);
@@ -57,8 +53,7 @@ export function registerPersonalOAuthRoutes(app: FastifyInstance, config: AuthCo
         throw new MemberAccessRefused('Active membership required');
       }
       if (!options.personalOAuth || !options.loadOAuthConfiguration) {
-        reply.code(503);
-        return reply.send(unavailableReply);
+        return failedSignIn(request, reply, 503, unavailableReply);
       }
       const dependencies = options.personalOAuth;
       const loadConfiguration = options.loadOAuthConfiguration;
@@ -79,22 +74,30 @@ export function registerPersonalOAuthRoutes(app: FastifyInstance, config: AuthCo
         const callback = { redirectUri, parameters: url.searchParams };
         return await completeCallback(context, callback, reply, config);
       }
-      emptySchema.parse(request.query);
-      if (request.method === 'POST') {
-        emptySchema.parse(request.body);
-      }
-      if (handoff.cancelled) {
-        await readActiveMember(options.store, options.binding, memberId);
-        return reply.send(cancelledReply);
-      }
-      if (request.method === 'POST') {
-        return reply.send(await finishPersonalOAuth(context));
-      }
-      return reply.send(await personalOAuthStatus(context));
+      return await completeSignIn(request, reply, context);
     } catch (error) {
       return oauthFailure(request, reply, error);
     }
   }
+}
+
+async function completeSignIn(request: FastifyRequest, reply: FastifyReply, context: PersonalOAuthContext) {
+  const { handoff, options } = context;
+  emptySchema.parse(request.query);
+  if (request.method === 'POST') {
+    emptySchema.parse(request.body);
+  }
+  if (!sameAttempt(request, handoff.input)) {
+    return reply.code(412).send(unknownReply);
+  }
+  if (handoff.cancelled) {
+    await readActiveMember(options.store, options.binding, handoff.input.userId);
+    return reply.send(cancelledReply);
+  }
+  if (request.method === 'POST') {
+    return reply.send(await finishPersonalOAuth(context));
+  }
+  return reply.send(await personalOAuthStatus(context));
 }
 
 async function prepareHandoff(request: FastifyRequest, config: AuthConfig,
@@ -136,16 +139,24 @@ async function completeCallback(context: PersonalOAuthContext,
   return reply.redirect(`/account/tools?serverId=${context.handoff.input.serverId}`);
 }
 
+function failedSignIn(request: FastifyRequest, reply: FastifyReply, status: number,
+  result: typeof unknownReply | typeof unavailableReply | typeof refusedReply) {
+  // A browser returning from the provider needs a way back. Never copy query
+  // parameters, a provider-supplied URL or callback details into the destination.
+  if (request.routeOptions.url === personalOAuthCallbackPath &&
+      request.headers['sec-fetch-mode'] === 'navigate') {
+    return reply.redirect('/account/tools?signIn=unconfirmed');
+  }
+  return reply.code(status).send(result);
+}
+
 function oauthFailure(request: FastifyRequest, reply: FastifyReply, error: unknown) {
   if (error instanceof MemberAccessRefused) {
-    reply.code(403);
-    return reply.send(refusedReply);
+    return failedSignIn(request, reply, 403, refusedReply);
   }
   if (error instanceof z.ZodError) {
-    reply.code(400);
-    return reply.send(refusedReply);
+    return failedSignIn(request, reply, 400, refusedReply);
   }
   logPersonalConnectionFailure(request, error, 'connection.oauth');
-  reply.code(409);
-  return reply.send(unknownReply);
+  return failedSignIn(request, reply, 409, unknownReply);
 }

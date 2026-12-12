@@ -2,20 +2,29 @@
   <h2>{{ admin() ? 'Open add-on requests' : 'Your add-on requests' }}</h2>
   <div class="actions">
     @if (!admin()) {
-      <button type="button" (click)="showForm.set(!showForm())"
-        [attr.aria-expanded]="showForm()">Request an add-on</button>
+      <button type="button" (click)="toggleForm()" [disabled]="!canRequest()"
+        [attr.aria-expanded]="showForm()">
+        {{ showForm() ? 'Cancel request' : 'Request an add-on' }}
+      </button>
     }
-    <button type="button" (click)="refresh()">Refresh requests</button>
+    <button type="button" (click)="refresh()" [disabled]="accessLost()">Refresh requests</button>
   </div>
-  <p role="status">{{ message() }}</p>
+  <p role="status">
+    {{ message() }}
+    @if (!admin() && accessLost()) {
+      <a href="/">Sign in again</a> to see your requests.
+    }
+  </p>
   @if (showForm()) {
-    <form (submit)="submit($event)">
+    <form (submit)="submit($event)" (input)="edited = true">
       <label for="addon-name">Add-on name</label>
-      <input id="addon-name" name="name" required maxlength="200" />
+      <input id="addon-name" name="name" [value]="suggestion()"
+        [disabled]="busy()" required maxlength="200" />
       <label for="addon-purpose">What do you need it for?</label>
-      <textarea id="addon-purpose" name="purpose" required maxlength="2000"></textarea>
+      <textarea #purpose id="addon-purpose" name="purpose"
+        [disabled]="busy()" required maxlength="2000"></textarea>
       <label for="addon-link">Link (optional)</label>
-      <input id="addon-link" name="link" type="url" maxlength="2048" />
+      <input id="addon-link" name="link" type="url" [disabled]="busy()" maxlength="2048" />
       <button type="submit" [disabled]="busy()">Send request</button>
     </form>
   }

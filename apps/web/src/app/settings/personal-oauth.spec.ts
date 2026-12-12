@@ -25,9 +25,10 @@ it('shows the exact requested scopes before offering provider sign-in', async fu
 });
 
 it('checks an earlier completion on reload without starting another consent', async function reload() {
-  sessionStorage.setItem('personal-oauth:local', 'pending');
+  const profileId = crypto.randomUUID();
+  sessionStorage.setItem('personal-oauth:local', JSON.stringify({ profileId }));
   function respond(_url: string | URL | Request) {
-    return Promise.resolve(new Response(JSON.stringify({ status: 'connected', serverId: 'local', profileId: 'p' })));
+    return Promise.resolve(new Response(JSON.stringify({ status: 'connected', serverId: 'local', profileId })));
   }
   const send = vi.fn(respond);
   vi.stubGlobal('fetch', send);
@@ -81,6 +82,7 @@ async function retainsReviewedConsent() {
   await reloaded.fixture.whenStable();
   reloaded.fixture.detectChanges();
   expect(reloaded.element.textContent).toContain('records.read');
+  expect(reloaded.element.textContent).toContain('Check connection');
   expect(reloaded.element.querySelector('a')?.href)
     .toBe('https://provider.example.test/authorize?state=original');
   expect(send).toHaveBeenCalledTimes(2);
@@ -118,7 +120,7 @@ async function retainsUncertainConsent() {
   element.querySelector<HTMLButtonElement>('button')!.click();
   await fixture.whenStable();
   fixture.detectChanges();
-  expect(sessionStorage.getItem('personal-oauth:local')).toBe('pending');
+  expect(sessionStorage.getItem('personal-oauth:local')).toContain('profileId');
   expect(element.querySelector('button')?.textContent).toContain('Check connection');
   expect(send).toHaveBeenCalledTimes(1);
 }
@@ -152,10 +154,19 @@ async function chatReturn(conversation: string, sameProfile: boolean, destinatio
     const callback = oauthForm();
     function connected() {
       callback.fixture.detectChanges();
+      if (!sameProfile) {
+        expect(callback.element.textContent).toContain('Start again');
+        expect(callback.element.querySelector('a')).toBeNull();
+        expect(callback.element.textContent).not.toContain('Connected.');
+        return;
+      }
       expect(callback.element.textContent).toContain('Connected.');
       expect(callback.element.querySelector('a')?.getAttribute('href')).toBe(destination);
     }
     await vi.waitFor(connected);
+    expect(send.mock.calls[1]?.[1]?.headers).toMatchObject({
+      'x-opencrane-oauth-server': 'local', 'x-opencrane-oauth-profile': profileId,
+    });
     expect(sessionStorage.getItem('personal-oauth:local')).toBeNull();
     expect(send).toHaveBeenCalledTimes(2);
     callback.fixture.destroy();
@@ -175,7 +186,7 @@ async function expiredChatReturn() {
   const profileId = crypto.randomUUID();
   const consent = {
     consentUrl: 'https://provider.example.test/authorize', scopes: ['records.read'],
-    chat: { conversation: 'thread-2', profileId, expiresAt: Date.now() - 1 },
+    profileId, chat: { conversation: 'thread-2', profileId, expiresAt: Date.now() - 1 },
   };
   sessionStorage.setItem('personal-oauth:local', JSON.stringify(consent));
   const send = vi.fn<typeof fetch>();
@@ -191,3 +202,52 @@ async function expiredChatReturn() {
   expect(sessionStorage.getItem('personal-oauth:local')).toBeNull();
 }
 it('drops an expired chat reference even for a confirmed account', expiredChatReturn);
+
+async function expiredSignIn() {
+  const expired = { profileId: crypto.randomUUID(), consentUrl: 'https://provider.example.test/expired', scopes: ['read'],
+    expiresAt: Date.now() - 1 };
+  sessionStorage.setItem('personal-oauth:local', JSON.stringify(expired));
+  const send = vi.fn<typeof fetch>();
+  const unavailable = { status: 409 };
+  send.mockResolvedValueOnce(Response.json({ status: 'unknown' }, unavailable));
+  vi.stubGlobal('fetch', send);
+  const { fixture, element } = oauthForm();
+  function checked() {
+    fixture.detectChanges();
+    expect(element.textContent).toContain('Start again');
+  }
+  await vi.waitFor(checked);
+  expect(element.querySelector('a')).toBeNull();
+  expect(element.textContent).toContain('Check connection');
+  element.querySelector<HTMLButtonElement>('[data-action="restart"]')!.click();
+  fixture.detectChanges();
+  expect(element.textContent).toContain('Review sign-in permissions');
+  expect(send).toHaveBeenCalledTimes(1);
+  expect(sessionStorage.getItem('personal-oauth:local')).toBeNull();
+}
+it('retires the expired sign-in link and checks the attempt before manual restart', expiredSignIn);
+
+async function otherTab() {
+  const profileId = crypto.randomUUID();
+  sessionStorage.setItem('personal-oauth:local', JSON.stringify({ profileId }));
+  const send = vi.fn<typeof fetch>();
+  send.mockResolvedValueOnce(Response.json({ status: 'unknown' }));
+  send.mockResolvedValueOnce(Response.json({ status: 'unknown' }, { status: 412 }));
+  vi.stubGlobal('fetch', send);
+  const { fixture, element } = oauthForm();
+  function checked() {
+    fixture.detectChanges();
+    expect(element.textContent).toContain('Start again');
+  }
+  await vi.waitFor(checked);
+  element.querySelector<HTMLButtonElement>('button')!.click();
+  function changed() {
+    fixture.detectChanges();
+    expect(element.textContent).toContain('another tab');
+    expect(element.textContent).not.toContain('Connected.');
+  }
+  await vi.waitFor(changed);
+  expect(send.mock.calls[1]?.[1]).toMatchObject({ method: 'POST',
+    headers: { 'x-opencrane-oauth-server': 'local', 'x-opencrane-oauth-profile': profileId } });
+}
+it('resumes only the sign-in opened in this tab', otherTab);
