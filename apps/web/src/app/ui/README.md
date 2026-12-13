@@ -40,3 +40,13 @@ flowchart LR
   settings[Settings and integrations] --> requests[Add-on requests]
   requests --> server[Server]
 ```
+
+Browse [all website pages and shared controls](../README.md).
+
+## How to run or test it
+
+From the repository root, run
+
+```sh
+nice -n 10 npm run test -w apps/web -- --watch=false --include='src/app/ui/*.spec.ts'
+```

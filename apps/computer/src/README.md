@@ -1,0 +1,35 @@
+# Inside an assistant computer
+
+This code runs in a person's private computer. It receives work from the
+server and reports what happened during each assistant turn.
+
+## What it is responsible for
+
+This guide stays outside the computer image. The prompt files ship with it.
+
+It starts the desktop and agent, passes input to Codex and returns progress,
+files and final results. It also handles stop requests and checks which
+operations the running session can perform.
+
+## Main files
+
+- [entrypoint.ts](entrypoint.ts) starts the computer's processes.
+- [bridge.ts](bridge.ts) and [bridge-socket.ts](bridge-socket.ts) connect the computer to the server.
+- [turn-runner.ts](turn-runner.ts) coordinates one turn.
+- [mcp-proxy.ts](mcp-proxy.ts) handles tool requests.
+- [Prompts](prompts/README.md) supply the instructions used by the assistant.
+
+## How it connects
+
+The [server's computer routes](../../server/src/computers/README.md)
+manage the server side of the connection. The [computer package](../README.md)
+explains the image and the [tests](../test/README.md) exercise the processes
+inside it.
+
+## How to run or test it
+
+From the repository root, run
+
+```sh
+nice -n 10 npm run typecheck -w apps/computer
+```

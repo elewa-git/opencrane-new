@@ -54,7 +54,13 @@ npm start -w apps/demo-mcp
 nice -n 10 npx vitest run apps/demo-mcp/test --maxWorkers=2
 ```
 
+## Folders
+
+- [Demo quote service](src/README.md)
+- [Tool and credential tests](test/README.md)
+
 ## Where to read more
 
+- [Application index](../README.md)
 - [README.robot.md](README.robot.md): exact protocol, settings and limits.
 - [Runbook](../../docs/process/demo-tool-server/runbook.md): lifecycle and hosting prerequisites.

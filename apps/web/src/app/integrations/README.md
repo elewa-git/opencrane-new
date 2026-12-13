@@ -43,3 +43,13 @@ when the result is uncertain.
 [Add an integration](../mcp-install/README.md) registers servers; [Tools & access](../tool-policy/README.md)
 sets tool rules and initial permissions. [Models](../models/README.md) reuses the fact cards.
 [The server](../../../../server/README.md) supplies all saved facts and performs publication.
+
+Browse [all website pages and shared controls](../README.md).
+
+## How to run or test it
+
+From the repository root, run
+
+```sh
+nice -n 10 npm run test -w apps/web -- --watch=false --include='src/app/integrations/*.spec.ts'
+```

@@ -53,7 +53,10 @@ Members can read their private instance and request its stop. Owners and admins 
 
 **Spending settings.** The organisation models requests live here alongside tool settings. Owners and admins see saved budget-stop reasons and UTC resets. Every amount is an integer number of euro cents. The server sends changes to the models process and checks selected groups and shared assistants before saving. Personal assistants cannot receive a new cap. The installation's saved payer needs no group record. An unavailable choice asks the admin to correct it; lost admin rights still clear the page.
 
-A zero limit, or a limit lowered to money already spent or set aside, stops affected model reservations as soon as the change is saved. A reservation is money held before a call; later reports charge the real cost or release it. Applying stops to every running computer and tool call still needs further work. [Chat](../chat/README.md) explains the saved spending stops it already delivers. Raising a limit permits new work but cannot reopen a stopped turn.
+A zero limit or one lowered to the amount already spent stops affected work
+as soon as the change is saved. Calls already sent can still report usage.
+New paid calls pause once those charges reach a limit. No money is set aside.
+[Chat](../chat/README.md) explains the saved spending stops it already delivers. Raising a limit permits new work but cannot reopen a stopped turn.
 
 A lost spending-limit reply can be checked by its original request id. Current owners and admins see the saved amount and stop status. The original caller can still receive a minimal saved confirmation after losing that role while remaining a member. These checks save nothing and make no AI call. [Effects](../effects/README.md) loads call spending history before checking current admin access and handles supported resolutions of uncertain calls.
 
@@ -73,6 +76,7 @@ only their own requests and outcomes. Requests and decisions grant no access.
 | [hosted-capture.ts](hosted-capture.ts) | Checks an admitted workload and saves its actual tool definitions for review. |
 | [access-reads.ts](access-reads.ts), [access-changes.ts](access-changes.ts) | List tool grants and suitable recipients, and save access changes. |
 | [access-explanation.ts](access-explanation.ts), [explanation-routes.ts](explanation-routes.ts) | Explain saved tool rights without starting calls. |
+| [profile-request.ts](profile-request.ts) | Rejects unexpected request bodies for both individual and list reads. |
 | [profile-routes.ts](profile-routes.ts) | Returns own profile metadata and checks admin access to another member’s profile metadata and original disable status. |
 | [instance-routes.ts](instance-routes.ts), [instance-worker.ts](instance-worker.ts), [startup-credentials.ts](startup-credentials.ts) | Check instance requests, worker reports and hosted startup requirements. |
 
@@ -85,4 +89,14 @@ flowchart LR
   server[Server] --> integrations["integrations<br/>tool settings and account choices"]
   integrations -->|checks tool access and saves requests| models[Tool rules and spending]
   integrations -->|reads signed-in identity| members[Current membership]
+```
+
+Browse [all server entry points and request handlers](../README.md).
+
+## How to run or test it
+
+From the repository root, run
+
+```sh
+nice -n 10 npm test -- apps/server/test/integrations.test.ts
 ```

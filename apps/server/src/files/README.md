@@ -66,3 +66,13 @@ flowchart LR
   files -->|stores clean bytes| storage[File storage]
   computer[Assistant computer] -->|sends saved files| files
 ```
+
+Browse [all server entry points and request handlers](../README.md).
+
+## How to run or test it
+
+From the repository root, run
+
+```sh
+nice -n 10 npm test -- apps/server/test/assistant-files.test.ts
+```

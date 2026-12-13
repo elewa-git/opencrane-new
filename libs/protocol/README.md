@@ -2,49 +2,7 @@
 
 ## What this is
 
-Shared message shapes for the OpenCrane browser app and back end. Both sides use the same schemas, written rules for what each message must contain, to check messages before using them. The package also defines the shapes for chat, computers, integrations, add-on requests, budgets, held spend, approvals, model access, organisation web domains and receipts for saved changes.
-
-Tool replies show personal Allow, Ask or Block choices, reviewed workloads and the admin’s identity tool.
-Replies carry the person's allowed assistants and refusals for assistants without consent.
-They show missing setup, account status, permissions and Reconnect without returning a key.
-
-Chat context updates can deliver a personal assistant assignment and the member’s own monthly budget.
-Chat replies can explain missing setup or name the files attached to a saved message.
-Conversation lists can also carry one completed welcome with its own kind and route.
-Activity replies can show masked views to current chat members; older activity keeps its plain label.
-
-Control refusal history explains when someone was not the requester or their attempt
-conflicted with saved control. It contains no private computer or turn details.
-
-Removal, role and ownership history replies identify the affected person and saved operation.
-History requests can select a named family covering related event types.
-Publication history replies can name a permitted parent chat, a permitted child chat
-and a saved result reference. A parent link is shown only to a parent reader.
-Detail replies can also say whether read tables and permissions have applied that change.
-Nightly memory history carries a safe action and random reference. Its personal link
-is present only after the server checks the owner. A root allowance is not a charge.
-These receipts do not say whether departure cleanup has finished.
-
-Approval replies can name takeover as their cancellation cause and show the saved
-end time. Used approvals retain their earlier use and dispatch evidence. A separate
-reply flag says whether the tool replied; it grants no permission to repeat the action.
-The original call status gives a dated list of attempts and says whether a live retry
-is eligible, unknown or ended. It contains no tool arguments or replies.
-
- Effect and history detail replies keep the saved resolver, date and amount separate
- from current spending. History detail can include the current charge and hold, with
- the time they were checked. A receipt confirms a saved resolution, not completed
- settlement.
-Change history also carries the saved settled or released choice and amount.
-The amount may be zero; it does not report a completed payment or hold release.
-
-Current effect pages carry original payer and assistant references, states and held or settled cents.
-A saved resolution can stay pending while its hold remains. These states do not prove outside success.
-
-Saved effect pages keep observations, uncertainty and resolutions separate. Amounts use integer euro cents, and a missing amount differs from zero.
-
-Chat command activity accepts only fixed plain labels. An older row without a label
-still reads, and the browser gives it a neutral one.
+Shared message shapes for the OpenCrane browser app and back end. Both sides use the same schemas, written rules for what each message must contain, to check messages before using them. The package also defines the shapes for chat, computers, integrations, add-on requests, budgets, charges under review, personal ChatGPT links, approvals, model access, organisation web domains and receipts for saved changes.
 
 ## Where it fits
 
@@ -81,6 +39,28 @@ A separate clearance carries only the matching chat, turn, thread and input iden
 An effect detail can include an original resolution receipt, with integer euro cents.
 Older replies without that field still work. Parsing a receipt grants no access.
 
+### Chat and tools
+
+Chat context can include a personal assistant and the member’s own monthly budget.
+Replies identify missing setup, permitted assistants, available tool choices and account
+status without disclosing credentials. Activity messages use fixed labels, with a neutral
+fallback for older records. The browser can also show a completed welcome and saved files.
+
+### Change history and approvals
+
+History can identify the affected person, a saved operation and which readers have applied
+it. A parent chat link requires read access. A personal memory link requires an owner check.
+Refusals omit private computer and turn details. An approval can show when takeover ended
+it. A recorded tool reply gives no permission to repeat the action. Retry status includes
+the attempts and their dates without disclosing tool arguments or results.
+
+### Spending and saved outcomes
+
+History can show who resolved a charge, when they decided and what amount they recorded.
+The current charge and any remaining hold have their own observation time. Amounts use
+integer euro cents. A missing amount differs from zero. A recorded resolution can remain
+pending while a hold remains, and a root allowance by itself records no charge.
+
 ## How to run or test it
 
 Run `nice -n 10 npm run typecheck -w libs/protocol` from the repository root.
@@ -89,6 +69,7 @@ For example, `effectDetailResponseSchema.safeParse(reply)` checks an unknown det
 
 ## Where to read more
 
+- [Implementation](src/README.md), [tests](test/README.md) and [other libraries](../README.md).
 - [Package contracts](README.robot.md).
 - [Server](../../apps/server/README.md): the HTTP service.
 - [Why NATS holds the event log](../../docs/adr/0001-event-store-nats-jetstream.md).

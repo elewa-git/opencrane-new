@@ -32,7 +32,7 @@ flowchart LR
 - Prepare databases, events, personal Memory calls and first-owner claims.
 - Wait for events, run a backup and check sign-in before reporting ready.
 - Keep services within the shared database limit during startup and updates.
-- Keep member encryption keys and model provider credentials on private storage.
+- Keep provider and [optional personal ChatGPT credentials](README.robot.md#optional-hosted-chatgpt-link) private.
 - Give computers short-lived access, writable storage and read-only system files.
 - Refresh the scanner and update an owned pilot without losing data or sign-in.
 - Back up events, databases, files and encrypted keys together.
@@ -60,12 +60,12 @@ Not built yet:
    Installation publishes the built-in Memory tools. Completing onboarding gives only
    the member and their own personal assistant permission to read and change their Memory.
 3. **An owner connects a model provider.** With `models.mode: provider`, they save
-   its key in Settings, run the quoted test, select the chat model and switch on.
+   its key in Spending, agree to one paid test and finish setup in Models & providers.
    Members can then get real replies. The default install keeps the stand-in.
    The free provider test takes a new member through welcome before chat.
 4. **An admin sets a monthly ceiling.** In Spending, they choose the paying group
-   and enter the limit in whole euro cents. A member's reply uses that group's budget.
-   Change history shows that turn's reservation and charge. Spending shows the total.
+   and enter the limit in euros. A member's reply uses that group's budget.
+   Change history shows that turn's actual charge. Spending shows the total.
    If the admin lowers the ceiling below current spending,
    chat explains the limit and stops the next turn before it reaches the provider.
 5. **A developer opens the website.** A local port forward connects their browser
@@ -142,7 +142,7 @@ customer's organisation. The
 
 ## Where to read more
 
-- [README.robot.md](README.robot.md): settings, folders, image review and recovery contracts.
+- [Chart](chart/README.md) and [operator reference](README.robot.md) for settings, images and recovery.
 - [Pilot operator guide](PILOT.md): prepare, check and roll back the tailnet pilot.
 - [Local operator guide](README.robot.md#local-operator-guide): commands and recovery limits.
 - [infra/dev-stack](../dev-stack/README.md): spare stack claims and the other local install path.

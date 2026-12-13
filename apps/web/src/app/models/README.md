@@ -5,9 +5,12 @@ This folder shows Models & providers, where owners and admins connect companies 
 ## What it is responsible for
 
 - Lists provider connections and their dated saved facts at `/org/models`.
+- Lets owners and admins connect OpenAI from Spending. A free check confirms the key.
+  One paid test needs explicit consent. Models & providers handles shared access,
+  key replacement and choosing which connection chat uses.
 - Shows one provider's row when opened from an Overview evidence link.
 - Creates connections and saves or replaces keys without reading a stored key back.
-- Separates reachability checks from a paid model-answer test. Each paid test needs fresh consent for its quoted cost; an unknown result keeps further tests locked.
+- Separates reachability checks from a paid model-answer test. Each paid test needs fresh consent. Its charge comes from reported usage. An unknown result keeps further tests locked.
 - Selects OpenAI models and shows the jobs using each model and the people, groups or assistants allowed to use it. Model selection is unavailable for Anthropic; Next continues without saving models.
 - Sets or moves the member-chat default on a reachable connection with a model answer
   and an enabled chat model. The list points to the right control when a check is
@@ -29,6 +32,7 @@ changes keep setup open so the person can still check their original requests.
 | File | What it does |
 | --- | --- |
 | `model-registry.*`, `provider-setup.css` | Draw provider setup, checks, model choices and key replacement. |
+| `org-openai-connection.*`, `provider-checks.ts` | Show the OpenAI connection in Spending and share verification with Models & providers. |
 | `provider-page-state.ts`, `provider-key-changes.ts`, `provider-api.ts`, `provider-display.ts` | Read providers, keep pending changes and format saved facts. |
 | `provider-chat.*` | Select the chat default and switch on through checked provider commands. |
 | `model-access-editor.*` | Choose an audience, change one permission and check its result. |
@@ -42,3 +46,13 @@ handles budgets. [Integrations](../integrations/README.md) supplies fact cards.
 Access-request references can survive reload without storing names; access loss clears them
 and protected page details. [Detailed notes](../../../README.robot.md#model-access-editor)
 explain confirmation and paging limits.
+
+Browse [all website pages and shared controls](../README.md).
+
+## How to run or test it
+
+From the repository root, run
+
+```sh
+nice -n 10 npm run test -w apps/web -- --watch=false --include='src/app/models/*.spec.ts'
+```

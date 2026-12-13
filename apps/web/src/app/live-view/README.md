@@ -24,3 +24,13 @@ This folder lets someone watch the assistant's [computer](../../../../../GLOSSAR
 [Shared dialogs](../ui/README.md) provide its window and focus behaviour.
 [The server](../../../../server/README.md) forwards desktop images to current chat
 participants with read access. Losing chat access closes the view within two seconds.
+
+Browse [all website pages and shared controls](../README.md).
+
+## How to run or test it
+
+From the repository root, run
+
+```sh
+nice -n 10 npm run test -w apps/web -- --watch=false --include='src/app/live-view/*.spec.ts'
+```

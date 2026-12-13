@@ -35,3 +35,13 @@ unavailable message. Refused access and other errors appear straight away.
 [Shared dialogs](../ui/README.md) contain the forms.
 [The server](../../../../server/README.md) decides which facts may be read or changed.
 Undo and group or assistant-notes editing and forgetting have no controls here.
+
+Browse [all website pages and shared controls](../README.md).
+
+## How to run or test it
+
+From the repository root, run
+
+```sh
+nice -n 10 npm run test -w apps/web -- --watch=false --include='src/app/memory/*.spec.ts'
+```

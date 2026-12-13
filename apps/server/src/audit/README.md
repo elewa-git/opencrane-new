@@ -57,6 +57,7 @@ for authorised history and private data checks.
 
 ## Where to read more
 
+- [Server entry points](../README.md)
 - [The read contract](README.robot.md) has filters, limits and replay rules.
 - [The server](../../README.md) registers the requests.
 - [Read tables](../../../../libs/projections/README.md) build the saved history.

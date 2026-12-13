@@ -1,23 +1,7 @@
 # Organisation navigation
 
-## What this is
-
 This folder supplies the shared frame and home page for organisation settings.
 People see an ordered list of tasks, links to admin pages and a way back to chat.
-
-## Where it fits
-
-The website reads organisation tasks from the server. Each task opens an existing
-admin page or an authorised evidence view.
-
-```mermaid
-flowchart LR
-  web[Website] --> overview[Overview]
-  web --> shell[Organisation frame]
-  overview --> server[Server overview read]
-  server --> shell
-  shell --> admin[Permitted page links]
-```
 
 ## What it is responsible for
 
@@ -41,6 +25,18 @@ flowchart LR
 
 ## How it connects
 
+The website reads organisation tasks from the server. Each task opens an existing
+admin page or an authorised evidence view.
+
+```mermaid
+flowchart LR
+  web[Website] --> overview[Overview]
+  web --> shell[Organisation frame]
+  overview --> server[Server overview read]
+  server --> shell
+  shell --> admin[Permitted page links]
+```
+
 [Page selection](../README.md) places [People & groups](../people/README.md),
 [Models](../models/README.md), [Spending](../spending/README.md),
 [Integrations](../integrations/README.md) and [Change history](../audit/README.md)
@@ -48,6 +44,14 @@ inside this frame. [Shared controls](../ui/README.md) supply the brand and phone
 Routines still shows an unavailable message.
 The menu itself grants no access; the server checks each page's requests.
 
-## Where to read more
+### Where to read more
 
 [README.robot.md](README.robot.md) records the task response and browser capture.
+
+## How to run or test it
+
+From the repository root, run
+
+```sh
+nice -n 10 npm run test -w apps/web -- --watch=false --include='src/app/organisation/*.spec.ts'
+```

@@ -1,3 +1,4 @@
+import { hasGetBody } from './profile-request.ts';
 import { registerPersonalOAuthRoutes } from './personal-oauth-routes.ts';
 import { registerToolPermissions } from './tool-permissions.ts';
 import { registerAddonRequests } from './addon-requests.ts';
@@ -25,12 +26,6 @@ const changeParameters = parameters.extend({ changeRef: id });
 const adminChangeParameters = adminParameters.extend({ changeRef: id });
 const selectionParameters = z.strictObject({ serverId: id, changeRef: id });
 const emptyQuery = z.strictObject({});
-
-function hasGetBody(request: FastifyRequest) {
-  const length = request.headers['content-length'];
-  return request.body !== undefined || request.headers['transfer-encoding'] !== undefined ||
-    (length !== undefined && length !== '0');
-}
 
 export function registerConnectionProfileRead(app: FastifyInstance, config: AuthConfig,
   options?: GroupOptions, catalogue?: IntegrationOptions['catalogue']) {

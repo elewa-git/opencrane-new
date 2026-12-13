@@ -25,3 +25,13 @@ Session requests and live connections require the configured organisation. Produ
 ## How it connects
 
 The [server](../../README.md) registers these requests for the [website](../../../web/README.md). The [auth library](../../../../libs/auth/README.md) owns sign-in and cookie rules. [Members](../members/README.md) maps a valid session to a member; signing in alone does not grant access to chats or organisation settings.
+
+Browse [all server entry points and request handlers](../README.md).
+
+## How to run or test it
+
+From the repository root, run
+
+```sh
+nice -n 10 npm test -- apps/server/test/auth-flow.test.ts
+```

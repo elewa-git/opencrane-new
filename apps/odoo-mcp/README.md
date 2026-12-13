@@ -2,10 +2,10 @@
 
 ## What this is
 
-This is a small tool server that reads draft sales orders from Odoo, the business
-software for sales, stock and accounts. The planned product connection would let an
-assistant suggest a new order note for a person to approve; today this server only
-reads orders, and no other OpenCrane application calls it yet.
+A standalone tool server that describes the Odoo draft-order tools.
+It reads draft sales orders from Odoo, the business software for sales, stock
+and accounts. Suggesting a new order note for approval is planned. No other
+OpenCrane application calls this server yet.
 
 ## Where it fits
 
@@ -58,7 +58,13 @@ npm start -w apps/odoo-mcp
 nice -n 10 npm test -- apps/odoo-mcp/test
 ```
 
+## Folders
+
+- [Draft sales order reader](src/README.md)
+- [Tool and order read tests](test/README.md)
+
 ## Where to read more
 
+- [Application index](../README.md)
 - [README.robot.md](README.robot.md): exact settings, request rules, limits and checks.
 - [Local Odoo setup](../../infra/odoo/README.md): made-up records for read tests.

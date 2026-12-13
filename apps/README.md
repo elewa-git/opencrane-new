@@ -1,0 +1,40 @@
+# OpenCrane applications
+
+Start here to find the program that handles a request, runs an assistant or
+keeps an installation up to date.
+
+## What it is responsible for
+
+Each application owns its entry points and the way it connects to the outside
+world. Put a rule that several programs must apply in its owning
+[library](../libs/README.md) so the programs agree on the outcome.
+
+## Main files
+
+| Application | Start here when you need to… |
+| --- | --- |
+| [Website](web/README.md) | Change a page or the journey between pages. |
+| [Server](server/README.md) | Check who can make a request or how a change is recorded. |
+| [Assistant computer](computer/README.md) | Follow the work inside a person's private computer. |
+| [Operations](ops/README.md) | Trace background work or rebuild a view of saved events. |
+| [Demo tool server](demo-mcp/README.md) | Exercise tool calls with synthetic quotes. |
+| [Odoo tool server](odoo-mcp/README.md) | Try the standalone draft sales order reader. |
+
+## How it connects
+
+The website sends requests to the server. The server checks access before
+handing work to an assistant computer. Operations workers handle jobs that
+continue after the request ends. The two tool servers have their own entry
+points and can be tested independently.
+
+See the [project guide](../README.md) for the wider system.
+
+## How to run or test it
+
+Use the package links above for individual checks. To check the types on
+both sides of a website request, run these commands from the repository root.
+
+```sh
+nice -n 10 npm run typecheck -w apps/server
+nice -n 10 npm run typecheck -w apps/web
+```

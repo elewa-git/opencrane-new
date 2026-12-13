@@ -25,3 +25,13 @@ This folder holds files the browser can load directly from the website. They pro
 [The opening page](../src/index.html) offers the SVG and ICO files for browser tabs and
 the PNG file for Apple home screens. [Shared website styles](../src/styles.css) load the chat image.
 These are public assets, so they contain no private chat data or credentials.
+
+The [website guide](../README.md) covers development and production builds.
+
+## How to run or test it
+
+From the repository root, run
+
+```sh
+nice -n 10 npm run build -w apps/web
+```

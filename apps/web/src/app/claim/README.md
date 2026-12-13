@@ -21,3 +21,11 @@ This folder shows the page where someone becomes the first owner of a new OpenCr
 [Page selection](../README.md) opens this screen at `/claim`.
 [The server](../../../../server/README.md) checks the one-time code and records ownership.
 Later ownership changes belong to [People & groups](../people/README.md), rather than this setup page.
+
+## How to run or test it
+
+From the repository root, run
+
+```sh
+nice -n 10 npm run test -w apps/web -- --watch=false --include='src/app/claim/*.spec.ts'
+```

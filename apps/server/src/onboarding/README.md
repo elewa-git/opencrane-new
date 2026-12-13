@@ -1,27 +1,10 @@
 # Onboarding
 
-## What this is
-
 This folder saves a member's welcome survey, persona revisions and scripted welcome. Reloading
 restores all three. Sign-in checks where the member left off. Private answers and persona text are encrypted. A member can
 approve one saved version for their personal assistant's identity. The chat bridge
 loads that version for personal Memory-free turns. Saving does not start an
 assistant or spend money.
-
-## Where it fits
-
-The website sends survey, persona and welcome requests to the server. This folder checks
-membership and saves each change in the member's personal event history.
-
-```mermaid
-flowchart LR
-  web[Website] --> onboarding[Survey, persona and welcome routes]
-  onboarding --> access[Member access]
-  onboarding --> events[Personal events]
-  workers[Background workers] -->|confirm saved answer| events
-  events --> tables[Read tables]
-  onboarding -->|loads approved persona| bridge[Chat bridge]
-```
 
 ## What it is responsible for
 
@@ -73,4 +56,27 @@ until a worker confirms the saved answer. Completion keeps the original words.
 
 ## How it connects
 
+The website sends survey, persona and welcome requests to the server. This folder checks
+membership and saves each change in the member's personal event history.
+
+```mermaid
+flowchart LR
+  web[Website] --> onboarding[Survey, persona and welcome routes]
+  onboarding --> access[Member access]
+  onboarding --> events[Personal events]
+  workers[Background workers] -->|confirm saved answer| events
+  events --> tables[Read tables]
+  onboarding -->|loads approved persona| bridge[Chat bridge]
+```
+
 The [server](../../README.md) registers these requests for the [website](../../../web/README.md). [Members](../members/README.md) checks who is asking; [chat access helpers](../chat/README.md) supply membership checks without starting a chat. Shared [event rules](../../../../libs/events/README.md) define the saved answers. The server can create a member’s first key when it saves their first answer.
+
+Browse [all server entry points and request handlers](../README.md).
+
+## How to run or test it
+
+From the repository root, run
+
+```sh
+nice -n 10 npm test -- apps/server/test/approved-persona.test.ts
+```

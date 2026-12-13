@@ -85,6 +85,7 @@ The connection helper also accepts a pool size for callers that run more work at
 
 ## Where to read more
 
+- [Implementation](src/README.md), [tests](test/README.md) and [other libraries](../README.md).
 - [README.robot.md](README.robot.md): table contracts, settings, recovery and tests.
 - [Event store](../event-store/README.md): saved events used to build tables.
 - [Background workers](../../apps/ops/README.md): running workers and replay commands.

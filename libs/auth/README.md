@@ -7,6 +7,7 @@ and [computers](../../GLOSSARY.md#computer). This library checks sign-in with
 [Zitadel](../../GLOSSARY.md#zitadel-sign-in-service) and keeps the person's session
 in a protected browser cookie. It also makes passes for each assistant's computer
 and for each reply in a chat, so those requests can be checked.
+It signs a separate short-lived pass for linking a member’s ChatGPT account.
 It can also make scanner passes tied to a trusted service and its silo, and check
 short-lived storage credentials shared by the package and upload server.
 
@@ -38,6 +39,8 @@ flowchart LR
 - Check that the person belongs to this [silo](../../GLOSSARY.md#silo)'s organisation
   and has signed in recently enough for a sensitive action.
 - Keep return links on the same website and end the Zitadel browser session at sign-out.
+- [Verify signed commands](src/command-capability.ts) for spending limits, provider checks
+  and personal ChatGPT links. Models checks what the member may do.
 - Sign and check brief passes for computers, chat turns and memory calls. A chat
   turn is one message and the assistant's reply. Check work passes against the saved
   computer state and the matching turn.
@@ -88,6 +91,7 @@ const returnPath = sanitizeReturnTo('https://outside.example/');
 
 ## Where to read more
 
+- [Implementation](src/README.md), [tests](test/README.md) and [other libraries](../README.md).
 - [README.robot.md](README.robot.md): settings, pass contents, security rules and detailed tests.
 - [The server](../../apps/server/README.md) uses the sign-in flow and cookie.
 - [Permissions](../authz/README.md): what a signed-in person may do.

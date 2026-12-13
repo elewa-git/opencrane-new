@@ -4,7 +4,7 @@ This folder lets owners and admins choose who may use each AI model. It serves t
 
 ## What it is responsible for
 
-- Returns bounded current effect states with original payers and held or settled cents.
+- Returns bounded current effect states with original payers and reported charges.
 - Returns bounded saved effect records separately from current effect state.
 - Returns bounded call spending pages to current owners and admins, optionally by original UTC month.
 - Lists recorded model access and suitable recipients from the same customer installation.
@@ -29,6 +29,16 @@ Admins can revoke a departed person's grant. Revoking access that is already abs
 
 The [server](../../README.md) registers these requests. [Providers](../providers/README.md) manages provider accounts and model choices. [Integrations](../integrations/README.md) owns tool access; [egress](../egress/README.md) owns destination changes. Shared [models code](../../../../libs/models/README.md) checks AI calls and spending.
 
-## Not done here
+### Not done here
 
 The running models process starts in [models-main.ts](../models-main.ts), outside this folder. It starts the AI gateway and checks each call against permissions, tool rules and budgets.
+
+Browse [all server entry points and request handlers](../README.md).
+
+## How to run or test it
+
+From the repository root, run
+
+```sh
+nice -n 10 npm test -- apps/server/test/model-access.test.ts
+```

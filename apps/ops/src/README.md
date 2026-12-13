@@ -1,0 +1,34 @@
+# Workers and operator commands
+
+These programs perform work that continues after a request ends. Operators
+can also inspect jobs or rebuild the tables used to answer reads.
+
+## What it is responsible for
+
+The worker reacts to saved events, manages computer lifecycles and schedules
+routine work. Operator commands provide explicit ways to inspect or repair an
+installation. A replay can replace stored data. Use the type check below to
+verify a code change without starting a replay.
+
+## Main files
+
+- [worker.ts](worker.ts) starts the worker and [dispatcher-handlers.ts](dispatcher-handlers.ts) connects events to handlers.
+- [kubernetes-field.ts](kubernetes-field.ts) reads nested fields for both computer and MCP workloads.
+- [lifecycle.ts](lifecycle.ts) coordinates the state of assistant computers.
+- [routine-leadership.ts](routine-leadership.ts) coordinates workers that scan for due routines.
+- [ops.ts](ops.ts) selects a job or upgrade command.
+- [replay.ts](replay.ts) rebuilds derived data from saved events.
+
+## How it connects
+
+The [server](../../server/README.md) handles requests from members.
+The [operations package](../README.md) explains which background process to
+run, and the [tests](../test/README.md) check recovery and repetition.
+
+## How to run or test it
+
+From the repository root, run
+
+```sh
+nice -n 10 npm run typecheck -w apps/ops
+```

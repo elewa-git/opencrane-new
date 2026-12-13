@@ -7,27 +7,30 @@ const baselinePath = 'scripts/readme-baseline.json';
 
 const packageGroups = new Set(['apps', 'libs', 'infra', 'tools']);
 const excludedFolders = new Set([
-  'test', 'tests', '__tests__', 'fixtures', '__snapshots__', 'dist', 'coverage', 'node_modules',
+  'dist', 'coverage', 'node_modules', '.angular', 'out-tsc',
 ]);
 const ticketReference = /#\d+\b|\bP\d+-\d+\b|\bphase\s+\d+\b|\bPR\s+\d+\b/i;
 
-function readTrackedFiles() {
+/** Check new folders before staging, while respecting Git ignores and local deletions. */
+function workingFiles() {
   const options = { encoding: 'utf8' };
-  const output = execFileSync('git', ['ls-files', '-z'], options);
+  const output = execFileSync('git', ['ls-files', '--cached', '--others', '--exclude-standard', '-z',
+    '--', ...packageGroups, 'scripts'], options);
   const files = output.split('\0');
   files.pop();
-  return new Set(files);
+  return new Set(files.filter(existsSync));
 }
 
+/** Require a guide at every level a reader can enter, including source and test roots. */
 function collectFolders(files) {
   const folders = new Set();
   for (const file of files) {
     const parts = file.split('/');
-    if (!packageGroups.has(parts[0])) {
+    if (!packageGroups.has(parts[0]) && parts[0] !== 'scripts') {
       continue;
     }
-    for (let length = 2; length < parts.length; length++) {
-      if (length > 2 && excludedFolders.has(parts[length - 1])) {
+    for (let length = 1; length < parts.length; length++) {
+      if (length > (parts[0] === 'scripts' ? 1 : 2) && excludedFolders.has(parts[length - 1])) {
         break;
       }
       const folderParts = parts.slice(0, length);
@@ -40,11 +43,13 @@ function collectFolders(files) {
   return sortedFolders;
 }
 
-function isTopLevelSource(folder) {
+/** Apply the longer guide to each application, library, infrastructure package and tool. */
+function isPackage(folder) {
   const parts = folder.split('/');
-  return parts.length === 3 && parts[2] === 'src';
+  return parts.length === 2 && packageGroups.has(parts[0]);
 }
 
+/** Keep durable guides readable without access to the issue tracker. */
 function checkTicketReferences(readme) {
   const content = readFileSync(readme, 'utf8');
   const lines = content.split('\n');
@@ -57,34 +62,54 @@ function checkTicketReferences(readme) {
   return problems;
 }
 
+/** Accept a concise guide or an existing package guide for a group of related files. */
 function checkFolder(folder, files) {
   const readme = `${folder}/README.md`;
-  if (files.has(readme) && existsSync(readme)) {
-    return checkTicketReferences(readme);
+  if (!files.has(readme)) return [`Missing README.md in folder: ${folder}`];
+  const problems = checkTicketReferences(readme);
+  const content = readFileSync(readme, 'utf8');
+  if (!/^#\s+\S/.test(content)) problems.push(`${readme}: start with a title`);
+  const sections = readSections(content);
+  for (const section of sections) {
+    if (!section.lines.join('').trim()) problems.push(`${readme}: empty section ${section.heading}`);
   }
-  if (isTopLevelSource(folder)) {
-    return [];
+  if (!isPackage(folder) && !checkHeadings(sections)) {
+    const opening = content.slice(content.indexOf('\n') + 1).split(/^ {0,3}##\s+/m)[0];
+    if (!opening.trim() || !checkHeadings(sections, groupHeadings)) {
+      problems.push(`${readme}: explain the purpose, then use ${groupHeadings.join(', ')}`);
+    }
   }
-  return [`Missing README.md in folder: ${folder}`];
+  return problems;
 }
+
+const groupHeadings = [
+  'What it is responsible for', 'Main files', 'How it connects', 'How to run or test it',
+];
 
 const requiredHeadings = [
   'What this is', 'Where it fits', 'What it is responsible for',
   'Processes it handles', 'How to run or test it', 'Where to read more',
 ];
 
+/** Ignore example headings inside fenced code when deciding where a section ends. */
 function readSections(content) {
   const sections = [];
   let fence;
+  let diagram;
   for (const line of content.split('\n')) {
     const marker = /^ {0,3}(`{3,}|~{3,})(.*)$/.exec(line);
     if (fence) {
       if (marker && marker[1][0] === fence[0] &&
           marker[1].length >= fence.length && marker[2].trim() === '') {
+        if (diagram?.trim()) sections.at(-1).diagram = true;
         fence = undefined;
+        diagram = undefined;
+      } else if (diagram !== undefined) {
+        diagram += line;
       }
     } else if (marker) {
       fence = marker[1];
+      if (marker[2].trim() === 'mermaid' && sections.length) diagram = '';
     } else {
       const heading = /^ {0,3}##[ \t]+(.+?)\s*#*\s*$/.exec(line);
       if (heading) {
@@ -101,7 +126,8 @@ function readSections(content) {
   return sections;
 }
 
-function checkHeadings(sections) {
+/** Keep navigation predictable and allow the optional package folder index. */
+function checkHeadings(sections, expected = requiredHeadings) {
   const actual = [];
   for (const section of sections) {
     actual.push(section.heading);
@@ -109,10 +135,10 @@ function checkHeadings(sections) {
   if (actual.length === 7 && actual[5] === 'Folders') {
     actual.splice(5, 1);
   }
-  if (actual.length !== requiredHeadings.length) {
+  if (actual.length !== expected.length) {
     return false;
   }
-  for (const [index, heading] of requiredHeadings.entries()) {
+  for (const [index, heading] of expected.entries()) {
     if (actual[index] !== heading) {
       return false;
     }
@@ -120,6 +146,7 @@ function checkHeadings(sections) {
   return true;
 }
 
+/** Compare visible words even when the opening sentence wraps or contains links. */
 function normaliseText(text) {
   const withoutLinks = text.replace(/\[([^\]]+)\]\([^)]*\)/g, '$1');
   const withoutCode = withoutLinks.replace(/`+/g, '');
@@ -128,6 +155,7 @@ function normaliseText(text) {
   return trimmed.replace(/\.$/, '');
 }
 
+/** Keep the package description in sync with what readers see first. */
 function checkOpening(readme, sections) {
   const manifest = `${dirname(readme)}/package.json`;
   if (!existsSync(manifest)) {
@@ -149,10 +177,12 @@ function checkOpening(readme, sections) {
   return /^(?:[.\s]|$)/.test(opening.slice(expected.length));
 }
 
+/** Find the purpose section independently of any extra or misplaced headings. */
 function isSummary(section) {
   return section.heading === 'What this is';
 }
 
+/** Avoid charging a guide an extra line for its final newline. */
 function countLines(content) {
   const lines = content.split('\n');
   if (lines.at(-1) === '') {
@@ -161,6 +191,7 @@ function countLines(content) {
   return lines.length;
 }
 
+/** Report the actual size so maintainers can track progress towards the limit. */
 function checkLength(content, limit) {
   const count = countLines(content);
   if (count > limit) {
@@ -169,6 +200,7 @@ function checkLength(content, limit) {
   return undefined;
 }
 
+/** Keep the explanation short even when paragraphs contain blank lines. */
 function checkSummary(sections) {
   const summary = sections.find(isSummary);
   if (!summary) {
@@ -186,6 +218,12 @@ function checkSummary(sections) {
   return undefined;
 }
 
+/** Check for a complete diagram in the section describing the package's neighbours. */
+function hasDiagram(section) {
+  return section.heading === 'Where it fits' && section.diagram;
+}
+
+/** Collect package guide failures for comparison with the previous exceptions. */
 function checkPackage(readme) {
   const content = readFileSync(readme, 'utf8');
   const sections = readSections(content);
@@ -193,6 +231,9 @@ function checkPackage(readme) {
   if (!checkHeadings(sections)) {
     const problem = { file: readme, rule: 'headings' };
     problems.push(problem);
+  }
+  if (!sections.some(hasDiagram)) {
+    problems.push({ file: readme, rule: 'diagram' });
   }
   if (!checkOpening(readme, sections)) {
     const problem = { file: readme, rule: 'opening' };
@@ -211,13 +252,16 @@ function checkPackage(readme) {
   return problems;
 }
 
+/** Match each exception to one rule in one file. */
 function findEntry(entries, expected) {
+  /** Keep different rules on the same guide independent. */
   function matches(entry) {
     return entry.file === expected.file && entry.rule === expected.rule;
   }
   return entries.find(matches);
 }
 
+/** Reject new failures and stale exceptions after a guide improves. */
 function checkBaseline(listed, actual) {
   const problems = [];
   for (const entry of actual) {
@@ -240,6 +284,7 @@ function checkBaseline(listed, actual) {
   return problems;
 }
 
+/** Prevent a larger allowance from concealing new documentation debt. */
 function compareWithBase(listed) {
   if (!baseCommit()) {
     return [];
@@ -267,6 +312,7 @@ function compareWithBase(listed) {
   return problems;
 }
 
+/** Reject duplicate rules and invalid counts before trusting the recorded limits. */
 function validateBaseline(entries) {
   if (!Array.isArray(entries)) {
     throw new Error('Invalid README baseline: expected a list');
@@ -290,16 +336,16 @@ function validateBaseline(entries) {
   }
 }
 
+/** Report all affected folders together so a move can be fixed in one pass. */
 function main() {
-  const files = readTrackedFiles();
+  const files = workingFiles();
   const folders = collectFolders(files);
   const problems = [];
   const violations = [];
   for (const folder of folders) {
     problems.push(...checkFolder(folder, files));
     const readme = `${folder}/README.md`;
-    const parts = folder.split('/');
-    if (parts.length === 2 && files.has(readme) && existsSync(readme)) {
+    if (isPackage(folder) && files.has(readme)) {
       violations.push(...checkPackage(readme));
     }
   }
@@ -322,7 +368,7 @@ function main() {
     process.exitCode = 1;
     return;
   }
-  console.log('Folder READMEs pass; package and robot exceptions match the baseline.');
+  console.log(`${folders.length} folder guides pass. README exceptions match the baseline.`);
 }
 
 main();

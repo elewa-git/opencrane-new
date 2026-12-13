@@ -1,0 +1,33 @@
+# Model test helpers
+
+A tool request may need a reviewed catalogue, an account and a requester before the test reaches
+the decision it cares about. These helpers prepare that state.
+
+## What it is responsible for
+
+Build repeatable tool scenarios and saved receipts. Keep each expected outcome in the test that
+describes the behaviour.
+
+## Main files
+
+- [`mcp-dispatch-fixture.ts`](mcp-dispatch-fixture.ts) prepares a dispatch using a sample Codex request.
+- [`personal-requester.ts`](personal-requester.ts) sets up a caller for a personal tool.
+- [`catalogue-evidence.ts`](catalogue-evidence.ts) prepares evidence used in catalogue checks.
+- [`dispatch-receipts.ts`](dispatch-receipts.ts) prepares records of tool dispatch.
+
+## How it connects
+
+The [dispatch tests](../mcp-dispatch.test.ts) use these helpers and the [request
+examples](../fixtures/README.md). The [model implementation](../../src/README.md) owns the actual
+permission checks.
+
+See the [test guide](../README.md) for the wider context.
+
+## How to run or test it
+
+Prepare the services described in the [models guide](../../README.md). Run this from the repository
+root.
+
+```sh
+nice -n 10 npm test -- libs/models/test/mcp-dispatch.test.ts
+```

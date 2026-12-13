@@ -141,8 +141,13 @@ any agent skill that prefers short code.
 - No nested ternaries; use `if`/`else` or a small named function. Keep lines
   to about 100 characters.
 - Use descriptive names; no one-letter names except loop indexes.
-- Comment the why: invariants, security boundaries, ordering, retries and
-  what a stored state means. Don't comment what the code already says.
+- Give every named JavaScript and TypeScript implementation a JSDoc summary
+  explaining why it exists. Include private methods, local helpers, constructors,
+  accessors and functions assigned to names. Leave tests and anonymous callbacks
+  out for now. Explain meaningful side effects, failure cases and caller obligations.
+  Run `npm run lint:jsdoc` on changes and backfill older code by responsibility.
+- Apply the [SOLID review questions](docs/process/standards.md#solid-review-questions)
+  before introducing a dependency or sharing code across packages.
 - Never compress code to fit on one line or to pass a lint limit. Never raise
   or switch off a size limit inside a file; split the file by responsibility,
   or ask the owner.
@@ -179,7 +184,10 @@ for a newcomer to read.
   request, git history and README.robot.md hold the rest.
 - **READMEs.** Every package has a README.md for people, with the fixed
   headings and the one small diagram set out in the
-  [engineering standard](docs/process/standards.md). Put exact contracts,
+  [engineering standard](docs/process/standards.md#readme-standard). Give each
+  grouped folder, including source, tests and scripts, a short guide to its purpose,
+  boundaries, main files, dependencies and verification. Update it with the code.
+  Run `npm run lint:readmes` before review. Put exact contracts,
   settings, limits and test detail in a README.robot.md next to it,
   ordered by topic. Before changing a package, read the parts of its
   README.robot.md that cover what you change. When a change alters what a

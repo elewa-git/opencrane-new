@@ -34,7 +34,16 @@ flowchart LR
   authz --> tests["test<br/>permission checks"]
 ```
 
-## Not done here
+### Scope
 
 These files describe the rules, rather than keeping each person's current access.
 The library builds that access from the saved history of changes.
+
+## How to run or test it
+
+Check that the readable rules and installed model agree. Use the service setup in the [permissions
+guide](../README.md). Run this from the repository root.
+
+```sh
+nice -n 10 npm test -- libs/authz/test/projection.test.ts -t "versioned DSL"
+```

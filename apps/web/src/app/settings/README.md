@@ -6,6 +6,9 @@ This folder shows a person's Account page, My tools and settings menu. People
 can check their signed-in name, monthly budget and model use, and continue their welcome survey. The Assistant
 page links to saved persona review.
 
+When the operator has enabled sign-in, people can link or disconnect their own
+ChatGPT subscription here. Linking leaves the organisation’s chat billing in place.
+
 ## Where it fits
 
 These pages are part of the website. They read identity and progress from the
@@ -69,10 +72,11 @@ flowchart LR
 
 ## How to run or test it
 
-Run `npm test -w apps/web -- --watch=false --include='**/account-screen.spec.ts'`
+From the repository root, run `nice -n 10 npm test -w apps/web -- --watch=false --include='**/account-screen.spec.ts'`
 for the account screen test.
 
 ## Where to read more
 
-[README.robot.md](README.robot.md) names the page files and current limits.
-[Welcome](../welcome/README.md) explains the survey and persona review.
+- [Website pages](../README.md)
+- [README.robot.md](README.robot.md) names the page files and current limits.
+- [Welcome](../welcome/README.md) explains the survey and persona review.

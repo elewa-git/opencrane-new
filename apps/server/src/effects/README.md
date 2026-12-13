@@ -1,6 +1,6 @@
 # Effects
 
-This folder lets owners and admins inspect AI and tool calls whose cost or delivery needs checking. It provides the requests used to review money set aside for a call and record a supported resolution when the outcome is uncertain.
+This folder lets owners and admins inspect AI and tool calls whose cost or delivery needs checking. It provides the requests used to review a reported charge and record a supported resolution when the outcome is uncertain.
 
 ## What it is responsible for
 
@@ -11,7 +11,11 @@ This folder lets owners and admins inspect AI and tool calls whose cost or deliv
 - Passes resolution checks and saving to the shared spending code.
 - Tells browsers and caches not to store spending replies.
 
-Before a call, OpenCrane puts money aside: this is a hold. Afterwards it charges the real cost and releases unused money. A call that might have been sent cannot simply be treated as free. Conflicting costs keep it blocked. An accepted zero-cost resolution with proof that the call was never sent can release a reopened hold. Saved results survive a restart and rebuilding the read tables.
+OpenCrane charges a call when usage is reported. A call whose delivery is
+uncertain needs evidence before it can be marked as free. Conflicting reports
+keep the call open for review. An admin can record zero cost if the evidence
+shows the call was never sent. Saved results survive a restart and rebuilding
+the read tables.
 
 History loads before the short final write access check. A removed admin receives no spending records, and a lost permission check cannot authorise a resolution.
 
@@ -28,4 +32,14 @@ Receipt reads check access after loading, including failed loads, and start no w
 
 ## How it connects
 
-The [server](../../README.md) registers these requests. [Integrations](../integrations/README.md) supplies shared organisation request settings. [The models library](../../../../libs/models/README.md) reads and resolves saved calls; [providers](../providers/README.md) uses their settled state before switching provider operation.
+The [server](../../README.md) registers these requests. [Integrations](../integrations/README.md) supplies shared organisation request settings. [The models library](../../../../libs/models/README.md) reads and resolves saved calls. The [provider routes](../providers/README.md) use their settled state before switching provider operation.
+
+Browse [all server entry points and request handlers](../README.md).
+
+## How to run or test it
+
+From the repository root, run
+
+```sh
+nice -n 10 npm test -- apps/server/test/effect-change.test.ts
+```

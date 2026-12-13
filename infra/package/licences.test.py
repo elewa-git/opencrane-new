@@ -1751,6 +1751,25 @@ else:
             with self.assertRaisesRegex(ValueError, "Computer package pin differs"):
                 checker.check_computer_review(inventory["images"]["computer"])
 
+    def test_only_the_uninstalled_computer_guide_is_excluded(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            computer = root / "apps/computer"
+            prompts = computer / "src/prompts"
+            prompts.mkdir(parents=True)
+            (computer / "src/README.md").write_text("Developer guide")
+            (prompts / "README.md").write_text("Prompt guide")
+            (prompts / "persona.md").write_text("Runtime prompt")
+            rules = computer / ".dockerignore"
+            rules.write_text("src/README.md\n")
+            with patch.object(checker, "PACKAGE", root / "infra/package"):
+                self.assertEqual(set(checker.computer_source_hashes()), {
+                    "apps/computer/src/prompts/README.md", "apps/computer/src/prompts/persona.md",
+                })
+                rules.write_text("src/README.md\n!src/README.md\n")
+                with self.assertRaisesRegex(ValueError, "source guide"):
+                    checker.computer_source_hashes()
+
     def test_computer_package_requires_the_checked_source(self):
         inventory = checker.read_json(source.with_name("licence-inventory.json"))
         image = inventory["images"]["computer"]

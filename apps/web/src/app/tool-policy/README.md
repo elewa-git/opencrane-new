@@ -30,3 +30,13 @@ waits for both its saved result and permission updates before it is shown as com
 [Integrations](../integrations/README.md) supplies comparison, final review and publication.
 [The server](../../../../server/README.md) saves settings and applies permission checks.
 Group audience choices are unavailable in this editor.
+
+Browse [all website pages and shared controls](../README.md).
+
+## How to run or test it
+
+From the repository root, run
+
+```sh
+nice -n 10 npm run test -w apps/web -- --watch=false --include='src/app/tool-policy/*.spec.ts'
+```

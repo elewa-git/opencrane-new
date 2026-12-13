@@ -66,12 +66,13 @@ flowchart LR
 
 ## How to run or test it
 
-Run `npm test -w apps/web -- --watch=false --include='**/persona-review.spec.ts'`
-for the focused review tests. Run `npm run build -w apps/web` to build the site.
+From the repository root, run `nice -n 10 npm test -w apps/web -- --watch=false --include='**/persona-review.spec.ts'`
+for the focused review tests. Run `nice -n 10 npm run build -w apps/web` to build the site.
 The exact capture command is in [README.robot.md](README.robot.md).
 
 ## Where to read more
 
-[README.robot.md](README.robot.md) records the HTTP and state details.
-[The server onboarding folder](../../../../server/src/onboarding/README.md)
-describes where the private answers are saved.
+- [Website pages](../README.md)
+- [README.robot.md](README.robot.md) records the HTTP and state details.
+- [The server onboarding folder](../../../../server/src/onboarding/README.md)
+  describes where the private answers are saved.

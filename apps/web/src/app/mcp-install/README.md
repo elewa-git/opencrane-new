@@ -34,8 +34,18 @@ If it asks for sign-in or refuses access, the page explains which happened.
 OpenCrane checks the tool list without an account.
 [The server](../../../../server/README.md) registers and checks submissions.
 
-## Not done here
+### Not done here
 
 Search lists public remote addresses. It cannot confirm that a server supports discovery or tool calls.
 Package discovery is unavailable, so Continue stays
 disabled even when its four checks pass. Saving a package gives nobody access.
+
+Browse [all website pages and shared controls](../README.md).
+
+## How to run or test it
+
+From the repository root, run
+
+```sh
+nice -n 10 npm run test -w apps/web -- --watch=false --include='src/app/mcp-install/*.spec.ts'
+```

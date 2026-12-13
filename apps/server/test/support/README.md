@@ -1,0 +1,32 @@
+# Server test fixtures
+
+These helpers give server tests a known organisation, a caller and the
+outside services needed to exercise a request.
+
+## What it is responsible for
+
+Create accounts, issue test requests and control the timing of replies or
+service failures. Use a fixture when several scenarios need the same starting
+conditions, keeping each expected result with its scenario.
+
+## Main files
+
+- [first-owner.ts](first-owner.ts) prepares an installation's first owner.
+- [test-auth-config.ts](test-auth-config.ts) supplies sign-in settings.
+- [mock-oidc-provider.ts](mock-oidc-provider.ts) acts as an identity provider.
+- [bridge-process.ts](bridge-process.ts) controls the assistant connection in tests.
+- [stalled-storage.ts](stalled-storage.ts) delays a storage operation.
+
+## How it connects
+
+The [server tests](../README.md) decide what the caller should receive.
+The real [sign-in handlers](../../src/auth/README.md) own the authentication
+rules that the fixtures exercise.
+
+## How to run or test it
+
+From the repository root, run
+
+```sh
+nice -n 10 npm test -- apps/server/test/personal-plan.test.ts
+```

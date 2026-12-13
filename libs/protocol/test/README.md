@@ -1,0 +1,30 @@
+# Browser message tests
+
+These tests catch mismatches between messages the server sends and messages the browser accepts.
+
+## What it is responsible for
+
+Check required fields, reject malformed messages and keep older saved replies readable when
+optional fields appear.
+
+## Main files
+
+- [`member-budget.test.ts`](member-budget.test.ts) checks context messages with and without a private budget.
+- [`approvals.test.ts`](approvals.test.ts) covers approval messages.
+- [`effects.test.ts`](effects.test.ts) checks replies about action outcomes.
+- [`realtime.test.ts`](realtime.test.ts) covers live updates.
+
+## How it connects
+
+These checks exercise the [implementation](../src/README.md). The [model
+tests](../../models/test/README.md) check actual spending decisions.
+
+See the [protocol guide](../README.md) for the wider context.
+
+## How to run or test it
+
+Run this from the repository root.
+
+```sh
+nice -n 10 npm test -- libs/protocol/test/member-budget.test.ts
+```

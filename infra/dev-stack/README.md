@@ -130,6 +130,7 @@ restart behaviour and focused tests. Type checks run with
 
 ## Where to read more
 
+- [Schedules](systemd/README.md), [journey helpers](test/README.md) and [sample files](fixtures/README.md).
 - [README.robot.md](README.robot.md): settings, folders, ownership and detailed checks.
 - [Local operator guide](README.robot.md#local-operator-guide): commands and recovery limits.
 - [infra/package](../package/README.md): the Helm installation trial.

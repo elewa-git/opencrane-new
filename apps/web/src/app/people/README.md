@@ -2,17 +2,6 @@
 
 This folder shows People & groups and its member, group and owner pages. Owners and admins can manage membership, review access, create shared assistants and check the outcome of changes.
 
-## Where it fits
-
-```mermaid
-flowchart LR
-  web["Website"] --> organisation["Organisation navigation"]
-  web --> people["People & groups"]
-  web --> chat["Chat"]
-  organisation -->|opens| people
-  people -->|reads member details| server["Server"]
-```
-
 ## What it is responsible for
 
 - Searches and pages through current members, lists groups and creates local groups.
@@ -55,7 +44,26 @@ sign-in service as well as a local group.
 
 ## How it connects
 
+```mermaid
+flowchart LR
+  web["Website"] --> organisation["Organisation navigation"]
+  web --> people["People & groups"]
+  web --> chat["Chat"]
+  organisation -->|opens| people
+  people -->|reads member details| server["Server"]
+```
+
 [Organisation](../organisation/README.md) supplies navigation and [shared controls](../ui/README.md)
 supply review dialogs. [Chat](../chat/README.md) lets members start private sessions with a shared assistant.
 [The server](../../../../server/README.md) checks roles and records every change.
 Unconfirmed changes keep their original references; protected details clear when access ends.
+
+Browse [all website pages and shared controls](../README.md).
+
+## How to run or test it
+
+From the repository root, run
+
+```sh
+nice -n 10 npm run test -w apps/web -- --watch=false --include='src/app/people/*.spec.ts'
+```

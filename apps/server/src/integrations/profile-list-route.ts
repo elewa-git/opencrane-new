@@ -1,3 +1,4 @@
+import { hasGetBody } from './profile-request.ts';
 import { recordIdSchema } from '@opencrane/events';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
@@ -10,12 +11,6 @@ import { profileListQuery, readOwnConnectionList } from './profile-list.ts';
 
 const id = recordIdSchema;
 const parameters = z.strictObject({ serverId: id });
-
-function hasGetBody(request: FastifyRequest) {
-  const length = request.headers['content-length'];
-  return request.body !== undefined || request.headers['transfer-encoding'] !== undefined ||
-    (length !== undefined && length !== '0');
-}
 
 export function registerConnectionProfileList(app: FastifyInstance, config: AuthConfig,
   options?: GroupOptions) {

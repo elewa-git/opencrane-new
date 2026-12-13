@@ -20,7 +20,24 @@ This folder brings together the pages people see in OpenCrane. It chooses the pa
 ## How it connects
 
 [The website entry point](../main.ts) starts this part of the app.
-[Chat](chat/README.md), [organisation settings](organisation/README.md) and
-[personal settings](settings/README.md) supply its main views.
-The [package guide](../../README.md#folders) links every folder.
-Page selection does not grant access; the server checks each request.
+The [server](../../../server/README.md) checks access on each request.
+Use the [package guide](../../README.md#folders) for the website as a whole.
+
+| Journey | Pages and supporting code |
+| --- | --- |
+| Join a workspace | [Claim ownership](claim/README.md), [sign in](sign-in/README.md), [welcome](welcome/README.md) |
+| Work with an assistant | [Chat](chat/README.md), [live view](live-view/README.md), [memory](memory/README.md) |
+| Change an account or organisation | [Personal settings](settings/README.md), [organisation](organisation/README.md), [people](people/README.md), [change history](audit/README.md) |
+| Choose a model or manage costs | [Models](models/README.md), [spending](spending/README.md) |
+| Add and manage tools | [Integrations](integrations/README.md), [tool installation](mcp-install/README.md), [tool policy](tool-policy/README.md) |
+| Reuse page behaviour | [Core services](core/README.md), [shared state](shared-state/README.md), [controls](ui/README.md) |
+
+[Website startup](../README.md) explains how Angular loads the first page.
+
+## How to run or test it
+
+From the repository root, run
+
+```sh
+nice -n 10 npm run build -w apps/web
+```

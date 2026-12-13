@@ -6,7 +6,7 @@ This folder contains the workspace where people talk to their assistant, exchang
 
 - Shows what is missing before a personal chat can start. Shared sessions honour read-only restores.
 - Keeps unsent text and confirmed attachments with the right session until the page closes. Wait for the file delivery record to load again before sending. A failed upload needs a new attempt after switching sessions.
-- Runs assistant sessions at `/workspace`, with replies shown as they arrive, uploads, file previews and tool activity. Stop asks the assistant to end its reply; it waits for confirmation, keeps partial text and preserves real failure messages. A budget stop means a spending limit ended work and has its own explanation and reset time.
+- Runs assistant sessions at `/workspace`, with replies shown as they arrive, uploads, file previews and tool activity. Stop asks the assistant to end its reply; it waits for confirmation, keeps partial text and preserves real failure messages. A budget stop explains the spending limit. The notice shows a reset time only when that limit has one.
 - Explains when a saved message waits for assistant service maintenance beyond a normal computer start. The notice returns to computer startup when the service is ready.
 - Checks the original send for a short time when its reply is lost. The message
   appears as saved once the server confirms it. If the result stays unknown, the
@@ -42,7 +42,7 @@ This folder contains the workspace where people talk to their assistant, exchang
 | `upload.ts`, `upload-batch.ts`, `file-*.ts`, `conversation-file-card.*`, `screenshot-capture.ts`, `capture-status.*` | Upload attached and dropped files, retry failures, preview and download files, and track screenshot saves. |
 | `shared-assistant-picker.*`, `recovery-notice.*`, `memory-free-notice.*`, `budget-stop-notice.*` | Explain shared sessions, recovery, privacy choices and spending stops. |
 
-## Replies and Stop
+### Replies and Stop
 
 Personal sessions can receive a private reply in page memory, outside saved messages.
 It appears as safe Markdown. Its matching clearance, Stop, a replaced connection
@@ -54,7 +54,7 @@ Keyboard focus moves to the conversation if a removed reply control had focus.
 Assistant replies show Markdown headings, lists, quotes, inline formatting and code.
 Code blocks have a copy button. Members' messages use the same inline formatting
 and safe links, while headings and lists stay as typed.
-Bare HTTPS and www. addresses and email addresses become links. Trailing punctuation
+Bare HTTPS and `www.` addresses and email addresses become links. Trailing punctuation
 stays outside the link. Web and email links open in a new tab. Links to this app
 open the requested page without reloading the website. Shared workspace paths,
 written bare or as Markdown links, open that file's preview. Other local file links
@@ -75,7 +75,7 @@ A refused model grant shows “You no longer have access to this model. Ask an a
 Other failures still show “Reply failed”, even when Stop was requested.
 A reply whose output was lost stays incomplete; recovery pauses sending and explains why.
 
-## Tool reviews and details
+### Tool reviews and details
 
 Just before sending an approval or denial, the website finds the latest card by its
 saved id. It checks that the request is still open, that the person is the requester,
@@ -96,7 +96,7 @@ A failed check keeps the last safe summary and says the check failed.
 Closing a session clears approval cards and open approval details; late replies cannot
 bring them back.
 
-## Colleague chats and saved lists
+### Colleague chats and saved lists
 
 Colleague search includes later result pages. Choosing a company group reads its current
 members for recipient review. If membership changes before the first send, the person
@@ -131,7 +131,7 @@ If either list changes during that search, the website starts again at Recent pa
 once. Another change offers Retry. Group chat headers use the full saved title.
 The assistant workspace does not yet offer archiving from its header.
 
-## Files and screenshots
+### Files and screenshots
 
 On desktop screens, dropping files onto the conversation or message box starts the
 same upload as Attach. The message box says “Drop files to add them” during a file
@@ -162,3 +162,13 @@ Uploads are unavailable in private shared-assistant sessions. Keyboard shortcuts
 menus, focus restoration and reduced motion are supported.
 [Detailed behaviour and checks](../../../README.robot.md#chat-workspace) include retry
 rules and the distinction between browser checks and a fresh-install check.
+
+Browse [all website pages and shared controls](../README.md).
+
+## How to run or test it
+
+From the repository root, run
+
+```sh
+nice -n 10 npm run test -w apps/web -- --watch=false --include='src/app/chat/*.spec.ts'
+```
