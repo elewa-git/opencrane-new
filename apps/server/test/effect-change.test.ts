@@ -378,10 +378,8 @@ async function readsRecordedZeroWithoutRelease() {
 it('returns recorded zero cents without claiming or applying a release', readsRecordedZeroWithoutRelease);
 
 async function keepsReceiptBesideConflictingMoney() {
-  const data = { permitId, computerId: 'private-computer', tool: 'private-tool',
-    destination: 'private-destination', outcome: 'success', costCents: 700 };
-  const observation = envelope('test', `effect-${permitId}`, 'effect.observed', data);
-  await nats.seed([observation]);
+  // A late Astra receipt rounds up to 700 cents. The saved resolution still says 600.
+  await actor.effect(permitId, { inputTokens: 368_400, outputTokens: 0 });
   await actor.settleRecorded(permitId, saved.id);
   const before = await nats.store.head();
   const detail = await detailReceipt();
@@ -397,7 +395,7 @@ async function keepsReceiptBesideConflictingMoney() {
   }
   expect(await nats.store.head()).toBe(before);
 }
-it('keeps the saved amount separate from conflicting settlement and retains the hold',
+it('keeps the original resolution separate from the higher charge under review',
   keepsReceiptBesideConflictingMoney);
 
 async function refusesInvalidDetail(kind: string) {

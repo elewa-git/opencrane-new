@@ -568,18 +568,24 @@ async function conflictingAccounting() {
   const { budget, permitId, anchor, saved, logger } = await accountingFixture();
   const original = await savedRecord(anchor.id);
   await budget.settleRecorded(permitId, saved.id);
-  const late = event('effect.observed', `effect-${permitId}`, {
+  const unmatched = event('effect.observed', `effect-${permitId}`, {
     permitId, outcome: 'success', costCents: 900, tool: canary, destination: canary,
   });
-  await append(late);
+  await append(unmatched);
+  await budget.settleRecorded(permitId, saved.id);
+  await runner.run(budgets);
+  expect((await accountingRecord(anchor.id)).currentAccounting).toMatchObject({
+    state: 'unknown', heldCents: 0, settledCents: 600 });
+  // The original Astra tariff prices this long input at 899.84 cents.
+  await budget.effect(permitId, { inputTokens: 473_600, outputTokens: 0 });
   await budget.settleRecorded(permitId, saved.id);
   await runner.run(budgets);
   expect((await accountingRecord(anchor.id)).currentAccounting).toMatchObject({
     state: 'unknown', heldCents: 0, settledCents: 900 });
-  const equal = event('effect.observed', `effect-${permitId}`, {
-    permitId, outcome: 'success', costCents: 600, tool: canary, destination: canary,
-  });
-  await append(equal);
+  // This report rounds to the same 600 cents as the human resolution.
+  await budget.effect(permitId, { inputTokens: 315_700, outputTokens: 0 });
+  const reports = await history(nats.store, `effect-${permitId}`, 'test');
+  expect(reports.at(-1)?.event.data).toMatchObject({ costCents: 600 });
   await budget.settleRecorded(permitId, saved.id);
   await runner.run(budgets);
   const head = await nats.store.head();
@@ -596,7 +602,7 @@ async function conflictingAccounting() {
   expect(appends).not.toHaveBeenCalled();
   expect(await nats.store.head()).toBe(head);
 }
-it('keeps both charge and hold after late conflicting and equal evidence, including replay',
+it('keeps the largest verified charge under review after a late conflict and replay',
   conflictingAccounting);
 
 async function incompleteAccounting() {
