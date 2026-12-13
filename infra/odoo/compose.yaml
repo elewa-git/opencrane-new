@@ -56,7 +56,7 @@ services:
 networks:
   database:
     internal: true
-  # Reserved only for P3-12's hosted opencrane-odoo-mcp workload.
+  # Keep the Odoo endpoint on a separate network from its database.
   upstream:
     name: opencrane-odoo-mcp-upstream
     internal: true

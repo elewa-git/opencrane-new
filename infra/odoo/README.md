@@ -10,9 +10,8 @@ developers check each account's rights without touching real company data.
 
 This is a fixture, a ready-made test setup with fake data, in the infrastructure
 layer. It has its own database and runs separately from the development stack.
-The [Odoo tool server](../../apps/odoo-mcp/README.md), a small program that lets an
-AI assistant look things up through [MCP](../../GLOSSARY.md#mcp-server-tool-server),
-can read draft orders here. OpenCrane's chat does not connect to Odoo yet.
+The checks call Odoo directly to verify each test account’s rights. Starting
+this fixture does not install an MCP server or publish an app in OpenCrane.
 
 ```mermaid
 flowchart LR
@@ -20,8 +19,7 @@ flowchart LR
   infra --> stack["infra/dev-stack<br/>local OpenCrane"]
   fixture -->|runs| odoo["Odoo Community<br/>business software"]
   fixture -->|runs| database["PostgreSQL<br/>separate database"]
-  adapter["apps/odoo-mcp<br/>tool server"] -->|reads orders| odoo
-  server["apps/server<br/>not connected yet"] -.-> adapter
+  checks["Local access checks"] -->|sign in as reader or writer| odoo
 ```
 
 ## What it is responsible for

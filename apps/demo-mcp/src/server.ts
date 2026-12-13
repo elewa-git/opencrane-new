@@ -46,6 +46,7 @@ const requestSchema = z.strictObject({
   }),
 });
 
+/** Build a test server with synthetic tools so callers can exercise MCP without live accounts. */
 export function createDemoServer(https?: { cert: Buffer; key: Buffer },
   credentials?: DemoCredentials) {
   const transport = https === undefined ? {} : { https };
@@ -53,7 +54,6 @@ export function createDemoServer(https?: { cert: Buffer; key: Buffer },
     requestTimeout: 15000, logger: false });
   const callTool = createFixture();
   const checked = credentials ? credentialFixture(credentials) : undefined;
-  // Reuse the Odoo adapter's strict byte parser and method/name checks.
   server.removeContentTypeParser('application/json');
   server.addContentTypeParser('application/json', { parseAs: 'buffer' }, parseJson);
   server.setErrorHandler(invalidRequest);
