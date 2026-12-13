@@ -3,6 +3,7 @@ import { personalOAuthConsentSchema as consentSchema,
 import { ChangeDetectionStrategy, Component, input, output, signal,
   type OnInit, type OnDestroy } from '@angular/core';
 import { z } from 'zod';
+import { consentReview } from './oauth-scopes';
 import { toolsConversation, workspaceLink } from './pages';
 
 const chatSchema = z.strictObject({
@@ -26,41 +27,8 @@ class OAuthRequestRefused extends Error {
 
 @Component({
   selector: 'oc-personal-oauth',
-  template: `<section aria-label="Connect with sign-in">
-    <h2>Connect your account</h2>
-    <p role="status">{{ message() }}</p>
-    @if (scopes().length) {
-      <p>Permissions requested by the app</p>
-      <ul>@for (scope of scopes(); track scope) { <li>{{ scope }}</li> }</ul>
-    }
-    @if (consentUrl()) {
-      <p>Your personal assistant can use this account for permitted tools.
-        You choose whether to include other assistants.</p>
-      <a rel="noopener noreferrer" [href]="consentUrl()">Continue to sign-in</a>
-    }
-    @if (pending()) {
-      <button type="button" (click)="check(true)" [disabled]="busy()">Check connection</button>
-      @if (checked() && !consentUrl()) {
-        <p>Check your saved accounts first. Starting again clears this sign-in link only.</p>
-        <button type="button" data-action="restart" (click)="restart()" [disabled]="busy()">
-          Start again
-        </button>
-      }
-    } @else if (!connected()) {
-      <button type="button" (click)="prepare()" [disabled]="busy()">Review sign-in permissions</button>
-    }
-    @if (connected()) { <a [href]="returnTo()">Return to chat</a> }
-  </section>`,
-  styles: `:host { display: block; } p, li { overflow-wrap: anywhere; }
-    section { padding: 16px; background: var(--oc-surface-paper); border-radius: var(--oc-radius-card); }
-    h2 { margin: 0; font-size: 1.15rem; }
-    p { color: var(--oc-ink-muted); }
-    ul { padding-inline-start: 1.25rem; }
-    button, a { display: inline-block; padding: .75rem 1rem; min-height: 44px; box-sizing: border-box;
-      color: var(--oc-on-strong); background: var(--oc-accent-active); border: 0; cursor: pointer;
-      border-radius: var(--oc-radius-button); text-decoration: none; font-weight: 600; }
-    button:hover, a:hover { background: var(--oc-accent-dark); }
-    button:disabled { cursor: wait; opacity: .7; }`,
+  templateUrl: './personal-oauth.html',
+  styleUrl: './personal-oauth.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PersonalOAuth implements OnInit, OnDestroy {
@@ -71,8 +39,7 @@ export class PersonalOAuth implements OnInit, OnDestroy {
   protected readonly checked = signal(false);
   private expiryTimer?: ReturnType<typeof setTimeout>;
   protected readonly connected = signal(false);
-  protected readonly consentUrl = signal('');
-  protected readonly scopes = signal<string[]>([]);
+  protected readonly review = signal<ReturnType<typeof consentReview> | undefined>(undefined);
   protected readonly message = signal('See what the app asks for before you sign in.');
   protected readonly returnTo = signal('/workspace');
   private profileId: string | undefined;
@@ -196,13 +163,12 @@ export class PersonalOAuth implements OnInit, OnDestroy {
     this.failed(error);
   }
   protected restart(): void {
-    if (this.busy() || !this.checked() || this.consentUrl()) return;
+    if (this.busy() || !this.checked() || this.review()) return;
     this.clearPending();
     this.message.set('Review the permissions again when you’re ready.');
   }
   private expire(): void {
-    this.consentUrl.set('');
-    this.scopes.set([]);
+    this.review.set(undefined);
     this.message.set('This sign-in link has expired. Check your connection before trying again.');
   }
   private showConsent(raw: unknown, expiresAt: number) {
@@ -214,9 +180,8 @@ export class PersonalOAuth implements OnInit, OnDestroy {
     const remaining = expiresAt - Date.now();
     if (remaining <= 0 || remaining > handoffLifetimeMs) throw new Error('Consent expired');
     this.expiryTimer = setTimeout(this.expire.bind(this), remaining);
-    this.scopes.set(consent.scopes);
-    this.consentUrl.set(url.href);
-    this.message.set('Check the permissions below. You can cancel on the sign-in page.');
+    this.review.set(consentReview(url, consent.scopes));
+    this.message.set('The app requests these permissions. You can cancel during sign-in.');
     return consent;
   }
   private clearPending(): void {
@@ -226,8 +191,7 @@ export class PersonalOAuth implements OnInit, OnDestroy {
     this.profileId = undefined;
     this.chat = undefined;
     this.pending.set(false);
-    this.consentUrl.set('');
-    this.scopes.set([]);
+    this.review.set(undefined);
   }
   private failed(error: unknown): void {
     if (this.request.signal.aborted) {

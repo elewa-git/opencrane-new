@@ -81,14 +81,19 @@ Status reads distinguish that expected expiry from a pending or refused renewal 
 
 Access and refresh tokens stay in the existing secret store. Events retain only account
 metadata and private object references. The browser receives no token or provider reply.
-My tools shows Needs your attention and Reconnect for an unavailable previous OAuth
-choice. Reconnect opens the same scope review and consent flow with a new personal
+If setup is incomplete, My tools shows Waiting for setup. The server returns
+`setupRequired: true` on the unavailable row and `setup_required` in a chat notice.
+A member can still revoke a saved profile. Once setup is available, My tools
+shows Needs your attention and Reconnect for an unavailable previous OAuth choice. Reconnect opens the same scope review and consent flow with a new personal
 profile. Successful consent selects that account and shows Connected again.
 
 ## Browser behaviour and failures
 
 My tools opens the OAuth form when connection settings say `authentication: oauth`.
-It lists the exact requested scopes before offering Continue to sign-in. Blocked
+It shows the destination host and every scope before offering Continue to sign-in.
+It explains known identity scopes and Microsoft Graph permissions. Short Graph
+names are explained only for the Microsoft sign-in host. The labels describe
+the request and cannot verify the provider or confirm access. Blocked
 tools add no scopes. A successful return shows Connected and offers Return to chat.
 It sends no chat message automatically. Reload checks the original completion.
 Cancelled consent shows a plain message and permits a new sign-in.

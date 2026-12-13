@@ -251,3 +251,53 @@ async function otherTab() {
     headers: { 'x-opencrane-oauth-server': 'local', 'x-opencrane-oauth-profile': profileId } });
 }
 it('resumes only the sign-in opened in this tab', otherTab);
+
+async function reviewScopes(host: string, scopes: string[]) {
+  const send = vi.fn<typeof fetch>();
+  const consentUrl = `https://${host}/tenant/oauth2/v2.0/authorize?state=private-value`;
+  send.mockResolvedValueOnce(Response.json({ consentUrl, scopes }));
+  vi.stubGlobal('fetch', send);
+  const { element, fixture } = oauthForm();
+  element.querySelector<HTMLButtonElement>('button')!.click();
+  function reviewed() {
+    fixture.detectChanges();
+    expect(element.querySelector('a')?.href).toBe(consentUrl);
+  }
+  await vi.waitFor(reviewed);
+  expect(element.textContent).toContain(host);
+  expect(element.textContent).not.toContain('private-value');
+  const exact = [];
+  for (const code of element.querySelectorAll('li code')) exact.push(code.textContent);
+  expect(exact).toEqual(scopes);
+  expect(send).toHaveBeenCalledOnce();
+  return element;
+}
+
+async function microsoftScopes() {
+  const scopes = ['openid', 'Mail.Read', 'Calendars.Read', 'offline_access', 'Mail.ReadWrite',
+    'Mail.Send', 'Calendars.ReadWrite', 'Mail.ReadWrite.Other'];
+  const screen = await reviewScopes('login.microsoftonline.com', scopes);
+  expect(screen.textContent).toContain('Confirm your identity');
+  expect(screen.textContent).toContain('Read your email');
+  expect(screen.textContent).toContain('Read your calendar events');
+  expect(screen.textContent).toContain('Keep access when you’re away');
+  expect(screen.textContent).toContain('Create, read, change and delete email');
+  expect(screen.textContent).toContain('Send email as you');
+  expect(screen.textContent).toContain('Create, read, change and delete calendar events');
+  expect(screen.querySelector('li:last-child')?.textContent).toContain('Check with the app');
+}
+it('shows what each exact Microsoft permission requests, including sending and deletion',
+  microsoftScopes);
+
+async function differentOrigin() {
+  const scopes = ['Mail.Read', 'Calendars.Read', 'https://graph.microsoft.com/Mail.Read',
+    'https://graph.microsoft.com.invalid/Calendars.Read', 'toString'];
+  const screen = await reviewScopes('login.microsoftonline.com.example.test', scopes);
+  const rows = screen.querySelectorAll('li');
+  expect(rows[0]?.textContent).not.toContain('Read your email');
+  expect(rows[1]?.textContent).not.toContain('Read your calendar');
+  expect(rows[2]?.textContent).toContain('Read your email');
+  expect(rows[3]?.textContent).not.toContain('Read your calendar');
+  expect(rows[4]?.textContent).toContain('Check with the app');
+}
+it('keeps unknown scopes visible without trusting similar names or domains', differentOrigin);

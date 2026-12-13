@@ -1,5 +1,5 @@
 import { isOrganisationSession, type AuthConfig } from '@opencrane/auth';
-import { MemberAccessRefused, readActiveMember, readConnectionSelection,
+import { MemberAccessRefused, readActiveMember, readConnectionSelection, SelectionConfigurationUnavailable,
   requirePersonalConnectionAccess } from '@opencrane/models';
 import { isToolPolicyAvailable } from '@opencrane/projections';
 import { myToolsSchema, type MyTool, type IntegrationRow } from '@opencrane/protocol';
@@ -9,12 +9,13 @@ import type { GroupOptions } from '../members/group-routes.ts';
 import { sessionFor } from '../members/routes.ts';
 import { logPersonalConnectionFailure, personalConnectionRefusal }
   from './personal-connection-failure.ts';
+import { connectionSetup, logConfigurationUnavailable, personalConnectionMethod } from './personal-connection-setup.ts';
 import { readOwnConnectionServers } from './profile-list.ts';
 import type { IntegrationOptions } from './routes.ts';
 
 const emptyQuery = z.strictObject({});
 type Catalogue = IntegrationOptions['catalogue'];
-type Availability = Pick<MyTool, 'status' | 'canManageConnection' | 'connected' | 'reconnect'>;
+type Availability = Omit<MyTool, 'serverId' | 'name'>;
 
 export function registerMyTools(app: FastifyInstance, config: AuthConfig,
   options?: GroupOptions, catalogue?: Catalogue) {
@@ -43,7 +44,7 @@ export function registerMyTools(app: FastifyInstance, config: AuthConfig,
       const memberId = await options.feed.memberId(options.silo, config.issuerUrl, session.sub);
       if (!memberId) throw new MemberAccessRefused('Active membership required');
       await readActiveMember(options.store, options.binding, memberId);
-      const rows = await readMyTools(options, catalogue, memberId);
+      const rows = await readMyTools(options, catalogue, memberId, config);
       return reply.send(myToolsSchema.parse({ rows }));
     } catch (error) {
       if (error instanceof MemberAccessRefused) {
@@ -55,13 +56,14 @@ export function registerMyTools(app: FastifyInstance, config: AuthConfig,
   }
 }
 
-async function readMyTools(options: GroupOptions, catalogue: Catalogue, memberId: string) {
+async function readMyTools(options: GroupOptions, catalogue: Catalogue, memberId: string,
+  config: AuthConfig) {
   const registered = catalogue.rows(options.silo);
   const ownConnections = readOwnConnectionServers(options.db, options.silo, memberId);
   const [servers, savedConnections] = await Promise.all([registered, ownConnections]);
   const rows: MyTool[] = [];
   for (const server of servers) {
-    const availability = await toolAvailability(options, catalogue, memberId, server);
+    const availability = await toolAvailability(options, catalogue, memberId, server, config);
     // Keep the member's own revoke action reachable after access is removed.
     const hasSavedConnection = savedConnections.has(server.serverId);
     const canManageConnection = availability.canManageConnection || hasSavedConnection;
@@ -81,7 +83,7 @@ function displayName({ name, serverId }: IntegrationRow) {
 const unavailable = { status: 'unavailable', canManageConnection: false } as const;
 
 async function toolAvailability(options: GroupOptions, catalogue: Catalogue, memberId: string,
-  server: IntegrationRow): Promise<Availability> {
+  server: IntegrationRow, config: AuthConfig): Promise<Availability> {
   if (server.status.kind !== 'ready' || server.toolsAllowed === 0) {
     return unavailable;
   }
@@ -96,7 +98,7 @@ async function toolAvailability(options: GroupOptions, catalogue: Catalogue, mem
       return { status: 'ready', canManageConnection: false };
     }
     if (policy.accountMode === 'personal' && policy.identityTool) {
-      return await personalAvailability(options, memberId, server.serverId);
+      return await personalAvailability(options, memberId, server.serverId, policy.connectionId, config);
     }
     return unavailable;
   } catch (error) {
@@ -104,22 +106,29 @@ async function toolAvailability(options: GroupOptions, catalogue: Catalogue, mem
     if (error instanceof MemberAccessRefused) {
       return unavailable;
     }
+    if (error instanceof SelectionConfigurationUnavailable) {
+      logConfigurationUnavailable();
+      return { ...unavailable, setupRequired: true };
+    }
     throw error;
   }
 }
 
 async function personalAvailability(options: GroupOptions, memberId: string,
-  serverId: string): Promise<Availability> {
+  serverId: string, connectionId: string, config: AuthConfig): Promise<Availability> {
   const { store, binding } = options;
   const selectionOptions = { loadConfiguration: options.loadOAuthConfiguration,
     requireGrant: true, includeExpiredOAuth: true };
   const selection = await readConnectionSelection(store, binding, memberId, serverId,
     selectionOptions);
+  // Only tell an authorised member that their organisation still has setup to finish.
+  const setup = connectionSetup(options, config);
+  const method = await personalConnectionMethod(setup, { serverId, connectionId });
+  if (!method) return { ...unavailable, setupRequired: true };
   const available = selection.status === 'verified' || selection.status === 'refresh_required';
   const status = available ? 'ready' : 'needs_account';
-  const configuration = await options.loadOAuthConfiguration?.(serverId);
-  const connected = available && configuration !== undefined;
-  const reconnect = !connected && configuration !== undefined && selection.sequence > 0;
+  const connected = available && method === 'oauth';
+  const reconnect = !connected && method === 'oauth' && selection.sequence > 0;
   return { status, canManageConnection: true, ...(connected ? { connected: true } : {}),
     ...(reconnect ? { reconnect: true } : {}) };
 }

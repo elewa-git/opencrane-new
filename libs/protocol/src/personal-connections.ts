@@ -9,7 +9,12 @@ const myToolSchema = integrationRowSchema.pick({ name: true }).extend({
   canManageConnection: z.boolean(),
   connected: z.boolean().optional(),
   reconnect: z.boolean().optional(),
-});
+  setupRequired: z.literal(true).optional(),
+}).refine(validSetup);
+
+function validSetup(row: { status: string; setupRequired?: true | undefined }) {
+  return !row.setupRequired || row.status === 'unavailable';
+}
 export const myToolsSchema = z.strictObject({ rows: z.array(myToolSchema) });
 export type MyTool = z.infer<typeof myToolSchema>;
 
@@ -37,7 +42,7 @@ export const personalKeyCommandSchema = z.object({
 
 export const personalConnectionNeedsSchema = z.object({ rows: z.array(z.object({
   serverId: identifier, name: z.string().min(1).max(200),
-  reason: z.enum(['connection_required', 'assistant_not_allowed']).optional(),
+  reason: z.enum(['connection_required', 'assistant_not_allowed', 'setup_required']).optional(),
 }).strict()) }).strict();
 
 const selectionFields = { connectionId: identifier, changeRef: identifier,

@@ -672,6 +672,8 @@ on exact `127.0.0.1` with an explicit port for local browser tests. None allows 
 queries, fragments or URL normalisation. No provider request or DNS lookup runs here.
 Required scopes come from the configured map for enabled reviewed tools, plus disclosed
 protocol scopes. Blocked tools contribute nothing. Missing enabled-tool mappings refuse.
+`personalOAuthConfigured` reuses the server, policy and scope checks against the current
+catalogue before My tools offers sign-in. It never starts a consent attempt.
 
 State, PKCE S256 verifier and nonce each use 32 random bytes. The existing path-loaded custody
 stores them privately. The attempt digest binds the silo, member, session digest, installed
@@ -4056,6 +4058,8 @@ adapter. Replay continues to fold saved metadata only; it never invokes Grype.
 ## Published remote HTTPS calls (Part of #45)
 
 `remote-https.ts` owns DNS checks and the pinned HTTPS exchange shared with discovery.
+Only discovery maps HTTP 401 and 403 to `discovery_sign_in` and `discovery_denied`
+respectively. Other calls keep their existing refusal reasons.
 Explicit operator and memory routes retain their existing contract. With no operator
 route, a published remote server in account mode `none` uses only its saved locator.
 Its reviewed `discoverResult` must declare

@@ -16,17 +16,19 @@ export function connectionServer(rows: StoredEvent[], connectionId: string,
   }
   const registration = rows.findLast(registered);
   const catalogue = rows.findLast(replacesCatalogue);
-  const endpoint = z.object({ kind: z.literal('remote'), locator: z.string() });
-  const remote = endpoint.safeParse(registration?.event.data);
-  let endpointDigest: string | undefined;
-  if (remote.success) {
-    endpointDigest = sha256HexOfJson(remote.data.locator);
-  }
+  const endpointDigest = connectionEndpointDigest(registration);
   const available = policy.published && policy.accountMode === accountMode &&
     policy.connectionId === connectionId &&
-    (policy.reviewRevision ?? 0) > (catalogue?.sequence ?? 0) && remote.success;
+    (policy.reviewRevision ?? 0) > (catalogue?.sequence ?? 0) && endpointDigest !== undefined;
   return { available, endpointDigest, sequence: policy.sequence,
     policyRevision: policy.policyRevision,
     registrationRevision: registration?.sequence, connectionId: policy.connectionId,
     expiresAt: Date.parse(policy.expiresAt ?? '') };
+}
+
+export function connectionEndpointDigest(registration: StoredEvent | undefined) {
+  const endpoint = z.object({ kind: z.literal('remote'), locator: z.string() });
+  const remote = endpoint.safeParse(registration?.event.data);
+  if (remote.success) return sha256HexOfJson(remote.data.locator);
+  return undefined;
 }

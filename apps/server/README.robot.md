@@ -2133,14 +2133,16 @@ The original lossless definition and digest include the declarations. Metadata c
 therefore invalidate review and hold the whole server through the existing catalogue fold.
 Successful credential-free remote discovery saves `connectionId: installed-<serverId>`
 and `accountMode: none`. Retries and worker restarts retain that saved reference.
-HTTP 401/403 still records `connection_required`, with no personal or company account.
+During remote discovery, HTTP 401 records `discovery_sign_in` (needs input) and
+403 records `discovery_denied` (failed). Older `connection_required` records can
+mean either. Discovery uses no personal or company account.
 `test/tool-declarations.test.ts` covers parsing and policy. `test/integrations.test.ts`
 covers register → discovery → tools GET → exact Allow/Ask review and projection rebuild
 through product APIs, using the local TLS fixture and no seeded discovery for that server.
 Fresh-install qualification remains NOT RUN.
 
-Discovery leaves tools blocked and unpublished. Protected servers show Needs input
-until P3-9; publication, grants and calls are outside this ticket. The local HTTPS,
+Discovery leaves tools blocked and unpublished. A sign-in challenge stops discovery
+before publication or grants. The local HTTPS,
 DNS rebinding and browser fixtures use no external MCP endpoints. Run
 `PG_TEST_URL=postgres://postgres:test@127.0.0.1:55432/postgres npx vitest run apps/server/test/inventory.test.ts apps/server/test/mcp-discovery.test.ts apps/server/test/integrations.test.ts --maxWorkers=2`.
 See the [qualification receipt](../../docs/process/p3-3-mcp-discover.md).
@@ -6424,7 +6426,10 @@ The server process loads `CONNECTION_CUSTODY_FILE`, as models and dispatcher do.
 Bearer choices need no OAuth configuration. Keys never enter replies or request logs.
 The [personal OAuth API](../../docs/api/personal-oauth.md) defines consent, callback
 and completion routes. The server supplies its existing custody and lock to those
-routes when configured. Connection settings identify OAuth servers, and My tools
+routes when configured. A missing account service or incomplete OAuth setup
+prevents a new connection. My tools marks the row `unavailable` with
+`setupRequired: true`, and chat uses `setup_required` for this notice. Saved
+profiles remain accessible for revocation. When setup is available, My tools
 returns `connected: true` for their current verified choice. An unavailable previous
 OAuth choice returns `reconnect: true`. The server and models process call
 `personalOAuthRefresh` before turn preparation and tool authorisation, outside the

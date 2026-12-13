@@ -45,7 +45,7 @@ export function registerPersonalConnectionNeeds(app: FastifyInstance, config: Au
       if (!memberId) {
         throw new MemberAccessRefused('Active membership required');
       }
-      const rows = await personalConnectionNeeds(options, memberId, query.assistantId);
+      const rows = await personalConnectionNeeds(options, memberId, query.assistantId, config);
       const response = { rows };
       return reply.send(response);
     } catch (error) {

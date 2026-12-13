@@ -7,7 +7,7 @@ import type { StoredEvent } from '@opencrane/event-store';
 import type { connectionCustody, ConnectionStage, CompanyConnectionStage, CustodyStage }
   from './connection-custody.ts';
 import { connectionOperationId } from './bearer-connections.ts';
-import { connectionServer } from './connection-server.ts';
+import { connectionEndpointDigest, connectionServer } from './connection-server.ts';
 import { remoteEndpoint } from './address-policy.ts';
 import { toolPolicyFromRows } from './tool-policy.ts';
 import { oauthPolicyCurrent } from './oauth-policy.ts';
@@ -85,6 +85,34 @@ function requiredScopes(configuration: z.infer<typeof oauthConfigurationSchema>,
   return scopes.parse(result);
 }
 
+function reviewedOAuthScopes(configuration: z.infer<typeof oauthConfigurationSchema>,
+  policy: ReturnType<typeof toolPolicyFromRows>, endpointDigest: string | undefined,
+  purpose: 'personal' | 'company') {
+  if (configuration.serverId !== policy.serverId || configuration.connectionId !== policy.connectionId ||
+      configuration.endpointDigest !== endpointDigest ||
+      !oauthPolicyCurrent(policy, configuration.policyRevision, purpose)) {
+    return undefined;
+  }
+  try {
+    exactHttps(configuration.issuer);
+    exactHttps(configuration.consentEndpoint);
+    oauthRedirectUri(configuration.redirectUri);
+    return requiredScopes(configuration, policy);
+  } catch {
+    return undefined;
+  }
+}
+
+/** Check the current registration and review without preparing credentials or contacting the provider. */
+export function personalOAuthConfigured(configuration: z.infer<typeof oauthConfigurationSchema>,
+  state: { policy: ReturnType<typeof toolPolicyFromRows>; registration: StoredEvent | undefined }) {
+  const { policy, registration } = state;
+  const endpointDigest = connectionEndpointDigest(registration);
+  return policy.accountMode === 'personal' && policy.published && Boolean(policy.identityTool)
+    && Date.now() < Date.parse(policy.expiresAt ?? '')
+    && reviewedOAuthScopes(configuration, policy, endpointDigest, 'personal') !== undefined;
+}
+
 function attemptOwner(context: z.infer<typeof contextSchema> | z.infer<typeof companyContextSchema>) {
   if ('custodianId' in context) {
     return { ownerKind: 'company' as const, purpose: 'company' as const,
@@ -106,20 +134,14 @@ export async function prepareOAuthAttempt(custody: Custody, rawContext: unknown,
     const schema = purpose === 'company' ? companyContextSchema : contextSchema;
     const context = schema.parse(rawContext);
     const configuration = oauthConfigurationSchema.parse(rawConfiguration);
-    for (const value of [configuration.issuer, configuration.consentEndpoint]) {
-      exactHttps(value);
-    }
-    oauthRedirectUri(configuration.redirectUri);
     const policy = toolPolicyFromRows(rows);
     const server = connectionServer(rows, context.connectionId, purpose);
     if (!server.available || Date.now() >= server.expiresAt || policy.silo !== context.siloId ||
-        policy.serverId !== context.serverId || configuration.serverId !== context.serverId ||
-        configuration.connectionId !== context.connectionId ||
-        configuration.endpointDigest !== server.endpointDigest ||
-        !oauthPolicyCurrent(policy, configuration.policyRevision, purpose)) {
+        policy.serverId !== context.serverId) {
       return { status: 'unknown' as const };
     }
-    const requestedScopes = requiredScopes(configuration, policy);
+    const requestedScopes = reviewedOAuthScopes(configuration, policy, server.endpointDigest, purpose);
+    if (!requestedScopes) return { status: 'unknown' as const };
     // Keep the reference fixed when a retry changes its target profile or server.
     let subject: string;
     if ('custodianId' in context) {

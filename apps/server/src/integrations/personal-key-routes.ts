@@ -6,11 +6,12 @@ import { personalConnectionRefusal, logPersonalConnectionFailure }
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { isOrganisationSession, type AuthConfig } from '@opencrane/auth';
 import { personalKeyCommandSchema } from '@opencrane/protocol';
-import { BearerIdentityRefused, foldConnectionSelection, history, MemberAccessRefused, readToolPolicy,
+import { BearerIdentityRefused, foldConnectionSelection, history, MemberAccessRefused,
   requirePersonalConnectionAccess, savePersonalKey } from '@opencrane/models';
 import { z } from 'zod';
 import type { GroupOptions } from '../members/group-routes.ts';
 import { sessionFor } from '../members/routes.ts';
+import { connectionSetup, personalConnectionMethod } from './personal-connection-setup.ts';
 import { sameOrigin } from '../members/guard.ts';
 
 const parameterFields = { serverId: recordIdSchema, profileId: recordIdSchema.optional() };
@@ -62,7 +63,7 @@ export function registerPersonalKeyRoutes(app: FastifyInstance, config: AuthConf
         throw new MemberAccessRefused('Active membership required');
       }
       if (request.method === 'GET') {
-        const settings = await readSettings(options, memberId, reference.serverId);
+        const settings = await readSettings(options, memberId, reference.serverId, config);
         return reply.send(settings);
       }
       const body = personalKeyCommandSchema.parse(request.body);
@@ -111,18 +112,22 @@ function sameOriginForWrite(request: FastifyRequest, config: AuthConfig) {
   return request.method === 'GET' || sameOrigin(request, config);
 }
 
-async function readSettings(options: GroupOptions, memberId: string, serverId: string) {
+async function readSettings(options: GroupOptions, memberId: string, serverId: string,
+  config: AuthConfig) {
   const rows = await history(options.store, `connection-selection-${memberId}-${serverId}`,
     options.silo, performance.now() + 10_000);
-  const policy = await readToolPolicy(options.store, options.silo, serverId);
+  const setup = connectionSetup(options, config);
+  const catalogue = await setup.readCatalogue(serverId);
+  const { policy } = catalogue;
   await requirePersonalConnectionAccess(options.store, options.binding, memberId, serverId);
   if (policy.accountMode !== 'personal' || !policy.published || !policy.identityTool ||
       !policy.connectionId) {
     throw new Error('Connection server unavailable');
   }
   const selected = foldConnectionSelection(rows);
-  const configuration = await options.loadOAuthConfiguration?.(serverId);
-  const authentication = configuration === undefined ? 'key' : 'oauth';
+  const target = { serverId, connectionId: policy.connectionId };
+  const authentication = await personalConnectionMethod(setup, target, catalogue);
+  if (!authentication) throw new Error('Connection server unavailable');
   return { serverId, connectionId: policy.connectionId, identityTool: policy.identityTool,
     selectionRevision: selected.sequence, authentication,
     ...(selected.selected ? { selectedProfileId: selected.selected.profileId } : {}),

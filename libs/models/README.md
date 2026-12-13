@@ -89,7 +89,8 @@ decline with a reason. These commands save events without granting tool access.
    Renewal reads new saved events after its first read, so old checks do not slow each renewal.
    Memory tool decisions reuse that checked policy and registration.
    Shared side chats cannot use a tool server or prepare personal Memory.
-5. **A person chooses a personal account.** Browser consent checks their signed-in session,
+5. **A person chooses a personal account.** The website can check the reviewed
+   server and its permission settings before offering sign-in. Browser consent checks the session,
    provider state and signed account identity before saving a personal OAuth account.
    It keeps private error causes for the server to turn into safe failure categories.
    The library checks the saved account and

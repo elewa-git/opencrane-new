@@ -9,13 +9,20 @@ import type { z } from 'zod';
     <div class="connection" role="status">
       @if (server.reason === 'assistant_not_allowed') {
         <p>This assistant can’t use your connection.</p>
+      } @else if (server.reason === 'setup_required') {
+        <p><strong>{{ server.name }}</strong>
+          Your admin needs to finish setup before you can connect this app.</p>
       } @else {
         <p><strong>{{ server.name }}</strong>
           Connect your account to let this assistant use the tools you allow.</p>
       }
       <a [href]="toolsLink(server.serverId)" [attr.target]="hasDraft() ? '_blank' : null"
         rel="noopener noreferrer">
-        {{ server.reason === 'assistant_not_allowed' ? 'Change this in My tools' : 'Connect in My tools' }}
+        @switch (server.reason) {
+          @case ('assistant_not_allowed') { Change this in My tools }
+          @case ('setup_required') { View in My tools }
+          @default { Connect in My tools }
+        }
         @if (hasDraft()) { <span class="sr-only"> (opens in a new tab)</span> }
       </a>
     </div>

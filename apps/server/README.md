@@ -10,6 +10,7 @@ Before the first personal message, the website can check welcome progress, the
 assigned assistant, the model and the smallest amount needed for a reply.
 A separate program here checks AI calls against spending limits and tool rules.
 A failed personal tool renewal leaves other chat tools available.
+Chat and My tools flag apps that need an admin to finish sign-in setup.
 Renewal releases its database connection while the tool provider replies.
 
 ## Where it fits

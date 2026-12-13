@@ -126,7 +126,7 @@ export { readCurrentCompanyProfile } from './company-profile-reader.ts';
 export { foldConnectionSelection } from './connection-selection.ts';
 export { readConnectionSelection } from './connection-selection.ts';
 export { oauthConfigurationFromFile } from './oauth-configuration-file.ts';
-export { type OAuthConfigurationLoader } from './oauth-selection.ts';
+export { SelectionConfigurationUnavailable, type OAuthConfigurationLoader } from './oauth-selection.ts';
 export { startOAuthConfigurationChange,
   finishOAuthConfigurationChange } from './oauth-configuration-change.ts';
 
@@ -160,7 +160,7 @@ export { startPersonalOAuth, inputSchema as personalOAuthInputSchema,
 export { claimPersonalOAuthCallback } from './oauth-callback.ts';
 export { exchangePersonalOAuth } from './oauth-worker.ts';
 export { confirmPersonalOAuth } from './oauth-confirmation.ts';
-export { oauthConfigurationSchema } from './oauth-attempt.ts';
+export { oauthConfigurationSchema, personalOAuthConfigured } from './oauth-attempt.ts';
 export { revokePersonalOAuth } from './oauth-revoke.ts';
 
 export { personalOAuthRefresh, type PersonalOAuthRefreshOptions }

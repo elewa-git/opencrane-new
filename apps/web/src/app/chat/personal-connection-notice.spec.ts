@@ -62,3 +62,28 @@ async function linksToApp() {
   }
 }
 it('links to the named app without assuming a key or forwarding arbitrary text', linksToApp);
+
+async function pendingSetup() {
+  const rows = [{ serverId: 'outlook', name: 'Outlook', reason: 'setup_required' }];
+  const request = vi.spyOn(globalThis, 'fetch').mockResolvedValue(Response.json({ rows }));
+  const fixture = TestBed.createComponent(PersonalConnectionNotice);
+  try {
+    fixture.componentRef.setInput('assistantId', 'own');
+    const element: unknown = fixture.nativeElement;
+    if (!(element instanceof HTMLElement)) throw new Error('Missing connection notice');
+    const root = element;
+    function loaded() {
+      fixture.detectChanges();
+      expect(root.textContent).toContain('Outlook');
+    }
+    await vi.waitFor(loaded);
+    expect(root.textContent).toContain('admin');
+    expect(root.textContent).not.toContain('Connect');
+    expect(root.querySelector('a')?.textContent).toContain('View in My tools');
+    expect(request).toHaveBeenCalledTimes(1);
+  } finally {
+    fixture.destroy();
+    vi.restoreAllMocks();
+  }
+}
+it('keeps the app visible without offering sign-in while setup is missing', pendingSetup);
