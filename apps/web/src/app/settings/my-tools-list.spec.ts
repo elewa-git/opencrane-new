@@ -115,8 +115,8 @@ function myToolsList() {
     expect(search('nothing')).toHaveLength(0);
     expect(element.textContent).toContain('No matching apps');
     element.querySelector<HTMLButtonElement>('.request')?.click();
-    expect(document.activeElement?.querySelector('oc-addon-requests button')?.textContent)
-      .toContain('Request an add-on');
+    fixture.detectChanges();
+    expect(document.activeElement?.id).toBe('addon-name');
     expect(search('')).toHaveLength(3);
     expect(send).toHaveBeenCalledTimes(2);
   }
@@ -392,6 +392,52 @@ function highlightedApps() {
   }
 
   it('finds a suite by familiar names without connecting or searching remotely', findSuites);
+
+  async function findOdoo() {
+    const sales = { ...personal, name: 'OpenCrane Odoo' };
+    const accounting = { ...unavailable, name: 'Odoo Accounting' };
+    const unrelated = { ...ready, name: 'Voodoo' };
+    const { fixture, element, pick, requests, search } = await catalogue([sales, unrelated, accounting]);
+    expect(element.querySelector('.shortcuts button:nth-child(2)')?.textContent).toContain('Odoo');
+    pick('View Odoo matches');
+    await fixture.whenStable();
+    const results = element.querySelectorAll('.tools > li');
+    expect(results).toHaveLength(2);
+    expect(document.activeElement).toBe(results[0]?.querySelector('h2'));
+    expect(results[0]?.querySelector('button')?.textContent?.trim()).toBe('Connect');
+    expect(results[1]?.textContent).toContain('Not available to you');
+    expect(results[1]?.querySelector('button')).toBeNull();
+    expect(search('  oDOO  ')).toHaveLength(2);
+    expect(requests).toHaveBeenCalledTimes(2);
+  }
+  it('highlights Odoo and preserves separate access for each server', findOdoo);
+
+  async function requestOdoo() {
+    const { element, pick, requests } = await catalogue([{ ...ready, name: 'Voodoo' }]);
+    pick('Request Odoo');
+    expect(element.querySelector<HTMLInputElement>('#addon-name')?.value).toBe('Odoo');
+    expect(document.activeElement?.id).toBe('addon-purpose');
+    pick('Request another app');
+    expect(element.querySelector<HTMLInputElement>('#addon-name')?.value).toBe('');
+    expect(document.activeElement?.id).toBe('addon-name');
+    expect(requests).toHaveBeenCalledTimes(2);
+  }
+  it('offers an editable Odoo request and focuses the first empty field', requestOdoo);
+
+  async function waitingForSetup() {
+    const sales = { ...unavailable, name: 'Odoo Sales', setupRequired: true };
+    const mail = { ...personal, name: 'Outlook', status: 'unavailable', setupRequired: true };
+    const { element, requests } = await catalogue([sales, mail]);
+    const rows = element.querySelectorAll('.tools > li');
+    expect(rows[0]?.textContent).toContain('Waiting for setup');
+    expect(rows[0]?.textContent).not.toContain('for access');
+    expect(rows[0]?.querySelector('button')).toBeNull();
+    expect(rows[1]?.querySelector('button')?.textContent).toContain('Manage connection');
+    expect(element.querySelector('oc-personal-key')).toBeNull();
+    expect(requests).toHaveBeenCalledTimes(2);
+  }
+  it('separates missing setup from denied access and retains saved account management',
+    waitingForSetup);
 
   async function filterApps() {
     const outlook = { ...personal, name: 'Outlook' };

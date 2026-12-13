@@ -1,5 +1,5 @@
 :host { display: block; margin-top: 28px; }
-section { max-width: 760px; overflow-wrap: anywhere; }
+section { max-width: 800px; overflow-wrap: anywhere; }
 h2 { font-size: 1.2rem; }
 h3 { margin: 0; }
 p { white-space: pre-wrap; }
@@ -27,6 +27,26 @@ button {
   color: #16191a;
   font: inherit;
   cursor: pointer;
+}
+form {
+  border-radius: var(--oc-radius-card);
+  padding: 16px;
+  background: var(--oc-surface-raised);
+  border: 1px solid var(--oc-border-default);
+}
+form label { font-weight: 600; }
+form button {
+  justify-self: start;
+  color: var(--oc-on-strong);
+  background: var(--oc-accent-active);
+  border: 0;
+  font-weight: 600;
+  margin-top: 6px;
+}
+form button:hover { background: var(--oc-accent-dark); }
+@media (max-width: 540px) {
+  form button { width: 100%; }
+  input, textarea { font-size: 16px; }
 }
 button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible {
   outline: 2px solid #0a8497;

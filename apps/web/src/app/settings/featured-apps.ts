@@ -1,6 +1,6 @@
 import type { MyTool } from '@opencrane/protocol';
 
-const names = ['Microsoft 365', 'Google Workspace', 'Slack', 'Notion', 'GitHub', 'Linear'];
+const names = ['Microsoft 365', 'Odoo', 'Google Workspace', 'Slack', 'Notion', 'GitHub', 'Linear'];
 const suites = [
   { names: ['microsoft365', 'office365', 'm365'],
     products: ['outlook', 'teams', 'onedrive', 'sharepoint', 'microsoftoutlook',
@@ -19,6 +19,8 @@ function compact(value: string) {
 export function appMatches(name: string, search: string): boolean {
   const query = compact(search);
   const app = compact(name);
+  // A business name such as Voodoo must not suppress the Odoo request.
+  if (query === 'odoo') return /(?:^|[^\p{L}\p{N}])odoo(?!\p{L})/iu.test(name);
   if (app.includes(query)) return true;
   for (const suite of suites) {
     if (suite.names.includes(app)) {

@@ -17,10 +17,10 @@
   </p>
   @if (showForm()) {
     <form (submit)="submit($event)" (input)="edited = true">
-      <label for="addon-name">Add-on name</label>
-      <input id="addon-name" name="name" [value]="suggestion()"
+      <label for="addon-name">App or add-on name</label>
+      <input #appName id="addon-name" name="name" [value]="suggestion()"
         [disabled]="busy()" required maxlength="200" />
-      <label for="addon-purpose">What do you need it for?</label>
+      <label for="addon-purpose">What would you like to do?</label>
       <textarea #purpose id="addon-purpose" name="purpose"
         [disabled]="busy()" required maxlength="2000"></textarea>
       <label for="addon-link">Link (optional)</label>

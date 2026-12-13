@@ -4,10 +4,13 @@ after connecting. Account & budget shows your remaining monthly euro balance.
 
 Welcome now separates saved preferences from the ability to send a message.
 Check missing setup, switch conversations without mixing drafts and return to
-confirmed files. Find Microsoft 365, Google Workspace, Slack, Notion, GitHub
-and Linear in My tools. Ask for a missing app without sending a request until
-you are ready. A sign-in check stays with the account opened in that tab.
+confirmed files. Find Microsoft 365, Odoo, Google Workspace, Slack, Notion,
+GitHub and Linear in My tools. Check access for each matching app or open
+an editable request. Chat and My tools tell you when an admin needs to finish
+setup. Review the destination and requested permissions before signing in.
+A sign-in check stays with the account opened in that tab.
 
 Admins can find a remote server in the official MCP Registry and check its exact
 address before registering it. Review, publication and access stay with the
-organisation. Tools that must stay blocked explain why.
+organisation. Discovery tells admins whether the server asked for sign-in or
+denied access. Tools that must stay blocked explain why.

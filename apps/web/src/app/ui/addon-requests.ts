@@ -20,6 +20,7 @@ export class AddonRequests implements OnInit, OnDestroy {
   protected readonly suggestion = signal('');
   protected edited = false;
   protected readonly accessLost = signal(false);
+  private readonly appName = viewChild<ElementRef<HTMLInputElement>>('appName');
   private readonly purpose = viewChild<ElementRef<HTMLTextAreaElement>>('purpose');
   private readonly injector = inject(Injector);
   protected readonly message = signal('');
@@ -48,11 +49,13 @@ export class AddonRequests implements OnInit, OnDestroy {
       this.suggestion.set(name);
       this.showForm.set(true);
     }
-    afterNextRender(this.focusPurpose.bind(this), { injector: this.injector });
+    afterNextRender(this.focusRequest.bind(this), { injector: this.injector });
   }
 
-  private focusPurpose(): void {
-    this.purpose()?.nativeElement.focus();
+  private focusRequest(): void {
+    const field = this.appName()?.nativeElement;
+    if (field && !field.value.trim()) field.focus();
+    else this.purpose()?.nativeElement.focus();
   }
 
   protected toggleForm(): void {

@@ -1,6 +1,6 @@
 # From an invitation to a useful reply
 
-**Pilot review, 12 December 2026.** A person has finished setup when they can do the
+**Pilot review, 13 December 2026.** A person has finished setup when they can do the
 work they arrived to do. Save each step independently so a failed model check never
 makes someone repeat the survey. The final test for personal chat is a real answer
 that the person can still read after a reload.
@@ -37,11 +37,26 @@ also include Microsoft 365, Google Calendar, Canva, Figma, Atlassian, Asana and 
 These lists change. They describe discovery, and do not establish a licence or a server
 that another product can use.
 
-Start with **Microsoft 365, Google Workspace, Slack, Notion, GitHub and Linear**.
+Start with **Microsoft 365, Odoo, Google Workspace, Slack, Notion, GitHub and Linear**.
 Use familiar names such as Office 365, Teams, Outlook, Gmail and Drive. A match for
 one product does not give access to the rest of its suite. For example, if Outlook is
 available and Teams is restricted, the shortcut shows both with their own controls.
 If no app matches, ask what the person wants to do and let them edit the request.
+
+Odoo is a shortcut to matching entries in the organisation’s list. Sales and
+Accounting can have different permissions. A missing Odoo entry opens a draft
+request. The separate [Odoo tool server](../../apps/odoo-mcp/README.md) reads draft
+sales orders and refuses writes. It still needs to be connected to the product
+before a chat can use it. An initial test should read one authorised draft order
+and refuse a second account that lacks access.
+
+[Microsoft Work IQ](https://learn.microsoft.com/en-us/microsoft-365/copilot/extensibility/work-iq/mcp/overview#authentication)
+uses Microsoft Entra ID and publishes its sign-in configuration through protected
+resource metadata. OpenCrane currently checks remote tool lists without credentials.
+It distinguishes a sign-in challenge from denied access. To try that Microsoft
+endpoint, implement [MCP authorisation](https://modelcontextprotocol.io/specification/2025-11-25/basic/authorization)
+for protected discovery, check the target resource and review the tools before publication.
+Showing a Graph permission in a consent preview proves only what was requested.
 
 The first Microsoft 365 trial should answer a concrete question about an email and
 a meeting. Start with the minimum read permissions needed. Check that sending and
@@ -71,9 +86,10 @@ is a useful reference for the range of tasks.
 ## How to verify
 
 Local checks use Angular tests, model and server fixtures, and a Chromium build
-with sample API responses. The browser exercise covers 320, 390 and 1,280 pixel
-widths, blocked welcome through recheck to a new chat, partial Microsoft access
-and an unsent request for an absent app. The welcome, conversation list and tool
+with sample API responses. The browser exercise covers blocked welcome through
+recheck to a new chat and partial Microsoft access. At 320, 390, 768 and 1,280
+pixels it also checks Odoo results, unsent requests, missing setup, consent review
+and both discovery refusals. The welcome, conversation list and tool
 policy captures also use simulated data.
 
 For a fresh installation run the [packaged provider journey](../../infra/package/provider-journey.test.mjs)

@@ -30,10 +30,10 @@ flowchart LR
 - Show desktop navigation and a phone menu for personal settings.
 - Link Assistant to saved persona review.
 - Save a personal key only after the reviewed server verifies its account, then choose it for use.
-- Find apps by familiar names such as Office 365, Outlook and Gmail. A shortcut
+- Find apps by familiar names such as Office 365, Odoo, Outlook and Gmail. A shortcut
   shows the matching apps or opens a request that the person can edit before sending.
 - Show each tool and whether the person can use it, needs to connect an account
-  or needs access from an owner or admin.
+  or needs an owner or admin to grant access or finish setup.
 - Let the person choose which assistants may use their selected key and keep confirmed
   choices usable while the profile list is catching up.
 - Ask for an add-on and show whether it was added or declined, with the reason.
@@ -54,8 +54,8 @@ flowchart LR
    to see the choices for one app. If the organisation has yet to add the app,
    use Request an add-on to tell an owner or admin what you need.
 4. **Connections.** A link in chat opens the matching app first. Connect offers the
-   sign-in method for that app. Browser sign-in shows the requested permissions
-   before asking for consent. A successful return shows Connected. Cancelling
+   sign-in method for that app. The person can check the sign-in destination
+   and exact permissions before continuing. A successful return shows Connected. Cancelling
    connects nothing, and reloading checks the original attempt.
    Other servers use a personal key. My tools checks the
    account before saving the key. The person then selects the key and chooses

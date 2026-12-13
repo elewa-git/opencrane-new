@@ -24,7 +24,7 @@ flowchart LR
 
 The welcome page confirms saved preferences separately from chat setup.
 People can see what needs attention, check again or message a colleague.
-My tools can find Outlook under Microsoft 365 and Gmail under Google Workspace.
+My tools groups Outlook under Microsoft 365 and lists each Odoo connection separately.
 Each result shows its own permissions. A missing app opens an editable request.
 
 ## What it is responsible for

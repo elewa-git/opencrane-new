@@ -28,7 +28,9 @@ This folder supplies the menus, dialogs and visual details used across the websi
 [personal settings](../settings/README.md) and admin pages reuse these controls.
 [Status messages](../shared-state/README.md) provide the words that explain progress.
 The add-on request panel reads and saves requests for personal settings and
-organisation integrations. Other shared controls do not read or save product data.
+organisation integrations. App shortcuts can prefill the name and focus the task
+description. They preserve an existing draft and leave sending to the member.
+Other shared controls do not read or save product data.
 
 ```mermaid
 flowchart LR

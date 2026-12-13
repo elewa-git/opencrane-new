@@ -23,7 +23,9 @@ Browse apps opens My tools in a new tab. Account & budget opens the live monthly
 The meter only appears for a known positive limit and known balance. It measures the
 organisation’s monthly budget. A provider may enforce separate usage limits.
 
-My tools filters the organisation’s apps locally by name and offers an add-on request.
+My tools filters the organisation’s apps locally. The Microsoft 365 and Odoo shortcuts
+show individual matches or open an editable add-on request. A missing sign-in setup
+shows Waiting for setup. Chat directs the person to view that app without promising Connect.
 Opening Tool permissions first loads the person's Allow, Ask or Block choice for each tool.
 It offers Ask and Block. Chat offers Allow once and Deny for the exact action,
 and Block as a saved choice. Allow always is offered only when the admin rule is

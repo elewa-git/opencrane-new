@@ -41,27 +41,30 @@
   }
 
   @if (tools().length) {
-    <p>Find an app your organisation has added. Connect your account or review what your assistant can do.</p>
+    <p>Connect an account for your assistant or ask your organisation to add an app.</p>
     <div class="search">
       <label for="app-search">Find an app</label>
-      <input #query id="app-search" type="search" autocomplete="off" placeholder="Try Outlook, Teams or Drive"
+      <input #query id="app-search" type="search" autocomplete="off" placeholder="Try Outlook, Odoo or Drive"
         [value]="search()" (input)="search.set(query.value)" />
-      @if (loadState() === 'ready') {
-        <button class="request" type="button" (click)="requestPanel.focus()">Need another app?</button>
-      }
     </div>
   }
   @if (loadState() === 'ready') {
     <div class="shortcuts" role="group" aria-label="Popular apps">
       @for (app of shortcuts(); track app.name) {
         <button type="button" [class.found]="app.found"
+          [class.filtering]="app.found && app.name === search()"
           [disabled]="!app.found && !requests()?.canRequest()"
           [attr.aria-label]="app.found ? 'View ' + app.name + ' matches' : 'Request ' + app.name"
           (click)="chooseApp(app.name, app.found)">
-          {{ app.name }}
-          <small>{{ app.found ? 'View matches' : 'Request' }}</small>
+          <span class="monogram" [attr.data-name]="app.name" aria-hidden="true">{{ app.name.charAt(0) }}</span>
+          <span>{{ app.name }}<small>{{ app.found ? 'View matches' : 'Request' }}</small></span>
         </button>
       }
+      <button class="request" type="button" aria-label="Request another app"
+        [disabled]="!requests()?.canRequest()" (click)="requests()?.prepareRequest('')">
+        <span class="monogram" aria-hidden="true">+</span>
+        <span>Another app<small>Request</small></span>
+      </button>
     </div>
   }
   @if (tools().length) {
@@ -77,8 +80,10 @@
             <span class="initial" aria-hidden="true">{{ tool.name.charAt(0) }}</span>
             <div class="tool-info">
               <h2 #match tabindex="-1">{{ tool.name }}</h2>
-              <p role="status" [class.ready]="tool.status === 'ready'" [class.attention]="tool.reconnect">
-                @if (tool.status === 'unavailable') {
+              <p role="status" [class.ready]="tool.status === 'ready'" [class.attention]="tool.reconnect || tool.setupRequired">
+                @if (tool.setupRequired) {
+                  Waiting for setup
+                } @else if (tool.status === 'unavailable') {
                   {{ statusLabels.unavailable }}
                 } @else if (tool.reconnect) {
                   Needs your attention
@@ -86,7 +91,9 @@
                   {{ tool.status === 'ready' && tool.connected ? 'Connected' : statusLabels[tool.status] }}
                 }
               </p>
-              @if (tool.status === 'unavailable') {
+              @if (tool.setupRequired) {
+                <p>Ask your admin to finish setting up this connection.</p>
+              } @else if (tool.status === 'unavailable') {
                 <p>Ask an owner or admin for access.</p>
               }
             </div>
@@ -95,7 +102,7 @@
                 [class.connect]="tool.status === 'needs_account' && activeServerId() !== tool.serverId"
                 (click)="toggleConnection(tool.serverId)">
                 @if (activeServerId() === tool.serverId) {
-                  Close connection
+                  Hide details
                 } @else if (tool.status === 'needs_account' && tool.reconnect) {
                   Reconnect
                 } @else if (tool.status === 'needs_account') {
@@ -123,9 +130,7 @@
       }
     </ul>
   }
-  <div #requestPanel tabindex="-1">
-    @if (loadState() === 'ready' || tools().length) {
-      <oc-addon-requests />
-    }
-  </div>
+  @if (loadState() === 'ready' || tools().length) {
+    <oc-addon-requests />
+  }
 </section>

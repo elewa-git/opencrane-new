@@ -86,7 +86,7 @@ For an invitation without a personal assistant, offer colleague or shared chats.
 A saved welcome can stand on its own. Count the first reply only after it arrives.
 
 1. **Find and connect an app.** The workspace opens My tools without losing a draft. Members
-   see Microsoft 365 and Google Workspace first, search the organisation’s apps,
+   see Microsoft 365 and Odoo first, search the organisation’s apps,
    check whether they have access, request an app or
    connect their account. Show the provider’s requested permissions before sign-in. Offer a link
    back to the exact chat after confirmation. Never retry a message or tool call automatically.
@@ -97,8 +97,8 @@ A saved welcome can stand on its own. Count the first reply only after it arrive
    trust. Keep access to private listings and requests local. No background imports.
 3. **Support ordinary servers (#1111).** Keep review information inside OpenCrane. Bind the
    operator’s assessment of cost and effects to the reviewed endpoint and exact tool revision.
-   Pause on changes. Where discovery needs sign-in, distinguish a credential challenge from an
-   access refusal. Test unmodified public and protected servers with two users, drift and revoked
+   Pause on changes. Discovery now distinguishes sign-in from access refusal. Add a reviewed
+   sign-in path for protected discovery. Test public and protected servers with two users, drift and revoked
    access. Preserve the [dispatch guarantee](docs/specs/phase-3/p3-6-p3-7-hosted-mcp.md#3-catalogue-capture-drift-and-the-last-dispatch-check)
    until the owner decides which mutable endpoints may accept a weaker check. Keep supplier
    integrations out of the general path (#1052).
