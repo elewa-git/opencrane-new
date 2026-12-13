@@ -1381,7 +1381,11 @@ No stack or paid provider call proves this route yet.
   before dispatch. Concurrent calls can finish above the limit. The next paid
   attempt is refused when usage reaches the limit.
   `settlement-amount.ts` reconciles receipts for the same ID and keeps the
-  largest reported charge once. For a positive model charge, `budget.settled`
+  largest verified charge once. Each saved observation must match the permit,
+  computer, model and tariff. Its cost must agree with the reported tokens.
+  An invalid observation leaves the outcome under review without setting the
+  charge or blocking a valid receipt or human resolution.
+  For a positive model charge, `budget.settled`
   carries the token counts and price table ID from the matching receipt. Replay
   checks the price table against the reservation and the rounded amount against
   `settledCents`. Earlier records and manual settlements without counts keep their

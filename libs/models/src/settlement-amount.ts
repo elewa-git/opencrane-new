@@ -1,8 +1,17 @@
 import type { StoredEvent } from '@opencrane/event-store';
-import { effectObservedDataSchema, effectResolvedDataSchema } from '@opencrane/events';
+import { effectObservedDataSchema, effectResolvedDataSchema, type EffectObservedData } from '@opencrane/events';
 import { costCents, models, receiptUnits, type BudgetState, type ModelUsage, type ReportedUsage } from './state.ts';
 
-/** Count a call once at the largest reported cost and flag conflicting receipts for review. */
+/** Check both new and saved receipts against the original call before using their price. */
+export function matchesObservation(reservation: BudgetState['reservations'][number], receipt: EffectObservedData) {
+  if (receipt.permitId !== reservation.id || receipt.computerId !== reservation.call.computerId ||
+      receipt.tool !== reservation.call.model) return false;
+  if (receipt.usage && receipt.usage.priceTableId !== reservation.call.priceTableId) return false;
+  const expected = observedPayload(reservation, receipt.usage, receipt.outcome);
+  return expected?.costCents === receipt.costCents;
+}
+
+/** Count a call once at the largest verified cost and flag conflicting receipts for review. */
 export function reconcileCharge(r: BudgetState['reservations'][number], rows: StoredEvent[],
   cents: number, usage?: ReportedUsage) {
   const original = receiptUnits(r.call, cents, usage);
@@ -23,7 +32,8 @@ export function reconcileCharge(r: BudgetState['reservations'][number], rows: St
   for (const { event } of rows) {
     if (event.type === 'effect.observed') {
       const receipt = effectObservedDataSchema.parse(event.data);
-      include(receipt.costCents, receipt.usage);
+      if (matchesObservation(r, receipt)) include(receipt.costCents, receipt.usage);
+      else conflict = true;
     } else if (event.type === 'effect.resolved') {
       include(effectResolvedDataSchema.parse(event.data).settledCents);
     }

@@ -1,4 +1,4 @@
-import { observedPayload, reconcileCharge } from './settlement-amount.ts';
+import { matchesObservation, observedPayload, reconcileCharge } from './settlement-amount.ts';
 import { sha256Hex } from '@opencrane/events/digest';
 import { BudgetWriter, withinBudgetDeadline, withinAdmissionDeadline, accessDeadline, knownAccessDeadline,
   type DispatchQueueDeadline } from './budget-writer.ts';
@@ -11,7 +11,7 @@ import { budgetCallDispatchAdmittedDataSchema,
   effectResolvedDataSchema, effectUncertainDataSchema,
   effectObservedDataSchema, providerDispatchedSchema,
   type EventEnvelope } from '@opencrane/events';
-import { costCents, data, emptyBudget, models, budgetStopId,
+import { data, emptyBudget, models, budgetStopId,
   exceededReasons, checkedManagedReservation, settledUnits, type ReportedUsage,
   type BudgetState, type ModelCall, type ModelUsage } from './state.ts';
 
@@ -295,10 +295,7 @@ export class BudgetActor {
       if (event.type !== 'effect.observed') throw new Error('Wrong effect');
       const d = effectObservedDataSchema.parse(event.data);
       const r = this.state.reservations.find(r => r.id === d.permitId);
-      const validCost = d.usage ? r && d.usage.priceTableId === r.call.priceTableId &&
-        models.some(row => row.id === d.tool && row.priceTableId === r.call.priceTableId) &&
-        d.costCents === costCents(d.tool, d.usage.inputTokens, d.usage.outputTokens, d.usage.cachedInputTokens, d.usage.cacheWriteTokens, r.call.priceTableId) : d.outcome === 'error' && d.costCents === 0;
-      if (!r || !validCost || d.computerId !== r.call.computerId || d.tool !== r.call.model || !(await this.permitted(d.permitId, r.call.requestId))) {
+      if (!r || !matchesObservation(r, d) || !(await this.permitted(d.permitId, r.call.requestId))) {
         await this.alert(d.permitId); return;
       }
       await this.settleCharge(r, d.costCents, false, d.usage);

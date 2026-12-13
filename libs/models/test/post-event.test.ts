@@ -153,3 +153,26 @@ it('keeps a turn rejected by an old estimate closed and admits new work', async 
   await expect(actor.beginCall(call('refused'))).rejects.toThrow('spending cap');
   await expect(actor.beginCall(call('fresh'))).resolves.toBeTypeOf('string');
 });
+
+it.each([
+  { usage: { inputTokens: 0, outputTokens: 100_000, priceTableId: 'unrelated' } },
+  { usage: { inputTokens: 0, outputTokens: 20, priceTableId } },
+  { usage: { inputTokens: 0, outputTokens: 0, cachedInputTokens: 1, priceTableId } },
+  { tool: 'gpt-6-astra' },
+  { computerId: 'other' },
+])('keeps a mismatched report for review without inflating a valid charge %o', async patch => {
+  const id = await actor.beginCall(call('disputed'));
+  const invalid = envelope('test', 'effect-' + id, 'effect.observed', {
+    permitId: id, computerId: 'computer', tool: 'gpt-6.1-sol', destination: 'openai',
+    outcome: 'success', costCents: 95, usage: { inputTokens: 0, outputTokens: 100_000, priceTableId },
+    ...patch,
+  }, 'invalid-observation', clock);
+  await nats.seed([invalid]);
+  await actor.settleRecorded(id, invalid.id);
+  expect(actor.state.reservations[0]?.settledCents).toBeUndefined();
+  await settle(id, 800);
+  expect(actor.state.reservations[0]).toMatchObject({
+    settledCents: 1, usage: { inputTokens: 0, outputTokens: 800, priceTableId }, outcomeUnknown: true,
+  });
+  expect(totals(actor.state, now()).monthCents).toBe(1);
+});
