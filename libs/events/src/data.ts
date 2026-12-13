@@ -536,9 +536,8 @@ export const budgetCeilingSetDataSchema = z.discriminatedUnion('scope', [
   z.object({ scope: z.literal('assistant'), scopeId: id, ...ceilingFields }).strict(),
 ]);
 
-// The reservation names both the paying group and the assistant, because
-// the budget actor checks every ceiling (global, group, optional
-// per-assistant) in the one append that records the charge.
+// A single call identity binds later usage to the original paying group and assistant.
+// Earlier events carried a hold in amountCents. New calls always record zero.
 const reservedModelCallDataSchema = optionalProviderTurnBindingSchema.safeExtend({
   requestId: id.optional(), model: id, priceTableId: id,
   computerId: id, assistantId: id, requesterId: id, conversationId: id,
@@ -559,8 +558,11 @@ export const budgetCallDispatchAdmittedDataSchema = z.object({
 }).strict();
 
 export const budgetSettledDataSchema = z
-  .object({ reservationId: id, permitId: id, settledCents: centsSchema, outcome: z.enum(['not_dispatched', 'unknown']).optional() })
+  .object({ reservationId: id, permitId: id, settledCents: centsSchema,
+    roundingUnits: z.int().min(0).lt(1_000_000_000).optional(),
+    outcome: z.enum(['not_dispatched', 'unknown']).optional() })
   .strict()
+  .refine(data => data.settledCents > 0 || !data.roundingUnits, 'Rounding cannot exceed the charge')
   .refine(data => data.outcome !== 'not_dispatched' || data.settledCents === 0, 'Undispatched calls have no cost');
 
 export const budgetPeriodStartedDataSchema = z
@@ -569,7 +571,7 @@ export const budgetPeriodStartedDataSchema = z
 
 const stopFields = {
   kind: z.enum(['daily', 'monthly']),
-  reason: z.enum(['bound_refused', 'zero_ceiling', 'ceiling_lowered', 'legacy_exhaustion']),
+  reason: z.enum(['limit_reached', 'bound_refused', 'zero_ceiling', 'ceiling_lowered', 'legacy_exhaustion']),
   periodStart: z.iso.datetime({ offset: true }), resetAt: z.iso.datetime({ offset: true }),
   ceilingCents: centsSchema, settledCents: centsSchema, reservedCents: centsSchema,
   attemptedBoundCents: centsSchema, configurationId: id,

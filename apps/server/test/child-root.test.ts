@@ -229,24 +229,19 @@ async function closedConversation(parent: boolean) {
 }
 it.each([true, false])('refuses a closed conversation, parent=%s', closedConversation);
 
-async function refusesCapacity(kind: string) {
-  // The full-context first call costs 502 cents at the saved server tariff.
-  const saved = await prepare(kind === 'first call' ? 501 : 1000);
-  if (kind === 'capacity') {
-    await actor.configure({ scope: 'global', dailyCeilingCents: 999,
-      ceilingCents: 999, setBy: 'alice' });
-  }
-  const before = await context.nats.store.head();
+async function acceptsAllowance(allowance: number) {
+  const saved = await prepare(allowance);
+  await actor.configure({ scope: 'global', dailyCeilingCents: 1,
+    ceilingCents: 1, setBy: 'alice' });
   try {
-    await expect(allocateChildRoot(context.options, actor, 'alice', saved.input, 1, selected))
-      .rejects.toMatchObject({ reason: 'allowance_unavailable' });
-    expect(await context.nats.store.head()).toBe(before);
+    const root = await allocateChildRoot(context.options, actor, 'alice', saved.input, 1, selected);
+    expect(root.allowanceCents).toBe(allowance);
   } finally {
     await actor.configure({ scope: 'global', dailyCeilingCents: 10_000,
       ceilingCents: 10_000, setBy: 'alice' });
   }
 }
-it.each(['first call', 'capacity'])('saves no root when %s cannot fit', refusesCapacity);
+it.each([1, 1000])('keeps a %s cent allowance under a one-cent ceiling', acceptsAllowance);
 
 async function stoppedRoot() {
   const saved = await prepare(777);

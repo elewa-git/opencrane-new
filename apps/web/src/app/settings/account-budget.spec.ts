@@ -86,7 +86,7 @@ async function showsLiveBudget(): Promise<void> {
   expect(root.textContent).toContain('gpt-6-luna');
   expect(root.textContent).toContain('€0.03');
   expect(root.textContent).toContain('1 January 2027');
-  expect(root.textContent).toContain('Approximate');
+  expect(root.textContent).toContain('Only reported charges count');
   const updatedSummary = { ...summary, usedCents: 50, leftCents: 1950 };
   receive(updatedSummary);
   fixture.detectChanges();

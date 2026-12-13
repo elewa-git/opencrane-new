@@ -79,6 +79,9 @@ function toolEligible(policy: ReturnType<typeof toolPolicyFromRows>,
   return tool?.reviewed && tool.mode !== 'block' && required && hasScopes(granted, required);
 }
 
+/**
+ * Validate the saved OAuth settings and hide configuration values when loading or parsing fails.
+ */
 async function configurationFor(load: OAuthConfigurationLoader, serverId: string) {
   try {
     return oauthConfigurationSchema.parse(await load(serverId));

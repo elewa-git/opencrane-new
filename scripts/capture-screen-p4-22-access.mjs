@@ -25,6 +25,10 @@ const access = { modelId, expectedSequence: 4, loadedAt: time, canManage: true,
 function json(body, status = 200) {
   return { status, contentType: 'application/json', body: JSON.stringify(body) };
 }
+/**
+ * Record access requests and delay selected reads so the capture can inspect work still in
+ * progress.
+ */
 async function serve(route, state) {
   const request = route.request();
   const url = new URL(request.url());
@@ -52,7 +56,7 @@ async function serve(route, state) {
       access: { grantsAvailable: true, reason: 'model_access_routes' } });
   } else if (path === '/api/org/models') {
     response = json({ models: [{ id: modelId, retired: false }],
-      taskRouting: { chat_turn: { model: modelId, reason: 'Chat' } } });
+      priceTableId: 'price-one', taskRouting: { chat_turn: { model: modelId, reason: 'Chat' } } });
   } else if (path === '/api/assistants') {
     response = json({ rows: [] });
   } else if (path.endsWith('/bindings')) {

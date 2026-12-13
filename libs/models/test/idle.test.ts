@@ -20,7 +20,7 @@ async function budgetFixture() {
       requesterId: 'alice', conversationId: 'conversation', turnId: 'turn', threadId: 'thread',
       payingGroupId: 'group', contextDigest: '0'.repeat(64),
     };
-    return actor.reserve(call, 1000);
+    return actor.beginCall(call);
   }
   async function confirmAccess() {}
   async function reserveAdmitted() {
@@ -96,7 +96,7 @@ async function recordsTimeoutOnce() {
     expect(reads).not.toHaveBeenCalled();
     const rows = await history(fixture.nats.store, `effect-${id}`, 'test');
     expect(rows).toMatchObject([{ event: { type: 'effect.uncertain' } }]);
-    expect(restarted.state.reservations[0]).toMatchObject({ amountCents: 1000, expired: true });
+    expect(restarted.state.reservations[0]).toMatchObject({ amountCents: 0, expired: true });
     expect(restarted.state.reservations[0]?.settledCents).toBeUndefined();
     await restarted.effect(id, { inputTokens: 100, outputTokens: 10 });
     const lateRows = await history(fixture.nats.store, `effect-${id}`, 'test');
@@ -180,7 +180,7 @@ async function retriesFailedTimeoutAppend() {
     await fixture.actor.expire();
     const rows = await history(fixture.nats.store, `effect-${id}`, 'test');
     expect(rows).toMatchObject([{ event: { type: 'effect.uncertain' } }]);
-    expect(fixture.actor.state.reservations[0]).toMatchObject({ amountCents: 1000, expired: true });
+    expect(fixture.actor.state.reservations[0]).toMatchObject({ amountCents: 0, expired: true });
     expect(fixture.actor.state.reservations[0]?.settledCents).toBeUndefined();
   } finally {
     await fixture.close();

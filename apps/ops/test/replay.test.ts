@@ -49,7 +49,7 @@ it('upgrades pending and settled legacy budget projections to actor totals and k
         await vi.waitFor(async () => { expect(child.exitCode).toBeNull(); expect(await runner.checkpoint(budgets)).toBe(await nats.store.head()); }, { timeout: 20_000, interval: 100 });
         // A checkpoint alone is insufficient: the upgraded projection must retain attribution.
         const projected = await readBudget(db, 'test');
-        expect(totals(projected, now, scope)).toMatchObject({ todayCents: 9, monthCents: 9, reservedCents: 25 });
+        expect(totals(projected, now, scope)).toMatchObject({ todayCents: 9, monthCents: 9, reservedCents: 0 });
         expect(totals(projected, now, scope)).toEqual(totals(actor.state, now, scope));
         expect(totals(projected, now)).toEqual(totals(actor.state, now));
         expect(await generation()).toBe(1);

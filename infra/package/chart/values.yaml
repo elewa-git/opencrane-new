@@ -45,3 +45,4 @@ pilotRestore:
   backupId: ""
 models:
   mode: stub
+  chatGptLinkSecret: ""

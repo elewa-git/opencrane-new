@@ -328,18 +328,18 @@ async function retainsUncertainHold() {
   const call = { requesterId: 'alice', conversationId, turnId,
     assistantId: 'sales-assistant', payingGroupId: 'sales', ...selection,
     model: 'gpt-6.1-sol', priceTableId, contextDigest: '0'.repeat(64) };
-  const hold = await actor.reserve(call, 100, undefined, undefined, root.rootId);
+  const hold = await actor.beginCall(call, undefined, undefined, root.rootId);
   await actor.uncertain(hold, 'settle_timeout');
   const before = await nats.store.head();
   expect(await inspect()).toMatchObject({ status: 'unknown', rootId: root.rootId });
   const checked = await readRoutineActivation(nats.store, worker(), input, selection,
     'sender-attempt');
-  await expect(checked.fresh()).rejects.toThrow('Routine activation refused');
+  await checked.fresh();
   expect(rootTotals(actor.state, root.rootId)).toEqual({
-    settledCents: 0, heldCents: 100, availableCents: 900 });
+    settledCents: 0, heldCents: 0, availableCents: 1000 });
   expect(await nats.store.head()).toBe(before);
 }
-it('inspection preserves the integer-cent allowance and uncertain hold', retainsUncertainHold);
+it('inspection preserves an uncertain call without consuming the allowance', retainsUncertainHold);
 
 async function historyBeforeAccess() {
   await admit();
@@ -1220,7 +1220,7 @@ async function savedCompanySuccess(responseBeforeDecision = false,
     requesterId: root.requesterId, assistantId: root.assistantId,
     conversationId, turnId, threadId: root.threadId,
     payingGroupId: root.payingGroupId, contextDigest: '1'.repeat(64) };
-  const reservationId = await actor.reserve(modelCall, 500, undefined, undefined,
+  const reservationId = await actor.beginCall(modelCall, undefined, undefined,
     root.rootId);
   const settlement = envelope('test', `effect-${reservationId}`, 'effect.resolved', {
     reservationId, permitId: reservationId, settledCents: 260, outcome: 'settled',
@@ -1912,7 +1912,7 @@ async function restartedStopReaction(failure: 'budget.root_stopped' | 'routine.r
   const call = { requesterId: 'alice', conversationId, turnId,
     assistantId: 'sales-assistant', payingGroupId: 'sales', ...selection,
     model: 'gpt-6.1-sol', priceTableId, contextDigest: '0'.repeat(64) };
-  const hold = await actor.reserve(call, 100, undefined, undefined, root.rootId);
+  const hold = await actor.beginCall(call, undefined, undefined, root.rootId);
   await actor.uncertain(hold, 'settle_timeout');
   const source = await saveProhibition('Stop');
   const reference = { routineId: 'orders', eventId: source.eventId, position: source.position };
@@ -1934,7 +1934,7 @@ async function restartedStopReaction(failure: 'budget.root_stopped' | 'routine.r
   await reaction.poll();
   await pollRoutine();
   await vi.waitFor(interruptedOnce);
-  expect(rootTotals(actor.state, root.rootId).heldCents).toBe(100);
+  expect(rootTotals(actor.state, root.rootId).heldCents).toBe(0);
   preparedComputer.finish(selection.threadId);
   function closed() {
     expect(preparedComputer.closedSessions).toBe(1);
@@ -1961,7 +1961,7 @@ async function restartedStopReaction(failure: 'budget.root_stopped' | 'routine.r
   }
   expect(rows.filter(isFinish)).toHaveLength(1);
   expect(actor.state.roots[0]!.stop).toMatchObject({ sourceEventId: source.eventId });
-  expect(rootTotals(actor.state, root.rootId).heldCents).toBe(100);
+  expect(rootTotals(actor.state, root.rootId).heldCents).toBe(0);
   const budget = await history(nats.store, 'budget-test', 'test');
   function isStop(row: typeof budget[number]) {
     return row.event.type === 'budget.root_stopped';
@@ -1977,7 +1977,7 @@ async function restartedStopReaction(failure: 'budget.root_stopped' | 'routine.r
   await recovered.poll();
   expect(rootTotals(actor.state, root.rootId).settledCents).toBe(1234);
   expect(actor.state.roots[0]!.stop).toMatchObject({ sourceEventId: source.eventId });
-  await expect(actor.reserve(call, 1, undefined, undefined, root.rootId))
+  await expect(actor.beginCall(call, undefined, undefined, root.rootId))
     .rejects.toMatchObject({ reason: 'routine_stop' });
   interruptedOnce();
 }

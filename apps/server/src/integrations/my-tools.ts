@@ -17,10 +17,12 @@ const emptyQuery = z.strictObject({});
 type Catalogue = IntegrationOptions['catalogue'];
 type Availability = Omit<MyTool, 'serverId' | 'name'>;
 
+/** Expose the member’s app list separately from organisation catalogue administration. */
 export function registerMyTools(app: FastifyInstance, config: AuthConfig,
   options?: GroupOptions, catalogue?: Catalogue) {
   app.get('/api/my/tools', handler);
 
+  /** Refuse sessions outside this organisation before returning private connection status. */
   async function handler(request: FastifyRequest, reply: FastifyReply) {
     reply.header('cache-control', 'no-store');
     const session = sessionFor(request, config, new Date());
@@ -56,6 +58,7 @@ export function registerMyTools(app: FastifyInstance, config: AuthConfig,
   }
 }
 
+/** Keep the member’s own disconnect action available after tool access is withdrawn. */
 async function readMyTools(options: GroupOptions, catalogue: Catalogue, memberId: string,
   config: AuthConfig) {
   const registered = catalogue.rows(options.silo);
@@ -82,6 +85,7 @@ function displayName({ name, serverId }: IntegrationRow) {
 
 const unavailable = { status: 'unavailable', canManageConnection: false } as const;
 
+/** Hide account details when policy or member access prevents use of this tool. */
 async function toolAvailability(options: GroupOptions, catalogue: Catalogue, memberId: string,
   server: IntegrationRow, config: AuthConfig): Promise<Availability> {
   if (server.status.kind !== 'ready' || server.toolsAllowed === 0) {
@@ -114,6 +118,7 @@ async function toolAvailability(options: GroupOptions, catalogue: Catalogue, mem
   }
 }
 
+/** Distinguish missing organisation setup from an account the member can reconnect. */
 async function personalAvailability(options: GroupOptions, memberId: string,
   serverId: string, connectionId: string, config: AuthConfig): Promise<Availability> {
   const { store, binding } = options;

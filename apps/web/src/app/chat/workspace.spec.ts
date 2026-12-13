@@ -682,8 +682,8 @@ it('renders streamed replies and shows a stopped partial when the server ends th
   expect(budgetNotice?.textContent).toContain('Spending limit reached');
   expect(politeStatusText(root)).toContain('Spending limit reached');
   expect(budgetNotice?.querySelector('[role="alert"]')).toBeNull();
-  expect(budgetNotice?.textContent).toContain('An Owner or Admin can review the limit');
-  expect(budgetNotice?.textContent).toContain('next monthly budget period (UTC)');
+  expect(budgetNotice?.textContent).toContain('Ask an admin to review the limit for this run.');
+  expect(budgetNotice?.textContent).not.toContain('monthly budget period');
   const firstNotice = fixture.componentInstance['chat'].announcement();
   message('agent.turn_stop_requested', 6, { turnId: 'message', reason: 'budget' },
     '2026-10-02T10:01:00Z');

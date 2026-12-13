@@ -3,7 +3,7 @@ import { grantStream } from '@opencrane/authz';
 import { failingPublishStore } from '@opencrane/event-store/testing';
 import { budgetRootAllowanceSetDataSchema, childRequestedDataSchema,
   childStartFailedEventSchema } from '@opencrane/events';
-import { BudgetActor, history, reservationCents } from '@opencrane/models';
+import { BudgetActor, history } from '@opencrane/models';
 import { allocateChildRoot } from '../src/chat/child-root.ts';
 import { activateRequestedChild } from '../src/chat/child-activation.ts';
 import { addChildFirstInput, createRequestedChild, requestChild, retryChildRequest }
@@ -81,24 +81,19 @@ async function missingChoice() {
 }
 it('refuses missing enabled choices without allocating', missingChoice);
 
-async function savedPricing(model: string) {
+async function savedModel(model: string) {
   await choose(cheap, 'active', 'silo_default');
   await choose(model);
-  const bound = reservationCents(model, 2000);
-  const tooSmall = await prepare(bound - 1);
   const alternative = { ...selected, model: cheap };
-  await rejects(tooSmall.input, alternative);
-  const saved = await prepare(bound);
-  const allocate = vi.spyOn(actor, 'setRootAllowance');
+  const saved = await prepare(1);
   const before = await context.nats.store.head();
   const root = await allocateChildRoot(context.options, actor, 'alice', saved.input, 1, alternative);
-  expect(allocate.mock.calls[0]?.[1]).toBe(bound);
-  expect(root.allowanceCents).toBe(bound);
+  expect(root.allowanceCents).toBe(1);
   expect(await context.nats.store.head()).toBe(before + 1);
   expect(actor.state.reservations).toEqual([]);
   expect(actor.state.dispatches).toEqual([]);
 }
-it.each([expensive, cheap])('prices the first call from saved %s despite a supplied model', savedPricing);
+it.each([expensive, cheap])('keeps the child allowance when the saved model is %s', savedModel);
 
 async function invalidPreparation(kind: string) {
   await choose();

@@ -161,7 +161,7 @@ async function admit() {
   const binding = { requesterId: 'alice', assistantId: 'sales-assistant', payingGroupId: 'sales',
     conversationId: 'chat', turnId: 'turn', threadId: 'thread', computerId: 'computer',
     generation: 1, allowanceCents: 1000 };
-  await actor.setRootAllowance(binding, 1);
+  await actor.setRootAllowance(binding);
   const allocation = await nats.store.readEvent(await nats.store.head('budget-test'));
   const data = { ...example('routine.run_activation_admitted'),
     admission: { eventId: allocation.event.id, position: allocation.sequence } };

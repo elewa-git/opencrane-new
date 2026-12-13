@@ -1343,6 +1343,91 @@ function removeScannerRefreshSettings(resources, scannerSecret) {
   delete volume.projected;
 }
 
+function isolatesChatGptLinks() {
+  const values = chartValues();
+  values.exposure.public = { enabled: true, host: 'pilot.example.test', tlsSecret: 'pilot-tls' };
+  const chatGptLinkSecret = 'approved-personal-plan';
+  values.models = { mode: 'provider', chatGptLinkSecret };
+  const rendered = renderChart(values);
+  assert.equal(rendered.status, 0, rendered.stderr);
+  const resources = chartResources(rendered.stdout);
+  const pod = resources.get('Deployment/server').spec.template.spec;
+  const privateRoot = '/var/lib/opencrane/chatgpt-secrets';
+  assertKeySetup(pod, 'private-chatgpt-keys', [privateRoot]);
+  assert.deepEqual(resources.get('PersistentVolumeClaim/chatgpt-secrets').spec, {
+    accessModes: ['ReadWriteOnce'], resources: { requests: { storage: '1Gi' } },
+  });
+  assert.deepEqual(keyReaders(resources, 'chatgpt-secrets'), [
+    'Deployment/server:models', 'Deployment/server:private-chatgpt-keys',
+  ]);
+  function isModels(container) { return container.name === 'models'; }
+  function isConfig(item) { return item.name === 'chatgpt-link'; }
+  function isKeys(item) { return item.name === 'chatgpt-secrets'; }
+  function isPath(item) { return item.name === 'CHATGPT_LINK_CONFIG_FILE'; }
+  const models = pod.containers.find(isModels);
+  assert.equal(pod.securityContext.fsGroup, 1000);
+  assert.deepEqual(models.securityContext, { runAsNonRoot: true, runAsUser: 1000,
+    runAsGroup: 1000, allowPrivilegeEscalation: false });
+  assert.deepEqual(pod.volumes.find(isConfig)?.secret, { secretName: chatGptLinkSecret,
+    defaultMode: 288, items: [{ key: 'config.json', path: 'config.json' }] });
+  assert.deepEqual(models.volumeMounts.find(isConfig), {
+    name: 'chatgpt-link', mountPath: '/run/chatgpt-link', readOnly: true,
+  });
+  assert.deepEqual(models.volumeMounts.find(isKeys), {
+    name: 'chatgpt-secrets', mountPath: privateRoot, readOnly: false,
+  });
+  assert.equal(models.env.find(isPath)?.value, '/run/chatgpt-link/config.json');
+  assert.equal(rendered.stdout.match(/approved-personal-plan/gu)?.length, 1);
+  assert.equal(rendered.stdout.match(/CHATGPT_LINK_CONFIG_FILE/gu)?.length, 1);
+  assert.equal(rendered.stdout.match(/name: chatgpt-link\b/gu)?.length, 2);
+}
+
+test('ChatGPT links use a dedicated read-only config and models-only durable grants',
+  isolatesChatGptLinks);
+
+function guardsChatGptLinks() {
+  const settings = { mode: 'provider', chatGptLinkSecret: 'approved-client' };
+  const values = chartValues();
+  for (const mode of ['stub', 'provider']) {
+    values.models = { mode };
+    const rendered = renderChart(values);
+    assert.equal(rendered.status, 0, rendered.stderr);
+    assert.doesNotMatch(rendered.stdout, /chatgpt/iu);
+    // Existing installations can reuse values saved before personal sign-in was available.
+    const previous = { ...values, models: { mode, chatGptLinkSecret: null } };
+    const upgraded = renderChart(previous, undefined, ['--is-upgrade']);
+    assert.equal(upgraded.status, 0, upgraded.stderr);
+    assert.doesNotMatch(upgraded.stdout, /chatgpt/iu);
+  }
+  const local = { ...values, models: settings };
+  const exposure = { ...values.exposure,
+    public: { enabled: true, host: 'pilot.example.test', tlsSecret: 'pilot-tls' } };
+  values.exposure = exposure;
+  const restore = { enabled: true, backupId: 'backup' };
+  const invalid = [
+    local,
+    { ...values, models: { ...settings, mode: 'stub' } },
+    { ...values, models: { ...settings, qualification: true } },
+    { ...values, models: { ...settings, fleetTask: true } },
+    { ...values, models: settings, pilotRestore: restore },
+    { ...values, runtimeSettings: { CHATGPT_LINK_CONFIG_FILE: '/run/shared' } },
+  ];
+  for (const chatGptLinkSecret of [false, '../config.json', 'pilot-backup-key', 'package-sign-in',
+    'model-qualification', values.secrets.runtime, values.secrets.runtimeFiles, 'route-peer-1',
+    'cnpg-superuser', 'backup-identity']) {
+    invalid.push({ ...backupValues(), exposure, natsCluster: clusterValues().natsCluster,
+      models: { mode: 'provider', chatGptLinkSecret } });
+  }
+  for (const input of invalid) {
+    const result = renderChart(input);
+    assert.notEqual(result.status, 0);
+    assert.match(result.stderr, /ChatGPT/u);
+  }
+}
+
+test('ChatGPT links are opt-in and reject shared Secrets, restore and test modes',
+  guardsChatGptLinks);
+
 function protectsProviderRemounts() {
   const values = chartValues();
   values.models = { mode: 'provider' };

@@ -16,6 +16,7 @@ import { z } from 'zod';
 
 type InstallSource = 'remote' | 'hosted' | 'catalogue';
 
+/** Start with a remote address unless the link explicitly requests the catalogue. */
 function initialSource(): InstallSource {
   const query = new URLSearchParams(globalThis.location.search);
   return query.get('source') === 'catalogue' ? 'catalogue' : 'remote';
@@ -74,6 +75,7 @@ export class McpInstall implements OnInit {
     return 'Add an integration';
   });
 
+  /** Recover an existing registration by checking its status before offering another submission. */
   ngOnInit(): void {
     if (this.serverId) {
       this.phase.set('unknown');
@@ -95,6 +97,7 @@ export class McpInstall implements OnInit {
     this.message.set('Enter the server address to discover its tools.');
   }
 
+  /** Copy the suggested address into the draft so an admin can inspect it before registration. */
   protected useAddress(address: string): void {
     if (this.phase() !== 'draft') return;
     this.locator.set(address);
@@ -103,6 +106,10 @@ export class McpInstall implements OnInit {
     globalThis.setTimeout(this.focusAddress, 0);
   }
 
+  /**
+   * Allow a new source after a refusal while keeping an active discovery tied to its original
+   * source.
+   */
   protected chooseSource(source: InstallSource): void {
     if (this.phase() === 'refused') {
       this.phase.set('draft');
@@ -205,6 +212,7 @@ export class McpInstall implements OnInit {
     globalThis.setTimeout(this.focusAddress, 0);
   }
 
+  /** Forget the recovery address only after its own discovery has finished. */
   private applyDiscoveryStatus(status: DiscoveryStatus): void {
     if (!this.serverId && status.state !== 'checking'
       && sessionStorage.getItem('mcp-registration') === this.locator()) {
@@ -217,6 +225,7 @@ export class McpInstall implements OnInit {
     this.message.set(this.discoveryMessage(status.state, status.reason));
   }
 
+  /** Explain what prevented discovery and which action the admin can take safely. */
   private discoveryMessage(state: DiscoveryStatus['state'], reason?: string): string {
     if (state === 'checking') {
       return 'Validating the server and discovering tools…';
@@ -269,12 +278,17 @@ export class McpInstall implements OnInit {
     return `/api/org/integrations/discovery?locator=${encodeURIComponent(this.locator())}`;
   }
 
+  /** Treat lost sign-in and lost admin rights as reasons to discard private discovery details. */
   private clearOnAccessLoss(response: Response): boolean {
     if (response.status !== 401 && response.status !== 403) return false;
     this.accessLost();
     return true;
   }
 
+  /**
+   * Clear the address and tool list from the page and remove the saved registration from this
+   * tab.
+   */
   protected accessLost(): void {
     this.inventory.set(undefined);
     this.changeRef.set('');

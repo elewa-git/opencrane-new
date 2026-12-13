@@ -72,7 +72,7 @@ export async function browserBudgetJourney(owner: Page, members: Page[], origin:
     }
   }
   if (run === 'fresh') {
-    // Leave room for a restart: Stop keeps reservations without confirmed usage.
+    // Restore the limits used by the repeated startup check.
     await saveBudgetCeiling(owner, origin, groupLimit);
     await saveBudgetCeiling(owner, origin, assistantLimit);
     const globalLimit: JourneyBudgetCeiling = { scope: 'global', dailyCents: 5000, cents: 20000 };
@@ -193,19 +193,30 @@ function findScopedBudget(budget: BudgetSummary,
   return budget.ceilings.find(matchesScope);
 }
 
+/**
+ * Convert whole cents to the exact euro text the spending form expects, including leading zeros.
+ */
+export function budgetFieldAmount(cents: number): string {
+  const digits = String(cents).padStart(3, '0');
+  return digits.slice(0, -2) + '.' + digits.slice(-2);
+}
+
+/**
+ * Save the limit through the browser and check that the spending view has caught up with the
+ * saved change.
+ */
 export async function saveBudgetCeiling(owner: Page, origin: string, limit: JourneyBudgetCeiling,
   beforeNavigate?: BeforePageNavigation) {
   const budgetScope = await loadBudgetEditor(owner, origin, undefined, beforeNavigate);
   await budgetScope.selectOption(limit.scope);
   if (limit.scope === 'global') {
-    const daily = owner.getByLabel('Daily safety cap (euro cents)', { exact: true });
-    await daily.fill(String(limit.dailyCents));
+    const daily = owner.getByRole('textbox', { name: 'Daily limit (EUR)', exact: true });
+    await daily.fill(budgetFieldAmount(limit.dailyCents));
   } else {
-    const label = limit.scope === 'assistant' ? 'Assistant id' : 'Paying group id';
-    await owner.getByLabel(label, { exact: true }).fill(limit.scopeId);
+    await owner.locator('#budget-id').selectOption(limit.scopeId);
   }
-  const monthly = owner.getByLabel('Monthly ceiling (euro cents)', { exact: true });
-  await monthly.fill(String(limit.cents));
+  const monthly = owner.getByRole('textbox', { name: 'Monthly limit (EUR)', exact: true });
+  await monthly.fill(budgetFieldAmount(limit.cents));
   function isSave(response: Response) {
     return response.url() === `${origin}/api/org/models` && response.request().method() === 'POST';
   }
@@ -235,8 +246,9 @@ async function visibleState(locator: Locator): Promise<boolean | null> {
   }
 }
 
+/** Distinguish a missing editor from a service outage or a change in the user’s access. */
 async function readEditorState(owner: Page) {
-  const budgetScope = owner.getByLabel('Budget scope', { exact: true });
+  const budgetScope = owner.getByRole('combobox', { name: 'Apply limits to', exact: true });
   const unavailable = owner.getByText('Budget service unavailable', { exact: true });
   const accessChanged = owner.getByText('Spending needs the Owner or Admin role.', { exact: true });
   const loaded = owner.getByText('Spending loaded', { exact: true });
@@ -248,6 +260,9 @@ async function readEditorState(owner: Page) {
     accessChanged: accessChangedVisible, spendingLoaded };
 }
 
+/**
+ * Open the spending form and keep private evidence from that page if the editor fails to appear.
+ */
 export async function loadBudgetEditor(owner: Page, origin: string,
   captureDirectory = directory, beforeNavigate?: BeforePageNavigation): Promise<Locator> {
   await beforeNavigate?.(owner);
@@ -266,7 +281,8 @@ export async function loadBudgetEditor(owner: Page, origin: string,
   owner.on('response', recordResponse);
   try {
     await owner.goto(`${origin}/org/spending`);
-    const budgetScope = owner.getByLabel('Budget scope', { exact: true });
+    await owner.getByRole('button', { name: 'Edit limits', exact: true }).click();
+    const budgetScope = owner.getByRole('combobox', { name: 'Apply limits to', exact: true });
     await budgetScope.waitFor({ state: 'visible' });
     return budgetScope;
   } catch {

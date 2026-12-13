@@ -176,6 +176,7 @@ export class Workspace implements OnInit {
     this.chat.chooseMemoryFree();
     this.focusComposer();
   }
+  /** Offer a starter only in an empty new session and leave sending to the member. */
   protected useStarter(prompt: string): void {
     if (this.draft() || this.reason() || this.chat.selected() || this.chat.busy() || this.chat.queued()) return;
     this.draft.set(prompt);
@@ -185,6 +186,7 @@ export class Workspace implements OnInit {
   protected readonly turnOutcome = turnOutcome;
   protected readonly turnStatusIcon = turnStatusIcon;
   protected readonly stoppedTurnIds = computed(() => budgetStoppedTurnIds(this.chat.turns()));
+  /** Give the memory notice the server’s reasons for blocking access. */
   protected memoryAdmissionDetail(): string {
     return this.chat.memoryAdmission().failing.join(' ');
   }
@@ -195,6 +197,7 @@ export class Workspace implements OnInit {
     return `Message #${sessionTitle}`;
   }
   protected readonly isTeamConversation = isTeamConversation;
+  /** Return focus to the composer after setup succeeds unless the member has moved elsewhere. */
   protected async checkSetup(): Promise<void> {
     const session = this.chat.selected();
     await this.chat.assignment.recheck();
@@ -229,6 +232,7 @@ export class Workspace implements OnInit {
     this.rail.set(false);
     this.searchDialog()?.nativeElement.close();
   }
+  /** Open an overlay on small screens without changing the desktop panel preference. */
   protected togglePanel(): void {
     if (this.chat.requestedUnavailable() || this.chat.requestedLookupFailed()) return;
     if (!this.desktop()) {
@@ -411,6 +415,10 @@ export class Workspace implements OnInit {
     if (this.desktop()) this.panelOverlay.set(false);
     if (globalThis.innerWidth > 700) this.rail.set(false);
   }
+  /**
+   * Discard screenshots on a conversation change and clear private search and tool details on
+   * access loss.
+   */
   private resetCaptureWhenSessionChanges(): void {
     const conversationId = this.chat.selected();
     const denied = this.chat.denied();
@@ -532,6 +540,7 @@ export class Workspace implements OnInit {
     const element = this.transcriptElement()?.nativeElement;
     if (element) void this.loadOlder(element);
   }
+  /** Keep the side panel closed while the requested conversation cannot be shown. */
   private isPanelExpanded(): boolean {
     if (this.chat.requestedUnavailable() || this.chat.requestedLookupFailed()) return false;
     if (this.desktop()) return this.panel() ?? (!!this.chat.selected() || this.chat.denied());
@@ -572,6 +581,7 @@ export class Workspace implements OnInit {
   protected isClosedConversation(): boolean {
     return this.closeReview.isClosed(this.chat.selectedConversation(), this.chat.rows());
   }
+  /** Explain the first condition preventing the member from typing in the selected session. */
   private composerReason(): string {
     if (this.isClosedConversation()) return 'This session is closed. Start a new session to continue.';
     if (this.chat.setupIssue() && !this.chat.active()) return 'Personal chat needs attention.';

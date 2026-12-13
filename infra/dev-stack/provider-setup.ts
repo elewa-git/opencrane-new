@@ -2,7 +2,7 @@ import { randomBytes, randomUUID } from 'node:crypto';
 import { readFile, writeFile } from 'node:fs/promises';
 import { setTimeout as delay } from 'node:timers/promises';
 import { encodeSession, loadAuthConfig } from '@opencrane/auth';
-import { modelForTask } from '@opencrane/models';
+import { modelForTask, priceTableId } from '@opencrane/models';
 import { secondary } from './identity.ts';
 import { authEnv, directory, root } from './config.ts';
 import { waitForSeededDefault, type ProviderBindings } from './provider-default.ts';
@@ -19,7 +19,6 @@ const operations: Record<string, string> = {
 type Reply = ProviderBindings & {
   operation?: string;
   revision: number; sequence: number; expectedProviderSequence: number;
-  priceTableId: string; reservedCents: number;
   projection?: { content: string; iam: string }; outcome?: string;
 };
 
@@ -36,6 +35,10 @@ async function accessApplying(response: Response) {
   }
 }
 
+/**
+ * Configure and test the chosen provider through the organisation API. Read saved receipts after
+ * a lost reply to avoid repeating a write.
+ */
 export async function setupProvider(options: SetupOptions) {
   const providerId = options.real ? 'dev-openai' : 'dev-stub';
   const name = options.real ? 'OpenAI demo' : 'Local model stub';
@@ -110,9 +113,8 @@ export async function setupProvider(options: SetupOptions) {
     expectedRevision: saved.revision, action: 'reachability',
   }, true);
   const model = modelForTask('chat_turn');
-  const quote = await request('quote', `${route}/verify?model=${encodeURIComponent(model)}`);
   await save('test', `${route}/verify`, { expectedRevision: saved.revision, action: 'test',
-    model, priceTableId: quote.priceTableId, reservedCents: quote.reservedCents, consent: true }, true);
+    model, priceTableId, consent: true }, true);
   const enabledModels = [...new Set([model, 'gpt-6-luna'])];
   const selected = await save('models', '/api/org/providers', {
     action: 'models', providerId, expectedRevision: saved.revision, models: enabledModels,

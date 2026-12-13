@@ -23,14 +23,14 @@ remain open until their source, focused tests, SQL tests and live qualification 
 - **Shared-work budget:** one paying group is selected when shared work is created or scheduled;
   children inherit that paying group. Spend contributes to the global ceiling, the paying group's
   ceiling and any optional assistant ceiling, with one charge recorded rather than duplicate
-  attribution across those scopes. The exact reservation and usage owners must preserve the root
+  attribution across those scopes. The budget actor must preserve the root
   allowance across retries, children and lost responses.
-- **Budget policy:** limits are configured in EUR per calendar month, resetting at 00:00 UTC on the
-  first day of the month. Reserve before a model or provider call. Hitting a hard limit stops new
-  work, including work remaining under existing reservations, and cancellation cascades through
-  descendants; there is no graceful-finishing exemption. Already-dispatched provider charges
-  cannot be undone, so reservations must use a trustworthy worst-case price. Unknown cost is not
-  treated as zero. Separately, the live OpenAI MVP qualification envelope is €5 total across all
+- **Budget policy (revised 13 December 2026).** Monthly limits reset at 00:00 UTC on
+  the first day of each month. Count the cost of reported usage once, including any
+  overrun. Block new paid calls when recorded spending reaches a limit. Calls already
+  sent may finish. Delayed reports and parallel calls can increase the overrun.
+  Missing usage stays open for review without tying up funds.
+  Separately, the live OpenAI MVP qualification envelope is €5 total across all
   test attempts, retries and models, using cheap models; it is not €5 per run and does not change
   the product's monthly budget semantics. Reserve a conservative bound across the whole envelope
   before paid dispatch; unknown cost is never treated as free.

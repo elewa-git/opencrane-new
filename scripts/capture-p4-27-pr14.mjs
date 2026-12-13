@@ -38,6 +38,7 @@ const rows = [
     eventAt: checkedAt, revision: 1, action: 'view_evidence', href: '/org/providers/example' },
 ];
 
+/** Keep a missing source distinct from an empty organisation, a failed read and lost access. */
 function response(state) {
   if (state.revoked) return { status: 403, body: JSON.stringify({ status: 'refused' }) };
   if (state.failed) return { status: 503, body: JSON.stringify({ status: 'unavailable' }) };
@@ -81,6 +82,10 @@ async function capture(page, name, width) {
   await page.screenshot({ path: resolve(output, `${name}-${width}.png`), fullPage: true });
 }
 
+/**
+ * Capture one overview state at a fixed width, including failures after an initially successful
+ * load.
+ */
 async function show(browser, width, name) {
   const state = { empty: name === 'OVR-02' || name === 'OVR-02-fresh',
     allCurrent: name === 'OVR-02',

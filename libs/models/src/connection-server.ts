@@ -26,6 +26,7 @@ export function connectionServer(rows: StoredEvent[], connectionId: string,
     expiresAt: Date.parse(policy.expiresAt ?? '') };
 }
 
+/** Bind a connection review to the registered remote address without disclosing the address. */
 export function connectionEndpointDigest(registration: StoredEvent | undefined) {
   const endpoint = z.object({ kind: z.literal('remote'), locator: z.string() });
   const remote = endpoint.safeParse(registration?.event.data);

@@ -2,6 +2,30 @@
 
 For people, read [README.md](README.md) first.
 
+## Personal ChatGPT link
+
+`GET /api/me/chatgpt` returns only the current member's connection state and
+verified email if available. `POST` accepts `action` set to `start` with `returnTo`
+set to `account` or `spending`, or `action` set to `disconnect` alone. A write
+needs the session's origin. Both routes require an authenticated session.
+The server resolves the member from the session and checks current membership.
+Disabled installations report `unavailable`. A transport failure is retryable.
+
+The browser follows the returned OpenAI authorisation link. The registered
+`GET /api/me/chatgpt/callback` accepts a code or an error with single-use state.
+The models process checks the original member and session. The server redirects
+with 303 to a fixed local page, without codes or tokens. Restore mode blocks
+the callback and writes. Keep query strings out of proxy and ingress logs.
+See [hosted configuration](../../../../libs/models/README.robot.md#chatgpt-account-linking).
+
+## Verification
+
+`POST /api/org/providers/:providerId/verify` checks reachability or records one
+paid model test. A test needs `consent: true`, a model and the current `priceTableId`
+from `GET /api/org/models`. A stale tariff returns 409. The call is recorded
+before dispatch and priced once usage is known. When recorded charges reach a
+limit, the next attempt records `budget_refused` without contacting the provider.
+
 ## Chat default
 
 `GET /api/org/providers/:providerId/bindings` returns `chatDefault` for the silo.
@@ -52,7 +76,7 @@ provider, its current revision, a supported priced model, a configured payer
 and spending limits, and live grants. Candidate work is limited to 200 checks
 and ten seconds; an incomplete check cannot validate a proposal.
 Origin and current admin rights are checked. Neither route saves an event,
-calls a provider or reserves money. `canRetire` stays false.
+calls a provider or changes spending. `canRetire` stays false.
 
 A routine checkpoint must cover its event position to prove absence. The route
 checks that position again after preparing replacements. Existing

@@ -3,10 +3,9 @@ import { sha256HexOfJson } from '@opencrane/events/digest';
 import { recordIdSchema } from '@opencrane/events';
 import { isDeepStrictEqual } from 'node:util';
 import type { StoredEvent } from '@opencrane/event-store';
-import { budgetCeilingSetDataSchema, budgetExhaustedDataSchema,
-  budgetRootAllowanceSetDataSchema, budgetRootStoppedDataSchema, routineActivationSchema }
-  from '@opencrane/events';
-import { history } from '@opencrane/models';
+import { budgetExhaustedDataSchema, budgetRootAllowanceSetDataSchema,
+  budgetRootStoppedDataSchema, routineActivationSchema } from '@opencrane/events';
+import { history, rootStartBudget } from '@opencrane/models';
 import { verifySaved } from './chat/child-requests.ts';
 import { loadRoutineRootPreparation } from './routine-root.ts';
 
@@ -33,59 +32,38 @@ export async function claimRoutineActivation(...args: Parameters<typeof readRout
   return admit(...args, true);
 }
 
+/** Check the routine’s allowance and worker before recording or reading activation. */
 async function admit(store: Arguments[0], worker: Arguments[1],
   raw: unknown, selection: Arguments[3], senderAttemptId: string, recordAdmission: boolean) {
   recordIdSchema.parse(senderAttemptId);
   // Read growing budget history before preparation starts its access deadline.
   const budgetSubject = `budget-${worker.silo}`;
   const budgetRows = await history(store, budgetSubject, worker.silo, performance.now() + 10_000);
+  const budget = rootStartBudget(budgetRows);
   const checked = await loadRoutineRootPreparation(store, worker, raw, selection, true);
   const { run, binding, deadline, preparation } = checked;
   const rootId = sha256HexOfJson([worker.silo, run.conversationId, run.turnId]);
   let allocation: StoredEvent | undefined;
-  let releaseChanged = false;
-  function affectsRootScope(scope: 'global' | 'paying_group' | 'assistant',
-    scopeId?: string) {
-    if (scope === 'global') return true;
-    if (scope === 'paying_group') {
-      return scopeId === run.definition.payingGroupId;
+  let legacyStop = false;
+  /** Prevent release after a stop or after reported usage reaches the applicable limit. */
+  function requireReleaseBudget() {
+    if (legacyStop) throw new Error('Routine activation refused');
+    try {
+      budget.requireStart(rootId, new Date());
+    } catch {
+      throw new Error('Routine activation refused');
     }
-    return scopeId === run.definition.assistantId;
   }
-  function checkExhaustion(row: StoredEvent) {
-    const exhausted = budgetExhaustedDataSchema.parse(row.event.data);
-    if ('scope' in exhausted) {
-      const scopeId = 'scopeId' in exhausted ? exhausted.scopeId : undefined;
-      if (affectsRootScope(exhausted.scope, scopeId)) return true;
-    }
-    if ('reasons' in exhausted) {
-      for (const reason of exhausted.reasons) {
-        const scopeId = 'scopeId' in reason ? reason.scopeId : undefined;
-        if (affectsRootScope(reason.scope, scopeId)) return true;
-      }
-    }
-    if ('work' in exhausted && exhausted.work?.conversationId === run.conversationId &&
-        exhausted.work.turnId === run.turnId) {
-      return true;
-    }
-    return false;
+  /** Match earlier stop events to this run even when their stream omits the original limit. */
+  function stopsLegacyScope(row: StoredEvent) {
+    if (!allocation || row.event.type !== 'budget.exhausted') return false;
+    const stop = budgetExhaustedDataSchema.parse(row.event.data);
+    if (!('scope' in stop)) return false;
+    if (stop.scope === 'global') return true;
+    if (stop.scope === 'paying_group') return stop.scopeId === run.definition.payingGroupId;
+    return stop.scopeId === run.definition.assistantId;
   }
-  function checkBudgetChange(row: StoredEvent) {
-    if (row.event.type === 'budget.ceiling_set') {
-      const ceiling = budgetCeilingSetDataSchema.parse(row.event.data);
-      const scopeId = 'scopeId' in ceiling ? ceiling.scopeId : undefined;
-      return affectsRootScope(ceiling.scope, scopeId);
-    }
-    // Every reservation and settlement can change the silo's shared ceiling.
-    if (row.event.type === 'budget.reserved' || row.event.type === 'budget.settled') {
-      return true;
-    }
-    if (row.event.type === 'budget.exhausted') return checkExhaustion(row);
-    return false;
-  }
-  function recordBudgetChange(row: StoredEvent) {
-    if (checkBudgetChange(row)) releaseChanged = true;
-  }
+  /** Require one matching allowance from Models and stop on evidence of exhausted funds. */
   function checkBudget(row: StoredEvent) {
     if (row.event.silo !== worker.silo || row.event.subject !== budgetSubject) {
       throw new Error('Routine activation refused');
@@ -94,8 +72,7 @@ async function admit(store: Arguments[0], worker: Arguments[1],
       const stopped = budgetRootStoppedDataSchema.parse(row.event.data);
       if (stopped.rootId === rootId) throw new Error('Routine activation refused');
     }
-    // Keep release changes for send checks. A saved receipt needs no new release.
-    if (allocation) recordBudgetChange(row);
+    if (stopsLegacyScope(row)) legacyStop = true;
     if (row.event.type !== 'budget.root_allowance_set') return;
     const saved = budgetRootAllowanceSetDataSchema.parse(row.event.data);
     if (saved.rootId !== rootId && saved.conversationId !== run.conversationId) return;
@@ -137,9 +114,11 @@ async function admit(store: Arguments[0], worker: Arguments[1],
   for (const row of preparation.routineRows) checkRoutine(row);
   // Never repair a missing admission while inspecting an existing sender attempt.
   if (!recordAdmission && !saved) throw new Error('Routine activation refused');
+  /** Apply spending since the last check without rereading the entire budget history. */
   async function readBudgetChanges() {
     for await (const row of store.readStream(budgetSubject, budgetPosition + 1, deadline)) {
       checkBudget(row);
+      budget.apply(row);
       budgetPosition = row.sequence;
     }
   }
@@ -170,15 +149,16 @@ async function admit(store: Arguments[0], worker: Arguments[1],
   let published = false;
   let confirmed = await confirm();
   while (!saved) {
-    if (releaseChanged) throw new Error('Routine activation refused');
+    requireReleaseBudget();
     const before = confirmed;
+    /** Reject activation if worker access, budget or the prepared receipt changed during checks. */
     async function checkAccess() {
       if (!await worker.checkCurrent(deadline)) {
         throw new Error('Routine activation refused');
       }
       await readChanges();
       const after = await receiptState();
-      if (releaseChanged) throw new Error('Routine activation refused');
+      requireReleaseBudget();
       preparation.checkTime();
       if (!isDeepStrictEqual(before, after)) throw new Error('Routine activation refused');
     }
@@ -196,14 +176,16 @@ async function admit(store: Arguments[0], worker: Arguments[1],
   const receipt = { status: 'confirmed' as const, occurrenceId: run.occurrenceId,
     conversationId: run.conversationId, eventId: saved.event.id, position: saved.sequence,
     startBy: run.startBy, executionAvailable: false as const };
+  /** Recheck authority and remaining funds immediately before releasing the run. */
   async function fresh() {
     await confirm();
-    if (releaseChanged) throw new Error('Routine activation refused');
+    requireReleaseBudget();
   }
+  /** Verify the saved start and spending limits before allowing the sender to proceed. */
   async function confirmStarted(started: StoredEvent | undefined) {
     if (!started) throw new Error('Routine activation refused');
     await confirm(started);
-    if (releaseChanged) throw new Error('Routine activation refused');
+    requireReleaseBudget();
   }
   return { receipt, messageId: run.messageId, turnId: run.turnId, rootId, senderAttemptId,
     published, run, fresh, confirmStarted, deadline, provider: checked.provider };

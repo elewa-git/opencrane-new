@@ -103,3 +103,33 @@
 {{- if and .Values.models.qualification (ne (toString .Values.models.mode) "provider") }}
 {{- fail "Provider qualification requires provider mode" }}
 {{- end }}
+
+{{- if hasKey (.Values.runtimeSettings | default dict) "CHATGPT_LINK_CONFIG_FILE" -}}
+{{- fail "ChatGPT configuration must stay out of shared runtime settings" -}}
+{{- end -}}
+{{- $link := .Values.models.chatGptLinkSecret -}}
+{{- if and (hasKey .Values.models "chatGptLinkSecret") (not (kindIs "string" $link)) -}}
+{{- fail "ChatGPT link requires a Kubernetes Secret name" -}}
+{{- end -}}
+{{- if $link -}}
+{{- if not .Values.exposure.public.enabled -}}
+{{- fail "ChatGPT linking requires HTTPS sign-in settings" -}}
+{{- end -}}
+{{- if or (ne .Values.models.mode "provider") .Values.models.qualification .Values.models.fleetTask
+          .Values.pilotRestore.enabled .Values.postgres.recovery -}}
+{{- fail "ChatGPT link requires normal provider mode outside restore and qualification" -}}
+{{- end -}}
+{{- if or (gt (len $link) 253) (not (regexMatch "^[a-z0-9]([-a-z0-9]*[a-z0-9])?$" $link)) -}}
+{{- fail "ChatGPT link requires a Kubernetes Secret name" -}}
+{{- end -}}
+{{- $reserved := list "package-sign-in" "model-qualification" "pilot-backup-key"
+    .Values.exposure.public.tlsSecret .Values.natsCluster.routeCASecret
+    .Values.postgres.superuserSecret .Values.postgres.applicationSecret -}}
+{{- with .Values.postgres.backup -}}
+{{- $reserved = concat $reserved (list .endpointCA.name .s3Credentials.accessKeyId.name
+    .s3Credentials.secretAccessKey.name .s3Credentials.sessionToken.name) -}}
+{{- end -}}
+{{- if has $link (concat $reserved (values .Values.secrets) .Values.natsCluster.peerCertificateSecrets) -}}
+{{- fail "ChatGPT link requires a dedicated Secret" -}}
+{{- end -}}
+{{- end -}}

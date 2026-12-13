@@ -135,7 +135,7 @@ async function recoversProviderCheck(failure: Failure) {
   await createProvider(current);
   const input = {
     providerId: 'recovery', commandId: 'check-recovery', expectedRevision: 2,
-    action: 'test', model: 'gpt-6-luna', priceTableId, reservedCents: 1, consent: true,
+    action: 'test', model: 'gpt-6-luna', priceTableId, consent: true,
   };
   function unusedSecret(): never {
     throw new Error('No key should be released');
@@ -284,14 +284,12 @@ async function recoversAfterLastAccessCheckFails(failure: (typeof lastAccessFail
     expect(response.status).toBe(503);
     expect(current.received()).toBe(0);
     expect(current.actor.state.dispatches).toHaveLength(0);
-    let reservedCents = 0;
     if (failure === 'time_limit') {
-      reservedCents = 1;
-      expect(current.actor.state.reservations[0]?.amountCents).toBe(1);
+      expect(current.actor.state.reservations[0]?.amountCents).toBe(0);
       expect(current.actor.state.reservations[0]?.settledCents).toBeUndefined();
     }
     expect(totals(current.actor.state, current.actor.now())).toMatchObject({
-      reservedCents, monthCents: 0,
+      reservedCents: 0, monthCents: 0,
     });
     writer.mockRestore();
     reader.mockRestore();
@@ -320,7 +318,7 @@ async function waitsForRequestWithoutReservationToAge() {
     await createProvider(current);
     const input = {
       providerId: 'recovery', commandId: 'request-without-reservation', expectedRevision: 2,
-      action: 'test', model: 'gpt-6-luna', priceTableId, reservedCents: 1, consent: true,
+      action: 'test', model: 'gpt-6-luna', priceTableId, consent: true,
     };
     const requested = await requestProviderVerification(current.nats.store,
       current.binding, 'alice', input);

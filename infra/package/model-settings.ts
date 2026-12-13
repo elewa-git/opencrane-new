@@ -1,4 +1,4 @@
-export type PackageModels = { mode: 'stub' | 'provider'; qualification?: boolean };
+export type PackageModels = { mode: 'stub' | 'provider'; qualification?: boolean; chatGptLinkSecret?: string };
 
 export function backupProviderMode(environment: NodeJS.ProcessEnv) {
   return environment['BACKUP_PROVIDER_MODE'] === 'true';
@@ -33,12 +33,19 @@ export function modelRuntimeSettings(models: PackageModels | undefined) {
   return settings;
 }
 
+/**
+ * Keep ChatGPT settings out of shared runtime Secrets and check that the remaining values match
+ * the selected provider mode.
+ */
 export function checkModelSecrets(name: string, stored: SecretData,
   models: PackageModels | undefined) {
   if (name !== 'runtime' && name !== 'runtimeFiles') {
     return;
   }
   const data = stored.data ?? {};
+  if (Object.hasOwn(data, 'CHATGPT_LINK_CONFIG_FILE')) {
+    throw new Error('ChatGPT linking configuration belongs only to the models container');
+  }
   if (models?.mode === 'provider') {
     checkProviderSecrets(name, data, models);
     return;
@@ -91,7 +98,15 @@ function checkStubSecrets(name: string, data: Record<string, string>) {
   }
 }
 
+/**
+ * Restrict ChatGPT linking to live provider runs and keep qualification traffic on its separate
+ * test provider.
+ */
 export function requirePackageProviderDestination(environment: NodeJS.ProcessEnv) {
+  if (environment['CHATGPT_LINK_CONFIG_FILE'] && (environment['PACKAGE_PROVIDER_MODE'] !== '1'
+    || environment['PACKAGE_PROVIDER_QUALIFICATION'] === '1' || environment['OPENCRANE_FLEET_TASK'])) {
+    throw new Error('ChatGPT linking requires live provider mode');
+  }
   if (environment['PACKAGE_PROVIDER_QUALIFICATION'] !== '1') {
     return;
   }
@@ -100,4 +115,14 @@ export function requirePackageProviderDestination(environment: NodeJS.ProcessEnv
       environment['MODEL_KEY_FILE'] !== undefined || environment['DEV_REAL_PROVIDER'] !== undefined) {
     throw new Error('Package qualification requires its separate stand-in');
   }
+}
+
+/** Check for the required configuration file without returning its contents to the installer. */
+export async function checkChatGptSecret(name: string | undefined, namespace: string,
+  read: (args: string[]) => Promise<string>) {
+  if (!name) return;
+  // Ask kubectl for a presence marker so the installer never receives the client secret.
+  const marker = await read(['-n', namespace, 'get', 'secret', name, '--ignore-not-found',
+    '-o', 'go-template={{if index .data "config.json"}}ready{{end}}']);
+  if (marker.trim() !== 'ready') throw new Error('Required secret field is absent: chatgpt.config.json');
 }

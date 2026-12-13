@@ -1743,7 +1743,7 @@ Fresh starts with the dev Owner bootstrap run `provider-setup.ts` after server h
 and before `journey.ts`. A five-minute dev-only session represents the bootstrapped
 Owner, the privately configured owner test user. Setup uses product HTTP routes with the configured Origin:
 create OpenAI connection, save random stub credential, check reachability, accept the
-quoted model test, enable `modelForTask('chat_turn')` and `gpt-6-luna`, explicitly
+paid model test, enable `modelForTask('chat_turn')` and `gpt-6-luna`, explicitly
 select the silo default, drain, then switch on. Every write waits for its receipt.
 After enabling models, setup waits up to 120 seconds for `seed-provider-default` to
 record the first binding. It then reads that position for the explicit Owner selection.
@@ -1831,7 +1831,7 @@ Every child in `daily-fresh.test.ts` receives disposable model and Zitadel key p
 The isolation test supplies synthetic inherited keys whose values match expected log
 text. Reading either key changes that text during sanitisation and fails the test.
 
-Setup still uses the product reachability check, exact consented quote, registry models,
+Setup still uses the product reachability check, consent to a paid test, registry models,
 explicit default, drain and switch-on. The initial default-binding read waits through a temporary 503 within its
 two-minute deadline. A lost write response permits only a GET of the
 original command receipt. Recovery requires the expected operation. An absent or unknown
@@ -2421,7 +2421,7 @@ the chat viewport, it increases capture height while keeping the requested width
 It restores the original viewport afterwards and refuses a clipped card.
 The retained run-5 script and pictures remain historical evidence.
 
-`browser-audit.ts` checks reserved and settled integer cents through the admin
+`browser-audit.ts` checks for zero upfront cost and settled integer cents through the admin
 Change history endpoint, matching the member call by request, permit, conversation,
 turn and requester. Member action history must omit both money fields.
 

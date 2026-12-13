@@ -24,10 +24,12 @@ export class RegistrySearch implements OnDestroy {
   protected readonly rows = signal<z.infer<typeof entry>[]>([]);
   private pending?: AbortController;
 
+  /** Cancel the registry lookup when its results no longer have a page to update. */
   ngOnDestroy(): void {
     this.pending?.abort();
   }
 
+  /** Discard outstanding results as soon as the search term changes. */
   protected edit(value: string): void {
     this.pending?.abort();
     this.term.set(value.trim());
@@ -36,6 +38,7 @@ export class RegistrySearch implements OnDestroy {
     this.busy.set(false);
   }
 
+  /** Ask the organisation server for matching addresses without registering any of them. */
   protected async search(event: Event): Promise<void> {
     event.preventDefault();
     const term = this.term();
@@ -76,6 +79,10 @@ export class RegistrySearch implements OnDestroy {
   }
 }
 
+/**
+ * Put exact matches for the final name after the namespace first, preserving order within each
+ * group.
+ */
 function exactNamesFirst(rows: z.infer<typeof entry>[], term: string) {
   const suffix = '/' + term.toLowerCase();
   const exact = [];
@@ -87,6 +94,7 @@ function exactNamesFirst(rows: z.infer<typeof entry>[], term: string) {
   return [...exact, ...others];
 }
 
+/** Tell the admin how many remote addresses need review or suggest a different search. */
 function searchSummary(count: number): string {
   if (!count) return 'No remote apps found. Try a shorter name or enter the server URL.';
   if (count === 1) return '1 remote address found. Check the address before using it.';

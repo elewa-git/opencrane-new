@@ -42,19 +42,19 @@ function noCalls(): Promise<never> {
   throw new Error('GET must not call tools or models');
 }
 
-async function reserve(index: number, writer = actor) {
+async function beginCall(index: number, writer = actor) {
   const payingGroupId = index % 3 === 0 ? 'sales' : 'support';
   const assistantId = index % 3 === 2 ? 'support-assistant' : 'sales-assistant';
   const call = { model: 'gpt-6-luna', priceTableId, payingGroupId, assistantId,
     computerId: 'private-computer', requesterId: 'owner', conversationId: 'private-chat',
     turnId: 'private-turn', threadId: 'private-thread', contextDigest: '0'.repeat(64) };
-  const reservationId = await writer.reserve(call, 120);
+  const reservationId = await writer.beginCall(call);
   const reservedAt = clock.toISOString();
   const day = reservedAt.slice(0, 10);
   const month = reservedAt.slice(0, 7);
   return { reservationId, permitId: reservationId, payingGroupId, assistantId,
     position: await nats.store.head('budget-acme'), reservedAt, day, month,
-    heldCents: 120, settledCents: null, evidence: 'held' };
+    heldCents: 0, settledCents: null, evidence: 'held' };
 }
 async function initialise() {
   nats = await natsFixture();
@@ -86,12 +86,12 @@ async function initialise() {
   await actor.start(20_000, 20_000, 'sales');
   for (let index = 0; index < 63; index++) {
     if (index === 33) clock = new Date('2026-11-01T00:00:00.000Z');
-    const row = await reserve(index);
+    const row = await beginCall(index);
     expected.push({ ...row, evidence: 'held' });
   }
   const foreign = new BudgetActor(nats.store, 'other', now);
   await foreign.start(1000, 1000, 'sales');
-  await reserve(0, foreign);
+  await beginCall(0, foreign);
   await initialiseBudgetProjection(database, nats.reader, logger);
   runner = new ProjectionRunner(database, nats.reader, logger);
   app = buildServer(config, { integrations: options, memberReads: {
@@ -272,7 +272,7 @@ async function changesDuringRead(action: string) {
   }
 }
 it.each(['chat', 'demote', 'revoke', 'demote-failed', 'revoke-failed', 'rebuild'])(
-  'checks current access after held data read: %s', changesDuringRead);
+  'checks current access after spending data read: %s', changesDuringRead);
 async function refusesUnavailable(kind: string) {
   const database = options.modelDb!;
   const original = database.query.bind(database);
@@ -376,7 +376,7 @@ async function accountingEvidence() {
   await settle(unknown!.reservationId, 80);
   await settle(unknown!.reservationId, 180);
   await settle(late!.reservationId, 70);
-  await reserve(0);
+  await beginCall(0);
   await runner.run(budgets);
   const before = await page('limit=50&month=2026-10');
   expect(before.rows).toHaveLength(33);
@@ -384,10 +384,10 @@ async function accountingEvidence() {
   expect(before.rows.slice(0, 4)).toMatchObject([
     { settledCents: 0, heldCents: 0, evidence: 'settled' },
     { settledCents: 0, heldCents: 0, evidence: 'not_dispatched' },
-    { settledCents: 180, heldCents: 120, evidence: 'unknown' },
+    { settledCents: 180, heldCents: 0, evidence: 'unknown' },
     { settledCents: 70, day: '2026-10-31', month: '2026-10' },
   ]);
-  expect(before.rows[4]).toMatchObject({ settledCents: null, heldCents: 120 });
+  expect(before.rows[4]).toMatchObject({ settledCents: null, heldCents: 0 });
   const next = await page('limit=50&month=2026-11');
   expect(next.rows).toHaveLength(31);
   for (const row of next.rows) expect(row.month).toBe('2026-11');
@@ -397,7 +397,7 @@ async function accountingEvidence() {
   expect((await page('limit=50&month=2026-10')).rows).toEqual(before.rows);
   expect(await nats.store.head()).toBe(position);
 }
-it('preserves zero, null, release, unknown holds and late original-period charges through replay',
+it('preserves zero, null, release, unknown usage and late original-period charges through replay',
   accountingEvidence);
 
 async function boundedReadOnly() {
@@ -545,18 +545,20 @@ async function modelTotals(sub = 'owner') {
   return app.inject({ method: 'GET', url: '/api/org/models', headers });
 }
 
-async function readsNewHoldWithoutProjectionWorker() {
+async function readsNewCallWithoutProjectionWorker() {
   const summaryResponse = z.object({ budget: protocol.budgetSummarySchema });
   const before = await modelTotals();
   expect(before.statusCode).toBe(200);
   const starting = summaryResponse.parse(before.json()).budget;
-  await reserve(0);
+  await beginCall(0);
   const position = await nats.store.head();
   const current = await modelTotals();
   expect(current.statusCode).toBe(200);
   expect(current.headers['cache-control']).toBe('no-store');
   const currentBudget = summaryResponse.parse(current.json()).budget;
-  expect(currentBudget.reservedCents).toBe(starting.reservedCents + 120);
+  expect(currentBudget.reservedCents).toBe(0);
+  expect(currentBudget.monthCents).toBe(starting.monthCents);
+  expect(currentBudget.sequence).toBeGreaterThan(starting.sequence);
   const repeated = await modelTotals();
   expect(summaryResponse.parse(repeated.json()).budget).toEqual(currentBudget);
   expect((await modelTotals('member')).statusCode).toBe(403);
@@ -576,5 +578,5 @@ async function readsNewHoldWithoutProjectionWorker() {
     reading.mockRestore();
   }
 }
-it('returns a new hold in the card totals without a worker and refuses unavailable reads',
-  readsNewHoldWithoutProjectionWorker);
+it('keeps pending calls out of the card totals without a worker and refuses unavailable reads',
+  readsNewCallWithoutProjectionWorker);

@@ -62,8 +62,10 @@ export function readOAuthHandoff(request: FastifyRequest, config: AuthConfig,
   return handoff;
 }
 
-// The sealed cookie is shared by tabs. Never resume a sign-in on the
-// strength of that cookie alone, even if both accounts belong to one person.
+/**
+ * Tabs share the handoff cookie, so writes must also identify the server and profile.
+ * A status read can use the cookie alone.
+ */
 export function sameAttempt(request: Pick<FastifyRequest, 'method' | 'headers'>,
   input: { serverId: string; profileId: string }) {
   const server = request.headers['x-opencrane-oauth-server'];

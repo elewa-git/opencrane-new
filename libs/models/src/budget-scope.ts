@@ -1,5 +1,6 @@
 import type { ServerResponse } from 'node:http';
 import { z } from 'zod';
+import { CommandAccessRefused } from '@opencrane/auth';
 import type { EventStore } from '@opencrane/event-store';
 import { budgetCeilingSetDataSchema } from '@opencrane/events';
 import { budgetCommandSchema } from '@opencrane/protocol';
@@ -7,16 +8,16 @@ import { history } from './event-history.ts';
 import { readBudgetResource } from './budget-resource.ts';
 import { MemberAccessRefused } from './member-authority.ts';
 
-export class BudgetAccessRefused extends Error {}
 export class BudgetChoiceRefused extends Error {}
 
+/** Distinguish a stale spending choice from a command that has lost access. */
 function budgetRefusal(error: unknown) {
   if (error instanceof BudgetChoiceRefused) {
     return { statusCode: 422,
       body: { status: 'refused', reason: 'spending_choice_unavailable' } };
   }
   let statusCode = 503;
-  if (error instanceof BudgetAccessRefused) {
+  if (error instanceof CommandAccessRefused) {
     statusCode = 403;
   } else if (error instanceof z.ZodError) {
     statusCode = 400;
@@ -24,20 +25,24 @@ function budgetRefusal(error: unknown) {
   return { statusCode, body: { status: 'refused' } };
 }
 
+/** Send a refusal without exposing signed claims or internal validation errors. */
 export function respondBudgetRefusal(response: ServerResponse, error: unknown) {
   const refusal = budgetRefusal(error);
   response.writeHead(refusal.statusCode);
   response.end(JSON.stringify(refusal.body));
 }
 
+/** Collect the resource revisions that must remain current until the budget is saved. */
 export async function budgetScope(store: EventStore, silo: string, raw: unknown) {
   const command = budgetCommandSchema.parse(raw);
   const deadline = performance.now() + 10_000;
   const positions = new Map<string, number>();
+  /** Require the selected assistant or group to exist in the same silo. */
   async function checkResource(kind: 'paying_group' | 'assistant', id: string) {
     const choice = await readBudgetResource(store, silo, kind, id, deadline, positions);
     if (!choice) throw new MemberAccessRefused('Spending choice unavailable');
   }
+  /** Skip the group lookup only for the installation payer already saved as default. */
   async function checkPayer(groupId: string) {
     if (groupId === 'installation-default') {
       const savedDefault = await savedDefaultPayer(store, silo, deadline);
@@ -57,7 +62,7 @@ export async function budgetScope(store: EventStore, silo: string, raw: unknown)
   return positions;
 }
 
-
+/** Find the last explicit default because later ceiling changes may omit that field. */
 async function savedDefaultPayer(store: EventStore, silo: string, deadline: number) {
   const subject = `budget-${silo}`;
   const rows = await history(store, subject, silo, deadline);
@@ -72,6 +77,5 @@ async function savedDefaultPayer(store: EventStore, silo: string, deadline: numb
       defaultPayer = ceiling.defaultPayingGroupId;
     }
   }
-  // Accept only the installation payer already recorded by startup or migration.
   return defaultPayer;
 }

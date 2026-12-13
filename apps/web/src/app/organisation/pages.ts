@@ -73,6 +73,7 @@ export function assistantCreateGroupId(pathname: string): string | undefined {
   return match?.[1];
 }
 
+/** Map nested organisation addresses to the menu item that should remain selected. */
 export function organisationPage(pathname: string): OrganisationPage | undefined {
   pathname = normalisePathname(pathname);
   if (pathname === '/org') {

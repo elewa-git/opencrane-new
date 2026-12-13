@@ -28,6 +28,10 @@ function progress() {
     steps: [1, 2, 3, 4] }, approval: { revision: 2, revisionId: 'saved-revision' } };
 }
 
+/**
+ * Simulate sign-in context and welcome progress so captures can show both a saved start and a
+ * refusal.
+ */
 async function serve(fixture, route) {
   const address = new URL(route.request().url());
   if (address.pathname === '/api/chat') {

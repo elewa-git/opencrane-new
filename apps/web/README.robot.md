@@ -758,9 +758,9 @@ The notice reads saved stop details once when it appears, when the socket reconn
 and when the first turn end report arrives. A queued stop has its own time, so an end
 report still refreshes a failed or earlier read. Check status only GETs the original
 conversation and turn. It keeps the reason visible while checking and after an unavailable
-reply. Calls appear once in saved order beneath the reason. Held means reserved;
-possibly_sent keeps the outcome unknown; charged means a recorded charge; released means
-the reservation was released. Only present cents use `money()`, including a real zero.
+reply. Calls appear once in saved order beneath the reason. The `held` state means awaiting usage. The
+`possibly_sent` state means the outcome is unknown. The `released` state means the
+call was never sent. Only `charged` shows an amount, including a real zero.
 Participant replies supply no amounts. An unavailable reply keeps the last saved status
 with a warning. A 401, 403 or denied input clears calls, reasons and amounts. Older reads
 cannot restore details after the conversation, turn or access changes. Two pending clicks
@@ -836,13 +836,21 @@ The visual fixture checks request bodies with the real verification schema and
 rejects a provider id in the body, just as the real route does. All priced-test
 specs and captures intercept requests; none uses a paid upstream.
 
-`/org/spending` shows the existing budget summary and editor, then lists held spend before the budget cards. It displays global
-and configured paying-group/assistant monthly ceilings, current charges and held
-reservations. It edits whole euro cents through `/api/org/models`. Running calls stay
-in a waiting count. Owners and admins can read a hold's evidence and send one settlement
-or release command with one evidence entry. A lost reply keeps its command reference
-and offers a GET status check; the browser never repeats that POST. Each pending command
-stays with its permit while another hold is open. Access loss clears budgets, effect
+The AI connections panel in Spending reuses the provider command flow for the
+organisation key. A model test needs fresh consent. The personal control uses
+the [member routes](../server/src/providers/README.robot.md#personal-chatgpt-link).
+The Account page exposes only the personal control. Refresh checks both idle
+connections and updates usage. A denied provider read clears the admin screen.
+
+`/org/spending` shows global daily and monthly limits, configured paying-group and
+assistant limits, reported charges and the amount left. Totals round up to whole
+cents for display. An overrun pauses new paid calls. Running calls stay in a
+waiting count without reducing the balance. The editor accepts euros and sends whole cents
+through `/api/org/models`. Owners and admins can review unresolved calls and
+confirm either the actual charge or that the call was never sent. Each command
+requires one evidence entry. A lost reply keeps its command reference and offers
+a GET status check. The browser never repeats that POST. Each pending command
+stays with its permit while another call is open. Access loss clears budgets, effect
 references and the open drawer. The browser check captures 1280px and 390px screens and
 checks layout at 320px.
 
@@ -1536,7 +1544,7 @@ a saved message keeps the current subscription instead of opening it twice.
    An organisation admin can also create a shared assistant for a group, even when an
    identity provider manages the group's members. The assistant keeps one paying group
    for its private member sessions.
-10. **An admin reviews held spend.** The website shows settled spend separately from held spend. An Owner or Admin can read a hold's evidence and record a settlement or release. The existing budget editor remains available.
+10. **An admin reviews spending.** The website counts only reported charges. An Owner or Admin can inspect an unresolved call, record a receipt or verify that the call was never sent.
 11. **An admin connects a model provider.** The website records the connection name and saves
     a key without showing it again. A lost reply keeps the original reference and offers a
     status check before another save. A paid model test needs consent for one request. An
@@ -1762,7 +1770,7 @@ widths under `docs/process/evidence/chat-tail-window/` using browser fixtures.
 | [settings](src/app/settings/README.md) | Account identity, personal connections and settings navigation. |
 | [shared-state](src/app/shared-state/README.md) | Reusable progress, result and access messages. |
 | [sign-in](src/app/sign-in/README.md) | Company sign-in and its waiting and rejection pages. |
-| [spending](src/app/spending/README.md) | Budgets, charges and review of held amounts. |
+| [spending](src/app/spending/README.md) | Budgets, charges and review of unresolved calls. |
 | [tool-policy](src/app/tool-policy/README.md) | Tool rules and initial person and assistant access. |
 | [ui](src/app/ui/README.md) | Shared dialogs, menus and paper effects. |
 | [ui/fold-loader](src/app/ui/fold-loader/README.md) | Folding-paper activity animation. |

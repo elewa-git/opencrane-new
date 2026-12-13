@@ -97,11 +97,11 @@ async function initialise() {
     const call = { model: 'gpt-6-luna', priceTableId, payingGroupId, assistantId,
       computerId: 'private-computer', requesterId: 'owner', conversationId: 'private-chat',
       turnId: 'private-turn', threadId: 'private-thread', contextDigest: '0'.repeat(64) };
-    const permitId = await actor.reserve(call, 120);
+    const permitId = await actor.beginCall(call);
     permits.push(permitId);
     const position = await nats.store.head();
     expected.push({ permitId, position, payingGroupId, assistantId,
-      reservedAt: clock.toISOString(), heldCents: 120, settledCents: null,
+      reservedAt: clock.toISOString(), heldCents: 0, settledCents: null,
       state: 'outcome_unknown', conflict: false, budgetPosition: position, effectPosition: 0 });
   }
   clock = new Date('2026-10-01T00:01:00.000Z');
@@ -120,7 +120,7 @@ async function initialise() {
   await foreign.start(1000, 1000, 'foreign');
   const foreignCall = { ...actor.state.reservations[0]!.call,
     payingGroupId: 'foreign', assistantId: 'foreign' };
-  await foreign.reserve(foreignCall, 99);
+  await foreign.beginCall(foreignCall);
   await initialiseBudgetProjection(database, nats.reader, logger);
   runner = new ProjectionRunner(database, nats.reader, logger);
   app = buildServer(config, { integrations: options });

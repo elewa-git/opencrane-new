@@ -21,7 +21,7 @@ async function setup() {
   nats = await natsFixture();
   actor = new BudgetActor(nats.store, 'test');
   await actor.start(10_000, 10_000, 'group');
-  await actor.setRootAllowance(binding, 1);
+  await actor.setRootAllowance(binding);
 }
 async function close() {
   vi.restoreAllMocks();
@@ -36,14 +36,13 @@ function nativeCall() {
     rootTurn, accessExpiresAt: Date.now() + 2000 };
 }
 async function keepsNativeIdentity(field: string) {
-  const reserve = vi.spyOn(actor, 'reserve');
-  reserve.mockRejectedValue(new Error('Inspect identity before binding validation'));
+  const begin = vi.spyOn(actor, 'beginCall');
+  begin.mockRejectedValue(new Error('Inspect identity before binding validation'));
   const native = nativeCall();
-  await expect(grantModelCall(actor, modelCall, 10, 'body', fresh, undefined,
+  await expect(grantModelCall(actor, modelCall, 'body', fresh, undefined,
     interrupted, native)).rejects.toThrow('Model call retry refused');
-  const original = reserve.mock.calls[0]![5]!;
+  const original = begin.mock.calls[0]![4]!;
   const changedCall = { ...modelCall, requestId: 'replacement' };
-  let amountCents = 10;
   let raw = 'body';
   if (field === 'rootId') {
     native.rootId = 'other-root';
@@ -53,8 +52,6 @@ async function keepsNativeIdentity(field: string) {
     native.rootTurn.threadId = 'other-thread';
   } else if (field === 'body') {
     raw = 'different bytes';
-  } else if (field === 'amount') {
-    amountCents = 11;
   } else if (field === 'generation') {
     changedCall.generation = 2;
   } else if (field === 'bindingSequence') {
@@ -64,22 +61,22 @@ async function keepsNativeIdentity(field: string) {
   } else {
     Reflect.set(changedCall, field, 'changed');
   }
-  await expect(grantModelCall(actor, changedCall, amountCents, raw, fresh, undefined,
+  await expect(grantModelCall(actor, changedCall, raw, fresh, undefined,
     interrupted, native)).rejects.toThrow('Model call retry refused');
-  expect(reserve.mock.calls[1]![5]!.retryDigest).toBe(original.retryDigest);
+  expect(begin.mock.calls[1]![4]!.retryDigest).toBe(original.retryDigest);
 }
-it.each(['rootId', 'root turn', 'root thread', 'body', 'amount', 'generation', 'model',
+it.each(['rootId', 'root turn', 'root thread', 'body', 'generation', 'model',
   'priceTableId', 'payingGroupId', 'providerId', 'bindingSequence', 'turnId', 'threadId',
   'computerId', 'assistantId', 'requesterId', 'conversationId', 'contextDigest', 'requestId',
   'expiry'])('keeps native identity independent of %s before binding validation', keepsNativeIdentity);
 
 async function scopesNativeIdentity(silo: string, expected: string) {
-  const reserve = vi.spyOn(actor, 'reserve');
-  reserve.mockRejectedValue(new Error('Inspect identity before binding validation'));
+  const begin = vi.spyOn(actor, 'beginCall');
+  begin.mockRejectedValue(new Error('Inspect identity before binding validation'));
   Reflect.set(actor, 'silo', silo);
-  await expect(grantModelCall(actor, modelCall, 10, 'body', fresh, undefined,
+  await expect(grantModelCall(actor, modelCall, 'body', fresh, undefined,
     interrupted, nativeCall())).rejects.toThrow('Model call retry refused');
-  expect(reserve.mock.calls[0]![5]!.retryDigest).toBe(expected);
+  expect(begin.mock.calls[0]![4]!.retryDigest).toBe(expected);
 }
 it.each([
   ['test', '090873dc74d576e537ed44cc788afdfbc56d29112dfb9d6d6189c541c3069b2a'],
@@ -88,19 +85,16 @@ it.each([
 
 async function refusesValidReplacement(field: string) {
   const native = nativeCall();
-  await expect(grantModelCall(actor, modelCall, 10, 'body', fresh, undefined,
+  await expect(grantModelCall(actor, modelCall, 'body', fresh, undefined,
     interrupted, native)).rejects.toThrow('Model call retry refused');
   const saved = actor.state.reservations[0]!;
   const alternative = { ...modelCall, requestId: 'alternative' };
-  let amountCents = 10;
   if (field === 'generation') {
     alternative.generation = 2;
   } else if (field === 'model') {
     alternative.model = 'gpt-6-astra';
   } else if (field === 'bindingSequence') {
     alternative.bindingSequence = 2;
-  } else if (field === 'amount') {
-    amountCents = 11;
   } else if (field === 'contextDigest') {
     alternative.contextDigest = '1'.repeat(64);
   } else if (field !== 'root') {
@@ -110,7 +104,7 @@ async function refusesValidReplacement(field: string) {
     conversationId: alternative.conversationId, assistantId: alternative.assistantId,
     computerId: alternative.computerId, generation: alternative.generation,
     payingGroupId: alternative.payingGroupId, turnId: 'alternative-root' };
-  const otherRoot = await actor.setRootAllowance(alternativeBinding, 1);
+  const otherRoot = await actor.setRootAllowance(alternativeBinding);
   const rootTurn = { turnId: otherRoot.turnId, threadId: otherRoot.threadId };
   const competing = { ...native, rootId: otherRoot.rootId, rootTurn };
   async function allow(reservationId: string, requestId: string) {
@@ -121,7 +115,7 @@ async function refusesValidReplacement(field: string) {
     return event.id;
   }
   const before = await nats.store.head();
-  await expect(grantModelCall(actor, alternative, amountCents, 'body', fresh, undefined,
+  await expect(grantModelCall(actor, alternative, 'body', fresh, undefined,
     allow, competing)).rejects.toThrow('Model call retry refused');
   expect(await nats.store.head()).toBe(before);
   expect(actor.state.reservations).toHaveLength(1);
@@ -131,7 +125,7 @@ async function refusesValidReplacement(field: string) {
   expect(originalDecisions).toHaveLength(0);
   // Prove the replacement itself is valid when it belongs to a different call.
   const separate = { ...competing, callId: 'different-verified-call' };
-  const granted = await grantModelCall(actor, alternative, amountCents, 'body', fresh,
+  const granted = await grantModelCall(actor, alternative, 'body', fresh,
     undefined, allow, separate);
   expect(granted.reservationId).not.toBe(saved.id);
   expect(actor.state.reservations).toHaveLength(2);
@@ -141,8 +135,8 @@ async function refusesValidReplacement(field: string) {
 }
 it.each(['root', 'generation', 'payingGroupId', 'model', 'providerId', 'bindingSequence',
   'turnId', 'threadId', 'computerId', 'assistantId', 'requesterId', 'conversationId',
-  'contextDigest', 'amount'])(
-  'refuses an otherwise valid competing native %s without a second hold', refusesValidReplacement);
+  'contextDigest'])(
+  'refuses an otherwise valid competing native %s without a second call', refusesValidReplacement);
 
 async function refusesUndatedNativeHold() {
   const native = nativeCall();
@@ -150,27 +144,27 @@ async function refusesUndatedNativeHold() {
     retryDigest: '090873dc74d576e537ed44cc788afdfbc56d29112dfb9d6d6189c541c3069b2a',
     bodyDigest: '230d8358dc8e8890b4c58deeb62912ee2f20357ae92a5cc861b98e68fe31acb5',
   };
-  const reservationId = await actor.reserve(modelCall, 10, fresh, undefined,
+  const reservationId = await actor.beginCall(modelCall, fresh, undefined,
     native.rootId, retry, native.rootTurn);
   const recovered = new BudgetActor(nats.store, 'test');
   await recovered.start();
   const allow = vi.fn(interrupted);
   const before = await nats.store.head();
-  await expect(grantModelCall(recovered, modelCall, 10, 'body', fresh, undefined,
+  await expect(grantModelCall(recovered, modelCall, 'body', fresh, undefined,
     allow, native)).rejects.toThrow('Model call retry refused');
   expect(allow).not.toHaveBeenCalled();
   expect(await nats.store.head()).toBe(before);
   expect(recovered.state.reservations).toHaveLength(1);
-  expect(recovered.state.reservations[0]).toMatchObject({ id: reservationId, amountCents: 10 });
+  expect(recovered.state.reservations[0]).toMatchObject({ id: reservationId, amountCents: 0 });
   expect(recovered.state.reservations[0]?.settledCents).toBeUndefined();
   expect(recovered.state.dispatches).toHaveLength(0);
 }
-it('refuses an older native hold without its original access expiry after replay',
+it('refuses an older native call without its original access expiry after replay',
   refusesUndatedNativeHold);
 
 async function expiresDuringDecisionRead() {
   const native = nativeCall();
-  await expect(grantModelCall(actor, modelCall, 10, 'body', fresh, undefined,
+  await expect(grantModelCall(actor, modelCall, 'body', fresh, undefined,
     interrupted, native)).rejects.toThrow('Model call retry refused');
   const saved = actor.state.reservations[0]!;
   let currentTime = native.accessExpiresAt - 300;
@@ -190,7 +184,7 @@ async function expiresDuringDecisionRead() {
   reader.mockImplementation(delayedRead);
   const allow = vi.fn(interrupted);
   const before = await nats.store.head();
-  await expect(grantModelCall(actor, modelCall, 10, 'body', fresh, undefined,
+  await expect(grantModelCall(actor, modelCall, 'body', fresh, undefined,
     allow, native)).rejects.toThrow('Model call retry refused');
   expect(allow).not.toHaveBeenCalled();
   expect(await nats.store.head()).toBe(before);

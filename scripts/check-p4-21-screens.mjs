@@ -40,6 +40,7 @@ function receipt(providerId, revision, operation, commandId, sequence) {
   return { status: 'appended', providerId, revision, operation, sequence, changeId: commandId };
 }
 
+/** Serve the built site with a controlled model list and provider responses for this scenario. */
 async function assetsAndApi(route, testState) {
   const request = route.request();
   const url = new URL(request.url());
@@ -51,7 +52,7 @@ async function assetsAndApi(route, testState) {
   }
   if (path === '/api/org/models') {
     await route.fulfill(json({ models: [{ id: 'gpt-6.1-sol', retired: false },
-      { id: 'gpt-6-astra', retired: false }], taskRouting: routing }));
+      { id: 'gpt-6-astra', retired: false }], priceTableId: 'openai-2026-10-02-all-eur95', taskRouting: routing }));
     return;
   }
   let filename = resolve(build, `.${path}`);
@@ -65,6 +66,9 @@ async function assetsAndApi(route, testState) {
   await route.fulfill({ body: await readFile(filename), contentType });
 }
 
+/**
+ * Remember provider changes across requests so the browser can recover from a failed status read.
+ */
 async function providerApi(request, path, url, testState) {
   if (path === '/api/org/providers' && request.method() === 'GET') {
     if (testState.forbidden) return json({ status: 'refused' }, 403);
@@ -129,17 +133,14 @@ async function providerApi(request, path, url, testState) {
     }
     return json({ ...savedReceipt, clearKey: true });
   }
-  if (path.endsWith('/verify') && request.method() === 'GET') {
-    if (testState.unknownPrice) return json({ status: 'refused', reason: 'unknown_price' }, 403);
-    return json({ providerId: path.split('/')[4], revision: 2,
-      model: url.searchParams.get('model'), priceTableId: 'openai-2026-10-02-all-eur95',
-      reservedCents: 1, consentRequired: true });
-  }
   if (path.endsWith('/verify') && request.method() === 'POST') {
     const body = request.postDataJSON();
     const providerId = path.split('/')[4];
     if (!acceptsProviderVerification(body, providerId)) {
       return json({ status: 'refused' }, 400);
+    }
+    if (body.action === 'test' && testState.unknownPrice) {
+      return json({ status: 'refused', reason: 'unknown_price' }, 403);
     }
     testState.verificationPosts += 1;
     const row = findProvider(testState, providerId);
@@ -153,7 +154,6 @@ async function providerApi(request, path, url, testState) {
     const fact = { changeId: body.commandId, attemptId: body.commandId,
       time: '2026-10-07T09:02:00Z',
       revision: row.revision, outcome, kind, model: body.model,
-      reservedCents: body.reservedCents,
       settledCents: body.action === 'test' && outcome === 'pass' ? 1 : undefined };
     if (isReachability) row.reachable = fact;
     else row.modelAnswer = fact;
@@ -282,6 +282,10 @@ async function captureListStates(browser, width, motion) {
   }
 }
 
+/**
+ * Follow provider setup through a delayed save and verify the key field disappears after
+ * confirmation.
+ */
 async function captureSetup(browser, width, motion) {
   const testState = state();
   testState.delayNextKeyMs = 1500;
@@ -300,9 +304,8 @@ async function captureSetup(browser, width, motion) {
     'saved key input is removed after the save receipt');
   await capture(page, 'MOD-13-saved-unverified', width, motion);
   await page.getByRole('button', { name: 'Check provider reachability' }).click();
-  await page.getByRole('button', { name: 'Read current price' }).waitFor();
-  await page.getByRole('button', { name: 'Read current price' }).click();
-  await page.getByText('A short request may reserve up to').waitFor();
+  await page.getByLabel(/I agree to one priced test request/).waitFor();
+  await page.getByText('We’ll record the cost after the provider reports usage.').waitFor();
   await capture(page, 'MOD-14-priced-warning', width, motion);
   await page.getByLabel(/I agree to one priced test request/).check();
   await page.getByRole('button', { name: 'Run priced test' }).click();
@@ -322,6 +325,7 @@ async function captureSetup(browser, width, motion) {
   await page.close();
 }
 
+/** Capture provider details and alternative verification outcomes in separate browser sessions. */
 async function captureRemainingStates(browser, width, motion) {
   const detailState = state();
   detailState.providers = [provider('detail', 'Primary')];
@@ -343,7 +347,8 @@ async function captureRemainingStates(browser, width, motion) {
   page = await openPage(browser, width, motion, refusedState);
   await setupReachableProvider(page);
   refusedState.unknownPrice = true;
-  await page.getByRole('button', { name: 'Read current price' }).click();
+  await page.getByLabel(/I agree to one priced test request/).check();
+  await page.getByRole('button', { name: 'Run priced test' }).click();
   await page.getByText('No price is available for this model').first().waitFor();
   await capture(page, 'MOD-17-test-refused', width, motion);
   await page.close();
@@ -353,7 +358,6 @@ async function captureRemainingStates(browser, width, motion) {
     resultState.modelOutcome = outcome;
     page = await openPage(browser, width, motion, resultState);
     await setupReachableProvider(page);
-    await page.getByRole('button', { name: 'Read current price' }).click();
     await page.getByLabel(/I agree to one priced test request/).check();
     await page.getByRole('button', { name: 'Run priced test' }).click();
     if (outcome === 'budget_refused') {
@@ -392,6 +396,10 @@ async function captureRemainingStates(browser, width, motion) {
   await page.close();
 }
 
+/**
+ * Reach the consent step through the free connection check without authorising a paid model
+ * request.
+ */
 async function setupReachableProvider(page) {
   await page.locator('.page-actions .button.primary').click();
   await page.getByLabel('Connection name Required').fill('Primary');
@@ -400,7 +408,7 @@ async function setupReachableProvider(page) {
   await page.getByRole('button', { name: 'Save key' }).click();
   await page.getByText('Step 3 of 6').waitFor();
   await page.getByRole('button', { name: 'Check provider reachability' }).click();
-  await page.getByRole('button', { name: 'Read current price' }).waitFor();
+  await page.getByLabel(/I agree to one priced test request/).waitFor();
 }
 
 async function main() {

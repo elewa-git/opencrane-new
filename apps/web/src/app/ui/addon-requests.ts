@@ -34,10 +34,12 @@ export class AddonRequests implements OnInit, OnDestroy {
     this.request.abort();
   }
 
+  /** Keep member requests separate from admin review and prevent overlapping submissions. */
   canRequest(): boolean {
     return !this.admin() && !this.busy() && !this.accessLost();
   }
 
+  /** Prefill an app suggestion without overwriting a request the member has started editing. */
   prepareRequest(name: string): void {
     if (!this.canRequest()) return;
     if (this.edited) {
@@ -52,12 +54,14 @@ export class AddonRequests implements OnInit, OnDestroy {
     afterNextRender(this.focusRequest.bind(this), { injector: this.injector });
   }
 
+  /** Skip a prefilled name and put the cursor where the member can describe the task. */
   private focusRequest(): void {
     const field = this.appName()?.nativeElement;
     if (field && !field.value.trim()) field.focus();
     else this.purpose()?.nativeElement.focus();
   }
 
+  /** Clear the previous message when opening or closing the request form. */
   protected toggleForm(): void {
     this.message.set('');
     if (this.showForm()) {
@@ -67,6 +71,7 @@ export class AddonRequests implements OnInit, OnDestroy {
     }
   }
 
+  /** Discard the suggestion and edited flag so the next request can start with a different app. */
   private closeForm(): void {
     this.suggestion.set('');
     this.edited = false;
@@ -77,6 +82,7 @@ export class AddonRequests implements OnInit, OnDestroy {
     void this.load();
   }
 
+  /** Check the app name, purpose and optional link before sending a new request for review. */
   protected async submit(event: Event): Promise<void> {
     event.preventDefault();
     if (!(event.target instanceof HTMLFormElement) || this.busy()) {
@@ -153,6 +159,7 @@ export class AddonRequests implements OnInit, OnDestroy {
     }
   }
 
+  /** Remove request details and stop outstanding reads when sign-in or permissions change. */
   private refused(reply: Response): boolean {
     if (reply.status !== 401 && reply.status !== 403) {
       return false;

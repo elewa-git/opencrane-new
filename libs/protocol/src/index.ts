@@ -144,3 +144,6 @@ export { egressDomainsSchema, egressDomainsCommandSchema, egressDomainsStateSche
 
 export { personalOAuthConsentCommandSchema, personalOAuthConsentSchema,
   personalOAuthCompletionSchema } from './personal-connections.ts';
+
+export { chatGptCommandSchema, chatGptResultSchema, type ChatGptCommand, type ChatGptResult }
+  from './chatgpt.ts';

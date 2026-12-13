@@ -22,6 +22,7 @@ const unavailableReply = { status: 'unavailable' } as const;
 const unknownReply = { status: 'unknown' } as const;
 const cancelledReply = { status: 'cancelled' } as const;
 
+/** Separate consent, callback and completion so a status read cannot finish a sign-in. */
 export function registerPersonalOAuthRoutes(app: FastifyInstance, config: AuthConfig,
   options?: GroupOptions) {
   const postOptions = { bodyLimit: 2048, errorHandler: invalidBody };
@@ -31,6 +32,7 @@ export function registerPersonalOAuthRoutes(app: FastifyInstance, config: AuthCo
   app.get('/api/my/tools/oauth/completion', handler);
   app.post('/api/my/tools/oauth/completion', postOptions, handler);
 
+  /** Validate the organisation session and request origin before using an OAuth handoff. */
   async function handler(request: FastifyRequest, reply: FastifyReply) {
     reply.header('cache-control', 'no-store');
     reply.header('referrer-policy', 'no-referrer');
@@ -81,6 +83,7 @@ export function registerPersonalOAuthRoutes(app: FastifyInstance, config: AuthCo
   }
 }
 
+/** Check the selected attempt before reporting its status or saving its result. */
 async function completeSignIn(request: FastifyRequest, reply: FastifyReply, context: PersonalOAuthContext) {
   const { handoff, options } = context;
   emptySchema.parse(request.query);
@@ -139,6 +142,7 @@ async function completeCallback(context: PersonalOAuthContext,
   return reply.redirect(`/account/tools?serverId=${context.handoff.input.serverId}`);
 }
 
+/** Send browsers to a fixed recovery page and give API clients the refusal status. */
 function failedSignIn(request: FastifyRequest, reply: FastifyReply, status: number,
   result: typeof unknownReply | typeof unavailableReply | typeof refusedReply) {
   // A browser returning from the provider needs a way back. Never copy query
@@ -150,6 +154,7 @@ function failedSignIn(request: FastifyRequest, reply: FastifyReply, status: numb
   return reply.code(status).send(result);
 }
 
+/** Keep provider errors private while distinguishing lost access from invalid input. */
 function oauthFailure(request: FastifyRequest, reply: FastifyReply, error: unknown) {
   if (error instanceof MemberAccessRefused) {
     return failedSignIn(request, reply, 403, refusedReply);

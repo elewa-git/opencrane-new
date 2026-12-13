@@ -49,35 +49,34 @@ it('admits a normal Sol turn under a four-cent cap with a 2,000-token output bou
   try {
     const response = await f.call({}, { input: 'Say OK.', instructions: 'Be brief.'.repeat(450), max_output_tokens: 2000 });
     expect(response.status, response.text).toBe(200);
-    expect(f.actor.state.reservations[0]?.amountCents).toBe(4);
+    expect(f.actor.state.reservations[0]?.amountCents).toBe(0);
     await f.settled();
     expect(f.actor.state.reservations[0]?.settledCents).toBe(1);
   } finally { await f.close(); }
 }, 40_000);
 
 it.each([
-  { input: 'x'.repeat(271_000), instructions: '', cents: 133 },
-  { input: 'x'.repeat(271_000), instructions: 'x'.repeat(1000), cents: 134 },
-  { input: 'x'.repeat(300_000), instructions: '', cents: 147 },
-])('reserves $cents cents through the real gateway at the request context tier', async ({ input, instructions, cents }) => {
+  { input: 'x'.repeat(271_000), instructions: '', cents: 107 },
+  { input: 'x'.repeat(271_000), instructions: 'x'.repeat(1000), cents: 107 },
+  { input: 'x'.repeat(300_000), instructions: '', cents: 118 },
+])('charges $cents cents at the reported context tier', async ({ input, instructions, cents }) => {
   const f = await fixture(2000, 20000, false, 'gpt-6.1-sol');
   try {
     // The scripted rendered prompt crosses 272k even when the request bytes do not.
     f.usage(input.length + instructions.length + 1500, 0, 2000);
     const reply = await f.call({}, { input, instructions, max_output_tokens: 2000 });
     expect(reply.status, reply.text).toBe(200);
-    expect(f.actor.state.reservations[0]?.amountCents).toBe(cents);
+    expect(f.actor.state.reservations[0]?.amountCents).toBe(0);
     await f.settled();
-    expect(f.actor.state.reservations[0]?.settledCents).toBeLessThanOrEqual(cents);
+    expect(f.actor.state.reservations[0]?.settledCents).toBe(cents);
   } finally { await f.close(); }
 }, 40_000);
 
-it('clearly refuses a request too large for any context tier before reservation or dispatch', async () => {
+it('refuses a request over the transport byte limit before dispatch', async () => {
   const f = await fixture(2000, 20000, false, 'gpt-6.1-sol');
   try {
-    const reply = await f.call({}, { input: 'x'.repeat(1_048_001), max_output_tokens: 2000 });
-    expect(reply.status).toBe(403);
-    expect(reply.text).toContain('input and output bounds exceed the 1,050,000-token context');
+    const reply = await f.call({}, { input: 'x'.repeat(1_048_577), max_output_tokens: 2000 });
+    expect(reply.status).toBeGreaterThanOrEqual(400);
     expect(f.actor.state.reservations).toHaveLength(0);
     expect(f.received()).toBe(0);
   } finally { await f.close(); }
@@ -175,33 +174,26 @@ it('a new member and assistant receive Phase 2 chat grants after installation', 
   } finally { await f.close(); }
 }, 40_000);
 
-it.each(['daily', 'global', 'paying_group', 'assistant'] as const)('charges and alerts on an overrun, then hard-stops the %s ceiling after recovery', async scope => {
+it.each(['daily', 'global', 'paying_group', 'assistant'] as const)('charges the full receipt and keeps the %s ceiling after recovery', async scope => {
   const f = await fixture(scope === 'daily' ? 2 : 2000, scope === 'global' ? 2 : 2000, false, 'gpt-6.1-sol');
   try {
     if (scope === 'paying_group' || scope === 'assistant') await f.actor.configure({ scope,
       scopeId: scope === 'paying_group' ? 'personal-default' : 'assistant', ceilingCents: 2, setBy: 'alice' });
-    // Deliberately exceed the planning bound: provider usage remains authoritative.
     f.usage(300_000, 0, 128);
     expect((await f.call()).status).toBe(200);
     await f.settled();
     const r = f.actor.state.reservations[0]!;
-    expect(r).toMatchObject({ amountCents: 1, settledCents: 115 });
-    await until(async () => (await history(f.nats.store, `security-${r.id}`, 'test')).length === 1);
-    expect((await history(f.nats.store, `security-${r.id}`, 'test'))[0]?.event).toMatchObject({
-      type: 'security.alert_raised', correlation: { permit: r.id }, data: {
-        reason: 'budget_reservation_exceeded', severity: 'high',
-        overrun: { model: 'gpt-6.1-sol', reservedCents: 1, settledCents: 115 },
-      },
-    });
+    expect(r).toMatchObject({ amountCents: 0, settledCents: 115 });
+    expect((await history(f.nats.store, `security-${r.id}`, 'test'))).toHaveLength(0);
     expect((await f.call()).status).toBe(402);
     expect(f.received()).toBe(1);
     await f.runtime.stop();
     const recovered = new BudgetActor(f.nats.store, 'test', f.actor.now);
     await recovered.start();
     await recovered.settleRecorded(r.id, `${r.id}:effect.observed`);
-    await expect(recovered.reserve(r.call, 1)).rejects.toThrow('spending cap');
+    await expect(recovered.beginCall(r.call)).rejects.toThrow('spending cap');
     expect(totals(recovered.state, f.actor.now())).toMatchObject({ todayCents: 115, monthCents: 115, reservedCents: 0 });
-    expect((await history(f.nats.store, `security-${r.id}`, 'test'))).toHaveLength(1);
+    expect((await history(f.nats.store, `security-${r.id}`, 'test'))).toHaveLength(0);
   } finally { await f.close(); }
 }, 40_000);
 
@@ -506,29 +498,21 @@ it.each([{ computerId: 'old-computer', generation: 2 }, { computerId: 'computer'
     expect(f.received()).toBe(0);
   } finally { await f.close(); }
 }, 40_000);
-it.each([[1, 2000], [2000, 1]])('holds at most one call under daily %i / monthly %i cents and refuses further calls', async (daily, monthly) => {
+it.each([[1, 2000], [2000, 1]])('refuses new calls after settling daily %i / monthly %i cents', async (daily, monthly) => {
   const f = await fixture(daily, monthly);
   try {
     await waitForModelGrants(f.auth, 'alice', 'assistant');
-    // Concurrent pairs keep this budget race within the normal admission deadline on a loaded host.
-    const replies: Awaited<ReturnType<typeof f.call>>[] = [];
-    for (let pair = 0; pair < 4; pair++) {
-      replies.push(...await Promise.all([f.call(), f.call()]));
+    f.usage(110_000, 0, 0);
+    expect((await f.call()).status).toBe(200);
+    await f.settled();
+    for (let i = 0; i < 7; i++) {
+      expect((await f.call()).status).toBe(402);
     }
-    function allowed(reply: (typeof replies)[number]) {
-      return reply.status === 200;
-    }
-    const allowedReplies = replies.filter(allowed);
-    expect(allowedReplies.length, JSON.stringify(replies)).toBeLessThanOrEqual(1);
-    expect(f.received()).toBe(allowedReplies.length);
-    expect(replies.filter(r => r.status === 402)).toHaveLength(7);
-    if (allowedReplies.length) {
-      await f.settled();
-    }
+    expect(f.received()).toBe(1);
     const period = daily === 1 ? 'daily' : 'monthly';
     expect((await f.call()).text).toContain(`Silo spending cap reached (${period})`);
     expect(f.actor.state.stops[0]?.reasons).toEqual([
-      expect.objectContaining({ scope: 'global', kind: period, reason: 'bound_refused' }),
+      expect.objectContaining({ scope: 'global', kind: period, reason: 'limit_reached' }),
     ]);
     await f.runner.initialise(conversations); await f.runner.run(conversations);
     const feed = await readConversation(f.db, 'test', 'conversation');
@@ -547,9 +531,9 @@ it('retains an in-flight reservation across gateway kill and actor recovery, rec
     const r = f.actor.state.reservations[0]!;
     expect((await history(f.nats.store, `effect-${r.id}`, 'test')).map(r => r.event.type)).toContain('effect.uncertain');
     const recovered = new BudgetActor(f.nats.store, 'test'); await recovered.start();
-    expect(totals(recovered.state).reservedCents).toBe(1);
+    expect(totals(recovered.state).reservedCents).toBe(0);
     expect((await f.call()).status).toBe(403); // The old actor cannot append after the replacement's fence.
-    await f.runner.rebuild(budgets); expect(totals(await readBudget(f.db, 'test')).reservedCents).toBe(1);
+    await f.runner.rebuild(budgets); expect(totals(await readBudget(f.db, 'test')).reservedCents).toBe(0);
   } finally { await f.close(); }
 }, 40_000);
 it('recovers old-tariff usage after an upgrade and continues past an unknown model', async () => {
@@ -580,7 +564,7 @@ it('recovers old-tariff usage after an upgrade and continues past an unknown mod
       if (row.expectedCents === undefined) expect(effects[0]?.event.data).toMatchObject({ reason: 'unknown_tariff' });
       else expect(effects[0]?.event.data).toMatchObject({ costCents: row.expectedCents, usage: { priceTableId: 'openai-2026-10-02-eur95' } });
     }
-    expect(totals(recovered.state).reservedCents).toBe(200);
+    expect(totals(recovered.state).reservedCents).toBe(0);
     for (const model of ['gpt-5-nano', 'gpt-5-mini']) {
       expect((await f.call({ 'x-turn-token': await f.sign({ ...f.t, model }, 'decision-service') }, { model })).status).toBe(403);
     }
@@ -590,7 +574,7 @@ it('recovers old-tariff usage after an upgrade and continues past an unknown mod
       return recovered.state.reservations.at(-1)?.settledCents !== undefined;
     });
     expect(recovered.state.reservations.at(-1)?.settledCents).toBe(1);
-    expect(totals(recovered.state)).toMatchObject({ reservedCents: 200, todayCents: 258 });
+    expect(totals(recovered.state)).toMatchObject({ reservedCents: 0, todayCents: 257 });
     expect(f.received()).toBe(1);
     await f.runner.rebuild(budgets); expect(await readBudget(f.db, 'test')).toEqual(recovered.state);
   } finally { await replacement?.close(); await f.close(); }
@@ -619,7 +603,9 @@ it('keeps the configured zero-ceiling stop when decision audits fail and callers
 it('does not duplicate exhaustion after its append succeeds but the acknowledgement is lost', async () => {
   const f = await fixture(1, 1);
   try {
+    f.usage(110_000, 0, 0);
     expect((await f.call()).status).toBe(200);
+    await f.settled();
     const append = f.nats.store.append.bind(f.nats.store);
     const fault = vi.spyOn(f.nats.store, 'append').mockImplementation(async command => {
       const result = await append(command);
@@ -631,15 +617,15 @@ it('does not duplicate exhaustion after its append succeeds but the acknowledgem
     try { expect((await f.call()).status).toBe(503); } finally { fault.mockRestore(); }
     expect((await f.call()).status).toBe(402); // Recovery retains the saved spending cap.
     const recovered = new BudgetActor(f.nats.store, 'test'); await recovered.start();
-    await expect(recovered.reserve(f.actor.state.reservations[0]!.call, 25)).rejects.toThrow('spending cap');
+    await expect(recovered.beginCall(f.actor.state.reservations[0]!.call)).rejects.toThrow('spending cap');
     expect((await history(f.nats.store, 'budget-test', 'test')).map(r => r.event.type))
       .toEqual(['budget.ceiling_set', 'budget.period_started', 'budget.reserved',
-        'budget.call_dispatch_admitted', 'budget.exhausted', 'budget.period_started']);
+        'budget.call_dispatch_admitted', 'budget.settled', 'budget.exhausted', 'budget.period_started']);
     expect(await history(f.nats.store, 'security-test', 'test')).toEqual([]);
     expect(f.received()).toBe(1);
   } finally { await f.close(); }
 }, 40_000);
-it('keeps an overrun charged during an alert outage and repairs the alert after recovery', async () => {
+it('settles once despite an unavailable security log and repeated delivery', async () => {
   const f = await fixture(2, 2, false, 'gpt-6.1-sol');
   try {
     await f.runtime.stop();
@@ -652,7 +638,7 @@ it('keeps an overrun charged during an alert outage and repairs the alert after 
     const outage = vi.spyOn(f.nats.store, 'append').mockImplementation(command =>
       z.object({ type: z.literal('security.alert_raised') }).safeParse(command.event).success ? Promise.resolve({ status: 'unavailable', cause: new Error('Alert unavailable') }) : append(command));
     try {
-      await expect(f.actor.settleRecorded(r.id, eventId)).rejects.toThrow('Security alert unavailable');
+      await f.actor.settleRecorded(r.id, eventId);
       expect(totals(f.actor.state, f.actor.now())).toMatchObject({ todayCents: 115, monthCents: 115, reservedCents: 0 });
       expect((await f.call()).status).toBe(402);
     } finally { outage.mockRestore(); }
@@ -660,12 +646,9 @@ it('keeps an overrun charged during an alert outage and repairs the alert after 
     await recovered.start();
     await recovered.settleRecorded(r.id, eventId);
     await recovered.settleRecorded(r.id, eventId);
-    await expect(recovered.reserve(r.call, 1)).rejects.toThrow('spending cap');
+    await expect(recovered.beginCall(r.call)).rejects.toThrow('spending cap');
     expect((await history(f.nats.store, 'budget-test', 'test')).filter(row => row.event.type === 'budget.settled')).toHaveLength(1);
-    expect((await history(f.nats.store, `security-${r.id}`, 'test')).map(row => row.event.data)).toEqual([{
-      alertId: `${r.id}:overrun`, severity: 'high', reason: 'budget_reservation_exceeded',
-      overrun: { model: 'gpt-6.1-sol', reservedCents: 1, settledCents: 115 },
-    }]);
+    expect((await history(f.nats.store, `security-${r.id}`, 'test'))).toHaveLength(0);
     expect(f.received()).toBe(1);
   } finally { await f.close(); }
 }, 40_000);
@@ -675,13 +658,13 @@ it('leaves money reserved on settlement failure and retries the recorded effect 
   try {
     await f.runtime.stop(); expect((await f.call()).status).toBe(200);
     await until(async () => { await ingestUsage(f.actor, f.options.usageFile); return (await history(f.nats.store, `effect-${f.actor.state.reservations[0]!.id}`, 'test')).length > 0; });
-    expect(totals(f.actor.state).reservedCents).toBe(1);
+    expect(totals(f.actor.state).reservedCents).toBe(0);
     const r = f.actor.state.reservations[0]!;
     await expect(f.actor.settleRecorded(r.id, randomUUID())).rejects.toThrow('Effect not recorded');
     const effect = (await history(f.nats.store, `effect-${r.id}`, 'test'))[0]!.event;
     const replacement = new BudgetActor(f.nats.store, 'test'); await replacement.start();
     await expect(f.actor.settle(effect)).rejects.toThrow('lost its fence');
-    expect(totals(f.actor.state).reservedCents).toBe(1);
+    expect(totals(f.actor.state).reservedCents).toBe(0);
     await replacement.settle(effect); await replacement.settle(effect);
     expect(totals(replacement.state).reservedCents).toBe(0);
     expect((await history(f.nats.store, 'budget-test', 'test')).filter(r => r.event.type === 'budget.settled')).toHaveLength(1);
@@ -712,7 +695,7 @@ it.each([408, 504, -1])('retains the reservation for an ambiguous provider outco
     f.advance(); await f.actor.expire();
     const r = f.actor.state.reservations[0]!;
     expect((await history(f.nats.store, `effect-${r.id}`, 'test')).map(r => r.event.type)).toEqual(['effect.uncertain']);
-    expect(totals(f.actor.state).reservedCents).toBe(1);
+    expect(totals(f.actor.state).reservedCents).toBe(0);
   } finally { await f.close(); }
 }, 40_000);
 it('rolls UTC periods without forgetting outstanding reservations', async () => {
@@ -722,9 +705,9 @@ it('rolls UTC periods without forgetting outstanding reservations', async () => 
     f.advance(32 * 86400_000);
     expect(totals(f.actor.state, f.actor.now())).toMatchObject({ todayCents: 0, monthCents: 0 });
     const call = f.actor.state.reservations[0]!.call;
-    await f.actor.reserve(call, 25); f.advance(32 * 86400_000);
-    expect(totals(f.actor.state, f.actor.now()).reservedCents).toBe(25);
-    await expect(f.actor.reserve(call, 25)).rejects.toThrow('spending cap');
+    await f.actor.beginCall(call); f.advance(32 * 86400_000);
+    expect(totals(f.actor.state, f.actor.now()).reservedCents).toBe(0);
+    await expect(f.actor.beginCall(call)).resolves.toBeTypeOf('string');
     await f.runner.rebuild(budgets); expect(await readBudget(f.db, 'test')).toEqual(f.actor.state);
   } finally { await f.close(); }
 }, 40_000);
@@ -774,11 +757,13 @@ it('settles cached input reported by the real gateway at its discounted rate', a
     expect(f.actor.state.reservations[1]?.settledCents).toBe(454);
   } finally { await f.close(); }
 }, 40_000);
-it.each([[700, 20000], [20000, 700]])('caps expensive Astra before reaching OpenAI with daily %i / monthly %i', async (daily, monthly) => {
+it.each([[700, 20000], [20000, 700]])('admits Astra without assuming its cost with daily %i / monthly %i', async (daily, monthly) => {
   const f = await fixture(daily, monthly);
   try {
-    expect((await f.call({ 'x-turn-token': await f.sign({ ...f.t, model: 'gpt-6-astra' }, 'decision-service') }, { model: 'gpt-6-astra', input: 'x'.repeat(300_000) })).status).toBe(402);
-    expect(f.received()).toBe(0);
+    expect((await f.call({ 'x-turn-token': await f.sign({ ...f.t, model: 'gpt-6-astra' }, 'decision-service') }, { model: 'gpt-6-astra', input: 'x'.repeat(300_000) })).status).toBe(200);
+    await f.settled();
+    expect(f.received()).toBe(1);
+    expect(totals(f.actor.state, f.actor.now()).monthCents).toBe(2);
   } finally { await f.close(); }
 }, 40_000);
 it('accepts the native Codex text request shape while retaining the bounded Responses contract', async () => {
@@ -1035,31 +1020,23 @@ it('uses the current requester on a team assistant and refuses removed team memb
 }, 40_000);
 
 // P3-13: all ceilings share the existing actor and the real dispatch path.
-it.each(['global', 'paying_group', 'assistant'] as const)('serialises concurrent reservations at the %s monthly ceiling and replays one hold', async scope => {
+it.each(['global', 'paying_group', 'assistant'] as const)('admits concurrent small calls under the %s ceiling and replays actual spend', async scope => {
   const f = await fixture(2000, 2000);
   try {
     await f.actor.configure({ scope, ...(scope === 'global' ? {} : { scopeId: scope === 'paying_group' ? 'personal-default' : 'assistant' }), ceilingCents: 1, setBy: 'alice' });
     const replies = await Promise.all(Array.from({ length: 2 }, () => f.call()));
-    function allowed(reply: (typeof replies)[number]) {
-      return reply.status === 200;
-    }
-    const allowedReplies = replies.filter(allowed);
-    expect(allowedReplies.length, JSON.stringify(replies)).toBeLessThanOrEqual(1);
-    expect(replies.filter(r => r.status === 402)).toHaveLength(1);
-    expect(replies.find(r => r.status === 402)?.text).toContain(scope === 'global' ? 'Silo' : scope === 'paying_group' ? 'Paying group' : 'Assistant');
-    expect(f.received()).toBe(allowedReplies.length);
-    if (allowedReplies.length) {
-      await f.settled();
-    }
-    expect(f.actor.state.reservations).toHaveLength(1);
+    expect(replies.map(reply => reply.status)).toEqual([200, 200]);
+    await f.settled();
+    expect(f.actor.state.reservations).toHaveLength(2);
+    expect(totals(f.actor.state, f.actor.now())).toMatchObject({ monthCents: 1, reservedCents: 0 });
     expect(f.actor.state.reservations[0]?.call.payingGroupId).toBe('personal-default');
     await f.runner.rebuild(budgets);
     expect(await readBudget(f.db, 'test')).toEqual(f.actor.state);
-    expect(f.received()).toBe(allowedReplies.length);
+    expect(f.received()).toBe(2);
   } finally { await f.close(); }
 }, 40_000);
 
-it('resets at the exact UTC month boundary, holds unknown money and attributes late usage to the original group and month', async () => {
+it('resets at the exact UTC month boundary, attributes late usage to the original group and month', async () => {
   const f = await fixture(2000, 2000);
   try {
     await f.actor.configure({ scope: 'paying_group', scopeId: 'personal-default', ceilingCents: 1, setBy: 'alice' });
@@ -1070,14 +1047,14 @@ it('resets at the exact UTC month boundary, holds unknown money and attributes l
     const reservation = f.actor.state.reservations[0]!;
     f.advance(1);
     await f.actor.period();
-    expect(totals(f.actor.state, f.actor.now())).toMatchObject({ monthCents: 0, reservedCents: 1 });
-    const refused = await f.call();
-    expect(refused.status, refused.text).toBe(402);
+    expect(totals(f.actor.state, f.actor.now())).toMatchObject({ monthCents: 0, reservedCents: 0 });
+    const pending = await f.call();
+    expect(pending.status, pending.text).toBe(200);
     await f.actor.effect(reservation.id, { inputTokens: 1000, outputTokens: 120 });
     await f.actor.settleRecorded(reservation.id, `${reservation.id}:effect.observed`);
     expect(totals(f.actor.state, f.actor.now())).toMatchObject({ monthCents: 0, reservedCents: 0 });
     const nextMonthCall = await f.call();
-    expect(nextMonthCall.status, nextMonthCall.text).toBe(402);
+    expect(nextMonthCall.status, nextMonthCall.text).toBe(200);
     f.advance(); await f.actor.expire();
     expect(totals(f.actor.state, f.actor.now()).reservedCents).toBe(0);
     const recovered = new BudgetActor(f.nats.store, 'test', f.actor.now); await recovered.start();
@@ -1085,7 +1062,7 @@ it('resets at the exact UTC month boundary, holds unknown money and attributes l
     await f.runner.rebuild(budgets); expect(await readBudget(f.db, 'test')).toEqual(recovered.state);
     const periods = (await history(f.nats.store, 'budget-test', 'test')).filter(r => r.event.type === 'budget.period_started');
     expect(periods.at(-1)?.event.data).toEqual({ periodStart: '2026-11-01T00:00:00.000Z' });
-    expect(f.received()).toBe(1);
+    expect(f.received()).toBe(3);
   } finally { await f.close(); }
 }, 40_000);
 
@@ -1106,16 +1083,17 @@ it('fixes multiplicity at one and gives a clear reason for absent, fractional, c
 it('resets daily totals at UTC midnight while keeping the old turn stopped', async () => {
   const f = await fixture(1, 2000);
   try {
+    f.usage(110_000, 0, 0);
     f.advance(Date.parse('2026-10-03T23:59:59.999Z') - f.actor.now().getTime());
     expect((await f.call()).status).toBe(200); await f.settled();
     expect((await f.call()).status).toBe(402);
     f.advance(1); await f.actor.period();
-    expect(totals(f.actor.state, f.actor.now())).toMatchObject({ todayCents: 0, monthCents: 1 });
+    expect(totals(f.actor.state, f.actor.now())).toMatchObject({ todayCents: 0, monthCents: 2 });
     await f.runtime.stop();
     expect((await f.call()).status).toBe(402);
     f.advance(86400_000); await f.actor.expire();
     expect((await f.call()).status).toBe(402);
-    expect(totals(f.actor.state, f.actor.now())).toMatchObject({ todayCents: 0, monthCents: 1, reservedCents: 0 });
+    expect(totals(f.actor.state, f.actor.now())).toMatchObject({ todayCents: 0, monthCents: 2, reservedCents: 0 });
     await f.runner.rebuild(budgets); expect(await readBudget(f.db, 'test')).toEqual(f.actor.state);
     expect(f.received()).toBe(1);
   } finally { await f.close(); }
@@ -1133,7 +1111,7 @@ it('explains a real model call by ids and rebuilds the same decision, outcome an
     const before = await readAudit(f.db, 'test', { conversationId: 'conversation', requesterId: 'alice' });
     expect(before.rows).toHaveLength(1);
     expect(before.rows[0]).toMatchObject({ requestId: f.admitted[0], conversationId: 'conversation', turnId: 'turn',
-      decision: 'allow', outcome: 'success', reservedCents: 1, settledCents: 1,
+      decision: 'allow', outcome: 'success', reservedCents: 0, settledCents: 1,
       permitId: f.actor.state.reservations[0]?.id });
     expect(before.rows[0]?.records.map(r => r.type)).toEqual(expect.arrayContaining([
       'decision.recorded', 'budget.reserved', 'effect.observed', 'budget.settled']));
@@ -1268,7 +1246,7 @@ it('keeps an admitted model call uncertain when the recording upstream loses its
     f.advance(); await f.actor.expire();
     await f.runner.run(auditTrail);
     const trail = await readAudit(f.db, 'test', { conversationId: 'conversation', requesterId: 'alice' });
-    expect(trail.rows[0]).toMatchObject({ decision: 'allow', outcome: 'unknown', reservedCents: 1 });
+    expect(trail.rows[0]).toMatchObject({ decision: 'allow', outcome: 'unknown', reservedCents: 0 });
     expect(trail.rows[0]?.settledCents).toBeUndefined();
     expect(trail.rows[0]?.records.map(r => r.type)).toContain('effect.uncertain');
     expect(f.received()).toBe(1);

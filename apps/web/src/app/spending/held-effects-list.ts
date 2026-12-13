@@ -3,7 +3,6 @@ import type { EffectStatus } from '@opencrane/protocol';
 import { SharedState } from '../shared-state/shared-state';
 import { GrainLoader } from '../ui/grain-loader';
 import { isRecordedNotApplied, reasons, utcDateTime } from './effect-rules';
-import { money } from './spending-money';
 import type { SpendingReadState } from './spending-reads';
 
 @Component({
@@ -20,23 +19,34 @@ export class HeldEffectsList {
   readonly hasLoaded = input.required<boolean>();
   readonly checkStatus = output<{ permitId: string; opener: HTMLElement }>();
   readonly retry = output<void>();
-  protected readonly money = money;
   protected readonly utcDateTime = utcDateTime;
 
-  protected reasons(effect: EffectStatus): string[] {
-    return reasons(effect);
+  /** Make recognised GPT variant names readable without changing unfamiliar model identifiers. */
+  protected modelName(model: string): string {
+    const match = /^gpt-(\d+(?:\.\d+)?)-([a-z]+)$/iu.exec(model);
+    if (!match) return model;
+    const variant = match[2]!;
+    return 'GPT-' + match[1] + ' ' + variant.charAt(0).toUpperCase() + variant.slice(1);
   }
 
+  /** Show a recorded decision awaiting application separately from a call needing review. */
+  protected summary(effect: EffectStatus): string {
+    if (isRecordedNotApplied(effect)) return 'Recorded, waiting for the budget to update';
+    const labels = [];
+    for (const label of reasons(effect)) labels.push(label.replace(/^[?⚠✓] /u, ''));
+    return labels.join(' · ');
+  }
+
+  /**
+   * Explain how many calls still lack final usage so the count is distinct from recorded charges.
+   */
   protected waitingLabel(): string {
     const count = this.waitingCount();
     if (count === 1) return '1 call still waiting for final usage.';
-    return `${count} calls still waiting for final usage.`;
+    return count + ' calls still waiting for final usage.';
   }
 
-  protected recorded(effect: EffectStatus): boolean {
-    return isRecordedNotApplied(effect);
-  }
-
+  /** Pass the review button with the call reference so focus can return after dismissal. */
   protected check(permitId: string, event: Event): void {
     const opener = event.currentTarget;
     if (!(opener instanceof HTMLElement)) return;

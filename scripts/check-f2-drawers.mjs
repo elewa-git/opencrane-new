@@ -250,6 +250,10 @@ async function checkComputer(page, width, motion) {
   assert(await opener.evaluate(focused), 'Nested Escape restores the computer opener');
 }
 
+/**
+ * Check that session navigation opens with keyboard focus, a usable target and the requested
+ * motion.
+ */
 async function checkNavigation(page, motion) {
   const opener = page.getByRole('button', { name: 'Open session navigation' });
   const box = await opener.boundingBox();

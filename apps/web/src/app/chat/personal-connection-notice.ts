@@ -50,6 +50,7 @@ export class PersonalConnectionNotice implements OnDestroy {
     effect(this.assistantChanged.bind(this));
   }
 
+  /** Open the requested tool and include a validated route back to the current conversation. */
   protected toolsLink(serverId: string): string {
     const url = new URLSearchParams({ serverId });
     const chat = recordIdSchema.safeParse(this.conversationId());
@@ -73,6 +74,7 @@ export class PersonalConnectionNotice implements OnDestroy {
     this.needs.set([]);
   }
 
+  /** Cancel the earlier lookup so a different assistant’s connection needs cannot appear here. */
   private async load(assistantId: string): Promise<void> {
     this.request?.abort();
     const request = new AbortController();

@@ -388,6 +388,7 @@ export class MyTools implements OnInit, OnDestroy {
     void this.load(request.signal);
   }
 
+  /** Warn when a link from chat names a tool missing from the member’s current list. */
   protected missingApp(): boolean {
     const requested = this.serverId();
     if (!requested) return false;
@@ -397,10 +398,12 @@ export class MyTools implements OnInit, OnDestroy {
     return true;
   }
 
+  /** Update shortcut availability as the member’s visible tools change. */
   private appShortcuts() {
     return featuredApps(this.tools());
   }
 
+  /** Take the member to an available match or prefill a request for a missing app. */
   protected chooseApp(name: string, found: boolean): void {
     if (found) {
       this.search.set(name);
@@ -410,12 +413,14 @@ export class MyTools implements OnInit, OnDestroy {
     }
   }
 
+  /** Move focus to the first rendered match so keyboard users can continue from the results. */
   private focusFirstMatch(): void {
     const heading = this.firstMatch()?.nativeElement;
     heading?.focus();
     heading?.scrollIntoView?.({ block: 'center' });
   }
 
+  /** Keep a tool requested from chat first when it matches the current search. */
   private findTools(): MyTool[] {
     const query = this.search();
     const requested = this.serverId();
@@ -428,6 +433,7 @@ export class MyTools implements OnInit, OnDestroy {
     return matches;
   }
 
+  /** Remember which permission panels have been opened so each can load on first use. */
   protected showPermissions(serverId: string, open: boolean): void {
     if (!open || this.permissions().has(serverId)) return;
     this.permissions.set(new Set(this.permissions()).add(serverId));

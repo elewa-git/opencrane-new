@@ -127,6 +127,10 @@ spec:
         {{- $keys := list "personal-secrets" "memory-secrets" }}
         {{- $init := dict "name" "private-member-keys" "image" .Values.images.server "volumes" $keys }}
         {{- include "opencrane.memberKeyInit" $init | nindent 8 }}
+        {{- if .Values.models.chatGptLinkSecret }}
+        {{- $private := dict "name" "private-chatgpt-keys" "image" .Values.images.server "volumes" (list "chatgpt-secrets") }}
+        {{- include "opencrane.memberKeyInit" $private | nindent 8 }}
+        {{- end }}
         {{- end }}
       containers:
         - name: server
@@ -215,6 +219,13 @@ spec:
         - name: models
           image: {{ .Values.images.server | quote }}
           command: [node, --experimental-strip-types, infra/dev-stack/secondary-models.ts]
+          {{- if .Values.models.chatGptLinkSecret }}
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 1000
+            runAsGroup: 1000
+            allowPrivilegeEscalation: false
+          {{- end }}
           envFrom:
             - secretRef: { name: {{ .Values.secrets.runtime | quote }} }
           env:
@@ -237,6 +248,9 @@ spec:
 {{- end }}
             - { name: PROVIDER_SECRETS_DIR, value: "/var/lib/opencrane/provider-secrets/keys" }
 {{- end }}
+            {{- if .Values.models.chatGptLinkSecret }}
+            - { name: CHATGPT_LINK_CONFIG_FILE, value: /run/chatgpt-link/config.json }
+            {{- end }}
             - { name: NODE_OPTIONS, value: "--max-old-space-size=256" }
           volumeMounts:
             - { name: runtime, mountPath: /run/opencrane, readOnly: true }
@@ -244,6 +258,11 @@ spec:
 {{- if eq (toString .Values.models.mode) "provider" }}
             - { name: provider-secrets, mountPath: /var/lib/opencrane/provider-secrets, readOnly: true }
 {{- end }}
+            {{- if .Values.models.chatGptLinkSecret }}
+            - { name: chatgpt-link, mountPath: /run/chatgpt-link, readOnly: true }
+            {{- $grants := dict "volumes" (list "chatgpt-secrets") "readOnly" false }}
+            {{- include "opencrane.memberKeyMounts" $grants | nindent 12 }}
+            {{- end }}
             - { name: model-state, mountPath: /var/lib/opencrane/models }
           ports:
             - { containerPort: 43000, name: model-gateway }
@@ -281,6 +300,14 @@ spec:
           persistentVolumeClaim: { claimName: provider-secrets }
 {{- end }}
         {{- include "opencrane.memberKeyVolumes" (list "personal-secrets" "memory-secrets") | nindent 8 }}
+        {{- if .Values.models.chatGptLinkSecret }}
+        - name: chatgpt-link
+          secret:
+            secretName: {{ .Values.models.chatGptLinkSecret | quote }}
+            defaultMode: 288
+            items: [{ key: config.json, path: config.json }]
+        {{- include "opencrane.memberKeyVolumes" (list "chatgpt-secrets") | nindent 8 }}
+        {{- end }}
         - name: model-state
           emptyDir: {}
         - name: kubeconfig

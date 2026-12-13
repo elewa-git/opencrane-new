@@ -161,13 +161,20 @@ async function recordsEverySavedStop(cause: typeof causes[number]) {
     assistantId: 'assistant', requesterId: 'alice', conversationId: 'conversation',
     turnId: 'turn', threadId: 'thread', payingGroupId: 'personal-default',
     contextDigest: '0'.repeat(64) };
-  if (cause === 'lowered') await setup.actor.reserve(call, 1);
+  const id = await setup.actor.beginCall({ ...call, turnId: 'spent' });
+  async function settle() {
+    await setup.actor.effect(id, { inputTokens: 0, outputTokens: 22_000 });
+    const receipts = await history(setup.nats.store, 'effect-' + id, 'test');
+    await setup.actor.settleRecorded(id, receipts[0]!.event.id);
+  }
+  if (cause === 'lowered') await settle();
   await setup.actor.configure({ scope: 'paying_group', scopeId: 'personal-default',
     ceilingCents: 1, setBy: 'alice' });
   if (cause !== 'lowered') {
-    const refused = { ...call, turnId: 'refused' };
-    await expect(setup.actor.reserve(refused, 2)).rejects.toThrow('spending');
-    if (cause === 'per-turn') await expect(setup.actor.reserve(call, 1)).rejects.toThrow('spending');
+    await settle();
+    const refused = cause === 'per-turn' ? { ...call, turnId: 'refused' } : call;
+    await expect(setup.actor.beginCall(refused)).rejects.toThrow('spending');
+    if (cause === 'per-turn') await expect(setup.actor.beginCall(call)).rejects.toThrow('spending');
   }
   const rows = await history(setup.nats.store, 'budget-test', 'test');
   await deliver(rows.at(-1)!.event);

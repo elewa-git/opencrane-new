@@ -12,16 +12,19 @@ export type ReadResult<T> =
 
 export type SpendingReadState = 'loading' | 'ready' | 'failed' | 'unavailable';
 
+/** Fetch the budget separately so call review can remain available if totals fail to load. */
 export async function readBudget(signal: AbortSignal): Promise<ReadResult<BudgetSummary>> {
   const result = await readResponse('/api/org/models', budgetResponseSchema, signal);
   return extractBudget(result);
 }
 
+/** Read the call list without requesting detailed evidence for every entry. */
 export async function readEffects(signal: AbortSignal): Promise<ReadResult<EffectStatus[]>> {
   const result = await readResponse('/api/org/effects', effectListResponseSchema, signal);
   return extractEffects(result);
 }
 
+/** Fetch the evidence for the single call selected for review. */
 export function readEffect(
   permitId: string,
   signal: AbortSignal,
@@ -30,6 +33,7 @@ export function readEffect(
   return readResponse(path, effectDetailResponseSchema, signal);
 }
 
+/** Validate spending replies and distinguish access loss from a temporary failure. */
 async function readResponse<T>(
   path: string,
   schema: z.ZodType<T>,
@@ -52,6 +56,7 @@ async function readResponse<T>(
   }
 }
 
+/** Unwrap a confirmed budget while preserving the original failure state. */
 function extractBudget(
   result: ReadResult<z.infer<typeof budgetResponseSchema>>,
 ): ReadResult<BudgetSummary> {
@@ -59,6 +64,7 @@ function extractBudget(
   return { state: 'ready', value: result.value.budget };
 }
 
+/** Preserve a failed read so it cannot be mistaken for an empty list of calls. */
 function extractEffects(
   result: ReadResult<z.infer<typeof effectListResponseSchema>>,
 ): ReadResult<EffectStatus[]> {
@@ -71,6 +77,7 @@ const spendingChoiceRefusalSchema = z.object({
   reason: z.literal('spending_choice_unavailable'),
 }).strict();
 
+/** Distinguish a rejected budget entry from a save whose outcome is unknown. */
 export async function readBudgetSave(response: Response) {
   if (!response.ok && response.status !== 422) {
     throw new Error('Budget save was not confirmed');

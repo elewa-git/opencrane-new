@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { chatIdSchema, childRequestedEventSchema, computerTurnStartedDataSchema,
   conversationCreatedDataSchema } from '@opencrane/events';
 import { readEventAt } from '@opencrane/event-store';
-import { currentAuthority, providerTurnAdmission, reservationCents, requireRootStartCapacity,
+import { currentAuthority, providerTurnAdmission, requireRootStartCapacity,
   type BudgetActor } from '@opencrane/models';
 import { checkedChildActivation } from './child-activation.ts';
 import { childStartState } from './child-failure.ts';
@@ -49,7 +49,10 @@ async function checkComputerChanges(options: Options,
   }
 }
 
-// Admit only the original saved input. A saved computer start makes an uncertain send final.
+/**
+ * Start the original saved child input under its allocated allowance.
+ * A recorded computer start is final even when the send result is uncertain.
+ */
 export async function startActivatedChild(options: Options, actor: BudgetActor, memberId: string,
   value: unknown, attempt: number, selection: Selection, send: Send) {
   if (actor.store !== options.store || actor.silo !== options.silo) {
@@ -58,10 +61,10 @@ export async function startActivatedChild(options: Options, actor: BudgetActor, 
   const selected = { ...selection };
   const prepared = await loadRootPreparation(options, value, selected);
   const model = rootPreparationModel(prepared.admission);
-  const firstCallBoundCents = reservationCents(model, 2000);
   const root = await allocateChildRoot(options, actor, memberId, value, attempt, selected);
   const binding = { rootId: root.rootId, turnId: root.turnId };
 
+  /** Reconcile the activated request with its budget and return a final access check. */
   async function childStart() {
     // Load growing histories before starting the final two-second access check.
     const checked = await checkedChildActivation(options, memberId, value, attempt);
@@ -71,6 +74,7 @@ export async function startActivatedChild(options: Options, actor: BudgetActor, 
       throw new ChildRequestChanged('Child start unavailable');
     }
     const fresh = checked.fresh;
+    /** Catch changes in provider, computer, permission or spending before the turn starts. */
     async function confirm() {
       await checked.confirmAccess();
       const current = await providerTurnAdmission(options.store, options.silo,
@@ -85,7 +89,7 @@ export async function startActivatedChild(options: Options, actor: BudgetActor, 
         root.assistantId, root.conversationId, 'model', model, fresh, checked.rows);
       await checked.confirmAccess();
       await actor.requireCurrent(fresh.deadline);
-      requireRootStartCapacity(actor.state, root.rootId, firstCallBoundCents, actor.now());
+      requireRootStartCapacity(actor.state, root.rootId, actor.now());
     }
     await confirm();
     return { rootId: root.rootId, requesterId: root.requesterId,

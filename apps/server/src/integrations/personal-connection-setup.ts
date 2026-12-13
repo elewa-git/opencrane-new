@@ -15,18 +15,22 @@ export type ConnectionSetup = Services & {
 };
 const logger = createLogger('server');
 
+/** Report missing sign-in settings without copying credentials into logs. */
 export function logConfigurationUnavailable() {
   logger.warn({ operation: 'connection.setup' }, 'Personal OAuth configuration unavailable');
 }
 
+/** Give chat hints and account settings the same silo-specific catalogue lookup. */
 export function connectionSetup(options: Services & Pick<GroupOptions, 'store' | 'silo'>,
   config: AuthConfig): ConnectionSetup {
+  /** Bound the time spent checking the current catalogue entry for one server. */
   function readCatalogue(serverId: string) {
     return readCatalogueState(options.store, options.silo, serverId, performance.now() + 10_000);
   }
   return { ...options, config, readCatalogue };
 }
 
+/** Accept only the registered server, connection and callback with identity checks enabled. */
 export function matchesOAuthSetup(settings: Configuration, target: Target, redirectUri: string):
   settings is Configuration & { tokenEndpoint: string } {
   if (!settings.tokenEndpoint) return false;
@@ -39,8 +43,10 @@ export function matchesOAuthSetup(settings: Configuration, target: Target, redir
     && settings.redirectUri === redirectUri && Boolean(settings.identityVerification);
 }
 
-// Decide which form can work without contacting the provider or starting a write.
-// Once a server has sign-in settings, a missing service must never prompt for a key.
+/**
+ * Choose a usable sign-in form without contacting the provider or writing a change.
+ * Missing OAuth services must never cause a configured server to prompt for a key.
+ */
 export async function personalConnectionMethod(options: ConnectionSetup, target: Target,
   catalogue?: CatalogueState) {
   let raw: unknown;

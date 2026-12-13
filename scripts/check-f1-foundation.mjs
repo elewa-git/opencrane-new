@@ -83,6 +83,10 @@ function focusRing(node) {
   return [style.outlineWidth, style.outlineColor, style.outlineOffset];
 }
 
+/**
+ * Compare the paper texture across browsers that report an implicit background height
+ * differently.
+ */
 function textureStyle(node) {
   const style = globalThis.getComputedStyle(node, '::before');
   // Chromium can omit the implicit auto height from a single background size.
@@ -184,6 +188,7 @@ async function checkSpecimen(page, width, motion) {
   await capture(page, 'states', width, motion);
 }
 
+/** Hold the first integration read so the loading view can be checked before showing the list. */
 async function checkRegister(page, width, motion) {
   let releaseRead;
   function captureRelease(resolveRead) {
@@ -296,7 +301,7 @@ async function checkStatusRegions(page) {
 
 const budget = {
   sequence: 2, defaultPayingGroupId: 'personal-default', periodStart: '2026-10-01T00:00:00Z',
-  todayCents: 100, monthCents: 2500, reservedCents: 25, ceilingCents: 20000,
+  todayCents: 100, monthCents: 2500, reservedCents: 0, ceilingCents: 20000,
   dailyCeilingCents: 2000, ceilings: [],
 };
 const policy = {
@@ -330,6 +335,7 @@ function correctedInstallRequest(request) {
   return body.locator === 'https://corrected.example/mcp';
 }
 
+/** Confirm a corrected address can be resubmitted with either Enter or the discovery button. */
 async function submitCorrectedInstall(page, submission) {
   const address = page.getByLabel('Server URL');
   await address.fill('https://corrected.example/mcp');
@@ -357,13 +363,23 @@ async function previewReply(route) {
   await route.fulfill({ contentType: 'text/plain', body: 'The board pack is ready for review.' });
 }
 
+/** Read the final background colour after the browser applies inherited styles. */
 function cardBackground(node) {
   return globalThis.getComputedStyle(node).backgroundColor;
 }
 
+/**
+ * Check spending and tool policy controls against fixed replies for each width and motion
+ * setting.
+ */
 async function checkEditors(page, width, motion) {
   await page.route('**/api/org/models', modelsReply);
   await page.route('**/api/org/effects', effectsReply);
+  await page.route('**/api/org/providers', route => route.fulfill({ json: {
+    rows: [], loadedAt: '2026-12-13T09:00:00Z',
+    access: { grantsAvailable: true, reason: 'model_access_routes' },
+  } }));
+  await page.route('**/api/me/chatgpt', route => route.fulfill({ json: { status: 'ready' } }));
   await page.goto(`${origin}/org/spending`);
   await page.getByText('Spending loaded', { exact: true }).waitFor();
   await checkStatusRegions(page);

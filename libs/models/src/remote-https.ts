@@ -21,6 +21,10 @@ export async function prepareRemote(locator: string, network: RemoteNetwork, sig
   return { endpoint, address: addresses[0]! };
 }
 
+/**
+ * Send the request to the previously checked address while verifying the certificate against the
+ * original hostname.
+ */
 export function exchangeRemote(target: Awaited<ReturnType<typeof prepareRemote>>, raw: string,
   headers: OutgoingHttpHeaders, network: RemoteNetwork, signal: AbortSignal, limit: number,
   replyType: 'json' | 'revocation' | 'discovery' = 'json') {
@@ -32,11 +36,19 @@ export function exchangeRemote(target: Awaited<ReturnType<typeof prepareRemote>>
   const options: RequestOptions = { method: 'POST', agent: false, signal,
     family: address.family, servername: endpoint.hostname, rejectUnauthorized: true,
     lookup: pinned, headers };
+  /**
+   * Finish the request and its response through one promise so callers can handle errors from
+   * either stream.
+   */
   function exchange(resolve: (reply: { data: Buffer; contentType: string }) => void,
     reject: (error: Error) => void) {
     function failed(error: Error) {
       reject(new Error('network_refused', { cause: error }));
     }
+    /**
+     * Reject redirects, unexpected replies and oversized bodies. During discovery distinguish
+     * missing sign-in from denied access.
+     */
     function receive(res: IncomingMessage) {
       function refuse(code: string) { res.destroy(); reject(new Error(code)); }
       if (res.statusCode === 401 || res.statusCode === 403) {

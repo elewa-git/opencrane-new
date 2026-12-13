@@ -457,6 +457,18 @@ retry delivery and fresh-install qualification remain outside this change.
 `childRequestStatusSchema` also accepts strict requester-only failed status with
 stage, reason, attempt 1–3 and failureEventId. The server checks access before returning it.
 
+## Account links and spending
+
+`chatGptCommandSchema` binds each private status, start, callback or disconnect
+command to a session digest and site origin. `chatGptResultSchema` permits only
+OpenAI's registered authorisation endpoint as a redirect. The browser reads
+account status independently of the return URL.
+
+The budget summary sends `monthlyLimitReached` and `dailyLimitReached` for the
+organisation and `monthlyLimitReached` for each group or assistant. These flags
+compare exact recorded usage to the limit even when rounding for display
+makes a positive balance look like zero.
+
 ## Named spending choices
 
 `budgetChoicesQuerySchema` accepts only `kind: paying_group | assistant`, optional

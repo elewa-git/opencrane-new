@@ -6,11 +6,12 @@ import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { mkdtemp, readdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
+import { priceTableId } from '@opencrane/models';
 import { setupProvider } from './provider-setup.ts';
 
 async function recordsSetup() {
   const expected = ['create', 'changes', 'key', 'changes', 'reachability', 'changes',
-    'quote', 'test', 'changes', 'models', 'changes', 'bindings', 'select', 'changes',
+    'test', 'changes', 'models', 'changes', 'bindings', 'select', 'changes',
     'drain', 'start', 'changes', 'drain', 'switch-on', 'changes'];
   for (const refusal of [-2, -1, ...expected.keys()]) {
     const steps: string[] = [];
@@ -23,7 +24,6 @@ async function recordsSetup() {
       if (request.method === 'POST') assert.equal(request.headers.origin, 'http://dev-only');
       let step = input.action ?? request.url!.split('/').at(-1);
       if (request.url!.includes('/changes/')) step = 'changes';
-      if (request.url!.includes('?model=')) step = 'quote';
       steps.push(step);
       if (step === 'create') {
         assert.equal(input.provider, 'openai');
@@ -34,8 +34,8 @@ async function recordsSetup() {
       }
       if (step === 'test') {
         assert.equal(input.consent, true);
-        assert.equal(input.priceTableId, 'price');
-        assert.equal(input.reservedCents, 1);
+        assert.equal(input.priceTableId, priceTableId);
+        assert.equal(Object.hasOwn(input, 'reservedCents'), false);
       }
       if (step === 'select') {
         assert.equal(input.kind, 'silo_default');
@@ -49,7 +49,7 @@ async function recordsSetup() {
         return;
       }
       const result = { status: 'appended', revision: 3, sequence: 4,
-        expectedProviderSequence: 4, priceTableId: 'price', reservedCents: 1,
+        expectedProviderSequence: 4,
         rows: [{ kind: 'silo_default', position: 2 }],
         projection: { content: 'current', iam: 'current' },
         outcome: refusal === -2 && steps.length === 6 ? 'fail' : 'pass' };
@@ -151,7 +151,7 @@ async function waitsForSeededDefault(loseReply = false, absent = false, unavaila
       }
     }
     const result = { status: 'appended', operation: 'provider.key_saved', revision: 3, sequence: 6,
-      expectedProviderSequence: 5, priceTableId: 'price', reservedCents: 1,
+      expectedProviderSequence: 5,
       projection: { content: 'current', iam: 'current' }, outcome: 'pass' };
     response.end(JSON.stringify(result));
   }

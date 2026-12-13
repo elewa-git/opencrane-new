@@ -1,5 +1,4 @@
-import { chatOutputLimit } from './routing.ts';
-import { requestReservationCents, applyBudget, budgetStopId, emptyBudget, exceededReasons, scopeStopId,
+import { applyBudget, budgetStopId, emptyBudget, exceededReasons, scopeStopId,
   type BudgetState } from './state.ts';
 import { providerBindingSchema, providerDrainSchema, providerRetiredSchema } from '@opencrane/events';
 import { readStreamSummary, type EventStore, type StoredEvent,
@@ -109,18 +108,22 @@ export function queuedPersonalPayer(store: EventStore, silo: string,
   return readStreamSummary(store, silo, `budget-${silo}`, providerMode, deadline, takePayer);
 }
 
-// Before the person types we can only rule out budgets too small for any message.
-// The actual call still needs a hold for the full request, including tools and history.
+/**
+ * Check whether a new personal turn can start using the latest saved budget and default payer.
+ */
 export function personalBudgetBlocked(store: EventStore, silo: string,
-  assistantId: string, model: string, deadline: number) {
-  const minimumCents = requestReservationCents({ model, max_output_tokens: chatOutputLimit });
+  assistantId: string, deadline: number) {
+  /**
+   * Block work without a payer and check both recorded stops and spending that has just reached a
+   * limit.
+   */
   function blocked(summary: Mode) {
     const payingGroupId = summary.budget.defaultPayingGroupId;
     if (!payingGroupId) return true;
     const scope = { assistantId, payingGroupId };
     const now = new Date();
     if (scopeStopId(summary.budget, scope, now)) return true;
-    return exceededReasons(summary.budget, scope, now, minimumCents).length > 0;
+    return exceededReasons(summary.budget, scope, now).length > 0;
   }
   return readStreamSummary(store, silo, `budget-${silo}`, providerMode, deadline, blocked);
 }

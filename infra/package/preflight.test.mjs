@@ -535,3 +535,28 @@ for (const models of [null, [], {}, { mode: 'unknown' }, { mode: 'provider', key
   }
   test(`preflight refuses models settings ${JSON.stringify(models)}`, refusesModelsSettings);
 }
+
+test('only accepts a dedicated ChatGPT Secret name on live provider installations', () => {
+  const setup = publicFixture();
+  const { directory, values, review } = setup;
+  try {
+    const configured = { mode: 'provider', chatGptLinkSecret: 'approved-sign-in' };
+    values.models = configured;
+    const valid = checkPublic(setup);
+    const local = { ...values, exposure: { ...values.exposure, public: { enabled: false } } };
+    assert.match(check(local, review, directory).stderr, /ChatGPT linking requires HTTPS/u);
+    assert.equal(valid.status, 0, valid.stderr);
+    for (const extra of [{ mode: 'stub' }, { qualification: true },
+      { chatGptLinkSecret: values.secrets.runtime }, { chatGptLinkSecret: 'package-sign-in' }, { chatGptLinkSecret: '/private/path' },
+      { chatGptLinkSecret: { clientSecret: 'private-canary' } }]) {
+      const result = check({ ...values, models: { ...configured, ...extra } }, review, directory);
+      assert.notEqual(result.status, 0);
+      assert.match(result.stderr, /ChatGPT/u);
+      assert.doesNotMatch(result.stderr, /private-canary|private\/path/u);
+    }
+    const restored = { ...values, pilotRestore: { enabled: true, backupId: 'restored' } };
+    assert.match(check(restored, review, directory).stderr, /ChatGPT/u);
+  } finally {
+    rmSync(directory, { recursive: true });
+  }
+});

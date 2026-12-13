@@ -29,16 +29,19 @@ const odooProducts = new Map([
   ['odoosales', 'odoo-sales'], ['odooaccounting', 'odoo-accounting'],
 ]);
 
+/** Match app names regardless of capitalisation, spaces or hyphens. */
 function compact(value: string) {
   return value.toLocaleLowerCase('en-GB').replace(/[\s-]+/gu, '');
 }
 
 // A business name such as Voodoo must not suppress the Odoo request.
+/** Recognise Odoo products and versioned names without matching the middle of another word. */
 function isOdoo(name: string, key: string) {
   return odooProducts.has(key) || /(?:^|[^\p{L}\p{N}])odoo(?!\p{L})/iu.test(name);
 }
 
 // Use only bundled artwork. A server name can be a search match without identifying a brand.
+/** Prefer a known product mark and leave unknown names to the component’s letter fallback. */
 export function appLogo(name: string): string | undefined {
   const key = compact(name);
   for (const suite of suites) {
@@ -51,6 +54,7 @@ export function appLogo(name: string): string | undefined {
 }
 
 // Expand search terms only. Each result keeps its own name, server id and access.
+/** Let someone find a suite through a familiar product name and a product through its suite. */
 export function appMatches(name: string, search: string): boolean {
   const query = compact(search);
   const app = compact(name);
@@ -68,8 +72,11 @@ export function appMatches(name: string, search: string): boolean {
   return false;
 }
 
+/** Keep the same shortcuts visible whether a member can open an app or needs to request it. */
 export function featuredApps(tools: MyTool[]) {
+  /** Mark a shortcut as available only when it matches one of this member’s tools. */
   function shortcut(name: string) {
+    /** Use the same name rules for availability and the results shown after selection. */
     function matches(tool: MyTool) {
       return appMatches(tool.name, name);
     }

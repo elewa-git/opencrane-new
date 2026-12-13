@@ -928,12 +928,12 @@ it('projects protected discovery as Needs input and replays inventory without an
   } finally { await remote.close(); }
 });
 
-it('lists 50 held and settled reservations and reads their details within two seconds', async () => {
+it('lists 50 unresolved and settled calls and reads their details within two seconds', async () => {
   const permits: string[] = [];
   for (let index = 0; index < 50; index++) {
-    const permitId = await actor.reserve({ model: 'gpt-6.1-sol', priceTableId: 'openai-2026-10-02-all-eur95',
+    const permitId = await actor.beginCall({ model: 'gpt-6.1-sol', priceTableId: 'openai-2026-10-02-all-eur95',
       computerId: 'computer', assistantId: 'personal-alice', requesterId: 'alice', conversationId: 'private-conversation',
-      turnId: 'private-turn', threadId: 'private-thread', payingGroupId: 'installation-default', contextDigest: '0'.repeat(64) }, 10);
+      turnId: 'private-turn', threadId: 'private-thread', payingGroupId: 'installation-default', contextDigest: '0'.repeat(64) });
     permits.push(permitId);
     await actor.effect(permitId, index < 25 ? undefined : { inputTokens: 1, outputTokens: 1 });
     if (index >= 25) {
@@ -953,10 +953,10 @@ it('lists 50 held and settled reservations and reads their details within two se
   expect(effects).toHaveLength(50);
   expect(effects.map(effect => effect.permitId)).toEqual(permits);
   for (const effect of effects.slice(0, 25)) {
-    expect(effect).toMatchObject({ state: 'outcome_unknown', settledCents: null, reasons: ['settle_timeout'] });
+    expect(effect).toMatchObject({ state: 'outcome_unknown', reservedCents: 0, settledCents: null, reasons: ['settle_timeout'] });
   }
   for (const effect of effects.slice(25)) {
-    expect(effect).toMatchObject({ state: 'settled', settledCents: 1, reasons: [] });
+    expect(effect).toMatchObject({ state: 'settled', reservedCents: 0, settledCents: 1, reasons: [] });
   }
   const detailMs: number[] = [];
   for (const index of [0, 49]) {
@@ -973,9 +973,9 @@ it('lists 50 held and settled reservations and reads their details within two se
 }, 60_000);
 
 it('exposes safe effect evidence to Owner/Admin, refuses other identities and records a resolution without dispatch', async () => {
-  const permitId = await actor.reserve({ model: 'gpt-6.1-sol', priceTableId: 'openai-2026-10-02-all-eur95',
+  const permitId = await actor.beginCall({ model: 'gpt-6.1-sol', priceTableId: 'openai-2026-10-02-all-eur95',
     computerId: 'computer', assistantId: 'personal-alice', requesterId: 'alice', conversationId: 'private-conversation',
-    turnId: 'private-turn', threadId: 'private-thread', payingGroupId: 'installation-default', contextDigest: '0'.repeat(64) }, 10);
+    turnId: 'private-turn', threadId: 'private-thread', payingGroupId: 'installation-default', contextDigest: '0'.repeat(64) });
   await actor.effect(permitId);
   const url = `/api/org/effects/${permitId}`;
   const operatorHeaders = headers('oidc-alice');
@@ -1020,7 +1020,7 @@ async function readsSlowEffects(view: 'list' | 'detail') {
     conversationId: 'private-conversation', turnId: 'private-turn', threadId: 'private-thread',
     payingGroupId: 'installation-default', contextDigest: '0'.repeat(64),
   };
-  const permitId = await actor.reserve(call, 10);
+  const permitId = await actor.beginCall(call);
   await actor.effect(permitId);
   const readStream = nats.store.readStream.bind(nats.store);
   type StreamArguments = Parameters<typeof nats.store.readStream>;
@@ -1059,7 +1059,7 @@ async function refusesAdminRemovedDuringEffectRead(view: 'list' | 'detail') {
     conversationId: 'private-conversation', turnId: 'private-turn', threadId: 'private-thread',
     payingGroupId: 'installation-default', contextDigest: '0'.repeat(64),
   };
-  const permitId = await actor.reserve(call, 10);
+  const permitId = await actor.beginCall(call);
   await actor.effect(permitId);
   const readStream = nats.store.readStream.bind(nats.store);
   type StreamArguments = Parameters<typeof nats.store.readStream>;
@@ -1102,7 +1102,7 @@ async function resolvesAfterBudgetRead(removeDuringRead: boolean) {
     conversationId: 'private-conversation', turnId: 'turn', threadId: 'thread',
     payingGroupId: 'installation-default', contextDigest: '0'.repeat(64),
   };
-  const permitId = await actor.reserve(call, 10);
+  const permitId = await actor.beginCall(call);
   await actor.effect(permitId);
   const url = `/api/org/effects/${permitId}`;
   const sessionHeaders = headers('oidc-amina');
@@ -1164,7 +1164,7 @@ async function refusesHoldReleasedDuringBudgetRead() {
     conversationId: 'private-conversation', turnId: 'turn', threadId: 'thread',
     payingGroupId: 'installation-default', contextDigest: '0'.repeat(64),
   };
-  const permitId = await actor.reserve(call, 1000);
+  const permitId = await actor.beginCall(call);
   const url = `/api/org/effects/${permitId}`;
   const sessionHeaders = headers('oidc-amina');
   const detailRequest = { url, headers: sessionHeaders };
@@ -1226,7 +1226,7 @@ async function refusesResolutionWithoutOpenFgaAdminPermission() {
     conversationId: 'private-conversation', turnId: 'turn', threadId: 'thread',
     payingGroupId: 'installation-default', contextDigest: '0'.repeat(64),
   };
-  const permitId = await actor.reserve(call, 1000);
+  const permitId = await actor.beginCall(call);
   const url = `/api/org/effects/${permitId}`;
   const sessionHeaders = headers('oidc-amina');
   const detailRequest = { url, headers: sessionHeaders };
@@ -1277,7 +1277,7 @@ async function readsConfiguredBudgetStop() {
     computerId: 'computer', assistantId: 'personal-alice', requesterId: 'alice',
     conversationId: 'conversation', turnId: 'refused', threadId: 'thread',
     payingGroupId: 'installation-default', contextDigest: '0'.repeat(64) };
-  await expect(actor.reserve(refusedCall, 1)).rejects.toThrow('spending cap');
+  await expect(actor.beginCall(refusedCall)).rejects.toThrow('spending cap');
   expect(await nats.store.head('budget-test')).toBe(before + 2);
   await runner.rebuild(budgets);
   const read = await app.inject({ url, headers: headers('oidc-amina') });
@@ -1976,7 +1976,7 @@ async function recoversOriginalCeiling() {
     assistantId: 'personal-alice', requesterId: 'alice', conversationId: 'private',
     turnId: 'turn', threadId: 'thread', payingGroupId: 'installation-default',
     contextDigest: '0'.repeat(64) };
-  await actor.reserve(call, 1);
+  await actor.beginCall(call);
   expect((await saveCeiling('second-ceiling', 0)).statusCode).toBe(200);
   const before = await nats.store.head();
   const recovered = await ceilingChange('first-ceiling');
@@ -2118,7 +2118,7 @@ async function conflictsOnBudgetChurn() {
     turnId: 'turn', threadId: 'thread', payingGroupId: 'installation-default',
     contextDigest: '0'.repeat(64) };
   const beforeReservation = actor.state.sequence;
-  await actor.reserve(call, 1);
+  await actor.beginCall(call);
   const conflict = await saveCeiling('after-reservation', 40000, 'oidc-amina', beforeReservation);
   expect(conflict.statusCode).toBe(409);
   expect(conflict.json()).toMatchObject({ status: 'conflict' });

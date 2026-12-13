@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { modelRuntimeSettings, checkModelSecrets } from './model-settings.ts';
+import { checkChatGptSecret, modelRuntimeSettings, checkModelSecrets, requirePackageProviderDestination } from './model-settings.ts';
 
 function preparesRestrictedQualification() {
   const models = { mode: 'provider' as const, qualification: true };
@@ -51,3 +51,29 @@ function preparesMemoryDelivery() {
 }
 
 test('the installed models process can reach the built-in Memory server', preparesMemoryDelivery);
+
+test('keeps hosted sign-in out of shared settings, stubs and test runs', () => {
+  const configured = { CHATGPT_LINK_CONFIG_FILE: '/run/chatgpt-link/config.json' };
+  const provider = { ...configured, PACKAGE_PROVIDER_MODE: '1' };
+  assert.throws(() => checkModelSecrets('runtime', { data: configured }, { mode: 'provider' }), /ChatGPT/u);
+  assert.throws(() => requirePackageProviderDestination(configured), /ChatGPT/u);
+  assert.throws(() => requirePackageProviderDestination({ ...provider, OPENCRANE_FLEET_TASK: 'test' }), /ChatGPT/u);
+  assert.throws(() => requirePackageProviderDestination({ ...provider, PACKAGE_PROVIDER_QUALIFICATION: '1' }), /ChatGPT/u);
+  assert.doesNotThrow(() => requirePackageProviderDestination(provider));
+});
+
+test('verifies the optional private mount before Helm without returning any credentials', async () => {
+  let reads = 0;
+  function read(args: string[]) {
+    reads++;
+    assert.deepEqual(args, ['-n', 'opencrane', 'get', 'secret', 'personal-login', '--ignore-not-found',
+      '-o', 'go-template={{if index .data "config.json"}}ready{{end}}']);
+    return Promise.resolve('ready');
+  }
+  await checkChatGptSecret('', 'opencrane', read);
+  assert.equal(reads, 0);
+  await checkChatGptSecret('personal-login', 'opencrane', read);
+  assert.equal(reads, 1);
+  await assert.rejects(checkChatGptSecret('personal-login', 'opencrane', () => Promise.resolve('')),
+    /chatgpt.config.json/u);
+});

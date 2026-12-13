@@ -7,12 +7,17 @@ session name as read-only and offers `/welcome/survey` only for an unfinished
 survey. `personal-settings-shell.*` renders desktop navigation and the phone
 menu. `pages.ts` names Account, Preferences, Assistant and My tools routes.
 
+`chatgpt-connection.*` reads `/api/me/chatgpt` only after the Account identity check.
+It also appears on Spending after the admin read succeeds. The return query can
+explain an interrupted flow. Only a fresh authenticated read can show a linked
+account. Usage links open ChatGPT. No plan quota is inferred from spending.
+
 `account-budget.*` subscribes to the existing `chat-context` socket with `budget: true`.
 It shows the assigned monthly limit, the member’s own used and remaining cents,
 per-model amounts and the UTC reset date. The remaining budget meter uses the
 server’s `leftCents` and `limitCents`. It appears only for a known remaining amount
 and a positive limit. It measures OpenCrane spending in euros. The provider sets
-its own usage limits. Null limits show “No limit set” and ask an owner. One note explains pending charges and shared limits. A closed connection
+its own usage limits. Null limits show “No limit set” and ask an owner. One note explains that only reported charges count, totals round up for display and limits can be shared. A closed connection
 clears amounts; a policy refusal also ignores later frames. Normal socket reconnects
 subscribe again. `account-budget.spec.ts` covers display, live replacement and refusal.
 

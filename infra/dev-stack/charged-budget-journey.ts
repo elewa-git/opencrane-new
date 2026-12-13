@@ -9,7 +9,7 @@ import { openBudgetConversation, prepareBudgetAssistant, type BudgetAssistant }
 import { answer, sendForReply } from './real-model-journey.ts';
 import type { BeforePageNavigation } from './browser-signin.ts';
 
-const qualificationTariff = { reservedCents: 16, chargedCents: 1 };
+const expectedChargeCents = 1;
 
 export type ChargedBudgetJourney = {
   owner: Page;
@@ -23,6 +23,10 @@ export type ChargedBudgetJourney = {
   beforeNavigate?: BeforePageNavigation;
 };
 
+/**
+ * Wait for the paying group’s total to increase because the usage report can arrive after the
+ * reply.
+ */
 async function waitForCharge(admin: Page, origin: string, groupId: string, previousCents: number) {
   const deadline = Date.now() + 90_000;
   while (Date.now() < deadline) {
@@ -33,9 +37,13 @@ async function waitForCharge(admin: Page, origin: string, groupId: string, previ
     }
     await delay(100);
   }
-  assert.fail('Spending records a charge and clears its reservation');
+  assert.fail('Spending records the actual charge');
 }
 
+/**
+ * Check the amount visible on the intended group’s card so a matching total elsewhere cannot pass
+ * the test.
+ */
 async function showSettledCost(admin: Page, origin: string, groupId: string, cents: number,
   beforeNavigate?: BeforePageNavigation) {
   await loadBudgetEditor(admin, origin, undefined, beforeNavigate);
@@ -45,7 +53,7 @@ async function showSettledCost(admin: Page, origin: string, groupId: string, cen
   const labels = card.locator('dt');
   const settled = labels.filter({ hasText: /^Settled$/u });
   const amount = settled.locator('xpath=following-sibling::dd[1]');
-  const expectedAmount = amount.filter({ hasText: `(${cents} cents)` });
+  const expectedAmount = amount.filter({ hasText: `€${(cents / 100).toFixed(2)}` });
   await expectedAmount.waitFor({ state: 'visible' });
 }
 
@@ -66,13 +74,17 @@ async function refuseNextTurn(member: Page, prompt: string) {
   await nextStep.waitFor({ state: 'visible' });
 }
 
+/**
+ * Check the charge for the exact history entry and capture the view without an upfront
+ * reservation.
+ */
 async function showTurnCost(journey: ChargedBudgetJourney, auditId: string, width: number) {
   const { admin, origin, beforeNavigate, capture } = journey;
   await beforeNavigate?.(admin);
   const spending = await openTurnSpending(admin, origin, auditId);
-  const { reservedCents, chargedCents } = qualificationTariff;
-  await expectVisibleCents(spending, 'Reservation', reservedCents);
-  await expectVisibleCents(spending, 'Charge', chargedCents);
+  await expectVisibleCents(spending, 'Charge', expectedChargeCents);
+  const reservation = spending.getByText('Reservation', { exact: true });
+  assert.equal(await reservation.count(), 0, 'No upfront charge is shown');
   await capture(admin, 'turn-spending', width);
 }
 
@@ -85,6 +97,10 @@ async function expectVisibleCents(spending: Locator, label: string, cents: numbe
   assert.equal(text, `${cents} ${unit}`, `Change history shows the matching turn's ${label}`);
 }
 
+/**
+ * Follow a member’s paid reply through spending and history at one screen size. Lower the limit
+ * and check that the next request never reaches the provider.
+ */
 async function qualifyWidth(journey: ChargedBudgetJourney, assistant: BudgetAssistant,
   width: number) {
   const { admin, member, origin, readRequestCount, capture, step, beforeNavigate } = journey;
@@ -126,7 +142,7 @@ async function qualifyWidth(journey: ChargedBudgetJourney, assistant: BudgetAssi
   assertChargedTurn(observation);
   await capture(member, 'charged-reply', width);
   step(`read turn spending at ${width}px`,
-    'Change history must show a 16-cent reservation and a 1-cent charge for this turn.');
+    'Change history must show only the 1-cent charge for this turn.');
   await showTurnCost(journey, auditId, width);
   await showSettledCost(admin, origin, groupId, spentCents, beforeNavigate);
   await capture(admin, 'settled-spending', width);
@@ -160,6 +176,10 @@ async function qualifyWidth(journey: ChargedBudgetJourney, assistant: BudgetAssi
   };
 }
 
+/**
+ * Exercise the same shared assistant on desktop and mobile widths using separate administrator
+ * and member sessions.
+ */
 export async function chargedBudgetJourney(journey: ChargedBudgetJourney) {
   const { owner, origin, memberId, step } = journey;
   step('budget journey setup', 'The shared assistant must be available to the member.');
@@ -168,7 +188,7 @@ export async function chargedBudgetJourney(journey: ChargedBudgetJourney) {
   for (const width of [1280, 390]) {
     const outcome = await qualifyWidth(journey, assistant, width);
     outcomes.push(outcome);
-    console.log(`PASS ${width}px: reserved ${outcome.reservedCents} cents, charged ` +
+    console.log(`PASS ${width}px: charged ` +
       `${outcome.chargedCents} cents, refused at ${outcome.loweredCents} cents with ` +
       `${outcome.requestsAfterRefusal} stand-in requests before and after refusal`);
   }
@@ -177,8 +197,8 @@ export async function chargedBudgetJourney(journey: ChargedBudgetJourney) {
 
 type GroupSpend = { monthCents: number; reservedCents: number };
 
+/** Wait for an increase in reported spending with no money still set aside. */
 export function budgetChargeSettled(group: GroupSpend, previousCents: number): boolean {
-  // Wait for settlement to release the reservation before measuring the cost of this reply.
   return group.monthCents > previousCents && group.reservedCents === 0;
 }
 
@@ -191,14 +211,16 @@ type TurnChargeObservation = {
   requestsAfterReply: number;
 };
 
+/**
+ * Match one request at the test provider to the one-cent increase in spending and the charge
+ * recorded for that turn.
+ */
 export function assertChargedTurn(observation: TurnChargeObservation): void {
   const { reservedCents, chargedCents, spentCents, previousCents,
     requestsBefore, requestsAfterReply } = observation;
-  const expected = qualificationTariff;
-  assert.equal(reservedCents, expected.reservedCents,
-    `The qualification tariff must reserve ${expected.reservedCents} cents`);
-  assert.equal(chargedCents, expected.chargedCents,
-    `The qualification tariff must charge ${expected.chargedCents} cent`);
+  assert.equal(reservedCents, 0, 'The call must have no upfront charge');
+  assert.equal(chargedCents, expectedChargeCents,
+    `The qualification tariff must charge ${expectedChargeCents} cent`);
   assert.equal(spentCents - previousCents, chargedCents, 'Spending shows this turn’s charge');
   assert.equal(requestsAfterReply, requestsBefore + 1, 'One member call reached the stand-in');
 }

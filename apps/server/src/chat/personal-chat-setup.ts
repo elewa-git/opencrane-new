@@ -10,6 +10,7 @@ import type { ChatOptions } from './access.ts';
 type SetupOptions = Pick<ChatOptions, 'store' | 'silo' | 'managedOnly' | 'readOnly'>;
 type ModelUse = ReturnType<typeof memberAuthorisation>['use'];
 
+/** Return a usable chat model under the current provider policy, including managed-only mode. */
 async function chatModel(options: SetupOptions, assistantId: string, deadline: number) {
   const { store, silo } = options;
   const admission = await providerTurnAdmission(store, silo, assistantId, deadline);
@@ -21,8 +22,10 @@ async function chatModel(options: SetupOptions, assistantId: string, deadline: n
   return choice.model;
 }
 
-// This read never starts a turn or grants permission. Do not return the model,
-// paying group or other people's usage to the member.
+/**
+ * Find the first obstacle to a personal reply without starting or authorising a turn.
+ * Return only the cause. Keep the model, payer and other members’ usage private.
+ */
 export async function personalChatIssue(options: SetupOptions, context: ChatContext,
   use: ModelUse): Promise<ChatContext['personalChatIssue']> {
   if (options.readOnly) return 'read_only';
@@ -42,10 +45,11 @@ export async function personalChatIssue(options: SetupOptions, context: ChatCont
   const [memberGrant, assistantGrant] = await Promise.all([member, assistant]);
   if (memberGrant.status !== 'ok' || assistantGrant.status !== 'ok') return 'unavailable';
   if (!memberGrant.allowed || !assistantGrant.allowed) return 'model_access';
-  if (await personalBudgetBlocked(store, silo, assistantId, model, deadline)) return 'spending';
+  if (await personalBudgetBlocked(store, silo, assistantId, deadline)) return 'spending';
   return undefined;
 }
 
+/** Keep other chats usable when the personal readiness check cannot complete. */
 export async function withPersonalSetup(options: ChatOptions, context: ChatContext,
   logger: FastifyBaseLogger): Promise<ChatContext> {
   try {

@@ -243,6 +243,10 @@ function startModelResponse(res: ServerResponse) {
   return { emit, id, message, signal: stopped.signal };
 }
 
+/**
+ * Give provider checks a fixed reply and usage report, and choose streamed chat responses from
+ * the test request.
+ */
 async function respondToModel(res: ServerResponse, chunks: Buffer[]) {
   const body = readModelRequest(chunks);
   if (body.stream === false) {
@@ -295,7 +299,10 @@ async function respondToModel(res: ServerResponse, chunks: Buffer[]) {
     const text = { message, prompt, answer, singleReply };
     await emitTextReply(emit, text, signal);
   }
-  const usage = { input_tokens: 1000, output_tokens: 120, total_tokens: 1120 };
+  // Each budget journey reply costs 0.988 cents at the chat tariff. Its charge
+  // stays visible at both widths when the two calls are rounded together.
+  const inputTokens = prompt.includes('Say hello briefly at ') ? 4600 : 1000;
+  const usage = { input_tokens: inputTokens, output_tokens: 120, total_tokens: inputTokens + 120 };
   const response = { id, status: 'completed', model: 'gpt-6-luna', usage };
   const completed = { type: 'response.completed', response };
   emit(completed);

@@ -266,47 +266,49 @@ async function checkBudgetRefusals(
   firstRoot: BudgetActor['state']['roots'][number]) {
   const { actor } = admission;
   const global = await candidateNight('2');
-  await actor.configure({ scope: 'global', dailyCeilingCents: 99,
-    ceilingCents: 99, setBy: 'dreamer' });
+  await actor.configure({ scope: 'global', dailyCeilingCents: 0,
+    ceilingCents: 0, setBy: 'dreamer' });
   await expectCandidateRefusal(global, admission, 'budget_unavailable');
   await actor.configure({ scope: 'global', dailyCeilingCents: 2000,
     ceilingCents: 20000, setBy: 'dreamer' });
   const group = await candidateNight('3');
   await actor.configure({ scope: 'paying_group', scopeId: 'payer',
-    ceilingCents: 99, setBy: 'dreamer' });
+    ceilingCents: 0, setBy: 'dreamer' });
   await expectCandidateRefusal(group, admission, 'budget_unavailable');
   await actor.configure({ scope: 'paying_group', scopeId: 'payer',
     ceilingCents: 20000, setBy: 'dreamer' });
   const assistant = await candidateNight('4');
   await actor.configure({ scope: 'assistant', scopeId: assistant.assistantId,
-    ceilingCents: 99, setBy: 'dreamer' });
+    ceilingCents: 0, setBy: 'dreamer' });
   await expectCandidateRefusal(assistant, admission, 'budget_unavailable');
 
   const race = await candidateNight('5');
-  await actor.configure({ scope: 'global', dailyCeilingCents: 100,
-    ceilingCents: 100, setBy: 'dreamer' });
+  await actor.configure({ scope: 'global', dailyCeilingCents: 1,
+    ceilingCents: 1, setBy: 'dreamer' });
   const originalSet = actor.setRootAllowance.bind(actor);
-  let reserved = false;
+  let started = false;
   function fresh() { return Promise.resolve(); }
-  async function reserveBeforeAllocation(...args: Parameters<typeof actor.setRootAllowance>) {
-    if (!reserved) {
-      reserved = true;
+  async function beginBeforeAllocation(...args: Parameters<typeof actor.setRootAllowance>) {
+    if (!started) {
+      started = true;
       const maintenance = firstRoot.maintenance!;
       const call = { requesterId: firstRoot.requesterId,
         assistantId: firstRoot.assistantId, payingGroupId: firstRoot.payingGroupId,
-        conversationId: firstRoot.conversationId, turnId: firstRoot.turnId,
+        conversationId: firstRoot.conversationId, turnId: 'other-turn',
         threadId: firstRoot.threadId, computerId: firstRoot.computerId,
         generation: firstRoot.generation, model: maintenance.model,
         priceTableId: maintenance.priceTableId, providerId: maintenance.providerId,
-        bindingSequence: maintenance.bindingSequence, requestId: 'competing-hold',
+        bindingSequence: maintenance.bindingSequence, requestId: 'competing-call',
         contextDigest: '0'.repeat(64) };
-      await actor.reserve(call, 1, fresh, firstRoot.position, firstRoot.rootId);
+      await actor.beginCall(call, fresh);
     }
     return originalSet(...args);
   }
-  const setSpy = vi.spyOn(actor, 'setRootAllowance').mockImplementation(reserveBeforeAllocation);
+  const setSpy = vi.spyOn(actor, 'setRootAllowance').mockImplementation(beginBeforeAllocation);
   try {
-    await expectCandidateRefusal(race, admission, 'budget_unavailable');
+    const result = await prepareNightlyMaintenance(options, race.scopeId,
+      race.nightId, candidateTime, admission);
+    expect(result).toMatchObject({ allowanceCents: 100, dispatch: 'disabled' });
   } finally {
     setSpy.mockRestore();
   }
@@ -491,7 +493,7 @@ it('admits one eligible night with one exact root and allowance', async function
   const savedRoot = budgetRootAllowanceSetDataSchema.parse(rootEvent.event.data);
   expect(repeated).toMatchObject({ rootId: savedRoot.rootId });
   const { rootId: _savedRootId, ...savedBinding } = savedRoot;
-  await actor.setRootAllowance(savedBinding, 1);
+  await actor.setRootAllowance(savedBinding);
   const restartedActor = new BudgetActor(nats.store, 'acme', firstNight);
   await restartedActor.start(2000, 20000, 'payer');
   const restarted = await prepareNightlyMaintenance(options, eligibleScopeId, eligibleId,
@@ -504,9 +506,9 @@ it('admits one eligible night with one exact root and allowance', async function
   expect(roots[0]).toMatchObject({ payingGroupId: 'payer', allowanceCents: 100 });
   const rootPayload = budgetRootAllowanceSetDataSchema.strip().parse(roots[0]);
   const { rootId: _rootId, ...rootBinding } = rootPayload;
-  await expect(actor.setRootAllowance({ ...rootBinding, allowanceCents: 101 }, 1))
+  await expect(actor.setRootAllowance({ ...rootBinding, allowanceCents: 101 }))
     .rejects.toThrow('Invalid maintenance allowance');
-  await expect(actor.setRootAllowance({ ...rootBinding, allowanceCents: 100.5 }, 1))
+  await expect(actor.setRootAllowance({ ...rootBinding, allowanceCents: 100.5 }))
     .rejects.toThrow('Invalid root allowance');
   expect(actor.state.reservations).toHaveLength(0);
   expect(restartedActor.state.roots).toHaveLength(1);
@@ -536,9 +538,9 @@ it('admits one eligible night with one exact root and allowance', async function
     const replayActor = new BudgetActor(nats.store, 'acme', firstNight);
     await replayActor.start(2000, 20000, 'payer');
     await runner.rebuild(projection);
-    expect(replayActor.state.roots).toHaveLength(1);
+    expect(replayActor.state.roots).toHaveLength(2);
     expect(replayActor.state.reservations).toHaveLength(1);
-    expect(replayActor.state.reservations[0]).toMatchObject({ amountCents: 1 });
+    expect(replayActor.state.reservations[0]).toMatchObject({ amountCents: 0 });
     expect(outboundDuringReplay).not.toHaveBeenCalled();
   } finally {
     outboundDuringReplay.mockRestore();

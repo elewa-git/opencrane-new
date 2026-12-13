@@ -324,7 +324,7 @@ async function admitsRootedManagedCall() {
   const binding = { requesterId: 'alice', conversationId: 'conversation', turnId: 'bound',
     threadId: 'thread', assistantId: 'assistant', computerId: 'computer', generation: 1,
     payingGroupId: 'personal-default', allowanceCents: 1000 };
-  const root = await setup.actor.setRootAllowance(binding, 1);
+  const root = await setup.actor.setRootAllowance(binding);
   expect((await setup.call()).status).toBe(200);
   expect(setup.received()).toBe(1);
   expect(setup.actor.state.reservations[0]?.rootId).toBe(root.rootId);

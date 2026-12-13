@@ -56,15 +56,15 @@ async function pause(cause: unknown, changes: Record<string, unknown> = {}) {
   return { routineId: 'orders', ...saved };
 }
 async function preservesStop() {
-  rootId = (await actor.setRootAllowance(binding, 1)).rootId;
+  rootId = (await actor.setRootAllowance(binding)).rootId;
   const allocation = await nats.store.readEvent(await nats.store.head('budget-test'));
   const admitted = { ...example('routine.run_activation_admitted'),
     admission: { eventId: allocation.event.id, position: allocation.sequence } };
   await save('routine.run_activation_admitted', 'routine-orders', admitted);
-  const held = await actor.reserve(call, 1, undefined, undefined, rootId);
+  const held = await actor.beginCall(call, undefined, undefined, rootId);
   await actor.uncertain(held, 'settle_timeout');
   const otherBinding = { ...binding, turnId: 'another', threadId: 'another' };
-  const other = await actor.setRootAllowance(otherBinding, 1);
+  const other = await actor.setRootAllowance(otherBinding);
   const source = await pause(await settings());
   await settings(true);
   const before = await nats.store.head();
@@ -74,11 +74,11 @@ async function preservesStop() {
   expect(await nats.store.head()).toBe(before);
   expect(await applyRoutineStop(nats.store, 'test', source, actor, { enabled: true }))
     .toEqual({ status: 'confirmed' });
-  expect(rootTotals(actor.state, rootId).heldCents).toBe(1);
+  expect(rootTotals(actor.state, rootId).heldCents).toBe(0);
   expect(actor.state.roots[0]?.stop).toMatchObject({ sourceEventId: source.eventId });
   expect(actor.state.roots[1]?.stop).toBeUndefined();
   const otherCall = { ...call, turnId: 'another', threadId: 'another' };
-  await actor.reserve(otherCall, 1, undefined, undefined, other.rootId);
+  await actor.beginCall(otherCall, undefined, undefined, other.rootId);
   await nats.stop();
   await nats.restart();
   actor = new BudgetActor(nats.store, 'test');
@@ -91,7 +91,7 @@ async function preservesStop() {
   await actor.settle(resolution);
   expect(rootTotals(actor.state, rootId)).toEqual({
     settledCents: 1234, heldCents: 0, availableCents: 0 });
-  await expect(actor.reserve(call, 1, undefined, undefined, rootId))
+  await expect(actor.beginCall(call, undefined, undefined, rootId))
     .rejects.toMatchObject({ reason: 'routine_stop' });
   expect(await applyRoutineStop(nats.store, 'test', source, actor, { enabled: true }))
     .toEqual({ status: 'confirmed' });
@@ -103,7 +103,7 @@ async function preservesStop() {
 it('keeps the frozen root stopped after reactivation and restart, with full late cost', preservesStop);
 
 async function forgedEvidence(kind: string) {
-  rootId = (await actor.setRootAllowance(binding, 1)).rootId;
+  rootId = (await actor.setRootAllowance(binding)).rootId;
   let cause: unknown = await settings();
   const changes: Record<string, unknown> = {};
   if (kind === 'assistant') cause = await settings(false, 'another');
@@ -129,7 +129,7 @@ async function forgedEvidence(kind: string) {
   await expect(applyRoutineStop(nats.store, 'test', source, actor, { enabled: true }))
     .rejects.toThrow(/^Routine budget Stop unavailable$/u);
   expect(await nats.store.head()).toBe(before);
-  await actor.reserve(call, 1, undefined, undefined, rootId);
+  await actor.beginCall(call, undefined, undefined, rootId);
 }
 it.each(['assistant', 'silo', 'active', 'unrelated settings', 'missing cause', 'forged cause',
   'before due', 'later cause', 'occurrence', 'definitionRevision', 'scheduleRevision', 'controlRevision', 'reason'])(
@@ -138,7 +138,7 @@ it.each(['assistant', 'silo', 'active', 'unrelated settings', 'missing cause', '
 async function otherAllocation(field: string) {
   const source = await pause(await settings());
   const changed = { ...binding, [field]: 'another' };
-  const other = await actor.setRootAllowance(changed, 1);
+  const other = await actor.setRootAllowance(changed);
   const before = await nats.store.head();
   await expect(actor.stopRoot(other.rootId, 'routine_stop', 'routine-orders', source.position))
     .rejects.toThrow(/^Root stop evidence refused$/u);

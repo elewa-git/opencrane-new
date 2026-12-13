@@ -230,14 +230,12 @@
           } @else if (showModelTest()) {
             <section class="price-warning" aria-labelledby="price-warning-title">
               <h3 id="price-warning-title">This test costs money</h3>
-              <p>{{ quoteText() }}</p>
-              <button class="button secondary" type="button" [disabled]="busy()"
-                (click)="loadQuote()">Read current price</button>
-              @if (quote(); as priced) {
+              <p>We’ll record the cost after the provider reports usage.</p>
+              @if (firstEnabledModel(activeProvider()); as model) {
                 <label class="consent-row">
                   <input type="checkbox" [checked]="!!modelTestConsent()"
                     (change)="modelConsentChanged($event)" />
-                  I agree to one priced test request for {{ priced.model }}.
+                  I agree to one priced test request for {{ model }}.
                 </label>
                 <button class="button primary" type="button"
                   [disabled]="!canRunModelTest() || busy() || checkHasPending()"

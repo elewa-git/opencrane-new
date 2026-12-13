@@ -10,7 +10,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { grantStream, memberAuthorisation } from '@opencrane/authz';
 import { createEventStore } from '@opencrane/event-store';
 import { authorityFence, history, MemberAccessRefused, memoryRights, parseMemoryRequest,
-  prepareLoadedMemory, readToolPolicy, requestReservationCents } from '@opencrane/models';
+  prepareLoadedMemory, readToolPolicy } from '@opencrane/models';
 import { catalogueEvidence, fixture, reviewCatalogue, toolEvidence } from '@opencrane/models/testing';
 import { computers, groups, memoryKeys, memoryProjection, memoryScopeId } from '@opencrane/projections';
 import { readChatFacts } from '../src/chat/chat-summary.ts';
@@ -1333,19 +1333,23 @@ async function admitsCompleteInput() {
   const response = await fetch(`${setup.options.decisionUrl}/authorize`, request);
   expect(response.status).toBe(200);
   const reservation = setup.actor.state.reservations[0]!;
-  expect(reservation.amountCents).toBe(requestReservationCents(body));
+  expect(reservation.amountCents).toBe(0);
   expect(Number.isSafeInteger(reservation.amountCents)).toBe(true);
   const rootBinding = { requesterId: 'alice', conversationId: 'conversation', turnId: 'next',
     threadId: 'next-thread', assistantId: 'assistant', computerId: 'computer', generation: 1,
-    payingGroupId: 'personal-default', allowanceCents: 1000 };
-  const root = await setup.actor.setRootAllowance(rootBinding, reservation.amountCents);
+    payingGroupId: 'personal-default', allowanceCents: 1 };
+  const root = await setup.actor.setRootAllowance(rootBinding);
   expect(Number.isSafeInteger(root.allowanceCents)).toBe(true);
-  const nextCall = { ...reservation.call, turnId: 'next', threadId: 'next-thread' };
-  await expect(setup.actor.reserve(nextCall, root.allowanceCents + 1,
+  const nextCall = { ...reservation.call, requestId: undefined, turnId: 'next', threadId: 'next-thread' };
+  const id = await setup.actor.beginCall(nextCall, undefined, undefined, root.rootId);
+  await setup.actor.effect(id, { inputTokens: 110_000, outputTokens: 0 });
+  const receipts = await history(setup.nats.store, 'effect-' + id, 'test');
+  await setup.actor.settleRecorded(id, receipts[0]!.event.id);
+  await expect(setup.actor.beginCall(nextCall,
     undefined, undefined, root.rootId)).rejects.toThrow('Root budget refused');
   expect(setup.received()).toBe(0);
 }
-it('counts the complete request and keeps integer-cent root ceilings without a selection call',
+it('admits memory input without a hold and applies root limits after reported usage',
   admitsCompleteInput);
 async function slowHistoryCredentials() {
   await fact();

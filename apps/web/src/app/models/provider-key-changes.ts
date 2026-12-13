@@ -3,6 +3,7 @@ import { sendProviderCommand, type ProviderRow } from './provider-api';
 import { ProviderPageState, without, type PendingChange, type ProviderDraft }
   from './provider-page-state';
 
+/** Accept draft text only from a form input. */
 function inputValue(event: Event): string {
   const target = event.target;
   if (target instanceof HTMLInputElement) {
@@ -11,15 +12,18 @@ function inputValue(event: Event): string {
   return '';
 }
 
+/** Give each attempted change its own reference for recovery. */
 function commandId(): string {
   return crypto.randomUUID();
 }
+/** Identify the new connection before a creation receipt arrives. */
 function providerId(): string {
   return crypto.randomUUID();
 }
 
 @Directive()
 export class ProviderKeyChanges extends ProviderPageState {
+  /** Begin setup with an empty key and fresh consent, remembering where focus should return. */
   protected openSetup(opener: HTMLElement): void {
     if (this.loadState() !== 'ready' || this.busy()) {
       return;
@@ -29,7 +33,7 @@ export class ProviderKeyChanges extends ProviderPageState {
     this.draft.set(newDraft);
     this.step.set('provider');
     this.providerIdDraft.set('');
-    this.resetQuote();
+    this.resetTestConsent();
     this.commandReference.set('');
     this.selectedProvider.set(undefined);
     this.selectedModels.set([]);
@@ -42,6 +46,7 @@ export class ProviderKeyChanges extends ProviderPageState {
 
   private chatSetupTarget: string | undefined;
 
+  /** Keep the new connection visible when the admin arrived through a filtered overview link. */
   protected goToModels(): void {
     if (this.pendingAccessModels().length || this.busy()) return;
     const connection = this.activeProvider();
@@ -57,15 +62,17 @@ export class ProviderKeyChanges extends ProviderPageState {
     this.closeSetup();
   }
 
+  /** Keep setup open during a save or unfinished access change and discard the key on close. */
   protected closeSetup(): void {
     if (this.busy() || this.pendingAccessModels().length > 0) {
       return;
     }
     this.setupOpen.set(false);
     this.clearKeyDraft();
-    this.resetQuote();
+    this.resetTestConsent();
   }
 
+  /** Clear sensitive draft state after dismissal and move focus to chat setup when requested. */
   protected setupClosed(): void {
     if (this.pendingAccessModels().length > 0) {
       return;
@@ -73,12 +80,13 @@ export class ProviderKeyChanges extends ProviderPageState {
     this.setupOpen.set(false);
     this.clearKeyDraft();
     this.focusedOpener = undefined;
-    this.resetQuote();
+    this.resetTestConsent();
     const id = this.chatSetupTarget;
     this.chatSetupTarget = undefined;
     if (id) document.getElementById('chat-setup-' + id)?.focus();
   }
 
+  /** Restrict the provider draft to supported options from the picker. */
   protected providerChanged(event: Event): void {
     const target = event.target;
     if (!(target instanceof HTMLInputElement)) {
@@ -89,12 +97,14 @@ export class ProviderKeyChanges extends ProviderPageState {
     this.draft.set(updatedDraft);
   }
 
+  /** Keep edits to the display name separate from the selected provider type. */
   protected nameChanged(event: Event): void {
     const name = inputValue(event);
     const updatedDraft: ProviderDraft = { ...this.draft(), name };
     this.draft.set(updatedDraft);
   }
 
+  /** Make Enter follow the same creation path as the setup button. */
   protected enterProviderName(event: Event): void {
     if (!(event instanceof KeyboardEvent) || event.key !== 'Enter') {
       return;
@@ -103,11 +113,13 @@ export class ProviderKeyChanges extends ProviderPageState {
     void this.createProvider();
   }
 
+  /** Clear the previous key error when the admin edits the draft. */
   protected keyChanged(event: Event): void {
     this.keyDraft.set(inputValue(event));
     this.keyError.set('');
   }
 
+  /** Route Enter to the correct action for an initial key or a replacement. */
   protected enterKey(event: Event, replacing: boolean): void {
     if (!(event instanceof KeyboardEvent) || event.key !== 'Enter') {
       return;
@@ -120,6 +132,7 @@ export class ProviderKeyChanges extends ProviderPageState {
     }
   }
 
+  /** Record the connection before asking the admin to supply its first key. */
   protected async createProvider(): Promise<void> {
     if (this.step() !== 'provider') {
       return;
@@ -165,6 +178,7 @@ export class ProviderKeyChanges extends ProviderPageState {
     await this.checkCreateStatus(newId);
   }
 
+  /** Recover an unfinished creation without making a second connection. */
   protected async checkCreateStatus(providerIdValue: string): Promise<void> {
     const pending = this.pendingCreates()[providerIdValue];
     if (!pending || this.busy()) {
@@ -207,6 +221,7 @@ export class ProviderKeyChanges extends ProviderPageState {
     this.commandReference.set(pending.commandId);
   }
 
+  /** Associate the initial key save with the connection currently being configured. */
   protected async saveKey(): Promise<void> {
     const newProviderId = this.providerIdDraft();
     const key = this.keyDraft();
@@ -231,6 +246,7 @@ export class ProviderKeyChanges extends ProviderPageState {
     await this.sendKey(newProviderId, pending, key, false);
   }
 
+  /** Track the save by its command reference so recovery does not require resending the key. */
   protected async sendKey(newProviderId: string, pending: PendingChange, key: string,
     replacing: boolean): Promise<void> {
     this.busy.set(true);
@@ -281,6 +297,7 @@ export class ProviderKeyChanges extends ProviderPageState {
     await this.checkKeyStatus(newProviderId, replacing);
   }
 
+  /** Check whether the server recorded the original key save or replacement. */
   protected async checkKeyStatus(providerIdValue: string, replacing: boolean): Promise<void> {
     const pending = this.pendingKeys()[providerIdValue];
     if (!pending || this.busy()) {
@@ -331,6 +348,7 @@ export class ProviderKeyChanges extends ProviderPageState {
     this.resultKind.set('unknown');
   }
 
+  /** Start replacement only for a current connection with no outstanding changes. */
   protected startReplacement(provider: ProviderRow, opener: HTMLElement): void {
     if (this.busy() || this.hasRefreshError() || this.hasPendingFor(provider.providerId)) {
       return;
@@ -344,11 +362,13 @@ export class ProviderKeyChanges extends ProviderPageState {
     this.replaceOpen.set(true);
   }
 
+  /** Keep replacement input and validation separate from the initial setup form. */
   protected replacementKeyChanged(event: Event): void {
     this.replaceKeyDraft.set(inputValue(event));
     this.replaceKeyError.set('');
   }
 
+  /** Resolve any earlier key change before submitting a replacement. */
   protected async replaceKey(): Promise<void> {
     if (this.hasRefreshError()) return;
     const providerIdValue = this.replaceProviderId();
@@ -372,6 +392,7 @@ export class ProviderKeyChanges extends ProviderPageState {
     await this.sendKey(provider.providerId, pending, key, true);
   }
 
+  /** Discard the replacement secret and the selected connection on dismissal. */
   protected replaceClosed(): void {
     this.replaceOpen.set(false);
     this.replaceKeyDraft.set('');
@@ -380,6 +401,7 @@ export class ProviderKeyChanges extends ProviderPageState {
     this.selectedProvider.set(undefined);
   }
 
+  /** Forget only the changes confirmed as unrecorded so a retry cannot duplicate a save. */
   protected startOver(): void {
     const id = this.replaceProviderId() ?? this.providerIdDraft();
     const create = this.pendingCreates()[id];

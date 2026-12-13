@@ -9,7 +9,7 @@ import { readActiveMember } from './member-authority.ts';
 import { MemberAccessRefused } from './member-authority.ts';
 import { history } from './actor.ts';
 import { providerRoutinePresence } from './provider-routine-presence.ts';
-import { models, reservationCents } from './state.ts';
+import { isActiveModel } from './state.ts';
 import { ProviderConflict, ProviderRefused, providerPermission,
   providerSecretRef } from './providers.ts';
 import { choiceKey, checkedHistory, inventory, providerCreation, type Choice } from './provider-bindings.ts';
@@ -90,20 +90,6 @@ function retirementRows(current: Inventory, assistants: StoredEvent[], providerI
   }
   rows.sort(compareChoices);
   return { rows, owners };
-}
-
-function pricedModel(modelId: string) {
-  function matches(candidate: (typeof models)[number]) {
-    return candidate.id === modelId && !candidate.retired;
-  }
-  const model = models.find(matches);
-  if (!model) return false;
-  try {
-    reservationCents(modelId, 1);
-    return true;
-  } catch {
-    return false;
-  }
 }
 
 function takeWork(limit: WorkLimit) {
@@ -194,6 +180,10 @@ function directGrant(rows: StoredEvent[], kind: string, id: string) {
   return allowed;
 }
 
+/**
+ * Find active alternatives that the affected owners can use, stopping when the preview reaches
+ * its work limit.
+ */
 async function replacements(store: EventStore, current: Inventory, binding: Binding, memberId: string,
   providerId: string, choice: Choice, owners: Map<string, { ownerId: string; kind: string }>,
   limit: WorkLimit) {
@@ -205,7 +195,7 @@ async function replacements(store: EventStore, current: Inventory, binding: Bind
     if (!await eligibleTarget(current, binding, memberId, targetProviderId)) continue;
     for (const modelId of state.enabledModels) {
       if (!takeWork(limit)) break;
-      if (!pricedModel(modelId)) continue;
+      if (!isActiveModel(modelId)) continue;
       const usable = await usableForOwners(binding, modelId, choice, owners,
         current.bindings, store, limit);
       if (limit.incomplete) break;

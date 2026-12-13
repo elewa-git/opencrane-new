@@ -66,6 +66,7 @@ export class PersonalKey implements OnInit, OnDestroy, OnChanges {
     void this.loadSettings();
   }
 
+  /** Clear the previous tool’s key input and pending requests before loading another connection. */
   ngOnChanges(changes: SimpleChanges): void {
     const serverChange = changes['serverId'];
     if (!serverChange || serverChange.firstChange) {
@@ -99,6 +100,7 @@ export class PersonalKey implements OnInit, OnDestroy, OnChanges {
     }
   }
 
+  /** Check the server identity before showing connection settings or an unfinished change. */
   private async loadSettings(): Promise<void> {
     try {
       const response = await this.get(`${this.baseUrl()}/connection`);
@@ -130,6 +132,10 @@ export class PersonalKey implements OnInit, OnDestroy, OnChanges {
     this.keyInput?.nativeElement.focus();
   }
 
+  /**
+   * Keep only the change references needed after a reload, leaving the key out of browser
+   * storage.
+   */
   private remember(pending: Pending): void {
     const stored = JSON.stringify(pending);
     sessionStorage.setItem(this.storageKey(), stored);
@@ -293,6 +299,7 @@ export class PersonalKey implements OnInit, OnDestroy, OnChanges {
     }
   }
 
+  /** Offer the way back to chat only after the server confirms the selected key. */
   private selected(): void {
     if (this.request.signal.aborted) {
       return;

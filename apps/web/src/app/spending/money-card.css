@@ -1,14 +1,17 @@
 :host { display: block; min-width: 0; }
-article { height: 100%; box-sizing: border-box; padding: 18px; background: white; }
-h2 { margin: 0; font-size: 17px; }
-.period { color: #4f575a; font-size: 13px; }
-dl { margin: 16px 0; }
-dl div { display: flex; justify-content: space-between; gap: 16px; padding: 6px 0; }
-dt { color: #4f575a; }
-dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
-.bar { display: flex; height: 8px; overflow: hidden; border-radius: 8px; background: #e9edee; }
-.bar span { display: block; height: 100%; }
-.bar .settled { background: var(--oc-primary-500); }
-.bar .reserved { background: repeating-linear-gradient(135deg, #555 0 2px, #ddd 2px 5px); }
-.legend { display: flex; gap: 16px; font-size: 13px; }
-@media (max-width: 600px) { dl div { align-items: start; } }
+article {
+  box-sizing: border-box; height: 100%; background: #f3f9f9; color: #193947;
+  border-radius: 12px; padding: 17px 18px; overflow-wrap: anywhere;
+  font-size: 14px; font-variant-numeric: tabular-nums; line-height: 1.45;
+}
+h3, p { margin: 0; }
+h3 { font-size: 15px; font-weight: 600; }
+.period { margin-top: 2px; font-size: 13px; color: #536c77; }
+.amount { margin: 11px 0 8px; color: #536c77; }
+.amount strong { margin-right: 3px; color: #193947; font-size: 25px; letter-spacing: -.6px; }
+.bar { height: 7px; border-radius: 9px; background: #dceaea; }
+.bar span { display: block; height: 100%; border-radius: inherit; background: #007782; }
+.over { background: #fff6e9; }
+.over .bar span { background: #bd660f; }
+.remaining, .paused { margin-top: 9px; font-weight: 600; color: #006770; }
+.paused { color: #8e4606; }

@@ -9,7 +9,7 @@ import { decisionActivity } from './decision-activity.ts';
 import { requireCurrentComputer, requireTurnDelegation } from './turn-binding-check.ts';
 import type { parseTurnToken } from './decision-turn-token.ts';
 import type { BudgetActor } from './actor.ts';
-import { priceTableId, requestReservationCents } from './state.ts';
+import { priceTableId } from './state.ts';
 import { requestSchema } from './model-request.ts';
 import { grantModelCall } from './call-retry.ts';
 
@@ -99,7 +99,7 @@ async function prepareNativeCall(store: EventStore, access: Binding, computer: C
   return { binding, fresh };
 }
 
-/** Recover one internal call's hold and decision, then admit its send once. */
+/** Recover one internal call's permit and decision, then admit its send once. */
 export async function reserveNativeCall(actor: BudgetActor, store: EventStore, access: Binding,
   computer: Computer, turn: SignedTurn, computerSequence: number, started: number,
   deadline: number, raw: string, callId: string,
@@ -111,7 +111,6 @@ export async function reserveNativeCall(actor: BudgetActor, store: EventStore, a
   if (body.model !== turn.model) {
     throw new Error('Descendant request refused');
   }
-  const amountCents = requestReservationCents(body);
   const { binding, fresh } = await prepareNativeCall(store, access, computer, turn,
     computerSequence, started, deadline);
   const call = { model: binding.model!, priceTableId, providerId: binding.providerId,
@@ -125,7 +124,7 @@ export async function reserveNativeCall(actor: BudgetActor, store: EventStore, a
   // Save a wall-clock expiry because a restarted writer has a different monotonic clock.
   const accessExpiresAt = Date.now() + Math.floor(fresh.deadline - performance.now());
   const native = { callId, rootId: binding.rootId, rootTurn, accessExpiresAt };
-  return grantModelCall(actor, call, amountCents, raw, fresh, undefined, allow, native);
+  return grantModelCall(actor, call, raw, fresh, undefined, allow, native);
 }
 
 function nativeRequest(raw: string) {

@@ -1,3 +1,5 @@
+import type { ChatGptLink } from './chatgpt/link.ts';
+import { personalPlanRoute } from './chatgpt/route.ts';
 import { egressRequests, type EgressServiceIdentity } from './egress-capability.ts';
 import { sha256Hex } from '@opencrane/events/digest';
 import type { DecisionConversationReader } from './decision-conversation.ts';
@@ -50,7 +52,7 @@ import { z } from 'zod';
 import type { Binding } from '@opencrane/authz';
 import type { StoredEvent } from '@opencrane/event-store';
 import { BudgetActor, BudgetRefused, envelope } from './actor.ts';
-import { requestReservationCents, ModelRequestRefused as RequestRefused, data, models, priceTableId } from './state.ts';
+import { ModelRequestRefused as RequestRefused, data, models, priceTableId } from './state.ts';
 
 const id = legacyTurnSchema.shape.assistant;
 
@@ -85,6 +87,7 @@ function linkApprovalAttempt(tool: { logicalRequestId: string }, approvalId: str
 }
 
 export type DecisionServiceIdentity = EgressServiceIdentity & {
+  chatGptLink?: ChatGptLink;
   conversationHistory: DecisionConversationReader;
   memory?: Pick<Awaited<ReturnType<typeof tokenIssuer>>, 'memoryContext'>;
 };
@@ -97,6 +100,10 @@ function prepareDecisionActivity(actor: BudgetActor, call: DecisionIdentity,
     call.turnToken.conversation, call.turnToken.turn, options, choice);
 }
 
+/**
+ * Start the gateway’s decision service with the installation’s identity checks, budget writer and
+ * tool handlers.
+ */
 export async function startDecision(
   actor: BudgetActor, identity: DecisionServiceIdentity,
   binding: Binding, port = 0, providers?: ProviderVerificationOptions,
@@ -155,6 +162,10 @@ export async function startDecision(
     // eslint-disable-next-line complexity
     void (async () => {
       res.setHeader('content-type', 'application/json');
+      if (req.url === '/personal-plan' && req.method === 'POST') {
+        await personalPlanRoute(req, res, actor, identity, binding);
+        return;
+      }
       if (await internalRoutes(req, res, actor, identity, binding, providers,
         childStart, maintenancePrepare)) return;
       const memoryRoute = req.url === '/authorize/mcp/memory/server';
@@ -339,7 +350,6 @@ export async function startDecision(
       if (!parsed.success) throw new RequestRefused('Model request refused: use a supported model, a positive integer output bound (max_output_tokens: 16–2000), n = 1 and supported text/local tools only');
       const body = parsed.data;
       if (body.model !== turnToken.model) throw new Error('Model does not match turn grant');
-      const amountCents = requestReservationCents(body);
       const contextAccess = { resourceType: 'model', resourceId: body.model,
         fresh, conversation, turn, grants };
       const call = await decisionContext(actor, binding, callIdentity, contextAccess);
@@ -347,7 +357,7 @@ export async function startDecision(
       const { credential, modelCall } = await modelPermission(
         call, requestId, turnToken, activity, fresh.deadline, providers);
       requireConnectedClient(req, res);
-      const granted = await grantModelCall(actor, modelCall, amountCents, raw,
+      const granted = await grantModelCall(actor, modelCall, raw,
         fresh, admittedAt, allowModel);
       await confirmRoutine();
       const reservation = granted.reservationId;
@@ -366,7 +376,7 @@ export async function startDecision(
       logger.warn(diagnostic, 'Gateway request refused');
       try {
         if (!auditAttempted) await audit('deny', capped ? 'budget_exhausted' : 'request_refused');
-        else if (!(error instanceof LoadedMemoryRefused) && !routineRefused && !accessRefused) {
+        else if (!capped && !(error instanceof LoadedMemoryRefused) && !routineRefused && !accessRefused) {
           res.writeHead(503);
           res.end('{"error":"Decision audit unavailable"}');
           return;
@@ -457,6 +467,10 @@ function isProviderPath(path: string | undefined) {
 const providerCommandHeader = z.string().max(8192);
 const providerReservationHeader = z.uuid().optional();
 
+/**
+ * Check the caller’s signed permission before running a provider check or releasing a key for the
+ * approved request.
+ */
 async function providerRoutes(req: IncomingMessage, res: ServerResponse, actor: BudgetActor,
   identity: { jwks: JSONWebKeySet; issuer: string }, binding: Binding,
   providers?: ProviderVerificationOptions) {
@@ -492,7 +506,7 @@ async function providerRoutes(req: IncomingMessage, res: ServerResponse, actor: 
       res.end('{}');
     }
   } catch (error) {
-    let code = 503;
+    let code = error instanceof BudgetRefused ? 402 : 503;
     if (error instanceof ProviderRefused) {
       code = 403;
     }

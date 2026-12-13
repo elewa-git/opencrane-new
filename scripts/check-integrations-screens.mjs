@@ -99,6 +99,7 @@ async function serveAssets(route) {
   await route.fulfill({ body, contentType });
 }
 
+/** Isolate each scenario’s request history and give the test control over when reads finish. */
 function makeFixtures(scenario) {
   let registerReads = 0;
   let finishLoading;
@@ -117,6 +118,10 @@ function makeFixtures(scenario) {
     finishToolsCheck = resolveToolsCheck;
   });
 
+  /**
+   * Check the browser’s requests and return the chosen registry, installation or tool policy
+   * outcome.
+   */
   async function serveApi(route) {
     const request = route.request();
     const url = new URL(request.url());
@@ -402,6 +407,7 @@ async function waitForRegisterState(page, scenario) {
   await page.locator('.register-row').first().waitFor();
 }
 
+/** Check that the way back to Overview remains readable when access is refused. */
 async function checkAccessLinkColour(page) {
   const backLink = page.getByRole('link', { name: 'Go to Overview', exact: true });
   const linkColour = await backLink.evaluate(readComputedColour);
@@ -597,6 +603,7 @@ async function captureDetail(browser, name, width, motion, scenario, serverId) {
   }
 }
 
+/** Follow a registry suggestion into the editable address field and check where focus lands. */
 async function checkRegistrySearch(browser, width, motion) {
   const { context, page } = await openPage(browser, width, motion, 'registry-search');
   try {
@@ -617,6 +624,7 @@ async function checkRegistrySearch(browser, width, motion) {
   }
 }
 
+/** Capture the registration step after the browser reaches the expected discovery outcome. */
 async function captureAdd(browser, name, width, motion, scenario) {
   const opened = await openPage(browser, width, motion, scenario);
   const { page } = opened;

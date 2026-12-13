@@ -46,6 +46,10 @@ export class PersonalOAuth implements OnInit, OnDestroy {
   private chat: z.infer<typeof chatSchema> | undefined;
   private readonly request = new AbortController();
 
+  /**
+   * Recover a sign-in attempt from this tab and check whether it finished while the page was
+   * away.
+   */
   ngOnInit(): void {
     const saved = sessionStorage.getItem(this.storageKey());
     if (!saved) return;
@@ -65,6 +69,7 @@ export class PersonalOAuth implements OnInit, OnDestroy {
       this.message.set('This sign-in link is no longer available. Check your saved accounts first.');
     }
   }
+  /** Stop expiry reminders and outstanding requests when this connection view closes. */
   ngOnDestroy(): void {
     clearTimeout(this.expiryTimer);
     this.request.abort();
@@ -72,6 +77,7 @@ export class PersonalOAuth implements OnInit, OnDestroy {
   private storageKey(): string {
     return `personal-oauth:${this.serverId()}`;
   }
+  /** Keep personal sign-in responses out of the cache and preserve refusal codes for recovery. */
   private async send(url: string, body?: object, headers: Record<string, string> = {}): Promise<unknown> {
     const options: RequestInit = { cache: 'no-store', signal: this.request.signal, headers };
     if (body) {
@@ -85,6 +91,7 @@ export class PersonalOAuth implements OnInit, OnDestroy {
     }
     return response.json();
   }
+  /** Save a reference before requesting consent so a lost reply can be checked on return. */
   protected async prepare(): Promise<void> {
     if (this.busy() || this.pending()) {
       return;
@@ -116,6 +123,7 @@ export class PersonalOAuth implements OnInit, OnDestroy {
       this.busy.set(false);
     }
   }
+  /** Check the exact server and profile, resuming the handover only when requested. */
   protected async check(resume: boolean): Promise<void> {
     if (this.busy() || !this.pending() || !this.profileId) return;
     this.busy.set(true);
@@ -147,6 +155,7 @@ export class PersonalOAuth implements OnInit, OnDestroy {
       this.busy.set(false);
     }
   }
+  /** Discard attempts replaced in another tab or invalidated by a change in access. */
   private checkFailed(error: unknown): void {
     if (error instanceof OAuthRequestRefused && error.status === 412) {
       this.clearPending();
@@ -162,15 +171,21 @@ export class PersonalOAuth implements OnInit, OnDestroy {
     this.checked.set(true);
     this.failed(error);
   }
+  /** Require a status check before abandoning an attempt that no longer has a live consent link. */
   protected restart(): void {
     if (this.busy() || !this.checked() || this.review()) return;
     this.clearPending();
     this.message.set('Review the permissions again when you’re ready.');
   }
+  /** Hide an expired link while keeping the attempt available for a status check. */
   private expire(): void {
     this.review.set(undefined);
     this.message.set('This sign-in link has expired. Check your connection before trying again.');
   }
+  /**
+   * Offer only an unexpired HTTPS destination without embedded credentials and show the requested
+   * scopes.
+   */
   private showConsent(raw: unknown, expiresAt: number) {
     const consent = consentSchema.parse(raw);
     const url = new URL(consent.consentUrl);
@@ -184,6 +199,7 @@ export class PersonalOAuth implements OnInit, OnDestroy {
     this.message.set('The app requests these permissions. You can cancel during sign-in.');
     return consent;
   }
+  /** Remove this tab’s sign-in details and cancel its timer when the attempt ends. */
   private clearPending(): void {
     clearTimeout(this.expiryTimer);
     this.checked.set(false);
@@ -193,6 +209,7 @@ export class PersonalOAuth implements OnInit, OnDestroy {
     this.pending.set(false);
     this.review.set(undefined);
   }
+  /** Report the kind of failure without logging personal sign-in data. */
   private failed(error: unknown): void {
     if (this.request.signal.aborted) {
       return;

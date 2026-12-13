@@ -4,7 +4,7 @@ This file holds the current plan only. When a phase is done, record the evidence
 
 ## Goal
 
-Reach the MVP defined in the [product contract](docs/product/product-contract.md) and the [user stories](docs/product/user-stories-workspace-and-conversations.md): an employee signs in, gets useful work done by an assistant with company tools and knowledge, reviews consequential actions, collaborates in a group, and returns later without losing work. Administrators control members, tools, models, permissions and spending. The [27 September decisions](docs/product/accepted-decisions-2026-09-27.md) apply: EUR monthly hard budgets with reserve-before-call, per-tool Allow automatically / Ask / Block, paying-group attribution and fresh test qualification.
+Reach the MVP defined in the [product contract](docs/product/product-contract.md) and the [user stories](docs/product/user-stories-workspace-and-conversations.md): an employee signs in, gets useful work done by an assistant with company tools and knowledge, reviews consequential actions, collaborates in a group, and returns later without losing work. Administrators control members, tools, models, permissions and spending. The [27 September decisions](docs/product/accepted-decisions-2026-09-27.md) apply: EUR monthly budgets updated from reported usage (revised 13 December 2026), per-tool Allow automatically / Ask / Block, paying-group attribution and fresh test qualification.
 
 **Constraint:** keep the architecture as simple as possible and reuse open-source components everywhere; see the [system map](README.md) for current parts and the [target design](docs/architecture/target.md) for planned parts.
 
@@ -107,8 +107,9 @@ A saved welcome can stand on its own. Count the first reply only after it arrive
    the [personal sign-in proposal](docs/specs/phase-3/personal-model-sign-in.md) before enabling
    a personal provider. A missing limits feed must never appear as zero remaining.
 
-The first two journeys and the monthly budget display have local implementation. Fresh-install
-qualification, broader MCP dispatch and personal model sign-in remain open. Qualify the UI at
+The first two journeys, the budget display and the Spending connection controls have
+local implementations. Hosted ChatGPT linking needs an approved client. Fresh-install
+qualification, live sign-in, personal model routing, plan limits and broader MCP dispatch remain open. Qualify the UI at
 1280 and 390 pixels with separate admin and member sessions. Verify a cancelled sign-in, the
 exact return chat, a refused registration, an unavailable Registry and a second installation.
 
@@ -173,7 +174,7 @@ The gateway **enforces**; the OpenCrane decision service **decides** inside `ext
 | Computer tokens | Verifies signature, expiry and audience (JWKS) | Mints them at claim; holds the signing key | Secret store |
 | Coarse allowlist (which models, MCP servers, web domains exist in this silo) | Enforces it (CEL rules, routes) | Generates the gateway config from admin settings | — |
 | Fine decisions (this computer, this tool, these arguments; Allow/Ask/Deny; human ∩ agent) | Calls `ext_authz`, fails closed | Every allow/ask/deny decision, including budgets and approvals, is made in `ext_authz` | OpenFGA |
-| Budgets | Usage log; rate limits as a safety net | `ext_authz` reserves worst-case cost before the call (single-writer budget actor per silo); a reaction to `effect.observed` settles it after the reply from the gateway's usage log, because real usage arrives only in the reply; admins set ceilings and a routine resets periods | Event store (budget stream), with a Postgres projection |
+| Budgets | Reports usage after the reply | The budget actor charges reported usage once. Each paid send checks recorded spend against the applicable limits. Calls in flight may finish above the limit. | Budget stream and PostgreSQL projection |
 | Approvals | Denies until approved | `ext_authz` denies with “approval required”; `tool.approval_requested` records the waiting action in the approval stream, and `decision.recorded` records the `ask` outcome; the person decides in the web app (`approval.decided`); on retry, `ext_authz` allows the call once, bound to requester, conversation, turn, assistant and argument digest | Event store (approval stream), with a Postgres projection |
 | Company model keys (BYOK) | Uses them as backend credentials | Admin screen writes or rotates them | Kubernetes Secret or Secret Manager |
 | Personal / connection credentials (OAuth, bearer) | Injects them into the upstream request | Connect, consent, refresh, revoke; hands the credential to the gateway per call | Secret store |
@@ -229,7 +230,7 @@ Hosted MCP servers never run inside the gateway.
 - Bearer tokens (computer and turn) and arbitrary client headers are never forwarded upstream; only a small header allowlist passes.
 - Credential headers are overwritten on every route.
 - Approvals are bound to requester, conversation, turn, assistant and the argument digest.
-- Requests without an output-token bound are refused or capped before budget reservation. The bound must be a positive integer; the reservation covers prompt tokens, the output bound times `n`, and rounds cost **up**.
+- Model requests require a positive output-token limit and a single response. Spending uses reported input, cache and output counts after the call.
 - The approval's argument digest is taken over a canonical JSON form (RFC 8785 style) that keeps number text exactly and refuses `__proto__`, `constructor` and duplicate keys. Lookups by tool name use maps, never plain objects. (Round 2 spent an approval with extra hidden arguments and gave `constructor` the Ask default.)
 - Streamed model replies carry usage only in their last chunk. Settlement reads it from the stream (or agentgateway's native LLM fields), not from `json(response.body)`, which only works for replies that aren't streamed.
 - agentgateway 1.5 drops leading zeros in fractional-second log timestamps; log ingestion must parse them carefully.
@@ -290,7 +291,7 @@ Hosted MCP servers never run inside the gateway.
 
 - **Events are facts, named in the past tense:** `message.posted`, `approval.decided`, `effect.observed`, `member.removed`, `routine.due`, `memory.written`, `mcp.tools_changed`. Each has a typed schema in TypeScript and a CloudEvents-style envelope (id, type, source, time, subject, silo, principal, correlation ids: conversation, turn, permit, reservation, approval). The [event catalogue](docs/architecture/events.md) is checked by `npm run check:events`.
 - **Commands write one event, nothing else ("listen to yourself").** A command validates, then does **one atomic append** to the event log. State tables (conversations, budgets, approvals, memberships) are **projections** kept up to date by listeners. There are no multi-table business transactions and no "write state, then publish".
-- **The only synchronous atomic step is a conditional append,** where a rule needs one consistent answer: an expected stream version, or a unique key, on the budget stream (reserve), the approval (use once) and state-guarded commands (only a *pending* approval can be decided). One stream per rule serialises concurrent writers without locks across tables. Budgets use a **single-writer budget actor per silo**: one leader-elected process in the decision service handles reserve and settle requests **in order**, in memory, and appends each result. The expected stream version stays only as a fence, so a stale leader after failover can't write. There are no locks and, in normal operation, no conflicts. The budget stream holds every ceiling (global, paying group, optional assistant), so a single conditional append checks all of them and records the one charge; that is ample at silo scale. OpenFGA is a **projection** too: its tuples are rebuilt from membership and grant events, never edited directly.
+- **The only synchronous atomic step is a conditional append,** where a rule needs one consistent answer: an expected stream version, or a unique key, on the budget stream (admission and settlement), the approval (use once) and state-guarded commands (only a *pending* approval can be decided). One stream per rule serialises concurrent writers without locks across tables. Budgets use a **single-writer budget actor per silo**: one leader-elected process in the decision service handles admissions and settlements **in order**, in memory, and appends each result. The expected stream version stays only as a fence, so a stale leader after failover can't write. There are no locks and, in normal operation, no conflicts. The budget stream holds every ceiling (global, paying group, optional assistant), so a single conditional append checks all of them and records the one charge; that is ample at silo scale. OpenFGA is a **projection** too: its tuples are rebuilt from membership and grant events, never edited directly.
 - **Consistency windows are explicit:** the UI may lag its own writes by milliseconds, and revocation takes effect within a documented bound (one minute for the MVP, owner decision 14) as listeners update OpenFGA and the credential-release rules.
 - **Delivery:** JetStream **ordered consumers** feed projections (consumer sequence and row in one Postgres transaction) and a per-silo dispatcher. The dispatcher hands each event to the job queue (see decision 7), which fans it out to subscriber queues, **in order per stream** (per conversation, per budget), using pg-boss `key_strict_fifo` queues keyed by stream id. There is one writer per stream at a time, so **projections need no locks**, and different streams run in parallel. A failing event holds back only its own stream (strict FIFO) and raises an alert; it is never skipped. Delivery is at-least-once: handlers are idempotent (keyed by event id), retried with backoff, and failed events land in a monitored dead-letter queue that can be replayed. `LISTEN/NOTIFY` wakes the browser streams.
 - **Three event sources, one log:**
@@ -304,7 +305,7 @@ Hosted MCP servers never run inside the gateway.
 | Event | Reaction |
 | --- | --- |
 | `approval.decided` | Wake the computer and deliver the decision |
-| `effect.observed` | Settle the budget reservation |
+| `effect.observed` | Charge reported usage once |
 | `member.removed` | Remove OpenFGA relations, stop credential release, suspend their computers |
 | `routine.due` | Post the routine's message to its assistant |
 | `memory.written` | Mark that scope for nightly dreaming |
@@ -384,7 +385,7 @@ Both are short-lived and signed by OpenCrane. The gateway verifies them and forw
 | Allowed memory scopes | IAM context: assistant grants ∩ requester rights for person, assistant notes and group scopes; passed through the gateway to the memory MCP, bound to this thread's turn |
 | Tool rules | Allow / Ask / Block mode, and the approval state for these exact arguments |
 | Credential | The connection and profile bound to the requester (or the company connection) |
-| Money | Budget actor: reserve the worst case for the paying group |
+| Money | Budget actor checks settled charges against each applicable limit |
 
 **Always available:**
 
@@ -430,7 +431,7 @@ Each spike is one night of agent work plus a morning decision. The result is a o
 | --- | --- | --- | --- |
 | **1. Foundation** | Repository, CI and event core; local dev stack (#10); Zitadel sign-in (#11); typed catalogue, conditional append, checkpointed projections, dispatcher, replay, OpenFGA and WebSocket realtime | **Passes on a fresh dev stack:** sign in/out; `member.joined` reaches members, OpenFGA and a live subscriber; members and MCP catalogue replay verify; admin integrations return typed rows | 2–4 |
 | **2. Prototype: talk to your computer** | Computer image (Codex, runtimes, Playwright, MarkItDown); bridge; warm-pool claim/bind; chat UI; upload; models through agentgateway with a simple cap | **Passes on a fresh dev stack:** a person chats with their assistant, it reads an uploaded PDF, and the answer survives reload and Pod replacement | 10–14 |
-| **3. Governed work** | EUR price table, reserve-before-call and settlement; Allow/Ask/Block and approvals; MCP install; per-user connections and credentials; Odoo MCP; screenshots; live view/takeover; audit | **Passes on a fresh dev stack:** Odoo read and approved write, every refusal case, budget exhaustion and audited takeover | 16–22 |
+| **3. Governed work** | EUR price table, reported usage and spending limits; Allow/Ask/Block and approvals; MCP install; per-user connections and credentials; Odoo MCP; screenshots; live view/takeover; audit | **Passes on a fresh dev stack:** Odoo read and approved write, every refusal case, budget exhaustion and audited takeover | 16–22 |
 | **4. Company product** | Flat groups, shared assistants and child chats; administration screens; Postgres memory MCP (remember/recall/correct/forget, full-text search, capped preferences, pinned facts, nightly dreaming); routines; delegation under one root budget | **Passes on a fresh dev stack:** MVP stories; group memory without approval; isolated personal and group memory; no memory on disk; correction, forgetting, replay and dreaming; cross-user, unauthorised-scope and cross-silo denials | 20–28 |
 | **5. Qualification and hardening (#15)** | Helm umbrella; CNPG and backups; NATS R3 and failover; coordinated NATS/Postgres/volume backup and restore drill; fresh managed-cluster installs; memory replay; gateway/live-view security; negative tests; operator docs; cross-replica realtime | Full journey list passes on a fresh managed-cluster install; restore drill passes; no open Critical/High finding | 14–20 |
 

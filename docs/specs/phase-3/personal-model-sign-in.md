@@ -1,10 +1,13 @@
 # Personal model sign-in and usage
 
-Proposal for [the personal connection decision](https://github.com/elewa-git/opencrane-new/issues/1173).
-The organisation key and the monthly budget meter work independently of this proposal.
-No personal model account is enabled by the app directory.
+Account and Spending now support linking a personal ChatGPT account behind
+[approved hosted configuration](../../../libs/models/README.robot.md#chatgpt-account-linking).
+Admins can also connect an organisation OpenAI key on Spending. Linking leaves
+the current chat payer unchanged. Plan usage is available through ChatGPT.
+The remaining work for [personal model use](https://github.com/elewa-git/opencrane-new/issues/1173)
+includes live authorisation, refreshing grants, model routing and usage reporting.
 
-## What a member sees
+## Proposed personal chat experience
 
 Under Account, offer **Continue with ChatGPT** when the installation can support the
 flow. Show the selected account and the payer before sending a message. Confirm plan

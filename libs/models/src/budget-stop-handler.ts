@@ -14,6 +14,10 @@ type Session = Extract<Awaited<ReturnType<typeof listOpenConversations>>[number]
 type Work = { conversationId: string; turnId: string; assistantId: string;
   payingGroupId?: string | undefined; position: number };
 
+/**
+ * Rebuild the budget up to the stop itself so a later change cannot alter which turns it
+ * affected.
+ */
 async function budgetAtStop(store: EventStore, event: EventEnvelope, deadline: number) {
   const rows = await history(store, `budget-${event.silo}`, event.silo, deadline);
   const state = emptyBudget();
@@ -24,6 +28,10 @@ async function budgetAtStop(store: EventStore, event: EventEnvelope, deadline: n
   throw new Error('Budget stop is not saved');
 }
 
+/**
+ * Wait for a retry if the conversation list is too old to include every turn affected by the
+ * stop.
+ */
 async function requireIndex(db: Query, position: number) {
   const result = await db.query<{ sequence: string }>(
     "SELECT sequence FROM projection_checkpoints WHERE name = 'conversations'");
@@ -32,6 +40,10 @@ async function requireIndex(db: Query, position: number) {
   }
 }
 
+/**
+ * Use the personal default in force when the message was queued, or the paying group already
+ * assigned to a shared session.
+ */
 export async function queuedPayer(store: EventStore, silo: string,
   session: Pick<Session, 'assistantId' | 'payingGroupId'>, position: number, deadline: number) {
   const rows = await history(store, `assistant-${session.assistantId}`, silo, deadline);
@@ -45,6 +57,10 @@ export async function queuedPayer(store: EventStore, silo: string,
   throw new Error('Assistant unavailable for queued budget stop');
 }
 
+/**
+ * Collect messages queued by the time of the stop and reconcile them with turns the computer has
+ * started or closed.
+ */
 async function affectedWork(store: EventStore, event: EventEnvelope, session: Session,
   state: BudgetState, deadline: number) {
   const rows = await history(store, `conversation-${session.conversationId}`, event.silo, deadline);
@@ -57,6 +73,10 @@ async function affectedWork(store: EventStore, event: EventEnvelope, session: Se
       turnId: row.event.id, assistantId: session.assistantId, payingGroupId: payer,
       position: row.sequence });
   }
+  /**
+   * Remove completed turns and use the recorded payer for started work while preserving its place
+   * in the queue.
+   */
   function addAdmissions(summary: Parameters<typeof computerSummary.add>[0]) {
     for (const [turnId, turn] of summary.turns) {
       if (turn.firstClose) {
@@ -77,6 +97,10 @@ async function affectedWork(store: EventStore, event: EventEnvelope, session: Se
   return works.values();
 }
 
+/**
+ * Request a stop once per affected turn. After a competing write, check again whether the turn
+ * has already ended.
+ */
 async function saveStop(store: EventStore, trigger: EventEnvelope, work: Work,
   stopId: string, deadline: number) {
   const subject = `conversation-${work.conversationId}`;
@@ -86,6 +110,9 @@ async function saveStop(store: EventStore, trigger: EventEnvelope, work: Work,
   const event = envelope(trigger.silo, subject, 'agent.turn_stop_requested', payload, id);
   for (let attempt = 0; attempt < 10; attempt++) {
     const rows = await history(store, subject, trigger.silo, deadline);
+    /**
+     * Avoid another stop request when the conversation has closed or the turn is already over.
+     */
     function ended(row: StoredEvent) {
       return row.event.type === 'conversation.closed' || closesDecisionTurn(row.event, work.turnId);
     }
@@ -100,7 +127,12 @@ async function saveStop(store: EventStore, trigger: EventEnvelope, work: Work,
   throw new Error('Budget turn stop kept changing; retry');
 }
 
+/** Register the background job that passes spending stops on to open conversations. */
 export function budgetStopHandler(store: EventStore, content: Query) {
+  /**
+   * Check each open assistant session against the budget at the time of the event and stop only
+   * the affected turns.
+   */
   async function stopBudgetTurns(event: EventEnvelope) {
     const deadline = performance.now() + 10_000;
     const state = await budgetAtStop(store, event, deadline);

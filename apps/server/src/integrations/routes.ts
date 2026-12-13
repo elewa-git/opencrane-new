@@ -43,6 +43,7 @@ const budgetChangeParameters = z.object({
   commandId: recordIdSchema,
 }).strict();
 
+/** Attach organisation model and app settings to the shared access checks. */
 export function registerIntegrationRoutes(app: FastifyInstance, config: AuthConfig, options?: IntegrationOptions): void {
   if (options?.store && options.discovery) installWorker(app, options.store, options.silo, options.discovery).start();
   const authorisation = options && memberAuthorisation(options.binding);
@@ -66,6 +67,7 @@ export function registerIntegrationRoutes(app: FastifyInstance, config: AuthConf
     if (path.endsWith('/checks')) {
       method = ['POST'];
     }
+    /** Verify the organisation session and required role before handling integration settings. */
     async function handleIntegration(request: FastifyRequest, reply: FastifyReply) {
       if (path === registryPath || path === '/api/org/models' || path.endsWith('/publication') ||
           path.endsWith('/:commandId') || path.endsWith('/facts')) {
@@ -160,6 +162,7 @@ async function checkedIntegrationRequest(path: string, request: FastifyRequest,
   return await authorisedRequest(path, request, reply, config, options, memberId, now);
 }
 
+/** Route an approved request to the catalogue, discovery, model or spending operation. */
 async function authorisedRequest(path: string, request: FastifyRequest, reply: FastifyReply, config: AuthConfig, options: IntegrationOptions, memberId: string, now: Date) {
       if (path === registryPath) return searchRegistry(request, reply);
       if (isStatusRead(path, request.method)) {

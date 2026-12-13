@@ -29,6 +29,7 @@ export function personalSettingsPageLabel(pageId: PersonalSettingsPage | undefin
   return 'Personal settings';
 }
 
+/** Accept a return conversation only for an unambiguous tools link with a matching server. */
 export function toolsConversation(serverId?: string): string | undefined {
   if (personalSettingsPage(location.pathname) !== 'tools') return;
   const params = new URLSearchParams(location.search);
@@ -41,6 +42,7 @@ export function toolsConversation(serverId?: string): string | undefined {
   return recordIdSchema.safeParse(chats[0]).data;
 }
 
+/** Send the member back to the originating conversation when one is available. */
 export function workspaceLink(conversation?: string): string {
   return conversation ? '/workspace?conversation=' + encodeURIComponent(conversation) : '/workspace';
 }

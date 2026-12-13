@@ -85,6 +85,10 @@ function requiredScopes(configuration: z.infer<typeof oauthConfigurationSchema>,
   return scopes.parse(result);
 }
 
+/**
+ * Request permissions only for the reviewed endpoint, connection and account type. Refuse invalid
+ * consent or return addresses.
+ */
 function reviewedOAuthScopes(configuration: z.infer<typeof oauthConfigurationSchema>,
   policy: ReturnType<typeof toolPolicyFromRows>, endpointDigest: string | undefined,
   purpose: 'personal' | 'company') {
@@ -128,6 +132,11 @@ export function prepareOAuthAttempt(custody: Custody, rawContext: unknown,
 export function prepareOAuthAttempt(custody: Custody, rawContext: unknown,
   rawConfiguration: unknown, rows: StoredEvent[], purpose: 'company'):
   Promise<Preparation<CompanyConnectionStage>>;
+/**
+ * Keep the private verifier in custody and bind the attempt to its owner and reviewed
+ * permissions. Return an unknown result when preparation fails to avoid disclosing private
+ * values.
+ */
 export async function prepareOAuthAttempt(custody: Custody, rawContext: unknown,
   rawConfiguration: unknown, rows: StoredEvent[], purpose: 'personal' | 'company' = 'personal') {
   try {

@@ -128,14 +128,9 @@
       <button type="button" (click)="loadDetail(selected)">Check status</button>
     }
     @if (detailState() === 'ready' && selectedRow(); as row) {
-      @if (row.reservedCents !== undefined || row.settledCents !== undefined) {
+      @if (row.settledCents !== undefined) {
         <dl aria-label="Turn spending">
-          @if (row.reservedCents !== undefined) {
-            <div><dt>Reservation</dt><dd>{{ centsLabel(row.reservedCents) }}</dd></div>
-          }
-          @if (row.settledCents !== undefined) {
-            <div><dt>Charge</dt><dd>{{ centsLabel(row.settledCents) }}</dd></div>
-          }
+          <div><dt>Charge</dt><dd>{{ centsLabel(row.settledCents) }}</dd></div>
         </dl>
       }
     }

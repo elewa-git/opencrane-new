@@ -1,11 +1,11 @@
 import { z } from 'zod';
 import { parseEventByType, type EventEnvelope } from '@opencrane/events';
 import type { Projection, Query } from '@opencrane/projections';
-import { applyBudget, data, emptyBudget, stateSchema, totals, type BudgetState } from './state.ts';
+import { applyBudget, data, emptyBudget, stateSchema, type BudgetState } from './state.ts';
 import { createCurrentEffects, currentEffectFields, currentEffectSchema,
-  currentEffectBudget, updateCurrentEffectEvidence } from './current-effects.ts';
+  currentEffectBudget, reportedCharge, updateCurrentEffectEvidence } from './current-effects.ts';
 
-export const budgetProjectionVersion = 6;
+export const budgetProjectionVersion = 7;
 type Reservation = BudgetState['reservations'][number];
 const pageSchema = z.object({
   after: z.int().nonnegative().default(0),
@@ -130,16 +130,17 @@ function evidenceFor(reservation: Reservation): SpendingCall['evidence'] {
   if (reservation.settledCents !== undefined) return 'settled';
   return 'held';
 }
+/** Update the reported charge without moving a call to the day its receipt arrived. */
 async function saveBudgetCall(db: Query, table: string, silo: string, position: number,
-  permitId: string, reservation: Reservation, heldCents: number) {
+  permitId: string, reservation: Reservation) {
   const evidence = evidenceFor(reservation);
   // Preserve the reservation's original position and attribution on later settlement.
   await db.query(`INSERT INTO ${table} VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)
     ON CONFLICT (silo, reservation_id) DO UPDATE SET
       held_cents = $8, settled_cents = $9, evidence = $10`,
   [silo, reservation.id, permitId, position, reservation.call.payingGroupId ?? null,
-    reservation.call.assistantId, reservation.time, heldCents,
-    reservation.settledCents ?? null, evidence]);
+    reservation.call.assistantId, reservation.time, 0,
+    reportedCharge(reservation), evidence]);
 }
 function spendingCall(input: Record<string, unknown>): SpendingCall {
   const row = callSchema.parse(input);
@@ -204,7 +205,7 @@ async function saveBudgetState(db: Query, table: string, currentTable: string,
   [silo, savedState, current.permitId, current.position, JSON.stringify(current)]);
 }
 
-// Keep call reads separate while retaining the existing budget summary fold.
+/** Build the budget summary and the separate tables used to look up calls and their outcomes. */
 function budgetProjection(name: string, table: string): Projection {
   const callsTable = table.replace('model_budgets', 'model_budget_calls');
   const effectsTable = table.replace('model_budgets', 'model_budget_effects');
@@ -219,6 +220,10 @@ function budgetProjection(name: string, table: string): Projection {
   async function drop(db: Query) {
     await db.query(`DROP TABLE IF EXISTS ${table}, ${callsTable}, ${effectsTable}, ${currentTable}`);
   }
+  /**
+   * Keep each permit’s current status in step with both spending changes and reports from the
+   * provider.
+   */
   async function apply(db: Query, event: EventEnvelope,
     position: number) {
     if (event.type === 'effect.observed' || event.type === 'effect.uncertain' ||
@@ -247,12 +252,10 @@ function budgetProjection(name: string, table: string): Projection {
         return reservation.id === payload['reservationId'];
       }
       const reservation = state.reservations.find(matches)!;
-      const singleCall = { ...state, reservations: [reservation] };
-      const heldCents = totals(singleCall).reservedCents;
       const permitId = z.string().parse(payload['permitId']);
-      await saveBudgetCall(db, callsTable, event.silo, position, permitId, reservation, heldCents);
+      await saveBudgetCall(db, callsTable, event.silo, position, permitId, reservation);
       const previous = saved.effectPermitId === null ? undefined : saved.current;
-      current = currentEffectBudget(previous, event.silo, position, reservation, heldCents);
+      current = currentEffectBudget(previous, event.silo, position, reservation);
     }
     await saveBudgetState(db, table, currentTable, event.silo, state, current);
   }

@@ -148,6 +148,7 @@ export class ChatSession implements OnDestroy {
     });
     effect(this.subscribeWhenConnected.bind(this));
   }
+  /** Load identity before session history and ignore replies from an older workspace request. */
   async load(): Promise<void> {
     if (this.denied()) return;
     const revision = this.revision;
@@ -211,6 +212,10 @@ export class ChatSession implements OnDestroy {
     this.requestedLookupFailed.set(false);
     await this.select(id);
   }
+  /**
+   * Carry each conversation’s unsent text and upload receipts across a switch, clearing the
+   * previous stop and reconnect state.
+   */
   private switchDraft(id: string): void {
     this.requestedUnavailable.set(false);
     this.requestedLookupFailed.set(false);
@@ -224,6 +229,10 @@ export class ChatSession implements OnDestroy {
     this.uploadBatch.open(this.selected(), id);
     this.drafts.open(this.selected(), id);
   }
+  /**
+   * Open a saved conversation only after queued work and uploads have finished in the current
+   * one.
+   */
   async select(id: string): Promise<void> {
     if (this.busy() || this.pending || this.uploadBatch.uploading()) { this.error.set('↻ Retry the queued message before changing sessions.'); return; }
     const revision = ++this.revision;
@@ -256,6 +265,7 @@ export class ChatSession implements OnDestroy {
     if (this.busy() || this.queued()) return;
     this.executionMode.set('restricted');
   }
+  /** Start an empty personal draft without moving pending work out of its original chat. */
   newSession(): void {
     if (this.busy() || this.pending || this.uploadBatch.uploading()) { this.error.set('↻ Retry the queued message before changing sessions.'); return; }
     ++this.revision;
@@ -269,6 +279,7 @@ export class ChatSession implements OnDestroy {
     this.executionMode.set('restricted');
     history.replaceState({}, '', '/workspace');
   }
+  /** Keep the original text and file references together so a retry sends the same request. */
   async send(text: string): Promise<boolean> {
     if (!this.canSend(text)) return false;
     this.reconnectedAt.set('');
@@ -302,6 +313,10 @@ export class ChatSession implements OnDestroy {
     }
     this.fail(error);
   }
+  /**
+   * Allow a file-only message once its uploads are ready and the selected assistant can accept
+   * work.
+   */
   canSend(text: string): boolean {
     const hasContent = Boolean(text.trim() || this.uploadBatch.readyIds().length);
     const waitingForFiles = this.uploadWaitReason();
@@ -373,6 +388,10 @@ export class ChatSession implements OnDestroy {
     this.privateState.clear();
     await this.stopState.stop();
   }
+  /**
+   * Drop private drafts, close the live feed and invalidate outstanding reads when the session
+   * ends.
+   */
   ngOnDestroy(): void {
     this.assignment.destroy();
     this.privateState.destroy();
@@ -512,6 +531,7 @@ export class ChatSession implements OnDestroy {
       history.replaceState({}, '', `/workspace?conversation=${conversationId}`);
     }
   }
+  /** Link an upload to the intended conversation even before the first message creates it. */
   async upload(file?: File, key?: string): Promise<void> {
     if (this.setupIssue()) return;
     const status = {
@@ -723,6 +743,7 @@ export class ChatSession implements OnDestroy {
       this.clearDenied();
     } else this.error.set(chatFailureMessage(error, Boolean(this.pending)));
   }
+  /** Remove private chat data and invalidate late replies as soon as access is denied. */
   private clearDenied(): void {
     ++this.revision;
     this.denied.set(true);

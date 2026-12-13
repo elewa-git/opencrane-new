@@ -66,11 +66,15 @@ export class WelcomeChat implements OnDestroy {
   private operation: 'start' | 'answer' | null = null;
   private generation: number | null = null;
 
+  /** Wait for the welcome view to render before starting the survey or focusing an answer. */
   constructor() {
     afterNextRender(this.begin.bind(this));
     afterRenderEffect(this.focusComposer.bind(this));
   }
 
+  /**
+   * Place the cursor in a newly rendered answer field without scrolling the question out of view.
+   */
   private focusComposer(): void {
     // Only focus a newly rendered question so Escape can return to the menu button.
     this.answer()?.nativeElement.focus({ preventScroll: true });
@@ -86,6 +90,9 @@ export class WelcomeChat implements OnDestroy {
     void this.load();
   }
 
+  /**
+   * Remove personal answers, saved history and chat readiness when the welcome state is cleared.
+   */
   private clearPrivateWords(): void {
     this.saved.set(null);
     this.draft.set('');
@@ -151,6 +158,7 @@ export class WelcomeChat implements OnDestroy {
     if (!request.signal.aborted) this.generation = progress.survey.generation;
   }
 
+  /** Resume the saved step and poll only while the server is still completing setup. */
   private showSaved(saved: SavedWelcome, changed: boolean): void {
     this.saved.set(saved);
     this.resumed.set(saved.status === 'welcome_active' && !this.startedHere);
@@ -173,6 +181,7 @@ export class WelcomeChat implements OnDestroy {
     }
   }
 
+  /** Check assignment and chat access independently of whether the welcome survey has finished. */
   protected async checkChat(): Promise<void> {
     if (this.checkingChat()) return;
     const request = this.request;

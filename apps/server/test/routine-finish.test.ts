@@ -271,7 +271,7 @@ async function rebuild() {
     await runner.run(budgets);
     const before = await storage.db.query('SELECT * FROM routine_occurrences');
     const money = await readBudget(storage.db, 'test');
-    expect(totals(money).reservedCents).toBe(210);
+    expect(totals(money).reservedCents).toBe(0);
     expect(money.roots[0]?.stop).toBeDefined();
     const append = vi.spyOn(nats.store, 'append');
     const stop = vi.spyOn(cleanupCommands, 'applyRoutineStop');
@@ -298,7 +298,7 @@ async function rebuild() {
     await storage.close();
   }
 }
-it('rebuilds twice with first outcome, positions, stopped root, 210 held cents and late settlement',
+it('rebuilds without holding legacy estimates and preserves the stopped root and late cost',
   rebuild, 30_000);
 
 async function nonTerminal(kind: string) {

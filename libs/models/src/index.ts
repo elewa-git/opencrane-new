@@ -11,7 +11,7 @@ export { BudgetActor, envelope, history, migrateBudgetDefault } from './actor.ts
 export { startDecision } from './decision.ts';
 export { startGateway, ingestUsage, gatewayUsage } from './gateway.ts';
 export { readBudget } from './budget-read.ts';
-export { budgetSummary, totals, models, priceTableId, costCents, reservationCents, requestReservationCents, shortContextTokens } from './state.ts';
+export { budgetSummary, totals, models, priceTableId, costCents, isActiveModel, shortContextTokens } from './state.ts';
 export { taskRouting, modelForTask, type TaskKind } from './routing.ts';
 export { readToolModeChange, readToolPolicy, toolPolicyFromRows,
   setToolPolicy, reviewToolPolicy } from './tool-policy.ts';
@@ -41,7 +41,7 @@ export { providerCommand, providerCommandSchema, providerAuthority, providerRece
   providerSecretRef, providerHistory,
   providerPermission, providerStatus } from './providers.ts';
 export { providerSecrets, type ProviderSecrets } from './provider-secrets.ts';
-export { providerVerificationSchema, requestProviderVerification, providerTestQuote,
+export { providerVerificationSchema, requestProviderVerification,
   type ProviderVerificationOptions } from './provider-verification.ts';
 
 export { activeMember, readActiveMember, MemberAccessRefused } from './member-authority.ts';
@@ -89,7 +89,7 @@ export { prepareGatewayConfiguration, gatewayConfigurationCurrent, PublicationUn
   from './gateway-generation.ts';
 export { renderGatewayConfiguration, type GatewayRenderSettings } from './gateway-renderer.ts';
 export { readRootStopEvidence, readRoutineRemoval, readRoutineDeactivation } from './root-stop-evidence.ts';
-export { RootBudgetRefused, rootTotals, requireRootStartCapacity } from './root-budget.ts';
+export { RootBudgetRefused, rootTotals, requireRootStartCapacity, rootStartBudget } from './root-budget.ts';
 export { registerHosted, hostedRegistrationChange } from './hosted-registration.ts';
 export { verifyHostedImage } from './hosted-verification.ts';
 export { inspectHostedLicences } from './hosted-licences.ts';
@@ -167,3 +167,4 @@ export { personalOAuthRefresh, type PersonalOAuthRefreshOptions }
   from './oauth-refresh-runtime.ts';
 
 export { memoryHistory } from './memory-history.ts';
+export { createChatGptLinkFromFile, type ChatGptLink } from './chatgpt/link.ts';

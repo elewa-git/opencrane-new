@@ -31,3 +31,5 @@ a { color: var(--oc-accent-dark); }
   .value { min-height: 44px; font-size: 14px; }
   .source { font-size: 12px; }
 }
+
+oc-chatgpt-connection { padding: 16px; border-radius: 16px; border: 1px solid #dce6e8; background: white; margin: 0 0 20px; }

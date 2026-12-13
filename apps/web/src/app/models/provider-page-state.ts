@@ -1,9 +1,12 @@
 import { Directive, signal, type OnDestroy, type OnInit } from '@angular/core';
 import { readProvider, readProviderChange, readProviders, readRegistry,
-  type ApiResult, type ModelQuote, type ProviderRow, type TaskRouting } from './provider-api';
+  type ApiResult, type ProviderRow, type TaskRouting } from './provider-api';
 import { formatTime, isSettledOutcome } from './provider-display';
 
 type SetupStep = 'provider' | 'key' | 'verify' | 'models' | 'access' | 'done';
+export type ModelTestConsent = {
+  providerId: string; revision: number; model: string; priceTableId: string;
+};
 export type PendingChange = {
   commandId: string; expectedRevision: number; operation: string; notRecorded?: boolean;
 };
@@ -35,8 +38,8 @@ export class ProviderPageState implements OnInit, OnDestroy {
   protected readonly keyDraft = signal('');
   protected readonly keyError = signal('');
   protected readonly busy = signal(false);
-  protected readonly quote = signal<ModelQuote | undefined>(undefined);
-  protected readonly modelTestConsent = signal<ModelQuote | undefined>(undefined);
+  protected readonly priceTableId = signal('');
+  protected readonly modelTestConsent = signal<ModelTestConsent | undefined>(undefined);
   protected readonly testingAgain = signal(false);
   protected readonly replaceProviderId = signal<string | undefined>(undefined);
   // Keep each original command with its provider while another provider is open.
@@ -58,14 +61,20 @@ export class ProviderPageState implements OnInit, OnDestroy {
   private listReadInFlight = false;
   protected focusedOpener: HTMLElement | undefined;
 
+  /** Load the provider list when the settings view first opens. */
   ngOnInit(): void {
     void this.load();
   }
+  /** Stop outstanding provider requests when the settings view closes. */
   ngOnDestroy(): void {
     // Stop late replies from changing a page that has been removed.
     this.request.abort();
   }
 
+  /**
+   * Refresh providers and model choices together while distinguishing a retry from the first
+   * load.
+   */
   protected async load(): Promise<void> {
     if (this.listReadInFlight || this.request.signal.aborted) {
       return;
@@ -93,6 +102,8 @@ export class ProviderPageState implements OnInit, OnDestroy {
     this.providers.set(providerResult.value.rows);
     this.restoreUnfinishedChecks(providerResult.value.rows);
     this.registry.set(modelResult.value.models);
+    this.priceTableId.set(modelResult.value.priceTableId);
+    this.modelTestConsent.set(undefined);
     this.routing.set(modelResult.value.taskRouting);
     this.loadedAt.set(providerResult.value.loadedAt);
     this.refreshError.set(false);
@@ -100,6 +111,7 @@ export class ProviderPageState implements OnInit, OnDestroy {
     this.liveStatus.set('Providers and models loaded.');
   }
 
+  /** Handle an access refusal immediately even if another read is still running. */
   private async checkReadAccess<T>(read: Promise<ApiResult<T>>): Promise<ApiResult<T>> {
     const result = await read;
     if (this.request.signal.aborted) {
@@ -114,15 +126,19 @@ export class ProviderPageState implements OnInit, OnDestroy {
     return result;
   }
 
+  /** Show when a refresh is already under way. */
   protected retryLabel(): string {
     return this.loadState() === 'retrying' ? 'Refreshing…' : 'Refresh';
   }
+  /** Prevent another refresh during a retry or after the view has closed. */
   protected canRefresh(): boolean {
     return this.loadState() !== 'retrying' && !this.request.signal.aborted;
   }
+  /** Require a completed read before displaying saved providers. */
   protected showProviderList(): boolean {
     return this.loadedAt() !== undefined && this.providers().length > 0;
   }
+  /** Focus on the connection named in the incoming link when it is available. */
   protected visibleProviders(): ProviderRow[] {
     const requestedId = new URLSearchParams(globalThis.location.search).get('provider');
     if (!requestedId) return this.providers();
@@ -131,12 +147,15 @@ export class ProviderPageState implements OnInit, OnDestroy {
     }
     return this.providers();
   }
+  /** Offer first-time setup only after a successful empty read. */
   protected showEmptyProviders(): boolean {
     return this.loadedAt() !== undefined && this.providers().length === 0;
   }
+  /** Let editing controls recognise a stale provider list after a failed refresh. */
   protected hasRefreshError(): boolean {
     return this.refreshError();
   }
+  /** Keep loading, missing setup and permission problems visually distinct. */
   protected statusKind(): 'checking' | 'failed' | 'access_changed' | 'not_configured' | 'refused' {
     if (this.loadState() === 'loading') {
       return 'checking';
@@ -152,6 +171,7 @@ export class ProviderPageState implements OnInit, OnDestroy {
     }
     return 'not_configured';
   }
+  /** Explain why the current provider list cannot be shown. */
   protected statusMessage(): string {
     if (this.loadState() === 'loading') {
       return 'Loading providers and models…';
@@ -164,6 +184,7 @@ export class ProviderPageState implements OnInit, OnDestroy {
     }
     return 'Provider data is unavailable';
   }
+  /** Give the viewer an appropriate recovery step for the current access state. */
   protected statusDetail(): string {
     if (this.loadState() === 'access') {
       return 'Provider data was cleared. Ask an Owner or Admin.';
@@ -173,9 +194,11 @@ export class ProviderPageState implements OnInit, OnDestroy {
     }
     return 'Refresh to try loading the provider list again.';
   }
+  /** Show when the displayed provider data was last obtained. */
   protected checkedWhen(): string {
     return this.loadedAt() ? formatTime(this.loadedAt()) : '';
   }
+  /** Advance only after the current change finishes and discard previous test consent. */
   protected nextStep(): void {
     if (this.busy() || this.hasUnresolvedActiveChange()) {
       return;
@@ -189,6 +212,7 @@ export class ProviderPageState implements OnInit, OnDestroy {
     }
   }
 
+  /** Keep unfinished changes on their current step when navigating backwards. */
   protected previousStep(): void {
     if (this.busy() || this.hasUnresolvedActiveChange()) {
       return;
@@ -202,12 +226,15 @@ export class ProviderPageState implements OnInit, OnDestroy {
     }
   }
 
+  /** Use a consistent title for the current setup step. */
   protected stepLabel(): string {
     return stepLabels[this.step()];
   }
+  /** Count setup steps from one for the progress indicator. */
   protected stepNumber(): number {
     return steps.indexOf(this.step()) + 1;
   }
+  /** Look up a saved connection by its stable identifier. */
   protected providerFor(id: string | undefined): ProviderRow | undefined {
     if (!id) {
       return undefined;
@@ -215,22 +242,27 @@ export class ProviderPageState implements OnInit, OnDestroy {
     return this.providers().find(matchesProvider(id));
   }
 
+  /** Resolve the setup draft against the latest list of saved providers. */
   protected activeProvider(): ProviderRow | undefined {
     return this.providerFor(this.providerIdDraft());
   }
+  /** Use the draft name until the provider is available in the saved list. */
   protected activeProviderName(): string {
     return this.activeProvider()?.name ?? this.draft().name;
   }
+  /** Prevent competing actions on a provider with an outstanding command. */
   protected hasPendingFor(id: string): boolean {
     return Boolean(this.pendingCreates()[id] || this.pendingKeys()[id]
       || this.pendingModels()[id] || this.pendingChecks()[id]);
   }
+  /** Keep setup on the current connection until its changes have a known outcome. */
   protected hasUnresolvedActiveChange(): boolean {
     const id = this.providerIdDraft();
     return Boolean(this.pendingCreates()[id] || this.pendingKeys()[id]
       || this.pendingModels()[id] || this.pendingChecks()[id]);
   }
 
+  /** Recover unresolved provider checks after a reload without replacing local attempts. */
   protected restoreUnfinishedChecks(rows: ProviderRow[]): void {
     const pending = { ...this.pendingChecks() };
     for (const row of rows) {
@@ -248,6 +280,7 @@ export class ProviderPageState implements OnInit, OnDestroy {
     this.pendingChecks.set(pending);
   }
 
+  /** Choose a safe recovery action for refusals, conflicting edits and uncertain saves. */
   protected async showCommandFailure(
     kind: 'access' | 'forbidden' | 'unpriced' | 'invalid' | 'conflict' | 'not_found' | 'failed',
     reference: string, label: string,
@@ -307,6 +340,7 @@ export class ProviderPageState implements OnInit, OnDestroy {
     this.liveStatus.set(`${label} outcome is unknown. Check status before sending again.`);
   }
 
+  /** Ask about the original command without sending another change. */
   protected async readChangeStatus(id: string, pending: PendingChange) {
     this.busy.set(true);
     this.resultText.set('Checking the original change. Nothing is being sent again.');
@@ -326,25 +360,29 @@ export class ProviderPageState implements OnInit, OnDestroy {
     return result;
   }
 
+  /** Remove the preceding result and reference before showing another action. */
   protected clearActionMessage(): void {
     this.resultText.set('');
     this.commandReference.set('');
   }
 
-  protected resetQuote(): void {
-    this.quote.set(undefined);
+  /** Prevent a previous agreement to a paid test from carrying over to another attempt. */
+  protected resetTestConsent(): void {
     this.modelTestConsent.set(undefined);
     this.testingAgain.set(false);
   }
 
+  /** Discard the secret once setup no longer needs the typed value. */
   protected clearKeyDraft(): void {
     this.keyDraft.set('');
   }
 
+  /** Wait for Angular to display the next step before moving focus to its title. */
   protected focusStepHeadingAfterRender(): void {
     globalThis.setTimeout(focusProviderStepHeading, 0);
   }
 
+  /** Cancel pending reads and discard private provider state when the viewer loses access. */
   protected clearProtectedData(): void {
     this.request.abort();
     this.pendingCreates.set({});
@@ -362,11 +400,12 @@ export class ProviderPageState implements OnInit, OnDestroy {
     this.selectedModels.set([]);
     this.providerIdDraft.set('');
     this.replaceProviderId.set(undefined);
-    this.resetQuote();
+    this.resetTestConsent();
     this.resultText.set('');
     this.commandReference.set('');
     this.providers.set([]);
     this.registry.set([]);
+    this.priceTableId.set('');
     this.routing.set({});
     this.loadedAt.set(undefined);
     this.loadState.set('access');
@@ -377,12 +416,14 @@ export class ProviderPageState implements OnInit, OnDestroy {
     this.liveStatus.set('Access changed. Provider data was cleared. Ask an Owner or Admin.');
   }
 
+  /** Remove protected data before explaining the role required to change provider settings. */
   protected clearForbiddenData(): void {
     this.clearProtectedData();
     this.loadState.set('forbidden');
     this.liveStatus.set('Provider settings need the Owner or Admin role.');
   }
 
+  /** Keep the current dialog in place until the changed provider has been read again. */
   protected async refreshOne(providerIdValue: string): Promise<void> {
     // Keep the dialog in place until the updated provider has been read.
     this.busy.set(true);
@@ -412,24 +453,29 @@ export class ProviderPageState implements OnInit, OnDestroy {
 
 }
 
+/** Announce the new setup step to keyboard users through its heading. */
 function focusProviderStepHeading(): void {
   const heading = document.getElementById('provider-step-title');
   heading?.focus();
 }
 
+/** Remove a completed operation without mutating the previous signal value. */
 export function without<T>(record: Record<string, T>, key: string): Record<string, T> {
   const result = { ...record };
   delete result[key];
   return result;
 }
 
+/** Build a lookup for the same provider across refreshed lists. */
 function matchesProvider(providerIdValue: string): (provider: ProviderRow) => boolean {
+  /** Match the connection by identifier so renaming it does not break selection. */
   function hasMatchingId(provider: ProviderRow): boolean {
     return provider.providerId === providerIdValue;
   }
   return hasMatchingId;
 }
 
+/** Update the affected provider in place or include a newly created connection. */
 function replaceProvider(rows: ProviderRow[], updated: ProviderRow): ProviderRow[] {
   let found = false;
   const next: ProviderRow[] = [];
@@ -447,6 +493,7 @@ function replaceProvider(rows: ProviderRow[], updated: ProviderRow): ProviderRow
   return next;
 }
 
+/** Recover only unresolved checks that belong to the current provider revision. */
 function unfinishedCheck(fact: ProviderRow['modelAnswer'], revision: number,
   operation: 'test' | 'reachability'): PendingChange | undefined {
   if (!fact || fact.revision !== revision || isSettledOutcome(fact.outcome, operation)) {

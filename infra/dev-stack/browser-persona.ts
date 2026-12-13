@@ -2,6 +2,10 @@ import assert from 'node:assert/strict';
 import type { Page } from 'playwright';
 import { readJourneyApi } from './browser-api.ts';
 
+/**
+ * Finish a new member’s welcome through the browser and wait for the saved result. Reject an
+ * unexpected partial setup.
+ */
 export async function completePersonalWelcome(page: Page, origin: string): Promise<void> {
   const response = await readJourneyApi(page, `${origin}/api/onboarding/welcome`);
   assert.equal(response.status(), 200);

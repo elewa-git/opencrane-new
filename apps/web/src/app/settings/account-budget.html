@@ -37,7 +37,8 @@
       <p>You have not used a model this month.</p>
     }
     <p class="reset">Resets {{ resetDate(current.resetAt) }} at 00:00 UTC.</p>
-    <p class="note">Approximate amounts include pending charges. Shared spending may reduce
+    <p class="note">Only reported charges count towards your budget. Totals are rounded up to the next cent.
+      Shared spending may reduce
       what’s available sooner. Your provider sets separate usage limits.</p>
   } @else if (connectionState() === 'closed' || connectionState() === 'reconnecting') {
     <oc-shared-state kind="failed" message="Couldn't load your budget"

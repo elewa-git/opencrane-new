@@ -229,6 +229,15 @@ allows ten seconds for preparation and five seconds for execution, including fin
 confirmations. Other Memory passes allow two seconds.
 The memory server checks claims and lifetime separately from computer/turn credentials.
 
+## Personal account commands
+
+The `chatgpt-link` audience lasts 30 seconds and binds the silo, member and
+digest of the exact command, including the session digest and site origin.
+Provider verification and budget configuration use separate audiences.
+[Command verification](src/command-capability.ts) checks the signed pass against
+the expected audience, silo and request digest. Each caller in Models separately
+checks the member and the permissions needed for that operation.
+
 ## Signed provider choice
 
 Turn issuance accepts optional `providerId` and `bindingSequence` together.

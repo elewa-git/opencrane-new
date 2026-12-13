@@ -244,14 +244,11 @@ async function checkRightProviderKey(admin, providerUrl, facts) {
   await saveProviderKey(admin, credential);
   step('right-key reachability', 'Verification must report successful provider reachability.');
   await verifyProvider(admin, providerUrl, 'Check provider reachability', 'pass');
-  step('quoted model test', 'The agreed quoted test must produce a successful model answer.');
-  const priceOptions = { name: 'Read current price', exact: true };
-  const price = admin.getByRole('button', priceOptions);
-  await price.click();
+  step('paid model test', 'The consented model test must produce a successful model answer.');
   const agreementOptions = { name: /I agree to one priced test request/ };
   const agreement = admin.getByRole('checkbox', agreementOptions);
   await agreement.check();
-  await screenshots(admin, 'quoted-test');
+  await screenshots(admin, 'paid-test');
   await verifyProvider(admin, providerUrl, 'Run priced test', 'pass');
   const answer = facts.getByText(/ answered$/u);
   await answer.waitFor();

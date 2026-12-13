@@ -12,6 +12,7 @@ import { registerInvitationEmail,
 import { registerInvitations } from './members/invitation-routes.ts';
 import { registerOwnershipRoutes } from './members/ownership-routes.ts';
 import { registerMemberReads } from './members/read-routes.ts';
+import { chatGptCallbackPath, registerPersonalPlan } from './providers/personal-plan.ts';
 import { registerProviderRoutes, type ProviderOptions } from './providers/routes.ts';
 import { registerModelAccessRoutes, type ModelAccessOptions } from './models/access-routes.ts';
 import { registerCurrentEffects } from './models/current-effects.ts';
@@ -95,6 +96,7 @@ export function buildServer(authConfig: AuthConfig, options: BuildServerOptions 
   return app;
 }
 
+/** Wire the server’s route groups to the same authentication and deployment settings. */
 export function registerRoutes(
   app: FastifyInstance, authConfig: AuthConfig, options: BuildServerOptions,
 ): void {
@@ -113,6 +115,7 @@ export function registerRoutes(
   registerInvitations(app, authConfig, options.invitationEmail);
   registerOwnershipRoutes(app, authConfig, options.ownership);
   registerProviderRoutes(app, authConfig, options.providers);
+  registerPersonalPlan(app, authConfig, options.providers);
   registerOverviewRoutes(app, authConfig, options.memberReads, options.integrations,
     Boolean(options.audit));
   registerModelAccessRoutes(app, authConfig, options.modelAccess);
@@ -154,10 +157,12 @@ export function buildProductionServer(config: AuthConfig, options: BuildServerOp
   return buildServer(config, productionOptions);
 }
 
+/** Keep a restored server read-only, including OAuth callbacks, while allowing sign-out. */
 async function holdRestoredWrites(request: FastifyRequest, reply: FastifyReply) {
   const path = request.url.split('?')[0];
   const signOut = path === '/auth/logout';
-  const oauthCallback = request.routeOptions.url === personalOAuthCallbackPath;
+  const oauthCallback = request.routeOptions.url === personalOAuthCallbackPath ||
+    request.routeOptions.url === chatGptCallbackPath;
   const writeMethod = request.method !== 'GET' && request.method !== 'HEAD';
   // Hold the provider callback too: its GET exchanges a code and saves an account.
   if (oauthCallback || (writeMethod && !signOut)) {

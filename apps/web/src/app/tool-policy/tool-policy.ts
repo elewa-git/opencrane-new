@@ -481,6 +481,7 @@ export class ToolPolicyScreen implements OnInit, OnDestroy {
     action?.focus();
   };
 
+  /** Explain how the selected rules affect tools and whether publication still blocks access. */
   private buildSummary(): string {
     const policy = this.policy();
     if (!policy) return '';

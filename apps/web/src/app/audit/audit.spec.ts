@@ -349,7 +349,7 @@ it('shows readable ownership evidence and uses a native modal', async () => {
   expect(root.querySelector('.history-detail')?.textContent).not.toContain('owner-change');
 });
 
-it('shows the reservation and charge for the selected change in whole cents', async () => {
+it('shows only the reported charge for the selected change in whole cents', async () => {
   const settled = { ...row, reservedCents: 16, settledCents: 1 };
   const detail = { id: settled.id, records: settled.records };
   const fetch = vi.spyOn(globalThis, 'fetch');
@@ -366,7 +366,8 @@ it('shows the reservation and charge for the selected change in whole cents', as
   function showsAmounts() {
     const dialog = root.querySelector('dialog');
     expect(dialog?.querySelector('[aria-label="Turn spending"]')?.textContent)
-      .toMatch(/Reservation\s*16 cents\s*Charge\s*1 cent/u);
+      .toMatch(/Charge\s*1 cent/u);
+    expect(dialog?.textContent).not.toMatch(/Reservation|16 cents/u);
   }
   await vi.waitFor(showsAmounts);
 });

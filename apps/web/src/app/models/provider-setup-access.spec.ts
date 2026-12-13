@@ -77,7 +77,7 @@ function serve(input: RequestInfo | URL, options?: RequestInit): Promise<Respons
   }
   if (url === '/api/org/models') {
     return Promise.resolve(response({ models: [{ id: 'model-a' }, { id: 'model-b' },
-      { id: 'not-selected' }], taskRouting: {} }));
+      { id: 'not-selected' }], priceTableId: 'price-one', taskRouting: {} }));
   }
   if (body || url.includes('/changes/')) {
     modelsSaved = true;

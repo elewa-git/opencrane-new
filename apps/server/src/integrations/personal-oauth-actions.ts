@@ -4,6 +4,7 @@ import { startPersonalOAuth, claimPersonalOAuthCallback, exchangePersonalOAuth,
 import { matchesOAuthSetup } from './personal-connection-setup.ts';
 import type { PersonalOAuthContext, PersonalOAuthCallback } from './personal-oauth-context.ts';
 
+/** Check the registered callback before returning the provider’s consent URL and scopes. */
 export async function beginPersonalOAuth(context: PersonalOAuthContext, redirectUri: string) {
   const { options, dependencies, handoff, loadConfiguration } = context;
   const rawConfiguration = await loadConfiguration(handoff.input.serverId);

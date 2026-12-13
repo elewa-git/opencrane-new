@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { event, natsFixture } from '@opencrane/event-store/testing';
-import { providerSecretRef } from '@opencrane/models';
+import { priceTableId, providerSecretRef } from '@opencrane/models';
 import { completeWelcome, appendWelcomeExample } from './support/completed-welcome.ts';
 import { personalChatIssue } from '../src/chat/personal-chat-setup.ts';
 
@@ -54,8 +54,8 @@ async function configure() {
   await save('budget-test', 'provider.managed_calls_enabled', enabled);
 }
 
-async function bind(state = 'active', model = 'gpt-6-luna') {
-  const choice = { ...enabled, kind: 'silo_default', dependantId: 'test', task: 'chat_turn',
+async function bind(state = 'active', model = 'gpt-6-luna', revision = enabled.revision) {
+  const choice = { ...enabled, revision, kind: 'silo_default', dependantId: 'test', task: 'chat_turn',
     model, previousBindingSequence: 0, state };
   await save('provider-primary', 'provider.model_binding_set', choice);
 }
@@ -127,16 +127,36 @@ async function removedModel() {
   expect(await check()).toBeUndefined();
 }
 
-async function minimumHold() {
+async function retiredModel() {
+  await configure();
+  const selection = { ...provider, revision: 4, models: ['gpt-5-nano'] };
+  await save('provider-primary', 'provider.models_selected', selection);
+  await bind('active', 'gpt-5-nano', selection.revision);
+  expect(await check()).toBe('provider');
+}
+
+async function postEventLimit() {
   await configure();
   await bind('active', 'gpt-6.1-sol');
-  const low = { scope: 'assistant', scopeId: 'agent', ceilingCents: 2, setBy: 'alice' };
+  const low = { scope: 'assistant', scopeId: 'agent', ceilingCents: 1, setBy: 'alice' };
   await save('budget-test', 'budget.ceiling_set', low);
+  expect(await check()).toBeUndefined();
+  const modelCall = { model: 'gpt-6.1-sol', priceTableId, computerId: 'computer',
+    assistantId: 'agent', requesterId: 'alice', conversationId: 'conversation',
+    turnId: 'turn', threadId: 'thread', payingGroupId: 'personal',
+    contextDigest: 'a'.repeat(64), requestId: 'request' };
+  const call = { reservationId: 'call', permitId: 'call', amountCents: 0,
+    payingGroupId: 'personal', assistantId: 'agent', modelCall };
+  const started = event('started', 'budget-test', 'budget.reserved');
+  const time = new Date().toISOString();
+  await nats.seed([{ ...started, time, data: call }]);
+  await bind('active', 'gpt-6-luna');
+  expect(await check()).toBeUndefined();
+  const finished = event('finished', 'budget-test', 'budget.settled');
+  const data = { reservationId: 'call', permitId: 'call', settledCents: 2 };
+  await nats.seed([{ ...finished, time, data }]);
   expect(await check()).toBe('spending');
   await save('budget-test', 'budget.ceiling_set', { ...low, ceilingCents: 3 });
-  expect(await check()).toBeUndefined();
-  await bind('active', 'gpt-6-luna');
-  await save('budget-test', 'budget.ceiling_set', low);
   expect(await check()).toBeUndefined();
 }
 
@@ -144,7 +164,8 @@ beforeEach(start);
 afterEach(close);
 it('recognises an invitation without a personal assistant', unassigned);
 it('blocks a still active chat binding after the model is removed', removedModel);
-it('checks the minimum reservation for the selected chat model', minimumHold);
+it('rejects a saved chat model that no longer has an active tariff', retiredModel);
+it('keeps chat ready with one cent left and blocks after an actual overrun', postEventLimit);
 it('keeps a skipped or saved welcome separate from switching on managed chat', setupOrder);
 it('checks the actual chat model for both the person and the assistant', modelPermissions);
 it('respects current spending stops without blocking other assistants', budgetStops);

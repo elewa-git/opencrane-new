@@ -137,10 +137,33 @@ function checkPilotRestore(values) {
   }
 }
 
+/** Flag unsupported keys so a misspelt model setting cannot silently take its default. */
 function unknownModelSetting(key) {
-  return !['mode', 'qualification'].includes(key);
+  return !['mode', 'qualification', 'chatGptLinkSecret'].includes(key);
 }
 
+/**
+ * Require HTTPS sign-in and a dedicated Secret for a live ChatGPT connection. Refuse linking
+ * during restore or qualification.
+ */
+function checkChatGptLink(values) {
+  const { chatGptLinkSecret: name, mode, qualification } = values.models;
+  if (name === undefined || name === '') return;
+  requireSecret('ChatGPT link', name);
+  if (values.exposure?.public?.enabled !== true) {
+    throw new Error('ChatGPT linking requires HTTPS sign-in settings');
+  }
+  const cluster = values.natsCluster;
+  const shared = ['package-sign-in', 'model-qualification', 'pilot-backup-key',
+    values.exposure?.public?.tlsSecret, ...Object.values(values.secrets), values.postgres?.superuserSecret,
+    values.postgres?.applicationSecret, cluster?.routeCASecret];
+  if (name.length > 253 || mode !== 'provider' || qualification || values.pilotRestore?.enabled ||
+      shared.includes(name) || cluster?.peerCertificateSecrets?.includes(name)) {
+    throw new Error('ChatGPT linking requires a separate Secret in live provider mode');
+  }
+}
+
+/** Reject incompatible provider and test settings before the package is installed. */
 function checkModels(values) {
   const models = values.models;
   if (models === undefined) return;
@@ -151,6 +174,7 @@ function checkModels(values) {
         (models.mode !== 'provider' || typeof models.qualification !== 'boolean'))) {
     throw new Error('Unsupported models setting');
   }
+  checkChatGptLink(values);
 }
 
 async function check(values, review) {

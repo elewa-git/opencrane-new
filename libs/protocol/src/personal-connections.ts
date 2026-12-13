@@ -12,6 +12,10 @@ const myToolSchema = integrationRowSchema.pick({ name: true }).extend({
   setupRequired: z.literal(true).optional(),
 }).refine(validSetup);
 
+/**
+ * Require an unavailable status while setup is missing so the browser cannot offer a connection
+ * that cannot work.
+ */
 function validSetup(row: { status: string; setupRequired?: true | undefined }) {
   return !row.setupRequired || row.status === 'unavailable';
 }

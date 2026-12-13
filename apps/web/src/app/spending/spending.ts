@@ -1,5 +1,5 @@
 import {
-  ChangeDetectionStrategy, Component, signal, type OnDestroy, type OnInit,
+  ChangeDetectionStrategy, Component, signal, viewChild, type OnDestroy, type OnInit,
 } from '@angular/core';
 import {
   budgetCommandSchema, type BudgetSummary, type EffectDetail, type EffectStatus,
@@ -11,24 +11,19 @@ import {
   EffectResolutionDrawer, type DrawerReadState, type DrawerSubmitState,
 } from './effect-resolution-drawer';
 import { HeldEffectsList } from './held-effects-list';
-import { BudgetLimitEditor } from './budget-limit-editor';
-import type { BudgetEditorSaveState } from './budget-limit-editor';
+import { BudgetLimitEditor, type BudgetEditorSaveState as BudgetSaveState } from './budget-limit-editor';
 import { MoneyCard } from './money-card';
 import {
   monthPeriod, resolutionView, utcClockTime, type PendingResolution, type ResolutionCommand,
 } from './effect-rules';
+import { readBudgetSave, readBudget, readEffect, readEffects } from './spending-reads';
+import type { ReadResult, SpendingReadState as ReadState } from './spending-reads';
 import {
-  readBudgetSave, readBudget, readEffect, readEffects,
-} from './spending-reads';
-import type { ReadResult, SpendingReadState } from './spending-reads';
-import {
-  findEffect, heldEffects, linkedEffectId, loadedTime, lostReplyMessage, readStateFor,
+  findEffect, heldEffects, linkedEffectId, lostReplyMessage, readStateFor,
   sendingResolutionMessage, spendingPageStatus, staleRead, waitingCount,
 } from './spending-view';
-import { money } from './spending-money';
-
-type ReadState = SpendingReadState;
-type BudgetSaveState = BudgetEditorSaveState;
+import { ChatGptConnection } from '../settings/chatgpt-connection';
+import { OrgOpenAiConnection } from '../models/org-openai-connection';
 
 const resolutionConflictSchema = z.object({ status: z.string() });
 
@@ -36,7 +31,7 @@ const resolutionConflictSchema = z.object({ status: z.string() });
   selector: 'oc-spending',
   imports: [
     SharedState, GrainLoader, MoneyCard, HeldEffectsList, EffectResolutionDrawer,
-    BudgetLimitEditor,
+    BudgetLimitEditor, ChatGptConnection, OrgOpenAiConnection,
   ],
   templateUrl: './spending.html',
   styleUrl: './spending.css',
@@ -60,9 +55,6 @@ export class SpendingScreen implements OnInit, OnDestroy {
   protected readonly accessLost = signal(false);
   protected readonly returnFocusTo = signal<HTMLElement | undefined>(undefined);
   protected readonly period = signal('');
-  protected readonly money = money;
-  protected readonly monthPeriod = monthPeriod;
-  protected readonly loadedTime = loadedTime;
 
   // Ignore late replies after access is refused, even if the request keeps running.
   private accessGeneration = 0;
@@ -75,18 +67,21 @@ export class SpendingScreen implements OnInit, OnDestroy {
   protected readonly waitingCount = waitingCount;
   private readonly pendingResolutions = new Map<string, PendingResolution>();
 
+  /** Load the budget and the calls awaiting review when the spending page opens. */
   ngOnInit(): void {
-    void this.loadBudget();
-    void this.loadEffects();
+    this.refreshSpending();
   }
 
+  /** Cancel reads and outstanding submissions when the page closes. */
   ngOnDestroy(): void {
     this.abortReads();
     this.budgetSaveController?.abort();
     for (const pending of this.pendingResolutions.values()) pending.controller.abort();
   }
 
+  /** Keep an old read from replacing a newer budget or restoring data after access changes. */
   protected async loadBudget(): Promise<void> {
+    if (this.budgetSaveState() === 'applying') return;
     this.budgetReadController?.abort();
     const controller = new AbortController();
     this.budgetReadController = controller;
@@ -113,6 +108,7 @@ export class SpendingScreen implements OnInit, OnDestroy {
     this.pageStatus.set(spendingPageStatus(this.budgetState(), this.effectsState()));
   }
 
+  /** Refresh review items without replacing a newer request or a new viewer’s data. */
   protected async loadEffects(): Promise<void> {
     this.effectsReadController?.abort();
     const controller = new AbortController();
@@ -137,11 +133,24 @@ export class SpendingScreen implements OnInit, OnDestroy {
     this.pageStatus.set(spendingPageStatus(this.budgetState(), this.effectsState()));
   }
 
+  private readonly org = viewChild(OrgOpenAiConnection);
+  private readonly personal = viewChild(ChatGptConnection);
+
+  /** Refresh both connection cards alongside the organisation’s spending records. */
   protected refreshReads(): void {
+    this.org()?.refresh();
+    this.personal()?.refresh();
+    this.refreshSpending();
+  }
+
+  /** Refresh charges and unresolved calls independently after a payment or review. */
+  protected refreshSpending(): void {
+    if (this.accessLost()) return;
     void this.loadBudget();
     void this.loadEffects();
   }
 
+  /** Keep the selected summary and focus target while fetching the full call record. */
   protected openEffect(event: { permitId: string; opener: HTMLElement }): void {
     this.closeDrawerRead();
     this.activePermitId.set(event.permitId);
@@ -160,20 +169,19 @@ export class SpendingScreen implements OnInit, OnDestroy {
     void this.readDetail(event.permitId, true);
   }
 
+  /** Keep visible reminders for unresolved decisions even while another call is open. */
   protected pendingNotices(): PendingResolution[] {
-    const notices: PendingResolution[] = [];
-    for (const pending of this.pendingResolutions.values()) {
-      if (pending.noticeShown) notices.push(pending);
-    }
-    return notices;
+    return Array.from(this.pendingResolutions.values()).filter(pending => pending.noticeShown);
   }
 
+  /** Check an outstanding decision from its page notice without opening the drawer. */
   protected async checkPageStatus(permitId: string): Promise<void> {
     if (!this.pendingResolutions.get(permitId)?.noticeShown) return;
     // Check the saved command status with a read; never send the change again.
     await this.readDetail(permitId, false);
   }
 
+  /** Keep a pending submission visible on the page after the drawer closes. */
   protected closeDrawer(): void {
     const permitId = this.activePermitId();
     const saveIsPending = this.drawerSubmitState() === 'saving';
@@ -191,6 +199,7 @@ export class SpendingScreen implements OnInit, OnDestroy {
     this.drawerSubmitState.set('idle');
   }
 
+  /** Track one submission per call so another review can proceed independently. */
   protected async sendResolution(command: ResolutionCommand): Promise<void> {
     const effect = this.drawerEffect();
     const permitId = this.activePermitId();
@@ -235,6 +244,7 @@ export class SpendingScreen implements OnInit, OnDestroy {
     }
   }
 
+  /** Route the save reply to the matching call and handle conflicts before reporting success. */
   private async handleResolutionResponse(
     response: Response,
     permitId: string,
@@ -266,6 +276,7 @@ export class SpendingScreen implements OnInit, OnDestroy {
     await this.rereadCommandPermit(permitId);
   }
 
+  /** Distinguish insufficient evidence from a competing decision that needs a fresh read. */
   private async handleResolutionConflict(
     response: Response,
     permitId: string,
@@ -277,7 +288,7 @@ export class SpendingScreen implements OnInit, OnDestroy {
     const status = resolutionConflictSchema.parse(body).status;
     if (status === 'held') {
       this.setActiveDrawerState(permitId, 'held',
-        "Can't confirm with this evidence. The hold stays.");
+        "This evidence doesn't confirm the cost.");
       this.clearPageNotice(permitId);
       this.pendingResolutions.delete(permitId);
       return;
@@ -285,17 +296,19 @@ export class SpendingScreen implements OnInit, OnDestroy {
     await this.rereadCommandPermit(permitId);
   }
 
+  /** Stop tracking a refused decision and explain whether the entry or the call was unavailable. */
   private showRejectedResolution(status: 400 | 404, permitId: string): void {
     if (status === 400) {
       this.setActiveDrawerState(permitId, 'invalid',
         'The server refused this entry. Nothing was recorded.');
     } else {
-      this.setActiveDrawerState(permitId, 'unavailable', 'This hold could not be found.');
+      this.setActiveDrawerState(permitId, 'unavailable', 'This call could not be found.');
     }
     this.clearPageNotice(permitId);
     this.pendingResolutions.delete(permitId);
   }
 
+  /** Save one validated change at a time and retain its reference if confirmation is lost. */
   protected async saveBudget(value: unknown): Promise<void> {
     const current = this.budget();
     if (!current || this.budgetState() !== 'ready'
@@ -306,6 +319,7 @@ export class SpendingScreen implements OnInit, OnDestroy {
       return;
     }
     const controller = new AbortController();
+    this.budgetReadController?.abort();
     this.budgetSaveController = controller;
     const generation = this.accessGeneration;
     this.budgetSaveState.set('applying');
@@ -333,6 +347,7 @@ export class SpendingScreen implements OnInit, OnDestroy {
     }
   }
 
+  /** Cancel only older reads for this call so other reviews can continue. */
   protected async readDetail(permitId: string, drawerOpen: boolean): Promise<void> {
     this.detailReadControllers.get(permitId)?.abort();
     const controller = new AbortController();
@@ -353,6 +368,7 @@ export class SpendingScreen implements OnInit, OnDestroy {
     }
   }
 
+  /** Apply a current evidence response or report its failure to the relevant view. */
   private async acceptDetailRead(
     result: ReadResult<EffectDetail>,
     permitId: string,
@@ -376,6 +392,7 @@ export class SpendingScreen implements OnInit, OnDestroy {
     this.classifyCurrentDetail(detail, permitId);
   }
 
+  /** Ignore late evidence when the admin has closed the drawer or selected another call. */
   private showDetailInDrawer(
     detail: EffectDetail,
     permitId: string,
@@ -384,9 +401,10 @@ export class SpendingScreen implements OnInit, OnDestroy {
     if (!drawerOpen || this.activePermitId() !== permitId) return;
     this.drawerEffect.set(detail);
     this.drawerReadState.set('ready');
-    this.drawerMessage.set('Hold details loaded.');
+    this.drawerMessage.set('Call details loaded.');
   }
 
+  /** Reload the budget as well as the list once the call has a final outcome. */
   private async refreshAfterDetailRead(detail: EffectDetail): Promise<void> {
     if (detail.state === 'settled' || detail.state === 'released') {
       await Promise.all([this.loadBudget(), this.loadEffects()]);
@@ -395,6 +413,7 @@ export class SpendingScreen implements OnInit, OnDestroy {
     await this.loadEffects();
   }
 
+  /** Associate evidence with its open drawer or page notice before updating the decision. */
   private classifyCurrentDetail(detail: EffectDetail, permitId: string): void {
     const belongsToOpenView = this.activePermitId() === permitId;
     const pending = this.pendingResolutions.get(permitId);
@@ -403,6 +422,7 @@ export class SpendingScreen implements OnInit, OnDestroy {
     this.classifyDetail(detail, belongsToOpenView, belongsToPageNotice);
   }
 
+  /** Prevent a late response from changing the drawer for another call. */
   private setActiveDrawerState(
     permitId: string,
     state: DrawerSubmitState,
@@ -416,6 +436,7 @@ export class SpendingScreen implements OnInit, OnDestroy {
     this.drawerMessage.set(message);
   }
 
+  /** Dismiss a reminder without deleting the underlying pending decision. */
   private clearPageNotice(permitId: string): void {
     const pending = this.pendingResolutions.get(permitId);
     if (!pending?.noticeShown) return;
@@ -423,6 +444,7 @@ export class SpendingScreen implements OnInit, OnDestroy {
     pending.noticeMessage = '';
   }
 
+  /** Keep the original reference available after a submission loses its reply. */
   private showLostReply(permitId: string, commandId: string): void {
     const message = lostReplyMessage(permitId, commandId);
     const pending = this.pendingResolutions.get(permitId);
@@ -433,6 +455,7 @@ export class SpendingScreen implements OnInit, OnDestroy {
     this.setActiveDrawerState(permitId, 'lost', message);
   }
 
+  /** Refresh the affected call without disturbing a different open drawer. */
   private async rereadCommandPermit(permitId: string): Promise<void> {
     if (this.activePermitId() === permitId) {
       await this.readDetail(permitId, true);
@@ -441,6 +464,7 @@ export class SpendingScreen implements OnInit, OnDestroy {
     if (!this.activePermitId()) await this.readDetail(permitId, false);
   }
 
+  /** Compare current evidence with the pending command and retain any unresolved work. */
   private classifyDetail(
     detail: EffectDetail,
     drawerOpen: boolean,
@@ -469,6 +493,7 @@ export class SpendingScreen implements OnInit, OnDestroy {
     if (result.clearSentCommand) this.pendingResolutions.delete(detail.permitId);
   }
 
+  /** Report a missing call or a temporary failure where the admin requested the status check. */
   private showDetailReadFailure(
     failureState: 'failed' | 'unavailable' | 'not_found',
     permitId: string,
@@ -479,32 +504,39 @@ export class SpendingScreen implements OnInit, OnDestroy {
       this.drawerReadState.set(drawerFailure);
     }
     if (failureState === 'not_found') {
-      this.setActiveDrawerState(permitId, 'unavailable', 'This hold could not be found.');
+      this.setActiveDrawerState(permitId, 'unavailable', 'This call could not be found.');
       if (!drawerOpen && this.pendingResolutions.get(permitId)?.noticeShown) {
-        this.pageStatus.set('This hold could not be found.');
+        this.pageStatus.set('This call could not be found.');
       }
       return;
     }
     if (drawerOpen) {
-      this.drawerMessage.set('Could not read this hold. Check status to read it again.');
+      this.drawerMessage.set('Could not read this call. Check status to read it again.');
     }
     if (!drawerOpen && this.pendingResolutions.get(permitId)?.noticeShown) {
       this.pageStatus.set('Could not read the resolution status. Try again.');
     }
   }
 
+  /**
+   * Update the displayed period together with its balance so the dates describe the same budget.
+   */
   private acceptBudget(current: BudgetSummary): void {
     this.budget.set(current);
-    if (current.periodStart) this.period.set(monthPeriod(current.periodStart));
+    this.period.set(current.periodStart ? monthPeriod(current.periodStart) : 'Resets at the start of each month');
   }
 
+  /** Accept an access refusal only for the viewer who started the request. */
   private accessChanged(response: Response, generation: number): boolean {
     if (![401, 403].includes(response.status) || generation !== this.accessGeneration) return false;
     this.clearProtectedData();
     return true;
   }
 
-  private clearProtectedData(): void {
+  /**
+   * Cancel requests and remove charges, evidence and change references when admin access is lost.
+   */
+  protected clearProtectedData(): void {
     this.accessGeneration += 1;
     this.abortReads();
     for (const pending of this.pendingResolutions.values()) pending.controller.abort();
@@ -523,12 +555,14 @@ export class SpendingScreen implements OnInit, OnDestroy {
     this.pageStatus.set('Spending needs the Owner or Admin role.');
   }
 
+  /** Cancel the selected evidence read while leaving pending submissions intact. */
   private closeDrawerRead(): void {
     const permitId = this.activePermitId();
     if (!permitId) return;
     this.detailReadControllers.get(permitId)?.abort();
   }
 
+  /** Stop budget, list and detail reads together on departure or access loss. */
   private abortReads(): void {
     this.budgetReadController?.abort();
     this.effectsReadController?.abort();

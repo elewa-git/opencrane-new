@@ -70,7 +70,7 @@ async function refusesRevocationDuringRetry(switchOn: boolean) {
     return publish(...args);
   }
   client.publish = failOnce;
-  await expect(actor.setRootAllowance(binding, 1, fresh)).rejects.toThrow();
+  await expect(actor.setRootAllowance(binding, fresh)).rejects.toThrow();
   expect(failed).toBe(true);
   expect(await nats.store.head('budget-test')).toBe(before);
   expect(actor.state.roots).toEqual([]);
@@ -104,7 +104,7 @@ async function refusesRetryPastDeadline(switchOn: boolean) {
   }
   client.publish = failOnce;
   try {
-    await expect(actor.setRootAllowance(binding, 1, undefined, deadline)).rejects.toThrow();
+    await expect(actor.setRootAllowance(binding, undefined, deadline)).rejects.toThrow();
   } finally {
     clock.mockRestore();
   }
@@ -135,7 +135,7 @@ async function recoversWithinDeadline(switchOn: boolean) {
     return publish(...args);
   }
   client.publish = failOnce;
-  const root = await actor.setRootAllowance(binding, 1, fresh, fresh.deadline);
+  const root = await actor.setRootAllowance(binding, fresh, fresh.deadline);
   expect(failed).toBe(true);
   expect(root).toMatchObject(binding);
   expect(actor.state.roots).toEqual([root]);

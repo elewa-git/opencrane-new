@@ -6,7 +6,7 @@ import type { Query } from '@opencrane/projections';
 const position = z.coerce.number().int().nonnegative().safe();
 const snapshotSchema = z.object({
   permitId: recordIdSchema, metadata: auditRecordSchema,
-  version: z.number().int().min(5), sequence: position, generation: position,
+  version: z.number().int().min(7), sequence: position, generation: position,
   callSilo: z.string().nullable(), reservationId: z.string().nullable(),
   callPermitId: z.string().nullable(), callPosition: position.nullable(),
   heldCents: position.nullable(), settledCents: position.nullable(),

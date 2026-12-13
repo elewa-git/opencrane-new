@@ -192,6 +192,7 @@ async function participantReply(request: FastifyRequest, reply: FastifyReply,
   return reply.code(code).send(response);
 }
 
+/** Return the requested chat view and check personal readiness only on the chat home route. */
 async function read(
   request: FastifyRequest, options: ChatOptions, memberId: string,
   secret: string,

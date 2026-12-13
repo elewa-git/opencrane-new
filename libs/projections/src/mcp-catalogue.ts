@@ -181,6 +181,10 @@ function status(lifecycle: string, changedAt: string): IntegrationRow['status'] 
   return { kind, label, detail, ...(safeToRetry !== undefined && { safeToRetry }) };
 }
 
+/**
+ * Show when a published server needs another review and distinguish a sign-in request from a
+ * refusal to list tools.
+ */
 function catalogueRowStatus(row: McpCatalogueRow): IntegrationRow['status'] {
   const policy = toolPolicySchema.safeParse(row['policy']);
   if (policy.success && policy.data.startupReviewRequired === true &&

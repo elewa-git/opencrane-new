@@ -29,11 +29,13 @@ export class AccountBudget implements OnDestroy {
   private readonly refused = this.socket.accessLost.subscribe(this.clearAccess.bind(this));
   private readonly closed = this.socket.connectionClosed.subscribe(this.clearBudget.bind(this));
 
+  /** Start the live budget feed when the card renders and watch for reconnections. */
   constructor() {
     afterNextRender(this.connect.bind(this));
     effect(this.subscribe.bind(this));
   }
 
+  /** Release the account subscriptions so private updates stop when the card closes. */
   ngOnDestroy(): void {
     this.messages.unsubscribe();
     this.refused.unsubscribe();
@@ -41,6 +43,7 @@ export class AccountBudget implements OnDestroy {
     this.socket.disconnect();
   }
 
+  /** Allow reconnection only while the member still has access. */
   protected connect(): void {
     if (this.accessLost()) {
       return;
@@ -48,16 +51,19 @@ export class AccountBudget implements OnDestroy {
     this.socket.connect();
   }
 
+  /** Show the reset instant in the same format as other dates on the account card. */
   protected resetDate(resetAt: string): string {
     return dateFormat.format(new Date(resetAt));
   }
 
+  /** Renew the subscription on each open connection while access remains valid. */
   private subscribe(): void {
     if (this.connectionState() === 'open' && !this.accessLost()) {
       this.socket.send(budgetSubscription);
     }
   }
 
+  /** Take the member’s budget only from an authorised context update. */
   private receive(message: ServerMessage): void {
     if (this.accessLost() || message.type !== 'context') {
       return;
@@ -65,10 +71,12 @@ export class AccountBudget implements OnDestroy {
     this.budget.set(message.budget);
   }
 
+  /** Remove stale amounts when the live feed can no longer confirm them. */
   private clearBudget(): void {
     this.budget.set(undefined);
   }
 
+  /** Ignore late updates after a refusal until the member opens the card again. */
   private clearAccess(): void {
     // Keep refusal final until the card is reopened so late updates cannot restore amounts.
     this.accessLost.set(true);

@@ -4,7 +4,9 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { decodeJwt, decodeProtectedHeader, jwtVerify, createLocalJWKSet } from 'jose';
 import { afterEach, expect, it } from 'vitest';
-import { computerTokenAudience, tokenIssuer, turnTokenAudience } from '../src/index.ts';
+import { sha256HexOfJson } from '@opencrane/events/digest';
+import { CommandAccessRefused, computerTokenAudience, tokenIssuer, turnTokenAudience,
+  verifyCommand } from '../src/index.ts';
 
 let directory: string | undefined;
 afterEach(async () => { if (directory) await rm(directory, { recursive: true, force: true }); });
@@ -42,15 +44,29 @@ async function separatesVerificationAudience() {
   await writeFile(path, key.privateKey, { mode: 0o600 });
   const issuerOptions = { privateKeyPath: path, issuer: 'https://provider-token.invalid/' };
   const issuer = await tokenIssuer(issuerOptions);
-  const command = { silo: 'test', memberId: 'owner', commandDigest: 'fixture-digest' };
+  const raw = { action: 'status' };
+  const command = { silo: 'test', memberId: 'owner', commandDigest: sha256HexOfJson(raw) };
+  const identity = { jwks: issuer.jwks, issuer: issuerOptions.issuer };
+  const personal = await issuer.chatGptLink(command);
   const provider = await issuer.providerVerification(command);
   const budget = await issuer.budget(command);
+  const authorization = 'Bearer ' + personal.value;
+  const checked = await verifyCommand(identity, raw, 'test', authorization, 'chatgpt-link');
+  expect(checked).toEqual({ ...command, typ: 'chatgpt-link' });
+  await expect(verifyCommand(identity, raw, 'test', authorization, 'budget-admin'))
+    .rejects.toThrow(CommandAccessRefused);
+  await expect(verifyCommand(identity, raw, 'other', authorization, 'chatgpt-link'))
+    .rejects.toThrow(CommandAccessRefused);
+  await expect(verifyCommand(identity, { action: 'disconnect' }, 'test', authorization, 'chatgpt-link'))
+    .rejects.toThrow(CommandAccessRefused);
+  await expect(verifyCommand(identity, raw, 'test', undefined, 'chatgpt-link'))
+    .rejects.toThrow(CommandAccessRefused);
   expect(await issuer.verify(provider.value, 'provider-verification')).toMatchObject({
     typ: 'provider-verification', silo: 'test', memberId: 'owner' });
   await expect(issuer.verify(provider.value, 'budget-admin')).rejects.toThrow();
   await expect(issuer.verify(budget.value, 'provider-verification')).rejects.toThrow();
 }
-it('provider verification and budget configuration tokens cannot share an audience',
+it('binds each personal, provider or budget command to its audience, silo and payload',
   separatesVerificationAudience);
 
 async function signsProviderChoice() {

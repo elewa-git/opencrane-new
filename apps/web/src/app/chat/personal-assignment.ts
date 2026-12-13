@@ -30,12 +30,14 @@ export class PersonalAssignment {
     effect(this.subscribeWhenConnected.bind(this));
   }
 
+  /** Let a team session proceed through personal setup issues unless the account is read-only. */
   issueFor(team: boolean): ChatContext['personalChatIssue'] {
     const issue = this.issue();
     if (team && issue !== 'read_only') return undefined;
     return issue;
   }
 
+  /** Discard the previous member’s identity and capabilities before accepting new session data. */
   clear(): void {
     this.revision++;
     this.issue.set(undefined);
@@ -49,6 +51,7 @@ export class PersonalAssignment {
     this.state.personalConnections.set(false);
   }
 
+  /** Recheck setup for the same member and clear the workspace if the signed-in account changed. */
   async recheck(): Promise<void> {
     if (this.checking() || !this.state.memberId()) return;
     const revision = ++this.revision;
@@ -74,6 +77,7 @@ export class PersonalAssignment {
     }
   }
 
+  /** Apply one server response to the member’s assistant, access and memory settings together. */
   apply(context: ChatContext): void {
     this.revision++;
     this.checking.set(false);
@@ -87,6 +91,7 @@ export class PersonalAssignment {
     }
   }
 
+  /** Listen for an assignment only while the member can still receive one automatically. */
   watch(): void {
     if (this.state.assistantId() || !this.state.memberId()
       || this.issue() === 'unassigned' || this.issue() === 'read_only') {
@@ -101,6 +106,7 @@ export class PersonalAssignment {
     this.watch();
   }
 
+  /** Prevent a late assignment or setup response from updating a closed workspace. */
   destroy(): void {
     this.revision++;
     this.watching.set(false);
@@ -122,6 +128,7 @@ export class PersonalAssignment {
     this.socket.send(subscription);
   }
 
+  /** Stop waiting once a live update assigns an assistant to the current member. */
   private receive(message: ServerMessage): void {
     if (!this.watching() || message.type !== 'context') {
       return;

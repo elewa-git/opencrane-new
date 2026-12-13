@@ -1,5 +1,6 @@
 import type { ChatSession } from './chat-session';
 
+/** Require an empty composer so a share request cannot overwrite text or send unrelated files. */
 export function canShareFile(chat: ChatSession): boolean {
   // Keep Share from replacing a draft or attaching files meant for another message.
   // Let a queued request finish or retry before starting a different one.
@@ -7,6 +8,9 @@ export function canShareFile(chat: ChatSession): boolean {
     && chat.uploadBatch.chips().length === 0;
 }
 
+/**
+ * Quote the requested path as data and use the normal message flow so the request can be retried.
+ */
 export async function requestFileShare(
   chat: ChatSession, path: string,
 ): Promise<void> {

@@ -7,7 +7,7 @@ import { before, test } from 'node:test';
 import { promisify } from 'node:util';
 import { chromium, type Page, type Route } from 'playwright';
 import { budgetCommandSchema, type BudgetSummary } from '@opencrane/protocol';
-import { loadBudgetEditor } from './browser-budgets.ts';
+import { budgetFieldAmount, loadBudgetEditor } from './browser-budgets.ts';
 
 const root = resolve(import.meta.dirname, '../..');
 const build = resolve(root, 'apps/web/dist/web/browser');
@@ -52,11 +52,11 @@ async function saveBudget(page: Page, directory: string, scope: 'global' | 'payi
   const selector = await loadBudgetEditor(page, origin, directory);
   await selector.selectOption(scope);
   if (scope !== 'global') {
-    const label = scope === 'assistant' ? 'Assistant id' : 'Paying group id';
     const scopeId = scope === 'assistant' ? 'team-sales' : 'sales';
-    await page.getByLabel(label, { exact: true }).fill(scopeId);
+    await page.locator('#budget-id').selectOption(scopeId);
   }
-  await page.getByLabel('Monthly ceiling (euro cents)', { exact: true }).fill(String(cents));
+  await page.getByRole('textbox', { name: 'Monthly limit (EUR)', exact: true })
+    .fill(budgetFieldAmount(cents));
   await page.getByRole('button', { name: 'Save budget', exact: true }).click();
   await page.getByText('Budget saved', { exact: true }).waitFor();
 }
@@ -85,6 +85,27 @@ function applyCommand(budget: BudgetSummary, command: BudgetCommand) {
   }
 }
 
+function choice(id: string, displayName: string) {
+  return { id, displayName, sequence: 1, cap: { status: 'not_configured' } };
+}
+
+async function serveExtraRoutes(route: Route) {
+  const url = new URL(route.request().url());
+  if (url.pathname === '/api/org/models/scope-choices') {
+    const rows = url.searchParams.get('kind') === 'assistant'
+      ? [choice('team-sales', 'Sales assistant')]
+      : [choice('sales', 'Sales'), choice('missing', 'Removed group')];
+    await route.fulfill(reply(200, { status: 'current', rows, next: null }));
+  } else if (url.pathname === '/api/org/providers') {
+    await route.fulfill(reply(200, { rows: [], loadedAt: '2026-12-13T09:00:00Z',
+      access: { grantsAvailable: true, reason: 'model_access_routes' } }));
+  } else if (url.pathname === '/api/me/chatgpt') {
+    await route.fulfill(reply(200, { status: 'ready' }));
+  } else {
+    await serveAsset(route);
+  }
+}
+
 function budgetFixture() {
   const budget = newBudget();
   const counts = { writes: 0, reads: 0 };
@@ -96,7 +117,7 @@ function budgetFixture() {
       return;
     }
     if (pathname !== '/api/org/models') {
-      await serveAsset(route);
+      await serveExtraRoutes(route);
       return;
     }
     if (request.method() !== 'POST') {
@@ -118,7 +139,7 @@ function budgetFixture() {
     budget.sequence += 1;
     await route.fulfill(reply(200, { budget }));
   }
-  return { intercept, counts };
+  return { intercept, counts, budget };
 }
 
 async function repeatedSavesAndCorrection() {
@@ -133,15 +154,17 @@ async function repeatedSavesAndCorrection() {
       await page.setViewportSize({ width, height: 900 });
       const selector = await loadBudgetEditor(page, origin, directory);
       await selector.selectOption('paying_group');
-      await page.getByLabel('Paying group id', { exact: true }).fill('missing');
-      await page.getByLabel('Monthly ceiling (euro cents)', { exact: true }).fill('0');
+      await page.locator('#budget-id').selectOption({ label: 'Removed group' });
+      await page.locator('#monthly-ceiling').fill('0.00');
       await page.getByRole('button', { name: 'Save budget', exact: true }).click();
       const refusal = page.getByText('This spending choice is unavailable. '
         + 'Choose another group or active shared assistant.', { exact: true });
       await refusal.waitFor();
-      await page.getByLabel('Paying group id', { exact: true }).fill('sales');
+      await page.locator('#budget-id').selectOption({ label: 'Sales' });
+      await page.locator('#monthly-ceiling').fill('0.29');
       await page.getByRole('button', { name: 'Save budget', exact: true }).click();
       await page.getByText('Budget saved', { exact: true }).waitFor();
+      assert.equal(fixture.budget.ceilings.find(row => row.scope === 'paying_group')?.ceilingCents, 29);
       for (const scope of ['paying_group', 'assistant'] as const) {
         await saveBudget(page, directory, 'paying_group', 20000);
         await saveBudget(page, directory, 'assistant', 20000);
@@ -174,7 +197,7 @@ async function capturesTransportFailure() {
       await route.abort('connectionreset');
       return;
     }
-    await serveAsset(route);
+    await serveExtraRoutes(route);
   }
   await page.route(`${origin}/**`, intercept);
   try {

@@ -121,7 +121,7 @@ async function admissionGrowth(longChat: boolean) {
       const call = { model: 'gpt-6-luna', priceTableId, computerId: 'computer',
         assistantId: 'assistant', requesterId: 'alice', conversationId, turnId,
         threadId: start.threadId, payingGroupId: 'personal', contextDigest: '0'.repeat(64) };
-      expect(await actor.reserve(call, 1)).toBeTruthy();
+      expect(await actor.beginCall(call)).toBeTruthy();
       if (measured) {
         const milliseconds = Math.round(performance.now() - began);
         let rows = 0;

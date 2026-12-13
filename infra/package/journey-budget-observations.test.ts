@@ -32,10 +32,10 @@ function checksSettledSpending(): void {
   assert.equal(budgetChargeSettled({ monthCents: 2, reservedCents: 16 }, 1), false);
 }
 
-test('Spending must increase and clear the reservation before the journey moves on',
+test('Spending must increase without any upfront charge',
   checksSettledSpending);
 
-const charge = { reservedCents: 16, chargedCents: 1, spentCents: 2, previousCents: 1,
+const charge = { reservedCents: 0, chargedCents: 1, spentCents: 2, previousCents: 1,
   requestsBefore: 5, requestsAfterReply: 6 };
 
 function acceptsExpectedTurn(): void {
@@ -45,12 +45,10 @@ function acceptsExpectedTurn(): void {
 test('accepts the stand-in tariff, spending increase and one arrival', acceptsExpectedTurn);
 
 const contradictions = [
-  { observation: { ...charge, reservedCents: 0 },
-    reason: /reserve 16 cents/u, label: 'zero reservation' },
+  { observation: { ...charge, reservedCents: 16 },
+    reason: /no upfront charge/u, label: 'an upfront charge' },
   { observation: { ...charge, chargedCents: 0, spentCents: 1 },
     reason: /charge 1 cent/u, label: 'zero charge' },
-  { observation: { ...charge, reservedCents: 15 },
-    reason: /reserve 16 cents/u, label: 'wrong reservation' },
   { observation: { ...charge, chargedCents: 2, spentCents: 3 },
     reason: /charge 1 cent/u, label: 'wrong charge' },
   { observation: { ...charge, spentCents: 3 },

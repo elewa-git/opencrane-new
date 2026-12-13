@@ -31,6 +31,7 @@ export {
   type IssuedToken,
 } from './tokens.ts';
 
+export { CommandAccessRefused, verifyCommand } from './command-capability.ts';
 export { tokenVerifier } from './tokens.ts';
 export { computerCredentials } from './credentials.ts';
 

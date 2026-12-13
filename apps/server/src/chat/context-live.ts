@@ -9,7 +9,7 @@ import { activeChatMember, isChatRefused, type ChatOptions } from './access.ts';
 import { personalContext } from './context.ts';
 import { withPersonalSetup } from './personal-chat-setup.ts';
 
-// Reuse the member's context subscription for Account's private budget updates.
+/** Share the chat context subscription with Account for private spending updates. */
 export function contextSubscription(
   socket: WebSocket, session: SessionData, config: AuthConfig,
   logger: FastifyBaseLogger, options?: ChatOptions,
@@ -28,6 +28,7 @@ export function contextSubscription(
   function expire(): void {
     socket.close(1013, 'chat context unavailable');
   }
+  /** Send changed context only after rechecking membership and skip overlapping polls. */
   async function update(): Promise<void> {
     if (running || socket.readyState !== socket.OPEN) {
       return;
@@ -90,10 +91,12 @@ export function contextSubscription(
   };
 }
 
+/** Check chat readiness for a new assistant without repeating it on spending updates. */
 function needsSetup(budget: boolean, previous: string | null | undefined, current: string | null) {
   return !budget && current && previous !== current;
 }
 
+/** Tell clients which closures are temporary and which reflect lost access. */
 function contextFailure(socket: WebSocket, logger: FastifyBaseLogger, error: unknown) {
   if (isChatRefused(error)) {
     socket.close(1008, 'subscription refused');
@@ -104,6 +107,7 @@ function contextFailure(socket: WebSocket, logger: FastifyBaseLogger, error: unk
   socket.close(1013, 'chat context unavailable');
 }
 
+/** Include the member’s budget only when the subscriber asks for spending updates. */
 async function currentContextFrame(options: ChatOptions, memberId: string, includeBudget: boolean) {
   const context: ChatContext = await personalContext(options, memberId);
   let budget: MemberBudget | undefined;

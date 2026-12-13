@@ -110,6 +110,12 @@ async function remove(memberId = 'alice') {
     conversationId: 'conversation', participantId: memberId, removedBy: 'alice' });
   await setup.auth.handler.handle(removed, setup.db);
 }
+async function recordUsage(call: Parameters<typeof setup.actor.beginCall>[0]) {
+  const permit = await setup.actor.beginCall(call);
+  await setup.actor.effect(permit, { inputTokens: 100_000, outputTokens: 100_000 });
+  const evidence = await history(setup.nats.store, `effect-${permit}`, 'test');
+  await setup.actor.settleRecorded(permit, evidence.at(-1)!.event.id);
+}
 const scopes = ['paying_group', 'assistant', 'monthly', 'daily', 'both'] as const;
 async function reasonsForScope(scope: typeof scopes[number]) {
   if (scope === 'paying_group' || scope === 'assistant') {
@@ -124,7 +130,8 @@ async function reasonsForScope(scope: typeof scopes[number]) {
   const call = { model: 'gpt-6-luna', priceTableId, computerId: 'computer',
     assistantId: 'assistant', requesterId: 'alice', conversationId: 'conversation',
     turnId, threadId: turnId, payingGroupId: 'personal-default', contextDigest: '0'.repeat(64) };
-  await expect(setup.actor.reserve(call, 2)).rejects.toThrow('spending');
+  await recordUsage(call);
+  await expect(setup.actor.beginCall(call)).rejects.toThrow('spending');
   await deliverLatest();
   const response = await read();
   expect(response.statusCode).toBe(200);
@@ -138,7 +145,7 @@ async function reasonsForScope(scope: typeof scopes[number]) {
   for (const reason of result.reasons) {
     const expectedReset = reason.period === 'daily' ? dayReset : monthReset;
     expect(reason).toEqual({ scope: scope === 'paying_group' || scope === 'assistant' ? scope : 'global',
-      period: reason.period, cause: 'bound_refused', resetAt: expectedReset.toISOString(),
+      period: reason.period, cause: 'limit_reached', resetAt: expectedReset.toISOString(),
       remedy: 'ask_admin_or_wait', limitCents: 1 });
   }
   if (scope === 'daily') expect(result.reasons[0]!.period).toBe('daily');
@@ -162,7 +169,13 @@ async function hidesOtherScopes() {
   const call = { model: 'gpt-6-luna', priceTableId, computerId: 'other',
     assistantId: 'other', requesterId: 'alice', conversationId: 'other', turnId: 'other',
     threadId: 'other', payingGroupId: 'other', contextDigest: '0'.repeat(64) };
-  await expect(setup.actor.reserve(call, 2)).rejects.toThrow('spending');
+  await recordUsage(call);
+  await expect(setup.actor.beginCall(call)).rejects.toThrow('spending');
+  await deliverLatest();
+  expect((await read()).json()).toEqual({ status: 'not_stopped' });
+  const next = { ...call, conversationId: 'conversation', turnId, threadId: turnId,
+    assistantId: 'assistant', payingGroupId: 'personal-default' };
+  await expect(setup.actor.beginCall(next)).rejects.toThrow('spending');
   await deliverLatest();
   const result = budgetStopStatusSchema.parse((await read()).json());
   expect(result).toMatchObject({ reasons: [{ scope: 'global' }] });
@@ -501,7 +514,7 @@ async function saveCall(scenario: CallCase, conversationId = 'conversation', id 
   const result = { reference, status: scenario.status };
   if (scenario.status === 'charged') return { ...result, chargedCents: scenario.charge };
   if (scenario.status === 'held' || scenario.status === 'possibly_sent') {
-    return { ...result, heldCents: scenario.free ? 0 : 7 };
+    return { ...result, heldCents: 0 };
   }
   return result;
 }
@@ -554,7 +567,7 @@ async function keepsClosedChatReservation() {
     { reference: expected.reference, status: 'charged', chargedCents: 3 },
   ]);
 }
-it('keeps an uncertain call held when its conversation closes', keepsClosedChatReservation);
+it('keeps an uncertain call visible when its conversation closes', keepsClosedChatReservation);
 
 async function isolatesCalls() {
   await participant('bob', 'member');

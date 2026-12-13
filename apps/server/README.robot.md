@@ -8,6 +8,13 @@ change. The server uses the same generation to refuse passes for another backend
 The models process needs the existing `TOKEN_SIGNING_KEY_FILE` to sign each short
 Memory pass. Missing destination or generation refuses startup when either is set.
 
+## Personal ChatGPT sign-in
+
+The server signs a member-specific command for the models process after the
+[session and origin checks](src/providers/README.robot.md#personal-chatgpt-link).
+Only the models process reads `CHATGPT_LINK_CONFIG_FILE` and the private credential
+directory. See [setup](../../libs/models/README.robot.md#chatgpt-account-linking).
+
 ## Personal tool choices
 
 The [personal tool API](../../docs/api/tool-permissions.md) reads and changes
@@ -1899,8 +1906,8 @@ The monthly limit includes the installation limit inherited by an assigned
 personal assistant, reduced by any smaller assistant or default paying-group
 ceiling. A member with neither an assistant nor an assigned group ceiling gets
 null.
-Remaining cents subtract only this member’s use and never go below zero; shared
-use can reduce available spending further. No other member’s totals, names, ids,
+Remaining cents subtract only this member’s reported charges and never go below zero.
+Shared use can reduce available spending further. No other member’s totals, names, ids,
 reservation details or admin finance records are returned. Changed budget values
 use the same 250 ms poll, access checks and socket as assignment changes.
 It closes on refusal, failed reads, expiry or excess buffered output. No
@@ -5181,8 +5188,7 @@ NOT RUN.
 `continuation`, `payingGroupId`, `assistantId` and optional `month`. All filters compose.
 `month` must be `YYYY-MM`, with exactly four year digits and a month from 01 to 12.
 It selects the reservation’s original UTC month. A November settlement of an October
-call stays in October. Omitting the filter keeps calls from all months. Older open
-holds still reduce current spending capacity when omitted from a filtered page.
+call stays in October. Omitting the filter keeps calls from all months. Unresolved calls never reduce the budget.
 This read grants no spending authority.
 It uses the existing `integrations.modelDb` projection connection and
 `readSpendingCalls`. The data read shares a two-second deadline, selects at most
@@ -5199,7 +5205,7 @@ The strict reply contains `rows`, `sequence`, `generation` and nullable `next`.
 Each row has reservation/permit references, original position, payer/assistant
 references, `reservedAt`, original UTC `day` and `month`, `heldCents`, nullable
 `settledCents` and `evidence`. Zero settlement is recorded zero; null means no
-settlement. Unknown evidence can retain a hold alongside recorded charges.
+settlement. The legacy `heldCents` field stays at zero. A disputed charge keeps its recorded amount.
 There are no page totals, private titles, ancestry or resource links. Opening a
 referenced resource still requires its own access check.
 
@@ -6191,7 +6197,7 @@ access check, including failed loads. No write authority check is used.
 
 `status: current` means this call row was read at `checkedAt`, with `sequence` and
 `generation`; it never means this resolution caused settlement. `state: held` means
-settlement is still pending. `unknown` may retain both the charge and full hold.
+settlement is still pending. `unknown` can retain a disputed charge. No funds are held.
 `settled` and `not_dispatched` describe accounting only, never execution or outside
 success. Matching amounts or checkpoints cannot attribute a charge to a resolution.
 Missing calls or a checkpoint behind the resolution give `applying`, without money.
@@ -6375,8 +6381,8 @@ original `position`, `payingGroupId`, `assistantId`, `reservedAt`, `heldCents`, 
 `settledCents`, `state`, `conflict`, `budgetPosition` and `effectPosition`.
 The reply adds checkpoint `sequence`, `generation` and nullable `next`.
 
-Original reservation order and old-month holds remain. A saved resolution without
-settlement stays pending. Conflicts can retain both a charge and the full hold.
+Rows retain original call order. The `heldCents` field stays at zero. A saved
+resolution without settlement stays pending. Conflicts can retain a reported charge.
 No state proves outside success. Missing amounts are null, never invented zeroes.
 There are no totals, private work fields, evidence payloads or new filters.
 

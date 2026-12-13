@@ -21,12 +21,14 @@ const emptyQueryFields = {};
 const emptyQueryObject = z.object(emptyQueryFields);
 const emptyQuery = emptyQueryObject.strict();
 
+/** Keep personal key uploads small and return safe errors for malformed submissions. */
 export function registerPersonalKeyRoutes(app: FastifyInstance, config: AuthConfig,
   options?: GroupOptions) {
   app.get('/api/my/tools/:serverId/connection', handler);
   const postOptions = { bodyLimit: 8192, errorHandler: invalidKeyBody };
   app.post('/api/my/tools/:serverId/profiles/:profileId/key', postOptions, handler);
 
+  /** Scope settings and key writes to the signed-in member and check the origin of writes. */
   async function handler(request: FastifyRequest, reply: FastifyReply) {
     reply.header('cache-control', 'no-store');
     const session = sessionFor(request, config, new Date());
@@ -112,6 +114,7 @@ function sameOriginForWrite(request: FastifyRequest, config: AuthConfig) {
   return request.method === 'GET' || sameOrigin(request, config);
 }
 
+/** Return an authorised profile choice and its revision so a stale edit can be refused. */
 async function readSettings(options: GroupOptions, memberId: string, serverId: string,
   config: AuthConfig) {
   const rows = await history(options.store, `connection-selection-${memberId}-${serverId}`,

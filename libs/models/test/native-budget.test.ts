@@ -6,7 +6,7 @@ import { tokenVerifier } from '@opencrane/auth';
 import { grantStream } from '@opencrane/authz';
 import { createEventStore } from '@opencrane/event-store';
 import { BudgetActor, admitDescendant, descendantId, envelope, history, priceTableId,
-  startDecision, requestReservationCents } from '../src/index.ts';
+  startDecision } from '../src/index.ts';
 import { reserveNativeCall } from '../src/native-call-check.ts';
 import { grantModelCall } from '../src/call-retry.ts';
 import { parseTurnToken } from '../src/decision-turn-token.ts';
@@ -26,24 +26,12 @@ const rootCall = { requesterId: 'alice', conversationId: 'conversation', turnId:
   payingGroupId: 'personal-default', model: start.model, priceTableId,
   contextDigest: '0'.repeat(64) };
 const body = { model: start.model, stream: true, input: 'hello', max_output_tokens: 16 };
-function bodyForCents(cents: number) {
-  let low = 0;
-  let high = 1_000_000;
-  while (low <= high) {
-    const size = Math.floor((low + high) / 2);
-    const candidate = { ...body, input: 'x'.repeat(size) };
-    const cost = requestReservationCents(candidate);
-    if (cost === cents) return candidate;
-    if (cost < cents) low = size + 1;
-    else high = size - 1;
-  }
-  throw new Error('Fixture cost unavailable');
-}
+const requestBody = JSON.stringify(body);
 async function setup(rootPatch: Record<string, unknown> = {}) {
   const context = await fixture(10_000, 20_000, false, start.model);
   await context.append('computer-assistant', 'computer.turn_started', start);
   const rootBinding = { ...allowance, ...rootPatch };
-  const root = await context.actor.setRootAllowance(rootBinding, 1);
+  const root = await context.actor.setRootAllowance(rootBinding);
   const store = await createEventStore(await context.nats.client('command'));
   const replica = await startDecision(context.actor, context.identity, context.binding);
   return Object.assign(context, { root, store, replica });
@@ -74,7 +62,7 @@ function claims(context: Context, binding: ReturnType<typeof child>) {
     providerId: binding.providerId, bindingSequence: binding.bindingSequence,
     delegation: ['alice', binding.delegationId], iat: 1, exp: 121 };
 }
-async function reserve(context: Context, binding: ReturnType<typeof child>, cents: number | string,
+async function startCall(context: Context, binding: ReturnType<typeof child>, raw: string,
   store = context.nats.store, actor = context.actor) {
   let held: string | undefined;
   function pauseBeforeDecision(reservationId: string): Promise<string> {
@@ -82,7 +70,7 @@ async function reserve(context: Context, binding: ReturnType<typeof child>, cent
     throw new Error('Decision not yet saved');
   }
   try {
-    await nativeGrant(context, binding, cents, `call-${binding.turnId}-${cents}`,
+    await nativeGrant(context, binding, raw, `call-${binding.turnId}-${raw}`,
       pauseBeforeDecision, store, actor);
     throw new Error('Dispatch must wait for a decision');
   } catch (error) {
@@ -92,10 +80,9 @@ async function reserve(context: Context, binding: ReturnType<typeof child>, cent
   }
 }
 async function nativeGrant(context: Context, binding: ReturnType<typeof child>,
-  cents: number | string, callId: string,
+  raw: string, callId: string,
   allow: (reservationId: string, requestId: string) => Promise<string>,
   store = context.nats.store, actor = context.actor) {
-  const raw = typeof cents === 'string' ? cents : JSON.stringify(bodyForCents(cents));
   const checked = await context.credentials.check(context.headers);
   const turn = parseTurnToken(claims(context, binding));
   const computer = { assistant: 'assistant', computer: 'computer', generation: 1 };
@@ -133,7 +120,7 @@ async function refusesRoot(change: string) {
     if (change === 'foreign') {
       const foreign = { ...allowance, turnId: 'foreign', threadId: 'foreign',
         payingGroupId: 'another-group' };
-      binding.rootId = (await context.actor.setRootAllowance(foreign, 1)).rootId;
+      binding.rootId = (await context.actor.setRootAllowance(foreign)).rootId;
     }
     if (change === 'generation') binding.generation = 2;
     if (change === 'caller budget') {
@@ -165,48 +152,48 @@ async function racesCapacity() {
     const second = child(context, 'second');
     await admit(context, first);
     await admit(context, second);
-    const settled = await context.actor.reserve(rootCall, 240, undefined, undefined,
+    const settled = await context.actor.beginCall(rootCall, undefined, undefined,
       context.root.rootId);
     await settle(context, settled, 240);
-    await context.actor.reserve(rootCall, 110, undefined, undefined, context.root.rootId);
+    await context.actor.beginCall(rootCall, undefined, undefined, context.root.rootId);
     expect(rootTotals(context.actor.state, context.root.rootId)).toEqual({
-      settledCents: 240, heldCents: 110, availableCents: 650 });
+      settledCents: 240, heldCents: 0, availableCents: 760 });
     await Promise.all([
       refusedRoute(context, first, context.options.decisionUrl, 'Native delegation is disabled'),
       refusedRoute(context, second, context.replica.url, 'Native delegation is disabled'),
     ]);
-    // Exercise the internal hold operation; both HTTP services must remain disabled.
+    // Exercise internal authorisation while both HTTP services remain disabled.
     expect(context.actor.state.reservations).toHaveLength(2);
-    const results = await Promise.allSettled([
-      reserve(context, first, 400), reserve(context, second, 300, context.store),
+    const [firstId, secondId] = await Promise.all([
+      startCall(context, first, requestBody), startCall(context, second, requestBody, context.store),
     ]);
-    function succeeded(result: PromiseSettledResult<string>) {
-      return result.status === 'fulfilled';
-    }
-    expect(results.filter(succeeded)).toHaveLength(1);
-    expect(context.root.stop?.reason).toBe('allowance_exhausted');
-    expect(context.actor.state.reservations).toHaveLength(3);
+    expect(context.actor.state.reservations).toHaveLength(4);
+    expect(rootTotals(context.actor.state, context.root.rootId).availableCents).toBe(760);
+    await settle(context, firstId, 400);
+    await settle(context, secondId, 361);
+    expect(context.root.stop).toBeUndefined();
     const held = context.actor.state.reservations[2]!;
     expect([first.turnId, second.turnId]).toContain(held.call.turnId);
     expect(held.rootId).toBe(context.root.rootId);
     expect(held.call).toMatchObject({ payingGroupId: allowance.payingGroupId,
       providerId: start.providerId, bindingSequence: start.bindingSequence });
     await refusedRoute(context, second, context.replica.url,
-      'Request refused or decision service unavailable');
+      'Native delegation is disabled');
     const input = { assistantId: 'assistant', conversationId: 'conversation',
       turnId: first.turnId, threadId: first.threadId, requesterId: 'alice',
       task: 'native_descendant', model: start.model };
     await expect(context.credentials.turn(input)).rejects.toThrow('Native delegation is disabled');
     const totals = rootTotals(context.actor.state, context.root.rootId);
-    expect([410, 510]).toContain(totals.heldCents);
+    expect(totals).toEqual({ settledCents: 1001, heldCents: 0, availableCents: 0 });
     const otherBinding = { ...allowance, turnId: 'other', threadId: 'other' };
-    const other = await context.actor.setRootAllowance(otherBinding, 1);
+    const other = await context.actor.setRootAllowance(otherBinding);
     const otherCall = { ...rootCall, turnId: 'other', threadId: 'other' };
-    await context.actor.reserve(otherCall, 1, undefined, undefined, other.rootId);
+    await context.actor.beginCall(otherCall, undefined, undefined, other.rootId);
     const recovered = new BudgetActor(context.store, 'test', context.actor.now);
     await recovered.start();
     expect(rootTotals(recovered.state, context.root.rootId)).toEqual(totals);
-    await expect(reserve(context, first, 10, context.store, recovered)).rejects.toThrow();
+    await expect(startCall(context, first, JSON.stringify({ ...body, input: 'next' }),
+      context.store, recovered)).rejects.toThrow();
     expect(rootTotals(recovered.state, context.root.rootId)).toEqual(totals);
     expect(recovered.state.dispatches).toHaveLength(0);
     expect(context.received()).toBe(0);
@@ -214,7 +201,7 @@ async function racesCapacity() {
     await close(context);
   }
 }
-it('shares 650 remaining cents across replicas, stops only that root and replays the stop',
+it('shares settled costs across replicas and blocks the next paid call on that root after replay',
   racesCapacity);
 
 async function settlesOnce() {
@@ -224,41 +211,42 @@ async function settlesOnce() {
     const second = child(context, 'second');
     await admit(context, first);
     await admit(context, second);
-    const firstHold = await reserve(context, first, 300);
-    const secondHold = await reserve(context, second, 200, context.store);
+    const firstHold = await startCall(context, first, requestBody);
+    const secondHold = await startCall(context, second, requestBody, context.store);
     await settle(context, firstHold, 180);
     await settle(context, secondHold, 120);
     await settle(context, secondHold, 120);
     expect(rootTotals(context.actor.state, context.root.rootId)).toEqual({
       settledCents: 300, heldCents: 0, availableCents: 700 });
-    const unsent = await reserve(context, first, 90);
-    const unknown = await reserve(context, second, 110);
+    const unsent = await startCall(context, first, JSON.stringify({ ...body, input: 'unsent' }));
+    const unknown = await startCall(context, second, JSON.stringify({ ...body, input: 'unknown' }));
     await context.actor.uncertain(unknown, 'settle_timeout');
     await context.actor.releaseUndispatched(unsent);
     await expect(context.actor.releaseUndispatched(unknown)).rejects.toThrow();
     expect(rootTotals(context.actor.state, context.root.rootId)).toEqual({
-      settledCents: 300, heldCents: 110, availableCents: 590 });
+      settledCents: 300, heldCents: 0, availableCents: 700 });
     const recovered = new BudgetActor(context.store, 'test', context.actor.now);
     await recovered.start();
     expect(rootTotals(recovered.state, context.root.rootId)).toEqual({
-      settledCents: 300, heldCents: 110, availableCents: 590 });
+      settledCents: 300, heldCents: 0, availableCents: 700 });
     expect(recovered.state.dispatches).toHaveLength(0);
     expect(context.received()).toBe(0);
   } finally {
     await close(context);
   }
 }
-it('settles child holds once and releases only proven unsent money across replay', settlesOnce);
+it('settles child calls once and retains uncertain outcomes across replay', settlesOnce);
 
 async function refusesOverrunOrRevocation(change: string) {
   const context = await setup();
   try {
     const binding = child(context, 'guarded');
     await admit(context, binding);
-    const settled = await context.actor.reserve(rootCall, 240, undefined, undefined,
+    const settled = await context.actor.beginCall(rootCall, undefined, undefined,
       context.root.rootId);
-    await settle(context, settled, 240);
-    await context.actor.reserve(rootCall, 110, undefined, undefined, context.root.rootId);
+    await context.actor.beginCall(rootCall, undefined, undefined, context.root.rootId);
+    const cost = change === 'overrun' ? 1001 : 240;
+    await settle(context, settled, cost);
     if (change === 'revocation') {
       const revoke = { resourceType: 'model', resourceId: start.model,
         granteeKind: 'member', granteeId: 'alice', revokedBy: 'alice' };
@@ -266,26 +254,20 @@ async function refusesOverrunOrRevocation(change: string) {
       expect((await context.auth.use('person', 'alice', 'model', start.model)).allowed).toBe(true);
     }
     const position = await context.nats.store.head('budget-test');
-    await expect(reserve(context, binding, 651)).rejects.toThrow();
+    await expect(startCall(context, binding, requestBody)).rejects.toThrow();
     expect(context.actor.state.reservations).toHaveLength(2);
     expect(context.actor.state.dispatches).toHaveLength(0);
     expect(rootTotals(context.actor.state, context.root.rootId)).toEqual({
-      settledCents: 240, heldCents: 110, availableCents: 650 });
-    if (change === 'revocation') {
-      expect(await context.nats.store.head('budget-test')).toBe(position);
-      expect(context.root.stop).toBeUndefined();
-    } else {
-      const rows = await history(context.store, 'budget-test', 'test');
-      expect(rows.at(-1)?.event).toMatchObject({ type: 'budget.root_stopped',
-        data: { reason: 'allowance_exhausted', attemptedBoundCents: 651, availableCents: 650 } });
-    }
+      settledCents: cost, heldCents: 0, availableCents: change === 'overrun' ? 0 : 760 });
+    expect(await context.nats.store.head('budget-test')).toBe(position);
+    expect(context.root.stop).toBeUndefined();
     expect(context.received()).toBe(0);
   } finally {
     await close(context);
   }
 }
 it.each(['overrun', 'revocation'])(
-  'refuses %s before a child hold or dispatch despite stale IAM', refusesOverrunOrRevocation);
+  'refuses %s before a child call or dispatch despite stale IAM', refusesOverrunOrRevocation);
 
 async function refusesSavedAllowance(field: string, value: string | number) {
   const patch = { [field]: value };
@@ -307,7 +289,7 @@ it.each([
   ['computerId', 'foreign'], ['generation', 2],
 ] as const)('requires the saved allowance %s to match the checked root', refusesSavedAllowance);
 
-async function checksRequestCost() {
+async function checksRequestScope() {
   const context = await setup();
   try {
     const binding = child(context, 'cost');
@@ -317,27 +299,27 @@ async function checksRequestCost() {
       { ...body, max_output_tokens: 15 }, { ...body, max_output_tokens: 2001 },
       { ...body, extra: 'private-value' }];
     for (const requestBody of invalid) {
-      await expect(reserve(context, binding, JSON.stringify(requestBody)))
+      await expect(startCall(context, binding, JSON.stringify(requestBody)))
         .rejects.toThrow(/^Descendant request refused$/u);
       expect(await context.store.head('budget-test')).toBe(position);
     }
-    await expect(reserve(context, binding, 'private malformed JSON'))
+    await expect(startCall(context, binding, 'private malformed JSON'))
       .rejects.toThrow(/^Descendant request refused$/u);
     expect(await context.store.head('budget-test')).toBe(position);
     const narrow = child(context, 'unscoped');
     narrow.scopes.models = [];
     await admit(context, narrow);
-    await expect(reserve(context, narrow, JSON.stringify(body))).rejects.toThrow();
+    await expect(startCall(context, narrow, JSON.stringify(body))).rejects.toThrow();
     expect(await context.store.head('budget-test')).toBe(position);
-    const id = await reserve(context, binding, JSON.stringify(body));
+    const id = await startCall(context, binding, JSON.stringify(body));
     expect(context.actor.state.reservations).toMatchObject([
-      { id, amountCents: requestReservationCents(body) },
+      { id, amountCents: 0 },
     ]);
   } finally {
     await close(context);
   }
 }
-it('computes native cost from a strict scoped body before any budget write', checksRequestCost);
+it('checks the native request scope before recording a zero-cost authorisation', checksRequestScope);
 
 const rootTurn = { turnId: start.turnId, threadId: start.threadId };
 async function fresh() {}
@@ -355,14 +337,14 @@ async function checksNativeDispatch(change: string) {
   try {
     const binding = child(context, 'dispatch');
     await admit(context, binding);
-    const settled = await context.actor.reserve(rootCall, 240, undefined, undefined,
+    const settled = await context.actor.beginCall(rootCall, undefined, undefined,
       context.root.rootId);
     await settle(context, settled, 240);
-    await context.actor.reserve(rootCall, 110, undefined, undefined, context.root.rootId);
-    const id = await reserve(context, binding, 400);
+    await context.actor.beginCall(rootCall, undefined, undefined, context.root.rootId);
+    const id = await startCall(context, binding, requestBody);
     const input = dispatch(context, id);
     if (change === 'exhaustion') {
-      await expect(reserve(context, binding, 300)).rejects.toThrow();
+      await settle(context, context.actor.state.reservations[1]!.id, 760);
     }
     if (change === 'stop') {
       const stop = { conversationId: 'conversation', turnId: start.turnId, requestedBy: 'alice' };
@@ -374,7 +356,8 @@ async function checksNativeDispatch(change: string) {
     if (change === 'stop' || change === 'exhaustion') {
       await expect(context.actor.admitDispatch(input, fresh, undefined, rootTurn)).rejects.toThrow();
       expect(rootTotals(context.actor.state, context.root.rootId)).toEqual({
-        settledCents: 240, heldCents: 110, availableCents: 650 });
+        settledCents: change === 'exhaustion' ? 1000 : 240, heldCents: 0,
+        availableCents: change === 'exhaustion' ? 0 : 760 });
       const rows = await history(context.store, 'budget-test', 'test');
       expect(rows.at(-1)?.event).toMatchObject({ type: 'budget.settled',
         data: { reservationId: id, settledCents: 0, outcome: 'not_dispatched' } });
@@ -399,7 +382,7 @@ async function checksNativeDispatch(change: string) {
     await recovered.start();
     await expect(recovered.admitDispatch(input, fresh, undefined, rootTurn)).rejects.toThrow();
     expect(recovered.state.dispatches).toHaveLength(1);
-    expect(rootTotals(recovered.state, context.root.rootId).heldCents).toBe(510);
+    expect(rootTotals(recovered.state, context.root.rootId).heldCents).toBe(0);
   } finally {
     vi.restoreAllMocks();
     await close(context);
@@ -409,7 +392,7 @@ it.each(['open', 'lost reply', 'stop', 'exhaustion'])(
   'checks the native root at dispatch: %s', checksNativeDispatch);
 
 async function checksQueuedAccess() {
-  const context = await setup({ allowanceCents: 650 });
+  const context = await setup({ allowanceCents: 1 });
   const release = Promise.withResolvers<void>();
   try {
     const binding = child(context, 'queued');
@@ -419,17 +402,17 @@ async function checksQueuedAccess() {
       entered.resolve();
       await release.promise;
     }
-    const blocking = context.actor.reserve(rootCall, 1, holdQueue, undefined, context.root.rootId);
+    const blocking = context.actor.beginCall(rootCall, holdQueue, undefined, context.root.rootId);
     // Keep early refusals visible when a queue signal cannot arrive.
     await Promise.race([entered.promise, blocking]);
     const queued = Promise.withResolvers<void>();
-    const original = context.actor.reserve.bind(context.actor);
+    const original = context.actor.beginCall.bind(context.actor);
     function reserveCall(...args: Parameters<typeof original>) {
       queued.resolve();
       return original(...args);
     }
-    vi.spyOn(context.actor, 'reserve').mockImplementation(reserveCall);
-    const pending = reserve(context, binding, 651);
+    vi.spyOn(context.actor, 'beginCall').mockImplementation(reserveCall);
+    const pending = startCall(context, binding, requestBody);
     const refused = expect(pending).rejects.toThrow();
     await Promise.race([queued.promise, pending]);
     const revoke = { resourceType: 'model', resourceId: start.model,
@@ -441,7 +424,7 @@ async function checksQueuedAccess() {
     expect(context.root.stop).toBeUndefined();
     expect(context.actor.state.reservations).toHaveLength(1);
     const childCall = { ...rootCall, turnId: binding.turnId, threadId: binding.threadId };
-    await expect(original(childCall, 1, undefined, undefined, context.root.rootId,
+    await expect(original(childCall, undefined, undefined, context.root.rootId,
       undefined, rootTurn)).rejects.toThrow('Descendant access check required');
   } finally {
     release.resolve();
@@ -543,23 +526,23 @@ async function recoversNativeRootTurn() {
     const call = { ...rootCall, requestId: 'original', contextDigest: binding.delegationId,
       turnId: binding.turnId, threadId: binding.threadId };
     const retry = { retryDigest: '1'.repeat(64), bodyDigest: '2'.repeat(64) };
-    const id = await context.actor.reserve(call, 1, fresh, undefined,
+    const id = await context.actor.beginCall(call, fresh, undefined,
       context.root.rootId, retry, rootTurn);
     const again = { ...call, requestId: 'replacement' };
-    expect(await context.actor.reserve(again, 1, fresh, undefined,
+    expect(await context.actor.beginCall(again, fresh, undefined,
       context.root.rootId, retry, rootTurn)).toBe(id);
     expect(context.actor.state.reservations).toHaveLength(1);
     expect(context.actor.state.reservations[0]?.call.requestId).toBe('original');
     const changed = { ...dispatch(context, id), callId: 'original', bodyDigest: '0'.repeat(64) };
     await expect(context.actor.admitDispatch(changed, fresh, undefined, rootTurn))
       .rejects.toThrow('Reservation binding changed');
-    expect(rootTotals(context.actor.state, context.root.rootId).heldCents).toBe(1);
+    expect(rootTotals(context.actor.state, context.root.rootId).heldCents).toBe(0);
     for (const patch of [{ payingGroupId: 'changed' }, { priceTableId: 'changed' },
       { contextDigest: '3'.repeat(64) }]) {
       const altered = { ...again, ...patch };
-      await expect(context.actor.reserve(altered, 1, fresh, undefined,
+      await expect(context.actor.beginCall(altered, fresh, undefined,
         context.root.rootId, retry, rootTurn)).rejects.toThrow('Model call retry refused');
-      expect(rootTotals(context.actor.state, context.root.rootId).heldCents).toBe(1);
+      expect(rootTotals(context.actor.state, context.root.rootId).heldCents).toBe(0);
     }
   } finally {
     await close(context);
@@ -583,18 +566,18 @@ async function recoversNativeHold() {
       return result;
     }
     vi.spyOn(context.actor.store, 'append').mockImplementation(loseReply);
-    await expect(reserve(context, binding, 110)).rejects.toThrow();
+    await expect(startCall(context, binding, requestBody)).rejects.toThrow();
     vi.restoreAllMocks();
     await context.restartActor();
     const original = context.actor.state.reservations[0]!;
-    expect(await reserve(context, binding, 110)).toBe(original.id);
+    expect(await startCall(context, binding, requestBody)).toBe(original.id);
     expect(context.actor.state.reservations).toHaveLength(1);
-    expect(context.actor.state.reservations[0]?.amountCents).toBe(110);
+    expect(context.actor.state.reservations[0]?.amountCents).toBe(0);
     expect(typeof original.call.requestId).toBe('string');
     expect(original.call.requestId).not.toBe('');
     const allow = allowNative(context, binding);
-    const granted = await nativeGrant(context, binding, 110,
-      `call-${binding.turnId}-110`, allow);
+    const granted = await nativeGrant(context, binding, requestBody,
+      `call-${binding.turnId}-${requestBody}`, allow);
     expect(granted).toEqual({ reservationId: original.id, requestId: original.call.requestId });
     expect(context.actor.state.reservations).toHaveLength(1);
     expect(context.actor.state.dispatches).toHaveLength(1);
@@ -604,7 +587,7 @@ async function recoversNativeHold() {
     await close(context);
   }
 }
-it('recovers one native hold and its original ids after a lost append reply and writer restart',
+it('recovers one native call and its original ids after a lost append reply and writer restart',
   recoversNativeHold);
 
 function allowNative(context: Context, binding: ReturnType<typeof child>) {
@@ -646,14 +629,14 @@ async function recoversNativeDecision(failure: string) {
     }
     if (failure === 'unknown read') {
       vi.spyOn(context.actor.store, 'readStream').mockImplementation(unknownDecision);
-      await expect(nativeGrant(context, binding, 110, 'verified-call', allow))
+      await expect(nativeGrant(context, binding, requestBody, 'verified-call', allow))
         .rejects.toThrow(/^Model call retry refused$/u);
-      expect(rootTotals(context.actor.state, context.root.rootId).heldCents).toBe(110);
+      expect(rootTotals(context.actor.state, context.root.rootId).heldCents).toBe(0);
       expect(context.actor.state.dispatches).toHaveLength(0);
       vi.restoreAllMocks();
       await context.restartActor();
     }
-    const granted = await nativeGrant(context, binding, 110, 'verified-call', allow);
+    const granted = await nativeGrant(context, binding, requestBody, 'verified-call', allow);
     expect(context.actor.state.reservations).toHaveLength(1);
     expect(context.actor.state.dispatches).toMatchObject([
       { reservationId: granted.reservationId, callId: granted.requestId,
@@ -663,9 +646,9 @@ async function recoversNativeDecision(failure: string) {
     expect(decisions).toHaveLength(1);
     expect(decisions[0]?.event.id).toBe(savedDecision);
     const position = await context.store.head();
-    await expect(nativeGrant(context, binding, 110, 'verified-call', allow)).rejects.toThrow();
+    await expect(nativeGrant(context, binding, requestBody, 'verified-call', allow)).rejects.toThrow();
     expect(await context.store.head()).toBe(position);
-    expect(rootTotals(context.actor.state, context.root.rootId).heldCents).toBe(110);
+    expect(rootTotals(context.actor.state, context.root.rootId).heldCents).toBe(0);
     expect(context.received()).toBe(0);
   } finally {
     vi.restoreAllMocks();
@@ -680,8 +663,8 @@ async function refusesChangedNativeRetry(field: string) {
   try {
     const binding = child(context, 'changed');
     await admit(context, binding);
-    const raw = JSON.stringify(bodyForCents(110));
-    const id = await reserve(context, binding, raw);
+    const raw = requestBody;
+    const id = await startCall(context, binding, raw);
     const saved = context.actor.state.reservations[0]!;
     const call = { ...saved.call, requestId: 'replacement' };
     let changedRaw = raw;
@@ -692,14 +675,14 @@ async function refusesChangedNativeRetry(field: string) {
       rootId: context.root.rootId, rootTurn };
     const allow = allowNative(context, binding);
     const position = await context.store.head();
-    await expect(grantModelCall(context.actor, call, 110, changedRaw, fresh,
+    await expect(grantModelCall(context.actor, call, changedRaw, fresh,
       undefined, allow, native)).rejects.toThrow(/^Model call retry refused$/u);
     expect(await context.store.head()).toBe(position);
     expect(context.actor.state.reservations).toHaveLength(1);
-    expect(saved).toMatchObject({ id, amountCents: 110 });
+    expect(saved).toMatchObject({ id, amountCents: 0 });
     expect(saved.settledCents).toBeUndefined();
     expect(context.actor.state.dispatches).toHaveLength(0);
-    // Also refuse an unverified native claim before it can release the saved hold.
+    // Also refuse an unverified native claim before it can close the saved call.
     const changed = { ...binding, threadId: 'foreign' };
     await expect(nativeGrant(context, changed, raw, native.callId, allow)).rejects.toThrow();
     expect(await context.store.head()).toBe(position);
@@ -715,7 +698,7 @@ async function racesNativeRecovery() {
   try {
     const binding = child(context, 'race');
     await admit(context, binding);
-    const id = await reserve(context, binding, 110);
+    const id = await startCall(context, binding, requestBody);
     const original = context.actor.state.reservations[0]!;
     const ready = Promise.withResolvers<void>();
     const release = Promise.withResolvers<void>();
@@ -730,9 +713,9 @@ async function racesNativeRecovery() {
     async function leader() {
       const actor = new BudgetActor(context.store, 'test', context.actor.now);
       await actor.start();
-      const callId = `call-${binding.turnId}-110`;
-      const first = nativeGrant(context, binding, 110, callId, pausedAllow, context.store, actor);
-      const second = nativeGrant(context, binding, 110, callId, pausedAllow,
+      const callId = `call-${binding.turnId}-${requestBody}`;
+      const first = nativeGrant(context, binding, requestBody, callId, pausedAllow, context.store, actor);
+      const second = nativeGrant(context, binding, requestBody, callId, pausedAllow,
         context.nats.store, actor);
       const replies = Promise.allSettled([first, second]);
       await ready.promise;
@@ -757,7 +740,7 @@ async function racesNativeRecovery() {
       const decisions = await history(context.store, `decision-${original.call.requestId}`, 'test');
       expect(decisions).toHaveLength(1);
       expect(actor.state.dispatches[0]?.decisionId).toBe(decisions[0]?.event.id);
-      await expect(nativeGrant(context, binding, 110, callId, allow)).rejects.toThrow();
+      await expect(nativeGrant(context, binding, requestBody, callId, allow)).rejects.toThrow();
       expect(context.received()).toBe(0);
     }
     await context.db.lock!('budget-leader:test', leader);
@@ -798,7 +781,7 @@ async function refusesNativeDispatchAfterDecision(change: string) {
     if (change === 'lost admission') {
       vi.spyOn(context.actor.store, 'append').mockImplementation(lostAdmission);
     }
-    await expect(nativeGrant(context, binding, 110, 'verified-call', saveThenChange))
+    await expect(nativeGrant(context, binding, requestBody, 'verified-call', saveThenChange))
       .rejects.toThrow(/^Model call retry refused$/u);
     vi.restoreAllMocks();
     if (change === 'deadline') {
@@ -808,18 +791,18 @@ async function refusesNativeDispatchAfterDecision(change: string) {
     await context.restartActor();
     const saved = context.actor.state.reservations[0]!;
     const position = await context.store.head();
-    await expect(nativeGrant(context, binding, 110, 'verified-call', allow)).rejects.toThrow();
+    await expect(nativeGrant(context, binding, requestBody, 'verified-call', allow)).rejects.toThrow();
     expect(await context.store.head()).toBe(position);
     expect(context.actor.state.reservations).toHaveLength(1);
     if (change === 'lost admission') {
       expect(saved.settledCents).toBeUndefined();
       expect(context.actor.state.dispatches).toHaveLength(1);
-      expect(rootTotals(context.actor.state, context.root.rootId).heldCents).toBe(110);
+      expect(rootTotals(context.actor.state, context.root.rootId).heldCents).toBe(0);
     } else {
       expect(context.actor.state.dispatches).toHaveLength(0);
       if (change === 'deadline') {
         expect(saved.settledCents).toBeUndefined();
-        expect(rootTotals(context.actor.state, context.root.rootId).heldCents).toBe(110);
+        expect(rootTotals(context.actor.state, context.root.rootId).heldCents).toBe(0);
         // Release only in a later operation that checks the existing unsent evidence.
         await context.actor.releaseUndispatched(saved.id);
       }
@@ -854,7 +837,7 @@ async function preservesNativeDeadline(restart: boolean, expireDuringDecision: b
     dateClock.mockImplementation(wallClock);
     const performanceClock = vi.spyOn(performance, 'now');
     performanceClock.mockImplementation(monotonicClock);
-    const id = await reserve(context, binding, 110);
+    const id = await startCall(context, binding, requestBody);
     const saved = context.actor.state.reservations[0]!;
     elapsed = expireDuringDecision ? 1700 : 2100;
     if (restart) {
@@ -867,7 +850,7 @@ async function preservesNativeDeadline(restart: boolean, expireDuringDecision: b
       elapsed += 400;
       return decisionId;
     }
-    await expect(nativeGrant(context, binding, 110, `call-${binding.turnId}-110`,
+    await expect(nativeGrant(context, binding, requestBody, `call-${binding.turnId}-${requestBody}`,
       delayedDecision)).rejects.toThrow(/^Model call retry refused$/u);
     expect(context.actor.state.reservations).toHaveLength(1);
     expect(context.actor.state.reservations[0]?.id).toBe(id);
@@ -879,7 +862,7 @@ async function preservesNativeDeadline(restart: boolean, expireDuringDecision: b
     } else {
       expect(decisions).toHaveLength(0);
       expect(await context.store.head('budget-test')).toBe(position);
-      expect(rootTotals(context.actor.state, context.root.rootId).heldCents).toBe(110);
+      expect(rootTotals(context.actor.state, context.root.rootId).heldCents).toBe(0);
     }
     expect(context.received()).toBe(0);
   } finally {

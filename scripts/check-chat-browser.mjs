@@ -217,8 +217,8 @@ try {
     const budgetNotice = page.locator('oc-budget-stop-notice');
     const budgetCopy = await budgetNotice.innerText();
     assert(budgetCopy.includes('Spending limit reached'));
-    assert(budgetCopy.includes('An Owner or Admin can review the limit'));
-    assert(budgetCopy.includes('next monthly budget period (UTC)'));
+    assert(budgetCopy.includes('Ask an admin to review the limit for this run.'));
+    assert(!budgetCopy.includes('monthly budget period'));
     assert(await page.evaluate(() => globalThis.document.documentElement.scrollWidth <= globalThis.innerWidth));
     fixture.conflictNextStop();
     await page.locator('oc-chat-composer').getByRole('button', { name: 'Stop', exact: true }).click();

@@ -25,6 +25,7 @@ async function profileName(page: Page, origin: string) {
   return name;
 }
 
+/** Complete welcome when needed and wait for a usable message box before the chat test starts. */
 async function openFixtureChat(page: Page, origin: string) {
   const navigation = { waitUntil: 'commit' } as const;
   await page.goto(`${origin}/workspace`, navigation);

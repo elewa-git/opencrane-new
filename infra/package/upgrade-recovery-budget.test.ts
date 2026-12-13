@@ -38,7 +38,7 @@ const corruptions = [
   ['missing settlement', 'UPDATE model_budget_calls SET settled_cents = NULL'],
   ['current effect state', `UPDATE model_current_effects
     SET data = jsonb_set(data, '{state}', '"released"')`],
-  ['lost reservation', 'DELETE FROM model_budget_calls WHERE held_cents = 120'],
+  ['lost reservation', 'DELETE FROM model_budget_calls WHERE position = (SELECT min(position) FROM model_budget_calls)'],
   ['duplicated effect', `INSERT INTO model_budget_effects
     SELECT silo, event_id || '-duplicate', permit_id, position, time, type, outcome,
       cost_cents, settled_cents, resolved_by, change_ref FROM model_budget_effects`],

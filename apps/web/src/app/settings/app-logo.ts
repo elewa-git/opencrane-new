@@ -22,6 +22,7 @@ export class AppLogo {
   readonly name = input.required<string>();
   protected readonly logo = computed(this.resolveLogo.bind(this));
 
+  /** Use the catalogue’s name matching so a shortcut and its tool show the same mark. */
   private resolveLogo() {
     return appLogo(this.name());
   }

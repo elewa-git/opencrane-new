@@ -52,11 +52,11 @@ async function initialise() {
     assistantId: 'private-assistant', requesterId: 'owner', conversationId: 'private-chat',
     turnId: 'private-turn', threadId: 'private-thread', payingGroupId: 'group',
     contextDigest: '0'.repeat(64) };
-  permitId = await actor.reserve(call, 1000);
+  permitId = await actor.beginCall(call);
   await actor.effect(permitId);
   const foreignActor = new BudgetActor(nats.store, 'other');
   await foreignActor.start(20000, 20000, 'group');
-  foreignPermit = await foreignActor.reserve(call, 1000);
+  foreignPermit = await foreignActor.beginCall(call);
   app = buildServer(config, { integrations: options });
 }
 async function close() {
@@ -350,7 +350,7 @@ async function expiresHistory(detail: boolean) {
 it.each([false, true])('refuses expired history and still checks access, detail=%s', expiresHistory);
 
 async function readsRecordedZeroWithoutRelease() {
-  const permit = await actor.reserve(actor.state.reservations[0]!.call, 1000);
+  const permit = await actor.beginCall(actor.state.reservations[0]!.call);
   const evidence = [{ kind: 'dispatch_record', reference: 'private-proof',
     digest: 'a'.repeat(64), notDispatched: true }];
   const data = { permitId: permit, reservationId: permit, resolvedBy: 'owner',
@@ -368,7 +368,7 @@ async function readsRecordedZeroWithoutRelease() {
   const detail = await request(undefined, 'admin', permit);
   expect(detail.statusCode).toBe(200);
   expect(detail.json()).toMatchObject({
-    settledCents: null, reservedCents: 1000, state: 'resolution_pending',
+    settledCents: null, reservedCents: 0, state: 'resolution_pending',
     resolutionReceipt: response.json<{ receipt: unknown }>().receipt,
   });
   expect(await nats.store.head()).toBe(before);
@@ -385,7 +385,7 @@ async function keepsReceiptBesideConflictingMoney() {
   await actor.settleRecorded(permitId, saved.id);
   const before = await nats.store.head();
   const detail = await detailReceipt();
-  expect(detail).toMatchObject({ settledCents: 700, reservedCents: 1000,
+  expect(detail).toMatchObject({ settledCents: 700, reservedCents: 0,
     state: 'outcome_unknown', conflict: true });
   const replay = buildServer(config, { integrations: { ...options, store: nats.reader } });
   try {

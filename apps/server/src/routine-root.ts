@@ -3,8 +3,7 @@ import type { StoredEvent } from '@opencrane/event-store';
 import { isDeepStrictEqual } from 'node:util';
 import { isComputerLifecycle } from '@opencrane/auth';
 import { computerTurnStartedDataSchema, computerTurnClosedDataSchema } from '@opencrane/events';
-import { priceTableId, providerTurnAdmission, reservationCents,
-  RootBudgetRefused, type BudgetActor } from '@opencrane/models';
+import { priceTableId, providerTurnAdmission, type BudgetActor } from '@opencrane/models';
 import { loadRootPreparation, requireRootComputer, rootPreparationModel }
   from './chat/child-root.ts';
 import { loadRoutineInput } from './routine-input.ts';
@@ -52,6 +51,7 @@ export async function allocateRoutineRoot(store: Arguments[0], worker: Arguments
   }
 }
 
+/** Attach the routine’s allowance to its prepared run and return a receipt after validation. */
 async function allocate(store: Arguments[0], worker: Arguments[1],
   raw: unknown, actor: BudgetActor, selection: Selection,
   confirmCompany?: () => Promise<void>) {
@@ -59,10 +59,11 @@ async function allocate(store: Arguments[0], worker: Arguments[1],
     throw new Error('Routine root refused');
   }
   const checked = await loadRoutineRootPreparation(store, worker, raw, selection);
-  const { binding, firstCallBoundCents, deadline, run } = checked;
+  const { binding, deadline, run } = checked;
+  /** Recheck company access and keep the original allowance when a queued retry runs. */
   async function confirmAllocation() {
     await checked.confirmPreparation();
-    // Check company access after native preparation and before reserving capacity.
+    // Check company access after native preparation and before recording the allowance.
     await confirmCompany?.();
     // Recover the immutable amount from the actor's serial queue.
     for (const root of actor.state.roots) {
@@ -71,24 +72,14 @@ async function allocate(store: Arguments[0], worker: Arguments[1],
       }
     }
   }
-  let root;
-  try {
-    root = await actor.setRootAllowance(binding, firstCallBoundCents, confirmAllocation, deadline);
-  } catch (error) {
-    if (!(error instanceof RootBudgetRefused) || error.reason !== 'allowance_unavailable' ||
-        error.availableCents < firstCallBoundCents || error.availableCents >= binding.allowanceCents) {
-      throw error;
-    }
-    // Use the actor's checked remaining capacity; the retry still checks every ceiling and right.
-    binding.allowanceCents = error.availableCents;
-    root = await actor.setRootAllowance(binding, firstCallBoundCents, confirmAllocation, deadline);
-  }
+  const root = await actor.setRootAllowance(binding, confirmAllocation, deadline);
   await checked.confirmReceipt();
   return { status: 'confirmed' as const, occurrenceId: run.occurrenceId,
     conversationId: run.conversationId, rootId: root.rootId, allowanceCents: root.allowanceCents,
     startBy: run.startBy, executionAvailable: false as const };
 }
 
+/** Bind the run to a computer and provider and supply checks for changes before activation. */
 export async function loadRoutineRootPreparation(store: Arguments[0], worker: Arguments[1],
   raw: unknown, selection: Selection, allowActivation = false) {
   const selected = { threadId: selection.threadId, computerId: selection.computerId,
@@ -108,9 +99,8 @@ export async function loadRoutineRootPreparation(store: Arguments[0], worker: Ar
   requireRootComputer(prepared, computerBinding, selected);
   const admission = prepared.admission;
   const model = rootPreparationModel(admission);
-  const firstCallBoundCents = reservationCents(model, 2000);
   const fingerprintFields = [run, rows[0], previous, admission.enabled, admission.choice,
-    model, priceTableId, firstCallBoundCents];
+    model, priceTableId];
   const fingerprint = JSON.stringify(fingerprintFields);
   const preparationDigest = sha256Hex(fingerprint);
   const binding = { requesterId: run.definition.ownerId, conversationId: run.conversationId,
@@ -188,6 +178,6 @@ export async function loadRoutineRootPreparation(store: Arguments[0], worker: Ar
       after = await receiptState();
     } while (!isDeepStrictEqual(before, after));
   }
-  return { preparation, binding, run, firstCallBoundCents, deadline, provider: admission,
+  return { preparation, binding, run, deadline, provider: admission,
     confirmPreparation, confirmReceipt, receiptState };
 }

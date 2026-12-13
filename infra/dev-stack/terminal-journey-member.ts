@@ -30,6 +30,10 @@ async function terminalChatIdentity(page: Page) {
   throw new Error('The joined member did not receive their personal chat');
 }
 
+/**
+ * Join the signed-in member through an invitation and confirm they have their own assistant
+ * before testing terminal access.
+ */
 export async function admitTerminalMember(owner: Page, member: Page): Promise<void> {
   const users = await testUsers();
   const actor = await terminalChatIdentity(owner);

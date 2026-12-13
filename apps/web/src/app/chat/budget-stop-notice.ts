@@ -114,19 +114,21 @@ export class BudgetStopNotice {
     void this.read(conversationId, turnId, ++this.readVersion);
   }
 
+  /** Distinguish a pending usage report from a call whose delivery is uncertain. */
   protected callStatus(call: Call): string {
     const names = {
-      held: 'Reserved',
+      held: 'Awaiting usage',
       possibly_sent: 'Outcome unknown',
       charged: 'Recorded charge',
-      released: 'Reservation released',
+      released: 'Not sent',
     };
     return names[call.status];
   }
 
+  /** Explain what the recorded state tells the payer about a possible charge. */
   protected callExplanation(call: Call): string {
     if (call.status === 'held') {
-      return 'The reservation is held for this call.';
+      return 'No charge has been reported for this call yet.';
     }
     if (call.status === 'possibly_sent') {
       return 'The call may have been sent. Its outcome is not known.';
@@ -134,16 +136,13 @@ export class BudgetStopNotice {
     if (call.status === 'charged') {
       return 'A charge is recorded for this call.';
     }
-    return 'The reservation was released.';
+    return 'There is no charge for this call.';
   }
 
+  /** Show an amount only for a recorded charge so unknown usage never looks free. */
   protected callAmount(call: Call): string {
     if (call.status === 'charged' && call.chargedCents !== undefined) {
       return `Charged: ${money(call.chargedCents)}`;
-    }
-    if ((call.status === 'held' || call.status === 'possibly_sent')
-      && call.heldCents !== undefined) {
-      return `Reserved: ${money(call.heldCents)}`;
     }
     return '';
   }

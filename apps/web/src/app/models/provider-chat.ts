@@ -26,6 +26,7 @@ const bindingsSchema = z.object({
 type Drain = z.infer<typeof drainSchema>;
 type Bindings = z.infer<typeof bindingsSchema>;
 
+/** Explain whether the viewer needs to refresh access or retry reading the chat default. */
 function bindingReadMessage(kind: Exclude<ApiResult<Bindings>, { kind: 'ok' }>['kind']): string {
   if (kind === 'access' || kind === 'forbidden') {
     return 'You no longer have access to read the chat default. Refresh Settings.';
@@ -33,8 +34,9 @@ function bindingReadMessage(kind: Exclude<ApiResult<Bindings>, { kind: 'ok' }>['
   return 'Could not read the chat default. Select chat default again.';
 }
 
+/** Explain whether the admin needs an initial test, a repeat test or a budget review first. */
 function pricedTestStep(provider: ProviderRow): string {
-  const test = 'Read current price, agree to one request and select Run priced test.';
+  const test = 'Agree to one request and select Run priced test.';
   const answer = provider.modelAnswer;
   if (answer?.revision !== provider.revision || !isSettledOutcome(answer.outcome)) {
     return 'Open this connection and run the priced test on the Verify step. ' + test;
@@ -48,6 +50,7 @@ function pricedTestStep(provider: ProviderRow): string {
 
 type ChatRefusal = Exclude<ApiResult<unknown>, { kind: 'ok' }>;
 
+/** Give a recovery step specific to the change that was refused. */
 function chatChangeRefusal(path: string, result: ChatRefusal): string {
   if (result.kind === 'failed' && result.status === 425) {
     return 'Your access is still being updated. Try this action again when it is ready.';
@@ -134,9 +137,11 @@ export class ProviderChat {
   protected readonly message = signal('Chat setup has not been checked.');
   private readonly controller = new AbortController();
 
+  /** Use the first enabled model until the admin explicitly chooses another. */
   protected model(): string {
     return this.chosenModel() || this.provider().enabledModels[0] || '';
   }
+  /** Explain which prerequisite still prevents using this connection in chat. */
   protected nextStep(): string {
     const provider = this.provider();
     if (provider.status === 'retired') {
@@ -160,17 +165,21 @@ export class ProviderChat {
     }
     return provider.status === 'ready' ? '' : pricedTestStep(provider);
   }
+  /** Block overlapping changes and requests made before setup is ready. */
   protected changeBlocked(): boolean {
     return this.busy() || !!this.pending() || !!this.nextStep();
   }
+  /** Keep the admin’s explicit model selection for the chat default. */
   protected chooseModel(event: Event): void {
     if (event.target instanceof HTMLSelectElement) {
       this.chosenModel.set(event.target.value);
     }
   }
+  /** Address chat setup requests to the specific provider being reviewed. */
   private route(): string {
     return `/api/org/providers/${encodeURIComponent(this.provider().providerId)}`;
   }
+  /** Clear stale readiness information on failure without replacing a pending change message. */
   private async readStatus(): Promise<Drain | undefined> {
     const result = await readJson(`${this.route()}/drain`, drainSchema, this.controller.signal);
     if (result.kind !== 'ok') {
@@ -183,6 +192,7 @@ export class ProviderChat {
     this.status.set(result.value);
     return result.value;
   }
+  /** Retry a transient read once in case the first default was saved during the lookup. */
   private async readBindings(): Promise<ApiResult<Bindings>> {
     const url = `${this.route()}/bindings`;
     const signal = this.controller.signal;
@@ -193,6 +203,7 @@ export class ProviderChat {
     }
     return result;
   }
+  /** Bind a change to the provider and pause state the admin just checked. */
   private positions(status: Drain) {
     return {
       expectedRevision: status.revision,
@@ -200,6 +211,7 @@ export class ProviderChat {
       expectedDrainSequence: status.sequence,
     };
   }
+  /** Keep the command reference available if saving a chat setting loses its reply. */
   private async send(path: string, body: Record<string, unknown>): Promise<void> {
     const commandId = crypto.randomUUID();
     this.pending.set(commandId);
@@ -221,6 +233,7 @@ export class ProviderChat {
       this.message.set(chatChangeRefusal(path, result));
     }
   }
+  /** Read current bindings before asking to change the default for member chats. */
   async selectDefault(): Promise<void> {
     if (this.changeBlocked()) {
       return;
@@ -247,6 +260,7 @@ export class ProviderChat {
       this.busy.set(false);
     }
   }
+  /** Request a pause in new turns before enabling managed chat calls. */
   async startDrain(): Promise<void> {
     if (this.changeBlocked() || this.status()?.enabled) {
       return;
@@ -262,6 +276,7 @@ export class ProviderChat {
       this.busy.set(false);
     }
   }
+  /** Check the current pause state before switching chat to managed calls. */
   async switchOn(): Promise<void> {
     if (this.changeBlocked() || this.status()?.enabled) {
       return;
@@ -277,6 +292,7 @@ export class ProviderChat {
       this.busy.set(false);
     }
   }
+  /** Look up the original command so a lost reply does not prompt a duplicate provider change. */
   async checkStatus(): Promise<void> {
     if (this.busy()) {
       return;
@@ -303,6 +319,7 @@ export class ProviderChat {
       this.busy.set(false);
     }
   }
+  /** Stop pending provider reads and changes when the setup view closes. */
   ngOnDestroy(): void {
     this.controller.abort();
   }

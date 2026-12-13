@@ -45,6 +45,7 @@ function staticAddress(raw: unknown) {
   return undefined;
 }
 
+/** Keep one listing per usable remote address and cap the number offered for review. */
 function matchingRows(servers: unknown[]) {
   const seen = new Set<string>();
   const rows = [];
@@ -63,6 +64,7 @@ function matchingRows(servers: unknown[]) {
   return rows;
 }
 
+/** Bound registry response size before parsing JSON supplied by an external service. */
 async function readPage(response: Response) {
   const contentType = response.headers.get('content-type') ?? '';
   if (response.status !== 200 || !/^application\/json(?:;|$)/iu.test(contentType)) {
@@ -88,6 +90,7 @@ async function readPage(response: Response) {
   }
 }
 
+/** Look up the latest public MCP listings without registering or approving any server. */
 export async function searchRegistry(request: FastifyRequest, reply: FastifyReply) {
   const { search } = query.parse(request.query);
   const target = new URL('https://registry.modelcontextprotocol.io/v0.1/servers');

@@ -3,14 +3,14 @@ import { acceptsProviderVerification } from './support/provider-verification-fix
 
 const common = { commandId: 'fixture-command', expectedRevision: 2 };
 const testBody = { ...common, action: 'test', model: 'gpt-6.1-sol', priceTableId: 'price-one',
-  reservedCents: 1, consent: true };
+  consent: true };
 const refusedBodies = [
   { ...common, action: 'reachability', providerId: 'one' },
   { ...common, action: 'reachability', extra: true },
   { ...common, action: 'reachability', expectedRevision: 0 },
   { ...testBody, consent: false },
   { ...testBody, model: undefined },
-  { ...testBody, reservedCents: 0.1 },
+  { ...testBody, reservedCents: 1 },
   { ...testBody, reservedCents: -1 },
   { ...testBody, action: 'skip' },
   { ...common, action: 'something_else' },

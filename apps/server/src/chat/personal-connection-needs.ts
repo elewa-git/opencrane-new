@@ -30,11 +30,13 @@ export async function personalConnectionNeeds(options: PersonalConnectionNeedsOp
       rows.push(server);
     }
     const eligible: { server: Candidate; reason: 'assistant_not_allowed' | undefined }[] = [];
+    /** Keep the reason a tool needs an account or the assistant needs consent. */
     function missingConnection(server: TurnToolServerState, reason?: 'assistant_not_allowed') {
       eligible.push({ server, reason });
     }
     const readers = turnToolReaders({ ...options, includeExpiredOAuth: true });
     const failed = new Set<string>();
+    /** Isolate an app with broken sign-in settings so other connection hints remain useful. */
     async function readSelection(member: string, serverId: string, assistant: string) {
       try {
         return await readers.readSelection(member, serverId, assistant);
@@ -61,6 +63,7 @@ export async function personalConnectionNeeds(options: PersonalConnectionNeedsOp
   }
 }
 
+/** Only offer connection or consent when the app has a working sign-in method. */
 export async function personalConnectionHint(setup: ConnectionSetup, server: Candidate,
   reason?: Hint['reason']): Promise<Hint> {
   const { serverId, connectionId } = server;

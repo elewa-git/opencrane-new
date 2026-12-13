@@ -15,3 +15,17 @@ Admins can find a remote server in the official MCP Registry and check its exact
 address before registering it. Review, publication and access stay with the
 organisation. Discovery tells admins whether the server asked for sign-in or
 denied access. Tools that must stay blocked explain why.
+
+Spending limits now count reported usage. A call can finish above the limit.
+New paid calls pause until there is room again. Owners can see the overrun
+and check missing usage separately.
+
+Admins can connect OpenAI from Spending, check the key for free and choose
+whether to run a paid test. Edit limits in euros and choose groups by name.
+On installations configured for hosted ChatGPT access, members can link or
+disconnect their own subscription under Account. Admins have the same personal
+control on Spending. Linking leaves the current chat payer unchanged.
+
+Contributors can find the purpose and test instructions for each package and
+folder. Repository checks flag missing guides and missing explanations on changed
+named functions. Run `npm run audit:functions` to find repeated implementations.

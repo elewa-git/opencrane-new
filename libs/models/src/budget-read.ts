@@ -2,6 +2,10 @@ import type { EventStore } from '@opencrane/event-store';
 import type { Query } from '@opencrane/projections';
 import { applyBudget, stateSchema, type BudgetState } from './state.ts';
 
+/**
+ * Load the saved spending summary and, when the event store is available, catch up with charges
+ * the database has yet to apply.
+ */
 export async function readBudget(db: Query, silo: string,
   store?: EventStore): Promise<BudgetState> {
   const result = await db.query<{ state: unknown }>(

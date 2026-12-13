@@ -9,11 +9,6 @@ import { budgetExhaustedDataSchema, budgetStopReasonSchema,
 // Integer euro cents per billion tokens retain the $0.125 cache-write rate exactly.
 export const priceTableId = 'openai-2026-10-02-all-eur95';
 export const shortContextTokens = 272_000;
-// This is the context ceiling: larger requests are refused, and unmeasured
-// reservations reserve the full ceiling.
-const MAX_CONTEXT_TOKENS = 1_050_000;
-// Reserve at long-context rates before the tier boundary to leave rendering headroom.
-const LONG_CONTEXT_RESERVATION_MARGIN = 0.9;
 const perTokens = 1_000_000_000;
 function rates(input: number, cached: number | null, writes: number | null, output: number) {
   return { inputCents: input * 95, cachedInputCents: cached === null ? null : cached * 95,
@@ -37,54 +32,71 @@ export const models = [
   { id: 'gpt-5-nano', short: rates(50, null, null, 400), long: rates(50, null, null, 400) },
   { id: 'gpt-5-mini', short: rates(250, null, null, 2000), long: rates(250, null, null, 2000) },
 ].map(row => ({ ...row, default: false, retired: true, priceTableId: 'openai-2026-10-02-eur95', perTokens })));
+/**
+ * Keep retired tariffs available for older receipts while excluding their models from new
+ * choices.
+ */
+export function isActiveModel(modelId: string) {
+  return models.some(model => model.id === modelId && !model.retired);
+}
 function priceFor(model: string, inputTokens: number, tariffId?: string) {
   const modelPrice = models.find(row => row.id === model);
   if (!modelPrice) throw new Error('Unknown model');
   if (tariffId !== undefined && tariffId !== modelPrice.priceTableId) throw new Error('Unknown model tariff');
   return inputTokens <= shortContextTokens ? modelPrice.short : modelPrice.long;
 }
-function roundedCents(numerator: bigint): number {
+/**
+ * Round a non-negative charge up for display and reject totals that JavaScript cannot represent
+ * safely.
+ */
+export function roundedCents(numerator: bigint): number {
   const cents = Number((numerator + BigInt(perTokens) - 1n) / BigInt(perTokens));
   if (!Number.isSafeInteger(cents)) throw new Error('Cost overflow');
   return cents;
 }
-export function costCents(model: string, inputTokens: number, outputTokens: number, cachedInputTokens = 0, cacheWriteTokens = 0, tariffId?: string): number {
+/**
+ * Price each token category once using integer arithmetic so fractions of a cent survive
+ * aggregation.
+ */
+function costUnits(model: string, inputTokens: number, outputTokens: number, cachedInputTokens = 0, cacheWriteTokens = 0, tariffId?: string): bigint {
   if (![inputTokens, outputTokens, cachedInputTokens, cacheWriteTokens].every(n => Number.isSafeInteger(n) && n >= 0) ||
       cachedInputTokens + cacheWriteTokens > inputTokens) throw new Error('Invalid usage');
   const price = priceFor(model, inputTokens, tariffId);
   if ((cachedInputTokens && price.cachedInputCents === null) || (cacheWriteTokens && price.cacheWriteCents === null)) throw new Error('Unsupported cache usage');
-  return roundedCents(BigInt(inputTokens - cachedInputTokens - cacheWriteTokens) * BigInt(price.inputCents) +
+  return BigInt(inputTokens - cachedInputTokens - cacheWriteTokens) * BigInt(price.inputCents) +
     BigInt(cachedInputTokens) * BigInt(price.cachedInputCents ?? 0) + BigInt(cacheWriteTokens) * BigInt(price.cacheWriteCents ?? 0) +
-    BigInt(outputTokens) * BigInt(price.outputCents));
+    BigInt(outputTokens) * BigInt(price.outputCents);
 }
-// Callers without a measured input bound still reserve the full supported context.
-export function reservationCents(model: string, outputBound: number, inputBound = MAX_CONTEXT_TOKENS): number {
-  if (models.some(row => row.id === model && row.retired)) throw new Error('Retired model');
-  if (![inputBound, outputBound].every(n => Number.isSafeInteger(n) && n >= 0) || outputBound === 0) throw new Error('Invalid bound');
-  const price = priceFor(model, inputBound > shortContextTokens * LONG_CONTEXT_RESERVATION_MARGIN
-    ? shortContextTokens + 1 : inputBound);
-  return roundedCents(BigInt(inputBound) * BigInt(Math.max(price.inputCents, price.cacheWriteCents ?? 0)) +
-    BigInt(outputBound) * BigInt(price.outputCents));
+/** Express the price of a usage report in the whole cents required by its receipt. */
+export function costCents(...usage: Parameters<typeof costUnits>): number {
+  return roundedCents(costUnits(...usage));
 }
+
+// Tariffs are per billion tokens. Remove each receipt's upward rounding before adding it
+// to a period, so a hundred tiny calls do not each consume a whole cent of budget.
+const unitsPerCent = BigInt(perTokens);
+/**
+ * Record how much rounding added to a receipt so many small calls do not each consume a full
+ * cent.
+ */
+export function roundingUnits(usage: ModelUsage, call: ModelCall) {
+  const units = costUnits(call.model, usage.inputTokens, usage.outputTokens,
+    usage.cachedInputTokens, usage.cacheWriteTokens, call.priceTableId);
+  return Number(BigInt(roundedCents(units)) * unitsPerCent - units);
+}
+/**
+ * Recover the exact charge from the receipt and its rounding adjustment before adding it to a
+ * budget.
+ */
+export function settledUnits(call: BudgetState['reservations'][number]) {
+  return BigInt(call.settledCents ?? 0) * unitsPerCent - BigInt(call.roundingUnits ?? 0);
+}
+/** Count complete cents towards an integer limit so display rounding cannot stop a call early. */
+export function wholeCents(units: bigint) {
+  return safeTotal(units / unitsPerCent);
+}
+
 export class ModelRequestRefused extends Error {}
-export function requestReservationCents(body: { model: string; max_output_tokens: number; n?: number | undefined; [key: string]: unknown }): number {
-  if (body.n !== undefined && body.n !== 1) throw new ModelRequestRefused('Model request refused: n = 1 is required');
-  // Bytes bound text tokenisation, but the provider also renders roles, boundaries and tools:
-  // https://developers.openai.com/api/docs/guides/token-counting
-  // Allow 2,048 tokens per request and 64 per JSON object: messages, content/input items,
-  // function outputs and tool definitions. Count the wrapper and nested schema objects too.
-  // This is generous planning headroom, not a provider guarantee; settlement alerts on overruns.
-  let items = 0;
-  const serialised = JSON.stringify(body, (_key, value: unknown) => {
-    if (value !== null && typeof value === 'object' && !Array.isArray(value)) items++;
-    return value;
-  });
-  const inputBound = Buffer.byteLength(serialised, 'utf8') + 2048 + 64 * items;
-  if (inputBound + body.max_output_tokens * (body.n ?? 1) > MAX_CONTEXT_TOKENS) {
-    throw new ModelRequestRefused('Model request refused: input and output bounds exceed the 1,050,000-token context');
-  }
-  return reservationCents(body.model, body.max_output_tokens * (body.n ?? 1), inputBound);
-}
 export function data(event: Pick<EventEnvelope, 'data'>): Record<string, unknown> {
   return z.record(z.string(), z.unknown()).parse(event.data);
 }
@@ -108,6 +120,7 @@ const reservationSchema = z.object({ id: z.string(), amountCents: z.int().nonneg
   retryDigest: z.string().optional(), bodyDigest: z.string().optional(),
   accessExpiresAt: z.int().nonnegative().optional(),
   expired: z.literal(true).optional(), outcome: z.enum(['unknown', 'not_dispatched']).optional(),
+  roundingUnits: z.int().min(0).lt(perTokens).optional(),
   settledCents: z.int().nonnegative().optional(), outcomeUnknown: z.boolean().optional() });
 const ceilingsSchema = z.array(z.object({ scope: z.enum(['paying_group', 'assistant']), scopeId: z.string(), ceilingCents: z.int().nonnegative() }));
 const stopSchema = z.object({ id: z.string(), position: z.int().nonnegative(),
@@ -148,6 +161,9 @@ export function requireDispatchReservation(state: BudgetState,
   }
 }
 export const emptyBudget = (): BudgetState => ({ dailyCeilingCents: 0, ceilingCents: 0, ceilings: [], sequence: 0, roots: [], reservations: [], dispatches: [], limits: [], stops: [], stoppedWork: [] });
+/**
+ * Apply one saved budget change in order. Use the same rules during recovery and live processing.
+ */
 export function applyBudget(state: BudgetState, event: EventEnvelope, sequence = state.sequence): void {
   if (!event.type.startsWith('budget.')) return;
   state.sequence = sequence;
@@ -176,17 +192,31 @@ export function applyBudget(state: BudgetState, event: EventEnvelope, sequence =
     if (!reservation) {
       throw new Error('Unknown reservation');
     }
-    // Keep the hold and later settlement separate from permission to send this call.
+    // A late usage report can still settle this call after its send permission expires.
     reservation.expired = true;
   } else if (event.type === 'budget.call_dispatch_admitted') {
     state.dispatches.push(budgetCallDispatchAdmittedDataSchema.parse(event.data));
   } else if (event.type === 'budget.settled') {
-    const reservation = state.reservations.find(r => r.id === d['reservationId']);
-    if (!reservation) throw new Error('Unknown reservation');
-    reservation.settledCents = Math.max(reservation.settledCents ?? 0, z.int().nonnegative().parse(d['settledCents']));
-    reservation.outcome = reservationSchema.shape.outcome.parse(d['outcome']);
-    reservation.outcomeUnknown = d['outcome'] === 'unknown';
+    applySettlement(state, d);
   }
+}
+/**
+ * Keep the larger exact charge when reports disagree, and update the outcome even when the amount
+ * stays the same.
+ */
+function applySettlement(state: BudgetState, d: ReturnType<typeof data>) {
+  const reservation = state.reservations.find(r => r.id === d['reservationId']);
+  if (!reservation) throw new Error('Unknown reservation');
+  const cents = z.int().nonnegative().parse(d['settledCents']);
+  const rounding = reservationSchema.shape.roundingUnits.parse(d['roundingUnits']);
+  if (cents === 0 && rounding) throw new Error('Invalid settlement rounding');
+  const next = BigInt(cents) * unitsPerCent - BigInt(rounding ?? 0);
+  if (next >= settledUnits(reservation)) {
+    reservation.settledCents = cents;
+    reservation.roundingUnits = rounding;
+  }
+  reservation.outcome = reservationSchema.shape.outcome.parse(d['outcome']);
+  reservation.outcomeUnknown = d['outcome'] === 'unknown';
 }
 function applyRoot(state: BudgetState, event: EventEnvelope, sequence: number) {
   if (event.type === 'budget.root_allowance_set') {
@@ -218,19 +248,37 @@ function applyCeiling(state: BudgetState, d: Record<string, unknown>) {
   state.ceilings = state.ceilings.filter(c => c.scope !== scope || c.scopeId !== scopeId);
   state.ceilings.push({ scope, scopeId, ceilingCents });
 }
-export function totals(state: BudgetState, now = new Date(), scope?: { scope: 'paying_group' | 'assistant'; scopeId: string }) {
+/**
+ * Sum reported charges by the original call’s UTC day and month, including receipts that arrived
+ * after a reset.
+ */
+function periodUsage(state: BudgetState, now: Date, scope?: { scope: 'paying_group' | 'assistant'; scopeId: string }) {
   const day = now.toISOString().slice(0, 10), month = day.slice(0, 7);
-  let today = 0n, monthly = 0n, reserved = 0n;
+  let today = 0n, monthly = 0n;
   for (const r of state.reservations) {
     if (scope && (scope.scope === 'paying_group' ? r.call.payingGroupId : r.call.assistantId) !== scope.scopeId) continue;
-    // Unsettled calls stay reserved. Conflicting evidence keeps the full hold permanently.
-    if (r.settledCents === undefined || r.outcomeUnknown) reserved += BigInt(r.amountCents);
-    if (r.settledCents !== undefined) {
-      if (r.time.startsWith(day)) today += BigInt(r.settledCents);
-      if (r.time.startsWith(month)) monthly += BigInt(r.settledCents);
-    }
+    if (r.settledCents === undefined) continue;
+    const units = settledUnits(r);
+    if (r.time.startsWith(day)) today += units;
+    if (r.time.startsWith(month)) monthly += units;
   }
-  const todayCents = safeTotal(today), monthCents = safeTotal(monthly), reservedCents = safeTotal(reserved);
+  return { today, monthly };
+}
+/**
+ * Return spending for the installation or a selected payer or assistant using the same period
+ * rules.
+ */
+export function totals(state: BudgetState, now = new Date(), scope?: Parameters<typeof periodUsage>[2]) {
+  return periodTotals(state, periodUsage(state, now, scope), scope);
+}
+/**
+ * Round each period once for display and show zero reserved funds because calls incur charges
+ * only when usage is reported.
+ */
+function periodTotals(state: BudgetState, usage: ReturnType<typeof periodUsage>, scope?: Parameters<typeof periodUsage>[2]) {
+  const todayCents = roundedCents(usage.today);
+  const monthCents = roundedCents(usage.monthly);
+  const reservedCents = 0;
   return { todayCents, monthCents, reservedCents, dailyCeilingCents: state.dailyCeilingCents,
     ceilingCents: scope ? state.ceilings.find(c => c.scope === scope.scope && c.scopeId === scope.scopeId)?.ceilingCents : state.ceilingCents };
 }
@@ -239,12 +287,25 @@ function safeTotal(value: bigint) {
   if (!Number.isSafeInteger(result)) throw new Error('Budget total overflow');
   return result;
 }
+/**
+ * Show the limits and recorded stops alongside spending. Compare exact costs with each limit
+ * before display rounding.
+ */
 export function budgetSummary(state: BudgetState, now = new Date()) {
+  /**
+   * Check a payer or assistant against its own monthly usage so unrelated calls cannot exhaust
+   * its limit.
+   */
   function ceilingSummary(ceiling: BudgetState['ceilings'][number]) {
-    return { ...ceiling, ...totals(state, now, ceiling) };
+    const usage = periodUsage(state, now, ceiling);
+    return { ...ceiling, ...periodTotals(state, usage, ceiling),
+      monthlyLimitReached: wholeCents(usage.monthly) >= ceiling.ceilingCents };
   }
   const ceilings = state.ceilings.map(ceilingSummary);
-  return { ...totals(state, now), stops: state.stops, stoppedWork: state.stoppedWork,
+  const usage = periodUsage(state, now);
+  return { ...periodTotals(state, usage), stops: state.stops, stoppedWork: state.stoppedWork,
+    monthlyLimitReached: wholeCents(usage.monthly) >= state.ceilingCents,
+    dailyLimitReached: wholeCents(usage.today) >= state.dailyCeilingCents,
     sequence: state.sequence, defaultPayingGroupId: state.defaultPayingGroupId ?? null,
     periodStart: state.periodStart ?? null, ceilings };
 }
@@ -308,13 +369,13 @@ function periodDates(kind: StopReason['kind'], now: Date) {
   reset.setUTCHours(0, 0, 0, 0);
   return { periodStart, resetAt: reset.toISOString() };
 }
-function reasonTotals(state: BudgetState, limit: StopReason, now: Date,
-  attemptedBoundCents = 0): StopReason {
+/** Record the period and whole cents that count towards a stop, excluding unreported calls. */
+function reasonTotals(state: BudgetState, limit: StopReason, now: Date): StopReason {
   const scope = limit.scope === 'global' ? undefined : limit;
-  const usage = totals(state, now, scope);
-  const settledCents = limit.kind === 'daily' ? usage.todayCents : usage.monthCents;
-  return { ...limit, ...periodDates(limit.kind, now), settledCents,
-    reservedCents: usage.reservedCents, attemptedBoundCents };
+  const usage = periodUsage(state, now, scope);
+  const units = limit.kind === 'daily' ? usage.today : usage.monthly;
+  return { ...limit, ...periodDates(limit.kind, now), settledCents: wholeCents(units),
+    reservedCents: 0, attemptedBoundCents: 0 };
 }
 function stopWork(state: BudgetState, work: Pick<ModelCall, 'conversationId' | 'turnId'>,
   stopId: string) {
@@ -325,10 +386,17 @@ function stopWork(state: BudgetState, work: Pick<ModelCall, 'conversationId' | '
     state.stoppedWork.push({ conversationId: work.conversationId, turnId: work.turnId, stopId });
   }
 }
+/**
+ * Keep a refusal caused by usage on the affected request so other replies can finish. Apply
+ * administrative stops to matching work.
+ */
 function recordStop(state: BudgetState, event: EventEnvelope, reasons: StopReason[]) {
   state.stops.push({ id: event.id, position: state.sequence, reasons });
+  // A metered refusal belongs to the next paid request. Other replies can still finish.
+  if (reasons.every(reason => reason.reason === 'limit_reached')) return;
   for (const reservation of state.reservations) {
     for (const reason of reasons) {
+      if (estimatedStop(reason) && reservation.amountCents === 0) continue;
       if (matchesScope(reason, reservation.call)) {
         stopWork(state, reservation.call, event.id);
         break;
@@ -336,6 +404,41 @@ function recordStop(state: BudgetState, event: EventEnvelope, reasons: StopReaso
     }
   }
 }
+/**
+ * Reconstruct older stops that included outstanding holds so saved refusals can still refer to
+ * their original settings.
+ */
+function legacyCeilingStop(state: BudgetState, reason: StopReason) {
+  let held = 0n;
+  for (const r of state.reservations) {
+    if (r.amountCents && (r.settledCents === undefined || r.outcomeUnknown) &&
+        matchesScope(reason, r.call)) held += BigInt(r.amountCents);
+  }
+  if (held + BigInt(reason.settledCents) < BigInt(reason.ceilingCents)) return;
+  return { ...reason, reason: 'ceiling_lowered' as const, reservedCents: safeTotal(held) };
+}
+/** Identify older refusals based on expected cost so replay cannot apply them to new calls. */
+function estimatedStop(reason: StopReason) {
+  return reason.reason === 'bound_refused' || (reason.reason === 'ceiling_lowered' &&
+    reason.reservedCents > 0 && reason.settledCents < reason.ceilingCents);
+}
+/**
+ * Check whether a new or reduced limit stops existing work using spending at the time of the
+ * change.
+ */
+function configurationStop(state: BudgetState, limit: StopReason, prior: StopReason | undefined,
+  now: Date): StopReason | undefined {
+  // A first scoped ceiling lowers the previous unlimited allowance.
+  if (prior && limit.ceilingCents >= prior.ceilingCents) return;
+  const reason = reasonTotals(state, limit, now);
+  if (reason.settledCents < limit.ceilingCents) return legacyCeilingStop(state, reason);
+  reason.reason = limit.ceilingCents === 0 ? 'zero_ceiling' : 'ceiling_lowered';
+  return reason;
+}
+/**
+ * Update limits from a settings change. Preserve unchanged limits’ identifiers so editing one
+ * limit cannot clear another stop.
+ */
 function applyStopConfiguration(state: BudgetState, event: EventEnvelope) {
   const payload = data(event);
   const now = new Date(event.time);
@@ -355,7 +458,7 @@ function applyStopConfiguration(state: BudgetState, event: EventEnvelope) {
     }
     const candidateData = { scope: payload['scope'],
       ...(payload['scopeId'] === undefined ? {} : { scopeId: payload['scopeId'] }),
-      kind, reason: 'bound_refused', ...periodDates(kind, now), ceilingCents: value,
+      kind, reason: 'limit_reached', ...periodDates(kind, now), ceilingCents: value,
       settledCents: 0, reservedCents: 0, attemptedBoundCents: 0, configurationId: event.id };
     const candidate = budgetStopReasonSchema.parse(candidateData);
     function isLimit(limit: StopReason) {
@@ -371,14 +474,8 @@ function applyStopConfiguration(state: BudgetState, event: EventEnvelope) {
     }
     state.limits = state.limits.filter(otherLimit);
     state.limits.push(candidate);
-    const reason = reasonTotals(state, candidate, now);
-    const capacity = BigInt(reason.settledCents) + BigInt(reason.reservedCents);
-    // Treat a first scoped ceiling as a reduction from having no limit.
-    const lowered = prior === undefined || candidate.ceilingCents < prior.ceilingCents;
-    if (candidate.ceilingCents === 0 || (lowered && capacity >= BigInt(candidate.ceilingCents))) {
-      reason.reason = candidate.ceilingCents === 0 ? 'zero_ceiling' : 'ceiling_lowered';
-      reasons.push(reason);
-    }
+    const reason = configurationStop(state, candidate, prior, now);
+    if (reason) reasons.push(reason);
   }
   if (reasons.length) {
     recordStop(state, event, reasons);
@@ -420,6 +517,7 @@ function applyExhaustion(state: BudgetState, event: EventEnvelope) {
   }
 }
 type BudgetWork = Pick<ModelCall, 'conversationId' | 'turnId' | 'assistantId' | 'payingGroupId'>;
+/** Keep a stopped turn closed even after its wider spending limit resets. */
 export function budgetStopId(state: BudgetState, call: BudgetWork, now: Date,
   admittedAt?: number): string | undefined {
   for (const work of state.stoppedWork) {
@@ -431,6 +529,20 @@ export function budgetStopId(state: BudgetState, call: BudgetWork, now: Date,
 }
 
 type BudgetScope = Pick<ModelCall, 'assistantId' | 'payingGroupId'>;
+/**
+ * Decide whether a stop applies to this caller. A refusal on another turn must allow a reply
+ * already in progress to finish.
+ */
+function blocksScope(reason: StopReason, call: BudgetScope, admittedAt?: number) {
+  if (estimatedStop(reason) || !matchesScope(reason, call)) return false;
+  // Paid sends recheck actual usage separately. A refusal on another turn
+  // must not cancel a reply that was already in progress.
+  return admittedAt === undefined || reason.reason !== 'limit_reached';
+}
+/**
+ * Find a stop that still applies to the payer or assistant. Zero limits remain in force across
+ * period resets.
+ */
 export function scopeStopId(state: BudgetState, call: BudgetScope, now: Date, admittedAt?: number) {
   // Keep zero ceilings binding after their first period resets.
   for (const limit of state.limits) {
@@ -440,7 +552,7 @@ export function scopeStopId(state: BudgetState, call: BudgetScope, now: Date, ad
   }
   for (const stop of state.stops) {
     for (const reason of stop.reasons) {
-      if (!matchesScope(reason, call)) continue;
+      if (!blocksScope(reason, call, admittedAt)) continue;
       // Keep a saved turn stopped even after its limit recovers, without a money hold.
       if (admittedAt !== undefined && stop.position > admittedAt) return stop.id;
       if (now.toISOString() >= reason.resetAt) {
@@ -455,16 +567,18 @@ export function scopeStopId(state: BudgetState, call: BudgetScope, now: Date, ad
   }
   return undefined;
 }
-export function exceededReasons(state: BudgetState, call: BudgetScope, now: Date,
-  attemptedBoundCents: number): StopReason[] {
+/**
+ * List every applicable limit already reached by recorded usage so the refusal explains all
+ * affected budgets.
+ */
+export function exceededReasons(state: BudgetState, call: BudgetScope, now: Date): StopReason[] {
   const reasons: StopReason[] = [];
   for (const limit of state.limits) {
     if (!matchesScope(limit, call)) {
       continue;
     }
-    const reason = reasonTotals(state, limit, now, attemptedBoundCents);
-    const capacity = BigInt(reason.settledCents) + BigInt(reason.reservedCents);
-    if (capacity + BigInt(attemptedBoundCents) > BigInt(reason.ceilingCents)) {
+    const reason = reasonTotals(state, limit, now);
+    if (reason.settledCents >= reason.ceilingCents) {
       reasons.push(reason);
     }
   }
@@ -476,24 +590,3 @@ export type ModelUsage = {
   cachedInputTokens?: number | undefined;
   cacheWriteTokens?: number | undefined;
 };
-
-export function observedPayload(reservation: BudgetState['reservations'][number],
-  usage: ModelUsage | undefined, outcome: 'success' | 'error') {
-  function matchesTariff(model: typeof models[number]) {
-    return model.id === reservation.call.model && model.priceTableId === reservation.call.priceTableId;
-  }
-  if (!models.some(matchesTariff)) return undefined;
-  if (!usage && outcome !== 'error') return undefined;
-  try {
-    let amountCents = 0;
-    if (usage) {
-      amountCents = costCents(reservation.call.model, usage.inputTokens, usage.outputTokens,
-        usage.cachedInputTokens, usage.cacheWriteTokens, reservation.call.priceTableId);
-    }
-    return { permitId: reservation.id, computerId: reservation.call.computerId,
-      tool: reservation.call.model, destination: 'openai', outcome, costCents: amountCents,
-      ...(usage ? { usage: { ...usage, priceTableId: reservation.call.priceTableId } } : {}) };
-  } catch {
-    return undefined;
-  }
-}
