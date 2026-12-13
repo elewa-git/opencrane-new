@@ -2,13 +2,11 @@
 
 ## What this is
 
-This standalone prototype reads draft sales orders from Odoo. No other
-OpenCrane application calls it. The Odoo entry in the app catalogue uses
-the same connection process as other MCP servers. It does not start this
-prototype or send it credentials.
-
-[Issue #1052](https://github.com/elewa-git/opencrane-new/issues/1052)
-tracks removing the prototype from the product workspace.
+A standalone tool server that describes the Odoo draft-order tools.
+This prototype reads draft sales orders and refuses all writes.
+No other OpenCrane application calls it. The Odoo entry in the app catalogue
+uses the same connection process as other MCP servers. It does not start
+this prototype or send it credentials.
 
 ## Where it fits
 
