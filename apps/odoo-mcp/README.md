@@ -2,10 +2,13 @@
 
 ## What this is
 
-A standalone tool server that describes the Odoo draft-order tools.
-It reads draft sales orders from Odoo, the business software for sales, stock
-and accounts. Suggesting a new order note for approval is planned. No other
-OpenCrane application calls this server yet.
+This standalone prototype reads draft sales orders from Odoo. No other
+OpenCrane application calls it. The Odoo entry in the app catalogue uses
+the same connection process as other MCP servers. It does not start this
+prototype or send it credentials.
+
+[Issue #1052](https://github.com/elewa-git/opencrane-new/issues/1052)
+tracks removing the prototype from the product workspace.
 
 ## Where it fits
 
@@ -19,7 +22,7 @@ flowchart LR
   apps["apps<br/>applications"] --> adapter["apps/odoo-mcp<br/>Odoo tool server"]
   apps --> server["apps/server<br/>back end"]
   apps --> computer["apps/computer<br/>assistant computers"]
-  caller["Test caller<br/>for now"] -->|reads an order| adapter
+  caller["Test caller"] -->|reads an order| adapter
   adapter -->|checks account access| odoo["Odoo<br/>business software"]
   adapter -.->|reads exact JSON| events["libs/events<br/>shared data rules"]
 ```
@@ -40,7 +43,7 @@ flowchart LR
 2. **A caller reads an order.** The server asks Odoo for fixed order fields using the
    caller's key. Missing, inaccessible, non-draft and oversized orders are refused.
 3. **A caller asks to replace a note.** The listed note-changing tool always refuses
-   without contacting Odoo. Safe writes and the product chat connection remain planned.
+   without contacting Odoo.
 
 ## How to run or test it
 

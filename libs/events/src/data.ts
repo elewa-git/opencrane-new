@@ -1,3 +1,4 @@
+import { modelUsageSchema } from './model-usage.ts';
 import { assistantGrantSchema } from './assistant-grant.ts';
 import { recordIdSchema } from './ids.ts';
 import { conversationProseSchema, storageSafeTextSchema } from './conversation-prose.ts';
@@ -559,10 +560,10 @@ export const budgetCallDispatchAdmittedDataSchema = z.object({
 
 export const budgetSettledDataSchema = z
   .object({ reservationId: id, permitId: id, settledCents: centsSchema,
-    roundingUnits: z.int().min(0).lt(1_000_000_000).optional(),
+    usage: modelUsageSchema.optional(),
     outcome: z.enum(['not_dispatched', 'unknown']).optional() })
   .strict()
-  .refine(data => data.settledCents > 0 || !data.roundingUnits, 'Rounding cannot exceed the charge')
+  .refine(data => data.settledCents > 0 || !data.usage, 'Only charged calls carry pricing evidence')
   .refine(data => data.outcome !== 'not_dispatched' || data.settledCents === 0, 'Undispatched calls have no cost');
 
 export const budgetPeriodStartedDataSchema = z

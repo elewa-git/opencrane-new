@@ -1,3 +1,4 @@
+import { checkSpendingEditor } from './support/spending-journey.ts';
 import { integrationSessionHeaders } from './support/integration-session.ts';
 import { conversationHistoryFixture } from '@opencrane/models/testing';
 /* eslint max-lines: ["error", { max: 2189, skipBlankLines: true, skipComments: true }] */
@@ -348,44 +349,7 @@ it('loads through the dev proxy and preserves the accessible refresh journey in 
     await page.getByRole('link', { name: 'Models & providers', exact: true }).click();
     await page.getByRole('heading', { name: 'Models & providers' }).waitFor();
     expect(await page.locator('#monthly-ceiling').count()).toBe(0);
-    const organisationNavigation = page.getByRole('navigation', {
-      name: 'Organisation settings', exact: true,
-    });
-    const spendingLink = organisationNavigation.getByRole('link', { name: 'Spending', exact: true });
-    await spendingLink.click();
-    await page.getByRole('heading', { name: 'Spending', exact: true }).waitFor();
-    await page.getByLabel('Monthly ceiling (euro cents)').fill('30000');
-    await page.getByLabel('Default paying group for new personal work').fill('unknown-payer');
-    function isBudgetPost(response: Response) {
-      return response.request().method() === 'POST' &&
-        response.url().endsWith('/api/org/models');
-    }
-    const beforeRefusal = await nats.store.head('budget-test');
-    const budgetRefused = page.waitForResponse(isBudgetPost);
-    await page.getByRole('button', { name: 'Save budget' }).click();
-    const refusedResponse = await budgetRefused;
-    expect(refusedResponse.status()).toBe(422);
-    expect(await refusedResponse.json()).toEqual({
-      status: 'refused', reason: 'spending_choice_unavailable',
-    });
-    await page.getByText('This spending choice is unavailable. Choose another group or active shared assistant.').waitFor();
-    expect(await page.getByLabel('Monthly ceiling (euro cents)').inputValue()).toBe('30000');
-    expect(await page.getByLabel('Default paying group for new personal work').inputValue())
-      .toBe('unknown-payer');
-    expect(await page.getByRole('button', { name: 'Save budget' }).isEnabled()).toBe(true);
-    expect(await nats.store.head('budget-test')).toBe(beforeRefusal);
-    await page.getByLabel('Default paying group for new personal work').fill('installation-default');
-    const budgetSaved = page.waitForResponse(r => r.request().method() === 'POST' && r.url().endsWith('/api/org/models'));
-    await page.getByRole('button', { name: 'Save budget' }).click();
-    expect((await budgetSaved).status()).toBe(200);
-    await page.getByText('Budget saved').waitFor();
-    for (const width of [1280, 390]) {
-      await page.setViewportSize({ width, height: 900 });
-      expect(await page.evaluate('document.documentElement.scrollWidth <= innerWidth')).toBe(true);
-      const controls = page.locator('oc-spending input, oc-spending select, oc-spending button');
-      for (let i = 0; i < await controls.count(); i++) expect((await controls.nth(i).boundingBox())?.height).toBeGreaterThanOrEqual(44);
-      await page.screenshot({ path: `/tmp/p3-13-budgets-${width}.png`, fullPage: true });
-    }
+    await checkSpendingEditor(page, nats.store);
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.getByRole('link', { name: 'Integrations', exact: true }).click();
     await page.locator('.register-row').first().waitFor();

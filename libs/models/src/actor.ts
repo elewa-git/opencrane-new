@@ -12,7 +12,7 @@ import { budgetCallDispatchAdmittedDataSchema,
   effectObservedDataSchema, providerDispatchedSchema,
   type EventEnvelope } from '@opencrane/events';
 import { costCents, data, emptyBudget, models, budgetStopId,
-  exceededReasons, checkedManagedReservation, roundingUnits,
+  exceededReasons, checkedManagedReservation, settledUnits, type ReportedUsage,
   type BudgetState, type ModelCall, type ModelUsage } from './state.ts';
 
 import { history } from './event-history.ts';
@@ -301,8 +301,7 @@ export class BudgetActor {
       if (!r || !validCost || d.computerId !== r.call.computerId || d.tool !== r.call.model || !(await this.permitted(d.permitId, r.call.requestId))) {
         await this.alert(d.permitId); return;
       }
-      const rounding = d.usage ? roundingUnits(d.usage, r.call) : 0;
-      await this.settleCharge(r, d.costCents, false, rounding);
+      await this.settleCharge(r, d.costCents, false, d.usage);
     });
   }
   private async settleResolution(event: EventEnvelope) {
@@ -315,18 +314,13 @@ export class BudgetActor {
     const released = d.outcome === 'released' && d.evidence.every(provesNoDispatch);
     await this.settleCharge(r, d.settledCents, released);
   }
-  /**
-   * Reconcile all reports for one permit and save only a change to the amount, rounding or
-   * certainty.
-   */
-  private async settleCharge(r: BudgetState['reservations'][number], cents: number, released = false, rounding = 0) {
+  /** Append only when the highest exact charge or the certainty of the report changes. */
+  private async settleCharge(r: BudgetState['reservations'][number], cents: number, released = false, usage?: ReportedUsage) {
     const rows = await history(this.store, `effect-${r.id}`, this.silo);
-    const { amount, credit, conflict } = reconcileCharge(r, rows, cents, rounding);
-    if (r.settledCents === amount && Boolean(r.outcomeUnknown) === conflict &&
-        (r.roundingUnits ?? 0) === credit) return;
-    const evidence = credit ? { roundingUnits: credit } : {};
+    const { amount, exact, evidence, conflict } = reconcileCharge(r, rows, cents, usage);
+    if (r.settledCents !== undefined && Boolean(r.outcomeUnknown) === conflict && settledUnits(r) === exact) return;
     await this.append('budget.settled', { reservationId: r.id, permitId: r.id,
-      settledCents: amount, ...evidence,
+      settledCents: amount, ...(amount > 0 && evidence ? { usage: evidence } : {}),
       ...(conflict ? { outcome: 'unknown' } : released ? { outcome: 'not_dispatched' } : {}) });
   }
 

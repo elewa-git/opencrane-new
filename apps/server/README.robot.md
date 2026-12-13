@@ -533,8 +533,10 @@ waits for `ready()` to include routes declared inside plugins. It calls the same
 `registerRoutes` function as `buildServer`. Each session write route is tried
 without a session, with another organisation's session and as a signed-in
 non-member. The request body fills required fields from the route's Fastify JSON
-schema, or stays empty when no schema is declared. A schema-required test route
-checks that body validation lets the request reach its access refusal.
+schema. Routes without a schema receive an empty object, except for the personal
+ChatGPT route. Its handler validates the action before checking membership, so the
+test sends a valid disconnect request to reach that check. A schema-required test
+route also checks that body validation lets the request reach its access refusal.
 Every covered request must return 401 or 403 and leave the latest event log
 position unchanged. Commented lists name excluded routes and requests: public and
 service-token routes, live viewing without a desktop connection, signed-in requests
@@ -7677,21 +7679,18 @@ production deadlines remain unchanged.
 
 ## Saved routine delivery and ceiling changes
 
-`routine-activation.ts` reads budget events before its short access check. A ceiling
-change saved after this root's allowance refuses the activation or a later send check
-when it applies to the silo, fixed payer or assistant. Changes for another group or
-assistant do not affect this root. The final conditional send release remains the
-commit point; this check does not add a pre-send read after that append.
-Any reservation or settlement after the allowance also refuses release because it can
-change the silo's shared capacity. An exhaustion record refuses release when it names
-the silo, fixed payer or assistant, or this turn. The conditional append conflicts if
-a budget event is saved after its check reads the budget stream.
-A saved activation receipt remains readable after a later reservation or settlement.
-This only recovers the earlier admission. `fresh()` still refuses the changed budget
-before a turn can be sent. The start check refuses it too. A Stop for this root still
-refuses the receipt. `test/routine-session.test.ts` and `test/routine-sender.test.ts` cover
-receipt recovery with an uncertain hold; the hand-off fixture starts without a
-competing reservation. The uncertain-write fixture holds its test clock until the
+`routine-activation.ts` reads spending history before its short access check.
+It applies new events before admitting or releasing a run. An open reservation
+or a change to a ceiling alone does not block delivery. The check uses reported
+spending against the current organisation, paying group, assistant and run limits.
+A stop for this run or turn still blocks it. So does an older stop recorded only
+by scope when it applies to the run after its allowance was saved.
+
+Recovering a saved admission only confirms the earlier decision. Before sending,
+the worker checks the current budget again. The final conditional release commits
+the send. `test/support/routine-spending.ts` charges another turn and records a
+refused follow-up so the sender and hand-off tests can exercise a real limit.
+The uncertain-write fixture holds its test clock until the
 send fault. The sender fixture also holds its test clock after a long wake and
 during successful send setup, including native-session retention and late access
 changes. It restores the clock before measuring running-turn interruption. The

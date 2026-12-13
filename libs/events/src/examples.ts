@@ -1,3 +1,4 @@
+import { modelUsageSchema } from './model-usage.ts';
 import { conversationProseSchema } from './conversation-prose.ts';
 // Keep these four example event schemas together. They share the field shapes in data.ts,
 // and each other event type has its own strict schema there too.
@@ -64,8 +65,7 @@ export const effectObservedDataSchema = z
     // has to be the same whole-cents shape, not a float in euros.
     costCents: centsSchema,
     outcome: z.enum(['success', 'error']),
-    usage: z.object({ inputTokens: z.int().nonnegative(), outputTokens: z.int().nonnegative(),
-      cachedInputTokens: z.int().nonnegative().optional(), cacheWriteTokens: z.int().nonnegative().optional(), priceTableId: z.string().min(1) }).strict().optional(),
+    usage: modelUsageSchema.optional(),
   })
   .strict();
 

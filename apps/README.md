@@ -18,7 +18,7 @@ world. Put a rule that several programs must apply in its owning
 | [Assistant computer](computer/README.md) | Follow the work inside a person's private computer. |
 | [Operations](ops/README.md) | Trace background work or rebuild a view of saved events. |
 | [Demo tool server](demo-mcp/README.md) | Exercise tool calls with synthetic quotes. |
-| [Odoo tool server](odoo-mcp/README.md) | Try the standalone draft sales order reader. |
+| [Odoo tool server](odoo-mcp/README.md) | Test the standalone draft order prototype independently of the catalogue. |
 
 ## How it connects
 

@@ -6,7 +6,10 @@ h1, h2, p { margin: 0; }
 h1 { font-size: 26px; letter-spacing: -.6px; line-height: 1.25; }
 h2 { font-size: 17px; line-height: 1.35; }
 p, summary, details { font-size: 14px; line-height: 1.5; color: #536c77; overflow-wrap: anywhere; }
-summary { cursor: pointer; color: #007782; padding: 10px 0; font-weight: 600; }
+summary {
+  box-sizing: border-box; min-height: 44px; padding: 10px 0;
+  cursor: pointer; color: #007782; font-weight: 600;
+}
 details { margin-top: 6px; }
 details p + p { margin-top: 6px; }
 .money-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-top: 16px; }

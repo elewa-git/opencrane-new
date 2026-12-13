@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { isDeepStrictEqual } from 'node:util';
 import { budgetExhaustedDataSchema, budgetStopReasonSchema,
   budgetCallDispatchAdmittedDataSchema, budgetRootAllowanceSetDataSchema,
-  budgetRootStoppedDataSchema,
+  budgetRootStoppedDataSchema, modelUsageSchema,
   optionalProviderTurnBindingSchema, type EventEnvelope } from '@opencrane/events';
 
 // Pinned standard USD prices, 2 October 2026, at the existing EUR 95/100 planning FX.
@@ -72,24 +72,21 @@ export function costCents(...usage: Parameters<typeof costUnits>): number {
   return roundedCents(costUnits(...usage));
 }
 
-// Tariffs are per billion tokens. Remove each receipt's upward rounding before adding it
-// to a period, so a hundred tiny calls do not each consume a whole cent of budget.
 const unitsPerCent = BigInt(perTokens);
-/**
- * Record how much rounding added to a receipt so many small calls do not each consume a full
- * cent.
- */
-export function roundingUnits(usage: ModelUsage, call: ModelCall) {
+export type ReportedUsage = z.infer<typeof modelUsageSchema>;
+
+/** Rebuild an exact price from the original tariff. Older and manual receipts give whole cents. */
+export function receiptUnits(call: ModelCall, cents: number, usage?: ReportedUsage) {
+  if (!usage) return BigInt(cents) * unitsPerCent;
+  if (usage.priceTableId !== call.priceTableId) throw new Error('Settlement tariff changed');
   const units = costUnits(call.model, usage.inputTokens, usage.outputTokens,
     usage.cachedInputTokens, usage.cacheWriteTokens, call.priceTableId);
-  return Number(BigInt(roundedCents(units)) * unitsPerCent - units);
+  if (roundedCents(units) !== cents) throw new Error('Settlement amount does not match usage');
+  return units;
 }
-/**
- * Recover the exact charge from the receipt and its rounding adjustment before adding it to a
- * budget.
- */
+/** Preserve fractions until all calls in the period have been added together. */
 export function settledUnits(call: BudgetState['reservations'][number]) {
-  return BigInt(call.settledCents ?? 0) * unitsPerCent - BigInt(call.roundingUnits ?? 0);
+  return receiptUnits(call.call, call.settledCents ?? 0, call.usage);
 }
 /** Count complete cents towards an integer limit so display rounding cannot stop a call early. */
 export function wholeCents(units: bigint) {
@@ -120,7 +117,7 @@ const reservationSchema = z.object({ id: z.string(), amountCents: z.int().nonneg
   retryDigest: z.string().optional(), bodyDigest: z.string().optional(),
   accessExpiresAt: z.int().nonnegative().optional(),
   expired: z.literal(true).optional(), outcome: z.enum(['unknown', 'not_dispatched']).optional(),
-  roundingUnits: z.int().min(0).lt(perTokens).optional(),
+  usage: modelUsageSchema.optional(),
   settledCents: z.int().nonnegative().optional(), outcomeUnknown: z.boolean().optional() });
 const ceilingsSchema = z.array(z.object({ scope: z.enum(['paying_group', 'assistant']), scopeId: z.string(), ceilingCents: z.int().nonnegative() }));
 const stopSchema = z.object({ id: z.string(), position: z.int().nonnegative(),
@@ -208,12 +205,10 @@ function applySettlement(state: BudgetState, d: ReturnType<typeof data>) {
   const reservation = state.reservations.find(r => r.id === d['reservationId']);
   if (!reservation) throw new Error('Unknown reservation');
   const cents = z.int().nonnegative().parse(d['settledCents']);
-  const rounding = reservationSchema.shape.roundingUnits.parse(d['roundingUnits']);
-  if (cents === 0 && rounding) throw new Error('Invalid settlement rounding');
-  const next = BigInt(cents) * unitsPerCent - BigInt(rounding ?? 0);
-  if (next >= settledUnits(reservation)) {
+  const usage = reservationSchema.shape.usage.parse(d['usage']);
+  if (receiptUnits(reservation.call, cents, usage) >= settledUnits(reservation)) {
     reservation.settledCents = cents;
-    reservation.roundingUnits = rounding;
+    reservation.usage = usage;
   }
   reservation.outcome = reservationSchema.shape.outcome.parse(d['outcome']);
   reservation.outcomeUnknown = d['outcome'] === 'unknown';

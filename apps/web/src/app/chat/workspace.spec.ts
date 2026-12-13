@@ -2212,18 +2212,19 @@ it('omits executionMode in personal chats even when the mode signal is memory-fr
 });
 
 it('keeps partial lost output and counts only a genuinely completed turn as confirmed', async () => {
+  // Start at 10:00 in the browser's local time zone and send UTC timestamps over the wire.
   const capture = await createCaptureWorkspace([
-    { id: 'done', position: 1, type: 'message.posted', time: '2026-10-06T10:00:00Z',
+    { id: 'done', position: 1, type: 'message.posted', time: new Date('2026-10-06T10:00:00').toISOString(),
       data: { authorId: 'me', text: 'Earlier' } },
-    { id: 'done-end', position: 2, type: 'agent.turn_completed', time: '2026-10-06T10:01:00Z',
+    { id: 'done-end', position: 2, type: 'agent.turn_completed', time: new Date('2026-10-06T10:01:00').toISOString(),
       data: { turnId: 'done' } },
-    { id: 'lost', position: 3, type: 'message.posted', time: '2026-10-06T10:02:00Z',
+    { id: 'lost', position: 3, type: 'message.posted', time: new Date('2026-10-06T10:02:00').toISOString(),
       data: { authorId: 'me', text: 'Later' } },
-    { id: 'partial', position: 4, type: 'agent.message_delta', time: '2026-10-06T10:02:01Z',
+    { id: 'partial', position: 4, type: 'agent.message_delta', time: new Date('2026-10-06T10:02:01').toISOString(),
       data: { turnId: 'lost', messageId: 'reply', text: 'Partial answer' } },
-    { id: 'lost-output', position: 5, type: 'agent.output_lost', time: '2026-10-06T10:03:01Z',
+    { id: 'lost-output', position: 5, type: 'agent.output_lost', time: new Date('2026-10-06T10:03:01').toISOString(),
       data: { turnId: 'lost' } },
-    { id: 'lost-end', position: 6, type: 'agent.turn_completed', time: '2026-10-06T10:04:00Z',
+    { id: 'lost-end', position: 6, type: 'agent.turn_completed', time: new Date('2026-10-06T10:04:00').toISOString(),
       data: { turnId: 'lost' } },
   ], [], 'team', 'recovering');
   try {

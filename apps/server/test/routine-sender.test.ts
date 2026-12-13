@@ -16,6 +16,7 @@ import { assistantProcessor } from '../src/chat/bridge-poll.ts';
 import { createLogger } from '@opencrane/observability';
 import { holdFixtureClock } from '../../ops/test/support/routine-clock.ts';
 import { expectRoutineInput } from './support/routine-prose.ts';
+import { exhaustRoutineBudget } from './support/routine-spending.ts';
 import { routineAsk } from './support/routine-ask.ts';
 import { advanceRoutineFixtureClock, checkSlowPayerPublication, sendWithFixtureTime }
   from './support/routine-sender-clock.ts';
@@ -193,34 +194,36 @@ function admit() {
 function inspect(senderAttemptId = 'sender-attempt') {
   return inspectRoutineSender(nats.store, worker(), input, selection, senderAttemptId);
 }
-function modernExhaustion(shape: 'reasons' | 'work', stopId?: string) {
-  if (shape === 'reasons') {
-    const reason = { scope: 'global', kind: 'monthly', reason: 'bound_refused',
-      periodStart: '2026-10-01T00:00:00Z', resetAt: '2026-11-01T00:00:00Z',
-      ceilingCents: 1000, settledCents: 1000, reservedCents: 0,
-      attemptedBoundCents: 1, configurationId: 'budget-config' };
-    return { reasons: [reason] };
-  }
-  if (!stopId) throw new Error('A saved budget stop is required for work exhaustion');
-  return { stopId, work: { conversationId, turnId } };
+function savedActivation() {
+  return readRoutineActivation(nats.store, worker(), input, selection, 'sender-attempt');
 }
-async function refusesSavedModernExhaustion(shape: 'reasons' | 'work') {
-  let stopId: string | undefined;
-  if (shape === 'work') {
-    await actor.configure({ scope: 'assistant', scopeId: 'other-assistant',
-      ceilingCents: 0, setBy: 'admin' });
-    stopId = actor.state.stops.at(-1)!.id;
-  }
+async function refusesStoppedWork() {
+  await actor.configure({ scope: 'assistant', scopeId: 'other-assistant',
+    ceilingCents: 0, setBy: 'admin' });
+  const stopId = actor.state.stops.at(-1)!.id;
   await admit();
-  const exhausted = record(`exhausted-${shape}`, 'budget-test', 'budget.exhausted',
-    modernExhaustion(shape, stopId));
-  await nats.seed([exhausted]);
-  const checked = await readRoutineActivation(nats.store, worker(), input, selection,
-    'sender-attempt');
+  const estimate = { ...actor.state.limits[0]!, reason: 'bound_refused', attemptedBoundCents: 10_001 };
+  await nats.seed([record('estimate', 'budget-test', 'budget.exhausted', { reasons: [estimate] })]);
+  const earlier = await savedActivation();
+  await earlier.fresh();
+  const data = { stopId, work: { conversationId, turnId } };
+  await nats.seed([record('exhausted-work', 'budget-test', 'budget.exhausted', data)]);
+  const checked = await savedActivation();
   await expect(checked.fresh()).rejects.toThrow('Routine activation refused');
 }
-it.each(['reasons', 'work'] as const)(
-  'refuses saved modern budget exhaustion with %s', refusesSavedModernExhaustion);
+it('ignores a previous estimate and honours a stop that names this turn', refusesStoppedWork);
+
+async function rechecksReportedSpending() {
+  await admit();
+  await exhaustRoutineBudget(actor, { scope: 'global' });
+  const checked = await savedActivation();
+  await expect(checked.fresh()).rejects.toThrow('Routine activation refused');
+  await actor.configure({ scope: 'global', ceilingCents: 100, setBy: 'admin' });
+  await checked.fresh();
+}
+it('blocks release while reported spending exceeds the limit and retries after a raise',
+  rechecksReportedSpending);
+
 async function noAdmission() {
   const before = await nats.store.head();
   await expect(inspect()).rejects.toThrow('Routine sender unavailable');
@@ -332,8 +335,7 @@ async function retainsUncertainHold() {
   await actor.uncertain(hold, 'settle_timeout');
   const before = await nats.store.head();
   expect(await inspect()).toMatchObject({ status: 'unknown', rootId: root.rootId });
-  const checked = await readRoutineActivation(nats.store, worker(), input, selection,
-    'sender-attempt');
+  const checked = await savedActivation();
   await checked.fresh();
   expect(rootTotals(actor.state, root.rootId)).toEqual({
     settledCents: 0, heldCents: 0, availableCents: 1000 });

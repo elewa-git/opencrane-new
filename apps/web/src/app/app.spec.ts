@@ -53,6 +53,9 @@ function configureAppTestBed(): void {
 
 async function create(reply: Response = response(loaded)): Promise<ComponentFixture<App>> {
   function serve(url: RequestInfo | URL): Promise<Response> {
+    if (url === '/api/me/chatgpt') {
+      return Promise.resolve(response({ status: 'unavailable' }));
+    }
     if (url === '/api/org/addon-requests') {
       return Promise.resolve(response({ rows: [], tools: [] }));
     }
@@ -704,14 +707,17 @@ describe('personal settings shell', () => {
     const status = root(fixture).querySelector('[role="status"][aria-live="polite"]');
     expect(status?.textContent).toContain('Identity loaded from your current session');
     expect(status?.textContent).not.toContain('Taylor Example');
-    await vi.waitFor(() => expect(fetchSpy).toHaveBeenCalledTimes(2));
+    await vi.waitFor(() => expect(fetchSpy).toHaveBeenCalledTimes(3));
     const request = fetchSpy.mock.calls[0];
     if (!request) throw new Error('Expected an identity request');
     expect(request[0]).toBe('/auth/me');
     const requestOptions = request[1];
     expect(requestOptions?.cache).toBe('no-store');
     expect(requestOptions?.signal).toBeInstanceOf(AbortSignal);
-    expect(fetchSpy.mock.calls[1]?.[0]).toBe('/api/onboarding');
+    expect(fetchSpy).toHaveBeenCalledWith('/api/onboarding', expect.anything());
+    expect(fetchSpy).toHaveBeenCalledWith('/api/me/chatgpt', expect.objectContaining({
+      cache: 'no-store', redirect: 'error',
+    }));
   });
 
   it('shows no invented identity name when the provider omitted it', async () => {
@@ -801,11 +807,15 @@ describe('personal settings shell', () => {
       .toBe('failed');
     expect(button(root(fixture), 'Try again')).toBeTruthy();
     expect(root(fixture).textContent).not.toContain('Sign in again');
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
     const identity = { authenticated: true, user: { name: 'Taylor Example' } };
     fetchSpy.mockResolvedValueOnce(response(identity));
     button(root(fixture), 'Try again').click();
     await vi.waitFor(() => expect(root(fixture).textContent).toContain('Taylor Example'));
-    await vi.waitFor(() => expect(fetchSpy).toHaveBeenCalledTimes(3));
+    await vi.waitFor(() => expect(fetchSpy).toHaveBeenCalledTimes(4));
+    expect(fetchSpy).toHaveBeenNthCalledWith(2, '/auth/me', expect.anything());
+    expect(fetchSpy).toHaveBeenCalledWith('/api/onboarding', expect.anything());
+    expect(fetchSpy).toHaveBeenCalledWith('/api/me/chatgpt', expect.anything());
     expect(globalThis.document.activeElement).toBe(root(fixture).querySelector('h1'));
     expect(root(fixture).querySelector('.sr-only')?.textContent?.trim())
       .toContain('Identity loaded from your current session.');

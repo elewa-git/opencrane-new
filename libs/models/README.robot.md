@@ -1381,10 +1381,11 @@ No stack or paid provider call proves this route yet.
   before dispatch. Concurrent calls can finish above the limit. The next paid
   attempt is refused when usage reaches the limit.
   `settlement-amount.ts` reconciles receipts for the same ID and keeps the
-  largest reported charge once. `roundingUnits` is the difference between a
-  receipt rounded up to cents and its exact price in billionths of a cent.
-  Earlier whole-cent records have zero difference. Compare exact totals to
-  the limits, then round once for each displayed total.
+  largest reported charge once. For a positive model charge, `budget.settled`
+  carries the token counts and price table ID from the matching receipt. Replay
+  checks the price table against the reservation and the rounded amount against
+  `settledCents`. Earlier records and manual settlements without counts keep their
+  whole-cent value. Compare exact totals with the limits and round once for display.
   Only inline text and local function/custom calls are accepted. Media, hosted tools,
   stored history, background requests, multiple completions and premium tiers
   fail closed. The caller supplies `stream: true` and `max_output_tokens` from

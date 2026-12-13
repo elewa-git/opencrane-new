@@ -579,10 +579,11 @@ and a digest of the checked IAM context. Gateway observations add integer
 `inputTokens`, `outputTokens` and optional `cachedInputTokens` / `cacheWriteTokens`
 under `usage`. Total reported input selects the pricing tier.
 `budget.settled.settledCents` rounds a receipt up to a whole euro cent.
-Optional `roundingUnits` records the excess in billionths of a cent, from 0 to
-999,999,999. Subtract it before summing. Exact totals determine whether another
-paid call may start. Display amounts round up once per total. Earlier receipts
-without this field keep their recorded integer value. The catalogue is fixed in code.
+For a charged model call, `budget.settled.usage` preserves the token counts
+and price table ID from the chosen observation. Replay uses the reserved model
+and tariff to check the charge and sum exact costs before rounding for display.
+Settlements without usage, including older receipts and manual resolutions,
+keep their recorded whole cents. The catalogue is fixed in code.
 The configuration includes the eleven allowed models, price table and explicit task routing are pinned source
 configuration (owner decision, 2 October 2026). Nano and mini are refused; chat
 turns use 6.1 Sol, demanding tasks Astra, and scoped automations Luna. The server

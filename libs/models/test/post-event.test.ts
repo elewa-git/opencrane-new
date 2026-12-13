@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, expect, it } from 'vitest';
 import { natsFixture } from '@opencrane/event-store/testing';
+import { applyBudget } from '../src/state.ts';
 import { budgetSummary, BudgetActor, envelope, history, priceTableId, totals } from '../src/index.ts';
 
 let nats: Awaited<ReturnType<typeof natsFixture>>;
@@ -104,8 +105,21 @@ it('keeps the higher of two sub-cent receipts once through redelivery', async ()
   for (const row of reports) await actor.settleRecorded(id, row.event.id);
   expect(await nats.store.head('budget-test')).toBe(before);
   expect(actor.state.reservations[0]).toMatchObject({
-    settledCents: 1, roundingUnits: 240_000_000, outcomeUnknown: true,
+    settledCents: 1, usage: { inputTokens: 0, outputTokens: 800, priceTableId }, outcomeUnknown: true,
   });
+});
+
+it('rejects a settlement that disagrees with the reserved tariff or the reported tokens', async () => {
+  const id = await actor.beginCall(call('original'));
+  const receipt = { permitId: id, reservationId: id, settledCents: 1 };
+  const usage = { inputTokens: 0, outputTokens: 800, priceTableId };
+  const wrongTariff = envelope('test', 'budget-test', 'budget.settled',
+    { ...receipt, usage: { ...usage, priceTableId: 'other' } }, 'wrong-tariff', clock);
+  const wrongAmount = envelope('test', 'budget-test', 'budget.settled',
+    { ...receipt, usage, settledCents: 2 }, 'wrong-amount', clock);
+  expect(() => applyBudget(actor.state, wrongTariff)).toThrow('Settlement tariff changed');
+  expect(() => applyBudget(actor.state, wrongAmount)).toThrow('Settlement amount does not match usage');
+  expect(totals(actor.state, now()).monthCents).toBe(0);
 });
 
 it('replays an old refusal derived from a hold without blocking fresh calls', async () => {
