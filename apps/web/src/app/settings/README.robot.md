@@ -20,6 +20,9 @@ subscribe again. `account-budget.spec.ts` covers display, live replacement and r
 and the member's status. Search and popular shortcuts use `featured-apps.ts`
 for local matches. Office 365 aliases also find individual Microsoft services.
 The Odoo shortcut matches names such as Odoo Sales and Odoo Accounting.
+`app-logo.ts` shows a local mark beside the visible name in both shortcuts and
+results. Only known names select a file in `public/app-logos`. Unknown names use
+their initial. The decorative mark conveys no information about approval or access.
 A missing app moves focus to the task description after prefilling the name.
 Matches retain each actual server's permissions. A missing app can prefill an
 unsent request. Existing request text takes priority. A matching chat link

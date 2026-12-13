@@ -1,3 +1,4 @@
+import { AppLogo } from './app-logo';
 import { appMatches, featuredApps } from './featured-apps';
 import { ToolPermissions } from './tool-permissions';
 import { AddonRequests } from '../ui/addon-requests';
@@ -345,7 +346,7 @@ export class ToolConnections implements OnInit, OnDestroy {
 
 @Component({
   selector: 'oc-my-tools',
-  imports: [ToolConnections, AddonRequests, ToolPermissions],
+  imports: [AppLogo, ToolConnections, AddonRequests, ToolPermissions],
   templateUrl: './my-tools-list.html',
   styleUrl: './my-tools-list.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

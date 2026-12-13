@@ -1,6 +1,6 @@
 # Public files
 
-This folder holds files the browser can load directly from the website. They provide the browser-tab icon, the paper texture and the separate document that draws diagrams without network access.
+This folder holds files the browser can load directly from the website. They provide the browser-tab icon, app logos, the paper texture and the separate document that draws diagrams without network access.
 
 ## What it is responsible for
 
@@ -17,6 +17,7 @@ This folder holds files the browser can load directly from the website. They pro
 | `favicon.svg`, `favicon.ico` | Show the OpenCrane mark in browser tabs, with an SVG icon and ICO fallback. |
 | `apple-touch-icon.png` | Shows the OpenCrane mark when the site is saved to an Apple device's home screen. |
 | [chat](chat/README.md) | Holds the rice-paper background image. |
+| [App logos](app-logos/README.md) | Supplies local logos for featured apps and matching tools. |
 
 ## How it connects
 

@@ -56,13 +56,13 @@
           [disabled]="!app.found && !requests()?.canRequest()"
           [attr.aria-label]="app.found ? 'View ' + app.name + ' matches' : 'Request ' + app.name"
           (click)="chooseApp(app.name, app.found)">
-          <span class="monogram" [attr.data-name]="app.name" aria-hidden="true">{{ app.name.charAt(0) }}</span>
+          <oc-app-logo [name]="app.name" />
           <span>{{ app.name }}<small>{{ app.found ? 'View matches' : 'Request' }}</small></span>
         </button>
       }
       <button class="request" type="button" aria-label="Request another app"
         [disabled]="!requests()?.canRequest()" (click)="requests()?.prepareRequest('')">
-        <span class="monogram" aria-hidden="true">+</span>
+        <span class="add-icon" aria-hidden="true">+</span>
         <span>Another app<small>Request</small></span>
       </button>
     </div>
@@ -77,7 +77,7 @@
       @for (tool of matches(); track tool.serverId) {
         <li [class.active]="activeServerId() === tool.serverId && tool.canManageConnection">
           <div class="tool-summary">
-            <span class="initial" aria-hidden="true">{{ tool.name.charAt(0) }}</span>
+            <oc-app-logo [name]="tool.name" />
             <div class="tool-info">
               <h2 #match tabindex="-1">{{ tool.name }}</h2>
               <p role="status" [class.ready]="tool.status === 'ready'" [class.attention]="tool.reconnect || tool.setupRequired">

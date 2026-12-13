@@ -83,26 +83,20 @@ button.request { border-style: dashed; }
 }
 .shortcuts button:hover:enabled { background: var(--oc-accent-soft); }
 .shortcuts button:not(.found) small { color: var(--oc-ink-muted); }
-.monogram {
+.shortcuts oc-app-logo, .add-icon { width: 32px; }
+.add-icon {
   display: grid;
   place-items: center;
-  flex: 0 0 32px;
-  height: 32px;
-  border-radius: 10px;
-  font-weight: 700;
-  font-size: 1.05rem;
-  background: var(--oc-neutral-soft);
-}
-.found .monogram, .request .monogram {
+  flex: none;
+  aspect-ratio: 1;
+  border-radius: var(--oc-radius-button);
   background: var(--oc-accent-soft);
   color: var(--oc-accent-dark);
+  font-size: 1.25rem;
 }
-.shortcuts .monogram[data-name="Odoo"] { background: #f5eaf3; color: #764361; }
-.shortcuts .monogram[data-name="Microsoft 365"] { background: var(--oc-info-soft); color: var(--oc-info); }
-.shortcuts .monogram[data-name="Google Workspace"] { background: var(--oc-success-soft); color: var(--oc-success); }
 @container (max-width: 370px) {
   .shortcuts button { gap: 6px; padding: 9px 8px; }
-  .monogram { flex-basis: 26px; height: 26px; border-radius: 8px; }
+  .shortcuts oc-app-logo, .add-icon { width: 26px; }
 }
 
 .tools {
@@ -127,19 +121,6 @@ button.request { border-style: dashed; }
   flex-wrap: wrap;
   align-items: center;
   gap: 10px 14px;
-}
-
-.initial {
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  border-radius: var(--oc-radius-card);
-  background: var(--oc-accent-soft);
-  color: var(--oc-accent-dark);
-  font-size: 1.25rem;
-  font-weight: 600;
-  text-transform: uppercase;
 }
 
 .tool-info { min-width: 0; flex: 1 1 150px; overflow-wrap: anywhere; }

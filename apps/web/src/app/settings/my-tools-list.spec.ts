@@ -371,6 +371,58 @@ function highlightedApps() {
     return { fixture, element, requests, pick, search };
   }
 
+  function expectLogo(parent: Element | undefined, file: string) {
+    const logo = parent?.querySelector('oc-app-logo');
+    expect(logo?.getAttribute('aria-hidden')).toBe('true');
+    const image = logo?.querySelector('img');
+    expect(image?.alt).toBe('');
+    expect(image?.getAttribute('src')).toBe('/app-logos/' + file + '.svg');
+  }
+
+  async function showLogos() {
+    const { element, pick, requests } = await catalogue([{ ...personal, name: 'Outlook' }]);
+    const buttons = element.querySelectorAll('.shortcuts button');
+    const files = ['microsoft', 'odoo', 'google', 'slack', 'notion', 'github', 'linear'];
+    expect(buttons).toHaveLength(files.length + 1);
+    for (const [index, file] of files.entries()) expectLogo(buttons[index], file);
+    expect(element.querySelector('.shortcuts .request img')).toBeNull();
+    pick('View Microsoft 365 matches');
+    expectLogo(element.querySelector('.shortcuts .filtering') ?? undefined, 'microsoft');
+    expectLogo(element.querySelector('.tools li') ?? undefined, 'outlook');
+    expect(requests).toHaveBeenCalledTimes(2);
+  }
+  it('uses decorative local logos in both available and requested shortcuts', showLogos);
+
+  async function recogniseProducts() {
+    const examples = [
+      ['Office 365', 'microsoft'], ['M365', 'microsoft'], ['G Suite', 'google'],
+      ['Microsoft Teams', 'teams'], ['OneDrive', 'onedrive'], ['SharePoint', 'sharepoint'],
+      ['Google Drive', 'drive'], ['Gmail', 'gmail'], ['Google Calendar', 'google-calendar'],
+      ['Odoo Sales', 'odoo-sales'], ['Odoo Accounting', 'odoo-accounting'],
+      ['OpenCrane Odoo', 'odoo'], ['GitHub', 'github'], ['Slack', 'slack'],
+      ['Linear', 'linear'], ['Notion', 'notion'],
+    ] as const;
+    function product([name]: typeof examples[number], index: number) {
+      return { ...ready, serverId: 'app-' + index, name };
+    }
+    const { element } = await catalogue(examples.map(product));
+    const rows = element.querySelectorAll('.tool-summary');
+    expect(rows).toHaveLength(examples.length);
+    for (const [index, [, file]] of examples.entries()) expectLogo(rows[index], file);
+  }
+  it('distinguishes suite names and individual product logos', recogniseProducts);
+
+  async function keepInitials() {
+    const rows = [{ ...ready, name: 'Voodoo' }, { ...unavailable, name: 'Nonlinear' },
+      { ...personal, name: 'https://example.test/slack.svg' }];
+    const { element } = await catalogue(rows);
+    expect(element.querySelector('.tools img')).toBeNull();
+    const marks = element.querySelectorAll('.tools oc-app-logo');
+    expect(marks).toHaveLength(3);
+    expect(marks[0]?.textContent?.trim()).toBe('V');
+  }
+  it('keeps initials for unrelated names and never uses a supplied address', keepInitials);
+
   async function findSuites() {
     const microsoft = { ...personal, name: 'Microsoft 365' };
     const google = { ...ready, name: 'Google Workspace' };
@@ -411,6 +463,18 @@ function highlightedApps() {
     expect(requests).toHaveBeenCalledTimes(2);
   }
   it('highlights Odoo and preserves separate access for each server', findOdoo);
+
+  async function compactOdooProducts() {
+    const sales = { ...ready, name: 'OdooSales' };
+    const accounts = { ...personal, name: 'OdooAccounting' };
+    const { element, pick } = await catalogue([sales, accounts]);
+    pick('View Odoo matches');
+    const rows = element.querySelectorAll('.tool-summary');
+    expect(rows).toHaveLength(2);
+    expectLogo(rows[0], 'odoo-sales');
+    expectLogo(rows[1], 'odoo-accounting');
+  }
+  it('keeps compact Odoo names in the same shortcut as their logos', compactOdooProducts);
 
   async function requestOdoo() {
     const { element, pick, requests } = await catalogue([{ ...ready, name: 'Voodoo' }]);
@@ -529,6 +593,7 @@ function highlightedApps() {
     await vi.waitFor(refused);
     const shortcut = element.querySelector<HTMLButtonElement>('[aria-label="Request Microsoft 365"]');
     expect(shortcut?.disabled).toBe(true);
+    expectLogo(shortcut ?? undefined, 'microsoft');
     shortcut?.click();
     fixture.detectChanges();
     expect(element.querySelector('form')).toBeNull();
