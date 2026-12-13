@@ -29,7 +29,9 @@ reference for a status check before another action is offered.
 ## How it connects
 
 [Integrations](../integrations/README.md) supplies setup steps and status messages.
-Remote discovery leads to [Tools & access](../tool-policy/README.md).
+If the server shares its tools, review them under [Tools & access](../tool-policy/README.md).
+If it asks for sign-in or refuses access, the page explains which happened.
+OpenCrane checks the tool list without an account.
 [The server](../../../../server/README.md) registers and checks submissions.
 
 ## Not done here

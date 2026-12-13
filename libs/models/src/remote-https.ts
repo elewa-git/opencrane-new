@@ -23,7 +23,7 @@ export async function prepareRemote(locator: string, network: RemoteNetwork, sig
 
 export function exchangeRemote(target: Awaited<ReturnType<typeof prepareRemote>>, raw: string,
   headers: OutgoingHttpHeaders, network: RemoteNetwork, signal: AbortSignal, limit: number,
-  replyType: 'json' | 'revocation' = 'json') {
+  replyType: 'json' | 'revocation' | 'discovery' = 'json') {
   const { endpoint, address } = target;
   function pinned(_host: string, _options: unknown,
     done: (error: Error | null, address: string, family: number) => void) {
@@ -40,13 +40,17 @@ export function exchangeRemote(target: Awaited<ReturnType<typeof prepareRemote>>
     function receive(res: IncomingMessage) {
       function refuse(code: string) { res.destroy(); reject(new Error(code)); }
       if (res.statusCode === 401 || res.statusCode === 403) {
+        // Distinguish these refusals during discovery. Keep account recovery unchanged.
+        if (replyType === 'discovery') {
+          return refuse(res.statusCode === 401 ? 'discovery_sign_in' : 'discovery_denied');
+        }
         return refuse('connection_required');
       }
       if (res.statusCode && res.statusCode >= 300 && res.statusCode < 400) {
         return refuse('redirect_refused');
       }
       const contentType = res.headers['content-type'] ?? '';
-      const invalidContentType = replyType === 'json' &&
+      const invalidContentType = replyType !== 'revocation' &&
         !/^application\/json(?:;|$)/iu.test(contentType);
       if (res.statusCode !== 200 || res.headers['mcp-session-id'] !== undefined ||
           invalidContentType) {

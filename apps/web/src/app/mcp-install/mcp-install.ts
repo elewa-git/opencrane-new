@@ -221,6 +221,14 @@ export class McpInstall implements OnInit {
     if (state === 'checking') {
       return 'Validating the server and discovering tools…';
     }
+    if (reason === 'discovery_sign_in') {
+      return 'The server requires sign-in before sharing its tools. OpenCrane can’t sign in during '
+        + 'discovery yet. Ask the provider about a public tool list. Keep credentials out of the URL.';
+    }
+    if (reason === 'discovery_denied') {
+      return 'The server refused access to its tool list. Check the address and ask the provider '
+        + 'whether your organisation can use this endpoint.';
+    }
     if (reason === 'connection_required') {
       return 'The server needs sign-in or more access. We can’t list its tools yet.';
     }

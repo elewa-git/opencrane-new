@@ -312,12 +312,12 @@ it('loads through the dev proxy and preserves the accessible refresh journey in 
       const response = await discovery;
       expect(response.status()).toBe(200);
       const status: unknown = await response.json();
-      const expected = { state: 'needs_input', reason: 'connection_required' };
+      const expected = { state: 'needs_input', reason: 'discovery_sign_in' };
       expect(status).toMatchObject(expected);
     }
     await vi.waitFor(checkProtectedDiscovery, { timeout: 10_000 });
     // Wait for Angular to apply the response before checking the message on screen.
-    await page.getByText('The server needs sign-in or more access.', { exact: false }).waitFor();
+    await page.getByText('The server requires sign-in', { exact: false }).waitFor();
     expect(await page.getByRole('region', { name: 'Tool inventory' }).count()).toBe(0);
     await page.getByRole('link', { name: 'Integrations', exact: true }).click();
     await page.locator('.register-row').first().waitFor();
@@ -911,7 +911,7 @@ it('projects protected discovery as Needs input and replays inventory without an
       await worker.discover(serverId);
       await runner.run(mcpCatalogue);
       const status = await app.inject({ url: `/api/org/integrations/${serverId}/discovery`, headers: admin });
-      expect(status.json()).toMatchObject({ state: 'needs_input', reason: path === 'public' ? 'pending_review' : 'connection_required' });
+      expect(status.json()).toMatchObject({ state: 'needs_input', reason: path === 'public' ? 'pending_review' : 'discovery_sign_in' });
       const rows = await catalogue.rows('test');
       expect(rows.find(r => r.serverId === serverId)).toMatchObject({ status: { kind: 'needs_input' }, toolsAllowed: 0 });
       const count = remote.calls.length;

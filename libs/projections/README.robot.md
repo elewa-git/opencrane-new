@@ -173,7 +173,9 @@ projection; invitation delivery is outside this package.
 
 `mcpCatalogue` projects registration, discovery, rejection, publication, removal,
 tool modes and tool drift into `mcp_catalogue` and `mcp_tool_modes`. Tool drift leaves
-the server quarantined for review. `connectMcpCatalogue` maps those stored facts into
+the server quarantined for review. A rejected remote server shows Needs input for
+`discovery_sign_in` or the older ambiguous `connection_required`, and Access denied
+for `discovery_denied`. `connectMcpCatalogue` maps those stored facts into
 typed register rows; it does not guess missing catalogue metadata. Both tables can be
 rebuilt online with `npm run replay -- mcp-catalogue --verify`; the destructive
 `ProjectionRunner.rebuild(mcpCatalogue)` remains available for offline maintenance.

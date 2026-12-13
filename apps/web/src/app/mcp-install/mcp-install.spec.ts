@@ -174,6 +174,29 @@ it('does not offer tools when discovery needs a validation connection', async ()
   expect(root.querySelector('a.continue-tools')).toBeNull();
 });
 
+async function protectedDiscovery(reason: string, message: string) {
+  sessionStorage.setItem('mcp-registration', 'https://remote.example.test/mcp');
+  const state = reason === 'discovery_sign_in' ? 'needs_input' : 'failed';
+  const answer = reply(200, { ...discovery(state), reason });
+  const request = vi.spyOn(globalThis, 'fetch').mockResolvedValue(answer);
+  const fixture = TestBed.createComponent(McpInstall);
+  fixture.detectChanges();
+  const root = screenRoot(fixture);
+  root.querySelector<HTMLButtonElement>('button')?.click();
+  function settled() {
+    fixture.detectChanges();
+    expect(root.textContent).toContain(message);
+  }
+  await vi.waitFor(settled);
+  expect(root.querySelector('a.continue-tools')).toBeNull();
+  expect(root.querySelector('input[type="password"]')).toBeNull();
+  expect(request).toHaveBeenCalledTimes(1);
+}
+it.each([
+  ['discovery_sign_in', 'The server requires sign-in'],
+  ['discovery_denied', 'The server refused access'],
+])('explains %s without asking for credentials', protectedDiscovery);
+
 it('focuses the address after Add another server removes itself', async () => {
   sessionStorage.setItem('mcp-registration', 'https://remote.example.test/mcp');
   vi.spyOn(globalThis, 'fetch').mockResolvedValue(reply(200,

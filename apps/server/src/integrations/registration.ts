@@ -92,7 +92,9 @@ function hostedDiscoveryStatus(locator: string, contract: unknown, last?: Stored
 function remoteDiscoveryStatus(last?: StoredEvent) {
   const data = z.record(z.string(), z.unknown()).parse(last?.event.data ?? {});
   let state = 'checking';
-  if (last?.event.type === 'mcp.server_discovered' || data['reason'] === 'connection_required') {
+  // Older registrations recorded one reason for both sign-in and refusal.
+  const needsAccess = data['reason'] === 'discovery_sign_in' || data['reason'] === 'connection_required';
+  if (last?.event.type === 'mcp.server_discovered' || needsAccess) {
     state = 'needs_input';
   } else if (last) {
     state = 'failed';
