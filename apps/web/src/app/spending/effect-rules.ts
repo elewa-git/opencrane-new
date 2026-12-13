@@ -32,6 +32,7 @@ export interface ResolutionView {
   clearSentCommand: boolean;
 }
 
+/** Compare the submitted decision with current evidence before inviting the admin to try again. */
 export function resolutionView(
   detail: EffectDetail,
   sent: SentResolution | undefined,
@@ -53,11 +54,12 @@ export function resolutionView(
     return notRecordedView(detail, sent);
   }
   return {
-    state: 'idle', message: `No new evidence (checked ${checkedAt}). The hold stays.`,
+    state: 'idle', message: `No new evidence (checked ${checkedAt}).`,
     clearSentCommand: false,
   };
 }
 
+/** Distinguish confirmation of this submission from another decision already saved for the call. */
 function matchingResolutionView(
   detail: EffectDetail,
   command: ResolutionCommand,
@@ -68,7 +70,7 @@ function matchingResolutionView(
     const outcome = resolutionWord(resolution.outcome);
     return {
       state: 'already',
-      message: `This hold was already resolved: ${outcome} `
+      message: `This call was already resolved. ${outcome} `
         + `${money(resolution.settledCents)}. Your resolution was not applied.`,
       clearSentCommand: true,
     };
@@ -90,23 +92,21 @@ function matchingResolutionView(
     };
   }
   return {
-    state: 'matching', message: 'A resolution matching yours is recorded. The hold stays reserved.',
+    state: 'matching', message: 'A resolution matching yours is recorded. Waiting for the final charge.',
     clearSentCommand: true,
   };
 }
 
+/** Show the final reported cost with the call reference and the time it was checked. */
 function resolvedView(detail: EffectDetail, checkedAt: string): ResolutionView {
   const outcome = detail.state === 'settled' ? 'settled' : 'released';
   const amount = detail.settledCents ?? 0;
-  let message = `${resolutionWord(outcome)} ${money(amount)} for ${detail.permitId}. `
+  const message = `${resolutionWord(outcome)} ${money(amount)} for ${detail.permitId}. `
     + `Checked ${checkedAt}.`;
-  if (detail.state === 'settled' && amount > detail.reservedCents) {
-    message += ` Settled ${money(amount)} (${amount} cents). This is more than the `
-      + `${money(detail.reservedCents)} hold. The full amount is recorded.`;
-  }
   return { state: outcome, message, clearSentCommand: true };
 }
 
+/** Distinguish an unrecorded command from evidence that changed since submission. */
 function notRecordedView(detail: EffectDetail, sent: SentResolution): ResolutionView {
   if (detail.sequence === sent.expectedSequence) {
     return {
@@ -120,6 +120,7 @@ function notRecordedView(detail: EffectDetail, sent: SentResolution): Resolution
   };
 }
 
+/** Verify both the decision and its supporting evidence before confirming a match. */
 function resolutionMatches(
   resolution: NonNullable<EffectDetail['resolution']>,
   command: ResolutionCommand,
@@ -130,6 +131,7 @@ function resolutionMatches(
 }
 
 // Compare named fields so harmless object key order changes do not change the receipt.
+/** Require the saved evidence to contain the same entries in the submitted order. */
 function evidenceMatches(
   recorded: Array<Record<string, string | number | boolean>>,
   command: ResolutionCommand['evidence'],
@@ -141,6 +143,7 @@ function evidenceMatches(
   return true;
 }
 
+/** Compare the fields of an evidence entry independently of key order. */
 function evidenceEntryMatches(
   recorded: Record<string, string | number | boolean>,
   command: Record<string, string | number | boolean>,
@@ -154,45 +157,54 @@ function evidenceEntryMatches(
   return true;
 }
 
+/** Describe a released call in terms of whether the request reached the provider. */
 export function resolutionWord(outcome: 'settled' | 'released'): string {
   if (outcome === 'settled') return 'Settled';
-  return 'Released';
+  return 'Not sent';
 }
 
+/** Flag uncertain calls only when there is a reason to investigate. */
 export function needsReview(effect: EffectStatus): boolean {
   return effect.state === 'outcome_unknown'
     && (effect.reasons.length > 0 || effect.conflict);
 }
 
+/** Separate a saved decision awaiting application from one still needing review. */
 export function isRecordedNotApplied(effect: EffectStatus): boolean {
   return effect.state === 'resolution_pending';
 }
 
+/** Count ordinary waits for usage separately from calls that need investigation. */
 export function waitingForUsage(effect: EffectStatus): boolean {
   return effect.state === 'outcome_unknown'
     && effect.reasons.length === 0 && !effect.conflict;
 }
 
+/** Collect distinct reported charges so duplicate reports do not imply a conflict. */
 export function recordedAmounts(effect: EffectStatus): number[] {
   const amounts = new Set<number>();
   for (const observation of effect.observations) amounts.add(observation.costCents);
   return Array.from(amounts);
 }
 
+/** Allow a decision only for an unresolved call with consistent evidence. */
 export function canResolve(effect: EffectStatus): boolean {
   return needsReview(effect) && !effect.conflict && effect.resolution === null
     && recordedAmounts(effect).length <= 1;
 }
 
+/** Prevent a call from being marked unsent when any observation records a cost. */
 export function canRelease(effect: EffectStatus): boolean {
   if (!canResolve(effect)) return false;
   return effect.observations.every(hasNoCost);
 }
 
+/** Require an explicit zero in each report used to support release. */
 function hasNoCost(observation: EffectStatus['observations'][number]): boolean {
   return observation.costCents === 0;
 }
 
+/** Reject fractional, negative and unsafe integer amounts before building a spending command. */
 export function parseCents(text: string): number | undefined {
   const value = text.trim();
   if (!/^(0|[1-9]\d*)$/u.test(value)) return undefined;
@@ -201,16 +213,19 @@ export function parseCents(text: string): number | undefined {
   return cents;
 }
 
+/** Check that the evidence reference follows the record identifier rules. */
 export function validReference(text: string): boolean {
   return recordIdPattern.test(text.trim());
 }
 
+/** Produce a consistent lowercase SHA-256 fingerprint only for valid hexadecimal input. */
 export function normaliseDigest(text: string): string | undefined {
   const digest = text.trim().toLowerCase();
   if (!/^[0-9a-f]{64}$/u.test(digest)) return undefined;
   return digest;
 }
 
+/** Show the event date and time in the same time zone as the spending record. */
 export function utcDateTime(value: string): string {
   const date = new Date(value);
   return new Intl.DateTimeFormat('en-GB', {
@@ -219,6 +234,7 @@ export function utcDateTime(value: string): string {
   }).format(date) + ' UTC';
 }
 
+/** Label refresh times in UTC so they can be compared across administrators. */
 export function utcClockTime(value: Date | string): string {
   const date = typeof value === 'string' ? new Date(value) : value;
   return new Intl.DateTimeFormat('en-GB', {
@@ -226,6 +242,7 @@ export function utcClockTime(value: Date | string): string {
   }).format(date) + ' UTC';
 }
 
+/** Calculate the next reset from the start of the following UTC month. */
 export function monthPeriod(value: string): string {
   const date = new Date(value);
   const month = new Intl.DateTimeFormat('en-GB', {
@@ -238,6 +255,7 @@ export function monthPeriod(value: string): string {
   return `${month} · resets ${reset}, 00:00 UTC`;
 }
 
+/** Explain each review reason in terms of the missing or disputed evidence. */
 function reasonLabel(reason: EffectStatus['reasons'][number]): string {
   const labels: Record<EffectStatus['reasons'][number], string> = {
     settle_timeout: '? Final usage not received',
@@ -249,10 +267,11 @@ function reasonLabel(reason: EffectStatus['reasons'][number]): string {
   return labels[reason];
 }
 
+/** Include conflicting evidence even when the call has no other reason for review. */
 export function reasons(effect: EffectStatus): string[] {
   const labels: string[] = [];
   for (const reason of effect.reasons) labels.push(reasonLabel(reason));
   if (effect.conflict) labels.push('⚠ Conflicting evidence');
-  if (labels.length === 0) labels.push('✓ No hold reason');
+  if (labels.length === 0) labels.push('✓ No issues reported');
   return labels;
 }

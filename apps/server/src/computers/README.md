@@ -52,6 +52,16 @@ flowchart LR
   computers -->|saves screenshots| files[Files]
 ```
 
-## Not done here
+### Not done here
 
 [Background workers](../../../ops/README.md) start, pause and replace computers. Production still refuses control requests. The writer socket is not yet connected to the desktop, and fresh-computer recovery remains later work.
+
+Browse [all server entry points and request handlers](../README.md).
+
+## How to run or test it
+
+From the repository root, run
+
+```sh
+nice -n 10 npm test -- apps/server/test/live-view.test.ts
+```

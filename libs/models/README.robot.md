@@ -1,5 +1,41 @@
 # Models and silo spending
 
+## ChatGPT account linking
+
+Leave `CHATGPT_LINK_CONFIG_FILE` unset to disable linking. For hosted use,
+[contact OpenAI](https://developers.openai.com/siwc/token-sharing-open-source)
+and confirm the registered client has direct plan access. A website identity
+registration alone is insufficient. Confirm the granted scopes and resource
+with OpenAI before enabling this integration. No live grant was used for local tests.
+
+Mount a private JSON file in the models process with the following fields.
+
+| Field | Required value |
+| --- | --- |
+| `approvedForHostedPlan` | Boolean `true` after OpenAI approval. This flag cannot confer permission. |
+| `clientId` | The registered static client ID. |
+| `redirectUri` | The public HTTPS origin of this installation followed by `/api/me/chatgpt/callback`. Register that exact URL. |
+| `tokenEndpointAuthMethod` | `client_secret_basic` for confidential clients or `none` for public clients. |
+| `clientSecret` | The registered secret for a confidential client. Omit for a public client. |
+| `directory` | A private absolute path on durable storage dedicated to personal ChatGPT grants. |
+| `encryptionKey` | 32 random bytes encoded as standard padded base64. Keep this key separate from the grant files. |
+
+Allow HTTPS to `auth.openai.com`. The process checks the discovery endpoints,
+ID token signature, issuer, audience, nonce, state and PKCE. The requested resource
+is `https://api.openai.com/v1`. A grant must include `openid`, `offline_access`,
+`resource.invoke` and `chatgpt.tokens.use.direct`. Email and profile are requested.
+Only verified email is displayed. No OAuth token reaches the browser.
+
+Each member has one pending attempt for ten minutes in the active models process.
+A restart during sign-in requires a fresh start. The original session, member and
+silo must match. Before publishing or removing a grant the process rechecks
+membership and saved membership positions. Encrypted files bind the silo,
+member, client and callback. Reconnecting requires the same OpenAI subject.
+Disconnect removes the local grant. Revoke access in ChatGPT separately.
+Keep the key stable across restarts. Losing it requires disconnecting the old
+grant and signing in again. An expired token requires a fresh sign-in.
+The linking endpoint does not route inference, refresh tokens or read plan quotas.
+
 ## Personal tool choices
 
 `setPersonalToolChoice` checks the published tool and the member’s existing tool
@@ -35,6 +71,14 @@ The default fixture still uses real time. `accessDeadline` takes named options
 `{ clock, checkAccess?, deadline? }`; budget waiting helpers accept a named clock option.
 
 For people, read [README.md](README.md) first.
+
+## Personal chat setup
+
+`providerModelAvailable` checks the selected model against the current provider
+before both the setup answer and the provider decision. No key is read for setup.
+`personalBudgetBlocked` checks the same recorded usage and administrative
+stops as a paid send. A receipt, permissions change or provider change can
+still arrive between setup and dispatch.
 
 ## Saved welcome completion
 
@@ -191,7 +235,7 @@ budget appends or writers. The response includes the request id but no
 An audit failure returns HTTP 503 unless access or routine execution has already
 been refused. Confirmed refusals keep HTTP 403 even if saving the deny audit fails.
 No deadline is extended,
-failed call is sent, or uncertain hold is released by this response change.
+failed call is sent, or uncertain call is closed by this response change.
 
 Membership and receipt checks preserve OpenFGA's unavailable status. A confirmed
 missing receipt still stops the request, even when another receipt check fails first
@@ -663,6 +707,8 @@ on exact `127.0.0.1` with an explicit port for local browser tests. None allows 
 queries, fragments or URL normalisation. No provider request or DNS lookup runs here.
 Required scopes come from the configured map for enabled reviewed tools, plus disclosed
 protocol scopes. Blocked tools contribute nothing. Missing enabled-tool mappings refuse.
+`personalOAuthConfigured` reuses the server, policy and scope checks against the current
+catalogue before My tools offers sign-in. It never starts a consent attempt.
 
 State, PKCE S256 verifier and nonce each use 32 random bytes. The existing path-loaded custody
 stores them privately. The attempt digest binds the silo, member, session digest, installed
@@ -1144,18 +1190,13 @@ only new events. No conversation stream is added to the authority check.
 
 `reserveNativeCall` is an internal operation with no HTTP route or production caller.
 Its inputs are already verified computer/turn claims and the raw request body.
-It computes the call bound in integer cents and repeats the access checks used by the
-HTTP refusal path, then uses the budget actor's existing queue. The actor accepts the
-checked root turn/thread separately and retains the child's identity on the hold.
-It checks access before capacity, so stale access cannot create an exhaustion stop.
-The same hold counts towards root, group and global totals. No child allowance is made.
+It repeats the access checks used by the HTTP refusal path. The actor verifies
+the original turn and thread alongside the child identity. The same reported
+charge counts once against the shared run allowance and each applicable scope.
+The child receives no separate allowance.
 
-The real fixtures run two decision services and separate event-store clients against
-one budget writer, NATS, PostgreSQL and OpenFGA. Both HTTP services still refuse all
-native calls before reading their bodies. Internal concurrent holds test 240 settled
-plus 110 held, competing 400/300 bounds, permanent root refusal and an unaffected root.
-Settlement tests cover 300/200 holds settling at 180/120, duplicate settlement,
-release of an unsent 90, retention of an unknown 110 and fresh-actor replay.
+Tests use one budget writer, NATS, PostgreSQL and OpenFGA. They cover concurrent
+calls, late and duplicate usage, blocked retries, separate roots and replay.
 
 Scope is PARTIAL: this is the saved allowance and internal capacity part of row 2.
 Token minting, authenticated bridge evidence and execution remain deferred.
@@ -1209,8 +1250,8 @@ and the old actor stopping without holding money.
 ## Recovery after store outages
 
 Model sends and provider checks use `BudgetActor.admitDispatch`. It saves one
-`budget.call_dispatch_admitted` after checking stops, capacity, the hold's binding
-and current access. It changes no cents and never counts a hold twice.
+`budget.call_dispatch_admitted` after checking stops, reported usage, the call binding
+and current access. Admission does not charge the call.
 The [event contract](../../docs/architecture/events.md#budgets-single-writer-actor-per-silo) lists its fields.
 Reachability checks need no hold. Managed model calls remain disabled.
 Tool and memory sends use this same gate, with `model: mcp-zero-cost` and no hold.
@@ -1219,30 +1260,21 @@ A retry of a provider check never sends it again. It returns the original receip
 without writing while the first check may still be running. Recovery can finish
 an attempt only after its reservation is older than the 15-second gateway timeout
 plus a five-second margin. Without a reservation, the original request must be
-older than that same limit. When no dispatch exists, recovery records
-`provider.verification_recorded` with `outcome: unknown` and the original
-reservation id, if one exists. It includes settled cents only when the local
-budget actor has already settled the hold; otherwise the budget stream shows
-whether the money is still held or has been released.
+older than that same limit. Where a saved spending refusal matches the
+undispatched attempt, verification reports `budget_refused`. A gateway error
+alone does not prove a refusal. Missing evidence stays open for review.
 The successful append permits one gateway send; duplicates return no permission.
 The pinned routes have no send retry policy. A lost append reply stops the actor
-and keeps the hold. Provider attempt records follow this common gate.
-New holds carry `dispatchGate: 1`. Expiry uses the same queue and conditional
-append. It releases a new hold only without admission or other call evidence.
-Failed evidence reads retain money. Older holds stay uncertain because their
-senders did not use the gate. Expiry first saves `budget.reservation_expired`
-with the reservation id in the budget queue. The shared fold marks that hold
-`expired: true`; admission refuses it without changing its held cents.
-Replay restores the refusal even with an earlier clock. Later usage still settles
-the original hold. Provider gateway failures release only holds made under the
-new gate; older holds stay uncertain. Explicit release refuses admitted calls or evidence.
+until its state can be recovered. New calls carry `dispatchGate: 1`.
+The actor closes a call at zero only with proof it was never sent or that it
+was rejected without usage. Otherwise it saves `budget.reservation_expired`
+before recording uncertainty. The same ID cannot be sent again, even after
+restart with an earlier clock. Late reports still settle the original call.
 
 When an allowed call reports an unknown result after a zero-cent release,
 `uncertain()` saves `budget.settled` with `settledCents: 0` and `outcome: unknown`.
-This makes the full reserved amount count against spending limits again without
-claiming a known charge. Duplicate reports do not write another settlement, and
-replay restores the same hold. Without an allow decision, the report raises
-`effect_without_permit` and does not restore the hold.
+This reopens review at zero until a receipt arrives. Repeated reports are
+idempotent. Without an allow decision, a report raises `effect_without_permit`.
 
 `test/dispatch.test.ts` uses real NATS and the pinned gateway with a recording
 upstream. It checks both sides of the stop boundary, lost replies, duplicate ids,
@@ -1315,9 +1347,9 @@ No stack or paid provider call proves this route yet.
   uses the existing PostgreSQL session lease adapter to elect one actor;
   an append on acquisition excludes the previous writer. Unknown append outcomes
   block money decisions until recovery resolves them. SQL holds no budget rules or authoritative state.
-- Defaults are **2,000 cents/day and 20,000 cents/month**, UTC. Pending
-  reservations count against both periods until settled, including after
-  midnight or a restart. Completed calls belong to their reservation date.
+- Defaults are **2,000 cents/day and 20,000 cents/month**, UTC.
+  Each confirmed charge belongs to its call date. Unreported calls cost
+  nothing against either limit while their status is unresolved.
 - Owner decision, 2 October 2026: allow all eleven requested models and keep
   optimising; choosing the right tool matters more than cost. The registry in
   `src/state.ts` is the only price data: Astra, 6.1 Sol, 6 Luna, 6 Sol,
@@ -1328,7 +1360,7 @@ No stack or paid provider call proves this route yet.
   [OpenAI pricing](https://developers.openai.com/api/docs/pricing), checked
   2 October 2026, at the existing planning FX of EUR 95/100 USD. Prices are
   integer euro cents per billion tokens, preserving fractional USD-cent rates.
-  BigInt arithmetic rounds the combined charge upwards once per call.
+  BigInt arithmetic retains fractional costs across calls.
   Short context is **at most 272,000 input tokens**; above that, the whole
   request uses long-context input, cache and output rates. Settlement uses
   total input to choose the tier, then charges reported cached input and cache
@@ -1343,26 +1375,21 @@ No stack or paid provider call proves this route yet.
   the model on every turn, including resumed threads. It never guesses task
   difficulty from message text. Refine the rows using measured success, latency
   and spend; there is no learned router. Automation execution is still future work.
-- `requestReservationCents` reserves this request's input and output bounds.
-  The UTF-8 byte count of its serialised, decoded body bounds text tokenisation.
-  [Provider rendering](https://developers.openai.com/api/docs/guides/token-counting)
-  also adds roles, boundaries and tool formatting. Add **2,048 tokens per request
-  plus 64 per JSON object**, covering messages, content/input items, function outputs
-  and tool definitions, including the wrapper and nested schema objects. This is
-  generous planning headroom, not a provider guarantee. The padded bound selects
-  long rates **above 244,800 tokens** (90% of 272,000), leaving a safety band.
-  Cached-input
-  discounts apply only at settlement; the greater uncached input/cache-write
-  rate covers cache writes too. Output is the supplied limit times `n` (only
-  `n = 1` is accepted), and the combined cost rounds up once. Input plus output
-  bounds above **1,050,000 tokens** are refused before reservation or dispatch.
-  `reservationCents` retains its full-context fallback for callers without a
-  proven bound; admission always supplies the measured request bound.
-  If observed settlement exceeds its reservation, charge the full actual cost and
-  raise one `security.alert_raised` with reason `budget_reservation_exceeded` and
-  `overrun: { model, reservedCents, settledCents }`. All ceilings use that actual
-  spend on later admissions, including after recovery. Alert retries do not charge
-  twice; an alert outage cannot erase the settled cost.
+- `BudgetActor.beginCall` checks previously settled spending and creates a
+  one-use call ID. `budget.reserved` carries zero cents. Its original identity
+  binds usage to the payer, model, tariff, turn and optional root. Check again
+  before dispatch. Concurrent calls can finish above the limit. The next paid
+  attempt is refused when usage reaches the limit.
+  `settlement-amount.ts` reconciles receipts for the same ID and keeps the
+  largest verified charge once. Each saved observation must match the permit,
+  computer, model and tariff. Its cost must agree with the reported tokens.
+  An invalid observation leaves the outcome under review without setting the
+  charge or blocking a valid receipt or human resolution.
+  For a positive model charge, `budget.settled`
+  carries the token counts and price table ID from the matching receipt. Replay
+  checks the price table against the reservation and the rounded amount against
+  `settledCents`. Earlier records and manual settlements without counts keep their
+  whole-cent value. Compare exact totals with the limits and round once for display.
   Only inline text and local function/custom calls are accepted. Media, hosted tools,
   stored history, background requests, multiple completions and premium tiers
   fail closed. The caller supplies `stream: true` and `max_output_tokens` from
@@ -1388,11 +1415,10 @@ No stack or paid provider call proves this route yet.
   accepts an event reference and rereads the recorded effect, never a supplied
   amount. A duplicate effect cannot charge twice. Observed provider rejections
   without usage settle at zero cents. Timeouts, lost connections and other
-  missing outcomes produce `effect.uncertain` after three minutes and retain
-  the full reservation. Unknown models or tariffs produce `effect.uncertain`
-  with reason `unknown_tariff`, keep the reservation and allow later usage
-  lines to be processed. Cap refusals append `budget.exhausted` and a separate admission decision, once per
-  unchanged configuration and scope per UTC day for exhaustion, including across actor recovery. All decisions use `decision.recorded` with a digest of the
+  missing outcomes produce `effect.uncertain` after three minutes. An
+  unknown tariff leaves the outcome open for review. Other usage reports
+  can still be processed. A paid refusal records `budget.exhausted`.
+  All decisions use `decision.recorded` with a digest of the
   verified context when available; gateway JWT failures occur before ext_authz.
   The loopback `/maintenance/prepare` endpoint accepts a saved scope and night
   identifier. It returns only whether metadata preparation is available and
@@ -1402,39 +1428,37 @@ No stack or paid provider call proves this route yet.
   The saved scope result points to that root. Lost replies recover the same root;
   no preparation response permits a model or tool call.
 - `budgets` is a PostgreSQL projection using the existing runner. The worker
-  upgrades older projections to version 6 by replaying budget, call and effect rows before resuming.
+  upgrades older projections to version 7 by replaying budget, call and effect rows before resuming.
   Rebuild online with `npm run replay -- budgets --verify`; a repair changes
   the generation and preserves the live table's reader grants.
   `GET /api/org/models` uses live owner/admin authorisation and returns models, prices, the task-routing table and context threshold,
-  today's/month's settled cents, outstanding reserved cents and both ceilings.
+  daily and monthly settled totals, zero reserved cents and both ceilings.
   Its `budget` field includes each configured group/assistant ceiling and totals.
   `readBudget(db, silo, store)` loads the saved budget state, then applies budget events
   after its saved position with the shared `applyBudget` function. It reads the new
   events within ten seconds and changes no stored state. A failed event read fails
   the request; it never returns the older amounts as current. The organisation
   totals endpoint supplies the event store so a stopped projection worker cannot
-  freeze the card while the hold list shows newer records. Callers that omit the
+  freeze the card while the call list shows newer records. Callers that omit the
   store still receive the saved projection alone.
 
 The budget summary still stores reservation history in one JSON projection row.
 Call pages use separate indexed rows. Summary compaction remains later work; the
 event stream remains the source of truth. Owners and admins can record evidence to
 resolve an uncertain effect. Price administration remains future work.
-A hold that may have been sent is never
-refunded by time. A hold that was never allowed or sent is released at zero cents.
+A pending call can settle after expiry without being sent again.
 
 ## Monthly budgets (P3-13)
 
 `memberBudgetSummary` calculates the Account card from existing `BudgetState`.
 It selects the requester’s reservations in the current UTC month before using
-`totals` for the overall and per-model amounts. Known charges and retained holds
-follow the same accounting as admin totals. Earlier-month holds are excluded from
-this month’s display, though the existing spending checks may still retain them.
+`totals` for the overall and per-model amounts. The same usage rules apply to
+member and admin views. Late charges belong to the original call month.
 An assigned personal assistant inherits the installation’s monthly limit through
 its default paying group. A configured assistant or paying-group ceiling can
 reduce it. A person with neither an assistant nor an assigned group ceiling gets
 null, not zero. Remaining
-cents are the assigned limit less this requester’s approximate use, clamped at
+cents are the assigned limit less this requester’s reported use, clamped at
 zero. The reset date is the first of the next UTC month. This read adds no event,
 projection, permission, spending policy or dependency.
 
@@ -1447,11 +1471,9 @@ Decisions only use `computer.turn_started.payingGroupId`. Retries and descendant
 calls retain it; changing the default affects newly admitted work only.
 
 `configure` queues one `budget.ceiling_set` behind the same fence as reservations
-and settlement. A reservation checks global daily/monthly plus any paying-group
-and assistant monthly limits once. It records one charge, attributed to all
-applicable scopes. Totals use BigInt arithmetic and refuse unsafe aggregate
-values. UTC rollover preserves unknown reservations and original settlement
-attribution. The existing process timer records the first of each month at 00:00.
+and settlement. Each paid send checks global daily and monthly limits plus
+any group and assistant monthly limits. The timer records the UTC month
+boundary. Reads and admissions use the original UTC call timestamp.
 
 Owner/Admin reads and writes `/api/org/models`; POST accepts `commandId`,
 `expectedSequence`, `scope` and `ceilingCents`, plus `scopeId` for a group or
@@ -1462,16 +1484,13 @@ editing again. Origin is checked on writes. The server signs a 30-second command
 capability bound to the exact JSON; `/budgets` verifies it and rechecks live
 Owner/Admin and current membership after history and queue waiting, inside a
 two-second authority fence immediately before the append. Never send a bare asserted member id to the decision process.
-The screen at `/org/models` shows spent/reserved amounts and configures ceilings
+The screen at `/org/models` shows reported spending and available amounts and configures ceilings
 at desktop and 390px. Phase 4 group administration remains separate.
 
-Model multiplicity stays one, with a positive bounded output limit and the
-existing conservative prompt bound. Unknown tariffs, overflowing/fractional
-money and provider tools with unreviewed cost are refused before dispatch.
+Model multiplicity stays one, with a positive bounded output limit.
+Unknown tariffs and provider tools with unreviewed prices are refused.
 Reviewed non-metered MCP tools, including Odoo fixture calls, must explicitly
-carry `costCents: 0` in discovery. A hold that may have been sent is never refunded
-by time. A hold that was never allowed or sent is released at zero cents.
-P3-14/P3-15 own hard-stop cascades and evidence-based uncertainty resolution.
+carry `costCents: 0` in discovery. Free checks and tools still require access.
 
 ## Run and test
 
@@ -1641,7 +1660,7 @@ decision deadline. Store retries and budget-queue waits cannot reset it. Discove
 subjects use the same starting position. Before reservation, approval use and
 final admission, a relevant change or an expired check refuses the call. A failure
 before reservation holds no money. A destroyed request socket or a disconnected
-client also refuses the model call before `actor.reserve`, without holding money.
+client also refuses the model call before `actor.beginCall`, without holding money.
 A failure after reservation releases the unsent hold at zero cents.
 No permission result survives a decision. Stream summaries survive, but every
 use first reads new events through its own catch-up.
@@ -1738,7 +1757,7 @@ The shared gateway fixture is exported as `@opencrane/models/testing` for API te
 P3-15 adds `readEffect`, `listEffects` and `resolveEffect` for monetary uncertainty.
 The command conditionally appends one evidence-backed resolution on the effect
 stream; `settle-budget` applies it through the fenced budget actor. Conflicting
-observations preserve the largest charge and retain the full reservation.
+observations preserve the largest charge once and flag the disagreement.
 Status reads replay safe metadata and evidence references without provider calls.
 Lists read only `budget-<silo>` and `effect-<permitId>` for each saved reservation.
 They keep reservation order and include settled reservations and unknown holds.
@@ -1763,7 +1782,7 @@ The budget actor remembers reservations with saved uncertainty. `expire()` skips
 their repeated timeout checks. A restarted actor checks each old reservation once
 and remembers the existing uncertainty. Later usage still records its observation.
 `test/idle.test.ts` admits calls before checking unknown timeout outcomes. It keeps
-the 1,000-cent hold after expiry and restart, records uncertainty once, and retries
+the call identity after expiry and restart, records uncertainty once, and retries
 an effect write that fails after the budget expiry write succeeds. The final-check
 cases in `test/decision-fence.test.ts` inject turn closure during the single access
 check after the audit. Their refusal, release and zero-send assertions are unchanged.
@@ -1915,7 +1934,7 @@ cached. A cold model may need several attempts to finish. Several earlier calls
 can make the total queue wait longer than ten seconds. Queued reads are not
 cancelled when their callers time out.
 
-A call is refused before holding money if the saved history ends before the
+A call is refused before issuing a permit if the saved history ends before the
 summary's latest position. Processes must restart after an event-store restore.
 
 `test/decision-grants.test.ts` checks that 100,000 UUID grantees stay cached without
@@ -1961,7 +1980,7 @@ No permissions check skips a catch-up to avoid a rebuild.
 After an event-store restore, the server and models processes must restart before
 serving requests. Each decision also reads both subjects' latest positions after
 copying summary facts, within the original shared two seconds. A position below
-its summary's position refuses the call before reserving money. This catches a
+its summary's position refuses the call before opening a call. This catches a
 restore only while the stream remains below its old position. New events can
 pass that position again, so the guard cannot replace the restart. The restart
 is part of the restore drill. `confirm()` and its watched subjects are unchanged.
@@ -2170,7 +2189,7 @@ short check, so older messages cannot consume it.
 
 ## Historical computer losses and initial model grants
 
-A saved `computer.lost` changes held money only while it remains the latest computer
+A saved `computer.lost` marks pending usage for review only while it remains the latest computer
 lifecycle event. It applies only to reservations saved earlier in the event log.
 A newer reservation or a later claim makes the old loss a no-op. SQL handler receipts
 still record successful no-ops. Event positions, rather than clocks or reused
@@ -2459,7 +2478,7 @@ it does not retain the full history. Turn admission reads it before the short
 payer check. An own binding, including a pause, takes precedence over the default.
 Before the marker exists, saved choices do not alter ordinary traffic.
 The decision service requires both provider claims after the marker exists.
-It rechecks mode before reserving money and returning a permit. Other provider
+It rechecks mode before opening a call and returning a permit. Other provider
 configuration changes do not invalidate unrelated calls. Provider-bound model
 calls still refuse on the deployment-key route, so they cannot spend on its key.
 The managed-only gateway, startup fallback-key refusal and safe switch-on command
@@ -2475,7 +2494,7 @@ Model decisions read mode from the exact silo budget stream. They never read the
 provider category. They load chat, computer and mode history before starting the
 short access check, then read only new activity before reserving and returning a
 permit. A provider-bound pass must match its recorded turn and still refuses on
-the deployment-key route before holding money. Switching on advances the budget
+the deployment-key route before issuing a permit. Switching on advances the budget
 stream, so an old budget writer cannot append a reservation across that change.
 If only switch-on records followed its last position, the actor moves past them
 and retries a settlement or another budget change once. It refuses new holds,
@@ -2682,14 +2701,14 @@ The actor and projection share one fold. `limits` keep relevant configuration
 ids when values are repeated; `stops` keep ids, positions and all reasons.
 `stoppedWork` keeps known conversation/turn ids and their first stop reference.
 
-Fitting holds can fill a limit. An over-cap bound saves all failed limits in one
-exhaustion event. Zero or a lower ceiling at/below spent-plus-held money stops
-at the single configuration append. Settlement and unrelated edits recover
-nothing. Only a changed relevant ceiling or its UTC reset permits new work.
-Old stopped turns stay refused after replay. Legacy global exhaustion covers
-both daily and monthly limits because old records cannot distinguish them.
+When reported spending reaches a limit, the next paid call records all
+binding reasons in one exhaustion event. Other replies already in progress
+can finish. An explicit zero ceiling or a reduction to the amount already
+spent stops affected work immediately. A higher limit or a new UTC period
+allows fresh work. Replaying old estimate-based refusals keeps the original
+turn closed without reducing the balance for new work.
 
-`reserve` saves a newly refused conversation/turn under an existing stop with one
+`beginCall` saves a newly refused conversation/turn under an existing stop with one
 `budget.exhausted` append carrying `{ stopId, work }`. It uses the current expected
 sequence and rechecks access before writing. It adds no history reads and creates
 no new scope stop. Repeated refusals of a saved identity append nothing. The fold
@@ -3011,7 +3030,7 @@ even after rollover or a ceiling increase. It comes from server admission, never
 from the caller's token. Native descendant calls remain disabled.
 
 Model calls pass that same original position to `reserve` and `admitDispatch`.
-The actor checks it inside the reservation queue before holding money. This also
+The actor checks it inside the reservation queue before issuing a permit. This also
 refuses free turns that never attempted a call while their spending limit was stopped.
 Renewing a token does not change the original position. A new turn started after
 the limit rises can obtain its own hold and send permission.
@@ -3199,8 +3218,8 @@ qualification is NOT RUN.
 
 ## Root spending allowance (P4-8 PR 4, first part; #90 and #93)
 
-`BudgetActor.setRootAllowance(binding, firstCallBoundCents, fresh?, deadline?)` saves the reviewed bound
-only when every remaining cap and the first call fit. It derives rootId as SHA-256
+`BudgetActor.setRootAllowance(binding, fresh?, deadline?)` checks existing spending
+and records the run allowance. It derives rootId as SHA-256
 of JSON `[silo, conversationId, turnId]`. Identical retries return the saved record.
 When supplied, `fresh` runs inside the actor queue, before returning a saved root,
 and immediately before the allocation append. Every event-store publish attempt repeats
@@ -3212,15 +3231,11 @@ keep their existing rules.
 `test/root-append-retry.test.ts` fails the first publish without saving it. It checks
 that member removal or expiry prevents a later attempt from saving a root, both directly
 and after a switch-on conflict. Deadline tests move the clock without waiting two seconds.
-`reserve` takes optional rootId as its fifth argument; rooted turns must supply it
-and match every saved identity field. The saved root position replaces admittedAt.
-`rootTotals` uses the existing reservations, BigInt sums and lifetime settlement.
-Roots stay out of `budgetSummary`. Refusals contain fixed reasons and availableCents.
-Allowance, ceiling and call-overrun stops are permanent; settlement and replay still work.
-An overrun uses the existing `budget_reservation_exceeded` reason and names its
-reservationId. The actor saves the first stop before settlement, then records the
-full cost and the existing alert. Repeated settlement adds no stop or charge.
-A failed settlement or alert can be retried without reopening the root.
+`beginCall` takes the optional rootId as its fourth argument. Rooted turns
+must match every saved identity field. The saved root position replaces admittedAt.
+`rootTotals` uses lifetime charges. A root with no remaining allowance refuses
+further paid calls, including on replay. No estimate or security alert accompanies
+a normal overrun. Previous explicit stops remain permanent.
 Tests in `libs/models/test/root-budget.test.ts` use real NATS and PostgreSQL.
 `BudgetActor.stopRoot(rootId, reason, subject, position)` accepts requester_stop,
 turn_ended, access_revoked and routine_stop. It reads the source with `readEventAt` under a separate
@@ -4047,6 +4062,8 @@ adapter. Replay continues to fold saved metadata only; it never invokes Grype.
 ## Published remote HTTPS calls (Part of #45)
 
 `remote-https.ts` owns DNS checks and the pinned HTTPS exchange shared with discovery.
+Only discovery maps HTTP 401 and 403 to `discovery_sign_in` and `discovery_denied`
+respectively. Other calls keep their existing refusal reasons.
 Explicit operator and memory routes retain their existing contract. With no operator
 route, a published remote server in account mode `none` uses only its saved locator.
 Its reviewed `discoverResult` must declare
@@ -4111,18 +4128,18 @@ each corresponding guard makes its test fail.
 
 `reserveNativeCall` takes the raw body instead of caller cents. It uses the strict
 request schema shared with `decision.ts`, requires the turn model within the saved
-scopes, and computes `requestReservationCents` before asking the actor for a hold.
+scopes and asks the actor for one send permission.
 Invalid JSON, extra fields, another model, n other than 1 and output bounds outside
 16–2,000 refuse before any budget event. The schema's behaviour is unchanged.
 
 The actor's internal reservation recovery and dispatch methods accept the checked
 root turn separately from the child's turn. Native checks require `fresh()` before
 checking capacity. Dispatch checks Stop and exhaustion on that root, saves one
-admission, and keeps an admitted hold after a lost reply. Refused unsent holds use
+admission and preserves the ID after a lost reply. Unsent calls use
 `appendNotDispatched` to settle at zero. No new event or wire field is added.
 
-Tests use disposable NATS, PostgreSQL and OpenFGA. They cover computed cost, strict
-body refusal, one dispatch including lost replies, Stop, the 240/110/400/300 example,
+Tests use disposable NATS, PostgreSQL and OpenFGA. They cover usage reports, strict
+body refusal, one dispatch including lost replies, Stop, concurrent replies,
 queued revocation without stopping the root, mandatory fresh access, allowance
 preload before the short access check and another writer's Stop during confirmation.
 The route test withholds a valid body until the disabled response arrives.
@@ -4133,11 +4150,11 @@ supplies a verified, silo-unique call id and the existing decision-saving callba
 No production route calls it; authenticated bridge delivery of call identity remains row 3.
 
 Native `retryDigest` hashes JSON `[silo, "native", callId]`. It deliberately excludes
-the body and binding: changing them under the same call id must find the old hold
-and refuse, rather than allocate another. The actor compares the exact body digest,
-computed cents and complete call binding, including delegation, generation, model,
+the body and binding: changing them under the same call id must find the same call
+and refuse a duplicate send. The actor compares the exact body digest,
+complete call binding, including delegation, generation, model,
 tariff and payer. A retry uses the original reservation and request ids and recovers
-the exact saved allow decision. Unknown reads retain the hold. Ordinary call retry
+the exact saved allow decision. Unknown reads leave the attempt pending. Ordinary call retry
 identity is unchanged. Native holds save `accessExpiresAt` in Unix milliseconds,
 converted from the remaining original access deadline before reservation. Replay keeps
 that date. Recovery checks it before decision saving and before and after each access
@@ -4521,13 +4538,13 @@ they do not promise an immutable snapshot across pages. Later settlements keep t
 original position. No read loads `model_budgets` or reads event history.
 
 `accounting.ts` owns the existing budgets projection and its new `model_budget_calls`
-table. It reuses `applyBudget` and `totals` for held and settled euro cents. Rows keep
-silo, reservation, permit, payer, assistant, original time and held/settled evidence.
-A null settlement means no recorded settlement; zero is a recorded amount. Unknown
-outcomes retain the safety hold alongside the maximum saved settlement. These are
-accounting states, not proof of dispatch or completion. No private call text is copied.
+table. It uses the shared budget fold. Rows keep the original identity, time,
+attribution and settlement evidence. A null settlement means no charge has
+been confirmed. Zero is a confirmed amount except for an explicit unknown
+placeholder. Missing usage remains reviewable. Conflicts count once at the
+largest recorded amount. No private call text is copied.
 
-Version 6 adds current effect rows beside saved effects, calls and budget totals.
+Version 7 rebuilds totals, calls and effects using reported usage only.
 It replays installed data and replaces all four tables in one transaction,
 retaining reader grants, event receipts and the checkpoint. Verification compares all
 four tables, reading call and effect rows in batches of 200. An incomplete legacy
@@ -4865,7 +4882,7 @@ replacement and startup append must exclude that write before replay can serve r
 
 Saved duplicates apply their original payload once without moving the position backwards.
 Recovery checks every intervening event before accepting a duplicate. Another writer's
-change stops the old actor before it can overlook that writer's reserved money.
+change stops the old actor before it can overlook that writer's recorded charges.
 Application failures restore the last good state before replay retries the saved row.
 Admin ceiling history is prepared outside the money queue, using its existing ten-second
 read limit. The access check then starts its two-second limit. Its exact deadline passes
@@ -5126,7 +5143,7 @@ without a refusal header or permit. Ordinary chats keep their existing deadlines
 `RoutineDispatchRefused` preserves HTTP 403, the `x-opencrane-decision: refused`
 header and fixed `Routine dispatch refused` message if a later deny-audit append fails
 or an earlier audit was already attempted. Other audit failures keep their existing handling.
-Model retry handling retains this refusal too, without releasing an uncertain hold.
+Model retry handling retains this refusal too, without repeating an uncertain send.
 Repeated older completions use `foldRoutineHistory`; they cannot replace the active run.
 The guard saves nothing and grants no replay effect. Settlement and uncertain holds
 retain their existing rules. No event or public API field or dependency was added.
@@ -5436,7 +5453,7 @@ an earlier `routine.run_activation_admitted` on the same silo and routine stream
 The saved sender attempt must match the current activation. The existing fold checks
 all run identifiers and revisions. Budget and bridge cleanup share this reader.
 No current lease or owner permission is needed to remove the cancelled attempt's
-permission to run. No allowance or uncertain hold is released by this check.
+permission to run. No allowance or uncertain call is closed by this check.
 
 ## Explicit company selection (P3-8 PR 4s; Part of #49)
 

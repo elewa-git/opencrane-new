@@ -1,0 +1,32 @@
+# Background worker tests
+
+These tests check what happens when an event is delivered again, a worker
+stops, or another worker takes over a scheduled job.
+
+## What it is responsible for
+
+Verify both the recorded outcome and the work sent to an external service.
+Separate tests exercise Kubernetes against a local cluster. The cluster checks
+have additional prerequisites in the [operations guide](../README.md).
+
+## Main files
+
+- [replay.test.ts](replay.test.ts) checks how records are rebuilt.
+- [routine-leadership.test.ts](routine-leadership.test.ts) checks who runs the routine scan.
+- [worker-reactions.test.ts](worker-reactions.test.ts) checks how workers respond to saved changes.
+- [lifecycle-k3d.test.ts](lifecycle-k3d.test.ts) exercises computer lifecycle changes in Kubernetes.
+- [Support](support/README.md) controls clocks, processes and failures.
+
+## How it connects
+
+The tests call the [worker implementation](../src/README.md).
+[Server tests](../../server/test/README.md) cover the requests that start
+work. Here the focus is what happens after those requests finish.
+
+## How to run or test it
+
+From the repository root, run
+
+```sh
+nice -n 10 npm test -- apps/ops/test/routine-leadership.test.ts
+```

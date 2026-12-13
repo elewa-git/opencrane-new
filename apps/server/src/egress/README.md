@@ -23,3 +23,13 @@ The [models library](../../../../libs/models/README.md) checks access and uses t
 saved list when the gateway admits a web connection. Settings are events in the
 [event log](../../../../GLOSSARY.md#event-log-event-store). Reading or replaying
 settings never opens a connection.
+
+Browse [all server entry points and request handlers](../README.md).
+
+## How to run or test it
+
+From the repository root, run
+
+```sh
+nice -n 10 npm test -- apps/server/test/egress-domains.test.ts
+```

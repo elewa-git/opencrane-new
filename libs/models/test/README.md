@@ -1,0 +1,33 @@
+# Model and tool access tests
+
+These tests follow calls from the first permission check through tool use and the eventual usage
+report.
+
+## What it is responsible for
+
+Exercise personal and shared access separately. Check that a late report counts once, that
+concurrent calls can finish and that the next paid call stops at the limit.
+
+## Main files
+
+- [`post-event.test.ts`](post-event.test.ts) checks late usage, retries, concurrent calls and period resets.
+- [`chatgpt-link.test.ts`](chatgpt-link.test.ts) checks personal account linking.
+- [`mcp-dispatch.test.ts`](mcp-dispatch.test.ts) checks whether a tool call can proceed.
+- [fixtures](fixtures/README.md) holds sample requests from a specific Codex version.
+- [support](support/README.md) builds reusable scenarios for these tests.
+
+## How it connects
+
+These checks exercise the [implementation](../src/README.md). Use the [protocol
+tests](../../protocol/test/README.md) for browser message formats. Check the package guide for
+integration service requirements.
+
+See the [models guide](../README.md) for the wider context.
+
+## How to run or test it
+
+Run this from the repository root.
+
+```sh
+nice -n 10 npm test -- libs/models/test/post-event.test.ts
+```

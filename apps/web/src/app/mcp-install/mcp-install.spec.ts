@@ -59,14 +59,14 @@ afterEach(() => {
   history.replaceState({}, '', '/');
 });
 
-it('offers remote and package sources while the catalogue stays unavailable', () => {
+it('offers remote and package sources alongside the registry search', () => {
   vi.spyOn(globalThis, 'fetch').mockResolvedValue(reply(404));
   const fixture = TestBed.createComponent(McpInstall);
   fixture.detectChanges();
   const root = screenRoot(fixture);
   const radios = [...root.querySelectorAll<HTMLInputElement>('input[name="source"]')];
   expect(radios).toHaveLength(3);
-  expect(radios[0]?.disabled).toBe(true);
+  expect(radios[0]?.disabled).toBe(false);
   expect(radios[1]?.checked).toBe(true);
   expect(radios[2]?.disabled).toBe(false);
   expect(root.textContent).toContain('An exact image checked before it can run.');
@@ -157,6 +157,7 @@ it('links a discovered inventory to its tools page', async () => {
   root.querySelector<HTMLButtonElement>('button')?.click();
   await vi.waitFor(() => expect(root.querySelector('a.continue-tools')?.getAttribute('href'))
     .toBe('/org/integrations/remote-id/tools'));
+  expect(sessionStorage.getItem('mcp-registration')).toBeNull();
 });
 
 it('does not offer tools when discovery needs a validation connection', async () => {
@@ -169,9 +170,32 @@ it('does not offer tools when discovery needs a validation connection', async ()
   fixture.detectChanges();
   const root = screenRoot(fixture);
   root.querySelector<HTMLButtonElement>('button')?.click();
-  await vi.waitFor(() => expect(root.textContent).toContain('A scoped validation connection'));
+  await vi.waitFor(() => expect(root.textContent).toContain('The server needs sign-in or more access'));
   expect(root.querySelector('a.continue-tools')).toBeNull();
 });
+
+async function protectedDiscovery(reason: string, message: string) {
+  sessionStorage.setItem('mcp-registration', 'https://remote.example.test/mcp');
+  const state = reason === 'discovery_sign_in' ? 'needs_input' : 'failed';
+  const answer = reply(200, { ...discovery(state), reason });
+  const request = vi.spyOn(globalThis, 'fetch').mockResolvedValue(answer);
+  const fixture = TestBed.createComponent(McpInstall);
+  fixture.detectChanges();
+  const root = screenRoot(fixture);
+  root.querySelector<HTMLButtonElement>('button')?.click();
+  function settled() {
+    fixture.detectChanges();
+    expect(root.textContent).toContain(message);
+  }
+  await vi.waitFor(settled);
+  expect(root.querySelector('a.continue-tools')).toBeNull();
+  expect(root.querySelector('input[type="password"]')).toBeNull();
+  expect(request).toHaveBeenCalledTimes(1);
+}
+it.each([
+  ['discovery_sign_in', 'The server requires sign-in'],
+  ['discovery_denied', 'The server refused access'],
+])('explains %s without asking for credentials', protectedDiscovery);
 
 it('focuses the address after Add another server removes itself', async () => {
   sessionStorage.setItem('mcp-registration', 'https://remote.example.test/mcp');

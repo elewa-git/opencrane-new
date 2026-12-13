@@ -18,10 +18,10 @@ async function lossNoOpHasReceipt() {
   const loss = envelope('test', 'computer-assistant', 'computer.lost', {
     assistantId: 'assistant', computerId: 'computer' });
   await nats.store.append({ event: loss, expectedSequence: 0 });
-  const reservationId = await actor.reserve({ model: 'gpt-6-luna', priceTableId,
+  const reservationId = await actor.beginCall({ model: 'gpt-6-luna', priceTableId,
     computerId: 'computer', assistantId: 'assistant', requesterId: 'alice',
     conversationId: 'chat', turnId: 'turn', threadId: 'thread', payingGroupId: 'group',
-    contextDigest: '0'.repeat(64) }, 1);
+    contextDigest: '0'.repeat(64) });
   async function settle(_request: IncomingMessage, response: ServerResponse) {
     await actor.computerLostRecorded(loss.subject, loss.id);
     response.end('{}');
@@ -76,11 +76,11 @@ async function supersededLossKeepsEarlierHold() {
   const actor = new BudgetActor(nats.store, 'test');
   try {
     await actor.start(100, 100, 'group');
-    const reservationId = await actor.reserve({ model: 'gpt-6-luna', priceTableId,
+    const reservationId = await actor.beginCall({ model: 'gpt-6-luna', priceTableId,
       computerId: 'computer', assistantId: 'assistant', requesterId: 'alice',
       conversationId: 'chat', turnId: 'turn', threadId: 'thread', payingGroupId: 'group',
       requestId: 'request',
-      contextDigest: '0'.repeat(64) }, 1);
+      contextDigest: '0'.repeat(64) });
     const allowed = envelope('test', 'decision-request', 'decision.recorded', {
       requestId: 'request', route: 'model', outcome: 'allow', reason: 'model_allowed',
       contextDigest: '0'.repeat(64), permitId: reservationId });

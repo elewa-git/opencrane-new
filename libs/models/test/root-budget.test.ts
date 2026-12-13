@@ -32,8 +32,8 @@ async function setup() {
 async function close() { await nats.close(); }
 beforeEach(setup);
 afterEach(close);
-async function reserve(rootId: string, cents: number) {
-  return actor.reserve(call, cents, undefined, undefined, rootId);
+async function startCall(rootId: string) {
+  return actor.beginCall(call, undefined, undefined, rootId);
 }
 async function settle(reservationId: string, settledCents: number) {
   const data = { reservationId, permitId: reservationId, settledCents,
@@ -45,99 +45,118 @@ async function settle(reservationId: string, settledCents: number) {
   await actor.settle(event);
 }
 async function usedRoot() {
-  const root = await actor.setRootAllowance(binding, 240);
-  const first = await reserve(root.rootId, 240);
+  const root = await actor.setRootAllowance(binding);
+  const first = await startCall(root.rootId);
   await settle(first, 240);
-  await reserve(root.rootId, 110);
+  await startCall(root.rootId);
   return root;
 }
 async function refusesOnlyRoot() {
   const root = await usedRoot();
   expect(rootTotals(actor.state, root.rootId)).toEqual({
-    settledCents: 240, heldCents: 110, availableCents: 650 });
+    settledCents: 240, heldCents: 0, availableCents: 760 });
+  const crossing = await startCall(root.rootId);
+  await settle(crossing, 761);
   const before = await nats.store.head();
-  await expect(reserve(root.rootId, 651)).rejects.toMatchObject({
-    reason: 'allowance_exhausted', availableCents: 650 });
-  const rows = await history(nats.store, 'budget-test', 'test');
-  expect(rows.at(-1)?.event).toMatchObject({ type: 'budget.root_stopped',
-    data: { rootId: root.rootId, reason: 'allowance_exhausted', attemptedBoundCents: 651,
-      availableCents: 650 } });
-  expect(await nats.store.head()).toBe(before + 1);
+  await expect(startCall(root.rootId)).rejects.toMatchObject({
+    reason: 'allowance_exhausted', availableCents: 0 });
+  expect(root.stop).toBeUndefined();
+  expect(await nats.store.head()).toBe(before);
   const other = { ...binding, turnId: 'other', threadId: 'other' };
-  const second = await actor.setRootAllowance(other, 1);
-  await actor.reserve({ ...call, turnId: 'other', threadId: 'other' }, 1,
+  const second = await actor.setRootAllowance(other);
+  await actor.beginCall({ ...call, turnId: 'other', threadId: 'other' },
     undefined, undefined, second.rootId);
   expect(budgetSummary(actor.state, clock)).not.toHaveProperty('roots');
 }
-it('saves only a root stop for 651 cents and lets another root use the payer', refusesOnlyRoot);
+it('blocks the next paid call only on the root that crossed its allowance', refusesOnlyRoot);
 async function fitsExactly() {
   const root = await usedRoot();
-  await reserve(root.rootId, 650);
+  await settle(await startCall(root.rootId), 760);
   expect(rootTotals(actor.state, root.rootId).availableCents).toBe(0);
+  await expect(startCall(root.rootId)).rejects.toMatchObject({ reason: 'allowance_exhausted' });
   for (const scope of [undefined, { scope: 'paying_group' as const, scopeId: 'group' },
     { scope: 'assistant' as const, scopeId: 'assistant' }]) {
-    expect(totals(actor.state, clock, scope)).toMatchObject({ monthCents: 240, reservedCents: 760 });
+    expect(totals(actor.state, clock, scope)).toMatchObject({ monthCents: 1000, reservedCents: 0 });
   }
 }
-it('accepts 650 and counts each call once at every scope', fitsExactly);
+it('blocks at exactly the allowance and counts each call once at every scope', fitsExactly);
+async function preservesFractionalSpend() {
+  const root = await actor.setRootAllowance({ ...binding, allowanceCents: 1 });
+  async function runSmallCall() {
+    const id = await startCall(root.rootId);
+    await actor.effect(id, { inputTokens: 50_000, outputTokens: 0 });
+    const effects = await history(nats.store, `effect-${id}`, 'test');
+    await actor.settle(effects[0]!.event);
+  }
+  // Each call costs 0.475 cents. Two still fit despite rounding to one cent for display.
+  await runSmallCall();
+  await runSmallCall();
+  expect(rootTotals(actor.state, root.rootId)).toMatchObject({ settledCents: 1, heldCents: 0 });
+  actor = new BudgetActor(nats.store, 'test', now);
+  await actor.start();
+  await runSmallCall();
+  expect(rootTotals(actor.state, root.rootId)).toMatchObject({ settledCents: 2, availableCents: 0 });
+  await expect(startCall(root.rootId)).rejects.toMatchObject({ reason: 'allowance_exhausted' });
+}
+it('adds fractional charges before checking the root allowance across restart',
+  preservesFractionalSpend);
 async function checksAdmission() {
   const earlier = { ...call, turnId: 'earlier' };
-  const reservation = await actor.reserve(earlier, 20);
+  const reservation = await actor.beginCall(earlier);
   await settle(reservation, 10);
-  await actor.reserve(earlier, 30);
+  await actor.beginCall(earlier);
   await actor.configure({ scope: 'global', dailyCeilingCents: 540, ceilingCents: 940,
     setBy: 'owner' });
   await actor.configure({ scope: 'paying_group', scopeId: 'group', ceilingCents: 290,
     setBy: 'owner' });
   await actor.configure({ scope: 'assistant', scopeId: 'assistant', ceilingCents: 220,
     setBy: 'owner' });
-  const before = await nats.store.head();
-  await expect(actor.setRootAllowance(binding, 1)).rejects.toMatchObject({ availableCents: 180 });
-  await expect(actor.setRootAllowance({ ...binding, allowanceCents: 180 }, 181))
-    .rejects.toMatchObject({ availableCents: 180 });
-  expect(await nats.store.head()).toBe(before);
-  await actor.setRootAllowance({ ...binding, allowanceCents: 180 }, 180);
-  expect(totals(actor.state, clock)).toMatchObject({ monthCents: 10, reservedCents: 30 });
+  const root = await actor.setRootAllowance(binding);
+  expect(root.allowanceCents).toBe(1000);
+  await startCall(root.rootId);
+  expect(totals(actor.state, clock)).toMatchObject({ monthCents: 10, reservedCents: 0 });
   await actor.configure({ scope: 'assistant', scopeId: 'assistant', ceilingCents: 0,
     setBy: 'owner' });
-  await expect(actor.setRootAllowance({ ...binding, turnId: 'new', allowanceCents: 1 }, 1))
+  await expect(actor.setRootAllowance({ ...binding, turnId: 'new', allowanceCents: 1 }))
     .rejects.toMatchObject({ reason: 'ceiling_stop' });
 }
-it('honours every remaining cap and the first call without allocating money', checksAdmission);
+it('admits a full allowance while each scope has budget and respects a zero ceiling', checksAdmission);
 async function concurrentCalls() {
   const root = await usedRoot();
-  const results = await Promise.allSettled([reserve(root.rootId, 400), reserve(root.rootId, 300)]);
-  function fulfilled(result: PromiseSettledResult<string>) { return result.status === 'fulfilled'; }
-  expect(results.filter(fulfilled)).toHaveLength(1);
-  expect(rootTotals(actor.state, root.rootId)).toMatchObject({ heldCents: 510 });
-  await expect(reserve(root.rootId, 1)).rejects.toMatchObject({ reason: 'allowance_exhausted' });
+  const [first, second] = await Promise.all([startCall(root.rootId), startCall(root.rootId)]);
+  expect(rootTotals(actor.state, root.rootId)).toMatchObject({ heldCents: 0, availableCents: 760 });
+  await settle(first, 400);
+  await settle(second, 361);
+  expect(rootTotals(actor.state, root.rootId).settledCents).toBe(1001);
+  await expect(startCall(root.rootId)).rejects.toMatchObject({ reason: 'allowance_exhausted' });
 }
-it('serialises competing holds and keeps the first stop', concurrentCalls);
+it('admits concurrent calls until their actual costs exhaust the allowance', concurrentCalls);
 async function matchesBinding() {
-  const root = await actor.setRootAllowance(binding, 1);
+  const root = await actor.setRootAllowance(binding);
   await actor.configure({ scope: 'global', ceilingCents: 30_000, setBy: 'owner' });
   const before = await nats.store.head();
-  expect(await actor.setRootAllowance(binding, 1)).toEqual(root);
+  expect(await actor.setRootAllowance(binding)).toEqual(root);
   for (const field of ['requesterId', 'threadId', 'assistantId', 'computerId', 'generation',
     'payingGroupId', 'allowanceCents'] as const) {
     const value = typeof binding[field] === 'number' ? 2 : 'changed';
-    await expect(actor.setRootAllowance({ ...binding, [field]: value }, 1))
+    await expect(actor.setRootAllowance({ ...binding, [field]: value }))
       .rejects.toThrow('Root binding conflict');
     if (field !== 'allowanceCents') {
-      await expect(actor.reserve({ ...call, [field]: value }, 1, undefined, undefined, root.rootId))
+      await expect(actor.beginCall({ ...call, [field]: value }, undefined, undefined, root.rootId))
         .rejects.toThrow('Root binding conflict');
     }
   }
-  await expect(actor.reserve(call, 1)).rejects.toThrow('Root binding conflict');
-  await expect(reserve('unknown', 1)).rejects.toThrow('Root binding conflict');
+  await expect(actor.beginCall(call)).rejects.toThrow('Root binding conflict');
+  await expect(startCall('unknown')).rejects.toThrow('Root binding conflict');
   expect(await nats.store.head()).toBe(before);
 }
 it('requires the saved binding and root id and returns unchanged retries without appending',
   matchesBinding);
 async function stopsOnCeiling() {
-  const root = await actor.setRootAllowance(binding, 1);
-  await actor.reserve({ ...call, turnId: 'unrooted' }, 9500);
-  await expect(reserve(root.rootId, 600)).rejects.toMatchObject({ reason: 'ceiling_stop' });
+  const root = await actor.setRootAllowance(binding);
+  const other = await actor.beginCall({ ...call, turnId: 'unrooted' });
+  await settle(other, 10_001);
+  await expect(startCall(root.rootId)).rejects.toMatchObject({ reason: 'ceiling_stop' });
   const rows = await history(nats.store, 'budget-test', 'test');
   const stopId = rows.at(-2)?.event.id;
   expect(rows.at(-2)?.event.type).toBe('budget.exhausted');
@@ -146,23 +165,23 @@ async function stopsOnCeiling() {
 }
 it('saves existing ceiling exhaustion and links the root stop to it', stopsOnCeiling);
 async function keepsAdmissionPosition() {
-  const root = await actor.setRootAllowance(binding, 1);
+  const root = await actor.setRootAllowance(binding);
   await actor.configure({ scope: 'global', dailyCeilingCents: 0, ceilingCents: 0, setBy: 'owner' });
   await actor.configure({ scope: 'global', dailyCeilingCents: 20_000, ceilingCents: 20_000,
     setBy: 'owner' });
-  await expect(actor.reserve(call, 1, undefined, Number.MAX_SAFE_INTEGER, root.rootId))
+  await expect(actor.beginCall(call, undefined, Number.MAX_SAFE_INTEGER, root.rootId))
     .rejects.toMatchObject({ reason: 'ceiling_stop' });
 }
 it('uses the root admission position even after caps recover before its first call',
   keepsAdmissionPosition);
 async function replaysLifetime() {
-  const root = await actor.setRootAllowance(binding, 110);
-  const reservation = await reserve(root.rootId, 110);
+  const root = await actor.setRootAllowance({ ...binding, allowanceCents: 300 });
+  const reservation = await startCall(root.rootId);
   await settle(reservation, 240);
   await settle(reservation, 330);
   expect(rootTotals(actor.state, root.rootId)).toEqual({
-    settledCents: 330, heldCents: 110, availableCents: 560 });
-  await expect(reserve(root.rootId, 561)).rejects.toThrow();
+    settledCents: 330, heldCents: 0, availableCents: 0 });
+  await expect(startCall(root.rootId)).rejects.toThrow();
   await actor.configure({ scope: 'global', ceilingCents: 30_000, dailyCeilingCents: 30_000,
     setBy: 'owner' });
   clock = new Date('2026-11-01T12:00:00Z');
@@ -170,7 +189,7 @@ async function replaysLifetime() {
   actor = new BudgetActor(nats.store, 'test', now);
   await actor.start();
   const before = await nats.store.head();
-  await expect(reserve(root.rootId, 1)).rejects.toThrow();
+  await expect(startCall(root.rootId)).rejects.toThrow();
   expect(await nats.store.head()).toBe(before);
   await settle(reservation, 400);
   const storage = await databases();
@@ -187,7 +206,7 @@ async function replaysLifetime() {
     const replay = await db.query<{ state: unknown }>('SELECT state FROM model_budgets_replay');
     expect(replay.rows[0]?.state).toEqual(JSON.parse(JSON.stringify(actor.state)));
     expect(rootTotals(actor.state, root.rootId)).toEqual({
-      settledCents: 400, heldCents: 110, availableCents: 490 });
+      settledCents: 400, heldCents: 0, availableCents: 0 });
     expect(await nats.store.head()).toBe(position);
   } finally { await storage.close(); }
 }
@@ -203,34 +222,34 @@ async function recoversLostReply() {
     return { status: 'unavailable' as const, cause: new Error('Reply lost') };
   }
   nats.store.append = loseReply;
-  await expect(actor.setRootAllowance(binding, 1)).rejects.toThrow();
+  await expect(actor.setRootAllowance(binding)).rejects.toThrow();
   await delay(1100);
   actor = new BudgetActor(nats.store, 'test', now);
   await actor.start();
   const before = await nats.store.head();
-  const root = await actor.setRootAllowance(binding, 1);
-  expect(await actor.setRootAllowance(binding, 1)).toEqual(root);
+  const root = await actor.setRootAllowance(binding);
+  expect(await actor.setRootAllowance(binding)).toEqual(root);
   expect(await nats.store.head()).toBe(before);
 }
 it('recovers a lost reply beyond NATS deduplication without another allocation', recoversLostReply);
 async function rejectsOldLeader(operation: string) {
-  const root = await actor.setRootAllowance(binding, 1);
+  const root = await actor.setRootAllowance(binding);
   const old = actor;
   actor = new BudgetActor(nats.store, 'test', now);
   await actor.start();
   const before = await nats.store.head();
-  if (operation === 'stop') {
-    await expect(old.reserve(call, 1001, undefined, undefined, root.rootId)).rejects.toThrow('fence');
+  if (operation === 'call') {
+    await expect(old.beginCall(call, undefined, undefined, root.rootId)).rejects.toThrow('fence');
   } else {
-    await expect(old.setRootAllowance({ ...binding, turnId: 'new' }, 1)).rejects.toThrow('fence');
+    await expect(old.setRootAllowance({ ...binding, turnId: 'new' })).rejects.toThrow('fence');
   }
   expect(await nats.store.head()).toBe(before);
 }
-it.each(['stop', 'set'])('prevents a replaced leader from saving a root %s', rejectsOldLeader);
+it.each(['call', 'set'])('prevents a replaced leader from saving a root %s', rejectsOldLeader);
 
 async function rejectsInvalidAllowance(allowanceCents: number) {
   const before = await nats.store.head();
-  await expect(actor.setRootAllowance({ ...binding, allowanceCents }, 1))
+  await expect(actor.setRootAllowance({ ...binding, allowanceCents }))
     .rejects.toThrow('Invalid root allowance');
   expect(await nats.store.head()).toBe(before);
 }
@@ -238,14 +257,11 @@ it.each([0, 1001, 1.5, Number.MAX_SAFE_INTEGER + 1])(
   'refuses an invalid allowance of %s without writing', rejectsInvalidAllowance);
 
 async function refusesLateAllocation() {
-  await actor.reserve(call, 100);
-  await expect(actor.setRootAllowance(binding, 1)).rejects.toThrow('Root binding conflict');
+  await actor.beginCall(call);
+  await expect(actor.setRootAllowance(binding)).rejects.toThrow('Root binding conflict');
 }
-it('refuses an allowance after that turn already held money without a root', refusesLateAllocation);
+it('refuses an allowance after that turn already began a call without a root', refusesLateAllocation);
 
-function noWritesDuringReplay() {
-  return Promise.reject(new Error('Replay must not append'));
-}
 async function replayStoppedRoot(rootId: string, reason: string) {
   const storage = await databases();
   try {
@@ -261,7 +277,7 @@ async function replayStoppedRoot(rootId: string, reason: string) {
     const rows = await db.query<{ state: BudgetState }>('SELECT state FROM model_budgets_replay');
     const replayed = rows.rows[0]!.state;
     expect(replayed).toEqual(actor.state);
-    await expect(checkRootReservation(replayed, call, rootId, 1, noWritesDuringReplay))
+    await expect(checkRootReservation(replayed, call, rootId))
       .rejects.toMatchObject({ reason });
     expect(await nats.store.head()).toBe(before);
   } finally {
@@ -269,58 +285,53 @@ async function replayStoppedRoot(rootId: string, reason: string) {
   }
 }
 async function permitsDispatch() {}
-async function stopsOverrun() {
-  const root = await actor.setRootAllowance(binding, 110);
-  const reservation = await reserve(root.rootId, 110);
-  const lateReservation = await reserve(root.rootId, 110);
+async function settlesAfterOverrun() {
+  const root = await actor.setRootAllowance({ ...binding, allowanceCents: 200 });
+  const reservation = await startCall(root.rootId);
+  const lateReservation = await startCall(root.rootId);
   const dispatch = { callId: 'late-call', decisionId: 'late-decision',
     bodyDigest: '1'.repeat(64), reservationId: lateReservation, modelCall: call };
   await actor.admitDispatch(dispatch, permitsDispatch);
   await settle(reservation, 240);
   expect(rootTotals(actor.state, root.rootId)).toEqual({
-    settledCents: 240, heldCents: 110, availableCents: 650 });
-  await expect(reserve(root.rootId, 1)).rejects.toMatchObject({
-    reason: 'budget_reservation_exceeded', availableCents: 650 });
-  const stop = { rootId: root.rootId, reason: 'budget_reservation_exceeded',
-    reservationId: reservation };
-  expect(root.stop).toEqual(stop);
+    settledCents: 240, heldCents: 0, availableCents: 0 });
+  const reason = 'allowance_exhausted';
+  await expect(startCall(root.rootId)).rejects.toMatchObject({ reason, availableCents: 0 });
+  expect(root.stop).toBeUndefined();
   const beforeRetry = await nats.store.head();
   await settle(reservation, 240);
-  await expect(reserve(root.rootId, 1)).rejects.toMatchObject({ reason: stop.reason });
+  await expect(startCall(root.rootId)).rejects.toMatchObject({ reason });
   expect(await nats.store.head()).toBe(beforeRetry);
   const alerts = await history(nats.store, `security-${reservation}`, 'test');
-  expect(alerts).toHaveLength(1);
-  expect(alerts[0]?.event).toMatchObject({ type: 'security.alert_raised',
-    data: { reason: stop.reason,
-      overrun: { reservedCents: 110, settledCents: 240 } } });
+  expect(alerts).toHaveLength(0);
   const otherBinding = { ...binding, turnId: 'other', threadId: 'other' };
   const otherCall = { ...call, turnId: 'other', threadId: 'other' };
-  const other = await actor.setRootAllowance(otherBinding, 1);
-  await actor.reserve(otherCall, 1, undefined, undefined, other.rootId);
+  const other = await actor.setRootAllowance(otherBinding);
+  await actor.beginCall(otherCall, undefined, undefined, other.rootId);
   actor = new BudgetActor(nats.store, 'test', now);
   await actor.start();
-  await expect(reserve(root.rootId, 1)).rejects.toMatchObject({ reason: stop.reason });
+  await expect(startCall(root.rootId)).rejects.toMatchObject({ reason });
   await expect(actor.releaseUndispatched(lateReservation)).rejects.toThrow('may have been dispatched');
   await settle(lateReservation, 70);
   const afterLate = await nats.store.head();
   await settle(lateReservation, 70);
   expect(await nats.store.head()).toBe(afterLate);
   expect(rootTotals(actor.state, root.rootId)).toEqual({
-    settledCents: 310, heldCents: 0, availableCents: 690 });
-  expect(totals(actor.state, clock)).toMatchObject({ monthCents: 310, reservedCents: 1 });
-  await expect(reserve(root.rootId, 1)).rejects.toMatchObject({ reason: stop.reason });
+    settledCents: 310, heldCents: 0, availableCents: 0 });
+  expect(totals(actor.state, clock)).toMatchObject({ monthCents: 310, reservedCents: 0 });
+  await expect(startCall(root.rootId)).rejects.toMatchObject({ reason });
   const rows = await history(nats.store, 'budget-test', 'test');
   function isRootStop(row: (typeof rows)[number]) {
     return row.event.type === 'budget.root_stopped';
   }
-  expect(rows.filter(isRootStop)).toHaveLength(1);
-  await replayStoppedRoot(root.rootId, stop.reason);
+  expect(rows.filter(isRootStop)).toHaveLength(0);
+  await replayStoppedRoot(root.rootId, reason);
 }
-it('stops an overrun permanently while keeping full cost and late dispatched settlement',
-  stopsOverrun);
+it('records both charges across restart without cancelling a dispatched call or raising alerts',
+  settlesAfterOverrun);
 
 async function keepsFirstStop(firstReason: 'allowance_exhausted' | 'ceiling_stop') {
-  const root = await actor.setRootAllowance(binding, 1);
+  const root = await actor.setRootAllowance(binding);
   const allowanceStop = { rootId: root.rootId, reason: 'allowance_exhausted',
     attemptedBoundCents: 1001, availableCents: 1000 };
   const ceilingStop = { rootId: root.rootId, reason: 'ceiling_stop', stopId: 'ceiling-event' };
@@ -338,27 +349,27 @@ async function keepsFirstStop(firstReason: 'allowance_exhausted' | 'ceiling_stop
     sequence = result.sequence;
     applyBudget(live, event, sequence);
     expect(live.roots[0]?.stop).toEqual(stops[0]);
-    await expect(checkRootReservation(live, call, root.rootId, 1, noWritesDuringReplay))
+    await expect(checkRootReservation(live, call, root.rootId))
       .rejects.toMatchObject({ reason: firstReason });
   }
   actor = new BudgetActor(nats.store, 'test', now);
   await actor.start();
   expect(actor.state.roots[0]?.stop).toEqual(stops[0]);
   const before = await nats.store.head();
-  await expect(reserve(root.rootId, 1)).rejects.toMatchObject({ reason: firstReason });
+  await expect(startCall(root.rootId)).rejects.toMatchObject({ reason: firstReason });
   expect(await nats.store.head()).toBe(before);
   await replayStoppedRoot(root.rootId, firstReason);
 }
 it.each(['allowance_exhausted', 'ceiling_stop'] as const)(
   'keeps %s as the first of two different stops live and through replay', keepsFirstStop);
 
-async function keepsStopAfterWriteFailure(failedType: string) {
-  const root = await actor.setRootAllowance(binding, 110);
-  const reservation = await reserve(root.rootId, 110);
+async function retriesSettlement() {
+  const root = await actor.setRootAllowance({ ...binding, allowanceCents: 200 });
+  const reservation = await startCall(root.rootId);
   const append = nats.store.append.bind(nats.store);
   async function failWrite(command: Parameters<typeof append>[0]) {
     const parsed = parseEventByType(command.event);
-    if (parsed.success && parsed.event.type === failedType) {
+    if (parsed.success && parsed.event.type === 'budget.settled') {
       nats.store.append = append;
       return { status: 'unavailable' as const, cause: new Error('Write unavailable') };
     }
@@ -368,45 +379,33 @@ async function keepsStopAfterWriteFailure(failedType: string) {
   await expect(settle(reservation, 240)).rejects.toThrow();
   actor = new BudgetActor(nats.store, 'test', now);
   await actor.start();
-  await expect(reserve(root.rootId, 1)).rejects.toMatchObject({
-    reason: 'budget_reservation_exceeded' });
-  if (failedType === 'budget.settled') {
-    expect(rootTotals(actor.state, root.rootId)).toEqual({
-      settledCents: 0, heldCents: 110, availableCents: 890 });
-  }
+  expect(rootTotals(actor.state, root.rootId)).toEqual({
+    settledCents: 0, heldCents: 0, availableCents: 200 });
+  await startCall(root.rootId);
   await settle(reservation, 240);
   const beforeRetry = await nats.store.head();
   await settle(reservation, 240);
   expect(await nats.store.head()).toBe(beforeRetry);
   expect(rootTotals(actor.state, root.rootId)).toEqual({
-    settledCents: 240, heldCents: 0, availableCents: 760 });
-  const rows = await history(nats.store, 'budget-test', 'test');
-  function isRootStop(row: (typeof rows)[number]) {
-    return row.event.type === 'budget.root_stopped';
-  }
-  expect(rows.filter(isRootStop)).toHaveLength(1);
-  const alerts = await history(nats.store, `security-${reservation}`, 'test');
-  expect(alerts).toHaveLength(1);
+    settledCents: 240, heldCents: 0, availableCents: 0 });
+  await expect(startCall(root.rootId)).rejects.toMatchObject({ reason: 'allowance_exhausted' });
 }
-it.each(['budget.settled', 'security.alert_raised'])(
-  'keeps the overrun stop after a failed %s write and retries the full cost once',
-  keepsStopAfterWriteFailure);
+it('counts an actual charge once even when its first settlement write fails', retriesSettlement);
 
 async function keepsStopBeforeLateOverrun() {
-  const root = await actor.setRootAllowance(binding, 110);
-  const reservation = await reserve(root.rootId, 110);
-  await expect(reserve(root.rootId, 1001)).rejects.toMatchObject({
-    reason: 'allowance_exhausted' });
+  const root = await actor.setRootAllowance(binding);
+  const reservation = await startCall(root.rootId);
+  await actor.configure({ scope: 'global', dailyCeilingCents: 0, ceilingCents: 0, setBy: 'owner' });
+  await expect(startCall(root.rootId)).rejects.toMatchObject({ reason: 'ceiling_stop' });
   const originalStop = root.stop;
   const before = await nats.store.head();
-  await settle(reservation, 240);
+  await settle(reservation, 1240);
   expect(root.stop).toEqual(originalStop);
-  expect(await nats.store.head()).toBe(before + 2);
+  expect(await nats.store.head()).toBe(before + 1);
   expect(rootTotals(actor.state, root.rootId)).toEqual({
-    settledCents: 240, heldCents: 0, availableCents: 760 });
-  await expect(reserve(root.rootId, 1)).rejects.toMatchObject({
-    reason: 'allowance_exhausted' });
-  await replayStoppedRoot(root.rootId, 'allowance_exhausted');
+    settledCents: 1240, heldCents: 0, availableCents: 0 });
+  await expect(startCall(root.rootId)).rejects.toMatchObject({ reason: 'ceiling_stop' });
+  await replayStoppedRoot(root.rootId, 'ceiling_stop');
 }
-it('keeps an earlier allowance stop when a late settlement exceeds its hold',
+it('keeps an earlier ceiling stop when a late charge crosses the allowance',
   keepsStopBeforeLateOverrun);

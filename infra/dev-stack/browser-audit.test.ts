@@ -10,10 +10,11 @@ async function checksAdminMoney() {
   const memberRow: AuditRow = { id: 'call', requestId: 'request', permitId: 'permit',
     requesterId: 'member', conversationId: 'conversation', turnId: 'turn',
     decision: 'allow', outcome: 'success', records: [] };
-  const adminRow = { ...memberRow, reservedCents: 17, settledCents: 1 };
+  const adminRow = { ...memberRow, reservedCents: 0, settledCents: 1 };
   const cases: Array<{ row: AuditRow; passes: boolean; additionalRow?: AuditRow }> = [
     { row: adminRow, passes: true },
-    { row: { ...adminRow, reservedCents: 0, settledCents: 0 }, passes: true },
+    { row: { ...adminRow, settledCents: 0 }, passes: true },
+    { row: { ...adminRow, reservedCents: 17 }, passes: false },
     { row: memberRow, passes: false },
     { row: { ...memberRow, settledCents: 1 }, passes: false },
     { row: { ...memberRow, reservedCents: 17 }, passes: false },

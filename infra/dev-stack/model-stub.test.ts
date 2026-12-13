@@ -160,11 +160,13 @@ async function supportsManagedVerification() {
     assert.deepEqual(answer['usage'], { input_tokens: 10, output_tokens: 1, total_tokens: 11 });
     assert.deepEqual(answer['output'], [{ type: 'message', role: 'assistant',
       content: [{ type: 'output_text', text: 'OK' }] }]);
-    const streaming = { method: 'POST', body: JSON.stringify({ stream: true }) };
+    const input = [{ type: 'message', role: 'user', content: 'Say hello briefly at 390px.' }];
+    const streaming = { method: 'POST', body: JSON.stringify({ stream: true, input }) };
     const stream = await fetch(`${origin}/v1/responses`, streaming);
     const events = await stream.text();
     assert.match(events, /event: response.completed/u);
     assert.match(events, /Hello /u);
+    assert.match(events, /"input_tokens":4600/u);
     const counts = await fetch(`${origin}/provider-counts`);
     assert.deepEqual(await counts.json(), { managed: 2, other: 1 });
     const journey = await fetch(`${origin}/journey-counts`);

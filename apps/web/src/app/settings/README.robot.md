@@ -7,26 +7,58 @@ session name as read-only and offers `/welcome/survey` only for an unfinished
 survey. `personal-settings-shell.*` renders desktop navigation and the phone
 menu. `pages.ts` names Account, Preferences, Assistant and My tools routes.
 
+`chatgpt-connection.*` reads `/api/me/chatgpt` only after the Account identity check.
+It also appears on Spending after the admin read succeeds. The return query can
+explain an interrupted flow. Only a fresh authenticated read can show a linked
+account. Usage links open ChatGPT. No plan quota is inferred from spending.
+
 `account-budget.*` subscribes to the existing `chat-context` socket with `budget: true`.
 It shows the assigned monthly limit, the member’s own used and remaining cents,
-per-model amounts and the UTC reset date. Null limits show “No limit set” and ask
-an owner. One note explains pending charges and shared limits. A closed connection
+per-model amounts and the UTC reset date. The remaining budget meter uses the
+server’s `leftCents` and `limitCents`. It appears only for a known remaining amount
+and a positive limit. It measures OpenCrane spending in euros. The provider sets
+its own usage limits. Null limits show “No limit set” and ask an owner. One note explains that only reported charges count, totals round up for display and limits can be shared. A closed connection
 clears amounts; a policy refusal also ignores later frames. Normal socket reconnects
 subscribe again. `account-budget.spec.ts` covers display, live replacement and refusal.
 
 `my-tools.*` reads `GET /api/my/tools` to show each registered server by name
-and the member's status. An unavailable previous OAuth account shows Needs your attention
-and Reconnect, which opens consent again. Connect opens the personal account form for that server. OAuth servers use
+and the member's status. Search and popular shortcuts use `featured-apps.ts`
+for local matches. Office 365 aliases also find individual Microsoft services.
+The Odoo shortcut matches names such as Odoo Sales and Odoo Accounting.
+`app-logo.ts` shows a local mark beside the visible name in both shortcuts and
+results. Only known names select a file in `public/app-logos`. Unknown names use
+their initial. The decorative mark conveys no information about approval or access.
+A missing app moves focus to the task description after prefilling the name.
+Matches retain each actual server's permissions. A missing app can prefill an
+unsent request. Existing request text takes priority. A matching chat link
+puts its app first. Tool permissions load when the member opens that app's choices.
+When `setupRequired` is true, the page shows Waiting for setup. A saved account
+can still be revoked. When setup is available, an unavailable previous OAuth
+account shows Needs your attention and Reconnect, which opens consent again. Connect opens the personal account form for that server. OAuth servers use
 `personal-oauth.ts`, the shared protocol schemas and the
-[personal OAuth API](../../../../../docs/api/personal-oauth.md). The browser stores only
-a pending marker and, after review, the consent link and scopes. Reload restores that
-link so the person can continue signing in. A refused start permits a new attempt; an
-uncertain save keeps the original connection check. It checks the saved completion
-on return and never sends a chat message. Cancelled consent allows a new attempt. Manage
-connection opens the member's saved profiles, including after a grant is
-removed. A chat link with `?serverId=<id>` opens the matching row when its
-connection can be managed. Saving a choice or revoking a key refreshes the
-tool statuses. `tool-permissions.*` shows saved Allow, Ask or Block and saves only Ask or Block
+[personal OAuth API](../../../../../docs/api/personal-oauth.md). `oauth-scopes.ts`
+explains known scopes beside their exact names and shows the sign-in host.
+The tab stores a
+random profile id and, after review, the consent link and scopes. Reload restores
+a link for at most ten minutes. Both status and recovery name this server and
+profile. A replaced attempt in another tab cannot confirm the current sign-in.
+A refused start permits a new attempt.
+An uncertain save keeps the original connection check. Cancelled consent allows
+a new attempt.
+
+A chat link with `?serverId=<id>&conversation=<id>` opens the matching row if
+the member can manage that connection. Both ids must pass the shared record id
+check and occur only once for the conversation link to work. The tab keeps the
+conversation id, random profile id and ten-minute deadline with reviewed consent
+for the requested server. The provider link omits the referrer. Return to chat
+offers the original conversation only for a matching, timely OAuth completion
+or after the person selects their verified key. Other successful sign-ins link
+to `/workspace`. The workspace checks chat access. The return link never carries
+message text or sends a message. Completion and cancellation clear the saved
+consent.
+
+Manage connection opens the member's saved profiles, including after a grant is
+removed. Saving a choice or revoking a key refreshes the tool statuses. `tool-permissions.*` shows saved Allow, Ask or Block and saves only Ask or Block
 choices through `/api/my/tools/:serverId/permissions`. A missing choice shows
 Organisation default. Each save uses the last saved position; a conflict or lost
 reply asks the person to reload before another change. The shared `ui/addon-requests.*` form sends a generated request id,

@@ -73,6 +73,7 @@ export function assistantCreateGroupId(pathname: string): string | undefined {
   return match?.[1];
 }
 
+/** Map nested organisation addresses to the menu item that should remain selected. */
 export function organisationPage(pathname: string): OrganisationPage | undefined {
   pathname = normalisePathname(pathname);
   if (pathname === '/org') {
@@ -94,7 +95,7 @@ export function organisationPage(pathname: string): OrganisationPage | undefined
   if (toolExplanationServerId(pathname) !== undefined) {
     return 'integrations';
   }
-  if (/^\/org\/integrations\/[\w-]+\/tools$/u.test(pathname)) {
+  if (/^\/org\/integrations\/[\w-]+\/(?:tools|changes)$/u.test(pathname)) {
     return 'integrations';
   }
   if (/^\/org\/integrations\/[\w-]+$/u.test(pathname)) {

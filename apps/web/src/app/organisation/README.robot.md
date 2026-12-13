@@ -10,8 +10,9 @@ Ready rows appear in a separate evidence section only when their source is curre
 and both the source and row have valid dates. Provider rows use the safe id in
 their supplied `/org/providers/:id` address. The action opens
 `/org/models?provider=:id`, where the Models page shows that provider's row.
-An empty current provider source shows Connect a provider. If every source is
-current, the same screen also shows the dated Nothing needs your attention notice.
+After the last page, a current, dated provider source with no provider rows offers
+Connect a provider to viewers with Models access. Other tasks stay visible and the
+all-clear is hidden. A successful provider check does not confirm chat activation.
 
 An invalid saved cursor restarts at page one once. A failed refresh keeps the
 last loaded page and its checked time. A 401 or 403 clears rows and hides the

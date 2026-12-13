@@ -1,4 +1,5 @@
-import { applyBudget, budgetStopId, emptyBudget, type BudgetState } from './state.ts';
+import { applyBudget, budgetStopId, emptyBudget, exceededReasons, scopeStopId,
+  type BudgetState } from './state.ts';
 import { providerBindingSchema, providerDrainSchema, providerRetiredSchema } from '@opencrane/events';
 import { readStreamSummary, type EventStore, type StoredEvent,
   type SummaryKind } from '@opencrane/event-store';
@@ -105,6 +106,26 @@ export function queuedPersonalPayer(store: EventStore, silo: string,
   }
   // Keep the message's payer through later default changes, including delayed stop delivery.
   return readStreamSummary(store, silo, `budget-${silo}`, providerMode, deadline, takePayer);
+}
+
+/**
+ * Check whether a new personal turn can start using the latest saved budget and default payer.
+ */
+export function personalBudgetBlocked(store: EventStore, silo: string,
+  assistantId: string, deadline: number) {
+  /**
+   * Block work without a payer and check both recorded stops and spending that has just reached a
+   * limit.
+   */
+  function blocked(summary: Mode) {
+    const payingGroupId = summary.budget.defaultPayingGroupId;
+    if (!payingGroupId) return true;
+    const scope = { assistantId, payingGroupId };
+    const now = new Date();
+    if (scopeStopId(summary.budget, scope, now)) return true;
+    return exceededReasons(summary.budget, scope, now).length > 0;
+  }
+  return readStreamSummary(store, silo, `budget-${silo}`, providerMode, deadline, blocked);
 }
 
 export async function providerTurnAdmission(store: EventStore, silo: string,

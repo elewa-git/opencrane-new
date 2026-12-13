@@ -47,13 +47,13 @@ type Settings = z.infer<typeof personalConnectionSettingsSchema>;
 @Component({
   selector: 'oc-key-assistants',
   template: `<fieldset [disabled]="busy() || !currentKey() || pending() || !settings()">
-    <legend>Assistants that may use this key</legend>
+    <legend>Assistants that may use this connection</legend>
     @for (assistant of assistants(); track assistant.assistantId) {
       <label><input type="checkbox" [checked]="allowed().includes(assistant.assistantId)"
         (change)="toggle(assistant.assistantId, $event)" /> {{ assistant.name }}</label>
     }
   </fieldset>
-  @if (!currentKey()) { <p>Choose Use this key before changing its assistants.</p> }
+  @if (!currentKey()) { <p>You can change assistant access for the selected account.</p> }
   @if (message()) { <p role="status">{{ message() }}</p> }
   @if (pending()) {
     <button type="button" (click)="checkStatus()" [disabled]="busy()">Check change status</button>

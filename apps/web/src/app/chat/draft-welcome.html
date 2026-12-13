@@ -1,0 +1,31 @@
+<section aria-label="Session recipients">
+  <oc-brand-mark [width]="60" [height]="45" />
+  @if (!assigned()) {
+    <h2>Welcome to OpenCrane</h2>
+    <p>We’re getting your personal assistant ready. You can stay here or start with a shared assistant.</p>
+  } @else if (!recipient()) {
+    <h2>Who would you like to work with?</h2>
+    <button class="recipient" type="button" (click)="recipientChange.emit(true)">
+      <oc-icon name="plus" /> Add your agent
+    </button>
+  } @else {
+    <h2>What can I help you with?</h2>
+    <p>This chat is private to you. You can edit your message before you send it.</p>
+    @if (canSuggest()) {
+      <div class="starters" role="group" aria-label="Ideas to get started">
+        @for (idea of starters; track idea.title) {
+          <button type="button" class="starter" (click)="starter.emit(idea.prompt)">
+            <oc-icon [name]="idea.icon" /> {{ idea.title }}
+          </button>
+        }
+      </div>
+    }
+    <span class="recipient">
+      <oc-icon name="agent" /> Your agent
+      <button type="button" aria-label="Remove agent recipient" (click)="recipientChange.emit(false)">
+        <oc-icon name="close" />
+      </button>
+    </span>
+  }
+  <a href="/workspace/shared">Use a shared assistant</a>
+</section>

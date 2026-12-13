@@ -8,6 +8,7 @@ import { toolPolicyFromRows } from './tool-policy.ts';
 import { oauthPolicyCurrent } from './oauth-policy.ts';
 
 type Selection = Extract<z.infer<typeof connectionSelectedDataSchema>, { action: 'select' }>;
+export class SelectionConfigurationUnavailable extends Error {}
 export type OAuthConfigurationLoader = (serverId: string) => Promise<unknown>;
 
 /** Check saved account evidence only. No result from here permits a credential release. */
@@ -78,11 +79,14 @@ function toolEligible(policy: ReturnType<typeof toolPolicyFromRows>,
   return tool?.reviewed && tool.mode !== 'block' && required && hasScopes(granted, required);
 }
 
+/**
+ * Validate the saved OAuth settings and hide configuration values when loading or parsing fails.
+ */
 async function configurationFor(load: OAuthConfigurationLoader, serverId: string) {
   try {
     return oauthConfigurationSchema.parse(await load(serverId));
   } catch {
-    throw new Error('Selection configuration unavailable');
+    throw new SelectionConfigurationUnavailable('Selection configuration unavailable');
   }
 }
 

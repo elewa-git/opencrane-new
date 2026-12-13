@@ -1,3 +1,5 @@
+import { AppLogo } from './app-logo';
+import { appMatches, featuredApps } from './featured-apps';
 import { ToolPermissions } from './tool-permissions';
 import { AddonRequests } from '../ui/addon-requests';
 import { KeyAssistants } from './key-assistants';
@@ -5,7 +7,8 @@ import { PersonalKey } from './personal-key';
 import { myToolsSchema, personalProfileMetadataSchema, recordIdSchema, type MyTool,
   type PersonalProfileMetadata } from '@opencrane/protocol';
 import {
-  ChangeDetectionStrategy, Component, ElementRef, input, output, signal, ViewChild,
+  afterNextRender, ChangeDetectionStrategy, Component, computed, ElementRef, inject, Injector,
+  input, output, signal, ViewChild, viewChild,
   type OnDestroy, type OnInit,
 } from '@angular/core';
 import { z } from 'zod';
@@ -343,7 +346,7 @@ export class ToolConnections implements OnInit, OnDestroy {
 
 @Component({
   selector: 'oc-my-tools',
-  imports: [ToolConnections, AddonRequests, ToolPermissions],
+  imports: [AppLogo, ToolConnections, AddonRequests, ToolPermissions],
   templateUrl: './my-tools-list.html',
   styleUrl: './my-tools-list.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -351,6 +354,15 @@ export class ToolConnections implements OnInit, OnDestroy {
 export class MyTools implements OnInit, OnDestroy {
   readonly serverId = input('');
   protected readonly tools = signal<MyTool[]>([]);
+  protected readonly signInUnconfirmed =
+    new URLSearchParams(globalThis.location.search).get('signIn') === 'unconfirmed';
+  protected readonly search = signal('');
+  protected readonly requests = viewChild(AddonRequests);
+  private readonly injector = inject(Injector);
+  private readonly firstMatch = viewChild<ElementRef<HTMLHeadingElement>>('match');
+  protected readonly shortcuts = computed(this.appShortcuts.bind(this));
+  protected readonly matches = computed(this.findTools.bind(this));
+  protected readonly permissions = signal(new Set<string>());
   protected readonly loadState = signal<LoadState>('loading');
   protected readonly activeServerId = signal('');
   protected readonly statusLabels: Record<MyTool['status'], string> = {
@@ -374,6 +386,57 @@ export class MyTools implements OnInit, OnDestroy {
     const request = new AbortController();
     this.request = request;
     void this.load(request.signal);
+  }
+
+  /** Warn when a link from chat names a tool missing from the member’s current list. */
+  protected missingApp(): boolean {
+    const requested = this.serverId();
+    if (!requested) return false;
+    for (const tool of this.tools()) {
+      if (tool.serverId === requested) return false;
+    }
+    return true;
+  }
+
+  /** Update shortcut availability as the member’s visible tools change. */
+  private appShortcuts() {
+    return featuredApps(this.tools());
+  }
+
+  /** Take the member to an available match or prefill a request for a missing app. */
+  protected chooseApp(name: string, found: boolean): void {
+    if (found) {
+      this.search.set(name);
+      afterNextRender(this.focusFirstMatch.bind(this), { injector: this.injector });
+    } else {
+      this.requests()?.prepareRequest(name);
+    }
+  }
+
+  /** Move focus to the first rendered match so keyboard users can continue from the results. */
+  private focusFirstMatch(): void {
+    const heading = this.firstMatch()?.nativeElement;
+    heading?.focus();
+    heading?.scrollIntoView?.({ block: 'center' });
+  }
+
+  /** Keep a tool requested from chat first when it matches the current search. */
+  private findTools(): MyTool[] {
+    const query = this.search();
+    const requested = this.serverId();
+    const matches: MyTool[] = [];
+    for (const tool of this.tools()) {
+      if (!appMatches(tool.name, query)) continue;
+      if (tool.serverId === requested) matches.unshift(tool);
+      else matches.push(tool);
+    }
+    return matches;
+  }
+
+  /** Remember which permission panels have been opened so each can load on first use. */
+  protected showPermissions(serverId: string, open: boolean): void {
+    if (!open || this.permissions().has(serverId)) return;
+    this.permissions.set(new Set(this.permissions()).add(serverId));
   }
 
   protected toggleConnection(serverId: string): void {

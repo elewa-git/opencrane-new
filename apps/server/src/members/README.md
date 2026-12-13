@@ -2,18 +2,6 @@
 
 This folder manages the people in an OpenCrane installation, their groups and who owns the installation. It handles invitations, joining, role changes and departure checks, so access follows the person's current membership.
 
-## Where it fits
-
-```mermaid
-flowchart LR
-  server["Server"] --> members["Members"]
-  server --> auth["Sign-in"]
-  server --> chat["Chat"]
-  auth -->|confirms the account| members
-  members -->|checks membership| chat
-  members -->|checks current permission| permissions["OpenFGA"]
-```
-
 ## What it is responsible for
 
 - Lets the first owner claim a new installation with a one-time code.
@@ -54,4 +42,24 @@ The shared guard checks the session, configured organisation, installation, curr
 
 ## How it connects
 
+```mermaid
+flowchart LR
+  server["Server"] --> members["Members"]
+  server --> auth["Sign-in"]
+  server --> chat["Chat"]
+  auth -->|confirms the account| members
+  members -->|checks membership| chat
+  members -->|checks current permission| permissions["OpenFGA"]
+```
+
 The [server](../../README.md) registers these requests. [Auth](../auth/README.md) checks identity; [permissions](../../../../libs/authz/README.md) checks what a member may do. [Background workers](../../../ops/README.md) apply saved membership changes to permissions and read tables. [Assistants](../assistants/README.md), [chat](../chat/README.md) and [onboarding](../onboarding/README.md) use membership and group checks. The server's [realtime helper](../realtime.ts) sends member updates to authorised live connections.
+
+Browse [all server entry points and request handlers](../README.md).
+
+## How to run or test it
+
+From the repository root, run
+
+```sh
+nice -n 10 npm test -- apps/server/test/member-roles.test.ts
+```

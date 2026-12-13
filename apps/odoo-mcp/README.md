@@ -2,10 +2,11 @@
 
 ## What this is
 
-This is a small tool server that reads draft sales orders from Odoo, the business
-software for sales, stock and accounts. The planned product connection would let an
-assistant suggest a new order note for a person to approve; today this server only
-reads orders, and no other OpenCrane application calls it yet.
+A standalone tool server that describes the Odoo draft-order tools.
+This prototype reads draft sales orders and refuses all writes.
+No other OpenCrane application calls it. The Odoo entry in the app catalogue
+uses the same connection process as other MCP servers. It does not start
+this prototype or send it credentials.
 
 ## Where it fits
 
@@ -19,7 +20,7 @@ flowchart LR
   apps["apps<br/>applications"] --> adapter["apps/odoo-mcp<br/>Odoo tool server"]
   apps --> server["apps/server<br/>back end"]
   apps --> computer["apps/computer<br/>assistant computers"]
-  caller["Test caller<br/>for now"] -->|reads an order| adapter
+  caller["Test caller"] -->|reads an order| adapter
   adapter -->|checks account access| odoo["Odoo<br/>business software"]
   adapter -.->|reads exact JSON| events["libs/events<br/>shared data rules"]
 ```
@@ -40,7 +41,7 @@ flowchart LR
 2. **A caller reads an order.** The server asks Odoo for fixed order fields using the
    caller's key. Missing, inaccessible, non-draft and oversized orders are refused.
 3. **A caller asks to replace a note.** The listed note-changing tool always refuses
-   without contacting Odoo. Safe writes and the product chat connection remain planned.
+   without contacting Odoo.
 
 ## How to run or test it
 
@@ -58,7 +59,13 @@ npm start -w apps/odoo-mcp
 nice -n 10 npm test -- apps/odoo-mcp/test
 ```
 
+## Folders
+
+- [Draft sales order reader](src/README.md)
+- [Tool and order read tests](test/README.md)
+
 ## Where to read more
 
+- [Application index](../README.md)
 - [README.robot.md](README.robot.md): exact settings, request rules, limits and checks.
 - [Local Odoo setup](../../infra/odoo/README.md): made-up records for read tests.

@@ -72,6 +72,16 @@ it.each(['cost', 'details'])('keeps initial Allow and Ask blocked without %s', a
   if (!declaration) throw new Error('Expected declaration');
   if (missing === 'cost') delete declaration.costCents;
   else delete declaration.review;
+  servePolicy(policy);
+  const fixture = TestBed.createComponent(ToolPolicyScreen);
+  fixture.componentRef.setInput('serverId', 'fixture');
+  fixture.detectChanges();
+  const root: unknown = fixture.nativeElement;
+  if (!(root instanceof HTMLElement)) throw new Error('Expected tools');
+  await vi.waitFor(() => expect(root.querySelector('fieldset')?.disabled).toBe(false));
+  expect(root.querySelector('fieldset')?.textContent).toContain('This tool must stay blocked');
+  expect(root.querySelector('.suggestion')).toBeNull();
+  expect(root.querySelectorAll('input[type=radio]:disabled')).toHaveLength(2);
   policy.tools[0]!.mode = 'allow';
   const command = await reviewCommand(policy, 'initial-review');
   expect(command.tools[0]?.mode).toBe('block');

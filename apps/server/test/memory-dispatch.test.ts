@@ -16,7 +16,7 @@ import { z } from 'zod';
 import { grantStream } from '@opencrane/authz';
 import { until } from '@opencrane/authz/testing';
 import { catalogueEvidence, fixture, reviewCatalogue, toolEvidence } from '@opencrane/models/testing';
-import { history, ingestUsage, parseMemoryRequest, readToolPolicy, startDecision, BudgetActor, priceTableId } from '@opencrane/models';
+import { history, ingestUsage, parseMemoryRequest, readToolPolicy, startDecision, BudgetActor } from '@opencrane/models';
 import { memoryKeys, memoryProjection, memoryScopeId } from '@opencrane/projections';
 import { buildServer } from '../src/server.ts';
 import { readChatFacts } from '../src/chat/chat-summary.ts';
@@ -693,7 +693,7 @@ async function refusesStoppedRootMemory(reason: 'requester_stop' | 'allowance_ex
   const binding = { requesterId: 'alice', conversationId: 'conversation', turnId: 'turn',
     threadId: 'thread', assistantId: 'assistant', computerId: 'computer', generation: 1,
     payingGroupId: 'personal-default', allowanceCents: 1000 };
-  const root = await setup.actor.setRootAllowance(binding, 1);
+  const root = await setup.actor.setRootAllowance(binding);
   const permit = await memoryPass(call, 'recall');
   if (reason === 'requester_stop') {
     const subject = 'conversation-conversation';
@@ -702,11 +702,10 @@ async function refusesStoppedRootMemory(reason: 'requester_stop' | 'allowance_ex
     const position = await setup.nats.store.head(subject);
     await setup.actor.stopRoot(root.rootId, 'requester_stop', subject, position);
   } else {
-    // Stop only the root so a conversation Stop cannot hide a missing memory check.
-    const modelCall = { ...binding, model: 'gpt-6-luna', priceTableId,
-      contextDigest: '0'.repeat(64) };
-    await expect(setup.actor.reserve(modelCall, 1001, undefined, undefined, root.rootId))
-      .rejects.toMatchObject({ reason: 'allowance_exhausted' });
+    // A historical root stop still prohibits access even without a conversation stop.
+    const data = { rootId: root.rootId, reason, attemptedBoundCents: 1001, availableCents: 1000 };
+    await setup.append('budget-test', 'budget.root_stopped', data);
+    await setup.restartActor();
   }
   const before = await setup.nats.store.head();
   const beforeRequests = backendRequests;

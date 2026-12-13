@@ -58,19 +58,21 @@ flowchart LR
    chooses a start that the server confirms is ready.
    Returning to a saved question shows a welcome-back notice. The screen checks
    an uncertain answer by its original command and shows the saved completion time
-   before closing the composer.
+   before closing the composer. A separate check explains what personal chat
+   needs or offers a new chat. The check never sends a message.
 6. **Saved welcome.** Recent and Archived open the same completed page.
    Archive and restore move its list row without changing the saved answer.
    A welcome completed without an assistant shows its own notice and human chat actions.
 
 ## How to run or test it
 
-Run `npm test -w apps/web -- --watch=false --include='**/persona-review.spec.ts'`
-for the focused review tests. Run `npm run build -w apps/web` to build the site.
+From the repository root, run `nice -n 10 npm test -w apps/web -- --watch=false --include='**/persona-review.spec.ts'`
+for the focused review tests. Run `nice -n 10 npm run build -w apps/web` to build the site.
 The exact capture command is in [README.robot.md](README.robot.md).
 
 ## Where to read more
 
-[README.robot.md](README.robot.md) records the HTTP and state details.
-[The server onboarding folder](../../../../server/src/onboarding/README.md)
-describes where the private answers are saved.
+- [Website pages](../README.md)
+- [README.robot.md](README.robot.md) records the HTTP and state details.
+- [The server onboarding folder](../../../../server/src/onboarding/README.md)
+  describes where the private answers are saved.

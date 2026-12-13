@@ -63,7 +63,7 @@ const priorityLabels: Record<Priority, string> = {
 const actionLabels: Record<Action, string> = {
   check_status: 'Check status',
   review_tools: 'Review tools',
-  view_invitation_links: 'View links',
+  view_invitation_links: 'View people',
   view_evidence: 'View evidence',
 };
 
@@ -140,6 +140,7 @@ export class OverviewScreen implements OnInit {
   protected readonly priorityLabels = priorityLabels;
   protected readonly actionLabels = actionLabels;
   protected readonly destination = overviewDestination;
+  private readonly modelsVisible = signal(false);
   private loading = false;
   private revoked = false;
   private generation = 0;
@@ -168,15 +169,23 @@ export class OverviewScreen implements OnInit {
     return times[0] ?? null;
   }
 
+  /** Show an empty task list as complete only after the last page and a successful check. */
   protected allClear(): boolean {
     return this.state() === 'ready' && this.rows().length === 0 &&
-      this.next() === null && this.checkedAt() !== null;
+      this.next() === null && this.checkedAt() !== null && !this.needsProvider();
   }
 
+  /** Offer provider setup only when current data and all visible pages support that conclusion. */
   protected needsProvider(): boolean {
-    const providerSource = this.sources().find((source) => source.name === 'providers');
-    return this.state() === 'ready' && this.rows().length === 0 &&
-      this.next() === null && providerSource?.status === 'current';
+    // A provider may be on a later page, even when its data is current.
+    if (this.state() !== 'ready' || this.next() !== null || !this.modelsVisible()) return false;
+    for (const row of this.rows()) {
+      if (row.source === 'providers') return false;
+    }
+    for (const source of this.sources()) {
+      if (source.name === 'providers') return isCurrent(source) && validDate(source.checkedAt);
+    }
+    return false;
   }
 
   protected unavailableSources(): OverviewSource[] {
@@ -210,13 +219,17 @@ export class OverviewScreen implements OnInit {
     return false;
   }
 
+  /** Name the task using its source and distinguish ready items from those needing attention. */
   protected rowTitle(row: OverviewRow): string {
     if (row.source === 'people') return 'Invitation needs attention';
     if (row.source === 'providers') {
       const providerId = providerReference(row);
       return providerId ? `Model provider ${providerId} check` : 'Model provider check';
     }
-    if (row.source === 'integrations') return 'Integration tools need review';
+    if (row.source === 'integrations') {
+      return row.priority === 'ready' ? 'Integration tools' : 'Integration tools need review';
+    }
+    if (row.source === 'routines' && row.priority === 'ready') return 'Routine run';
     if (row.source === 'spending') return 'Spending effect needs checking';
     if (row.source === 'memory') return 'Memory check needs attention';
     return `${sourceLabels[row.source]} needs attention`;
@@ -245,8 +258,14 @@ export class OverviewScreen implements OnInit {
     this.accessLost.emit();
   }
 
+  /**
+   * Refresh navigation permissions with each page and avoid repeating tasks shared by adjacent
+   * pages.
+   */
   private acceptPage(page: OverviewReply, append: boolean): void {
-    this.navigationReady.emit(permittedOrganisationPages(page.viewer, page.capabilities));
+    const pages = permittedOrganisationPages(page.viewer, page.capabilities);
+    this.modelsVisible.set(pages.includes('models'));
+    this.navigationReady.emit(pages);
     if (append) {
       const seen = new Set(this.rows().map(rowKey));
       const unique: OverviewRow[] = [];

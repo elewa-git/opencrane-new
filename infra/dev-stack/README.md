@@ -4,7 +4,7 @@
 
 This package starts a full local copy of OpenCrane for development and testing.
 It brings the apps and services together and checks product journeys.
-The browser checks sign in, finish welcome for a test member, chat and reload replies.
+The chat and terminal tests finish welcome before the first message.
 Developers can also check files, spending and organisation settings.
 The focused tool approval driver asks the free model to use a reviewed demo tool
 in a long chat, through the published connection and guarded local TLS transport.
@@ -130,6 +130,7 @@ restart behaviour and focused tests. Type checks run with
 
 ## Where to read more
 
+- [Schedules](systemd/README.md), [journey helpers](test/README.md) and [sample files](fixtures/README.md).
 - [README.robot.md](README.robot.md): settings, folders, ownership and detailed checks.
 - [Local operator guide](README.robot.md#local-operator-guide): commands and recovery limits.
 - [infra/package](../package/README.md): the Helm installation trial.

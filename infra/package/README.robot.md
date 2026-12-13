@@ -324,12 +324,35 @@ Separate checks cover the claims, mounts, roles and policies. The explicit stub
 render matches the current default byte for byte. Keep the original commit
 available when running the package tests.
 
+## Optional hosted ChatGPT link
+
+Leave `models.chatGptLinkSecret` empty until the operator has an approved registration.
+Use provider mode with `exposure.public.enabled` and the registered HTTPS sign-in
+origin. Local HTTP callbacks are unsupported. This setting does not open an ingress.
+Set the value to the name of a dedicated Kubernetes Secret
+with a single `config.json` key. Before Helm starts, the installer checks for a
+nonempty key using a presence marker. The models process validates its contents.
+Follow the
+[client configuration contract](../../libs/models/README.robot.md#chatgpt-account-linking)
+and use `/var/lib/opencrane/chatgpt-secrets/keys` as its directory. The chart sets
+`CHATGPT_LINK_CONFIG_FILE` only on the models container. Allow the public callback
+path through the existing HTTPS origin. Exclude query strings from access logs.
+
+The encrypted grants live on a dedicated persistent claim and are outside pilot
+backups. Keep the registration and encryption key separate from application values.
+Removing the option can delete the claim when Helm updates the installation.
+Members must reconnect after a restore or loss of the grant files. See
+[chart setup](chart/README.md) for the mount and lifecycle.
+
 ## Connected model provider
 
 `models.mode` accepts `stub` (default) or `provider`. Preflight and Helm refuse other
 values. Stub mode does not install the provider key volume. Provider preparation
 writes no fallback key or local stub settings. The launcher starts managed routing
-before setup; recorded switch-on is still required for admission.
+before setup. Both server and models read `PACKAGE_PROVIDER_MODE` so the
+workspace can explain when a provider still needs to be switched on.
+The provider journey starts from the organisation overview because a new
+admin may still be at the welcome survey. The member finishes welcome first.
 The provider-mode server Deployment uses `Recreate`. Its one models process
 holds the budget lock for its lifetime. An update stops that Pod before starting
 its replacement, which takes the lock before reporting readiness. This includes
@@ -352,10 +375,10 @@ disabled unless explicitly enabled. Scheduled backups wait for its checkpoint
 and pause and resume it with the other read tables.
 
 Sign in as an admin or owner and open Settings, then Models. Create an OpenAI
-connection, save its private key, check reachability and accept the quoted test.
+connection, save its private key, check reachability and agree to one paid test.
 Enable the chat model, select the chat default, pause new calls and switch on member
 chats. The server still checks current access, saved verification, explicit default
-selection and drained calls. A missing key cannot send a call or reserve money.
+selection and drained calls. A missing key prevents dispatch.
 Keys are never read back. Keep them out of values, environment settings, arguments
 and receipts.
 
@@ -2638,7 +2661,7 @@ group's monthly ceiling to 500 cents in Spending. At 1280 and 390 px a member
 opens a shared assistant session once its saved change is applied and gets a
 completed reply using the memory-free option. The driver checks that member
 action history keeps the amounts private. It opens admin Change history for the
-same turn and captures its 16-cent reservation and 1-cent charge. Spending shows
+same turn and captures its 1-cent charge. Spending shows
 the new settled total in whole euro cents.
 The admin saves a ceiling one cent below the total. Chat shows the monthly limit
 for the next turn, and the stand-in's `/journey-counts` counter stays the same.

@@ -28,6 +28,10 @@ customer installation.
 
 ### Layers and folders
 
+Start with the guides to [applications](apps/README.md), [libraries](libs/README.md),
+[infrastructure](infra/README.md), [tools](tools/README.md) and
+[repository checks](scripts/README.md). Each one points to the code and tests it covers.
+
 The table shows each folder, its layer and what it does. The
 [event core](GLOSSARY.md#event-core) is the shared code that records changes and
 builds data from them. [Tool servers](GLOSSARY.md#mcp-server-tool-server) are small
@@ -107,7 +111,8 @@ fake model provider.
 - Give personal and shared group assistants one computer each, with files that survive restarts.
 - Save every change, such as a new member or a chat message, as an event, and build the tables the screens read from those events.
 - Check who may read conversations, use models and tools, or see a computer's screen.
-- Set money aside from the budget before each AI call, then charge the real cost once the gateway reports what the call used.
+- Count reported AI usage once. A reply can take spending over the limit.
+  New paid calls pause once recorded charges reach it.
 - Ask the person for approval when a tool rule says Ask, and let that approval cover only that exact action.
 - Scan uploaded files before the assistant can use them.
 - Keep passwords and keys out of computers, and give computers only access passes (tokens) that expire quickly.
@@ -149,9 +154,9 @@ Not built yet:
    the message to the [bridge](GLOSSARY.md#bridge), the small program on the computer
    that hands work to Codex and reports progress.
 3. The assistant calls an AI model. The call goes through agentgateway, which asks the
-   [models process](GLOSSARY.md#models-process) in `apps/server` two things: is the
-   call allowed, and is there enough budget? If so, the models process sets that money
-   aside. Calls to reviewed MCP tools also pass through the gateway, which checks
+   [models process](GLOSSARY.md#models-process) in `apps/server` to check access
+   and whether recorded spending has reached a limit. The gateway reports usage
+   after the reply. Calls to reviewed MCP tools also pass through the gateway, which checks
    the tool's [rule](GLOSSARY.md#tool-rule-allow-ask-block): Allow, Ask or Block.
 4. If the tool's rule is Ask, the action waits in the chat until the person approves
    it. The assistant then tries again. The approval works once, and only for exactly

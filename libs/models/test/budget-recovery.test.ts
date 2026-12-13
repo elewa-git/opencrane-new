@@ -32,7 +32,7 @@ beforeEach(setup);
 afterEach(close);
 
 async function lostAdmission(delayed: boolean) {
-  const reservationId = await actor.reserve(call, 10);
+  const reservationId = await actor.beginCall(call);
   const admission = { reservationId, callId: 'call', decisionId: 'decision',
     bodyDigest: '0'.repeat(64), modelCall: call };
   const publish = client.publish.bind(client);
@@ -55,18 +55,18 @@ async function lostAdmission(delayed: boolean) {
   await expect(actor.requireCurrent(performance.now() + 2000)).rejects.toThrow('unavailable');
   async function* failedRead(): AsyncGenerator<never> { yield await Promise.reject(new TimeoutError()); }
   const reads = vi.spyOn(store, 'readStream').mockImplementationOnce(failedRead);
-  await expect(actor.reserve(call, 1)).rejects.toThrow();
+  await expect(actor.beginCall(call)).rejects.toThrow();
   expect(reads).toHaveBeenCalled();
   reads.mockRestore();
   if (delayed) {
-    await expect(actor.reserve(call, 1)).rejects.toThrow('unavailable');
+    await expect(actor.beginCall(call)).rejects.toThrow('unavailable');
     await expect(actor.releaseUndispatched(reservationId)).rejects.toThrow('unavailable');
     await publish(...pending!);
   }
-  await actor.reserve({ ...call, requestId: 'next' }, 1);
+  await actor.beginCall({ ...call, requestId: 'next' });
   await expect(actor.admitDispatch(admission, fresh)).rejects.toThrow();
   expect(actor.state.dispatches).toHaveLength(1);
-  expect(totals(actor.state)).toMatchObject({ reservedCents: 11, monthCents: 0 });
+  expect(totals(actor.state)).toMatchObject({ reservedCents: 0, monthCents: 0 });
   const rows = await history(store, 'budget-test', 'test');
   function admitted(row: typeof rows[number]) {
     return row.event.type === 'budget.call_dispatch_admitted';
@@ -75,7 +75,7 @@ async function lostAdmission(delayed: boolean) {
   const replacement = new BudgetActor(store, 'test');
   await replacement.start();
   expect(replacement.state.dispatches).toHaveLength(1);
-  expect(totals(replacement.state)).toMatchObject({ reservedCents: 11, monthCents: 0 });
+  expect(totals(replacement.state)).toMatchObject({ reservedCents: 0, monthCents: 0 });
 }
 it.each([false, true])('recovers its own admission without resending (delayed: %s)', lostAdmission);
 
@@ -90,16 +90,16 @@ async function failedConflictRead() {
   }
   async function* failedRead(): AsyncGenerator<never> { yield await Promise.reject(new TimeoutError()); }
   const reads = vi.spyOn(store, 'readStream').mockImplementationOnce(failedRead);
-  await expect(actor.reserve(call, 10, checked)).rejects.toThrow('unavailable');
+  await expect(actor.beginCall(call, checked)).rejects.toThrow('unavailable');
   expect(checks).toBe(2);
   expect(reads).toHaveBeenCalledTimes(1);
   expect(actor.state.reservations).toHaveLength(0);
   await expect(actor.requireCurrent(performance.now() + 2000)).rejects.toThrow('unavailable');
   reads.mockImplementationOnce(failedRead);
-  await expect(actor.reserve(call, 1)).rejects.toThrow();
+  await expect(actor.beginCall(call)).rejects.toThrow();
   reads.mockRestore();
-  await actor.reserve(call, 1);
-  expect(totals(actor.state).reservedCents).toBe(1);
+  await actor.beginCall(call);
+  expect(totals(actor.state).reservedCents).toBe(0);
 }
 it('recovers after a confirmed rejection and repeated read failures', failedConflictRead);
 
@@ -114,13 +114,13 @@ async function applicationFailure() {
     throw new Error('Fold failed');
   }
   folding.mockImplementationOnce(failAfterApplying);
-  await expect(actor.reserve(call, 10)).rejects.toThrow('Fold failed');
+  await expect(actor.beginCall(call)).rejects.toThrow('Fold failed');
   expect(injected).toBe(true);
   expect(actor.state.sequence).toBe(before);
   expect(totals(actor.state).reservedCents).toBe(0);
   await expect(actor.requireCurrent(performance.now() + 2000)).rejects.toThrow('unavailable');
-  await actor.reserve(call, 1);
-  expect(totals(actor.state).reservedCents).toBe(11);
+  await actor.beginCall(call);
+  expect(totals(actor.state).reservedCents).toBe(0);
   expect(actor.state.reservations).toHaveLength(2);
 }
 it('rebuilds failed application before another money decision', applicationFailure);
@@ -143,8 +143,8 @@ async function savedPayload() {
   expect(injected).toBe(true);
   expect(result).toMatchObject({ status: 'appended', receipt: { ceilingCents: 150 } });
   expect(actor.state.ceilingCents).toBe(150);
-  await actor.reserve(call, 1);
-  expect(totals(actor.state).reservedCents).toBe(1);
+  await actor.beginCall(call);
+  expect(totals(actor.state).reservedCents).toBe(0);
 }
 it('applies the exact saved payload after a duplicate acknowledgement', savedPayload);
 
@@ -158,7 +158,7 @@ async function duplicateAfterReplacement() {
     if (checks !== 2) return;
     const replacement = new BudgetActor(nats.store, 'test');
     await replacement.start();
-    const reservationId = await replacement.reserve(replacementCall, 90);
+    const reservationId = await replacement.beginCall(replacementCall);
     const admission = { reservationId, callId: 'replacement-call',
       decisionId: 'replacement-decision', bodyDigest: '0'.repeat(64),
       modelCall: replacementCall };
@@ -172,7 +172,7 @@ async function duplicateAfterReplacement() {
   expect(checks).toBe(2);
   expect(actor.state.sequence).toBe(revision);
   const staleCall = { ...call, requestId: 'stale-call' };
-  await expect(actor.reserve(staleCall, 20)).rejects.toThrow('Budget writer unavailable');
+  await expect(actor.beginCall(staleCall)).rejects.toThrow('Budget writer unavailable');
   await expect(actor.requireCurrent(performance.now() + 2000))
     .rejects.toThrow('Budget writer unavailable');
   const rows = await history(store, 'budget-test', 'test');
@@ -184,9 +184,10 @@ async function duplicateAfterReplacement() {
   await replay.start();
   expect(replay.state.reservations).toHaveLength(1);
   expect(replay.state.dispatches).toHaveLength(1);
-  expect(totals(replay.state)).toMatchObject({ reservedCents: 90, monthCents: 0 });
-  await expect(replay.reserve(staleCall, 20)).rejects.toThrow();
-  expect(totals(replay.state).reservedCents).toBe(90);
+  expect(totals(replay.state)).toMatchObject({ reservedCents: 0, monthCents: 0 });
+  await expect(replay.beginCall(staleCall)).resolves.toBeTypeOf('string');
+  expect(replay.state.reservations).toHaveLength(2);
+  expect(totals(replay.state).reservedCents).toBe(0);
 }
 it('stops on replacement writes before accepting their duplicate receipt',
   duplicateAfterReplacement);
@@ -238,8 +239,8 @@ async function concurrentConfigurationReceipt(change: 'none' | 'amount' | 'admin
   }
   const rows = await history(store, 'budget-test', 'test');
   expect(rows.filter(isCommand)).toHaveLength(1);
-  await actor.reserve(call, 1);
-  expect(totals(actor.state).reservedCents).toBe(1);
+  await actor.beginCall(call);
+  expect(totals(actor.state).reservedCents).toBe(0);
 }
 it.each(['none', 'amount', 'administrator'] as const)(
   'returns the original concurrent configuration receipt only for identical input (change: %s)',
@@ -252,20 +253,20 @@ async function queuedExpiry() {
     entered.resolve();
     return released.promise;
   }
-  const first = actor.reserve(call, 1, waiting);
+  const first = actor.beginCall(call, waiting);
   await entered.promise;
   function checked() { return Promise.resolve(); }
   checked.deadline = performance.now() + 20;
   try {
-    await expect(actor.reserve(call, 10, checked)).rejects.toThrow('unavailable');
+    await expect(actor.beginCall(call, checked)).rejects.toThrow('unavailable');
     await expect(actor.requireCurrent(performance.now() + 20)).rejects.toThrow('unavailable');
     expect(actor.state.reservations).toHaveLength(0);
   } finally {
     released.resolve();
   }
   await first;
-  await actor.reserve(call, 1);
-  expect(totals(actor.state).reservedCents).toBe(2);
+  await actor.beginCall(call);
+  expect(totals(actor.state).reservedCents).toBe(0);
 }
 it('refuses expired queue waits before the earlier command finishes', queuedExpiry);
 
@@ -283,13 +284,13 @@ async function lateAcknowledgement() {
   function checked() { return Promise.resolve(); }
   checked.deadline = deadline;
   client.publish = lateReply;
-  await expect(actor.reserve(call, 10, checked)).rejects.toThrow('unavailable');
+  await expect(actor.beginCall(call, checked)).rejects.toThrow('unavailable');
   expect(injected).toBe(true);
   clock.mockRestore();
   client.publish = publish;
-  expect(totals(actor.state).reservedCents).toBe(10);
-  await actor.reserve(call, 1);
-  expect(totals(actor.state).reservedCents).toBe(11);
+  expect(totals(actor.state).reservedCents).toBe(0);
+  await actor.beginCall(call);
+  expect(totals(actor.state).reservedCents).toBe(0);
 }
 it('keeps a late saved hold without returning late permission', lateAcknowledgement);
 
@@ -308,7 +309,7 @@ async function foreignSwitch(field: 'silo' | 'subject') {
     }
   }
   const reading = vi.spyOn(store, 'readStream').mockImplementation(foreignRows);
-  await expect(actor.reserve(call, 1)).rejects.toThrow('recovery mismatch');
+  await expect(actor.beginCall(call)).rejects.toThrow('recovery mismatch');
   expect(injected).toBe(true);
   await expect(actor.requireCurrent(performance.now() + 2000)).rejects.toThrow('unavailable');
   reading.mockRestore();
@@ -319,7 +320,7 @@ async function foreignSwitch(field: 'silo' | 'subject') {
 it.each(['silo', 'subject'] as const)('refuses recovery rows from another %s', foreignSwitch);
 
 async function savedRefusalEvidence() {
-  const reservationId = await actor.reserve(call, 10);
+  const reservationId = await actor.beginCall(call);
   const admission = { reservationId, callId: 'call', decisionId: 'decision',
     bodyDigest: '0'.repeat(64), modelCall: call };
   const refused = new Error('Access changed after saving');
@@ -337,6 +338,6 @@ async function savedRefusalEvidence() {
   expect(duplicate).toBeInstanceOf(Error);
   expect(takeRefusedAdmission(duplicate)).toBeUndefined();
   expect(actor.state.dispatches).toHaveLength(1);
-  expect(totals(actor.state).reservedCents).toBe(10);
+  expect(totals(actor.state).reservedCents).toBe(0);
 }
 it('binds refused admission evidence to one failed invocation', savedRefusalEvidence);

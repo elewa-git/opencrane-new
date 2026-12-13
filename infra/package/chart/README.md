@@ -44,7 +44,23 @@ flowchart LR
   chart --> templates["templates<br/>programs, computer image pull, private keys and scanner updates"]
 ```
 
-## Not done here
+### Optional personal ChatGPT connections
+
+Leave `models.chatGptLinkSecret` empty unless OpenAI has approved the hosted integration.
+Use provider mode with the installation’s HTTPS sign-in address (`exposure.public.enabled`).
+Set it to the name of a dedicated, existing Kubernetes Secret.
+Put `config.json` in that Secret and set its `directory` to
+`/var/lib/opencrane/chatgpt-secrets/keys`. Keep the client credentials and encryption key
+out of Helm values and shared runtime settings. Restart the server Pod after a Secret change.
+
+Only the models container mounts the configuration, read-only at
+`/run/chatgpt-link/config.json`. An init container prepares the private grant directory
+on the separate `chatgpt-secrets` claim. Only models uses that claim at runtime.
+The chart rejects this option during restore, qualification, fleet tasks and stub runs.
+Pilot backups exclude the grants. Disabling the option can remove the claim on upgrade.
+Members will need to reconnect after grant storage is lost.
+
+### Scope
 
 Private installation credentials are prepared outside this folder. The chart refers
 to them by name. With `models.mode: provider`, the owner saves the model key in
@@ -62,3 +78,11 @@ The installer checks prepared certificates, eligible nodes and reviewed images f
 The shipped image still refuses this mode; the
 [operator notes](../README.robot.md#three-peer-nats-rendering) explain the remaining work. File storage and virus scanning run inside the package;
 the scanner needs a reviewed, current signature release before uploads are available.
+
+## How to run or test it
+
+Check the rendered settings with Helm available on the path. Run this from the repository root.
+
+```sh
+nice -n 10 node --experimental-strip-types --test infra/package/chart-render.test.mjs
+```

@@ -49,7 +49,7 @@ export async function expiryFixture(locator?: string) {
   const binding = { requesterId: 'alice', conversationId, turnId, threadId: 'thread',
     assistantId: 'sales-assistant', computerId: 'computer', generation: 1,
     payingGroupId: 'sales', allowanceCents: 1000, preparationDigest: '0'.repeat(64) };
-  const allocation = await actor.setRootAllowance(binding, 1);
+  const allocation = await actor.setRootAllowance(binding);
   const allocationRow = await nats.store.readEvent(await nats.store.head('budget-test'));
   const admission = { eventId: allocationRow.event.id, position: allocationRow.sequence };
   await save('routine.run_activation_admitted', 'routine-orders',

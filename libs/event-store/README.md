@@ -2,7 +2,7 @@
 
 ## What this is
 
-This package saves OpenCrane's events in a permanent log and reads them back in order.
+Store events in NATS JetStream and read them in order.
 An [event](../../GLOSSARY.md#event) is a saved record of something that happened,
 such as a message being sent. NATS JetStream, a service that stores and passes on messages, keeps this log
 for one customer’s private OpenCrane installation, called a
@@ -126,6 +126,7 @@ const subject = wireSubject('member-alice');
 
 ## Where to read more
 
+- [Implementation](src/README.md), [tests](test/README.md) and [other libraries](../README.md).
 - [README.robot.md](README.robot.md): settings, exact behaviour, recovery and tests.
 - [Events](../events/README.md): the event shapes checked before saving.
 - [Projections](../projections/README.md): tables built from the saved event log.

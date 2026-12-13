@@ -17,13 +17,15 @@ The browser uses the website's own address for server connections.
 ```mermaid
 flowchart LR
   browser["Person's browser<br/>pages and controls"] -->|opens pages| web["apps/web<br/>the website"]
-  web -->|checks welcome, invitations, personal consent, reconnect, choices, messages and requests| server["apps/server<br/>back end"]
-  server -->|returns saved results, access refusals, assignments and budgets| web
+  web -->|checks accounts, app searches, consent, messages and requests| server["apps/server<br/>back end"]
+  server -->|returns listings, saved results, access refusals and budgets| web
   web -.-> protocol["libs/protocol<br/>shared messages"]
 ```
 
-Personal chat asks members to finish the welcome before sending a message.
-The message links to the welcome and keeps their typed draft.
+The welcome page confirms saved preferences separately from chat setup.
+People can see what needs attention, check again or message a colleague.
+My tools groups Outlook under Microsoft 365 and lists each Odoo connection separately.
+Each result shows its own permissions. A missing app opens an editable request.
 
 ## What it is responsible for
 
@@ -51,7 +53,11 @@ The message links to the welcome and keeps their typed draft.
   the organisation permits it.
 - Let admins invite people with personal assistants, change roles and review removal.
   The review says removal cannot be undone.
+- Give people editable ideas for a first message and a shortcut to their monthly budget.
+- Let people browse their organisation’s apps, open permissions, connect and return to chat.
+- Let admins search the official MCP Registry by name, check an address and review the tools.
 - Let admins manage groups, assistants, model providers and tool servers.
+- Let people link their own ChatGPT plan on enabled installations and keep shared OpenAI keys separate.
 - Connect and test providers, choose the chat default and switch on member chats through Settings.
 - Show personal monthly budgets and model use in Account, and spending and history to admins.
 - Keep unknown save results tied to their original reference while checking status.
@@ -102,8 +108,15 @@ The development proxy connects to the server on port 8080.
 Use the [dev stack](../../infra/dev-stack/README.md) for the full product.
 [README.robot.md](README.robot.md#contract-and-verification) lists component and browser checks.
 
+## Folders
+
+- [Website startup, styles and pages](src/README.md)
+- [Browser checks and test helpers](test/README.md)
+- [Public files and app logos](public/README.md)
+
 ## Where to read more
 
+- [Application index](../README.md)
 - [README.robot.md](README.robot.md): routes, settings, folders, limits and tests.
 - [apps/server](../server/README.md): sessions, permissions and saved changes.
 - [Chat](src/app/chat/README.md): conversations, files and assistant work.

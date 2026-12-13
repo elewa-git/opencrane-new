@@ -21,9 +21,10 @@ const adaptations = {
   'detail-retrying': 'The first read failed. The message-state Refresh button stays busy while it retries.',
   'detail-stale': 'The row and facts stay visible after the latest register read fails.',
   'detail-published': 'The page uses Manage tools and Check discovery status. Connection and grant sections are not available from the API. Available says Not available yet because grants cannot be read.',
-  'access-lost': 'Back to workspace replaces the unfinished Overview page. The frame time is omitted because the API supplies no role-change time.',
-  'detail-access-lost': 'Back to workspace replaces the unfinished Overview page. The frame time is omitted because the API supplies no role-change time.',
-  'add-source': 'The source cards show the remote URL route because catalogue and hosted package admission are not available yet.',
+  'access-lost': 'The access message links to Overview. The frame time is omitted because the API supplies no role-change time.',
+  'detail-access-lost': 'The access message links to Overview. The frame time is omitted because the API supplies no role-change time.',
+  'add-source': 'Choose a registry search, an HTTPS address or a package to check.',
+  'registry-search': 'Search proposes a public address. Choosing it opens the editable registration form.',
   'add-checking': 'The discovery request is accepted and its result is still being checked.',
   'add-ready': 'The discovered inventory stays visible before tool review.',
   'add-connection-required': 'Protected discovery needs a validation connection.',
@@ -98,6 +99,7 @@ async function serveAssets(route) {
   await route.fulfill({ body, contentType });
 }
 
+/** Isolate each scenario’s request history and give the test control over when reads finish. */
 function makeFixtures(scenario) {
   let registerReads = 0;
   let finishLoading;
@@ -116,10 +118,22 @@ function makeFixtures(scenario) {
     finishToolsCheck = resolveToolsCheck;
   });
 
+  /**
+   * Check the browser’s requests and return the chosen registry, installation or tool policy
+   * outcome.
+   */
   async function serveApi(route) {
     const request = route.request();
     const url = new URL(request.url());
     const pathname = url.pathname;
+    if (pathname === '/api/org/integrations/registry') {
+      assert.equal(request.method(), 'GET');
+      assert.equal(url.searchParams.get('search'), 'orders');
+      const item = { name: 'com.example/orders', version: '1.0', description: 'Find orders',
+        locator: 'https://orders.example.com/mcp' };
+      await route.fulfill({ json: { rows: [item] } });
+      return;
+    }
     if (pathname === '/api/org/integrations') {
       if (request.method() === 'POST'
         && ['add-checking', 'add-ready', 'add-connection-required'].includes(scenario)) {
@@ -393,8 +407,9 @@ async function waitForRegisterState(page, scenario) {
   await page.locator('.register-row').first().waitFor();
 }
 
+/** Check that the way back to Overview remains readable when access is refused. */
 async function checkAccessLinkColour(page) {
-  const backLink = page.getByRole('link', { name: 'Back to workspace', exact: true });
+  const backLink = page.getByRole('link', { name: 'Go to Overview', exact: true });
   const linkColour = await backLink.evaluate(readComputedColour);
   const expectedColour = await page.locator('html').evaluate(readTokenColour);
   assert.equal(linkColour, expectedColour, 'The access link uses the dark text colour');
@@ -588,6 +603,28 @@ async function captureDetail(browser, name, width, motion, scenario, serverId) {
   }
 }
 
+/** Follow a registry suggestion into the editable address field and check where focus lands. */
+async function checkRegistrySearch(browser, width, motion) {
+  const { context, page } = await openPage(browser, width, motion, 'registry-search');
+  try {
+    await page.goto(origin + '/org/integrations/new?source=catalogue');
+    const field = page.getByLabel('Find an app by name');
+    await field.fill('orders');
+    await field.press('Enter');
+    const locator = 'https://orders.example.com/mcp';
+    const useAddress = page.getByRole('button', { name: 'Use address ' + locator });
+    await useAddress.waitFor();
+    await waitForFonts(page);
+    await capture(page, 'registry-search', width, motion);
+    await useAddress.click();
+    await page.locator('#remote-url:focus').waitFor();
+    assert.equal(await page.getByLabel('Server URL').inputValue(), locator);
+  } finally {
+    await context.close();
+  }
+}
+
+/** Capture the registration step after the browser reaches the expected discovery outcome. */
 async function captureAdd(browser, name, width, motion, scenario) {
   const opened = await openPage(browser, width, motion, scenario);
   const { page } = opened;
@@ -605,7 +642,7 @@ async function captureAdd(browser, name, width, motion, scenario) {
         if (scenario === 'add-ready') {
           await page.getByRole('link', { name: 'Continue to tools & access' }).waitFor();
         } else if (scenario === 'add-connection-required') {
-          await page.getByText('A scoped validation connection is required.').waitFor();
+          await page.getByText(/The server needs sign-in or more access/).waitFor();
         }
       }
     } else {
@@ -815,6 +852,7 @@ try {
         'detail-tools-failed', 'orders');
       await captureDetail(browser, 'detail-access-lost', width, motion,
         'detail-access-lost', 'orders');
+      await checkRegistrySearch(browser, width, motion);
       await captureAdd(browser, 'add-source', width, motion, 'add-source');
       await captureAdd(browser, 'add-checking', width, motion, 'add-checking');
       await captureAdd(browser, 'add-ready', width, motion, 'add-ready');

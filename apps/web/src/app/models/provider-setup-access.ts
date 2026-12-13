@@ -23,12 +23,15 @@ export class ProviderSetupAccess {
   protected readonly facts = providerFacts;
   protected readonly time = formatTime;
 
+  /** Watch for the access step to open before starting its editor. */
   constructor() {
     effect(this.start.bind(this));
   }
+  /** Keep the editor mounted after its first visit so it retains progress. */
   private start(): void {
     if (this.active()) this.started.set(true);
   }
+  /** Keep the latest result per model and recipient without losing other decisions. */
   protected record(outcome: AccessOutcome): void {
     const rows: AccessOutcome[] = [];
     for (const row of this.outcomes()) {
@@ -46,10 +49,12 @@ export class ProviderSetupAccess {
     }
     this.pendingModels.emit(pending);
   }
+  /** Flag an assistant whose access grant has yet to be confirmed. */
   protected missing(outcome: AccessOutcome): boolean {
     return outcome.grantee.granteeKind === 'assistant'
       && !(outcome.operation === 'grant' && outcome.phase === 'saved');
   }
+  /** Distinguish saved grants and removals from access changes still awaiting confirmation. */
   protected label(outcome: AccessOutcome): string {
     if (outcome.phase === 'saved') return outcome.operation === 'grant' ? '✓' : 'Removed';
     if (outcome.phase === 'applying') return 'Applying';

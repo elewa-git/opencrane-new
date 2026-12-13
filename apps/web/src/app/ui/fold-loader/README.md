@@ -19,7 +19,17 @@ This folder provides the folding-paper animation shown while the assistant is wo
 ## How it connects
 
 This is part of [shared controls](../README.md).
-The [chat workspace](../../chat/README.md) shows it during replies;
-the [status example page](../../shared-state/README.md) also displays it.
+The [chat workspace](../../chat/README.md) shows it during replies.
+The [status example page](../../shared-state/README.md) also displays it.
 The surrounding text supplies the meaning. The loader makes no server requests and
 cannot tell whether work has succeeded.
+
+## How to run or test it
+
+From the repository root, run
+
+```sh
+nice -n 10 npm run build -w apps/web
+```
+
+Open a chat and check the waiting indicator with reduced motion both on and off.

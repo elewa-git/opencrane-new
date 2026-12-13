@@ -1,17 +1,14 @@
 <div class="add-flow">
-  <p class="phone-step">Step {{ current() }} of 5 · {{ currentLabel() }}</p>
+  <p class="phone-step">Step {{ current() }} of {{ steps.length }} · {{ steps[current() - 1] }}</p>
   <div class="phone-bars" aria-hidden="true">
-    @for (step of steps; track step.number) {
-      <span [class.current]="step.number === current()"></span>
+    @for (step of steps; track step) {
+      <span [class.current]="$index + 1 === current()"></span>
     }
   </div>
   <ol aria-label="Add an integration steps">
-    @for (step of steps; track step.number) {
-      <li [attr.aria-current]="step.number === current() ? 'step' : null">
-        <span>{{ step.number }} · {{ step.label }}</span>
-        @if (step.unavailable) {
-          <span class="unavailable">Not available yet</span>
-        }
+    @for (step of steps; track step) {
+      <li [attr.aria-current]="$index + 1 === current() ? 'step' : null">
+        <span>{{ $index + 1 }} · {{ step }}</span>
       </li>
     }
   </ol>

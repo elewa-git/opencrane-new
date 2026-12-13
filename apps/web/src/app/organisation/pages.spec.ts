@@ -19,6 +19,7 @@ it.each(destinations)(
 
 it('keeps integration detail inside the Integrations destination', () => {
   expect(organisationPage('/org/integrations/odoo')).toBe('integrations');
+  expect(organisationPage('/org/integrations/odoo/changes')).toBe('integrations');
   expect(organisationPage('/org/integrations/new')).toBe('integrations');
 });
 

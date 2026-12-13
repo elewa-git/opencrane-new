@@ -8,7 +8,7 @@ import { readStreamSummary, type EventStore, type StoredEvent,
 import { applyProvider, type ProviderState } from '@opencrane/projections';
 import { providerSecretRef } from './providers.ts';
 import type { ProviderSecrets } from './provider-secrets.ts';
-import { data } from './state.ts';
+import { data, isActiveModel } from './state.ts';
 
 type ProviderSummary = { state?: ProviderState; savedCommandId?: string | undefined };
 function emptyProvider(): ProviderSummary {
@@ -27,8 +27,14 @@ const providerSummary: SummaryKind<ProviderSummary> = {
   name: 'decision-provider', keep: 64, empty: emptyProvider, add: addProvider,
 };
 
-export async function decisionProvider(store: EventStore, silo: string,
-  choice: { providerId: string; model: string }, historyDeadline: number, head: number) {
+type ProviderChoice = { providerId: string; model: string };
+
+/**
+ * Check that the chosen model is still enabled and its credential reference belongs to the saved
+ * provider command.
+ */
+async function currentProvider(store: EventStore, silo: string,
+  choice: ProviderChoice, historyDeadline: number) {
   const subject = `provider-${choice.providerId}`;
   const current = await readStreamSummary(store, silo, subject,
     providerSummary, historyDeadline, takeProvider);
@@ -36,14 +42,41 @@ export async function decisionProvider(store: EventStore, silo: string,
   if (!state || state.retired || state.providerId !== choice.providerId ||
       state.provider !== 'openai' ||
       !state.secretRef || !current.savedCommandId || !state.enabledModels.includes(choice.model)) {
-    throw new Error('Provider unavailable');
+    return undefined;
   }
   const reference = providerSecretRef(silo, choice.providerId, current.savedCommandId);
-  if (reference !== state.secretRef) throw new Error('Provider unavailable');
+  if (reference !== state.secretRef) return undefined;
+  return { subject, reference, sequence: current.sequence };
+}
+
+/**
+ * Tell setup whether the saved provider offers an active model without exposing a credential or
+ * its reference.
+ */
+export async function providerModelAvailable(store: EventStore, silo: string,
+  choice: ProviderChoice, deadline: number) {
+  if (!isActiveModel(choice.model)) return false;
+  const current = await currentProvider(store, silo, choice, deadline);
+  return current !== undefined;
+}
+
+/**
+ * Bind credential access to a saved provider choice and give the caller a way to recheck later
+ * changes.
+ */
+export async function decisionProvider(store: EventStore, silo: string,
+  choice: ProviderChoice, historyDeadline: number, head: number) {
+  const current = await currentProvider(store, silo, choice, historyDeadline);
+  if (!current) throw new Error('Provider unavailable');
+  const { subject, reference, sequence } = current;
   let position = head;
+  /**
+   * Check every change since the last read so removing and restoring a model cannot hide the
+   * interruption.
+   */
   async function confirm(deadline: number) {
     const latest = await store.head(subject, deadline);
-    if (latest < current.sequence) throw new Error('Provider history changed');
+    if (latest < sequence) throw new Error('Provider history changed');
     if (latest <= position) return false;
     for await (const row of store.readStream(subject, position + 1, deadline)) {
       if (row.sequence > latest) break;

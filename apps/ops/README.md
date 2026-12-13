@@ -93,8 +93,14 @@ npm run replay -- members --dry-run
 
 The [operator notes](README.robot.md) list focused tests, other workers and recovery commands.
 
+## Folders
+
+- [Workers and operator commands](src/README.md)
+- [Recovery and scheduling tests](test/README.md)
+
 ## Where to read more
 
+- [Application index](../README.md)
 - [README.robot.md](README.robot.md): settings, limits, recovery and test details.
 - [apps/server](../server/README.md): requests that save changes.
 - [libs/handlers](../../libs/handlers/README.md): reactions and waiting jobs.

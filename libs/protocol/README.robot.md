@@ -51,7 +51,8 @@ without it still parse; other label text is refused before the website shows it.
 `personalOAuthCompletionSchema` share the browser/server wire shapes. Connection
 settings optionally say `authentication: oauth`; My tools can report `connected` or
 `reconnect` for a previous OAuth choice that needs fresh consent. Neither flag grants
-access or returns private material.
+access or returns private material. An unavailable app can carry `setupRequired: true`.
+The corresponding chat notice uses `setup_required`.
 The [personal OAuth API](../../docs/api/personal-oauth.md) owns their meaning.
 
 ## Personal tool choices
@@ -94,6 +95,10 @@ against the [event catalogue package](../events/README.md) before accepting it.
 
 `chatContextSchema` includes the authorised member’s optional display name and
 role (`owner`, `admin` or `member`), and personal assistant id.
+Optional `personalChatIssue` names a current obstacle. Values are `welcome`, `provider`,
+`model_access`, `spending`, `unassigned`, `read_only` and `unavailable`. A missing id
+without an issue may still mean that assignment is pending. A restore marked
+`read_only` also prevents sends to shared assistants.
 `chat-context.ts` defines the strict `subscribe` request for `chat-context` and the
 `context` reply containing this same `chatContextSchema`. The server binds the
 member to the authenticated session; the request accepts no member or assistant id. The role reuses
@@ -451,6 +456,18 @@ retry delivery and fresh-install qualification remain outside this change.
 
 `childRequestStatusSchema` also accepts strict requester-only failed status with
 stage, reason, attempt 1–3 and failureEventId. The server checks access before returning it.
+
+## Account links and spending
+
+`chatGptCommandSchema` binds each private status, start, callback or disconnect
+command to a session digest and site origin. `chatGptResultSchema` permits only
+OpenAI's registered authorisation endpoint as a redirect. The browser reads
+account status independently of the return URL.
+
+The budget summary sends `monthlyLimitReached` and `dailyLimitReached` for the
+organisation and `monthlyLimitReached` for each group or assistant. These flags
+compare exact recorded usage to the limit even when rounding for display
+makes a positive balance look like zero.
 
 ## Named spending choices
 

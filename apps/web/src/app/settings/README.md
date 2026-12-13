@@ -6,11 +6,14 @@ This folder shows a person's Account page, My tools and settings menu. People
 can check their signed-in name, monthly budget and model use, and continue their welcome survey. The Assistant
 page links to saved persona review.
 
+When the operator has enabled sign-in, people can link or disconnect their own
+ChatGPT subscription here. Linking leaves the organisation’s chat billing in place.
+
 ## Where it fits
 
 These pages are part of the website. They read identity and progress from the
-server, receive their own budget updates, and show the tools the organisation has added.
-People can connect their own account, choose which assistants may use it, save Ask
+server, receive their own budget updates, and show the apps the organisation has added.
+People can search by name, connect an account, choose which assistants may use it, save Ask
 or Block for a tool, read an Allow saved in chat, and request an add-on.
 
 ```mermaid
@@ -30,8 +33,11 @@ flowchart LR
 - Show desktop navigation and a phone menu for personal settings.
 - Link Assistant to saved persona review.
 - Save a personal key only after the reviewed server verifies its account, then choose it for use.
+- Recognise apps by their logos and search for familiar names such as Office 365,
+  Odoo, Outlook and Gmail. A shortcut
+  shows the matching apps or opens a request that the person can edit before sending.
 - Show each tool and whether the person can use it, needs to connect an account
-  or needs access from an owner or admin.
+  or needs an owner or admin to grant access or finish setup.
 - Let the person choose which assistants may use their selected key and keep confirmed
   choices usable while the profile list is catching up.
 - Ask for an add-on and show whether it was added or declined, with the reason.
@@ -43,26 +49,34 @@ flowchart LR
 
 1. **Account.** The page reads the current session and shows the name it returned.
    It checks welcome progress before offering the survey link. Its budget card shows
-   the assigned monthly limit and the person’s own use. Live updates refresh it
-   after charges without reloading the page.
+   the assigned monthly limit, the person’s own use and the estimated amount
+   left in euros. The bar updates as charges arrive. Providers set separate
+   usage limits.
 2. **Navigation.** The shell keeps Account, Preferences, Assistant and My tools
    in one menu. Assistant offers a link to the separate persona review screen.
-3. **Connections.** Connect opens the chosen tool's account form. A server that uses
-   browser sign-in shows its permissions before asking for consent. A successful return
-   shows Connected. Cancelling connects nothing, and reloading checks the original attempt.
+3. **Find an app.** My tools searches the list by name. Open Tool permissions
+   to see the choices for one app. If the organisation has yet to add the app,
+   use Request an add-on to tell an owner or admin what you need.
+4. **Connections.** A link in chat opens the matching app first. Connect offers the
+   sign-in method for that app. The person can check the sign-in destination
+   and exact permissions before continuing. A successful return shows Connected. Cancelling
+   connects nothing, and reloading checks the original attempt.
    Other servers use a personal key. My tools checks the
    account before saving the key. The person then selects the key and chooses
    which assistants may use it. Their own assistant is allowed by default.
+   After sign-in or key selection, Return to chat takes them back to the conversation
+   when it is still available. They decide when to send the request.
    My tools also opens saved connections for review and revoke. The review
    names the tool and profile. If a reply is lost, a return visit can check
    the original request.
 
 ## How to run or test it
 
-Run `npm test -w apps/web -- --watch=false --include='**/account-screen.spec.ts'`
+From the repository root, run `nice -n 10 npm test -w apps/web -- --watch=false --include='**/account-screen.spec.ts'`
 for the account screen test.
 
 ## Where to read more
 
-[README.robot.md](README.robot.md) names the page files and current limits.
-[Welcome](../welcome/README.md) explains the survey and persona review.
+- [Website pages](../README.md)
+- [README.robot.md](README.robot.md) names the page files and current limits.
+- [Welcome](../welcome/README.md) explains the survey and persona review.

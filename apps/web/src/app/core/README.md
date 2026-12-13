@@ -31,3 +31,13 @@ This folder keeps the website's live connection to the server running. It lets c
 uses navigation. The connection reaches [the server](../../../../server/README.md)
 at `/ws` and uses [shared message rules](../../../../../libs/protocol/README.md).
 There is no saved queue of outgoing messages here.
+
+Browse [all website pages and shared controls](../README.md).
+
+## How to run or test it
+
+From the repository root, run
+
+```sh
+nice -n 10 npm run test -w apps/web -- --watch=false --include='src/app/core/*.spec.ts'
+```

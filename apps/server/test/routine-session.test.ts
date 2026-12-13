@@ -585,7 +585,8 @@ async function noDelivery(state: string) {
   const tokens = { computer: forbiddenEffect, turn: forbiddenEffect, egress: forbiddenEffect,
     scanner: forbiddenEffect, jwks: { keys: [] },
     verify: forbiddenEffect, verifyScanner: forbiddenEffect, memoryContext: forbiddenEffect,
-    takeoverGate: forbiddenEffect, budget: forbiddenEffect, providerVerification: forbiddenEffect };
+    takeoverGate: forbiddenEffect, budget: forbiddenEffect, chatGptLink: forbiddenEffect,
+    providerVerification: forbiddenEffect };
   const result = await processConversation(options, tokens, conversation, assistant,
     new Set(), connection);
   expect(result).toEqual({ pending: false, retry: false });
@@ -1004,9 +1005,9 @@ async function stopAfterOlderCompletion(kind: string) {
     ...selection, allowanceCents: 1000 };
   const otherConversation = { ...allocation, conversationId: 'another-conversation' };
   const otherTurn = { ...allocation, turnId: 'another-turn' };
-  await budget.setRootAllowance(otherConversation, 1);
-  await budget.setRootAllowance(otherTurn, 1);
-  const root = await budget.setRootAllowance(allocation, 1);
+  await budget.setRootAllowance(otherConversation);
+  await budget.setRootAllowance(otherTurn);
+  const root = await budget.setRootAllowance(allocation);
   expect(root.rootId).not.toBe(currentRun.rootId);
   const request = { ...await stopRequest(), occurrenceId: 'run-c' };
   const receipt = await prohibit(kind, request);
@@ -1218,7 +1219,7 @@ function routineRootTests() {
     const call = { requesterId: 'alice', conversationId, turnId: root.turnId,
       assistantId: 'sales-assistant', payingGroupId: 'sales', ...selection,
       model: 'gpt-6.1-sol', priceTableId, contextDigest: '0'.repeat(64) };
-    const held = await actor.reserve(call, 100, undefined, undefined, root.rootId);
+    const held = await actor.beginCall(call, undefined, undefined, root.rootId);
     await actor.uncertain(held, 'settle_timeout');
     let request = await stopRequest();
     if (kind === 'Access') {
@@ -1257,14 +1258,14 @@ function routineRootTests() {
     expect(await nats.store.head()).toBe(before);
     expect(actor.state.roots[0]).toMatchObject({ requesterId: 'alice', stop: {
       reason: 'routine_stop', sourceEventId: saved.eventId } });
-    await expect(actor.reserve(call, 1, undefined, undefined, root.rootId))
+    await expect(actor.beginCall(call, undefined, undefined, root.rootId))
       .rejects.toMatchObject({ reason: 'routine_stop' });
     async function fresh() {}
     const dispatch = { callId: 'free', decisionId: 'decision', bodyDigest: '0'.repeat(64),
       rootId: root.rootId, modelCall: { ...call, model: 'mcp-zero-cost' } };
     await expect(actor.admitDispatch(dispatch, fresh))
       .rejects.toMatchObject({ reason: 'routine_stop' });
-    expect(rootTotals(actor.state, root.rootId).heldCents).toBe(100);
+    expect(rootTotals(actor.state, root.rootId).heldCents).toBe(0);
     const resolution = record('late', `effect-${held}`, 'effect.resolved', {
       reservationId: held, permitId: held, settledCents: 1234, outcome: 'settled',
       resolvedBy: 'alice', evidence: [{ kind: 'provider_receipt', reference: 'receipt',
@@ -1275,14 +1276,14 @@ function routineRootTests() {
       settledCents: 1234, heldCents: 0, availableCents: 0 });
     const other = await actor.setRootAllowance({ requesterId: 'alice', conversationId,
       turnId: 'other', assistantId: 'sales-assistant', payingGroupId: 'sales',
-      ...selection, allowanceCents: 1000 }, 1);
-    await actor.reserve({ ...call, turnId: 'other' }, 1, undefined, undefined, other.rootId);
+      ...selection, allowanceCents: 1000 });
+    await actor.beginCall({ ...call, turnId: 'other' }, undefined, undefined, other.rootId);
     expect(await applyRoutineStop(nats.store, 'test', reference, actor, { enabled: true }))
       .toEqual({ status: 'confirmed' });
     expect(actor.state.roots[0]!.stop?.reason).toBe('routine_stop');
   }
   it.each(['Stop', 'Pause', 'Retire', 'Access', 'Denied', 'Expired', 'Admin'])(
-    'saved %s retains frozen people and uncertain cents through budget failure and restart',
+    'saved %s retains frozen people and uncertain calls through budget failure and restart',
     budgetStopRecovery);
 
   async function racingStop(kind: string, afterAllocation: boolean) {
@@ -1391,16 +1392,16 @@ function routineRootTests() {
   async function budget(ceilingCents: number) {
     await actor.configure({ scope: 'global', ceilingCents, dailyCeilingCents: ceilingCents,
       setBy: 'alice' });
-    if (ceilingCents < 502) {
+    if (ceilingCents === 0) {
       await refuses();
       return;
     }
-    expect(await prepare()).toMatchObject({ allowanceCents: ceilingCents });
+    expect(await prepare()).toMatchObject({ allowanceCents: 1000 });
     await actor.configure({ scope: 'global', ceilingCents: 2000, dailyCeilingCents: 2000,
       setBy: 'alice' });
-    expect(await prepare()).toMatchObject({ allowanceCents: ceilingCents });
+    expect(await prepare()).toMatchObject({ allowanceCents: 1000 });
   }
-  it.each([501, 700])('caps allocation at remaining %s cents without later enlargement', budget);
+  it.each([0, 1, 700])('checks a %s cent ceiling without resizing the allowance', budget);
 
   async function supplied(field: string) {
     const request = { ...input, [field]: 'caller-choice' };
@@ -1519,13 +1520,13 @@ function routineRootTests() {
     const call = { requesterId: 'alice', conversationId, turnId: root.turnId,
       assistantId: 'sales-assistant', payingGroupId: 'sales', ...selection,
       model: 'gpt-6.1-sol', priceTableId, contextDigest: '0'.repeat(64) };
-    await actor.reserve(call, 100, undefined, undefined, root.rootId);
+    await actor.beginCall(call, undefined, undefined, root.rootId);
     expectedHolds = structuredClone(actor.state.reservations);
     await control('routine.run_stop_requested');
     await refuses();
-    expect(rootTotals(actor.state, root.rootId).heldCents).toBe(100);
+    expect(rootTotals(actor.state, root.rootId).heldCents).toBe(0);
   }
-  it('retains an existing hold when a stopped routine cannot recover allocation', retainsHold);
+  it('retains an existing call when a stopped routine cannot recover allocation', retainsHold);
 
   async function lateChange(kind: string) {
     async function change() {
@@ -2411,16 +2412,16 @@ function routineRootTests() {
       const call = { requesterId: 'alice', conversationId, turnId: root.turnId,
         assistantId: 'sales-assistant', payingGroupId: 'sales', ...selection,
         model: 'gpt-6.1-sol', priceTableId, contextDigest: '0'.repeat(64) };
-      const hold = await actor.reserve(call, 100, undefined, undefined, root.rootId);
+      const hold = await actor.beginCall(call, undefined, undefined, root.rootId);
       await actor.uncertain(hold, 'settle_timeout');
       expectedHolds = structuredClone(actor.state.reservations);
       expect(await prepare()).toEqual(receipt);
-      expect(rootTotals(actor.state, root.rootId).heldCents).toBe(100);
+      expect(rootTotals(actor.state, root.rootId).heldCents).toBe(0);
       await control('routine.run_stop_requested');
       await refuses();
-      expect(rootTotals(actor.state, root.rootId).heldCents).toBe(100);
+      expect(rootTotals(actor.state, root.rootId).heldCents).toBe(0);
     }
-    it('recovers only a receipt while preserving uncertain money and sender state', uncertainHold);
+    it('recovers only a receipt while preserving uncertain calls and sender state', uncertainHold);
     async function lastAwaitRevocation() {
       const read = nats.store.readStream.bind(nats.store);
       let removed = false;
@@ -2446,7 +2447,7 @@ function routineRootTests() {
         const binding = { requesterId: 'alice', conversationId: 'other-conversation',
           turnId: 'other-turn', assistantId: 'sales-assistant', payingGroupId: 'sales',
           ...selection, allowanceCents: 100 };
-        const otherRoot = await actor.setRootAllowance(binding, 1);
+        const otherRoot = await actor.setRootAllowance(binding);
         rootId = otherRoot.rootId;
       }
       const append = nats.store.append.bind(nats.store);

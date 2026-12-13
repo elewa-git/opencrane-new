@@ -47,6 +47,7 @@ let upstreamUnexpectedBody = false;
 let redirectTargetCount = 0;
 let upstreamInvalidJson = false;
 let upstreamNoAnswer = false;
+let reportedInputTokens = 10;
 let auth: ReturnType<typeof memberAuthorisation>;
 async function initialise() {
   nats = await natsFixture();
@@ -315,26 +316,24 @@ function recordUpstream(req: import('node:http').IncomingMessage,
   }
   const response = { status: 'completed', output: [{ type: 'message',
     content: [{ type: 'output_text', text: 'OK' }] }],
-    usage: { input_tokens: 10, output_tokens: 2 } };
+    usage: { input_tokens: reportedInputTokens, output_tokens: 2 } };
   if (upstreamNoAnswer) {
     response.output = [];
   }
   res.end(JSON.stringify(response));
 }
 async function runsPricedTestOnce() {
-  const quote = await request('GET', '/api/org/providers/primary/verify?model=gpt-6-luna');
-  expect(quote.statusCode).toBe(200);
-  expect(quote.json()).toMatchObject({ revision: 2, reservedCents: 1, consentRequired: true });
   const input = { commandId: 'test-primary', expectedRevision: 2, action: 'test',
     model: 'gpt-6-luna', priceTableId: 'openai-2026-10-02-all-eur95',
-    reservedCents: 1, consent: true };
+    consent: true };
   const before = upstreamCount;
   expect((await request('POST', '/api/org/providers/primary/verify', input)).statusCode).toBe(200);
   await runner.run(providers);
   expect((await request('GET', '/api/org/providers/primary')).json()).toMatchObject({
     rows: [{ status: 'ready', modelAnswer: { revision: 2, outcome: 'pass',
-      model: 'gpt-6-luna', reservedCents: 1, settledCents: 1 } }] });
+      model: 'gpt-6-luna', settledCents: 1 } }] });
   expect(actor.state.reservations).toHaveLength(1);
+  expect(actor.state.reservations[0]?.amountCents).toBe(0);
   expect(actor.state.reservations[0]?.settledCents).toBe(1);
   expect(actor.state.reservations[0]?.call.conversationId).toBe('provider-primary');
   await request('POST', '/api/org/providers/primary/verify', input);
@@ -343,7 +342,7 @@ async function runsPricedTestOnce() {
   expect(upstreamHeaders).not.toContain('x-provider-command');
   expect(upstreamHeaders).not.toContain('x-provider-key');
 }
-it('warns with an integer-cent quote, reserves and settles a real gateway test exactly once',
+it('settles a consented gateway test once without a precharge',
   runsPricedTestOnce);
 function keyHash(key: string) {
   const hash = createHash('sha256');
@@ -354,16 +353,16 @@ async function rejectsUnknownPriceAndMissingConsent() {
   const before = upstreamCount;
   const base = { commandId: 'denied-test', expectedRevision: 2, action: 'test',
     model: 'not-in-registry', priceTableId: 'openai-2026-10-02-all-eur95',
-    reservedCents: 1, consent: true };
+    consent: true };
   expect((await request('POST', '/api/org/providers/primary/verify', base)).statusCode).toBe(403);
   expect((await request('POST', '/api/org/providers/primary/verify',
     { ...base, model: 'gpt-6-luna', consent: false })).statusCode).toBe(400);
   expect((await request('POST', '/api/org/providers/primary/verify',
-    { ...base, model: 'gpt-6-luna', reservedCents: 2 })).statusCode).toBe(409);
+    { ...base, model: 'gpt-6-luna', priceTableId: 'old' })).statusCode).toBe(409);
   expect(upstreamCount).toBe(before);
   expect(actor.state.reservations).toHaveLength(1);
 }
-it('refuses unknown tariffs, missing consent and a stale quote before reservation or dispatch',
+it('refuses unknown tariffs, missing consent and a stale tariff before dispatch',
   rejectsUnknownPriceAndMissingConsent);
 async function rotatesAndInvalidatesEvidence() {
   const key = 'fixture-rotated-key';
@@ -390,11 +389,11 @@ async function rotatesAndInvalidatesEvidence() {
 }
 it('rotation invalidates old check evidence and refuses stale verification',
   rotatesAndInvalidatesEvidence);
-async function holdsUnknownCostWithoutRetry() {
+async function recordsUnknownCostWithoutRetry() {
   upstreamFailure = 504;
   const input = { commandId: 'unknown-test', expectedRevision: 3, action: 'test',
     model: 'gpt-6-luna', priceTableId: 'openai-2026-10-02-all-eur95',
-    reservedCents: 1, consent: true };
+    consent: true };
   const before = upstreamCount;
   expect((await request('POST', '/api/org/providers/primary/verify', input)).statusCode).toBe(200);
   const original = await request('GET', '/api/org/providers/primary/changes/unknown-test');
@@ -404,25 +403,92 @@ async function holdsUnknownCostWithoutRetry() {
   expect(actor.state.reservations[1]?.settledCents).toBeUndefined();
   upstreamFailure = 0;
 }
-it('holds an uncertain priced call and Check status never dispatches it again',
-  holdsUnknownCostWithoutRetry);
+it('records an uncertain priced call and Check status never dispatches it again',
+  recordsUnknownCostWithoutRetry);
 async function refusesBudgetBeforeGateway() {
-  await actor.configure({ scope: 'global', ceilingCents: 2, dailyCeilingCents: 2,
+  await actor.configure({ scope: 'global', ceilingCents: 1, dailyCeilingCents: 1,
     setBy: 'owner' });
-  const before = upstreamCount;
   const input = { commandId: 'budget-test', expectedRevision: 3, action: 'test',
     model: 'gpt-6-luna', priceTableId: 'openai-2026-10-02-all-eur95',
-    reservedCents: 1, consent: true };
+    consent: true };
+  // The earlier tiny charge and the uncertain attempt still leave room for one call.
+  const overrun = { ...input, commandId: 'cross-limit' };
+  const path = '/api/org/providers/primary/verify';
+  const initial = upstreamCount;
+  reportedInputTokens = 120_000;
+  try {
+    expect((await request('POST', path, overrun)).statusCode).toBe(200);
+  } finally {
+    reportedInputTokens = 10;
+  }
+  expect(upstreamCount).toBe(initial + 1);
+  expect(actor.state.reservations.at(-1)).toMatchObject({ amountCents: 0, settledCents: 2 });
+  const before = upstreamCount;
   expect((await request('POST', '/api/org/providers/primary/verify', input)).statusCode).toBe(200);
   expect((await request('GET', '/api/org/providers/primary/changes/budget-test')).json())
     .toMatchObject({ outcome: 'budget_refused' });
   expect(upstreamCount).toBe(before);
-  expect(actor.state.reservations).toHaveLength(2);
+  expect(actor.state.reservations).toHaveLength(3);
   await runner.run(providers);
   const detail = await request('GET', '/api/org/providers/primary');
   expect(detail.json()).toMatchObject({ rows: [{ status: 'model_test_budget_refused' }] });
 }
-it('budget refusal keeps the saved key and makes no model call', refusesBudgetBeforeGateway);
+it('settles the test that crosses the limit and blocks the next one without losing the key', refusesBudgetBeforeGateway);
+async function reachesProviderAfterPaidRefusal() {
+  const before = upstreamCount;
+  const checks = actor.state.reservations.length;
+  const input = { commandId: 'free-after-limit', expectedRevision: 3, action: 'reachability' };
+  const response = await request('POST', '/api/org/providers/primary/verify', input);
+  expect(response.statusCode).toBe(200);
+  const status = await request('GET', '/api/org/providers/primary/changes/free-after-limit');
+  expect(status.json()).toMatchObject({ outcome: 'pass' });
+  expect(upstreamCount).toBe(before + 1);
+  expect(actor.state.reservations).toHaveLength(checks);
+}
+it('keeps free reachability available after the paid test was refused',
+  reachesProviderAfterPaidRefusal);
+
+async function budgetRefusalDuringAdmission() {
+  await actor.configure({ scope: 'global', ceilingCents: 2, dailyCeilingCents: 2,
+    setBy: 'owner' });
+  const input = { commandId: 'last-check', expectedRevision: 3, action: 'test',
+    model: 'gpt-6-luna', priceTableId: 'openai-2026-10-02-all-eur95', consent: true };
+  const path = '/api/org/providers/primary/verify';
+  const originalFetch = globalThis.fetch;
+  const before = upstreamCount;
+  let raced = false;
+  async function settleFirst(resource: Parameters<typeof fetch>[0],
+    options?: Parameters<typeof fetch>[1]) {
+    if (!raced && fetchUrl(resource).endsWith('/providers/openai/test')) {
+      raced = true;
+      reportedInputTokens = 120_000;
+      try {
+        const other = { ...input, commandId: 'settle-first' };
+        await request('POST', path, other);
+      } finally {
+        reportedInputTokens = 10;
+      }
+    }
+    return originalFetch(resource, options);
+  }
+  const gateway = vi.spyOn(globalThis, 'fetch').mockImplementation(settleFirst);
+  try {
+    expect((await request('POST', path, input)).statusCode).toBe(200);
+  } finally {
+    gateway.mockRestore();
+  }
+  expect(raced).toBe(true);
+  expect(actor.state.reservations.at(-1)?.settledCents).toBe(2);
+  expect(actor.state.reservations.at(-2)).toMatchObject({
+    call: { turnId: 'last-check' }, outcome: 'not_dispatched', settledCents: 0 });
+  const status = await request('GET', '/api/org/providers/primary/changes/last-check');
+  expect(status.json()).toMatchObject({ outcome: 'budget_refused' });
+  expect((await request('POST', path, input)).statusCode).toBe(200);
+  expect(upstreamCount).toBe(before + 1);
+}
+it('reports a last-minute budget refusal when another test settles before dispatch',
+  budgetRefusalDuringAdmission);
+
 async function selectsRegistryModelsWithoutGrants() {
   const body = { action: 'models', commandId: 'select-models', providerId: 'primary',
     expectedRevision: 3, models: ['gpt-6-luna', 'gpt-6.1-sol'] };
@@ -552,6 +618,7 @@ function fetchUrl(resource: Parameters<typeof fetch>[0]) {
 const undispatchedCases = [
   { action: 'reachability', gatewayStatus: 403 },
   { action: 'reachability', gatewayStatus: 503 },
+  { action: 'test', gatewayStatus: 402 },
   { action: 'test', gatewayStatus: 403 },
   { action: 'test', gatewayStatus: 503 },
 ] as const;
@@ -563,7 +630,7 @@ async function recordsUndispatchedCheck(
   const commandId = `undispatched-${scenario.action}-${scenario.gatewayStatus}`;
   const input = { commandId, expectedRevision: 5, action: scenario.action,
     ...(scenario.action === 'test' ? { model: 'gpt-6-luna',
-      priceTableId: 'openai-2026-10-02-all-eur95', reservedCents: 1, consent: true } : {}) };
+      priceTableId: 'openai-2026-10-02-all-eur95', consent: true } : {}) };
   const originalFetch = globalThis.fetch;
   async function refusedGateway(resource: Parameters<typeof fetch>[0],
     options?: Parameters<typeof fetch>[1]) {
@@ -609,7 +676,7 @@ async function recordsMalformedResponse() {
   upstreamInvalidJson = true;
   const input = { commandId: 'malformed-test', expectedRevision: 5, action: 'test',
     model: 'gpt-6-luna', priceTableId: 'openai-2026-10-02-all-eur95',
-    reservedCents: 1, consent: true };
+    consent: true };
   try {
     const response = await request('POST', '/api/org/providers/primary/verify', input);
     expect(response.statusCode).toBe(200);
@@ -629,7 +696,7 @@ async function reportsFailedModelTest() {
   upstreamNoAnswer = true;
   const input = { commandId: 'failed-model-test', expectedRevision: 5, action: 'test',
     model: 'gpt-6-luna', priceTableId: 'openai-2026-10-02-all-eur95',
-    reservedCents: 1, consent: true };
+    consent: true };
   try {
     const response = await request('POST', '/api/org/providers/primary/verify', input);
     expect(response.statusCode).toBe(200);
@@ -653,7 +720,7 @@ async function recordsRealGatewayStepFailure(scenario: (typeof gatewayStepCases)
   const commandId = `real-gateway-${scenario.action}-${scenario.failure}`;
   const input = { commandId, expectedRevision: 5, action: scenario.action,
     ...(scenario.action === 'test' ? { model: 'gpt-6-luna',
-      priceTableId: 'openai-2026-10-02-all-eur95', reservedCents: 1, consent: true } : {}) };
+      priceTableId: 'openai-2026-10-02-all-eur95', consent: true } : {}) };
   const originalFetch = globalThis.fetch;
   let gatewayStatus: number | undefined;
   async function changeGatewayCommand(resource: Parameters<typeof fetch>[0],
@@ -796,7 +863,7 @@ function verificationInput(commandId: string, action: 'reachability' | 'test') {
   const input = { commandId, expectedRevision: 2, action };
   if (action === 'test') {
     return { ...input, model: 'gpt-6-luna',
-      priceTableId: 'openai-2026-10-02-all-eur95', reservedCents: 1, consent: true };
+      priceTableId: 'openai-2026-10-02-all-eur95', consent: true };
   }
   return input;
 }
@@ -888,7 +955,7 @@ async function releasesReservationWhenAuditFails() {
   const reservation = actor.state.reservations.at(-1);
   expect(reservation).toBeDefined();
   expect(upstreamCount).toBe(before);
-  // Expiry must not turn a known undispatched hold into an effect without an allow decision.
+  // A call that expired before dispatch has no effect to settle.
   const expired = new Date(Date.parse(reservation!.time) + 180_001);
   const clock = vi.spyOn(actor, 'now').mockReturnValue(expired);
   try {
@@ -992,7 +1059,7 @@ async function recordsResultAfterRevisionChanges() {
   try {
     const input = { commandId: 'test-changing', expectedRevision: 2, action: 'test',
       model: 'gpt-6-luna', priceTableId: 'openai-2026-10-02-all-eur95',
-      reservedCents: 1, consent: true };
+      consent: true };
     const response = await request('POST', '/api/org/providers/changing/verify', input);
     expect(response.statusCode).toBe(200);
     const status = await request('GET', '/api/org/providers/changing/changes/test-changing');
@@ -1213,7 +1280,7 @@ async function expiresBeforeProviderAdmission(legacy: boolean) {
     writer.mockRestore();
   }
 }
-it.each([false, true])('expiry before provider admission sends nothing (legacy hold: %s)',
+it.each([false, true])('expiry before provider admission sends nothing (legacy call: %s)',
   expiresBeforeProviderAdmission);
 
 async function deniesRevokedRoleBeforeIamCatchesUp() {

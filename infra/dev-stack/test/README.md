@@ -1,0 +1,32 @@
+# Development journey helpers
+
+The development stack tests need repeatable browser actions, service replies and failure cases.
+These helpers prepare the inputs and record the actions a journey takes.
+
+## What it is responsible for
+
+Provide controlled responses for setup, sign-in and package updates. Keep the checks for what the
+user sees in the tests next to each journey.
+
+## Main files
+
+- [`demo-recording.ts`](demo-recording.ts) starts a local service that records demo requests.
+- [`rehearsal-page.ts`](rehearsal-page.ts) supplies the page used in browser rehearsal tests.
+- [`personal-oauth-journey.ts`](personal-oauth-journey.ts) exercises the personal account connection.
+- [`package-update-fixture.ts`](package-update-fixture.ts) sets up a package update scenario.
+
+## How it connects
+
+The [rehearsal tests](../demo-rehearsal.test.ts) drive the simulated page. The [sample
+document](../fixtures/README.md) stays with the file journey. A recorded response only checks the
+path under test. A live account still requires a separate check.
+
+See the [dev-stack guide](../README.md) for the wider context.
+
+## How to run or test it
+
+Run this from the repository root.
+
+```sh
+nice -n 10 node --experimental-strip-types --test infra/dev-stack/demo-rehearsal.test.ts
+```

@@ -5,9 +5,12 @@
     <div role="status" class="notice">Access changed. Connection details were cleared.</div>
   } @else {
     @if (canConnect()) {
-      <button type="button" (click)="showKeyForm.set(!showKeyForm())">
-        {{ showKeyForm() ? 'Hide connection form' : 'Connect an account or choose a key' }}
-      </button>
+      @if (!showKeyForm() || rows().length) {
+        <button type="button" (click)="showKeyForm.set(!showKeyForm())"
+          [attr.aria-expanded]="showKeyForm()">
+          {{ showKeyForm() ? 'Hide connection form' : 'Connect an account or choose a key' }}
+        </button>
+      }
       @if (showKeyForm()) {
         <oc-personal-key [serverId]="serverId()" [profile]="detail()"
           (profileSaved)="connectionSaved($event)" (changed)="connectionChanged()" />
@@ -25,16 +28,18 @@
         }
       </div>
     }
-    @if (loadState() !== 'loading' || rows().length) {
+    @if (rows().length || loadState() === 'failed' || (loadState() === 'ready' && !showKeyForm())) {
       <div class="controls">
-        <label for="tools-search">Find a profile</label>
-        <input id="tools-search" type="search" [value]="search()"
-          (input)="searchChanged($event)" autocomplete="off" />
+        @if (rows().length) {
+          <label for="tools-search">Find a profile</label>
+          <input id="tools-search" type="search" [value]="search()"
+            (input)="searchChanged($event)" autocomplete="off" />
+        }
         <button type="button" data-action="refresh" (click)="refresh()"
           [disabled]="loadState() === 'loading'">Refresh</button>
       </div>
     }
-    @if (loadState() === 'ready' && rows().length === 0) {
+    @if (loadState() === 'ready' && rows().length === 0 && !showKeyForm()) {
       <div class="notice">No saved connections for this integration.</div>
     } @else if (rows().length && visibleRows().length === 0) {
       <div class="notice">No matches. Try another profile name.</div>
@@ -72,9 +77,9 @@
         <dl>
           <dt>Status</dt><dd>{{ status(profile) }}</dd>
           <dt>Saved version</dt><dd>{{ profile.profileRevision }}</dd>
-          <dt>Tool access</dt><dd>Requires a selected key and current grants</dd>
+          <dt>Tool access</dt><dd>Requires a selected account and current permissions</dd>
         </dl>
-        <p>A verified account still needs a selected key and current tool grants.</p>
+        <p>Connecting an account does not change your organisation’s tool permissions.</p>
         @if (profile.status !== 'unavailable' && !profile.adminBlocked &&
              !pendingReference()) {
           <button type="button" class="danger-outline" (click)="reviewRevoke($event)">

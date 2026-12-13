@@ -1,10 +1,10 @@
+import { checkSpendingEditor } from './support/spending-journey.ts';
 import { integrationSessionHeaders } from './support/integration-session.ts';
 import { conversationHistoryFixture } from '@opencrane/models/testing';
 /* eslint max-lines: ["error", { max: 2189, skipBlankLines: true, skipComments: true }] */
 import type { AppendCommand } from '@opencrane/event-store';
 import { Writable } from 'node:stream';
 import { prepareGatewayConfiguration, gatewayConfigurationCurrent, publicationEntry, envelope } from '@opencrane/models';
-import { toolPolicySchema } from '@opencrane/protocol';
 import { catalogueDigest, toolReviewDigest } from '@opencrane/events/mcp-catalogue';
 import { losslessJson } from '@opencrane/events/lossless-json';
 import { installWorker } from '../src/integrations/install-worker.ts';
@@ -30,7 +30,7 @@ import { auditTrail, computers, connectComputers, connectMcpCatalogue, connectMe
 } from '@opencrane/projections';
 import {
   auditResponseSchema, computersResponseSchema, effectDetailResponseSchema, effectListResponseSchema,
-  integrationsResponseSchema,
+  integrationsResponseSchema, toolPolicySchema,
 } from '@opencrane/protocol';
 import { buildServer } from '../src/server.ts';
 import { testAuthConfig } from './support/test-auth-config.ts';
@@ -265,12 +265,13 @@ it('loads through the dev proxy and preserves the accessible refresh journey in 
     expect(await page.locator('.register-row').count()).toBe(6);
 
     await page.getByRole('link', { name: 'Add an integration', exact: true }).click();
-    await page.getByRole('heading', { name: 'Add an integration' }).waitFor();
+    await page.getByLabel('Find an app by name').waitFor();
     for (const width of [1280, 390]) {
       await page.setViewportSize({ width, height: 900 });
       expect(await page.evaluate('document.documentElement.scrollWidth <= innerWidth')).toBe(true);
       await page.screenshot({ path: `/tmp/p3-3-source-${width}.png`, fullPage: true });
     }
+    await page.getByRole('radio', { name: /Remote server/ }).check();
     await page.getByLabel('Server URL', { exact: true }).fill('https://mcp.example.test/mcp');
     const registrations: string[] = [];
     page.on('request', request => { if (request.method() === 'POST' && request.url().endsWith('/api/org/integrations')) registrations.push(request.url()); });
@@ -312,12 +313,12 @@ it('loads through the dev proxy and preserves the accessible refresh journey in 
       const response = await discovery;
       expect(response.status()).toBe(200);
       const status: unknown = await response.json();
-      const expected = { state: 'needs_input', reason: 'connection_required' };
+      const expected = { state: 'needs_input', reason: 'discovery_sign_in' };
       expect(status).toMatchObject(expected);
     }
     await vi.waitFor(checkProtectedDiscovery, { timeout: 10_000 });
     // Wait for Angular to apply the response before checking the message on screen.
-    await page.getByText('A scoped validation connection is required.', { exact: false }).waitFor();
+    await page.getByText('The server requires sign-in', { exact: false }).waitFor();
     expect(await page.getByRole('region', { name: 'Tool inventory' }).count()).toBe(0);
     await page.getByRole('link', { name: 'Integrations', exact: true }).click();
     await page.locator('.register-row').first().waitFor();
@@ -348,44 +349,7 @@ it('loads through the dev proxy and preserves the accessible refresh journey in 
     await page.getByRole('link', { name: 'Models & providers', exact: true }).click();
     await page.getByRole('heading', { name: 'Models & providers' }).waitFor();
     expect(await page.locator('#monthly-ceiling').count()).toBe(0);
-    const organisationNavigation = page.getByRole('navigation', {
-      name: 'Organisation settings', exact: true,
-    });
-    const spendingLink = organisationNavigation.getByRole('link', { name: 'Spending', exact: true });
-    await spendingLink.click();
-    await page.getByRole('heading', { name: 'Spending', exact: true }).waitFor();
-    await page.getByLabel('Monthly ceiling (euro cents)').fill('30000');
-    await page.getByLabel('Default paying group for new personal work').fill('unknown-payer');
-    function isBudgetPost(response: Response) {
-      return response.request().method() === 'POST' &&
-        response.url().endsWith('/api/org/models');
-    }
-    const beforeRefusal = await nats.store.head('budget-test');
-    const budgetRefused = page.waitForResponse(isBudgetPost);
-    await page.getByRole('button', { name: 'Save budget' }).click();
-    const refusedResponse = await budgetRefused;
-    expect(refusedResponse.status()).toBe(422);
-    expect(await refusedResponse.json()).toEqual({
-      status: 'refused', reason: 'spending_choice_unavailable',
-    });
-    await page.getByText('This spending choice is unavailable. Choose another group or active shared assistant.').waitFor();
-    expect(await page.getByLabel('Monthly ceiling (euro cents)').inputValue()).toBe('30000');
-    expect(await page.getByLabel('Default paying group for new personal work').inputValue())
-      .toBe('unknown-payer');
-    expect(await page.getByRole('button', { name: 'Save budget' }).isEnabled()).toBe(true);
-    expect(await nats.store.head('budget-test')).toBe(beforeRefusal);
-    await page.getByLabel('Default paying group for new personal work').fill('installation-default');
-    const budgetSaved = page.waitForResponse(r => r.request().method() === 'POST' && r.url().endsWith('/api/org/models'));
-    await page.getByRole('button', { name: 'Save budget' }).click();
-    expect((await budgetSaved).status()).toBe(200);
-    await page.getByText('Budget saved').waitFor();
-    for (const width of [1280, 390]) {
-      await page.setViewportSize({ width, height: 900 });
-      expect(await page.evaluate('document.documentElement.scrollWidth <= innerWidth')).toBe(true);
-      const controls = page.locator('oc-spending input, oc-spending select, oc-spending button');
-      for (let i = 0; i < await controls.count(); i++) expect((await controls.nth(i).boundingBox())?.height).toBeGreaterThanOrEqual(44);
-      await page.screenshot({ path: `/tmp/p3-13-budgets-${width}.png`, fullPage: true });
-    }
+    await checkSpendingEditor(page, nats.store);
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.getByRole('link', { name: 'Integrations', exact: true }).click();
     await page.locator('.register-row').first().waitFor();
@@ -413,7 +377,7 @@ it('loads through the dev proxy and preserves the accessible refresh journey in 
     await focused(page, 'integrations-panel');
 
     expect(await page.getByRole('link', { name: 'Add an integration' }).getAttribute('href'))
-      .toBe('/org/integrations/new');
+      .toBe('/org/integrations/new?source=catalogue');
     expect(await page.locator('.register-row button').count()).toBe(0);
     const interactive = page.locator('button:visible, a:visible');
     const targets = await Promise.all(Array.from({ length: await interactive.count() }, async (_, index) => {
@@ -911,7 +875,7 @@ it('projects protected discovery as Needs input and replays inventory without an
       await worker.discover(serverId);
       await runner.run(mcpCatalogue);
       const status = await app.inject({ url: `/api/org/integrations/${serverId}/discovery`, headers: admin });
-      expect(status.json()).toMatchObject({ state: 'needs_input', reason: path === 'public' ? 'pending_review' : 'connection_required' });
+      expect(status.json()).toMatchObject({ state: 'needs_input', reason: path === 'public' ? 'pending_review' : 'discovery_sign_in' });
       const rows = await catalogue.rows('test');
       expect(rows.find(r => r.serverId === serverId)).toMatchObject({ status: { kind: 'needs_input' }, toolsAllowed: 0 });
       const count = remote.calls.length;
@@ -928,12 +892,12 @@ it('projects protected discovery as Needs input and replays inventory without an
   } finally { await remote.close(); }
 });
 
-it('lists 50 held and settled reservations and reads their details within two seconds', async () => {
+it('lists 50 unresolved and settled calls and reads their details within two seconds', async () => {
   const permits: string[] = [];
   for (let index = 0; index < 50; index++) {
-    const permitId = await actor.reserve({ model: 'gpt-6.1-sol', priceTableId: 'openai-2026-10-02-all-eur95',
+    const permitId = await actor.beginCall({ model: 'gpt-6.1-sol', priceTableId: 'openai-2026-10-02-all-eur95',
       computerId: 'computer', assistantId: 'personal-alice', requesterId: 'alice', conversationId: 'private-conversation',
-      turnId: 'private-turn', threadId: 'private-thread', payingGroupId: 'installation-default', contextDigest: '0'.repeat(64) }, 10);
+      turnId: 'private-turn', threadId: 'private-thread', payingGroupId: 'installation-default', contextDigest: '0'.repeat(64) });
     permits.push(permitId);
     await actor.effect(permitId, index < 25 ? undefined : { inputTokens: 1, outputTokens: 1 });
     if (index >= 25) {
@@ -953,10 +917,10 @@ it('lists 50 held and settled reservations and reads their details within two se
   expect(effects).toHaveLength(50);
   expect(effects.map(effect => effect.permitId)).toEqual(permits);
   for (const effect of effects.slice(0, 25)) {
-    expect(effect).toMatchObject({ state: 'outcome_unknown', settledCents: null, reasons: ['settle_timeout'] });
+    expect(effect).toMatchObject({ state: 'outcome_unknown', reservedCents: 0, settledCents: null, reasons: ['settle_timeout'] });
   }
   for (const effect of effects.slice(25)) {
-    expect(effect).toMatchObject({ state: 'settled', settledCents: 1, reasons: [] });
+    expect(effect).toMatchObject({ state: 'settled', reservedCents: 0, settledCents: 1, reasons: [] });
   }
   const detailMs: number[] = [];
   for (const index of [0, 49]) {
@@ -973,9 +937,9 @@ it('lists 50 held and settled reservations and reads their details within two se
 }, 60_000);
 
 it('exposes safe effect evidence to Owner/Admin, refuses other identities and records a resolution without dispatch', async () => {
-  const permitId = await actor.reserve({ model: 'gpt-6.1-sol', priceTableId: 'openai-2026-10-02-all-eur95',
+  const permitId = await actor.beginCall({ model: 'gpt-6.1-sol', priceTableId: 'openai-2026-10-02-all-eur95',
     computerId: 'computer', assistantId: 'personal-alice', requesterId: 'alice', conversationId: 'private-conversation',
-    turnId: 'private-turn', threadId: 'private-thread', payingGroupId: 'installation-default', contextDigest: '0'.repeat(64) }, 10);
+    turnId: 'private-turn', threadId: 'private-thread', payingGroupId: 'installation-default', contextDigest: '0'.repeat(64) });
   await actor.effect(permitId);
   const url = `/api/org/effects/${permitId}`;
   const operatorHeaders = headers('oidc-alice');
@@ -1020,7 +984,7 @@ async function readsSlowEffects(view: 'list' | 'detail') {
     conversationId: 'private-conversation', turnId: 'private-turn', threadId: 'private-thread',
     payingGroupId: 'installation-default', contextDigest: '0'.repeat(64),
   };
-  const permitId = await actor.reserve(call, 10);
+  const permitId = await actor.beginCall(call);
   await actor.effect(permitId);
   const readStream = nats.store.readStream.bind(nats.store);
   type StreamArguments = Parameters<typeof nats.store.readStream>;
@@ -1059,7 +1023,7 @@ async function refusesAdminRemovedDuringEffectRead(view: 'list' | 'detail') {
     conversationId: 'private-conversation', turnId: 'private-turn', threadId: 'private-thread',
     payingGroupId: 'installation-default', contextDigest: '0'.repeat(64),
   };
-  const permitId = await actor.reserve(call, 10);
+  const permitId = await actor.beginCall(call);
   await actor.effect(permitId);
   const readStream = nats.store.readStream.bind(nats.store);
   type StreamArguments = Parameters<typeof nats.store.readStream>;
@@ -1102,7 +1066,7 @@ async function resolvesAfterBudgetRead(removeDuringRead: boolean) {
     conversationId: 'private-conversation', turnId: 'turn', threadId: 'thread',
     payingGroupId: 'installation-default', contextDigest: '0'.repeat(64),
   };
-  const permitId = await actor.reserve(call, 10);
+  const permitId = await actor.beginCall(call);
   await actor.effect(permitId);
   const url = `/api/org/effects/${permitId}`;
   const sessionHeaders = headers('oidc-amina');
@@ -1164,7 +1128,7 @@ async function refusesHoldReleasedDuringBudgetRead() {
     conversationId: 'private-conversation', turnId: 'turn', threadId: 'thread',
     payingGroupId: 'installation-default', contextDigest: '0'.repeat(64),
   };
-  const permitId = await actor.reserve(call, 1000);
+  const permitId = await actor.beginCall(call);
   const url = `/api/org/effects/${permitId}`;
   const sessionHeaders = headers('oidc-amina');
   const detailRequest = { url, headers: sessionHeaders };
@@ -1226,7 +1190,7 @@ async function refusesResolutionWithoutOpenFgaAdminPermission() {
     conversationId: 'private-conversation', turnId: 'turn', threadId: 'thread',
     payingGroupId: 'installation-default', contextDigest: '0'.repeat(64),
   };
-  const permitId = await actor.reserve(call, 1000);
+  const permitId = await actor.beginCall(call);
   const url = `/api/org/effects/${permitId}`;
   const sessionHeaders = headers('oidc-amina');
   const detailRequest = { url, headers: sessionHeaders };
@@ -1277,7 +1241,7 @@ async function readsConfiguredBudgetStop() {
     computerId: 'computer', assistantId: 'personal-alice', requesterId: 'alice',
     conversationId: 'conversation', turnId: 'refused', threadId: 'thread',
     payingGroupId: 'installation-default', contextDigest: '0'.repeat(64) };
-  await expect(actor.reserve(refusedCall, 1)).rejects.toThrow('spending cap');
+  await expect(actor.beginCall(refusedCall)).rejects.toThrow('spending cap');
   expect(await nats.store.head('budget-test')).toBe(before + 2);
   await runner.rebuild(budgets);
   const read = await app.inject({ url, headers: headers('oidc-amina') });
@@ -1976,7 +1940,7 @@ async function recoversOriginalCeiling() {
     assistantId: 'personal-alice', requesterId: 'alice', conversationId: 'private',
     turnId: 'turn', threadId: 'thread', payingGroupId: 'installation-default',
     contextDigest: '0'.repeat(64) };
-  await actor.reserve(call, 1);
+  await actor.beginCall(call);
   expect((await saveCeiling('second-ceiling', 0)).statusCode).toBe(200);
   const before = await nats.store.head();
   const recovered = await ceilingChange('first-ceiling');
@@ -2118,7 +2082,7 @@ async function conflictsOnBudgetChurn() {
     turnId: 'turn', threadId: 'thread', payingGroupId: 'installation-default',
     contextDigest: '0'.repeat(64) };
   const beforeReservation = actor.state.sequence;
-  await actor.reserve(call, 1);
+  await actor.beginCall(call);
   const conflict = await saveCeiling('after-reservation', 40000, 'oidc-amina', beforeReservation);
   expect(conflict.statusCode).toBe(409);
   expect(conflict.json()).toMatchObject({ status: 'conflict' });

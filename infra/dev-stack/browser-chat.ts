@@ -1,4 +1,5 @@
 /// <reference lib="dom" />
+import { completePersonalWelcome } from './browser-persona.ts';
 import { browserUploadJourney } from './browser-upload.ts';
 import assert from 'node:assert/strict';
 import { directory } from './config.ts';
@@ -24,6 +25,7 @@ async function profileName(page: Page, origin: string) {
   return name;
 }
 
+/** Complete welcome when needed and wait for a usable message box before the chat test starts. */
 async function openFixtureChat(page: Page, origin: string) {
   const navigation = { waitUntil: 'commit' } as const;
   await page.goto(`${origin}/workspace`, navigation);
@@ -32,9 +34,9 @@ async function openFixtureChat(page: Page, origin: string) {
   const available = composer.or(skip);
   const first = available.first();
   await first.waitFor();
-  // Let the ordinary chat journey start with a new fixture member on an empty stack.
   if (await skip.isVisible()) {
-    await skip.click();
+    await completePersonalWelcome(page, origin);
+    await page.goto(`${origin}/workspace`, navigation);
   }
   await composer.waitFor();
   return composer;

@@ -7,6 +7,7 @@ it blank allows every domain. The gateway checks each request, including redirec
 
 ## What it is responsible for
 
+- Opens the [app search](../mcp-install/README.md) for a new integration.
 - Searches and filters the register at `/org/integrations`, and opens each server's details.
 - Separates installed, connected, allowed-for and assistant-availability facts. Missing information stays unavailable; a tool mode alone grants nobody access.
 - Compares saved tool lists on the changes page, including field types, limits and full definitions. Missing comparisons block review; expired checks and changed tools keep calls paused.
@@ -42,3 +43,13 @@ when the result is uncertain.
 [Add an integration](../mcp-install/README.md) registers servers; [Tools & access](../tool-policy/README.md)
 sets tool rules and initial permissions. [Models](../models/README.md) reuses the fact cards.
 [The server](../../../../server/README.md) supplies all saved facts and performs publication.
+
+Browse [all website pages and shared controls](../README.md).
+
+## How to run or test it
+
+From the repository root, run
+
+```sh
+nice -n 10 npm run test -w apps/web -- --watch=false --include='src/app/integrations/*.spec.ts'
+```

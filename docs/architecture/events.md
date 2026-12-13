@@ -421,9 +421,9 @@ Readers replay these streams; replay never forwards or releases credentials.
 | `approval.expired` | timer | approvals | tell the computer |
 | `approval.cancelled` | decision service / approval reader | approvals | close the card when its logical turn or binding changes, or a matching saved takeover cancels unused consent; optional typed `cancelReason` records a proved cause |
 | `approval.used` | decision service (single use) | approvals | — |
-| `effect.observed` | gateway log ingest | audit, usage | settle the actual cost; with no matching permit or a reservation overrun → `security.alert_raised`; a rooted overrun also saves `budget.root_stopped` |
+| `effect.observed` | gateway log ingest | audit, usage | Charge reported usage once. Raise `security.alert_raised` for a missing or mismatched permit. |
 | `effect.uncertain` | settle timeout or `computer.lost` | audit, effects | notify for manual resolution |
-| `effect.resolved` | Owner/Admin | audit, effects | evidence, reservation id and integer settledCents; settle or release through settle-budget; a rooted overrun saves `budget.root_stopped` and `security.alert_raised` |
+| `effect.resolved` | Owner/Admin | audit, effects | Settle or close the call with recorded evidence. |
 
 ### MCP catalogue, grants and connections
 
@@ -485,7 +485,7 @@ counts process starts for that fixed identity.
 | `budget.reserved` | budget actor (inside `ext_authz`) | budgets | — |
 | `budget.reservation_expired` | budget actor at expiry | budgets | — |
 | `budget.call_dispatch_admitted` | budget actor at the final gateway check | budgets | — |
-| `budget.settled` | budget actor (on `effect.observed` or admission rejected before dispatch) | budgets, usage | — |
+| `budget.settled` | budget actor (on usage, resolution or confirmed non-dispatch) | budgets, usage | — |
 | `budget.period_started` | timer (00:00 UTC on the 1st) | budgets | — |
 | `budget.exhausted` | budget actor | budgets, stop-budget-turns | request affected turn stops; computer interruption delivery is separate |
 
@@ -498,26 +498,28 @@ The allowance is exactly 100 cents and starts no call or computer.
 Optional preparationDigest binds routine preparation to its frozen occurrence, exact saved
 creation/input and provider/model/tariff choice. It is an immutable SHA-256 fingerprint;
 older roots and child roots omit it. Allocation starts no execution.
-`budget.reserved.rootId` optionally links the call's sole hold to that root.
-Rooted model holds also save optional `retryDigest` and `bodyDigest` SHA-256 values.
-Internal native holds hash `[silo, "native", callId]`, using the verified internal call id.
+`budget.reserved` keeps the call identity for audit and retries. The actor now
+writes `amountCents: 0`. It neither predicts the price nor sets money aside.
+The optional `rootId` links reported charges to the shared allowance.
+Rooted calls also save optional `retryDigest` and `bodyDigest` SHA-256 values.
+Internal native calls hash `[silo, "native", callId]`, using the verified internal call id.
 Their saved `accessExpiresAt` is the original access expiry in Unix milliseconds.
 Recovery checks that expiry before saving a decision and during dispatch checks,
-including after a writer restart. Older native holds without it refuse recovery.
+including after a writer restart. Older native calls without it refuse recovery.
 The original two-second access limit still applies; retries never extend it.
 The ordinary retry hash covers the silo, root, computer, generation, conversation, turn and
 thread from verified credentials, plus the exact forwarded body's hash. It never
-uses caller-selected retry headers. Only an open, unadmitted hold without send,
+uses caller-selected retry headers. Only an open, unadmitted call without send,
 effect or security evidence can be reused. Its complete call binding and amount
 must match, including tariff, payer and context hash. Recovery keeps its original
 request id and allow decision on `decision-<requestId>`, saving that decision there
 if missing. Admission checks the saved body hash. Other states refuse without
-appending or releasing money. Non-root calls keep their existing behaviour.
+sending the call again. Non-root calls keep their existing behaviour.
 Root totals count those calls over their whole lifetime, across budget periods.
-`budget.root_stopped` records allowance_exhausted with attemptedBoundCents and
-availableCents, ceiling_stop with the existing budget stopId, or
-budget_reservation_exceeded with the reservationId whose actual cost exceeded its hold.
-The actor saves an overrun stop before the full settlement and the existing alert.
+When recorded usage reaches the root allowance, the actor refuses the next paid
+call. An applicable scope stop can record `ceiling_stop` with the budget stop ID.
+Earlier `allowance_exhausted` and `budget_reservation_exceeded` records remain
+readable. Crossing a spending limit no longer generates a security alert.
 `requester_stop`, `turn_ended`, `access_revoked` and `routine_stop` each carry sourceSubject,
 sourcePosition and sourceEventId. The actor reads exactly that event before queueing,
 then checks its silo and the saved root binding before appending. Requester evidence
@@ -535,7 +537,7 @@ A system Stop with source `delivery` and reason `start_unconfirmed` or
 admission must precede the Stop and match the occupied occurrence and sender attempt.
 The first reason records uncertain delivery. The second records that custody changed
 after send authorisation. Neither claims termination or releases the occupied run,
-allowance or uncertain holds.
+allowance or unresolved calls.
 
 An internal admin safety pause saves `routine.paused` with source `admin`, reason
 `admin_requested`, the actual actor and occupied `affectedRun`. Metadata access, current
@@ -575,10 +577,14 @@ The Phase 2 model actor records the global monthly `ceilingCents` and
 price-table id, computer, assistant, requester, conversation, thread and turn,
 and a digest of the checked IAM context. Gateway observations add integer
 `inputTokens`, `outputTokens` and optional `cachedInputTokens` / `cacheWriteTokens`
-under `usage`; settlement selects short/long context from total input and releases
-the unused reservation. Prices are integer euro cents at the pinned planning FX,
-rounded upwards once per call. The catalogue has no model configuration events:
-the eleven allowed models, price table and explicit task routing are pinned source
+under `usage`. Total reported input selects the pricing tier.
+`budget.settled.settledCents` rounds a receipt up to a whole euro cent.
+For a charged model call, `budget.settled.usage` preserves the token counts
+and price table ID from the chosen observation. Replay uses the reserved model
+and tariff to check the charge and sum exact costs before rounding for display.
+Settlements without usage, including older receipts and manual resolutions,
+keep their recorded whole cents. The catalogue is fixed in code.
+The configuration includes the eleven allowed models, price table and explicit task routing are pinned source
 configuration (owner decision, 2 October 2026). Nano and mini are refused; chat
 turns use 6.1 Sol, demanding tasks Astra, and scoped automations Luna. The server
 binds the task kind and routed model into the signed turn grant;
@@ -586,21 +592,17 @@ admission refuses a different request model before any reservation or provider
 access. Historical reservations retain their recorded tariff id when replayed.
 Retired nano and mini price rows settle pending usage at their original tariff;
 unknown models or tariffs produce `effect.uncertain` with reason `unknown_tariff`,
-retain the full reservation and allow later usage processing to continue.
+stay open for review and allow later usage processing to continue.
 
 The actor is elected with a PostgreSQL session advisory lease, used only for
 process leadership. It reads the budget stream once and serialises commands in
 memory. A `budget.period_started` append on leadership acquisition fences the
 previous writer; a failed conditional append disables that actor. This event
-never clears reservations. UTC day/month totals are derived from reservation
-timestamps; outstanding reservations count against both caps even across a
-period boundary. Observed provider rejections without usage produce
-`effect.observed` with `outcome: error` and `costCents: 0`, releasing the unused
-reservation. Ambiguous outcomes (including timeouts and lost connections) produce
-`effect.uncertain` after three minutes and keep the full reservation.
-If an allowed call reports uncertainty after a zero-cent release, the actor writes
-`budget.settled` with `settledCents: 0` and `outcome: unknown` to hold the full
-reserved amount again. Duplicate reports and replay preserve that hold.
+never clears call records. The original call time determines the UTC day and month
+even when a receipt arrives late. A confirmed provider rejection without usage
+costs zero. A missing report produces `effect.uncertain` after three minutes.
+A later report of uncertainty can reopen a zero-cost result for review with
+`outcome: unknown`. Neither case ties up money. A receipt can close the review.
 If the audit or final authority fence rejects before a permit is returned, the
 actor instead appends `budget.settled` with `settledCents: 0` and
 `outcome: not_dispatched`. This releases the reservation without an effect;
@@ -608,30 +610,23 @@ expiry and replay preserve that settlement. New reservations carry `dispatchGate
 Model, MCP and memory sends and provider checks use one `budget.call_dispatch_admitted` command in
 that same actor queue. It binds the trusted call id, body hash, decision or provider
 request reference, reservation when priced, and the recorded turn, requester,
-payer, assistant and computer generation. Optional `rootId` names the hold's root,
+payer, assistant and computer generation. Optional `rootId` names the call's root,
 or the verified turn's root for zero-cost MCP and memory calls. Model grants look
 up the root from the verified conversation and turn, including managed model grants.
 The actor checks permanent root Stop after refreshing access in its serial queue.
-Refusal releases a proven unadmitted hold at zero through the existing
-`budget.settled` not-dispatched path; admitted or uncertain calls keep their holds.
-Old dispatch records without `rootId` remain readable. It checks current access, stops and
-capacity without holding money twice. Provider reachability checks and reviewed
-zero-cost MCP calls (`model: mcp-zero-cost`) need no hold. MCP still requires its
+A proven unsent call closes at zero. Admitted calls await actual usage.
+Only paid sends check for spending exhaustion. Free provider reachability and
+reviewed zero-cost MCP calls retain access and administrative checks. MCP still requires its
 conditional tool-rule admission after budget admission; both must pass before sending.
 Managed model calls remain disabled.
 
 The successful conditional append is the send boundary. The pinned gateway has
 no send retry policy. Only the first successful admission returns permission;
 a duplicate or lost reply cannot return it again. An admitted call may reach the
-provider after a later stop. Its hold remains until usage or resolution proves
-the cost. Expiry releases a new hold only when there is no admission, provider
-dispatch, effect or security evidence. Older holds remain uncertain because their
-senders did not require this record. Before recording their uncertainty, expiry saves
-`budget.reservation_expired` with the reservation id on the budget stream. This
-closes the hold to new admission without changing held or spent cents. Replay
-keeps it closed even if the clock moves backwards. Later usage can still settle
-its original cost. Model and provider admission cannot race
-expiry into releasing a potentially dispatched hold.
+provider after a later stop. Close an unsent call only with evidence that no
+dispatch took place. If a send is possible, expiry records `budget.reservation_expired`.
+It prevents a later dispatch even if the clock moves backwards. Later usage can
+still settle the original call.
 `settle-budget` retries a recorded
 observation or operator resolution through the decision process; duplicate settlement is a no-op.
 It also records uncertainty for outstanding reservations of a lost computer.
@@ -640,10 +635,9 @@ It also records uncertainty for outstanding reservations of a lost computer.
 hash, with either a provider-receipt integer amount or a dispatch record proving
 non-dispatch. The Owner/Admin attests the evidence; it is not an automatic provider
 verification. No raw response, conversation content or credential is included.
-Conflicting or insufficient evidence cannot resolve a hold. Distinct final
-observations are retained; conflicting amounts keep the full reservation and the
-largest recorded charge. The `budget.settled` outcome `unknown` records that hold;
-replay never lowers its recorded amount. A status read sends no external action.
+Insufficient evidence cannot close a review. Conflicting observations keep
+the largest charge once and mark the result unknown. A status read sends no
+external action.
 Native gateway fields are derived from the final streamed usage, including cache
 reads/writes. Streamed replies are never parsed as one JSON document. Missing or
 malformed usage and transport failures record uncertainty. Gateway log timestamps
@@ -661,7 +655,7 @@ holds the monthly `ceilingCents`, optional `dailyCeilingCents` and optional
 `defaultPayingGroupId`; `paying_group` and `assistant` name `scopeId` and a
 monthly `ceilingCents`. All amounts are safe integer EUR cents. A zero ceiling
 blocks spending; an absent scoped ceiling adds no limit. Changing a ceiling
-never erases usage or outstanding reservations. Global defaults remain 20,000
+never erases usage or pending calls. Global defaults remain 20,000
 monthly and 2,000 daily cents. Installation explicitly configures its personal
 paying group; there is no silo-id fallback.
 
@@ -687,19 +681,19 @@ At work admission, the server binds that group, or the installation's configured
 default for personal work, into `computer.turn_started.payingGroupId`. Retries
 keep the admitted value; descendants must carry the inherited value. Missing
 shared attribution refuses admission. Every model call reads the admitted turn,
-never a client-supplied group. One `budget.reserved` checks global, paying-group
-and optional assistant ceilings and counts the same charge against them all.
+never a client-supplied group. One settlement counts towards all applicable
+limits for the organisation, paying group, assistant and run.
 The outer reservation group also restores legacy nested calls during replay.
 Late settlement retains the original reservation timestamp, group and tariff.
 
 `budget.period_started.periodStart` is the first day of the UTC month at 00:00.
 The elected actor records rollover on its existing timer and fences old leaders
 on acquisition. Reads and reservations derive periods from UTC timestamps, so
-reset is exact even while the timer is catching up. Unknown reservations count
-against every applicable current ceiling until settled. `budget.exhausted`
-accepts old scope-only records for replay. New records hold all binding reasons:
-scope/id, daily/monthly kind, reason, UTC period start/reset, integer ceiling,
-settled/held/attempted cents and the relevant configuration event id. Optional
+reset is exact even while the timer is catching up. On the next paid attempt
+after reaching a limit, `budget.exhausted` records the relevant limits with
+reason `limit_reached`, the UTC period, configuration id and settled cents.
+Reserved and attempted amounts are zero. Replay preserves older estimate-based
+refusals for those turns while letting fresh work use the remaining budget. Optional
 `work` names the refused conversation and turn. A refusal under an existing stop
 instead saves `{ stopId, work }` in one conditional append on the same budget stream.
 It names the stop already hit and saves the refused identity before returning.
@@ -712,9 +706,9 @@ The TypeScript budget fold keeps scope stops and known stopped work. A zero or
 binding lowered ceiling derives its prohibition immediately from the one
 `budget.ceiling_set` append. A changed relevant ceiling or UTC reset permits new
 checked work; settlement and unrelated edits clear no stop. Previously stopped
-work stays stopped. Reservation and open-hold checks enforce this state. The
-shared final dispatch gate, work admission bindings and cancellation follow in
-later PRs; this change enables no new dispatch path.
+work stays stopped. Spending alone does not cancel concurrent replies.
+The final gateway check also refuses a paid call if another receipt reached
+the limit between the first decision and dispatch.
 
 `mcp.server_discovered.tools[].costCents` may be explicitly zero for a reviewed
 non-metered tool such as the Odoo fixture. An allowed tool with absent cost is

@@ -64,6 +64,7 @@ logger.info({ operation: 'startup' }, 'ready');
 
 ## Where to read more
 
+- [Implementation](src/README.md), [tests](test/README.md) and [other libraries](../README.md).
 - [README.robot.md](README.robot.md): redaction rules, settings, shutdown behaviour and tests.
 - [The background workers](../../apps/ops/README.md) and [event handlers](../handlers/README.md) use these logs.
 - [The glossary](../../GLOSSARY.md) explains shared system terms.

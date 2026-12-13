@@ -2,9 +2,10 @@
   <oc-personal-oauth [serverId]="serverId()" (changed)="changed.emit()" />
 } @else {
 <section aria-labelledby="personal-key-heading">
-  <h2 id="personal-key-heading">Connect your personal key</h2>
+  <h2 id="personal-key-heading">{{ settings() ? 'Connect your personal key' : 'Connect your account' }}</h2>
   <p #status role="status" tabindex="-1">{{ message() }}</p>
   @if (settings() && !pending()) {
+    @if (returnTo()) { <a [href]="returnTo()">Return to chat</a> }
     <p>Only this reviewed tool server receives your key. Your assistant still needs access.
       We check your account using <code>{{ settings()?.identityTool }}</code>.</p>
     <form (submit)="save($event)">

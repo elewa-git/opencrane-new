@@ -43,10 +43,11 @@ flowchart LR
 
 ## Connect the provider and invite people
 
-1. In **Settings → Models**, add an OpenAI connection. Enter its key in the
-   form, approve the quoted test and wait for it to pass. Enable the chat
-   model, select it as the chat default, pause new calls and switch on member
-   chats. Use the agreed pilot spending limits before sharing access.
+1. Under **Spending → Connect OpenAI**, save the organisation key and check it
+   for free. Approve one paid test and wait for the result. In **Models & providers**,
+   enable the chat model, select it as the chat default, pause new calls and switch
+   on member chats. Set the agreed limits in euros under **Spending → Edit limits**.
+   A personal ChatGPT link leaves the organisation provider and billing unchanged.
 2. Give each invited person tailnet access first. In **People → Invite people**,
    enter the address the person uses to sign in. Choose **Member** and
    **Provision** for their personal assistant. Send the invitation link

@@ -682,8 +682,8 @@ it('renders streamed replies and shows a stopped partial when the server ends th
   expect(budgetNotice?.textContent).toContain('Spending limit reached');
   expect(politeStatusText(root)).toContain('Spending limit reached');
   expect(budgetNotice?.querySelector('[role="alert"]')).toBeNull();
-  expect(budgetNotice?.textContent).toContain('An Owner or Admin can review the limit');
-  expect(budgetNotice?.textContent).toContain('next monthly budget period (UTC)');
+  expect(budgetNotice?.textContent).toContain('Ask an admin to review the limit for this run.');
+  expect(budgetNotice?.textContent).not.toContain('monthly budget period');
   const firstNotice = fixture.componentInstance['chat'].announcement();
   message('agent.turn_stop_requested', 6, { turnId: 'message', reason: 'budget' },
     '2026-10-02T10:01:00Z');
@@ -2212,18 +2212,19 @@ it('omits executionMode in personal chats even when the mode signal is memory-fr
 });
 
 it('keeps partial lost output and counts only a genuinely completed turn as confirmed', async () => {
+  // Start at 10:00 in the browser's local time zone and send UTC timestamps over the wire.
   const capture = await createCaptureWorkspace([
-    { id: 'done', position: 1, type: 'message.posted', time: '2026-10-06T10:00:00Z',
+    { id: 'done', position: 1, type: 'message.posted', time: new Date('2026-10-06T10:00:00').toISOString(),
       data: { authorId: 'me', text: 'Earlier' } },
-    { id: 'done-end', position: 2, type: 'agent.turn_completed', time: '2026-10-06T10:01:00Z',
+    { id: 'done-end', position: 2, type: 'agent.turn_completed', time: new Date('2026-10-06T10:01:00').toISOString(),
       data: { turnId: 'done' } },
-    { id: 'lost', position: 3, type: 'message.posted', time: '2026-10-06T10:02:00Z',
+    { id: 'lost', position: 3, type: 'message.posted', time: new Date('2026-10-06T10:02:00').toISOString(),
       data: { authorId: 'me', text: 'Later' } },
-    { id: 'partial', position: 4, type: 'agent.message_delta', time: '2026-10-06T10:02:01Z',
+    { id: 'partial', position: 4, type: 'agent.message_delta', time: new Date('2026-10-06T10:02:01').toISOString(),
       data: { turnId: 'lost', messageId: 'reply', text: 'Partial answer' } },
-    { id: 'lost-output', position: 5, type: 'agent.output_lost', time: '2026-10-06T10:03:01Z',
+    { id: 'lost-output', position: 5, type: 'agent.output_lost', time: new Date('2026-10-06T10:03:01').toISOString(),
       data: { turnId: 'lost' } },
-    { id: 'lost-end', position: 6, type: 'agent.turn_completed', time: '2026-10-06T10:04:00Z',
+    { id: 'lost-end', position: 6, type: 'agent.turn_completed', time: new Date('2026-10-06T10:04:00').toISOString(),
       data: { turnId: 'lost' } },
   ], [], 'team', 'recovering');
   try {
@@ -3142,9 +3143,15 @@ async function missingKeyNoticeUsesSelectedAssistant(personalAssistantId: string
   chat.personalConnections.set(true);
   function noticeIsVisible() {
     context.fixture.detectChanges();
-    expect(context.root.textContent).toContain('Connect your key in My tools');
+    const link = context.root.querySelector('oc-personal-connection-notice a');
+    expect(link?.textContent).toContain('Connect in My tools');
+    expect(link?.getAttribute('href')).toBe('/account/tools?serverId=fixture&conversation=chat');
   }
   await vi.waitFor(noticeIsVisible);
+  chat.uploadBatch.start(new File(['draft'], 'notes.txt'), 'chat');
+  context.fixture.detectChanges();
+  const link = context.root.querySelector('oc-personal-connection-notice a');
+  expect(link?.getAttribute('target')).toBe('_blank');
   expect(requested).toEqual(['assistant']);
   context.fixture.destroy();
 }

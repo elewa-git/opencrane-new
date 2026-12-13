@@ -52,8 +52,8 @@ function button(root: HTMLElement, selector: string): HTMLButtonElement {
   return element;
 }
 
-async function phoneWorkspace(): Promise<ComponentFixture<Workspace>> {
-  vi.stubGlobal('innerWidth', 390);
+async function mountedWorkspace(width = 390): Promise<ComponentFixture<Workspace>> {
+  vi.stubGlobal('innerWidth', width);
   history.replaceState({}, '', '/workspace?conversation=chat');
   vi.spyOn(globalThis, 'fetch').mockImplementation(navigationReply);
   const socket: SocketLike = {
@@ -98,7 +98,7 @@ function resetNavigation(): void {
 afterEach(resetNavigation);
 
 async function checkGuardedNavigation(condition: 'queued' | 'upload'): Promise<void> {
-  const fixture = await phoneWorkspace();
+  const fixture = await mountedWorkspace();
   const root = rootElement(fixture);
   const chat = fixture.debugElement.injector.get(ChatSession);
   chat.conversations.set([
@@ -131,7 +131,11 @@ async function checkGuardedNavigation(condition: 'queued' | 'upload'): Promise<v
   await fixture.whenStable();
   const menu = root.querySelector('oc-navigation-menu');
   if (!(menu instanceof HTMLElement)) throw new Error('Missing menu');
-  expect(menu.querySelectorAll('a')).toHaveLength(4);
+  expect(menu.querySelectorAll('a')).toHaveLength(5);
+  const apps = menu.querySelector('a[href="/account/tools"]');
+  expect(apps?.textContent).toContain('Browse apps');
+  expect(apps?.getAttribute('target')).toBe('_blank');
+  expect(menu.querySelector('a[href="/account"]')?.textContent).toContain('Account & budget');
   expect(menu.querySelector('a[href="/workspace/direct"]')?.textContent)
     .toContain('New direct chat');
   expect(menu.querySelector('a[href="/workspace/conversations"]')?.textContent)
@@ -166,11 +170,12 @@ it.each(['queued', 'upload'] as const)(
 );
 
 async function checkNewSession(): Promise<void> {
-  const fixture = await phoneWorkspace();
+  const fixture = await mountedWorkspace();
   const root = rootElement(fixture);
   const chat = fixture.debugElement.injector.get(ChatSession);
   expect(chat.selected()).toBe('chat');
   expect(chat.conversations()[0]?.conversationId).toBe('chat');
+  expect(root.querySelector('oc-draft-welcome')).toBeNull();
   button(root, '#navigation-toggle').click();
   await fixture.whenStable();
   button(root, 'oc-navigation-menu .new-session').click();
@@ -178,13 +183,57 @@ async function checkNewSession(): Promise<void> {
   expect(chat.selected()).toBe('');
   expect(root.querySelector('h1')?.textContent?.trim()).toBe('New session');
   expect(location.search).toBe('');
+  expect(root.querySelector('oc-draft-welcome h2')?.textContent).toContain('What can I help you with?');
+  expect(root.querySelector('a[href="/workspace/shared"]')).not.toBeNull();
+  expect(root.querySelectorAll('textarea#message')).toHaveLength(1);
+  const composer = root.querySelector<HTMLTextAreaElement>('#message')!;
+  button(root, '[aria-label="Remove agent recipient"]').click();
+  await fixture.whenStable();
+  expect(root.querySelector('.starter')).toBeNull();
+  button(root, 'button.recipient').click();
+  await fixture.whenStable();
+  expect(root.querySelectorAll('.starter')).toHaveLength(3);
+  button(root, '.starter').click();
+  button(root, '.starter:last-child').click();
+  await fixture.whenStable();
+  expect(document.activeElement).toBe(composer);
+  expect(composer.value).toContain('Help me prepare for a meeting');
+  expect(chat.selected()).toBe('');
+  expect(chat.queued()).toBe(false);
+  composer.value = 'Keep my edits';
+  composer.dispatchEvent(new Event('input'));
+  await fixture.whenStable();
+  expect(root.querySelector('.starter')).toBeNull();
+  expect(composer.value).toBe('Keep my edits');
+  composer.value = '';
+  composer.dispatchEvent(new Event('input'));
+  await fixture.whenStable();
+  expect(root.querySelectorAll('.starter')).toHaveLength(3);
 }
 
 it('phone New session opens a draft instead of loading the first conversation', checkNewSession);
 
+async function desktopDraftPanel(): Promise<void> {
+  const fixture = await mountedWorkspace(1280);
+  const root = rootElement(fixture);
+  expect(root.querySelector('.desktop-panel')).not.toBeNull();
+  expect(root.querySelector('.rail a[href="/account"]')?.textContent).toContain('Account & budget');
+  button(root, '.rail .new-session').click();
+  await fixture.whenStable();
+  const toggle = button(root, '#panel-toggle');
+  expect(root.querySelector('.desktop-panel')).toBeNull();
+  expect(toggle.getAttribute('aria-expanded')).toBe('false');
+  toggle.click();
+  await fixture.whenStable();
+  expect(root.querySelector('.desktop-panel')).not.toBeNull();
+  expect(toggle.getAttribute('aria-expanded')).toBe('true');
+}
+
+it('keeps the desktop session panel available but collapsed on a fresh draft', desktopDraftPanel);
+
 async function checkSettings(role: typeof viewerRole): Promise<void> {
   viewerRole = role;
-  const fixture = await phoneWorkspace();
+  const fixture = await mountedWorkspace();
   const root = rootElement(fixture);
   button(root, '#navigation-toggle').click();
   await fixture.whenStable();
@@ -198,7 +247,7 @@ it.each(['owner', 'admin', 'member', undefined] as const)(
 );
 
 async function checkSignOut(selector: string): Promise<void> {
-  const fixture = await phoneWorkspace();
+  const fixture = await mountedWorkspace();
   const root = rootElement(fixture);
   button(root, '#navigation-toggle').click();
   await fixture.whenStable();

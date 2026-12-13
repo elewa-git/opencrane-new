@@ -799,7 +799,7 @@
   },
   "libs/models/src/root-budget.ts": {
     "max-params": {
-      "count": 5
+      "count": 3
     }
   },
   "libs/models/src/root-stop-evidence.ts": {

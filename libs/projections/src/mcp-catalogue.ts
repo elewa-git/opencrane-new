@@ -181,16 +181,28 @@ function status(lifecycle: string, changedAt: string): IntegrationRow['status'] 
   return { kind, label, detail, ...(safeToRetry !== undefined && { safeToRetry }) };
 }
 
+/**
+ * Show when a published server needs another review and distinguish a sign-in request from a
+ * refusal to list tools.
+ */
 function catalogueRowStatus(row: McpCatalogueRow): IntegrationRow['status'] {
   const policy = toolPolicySchema.safeParse(row['policy']);
   if (policy.success && policy.data.startupReviewRequired === true &&
       row.lifecycle === 'published') {
     return status('discovered', row.changed_at);
   }
-  if (row.source_kind === 'remote' && row['rejection_reason'] === 'connection_required' &&
-      row.lifecycle === 'rejected') {
-    return { kind: 'needs_input', label: 'Needs input',
-      detail: 'A scoped validation connection is required. Protected discovery is not available yet.' };
+  if (row.source_kind === 'remote' && row.lifecycle === 'rejected') {
+    switch (row['rejection_reason']) {
+      case 'discovery_sign_in':
+        return { kind: 'needs_input', label: 'Needs input',
+          detail: 'The server requires sign-in before listing tools. Discovery runs without an account.' };
+      case 'discovery_denied':
+        return { kind: 'failed', label: 'Access denied',
+          detail: 'The server denied access to its tool list. Check access with the provider.' };
+      case 'connection_required':
+        return { kind: 'needs_input', label: 'Needs input',
+          detail: 'The server needs sign-in or more access before it can list tools.' };
+    }
   }
   return status(row.lifecycle, row.changed_at);
 }

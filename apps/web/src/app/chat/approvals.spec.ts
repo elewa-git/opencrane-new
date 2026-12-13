@@ -118,6 +118,7 @@ it('keeps a requested card readable but removes decisions for a stopped turn', a
   fixture.detectChanges();
   const root = rootOf(fixture);
   expect(root.textContent).toContain("Can't continue");
+  expect(root.textContent).not.toContain('Waiting for the requester');
   expect(root.textContent).toContain("This work stopped at the limit. Approving now wouldn't restart it.");
   expect(root.querySelector('oc-approval-ledger')).not.toBeNull();
   expect(root.querySelector('button.approve')).toBeNull();
@@ -134,6 +135,7 @@ it('shows a cancelled approval stopped by its turn with its ledger and no decisi
   fixture.detectChanges();
   const root = rootOf(fixture);
   expect(root.textContent).toContain("Can't continue");
+  expect(root.textContent).not.toContain('Waiting for the requester');
   expect(root.textContent).toContain("This work stopped at the limit. Approving now wouldn't restart it.");
   expect(root.querySelector('.approval-ledger')?.textContent).toContain('Draft order SO-1042');
   expect(root.querySelector('[aria-label^="Allow once:"]')).toBeNull();
@@ -464,6 +466,7 @@ it('shows requester fields in order and posts one named decision', async () => {
   const labels = [...ledger.querySelectorAll('dt')].map(label => label.textContent?.trim());
   expect(labels).toEqual(['Tool', 'Target', 'Data sent', 'Where', 'Account', 'Requested by', 'Expires']);
   expect(root.textContent).toContain('What happens');
+  expect(root.textContent).not.toContain('Block saves');
   expect(root.querySelector<HTMLButtonElement>('.approve')?.getAttribute('aria-label'))
     .toBe('Allow once: Change the note on SO-1042');
   expect(root.querySelector<HTMLButtonElement>('[aria-label^="Deny:"]')).not.toBeNull();

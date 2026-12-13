@@ -274,8 +274,13 @@ async function retainsEditorLoadFailure(statusCode = 503, failPageState = false,
     failedWaits++;
     throw new Error('Synthetic driver detail that must stay out of the receipt');
   }
-  function getByLabel(name: string) {
-    assert.equal(name, 'Budget scope');
+  function getByRole(role: string, { name }: { name: string }) {
+    if (role === 'button') {
+      assert.equal(name, 'Edit limits');
+      return { click: ready };
+    }
+    assert.equal(role, 'combobox');
+    assert.equal(name, 'Apply limits to');
     async function isVisible() {
       if (failPageState) {
         throw new Error('Synthetic private page detail');
@@ -301,7 +306,7 @@ async function retainsEditorLoadFailure(statusCode = 503, failPageState = false,
     return { status, json };
   }
   const requestDetails = { get };
-  const owner = { goto, getByText, getByLabel, screenshot, on, off, setViewportSize: ready,
+  const owner = { goto, getByText, getByRole, screenshot, on, off, setViewportSize: ready,
     request: requestDetails } as unknown as Page;
   const store = { readStream } as EventStore;
   try {

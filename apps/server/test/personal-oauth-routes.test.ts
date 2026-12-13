@@ -4,6 +4,7 @@ import { z } from "zod";
 import Fastify from 'fastify';
 import { createEnvelopeCodec, encodeSession } from '@opencrane/auth';
 import { expect, it, onTestFinished, vi } from 'vitest';
+import { sameAttempt } from '../src/integrations/personal-oauth-context.ts';
 import { registerPersonalOAuthRoutes } from '../src/integrations/personal-oauth-routes.ts';
 import { testAuthConfig } from './support/test-auth-config.ts';
 
@@ -12,6 +13,20 @@ import { personalOAuthFixture } from './support/personal-oauth.ts';
 const config = testAuthConfig({ expectedOrgId: 'org-acme' });
 const session = { sub: 'signed-in', orgId: 'org-acme', roles: [],
   authTime: 1790856000, exp: 2000000000 };
+
+function matchesThisTab() {
+  const input = { serverId: 'outlook', profileId: 'work' };
+  const headers = { 'x-opencrane-oauth-server': 'outlook', 'x-opencrane-oauth-profile': 'work' };
+  expect(sameAttempt({ method: 'POST', headers: {} }, input)).toBe(false);
+  for (const method of ['GET', 'POST']) {
+    expect(sameAttempt({ method, headers }, input)).toBe(true);
+    const otherServer = { ...headers, 'x-opencrane-oauth-server': 'teams' };
+    expect(sameAttempt({ method, headers: otherServer }, input)).toBe(false);
+    const otherProfile = { ...headers, 'x-opencrane-oauth-profile': 'personal' };
+    expect(sameAttempt({ method, headers: otherProfile }, input)).toBe(false);
+  }
+}
+it('matches the exact sign-in attempt before resuming or showing cancellation', matchesThisTab);
 
 async function refusesUntrustedRoutes() {
   const app = Fastify();
@@ -35,6 +50,12 @@ async function refusesUntrustedRoutes() {
   const callback = await app.inject('/api/my/tools/oauth/callback?code=private-canary');
   expect(callback.statusCode).toBe(401);
   expect(callback.body).not.toContain('private-canary');
+  const navigation = await app.inject({ url: '/api/my/tools/oauth/callback?code=private-canary',
+    headers: { 'sec-fetch-mode': 'navigate' } });
+  expect(navigation.statusCode).toBe(302);
+  expect(navigation.headers.location).toBe('/account/tools?signIn=unconfirmed');
+  expect(navigation.headers['referrer-policy']).toBe('no-referrer');
+  expect(navigation.body).not.toContain('private-canary');
   const head = await app.inject({ method: 'HEAD',
     url: '/api/my/tools/oauth/callback?code=private-canary' });
   expect(head.statusCode).toBe(404);
@@ -63,6 +84,18 @@ async function connectsWithBrowserConsent(mode: 'normal' | 'lost activation repl
   const handoffCookie = String(start.headers['set-cookie']).split(';')[0];
   const callbackHeaders = { cookie: `${sessionCookie}; ${handoffCookie}` };
   const beforeForgery = await setup.nats.store.head();
+  const origin = 'https://app.example.test';
+  const url = '/api/my/tools/oauth/completion';
+  const wrongTab = { ...callbackHeaders, origin,
+    'x-opencrane-oauth-server': setup.serverId, 'x-opencrane-oauth-profile': 'unrelated' };
+  const check = await app.inject({ url, headers: wrongTab });
+  expect(check.statusCode).toBe(412);
+  for (const identity of [wrongTab, { ...callbackHeaders, origin }]) {
+    const resume = await app.inject({ method: 'POST', url, headers: identity, payload: {} });
+    expect(resume.statusCode).toBe(412);
+    expect(resume.json()).toEqual({ status: 'unknown' });
+    expect(await setup.nats.store.head()).toBe(beforeForgery);
+  }
   for (const field of ['state', 'iss']) {
     const forged = new URL(callbackUrl);
     const forgedValue = field === 'state' ? 'x'.repeat(43) : 'https://forged.example.test/';
@@ -114,7 +147,9 @@ async function connectsWithBrowserConsent(mode: 'normal' | 'lost activation repl
     expect(completed.statusCode, completed.body).toBe(409);
     expect(replyLost).toBe(true);
     const recovered = await app.inject({ method: 'POST', url: '/api/my/tools/oauth/completion',
-      headers: { ...callbackHeaders, origin: 'https://app.example.test' }, payload: {} });
+      headers: { ...callbackHeaders, origin: 'https://app.example.test',
+        'x-opencrane-oauth-server': setup.serverId, 'x-opencrane-oauth-profile': 'oauth' },
+      payload: {} });
     expect(recovered.statusCode, recovered.body).toBe(200);
     expect(recovered.json()).toMatchObject({ status: 'connected' });
   }

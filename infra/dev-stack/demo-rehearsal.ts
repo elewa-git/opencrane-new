@@ -13,6 +13,10 @@ import {
 
 type Options = Parameters<typeof demoBudget>[0];
 
+/**
+ * Run the owner and member demo together and capture each step with credentials and email
+ * addresses masked.
+ */
 export async function demoRehearsal(owner: Page, member: Page, options: Options,
   output: string, allowance: number, sanitise: (value: string) => string) {
   const { origin } = options;
@@ -183,16 +187,18 @@ export async function demoRehearsal(owner: Page, member: Page, options: Options,
     await owner.goto(`${origin}/org/models`);
     await checkProviderAnswer(owner);
   }
+  /**
+   * Pause paid calls and check that the refusal survives a reload without extra spending. Restore
+   * the original limits even if the check fails.
+   */
   async function companyLimit() {
     const before = await demoBudget(options);
     let checkFailure: { error: unknown } | undefined;
     try {
       await owner.goto(`${origin}/org/spending`);
-      await owner.getByLabel('Budget scope', { exact: true }).selectOption('global');
-      const monthly = owner.getByLabel('Monthly ceiling (euro cents)', { exact: true });
-      await monthly.fill(String(before.ceilingCents));
-      const daily = owner.getByLabel('Daily safety cap (euro cents)', { exact: true });
-      await daily.fill(String(before.todayCents));
+      await owner.getByRole('button', { name: 'Edit limits', exact: true }).click();
+      // A rounded daily total can exceed the exact charge. Zero always pauses paid calls.
+      await owner.getByRole('textbox', { name: 'Daily limit (EUR)', exact: true }).fill('0.00');
       await owner.getByRole('button', { name: 'Save budget', exact: true }).click();
       await owner.getByText('Budget saved', { exact: true }).waitFor();
       await member.goto(privateUrl);

@@ -73,6 +73,7 @@ const result = parseEventByType({ type: 'not.registered' });
 
 ## Where to read more
 
+- [Implementation](src/README.md), [tests](test/README.md) and [other libraries](../README.md).
 - [README.robot.md](README.robot.md): exact contracts, limits and test details.
 - [Event catalogue](../../docs/architecture/events.md): what each event means and triggers.
 - [Event store](../event-store/README.md): where events are saved.

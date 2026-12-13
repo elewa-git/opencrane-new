@@ -79,7 +79,7 @@ async function directCheck(context: Context, fields: Record<string, unknown>) {
 async function checkRoutes(context: Context, fields: Record<string, unknown>, expected: string) {
   const position = await context.nats.store.head('budget-test');
   const check = vi.spyOn(context.actor, 'checkBudget');
-  const reserve = vi.spyOn(context.actor, 'reserve');
+  const reserve = vi.spyOn(context.actor, 'beginCall');
   const dispatch = vi.spyOn(context.actor, 'admitDispatch');
   const reads = vi.spyOn(context.nats.store, 'readStream');
   const signed = await context.sign(fields, 'decision-service');

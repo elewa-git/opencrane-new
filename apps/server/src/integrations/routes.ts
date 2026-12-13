@@ -10,6 +10,7 @@ import { readHostedAdmission, requestHostedCheck } from '@opencrane/models';
 import { hostedAdmissionSchema } from '@opencrane/protocol';
 import { AuthorityApplying, registerHosted, hostedRegistrationChange } from '@opencrane/models';
 import { activeMember, readActiveMember, GroupRefused } from '../members/groups.ts';
+import { searchRegistry } from './registry-search.ts';
 import { installWorker } from './install-worker.ts';
 import type { RemoteNetwork } from './remote.ts';
 import { registerRemote, discoveryStatus, remoteReference } from './registration.ts';
@@ -37,10 +38,12 @@ export interface IntegrationOptions {
   budget?: { decisionUrl: string; tokens: Pick<Awaited<ReturnType<typeof tokenIssuer>>, 'budget'> };
 }
 
+const registryPath = '/api/org/integrations/registry';
 const budgetChangeParameters = z.object({
   commandId: recordIdSchema,
 }).strict();
 
+/** Attach organisation model and app settings to the shared access checks. */
 export function registerIntegrationRoutes(app: FastifyInstance, config: AuthConfig, options?: IntegrationOptions): void {
   if (options?.store && options.discovery) installWorker(app, options.store, options.silo, options.discovery).start();
   const authorisation = options && memberAuthorisation(options.binding);
@@ -50,13 +53,13 @@ export function registerIntegrationRoutes(app: FastifyInstance, config: AuthConf
     '/api/org/integrations/:serverId/tools', '/api/org/integrations/:serverId/review',
     '/api/org/integrations/:serverId/publication', '/api/org/integrations/:serverId/discovery',
     '/api/org/integrations/:serverId/admission', '/api/org/integrations/:serverId/checks',
-    '/api/org/integrations/discovery', '/api/org/integrations/changes/:commandId',
+    '/api/org/integrations/discovery', registryPath, '/api/org/integrations/changes/:commandId',
     '/api/org/integrations/:serverId/company-opt-in',
     '/api/org/integrations/:serverId/facts', '/api/org/integrations/:serverId/changes/:commandId',
   ];
   for (const path of paths) {
-    const readOnly = path.endsWith('/discovery') || path.endsWith('/:commandId') ||
-      path.endsWith('/admission') || path.endsWith('/facts');
+    const readOnly = path === registryPath || path.endsWith('/discovery') ||
+      path.endsWith('/:commandId') || path.endsWith('/admission') || path.endsWith('/facts');
     let method: ('GET' | 'POST')[] = ['GET', 'POST'];
     if (readOnly) {
       method = ['GET'];
@@ -64,8 +67,9 @@ export function registerIntegrationRoutes(app: FastifyInstance, config: AuthConf
     if (path.endsWith('/checks')) {
       method = ['POST'];
     }
+    /** Verify the organisation session and required role before handling integration settings. */
     async function handleIntegration(request: FastifyRequest, reply: FastifyReply) {
-      if (path === '/api/org/models' || path.endsWith('/publication') ||
+      if (path === registryPath || path === '/api/org/models' || path.endsWith('/publication') ||
           path.endsWith('/:commandId') || path.endsWith('/facts')) {
         reply.header('cache-control', 'no-store');
       }
@@ -158,7 +162,9 @@ async function checkedIntegrationRequest(path: string, request: FastifyRequest,
   return await authorisedRequest(path, request, reply, config, options, memberId, now);
 }
 
+/** Route an approved request to the catalogue, discovery, model or spending operation. */
 async function authorisedRequest(path: string, request: FastifyRequest, reply: FastifyReply, config: AuthConfig, options: IntegrationOptions, memberId: string, now: Date) {
+      if (path === registryPath) return searchRegistry(request, reply);
       if (isStatusRead(path, request.method)) {
         return integrationStatus(path, request, reply, options);
       }

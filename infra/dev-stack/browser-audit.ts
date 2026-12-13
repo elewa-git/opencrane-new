@@ -163,6 +163,10 @@ export async function readSuccessfulTurnAudit(page: Pick<Page, 'request' | 'url'
   assert.fail('Chat turn has a recorded decision and observed success');
 }
 
+/**
+ * Match the member’s turn to the administrator’s history and check that the charge appears
+ * without an upfront payment.
+ */
 export async function assertAuditMoney(owner: Pick<Page, 'request'>, origin: string,
   memberRow: AuditRow) {
   assert(memberRow.requestId && memberRow.permitId);
@@ -179,8 +183,8 @@ export async function assertAuditMoney(owner: Pick<Page, 'request'>, origin: str
   assert.equal(row.conversationId, memberRow.conversationId);
   assert.equal(row.turnId, memberRow.turnId);
   const { reservedCents, settledCents } = row;
-  assert(reservedCents !== undefined && settledCents !== undefined,
-    'Admin Change history keeps integer reserved and settled euro cents');
+  assert.equal(reservedCents, 0, 'The new call has no upfront charge');
+  assert(settledCents !== undefined, 'Admin Change history keeps settled euro cents');
   assert(!JSON.stringify(changes).includes('canary'));
   return { auditId: row.id, reservedCents, chargedCents: settledCents };
 }

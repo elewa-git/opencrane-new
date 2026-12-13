@@ -1,9 +1,12 @@
 import { effect, signal, type WritableSignal } from '@angular/core';
-import type { ChatContext, MemoryAdmission, ServerMessage } from '@opencrane/protocol';
+import { isChatAccessFailure, requestChat } from './chat-session-http';
+import { chatContextSchema, type ChatContext, type MemoryAdmission, type ServerMessage } from '@opencrane/protocol';
 import type { WebSocketService } from '../core/websocket.service';
 
 export interface AssignmentState {
   memberId: WritableSignal<string>;
+  displayName: WritableSignal<string>;
+  clearAfterAccessChange(): void;
   assistantId: WritableSignal<string | null>;
   role: WritableSignal<ChatContext['role']>;
   personalConnections: WritableSignal<boolean>;
@@ -12,6 +15,9 @@ export interface AssignmentState {
 }
 
 export class PersonalAssignment {
+  readonly issue = signal<ChatContext['personalChatIssue']>(undefined);
+  readonly checking = signal(false);
+  private revision = 0;
   private readonly watching = signal(false);
   private readonly subscription;
   private readonly socket: WebSocketService;
@@ -24,7 +30,58 @@ export class PersonalAssignment {
     effect(this.subscribeWhenConnected.bind(this));
   }
 
+  /** Let a team session proceed through personal setup issues unless the account is read-only. */
+  issueFor(team: boolean): ChatContext['personalChatIssue'] {
+    const issue = this.issue();
+    if (team && issue !== 'read_only') return undefined;
+    return issue;
+  }
+
+  /** Discard the previous member’s identity and capabilities before accepting new session data. */
+  clear(): void {
+    this.revision++;
+    this.issue.set(undefined);
+    this.checking.set(false);
+    this.watching.set(false);
+    this.state.memberId.set('');
+    this.state.role.set(undefined);
+    this.state.assistantId.set(null);
+    this.state.displayName.set('You');
+    this.state.memoryAdmission.set({ state: 'disabled', failing: [] });
+    this.state.personalConnections.set(false);
+  }
+
+  /** Recheck setup for the same member and clear the workspace if the signed-in account changed. */
+  async recheck(): Promise<void> {
+    if (this.checking() || !this.state.memberId()) return;
+    const revision = ++this.revision;
+    this.checking.set(true);
+    try {
+      const context = chatContextSchema.parse(await requestChat('/api/chat'));
+      if (revision !== this.revision) return;
+      if (context.memberId !== this.state.memberId()) {
+        this.state.clearAfterAccessChange();
+        return;
+      }
+      this.apply(context);
+      if (!this.state.selected()) this.watch();
+    } catch (error) {
+      if (revision !== this.revision) return;
+      if (isChatAccessFailure(error)) {
+        this.state.clearAfterAccessChange();
+        return;
+      }
+      this.issue.set('unavailable');
+    } finally {
+      if (revision === this.revision) this.checking.set(false);
+    }
+  }
+
+  /** Apply one server response to the member’s assistant, access and memory settings together. */
   apply(context: ChatContext): void {
+    this.revision++;
+    this.checking.set(false);
+    this.issue.set(context.personalChatIssue);
     this.state.memberId.set(context.memberId);
     this.state.role.set(context.role);
     this.state.assistantId.set(context.assistantId);
@@ -34,8 +91,10 @@ export class PersonalAssignment {
     }
   }
 
+  /** Listen for an assignment only while the member can still receive one automatically. */
   watch(): void {
-    if (this.state.assistantId() || !this.state.memberId()) {
+    if (this.state.assistantId() || !this.state.memberId()
+      || this.issue() === 'unassigned' || this.issue() === 'read_only') {
       return;
     }
     this.watching.set(true);
@@ -47,7 +106,9 @@ export class PersonalAssignment {
     this.watch();
   }
 
+  /** Prevent a late assignment or setup response from updating a closed workspace. */
   destroy(): void {
+    this.revision++;
     this.watching.set(false);
     this.subscription.unsubscribe();
   }
@@ -67,6 +128,7 @@ export class PersonalAssignment {
     this.socket.send(subscription);
   }
 
+  /** Stop waiting once a live update assigns an assistant to the current member. */
   private receive(message: ServerMessage): void {
     if (!this.watching() || message.type !== 'context') {
       return;
@@ -74,10 +136,8 @@ export class PersonalAssignment {
     if (message.data.memberId !== this.state.memberId()) {
       return;
     }
+    if (!message.data.assistantId) return;
     this.apply(message.data);
-    if (!message.data.assistantId) {
-      return;
-    }
     this.watching.set(false);
     this.socket.disconnect();
   }

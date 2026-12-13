@@ -250,6 +250,10 @@ async function checkComputer(page, width, motion) {
   assert(await opener.evaluate(focused), 'Nested Escape restores the computer opener');
 }
 
+/**
+ * Check that session navigation opens with keyboard focus, a usable target and the requested
+ * motion.
+ */
 async function checkNavigation(page, motion) {
   const opener = page.getByRole('button', { name: 'Open session navigation' });
   const box = await opener.boundingBox();
@@ -295,8 +299,10 @@ async function checkNavigation(page, motion) {
   for (const status of ['Working', 'Done', 'Closed', 'Failed']) {
     assert(await menu.getByText(status, { exact: true }).count() > 0);
   }
-  assert.equal(await menu.getByRole('link').count(), 3,
-    'Direct chats, Settings and Account use links');
+  assert.equal(await menu.getByRole('link').count(), 5,
+    'Direct chats, Recent, Browse apps, Archived and Account use links');
+  assert.equal(await menu.getByRole('link', { name: /Account & budget/ }).getAttribute('href'),
+    '/account');
   assert.equal(await menu.getByRole('link', { name: 'New direct chat' }).getAttribute('href'),
     '/workspace/direct');
   const bounds = await close.boundingBox();
@@ -321,11 +327,10 @@ async function checkNavigation(page, motion) {
   const selectedComposer = page.getByRole('textbox', { name: 'Message your agent' });
   assert(await selectedComposer.evaluate(focused), 'Session selection focuses the composer');
   await opener.click();
-  const ask = menu.locator('button.ask');
-  await ask.click();
+  await menu.locator('button.new-session').click();
   await menu.waitFor({ state: 'hidden' });
   const composer = page.getByRole('textbox', { name: 'Message your agent' });
-  assert(await composer.evaluate(focused), 'Ask opens a draft and focuses it after dismissal');
+  assert(await composer.evaluate(focused), 'New session opens a draft and focuses it after dismissal');
 }
 
 async function checkActivityJump(page) {
@@ -556,8 +561,9 @@ try {
       const page = await browser.newPage(options);
       await page.route(`${origin}/**`, interceptAssets);
       const fixture = await chatFixture(page);
-      const changedFile = { turnId: 'event-2', path: 'notes.txt' };
-      fixture.add('agent.file_changed', changedFile);
+      const notes = { conversationId: 'chat', fileId: 'notes', uploadedBy: 'me',
+        name: 'notes.txt', size: 48, mime: 'text/plain' };
+      fixture.add('file.uploaded', notes);
       await page.route('**/files/view?*', previewFile);
       await page.route('**/api/conversations/*/view', refuseView);
       await page.goto(`${origin}/workspace?conversation=chat`);

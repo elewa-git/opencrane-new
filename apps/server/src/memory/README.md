@@ -148,3 +148,13 @@ Safe timing logs show which check or saving step refused a call.
 A Forget receipt confirms that the fact is hidden. Cleanup stays pending until a saved
 cleanup result confirms completion. Checking the original receipt creates no keys and
 never decrypts the forgotten value.
+
+Browse [all server entry points and request handlers](../README.md).
+
+## How to run or test it
+
+From the repository root, run
+
+```sh
+nice -n 10 npm test -- apps/server/test/memory.test.ts
+```

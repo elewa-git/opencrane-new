@@ -64,6 +64,8 @@ async function switchesOnThroughCheckedCommands(historyChanges: boolean) {
   fixture.detectChanges();
   const element = fixtureElement(fixture);
   expect(element.textContent).toContain('Member chats switched on');
+  expect(element.textContent).toContain('organisation-wide');
+  expect(element.querySelector('a[href="/workspace"]')).not.toBeNull();
 }
 
 it('selects the default then drains and switches on through the guarded provider routes',
@@ -103,6 +105,8 @@ async function holdsUnknownCommand() {
   await fixture.componentInstance.startDrain();
   await fixture.componentInstance.startDrain();
   await fixture.componentInstance.checkStatus();
+  fixture.detectChanges();
+  expect(fixtureElement(fixture).textContent).toContain('Outcome unknown.');
   await fixture.componentInstance.startDrain();
   expect(writes).toBe(1);
   recorded = true;
@@ -324,6 +328,8 @@ async function readyActions(draining: boolean, enabled: boolean) {
   expect(findButton(element, 'Pause new calls')).toBeUndefined();
   await fixture.componentInstance.checkStatus();
   fixture.detectChanges();
+  const status = element.querySelector('[role="status"]');
+  expect(status?.textContent).toBe(enabled ? 'Member chats are on.' : 'Member chats are off.');
   expect(requiredButton(element, 'Select chat default').disabled).toBe(false);
   if (enabled) {
     expect(findButton(element, 'Pause new calls')).toBeUndefined();

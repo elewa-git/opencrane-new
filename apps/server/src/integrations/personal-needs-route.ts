@@ -13,9 +13,11 @@ const queryFields = { assistantId: recordIdSchema };
 const queryObject = z.object(queryFields);
 const querySchema = queryObject.strict();
 
+/** Give chat a way to ask which connections the selected assistant still needs. */
 export function registerPersonalConnectionNeeds(app: FastifyInstance, config: AuthConfig,
   options?: GroupOptions) {
   app.get('/api/my/tools/needs', handler);
+  /** Resolve the requester from the session before looking up missing accounts. */
   async function handler(request: FastifyRequest, reply: FastifyReply) {
     reply.header('cache-control', 'no-store');
     const session = sessionFor(request, config, new Date());
@@ -45,7 +47,7 @@ export function registerPersonalConnectionNeeds(app: FastifyInstance, config: Au
       if (!memberId) {
         throw new MemberAccessRefused('Active membership required');
       }
-      const rows = await personalConnectionNeeds(options, memberId, query.assistantId);
+      const rows = await personalConnectionNeeds(options, memberId, query.assistantId, config);
       const response = { rows };
       return reply.send(response);
     } catch (error) {

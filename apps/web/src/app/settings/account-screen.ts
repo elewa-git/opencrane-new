@@ -1,3 +1,4 @@
+import { ChatGptConnection } from './chatgpt-connection';
 import {
   afterNextRender, ChangeDetectionStrategy, Component, ElementRef, signal,
   ViewChild, type OnDestroy,
@@ -16,7 +17,7 @@ type IdentityState = 'loading' | 'ready' | 'signed-out' | 'failed';
 
 @Component({
   selector: 'oc-account-screen',
-  imports: [ChatIcon, SharedState, AccountBudget],
+  imports: [ChatIcon, SharedState, AccountBudget, ChatGptConnection],
   templateUrl: './account-screen.html',
   styleUrl: './account-screen.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

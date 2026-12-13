@@ -73,8 +73,11 @@ function collectWriteRoutes(route: RouteOptions) {
     if (method !== 'POST' && method !== 'PUT' && method !== 'PATCH' && method !== 'DELETE') {
       throw new Error(`The request fixture cannot send ${method} ${route.url}`);
     }
-    const bodySchema = route.schema?.body;
-    const payload = JSON.stringify(minimalWriteBody(bodySchema));
+    // ChatGPT validates the action inside the handler before it looks up the member.
+    const body = method === 'POST' && route.url === '/api/me/chatgpt'
+      ? { action: 'disconnect' }
+      : minimalWriteBody(route.schema?.body);
+    const payload = JSON.stringify(body);
     const writeRoute: WriteRoute = { method, url: route.url, payload };
     writeRoutes.push(writeRoute);
   }

@@ -50,7 +50,7 @@ async function setup() {
   clock = new Date('2026-10-10T12:00:00Z');
   actor = new BudgetActor(nats.store, 'test', now);
   await actor.start(10_000, 10_000, 'group');
-  rootId = (await actor.setRootAllowance(binding, 1)).rootId;
+  rootId = (await actor.setRootAllowance(binding)).rootId;
 }
 async function close() { await nats.close(); }
 beforeEach(setup);
@@ -76,8 +76,8 @@ async function save(source: Evidence, silo = 'test') {
 async function stop(source: Evidence, position: number, id = rootId) {
   return actor.stopRoot(id, source.reason, source.subject, position);
 }
-async function reserve() {
-  return actor.reserve(call, 1, undefined, undefined, rootId);
+async function startCall() {
+  return actor.beginCall(call, undefined, undefined, rootId);
 }
 async function acceptsEvidence(source: Evidence) {
   const saved = await save(source);
@@ -86,14 +86,14 @@ async function acceptsEvidence(source: Evidence) {
     sourcePosition: saved.position, sourceEventId: saved.event.id };
   expect(await stop(source, saved.position)).toEqual(expected);
   expect(await stop(source, saved.position)).toEqual(expected);
-  await expect(reserve()).rejects.toMatchObject({ reason: source.reason });
+  await expect(startCall()).rejects.toMatchObject({ reason: source.reason });
   expect(await nats.store.head()).toBe(before + 1);
   const rows = await history(nats.store, 'budget-test', 'test');
   expect(rows.at(-1)?.event).toMatchObject({ type: 'budget.root_stopped', data: expected });
   const otherBinding = { ...binding, turnId: 'other', threadId: 'other' };
   const otherCall = { ...call, turnId: 'other', threadId: 'other' };
-  const otherRoot = await actor.setRootAllowance(otherBinding, 1);
-  await actor.reserve(otherCall, 1, undefined, undefined, otherRoot.rootId);
+  const otherRoot = await actor.setRootAllowance(otherBinding);
+  await actor.beginCall(otherCall, undefined, undefined, otherRoot.rootId);
   expect(budgetSummary(actor.state, clock)).not.toHaveProperty('roots');
 }
 it.each(evidence)('saves a permanent $reason from $type and keeps another root usable', acceptsEvidence);
@@ -155,14 +155,14 @@ async function rejectsRemovalBeforeNewRoot() {
   await save(invitation);
   const nextBinding = { ...binding, turnId: 'next-turn', threadId: 'next-thread' };
   const nextCall = { ...call, turnId: 'next-turn', threadId: 'next-thread' };
-  const nextRoot = await actor.setRootAllowance(nextBinding, 1);
+  const nextRoot = await actor.setRootAllowance(nextBinding);
   expect(removed.position).toBeLessThan(nextRoot.position);
   await refuses(removal, removed.position, nextRoot.rootId);
-  await actor.reserve(nextCall, 1, undefined, undefined, nextRoot.rootId);
+  await actor.beginCall(nextCall, undefined, undefined, nextRoot.rootId);
   expect(rootTotals(actor.state, nextRoot.rootId)).toEqual({
-    settledCents: 0, heldCents: 1, availableCents: 999 });
+    settledCents: 0, heldCents: 0, availableCents: 1000 });
   expect(await stop(removal, removed.position)).toEqual(oldStop);
-  await expect(reserve()).rejects.toMatchObject({ reason: 'access_revoked' });
+  await expect(startCall()).rejects.toMatchObject({ reason: 'access_revoked' });
 
   const removedAgain = await save(removal);
   expect(removedAgain.position).toBeGreaterThan(nextRoot.position);
@@ -170,7 +170,7 @@ async function rejectsRemovalBeforeNewRoot() {
   expect(nextStop).toEqual({ rootId: nextRoot.rootId, reason: 'access_revoked',
     sourceSubject: removal.subject, sourcePosition: removedAgain.position,
     sourceEventId: removedAgain.event.id });
-  await expect(actor.reserve(nextCall, 1, undefined, undefined, nextRoot.rootId))
+  await expect(actor.beginCall(nextCall, undefined, undefined, nextRoot.rootId))
     .rejects.toMatchObject({ reason: 'access_revoked' });
   expect(await stop(removal, removed.position)).toEqual(oldStop);
 }
@@ -184,7 +184,7 @@ async function rejectsParticipantAddition() {
       joinKind: 'explicit_child', reviewPosition: 1 } };
   const saved = await save(source);
   await refuses(source, saved.position);
-  await reserve();
+  await startCall();
 }
 it('refuses a harmless participant addition as access-loss evidence', rejectsParticipantAddition);
 
@@ -203,7 +203,7 @@ async function rejectsNativeDescendantClose() {
   const saved = await nats.store.append({ event, expectedSequence: 0 });
   if (saved.status !== 'appended') throw new Error('Evidence fixture append failed');
   await refuses(source, saved.sequence);
-  await reserve();
+  await startCall();
 }
 it('refuses a native-descendant close as chat-turn end evidence', rejectsNativeDescendantClose);
 
@@ -243,7 +243,7 @@ async function readsBeforeQueueing(source = evidence[0]!) {
   const pending = stop(source, saved.position);
   await reading.promise;
   try {
-    await reserve();
+    await startCall();
   } finally {
     gate.resolve();
   }
@@ -310,13 +310,13 @@ async function settle(reservationId: string, settledCents: number) {
   await actor.settle(event);
 }
 async function replaysStop(source: Evidence) {
-  const first = await actor.reserve(call, 240, undefined, undefined, rootId);
+  const first = await actor.beginCall(call, undefined, undefined, rootId);
   await settle(first, 240);
-  const late = await actor.reserve(call, 110, undefined, undefined, rootId);
+  const late = await actor.beginCall(call, undefined, undefined, rootId);
   const saved = await save(source);
   const stopped = await stop(source, saved.position);
   expect(rootTotals(actor.state, rootId)).toEqual({
-    settledCents: 240, heldCents: 110, availableCents: 650 });
+    settledCents: 240, heldCents: 0, availableCents: 760 });
   await settle(late, 70);
   const settledAt = await nats.store.head();
   await settle(late, 70);
@@ -330,7 +330,7 @@ async function replaysStop(source: Evidence) {
   actor = new BudgetActor(nats.store, 'test', now);
   await actor.start();
   const before = await nats.store.head();
-  await expect(reserve()).rejects.toMatchObject({ reason: source.reason });
+  await expect(startCall()).rejects.toMatchObject({ reason: source.reason });
   expect(await stop(source, saved.position)).toEqual(stopped);
   const storage = await databases();
   try {
@@ -423,9 +423,9 @@ async function routineRacesAndReasons() {
   expect(await nats.store.head()).toBe(before + 1);
   const replacementBinding = { ...binding, turnId: 'replacement' };
   const replacementCall = { ...call, turnId: 'replacement' };
-  const replacement = await actor.setRootAllowance(replacementBinding, 1);
+  const replacement = await actor.setRootAllowance(replacementBinding);
   await refuses(source, saved.position, replacement.rootId);
-  await actor.reserve(replacementCall, 1, undefined, undefined,
+  await actor.beginCall(replacementCall, undefined, undefined,
     replacement.rootId);
 }
 it('keeps the first routine Stop through races and refuses an old Stop for a replacement',
@@ -460,20 +460,20 @@ async function routineReplay() {
 it('rebuilds routine Stop and budgets without effects or execution permission', routineReplay);
 async function routineUnknownCost() {
   const source = await prepareRoutine();
-  const held = await reserve();
+  const held = await startCall();
   await actor.uncertain(held, 'settle_timeout');
   const saved = await save(source);
   const receipt = await stop(source, saved.position);
   actor = new BudgetActor(nats.store, 'test', now);
   await actor.start();
-  expect(rootTotals(actor.state, rootId).heldCents).toBe(1);
+  expect(rootTotals(actor.state, rootId).heldCents).toBe(0);
   await settle(held, 1234);
   expect(rootTotals(actor.state, rootId)).toEqual({
     settledCents: 1234, heldCents: 0, availableCents: 0 });
   expect(await stop(source, saved.position)).toEqual(receipt);
-  await expect(reserve()).rejects.toMatchObject({ reason: 'routine_stop' });
+  await expect(startCall()).rejects.toMatchObject({ reason: 'routine_stop' });
 }
-it('keeps uncertain routine holds and records full late integer cents without reopening',
+it('keeps uncertain routine calls and records full late integer cents without reopening',
   routineUnknownCost);
 async function routineWrongBinding(field: string) {
   const source = await prepareRoutine();
@@ -590,7 +590,7 @@ async function routineOtherOccurrence() {
   const nextSource = { ...source, data: { ...source.data, ...nextRun } };
   const saved = await save(nextSource);
   await refuses(nextSource, saved.position);
-  await reserve();
+  await startCall();
 }
 it('refuses a valid source for another occurrence without stopping the earlier allocation',
   routineOtherOccurrence);
@@ -604,7 +604,7 @@ async function acceptsLifecycle(type: string) {
   const source = await lifecycleEvidence(type);
   await acceptsEvidence(source);
   const heldBefore = actor.state.reservations;
-  await expect(reserve()).rejects.toMatchObject({ reason: 'routine_stop' });
+  await expect(startCall()).rejects.toMatchObject({ reason: 'routine_stop' });
   expect(actor.state.reservations).toEqual(heldBefore);
 }
 it.each(['routine.paused', 'routine.retired'])(
@@ -615,7 +615,7 @@ async function refusesLifecycle(type: string, field: string, value: unknown) {
   const changed = { ...source, data: { ...source.data, [field]: value } };
   const saved = await save(changed);
   await refuses(changed, saved.position);
-  await reserve();
+  await startCall();
 }
 const invalidControls: [string, string, unknown][] = [];
 const controlChanges: [string, unknown][] = [['affectedRun', 'another'], ['affectedRun', null],
@@ -632,7 +632,7 @@ async function foreignLifecycle(type: string) {
   const source = await lifecycleEvidence(type);
   const foreign = await save(source, 'another-silo');
   await refuses(source, foreign.position);
-  await reserve();
+  await startCall();
 }
 it.each(['routine.paused', 'routine.retired'])(
   'refuses foreign %s evidence without stopping its allocation', foreignLifecycle);
@@ -660,7 +660,7 @@ async function forgedAdminPause(kind: string) {
   const saved = await save(changed);
   if (kind === 'later role') await nats.seed([member]);
   await refuses(changed, saved.position);
-  await reserve();
+  await startCall();
 }
 it.each(['missing role', 'foreign role', 'wrong member', 'later role', 'demoted',
   'unjoined promotion', 'occurrence'])(

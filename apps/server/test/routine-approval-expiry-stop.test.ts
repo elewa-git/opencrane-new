@@ -33,7 +33,7 @@ async function expiresAndStops() {
   let actor = fixture.actor;
   const { allowanceCents: _allowance, preparationDigest: _digest, ...identity } = binding;
   const call = { ...identity, model: 'gpt-6-luna', priceTableId, contextDigest: '0'.repeat(64) };
-  const held = await actor.reserve(call, 1, undefined, undefined, rootId);
+  const held = await actor.beginCall(call, undefined, undefined, rootId);
   await actor.uncertain(held, 'settle_timeout');
   fixture.advance(900_000);
   const options = { enabled: true, now };
@@ -52,7 +52,7 @@ async function expiresAndStops() {
   expect(await nats.store.head()).toBe(beforeReplay);
   expect(await applyRoutineStop(nats.store, 'test', reference, actor, options))
     .toEqual({ status: 'confirmed' });
-  expect(rootTotals(actor.state, rootId).heldCents).toBe(1);
+  expect(rootTotals(actor.state, rootId).heldCents).toBe(0);
   await nats.stop();
   await nats.restart();
   actor = new BudgetActor(nats.store, 'test', now);
@@ -66,7 +66,7 @@ async function expiresAndStops() {
   await actor.settle(resolved);
   expect(rootTotals(actor.state, rootId)).toEqual({
     settledCents: 1234, heldCents: 0, availableCents: 0 });
-  await expect(actor.reserve(call, 1, undefined, undefined, rootId))
+  await expect(actor.beginCall(call, undefined, undefined, rootId))
     .rejects.toMatchObject({ reason: 'routine_stop' });
   expect(await applyRoutineStop(nats.store, 'test', reference, actor, options))
     .toEqual({ status: 'confirmed' });
@@ -78,5 +78,5 @@ async function expiresAndStops() {
   expect(actor.state.dispatches).toEqual([]);
   expect(upstreamBytes).toBe(0);
 }
-it('feeds saved offline expiry to one Stop, retains uncertain holds and settles full late cents',
+it('feeds saved offline expiry to one Stop, retains unsettled calls and settles full late cents',
   expiresAndStops);

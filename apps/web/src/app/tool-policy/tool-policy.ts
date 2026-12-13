@@ -6,7 +6,7 @@ import { IntegrationsAccessLost } from '../integrations/integrations-access-lost
 import { AddFlowSteps } from '../integrations/add-flow-steps';
 import {
   initialToolPolicy, canReviewUnpublished, initialModeDisabled, hasName, TOOL_MODE_OPTIONS,
-  choicesDifferentFromSaved,
+  choicesDifferentFromSaved, showAudience,
   choicesForCurrentTools,
   choicesWithout,
   type ToolChoice,
@@ -105,6 +105,8 @@ export class ToolPolicyScreen implements OnInit, OnDestroy {
   }
 
   protected readonly canReviewUnpublished = canReviewUnpublished;
+
+  protected readonly showAudience = showAudience;
 
   protected modeDisabled(tool: Tool, mode: ToolMode): boolean {
     return mode !== 'block' && initialModeDisabled(this.policy(), tool.name);
@@ -479,6 +481,7 @@ export class ToolPolicyScreen implements OnInit, OnDestroy {
     action?.focus();
   };
 
+  /** Explain how the selected rules affect tools and whether publication still blocks access. */
   private buildSummary(): string {
     const policy = this.policy();
     if (!policy) return '';
@@ -496,8 +499,7 @@ export class ToolPolicyScreen implements OnInit, OnDestroy {
       return `${counts} Nobody can use these tools yet: this server is not published. `
         + 'Publishing does not create grants.';
     }
-    return `${counts} Saved modes apply only to people and assistants who have a current grant. `
-      + "Grants can't be read here yet.";
+    return `${counts} Saved modes apply only to people and assistants who have a current grant.`;
   }
 
   private currentTime(): string {

@@ -77,10 +77,11 @@ it('shows both reasons in reply order and the admin-only remedy', async () => {
   expect(content).toContain("Waiting for the reset won't help. Ask an admin to review the limit.");
 });
 
-it('keeps the generic notice for a not_stopped reply', async () => {
+it('does not promise a monthly reset for a run with no saved stop details', async () => {
   const { fixture } = await mount({ status: 'not_stopped' });
   expect(rootOf(fixture).textContent).toContain('Spending limit reached');
-  expect(rootOf(fixture).textContent).toContain('next monthly budget period (UTC)');
+  expect(rootOf(fixture).textContent).toContain('Ask an admin to review the limit for this run.');
+  expect(rootOf(fixture).textContent).not.toContain('monthly budget period');
 });
 
 it('does not guess a monthly reset while the stop read is pending', () => {
@@ -261,15 +262,15 @@ it.each([401, 403])('clears protected details after %s', async status => {
   expect(root.querySelector('button')).toBeNull();
 });
 
-it('tells the reader who can help and when the limit resets', () => {
+it('tells the reader who can help without promising a reset', () => {
   const fixture = TestBed.createComponent(BudgetStopNotice);
   fixture.detectChanges();
 
   const root: unknown = fixture.nativeElement;
   if (!(root instanceof HTMLElement)) throw new Error('No budget stop notice');
   expect(root.textContent).toContain('Spending limit reached');
-  expect(root.textContent).toContain('An Owner or Admin can review the limit');
-  expect(root.textContent).toContain('next monthly budget period (UTC)');
+  expect(root.textContent).toContain('Ask an admin to review the limit for this run.');
+  expect(root.textContent).not.toContain('monthly budget period');
   expect(root.querySelector('[role="alert"]')).toBeNull();
 });
 
@@ -311,14 +312,14 @@ async function showsSavedCalls() {
   const references = Array.from(root.querySelectorAll('.budget-call code'), savedReference);
   const expectedReferences = reply.calls.map(callReference);
   expect(references).toEqual(expectedReferences);
-  expect(cards[0]?.textContent).toContain('Reserved');
-  expect(cards[0]?.textContent).toContain('€0.80');
+  expect(cards[0]?.textContent).toContain('Awaiting usage');
+  expect(cards[0]?.textContent).not.toContain('€');
   expect(cards[1]?.textContent).toContain('Outcome unknown');
   expect(cards[1]?.textContent).toContain('may have been sent');
-  expect(cards[1]?.textContent).toContain('€0.40');
+  expect(cards[1]?.textContent).not.toContain('€');
   expect(cards[2]?.textContent).toContain('Recorded charge');
   expect(cards[2]?.textContent).toContain('€0.00');
-  expect(cards[3]?.textContent).toContain('Reservation released');
+  expect(cards[3]?.textContent).toContain('Not sent');
   expect(cards[3]?.textContent).not.toContain('€');
   expect(cards[4]?.textContent).toContain('Recorded charge');
   expect(cards[4]?.textContent).not.toContain('€');
@@ -712,8 +713,8 @@ function keepsCallStatusAuthoritative(): void {
   const fixture = TestBed.createComponent(BudgetStopNotice);
   const notice = fixture.componentInstance;
   // Check display rules separately from the parser, which also rejects these extra amounts.
-  expect(notice['callAmount'](incompatibleCallAmounts[0])).toBe('Reserved: €0.80');
-  expect(notice['callAmount'](incompatibleCallAmounts[1])).toBe('Reserved: €0.40');
+  expect(notice['callAmount'](incompatibleCallAmounts[0])).toBe('');
+  expect(notice['callAmount'](incompatibleCallAmounts[1])).toBe('');
   expect(notice['callAmount'](incompatibleCallAmounts[2])).toBe('');
   expect(notice['callAmount'](incompatibleCallAmounts[3])).toBe('');
 }

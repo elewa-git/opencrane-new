@@ -53,6 +53,9 @@ function configureAppTestBed(): void {
 
 async function create(reply: Response = response(loaded)): Promise<ComponentFixture<App>> {
   function serve(url: RequestInfo | URL): Promise<Response> {
+    if (url === '/api/me/chatgpt') {
+      return Promise.resolve(response({ status: 'unavailable' }));
+    }
     if (url === '/api/org/addon-requests') {
       return Promise.resolve(response({ rows: [], tools: [] }));
     }
@@ -260,7 +263,7 @@ describe('MCP register', () => {
     await vi.waitFor(() => expect(root(fixture).querySelector('.empty')).not.toBeNull());
     expect(root(fixture).querySelector('.empty')?.textContent).toContain('No integrations yet');
     expect(root(fixture).querySelector('.empty')?.textContent)
-      .toContain('Nothing reaches an assistant');
+      .toContain('Find an app in the MCP Registry');
     expect(root(fixture).querySelector('.empty [data-state]')?.getAttribute('data-state'))
       .toBe('not_configured');
     expect(root(fixture).querySelectorAll('.empty .message')).toHaveLength(1);
@@ -274,7 +277,7 @@ describe('MCP register', () => {
     await fixture.whenStable();
     expect(root(fixture).querySelector('.empty')?.textContent)
       .toContain('No servers are pending review');
-    expect(root(fixture).textContent).not.toContain('Nothing reaches an assistant');
+    expect(root(fixture).textContent).not.toContain('Find an app in the MCP Registry');
   });
 
   it('shows a no-match message only after a search was entered', async () => {
@@ -403,7 +406,7 @@ describe('MCP register', () => {
     expect(root(fixture).querySelector<HTMLAnchorElement>('.row-link')?.getAttribute('href'))
       .toBe('/org/integrations/odoo');
     expect(root(fixture).textContent).not.toContain('Set up again');
-    expect(root(fixture).querySelector('a[href="/org/integrations/new"]')?.textContent)
+    expect(root(fixture).querySelector('a[href="/org/integrations/new?source=catalogue"]')?.textContent)
       .toBe('Add an integration');
   });
 
@@ -417,7 +420,7 @@ describe('MCP register', () => {
     // Show guidance without a button because people cannot request access yet.
     expect(root(fixture).querySelector('.access-state button')).toBeNull();
     expect(root(fixture).querySelector('.register')).toBeNull();
-    expect(root(fixture).querySelector('a[href="/org/integrations/new"]')).toBeNull();
+    expect(root(fixture).querySelector('a[href="/org/integrations/new?source=catalogue"]')).toBeNull();
     expect(root(fixture).querySelector('#refresh-integrations')).toBeNull();
   });
 
@@ -434,7 +437,7 @@ describe('MCP register', () => {
       .toBe(globalThis.document.activeElement);
     expect(root(fixture).querySelector('[role="tablist"]')).toBeNull();
     expect(root(fixture).querySelector('#integration-search')).toBeNull();
-    expect(root(fixture).querySelector('a[href="/org/integrations/new"]')).toBeNull();
+    expect(root(fixture).querySelector('a[href="/org/integrations/new?source=catalogue"]')).toBeNull();
     expect(root(fixture).querySelector('#refresh-integrations')).toBeNull();
   });
 
@@ -704,14 +707,17 @@ describe('personal settings shell', () => {
     const status = root(fixture).querySelector('[role="status"][aria-live="polite"]');
     expect(status?.textContent).toContain('Identity loaded from your current session');
     expect(status?.textContent).not.toContain('Taylor Example');
-    await vi.waitFor(() => expect(fetchSpy).toHaveBeenCalledTimes(2));
+    await vi.waitFor(() => expect(fetchSpy).toHaveBeenCalledTimes(3));
     const request = fetchSpy.mock.calls[0];
     if (!request) throw new Error('Expected an identity request');
     expect(request[0]).toBe('/auth/me');
     const requestOptions = request[1];
     expect(requestOptions?.cache).toBe('no-store');
     expect(requestOptions?.signal).toBeInstanceOf(AbortSignal);
-    expect(fetchSpy.mock.calls[1]?.[0]).toBe('/api/onboarding');
+    expect(fetchSpy).toHaveBeenCalledWith('/api/onboarding', expect.anything());
+    expect(fetchSpy).toHaveBeenCalledWith('/api/me/chatgpt', expect.objectContaining({
+      cache: 'no-store', redirect: 'error',
+    }));
   });
 
   it('shows no invented identity name when the provider omitted it', async () => {
@@ -801,11 +807,15 @@ describe('personal settings shell', () => {
       .toBe('failed');
     expect(button(root(fixture), 'Try again')).toBeTruthy();
     expect(root(fixture).textContent).not.toContain('Sign in again');
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
     const identity = { authenticated: true, user: { name: 'Taylor Example' } };
     fetchSpy.mockResolvedValueOnce(response(identity));
     button(root(fixture), 'Try again').click();
     await vi.waitFor(() => expect(root(fixture).textContent).toContain('Taylor Example'));
-    await vi.waitFor(() => expect(fetchSpy).toHaveBeenCalledTimes(3));
+    await vi.waitFor(() => expect(fetchSpy).toHaveBeenCalledTimes(4));
+    expect(fetchSpy).toHaveBeenNthCalledWith(2, '/auth/me', expect.anything());
+    expect(fetchSpy).toHaveBeenCalledWith('/api/onboarding', expect.anything());
+    expect(fetchSpy).toHaveBeenCalledWith('/api/me/chatgpt', expect.anything());
     expect(globalThis.document.activeElement).toBe(root(fixture).querySelector('h1'));
     expect(root(fixture).querySelector('.sr-only')?.textContent?.trim())
       .toContain('Identity loaded from your current session.');

@@ -17,16 +17,23 @@ function packageReadme() {
   const lines = ['# Example', ''];
   for (const heading of headings) {
     lines.push(`## ${heading}`, '', 'Example package.', '');
+    if (heading === 'Where it fits') lines.push('```mermaid', 'flowchart LR', '  a --> b', '```', '');
   }
   return lines.join('\n');
 }
 const validReadme = packageReadme();
+const groupGuide = [
+  '# Handlers', 'Run saved tasks.', '## What it is responsible for', 'Retry failed tasks.',
+  '## Main files', 'Start with worker.ts.', '## How it connects', 'Reads queued work.',
+  '## How to run or test it', 'Run npm test.',
+].join('\n');
 
 function createRepository() {
   repository = mkdtempSync(join(tmpdir(), 'folder-readmes-'));
   const options = { cwd: repository, encoding: 'utf8' };
   execFileSync('git', ['init', '--quiet'], options);
   writeFile('scripts/readme-baseline.json', '[]');
+  for (const area of [...packageGroups, 'scripts']) writeFile(`${area}/README.md`, groupGuide);
 }
 
 function removeRepository() {
@@ -92,13 +99,14 @@ function requiresPackageReadme(group) {
 test.each(packageGroups)('requires the package or tool README under %s', requiresPackageReadme);
 
 const excludedFolders = [
-  'test', 'tests', '__tests__', 'fixtures', '__snapshots__', 'dist', 'coverage', 'node_modules',
+  'dist', 'coverage', 'node_modules', '.angular', 'out-tsc',
 ];
 
 function skipsExcludedFolder(folder) {
   const files = {
     'libs/example/README.md': validReadme,
     [`libs/example/${folder}/nested/file.ts`]: '',
+    'libs/example/src/README.md': groupGuide,
     [`libs/example/src/${folder}/nested/file.ts`]: '',
   };
   trackFiles(files);
@@ -141,19 +149,32 @@ function requiresTrackedReadmeOnDisk() {
 
 test('reports a tracked README removed from disk as missing', requiresTrackedReadmeOnDisk);
 
-function allowsTopLevelSource() {
-  const files = {
-    'libs/example/README.md': validReadme,
-    'libs/example/src/index.ts': '',
-  };
-  trackFiles(files);
-
+function requiresGroup(folder) {
+  trackFiles({ 'libs/example/README.md': validReadme, [`libs/example/${folder}/file.ts`]: '' });
   const result = runCheck();
-
-  expect(result.status, result.stderr).toBe(0);
+  expect(result.status).toBe(1);
+  expect(result.stderr).toContain(`Missing README.md in folder: libs/example/${folder}\n`);
 }
 
-test('allows the top-level src folder without a README', allowsTopLevelSource);
+test.each(['src', 'test', 'tests', '__tests__', 'fixtures', '__snapshots__'])(
+  'requires a guide for %s', requiresGroup);
+
+function refusesEmptyGuide() {
+  trackFiles({
+    'scripts/README.md': '# Title only',
+    'scripts/helpers/README.md': groupGuide.replace('Start with worker.ts.', ''),
+    'libs/example/README.md': validReadme.replace('```mermaid', '```text'),
+    'libs/empty/README.md': validReadme.replace('flowchart LR\n  a --> b', ''),
+  });
+  const result = runCheck();
+  expect(result.status).toBe(1);
+  expect(result.stderr).toContain('scripts/README.md: explain the purpose');
+  expect(result.stderr).toContain('scripts/helpers/README.md: empty section Main files');
+  expect(result.stderr).toContain('libs/example/README.md: diagram');
+  expect(result.stderr).toContain('libs/empty/README.md: diagram');
+}
+
+test('requires purpose, filled sections and a package diagram', refusesEmptyGuide);
 
 function requiresNestedSourceReadme() {
   const files = {
@@ -205,23 +226,28 @@ function checksExistingPackageAndSourceReadmes() {
 
 test('also checks existing package and top-level src READMEs', checksExistingPackageAndSourceReadmes);
 
-function usesOnlyTrackedFiles() {
+function includesLocalFiles() {
   const files = {
     'apps/example/README.md': validReadme,
-    'apps/example/folder with spaces/README.md': '# Settings\n',
+    'apps/example/folder with spaces/README.md': groupGuide,
     'apps/example/folder with spaces/config.ts': '',
     'docs/notes/history.txt': '',
     'scripts/helpers/helper.mjs': '',
+    'scripts/helpers/README.md': groupGuide,
+    '.gitignore': 'apps/example/generated/',
   };
   trackFiles(files);
+  writeFile('apps/example/generated/file.ts', '');
   writeFile('apps/example/local-only/file.ts', '');
+  expect(runCheck().stderr).toContain('Missing README.md in folder: apps/example/local-only');
+  writeFile('apps/example/local-only/README.md', groupGuide);
 
   const result = runCheck();
 
   expect(result.status, result.stderr).toBe(0);
 }
 
-test('checks tracked folders only and supports spaces in paths', usesOnlyTrackedFiles);
+test('includes new folders, respects ignores and supports spaces in paths', includesLocalFiles);
 
 function rejectsWrongHeadingOrder() {
   const content = validReadme.replace('## Where it fits', '## Folders');
@@ -362,7 +388,7 @@ function skipsMissingBase() {
 test('skips comparison when no base commit exists', skipsMissingBase);
 
 function allowsOptionalFoldersAndFencedHeadings(marker) {
-  const folders = validReadme.replace('## Where to read more', '## Folders\n\n## Where to read more');
+  const folders = validReadme.replace('## Where to read more', '## Folders\n\nSource files.\n\n## Where to read more');
   const content = folders.replace('## Where it fits', `${marker}md\n## Ignored\n${marker}\n\n## Where it fits`);
   trackFiles({ 'libs/example/README.md': content });
   const result = runCheck();

@@ -112,7 +112,7 @@ The gateway checks rights again for each call. The computer and gateway keep the
 
 **A person stops a reply.** The server gives a stop request priority over progress waiting to be saved. It uses the same saved chat summary as reports, rather than reloading every piece of a long reply. A separate check sends saved stop requests without waiting for normal turn or file delivery. A stop request records intent; the computer's later result says how the turn ended.
 
-**A budget stops work.** Personal turns use the latest default paying group when queued; a paying group is the group charged for the work. A small shared summary reads each new spending change and provider switch-on change once. A queued turn keeps its saved payer and position. An applicable spending stop refuses it even after the limit rises or the default payer changes. Checks run again after saving the computer's start and before issuing a pass. Repeating a start checks current membership, while pass renewal and turn closure keep the original model and provider. A stopped turn cannot renew its pass.
+**Spending limits.** Reported charges can take a running reply past a limit. Only the next paid request is refused. An explicit administrative stop still applies immediately. Personal turns use the latest default paying group when queued; a paying group is the group charged for the work. A small shared summary reads each new spending change and provider switch-on change once. A queued turn keeps its saved payer and position. An applicable spending stop refuses it even after the limit rises or the default payer changes. Checks run again after saving the computer's start and before issuing a pass. Repeating a start checks current membership, while pass renewal and turn closure keep the original model and provider. A stopped turn cannot renew its pass.
 
 The server saves a budget refusal before telling the computer that work cannot start. Reconnection recovers the spending notice even if the computer restarted before the notice was saved. Access is checked before returning a refusal, so a removed member cannot learn the payer's spending state. Saved spending stops go before files, turns and approval replies. The server checks after waiting for a connection or preparing work, then immediately before sending a turn. Unfinished stops repeat after a lost send or reconnect. A pending check holds only that chat; file receipts do not restart the check. Other turns on the computer can continue, and raising a limit cannot revive stopped work. These checks do not change chat reading or desktop viewing rights.
 
@@ -187,4 +187,14 @@ flowchart LR
   chat -->|checks access, spending and loaded references| models[Models process]
   collector["private-memory-qualification<br/>checks deployment results"]
   chat -->|checks deployment results| collector
+```
+
+Browse [all server entry points and request handlers](../README.md).
+
+## How to run or test it
+
+From the repository root, run
+
+```sh
+nice -n 10 npm test -- apps/server/test/chat-http.test.ts
 ```

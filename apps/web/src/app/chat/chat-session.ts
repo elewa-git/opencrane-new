@@ -1,4 +1,5 @@
 /* eslint max-lines: ["error", { max: 750, skipBlankLines: true, skipComments: true }] */
+import { SessionDrafts } from './session-drafts';
 import { PersonalAssignment } from './personal-assignment';
 import { PrivateReplyState } from './private-reply';
 import { sendUpload } from './upload';
@@ -21,7 +22,7 @@ import { isChatAccessFailure, readChatIdentity, ReadFailure, WelcomeRequired,
   requestChat, savedChatChange, sendChatMessage } from './chat-session-http';
 import { ReadMarker } from './read-marker';
 import { displayAgentSessions, includeRequestedConversation, isTeamConversation, type PendingChatMessage,
-  createPendingMessage, resumeAgentSession, selectedSessionPayingGroupId,
+  resumeAgentSession, selectedSessionPayingGroupId,
   updateSessionSummaries, selectedSessionAssistant }
   from './conversations-data';
 
@@ -96,8 +97,9 @@ export class ChatSession implements OnDestroy {
     uploadWaitReason(this.uploadBatch.batchRunning() || this.uploadBatch.uploading()
       || this.uploadBatch.hasQueued(),
       this.uploadBatch.awaitingDelivery()));
-  private readonly assignment = new PersonalAssignment(this.socket, this);
-  private creationId = '';
+  readonly assignment = new PersonalAssignment(this.socket, this);
+  readonly setupIssue = computed(() => this.assignment.issueFor(this.teamSession()));
+  readonly drafts = new SessionDrafts();
   /** Change this when the feed changes; old event positions and transcript then become invalid. */
   private generation = 0;
   /** Latest event position applied; resume the feed after this position. */
@@ -146,6 +148,7 @@ export class ChatSession implements OnDestroy {
     });
     effect(this.subscribeWhenConnected.bind(this));
   }
+  /** Load identity before session history and ignore replies from an older workspace request. */
   async load(): Promise<void> {
     if (this.denied()) return;
     const revision = this.revision;
@@ -163,9 +166,12 @@ export class ChatSession implements OnDestroy {
       await this.list(revision, attempt);
       if (!this.isCurrentLoad(revision, attempt)) return;
       this.railLoading.set(false);
-      const id = new URL(location.href).searchParams.get('conversation');
+      const params = new URL(location.href).searchParams;
+      const id = params.get('conversation');
       if (id) await this.resumeRequested(id, revision, attempt);
-      else if (this.conversations()[0]) await this.select(this.conversations()[0]!.conversationId);
+      else if (params.get('new') !== '1' && this.conversations()[0]) {
+        await this.select(this.conversations()[0]!.conversationId);
+      }
       if (attempt === this.loadAttempt && !this.selected()) this.assignment.watch();
     } catch (error) {
       if (!this.isCurrentLoad(revision, attempt)) return;
@@ -206,18 +212,32 @@ export class ChatSession implements OnDestroy {
     this.requestedLookupFailed.set(false);
     await this.select(id);
   }
-  async select(id: string): Promise<void> {
-    if (this.busy() || this.pending || this.uploadBatch.uploading()) { this.error.set('↻ Retry the queued message before changing sessions.'); return; }
+  /**
+   * Carry each conversation’s unsent text and upload receipts across a switch, clearing the
+   * previous stop and reconnect state.
+   */
+  private switchDraft(id: string): void {
     this.requestedUnavailable.set(false);
     this.requestedLookupFailed.set(false);
-    const revision = ++this.revision;
     this.sawReconnecting = false;
     this.resetHistoryRead();
     this.needsReplacement = false;
     this.stopState.reset();
     this.reconnectCount = 0;
     this.reconnectedAt.set('');
-    this.clearUpload(); this.socket.disconnect(); this.announcement.set('');
+    this.announcement.set('');
+    this.uploadBatch.open(this.selected(), id);
+    this.drafts.open(this.selected(), id);
+  }
+  /**
+   * Open a saved conversation only after queued work and uploads have finished in the current
+   * one.
+   */
+  async select(id: string): Promise<void> {
+    if (this.busy() || this.pending || this.uploadBatch.uploading()) { this.error.set('↻ Retry the queued message before changing sessions.'); return; }
+    const revision = ++this.revision;
+    this.switchDraft(id);
+    this.socket.disconnect();
     this.selected.set(id); this.rows.set([]); this.position = 0; this.generation = 0;
     const conversation = this.conversations().find(row => row.conversationId === id);
     this.readMarker.setRow(conversation);
@@ -245,34 +265,28 @@ export class ChatSession implements OnDestroy {
     if (this.busy() || this.queued()) return;
     this.executionMode.set('restricted');
   }
+  /** Start an empty personal draft without moving pending work out of its original chat. */
   newSession(): void {
     if (this.busy() || this.pending || this.uploadBatch.uploading()) { this.error.set('↻ Retry the queued message before changing sessions.'); return; }
-    ++this.revision; this.sawReconnecting = false; this.reconnectCount = 0;
-    this.resetHistoryRead();
-    this.stopState.reset();
-    this.reconnectedAt.set('');
-    this.clearUpload(); this.assignment.openDraft(); this.announcement.set('');
+    ++this.revision;
+    this.switchDraft('');
+    this.assignment.openDraft();
     this.selected.set(''); this.rows.set([]); this.error.set('');
     this.readMarker.clear();
-    this.needsReplacement = false;
-    this.requestedUnavailable.set(false);
-    this.requestedLookupFailed.set(false);
     this.position = 0; this.generation = 0; this.computer.set('ready'); this.loading.set(false);
     this.computerRecovered.set(false);
     this.computerLostAt.set('');
     this.executionMode.set('restricted');
     history.replaceState({}, '', '/workspace');
   }
+  /** Keep the original text and file references together so a retry sends the same request. */
   async send(text: string): Promise<boolean> {
     if (!this.canSend(text)) return false;
     this.reconnectedAt.set('');
     if (!this.pending) {
       const memoryFree = this.teamSession() && this.executionMode() === 'memory_free';
       const attachmentIds = this.uploadBatch.readyIds();
-      const created = createPendingMessage(text, this.selected(), this.creationId,
-        memoryFree, attachmentIds);
-      this.creationId = created.creationId;
-      this.pending = created.pending;
+      this.pending = this.drafts.prepare(text, this.selected(), memoryFree, attachmentIds);
     }
     this.busy.set(true); this.error.set('');
     const revision = this.revision;
@@ -280,6 +294,7 @@ export class ChatSession implements OnDestroy {
       await this.deliver(revision);
       if (revision !== this.revision) return false;
       this.sendFailure.set(undefined);
+      this.drafts.confirmed();
       this.uploadBatch.sent();
       this.executionMode.set('restricted');
       return true;
@@ -298,10 +313,14 @@ export class ChatSession implements OnDestroy {
     }
     this.fail(error);
   }
+  /**
+   * Allow a file-only message once its uploads are ready and the selected assistant can accept
+   * work.
+   */
   canSend(text: string): boolean {
     const hasContent = Boolean(text.trim() || this.uploadBatch.readyIds().length);
     const waitingForFiles = this.uploadWaitReason();
-    return Boolean(hasContent && !this.busy() && !this.active() && !waitingForFiles
+    return Boolean(hasContent && !this.setupIssue() && !this.busy() && !this.active() && !waitingForFiles
       && !this.denied() && this.computer() !== 'recovering'
       && this.selectedAssistantId()
       && !hasSavedClose(this.selectedConversation(), this.rows()));
@@ -369,10 +388,15 @@ export class ChatSession implements OnDestroy {
     this.privateState.clear();
     await this.stopState.stop();
   }
+  /**
+   * Drop private drafts, close the live feed and invalidate outstanding reads when the session
+   * ends.
+   */
   ngOnDestroy(): void {
     this.assignment.destroy();
     this.privateState.destroy();
-    this.clearUpload();
+    this.drafts.clear();
+    this.uploadBatch.clear();
     this.stopState.reset();
     ++this.revision;
     this.subscription.unsubscribe();
@@ -507,7 +531,9 @@ export class ChatSession implements OnDestroy {
       history.replaceState({}, '', `/workspace?conversation=${conversationId}`);
     }
   }
+  /** Link an upload to the intended conversation even before the first message creates it. */
   async upload(file?: File, key?: string): Promise<void> {
+    if (this.setupIssue()) return;
     const status = {
       pendingMessage: Boolean(this.pending),
       uploading: this.uploadBatch.uploading(),
@@ -518,7 +544,7 @@ export class ChatSession implements OnDestroy {
     };
     const allowed = canStartUpload(status);
     if (!allowed) return;
-    const conversation = this.selected() || this.creationId || (this.creationId = crypto.randomUUID());
+    const conversation = this.drafts.uploadId(this.selected());
     const pending = this.uploadBatch.start(file, conversation, key);
     if (!pending) return;
     const revision = this.revision;
@@ -550,10 +576,6 @@ export class ChatSession implements OnDestroy {
   }
   retryUpload(key: string): Promise<void> {
     return this.uploadBatch.retryKey(key, this.queued());
-  }
-  private clearUpload(): void {
-    this.uploadBatch.clear();
-    this.creationId = '';
   }
   private async catchUp(id: string, revision: number): Promise<void> {
     const run = ++this.historyRun;
@@ -721,23 +743,20 @@ export class ChatSession implements OnDestroy {
       this.clearDenied();
     } else this.error.set(chatFailureMessage(error, Boolean(this.pending)));
   }
+  /** Remove private chat data and invalidate late replies as soon as access is denied. */
   private clearDenied(): void {
     ++this.revision;
     this.denied.set(true);
-    this.clearUpload();
+    this.drafts.clear();
+    this.uploadBatch.clear();
     this.rows.set([]);
     this.conversations.set([]);
     this.listHasMore.set(false);
     this.sessionListLoaded.set(false);
-    this.memberId.set('');
-    this.role.set(undefined);
-    this.displayName.set('You');
-    this.assistantId.set(null);
+    this.assignment.clear();
     this.computer.set('ready');
     this.computerRecovered.set(false);
     this.computerLostAt.set('');
-    this.memoryAdmission.set({ state: 'disabled', failing: [] });
-    this.personalConnections.set(false);
     this.selected.set('');
     this.position = 0;
     this.generation = 0;

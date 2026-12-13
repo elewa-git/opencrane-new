@@ -5,8 +5,13 @@ export class BudgetRefused extends Error {}
 
 type Append = (type: string, payload: unknown) => Promise<void>;
 
+/** Record the first refusal for a turn so increasing the limit later cannot restart that turn. */
 export async function recordRefusedWork(state: BudgetState, call: ModelCall, stopId: string,
   fresh: (() => Promise<void>) | undefined, append: Append) {
+  /**
+   * Recognise a repeated refusal by both conversation and turn, even after a different limit
+   * takes effect.
+   */
   function matchesWork(work: BudgetState['stoppedWork'][number]) {
     return work.conversationId === call.conversationId && work.turnId === call.turnId;
   }
@@ -20,6 +25,7 @@ export async function recordRefusedWork(state: BudgetState, call: ModelCall, sto
   await append('budget.exhausted', refusal);
 }
 
+/** Explain the relevant spending stop to the caller before any further work proceeds. */
 export function requireBudget(state: BudgetState, call: ModelCall, now: Date,
   admittedAt?: number) {
   const stopId = budgetStopId(state, call, now, admittedAt);
@@ -29,6 +35,9 @@ export function requireBudget(state: BudgetState, call: ModelCall, now: Date,
   }
 }
 
+/**
+ * Check the run first and save any refusal against this turn before reporting it to the caller.
+ */
 export async function checkBudget(state: BudgetState, call: ModelCall, fresh: () => Promise<void>,
   admittedAt: number, rootId: string | undefined, now: () => Date, append: Append) {
   const position = await checkRootGrant(state, call, rootId, now(), fresh, append, admittedAt);

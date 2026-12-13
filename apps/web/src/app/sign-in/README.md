@@ -27,3 +27,11 @@ Successful sign-in returns to the start page, where the person can open the work
 [The server](../../../../server/README.md) handles session checks and sign-out, and redirects
 to [Zitadel, the sign-in service](../../../../../GLOSSARY.md#zitadel-sign-in-service).
 Passwords are entered there, rather than in this website.
+
+## How to run or test it
+
+From the repository root, run
+
+```sh
+nice -n 10 npm run test -w apps/web -- --watch=false --include='src/app/sign-in/*.spec.ts'
+```

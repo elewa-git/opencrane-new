@@ -398,7 +398,7 @@ async function reachesPreparedThread() {
     assistantId: 'sales-assistant', payingGroupId: 'sales', threadId: 'native-1',
     computerId: 'computer', generation: 1, model: 'gpt-6.1-sol', priceTableId,
     contextDigest: '0'.repeat(64) };
-  const hold = await actor.reserve(call, 100, undefined, undefined, root.rootId);
+  const hold = await actor.beginCall(call, undefined, undefined, root.rootId);
   await actor.uncertain(hold, 'settle_timeout');
   const before = await nats.store.head();
   await nats.stop();
@@ -407,7 +407,7 @@ async function reachesPreparedThread() {
   expect(await nats.store.head()).toBe(before);
   expect(preparedComputer.nativeStarts).toBe(1);
   expect(rootTotals(actor.state, root.rootId)).toEqual({
-    settledCents: 0, heldCents: 100, availableCents: 900 });
+    settledCents: 0, heldCents: 0, availableCents: 1000 });
 }
 it('sends one checked due to its native thread, despite duplicate invocation and restart',
   reachesPreparedThread);

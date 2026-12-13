@@ -77,7 +77,7 @@ async function actorDeadline(expired: boolean) {
   const call = { model: 'gpt-6-luna', priceTableId, computerId: 'computer',
     assistantId: 'assistant', requesterId: 'alice', conversationId: 'conversation',
     turnId: 'turn', threadId: 'thread', payingGroupId: 'group', contextDigest: '0'.repeat(64) };
-  const reservation = await actor.reserve(call, 1);
+  const reservation = await actor.beginCall(call);
   const sleep = vi.spyOn(clock, 'sleep');
   const releasing = actor.releaseUndispatched(reservation);
   if (expired) clock.advance(2001);
@@ -190,7 +190,7 @@ async function actorQueueBoundary(milliseconds: number) {
     assistantId: 'assistant', requesterId: 'alice', conversationId: 'conversation',
     turnId: 'turn', threadId: 'thread', payingGroupId: 'group', contextDigest: '0'.repeat(64) };
   const started = clock.now();
-  const result = actor.reserve(call, 1, access);
+  const result = actor.beginCall(call, access);
   clock.advance(milliseconds);
   if (milliseconds >= 2000) {
     await expect(result).rejects.toThrow('Budget append unavailable');
@@ -213,7 +213,7 @@ async function actorReadBoundary(milliseconds: number) {
   const call = { model: 'gpt-6-luna', priceTableId, computerId: 'computer',
     assistantId: 'assistant', requesterId: 'alice', conversationId: 'conversation',
     turnId: 'turn', threadId: 'thread', payingGroupId: 'group', contextDigest: '0'.repeat(64) };
-  const reservation = await actor.reserve(call, 1);
+  const reservation = await actor.beginCall(call);
   const previous = structuredClone(actor.state);
   const position = await nats.store.head('budget-test');
   separateStorageDeadline(nats.store);

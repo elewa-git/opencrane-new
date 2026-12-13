@@ -150,6 +150,19 @@ export function tokenVerifier(jwks: JSONWebKeySet, issuer: string,
   };
 }
 
+export const commandAudiences = ['budget-admin', 'chatgpt-link', 'provider-verification'] as const;
+
+/** Fix the audience when the issuer is built so command data cannot select another operation. */
+function commandSigner(audience: typeof commandAudiences[number],
+  issue: (payload: JWTPayload, audience: string, ttl: number) => Promise<IssuedToken>) {
+  /** Bind this member and silo to the exact command for the 30-second handoff. */
+  function signCommand(input: { silo: string; memberId: string; commandDigest: string }) {
+    const { silo, memberId, commandDigest } = input;
+    return issue({ typ: audience, silo, memberId, commandDigest }, audience, 30);
+  }
+  return signCommand;
+}
+
 function scannerSigner(identity: unknown,
   issue: (payload: JWTPayload, audience: string, ttl: number) => Promise<IssuedToken>) {
   let scannerIdentity: ScannerIdentity | undefined;
@@ -223,13 +236,9 @@ export async function tokenIssuer(options: TokenOptions) {
       const payload = { ...input, typ: 'takeover-gate' };
       return issue(payload, 'takeover-gate', 30);
     },
-    budget(input: { silo: string; memberId: string; commandDigest: string }) {
-      return issue({ typ: 'budget-admin', silo: input.silo, memberId: input.memberId, commandDigest: input.commandDigest }, 'budget-admin', 30);
-    },
-    providerVerification(input: { silo: string; memberId: string; commandDigest: string }) {
-      const payload = { typ: 'provider-verification', ...input };
-      return issue(payload, 'provider-verification', 30);
-    },
+    budget: commandSigner('budget-admin', issue),
+    chatGptLink: commandSigner('chatgpt-link', issue),
+    providerVerification: commandSigner('provider-verification', issue),
     computer(input: { silo: string; computerId: string; assistantId: string; generation: number; tokenId?: string }) {
       return issue({ typ: 'computer', silo: input.silo, computer: input.computerId,
         assistant: input.assistantId, generation: input.generation }, computerTokenAudience, options.computerTtlSeconds ?? 600, input.tokenId);

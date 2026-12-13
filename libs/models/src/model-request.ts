@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { chatOutputLimit } from './routing.ts';
 import { models } from './state.ts';
 
 function isActive(model: (typeof models)[number]) {
@@ -36,7 +37,7 @@ export const requestSchema = z.object({ model: z.enum(activeModelIds), stream: z
       output: z.union([z.string(), z.array(textContent)]), id: z.string().optional() }).strict(),
     z.object({ type: z.literal('function_call'), call_id: z.string(), name: z.string(),
       namespace: z.string().max(200).optional(), arguments: z.string(), id: z.string().optional() }).strict()]))]),
-  instructions: z.string().optional(), max_output_tokens: z.int().min(16).max(2000), n: z.literal(1).optional(),
+  instructions: z.string().optional(), max_output_tokens: z.int().min(16).max(chatOutputLimit), n: z.literal(1).optional(),
   tools: z.array(localTool).optional(),
   reasoning: z.object({ effort: z.enum(['minimal', 'low', 'medium', 'high']).optional(), summary: z.enum(['auto', 'concise', 'detailed']).optional(),
     context: z.literal('all_turns').optional() }).strict().optional(),

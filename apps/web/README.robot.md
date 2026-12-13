@@ -12,7 +12,21 @@ status in the browser console. Reply bodies, domain lists and exception messages
 are not logged. Both buttons use the shared primary and secondary button styles,
 including the 44 px minimum height for touch controls.
 
-My tools shows each person's saved Allow, Ask or Block choice for individual tools.
+Welcome and Workspace use `oc-chat-setup` with the latest chat context.
+A saved welcome alone never opens the composer. A successful check offers a new
+session at `/workspace?new=1`. Chat keeps draft text and confirmed file references
+per session in page memory. Delivery evidence must load again before sending.
+A confirmed send keeps later edits. Access loss clears all those drafts.
+
+The personal draft has three prompts. Selecting one edits the composer without sending.
+Browse apps opens My tools in a new tab. Account & budget opens the live monthly euro balance.
+The meter only appears for a known positive limit and known balance. It measures the
+organisation’s monthly budget. A provider may enforce separate usage limits.
+
+My tools filters the organisation’s apps locally. The Microsoft 365 and Odoo shortcuts
+show individual matches or open an editable add-on request. A missing sign-in setup
+shows Waiting for setup. Chat directs the person to view that app without promising Connect.
+Opening Tool permissions first loads the person's Allow, Ask or Block choice for each tool.
 It offers Ask and Block. Chat offers Allow once and Deny for the exact action,
 and Block as a saved choice. Allow always is offered only when the admin rule is
 Allow and the person's own choice requires Ask. The browser saves the personal
@@ -321,7 +335,12 @@ The check-start API and dated restored view are unavailable here. Run
 `npm run visual:screen-p3-7-drift` and `npm run visual:screen-p3-7-drift2` for
 intercepted desktop and phone captures.
 
-The add page accepts a remote HTTPS address and follows discovery status. It also accepts
+The register’s Add action opens `/org/integrations/new?source=catalogue`. Only submitting
+the name calls `GET /api/org/integrations/registry?search=…`. A result fills the editable
+HTTPS field. The admin must still submit that address. Earlier lookups are cancelled on
+edit or source change. An unresolved registration takes priority on return. A confirmed
+discovery clears its saved address, so the next Add opens search again.
+The direct add page accepts a remote HTTPS address and follows discovery status. It also accepts
 a hosted package only as a sha256 digest locator, one supported Linux platform and a
 public upstream host and port. It posts one command id.
 The hosted admission page renders the admission GET's checking, rejected, unavailable,
@@ -739,9 +758,9 @@ The notice reads saved stop details once when it appears, when the socket reconn
 and when the first turn end report arrives. A queued stop has its own time, so an end
 report still refreshes a failed or earlier read. Check status only GETs the original
 conversation and turn. It keeps the reason visible while checking and after an unavailable
-reply. Calls appear once in saved order beneath the reason. Held means reserved;
-possibly_sent keeps the outcome unknown; charged means a recorded charge; released means
-the reservation was released. Only present cents use `money()`, including a real zero.
+reply. Calls appear once in saved order beneath the reason. The `held` state means awaiting usage. The
+`possibly_sent` state means the outcome is unknown. The `released` state means the
+call was never sent. Only `charged` shows an amount, including a real zero.
 Participant replies supply no amounts. An unavailable reply keeps the last saved status
 with a warning. A 401, 403 or denied input clears calls, reasons and amounts. Older reads
 cannot restore details after the conversation, turn or access changes. Two pending clicks
@@ -777,9 +796,9 @@ Tools & access lives at `/org/integrations/:serverId/tools`. Native radio groups
 Allow automatically, Ask and Block. Saves need the validation connection returned by
 the policy read. A 409 offers a GET to review current modes or discard edits. A lost save
 reply keeps its command id in memory and offers GET-only status checks. Access refusal
-aborts reads, clears the policy and focuses the shared access-lost heading. Publishing,
-grants and review marking wait for server support. The add flow offers remote URLs;
-catalogue and hosted packages remain unavailable.
+aborts reads, clears the policy and focuses the shared access-lost heading. The four setup steps are Find an app, Check tools, Tools & access and Publish.
+A tool without the required zero cost and approval details explains why it must stay blocked.
+Publication, access grants and personal connections are separate decisions.
 
 `/org/models` is Models & providers. Owners and admins can create provider connections
 and save or replace their keys. The browser keeps one pending command per provider
@@ -817,13 +836,21 @@ The visual fixture checks request bodies with the real verification schema and
 rejects a provider id in the body, just as the real route does. All priced-test
 specs and captures intercept requests; none uses a paid upstream.
 
-`/org/spending` shows the existing budget summary and editor, then lists held spend before the budget cards. It displays global
-and configured paying-group/assistant monthly ceilings, current charges and held
-reservations. It edits whole euro cents through `/api/org/models`. Running calls stay
-in a waiting count. Owners and admins can read a hold's evidence and send one settlement
-or release command with one evidence entry. A lost reply keeps its command reference
-and offers a GET status check; the browser never repeats that POST. Each pending command
-stays with its permit while another hold is open. Access loss clears budgets, effect
+The AI connections panel in Spending reuses the provider command flow for the
+organisation key. A model test needs fresh consent. The personal control uses
+the [member routes](../server/src/providers/README.robot.md#personal-chatgpt-link).
+The Account page exposes only the personal control. Refresh checks both idle
+connections and updates usage. A denied provider read clears the admin screen.
+
+`/org/spending` shows global daily and monthly limits, configured paying-group and
+assistant limits, reported charges and the amount left. Totals round up to whole
+cents for display. An overrun pauses new paid calls. Running calls stay in a
+waiting count without reducing the balance. The editor accepts euros and sends whole cents
+through `/api/org/models`. Owners and admins can review unresolved calls and
+confirm either the actual charge or that the call was never sent. Each command
+requires one evidence entry. A lost reply keeps its command reference and offers
+a GET status check. The browser never repeats that POST. Each pending command
+stays with its permit while another call is open. Access loss clears budgets, effect
 references and the open drawer. The browser check captures 1280px and 390px screens and
 checks layout at 320px.
 
@@ -1250,7 +1277,8 @@ person and assistant choices. `/api/members/:memberId/access` supplies assistant
 the selected server row. It uses the same member inventory as the explanation route.
 Grant order never supplies the relationship. The link stays hidden while the read
 is pending, when it fails, or when no assistant can be checked. The server rule is unchanged.
-Published editing, groups and multi-save recovery await their frames.
+After publication each saved grant can take effect immediately. The same screen
+supports one member or assistant at a time. Group and bulk changes remain outside it.
 `npm run visual:screen-tools-access` captures intercepted replies at both widths.
 
 ## Upload readiness
@@ -1503,7 +1531,7 @@ a saved message keeps the current subscription instead of opening it twice.
    server. Once the newest message appears in a visible tab, the website saves the read place
    for that direct or group chat.
    Access loss clears protected chat details and late replies.
-5. **An admin adds a tool server.** MCP (Model Context Protocol) lets an assistant use tools from another server. The website accepts a remote HTTPS address and shows the discovery result. When tools are ready, the admin can continue to set each tool to Allow automatically, Ask or Block. If a save reply is lost, the website checks the saved modes before offering another action. It never sends the save again.
+5. **An admin adds a tool server.** MCP (Model Context Protocol) lets an assistant use tools from another server. The admin searches the public Registry or supplies an HTTPS address. The website shows the discovery result. When tools are ready, the admin can continue to set each tool to Allow automatically, Ask or Block. If a save reply is lost, the website checks the saved modes before offering another action. It never sends the save again.
 6. **An admin checks an integration.** The website shows registered MCP servers and the facts it can read for each one. An admin reviews changed tools, saves publication and checks its progress before calls resume. Refresh keeps the current page and keyboard focus in place while it reads again. A tool access explanation shows the two grants and account check from a dated server reply. It does not say that a call can run.
 7. **A person watches a computer.** The website opens a read-only live view. A screenshot can be saved to the conversation. The transcript and Files panel show its name and capture facts. The preview shows the image and offers a download. Failed saves, scan refusals and access changes have separate messages. If the reply is lost, the website checks Files before it offers another action. The same status appears in the viewer and chat, and keeps keyboard focus while Files are checked.
 8. **An admin checks a change.** The website shows organisation history to people with access.
@@ -1516,7 +1544,7 @@ a saved message keeps the current subscription instead of opening it twice.
    An organisation admin can also create a shared assistant for a group, even when an
    identity provider manages the group's members. The assistant keeps one paying group
    for its private member sessions.
-10. **An admin reviews held spend.** The website shows settled spend separately from held spend. An Owner or Admin can read a hold's evidence and record a settlement or release. The existing budget editor remains available.
+10. **An admin reviews spending.** The website counts only reported charges. An Owner or Admin can inspect an unresolved call, record a receipt or verify that the call was never sent.
 11. **An admin connects a model provider.** The website records the connection name and saves
     a key without showing it again. A lost reply keeps the original reference and offers a
     status check before another save. A paid model test needs consent for one request. An
@@ -1579,7 +1607,9 @@ this cause. This adds no desktop control screen or action.
 
 `chatContextSchema.personalConnections` advertises the personal connection routes.
 `personal-connection-notice.ts` reads the current requester's missing connections for
-their personal assistant. Each notice links directly to My tools with the server id.
+their personal assistant. Each notice links directly to My tools with the server id
+and a validated conversation id. A draft, attachment or queued message keeps chat open in
+its original tab. Only identifiers travel in the link.
 The read uses the same server, access and verified selection readers as tool offers.
 A failed notice read clears notices but does not disturb conversation access or history.
 Window focus refreshes the read after a member returns from My tools.
@@ -1732,7 +1762,7 @@ widths under `docs/process/evidence/chat-tail-window/` using browser fixtures.
 | [core](src/app/core/README.md) | Browser navigation and the live server connection. |
 | [integrations](src/app/integrations/README.md) | Tool-server lists, details, changed tools and publication. |
 | [live-view](src/app/live-view/README.md) | Read-only viewing of an assistant's computer. |
-| [mcp-install](src/app/mcp-install/README.md) | Remote tool-server registration and package safety checks. |
+| [mcp-install](src/app/mcp-install/README.md) | Registry search, remote tool-server registration and package safety checks. |
 | [memory](src/app/memory/README.md) | Search, saving and forgetting of permitted memory facts. |
 | [models](src/app/models/README.md) | Provider setup, model choices and model permissions. |
 | [organisation](src/app/organisation/README.md) | Shared navigation for organisation settings. |
@@ -1740,7 +1770,7 @@ widths under `docs/process/evidence/chat-tail-window/` using browser fixtures.
 | [settings](src/app/settings/README.md) | Account identity, personal connections and settings navigation. |
 | [shared-state](src/app/shared-state/README.md) | Reusable progress, result and access messages. |
 | [sign-in](src/app/sign-in/README.md) | Company sign-in and its waiting and rejection pages. |
-| [spending](src/app/spending/README.md) | Budgets, charges and review of held amounts. |
+| [spending](src/app/spending/README.md) | Budgets, charges and review of unresolved calls. |
 | [tool-policy](src/app/tool-policy/README.md) | Tool rules and initial person and assistant access. |
 | [ui](src/app/ui/README.md) | Shared dialogs, menus and paper effects. |
 | [ui/fold-loader](src/app/ui/fold-loader/README.md) | Folding-paper activity animation. |

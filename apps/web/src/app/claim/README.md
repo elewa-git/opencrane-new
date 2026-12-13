@@ -7,7 +7,7 @@ This folder shows the page where someone becomes the first owner of a new OpenCr
 - Checks whether the person is signed in before showing the form.
 - Sends the claim and clears the code from its input when submitted.
 - Explains refusals such as an expired code or an existing owner.
-- Confirms saved ownership and links to the workspace while the assistant and permissions are prepared.
+- Confirms saved ownership and links to model setup and the workspace while permissions are prepared.
 
 ## Main files
 
@@ -21,3 +21,11 @@ This folder shows the page where someone becomes the first owner of a new OpenCr
 [Page selection](../README.md) opens this screen at `/claim`.
 [The server](../../../../server/README.md) checks the one-time code and records ownership.
 Later ownership changes belong to [People & groups](../people/README.md), rather than this setup page.
+
+## How to run or test it
+
+From the repository root, run
+
+```sh
+nice -n 10 npm run test -w apps/web -- --watch=false --include='src/app/claim/*.spec.ts'
+```

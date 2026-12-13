@@ -2,8 +2,7 @@
   <header class="overview-heading">
     <div>
       <h1>Overview</h1>
-      <p>What needs attention across your organisation. Unknown outcomes come first, then
-        needed input, failures and dated Ready evidence.</p>
+      <p>See what needs your attention and what your team has already checked.</p>
       @if (sourceCheckedAt(); as sourceTime) {
         <small>Sources checked {{ readableTime(sourceTime) }}</small>
       }
@@ -48,7 +47,8 @@
     @if (needsProvider()) {
       <div class="overview-notice setup" role="status">
         <strong>Start by connecting a model provider</strong>
-        <p>Nothing else can run until a provider is verified.</p>
+        <p>To get your first assistant reply, connect OpenAI, choose a default model
+          and switch on member chats.</p>
         <a href="/org/models">Connect a provider</a>
       </div>
     }
@@ -98,15 +98,16 @@
       </div>
     }
     @if (readyRows().length) {
-      <section class="overview-ready" aria-label="Ready evidence">
-        <h2>Ready</h2>
+      <section class="overview-ready" aria-label="Recent checks">
+        <h2>Recent checks</h2>
         <div class="overview-list" [class.stale-rows]="state() === 'stale'">
           <div class="overview-list-head" aria-hidden="true">
             <span>Evidence</span><span>Affects</span><span>Status</span><span>Action</span>
           </div>
           @for (row of readyRows(); track row.source + ':' + row.id) {
+            @let status = row.source === 'providers' ? 'Checks passed' : 'Ready';
             <article class="overview-row" tabindex="0"
-              [attr.aria-label]="rowTitle(row) + ', Ready'">
+              [attr.aria-label]="rowTitle(row) + ', ' + status">
               <div class="overview-task">
                 <strong>{{ rowTitle(row) }}</strong>
                 <small>{{ sourceLabels[row.source] }}</small>
@@ -117,14 +118,14 @@
               </div>
               <div class="overview-status">
                 <span class="mobile-label">Status</span>
-                <span class="status-text ready"><span aria-hidden="true">✓</span> Ready</span>
+                <span class="status-text ready"><span aria-hidden="true">✓</span> {{ status }}</span>
                 @if (row.eventAt) {
                   <small>{{ readableTime(row.eventAt) }}</small>
                 }
               </div>
               <div class="overview-action">
                 @if (destination(row); as href) {
-                  <a [href]="href">{{ actionLabels[row.action] }}</a>
+                  <a [href]="href">{{ row.source === 'providers' ? 'Check chat setup' : actionLabels[row.action] }}</a>
                 } @else {
                   <span>Evidence unavailable</span>
                 }

@@ -8,6 +8,13 @@ change. The server uses the same generation to refuse passes for another backend
 The models process needs the existing `TOKEN_SIGNING_KEY_FILE` to sign each short
 Memory pass. Missing destination or generation refuses startup when either is set.
 
+## Personal ChatGPT sign-in
+
+The server signs a member-specific command for the models process after the
+[session and origin checks](src/providers/README.robot.md#personal-chatgpt-link).
+Only the models process reads `CHATGPT_LINK_CONFIG_FILE` and the private credential
+directory. See [setup](../../libs/models/README.robot.md#chatgpt-account-linking).
+
 ## Personal tool choices
 
 The [personal tool API](../../docs/api/tool-permissions.md) reads and changes
@@ -526,8 +533,10 @@ waits for `ready()` to include routes declared inside plugins. It calls the same
 `registerRoutes` function as `buildServer`. Each session write route is tried
 without a session, with another organisation's session and as a signed-in
 non-member. The request body fills required fields from the route's Fastify JSON
-schema, or stays empty when no schema is declared. A schema-required test route
-checks that body validation lets the request reach its access refusal.
+schema. Routes without a schema receive an empty object, except for the personal
+ChatGPT route. Its handler validates the action before checking membership, so the
+test sends a valid disconnect request to reach that check. A schema-required test
+route also checks that body validation lets the request reach its access refusal.
 Every covered request must return 401 or 403 and leave the latest event log
 position unchanged. Commented lists name excluded routes and requests: public and
 service-token routes, live viewing without a desktop connection, signed-in requests
@@ -1877,7 +1886,15 @@ Reads use no authority fence. Writes read history with its own ten-second limit
 before opening their short access check.
 
 `GET /api/chat` returns the authenticated member id, display name, own role
-(`owner`, `admin` or `member`) and personal assistant id (null while provisioning).
+(`owner`, `admin` or `member`) and personal assistant id (null while provisioning
+or after an invitation without an assistant). `personalChatIssue` gives one reason
+to hold the composer. It checks restore mode, the invitation, welcome completion,
+the active provider and selected model, both use grants and the minimum reservation.
+The server reads the same `PACKAGE_PROVIDER_MODE` as the model service in a package.
+A failed check returns `unavailable` while saved chats remain readable. This check
+cannot reserve money, test the provider or replace the checks when a turn starts.
+The socket checks a new assistant assignment once on the workspace subscription.
+It skips that work during ordinary polls and on the Account budget subscription.
 `chatContextSchema` checks this reply; its optional role keeps older replies readable. It requires live silo membership and `acts_for`;
 it does not expose the organisation computer register. The `chat-context` socket
 subscription uses the same context builder. It checks the issuer-bound session and
@@ -1891,8 +1908,8 @@ The monthly limit includes the installation limit inherited by an assigned
 personal assistant, reduced by any smaller assistant or default paying-group
 ceiling. A member with neither an assistant nor an assigned group ceiling gets
 null.
-Remaining cents subtract only this member’s use and never go below zero; shared
-use can reduce available spending further. No other member’s totals, names, ids,
+Remaining cents subtract only this member’s reported charges and never go below zero.
+Shared use can reduce available spending further. No other member’s totals, names, ids,
 reservation details or admin finance records are returned. Changed budget values
 use the same 250 ms poll, access checks and socket as assignment changes.
 It closes on refusal, failed reads, expiry or excess buffered output. No
@@ -2038,6 +2055,22 @@ beside a slow computer read. Losing chat access closes a view within two seconds
 
 ## Remote MCP registration (P3-3)
 
+An owner or admin can use `GET /api/org/integrations/registry?search=...` with
+one name search (2 to 80 characters after trimming). It sends only that term
+and the fixed filters `version=latest` and `limit=100` to the
+[official MCP Registry](https://registry.modelcontextprotocol.io/docs)
+at `https://registry.modelcontextprotocol.io/v0.1/servers`. The request has a
+five-second deadline and a 1 MiB response limit. It follows no redirects.
+
+A successful search returns `{ rows: [{ name, description, version, locator }] }`.
+The first page supplies at most 20 distinct direct HTTPS addresses for active,
+latest Streamable HTTP entries. The server ignores package commands, icons,
+provider headers, templates and publisher links. It never contacts a listed
+address during search. A result does not confirm DNS, protocol support or
+approval. Registration still applies the address and discovery checks below.
+Invalid queries return 400. If the public service is unreachable or the page
+cannot be read, the route returns 503 and manual registration stays available.
+
 Owner/Admin `POST /api/org/integrations` accepts `{locator}` with the exact session
 Origin. It conditionally appends one registration per normalised HTTPS source and
 returns `{serverId, changeRef}` with HTTP 202. Repeating the same source, including
@@ -2109,14 +2142,16 @@ The original lossless definition and digest include the declarations. Metadata c
 therefore invalidate review and hold the whole server through the existing catalogue fold.
 Successful credential-free remote discovery saves `connectionId: installed-<serverId>`
 and `accountMode: none`. Retries and worker restarts retain that saved reference.
-HTTP 401/403 still records `connection_required`, with no personal or company account.
+During remote discovery, HTTP 401 records `discovery_sign_in` (needs input) and
+403 records `discovery_denied` (failed). Older `connection_required` records can
+mean either. Discovery uses no personal or company account.
 `test/tool-declarations.test.ts` covers parsing and policy. `test/integrations.test.ts`
 covers register → discovery → tools GET → exact Allow/Ask review and projection rebuild
 through product APIs, using the local TLS fixture and no seeded discovery for that server.
 Fresh-install qualification remains NOT RUN.
 
-Discovery leaves tools blocked and unpublished. Protected servers show Needs input
-until P3-9; publication, grants and calls are outside this ticket. The local HTTPS,
+Discovery leaves tools blocked and unpublished. A sign-in challenge stops discovery
+before publication or grants. The local HTTPS,
 DNS rebinding and browser fixtures use no external MCP endpoints. Run
 `PG_TEST_URL=postgres://postgres:test@127.0.0.1:55432/postgres npx vitest run apps/server/test/inventory.test.ts apps/server/test/mcp-discovery.test.ts apps/server/test/integrations.test.ts --maxWorkers=2`.
 See the [qualification receipt](../../docs/process/p3-3-mcp-discover.md).
@@ -5155,8 +5190,7 @@ NOT RUN.
 `continuation`, `payingGroupId`, `assistantId` and optional `month`. All filters compose.
 `month` must be `YYYY-MM`, with exactly four year digits and a month from 01 to 12.
 It selects the reservation’s original UTC month. A November settlement of an October
-call stays in October. Omitting the filter keeps calls from all months. Older open
-holds still reduce current spending capacity when omitted from a filtered page.
+call stays in October. Omitting the filter keeps calls from all months. Unresolved calls never reduce the budget.
 This read grants no spending authority.
 It uses the existing `integrations.modelDb` projection connection and
 `readSpendingCalls`. The data read shares a two-second deadline, selects at most
@@ -5173,7 +5207,7 @@ The strict reply contains `rows`, `sequence`, `generation` and nullable `next`.
 Each row has reservation/permit references, original position, payer/assistant
 references, `reservedAt`, original UTC `day` and `month`, `heldCents`, nullable
 `settledCents` and `evidence`. Zero settlement is recorded zero; null means no
-settlement. Unknown evidence can retain a hold alongside recorded charges.
+settlement. The legacy `heldCents` field stays at zero. A disputed charge keeps its recorded amount.
 There are no page totals, private titles, ancestry or resource links. Opening a
 referenced resource still requires its own access check.
 
@@ -6165,7 +6199,7 @@ access check, including failed loads. No write authority check is used.
 
 `status: current` means this call row was read at `checkedAt`, with `sequence` and
 `generation`; it never means this resolution caused settlement. `state: held` means
-settlement is still pending. `unknown` may retain both the charge and full hold.
+settlement is still pending. `unknown` can retain a disputed charge. No funds are held.
 `settled` and `not_dispatched` describe accounting only, never execution or outside
 success. Matching amounts or checkpoints cannot attribute a charge to a resolution.
 Missing calls or a checkpoint behind the resolution give `applying`, without money.
@@ -6349,8 +6383,8 @@ original `position`, `payingGroupId`, `assistantId`, `reservedAt`, `heldCents`, 
 `settledCents`, `state`, `conflict`, `budgetPosition` and `effectPosition`.
 The reply adds checkpoint `sequence`, `generation` and nullable `next`.
 
-Original reservation order and old-month holds remain. A saved resolution without
-settlement stays pending. Conflicts can retain both a charge and the full hold.
+Rows retain original call order. The `heldCents` field stays at zero. A saved
+resolution without settlement stays pending. Conflicts can retain a reported charge.
 No state proves outside success. Missing amounts are null, never invented zeroes.
 There are no totals, private work fields, evidence payloads or new filters.
 
@@ -6400,7 +6434,10 @@ The server process loads `CONNECTION_CUSTODY_FILE`, as models and dispatcher do.
 Bearer choices need no OAuth configuration. Keys never enter replies or request logs.
 The [personal OAuth API](../../docs/api/personal-oauth.md) defines consent, callback
 and completion routes. The server supplies its existing custody and lock to those
-routes when configured. Connection settings identify OAuth servers, and My tools
+routes when configured. A missing account service or incomplete OAuth setup
+prevents a new connection. My tools marks the row `unavailable` with
+`setupRequired: true`, and chat uses `setup_required` for this notice. Saved
+profiles remain accessible for revocation. When setup is available, My tools
 returns `connected: true` for their current verified choice. An unavailable previous
 OAuth choice returns `reconnect: true`. The server and models process call
 `personalOAuthRefresh` before turn preparation and tool authorisation, outside the
@@ -7642,21 +7679,18 @@ production deadlines remain unchanged.
 
 ## Saved routine delivery and ceiling changes
 
-`routine-activation.ts` reads budget events before its short access check. A ceiling
-change saved after this root's allowance refuses the activation or a later send check
-when it applies to the silo, fixed payer or assistant. Changes for another group or
-assistant do not affect this root. The final conditional send release remains the
-commit point; this check does not add a pre-send read after that append.
-Any reservation or settlement after the allowance also refuses release because it can
-change the silo's shared capacity. An exhaustion record refuses release when it names
-the silo, fixed payer or assistant, or this turn. The conditional append conflicts if
-a budget event is saved after its check reads the budget stream.
-A saved activation receipt remains readable after a later reservation or settlement.
-This only recovers the earlier admission. `fresh()` still refuses the changed budget
-before a turn can be sent. The start check refuses it too. A Stop for this root still
-refuses the receipt. `test/routine-session.test.ts` and `test/routine-sender.test.ts` cover
-receipt recovery with an uncertain hold; the hand-off fixture starts without a
-competing reservation. The uncertain-write fixture holds its test clock until the
+`routine-activation.ts` reads spending history before its short access check.
+It applies new events before admitting or releasing a run. An open reservation
+or a change to a ceiling alone does not block delivery. The check uses reported
+spending against the current organisation, paying group, assistant and run limits.
+A stop for this run or turn still blocks it. So does an older stop recorded only
+by scope when it applies to the run after its allowance was saved.
+
+Recovering a saved admission only confirms the earlier decision. Before sending,
+the worker checks the current budget again. The final conditional release commits
+the send. `test/support/routine-spending.ts` charges another turn and records a
+refused follow-up so the sender and hand-off tests can exercise a real limit.
+The uncertain-write fixture holds its test clock until the
 send fault. The sender fixture also holds its test clock after a long wake and
 during successful send setup, including native-session retention and late access
 changes. It restores the clock before measuring running-turn interruption. The

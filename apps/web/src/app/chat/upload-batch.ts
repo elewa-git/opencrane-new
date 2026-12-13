@@ -31,6 +31,7 @@ export class UploadBatch {
   transfer: ReturnType<typeof sendUpload> | undefined;
   readonly failures = signal<UploadFailure[]>([]);
   private readonly selectedChips = signal<UploadChip[]>([]);
+  private readonly saved = new Map<string, UploadChip[]>();
   readonly chips = computed(this.deliveryChips.bind(this));
   private readonly rows: () => ChatRow[];
   readonly hiddenIds = signal<string[]>([]);
@@ -288,7 +289,31 @@ export class UploadBatch {
     return this.chips().some(hasKey);
   }
 
+  /**
+   * Preserve receipts across a chat switch so the destination history can establish delivery
+   * again.
+   */
+  open(previous: string, next: string): void {
+    // Keep only upload receipts. Discard local files and derive readiness again
+    // from the selected conversation's delivery events when its history returns.
+    const receipts: UploadChip[] = [];
+    for (const chip of this.selectedChips()) {
+      if (chip.fileId) receipts.push(chip);
+    }
+    if (previous && receipts.length) this.saved.set(previous, receipts);
+    this.reset();
+    this.selectedChips.set(this.saved.get(next) ?? []);
+    this.saved.delete(next);
+  }
+
+  /** Remove upload state for every conversation when the member leaves or loses access. */
   clear(): void {
+    this.saved.clear();
+    this.reset();
+  }
+
+  /** Cancel the active transfer and clear its progress and errors before another batch starts. */
+  private reset(): void {
     this.transfer?.abort();
     this.transfer = undefined;
     this.pending = undefined;

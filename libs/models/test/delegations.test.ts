@@ -78,7 +78,7 @@ async function rebuildsTasksWithoutEffects() {
     await runner.run(budgets);
     const originalBudget = await readBudget(storage.db, 'test');
     expect(totals(originalBudget, new Date('2026-10-10'))).toMatchObject({
-      todayCents: 240, monthCents: 240, reservedCents: 110 });
+      todayCents: 240, monthCents: 240, reservedCents: 0 });
     const original = await rows();
     expect(original.tasks).toHaveLength(3);
     expect(original.tasks[0]).toMatchObject({ root_id: 'root', parent_delegation_id: null,

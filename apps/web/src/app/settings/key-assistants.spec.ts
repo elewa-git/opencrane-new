@@ -39,7 +39,7 @@ async function managesConsent() {
   const rendered: unknown = fixture.nativeElement;
   if (!(rendered instanceof HTMLElement)) throw new Error('Missing assistant choices');
   const element = rendered;
-  expect(element.textContent).toContain('Assistants that may use this key');
+  expect(element.textContent).toContain('Assistants that may use this connection');
   function loaded() {
     fixture.detectChanges();
     expect(element.querySelectorAll('input')).toHaveLength(2);

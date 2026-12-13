@@ -48,7 +48,7 @@ function showsPrivateMonthlyBudget(): void {
 it('shows only the member’s monthly charges on two models and their assigned limit',
   showsPrivateMonthlyBudget);
 
-function keepsApproximateMonthlyCosts(): void {
+function countsReportedMonthlyCosts(): void {
   const state = budget();
   const pending = { ...reservation('alice', 'gpt-6-luna', 0), settledCents: undefined };
   const unknown = { ...reservation('alice', 'gpt-6.1-sol', 7), outcomeUnknown: true };
@@ -56,16 +56,16 @@ function keepsApproximateMonthlyCosts(): void {
     time: '2026-11-30T23:59:59.000Z' };
   state.reservations = [pending, unknown, previousMonth];
   expect(memberBudgetSummary(state, 'alice', 'personal-alice', now)).toMatchObject({
-    usedCents: 207, leftCents: 1793,
-    models: [{ model: 'gpt-6-luna', usedCents: 100 }, { model: 'gpt-6.1-sol', usedCents: 107 }],
+    usedCents: 7, leftCents: 1993,
+    models: [{ model: 'gpt-6-luna', usedCents: 0 }, { model: 'gpt-6.1-sol', usedCents: 7 }],
   });
   const january = new Date('2027-01-01T00:00:00.000Z');
   expect(memberBudgetSummary(state, 'alice', 'personal-alice', january)).toMatchObject({
     usedCents: 0, leftCents: 2000, resetAt: '2027-02-01T00:00:00.000Z', models: [],
   });
 }
-it('keeps held and unknown costs approximate and ignores other UTC months',
-  keepsApproximateMonthlyCosts);
+it('counts only reported costs in the current UTC month',
+  countsReportedMonthlyCosts);
 
 function distinguishesMissingAndZeroLimit(): void {
   const state = budget();

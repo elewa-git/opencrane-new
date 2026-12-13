@@ -87,7 +87,7 @@ async function reachesFinalRefusal(depth: number) {
   const fields = claims(context, binding);
   const position = await context.nats.store.head('budget-test');
   const check = vi.spyOn(context.actor, 'checkBudget');
-  const reserve = vi.spyOn(context.actor, 'reserve');
+  const reserve = vi.spyOn(context.actor, 'beginCall');
   const dispatch = vi.spyOn(context.actor, 'admitDispatch');
   try {
     for (const path of ['/authorize', '/authorize/mcp/fixture/installed',

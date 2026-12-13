@@ -21,9 +21,13 @@ export async function prepareRemote(locator: string, network: RemoteNetwork, sig
   return { endpoint, address: addresses[0]! };
 }
 
+/**
+ * Send the request to the previously checked address while verifying the certificate against the
+ * original hostname.
+ */
 export function exchangeRemote(target: Awaited<ReturnType<typeof prepareRemote>>, raw: string,
   headers: OutgoingHttpHeaders, network: RemoteNetwork, signal: AbortSignal, limit: number,
-  replyType: 'json' | 'revocation' = 'json') {
+  replyType: 'json' | 'revocation' | 'discovery' = 'json') {
   const { endpoint, address } = target;
   function pinned(_host: string, _options: unknown,
     done: (error: Error | null, address: string, family: number) => void) {
@@ -32,21 +36,33 @@ export function exchangeRemote(target: Awaited<ReturnType<typeof prepareRemote>>
   const options: RequestOptions = { method: 'POST', agent: false, signal,
     family: address.family, servername: endpoint.hostname, rejectUnauthorized: true,
     lookup: pinned, headers };
+  /**
+   * Finish the request and its response through one promise so callers can handle errors from
+   * either stream.
+   */
   function exchange(resolve: (reply: { data: Buffer; contentType: string }) => void,
     reject: (error: Error) => void) {
     function failed(error: Error) {
       reject(new Error('network_refused', { cause: error }));
     }
+    /**
+     * Reject redirects, unexpected replies and oversized bodies. During discovery distinguish
+     * missing sign-in from denied access.
+     */
     function receive(res: IncomingMessage) {
       function refuse(code: string) { res.destroy(); reject(new Error(code)); }
       if (res.statusCode === 401 || res.statusCode === 403) {
+        // Distinguish these refusals during discovery. Keep account recovery unchanged.
+        if (replyType === 'discovery') {
+          return refuse(res.statusCode === 401 ? 'discovery_sign_in' : 'discovery_denied');
+        }
         return refuse('connection_required');
       }
       if (res.statusCode && res.statusCode >= 300 && res.statusCode < 400) {
         return refuse('redirect_refused');
       }
       const contentType = res.headers['content-type'] ?? '';
-      const invalidContentType = replyType === 'json' &&
+      const invalidContentType = replyType !== 'revocation' &&
         !/^application\/json(?:;|$)/iu.test(contentType);
       if (res.statusCode !== 200 || res.headers['mcp-session-id'] !== undefined ||
           invalidContentType) {

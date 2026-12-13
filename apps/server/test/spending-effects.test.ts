@@ -109,7 +109,7 @@ async function initialise() {
   const call = { model: 'gpt-6-luna', priceTableId, payingGroupId: 'sales', assistantId: 'assistant',
     computerId: 'private-computer', requesterId: 'owner', conversationId: 'private-chat',
     turnId: 'private-turn', threadId: 'private-thread', contextDigest: '0'.repeat(64) };
-  permits.push(await actor.reserve(call, 120), await actor.reserve(call, 120));
+  permits.push(await actor.beginCall(call), await actor.beginCall(call));
   for (let index = 0; index < 63; index++) {
     expected.push(await saveEffect(index));
     await saveEffect(index, 'foreign');
@@ -352,7 +352,7 @@ async function boundedReadOnly() {
   }
   const callResponse = await request('', 'owner', 'org-acme', '');
   const calls = protocol.spendingCallsResponseSchema.parse(callResponse.json());
-  for (const call of calls.rows) expect(call).toMatchObject({ heldCents: 120, settledCents: null });
+  for (const call of calls.rows) expect(call).toMatchObject({ heldCents: 0, settledCents: null });
   await rebuildBudgetProjection(pgDb(dbs.queue), nats.reader, logger, { verify: true });
   expect((await page('limit=50')).rows).toEqual(expected.slice(0, 50));
   expect(actor.state).toEqual(state);

@@ -5,6 +5,10 @@ import { history } from './event-history.ts';
 import { readActiveMember, MemberAccessRefused } from './member-authority.ts';
 import { ceilingReceiptFromHistory } from './ceiling-command.ts';
 
+/**
+ * Return the saved spending change to a current administrator. Other active members can only
+ * confirm that their own change was saved.
+ */
 export async function budgetChange(store: EventStore, binding: Binding,
   memberId: string, commandId: string) {
   const subject = `budget-${binding.silo}`;
@@ -14,6 +18,10 @@ export async function budgetChange(store: EventStore, binding: Binding,
   } catch {
     // Keep an incomplete read unknown; it cannot prove that a command was not saved.
   }
+  /**
+   * Find the limit change by command and budget stream so a different change cannot supply the
+   * receipt.
+   */
   function matchesCommand(row: StoredEvent) {
     return row.event.type === 'budget.ceiling_set' && row.event.subject === subject &&
       row.event.commandId === commandId;

@@ -109,8 +109,14 @@ The build needs the Linux Codex downloads. It runs image checks and updates the 
 computer image setting. [README.robot.md](README.robot.md#build-and-check) lists
 focused checks and the separate CI test image.
 
+## Folders
+
+- [Computer processes and assistant prompts](src/README.md)
+- [Session and image tests](test/README.md)
+
 ## Where to read more
 
+- [Application index](../README.md)
 - [README.robot.md](README.robot.md): security contracts, image settings and test details.
 - [apps/ops](../ops/README.md): computer starts, pauses and recovery.
 - [apps/server](../server/README.md): chat requests and reports.

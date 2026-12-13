@@ -6,8 +6,11 @@ The back end for OpenCrane sign-in, conversations and organisation settings.
 It runs as a Node.js service that answers requests from the website.
 It checks access, saves changes in the [event log](../../GLOSSARY.md#event-log-event-store)
 and passes assistant work to the right computer.
+Before the first personal message, the website can check welcome progress, the
+assigned assistant, the model and the smallest amount needed for a reply.
 A separate program here checks AI calls against spending limits and tool rules.
 A failed personal tool renewal leaves other chat tools available.
+Chat and My tools flag apps that need an admin to finish sign-in setup.
 Renewal releases its database connection while the tool provider replies.
 
 ## Where it fits
@@ -23,10 +26,11 @@ flowchart LR
   web["apps/web<br/>the website"] <-->|requests, assignment and budget updates| server["apps/server<br/>the back end"]
   server -->|reads tool updates and saves permitted events| nats["NATS<br/>the event log"]
   server -->|reads tables| postgres["PostgreSQL<br/>read tables"]
+  server -->|searches public listings by name| registry["Official MCP Registry<br/>tool server directory"]
   server -->|signs people in| zitadel["Zitadel<br/>sign-in service"]
   server -->|signs in and renews each personal tool separately| oauth["Tool provider<br/>personal account sign-in"]
   server -->|checks chat and other permissions| openfga["OpenFGA<br/>permissions service"]
-  server -.->|checks calls, personal Memory tools and approvals| models["libs/models<br/>AI access rules"]
+  server -.->|checks calls, personal links and approvals| models["libs/models<br/>AI access rules"]
 ```
 
 ## What it is responsible for
@@ -41,10 +45,13 @@ flowchart LR
 - Deliver the owner's approved onboarding persona to their personal assistant.
   Save replies and checked files from personal chats with Memory on.
 - Show each signed-in member their own budget and model use, tools and connection status.
+- Let a member link a personal ChatGPT subscription when the operator has enabled it.
 - Save their own Ask or Block choice for each tool and apply it to later chat calls.
 - Check and scan files before storing them or passing them to a computer.
 - Check chat access before opening a desktop view or saving a screenshot.
   Refuse signed-out view requests without adding events, and audit signed-in refusals.
+- Let admins search the public MCP Registry by name. An admin chooses a remote
+  address before the usual registration, review and publication checks.
 - Manage members, groups, ownership, providers, tool servers, web access and spending settings.
 - Return permitted history, saved results, memory facts and routine details.
 - Deliver the member’s reviewed Memory tools in personal assistant chats.
@@ -67,9 +74,10 @@ Not built yet:
    right computer. Replies arrive as live updates, and the person can stop the work.
    People can also chat with each other without starting assistant work.
 3. **An assistant makes a call.** The AI gateway asks the models process whether
-   access and spending rules allow it. The process sets money aside, records the
-   cost and releases unused money. Tool approvals use saved event positions so earlier
-   chat messages do not need to be replayed.
+   access and spending rules allow it. Charges count when usage is reported.
+   A call can take spending over the limit. New paid calls then pause.
+   Tool approvals use saved event positions so earlier chat messages do not
+   need to be replayed.
    With a connected provider, the process reads its private key for an admitted call.
    An admin can choose a reachable connection with a passing model test as the chat default.
 4. **A person uses a tool.** A reviewed tool may need their approval before it runs.
@@ -107,8 +115,14 @@ nice -n 10 npm run typecheck -w apps/server
 [README.robot.md](README.robot.md#contract-and-verification) lists focused tests.
 The server and models process need the services and settings described there.
 
+## Folders
+
+- [Entry points and request handlers](src/README.md)
+- [Request and recovery tests](test/README.md)
+
 ## Where to read more
 
+- [Application index](../README.md)
 - [README.robot.md](README.robot.md): exact contracts, settings, folders and test details.
 - [Chat](src/chat/README.md): conversations and assistant work.
 - [Files](src/files/README.md): uploads and assistant files.

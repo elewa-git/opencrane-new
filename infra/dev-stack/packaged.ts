@@ -20,7 +20,7 @@ import { checkPublicSettings, type PublicPackageValues } from '../package/public
 import { checkNatsInputs } from '../package/check-nats-inputs.ts';
 import { requireFleetStandInProvider, requirePilotOperator } from './journey-guard.ts';
 
-import { checkModelSecrets, type PackageModels } from '../package/model-settings.ts';
+import { checkChatGptSecret, checkModelSecrets, type PackageModels } from '../package/model-settings.ts';
 
 const execute = promisify(execFile);
 const namespace = `opencrane-package-${stackId}`;
@@ -379,8 +379,13 @@ async function checkClusterNodes(owner: PackageOwner) {
   }
 }
 
+/**
+ * Check the required Kubernetes Secrets against the selected installation settings before
+ * starting the package.
+ */
 async function checkNamedSecrets(values: PackageValues, review: PackageReview, owner: PackageOwner,
   fleetTask: boolean) {
+  await checkChatGptSecret(values.models?.chatGptLinkSecret, namespace, args => ownedKubectl(owner, args));
   const secrets: Record<string, SecretData> = {};
   for (const name of review.requiredSecrets) {
     const secret = values.secrets[name]!;

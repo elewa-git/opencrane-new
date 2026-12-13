@@ -3,8 +3,10 @@
 ## What this is
 
 The AI access and spending library for OpenCrane.
-It checks whether an assistant may use an AI model or tool and whether there is enough
-money for the call. It keeps spending limits, organisation and personal tool rules, and approvals.
+It checks whether an assistant may use an AI model or tool and whether recorded
+spending has reached a limit. It also checks model availability and manages
+organisation and personal tool rules and approvals. When enabled, it verifies
+a member’s ChatGPT sign-in and keeps that grant private to the member.
 Its running part is the [models process](../../GLOSSARY.md#models-process),
 a separate program started from `apps/server`.
 
@@ -24,6 +26,7 @@ flowchart LR
   server["apps/server<br/>back end"] -.->|personal choices, refresh and approvals| models["libs/models<br/>AI access and spending"]
   ops["apps/ops<br/>background workers"] -.-> models
   computer["apps/computer<br/>assistant computers"] -.-> models
+  models -->|checks personal sign-in when enabled| chatgpt["OpenAI<br/>ChatGPT sign-in"]
   models <-->|AI, tool and web checks and refusals| gateway["agentgateway<br/>AI gateway"]
   models -.->|checks personal sign-in and passes| auth["libs/auth and libs/authz<br/>passes and permissions"]
   models -.->|reads and saves spending, access choices and Memory grants| store["libs/event-store<br/>saved event log"]
@@ -39,11 +42,11 @@ flowchart LR
   Identify a refused model grant so the chat can explain lost access.
 - Check supervised web requests against the organisation’s optional domain list,
   including personal chats with Memory on. Save each connection in Activity.
-- Keep spending limits and prices as integer euro cents.
+- Keep limits in euro cents and add fractional charges before applying a limit.
 - Read newer budget events before returning organisation totals, even if the spending
   worker has stopped updating its read table.
 - Calculate a member’s own monthly use and assigned limit for their Account card.
-- Set money aside before a paid call, then record its cost or keep it held for review.
+- Record a call ID before sending and count its reported cost once.
 - Stop further spending when a turn's allowance or a spending limit is exhausted.
 - Check tool rules, approvals and the current reviewed tool list before sending a call.
 - Check selected personal accounts and record credential releases before tool calls.
@@ -63,7 +66,6 @@ Not built yet:
 - Run automatic routines or native child tasks.
 - Use company accounts in live tool calls.
 - Start hosted tool images or wake private tool instances.
-- Stop running computers when a spending limit is exhausted.
 
 Members can ask for add-ons. Owners and admins can link a reviewed tool or
 decline with a reason. These commands save events without granting tool access.
@@ -71,11 +73,11 @@ decline with a reason. These commands save events without granting tool access.
 ## Processes it handles
 
 1. **An assistant makes an AI call.** The gateway asks the models process to check
-   its passes, access and spending. The process sets money aside and saves permission
-   for one send before the gateway forwards the call.
-2. **A call finishes.** The library records the reported cost and releases unused money.
-   If the outcome is unknown, it keeps the money held until there is enough evidence
-   to settle it safely. Reading a saved outcome never repeats the call.
+   its passes, access and spending. It records permission for one send.
+2. **A call finishes.** The library counts reported usage towards each applicable
+   limit. Running calls may finish above the limit. New paid calls then pause.
+   Missing usage stays open for review without reducing the available budget.
+   Reading a saved outcome never repeats the call.
 3. **An admin changes access or spending.** The library checks their rights and saves
    the change as an [event](../../GLOSSARY.md#event). Background workers update
    the permission service and spending read tables from those saved changes.
@@ -87,7 +89,8 @@ decline with a reason. These commands save events without granting tool access.
    Renewal reads new saved events after its first read, so old checks do not slow each renewal.
    Memory tool decisions reuse that checked policy and registration.
    Shared side chats cannot use a tool server or prepare personal Memory.
-5. **A person chooses a personal account.** Browser consent checks their signed-in session,
+5. **A person chooses a personal account.** The website can check the reviewed
+   server and its permission settings before offering sign-in. Browser consent checks the session,
    provider state and signed account identity before saving a personal OAuth account.
    It keeps private error causes for the server to turn into safe failure categories.
    The library checks the saved account and
@@ -135,6 +138,7 @@ Some tests need disposable databases, a real event broker and the pinned gateway
 
 ## Where to read more
 
+- [Implementation](src/README.md), [tests](test/README.md) and [other libraries](../README.md).
 - [README.robot.md](README.robot.md): exact contracts, prices, settings and test details.
 - [apps/server](../../apps/server/README.md): requests and the models process entrypoint.
 - [apps/ops](../../apps/ops/README.md): workers that apply saved changes.

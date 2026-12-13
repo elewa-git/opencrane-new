@@ -53,6 +53,7 @@ describe('saved welcome chat', () => {
     vi.useFakeTimers();
     let reads = 0;
     function read(url: string): Promise<Response> {
+      if (url === '/api/chat') return reply({ memberId: 'me', assistantId: 'agent' });
       if (url !== '/api/onboarding/welcome') return reply({ rows: [], nextCursor: null });
       reads += 1;
       const status = reads === 1 ? 'completion_pending' : 'completed';
@@ -68,10 +69,28 @@ describe('saved welcome chat', () => {
     expect(reads).toBe(1);
     await vi.advanceTimersByTimeAsync(1);
     screen.fixture.detectChanges();
-    expect(screen.root.textContent).toContain('Welcome complete');
+    expect(screen.root.textContent).toContain('Preferences saved');
     expect(screen.root.textContent).toContain('Start a new chat');
     await vi.advanceTimersByTimeAsync(20_000);
     expect(reads).toBe(2);
+  });
+
+  it('keeps saved preferences separate from an unfinished provider setup', async () => {
+    function read(url: string) {
+      if (url === '/api/chat') {
+        return reply({ memberId: 'me', assistantId: 'agent', role: 'owner',
+          personalChatIssue: 'provider' });
+      }
+      if (url.startsWith('/api/conversations')) return reply({ rows: [], nextCursor: null });
+      return reply({ ...active, status: 'completed', answered: 1, nextStep: null,
+        question: null, answer: 'Help with planning', completedAt: '2026-10-14T09:03:00.000Z' });
+    }
+    const screen = mount(read);
+    await show(screen, 'Preferences saved');
+    await show(screen, 'Review chat setup');
+    expect(screen.root.querySelector('a[href="/org/models"]')).toBeTruthy();
+    expect(screen.root.textContent).not.toContain('Start a new chat');
+    expect(screen.root.textContent).not.toContain('You can start a new chat');
   });
 
   it('stops after six checks and keeps a manual check with plain saving text', async () => {
@@ -207,6 +226,24 @@ describe('saved welcome chat', () => {
     expect(screen.root.querySelector('.notice button')).toBeNull();
   });
 
+  async function focusOnEntry() {
+    function read() {
+      return reply(active);
+    }
+    const screen = mount(read);
+    await show(screen, active.question);
+    expect(document.activeElement).toBe(screen.root.querySelector('#welcome-answer'));
+    const opener = screen.root.querySelector<HTMLButtonElement>('.menu-toggle');
+    if (!opener) throw new Error('Missing navigation button');
+    opener.focus();
+    screen.fixture.changeDetectorRef.markForCheck();
+    await screen.fixture.whenStable();
+    expect(document.activeElement).toBe(opener);
+    const tools = screen.root.querySelector('oc-navigation-menu a[href="/account/tools"]');
+    expect(tools?.textContent).toBe('Browse apps');
+  }
+  it('focuses the answer on entry and then leaves navigation in control', focusOnEntry);
+
   it('marks a saved active question as resumed after a fresh page load', async () => {
     const screen = mount(() => reply(active));
     await show(screen, active.question);
@@ -259,7 +296,7 @@ describe('saved welcome chat', () => {
       return reply(complete);
     });
     await show(screen, 'Saved private answer');
-    expect(screen.root.textContent).toContain('Welcome complete');
+    expect(screen.root.textContent).toContain('Preferences saved');
     const confirmationTime = screen.root.querySelectorAll('.assistant-row')[1]
       ?.querySelector('time');
     const creaseTime = screen.root.querySelector('.crease time');
@@ -337,9 +374,9 @@ describe('saved welcome chat', () => {
     await show(screen, 'Message a colleague');
     await show(screen, 'Message a group');
     expect(screen.root.querySelector('.no-assistant-notice')?.textContent)
-      .toContain('No personal assistant assigned yet');
+      .toContain('You finished welcome without a personal assistant');
     expect(screen.root.querySelector('.no-assistant-notice')?.textContent)
-      .toContain('Welcome complete');
+      .toContain('Welcome saved');
     expect(screen.root.querySelector('.transcript')).toBeNull();
     expect(screen.root.textContent).not.toContain('Continue to workspace');
     expect(screen.root.querySelector('a[href="/workspace/direct"]')).not.toBeNull();

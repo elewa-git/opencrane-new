@@ -10,9 +10,14 @@ type Descendant = Extract<ReturnType<typeof computerTurnStartedDataSchema.parse>
 type TurnBudget = BudgetState & { callPositions: Map<string, number> };
 type Reservation = BudgetState['reservations'][number];
 type StoppedCall = Extract<BudgetStopStatus, { status: 'stopped' }>['calls'][number];
+/**
+ * Keep call positions alongside spending so the turn history can show calls in their original
+ * order.
+ */
 function emptyTurnBudget(): TurnBudget {
   return { ...emptyBudget(), callPositions: new Map() };
 }
+/** Track the first saved position for paid and free calls while replaying budget changes. */
 function addBudget(state: TurnBudget, row: StoredEvent) {
   applyBudget(state, row.event, row.sequence);
   if (row.event.type === 'budget.reserved') {
@@ -27,9 +32,21 @@ const turnBudget: SummaryKind<TurnBudget> = {
   name: 'turn-budget-stops', keep: 4, empty: emptyTurnBudget, add: addBudget,
 };
 
+/**
+ * Confirm that delegated work still belongs to its original run before allowing it to share that
+ * run’s budget.
+ */
 export function requireDescendantAllowance(store: EventStore, silo: string,
   binding: Descendant, deadline: number) {
+  /**
+   * Reject stopped or mismatched runs, including a change to the requester, computer or paying
+   * group.
+   */
   function check(state: BudgetState) {
+    /**
+     * Locate the run named in the child’s saved admission so another run cannot lend its
+     * allowance.
+     */
     function matches(root: BudgetState['roots'][number]) {
       return root.rootId === binding.rootId;
     }
@@ -49,8 +66,16 @@ export function requireDescendantAllowance(store: EventStore, silo: string,
   return readStreamSummary(store, silo, `budget-${silo}`, turnBudget, deadline, check);
 }
 
+/**
+ * Check whether a spending stop applies to this turn without rereading the entire log on every
+ * access renewal.
+ */
 export function turnBudgetStop(store: EventStore, silo: string,
   work: Parameters<typeof budgetStopId>[1], admittedAt: number, deadline: number) {
+  /**
+   * Use the turn’s admission position to distinguish earlier restrictions from stops imposed
+   * while work was running.
+   */
   function takeStop(state: BudgetState) {
     return budgetStopId(state, work, new Date(), admittedAt);
   }
@@ -58,17 +83,26 @@ export function turnBudgetStop(store: EventStore, silo: string,
   return readStreamSummary(store, silo, `budget-${silo}`, turnBudget, deadline, takeStop);
 }
 
+/**
+ * Explain a turn’s saved or current spending stop and list its calls in the order they occurred.
+ */
 export function turnBudgetStopDetails(store: EventStore, silo: string,
   work: Parameters<typeof budgetStopId>[1], admittedAt: number, deadline: number,
   recordedStopId?: string) {
+  /**
+   * Read the stop and its calls from the same budget position. Treat a missing referenced stop as
+   * an error.
+   */
   function takeDetails(state: TurnBudget, position: number) {
     const stopId = recordedStopId ?? budgetStopId(state, work, new Date(), admittedAt);
+    /** Find the exact stop recorded for this turn even if newer stops have since been saved. */
     function hasId(stop: BudgetState['stops'][number]) {
       return stop.id === stopId;
     }
     const saved = state.stops.find(hasId);
     if (stopId && !saved) throw new Error('Saved stop unavailable');
     if (!saved) return { position, stop: undefined, calls: [] };
+    /** Show only reasons that apply to this turn’s assistant, paying group or installation. */
     function applies(reason: BudgetState['stops'][number]['reasons'][number]) {
       return matchesScope(reason, work);
     }
@@ -80,6 +114,10 @@ export function turnBudgetStopDetails(store: EventStore, silo: string,
   return readStreamSummary(store, silo, `budget-${silo}`, turnBudget, deadline, takeDetails);
 }
 
+/**
+ * Keep a possible send visible after expiry so the user can distinguish an uncertain call from
+ * one that was never sent.
+ */
 function callStatus(reservation: Reservation | undefined, dispatched: boolean): StoppedCall['status'] {
   if (reservation?.settledCents !== undefined) {
     if (reservation.outcomeUnknown) return 'possibly_sent';
@@ -91,22 +129,28 @@ function callStatus(reservation: Reservation | undefined, dispatched: boolean): 
   if (reservation?.expired) return 'released';
   return 'held';
 }
+/**
+ * Show a stopped call’s recorded charge and avoid presenting an unfinished call as money held.
+ */
 function callDetails(reference: string, reservation: Reservation | undefined,
   dispatched: boolean): StoppedCall {
   const status = callStatus(reservation, dispatched);
   if (status === 'charged') return { reference, status, chargedCents: reservation!.settledCents! };
   if (status === 'held' || status === 'possibly_sent') {
-    return { reference, status, heldCents: reservation?.amountCents ?? 0 };
+    return { reference, status, heldCents: 0 };
   }
   return { reference, status };
 }
+/** Combine paid and free calls for one stopped turn without counting a paid dispatch twice. */
 function savedCalls(state: TurnBudget, work: Parameters<typeof budgetStopId>[1]) {
   const calls: StoppedCall[] = [];
+  /** Keep calls from other turns out of this conversation’s spending explanation. */
   function matches(call: Reservation['call']) {
     return call.conversationId === work.conversationId && call.turnId === work.turnId;
   }
   for (const reservation of state.reservations) {
     if (!matches(reservation.call)) continue;
+    /** Check whether this permit could have been used even if no charge has arrived yet. */
     function admitted(dispatch: BudgetState['dispatches'][number]) {
       return dispatch.reservationId === reservation.id;
     }
@@ -119,6 +163,7 @@ function savedCalls(state: TurnBudget, work: Parameters<typeof budgetStopId>[1])
     const call = callDetails(dispatch.callId, undefined, true);
     calls.push(call);
   }
+  /** Sort by saved position so late receipts cannot reorder the calls in a turn. */
   function earlier(first: StoppedCall, second: StoppedCall) {
     return state.callPositions.get(first.reference)! - state.callPositions.get(second.reference)!;
   }

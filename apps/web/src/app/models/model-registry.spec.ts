@@ -18,7 +18,7 @@ Object.defineProperty(HTMLDialogElement.prototype, 'close', {
 const taskRouting = { chat_turn: { model: 'gpt-6.1-sol', reason: 'Chat' } };
 const emptyProviderRead = { rows: [], loadedAt: '2026-10-07T09:00:00.000Z',
   access: { grantsAvailable: false, reason: 'p4_22_required' } };
-const registryRead = { models: [{ id: 'gpt-6.1-sol', retired: false }], taskRouting };
+const registryRead = { models: [{ id: 'gpt-6.1-sol', retired: false }], priceTableId: 'price-one', taskRouting };
 
 function provider(providerId: string, name: string): ProviderRow {
   return { providerId, provider: 'openai', name, revision: 2, position: 2,
@@ -234,6 +234,15 @@ it('submits the provider name once when Enter is pressed in the field', async ()
   });
 
   clickButton(fixture, 'Connect a provider');
+  const anthropic = screenElement(fixture).querySelector<HTMLInputElement>(
+    'dialog[open] input[value="anthropic"]');
+  anthropic?.click();
+  await settle(fixture);
+  expect(screenElement(fixture).querySelector('dialog[open]')?.textContent)
+    .toContain('Anthropic cannot run member chats yet');
+  screenElement(fixture).querySelector<HTMLInputElement>('dialog[open] input[value="openai"]')
+    ?.click();
+  await settle(fixture);
   await submitNameWithEnter(fixture, 'Primary');
   await settle(fixture);
   await waitForText(fixture, 'Step 2 of 6');
@@ -477,7 +486,7 @@ const statusLabels = [
   ['ready', 'Model answered'],
   ['model_test_fail', 'Model test failed'],
   ['model_test_unknown', 'Model test outcome unknown'],
-  ['model_test_outcome_unknown', 'Model test outcome unknown; cost may be held'],
+  ['model_test_outcome_unknown', 'Model test outcome unknown'],
   ['model_test_budget_refused', 'Model test refused by budget'],
 ];
 
@@ -547,22 +556,22 @@ type Scenario = {
   statusOutcome: string;
   directOutcome: string;
   responseStatus: number;
-  quoteStatus: number;
-  quoteReason: string;
-  reservedCents: number;
+  refusalReason?: string;
+  priceTableId: string;
 };
 
 function scenario(): Scenario {
   return { row: provider('one', 'Primary'), posts: [], reads: [], statusOutcome: 'pass',
-    directOutcome: 'pass', responseStatus: 200, quoteStatus: 200, quoteReason: '',
-    reservedCents: 1 };
+    directOutcome: 'pass', responseStatus: 200, priceTableId: 'price-one' };
 }
 
 function serveScenario(state: Scenario): RequestHandler {
   return function serve(request: RequestSeen): Response {
     if (request.method === 'POST') {
       state.posts.push(request);
-      if (state.responseStatus !== 200) return reply({ status: 'refused' }, state.responseStatus);
+      if (state.responseStatus !== 200) {
+        return reply({ status: 'refused', reason: state.refusalReason }, state.responseStatus);
+      }
       const body = readRecord(request.body);
       const fact = { changeId: String(body['commandId']), attemptId: String(body['commandId']),
         time: '2026-10-07T09:02:00Z', revision: state.row.revision,
@@ -572,17 +581,11 @@ function serveScenario(state: Scenario): RequestHandler {
       return reply({ status: 'appended', changeId: body['commandId'] });
     }
     state.reads.push(request);
-    if (request.url === '/api/org/models') return reply(registryRead);
+    if (request.url === '/api/org/models') {
+      return reply({ ...registryRead, priceTableId: state.priceTableId });
+    }
     if (request.url === '/api/org/providers') {
       return reply({ ...emptyProviderRead, rows: [state.row] });
-    }
-    if (request.url.includes('/verify?')) {
-      if (state.quoteStatus !== 200) {
-        return reply({ status: 'refused', reason: state.quoteReason }, state.quoteStatus);
-      }
-      return reply({ providerId: state.row.providerId, revision: state.row.revision,
-        model: 'gpt-6.1-sol', priceTableId: 'price-one', reservedCents: state.reservedCents,
-        consentRequired: true });
     }
     if (request.url.includes('/changes/')) {
       return reply({ status: 'appended', outcome: state.statusOutcome });
@@ -623,7 +626,6 @@ it.each(['reachability', 'skip', 'test'] as const)(
     if (action !== 'reachability') makeReachable(state);
     const fixture = await openScenario(state);
     if (action === 'test') {
-      await fixture.componentInstance['loadQuote']();
       await settle(fixture);
       giveConsent(fixture);
       await fixture.componentInstance['runModelTest']();
@@ -638,7 +640,6 @@ it.each(['reachability', 'skip', 'test'] as const)(
     if (action === 'test') {
       expected['model'] = 'gpt-6.1-sol';
       expected['priceTableId'] = 'price-one';
-      expected['reservedCents'] = 1;
       expected['consent'] = true;
     }
     expect(readRecord(state.posts[0]?.body ?? '')).toEqual(expected);
@@ -651,7 +652,6 @@ it.each(['pass', 'fail', 'budget_refused'])(
     makeReachable(state);
     state.directOutcome = outcome;
     const fixture = await openScenario(state);
-    await fixture.componentInstance['loadQuote']();
     await settle(fixture);
     giveConsent(fixture);
     const first = fixture.componentInstance['runModelTest']();
@@ -675,7 +675,6 @@ it('clears consent before a priced test refused because the price changed', asyn
   makeReachable(state);
   state.responseStatus = 409;
   const fixture = await openScenario(state);
-  await fixture.componentInstance['loadQuote']();
   await settle(fixture);
   giveConsent(fixture);
   await fixture.componentInstance['runModelTest']();
@@ -685,15 +684,14 @@ it('clears consent before a priced test refused because the price changed', asyn
   expect(runControl(fixture)?.disabled).toBe(true);
 });
 
-it('clears consent when the quote changes or a different provider opens', async () => {
+it('clears consent when the tariff changes or a different provider opens', async () => {
   const state = scenario();
   makeReachable(state);
   const fixture = await openScenario(state);
-  await fixture.componentInstance['loadQuote']();
   await settle(fixture);
   giveConsent(fixture);
-  state.reservedCents = 40;
-  await fixture.componentInstance['loadQuote']();
+  state.priceTableId = 'price-two';
+  await fixture.componentInstance['load']();
   await settle(fixture);
   expect(runControl(fixture)?.disabled).toBe(true);
   expect(fixture.componentInstance['modelTestConsent']()).toBeUndefined();
@@ -706,7 +704,6 @@ it('clears consent when the quote changes or a different provider opens', async 
   const opener = screenElement(fixture).querySelector('.provider-row-main');
   if (!(opener instanceof HTMLButtonElement)) throw new Error('Missing opener');
   await fixture.componentInstance['providerAction'](state.row, opener);
-  await fixture.componentInstance['loadQuote']();
   await settle(fixture);
   expect(runControl(fixture)?.disabled).toBe(true);
 });
@@ -718,7 +715,6 @@ it.each(['outcome_unknown', 'unknown'])(
     state.responseStatus = 503;
     state.statusOutcome = outcome;
     const fixture = await openScenario(state);
-    await fixture.componentInstance['loadQuote']();
     await settle(fixture);
     giveConsent(fixture);
     await fixture.componentInstance['runModelTest']();
@@ -726,7 +722,7 @@ it.each(['outcome_unknown', 'unknown'])(
     await settle(fixture);
     expect(fixture.componentInstance['resultKind']()).toBe('unknown');
     expect(screenElement(fixture).querySelector('dialog[open]')?.textContent)
-      .toContain('The cost may be held');
+      .toContain('Usage is still unconfirmed');
     expect(fixture.componentInstance['pendingChecks']()['one']?.commandId).toBeTruthy();
     await fixture.componentInstance['runModelTest']();
     await fixture.componentInstance['skipModelTest']();
@@ -747,7 +743,6 @@ it('keeps the lock after a 200 receipt followed by an unknown provider fact', as
   makeReachable(state);
   state.directOutcome = 'unknown';
   const fixture = await openScenario(state);
-  await fixture.componentInstance['loadQuote']();
   await settle(fixture);
   giveConsent(fixture);
   await fixture.componentInstance['runModelTest']();
@@ -793,31 +788,32 @@ function isProviderListRead(request: RequestSeen): boolean {
   return request.url === '/api/org/providers' && request.method === 'GET';
 }
 
-it.each([503, 400, 409])('does not claim no price when the price read fails with %s',
-  async status => {
-    const state = scenario();
-    makeReachable(state);
-    state.quoteStatus = status;
-    const fixture = await openScenario(state);
-    await fixture.componentInstance['loadQuote']();
-    await settle(fixture);
-    expect(screenElement(fixture).querySelector('dialog[open] [role="status"]')?.textContent)
-      .toContain("Couldn't read the price. Nothing was sent.");
-    expect(fixture.componentInstance['commandReference']()).toBe('');
-    expect(state.posts).toHaveLength(0);
-  });
-
-it('announces an unavailable price inside the modal without a command reference', async () => {
+it('offers a single paid request without reading a quote or reserving a fee', async () => {
   const state = scenario();
   makeReachable(state);
-  state.quoteStatus = 403;
-  state.quoteReason = 'unknown_price';
   const fixture = await openScenario(state);
-  await fixture.componentInstance['loadQuote']();
+  expect(screenElement(fixture).querySelector('.price-warning')?.textContent)
+    .toContain('We’ll record the cost after the provider reports usage.');
+  expect(runControl(fixture)?.disabled).toBe(true);
+  function readsVerification(request: RequestSeen) {
+    return request.url.includes('/verify');
+  }
+  expect(state.reads.some(readsVerification)).toBe(false);
+  expect(state.posts).toHaveLength(0);
+});
+
+it('shows an unavailable tariff and clears consent when the server refuses the test', async () => {
+  const state = scenario();
+  makeReachable(state);
+  state.responseStatus = 403;
+  state.refusalReason = 'unknown_price';
+  const fixture = await openScenario(state);
+  giveConsent(fixture);
+  await fixture.componentInstance['runModelTest']();
   await settle(fixture);
   expect(screenElement(fixture).querySelector('dialog[open] [role="status"]')?.textContent)
     .toContain('No price is available');
-  expect(fixture.componentInstance['commandReference']()).toBe('');
+  expect(fixture.componentInstance['modelTestConsent']()).toBeUndefined();
 });
 
 it('clears old action messages and references on the next step', async () => {
@@ -889,7 +885,6 @@ it.each([401, 403])('clears all protected fields after a provider read returns %
   const state = scenario();
   makeReachable(state);
   const fixture = await openScenario(state);
-  await fixture.componentInstance['loadQuote']();
   await settle(fixture);
   giveConsent(fixture);
   fixture.componentInstance['keyDraft'].set('fixture-value');
@@ -904,7 +899,7 @@ it.each([401, 403])('clears all protected fields after a provider read returns %
   expect(fixture.componentInstance['registry']()).toEqual([]);
   expect(fixture.componentInstance['routing']()).toEqual({});
   expect(fixture.componentInstance['selectedProvider']()).toBeUndefined();
-  expect(fixture.componentInstance['quote']()).toBeUndefined();
+  expect(fixture.componentInstance['priceTableId']()).toBe('');
   expect(fixture.componentInstance['modelTestConsent']()).toBeUndefined();
   expect(fixture.componentInstance['keyDraft']()).toBe('');
   expect(fixture.componentInstance['replaceKeyDraft']()).toBe('');
@@ -1155,12 +1150,11 @@ it('keeps the same provider open while a confirmed key change reads its updated 
   }
 });
 
-type PendingRequestAction = 'create' | 'key' | 'models' | 'quote';
+type PendingRequestAction = 'create' | 'key' | 'models';
 const pendingRequestMessages: Record<PendingRequestAction, string> = {
   create: 'Sending provider name.',
   key: 'Sending key save.',
   models: 'Sending model choices.',
-  quote: 'Reading the current price.',
 };
 
 async function startPendingRequest(
@@ -1185,12 +1179,10 @@ async function startPendingRequest(
     fixture.componentInstance['nextStep']();
     fixture.componentInstance['selectedModels'].set(['gpt-6.1-sol']);
     await fixture.componentInstance['saveModels']();
-  } else {
-    await fixture.componentInstance['loadQuote']();
   }
 }
 
-it.each(['create', 'key', 'models', 'quote'] as const)(
+it.each(['create', 'key', 'models'] as const)(
   'announces the pending %s request inside the modal before its reply', async action => {
     const state = scenario();
     makeReachable(state);
@@ -1202,7 +1194,7 @@ it.each(['create', 'key', 'models', 'quote'] as const)(
     }
     const pendingReply = new Promise<Response>(storeRelease);
     function serve(request: RequestSeen): Response | Promise<Response> {
-      if (request.method === 'POST' || request.url.includes('/verify?')) {
+      if (request.method === 'POST') {
         sent = true;
         return pendingReply;
       }
@@ -1260,7 +1252,6 @@ function openConnectionRow(fixture: ComponentFixture<ModelsScreen>): void {
 }
 
 async function followPricedTest(fixture: ComponentFixture<ModelsScreen>) {
-  clickDialogButton(fixture, 'Read current price');
   function showsConsent() {
     fixture.detectChanges();
     expect(screenElement(fixture).querySelector('.consent-row input')).toBeInstanceOf(
@@ -1301,7 +1292,7 @@ async function followModelTestAdvice(outcome: string) {
   } else {
     expect(page.textContent).toContain('Select Test again');
   }
-  expect(page.textContent).toContain('Read current price');
+  expect(page.textContent).toContain('Agree to one request');
   openConnectionRow(fixture);
   if (outcome !== 'missing') {
     clickDialogButton(fixture, 'Test again');

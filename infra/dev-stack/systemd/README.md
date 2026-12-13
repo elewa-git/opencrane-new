@@ -40,6 +40,15 @@ flowchart LR
   schedule --> refresh["Scanner refresh"]
 ```
 
-## Not done here
+### Scope
 
 These files do not contain the browser tests or decide which spare stack is free.
+
+## How to run or test it
+
+On a Linux host with systemd, check both schedules and the services they target before
+installation. Run this from the repository root.
+
+```sh
+systemd-analyze --user verify infra/dev-stack/systemd/opencrane-*.{timer,service}
+```

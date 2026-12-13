@@ -86,7 +86,8 @@ function readDispatcherReady() {
 }
 const chat: ChatOptions | undefined = realtime && events && modelDb ? { silo: realtime.binding.silo, store: events.store,
   db: modelDb.db, feed: realtime.feed, binding: realtime.binding,
-  dispatcherReady: readDispatcherReady,
+  dispatcherReady: readDispatcherReady, readOnly,
+  managedOnly: process.env['PACKAGE_PROVIDER_MODE'] === '1',
   ...(memoryDb ? { memoryDb: memoryDb.db } : {}) } : undefined;
 if (chat) await requireLegacyClosesProjected(chat.store, chat.db);
 if (realtime && chat) realtime.chat = chat;

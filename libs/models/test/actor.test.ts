@@ -41,7 +41,7 @@ async function reserve(provider = false, requestId?: string, legacy = false) {
     contextDigest: '0'.repeat(64),
   };
   if (!legacy) {
-    return actor.reserve(call, 1);
+    return actor.beginCall(call);
   }
   const reservationId = 'legacy-reservation';
   const payload = { reservationId, permitId: reservationId, amountCents: 1,
@@ -94,7 +94,7 @@ async function keepsAllowedHold(provider: boolean) {
   const command = { event, expectedSequence: 0 };
   await nats.store.append(command);
   await expire();
-  expect(totals(actor.state, clock)).toMatchObject({ reservedCents: 1, monthCents: 0 });
+  expect(totals(actor.state, clock)).toMatchObject({ reservedCents: 0, monthCents: 0 });
   const effects = await history(nats.store, `effect-${reservationId}`, 'test');
   expect(effects).toHaveLength(1);
   expect(effects[0]?.event).toMatchObject({
@@ -116,7 +116,7 @@ async function keepsDispatchedHold() {
   const command = { event, expectedSequence: 0 };
   await nats.store.append(command);
   await expire();
-  expect(totals(actor.state, clock)).toMatchObject({ reservedCents: 1, monthCents: 0 });
+  expect(totals(actor.state, clock)).toMatchObject({ reservedCents: 0, monthCents: 0 });
   const effects = await history(nats.store, `effect-${reservationId}`, 'test');
   expect(effects[0]?.event).toMatchObject({ type: 'effect.uncertain' });
   const alerts = await history(nats.store, `security-${reservationId}`, 'test');
@@ -132,7 +132,7 @@ it('keeps a dispatched provider hold uncertain even without an allow decision', 
 async function keepsLegacyHold(requestId: string | undefined) {
   const reservationId = await reserve(false, requestId, true);
   await expire();
-  expect(totals(actor.state, clock)).toMatchObject({ reservedCents: 1 });
+  expect(totals(actor.state, clock)).toMatchObject({ reservedCents: 0 });
   const effects = await history(nats.store, `effect-${reservationId}`, 'test');
   expect(effects[0]?.event.type).toBe('effect.uncertain');
 }
@@ -150,11 +150,11 @@ async function keepsHoldAfterUsageWithoutDecision() {
     conversationId: 'conversation', turnId: 'attempt', threadId: 'attempt',
     payingGroupId: 'group', contextDigest: '0'.repeat(64),
   };
-  const reservationId = await actor.reserve(call, 500);
+  const reservationId = await actor.beginCall(call);
   const usage = { inputTokens: 100_000, outputTokens: 2000 };
   await actor.effect(reservationId, usage);
   await expire();
-  expect(totals(actor.state, clock)).toMatchObject({ reservedCents: 500, monthCents: 0 });
+  expect(totals(actor.state, clock)).toMatchObject({ reservedCents: 0, monthCents: 0 });
   const effects = await history(nats.store, `effect-${reservationId}`, 'test');
   expect(effects).toHaveLength(1);
   expect(effects[0]?.event).toMatchObject({
@@ -166,10 +166,10 @@ async function keepsHoldAfterUsageWithoutDecision() {
   const recovered = new BudgetActor(nats.store, 'test', now);
   await recovered.start();
   await recovered.expire();
-  expect(totals(recovered.state, clock)).toMatchObject({ reservedCents: 500 });
+  expect(totals(recovered.state, clock)).toMatchObject({ reservedCents: 0 });
 }
 
-it('keeps money held when usage was reported without an allow decision',
+it('does not charge when usage was reported without an allow decision',
   keepsHoldAfterUsageWithoutDecision);
 
 async function keepsHoldWithRecordedEffect() {
@@ -180,13 +180,13 @@ async function keepsHoldWithRecordedEffect() {
   const command = { event, expectedSequence: 0 };
   expect((await nats.store.append(command)).status).toBe('appended');
   await expire();
-  expect(totals(actor.state, clock)).toMatchObject({ reservedCents: 1, monthCents: 0 });
+  expect(totals(actor.state, clock)).toMatchObject({ reservedCents: 0, monthCents: 0 });
   const effects = await history(nats.store, `effect-${reservationId}`, 'test');
   expect(effects).toHaveLength(1);
   expect(effects[0]?.event.data).toMatchObject({ reason: 'transport_failure' });
 }
 
-it('keeps money held when an effect was recorded without an allow decision',
+it('does not charge when an effect was recorded without an allow decision',
   keepsHoldWithRecordedEffect);
 
 async function restoresReleasedHoldAfterTransportFailure() {
@@ -200,7 +200,7 @@ async function restoresReleasedHoldAfterTransportFailure() {
   const command = { event, expectedSequence: 0 };
   expect((await nats.store.append(command)).status).toBe('appended');
   await actor.uncertain(reservationId, 'transport_failure');
-  expect(totals(actor.state, clock)).toMatchObject({ reservedCents: 1, monthCents: 0 });
+  expect(totals(actor.state, clock)).toMatchObject({ reservedCents: 0, monthCents: 0 });
   expect(actor.state.reservations[0]).toMatchObject({
     settledCents: 0, outcomeUnknown: true,
   });
@@ -210,14 +210,14 @@ async function restoresReleasedHoldAfterTransportFailure() {
   expect(await nats.store.head()).toBe(beforeRetry);
   const recovered = new BudgetActor(nats.store, 'test', now);
   await recovered.start();
-  expect(totals(recovered.state, clock)).toMatchObject({ reservedCents: 1, monthCents: 0 });
+  expect(totals(recovered.state, clock)).toMatchObject({ reservedCents: 0, monthCents: 0 });
   const effects = await history(nats.store, `effect-${reservationId}`, 'test');
   expect(effects).toHaveLength(1);
   expect(effects[0]?.event.data).toMatchObject({ reason: 'transport_failure' });
   expect(await history(nats.store, `security-${reservationId}`, 'test')).toEqual([]);
 }
 
-it('restores a released hold when an allowed call later reports a transport failure',
+it('flags missing usage when an allowed call later reports a transport failure',
   restoresReleasedHoldAfterTransportFailure);
 
 async function refusesUncertaintyWithoutAllow() {
@@ -254,9 +254,9 @@ async function reservesWithoutRereadingOldBudgetEvents() {
     }
   }
   expect(budgetRows).toBeLessThanOrEqual(2);
-  expect(totals(actor.state, clock)).toMatchObject({ reservedCents: 2, monthCents: 0 });
+  expect(totals(actor.state, clock)).toMatchObject({ reservedCents: 0, monthCents: 0 });
 }
-it('reserves on 500 budget events without rereading the old spending history',
+it('opens a call after 500 budget events without rereading the old spending history',
   reservesWithoutRereadingOldBudgetEvents);
 
 async function keepsConfigureRepeatFromWritingAgain() {
@@ -321,7 +321,7 @@ async function refusesHoldButKeepsReleaseAfterSwitchOn() {
   expect(totals(actor.state, clock)).toMatchObject({ reservedCents: 0, monthCents: 0 });
   const recovered = new BudgetActor(nats.store, 'test', now);
   await recovered.start();
-  await expect(recovered.reserve(actor.state.reservations[0]!.call, 1))
+  await expect(recovered.beginCall(actor.state.reservations[0]!.call))
     .rejects.toThrow('Provider setup changed');
 }
 it('refuses new holds after switch-on without stopping releases and expiry on the same actor',
@@ -338,7 +338,7 @@ async function stopsSettlementAfterSwitchOnAndAnotherLeader() {
   await expect(actor.releaseUndispatched(reservationId))
     .rejects.toThrow('Budget writer unavailable');
   expect(await nats.store.head()).toBe(before);
-  expect(totals(actor.state, clock)).toMatchObject({ reservedCents: 1, monthCents: 0 });
+  expect(totals(actor.state, clock)).toMatchObject({ reservedCents: 0, monthCents: 0 });
   await replacement.releaseUndispatched(reservationId);
   expect(totals(replacement.state, clock)).toMatchObject({ reservedCents: 0, monthCents: 0 });
 }
@@ -401,11 +401,8 @@ async function rechecksAccessBeforeRetryingConfiguration(withHold: boolean) {
   expect(stale).toEqual({ status: 'conflict' });
   expect(checks).toBe(7);
   expect(await nats.store.head('budget-test')).toBe(before + 1);
-  let reservedCents = 0;
-  if (withHold) {
-    reservedCents = 1;
-  }
-  expect(totals(actor.state, clock)).toMatchObject({ reservedCents, monthCents: 0 });
+  expect(actor.state.reservations).toHaveLength(withHold ? 1 : 0);
+  expect(totals(actor.state, clock)).toMatchObject({ reservedCents: 0, monthCents: 0 });
 }
 it.each([false, true])(
   'retries an access-expired spending-limit change with its projected revision (hold: %s)',
@@ -444,7 +441,7 @@ async function advancesAfterLostReservationReply() {
   const before = await store.head('budget-test');
   faulty.loseNextReply();
   const first = await reserve();
-  expect(totals(actor.state, clock)).toMatchObject({ reservedCents: 1, monthCents: 0 });
+  expect(totals(actor.state, clock)).toMatchObject({ reservedCents: 0, monthCents: 0 });
   const second = await reserve();
   const rows = await history(store, 'budget-test', 'test');
   function isReservation(row: (typeof rows)[number]) {
@@ -456,7 +453,7 @@ async function advancesAfterLostReservationReply() {
     { sequence: before + 2, event: { data: { reservationId: second } } },
   ]);
   expect(reservations).toHaveLength(2);
-  expect(totals(actor.state, clock)).toMatchObject({ reservedCents: 2, monthCents: 0 });
+  expect(totals(actor.state, clock)).toMatchObject({ reservedCents: 0, monthCents: 0 });
 }
 it('stores a lost-reply reservation once and uses its position for the next reservation',
   advancesAfterLostReservationReply);
@@ -480,7 +477,7 @@ async function oldLossKeepsCurrentHold(reclaimed: boolean) {
   await actor.computerLostRecorded(loss.subject, loss.id);
   expect(await nats.store.head()).toBe(before);
   expect(await history(nats.store, `effect-${reservationId}`, 'test')).toEqual([]);
-  expect(totals(actor.state, clock)).toMatchObject({ reservedCents: 1, monthCents: 0 });
+  expect(totals(actor.state, clock)).toMatchObject({ reservedCents: 0, monthCents: 0 });
 }
 it.each([false, true])('old loss leaves a later reservation untouched (reclaimed: %s)',
   oldLossKeepsCurrentHold);
@@ -489,7 +486,7 @@ async function settlesExpiredLegacyHoldAfterReplay() {
   const reservationId = await reserve(false, undefined, true);
   const reservedAt = new Date(clock);
   await expire();
-  expect(totals(actor.state, clock)).toMatchObject({ reservedCents: 1, monthCents: 0 });
+  expect(totals(actor.state, clock)).toMatchObject({ reservedCents: 0, monthCents: 0 });
   clock = reservedAt;
   actor = new BudgetActor(nats.store, 'test', now);
   await actor.start();
@@ -538,13 +535,13 @@ async function admitsOnlyCheckedManagedHolds(restart: boolean) {
     checks++;
     return Promise.resolve();
   }
-  const reservationId = await actor.reserve(call, 1, confirm);
+  const reservationId = await actor.beginCall(call, confirm);
   expect(checks).toBe(restart ? 3 : 5);
-  await expect(actor.reserve(call, 1)).rejects.toThrow('Provider setup changed');
+  await expect(actor.beginCall(call)).rejects.toThrow('Provider setup changed');
   const incomplete = { ...call, bindingSequence: undefined };
-  await expect(actor.reserve(incomplete, 1, confirm)).rejects.toThrow();
+  await expect(actor.beginCall(incomplete, confirm)).rejects.toThrow();
   const legacy = { ...call, providerId: undefined, bindingSequence: undefined };
-  await expect(actor.reserve(legacy, 1, confirm)).rejects.toThrow('Provider setup changed');
+  await expect(actor.beginCall(legacy, confirm)).rejects.toThrow('Provider setup changed');
 
   expect(actor.state.reservations).toHaveLength(1);
   expect(actor.state.reservations[0]?.call).toEqual(call);
@@ -725,7 +722,7 @@ async function moneyDuringProofRead() {
   const reservation = await reserve();
   release.resolve();
   await checking;
-  expect(actor.state.reservations).toMatchObject([{ id: reservation, amountCents: 1 }]);
+  expect(actor.state.reservations).toMatchObject([{ id: reservation, amountCents: 0 }]);
   expect(reads).toBe(2);
 }
 it('rechecks a position read that overlapped a money command without blocking that command',
@@ -893,7 +890,7 @@ async function keepsWriterAfterDuplicateId(afterConflict: boolean) {
   expect(actor.state.ceilingCents).toBe(100);
   await reserve();
   expect(actor.state.reservations).toHaveLength(1);
-  expect(totals(actor.state, clock)).toMatchObject({ reservedCents: 1, monthCents: 0 });
+  expect(totals(actor.state, clock)).toMatchObject({ reservedCents: 0, monthCents: 0 });
 }
 it.each([false, true])(
   'keeps the writer usable after a duplicate id refusal (after conflict: %s)',

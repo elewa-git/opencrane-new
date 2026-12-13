@@ -15,8 +15,6 @@ const providerReplies: ExpectedReply[] = [
     label: 'provider creation and model selection', minimum: 2 },
   { transport: 'page', method: 'POST', path: /^\/api\/org\/providers\/[^/]+\/key$/u,
     label: 'both key saves', minimum: 2 },
-  { transport: 'page', method: 'GET', path: /^\/api\/org\/providers\/[^/]+\/verify$/u,
-    label: 'priced test quote' },
   { transport: 'page', method: 'POST', path: /^\/api\/org\/providers\/[^/]+\/verify$/u,
     label: 'reachability checks and priced test', minimum: 3 },
   { transport: 'page', method: 'POST', path: /^\/api\/org\/providers\/[^/]+\/bindings$/u,

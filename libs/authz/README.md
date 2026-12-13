@@ -115,6 +115,7 @@ const decision = await authorisation.check('alice', 'admin');
 
 ## Where to read more
 
+- [Implementation](src/README.md), [tests](test/README.md) and [other libraries](../README.md).
 - [README.robot.md](README.robot.md): permission rules, retries, rebuilding and test setup.
 - [The models library](../models/README.md) uses these checks for AI calls and tool rules.
 - [The glossary](../../GLOSSARY.md#openfga-permissions-service) explains OpenFGA.

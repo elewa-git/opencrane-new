@@ -3,15 +3,10 @@ import { totals, type BudgetState } from './state.ts';
 
 type Reservation = BudgetState['reservations'][number];
 
-function monthlyUsage(state: BudgetState, now: Date): number {
-  const usage = totals(state, now);
-  const usedCents = usage.monthCents + usage.reservedCents;
-  if (!Number.isSafeInteger(usedCents)) {
-    throw new Error('Member budget total overflow');
-  }
-  return usedCents;
-}
-
+/**
+ * Use the tightest monthly limit that applies to personal work. Keep an unassigned limit distinct
+ * from zero.
+ */
 function assignedLimit(state: BudgetState, assistantId: string | null): number | null {
   // Inherit the installation limit because personal work uses the default paying group.
   let limitCents: number | null = null;
@@ -35,22 +30,32 @@ function assignedLimit(state: BudgetState, assistantId: string | null): number |
   return limitCents;
 }
 
+/**
+ * Keep the member’s model list in a consistent order even when receipts arrive out of sequence.
+ */
 function modelNameOrder(first: MemberBudget['models'][number],
   second: MemberBudget['models'][number]): number {
   return first.model.localeCompare(second.model);
 }
 
+/**
+ * Show the requester’s monthly spending by model alongside the limit that applies to their
+ * assistant.
+ */
 export function memberBudgetSummary(state: BudgetState, memberId: string,
   assistantId: string | null, now: Date): MemberBudget {
   const timestamp = now.toISOString();
   const month = timestamp.slice(0, 7);
+  /**
+   * Count calls by requester and original UTC month, even when someone else uses the same
+   * assistant.
+   */
   function belongsToMember(reservation: Reservation): boolean {
-    // Show only this month on the card; spending checks still count earlier holds.
     return reservation.call.requesterId === memberId && reservation.time.startsWith(month);
   }
   const reservations = state.reservations.filter(belongsToMember);
   const memberState = { ...state, reservations };
-  const usedCents = monthlyUsage(memberState, now);
+  const usedCents = totals(memberState, now).monthCents;
   const limitCents = assignedLimit(state, assistantId);
   let leftCents: number | null = null;
   if (limitCents !== null) {
@@ -66,7 +71,7 @@ export function memberBudgetSummary(state: BudgetState, memberId: string,
   const models: MemberBudget['models'] = [];
   for (const [model, calls] of byModel) {
     const modelState = { ...state, reservations: calls };
-    const modelUsedCents = monthlyUsage(modelState, now);
+    const modelUsedCents = totals(modelState, now).monthCents;
     const modelUsage = { model, usedCents: modelUsedCents };
     models.push(modelUsage);
   }

@@ -12,6 +12,7 @@ const publicEntrypoints = {
   'libs/authz': '^libs/authz/(src/index|test/services)\\.ts$',
   'libs/auth': '^libs/auth/(src/index|test/testing)\\.ts$',
 };
+/** Keep package internals private while allowing each declared cross-package import. */
 function libraryEntrypointRule(path) {
   const entrypoints = publicEntrypoints[path] ?? `^${path}/src/index\\.ts$`;
   return {
@@ -32,8 +33,8 @@ module.exports = {
       from: { path: '^scripts/private-memory-qualification/runner-protection\\.ts$' },
       to: { couldNotResolve: true, pathNot: '^\\./runner-protection\\.node$' } },
     { name: 'libraries-do-not-import-apps', severity: 'error', from: { path: '^libs/' }, to: { path: '^apps/' } },
-    { name: 'events-are-independent', severity: 'error', from: { path: '^libs/events/' }, to: { path: '^(apps/|libs/(auth|observability|protocol|event-store|projections|handlers|authz)/)' } },
-    { name: 'web-only-uses-browser-contracts', severity: 'error', from: { path: '^apps/web/' }, to: { path: '^libs/(auth|events|observability|event-store|projections|handlers|authz)/' } },
+    { name: 'events-are-independent', severity: 'error', from: { path: '^libs/events/' }, to: { path: '^(apps/|libs/(?!events/))' } },
+    { name: 'web-only-uses-browser-contracts', severity: 'error', from: { path: '^apps/web/' }, to: { path: '^libs/(?!protocol/)' } },
     { name: 'apps-do-not-import-other-apps', severity: 'error',
       from: { path: '^apps/([^/]+)/' },
       to: { path: '^apps/[^/]+/', pathNot: '^apps/$1/' } },

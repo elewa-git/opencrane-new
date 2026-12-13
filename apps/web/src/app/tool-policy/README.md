@@ -1,13 +1,13 @@
 # Tools and access
 
-This folder shows Tools & access for a registered tool server. Admins choose whether a tool runs automatically, asks the person first or stays blocked, then review who may use a new integration.
+This folder shows Tools & access for a registered tool server. Admins choose whether a tool runs automatically, asks the person first or stays blocked, then review who can use the integration.
 
 ## What it is responsible for
 
 - Opens `/org/integrations/<server>/tools` and shows current tool definitions and rules.
-- Offers Allow automatically, Ask and Block, with cost and approval details needed for review.
+- Offers Allow automatically, Ask and Block, and explains why a tool must stay blocked when a zero cost or a description of its effects cannot be confirmed.
 - Saves individual rule changes and shows conflicts when saved settings changed elsewhere.
-- Adds or removes initial access for one named person or assistant at a time. Both need a grant, meaning explicit permission, before tools can be used.
+- Adds or removes access for one named person or assistant before or after publication. Both need a grant, meaning explicit permission, before tools can be used.
 - Checks each saved permission and the current audience before offering review. Draft permissions give no access before publication, when reviewed settings are sent to the AI gateway.
 - Checks that an assistant belongs with the selected person before offering an access-explanation link.
 - Clears protected details on access refusal and retains original references for unresolved checks, including after reload.
@@ -29,4 +29,14 @@ waits for both its saved result and permission updates before it is shown as com
 [Add an integration](../mcp-install/README.md) leads here after remote discovery.
 [Integrations](../integrations/README.md) supplies comparison, final review and publication.
 [The server](../../../../server/README.md) saves settings and applies permission checks.
-Published audience editing and group audience choices are unavailable in this editor.
+Group audience choices are unavailable in this editor.
+
+Browse [all website pages and shared controls](../README.md).
+
+## How to run or test it
+
+From the repository root, run
+
+```sh
+nice -n 10 npm run test -w apps/web -- --watch=false --include='src/app/tool-policy/*.spec.ts'
+```

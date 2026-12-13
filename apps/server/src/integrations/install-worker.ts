@@ -9,7 +9,11 @@ import { envelope, history, losslessJson } from '@opencrane/models';
 import { remoteRequest, type RemoteNetwork } from './remote.ts';
 
 const input = z.object({ method: z.enum(['server/discover', 'tools/list']), cursor: z.string().min(1).max(4096).optional() }).strict().refine(c => c.method === 'tools/list' || c.cursor === undefined);
-const reasons = new Set(['unsafe_address', 'invalid_endpoint', 'connection_required', 'redirect_refused', 'protocol_refused', 'request_limit', 'response_limit', 'network_refused', 'duplicate_tools', 'inventory_limit', 'pagination_limit']);
+const reasons = new Set([
+  'unsafe_address', 'invalid_endpoint', 'discovery_sign_in', 'discovery_denied',
+  'redirect_refused', 'protocol_refused', 'request_limit', 'response_limit',
+  'network_refused', 'duplicate_tools', 'inventory_limit', 'pagination_limit',
+]);
 
 const registrationFields = { serverId: z.string(), kind: z.string() };
 const registrationData = z.object(registrationFields);

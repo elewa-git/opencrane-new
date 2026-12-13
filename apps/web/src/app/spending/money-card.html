@@ -1,22 +1,22 @@
-<article [ocDogEar]="true">
-  <h2>{{ label() }}</h2>
+<article [class.over]="settledCents() > ceilingCents() || ceilingCents() === 0 || reached()">
+  <h3>{{ label() }}</h3>
   <p class="period">{{ period() }}</p>
-  <dl>
-    @if (ceilingCents() !== undefined) {
-      <div><dt>Limit</dt><dd>{{ money(ceilingCents()!) }} ({{ ceilingCents() }} cents)</dd></div>
-    }
-    <div><dt>Settled</dt><dd>{{ money(settledCents()) }} ({{ settledCents() }} cents)</dd></div>
-    <div><dt>Reserved</dt><dd>{{ money(reservedCents()) }} ({{ reservedCents() }} cents)</dd></div>
-    @if (available() !== undefined) {
-      <div><dt>Available</dt><dd>
-        @if (available()! >= 0) { {{ money(available()!) }} ({{ available() }} cents) }
-        @else { None available }
-      </dd></div>
-    }
-  </dl>
-  <div class="bar" aria-hidden="true">
-    <span class="settled" [style.width]="settledWidth()"></span>
-    <span class="reserved" [style.width]="reservedWidth()"></span>
+  <div class="amount">
+    <strong>{{ money(settledCents()) }}</strong> of {{ money(ceilingCents()) }} spent
   </div>
-  <p class="legend"><span>Settled</span><span>Reserved</span></p>
+  <div class="bar" aria-hidden="true">
+    <span [style.width]="settledWidth()"></span>
+  </div>
+  @if (settledCents() > ceilingCents()) {
+    <p class="paused">{{ money(settledCents() - ceilingCents()) }} over the limit.
+      New paid calls are paused.</p>
+  } @else if (ceilingCents() === 0) {
+    <p class="paused">Limit set to zero. New paid calls are paused.</p>
+  } @else if (reached()) {
+    <p class="paused">Limit reached. New paid calls are paused.</p>
+  } @else if (available() === 0 && reached() === false) {
+    <p class="remaining">Less than €0.01 left</p>
+  } @else {
+    <p class="remaining">{{ money(available()) }} left</p>
+  }
 </article>

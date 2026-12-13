@@ -4,6 +4,9 @@ from pathlib import Path
 for source in Path('/expected/src').rglob('*'):
     if source.is_file():
         relative = source.relative_to('/expected/src')
+        if relative == Path('README.md'):
+            assert not Path('/app/src/README.md').exists(), 'The source guide belongs outside the runtime'
+            continue
         assert Path('/app/src', relative).read_bytes() == source.read_bytes(), relative
 assert Path('/app/src/prompts').stat().st_mode & 0o111 == 0o111
 assert Path('/app/libs/events/src/memory-text.ts').is_file()

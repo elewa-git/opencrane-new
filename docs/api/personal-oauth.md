@@ -37,6 +37,14 @@ exact application Origin. Request bodies and queries reject extra fields.
 | `GET /api/my/tools/oauth/completion` | Returns `connected` with server and profile ids only when that profile is the current verified choice and access still allows it. Otherwise returns `unknown` or a checked `cancelled`. It never starts or exchanges consent. |
 | `POST /api/my/tools/oauth/completion` | Accepts `{}`. Recovers the original saved reply or activation and account choice. It cannot resend a code whose one-use worker claim has gone. |
 
+The browser sends `X-OpenCrane-OAuth-Server` and `X-OpenCrane-OAuth-Profile`
+on both completion requests. They must match the server and profile in the
+encrypted cookie. A mismatch returns 412 and `unknown` before any recovery or
+cancellation result. POST requires both headers. A read-only GET without either
+header can still inspect the current cookie. On a failed callback a browser
+navigation returns to `/account/tools?signIn=unconfirmed` without any provider
+parameters. Other requests keep the original failure status.
+
 The browser handoff uses the existing encrypted cookie format with its own key
 purpose. It binds the silo, member, exact sign-in cookie digest, member revision,
 server, profile, installed connection, original change and selection revision.
@@ -73,14 +81,19 @@ Status reads distinguish that expected expiry from a pending or refused renewal 
 
 Access and refresh tokens stay in the existing secret store. Events retain only account
 metadata and private object references. The browser receives no token or provider reply.
-My tools shows Needs your attention and Reconnect for an unavailable previous OAuth
-choice. Reconnect opens the same scope review and consent flow with a new personal
+If setup is incomplete, My tools shows Waiting for setup. The server returns
+`setupRequired: true` on the unavailable row and `setup_required` in a chat notice.
+A member can still revoke a saved profile. Once setup is available, My tools
+shows Needs your attention and Reconnect for an unavailable previous OAuth choice. Reconnect opens the same scope review and consent flow with a new personal
 profile. Successful consent selects that account and shows Connected again.
 
 ## Browser behaviour and failures
 
 My tools opens the OAuth form when connection settings say `authentication: oauth`.
-It lists the exact requested scopes before offering Continue to sign-in. Blocked
+It shows the destination host and every scope before offering Continue to sign-in.
+It explains known identity scopes and Microsoft Graph permissions. Short Graph
+names are explained only for the Microsoft sign-in host. The labels describe
+the request and cannot verify the provider or confirm access. Blocked
 tools add no scopes. A successful return shows Connected and offers Return to chat.
 It sends no chat message automatically. Reload checks the original completion.
 Cancelled consent shows a plain message and permits a new sign-in.
@@ -89,6 +102,11 @@ A consent start refused with HTTP 400, 401 or 403 allows a new attempt. An uncer
 reply keeps Check connection and does not create another attempt.
 No provider code or token is kept in browser storage. Session storage holds a pending
 marker and, after review, the consent link and scopes until completion or cancellation.
+A link from chat can include one validated conversation id. The tab keeps that id with
+the random profile id and a ten-minute deadline. Only completion for that server and
+profile within the deadline offers the original chat. Other successful sign-ins offer
+the workspace. The provider receives no chat id or message text. Opening the chat
+checks access again.
 
 Signed-out requests return 401, refused organisation, origin or membership returns
 403, malformed input returns 400, and missing dependencies return 503. With membership

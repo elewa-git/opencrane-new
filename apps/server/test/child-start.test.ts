@@ -226,8 +226,8 @@ it('takes the computer identity from a signed pass', signedDecisionRoute);
 async function queuedForCapacity() {
   const saved = await savedChild();
   const bridge = recordingBridge();
-  await actor.configure({ scope: 'global', dailyCeilingCents: 999,
-    ceilingCents: 999, setBy: 'alice' });
+  await actor.configure({ scope: 'global', dailyCeilingCents: 0,
+    ceilingCents: 0, setBy: 'alice' });
   try {
     await expect(startActivatedChild(context.options, actor, 'alice', saved.input,
       1, saved.selected, bridge.send)).rejects.toThrow();
@@ -248,7 +248,7 @@ async function queuedForCapacity() {
   expect(admitted.turnId).toBe(saved.data.firstInputId);
   expect(bridge.sent).toEqual([saved.data.firstInputId]);
 }
-it('keeps the original ids queued while capacity is busy', queuedForCapacity);
+it('keeps the original ids queued while the ceiling is zero', queuedForCapacity);
 
 const ceilingScopes = [
   { scope: 'global' },
@@ -279,14 +279,14 @@ async function refusesCeilingLoweredAfterAllocation(scope: typeof ceilingScopes[
 it.each(ceilingScopes)('refuses a saved root after the $scope ceiling falls to zero',
   refusesCeilingLoweredAfterAllocation);
 
-async function unavailableFirstCall() {
-  const saved = await savedChild(501);
+async function startsWithOneCent() {
+  const saved = await savedChild(1);
   const bridge = recordingBridge();
-  await expect(startActivatedChild(context.options, actor, 'alice', saved.input,
-    1, saved.selected, bridge.send)).rejects.toThrow();
-  expect(bridge.sent).toEqual([]);
+  await startActivatedChild(context.options, actor, 'alice', saved.input,
+    1, saved.selected, bridge.send);
+  expect(bridge.sent).toEqual([saved.data.firstInputId]);
 }
-it('does not start when the root cannot cover its first call', unavailableFirstCall);
+it('starts a child with a one-cent allowance', startsWithOneCent);
 
 async function lostGeneration() {
   const saved = await savedChild();

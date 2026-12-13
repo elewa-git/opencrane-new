@@ -38,6 +38,7 @@ const rows = [
     eventAt: checkedAt, revision: 1, action: 'view_evidence', href: '/org/providers/example' },
 ];
 
+/** Keep a missing source distinct from an empty organisation, a failed read and lost access. */
 function response(state) {
   if (state.revoked) return { status: 403, body: JSON.stringify({ status: 'refused' }) };
   if (state.failed) return { status: 503, body: JSON.stringify({ status: 'unavailable' }) };
@@ -46,7 +47,7 @@ function response(state) {
   if (state.sourceOutage) currentRows = rows.slice(1);
   const body = { rows: currentRows, next: null, allClear: state.empty,
     sources: sources(state.allCurrent, state.sourceOutage), viewer: { role: 'admin' },
-    capabilities: {} };
+    capabilities: { providers: { read: true, manage: true } } };
   return { status: 200, body: JSON.stringify(body) };
 }
 
@@ -81,6 +82,10 @@ async function capture(page, name, width) {
   await page.screenshot({ path: resolve(output, `${name}-${width}.png`), fullPage: true });
 }
 
+/**
+ * Capture one overview state at a fixed width, including failures after an initially successful
+ * load.
+ */
 async function show(browser, width, name) {
   const state = { empty: name === 'OVR-02' || name === 'OVR-02-fresh',
     allCurrent: name === 'OVR-02',
@@ -105,9 +110,10 @@ async function show(browser, width, name) {
       await page.getByRole('button', { name: 'Refresh list' }).click();
       await page.getByText('Access changed').waitFor();
     } else if (name === 'OVR-02') {
-      await page.getByText('Nothing needs your attention').waitFor();
-      assert(await page.locator('.overview-notice.setup a').isVisible(),
-        'OVR-02 shows setup beside the dated clear notice');
+      await page.getByText('Start by connecting a model provider').waitFor();
+      assert(await page.locator('.overview-notice.setup a').isVisible());
+      assert.equal(await page.getByText('Nothing needs your attention').count(), 0,
+        'OVR-02 keeps the next step visible without saying setup is finished');
     } else if (name === 'OVR-02-fresh') {
       await page.getByText('Start by connecting a model provider').waitFor();
     } else {

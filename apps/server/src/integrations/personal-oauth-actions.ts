@@ -1,14 +1,15 @@
 import { startPersonalOAuth, claimPersonalOAuthCallback, exchangePersonalOAuth,
   confirmPersonalOAuth, changeConnectionSelection, readConnectionSelection,
   oauthConfigurationSchema, requirePersonalConnectionAccess, prepareRemote } from '@opencrane/models';
+import { matchesOAuthSetup } from './personal-connection-setup.ts';
 import type { PersonalOAuthContext, PersonalOAuthCallback } from './personal-oauth-context.ts';
 
+/** Check the registered callback before returning the provider’s consent URL and scopes. */
 export async function beginPersonalOAuth(context: PersonalOAuthContext, redirectUri: string) {
   const { options, dependencies, handoff, loadConfiguration } = context;
   const rawConfiguration = await loadConfiguration(handoff.input.serverId);
   const configuration = oauthConfigurationSchema.parse(rawConfiguration);
-  if (configuration.redirectUri !== redirectUri || !configuration.identityVerification ||
-      !configuration.tokenEndpoint) {
+  if (!matchesOAuthSetup(configuration, handoff.input, redirectUri)) {
     throw new Error('OAuth settings unavailable');
   }
   const signal = AbortSignal.timeout(5000);

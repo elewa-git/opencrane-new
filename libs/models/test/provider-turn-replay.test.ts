@@ -38,7 +38,7 @@ async function settlesProviderReservationOnce() {
   try {
     const actor = new BudgetActor(nats.store, 'test');
     await actor.start(100, 100, 'group');
-    const permitId = await actor.reserve(call, 12);
+    const permitId = await actor.beginCall(call);
     const admission = {
       requestId: call.requestId, permitId, route: 'model', outcome: 'allow',
       reason: 'model_allowed', contextDigest: call.contextDigest,
@@ -62,7 +62,7 @@ async function settlesProviderReservationOnce() {
     await recovered.start();
     await recovered.settleRecorded(permitId, effect.id);
     expect(recovered.state.reservations).toEqual(actor.state.reservations);
-    const expectedReservation = { call, amountCents: 12, settledCents };
+    const expectedReservation = { call, amountCents: 0, settledCents };
     const expectedReservations = [expect.objectContaining(expectedReservation)];
     expect(recovered.state.reservations).toEqual(expectedReservations);
     const expectedTotals = { reservedCents: 0, monthCents: settledCents };
@@ -79,5 +79,5 @@ async function settlesProviderReservationOnce() {
     await nats.close();
   }
 }
-it('settles a provider reservation once after redelivery and restart with its original metadata',
+it('settles a provider call once after redelivery and restart with its original metadata',
   settlesProviderReservationOnce);

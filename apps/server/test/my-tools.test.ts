@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { personalToolPermissionsSchema } from '@opencrane/protocol';
 import { randomUUID } from 'node:crypto';
-import { changeConnectionSelection, savePersonalKey } from '@opencrane/models';
+import { changeConnectionSelection, envelope, savePersonalKey } from '@opencrane/models';
 import { createLogger } from '@opencrane/observability';
 import { connectMcpCatalogue, connectionProfiles, personalToolPermissions, ProjectionRunner } from '@opencrane/projections';
 import { expect, it, onTestFinished } from 'vitest';
@@ -15,7 +15,7 @@ const receiptSchema = z.object({ sequence: z.int().positive() });
 const config = testAuthConfig({ expectedOrgId: 'org-acme' });
 const headers = integrationSessionHeaders(config);
 
-async function listFixture(mode: 'personal' | 'none') {
+async function listFixture(mode: 'personal' | 'none', supportKeys = true) {
   const setup = await personalKeyFixture();
   const policy = await setup.publish(mode);
   await setup.project();
@@ -32,7 +32,8 @@ async function listFixture(mode: 'personal' | 'none') {
     return Promise.resolve(subject);
   }
   const memberReads = { silo: 'test', binding: setup.binding, store: setup.nats.store,
-    db: setup.db, feed: { memberId } };
+    db: setup.db, feed: { memberId },
+    ...(supportKeys ? { personalKeys: keyDependencies(setup) } : {}) };
   const app = buildServer(config, { memberReads, integrations: { ...memberReads, catalogue } });
   async function closeApp() {
     await app.close();
@@ -70,20 +71,25 @@ async function memberToolList() {
   await selectVerifiedKey(setup, policy.connectionId!);
   await profiles.run(connectionProfiles);
   await status('alice', 'ready', true);
+  await checkConsent(app, setup, true);
   await setup.grant('bob');
   await status('bob', 'needs_account', true);
   await setup.grant('alice', 'member', 'revoke');
   await status('alice', 'unavailable', true);
 }
 
-async function selectVerifiedKey(setup: Awaited<ReturnType<typeof personalKeyFixture>>,
-  connectionId: string) {
+function keyDependencies(setup: Awaited<ReturnType<typeof personalKeyFixture>>) {
   function stage() {
     return Promise.resolve({ status: 'staged' as const, identity: {
       reference: 'fixture', uid: 'fixture', resourceVersion: '1',
     } });
   }
-  const dependencies = { custody: { stage }, db: setup.db, network: setup.remote.network };
+  return { custody: { stage }, db: setup.db, network: setup.remote.network };
+}
+
+async function selectVerifiedKey(setup: Awaited<ReturnType<typeof personalKeyFixture>>,
+  connectionId: string) {
+  const dependencies = keyDependencies(setup);
   const command = { action: 'create' as const, serverId: setup.serverId, connectionId,
     profileId: 'personal', changeRef: randomUUID(), expectedSequence: 0,
     expectedGeneration: 0, appendUntil: Date.now() + 60_000 };
@@ -91,11 +97,54 @@ async function selectVerifiedKey(setup: Awaited<ReturnType<typeof personalKeyFix
   const saved = await savePersonalKey(setup.nats.store, setup.binding, 'alice', dependencies, input);
   const selection = { action: 'select' as const, serverId: setup.serverId, connectionId,
     profileId: 'personal', profileRevision: saved.sequence, expectedSequence: 0,
-    changeRef: randomUUID() };
+    changeRef: randomUUID(), allowedAssistantIds: [] };
   await changeConnectionSelection(setup.nats.store, setup.binding, 'alice', selection);
 }
 
 it('lists only the signed-in member’s access and connection status', memberToolList, 120_000);
+
+async function setupMissing() {
+  const { app, profiles, setup, policy, status } = await listFixture('personal', false);
+  await status('bob', 'unavailable', false);
+  const alice = headers('alice');
+  async function check(canManageConnection: boolean) {
+    const list = await app.inject({ url: '/api/my/tools', headers: alice });
+    expect(list.json()).toEqual({ rows: [{ name: 'OpenCrane demo', serverId: setup.serverId,
+      status: 'unavailable', setupRequired: true, canManageConnection }] });
+    const url = `/api/my/tools/${setup.serverId}/connection`;
+    const connection = await app.inject({ url, headers: alice });
+    expect(connection.statusCode).toBe(503);
+    expect(connection.json()).toEqual({ status: 'unavailable', reason: 'unavailable' });
+  }
+  await check(false);
+  await selectVerifiedKey(setup, policy.connectionId!);
+  await profiles.run(connectionProfiles);
+  await check(true);
+  await checkConsent(app, setup, false);
+}
+
+async function checkConsent(app: ReturnType<typeof buildServer>,
+  setup: Awaited<ReturnType<typeof personalKeyFixture>>, enabled: boolean) {
+  const { serverId } = setup;
+  const assistant = envelope('test', 'assistant-assistant', 'assistant.created', {
+    assistantId: 'assistant', ownerId: 'alice', kind: 'personal',
+  });
+  await setup.nats.seed([assistant]);
+  await setup.auth.handler.handle(assistant, setup.db);
+  await setup.grant('assistant', 'assistant');
+  const alice = headers('alice');
+  const needs = await app.inject({ url: '/api/my/tools/needs?assistantId=assistant', headers: alice });
+  expect(needs.statusCode, needs.body).toBe(200);
+  const reason = enabled ? 'assistant_not_allowed' : 'setup_required';
+  expect(needs.json()).toEqual({ rows: [{ serverId, name: 'OpenCrane demo', reason }] });
+  const url = `/api/my/tools/${serverId}/connection`;
+  const connection = await app.inject({ url, headers: alice });
+  expect(connection.statusCode).toBe(enabled ? 200 : 503);
+  if (enabled) {
+    expect(connection.json()).toMatchObject({ selectedProfileId: 'personal', allowedAssistantIds: [] });
+  }
+}
+it('keeps saved accounts reachable without offering an unusable key form', setupMissing, 120_000);
 
 async function noAccountNeeded() {
   const { status } = await listFixture('none');

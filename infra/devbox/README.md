@@ -60,6 +60,7 @@ k3d registry delete ocn-registry
 
 ## Where to read more
 
+- [Local cluster checks](test/README.md) for existing API bindings.
 - [README.robot.md](README.robot.md): tool versions, image settings and network checks.
 - [infra/dev-stack](../dev-stack/README.md): the local product copy that uses this machine.
 - [apps/computer](../../apps/computer/README.md): the computers this cluster runs.

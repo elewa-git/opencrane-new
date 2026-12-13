@@ -38,6 +38,7 @@ const files = [
   'infra/package/pilot-memory-history.ts',
   'infra/package/memory-restore-check.ts',
   'apps/ops/src/kubernetes.ts',
+  'apps/ops/src/kubernetes-field.ts',
   'infra/package/backup-bytes.ts',
   'infra/package/event-backup.ts',
   'infra/package/event-restore.ts',

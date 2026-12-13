@@ -24,7 +24,10 @@
         <span [class.active]="currentStep() === 4"></span>
       </div>
       @if (state() === 'ready' && progress()?.allowedActions?.includes('skip')) {
-        <button type="button" (click)="skip()">Skip welcome setup</button>
+        <div class="skip">
+          <button type="button" (click)="skip()" aria-describedby="skip-hint">Skip welcome setup</button>
+          <p id="skip-hint">You can message colleagues now. Finish welcome before using your personal assistant.</p>
+        </div>
       }
       <p class="sr-only" role="status" aria-live="polite">{{ announcement() }}</p>
       @if (state() === 'loading') {
@@ -150,7 +153,7 @@
             @if (groupsState() === 'ready' && hasMoreGroups()) {
               <p class="hint">Only the first 16 groups are used.</p>
             }
-            <p class="hint">🔒 Read from your membership — not an editable department or grant.</p>
+            <p class="hint">Your organisation manages these groups. Your answers won’t change who has access.</p>
             @if (currentGroupsChanged()) {
               <p class="hint">Your current groups differ from your saved groups. Continuing will
                 replace the saved group list.</p>

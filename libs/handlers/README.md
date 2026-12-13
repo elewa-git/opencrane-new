@@ -2,7 +2,7 @@
 
 ## What this is
 
-This package queues and runs background work after OpenCrane saves a change.
+Queue and run background reactions to events.
 That work is called a [reaction](../../GLOSSARY.md#reaction-handler), such as
 creating an assistant after a member joins. A saved job list lets the workers
 continue after a restart and retry work that fails.
@@ -105,6 +105,7 @@ const handler = registerHandler('claim-computer', checkEvent);
 
 ## Where to read more
 
+- [Implementation](src/README.md), [tests](test/README.md) and [other libraries](../README.md).
 - [Event recovery checks](../../infra/package/README.md): restores an earlier event copy
   after an interrupted subscription change, with reactions stopped.
 - [README.robot.md](README.robot.md): queue rules, settings, recovery and tests.

@@ -10,10 +10,10 @@ export const budgetCommandSchema = z.discriminatedUnion('scope', [
   z.object({ ...fields, scope: z.literal('paying_group'), scopeId: id }).strict(),
   z.object({ ...fields, scope: z.literal('assistant'), scopeId: id }).strict(),
 ]);
-const totals = { todayCents: cents, monthCents: cents, reservedCents: cents, ceilingCents: cents };
+const totals = { monthlyLimitReached: z.boolean().optional(), todayCents: cents, monthCents: cents, reservedCents: cents, ceilingCents: cents };
 export const budgetSummarySchema = z.object({
   sequence: z.int().nonnegative(), defaultPayingGroupId: id.nullable(), periodStart: z.string().nullable(),
-  ...totals, dailyCeilingCents: cents,
+  ...totals, dailyCeilingCents: cents, dailyLimitReached: z.boolean().optional(),
   ceilings: z.array(z.object({ scope: z.enum(['paying_group', 'assistant']), scopeId: id, ...totals })),
 });
 export type BudgetSummary = z.infer<typeof budgetSummarySchema>;
@@ -43,7 +43,7 @@ export const budgetChoicesResponseSchema = z.object({
 const stopReason = z.object({
   scope: z.enum(['global', 'paying_group', 'assistant']),
   period: z.enum(['daily', 'monthly']),
-  cause: z.enum(['bound_refused', 'zero_ceiling', 'ceiling_lowered', 'legacy_exhaustion']),
+  cause: z.enum(['limit_reached', 'bound_refused', 'zero_ceiling', 'ceiling_lowered', 'legacy_exhaustion']),
   resetAt: z.iso.datetime({ offset: true }),
   remedy: z.enum(['ask_admin', 'ask_admin_or_wait']),
   limitCents: cents.optional(),

@@ -1,50 +1,55 @@
 import { sha256HexOfJson } from '@opencrane/events/digest';
-import type { EventStore } from '@opencrane/event-store';
+import type { EventStore, StoredEvent } from '@opencrane/event-store';
 import { history } from './event-history.ts';
 import { isDeepStrictEqual } from 'node:util';
 import { z } from 'zod';
 import { budgetRootAllowanceSetDataSchema, type budgetCallDispatchAdmittedDataSchema,
   type budgetRootStoppedDataSchema } from '@opencrane/events';
-import { budgetStopId, exceededReasons, requireDispatchReservation,
-  type BudgetState, type ModelCall } from './state.ts';
+import { applyBudget, budgetStopId, emptyBudget, exceededReasons, requireDispatchReservation,
+  roundedCents, settledUnits, wholeCents, type BudgetState, type ModelCall } from './state.ts';
 
 type Append = (type: string, payload: unknown) => Promise<void>;
 type Root = BudgetState['roots'][number];
 type Reservation = BudgetState['reservations'][number];
 const allowanceInput = budgetRootAllowanceSetDataSchema.omit({ rootId: true });
-type RefusalReason = z.infer<typeof budgetRootStoppedDataSchema>['reason'] |
-  'allowance_unavailable';
+type RefusalReason = z.infer<typeof budgetRootStoppedDataSchema>['reason'];
 export class RootBudgetRefused extends Error {
   readonly reason: RefusalReason;
   readonly availableCents: number;
+  /**
+   * Carry the reason and remaining allowance so callers can distinguish an exhausted run from a
+   * wider spending stop.
+   */
   constructor(reason: RefusalReason, availableCents: number) {
     super('Root budget refused');
     this.reason = reason;
     this.availableCents = availableCents;
   }
 }
+/**
+ * Give repeated attempts for the same installation, conversation and turn one stable run
+ * identifier.
+ */
 function rootIdentity(silo: string, conversationId: string, turnId: string) {
   return sha256HexOfJson([silo, conversationId, turnId]);
 }
+/**
+ * Add exact charges for the run before rounding the displayed total. Compare the unrounded usage
+ * with the allowance.
+ */
 export function rootTotals(state: BudgetState, rootId: string) {
   const root = findRoot(state, rootId);
   let settled = 0n;
-  let held = 0n;
   for (const reservation of state.reservations) {
     if (reservation.rootId !== rootId) continue;
-    settled += BigInt(reservation.settledCents ?? 0);
-    if (reservation.settledCents === undefined || reservation.outcomeUnknown) {
-      held += BigInt(reservation.amountCents);
-    }
+    settled += settledUnits(reservation);
   }
-  if (settled > BigInt(Number.MAX_SAFE_INTEGER) || held > BigInt(Number.MAX_SAFE_INTEGER)) {
-    throw new Error('Root total overflow');
-  }
-  const remaining = BigInt(root.allowanceCents) - settled - held;
-  const availableCents = Number(remaining > 0n ? remaining : 0n);
-  return { settledCents: Number(settled), heldCents: Number(held), availableCents };
+  const availableCents = Math.max(0, root.allowanceCents - wholeCents(settled));
+  return { settledCents: roundedCents(settled), heldCents: 0, availableCents };
 }
+/** Require a previously saved run before reading its allowance or recording a stop. */
 function findRoot(state: BudgetState, rootId: string) {
+  /** Select the run whose allowance the caller is asking to inspect or stop. */
   function matches(root: Root) {
     return root.rootId === rootId;
   }
@@ -52,20 +57,14 @@ function findRoot(state: BudgetState, rootId: string) {
   if (!root) throw new Error('Root binding conflict');
   return root;
 }
-function remainingCapacity(state: BudgetState, binding: z.infer<typeof allowanceInput>, now: Date) {
-  const limits = exceededReasons(state, binding, now, Number.MAX_SAFE_INTEGER);
-  let remaining = 1000n;
-  for (const limit of limits) {
-    const available = BigInt(limit.ceilingCents) - BigInt(limit.settledCents) -
-      BigInt(limit.reservedCents);
-    if (available < remaining) remaining = available;
-  }
-  return Number(remaining > 0n ? remaining : 0n);
-}
+/**
+ * Attach one limit to the first turn of a run before any call starts. Accept a retry only if it
+ * describes the same run and allowance.
+ */
 export async function setRootAllowance(state: BudgetState, silo: string, now: Date,
-  raw: unknown, firstCallBoundCents: number, append: Append) {
+  raw: unknown, append: Append) {
   const parsed = allowanceInput.safeParse(raw);
-  if (!parsed.success || !z.int().positive().safeParse(firstCallBoundCents).success) {
+  if (!parsed.success) {
     throw new Error('Invalid root allowance');
   }
   const binding = parsed.data;
@@ -74,6 +73,7 @@ export async function setRootAllowance(state: BudgetState, silo: string, now: Da
   }
   const rootId = rootIdentity(silo, binding.conversationId, binding.turnId);
   const payload = { ...binding, rootId };
+  /** Find any prior allowance for this turn so a retry cannot replace it with different terms. */
   function matches(root: Root) {
     return root.rootId === rootId;
   }
@@ -89,29 +89,50 @@ export async function setRootAllowance(state: BudgetState, silo: string, now: Da
       throw new Error('Root binding conflict');
     }
   }
-  const availableCents = remainingCapacity(state, binding, now);
-  if (budgetStopId(state, binding, now) !== undefined) {
-    throw new RootBudgetRefused('ceiling_stop', availableCents);
-  }
-  if (binding.allowanceCents > availableCents || firstCallBoundCents > binding.allowanceCents) {
-    throw new RootBudgetRefused('allowance_unavailable',
-      Math.min(availableCents, binding.allowanceCents));
+  if (budgetStopId(state, binding, now) !== undefined ||
+      exceededReasons(state, binding, now).length > 0) {
+    throw new RootBudgetRefused('ceiling_stop', 0);
   }
   await append('budget.root_allowance_set', payload);
   return findRoot(state, rootId);
 }
-export function requireRootStartCapacity(state: BudgetState, rootId: string,
-  firstCallBoundCents: number, now: Date) {
-  const root = findRoot(state, rootId);
-  const availableCents = rootTotals(state, rootId).availableCents;
-  if (root.stop || availableCents < firstCallBoundCents) {
-    throw new RootBudgetRefused('allowance_unavailable', availableCents);
+/** Refuse the next paid call once earlier usage has consumed the run’s allowance. */
+function requireAllowance(state: BudgetState, root: Root) {
+  if (rootTotals(state, root.rootId).availableCents === 0) {
+    throw new RootBudgetRefused('allowance_exhausted', 0);
   }
-  if (budgetStopId(state, root, now) !== undefined ||
-      exceededReasons(state, root, now, root.allowanceCents).length > 0) {
+}
+/** Check both the run’s own stop and the wider spending limits before starting work. */
+export function requireRootStartCapacity(state: BudgetState, rootId: string, now: Date) {
+  const root = findRoot(state, rootId);
+  if (root.stop) {
+    throw new RootBudgetRefused(root.stop.reason, rootTotals(state, rootId).availableCents);
+  }
+  requireAllowance(state, root);
+  if (budgetStopId(state, root, now, root.position) !== undefined ||
+      exceededReasons(state, root, now).length > 0) {
     throw new RootBudgetRefused('ceiling_stop', 0);
   }
 }
+
+/**
+ * Read the initial budget history before the short access check starts. Apply later changes with
+ * the same rules as the running budget writer.
+ */
+export function rootStartBudget(rows: StoredEvent[]) {
+  const state = emptyBudget();
+  /** Advance the local budget by one saved change so the next check can use its position. */
+  function apply(row: StoredEvent) {
+    applyBudget(state, row.event, row.sequence);
+  }
+  for (const row of rows) apply(row);
+  /** Check the updated totals at the time of the proposed start, including any period reset. */
+  function requireStart(rootId: string, now: Date) {
+    requireRootStartCapacity(state, rootId, now);
+  }
+  return { apply, requireStart };
+}
+/** Save the first reason a run stopped and report that same reason on repeated attempts. */
 async function stopRoot(state: BudgetState,
   payload: z.infer<typeof budgetRootStoppedDataSchema>, append: Append) {
   const root = findRoot(state, payload.rootId);
@@ -119,27 +140,22 @@ async function stopRoot(state: BudgetState,
   const availableCents = rootTotals(state, root.rootId).availableCents;
   throw new RootBudgetRefused(root.stop!.reason, availableCents);
 }
+/** Attach a spending stop to the whole run when the call belongs to one. */
 export async function stopRootAtCeiling(state: BudgetState, root: Root | undefined,
   stopId: string, append: Append) {
   if (!root) return;
   const stop = { rootId: root.rootId, reason: 'ceiling_stop' as const, stopId };
   await stopRoot(state, stop, append);
 }
-export async function stopRootOnOverrun(state: BudgetState,
-  reservation: BudgetState['reservations'][number], settledCents: number, append: Append) {
-  if (reservation.rootId === undefined || settledCents <= reservation.amountCents) return;
-  const root = findRoot(state, reservation.rootId);
-  if (root.stop) return;
-  const stop = { rootId: root.rootId, reason: 'budget_reservation_exceeded' as const,
-    reservationId: reservation.id };
-  await append('budget.root_stopped', stop);
-}
+/** Look up the saved run for a turn so callers do not need to trust a supplied identifier. */
 export function turnRootId(state: BudgetState, conversationId: string, turnId: string) {
+  /** Check both the conversation and turn so separate chats cannot share a run by accident. */
   function matchesTurn(root: Root) {
     return root.conversationId === conversationId && root.turnId === turnId;
   }
   return state.roots.find(matchesTurn)?.rootId;
 }
+/** Include a run identifier in a command only when the turn has a saved allowance. */
 export function turnRootBinding(state: BudgetState, conversationId: string,
   turnId: string): { rootId?: string } {
   const rootId = turnRootId(state, conversationId, turnId);
@@ -148,34 +164,42 @@ export function turnRootBinding(state: BudgetState, conversationId: string,
   }
   return { rootId };
 }
+/**
+ * Recover the run from the saved call when an older dispatch request omits its run identifier.
+ */
 function bindDispatchRoot(state: BudgetState,
   input: z.infer<typeof budgetCallDispatchAdmittedDataSchema>) {
   if (input.rootId !== undefined || input.reservationId === undefined) {
     return input;
   }
-  function matchesHold(hold: BudgetState['reservations'][number]) {
-    return hold.id === input.reservationId;
+  /** Find the original call by its unique reservation so another turn cannot supply the run. */
+  function matchesCall(call: BudgetState['reservations'][number]) {
+    return call.id === input.reservationId;
   }
-  // Preserve internal callers made before dispatch records carried the hold's root.
-  const rootId = state.reservations.find(matchesHold)?.rootId;
+  // Preserve internal callers made before dispatch records carried the call's root.
+  const rootId = state.reservations.find(matchesCall)?.rootId;
   if (rootId === undefined) {
     return input;
   }
   return { ...input, rootId };
 }
-export async function checkRootReservation(state: BudgetState, call: ModelCall,
-  rootId: string | undefined, amountCents: number, append: Append,
+/**
+ * Verify the requester, payer, assistant and computer against the original turn. Require a fresh
+ * access check when a child relies on that turn.
+ */
+async function checkRootBinding(state: BudgetState, call: ModelCall,
+  rootId: string | undefined,
   rootTurn?: Pick<ModelCall, 'turnId' | 'threadId'>, fresh?: () => Promise<void>) {
-  // Use only the checked native root here; keep the child's own identifiers on the hold.
+  // Keep the child's own identifiers on the call when checking its native root.
   if (rootTurn !== undefined) {
     if (!fresh) {
       throw new Error('Descendant access check required');
     }
-    // Recheck access before a capacity refusal can stop the root.
     await fresh();
   }
   const rootCall = rootTurn === undefined ? call :
     { ...call, turnId: rootTurn.turnId, threadId: rootTurn.threadId };
+  /** Find the original turn so a child call shares its parent’s spending limit. */
   function matchesTurn(root: Root) {
     return root.conversationId === rootCall.conversationId && root.turnId === rootCall.turnId;
   }
@@ -187,16 +211,22 @@ export async function checkRootReservation(state: BudgetState, call: ModelCall,
   for (const field of fields) {
     if (root[field] !== rootCall[field]) throw new Error('Root binding conflict');
   }
-  const availableCents = rootTotals(state, root.rootId).availableCents;
-  if (root.stop) throw new RootBudgetRefused(root.stop.reason, availableCents);
-  if (amountCents > availableCents) {
-    const stop = { rootId: root.rootId, reason: 'allowance_exhausted' as const,
-      attemptedBoundCents: amountCents, availableCents };
-    await stopRoot(state, stop, append);
+  if (root.stop) {
+    throw new RootBudgetRefused(root.stop.reason, rootTotals(state, root.rootId).availableCents);
   }
   return root;
 }
 
+/** Check the run’s remaining allowance before accepting a paid call bound to that run. */
+export async function checkRootReservation(state: BudgetState, call: ModelCall,
+  rootId: string | undefined, rootTurn?: Pick<ModelCall, 'turnId' | 'threadId'>,
+  fresh?: () => Promise<void>) {
+  const root = await checkRootBinding(state, call, rootId, rootTurn, fresh);
+  if (root) requireAllowance(state, root);
+  return root;
+}
+
+/** Recheck the run just before sending. On refusal ask the caller to close the unused permit. */
 export async function checkRootDispatch(state: BudgetState,
   input: z.infer<typeof budgetCallDispatchAdmittedDataSchema>, now: Date,
   fresh: () => Promise<void>, append: Append, release: (id: string) => Promise<void>,
@@ -204,7 +234,7 @@ export async function checkRootDispatch(state: BudgetState,
   // Order Stop and dispatch in the actor queue, after checking current access.
   try {
     return await checkRootGrant(state, input.modelCall, input.rootId, now, fresh,
-      append, admittedAt, rootTurn);
+      append, admittedAt, rootTurn, input.reservationId !== undefined);
   } catch (error) {
     // Release only through the existing proof that no send or usage was recorded.
     if (input.reservationId !== undefined) {
@@ -214,34 +244,46 @@ export async function checkRootDispatch(state: BudgetState,
   }
 }
 
+/**
+ * Apply stops in the order they were saved. When earlier usage blocks a paid call, stop the run
+ * before refusing the call.
+ */
 export async function checkRootGrant(state: BudgetState, call: ModelCall,
   rootId: string | undefined, now: Date, fresh: (() => Promise<void>) | undefined, append: Append,
-  admittedAt: number | undefined, rootTurn?: Pick<ModelCall, 'turnId' | 'threadId'>) {
+  admittedAt: number | undefined, rootTurn?: Pick<ModelCall, 'turnId' | 'threadId'>,
+  paid = false) {
   const turnRoot = turnRootId(state, call.conversationId, rootTurn?.turnId ?? call.turnId);
   if (rootId === undefined && turnRoot === undefined) {
     return admittedAt;
   }
   await fresh?.();
-  const root = await checkRootReservation(state, call, rootId, 0, append, rootTurn, fresh);
-  let stopId = budgetStopId(state, call, now, root?.position);
-  if (stopId === undefined) {
-    const reasons = exceededReasons(state, call, now, 0);
+  const check = paid ? checkRootReservation : checkRootBinding;
+  const root = await check(state, call, rootId, rootTurn, fresh);
+  if (!root) return admittedAt;
+  let stopId = budgetStopId(state, call, now, root.position);
+  if (stopId === undefined && paid) {
+    const reasons = exceededReasons(state, call, now);
     if (reasons.length > 0) {
       const work = { conversationId: call.conversationId, turnId: call.turnId };
       const exhaustion = { reasons, work };
       await append('budget.exhausted', exhaustion);
-      stopId = budgetStopId(state, call, now, root?.position);
+      stopId = budgetStopId(state, call, now, root.position);
     }
   }
   if (stopId !== undefined) {
     await stopRootAtCeiling(state, root, stopId, append);
   }
-  return root?.position;
+  return root.position;
 }
 
+/** Check that the call still matches its saved permit and has never been cleared for sending. */
 export function checkDispatchBinding(state: BudgetState,
   parsed: z.infer<typeof budgetCallDispatchAdmittedDataSchema>) {
   const input = bindDispatchRoot(state, parsed);
+  /**
+   * Detect repeated sends by either the call or the permit, even if the other identifier has
+   * changed.
+   */
   function matchesDispatch(saved: BudgetState['dispatches'][number]) {
     return saved.callId === input.callId ||
       (input.reservationId !== undefined && saved.reservationId === input.reservationId);
@@ -253,7 +295,15 @@ export function checkDispatchBinding(state: BudgetState,
   return input;
 }
 
+/**
+ * Check for a saved send permission before deciding that an expired call never reached the
+ * provider.
+ */
 export function wasAdmitted(state: BudgetState, reservationId: string) {
+  /**
+   * Match the permission to the original permit so another call cannot count as evidence of a
+   * send.
+   */
   function matchesDispatch(saved: BudgetState['dispatches'][number]) {
     return saved.reservationId === reservationId;
   }
@@ -262,12 +312,20 @@ export function wasAdmitted(state: BudgetState, reservationId: string) {
 
 export type CallRetry = { retryDigest: string; bodyDigest: string; accessExpiresAt?: number };
 export class CallRetryRefused extends Error {
+  /**
+   * Use one refusal message for invalid retries so private details about the original call stay
+   * hidden.
+   */
   constructor() {
     super('Model call retry refused');
   }
 }
+/**
+ * Recover the original identifier only for an exact retry with no evidence of a send. Refuse
+ * expired or uncertain calls to avoid a second charge.
+ */
 export async function retryReservation(state: BudgetState, call: ModelCall,
-  amountCents: number, rootId: string | undefined, retry: CallRetry | undefined,
+  rootId: string | undefined, retry: CallRetry | undefined,
   hasEvidence: (reservation: Reservation) => Promise<boolean>, fresh?: () => Promise<void>) {
   if (retry === undefined) {
     return undefined;
@@ -275,6 +333,7 @@ export async function retryReservation(state: BudgetState, call: ModelCall,
   if (rootId === undefined || call.requestId === undefined) {
     throw new CallRetryRefused();
   }
+  /** Find the first attempt by its retry digest before comparing its request body and run. */
   function matchesRetry(saved: Reservation) {
     return saved.retryDigest === retry?.retryDigest;
   }
@@ -284,7 +343,7 @@ export async function retryReservation(state: BudgetState, call: ModelCall,
   }
   const originalCall = { ...call, requestId: saved.call.requestId };
   const bindingMatches = saved.rootId === rootId && saved.bodyDigest === retry.bodyDigest &&
-    saved.amountCents === amountCents && isDeepStrictEqual(saved.call, originalCall);
+    isDeepStrictEqual(saved.call, originalCall);
   if (!bindingMatches || saved.settledCents !== undefined || saved.expired || saved.outcomeUnknown) {
     throw new CallRetryRefused();
   }
@@ -295,6 +354,7 @@ export async function retryReservation(state: BudgetState, call: ModelCall,
   return saved.id;
 }
 
+/** Treat a recorded outcome or security alert as evidence that a repeat send may be unsafe. */
 export async function hasCallEvidence(store: EventStore, silo: string, reservationId: string) {
   const effects = await history(store, `effect-${reservationId}`, silo);
   const security = await history(store, `security-${reservationId}`, silo);

@@ -29,3 +29,18 @@ function allowsTheSharedMemoryContract() {
 
 it('allows the public Memory recall contract and refuses private Memory event modules',
   allowsTheSharedMemoryContract);
+
+function checksLibraryBoundary(name, from, allowed) {
+  const rule = configuration.forbidden.find(candidate => candidate.name === name);
+  expect(rule.severity).toBe('error');
+  expect(new RegExp(rule.from.path).test(from)).toBe(true);
+  const blocked = new RegExp(rule.to.path);
+  expect(blocked.test(allowed)).toBe(false);
+  expect(blocked.test('libs/models/src/index.ts')).toBe(true);
+  expect(blocked.test('libs/another-backend/src/index.ts')).toBe(true);
+}
+
+it.each([
+  ['events-are-independent', 'libs/events/src/index.ts', 'libs/events/src/data.ts'],
+  ['web-only-uses-browser-contracts', 'apps/web/src/main.ts', 'libs/protocol/src/index.ts'],
+])('%s also rejects model and future backend imports', checksLibraryBoundary);

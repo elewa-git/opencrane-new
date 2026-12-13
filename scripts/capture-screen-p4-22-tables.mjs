@@ -28,6 +28,7 @@ function json(body, status = 200) {
   return { status, contentType: 'application/json', body: JSON.stringify(body) };
 }
 
+/** Serve repeatable table data and fail if opening the page tries to change it. */
 async function serve(route, state) {
   const request = route.request();
   const path = new URL(request.url()).pathname;
@@ -48,7 +49,7 @@ async function serve(route, state) {
       loadedAt: time, access: { grantsAvailable: true, reason: 'model_access_routes' } });
   } else if (path === '/api/org/models') {
     reply = json({ models: [{ id: model }, { id: 'gpt-6-astra' }],
-      taskRouting: { chat_turn: { model, reason: 'Chat' } } });
+      priceTableId: 'price-one', taskRouting: { chat_turn: { model, reason: 'Chat' } } });
   } else if (path === '/api/assistants') {
     reply = json({ rows: [{ assistantId: 'helper', name: 'Helper' }] });
   } else if (path.endsWith('/bindings')) {

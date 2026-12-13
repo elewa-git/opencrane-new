@@ -1,3 +1,4 @@
+import { constants } from 'node:os';
 import { z } from 'zod';
 import type { AppendCommand, StoredEvent } from '@opencrane/event-store';
 import { decisionRecordedDataSchema, toolDispatchRecordedDataSchema, type EventEnvelope } from '@opencrane/events';
@@ -20,6 +21,10 @@ function durationMilliseconds(line: string) {
   return milliseconds;
 }
 
+/**
+ * Read dispatch evidence from a gateway log entry. A response proves that the server replied but
+ * leaves the tool’s business result unverified.
+ */
 export function toolObservation(line: string) {
   if (!/\broute=default\/mcp-/u.test(line)) return;
   const id = z.uuid().safeParse(/\btoolRequestId="([^"]+)"/u.exec(line)?.[1]);
@@ -30,7 +35,8 @@ export function toolObservation(line: string) {
   let evidence: 'connection_refused' | 'response_received' | 'transport_uncertain' =
     'transport_uncertain';
   // Accept only the pinned gateway's refused TCP connection, before any HTTP bytes can leave.
-  if (line.includes('error="upstream call failed: Connect: Connection refused (os error 111)"')) {
+  const refused = constants.errno.ECONNREFUSED;
+  if (line.includes(`error="upstream call failed: Connect: Connection refused (os error ${refused})"`)) {
     toolOutcome = 'not_dispatched';
     evidence = 'connection_refused';
   } else if (!/\berror=/u.test(line) && /\bhttp.status=\d{3}(?=\s|$)/u.test(line)) {

@@ -61,3 +61,15 @@ export function readOAuthHandoff(request: FastifyRequest, config: AuthConfig,
   }
   return handoff;
 }
+
+/**
+ * Tabs share the handoff cookie, so writes must also identify the server and profile.
+ * A status read can use the cookie alone.
+ */
+export function sameAttempt(request: Pick<FastifyRequest, 'method' | 'headers'>,
+  input: { serverId: string; profileId: string }) {
+  const server = request.headers['x-opencrane-oauth-server'];
+  const profile = request.headers['x-opencrane-oauth-profile'];
+  if (request.method === 'GET' && server === undefined && profile === undefined) return true;
+  return server === input.serverId && profile === input.profileId;
+}

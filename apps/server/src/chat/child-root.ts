@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { computerSummary, type ComputerSummary } from '@opencrane/auth';
 import { readStreamSummary } from '@opencrane/event-store';
 import { chatIdSchema, type ChildRequest } from '@opencrane/events';
-import { currentAuthority, modelForTask, providerTurnAdmission, reservationCents,
+import { currentAuthority, isActiveModel, modelForTask, providerTurnAdmission,
   type BudgetActor } from '@opencrane/models';
 import { checkedChildActivation } from './child-activation.ts';
 import { ChildRequestChanged } from './child-requests.ts';
@@ -35,6 +35,7 @@ export async function loadRootPreparation(options: Pick<Options, 'store' | 'silo
   return { assistantId, admission, computer };
 }
 
+/** Choose the managed chat model for child work and refuse paused or draining providers. */
 export function rootPreparationModel(admission: Admission) {
   if (admission.draining) {
     throw new ChildRequestChanged('Child provider unavailable');
@@ -43,7 +44,8 @@ export function rootPreparationModel(admission: Admission) {
   if (!admission.enabled) {
     return modelForTask('chat_turn');
   }
-  if (!admission.choice || admission.choice.state === 'paused') {
+  if (!admission.choice || admission.choice.state === 'paused' ||
+      !isActiveModel(admission.choice.model)) {
     throw new ChildRequestChanged('Child provider unavailable');
   }
   return admission.choice.model;
@@ -76,7 +78,10 @@ export function requireRootComputer(prepared: Awaited<ReturnType<typeof loadRoot
   }
 }
 
-// Accept the restricted thread only from trusted server preparation, never an HTTP input.
+/**
+ * Allocate the child allowance using the saved payer and a server-prepared thread.
+ * The restricted thread must never come from HTTP input.
+ */
 export async function allocateChildRoot(options: Options, actor: BudgetActor, memberId: string,
   value: unknown, attempt: number, selection: Selection) {
   if (actor.silo !== options.silo || actor.store !== options.store) {
@@ -120,11 +125,9 @@ export async function allocateChildRoot(options: Options, actor: BudgetActor, me
     }
     await confirmAccess();
   }
-  // Bound an unmeasured first request by the full context and the server's 2,000-token output cap.
-  const firstCallBoundCents = reservationCents(model, 2000);
   const binding = { requesterId: saved.createdBy, conversationId: saved.childConversationId,
     turnId: saved.firstInputId, assistantId: saved.assistantId, payingGroupId: saved.payingGroupId,
     allowanceCents: saved.allowanceBoundCents, threadId: selected.threadId,
     computerId: selected.computerId, generation: selected.generation };
-  return actor.setRootAllowance(binding, firstCallBoundCents, confirmPreparation, fresh.deadline);
+  return actor.setRootAllowance(binding, confirmPreparation, fresh.deadline);
 }

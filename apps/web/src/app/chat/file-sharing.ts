@@ -1,31 +1,25 @@
-import type { WritableSignal } from '@angular/core';
 import type { ChatSession } from './chat-session';
 
-export async function sendDraft(
-  chat: ChatSession, draft: WritableSignal<string>, text: string,
-): Promise<void> {
-  const sent = await chat.send(text);
-  if (sent) {
-    draft.set('');
-  }
-}
-
-export function canShareFile(chat: ChatSession, draft: WritableSignal<string>): boolean {
+/** Require an empty composer so a share request cannot overwrite text or send unrelated files. */
+export function canShareFile(chat: ChatSession): boolean {
   // Keep Share from replacing a draft or attaching files meant for another message.
   // Let a queued request finish or retry before starting a different one.
-  return chat.canSend('Share') && !chat.queued() && !draft()
+  return chat.canSend('Share') && !chat.queued() && !chat.drafts.text()
     && chat.uploadBatch.chips().length === 0;
 }
 
+/**
+ * Quote the requested path as data and use the normal message flow so the request can be retried.
+ */
 export async function requestFileShare(
-  chat: ChatSession, draft: WritableSignal<string>, path: string,
+  chat: ChatSession, path: string,
 ): Promise<void> {
-  if (!canShareFile(chat, draft)) {
+  if (!canShareFile(chat)) {
     return;
   }
   const quotedPath = JSON.stringify(path);
   const request = `Please share a fresh copy of ${quotedPath} in this chat.`;
   // Keep the request in the composer if sending fails, so its normal Retry remains usable.
-  draft.set(request);
-  await sendDraft(chat, draft, request);
+  chat.drafts.text.set(request);
+  await chat.send(request);
 }

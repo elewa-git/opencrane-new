@@ -11,7 +11,7 @@ export { BudgetActor, envelope, history, migrateBudgetDefault } from './actor.ts
 export { startDecision } from './decision.ts';
 export { startGateway, ingestUsage, gatewayUsage } from './gateway.ts';
 export { readBudget } from './budget-read.ts';
-export { budgetSummary, totals, models, priceTableId, costCents, reservationCents, requestReservationCents, shortContextTokens } from './state.ts';
+export { budgetSummary, totals, models, priceTableId, costCents, isActiveModel, shortContextTokens } from './state.ts';
 export { taskRouting, modelForTask, type TaskKind } from './routing.ts';
 export { readToolModeChange, readToolPolicy, toolPolicyFromRows,
   setToolPolicy, reviewToolPolicy } from './tool-policy.ts';
@@ -41,7 +41,7 @@ export { providerCommand, providerCommandSchema, providerAuthority, providerRece
   providerSecretRef, providerHistory,
   providerPermission, providerStatus } from './providers.ts';
 export { providerSecrets, type ProviderSecrets } from './provider-secrets.ts';
-export { providerVerificationSchema, requestProviderVerification, providerTestQuote,
+export { providerVerificationSchema, requestProviderVerification,
   type ProviderVerificationOptions } from './provider-verification.ts';
 
 export { activeMember, readActiveMember, MemberAccessRefused } from './member-authority.ts';
@@ -54,8 +54,8 @@ export { MemoryToolRefused, memoryRights, loadedMemoryRights, verifyMemoryContex
 
 export { conversationParticipation, conversationHistoryPosition } from './conversation.ts';
 export { memoryReferences } from './memory-lineage.ts';
-export { providerTurnAdmission, managedProviderCallsEnabled } from './provider-turns.ts';
-export { decisionProvider } from './decision-provider.ts';
+export { providerTurnAdmission, personalBudgetBlocked, managedProviderCallsEnabled } from './provider-turns.ts';
+export { decisionProvider, providerModelAvailable } from './decision-provider.ts';
 
 export { providerDrainCommand, providerDrainStatus } from './provider-drain.ts';
 
@@ -89,7 +89,7 @@ export { prepareGatewayConfiguration, gatewayConfigurationCurrent, PublicationUn
   from './gateway-generation.ts';
 export { renderGatewayConfiguration, type GatewayRenderSettings } from './gateway-renderer.ts';
 export { readRootStopEvidence, readRoutineRemoval, readRoutineDeactivation } from './root-stop-evidence.ts';
-export { RootBudgetRefused, rootTotals, requireRootStartCapacity } from './root-budget.ts';
+export { RootBudgetRefused, rootTotals, requireRootStartCapacity, rootStartBudget } from './root-budget.ts';
 export { registerHosted, hostedRegistrationChange } from './hosted-registration.ts';
 export { verifyHostedImage } from './hosted-verification.ts';
 export { inspectHostedLicences } from './hosted-licences.ts';
@@ -126,7 +126,7 @@ export { readCurrentCompanyProfile } from './company-profile-reader.ts';
 export { foldConnectionSelection } from './connection-selection.ts';
 export { readConnectionSelection } from './connection-selection.ts';
 export { oauthConfigurationFromFile } from './oauth-configuration-file.ts';
-export { type OAuthConfigurationLoader } from './oauth-selection.ts';
+export { SelectionConfigurationUnavailable, type OAuthConfigurationLoader } from './oauth-selection.ts';
 export { startOAuthConfigurationChange,
   finishOAuthConfigurationChange } from './oauth-configuration-change.ts';
 
@@ -160,10 +160,11 @@ export { startPersonalOAuth, inputSchema as personalOAuthInputSchema,
 export { claimPersonalOAuthCallback } from './oauth-callback.ts';
 export { exchangePersonalOAuth } from './oauth-worker.ts';
 export { confirmPersonalOAuth } from './oauth-confirmation.ts';
-export { oauthConfigurationSchema } from './oauth-attempt.ts';
+export { oauthConfigurationSchema, personalOAuthConfigured } from './oauth-attempt.ts';
 export { revokePersonalOAuth } from './oauth-revoke.ts';
 
 export { personalOAuthRefresh, type PersonalOAuthRefreshOptions }
   from './oauth-refresh-runtime.ts';
 
 export { memoryHistory } from './memory-history.ts';
+export { createChatGptLinkFromFile, type ChatGptLink } from './chatgpt/link.ts';

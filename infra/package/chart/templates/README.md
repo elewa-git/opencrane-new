@@ -68,3 +68,12 @@ Restore mode omits that job and holds app replicas until the restore checks pass
 The installer checks prepared certificates, eligible nodes and image compatibility
 before admitting three peers. The shipped image still refuses this mode. The [operator notes](../../README.robot.md#three-peer-nats-rendering)
 explain its settings and the live checks still needed.
+
+## How to run or test it
+
+The rendering tests use Helm to inspect the Kubernetes resources without installing them. Run this
+from the repository root.
+
+```sh
+nice -n 10 node --experimental-strip-types --test infra/package/chart-render.test.mjs
+```

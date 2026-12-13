@@ -1,3 +1,4 @@
+import { completePersonalWelcome } from './browser-persona.ts';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { setTimeout as delay } from 'node:timers/promises';
@@ -29,6 +30,10 @@ async function terminalChatIdentity(page: Page) {
   throw new Error('The joined member did not receive their personal chat');
 }
 
+/**
+ * Join the signed-in member through an invitation and confirm they have their own assistant
+ * before testing terminal access.
+ */
 export async function admitTerminalMember(owner: Page, member: Page): Promise<void> {
   const users = await testUsers();
   const actor = await terminalChatIdentity(owner);
@@ -62,7 +67,9 @@ export async function admitTerminalMember(owner: Page, member: Page): Promise<vo
   await accept.click();
   const skipOptions = { name: 'Skip welcome setup', exact: true };
   const skip = member.getByRole('button', skipOptions);
-  await skip.click();
+  await skip.waitFor();
+  await completePersonalWelcome(member, localOrigin);
+  await member.goto(`${localOrigin}/workspace`);
   const composerOptions = { name: 'Message your agent' };
   const composer = member.getByRole('textbox', composerOptions);
   await composer.waitFor();

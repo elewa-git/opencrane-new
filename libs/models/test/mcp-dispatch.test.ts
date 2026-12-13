@@ -1,3 +1,4 @@
+import { constants } from 'node:os';
 import { body, catalogue, tool, prepare, permit, send, grantToolApproval, approvalPermit,
   reviewRestoration,
   publishRestoration, restorationDelivery, generationHeaders, publishedFixture,
@@ -486,13 +487,7 @@ async function stopsWaitingApproval(point: typeof approvalStops[number]) {
       return;
     }
     const approvalId = z.string().parse(answer.approvalId);
-    if (point === 'before approval') {
-      const call = { model: 'gpt-6-luna', priceTableId, computerId: 'computer',
-        assistantId: 'assistant', requesterId: 'alice', conversationId: 'conversation',
-        turnId: 'exhausting', threadId: 'thread', payingGroupId: 'personal-default',
-        contextDigest: '0'.repeat(64) };
-      await expect(setup.actor.reserve(call, 20001)).rejects.toThrow('spending cap');
-    }
+    if (point === 'before approval') await stopBudget(setup);
     async function fresh() {}
     const current = await readApproval(setup.nats.store, 'test', approvalId);
     const approved = await decideApproval(setup.nats.store, 'test', approvalId,
@@ -1421,8 +1416,8 @@ async function stopsRootPermit(reason: 'requester_stop' | 'allowance_exhausted')
     const binding = { requesterId: 'alice', conversationId: 'conversation', turnId: 'dispatch',
       threadId: capture.body.params._meta.threadId, assistantId: 'assistant',
       computerId: 'computer', generation: 1, payingGroupId: 'personal-default',
-      allowanceCents: 1000 };
-    const root = await setup.actor.setRootAllowance(binding, 1);
+      allowanceCents: 1 };
+    const root = await setup.actor.setRootAllowance(binding);
     const value = await permit(setup, headers);
     if (reason === 'requester_stop') {
       const subject = 'conversation-conversation';
@@ -1431,13 +1426,20 @@ async function stopsRootPermit(reason: 'requester_stop' | 'allowance_exhausted')
       const position = await setup.nats.store.head(subject);
       await setup.actor.stopRoot(root.rootId, reason, subject, position);
     } else {
-      // Save the actor stop directly to isolate the budget check from conversation activity.
       const modelCall = { requesterId: 'alice', conversationId: 'conversation',
         turnId: 'dispatch', threadId: binding.threadId, assistantId: 'assistant',
         computerId: 'computer', generation: 1, payingGroupId: 'personal-default',
         model: 'gpt-6-luna', priceTableId, contextDigest: '0'.repeat(64) };
-      await expect(setup.actor.reserve(modelCall, 1001, undefined, undefined, root.rootId))
+      const id = await setup.actor.beginCall(modelCall, undefined, undefined, root.rootId);
+      await setup.actor.effect(id, { inputTokens: 110_000, outputTokens: 0 });
+      const receipts = await history(setup.nats.store, 'effect-' + id, 'test');
+      await setup.actor.settleRecorded(id, receipts[0]!.event.id);
+      await expect(setup.actor.beginCall(modelCall, undefined, undefined, root.rootId))
         .rejects.toThrow('Root budget refused');
+      // A spending limit blocks further paid model calls. The approved free tool can finish.
+      expect((await send(setup, value)).status).toBe(200);
+      expect(setup.received()).toBe(1);
+      return;
     }
     const before = await setup.nats.store.head();
     expect((await send(setup, value)).status).toBe(403);
@@ -1453,7 +1455,7 @@ async function stopsRootPermit(reason: 'requester_stop' | 'allowance_exhausted')
   }
 }
 it.each(['requester_stop', 'allowance_exhausted'] as const)(
-  'refuses an old MCP permit and a new grant after its root stops: %s', stopsRootPermit);
+  'checks an approved free MCP permit after %s', stopsRootPermit);
 
 
 
@@ -3186,7 +3188,7 @@ async function keepsRemoteFailureUnknown(mode: typeof remoteFailures[number]) {
       gatewayRecorded = true;
       let suffix = 'http.status=502';
       if (mode === 'gateway_refused') {
-        suffix = 'error="upstream call failed: Connect: Connection refused (os error 111)"';
+        suffix = `error="upstream call failed: Connect: Connection refused (os error ${constants.errno.ECONNREFUSED})"`;
       }
       const line = `${new Date().toISOString()} route=default/mcp-fixture ` +
         `toolRequestId="${requestId}" duration=1ms ${suffix}`;
