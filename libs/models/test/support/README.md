@@ -17,7 +17,8 @@ describes the behaviour.
   permission service and a log the budget actor can reload. Tests can request a fresh decision
   without plan confirmation for the same turn or a new one. Two members can use separate
   assistants with the same budget actor. It can record Stop or revoke model access during a write.
-  For managed calls it records the default provider, budget and turn binding.
+  It can wait for a member to reconnect after recording permission to send and before
+  returning that permission. For managed calls it records the default provider, budget and turn binding.
 - [model-request.ts](model-request.ts) signs passes for the saved computer and turn and calls
   the decision handler without a listener. It can replay the budget log and check the same
   passes again after a restart. It sends only the body to the development model and collects

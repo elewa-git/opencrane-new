@@ -14,8 +14,10 @@ concurrent calls can finish and that the next paid call stops at the limit.
 - [`chatgpt-link.test.ts`](chatgpt-link.test.ts) checks account linking and keeps usage private to the linked member.
 - [`chatgpt-renewal.test.ts`](chatgpt-renewal.test.ts) checks renewal, the chat creator's plan
   confirmation and the requester's model access. It checks Stop and competing payment decisions.
-  Disconnecting or signing in again during renewal stops a pending send, even if both tokens
-  match. Older encrypted grants still work after a restart and keep their consent across renewals.
+  Disconnecting during renewal stops a pending send. Signing in again also stops it after
+  the budget log records permission to send, even if both tokens and their expiry match.
+  The new link survives a restart and the organisation cannot pay for that turn.
+  Older encrypted grants still work after a restart and keep their consent across renewals.
   After a lost reply and a restart, the same turn cannot switch to organisation payment or
   send again. A signed request returns the development model's answer and identifies the
   personal payer. A turn bound to a managed provider refuses the personal request.

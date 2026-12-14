@@ -170,6 +170,33 @@ it('keeps the saved organisation payer at model admission after linking ChatGPT'
 const confirmation = { confirmed: true, silo: 'one', memberId: 'alice', conversationId: 'child',
   turnId: 'turn', model: 'gpt-6.1-sol' };
 const bobPlan = { ...confirmation, memberId: 'bob', conversationId: 'private' };
+type SignedRequest = Awaited<ReturnType<typeof signedModelRequest>>;
+
+/** Check the complete refusal so neither provider details nor a paid permit reach the caller. */
+async function expectPersonalRefusal(signed: SignedRequest, expected: { status: string }) {
+  const reply = await signed.post({ grants, confirmation: bobPlan });
+  expect(reply.status).toBe(403);
+  expect(reply.headers).toEqual({
+    'content-type': 'application/json',
+    'x-opencrane-payer': 'chatgpt',
+  });
+  expect(JSON.parse(reply.body)).toStrictEqual(expected);
+}
+
+/** Replay the saved personal dispatch before asking the gateway to charge the same turn. */
+async function expectPaidRetryRefused(signed: SignedRequest, before: ReturnType<typeof totals>) {
+  const recovered = await signed.restart();
+  const paid = await recovered.post(undefined, '/authorize');
+  expect(paid.status).toBe(403);
+  expect(JSON.parse(paid.body)).toStrictEqual({ error: 'Model call retry refused' });
+  expectNoPermit(paid);
+  expect(recovered.actor.state.dispatches).toMatchObject([
+    { modelCall: { requesterId: 'bob', conversationId: 'private', turnId: 'turn',
+      model: 'chatgpt-plan' } },
+  ]);
+  expect(recovered.actor.state.reservations).toEqual([]);
+  expect(totals(recovered.actor.state, recovered.actor.now())).toEqual(before);
+}
 
 it('returns the development provider reply and personal payer for a signed model request', async () => {
   await signIn('bob');
@@ -224,13 +251,7 @@ it.each([
   };
   if (example.revoked) renewalReply = revokedReply;
 
-  const reply = await signed.post({ grants, confirmation: bobPlan });
-  expect(reply.status).toBe(403);
-  expect(reply.headers).toEqual({
-    'content-type': 'application/json',
-    'x-opencrane-payer': 'chatgpt',
-  });
-  expect(JSON.parse(reply.body)).toStrictEqual({ status: 'stale' });
+  await expectPersonalRefusal(signed, { status: 'stale' });
   expect(refreshRequests).toBe(1);
   expect(responses).not.toHaveBeenCalled();
   expect(warn).not.toHaveBeenCalled();
@@ -255,6 +276,33 @@ it.each([
   expect(await renew('bob')).toStrictEqual({ status: 'renewed', expiresAt: (issued + 3600) * 1000 });
   const expected = example.reuse ? 'refresh-sign-in-1' : 'refresh-sign-in-2';
   expect(lastRefreshToken === expected).toBe(true);
+});
+
+it('stops a signed request on relink after dispatch and refuses a paid retry', async () => {
+  vi.spyOn(Date, 'now').mockReturnValue(issued * 1000);
+  reuseSignInTokens = true;
+  await signIn('bob');
+  responses.mockResolvedValueOnce(streamedReply());
+  let replacement: string | undefined;
+  /** Renew both links at the same instant so only their consent ids differ. */
+  async function reconnect() {
+    expect(await invoke(disconnect, 'bob')).toStrictEqual({ status: 'ready' });
+    await signIn('bob');
+    expect((await renew('bob')).status).toBe('renewed');
+    replacement = await storedText();
+  }
+  const raw = JSON.stringify(modelRequest);
+  const signed = await signedModelRequest(path, raw, { afterDispatch: reconnect });
+  const before = totals(signed.actor.state, signed.actor.now());
+
+  await expectPersonalRefusal(signed, { status: 'stale' });
+  await expectPaidRetryRefused(signed, before);
+  expect(signInCount).toBe(2);
+  expect(refreshRequests).toBe(2);
+  expect(responses).not.toHaveBeenCalled();
+  expect(await storedText() === replacement).toBe(true);
+  grants = await createChatGptGrantsFromFile(config, directory, responses);
+  expect((await invoke(status, 'bob')).status).toBe('connected');
 });
 
 it('keeps a lost signed model request uncertain and refuses a paid retry', async () => {
@@ -344,7 +392,8 @@ function expectNoPermit(result: { headers: Record<string, unknown>; body: string
 
 it('refuses a personal reply for a signed managed turn before renewal or payment', async () => {
   await signIn('bob');
-  const { actor, post } = await signedModelRequest(path, JSON.stringify(modelRequest), managed);
+  const raw = JSON.stringify(modelRequest);
+  const { actor, post } = await signedModelRequest(path, raw, { managed });
   const standIn = { grants, confirmation: bobPlan };
   responses.mockImplementationOnce(developmentReply);
   const reply = await post(standIn);
@@ -367,7 +416,7 @@ it('requires an organisation reservation and key for a signed managed turn', asy
   await signIn('bob');
   const metadata = { payer: 'chatgpt', confirmed: 'true' };
   const raw = JSON.stringify({ ...modelRequest, client_metadata: metadata });
-  const { actor, post } = await signedModelRequest(path, raw, managed);
+  const { actor, post } = await signedModelRequest(path, raw, { managed });
   const decision = await post(undefined, managedRoute);
   expect(decision.status).toBe(200);
   expect(decision.body).toBe('{}');
@@ -393,7 +442,8 @@ it.each([
   { reason: 'a zero budget', ...managed, ceilingCents: 0, status: 402 },
 ])('refuses a signed managed turn with $reason despite a linked plan', async example => {
   await signIn('bob');
-  const { actor, post } = await signedModelRequest(path, JSON.stringify(modelRequest), example);
+  const raw = JSON.stringify(modelRequest);
+  const { actor, post } = await signedModelRequest(path, raw, { managed: example });
   if ('ceilingCents' in example) {
     await actor.configure({ scope: 'global', ceilingCents: example.ceilingCents, setBy: 'admin' });
   }
@@ -774,26 +824,9 @@ it.each(http429Refusals)('keeps a signed 429 private and refuses payment after $
   const headers = { 'retry-after': '3600', 'x-provider-detail': 'Private draft' };
   responses.mockResolvedValueOnce(new Response(example.body, { status: example.status, headers }));
 
-  const reply = await signed.post({ grants, confirmation: bobPlan });
-  expect(reply.status).toBe(403);
-  expect(reply.headers).toEqual({
-    'content-type': 'application/json',
-    'x-opencrane-payer': 'chatgpt',
-  });
-  expect(JSON.parse(reply.body)).toStrictEqual(example.expected);
+  await expectPersonalRefusal(signed, example.expected);
   expect((await invoke(status, 'bob')).status).toBe('connected');
-
-  const recovered = await signed.restart();
-  const paid = await recovered.post(undefined, '/authorize');
-  expect(paid.status).toBe(403);
-  expect(JSON.parse(paid.body)).toStrictEqual({ error: 'Model call retry refused' });
-  expectNoPermit(paid);
-  expect(recovered.actor.state.dispatches).toMatchObject([
-    { modelCall: { requesterId: 'bob', conversationId: 'private', turnId: 'turn',
-      model: 'chatgpt-plan' } },
-  ]);
-  expect(recovered.actor.state.reservations).toEqual([]);
-  expect(totals(recovered.actor.state, recovered.actor.now())).toEqual(before);
+  await expectPaidRetryRefused(signed, before);
   expect(refreshRequests).toBe(1);
   expect(responses).toHaveBeenCalledTimes(1);
   expectSafeReplyWarnings([...signed.warnings, ...warn.mock.calls]);

@@ -160,11 +160,11 @@ The budget actor serialises `budget.call_dispatch_admitted` with Stop. The dispa
 of the serialised provider body. The saved group still identifies which stops apply.
 There is no `budget.reserved` event or organisation charge.
 
-Each decision has its own request id. The call id binds the service, silo, conversation
-and turn, so concurrent decisions and a restart after a lost reply cannot authorise a
-second send. This offline path allows only one request per turn, including any attempt
-to follow up with a tool result. Recheck access and the grant before sending. If either
-check fails after dispatch was recorded, the permission stays used and nothing is sent.
+Each decision gets a new request id. The call id binds the service, silo, conversation
+and turn. Only one send is allowed, even for concurrent decisions, a tool follow-up or
+a restart after a lost reply. After recording dispatch, recheck access and the grant.
+A refusal uses up the permission without sending. Reconnecting returns HTTP 403 with
+`stale` for the pending request even if the account, tokens, scopes and expiry match.
 
 After a personal dispatch, a new decision without confirmation raises `CallRetryRefused`
 before organisation credential access. [The actor](src/actor.ts) checks the saved dispatch

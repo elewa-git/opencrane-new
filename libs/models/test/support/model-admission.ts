@@ -33,6 +33,7 @@ export interface AdmissionScenario {
   creatorRemoved?: boolean;
   omitSharingClass?: boolean;
   change?: 'Stop' | 'model revocation';
+  afterDispatch?: () => Promise<void>;
 }
 
 /** Supply the checked turn and saved events without starting a listener or database. */
@@ -64,16 +65,18 @@ export async function modelAdmissionFixture(raw: string, scenario: AdmissionScen
     save('member-alice', 'member.removed', { memberId: 'alice', removedBy: 'admin' });
   }
   /** Change the saved facts while the actor is waiting for a write to finish. */
-  function afterWrite(type: string) {
+  async function afterWrite(type: string) {
     if (scenario.change === 'Stop' && type === 'decision.recorded') {
       const conversationId = claims.conversation;
       save('conversation-' + conversationId, 'agent.turn_stop_requested',
         { conversationId, turnId: claims.turn, requestedBy: claims.requester });
     }
-    if (scenario.change === 'model revocation' && type === 'budget.call_dispatch_admitted') {
+    if (type !== 'budget.call_dispatch_admitted') return;
+    if (scenario.change === 'model revocation') {
       save(request.grants.subject, 'grant.revoked', { resourceType: 'model', resourceId: claims.model,
         granteeKind: 'member', granteeId: claims.requester, revokedBy: 'admin' }, 'admin');
     }
+    await scenario.afterDispatch?.();
   }
   const budgetTime = new Date();
   /** Keep settlement and the next call in the same UTC month. */
@@ -224,7 +227,7 @@ function sharedOrigin(save: SaveEvent, parent: AdmissionScenario['parent']) {
 }
 
 /** Serve the same per-subject positions to history and access checks. */
-function admissionStore(rows: StoredEvent[], afterWrite: (type: string) => void) {
+function admissionStore(rows: StoredEvent[], afterWrite: (type: string) => Promise<void>) {
   /** Read the latest saved position in a stream or the whole log. */
   function head(subject?: string) {
     for (let index = rows.length - 1; index >= 0; index--) {
@@ -252,7 +255,7 @@ function admissionStore(rows: StoredEvent[], afterWrite: (type: string) => void)
     if (await head(event.subject) !== command.expectedSequence) return { status: 'conflict' };
     const sequence = rows.length + 1;
     rows.push({ sequence, event });
-    afterWrite(event.type);
+    await afterWrite(event.type);
     return { status: 'appended', sequence, outcome: { kind: 'appended' } };
   }
   const store = vi.mockObject(EventStore.prototype);
