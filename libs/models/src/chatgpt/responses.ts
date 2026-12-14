@@ -131,9 +131,13 @@ export function createReply(renew: ReturnType<typeof createRenewal>,
 
   /** Offer a trial only with a test provider. Reading the current grant never renews it. */
   async function planAvailability(owner: string, model: string) {
-    if (!respond) return null;
+    if (!respond) {
+      return null;
+    }
     const grant = await store.read(owner);
-    if (!grant || grant.revoked) return null;
+    if (!grant || grant.revoked) {
+      return null;
+    }
     const proof = completed.get(owner);
     const tested = proof?.model === model && proof.consentId === grant.consentId;
     return grant.email ? { tested, email: grant.email } : { tested };

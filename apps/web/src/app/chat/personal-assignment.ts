@@ -25,7 +25,7 @@ export class PersonalAssignment {
   readonly checking = signal(false);
   private readonly offer = signal<Offer | undefined>(undefined);
   readonly plan = computed(this.privatePlan.bind(this));
-  readonly needsPlan = computed(this.paymentBlock.bind(this));
+  readonly paymentIssue = computed(this.paymentBlock.bind(this));
   private revision = 0;
   private readonly watching = signal(false);
   private readonly subscription;
@@ -42,7 +42,9 @@ export class PersonalAssignment {
   /** Show account details only on a new personal draft or the creator's own assistant chat. */
   private privatePlan(): Offer | undefined {
     if (this.issue() || !this.state.assistantId()) return undefined;
-    if (!this.state.selected()) return this.offer();
+    if (!this.state.selected()) {
+      return this.offer();
+    }
     const chat = this.state.selectedConversation();
     if (chat?.mode !== 'agent_session' || chat.assistantKind !== 'personal') return undefined;
     if (chat.createdBy !== this.state.memberId() || chat.assistantId !== this.state.assistantId()) {
@@ -54,10 +56,16 @@ export class PersonalAssignment {
   /** Wait for proof after one test and keep the organisation limit in force for ordinary sends. */
   private paymentBlock(): string {
     const plan = this.plan();
-    const payment = this.state.drafts.payment();
-    if (payment === 'test_sent' && plan?.trial) return 'Check the test result before sending again.';
-    if (!plan?.organisationLimitReached || payment === 'test' || payment === 'plan') return '';
-    if (plan.trial) return 'Test your ChatGPT plan to send a message.';
+    const { drafts } = this.state;
+    if (drafts.payment() === 'test_sent' && plan?.trial) {
+      return 'Check the test result before sending again.';
+    }
+    if (!plan?.organisationLimitReached || drafts.usesChatGptPlan()) {
+      return '';
+    }
+    if (plan.trial) {
+      return 'Test your ChatGPT plan to send a message.';
+    }
     return 'Choose your ChatGPT plan to send a message.';
   }
 
@@ -66,8 +74,12 @@ export class PersonalAssignment {
     const issue = this.issue();
     const payment = this.state.drafts.payment();
     const plan = this.plan();
-    if (payment !== 'organisation' && !plan) return issue ?? 'unavailable';
-    if (payment === 'plan' && plan?.trial) return 'unavailable';
+    if (payment !== 'organisation' && !plan) {
+      return issue ?? 'unavailable';
+    }
+    if (payment === 'plan' && plan?.trial) {
+      return 'unavailable';
+    }
     if (team && issue !== 'read_only') return undefined;
     return issue;
   }
@@ -119,9 +131,13 @@ export class PersonalAssignment {
     this.checking.set(false);
     this.issue.set(context.personalChatIssue);
     const { chatGptPlan, chatGptTrial } = context;
-    if (chatGptTrial) this.offer.set({ ...chatGptTrial, trial: true });
-    else if (chatGptPlan) this.offer.set({ ...chatGptPlan, trial: false });
-    else this.offer.set(undefined);
+    if (chatGptTrial) {
+      this.offer.set({ ...chatGptTrial, trial: true });
+    } else if (chatGptPlan) {
+      this.offer.set({ ...chatGptPlan, trial: false });
+    } else {
+      this.offer.set(undefined);
+    }
     this.state.memberId.set(context.memberId);
     this.state.role.set(context.role);
     this.state.assistantId.set(context.assistantId);

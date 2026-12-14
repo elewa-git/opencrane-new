@@ -365,7 +365,7 @@
               Test sent. Plan access is unconfirmed.
             }
             @else if (payment === 'plan') { Using ChatGPT plan }
-            @else if (chat.assignment.needsPlan()) { Organisation limit reached }
+            @else if (chat.assignment.paymentIssue()) { Organisation limit reached }
             @else { Your organisation pays }
           </span>
           @if (chat.assignment.plan(); as plan) {

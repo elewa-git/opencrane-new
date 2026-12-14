@@ -16,7 +16,9 @@ export class SessionDrafts {
   open(previous: string, next: string): void {
     const text = this.text();
     const payment = this.payment();
-    if (text || payment !== 'organisation') this.saved.set(previous, { text, payment });
+    if (text || payment !== 'organisation') {
+      this.saved.set(previous, { text, payment });
+    }
     const draft = this.saved.get(next);
     this.text.set(draft?.text ?? '');
     this.payment.set(draft?.payment ?? 'organisation');
@@ -32,13 +34,21 @@ export class SessionDrafts {
     return this.creationId;
   }
 
+  /** Only an explicit test or a selected plan can use the personal route for the next send. */
+  usesChatGptPlan(): boolean {
+    const payment = this.payment();
+    return payment === 'test' || payment === 'plan';
+  }
+
   /**
    * Remember the submitted text and conversation reference so edits can be distinguished from
    * retries.
    */
   prepare(text: string, selected: string, memoryFree: boolean, attachments: string[]) {
     const created = createPendingMessage(text, selected, this.creationId, memoryFree, attachments);
-    if (this.payment() === 'test' || this.payment() === 'plan') created.pending.useChatGptPlan = true;
+    if (this.usesChatGptPlan()) {
+      created.pending.useChatGptPlan = true;
+    }
     this.creationId = created.creationId;
     this.submitted.set(text);
     return created.pending;
@@ -47,7 +57,9 @@ export class SessionDrafts {
   /** Clear only text that still matches the confirmed message, preserving any newer edits. */
   confirmed(): void {
     // A receipt confirms the message. Only Models can confirm that the test succeeded.
-    if (this.payment() === 'test') this.payment.set('test_sent');
+    if (this.payment() === 'test') {
+      this.payment.set('test_sent');
+    }
     // Keep edits typed while the original request or a retry was in flight.
     if (this.text() === this.submitted()) this.text.set('');
     this.submitted.set('');

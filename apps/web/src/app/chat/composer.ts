@@ -79,7 +79,10 @@ export function composerReason(chat: ChatSession, closed: boolean, recipient: bo
   if (chat.setupIssue() && !chat.active()) return 'Personal chat needs attention.';
   if (chat.computer() === 'recovering') return 'Your computer is recovering. Sending is paused until it is ready.';
   if (chat.denied()) return 'Sign in to send messages.';
-  if (chat.assignment.needsPlan() && !chat.active()) return chat.assignment.needsPlan();
+  const paymentIssue = chat.assignment.paymentIssue();
+  if (paymentIssue && !chat.active()) {
+    return paymentIssue;
+  }
   if (chat.loading()) return 'Loading your workspace…';
   if (chat.railUnavailable()) return 'Reconnect to your computer to start a session.';
   if (!chat.selected() && !recipient) return 'Choose your agent to start a session.';
