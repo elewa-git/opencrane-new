@@ -107,6 +107,7 @@ const grant = z.object({
   id_token: z.string().min(1), scope: z.string(),
 });
 export const credential = z.strictObject({
+  consentId: z.hex().length(64),
   scopes: z.array(z.string()).refine(values => required.every(scope => values.includes(scope))),
   subject: z.string().min(1), email: z.email().max(320).optional(),
   accessToken: z.string().min(1), refreshToken: z.string().min(1), expiresAt: z.int(),
@@ -124,7 +125,10 @@ function tokenHeaders(config: Client) {
   return headers;
 }
 
-/** Return undefined for missing consent so the UI can distinguish it from invalid tokens. */
+/**
+ * Return undefined for missing consent. Give each verified consent a private id even
+ * when the issuer reuses both tokens.
+ */
 export async function exchange(config: Client, code: string, attempt: { nonce: string; verifier: string }) {
   const headers = tokenHeaders(config);
   const body = new URLSearchParams({
@@ -137,8 +141,9 @@ export async function exchange(config: Client, code: string, attempt: { nonce: s
   if (!required.every(scope => scopes.has(scope))) return undefined;
   const tokens = grant.parse(response);
   const identity = await identify(tokens.id_token, config.clientId, attempt.nonce);
-  return { ...identity, scopes: [...scopes], accessToken: tokens.access_token, refreshToken: tokens.refresh_token,
-    expiresAt: now + tokens.expires_in * 1000 };
+  const consentId = randomBytes(32).toString('hex');
+  return { ...identity, consentId, scopes: [...scopes], accessToken: tokens.access_token,
+    refreshToken: tokens.refresh_token, expiresAt: now + tokens.expires_in * 1000 };
 }
 
 const renewalReply = z.object({
@@ -216,10 +221,9 @@ async function renewedCredential(config: Client, current: Credential, response: 
     const matches = await sameAccount(tokens.id_token, config.clientId, current.subject);
     if (!matches) return { outcome: 'revoked' };
   }
-  const next: Credential = { scopes, subject: current.subject, accessToken: tokens.access_token,
+  const next: Credential = { ...current, scopes, accessToken: tokens.access_token,
     refreshToken: tokens.refresh_token ?? current.refreshToken,
     expiresAt: requestedAt + tokens.expires_in * 1000 };
-  if (current.email) next.email = current.email;
   return { outcome: 'renewed', credential: next };
 }
 

@@ -1,6 +1,8 @@
 import { randomBytes } from 'node:crypto';
 import { rename } from 'node:fs/promises';
 import { join } from 'node:path';
+import { isDeepStrictEqual } from 'node:util';
+import { sha256Hex } from '@opencrane/events/digest';
 import { EncryptJWT, jwtDecrypt } from 'jose';
 import { z } from 'zod';
 import { credential, type Client, type Credential } from './provider.ts';
@@ -9,6 +11,7 @@ import { providerSecrets } from '../provider-secrets.ts';
 const missing = z.object({ code: z.literal('ENOENT') });
 const prefix = 'secret:provider-';
 const issuer = 'OpenCrane ChatGPT link';
+const storedCredential = credential.partial({ consentId: true });
 
 /** Create a per-owner write queue so writes for one member never overlap. */
 function ownerQueue() {
@@ -39,7 +42,9 @@ export function credentialStore(config: Client, key: Uint8Array) {
         issuer, audience: config.clientId, subject: owner,
         keyManagementAlgorithms: ['dir'], contentEncryptionAlgorithms: ['A256GCM'],
       });
-      return credential.parse(payload['credential']);
+      const saved = storedCredential.parse(payload['credential']);
+      // Identify an older grant by its encrypted file until renewal saves the id with it.
+      return { ...saved, consentId: saved.consentId ?? sha256Hex(encrypted) };
     } catch (error) {
       if (missing.safeParse(error).success) return undefined;
       throw error;
@@ -92,9 +97,7 @@ export function credentialStore(config: Client, key: Uint8Array) {
     /** Compare the stored grant with the one renewal read, then recheck access and publish. */
     async function replaceIfUnchanged() {
       const current = await read(owner);
-      const unchanged = current !== undefined && current.subject === expected.subject &&
-        current.refreshToken === expected.refreshToken;
-      if (!unchanged) return;
+      if (!isDeepStrictEqual(current, expected)) return;
       await confirm();
       await publish(name, owner);
       published = true;
