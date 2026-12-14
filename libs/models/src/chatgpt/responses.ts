@@ -127,8 +127,19 @@ function personalRequest(body: string, grant: Credential) {
 /** Send one checked request to the supplied in-memory provider. There is no default transport. */
 export function createReply(renew: ReturnType<typeof createRenewal>,
   store: ReturnType<typeof credentialStore>, respond?: ChatGptResponses) {
+  const completed = new Map<string, { consentId: string; model: string }>();
+
+  /** Offer only the account and model that completed a reply in this process. Never renew on a read. */
+  async function verifiedPlan(owner: string, model: string) {
+    const proof = completed.get(owner);
+    if (proof?.model !== model) return null;
+    const grant = await store.read(owner);
+    if (!grant || grant.revoked || grant.consentId !== proof.consentId) return null;
+    return grant.email ? { email: grant.email } : {};
+  }
+
   /** Recheck this caller after shared renewal and refuse any change to the grant meanwhile. */
-  return async function reply(owner: string, raw: unknown,
+  async function reply(owner: string, raw: unknown,
     fresh: () => Promise<void>, dispatch?: AdmitReply): Promise<ChatGptReply> {
     if (!respond) return { status: 'unavailable' };
     const checked = requestSchema.safeParse(raw);
@@ -175,11 +186,13 @@ export function createReply(renew: ReturnType<typeof createRenewal>,
         return usageRefusal(response.status, code);
       }
       const text = await privateReply(response, model, grant);
+      completed.set(owner, { consentId: grant.consentId, model });
       return { status: 'completed', text };
     } catch (error) {
       // The provider may already have handled the call. Never repeat it or change payer.
       reportFailure('reply', error);
       return { status: 'uncertain' };
     }
-  };
+  }
+  return { reply, verifiedPlan };
 }

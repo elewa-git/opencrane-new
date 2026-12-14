@@ -62,7 +62,8 @@ export function currentChatGptUsage(usage: ChatGptUsage | undefined,
   }
 }
 
-const statusFields = { email: z.email().max(320).optional(), returnTo: destination.optional() };
+export const chatGptAccountSchema = z.strictObject({ email: z.email().max(320).optional() });
+const statusFields = { ...chatGptAccountSchema.shape, returnTo: destination.optional() };
 export const chatGptResultSchema = z.union([
   z.strictObject({ status: z.literal('connected'), ...statusFields, usage: chatGptUsageSchema.optional() }),
   z.strictObject({ status: z.enum(['unavailable', 'ready', 'cancelled', 'failed',

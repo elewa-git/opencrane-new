@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { memberHeaderSchema } from './members.ts';
+import { chatGptAccountSchema } from './chatgpt.ts';
 import { chatIdSchema, conversationCreatedDataSchema, hasDirectParticipants,
   toolDispatchRecordedDataSchema, agentNativeConsentRefusedDataSchema,
   commandActivityLabelSchema } from '@opencrane/events';
@@ -208,6 +209,7 @@ export const chatContextSchema = z.object({
   memberId: z.string(), displayName: z.string().nullable().optional(),
   role: memberHeaderSchema.shape.role.optional(),
   personalConnections: z.boolean().optional(),
+  chatGptPlan: chatGptAccountSchema.extend({ organisationLimitReached: z.boolean() }).optional(),
   personalChatIssue: z.enum(['welcome', 'unassigned', 'provider', 'model_access',
     'spending', 'unavailable', 'read_only']).optional(),
   assistantId: z.string().nullable(), memoryAdmission: memoryAdmissionSchema.optional(),
