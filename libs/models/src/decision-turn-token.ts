@@ -1,4 +1,6 @@
 import { ModelRequestRefused as RequestRefused } from './state.ts';
+import type { ChatGptGrants } from './chatgpt/link.ts';
+import type { ChatGptPlanConfirmation } from './chatgpt/plan.ts';
 import { providerTurnBindingSchema } from '@opencrane/events';
 import { z } from 'zod';
 
@@ -40,9 +42,13 @@ export function requireModelRoute(turnToken: z.infer<typeof legacyTurnSchema>,
   }
 }
 
-/** Keep the stand-in separate from /authorize, where success would permit a paid send. */
-export function knownDecisionRoute(url: string | undefined, personalStandIn: boolean) {
-  if (url?.startsWith('/authorize/mcp/')) return true;
-  if (personalStandIn) return url === '/v1/responses';
-  return url === '/authorize/models/managed' || url === '/authorize';
+/** Keep personal replies off gateway routes, where success would permit a paid send. */
+export function decisionRoute(url: string | undefined, grants: ChatGptGrants | undefined,
+  confirmation?: ChatGptPlanConfirmation) {
+  if (url === '/v1/responses' && grants) return { kind: 'personal' as const, grants };
+  const model = url === '/authorize/models/managed' || url === '/authorize';
+  if ((model && !confirmation) || url?.startsWith('/authorize/mcp/')) {
+    return { kind: 'gateway' as const };
+  }
+  return undefined;
 }

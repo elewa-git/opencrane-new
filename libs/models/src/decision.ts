@@ -1,5 +1,6 @@
 import { personalPlanRoute, type PersonalPlanOptions } from './chatgpt/route.ts';
-import { sendStandInReply, type ChatGptStandIn } from './chatgpt/stand-in.ts';
+import type { ChatGptPlanConfirmation } from './chatgpt/plan.ts';
+import { sendStandInReply } from './chatgpt/stand-in.ts';
 import { egressRequests, type EgressServiceIdentity } from './egress-capability.ts';
 import { sha256Hex } from '@opencrane/events/digest';
 import type { DecisionConversationReader } from './decision-conversation.ts';
@@ -31,7 +32,7 @@ import { confirmDecisionAccess, decisionActivity, decisionHistoryDeadline,
   from './decision-activity.ts';
 import { requireCurrentComputer, requireRecordedActiveTurn, requireSharedTurnTools }
   from './turn-binding-check.ts';
-import { legacyTurnSchema, requireManagedTurnClaims, knownDecisionRoute }
+import { legacyTurnSchema, requireManagedTurnClaims, decisionRoute }
   from './decision-turn-token.ts';
 import { personalToolPolicy } from './tool-permissions.ts';
 import { mcpPolicy, parseMcpCall, requireMcpThread } from './mcp.ts';
@@ -116,7 +117,7 @@ export async function startDecision(
 
 /** Run the same credential, turn and spending checks with or without an HTTP listener. */
 export function decisionHandler(actor: BudgetActor, identity: DecisionServiceIdentity,
-  binding: Binding, options: DecisionHandlerOptions, standIn?: ChatGptStandIn): RequestListener {
+  binding: Binding, options: DecisionHandlerOptions, confirmation?: ChatGptPlanConfirmation): RequestListener {
   const { providers, dispatchOptions, egress, logger } = options;
   const mcpSender = mcpDispatch(actor, dispatchOptions);
   const childStart = dispatchOptions?.childStart;
@@ -178,10 +179,8 @@ export function decisionHandler(actor: BudgetActor, identity: DecisionServiceIde
         childStart, maintenancePrepare)) return;
       const memoryRoute = req.url === '/authorize/mcp/memory/server';
       const managedRoute = req.url === '/authorize/models/managed';
-      // A personal reply must never count as permission for the gateway to forward a paid call.
-      const personal = req.url === '/v1/responses' ? identity.chatGptGrants : undefined;
-      const replyStore = standIn?.grants ?? personal;
-      if (!knownDecisionRoute(req.url, replyStore !== undefined) || req.method !== 'POST') {
+      const destination = decisionRoute(req.url, identity.chatGptGrants, confirmation);
+      if (!destination || req.method !== 'POST') {
         res.writeHead(404);
         res.end();
         return;
@@ -358,10 +357,10 @@ export function decisionHandler(actor: BudgetActor, identity: DecisionServiceIde
       }
       const request = { raw, managedRoute, managedCallsEnabled: activity.managedCallsEnabled,
         fresh, conversation, turn, grants };
-      const admission = await modelAdmission(actor, binding, callIdentity, request, standIn?.confirmation);
-      if (replyStore) {
+      const admission = await modelAdmission(actor, binding, callIdentity, request, confirmation);
+      if (destination.kind === 'personal') {
         requireConnectedClient(req, res);
-        return sendStandInReply(res, admission, replyStore);
+        return sendStandInReply(res, admission, destination.grants);
       }
       if (admission.payer !== 'organisation') throw new AuthorityRefused('Personal dispatch unavailable');
       const { call } = admission;

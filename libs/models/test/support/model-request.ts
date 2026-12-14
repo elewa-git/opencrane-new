@@ -5,7 +5,8 @@ import { computerCredentials, tokenIssuer } from '@opencrane/auth';
 import { exportPKCS8, generateKeyPair } from 'jose';
 import { vi } from 'vitest';
 import { BudgetActor } from '../../src/actor.ts';
-import type { ChatGptStandIn } from '../../src/chatgpt/stand-in.ts';
+import type { ChatGptGrants } from '../../src/chatgpt/link.ts';
+import type { ChatGptPlanConfirmation } from '../../src/chatgpt/plan.ts';
 import { decisionHandler } from '../../src/decision.ts';
 import type { DecisionConversationRead } from '../../src/decision-conversation.ts';
 import { providerSecrets } from '../../src/provider-secrets.ts';
@@ -52,6 +53,12 @@ function isData(line: string) {
 
 export interface SignedRequestScenario extends Pick<AdmissionScenario, 'afterDispatch'> {
   managed?: { organisationKey: string | undefined };
+}
+
+/** Only requests without a queued message need a separate confirmation. */
+interface ChatGptStandIn {
+  grants: ChatGptGrants;
+  confirmation: ChatGptPlanConfirmation;
 }
 
 /** Use an ephemeral signing key for the server and the decision handler. */
@@ -105,7 +112,8 @@ export async function signedModelRequest(directory: string, raw: string,
     session = turnToken.thread) {
     const headers = { authorization: 'Bearer ' + pass.value, 'x-turn-token': turn.value,
       'session-id': session, 'content-type': 'application/json' };
-    const handle = decisionHandler(current, identity, binding, options, standIn);
+    const service = standIn ? { ...identity, chatGptGrants: standIn.grants } : identity;
+    const handle = decisionHandler(current, service, binding, options, standIn?.confirmation);
     return send(handle, url, headers, raw);
   }
   /** Replay the budget log before checking a new decision for the same signed turn. */

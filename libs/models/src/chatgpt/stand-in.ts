@@ -2,14 +2,7 @@ import { randomUUID } from 'node:crypto';
 import type { ServerResponse } from 'node:http';
 import { AuthorityRefused } from '../authority.ts';
 import type { modelAdmission } from '../decision-context.ts';
-import type { ChatGptPlanConfirmation } from './plan.ts';
 import type { ChatGptGrants } from './link.ts';
-
-/** Only older tests without a queued message supply a separate confirmation. */
-export interface ChatGptStandIn {
-  grants: ChatGptGrants;
-  confirmation?: ChatGptPlanConfirmation;
-}
 
 /** Encode each data field on one line so answer text cannot introduce a second event. */
 function frame(event: { type: string; [key: string]: unknown }) {
