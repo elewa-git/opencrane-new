@@ -37,9 +37,9 @@ grant and signing in again.
 
 ### Renewing a linked grant
 
-`createChatGptGrantsFromFile` returns the sign-in `link` and a `renew(silo, memberId, fresh)`
-function that share one store and one write queue per member. `createChatGptLinkFromFile`
-returns only `link`. Only the models process calls `renew`; no browser command starts it.
+`createChatGptGrantsFromFile` returns `link`, `renew(silo, memberId, fresh)` and `reply`.
+They share one store and one write queue per member. `createChatGptLinkFromFile`
+returns only `link`. No browser command starts renewal or a reply.
 
 | Rule | Value |
 | --- | --- |
@@ -57,13 +57,25 @@ returns only `link`. Only the models process calls `renew`; no browser command s
 
 Renewal does not route model calls, change who pays, or read plan quotas.
 
-### Personal model request format
+### Offline personal model replies
 
-Only offline tests call `chatGptRequestBody` in [model-request.ts](src/model-request.ts).
-Pass the result of `requestSchema.parse` so the usual streaming and local tool checks apply.
+Only offline tests supply a trusted in-memory Responses provider as the third argument
+to `createChatGptGrantsFromFile`. Without it, `reply(silo, memberId, request, fresh)`
+returns `unavailable` before renewal. The provider handles a bearer token inside models
+and must honour the request's 15-second abort signal. There is no default network sender.
+
+[The request checks](src/model-request.ts) require streaming and supported local tools.
 The personal JSON body sets `store` to `false` and omits `max_output_tokens`. The original
-request keeps its output bound for organisation spending checks. The helper does not select
-a payer, authorise a turn or contact a provider.
+request keeps its output bound for organisation spending checks. Reject a personal body
+over 1 MiB before renewal. After renewal, check the caller again and refuse a changed or
+expired grant. Only the stand-in receives the authenticated POST to `/v1/responses`.
+
+[The reply reader](src/chatgpt/responses.ts) accepts up to 1 MiB of server-sent events
+from the stand-in. It combines text deltas and checks for exposed credentials before
+returning `completed` with text. It requires a complete final event for the requested model.
+A lost, refused or unsafe response gives `uncertain` with no partial text. Logs contain
+only the operation and failure category. No retry, payer change or organisation charge
+follows. Live routing, turn admission and plan limits remain separate.
 
 ## Personal tool choices
 
