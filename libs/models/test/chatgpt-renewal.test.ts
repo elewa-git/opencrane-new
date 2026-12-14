@@ -5,7 +5,8 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { FirstEventRefused } from '@opencrane/event-store';
 import type { ChatGptCommand } from '@opencrane/protocol';
 import { linkLogger } from '../src/chatgpt/diagnostics.ts';
-import { BudgetActor, createChatGptGrantsFromFile, totals, type ChatGptGrants } from '../src/index.ts';
+import { BudgetActor, createChatGptGrantsFromFile, memberBudgetSummary, totals,
+  type ChatGptGrants } from '../src/index.ts';
 import { AuthorityRefused, ModelAccessRefused } from '../src/authority.ts';
 import { modelAdmission } from '../src/decision-context.ts';
 import { MemberAccessRefused } from '../src/member-authority.ts';
@@ -176,7 +177,8 @@ async function privateTurn(changes: Pick<AdmissionScenario, 'change'> = {}) {
   await signIn('bob');
   const raw = JSON.stringify(modelRequest);
   const scenario = { privateChat: true, ...changes };
-  const { actor, binding, identity, request } = await modelAdmissionFixture(raw, scenario);
+  const fixture = await modelAdmissionFixture(raw, scenario);
+  const { actor, binding, identity, request, openAliceChat } = fixture;
   await actor.start();
   const plan = { ...confirmation, memberId: 'bob', conversationId: 'private' };
   /** Make a new decision for the same turn, including after an actor restart. */
@@ -185,7 +187,7 @@ async function privateTurn(changes: Pick<AdmissionScenario, 'change'> = {}) {
     if (admitted.payer !== 'chatgpt' || !admitted.reply) throw new Error('Missing private reply');
     return admitted.reply;
   }
-  return { actor, reply: await admit(actor), admit };
+  return { actor, reply: await admit(actor), admit, openAliceChat };
 }
 
 it('admits one private ChatGPT turn before sending without an organisation charge', async () => {
@@ -215,6 +217,39 @@ it('admits one private ChatGPT turn before sending without an organisation charg
   expect(actor.state.reservations).toEqual([]);
   expect(totals(actor.state)).toEqual(before);
   expect(JSON.stringify(dispatch)).not.toMatch(/access-|refresh-|Say hello|Hello\./u);
+});
+
+it('keeps a second member on the organisation budget up to its monthly cap', async () => {
+  const { actor, reply, openAliceChat } = await privateTurn();
+  await actor.configure({ scope: 'global', ceilingCents: 19, defaultPayingGroupId: 'sales',
+    setBy: 'admin' });
+  responses.mockResolvedValueOnce(new Response(firstDelta + completed, { headers: eventHeaders }));
+  expect(await reply(grants)).toEqual({ status: 'completed', text: 'Hello.' });
+  expect(actor.state.reservations).toEqual([]);
+
+  const ask = openAliceChat();
+  const { reservationId } = await ask('paid');
+  const paidCall = { requesterId: 'alice', payingGroupId: 'sales', model: 'gpt-6.1-sol',
+    turnId: 'paid', conversationId: 'alice-private' };
+  expect(actor.state.reservations).toMatchObject([{ id: reservationId, call: paidCall }]);
+  expect(actor.state.dispatches).toMatchObject([
+    { modelCall: { requesterId: 'bob', model: 'chatgpt-plan' } },
+    { reservationId, modelCall: paidCall },
+  ]);
+  expect(totals(actor.state, actor.now()).monthCents).toBe(0);
+
+  // The simulated usage report reaches the limit exactly at the Sol tariff.
+  await actor.effect(reservationId, { inputTokens: 90_000, outputTokens: 2000 });
+  await actor.settleRecorded(reservationId, reservationId + ':effect.observed');
+  expect(memberBudgetSummary(actor.state, 'alice', 'alice-helper', actor.now()))
+    .toMatchObject({ usedCents: 19, leftCents: 0 });
+  expect(memberBudgetSummary(actor.state, 'bob', 'helper', actor.now()))
+    .toMatchObject({ usedCents: 0, models: [] });
+  await expect(ask('over-cap')).rejects.toThrow('Silo spending cap reached (monthly)');
+  expect(actor.state.stoppedWork).toMatchObject([{ conversationId: 'alice-private', turnId: 'over-cap' }]);
+  expect(actor.state.reservations).toHaveLength(1);
+  expect(actor.state.dispatches).toHaveLength(2);
+  expect(responses).toHaveBeenCalledTimes(1);
 });
 
 it('refuses to replay a lost private ChatGPT turn after the budget actor restarts', async () => {
