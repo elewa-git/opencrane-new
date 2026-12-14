@@ -4,6 +4,7 @@ import { Socket } from 'node:net';
 import { computerCredentials, tokenIssuer } from '@opencrane/auth';
 import { exportPKCS8, generateKeyPair } from 'jose';
 import { vi } from 'vitest';
+import type { ChatGptStandIn } from '../../src/chatgpt/stand-in.ts';
 import { decisionHandler } from '../../src/decision.ts';
 import type { DecisionConversationRead } from '../../src/decision-conversation.ts';
 import { modelAdmissionFixture } from './model-admission.ts';
@@ -47,8 +48,6 @@ export async function signedModelRequest(directory: string, raw: string) {
   const turn = await credentials.turn({ assistantId, conversationId: turnToken.conversation,
     turnId: turnToken.turn, requesterId: turnToken.requester, threadId: turnToken.thread,
     task: turnToken.task, model: turnToken.model });
-  const headers = { authorization: 'Bearer ' + pass.value, 'x-turn-token': turn.value,
-    'session-id': turnToken.thread, 'content-type': 'application/json' };
 
   /** Supply the saved conversation as the projection would for this one active turn. */
   function conversationHistory(read: DecisionConversationRead) {
@@ -62,7 +61,9 @@ export async function signedModelRequest(directory: string, raw: string) {
   const identity = { issuer, jwks: tokens.jwks, conversationHistory };
   const options = { logger: { warn: vi.fn() } };
   /** Take confirmation only from the service, independently of the computer's headers and body. */
-  function post(standIn?: Parameters<typeof decisionHandler>[4], url = '/v1/responses') {
+  function post(standIn?: ChatGptStandIn, url = '/v1/responses', session = turnToken.thread) {
+    const headers = { authorization: 'Bearer ' + pass.value, 'x-turn-token': turn.value,
+      'session-id': session, 'content-type': 'application/json' };
     const handle = decisionHandler(actor, identity, binding, options, standIn);
     return send(handle, url, headers, raw);
   }

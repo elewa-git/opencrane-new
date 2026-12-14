@@ -214,12 +214,52 @@ it('keeps a lost signed model request uncertain and refuses a paid retry', async
   expect(actor.state.reservations).toEqual([]);
 });
 
+it.each([
+  { reason: 'the member declined', confirmed: false, sessionId: 'thread' },
+  { reason: 'the thread changed', confirmed: true, sessionId: 'other' },
+])('refuses a signed model request before renewal when $reason', async example => {
+  await signIn('bob');
+  const metadata = { payer: 'chatgpt', confirmed: 'true' };
+  const raw = JSON.stringify({ ...modelRequest, client_metadata: metadata });
+  const { actor, post } = await signedModelRequest(path, raw);
+  const plan = { ...bobPlan, confirmed: example.confirmed };
+  const standIn = { grants, confirmation: plan };
+  const result = await post(standIn, '/v1/responses', example.sessionId);
+  expect(result.status).toBe(403);
+  expect(result.headers['x-opencrane-payer']).toBeUndefined();
+  expect(result.headers['x-reservation-id']).toBeUndefined();
+  expect(refreshRequests).toBe(0);
+  expect(responses).not.toHaveBeenCalled();
+  expect(actor.state.reservations).toEqual([]);
+  expect(actor.state.dispatches).toEqual([]);
+});
+
+it('keeps a signed model request on the organisation gateway without a stand-in', async () => {
+  await signIn('bob');
+  const metadata = { payer: 'chatgpt', confirmed: 'true' };
+  const raw = JSON.stringify({ ...modelRequest, client_metadata: metadata });
+  const { actor, post } = await signedModelRequest(path, raw);
+  const direct = await post();
+  expect(direct.status).toBe(404);
+  expect(actor.state.reservations).toEqual([]);
+  const decision = await post(undefined, '/authorize');
+  expect(decision.status).toBe(200);
+  expect(decision.headers['x-opencrane-payer']).toBeUndefined();
+  expect(decision.body).toBe('{}');
+  expect(actor.state.reservations).toHaveLength(1);
+  const reservation = actor.state.reservations[0]!;
+  expect(decision.headers['x-reservation-id']).toBe(reservation.id);
+  expect(actor.state.dispatches).toMatchObject([{ reservationId: reservation.id,
+    modelCall: { model: 'gpt-6.1-sol', requesterId: 'bob' } }]);
+  expect(refreshRequests).toBe(0);
+  expect(responses).not.toHaveBeenCalled();
+});
+
 it('uses Bob’s own confirmation at model admission for his private chat', async () => {
   const raw = JSON.stringify(modelRequest);
   const scenario = { privateChat: true };
   const { actor, binding, identity, request } = await modelAdmissionFixture(raw, scenario);
-  const plan = { ...confirmation, memberId: 'bob', conversationId: 'private' };
-  const admitted = await modelAdmission(actor, binding, identity, request, plan);
+  const admitted = await modelAdmission(actor, binding, identity, request, bobPlan);
   const { reply, ...result } = admitted;
   expect(result).toStrictEqual({ payer: 'chatgpt', memberId: 'bob', request: modelRequest });
   expect(reply).toBeTypeOf('function');
@@ -233,10 +273,9 @@ async function privateTurn(changes: Pick<AdmissionScenario, 'change'> = {}) {
   const fixture = await modelAdmissionFixture(raw, scenario);
   const { actor, binding, identity, request, openAliceChat, prepareBobCall } = fixture;
   await actor.start();
-  const plan = { ...confirmation, memberId: 'bob', conversationId: 'private' };
   /** Make a new decision for the same turn, including after an actor restart. */
   async function admit(current: BudgetActor) {
-    const admitted = await modelAdmission(current, binding, identity, request, plan);
+    const admitted = await modelAdmission(current, binding, identity, request, bobPlan);
     if (admitted.payer !== 'chatgpt' || !admitted.reply) throw new Error('Missing private reply');
     return admitted.reply;
   }
