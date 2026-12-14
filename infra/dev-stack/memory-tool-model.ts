@@ -10,9 +10,11 @@ const fact = z.object({ memoryId: z.string(), revision: z.number(), text: z.stri
 const recall = z.object({ scopeId: z.string(), recallProof: z.string(), facts: z.array(fact) });
 const saved = z.object({ outcome: z.literal('saved') });
 
-// Script only these synthetic journey requests. Every tool still crosses the real gateway.
+/** Route the scripted browser prompts through the offered tools and display their results. */
 export function memoryToolReply(input: MemoryModelInput) {
-  const reading = input.prompt === 'Please use Recall to find my saved walking destination.';
+  const invoice = input.prompt === 'Please use Recall to find INV-12.';
+  const walking = input.prompt === 'Please use Recall to find my saved walking destination.';
+  const reading = invoice || walking;
   const prefix = 'Please use Remember to save this personal fact: ';
   const writing = input.prompt.startsWith(prefix);
   if (!reading && !writing) {
@@ -34,7 +36,7 @@ export function memoryToolReply(input: MemoryModelInput) {
     if (input.output.trim()) {
       return { text: 'Recall did not return personal facts.' };
     }
-    const args = { scopeId };
+    const args = invoice ? { scopeId, query: 'INV-12', limit: 1 } : { scopeId };
     return { call: deferredToolCall('recall', 'call_memory_recall', args) };
   }
   if (reading) {
