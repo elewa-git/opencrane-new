@@ -88,7 +88,8 @@ Not built yet:
 1. **A developer checks a change.** The browser signs in, finishes welcome,
    sends a message and checks
    the saved reply after reloading. Separate journeys cover files, spending,
-   desktop viewing with chat access and organisation settings. The core journey finishes its browser
+   desktop viewing with chat access and organisation settings. The HTTP upload check
+   reports a failed PDF reply as soon as it appears. The core journey finishes its browser
    checks and closes the browser before rebuilding the read tables.
    A failed check closes the browser without running further sign-out checks.
    The static website closes a failed desktop connection without interrupting other requests.

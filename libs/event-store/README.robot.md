@@ -121,8 +121,8 @@ capped at 500 ms, for at most one second per NATS read. Each request keeps its
 `readEvent(sequence, deadline)` reads exactly one global position and refuses a
 missing record. It lets readers check a table’s saved event number against the log.
 `readStream(subject, fromSequence, deadline, includeConversationCloses, throughSequence)`
-and `head(subject, deadline)` accept
-an absolute `store.clock.now()` deadline; an earlier caller deadline stops retries
+and `head(subject, deadline, includeConversationCloses, signal)` accept
+an absolute `store.clock.now()` deadline. An earlier caller deadline stops retries
 and rejects late replies. Reads still throw when their bound expires, and other
 service errors throw immediately. `isEventStoreUnavailable(error)` identifies
 the same transient NATS failures without exposing SDK types to callers.
@@ -183,7 +183,10 @@ is checked before each yield. Authority scans no longer wait for each event's ne
 before requesting the next.
 It polls the live tail every 100 ms;
 break or abort to stop it. Read-ahead cannot change the next subscription's position.
-`head()` supports bounded projection drains. Provision EVENTS and the dispatcher
+A live projection worker passes its shutdown signal to `head` when it asks for
+the latest global position. Cancellation stops waiting for a pending response
+and cancels any further attempts. The SDK may still finish its current request.
+Provision EVENTS and the dispatcher
 with `npm run provision`; see [ADR 0005](../../docs/adr/0005-nats-access.md).
 `ensureStream` verifies file storage, replicas and unlimited retention and
 refuses incompatible configuration. Deletion/purge are disabled; payload

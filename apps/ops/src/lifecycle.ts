@@ -2,12 +2,12 @@ import { sha256Hex } from '@opencrane/events/digest';
 import { randomUUID } from 'node:crypto';
 import { setTimeout as delay } from 'node:timers/promises';
 import type { IssuedToken, tokenIssuer } from '@opencrane/auth';
-import { isEventStoreUnavailable, readBeforeDeadline,
-  type EventStore, type StoredEvent } from '@opencrane/event-store';
+import { readBeforeDeadline, type EventStore, type StoredEvent } from '@opencrane/event-store';
 import { memberJoinedDataSchema, type EventEnvelope } from '@opencrane/events';
 import { personalAssistantId } from '@opencrane/models';
 import { computerActivity } from './computer-activity.ts';
-import { EventReadTimeoutError, readEvents } from '@opencrane/projections';
+import { readEvents } from '@opencrane/projections';
+import { isEventInputUnavailable } from './event-input.ts';
 import { recoverJetStreamOperation, registerHandler,
   type JetStreamRecoveryReporter } from '@opencrane/handlers';
 import { createLogger, type Logger } from '@opencrane/observability';
@@ -396,15 +396,12 @@ export type ComputerWatchOptions = {
   reportRecovery?: JetStreamRecoveryReporter;
 };
 
-function isWatcherReadUnavailable(error: unknown) {
-  return error instanceof EventReadTimeoutError || isEventStoreUnavailable(error);
-}
-
+/** Share a single refresh while the watcher reads new events and retries brief interruptions. */
 function computerEventUpdates(store: EventStore, kube: SandboxClient,
   snapshot: ComputerWatchState, options: ComputerWatchOptions, logger: Logger) {
   const { silo, signal, reportRecovery } = options;
   const recovery = { operation: 'Computer watcher read' as const, signal, logger,
-    isUnavailable: isWatcherReadUnavailable, report: reportRecovery };
+    isUnavailable: isEventInputUnavailable, report: reportRecovery };
   let refresh: Promise<void> | undefined;
   function readNewEvents() {
     return updateComputers(store, kube, silo, snapshot, signal);

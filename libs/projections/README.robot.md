@@ -118,7 +118,7 @@ runner. Each transaction checks out one client; failed work rolls back.
 There must be one active runner per projection and database. A handler
 writes only through its supplied transaction and must not make external
 calls. Each event's handler writes, processed-event id and checkpoint commit
-together. Errors propagate and stop the drain; callers may retry with
+together. By default, errors propagate and stop the drain. Callers may retry with
 `run(projection, { attempt: 2 })`. There is no automatic poison-event skip.
 `run` drains to the head captured on entry, from the stored global checkpoint.
 The source must provide every event in global order. A finite `readEvents` call
@@ -126,6 +126,20 @@ raises `EventReadTimeoutError` after one second waiting for a position. An early
 end or nonconsecutive position fails as incomplete history. Poll or call again
 for later events. An abort stops between transactions; an already running
 transaction may finish.
+
+For a live `run`, the [worker](../../apps/ops/README.robot.md#live-workers)
+can supply `options.recoverRead` of type `RecoverProjectionRead`. The worker
+receives the operation (`head` or `event`) and a function to call and await.
+It can repeat a failed read. Concurrent attempts share the same request.
+The runner uses only the result of that request. It rejects a skipped read or
+an unhandled failure even if the callback returns normally.
+The runner reads every position itself and checks the range for early
+completion and gaps. History inspection and event processing share the same
+upper bound. A retry cannot move that bound or mark incomplete work as complete.
+Resume a failed read at the next position that the runner has yet to receive.
+The database checkpoint can lag behind it while reply text is waiting to be
+written. Never repeat a handler, preparation or transaction to recover a read.
+Rebuilds and ordinary calls use the original source without this recovery.
 
 Adjacent `agent.message_delta` events share one transaction, up to 64 events or
 512 KiB of encoded events. A single larger event is processed alone. The runner
