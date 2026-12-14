@@ -18,13 +18,14 @@ export interface AssignmentState {
   drafts: SessionDrafts;
 }
 
+type Offer = NonNullable<ChatContext['chatGptPlan']> & { trial: boolean };
+
 export class PersonalAssignment {
   readonly issue = signal<ChatContext['personalChatIssue']>(undefined);
   readonly checking = signal(false);
-  private readonly testedPlan = signal<ChatContext['chatGptPlan']>(undefined);
+  private readonly offer = signal<Offer | undefined>(undefined);
   readonly plan = computed(this.privatePlan.bind(this));
-  readonly needsPlan = computed(() =>
-    this.plan()?.organisationLimitReached && !this.state.drafts.useChatGptPlan());
+  readonly needsPlan = computed(this.paymentBlock.bind(this));
   private revision = 0;
   private readonly watching = signal(false);
   private readonly subscription;
@@ -39,21 +40,34 @@ export class PersonalAssignment {
   }
 
   /** Show account details only on a new personal draft or the creator's own assistant chat. */
-  private privatePlan(): ChatContext['chatGptPlan'] {
+  private privatePlan(): Offer | undefined {
     if (this.issue() || !this.state.assistantId()) return undefined;
-    if (!this.state.selected()) return this.testedPlan();
+    if (!this.state.selected()) return this.offer();
     const chat = this.state.selectedConversation();
     if (chat?.mode !== 'agent_session' || chat.assistantKind !== 'personal') return undefined;
     if (chat.createdBy !== this.state.memberId() || chat.assistantId !== this.state.assistantId()) {
       return undefined;
     }
-    return this.testedPlan();
+    return this.offer();
+  }
+
+  /** Wait for proof after one test and keep the organisation limit in force for ordinary sends. */
+  private paymentBlock(): string {
+    const plan = this.plan();
+    const payment = this.state.drafts.payment();
+    if (payment === 'test_sent' && plan?.trial) return 'Check the test result before sending again.';
+    if (!plan?.organisationLimitReached || payment === 'test' || payment === 'plan') return '';
+    if (plan.trial) return 'Test your ChatGPT plan to send a message.';
+    return 'Choose your ChatGPT plan to send a message.';
   }
 
   /** Hold a draft if its selected plan disappears. Never silently change the payer. */
   issueFor(team: boolean): ChatContext['personalChatIssue'] {
     const issue = this.issue();
-    if (this.state.drafts.useChatGptPlan() && !this.plan()) return issue ?? 'unavailable';
+    const payment = this.state.drafts.payment();
+    const plan = this.plan();
+    if (payment !== 'organisation' && !plan) return issue ?? 'unavailable';
+    if (payment === 'plan' && plan?.trial) return 'unavailable';
     if (team && issue !== 'read_only') return undefined;
     return issue;
   }
@@ -61,7 +75,7 @@ export class PersonalAssignment {
   /** Discard the previous member’s identity and capabilities before accepting new session data. */
   clear(): void {
     this.revision++;
-    this.testedPlan.set(undefined);
+    this.offer.set(undefined);
     this.issue.set(undefined);
     this.checking.set(false);
     this.watching.set(false);
@@ -104,7 +118,10 @@ export class PersonalAssignment {
     this.revision++;
     this.checking.set(false);
     this.issue.set(context.personalChatIssue);
-    this.testedPlan.set(context.chatGptPlan);
+    const { chatGptPlan, chatGptTrial } = context;
+    if (chatGptTrial) this.offer.set({ ...chatGptTrial, trial: true });
+    else if (chatGptPlan) this.offer.set({ ...chatGptPlan, trial: false });
+    else this.offer.set(undefined);
     this.state.memberId.set(context.memberId);
     this.state.role.set(context.role);
     this.state.assistantId.set(context.assistantId);

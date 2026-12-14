@@ -357,18 +357,39 @@
       @if (!chat.denied() && (!chat.setupIssue() || chat.active())) {
       @if (!teamSession() && !chat.loading() && chat.assistantId() && !chat.setupIssue()) {
         <div class="personal-payer">
+          @let payment = chat.drafts.payment();
+          @let locked = chat.busy() || chat.queued() || chat.assignment.checking();
           <span role="status">
-            @if (chat.drafts.useChatGptPlan()) { Using ChatGPT plan }
+            @if (payment === 'test') { Your next message will test your ChatGPT plan. }
+            @else if (payment === 'test_sent' && chat.assignment.plan()?.trial) {
+              Test sent. Plan access is unconfirmed.
+            }
+            @else if (payment === 'plan') { Using ChatGPT plan }
             @else if (chat.assignment.needsPlan()) { Organisation limit reached }
             @else { Your organisation pays }
           </span>
           @if (chat.assignment.plan(); as plan) {
-            <label>
-              <input type="checkbox" id="use-chatgpt-plan" #planChoice
-                [checked]="chat.drafts.useChatGptPlan()" [disabled]="chat.busy() || chat.queued()"
-                (change)="chat.drafts.useChatGptPlan.set(planChoice.checked)" />
-              Use my ChatGPT plan @if (plan.email) { ({{ plan.email }}) }
-            </label>
+            @if (plan.trial) {
+              @if (plan.email) { <span>{{ plan.email }}</span> }
+              @if (payment === 'test_sent') {
+                <button type="button" id="check-chatgpt-plan" [disabled]="locked"
+                  (click)="checkSetup()">Check test result</button>
+              } @else if (payment === 'test') {
+                <button type="button" [disabled]="locked"
+                  (click)="chat.drafts.payment.set('organisation')">Cancel test</button>
+              } @else {
+                <button type="button" id="test-chatgpt-plan"
+                  [disabled]="locked || !!chat.active() || isClosedConversation()"
+                  (click)="chat.drafts.payment.set('test')">Test my ChatGPT plan</button>
+              }
+            } @else {
+              <label>
+                <input type="checkbox" id="use-chatgpt-plan" #planChoice
+                  [checked]="payment === 'plan'" [disabled]="locked"
+                  (change)="chat.drafts.payment.set(planChoice.checked ? 'plan' : 'organisation')" />
+                Use my ChatGPT plan @if (plan.email) { ({{ plan.email }}) }
+              </label>
+            }
             <a href="https://chatgpt.com/settings/usage" target="_blank" rel="noopener noreferrer">
               Manage usage
             </a>

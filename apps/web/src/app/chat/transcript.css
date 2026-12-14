@@ -51,13 +51,13 @@ time { color: var(--oc-ink-muted); font-size: 11px; }
   font-size: 13px;
   overflow-wrap: anywhere;
 }
-.personal-payer label, .personal-payer a {
+.personal-payer label, .personal-payer a, .personal-payer button {
   display: inline-flex;
   align-items: center;
   gap: 6px;
   min-height: 44px;
 }
-.personal-payer a { color: var(--oc-accent-dark); }
+.personal-payer a, .personal-payer button { color: var(--oc-accent-dark); }
 .personal-payer input { accent-color: var(--oc-accent-dark); }
 .composer-footnote {
   font-size: 12px;
