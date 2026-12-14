@@ -1,10 +1,14 @@
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { Server, type RequestListener } from 'node:http';
 import { tmpdir } from 'node:os';
 import { onTestFinished, vi } from 'vitest';
+import type { Binding } from '@opencrane/authz';
 import { readStreamSummary } from '@opencrane/event-store';
+import { sha256HexOfJson } from '@opencrane/events/digest';
+import { chatGptResultSchema } from '@opencrane/protocol';
 import { BudgetActor } from '../../src/actor.ts';
-import { createChatGptGrantsFromFile } from '../../src/chatgpt/link.ts';
-import { decisionHandler } from '../../src/decision.ts';
+import { createChatGptGrantsFromFile, type ChatGptLink } from '../../src/chatgpt/link.ts';
+import { startDecision, type DecisionServiceIdentity } from '../../src/decision.ts';
 import type { DecisionConversationRead } from '../../src/decision-conversation.ts';
 import { decisionChatSummary } from '../../src/decision-summary.ts';
 import { chatOutputLimit, modelForTask } from '../../src/routing.ts';
@@ -15,8 +19,32 @@ export { readModelEvents } from './model-request.ts';
 
 export type PrivateChat = Omit<ReturnType<typeof privateChatHistory>['alice'], 'startTurn'>;
 
+/** Run the normal decision service with only the network socket replaced. */
+async function offlineDecision(actor: BudgetActor, identity: DecisionServiceIdentity, binding: Binding) {
+  let server: Server;
+  /** Deliver Node's listening event without binding a port. */
+  function listen(this: Server) {
+    server = this;
+    vi.spyOn(server, 'address').mockReturnValue({ address: '127.0.0.1', port: 1, family: 'IPv4' });
+    queueMicrotask(server.emit.bind(server, 'listening'));
+    return server;
+  }
+  const socket = vi.spyOn(Server.prototype, 'listen').mockImplementation(listen);
+  try {
+    const decision = await startDecision(actor, identity, binding);
+    onTestFinished(decision.close);
+  } finally {
+    socket.mockRestore();
+  }
+  /** Pass each request through the listener installed by startDecision. */
+  const handle: RequestListener = (request, response) => {
+    server.emit('request', request, response);
+  };
+  return handle;
+}
+
 /** Give two members a single budget and only Bob a connection to the test provider. */
-export async function privateChatFixture() {
+export async function privateChatFixture(linkOnly = false) {
   const path = await mkdtemp(tmpdir() + '/private-plan-');
   /** Remove the test registration and the temporary signing and encryption files. */
   async function close() {
@@ -40,10 +68,8 @@ export async function privateChatFixture() {
   const refresh = vi.fn(rotatedReply);
   const provider = testIssuer(Math.floor(Date.now() / 1000), refresh);
   const responses = vi.fn(developmentReply);
-  const grants = await createChatGptGrantsFromFile(config, directory, responses);
+  const grants = await createChatGptGrantsFromFile(config, directory, linkOnly ? undefined : responses);
   const fresh = vi.fn<() => Promise<void>>().mockResolvedValue(undefined);
-  const connect = provider.signIn.bind(undefined, grants.link, bob.requesterId, fresh);
-  await connect();
 
   /** Confirm the selected account before queueing this specific message. */
   async function select(chat: PrivateChat, turnId: string) {
@@ -58,16 +84,25 @@ export async function privateChatFixture() {
     return readStreamSummary(store, silo, 'conversation-' + read.conversationId,
       decisionChatSummary, read.deadline, snapshot);
   }
-  const identity = { issuer, jwks: tokens.jwks, conversationHistory };
-  const options = { logger: { warn: vi.fn() } };
-  const paid = decisionHandler(actor, identity, binding, options);
-  const personal = decisionHandler(actor, identity, binding, options, { grants });
+  const identity = { issuer, jwks: tokens.jwks, conversationHistory, chatGptLink: grants.link,
+    ...(linkOnly ? {} : { chatGptGrants: grants }) };
+  const handle = await offlineDecision(actor, identity, binding);
+
+  /** Link through the same signed account route that will read the plan later. */
+  const link: ChatGptLink = async (silo, memberId, command) => {
+    const token = await tokens.chatGptLink({ silo, memberId, commandDigest: sha256HexOfJson(command) });
+    const headers = { authorization: 'Bearer ' + token.value, 'content-type': 'application/json' };
+    const result = await send(handle, '/personal-plan', headers, JSON.stringify(command));
+    return chatGptResultSchema.parse(JSON.parse(result.body));
+  };
+  const connect = provider.signIn.bind(undefined, link, bob.requesterId, fresh);
+  await connect();
 
   /** Carry the server's signed plan command to the real handler without opening a port. */
-  async function confirm(init: RequestInit, enabled = true) {
+  async function confirm(init: RequestInit) {
     const headers = Object.fromEntries(new Headers(init.headers));
     if (init.method !== 'POST' || typeof init.body !== 'string') throw new Error('Invalid request');
-    const result = await send(enabled ? personal : paid, '/personal-plan', headers, init.body);
+    const result = await send(handle, '/personal-plan', headers, init.body);
     return new Response(result.body, { status: result.status });
   }
 
@@ -79,8 +114,8 @@ export async function privateChatFixture() {
     const headers = { authorization: 'Bearer ' + pass.value, 'x-turn-token': token,
       'session-id': threadId, 'content-type': 'application/json' };
     const raw = JSON.stringify({ model, input, stream: true, max_output_tokens: chatOutputLimit });
-    const authorise = send.bind(undefined, paid, '/authorize', headers, raw);
-    const respond = send.bind(undefined, personal, '/v1/responses', headers, raw);
+    const authorise = send.bind(undefined, handle, '/authorize', headers, raw);
+    const respond = send.bind(undefined, handle, '/v1/responses', headers, raw);
     return { authorise, respond };
   }
   return { actor, binding, tokens, alice, bob, select, request, connect, refresh, responses,
