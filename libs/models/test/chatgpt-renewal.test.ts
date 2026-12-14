@@ -267,6 +267,29 @@ it('never grants paid forwarding for a signed model request with a personal stan
   expect(responses).not.toHaveBeenCalled();
 });
 
+it('refuses a personal reply for a signed managed turn before renewal or payment', async () => {
+  await signIn('bob');
+  const { actor, post } = await signedModelRequest(path, JSON.stringify(modelRequest), 'managed');
+  const standIn = { grants, confirmation: bobPlan };
+  responses.mockImplementationOnce(developmentReply);
+  const reply = await post(standIn);
+  expect(reply.status).toBe(403);
+  expect(JSON.parse(reply.body)).toMatchObject({ error: 'Managed provider calls are not available yet' });
+  expect(reply.headers['x-opencrane-decision']).toBe('refused');
+  expect(reply.headers['x-opencrane-payer']).toBeUndefined();
+  expect(reply.headers['x-provider-key']).toBeUndefined();
+  expect(reply.headers['x-reservation-id']).toBeUndefined();
+
+  const forwarding = await post(standIn, '/authorize/models/managed');
+  expect(forwarding.status).toBe(404);
+  expect(forwarding.headers['x-provider-key']).toBeUndefined();
+  expect(forwarding.headers['x-reservation-id']).toBeUndefined();
+  expect(actor.state.reservations).toEqual([]);
+  expect(actor.state.dispatches).toEqual([]);
+  expect(refreshRequests).toBe(0);
+  expect(responses).not.toHaveBeenCalled();
+});
+
 it('uses Bob’s own confirmation at model admission for his private chat', async () => {
   const raw = JSON.stringify(modelRequest);
   const scenario = { privateChat: true };
