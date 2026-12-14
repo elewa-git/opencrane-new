@@ -9,7 +9,7 @@ import { availableChatGptPlan } from '../providers/personal-plan.ts';
 import type { ChatOptions } from './access.ts';
 
 type SetupOptions = Pick<ChatOptions, 'store' | 'silo' | 'managedOnly' | 'readOnly' | 'planVerification'>;
-type Setup = Pick<ChatContext, 'personalChatIssue' | 'chatGptPlan'>;
+type Setup = Pick<ChatContext, 'personalChatIssue' | 'chatGptPlan' | 'chatGptTrial'>;
 type ModelUse = ReturnType<typeof memberAuthorisation>['use'];
 
 /** Return a usable chat model under the current provider policy, including managed-only mode. */
@@ -27,7 +27,7 @@ async function chatModel(options: SetupOptions, assistantId: string, deadline: n
   return { model: choice.model, managed: true };
 }
 
-/** Offer a tested personal account only when both the installation and assistant allow it. */
+/** Only a completed test makes a linked account a payer. An administrative stop blocks both. */
 async function payerChoices(options: SetupOptions, memberId: string, assistantId: string,
   managed: boolean, deadline: number): Promise<Setup> {
   const { store, silo } = options;
@@ -36,7 +36,11 @@ async function payerChoices(options: SetupOptions, memberId: string, assistantId
   const organisationLimitReached = status === 'limit_reached';
   if (!managed) {
     const plan = await availableChatGptPlan(options.planVerification, { silo, memberId });
-    if (plan) return { chatGptPlan: { ...plan, organisationLimitReached } };
+    if (plan) {
+      const { tested, ...account } = plan;
+      const offer = { ...account, organisationLimitReached };
+      return tested ? { chatGptPlan: offer } : { chatGptTrial: offer };
+    }
   }
   if (organisationLimitReached) return { personalChatIssue: 'spending' };
   return {};

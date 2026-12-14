@@ -33,7 +33,7 @@ export async function personalPlanRoute(req: IncomingMessage, res: ServerRespons
     const { memberId } = await verifyCommand(identity, raw, actor.silo, authorization, 'chatgpt-link');
     await readActiveMember(actor.store, binding, memberId);
     if (command.action === 'availability') {
-      const plan = await grants?.verifiedPlan(actor.silo, memberId, command.model);
+      const plan = await grants?.planAvailability(actor.silo, memberId, command.model);
       res.end(JSON.stringify({ plan: plan ?? null }));
       return;
     }

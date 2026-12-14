@@ -64,9 +64,10 @@ async function postCommand(service: ProviderOptions['verification'], member: Mem
   return response.json();
 }
 
-const availability = z.strictObject({ plan: chatGptAccountSchema.nullable() });
+const account = chatGptAccountSchema.extend({ tested: z.boolean() });
+const availability = z.strictObject({ plan: account.nullable() });
 
-/** Ask Models whether this member has used the chat model successfully with their current plan. */
+/** Ask Models whether the current account needs a test or has already completed one. */
 export async function availableChatGptPlan(service: ProviderOptions['verification'], member: Member) {
   if (!service?.tokens.chatGptLink) return null;
   const command: ChatGptPlanCommand = { action: 'availability', model: modelForTask('chat_turn') };

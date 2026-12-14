@@ -129,13 +129,14 @@ export function createReply(renew: ReturnType<typeof createRenewal>,
   store: ReturnType<typeof credentialStore>, respond?: ChatGptResponses) {
   const completed = new Map<string, { consentId: string; model: string }>();
 
-  /** Offer only the account and model that completed a reply in this process. Never renew on a read. */
-  async function verifiedPlan(owner: string, model: string) {
-    const proof = completed.get(owner);
-    if (proof?.model !== model) return null;
+  /** Offer a trial only with a test provider. Reading the current grant never renews it. */
+  async function planAvailability(owner: string, model: string) {
+    if (!respond) return null;
     const grant = await store.read(owner);
-    if (!grant || grant.revoked || grant.consentId !== proof.consentId) return null;
-    return grant.email ? { email: grant.email } : {};
+    if (!grant || grant.revoked) return null;
+    const proof = completed.get(owner);
+    const tested = proof?.model === model && proof.consentId === grant.consentId;
+    return grant.email ? { tested, email: grant.email } : { tested };
   }
 
   /** Recheck this caller after shared renewal and refuse any change to the grant meanwhile. */
@@ -194,5 +195,5 @@ export function createReply(renew: ReturnType<typeof createRenewal>,
       return { status: 'uncertain' };
     }
   }
-  return { reply, verifiedPlan };
+  return { reply, planAvailability };
 }

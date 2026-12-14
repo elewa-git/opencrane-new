@@ -33,7 +33,8 @@ export type ChatGptRenew = (silo: string, memberId: string, fresh: Fresh) => Pro
 export interface ChatGptGrants {
   link: ChatGptLink;
   renew: ChatGptRenew;
-  verifiedPlan: (silo: string, memberId: string, model: string) => Promise<{ email?: string } | null>;
+  planAvailability: (silo: string, memberId: string, model: string) =>
+    Promise<{ tested: boolean; email?: string } | null>;
   confirmPlan: (plan: ChatGptPlanConfirmation, fresh: Fresh) => Promise<string>;
   reply: (silo: string, memberId: string, request: unknown, fresh: Fresh,
     admit?: AdmitReply) => Promise<ChatGptReply>;
@@ -112,10 +113,10 @@ async function confirmSelection(config: Client, store: ReturnType<typeof credent
   return planReference(owner, current.consentId, plan);
 }
 
-/** Read proof for the signed-in member without exposing the consent id. */
-function verifiedPlanFor(config: Client, replies: ReturnType<typeof createReply>,
+/** Check the signed-in member's plan without exposing the consent id. */
+function planAvailabilityFor(config: Client, replies: ReturnType<typeof createReply>,
   silo: string, memberId: string, model: string) {
-  return replies.verifiedPlan(ownerOf(config, silo, memberId), model);
+  return replies.planAvailability(ownerOf(config, silo, memberId), model);
 }
 
 /**
@@ -135,7 +136,7 @@ export async function createChatGptGrantsFromFile(filename: string,
   const renewOwner = createRenewal(config, store);
   const replies = createReply(renewOwner, store, responses);
 
-  const verifiedPlan = verifiedPlanFor.bind(undefined, config, replies);
+  const planAvailability = planAvailabilityFor.bind(undefined, config, replies);
   const confirmPlan = confirmSelection.bind(undefined, config, store, responses !== undefined);
 
   /** Return only the renewal status and expiry. Keep the checked grant inside models. */
@@ -210,7 +211,7 @@ export async function createChatGptGrantsFromFile(filename: string,
       return { status: 'failed' };
     }
   }
-  return { link, renew, reply, confirmPlan, verifiedPlan };
+  return { link, renew, reply, confirmPlan, planAvailability };
 }
 
 /** Keep the sign-in entry point for callers that do not renew grants yet. */
