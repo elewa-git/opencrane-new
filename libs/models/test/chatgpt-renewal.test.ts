@@ -172,21 +172,29 @@ async function refuseAccess() {
   throw new Error('Access revoked');
 }
 
-async function checksEachCaller(refusedCaller: string) {
+async function refusesFirstCaller() {
   await signIn();
-  const first = refusedCaller === 'first' ? refuseAccess : fresh;
-  const second = refusedCaller === 'second' ? refuseAccess : fresh;
-  const results = await Promise.all([
-    grants.renew('one', 'alice', first),
-    grants.renew('one', 'alice', second),
-  ]);
-  const [refused, allowed] = refusedCaller === 'first' ? results : [results[1], results[0]];
+  const first = grants.renew('one', 'alice', refuseAccess);
+  const [refused, allowed] = await Promise.all([first, renew()]);
   expect(refused).toEqual({ status: 'refused' });
   expect(allowed.status).toBe('renewed');
+  expect(refreshRequests).toBe(1);
+}
+it('checks each caller even when the first caller lacks access', refusesFirstCaller);
+
+async function refusesJoiningCaller() {
+  await signIn();
+  const started = Promise.withResolvers<void>();
+  duringRenewal = started.resolve;
+  const first = renew();
+  await started.promise;
+  const joining = grants.renew('one', 'alice', refuseAccess);
+  expect((await first).status).toBe('renewed');
+  expect(await joining).toEqual({ status: 'refused' });
   expect((await renew()).status).toBe('current');
   expect(refreshRequests).toBe(1);
 }
-it.each(['first', 'second'])('checks each caller when the %s caller lacks access', checksEachCaller);
+it('checks each caller who joins while the provider is responding', refusesJoiningCaller);
 
 async function separatesRevocation() {
   await signIn();

@@ -45,10 +45,10 @@ returns only `link`. Only the models process calls `renew`; no browser command s
 | --- | --- |
 | When to renew | The stored access token has 5 minutes or less left. Otherwise the result is `current`. |
 | Request | `POST` to the token endpoint with `grant_type=refresh_token`, the stored refresh token, `client_id` and `resource`, using the same client authentication as sign-in. No redirects; 5 second limit. |
-| One at a time | Concurrent calls for one member share one request and one result. |
+| One at a time | Concurrent authorised callers for one member share one request and result. |
 | Rotation | The new grant is encrypted, staged under a random name and renamed over the old one. A reply without `refresh_token` keeps the old refresh token. |
 | Stale renewal | The new grant is published only if the stored grant still has the same subject and refresh token. A disconnect or a new link meanwhile gives `stale` and writes nothing. |
-| Membership | `fresh` runs before the request and again inside the write queue before publishing. A refusal gives `refused` and writes nothing. |
+| Membership | Each caller runs `fresh` before looking for a renewal. A refusal gives that caller `refused` without affecting other callers. The caller who starts the renewal checks again inside the write queue. If that check fails, nothing is published. |
 | Account | If the reply has an ID token, its signature, issuer, audience and age are checked and its `sub` must equal the stored subject. |
 | Revoked | HTTP 400 or 401 with `error: invalid_grant`, a reply without the required scopes, or a different `sub`. The grant is kept, marked revoked, and status shows `expired` until the member signs in again. Further renewals return `revoked` without a request. |
 | Temporary | Network errors, timeouts, other HTTP errors (including `invalid_client`, 429 and 5xx) and unreadable replies. The stored grant is unchanged; the result is `unavailable`. |

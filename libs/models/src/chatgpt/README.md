@@ -12,9 +12,9 @@ Account and Spending.
   Reconnecting a different account requires a disconnect first.
 - Recheck membership before saving or removing a grant. Disconnect deletes the local
   copy. The member can revoke access separately in ChatGPT.
-- Renew a grant inside the models process when it has five minutes or less left. Only one
-  renewal runs per member at a time. A refused renewal marks the grant as needing a fresh
-  sign-in; a temporary failure keeps the grant for a later retry. A renewal never brings back
+- Renew a grant inside the models process when it has five minutes or less left. Check each
+  caller's access before sharing a single renewal for the member. If OpenAI revokes access,
+  the member must sign in again. A temporary failure keeps the grant. A renewal never brings back
   a disconnected grant or overwrites one the member linked again meanwhile.
 
 ## Main files

@@ -45,8 +45,8 @@ function savedResult(renewal: Renewal, saved: Credential): ChatGptRenewal {
 
 /**
  * Create the models-process renewal for personal ChatGPT grants. Only one renewal runs per
- * member at a time; callers that arrive meanwhile share its result, so one refresh token is
- * never spent twice. Membership is checked before contacting OpenAI and again before saving.
+ * member at a time so the same refresh token is never spent twice. Check each caller's
+ * membership before sharing work and check the caller who started the renewal again before saving.
  */
 export function createRenewal(config: Client, store: Store) {
   const running = new Map<string, Promise<ChatGptRenewal>>();
@@ -71,11 +71,6 @@ export function createRenewal(config: Client, store: Store) {
 
   /** Read the grant and renew it if it is close to expiry. */
   async function renewOnce(owner: string, fresh: Fresh): Promise<ChatGptRenewal> {
-    try {
-      await requireFresh(fresh);
-    } catch {
-      return { status: 'refused' };
-    }
     let current: Credential | undefined;
     try {
       current = await store.read(owner);
@@ -93,8 +88,13 @@ export function createRenewal(config: Client, store: Store) {
     return save(owner, current, renewal, fresh);
   }
 
-  /** Join a renewal already running for this owner, or start one and clear it when done. */
+  /** Check access before joining a renewal so one caller cannot decide another's access. */
   async function renew(owner: string, fresh: Fresh): Promise<ChatGptRenewal> {
+    try {
+      await requireFresh(fresh);
+    } catch {
+      return { status: 'refused' };
+    }
     const existing = running.get(owner);
     if (existing) return existing;
     const attempt = renewOnce(owner, fresh);
