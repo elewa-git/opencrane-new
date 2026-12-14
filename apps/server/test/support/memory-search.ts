@@ -3,6 +3,7 @@ import { memoryScopeId, type Query } from '@opencrane/projections';
 import { memorySnapshot, pageCursor } from '../../src/memory/reads.ts';
 import type { MemoryOptions } from '../../src/memory/access.ts';
 import { expect, vi } from 'vitest';
+import { z } from 'zod';
 
 export async function readBoundedFactPage<Result>(db: Query,
   get: (url: string) => PromiseLike<Result>, url: string): Promise<Result> {
@@ -44,16 +45,39 @@ export async function checkInvoicePages(options: MemoryOptions, secret: string,
     { memoryId: 'exact' }, { memoryId: 'z-pin' }, { memoryId: 'a-prefix' },
   ], returnedCount: 3, nextCursor: null });
 
+  const loose = await get(`${path}?q=inv%2012`, ownerId);
+  expect(loose.json()).toMatchObject({ facts: [
+    { memoryId: 'z-pin' }, { memoryId: 'exact' }, { memoryId: 'a-prefix' },
+  ], returnedCount: 3 });
+
   const browse = await get(path, ownerId);
   expect(browse.json()).toMatchObject({ facts: [
     { memoryId: 'z-pin' }, { memoryId: 'a-prefix' }, { memoryId: 'exact' },
   ], returnedCount: 3, nextCursor: null });
 
   const state = await memorySnapshot(options, scope);
-  const oldOrder = [options.silo, ownerId, scopeId, query, 'pin-exact-rank-id',
-    state.position, state.generation];
-  const cursor = pageCursor(secret, sha256HexOfJson(oldOrder), 1, new Date());
-  const stale = await get(`${path}?q=${query}&cursor=${encodeURIComponent(cursor)}`, ownerId);
-  expect(stale.statusCode).toBe(409);
-  expect(stale.json()).toEqual({ status: 'refused' });
+  for (const version of ['pin-exact-rank-id', 'exact-pin-rank-id-v2']) {
+    const oldOrder = [options.silo, ownerId, scopeId, query, version, state.position, state.generation];
+    const cursor = pageCursor(secret, sha256HexOfJson(oldOrder), 1, new Date());
+    const stale = await get(`${path}?q=${query}&cursor=${encodeURIComponent(cursor)}`, ownerId);
+    expect(stale.statusCode).toBe(409);
+    expect(stale.json()).toEqual({ status: 'refused' });
+  }
+}
+
+const invoiceReply = z.object({ result: z.object({ structuredContent: z.object({
+  facts: z.array(z.object({ memoryId: z.string(), revision: z.number() })),
+  nextCursor: z.string(), returnedCount: z.number(),
+}) }) });
+
+export function checkInvoiceRecall(body: string, expectedCount: number) {
+  const response = invoiceReply.parse(JSON.parse(body));
+  const page = response.result.structuredContent;
+  expect(page.returnedCount).toBe(expectedCount);
+  expect(page.facts).toHaveLength(expectedCount);
+  expect(page.facts[0]).toEqual({ memoryId: 'fact_21', revision: 1 });
+  if (expectedCount > 1) {
+    expect(page.facts[1]).toEqual({ memoryId: 'fact_22', revision: 1 });
+  }
+  return page.nextCursor;
 }
