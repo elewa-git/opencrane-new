@@ -7,8 +7,9 @@ can check their signed-in name, monthly budget and model use, and continue their
 page links to saved persona review.
 
 When the operator has enabled sign-in, people can link or disconnect their own
-ChatGPT subscription here. The organisation still pays for chats. People can
-open ChatGPT to check their plan limits when OpenCrane cannot show them.
+ChatGPT subscription here. The organisation still pays for chats. People can see
+how much of each reported plan limit remains, when it resets and whether manual
+resets are available. They can open ChatGPT to manage their usage.
 
 ## Where it fits
 
@@ -20,7 +21,7 @@ or Block for a tool, read an Allow saved in chat, and request an add-on.
 ```mermaid
 flowchart LR
   web["apps/web<br/>personal screens"] -->|opens| settings["settings<br/>account and menu"]
-  settings -->|reads identity and budgets and manages tool choices and consent| server["apps/server<br/>account and tools"]
+  settings -->|reads identity, budgets and plan limits, and manages tool choices and consent| server["apps/server<br/>account and tools"]
   settings -->|opens usage for a linked account| chatgpt["ChatGPT"]
   settings -->|links to| welcome["welcome<br/>survey and persona"]
   settings -.->|uses| ui["ui<br/>shared controls"]

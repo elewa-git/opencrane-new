@@ -13,7 +13,9 @@
         @case ('connected') {
           <div>Linked@if (account()?.email; as email) { to {{ email }}}</div>
           <div>Chats use the organisation budget.</div>
-          <div>Limits unavailable in OpenCrane.</div>
+          @if (!usage()?.windows?.length) {
+            <div>Limits unavailable in OpenCrane.</div>
+          }
           <a href="https://chatgpt.com/settings/usage" target="_blank" rel="noopener noreferrer">
             Manage usage in ChatGPT ↗
           </a>
@@ -44,6 +46,51 @@
     }
   }
 </div>
+@if (usage(); as currentUsage) {
+  <section class="usage" aria-label="ChatGPT plan usage">
+    @if (currentUsage.windows.length) {
+      <div class="usage-windows">
+        @for (window of currentUsage.windows; track window) {
+          @let label = windowLabel(window.windowDurationMins);
+          @let remaining = 100 - window.usedPercent;
+          @let description = remainingLabel(remaining);
+          <div class="usage-window">
+            <div class="usage-line">
+              <strong>{{ label }}</strong>
+              <span>{{ description }}</span>
+            </div>
+            <meter min="0" max="100" [value]="remaining" [attr.aria-label]="label"
+              [attr.aria-valuetext]="description">{{ description }}</meter>
+            <div>Resets <time [attr.datetime]="dateTime(window.resetsAt)">
+              {{ localTime(window.resetsAt) }}
+            </time></div>
+          </div>
+        }
+      </div>
+    }
+    @if (currentUsage.manualResets; as resets) {
+      <div class="usage-manual" role="group" aria-label="Manual resets">
+        <div class="usage-line">
+          <strong>Manual resets</strong>
+          <span>{{ resets.availableCount }} available</span>
+        </div>
+        @if (resets.expiresAt.length) {
+          <div class="usage-expiry">
+            <div>Reported expiry dates</div>
+            <ul>
+              @for (expiry of resets.expiresAt; track $index) {
+                <li><time [attr.datetime]="dateTime(expiry)">{{ localTime(expiry) }}</time></li>
+              }
+            </ul>
+          </div>
+        }
+      </div>
+    }
+    <div class="usage-checked">Last checked <time [attr.datetime]="dateTime(currentUsage.checkedAt)">
+      {{ localTime(currentUsage.checkedAt) }}
+    </time></div>
+  </section>
+}
 <p id="chatgpt-help" [hidden]="!helpOpen() || account()?.status !== 'unavailable'">
   Hosted apps need approval from OpenAI. Ask your OpenCrane operator to enable ChatGPT sign-in.
   <a href="https://developers.openai.com/siwc/token-sharing-open-source" target="_blank"

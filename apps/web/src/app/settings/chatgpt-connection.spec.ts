@@ -4,14 +4,20 @@ import { ChatGptConnection, openChatGpt } from './chatgpt-connection';
 afterEach(() => {
   vi.restoreAllMocks();
   TestBed.resetTestingModule();
+  vi.useRealTimers();
   history.replaceState(null, '', '/');
 });
 
-async function mount(status: string, response?: unknown, returnTo: 'spending' | 'account' = 'account') {
+async function mount(
+  status: string | object, response?: unknown, returnTo: 'spending' | 'account' = 'account',
+) {
   const navigate = vi.fn();
   const fetcher = vi.spyOn(globalThis, 'fetch').mockImplementation((_url, options) => {
     if (options?.method === 'POST') return Promise.resolve(Response.json(response));
-    if (status === 'connected') return Promise.resolve(Response.json({ status, email: 'alex@example.org' }));
+    if (typeof status === 'object') return Promise.resolve(Response.json(status));
+    if (status === 'connected') {
+      return Promise.resolve(Response.json({ status, email: 'alex@example.org' }));
+    }
     return Promise.resolve(Response.json({ status }));
   });
   TestBed.configureTestingModule({ providers: [{ provide: openChatGpt, useValue: navigate }] });
@@ -63,6 +69,89 @@ async function showsUnconfirmedLimits(returnTo: 'account' | 'spending') {
 
 it.each(['account', 'spending'] as const)(
   'keeps missing plan limits separate from the organisation budget on %s', showsUnconfirmedLimits);
+
+const checkedAt = 1_800_000_000;
+const reportedUsage = {
+  checkedAt,
+  windows: [
+    { windowDurationMins: 300, usedPercent: 27, resetsAt: 1_800_003_600 },
+    { windowDurationMins: 10_080, usedPercent: 100, resetsAt: 1_800_086_400 },
+  ],
+};
+
+async function showsConfirmedLimits(returnTo: 'account' | 'spending') {
+  vi.spyOn(Date, 'now').mockReturnValue(checkedAt * 1000);
+  const { element } = await mount({ status: 'connected', usage: reportedUsage }, undefined, returnTo);
+  const short = element.querySelector<HTMLMeterElement>('meter[aria-label="5-hour limit"]');
+  const long = element.querySelector<HTMLMeterElement>('meter[aria-label="7-day limit"]');
+  expect(short?.getAttribute('value')).toBe('73');
+  expect(long?.getAttribute('value')).toBe('0');
+  expect(element.textContent).toContain('73% remaining');
+  expect(element.textContent).toContain('0% remaining');
+  expect(element.textContent).toContain('Chats use the organisation budget.');
+  expect(element.textContent).not.toContain('Limits unavailable');
+  expect(element.querySelector('[aria-label="Manual resets"]')).toBeNull();
+  expect(element.querySelector('time[datetime="2027-01-15T09:00:00.000Z"]')).not.toBeNull();
+  expect(element.querySelector('time[datetime="2027-01-16T08:00:00.000Z"]')).not.toBeNull();
+  expect(element.querySelector('time[datetime="2027-01-15T08:00:00.000Z"]')).not.toBeNull();
+  expect(element.textContent).toContain('Last checked');
+}
+
+it.each(['account', 'spending'] as const)(
+  'shows independently labelled and confirmed plan limits on %s', showsConfirmedLimits);
+
+it.each([
+  { availableCount: 0, expiresAt: [] },
+  { availableCount: 3, expiresAt: [1_800_086_400] },
+])('shows $availableCount reported manual resets without confirmed windows', async manualResets => {
+  vi.spyOn(Date, 'now').mockReturnValue(checkedAt * 1000);
+  const usage = { checkedAt, windows: [], manualResets };
+  const { element } = await mount({ status: 'connected', usage });
+  const resets = element.querySelector('[aria-label="Manual resets"]');
+  expect(resets?.textContent ?? '').toContain(`${manualResets.availableCount} available`);
+  expect(resets?.querySelectorAll('time')).toHaveLength(manualResets.expiresAt.length);
+  if (manualResets.expiresAt.length) {
+    expect(resets?.querySelector('time')?.getAttribute('datetime'))
+      .toBe('2027-01-16T08:00:00.000Z');
+  }
+  expect(resets?.querySelector('button, a')).toBeNull();
+  expect(element.textContent).toContain('Limits unavailable');
+});
+
+it('retires reset windows and manual credits on time without making another request', async () => {
+  vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout'] });
+  vi.setSystemTime(checkedAt * 1000);
+  const shortWindow = { windowDurationMins: 300, usedPercent: 27, resetsAt: checkedAt + 10 };
+  const longWindow = { windowDurationMins: 10_080, usedPercent: 50, resetsAt: checkedAt + 1200 };
+  const usage = {
+    checkedAt,
+    windows: [shortWindow, longWindow],
+    manualResets: { availableCount: 2, expiresAt: [checkedAt + 20] },
+  };
+  const { fixture, element, fetcher } = await mount({ status: 'connected', usage });
+  const manualResets = '[aria-label="Manual resets"]';
+  expect(element.querySelectorAll('meter')).toHaveLength(2);
+  expect(element.querySelector(manualResets)).not.toBeNull();
+
+  await vi.advanceTimersByTimeAsync(shortWindow.resetsAt * 1000 - Date.now());
+  fixture.detectChanges();
+  expect(element.querySelector('meter[aria-label="5-hour limit"]')).toBeNull();
+  expect(element.querySelector('meter[aria-label="7-day limit"]')).not.toBeNull();
+  expect(element.querySelector(manualResets)).not.toBeNull();
+
+  await vi.advanceTimersByTimeAsync(10_000);
+  fixture.detectChanges();
+  expect(element.querySelector(manualResets)).toBeNull();
+  expect(element.querySelector('meter[aria-label="7-day limit"]')).not.toBeNull();
+
+  await vi.advanceTimersByTimeAsync(280_000);
+  fixture.detectChanges();
+  expect(element.querySelector('meter')).toBeNull();
+  expect(element.textContent).toContain('Limits unavailable');
+  expect(element.textContent).not.toContain('Last checked');
+  expect(element.querySelector('a[href="https://chatgpt.com/settings/usage"]')).not.toBeNull();
+  expect(fetcher).toHaveBeenCalledOnce();
+});
 
 it('shows verified personal details and asks before unlinking', async () => {
   const { click, fetcher, element, fixture } = await mount('connected', { status: 'ready' });

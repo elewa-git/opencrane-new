@@ -10,9 +10,14 @@ menu. `pages.ts` names Account, Preferences, Assistant and My tools routes.
 `chatgpt-connection.*` reads `/api/me/chatgpt` only after the Account identity check.
 It also appears on Spending after the admin read succeeds. The return query can
 explain an interrupted flow. Only a fresh authenticated read can show a linked
-account. The connected state names the organisation as the payer. It shows
-“Limits unavailable in OpenCrane” and links to Manage usage in ChatGPT.
-No percentage or reset date is inferred from spending. Disconnecting removes the link.
+account. The connected state names the organisation as the payer and links to
+Manage usage in ChatGPT. The shared protocol filters stale usage and expired reset
+times. The card gives each confirmed window its own labelled meter of the remaining
+percentage and a local reset date and time. When the provider reports manual resets,
+the card shows the count and any reported expiry dates independently of the windows.
+The last check uses the browser's time zone. Usage ages out on the open page without
+another request. Missing windows show “Limits unavailable in OpenCrane”. The only
+source of these limits is the status response. Disconnecting removes the link.
 
 `account-budget.*` subscribes to the existing `chat-context` socket with `budget: true`.
 It shows the assigned monthly limit, the member’s own used and remaining cents,
