@@ -1,6 +1,6 @@
 import { isDeepStrictEqual } from 'node:util';
 import { z } from 'zod';
-import { readResponseText } from '../connection-custody-response.ts';
+import { readResponse, readResponseText } from '../connection-custody-response.ts';
 import { containsCredentialText, credentialPatterns } from '../credential-patterns.ts';
 import { maxRequestBodyBytes } from '../decision-request-body.ts';
 import { MemberAccessRefused } from '../member-authority.ts';
@@ -10,12 +10,16 @@ import { reportFailure, requireFresh } from './diagnostics.ts';
 import { responsesEndpoint, type Credential } from './provider.ts';
 import type { ChatGptRenewal, createRenewal } from './renewal.ts';
 
+const manageUsageUrl = 'https://chatgpt.com/settings/usage';
+const usageError = z.object({ error: z.object({ code: z.string() }) });
+
 /** Only the trusted provider inside models receives the authenticated request. */
 export type ChatGptResponses = (request: Request) => Promise<Response>;
 export type ChatGptReply =
   | Exclude<ChatGptRenewal, { expiresAt: number }>
   | { status: 'completed'; text: string }
-  | { status: 'uncertain' };
+  | { status: 'usage_limit'; manageUsageUrl: typeof manageUsageUrl }
+  | { status: 'rate_limited' | 'usage_unavailable' | 'uncertain' };
 
 const event = z.discriminatedUnion('type', [
   z.object({ type: z.literal('response.output_text.delta'), delta: z.string() }),
@@ -24,6 +28,31 @@ const event = z.discriminatedUnion('type', [
   z.object({ type: z.enum(['response.created', 'response.output_item.added',
     'response.output_item.done']) }),
 ]);
+
+/** Read only the error code. A missing or unreadable body cannot confirm a usage limit. */
+async function usageErrorCode(response: Response) {
+  if (!response.body) return undefined;
+  try {
+    const body = await readResponse(response);
+    const parsed = usageError.safeParse(body);
+    return parsed.data?.error.code;
+  } catch (error) {
+    reportFailure('reply', error);
+    return undefined;
+  }
+}
+
+/** A confirmed limit can apply to this app alone. Offer the member the trusted usage page. */
+function usageRefusal(status: 429 | 503, code: string | undefined): ChatGptReply {
+  if (status === 429) {
+    if (code === 'subscription_sharing_usage_limit_exceeded') {
+      return { status: 'usage_limit', manageUsageUrl };
+    }
+    return { status: 'rate_limited' };
+  }
+  if (code === 'subscription_sharing_usage_unavailable') return { status: 'usage_unavailable' };
+  return { status: 'uncertain' };
+}
 
 /** Join data lines within one server-sent event and ignore comments and empty frames. */
 function readEvent(frame: string) {
@@ -116,6 +145,10 @@ export function createReply(renew: ReturnType<typeof createRenewal>,
     }
     try {
       const response = await respond(request);
+      if (response.status === 429 || response.status === 503) {
+        const code = await usageErrorCode(response);
+        return usageRefusal(response.status, code);
+      }
       const text = await privateReply(response, checked.data.model, grant);
       return { status: 'completed', text };
     } catch (error) {
