@@ -24,6 +24,7 @@ import { commandReference } from '../src/memory/command-history.ts';
 import { reconcileCommands } from '../src/memory/commands.ts';
 import * as memoryAdmission from '../src/memory/admission.ts';
 import { buildServer } from '../src/server.ts';
+import { readBoundedFactPage } from './support/memory-search.ts';
 import { memoryKeyFiles } from './support/memory-key-files.ts';
 import { testAuthConfig } from './support/test-auth-config.ts';
 
@@ -1187,19 +1188,19 @@ it('uses one refusal for unknown, foreign and forbidden ids', async function ref
   }
   expect((await get(`${path('bob')}/facts`, 'bob', 'foreign')).statusCode).toBe(404);
 });
-it('ranks pins, exact terms and prefixes, with bounded Unicode search', async function search() {
-  await write('bob', 'person', 'prefix', 'Deliveries');
-  await write('bob', 'person', 'exact', 'Deliver');
-  await write('bob', 'person', 'pin', 'Deliveries', true);
+it('ranks exact invoice terms before pinned prefixes in the requested scope', async function search() {
+  await write('bob', 'person', 'prefix', 'inv-121');
+  await write('bob', 'person', 'exact', 'INV-12');
+  await write('bob', 'person', 'pin', 'INV-120', true);
+  await write('owner', 'person', 'private-invoice', 'INV-12', true);
+  await write('sales', 'group', 'group-invoice', 'INV-12', true);
+  await write('bob', 'person', 'foreign-invoice', 'INV-12', true, 'foreign');
   await runner.run(projection);
-  const response = await get(`${path('bob')}/facts?q=deliver`);
+  const response = await get(`${path('bob')}/facts?q=inv-12`);
   expect(response.statusCode).toBe(200);
-  const results = response.json<{ facts: { memoryId: string }[] }>();
-  function factId(fact: { memoryId: string }) {
-    return fact.memoryId;
-  }
-  expect(results.facts.map(factId))
-    .toEqual(['pin', 'exact', 'own', 'prefix']);
+  expect(response.json()).toMatchObject({ facts: [
+    { memoryId: 'exact' }, { memoryId: 'pin' }, { memoryId: 'prefix' },
+  ], returnedCount: 3, nextCursor: null });
   expect((await get(`${path('bob')}/facts?q=${encodeURIComponent('café 東京')}`))
     .json()).toMatchObject({ returnedCount: 1 });
   for (const query of ['x'.repeat(257), 'a b c d e f g h i', '!!!']) {
@@ -1657,7 +1658,7 @@ it('compares expiry as an instant and keeps the first page time', async function
   vi.useFakeTimers({ toFake: ['Date'] });
   try {
     vi.setSystemTime(new Date('2026-10-09T11:59:59Z'));
-    const first = await get(`${path('bob')}/facts?q=expiry`);
+    const first = await readBoundedFactPage(memory.db, get, `${path('bob')}/facts?q=expiry`);
     expect(first.statusCode).toBe(200);
     const cursor = first.json<{ nextCursor: string }>().nextCursor;
     expect(first.json()).toMatchObject({ returnedCount: 20 });
