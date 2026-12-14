@@ -110,19 +110,38 @@ export async function privatePlanMessages(managedOnly = false) {
   function memberId(_silo: string, _issuer: string, sub: string) {
     return Promise.resolve(sub);
   }
-  const db = { query: vi.fn().mockResolvedValue({ rows: [] }) };
+  /** Return the signed-in member's personal assignment for the chat context read. */
+  function assignment(sql: string, values: string[]) {
+    if (!sql.includes('FROM computers')) return Promise.resolve({ rows: [] });
+    const member = [alice, bob].find(chat => chat.requesterId === values[1]);
+    const rows = member ? [{ assistant_id: member.assistantId }] : [];
+    return Promise.resolve({ rows });
+  }
+  const db = { query: vi.fn().mockImplementation(assignment) };
   const chat = { store, silo, binding, db, feed: { memberId }, managedOnly };
   const providers = { ...chat, verification: { decisionUrl, tokens } };
   const app = buildServer(config, { chat, providers });
   onTestFinished(async () => { await app.close(); });
 
-  /** Submit the composer body under the selected member's own session. */
-  function post(chat: PrivateChat, id: string, fields: Record<string, unknown> = {}) {
+  /** Read setup and send the message under the same member's session. */
+  function headers(chat: PrivateChat) {
     const session = { sub: chat.requesterId, orgId: 'org-acme', roles: [], authTime: 1, exp: 2000000000 };
     const cookie = config.cookieName + '=' + encodeSession(config, session);
+    return { origin, cookie };
+  }
+
+  /** Read the payer choices through the authenticated workspace route. */
+  async function context(chat: PrivateChat) {
+    const reply = await app.inject({ method: 'GET', url: '/api/chat', headers: headers(chat) });
+    expect(reply.statusCode).toBe(200);
+    return reply.json<Record<string, unknown>>();
+  }
+
+  /** Submit the composer body under the selected member's own session. */
+  function post(chat: PrivateChat, id: string, fields: Record<string, unknown> = {}) {
     const url = '/api/conversations/' + chat.conversationId + '/messages';
     const payload = { id, text: 'Say hello.', executionMode: 'memory_free', ...fields };
-    return app.inject({ method: 'POST', url, headers: { origin, cookie }, payload });
+    return app.inject({ method: 'POST', url, headers: headers(chat), payload });
   }
 
   /** Follow the receipt through turn admission without supplying any private reference. */
@@ -132,5 +151,5 @@ export async function privatePlanMessages(managedOnly = false) {
     const saved = receipt.parse(response.json());
     return fixture.admit(chat, id, saved.sequence);
   }
-  return { ...fixture, post, send, exchange };
+  return { ...fixture, context, post, send, exchange };
 }

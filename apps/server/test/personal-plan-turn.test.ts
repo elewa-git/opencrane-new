@@ -13,6 +13,43 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+it('offers only a tested personal plan at the cap without renewing or sending on a read', async () => {
+  const { actor, alice, bob, context, send, connect, refresh, responses } = await privatePlanMessages();
+  const linked = await context(bob);
+  expect(linked['assistantId']).toBe(bob.assistantId);
+  expect(linked['chatGptPlan']).toBeUndefined();
+  expect(linked['personalChatIssue']).toBeUndefined();
+  const trial = await send(bob, 'trial', usePlan);
+  const reply = await trial.respond();
+  expect(reply.status).toBe(200);
+  await trial.complete(reply.body);
+  const paid = await send(alice, 'first');
+  const permit = await paid.authorise();
+  const reservation = permit.headers['x-reservation-id'];
+  if (typeof reservation !== 'string') throw new Error('Missing organisation reservation');
+  await actor.effect(reservation, { inputTokens: 90_000, outputTokens: 2000 });
+  await actor.settleRecorded(reservation, reservation + ':effect.observed');
+  const next = await send(alice, 'second');
+  expect((await next.authorise()).status).toBe(402);
+  const before = await actor.store.head();
+  refresh.mockClear();
+  responses.mockClear();
+  const blocked = await context(alice);
+  expect(blocked['personalChatIssue']).toBe('spending');
+  expect(blocked['chatGptPlan']).toBeUndefined();
+  const eligible = await context(bob);
+  expect(eligible['chatGptPlan']).toEqual({ email: 'fixture@example.com', organisationLimitReached: true });
+  expect(eligible['personalChatIssue']).toBeUndefined();
+  expect(eligible).not.toHaveProperty('chatGptPlanRef');
+  expect(await actor.store.head()).toBe(before);
+  expect(refresh).not.toHaveBeenCalled();
+  expect(responses).not.toHaveBeenCalled();
+  await connect();
+  const replacement = await context(bob);
+  expect(replacement['chatGptPlan']).toBeUndefined();
+  expect(replacement['personalChatIssue']).toBe('spending');
+});
+
 it('answers a signed-in member at the monthly cap and refuses the next paid turn', async () => {
   const { actor, alice, bob, select, send, exchange } = await privatePlanMessages();
   const paid = await send(alice, 'first');
