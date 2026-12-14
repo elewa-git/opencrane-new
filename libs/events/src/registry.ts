@@ -375,7 +375,7 @@ export const eventRegistry: readonly EventDefinition[] = [
       permitId: 'permit_1',
       computerId: 'computer_1',
       tool: 'odoo.read',
-      destination: 'odoo-mcp',
+      destination: 'orders.example.com',
       costCents: 2,
       outcome: 'success',
     },

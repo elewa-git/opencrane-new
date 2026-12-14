@@ -55,11 +55,6 @@
       "count": 2
     }
   },
-  "apps/odoo-mcp/src/odoo.ts": {
-    "max-params": {
-      "count": 1
-    }
-  },
   "apps/ops/src/departure-cleanup.ts": {
     "max-params": {
       "count": 2

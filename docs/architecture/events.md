@@ -711,9 +711,10 @@ The final gateway check also refuses a paid call if another receipt reached
 the limit between the first decision and dispatch.
 
 `mcp.server_discovered.tools[].costCents` may be explicitly zero for a reviewed
-non-metered tool such as the Odoo fixture. An allowed tool with absent cost is
-refused as `unknown_cost`. Discovery hints alone never establish price or access;
-hosted provider tools with unknown prices remain disabled.
+non-metered tool such as [the demo quote reader](../../apps/demo-mcp/src/tools.ts). An allowed
+tool with no declared cost is refused as `unknown_cost`. Discovery hints alone
+never establish price or access. Hosted provider tools with unknown prices
+remain disabled.
 Remote discovery copies cost and approval details from the tool definition’s
 `_meta['io.opencrane/costCents']` and `_meta['io.opencrane/review']`, using the
 existing discovered-tool validators. Missing declarations stay absent. Malformed

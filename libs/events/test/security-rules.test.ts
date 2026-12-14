@@ -223,7 +223,7 @@ describe('mcp.server_registered locator', () => {
     // Not a web address.
     'file:///etc/passwd',
     'javascript:alert(1)',
-    'odoo-mcp',
+    'orders-mcp',
     image,
     // Credentials in the address, however it is spelled.
     'https://admin:SuperSecretPass@odoo.example.com/mcp',

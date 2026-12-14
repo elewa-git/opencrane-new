@@ -45,10 +45,10 @@ If no app matches, ask what the person wants to do and let them edit the request
 
 Odoo is a shortcut to matching entries in the organisation’s list. Sales and
 Accounting can have different permissions. A missing Odoo entry opens a draft
-request. The separate [Odoo tool server](../../apps/odoo-mcp/README.md) reads draft
-sales orders and refuses writes. It still needs to be connected to the product
-before a chat can use it. An initial test should read one authorised draft order
-and refuse a second account that lacks access.
+request. The shortcut does not install a server or grant access. An admin must
+review and publish an MCP server for Odoo and grant access through the usual
+catalogue controls. To check personal access, use two accounts and the same draft
+order. Confirm that the authorised account can read it and the other is refused.
 
 [Microsoft Work IQ](https://learn.microsoft.com/en-us/microsoft-365/copilot/extensibility/work-iq/mcp/overview#authentication)
 uses Microsoft Entra ID and publishes its sign-in configuration through protected

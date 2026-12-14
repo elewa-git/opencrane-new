@@ -5,7 +5,7 @@ For people, read [README.md](README.md) first.
 P3-11 / [issue #52](https://github.com/elewa-git/opencrane-new/issues/52),
 [parent #41](https://github.com/elewa-git/opencrane-new/issues/41), defaults
 [D18–D19](https://github.com/elewa-git/opencrane-new/blob/work/phase3-spec/docs/specs/phase-3/decisions.md).
-This is disposable synthetic ERP data for direct JSON-2 rights checks and P3-12.
+This is disposable synthetic ERP data for direct JSON-2 rights checks.
 It has its own Compose project, images, internal networks and database volume.
 The shared dev stack is independent; these scripts never start or stop it.
 Nothing outside `infra/odoo` may depend on these fixture images or build files;
@@ -64,8 +64,7 @@ atomically, mode **600**, below **~/.config/opencrane/odoo/** (directory **700**
 Do not read a key into a shell variable, print it, use `curl -H` with its value,
 or attach the private directory to evidence. Checks open the files themselves,
 reject symlinks/unsafe modes and disable HTTP proxies. Expired keys require
-`reset`; there is no administrator fallback. P3-12 must import credentials into
-the secret store through operator setup and retain only secret ids in events.
+`reset`. There is no administrator fallback. The test keys stay local to the fixture.
 
 ## Network boundary
 
@@ -74,16 +73,12 @@ unpublished. Odoo and PostgreSQL use only internal Docker networks, preventing t
 internet egress. A fixed-destination socat relay runs on the host network and
 binds only 127.0.0.1:18069, because Docker 29 suppresses published ports on
 internal bridges. It forwards only to 172.30.52.2:8069. No port 8072 is published and no shared-stack network is attached.
-The reserved, operator-configured upstream path is the Docker network
-**opencrane-odoo-mcp-upstream**, alias **odoo:8069**, fixed IP **172.30.52.2** (subnet 172.30.52.0/28), intended solely for the
-future hosted **opencrane-odoo-mcp** workload. Only the operator may attach that
-workload to this network; an attachment is a network grant, not tool permission.
-The [upstream policy](upstream-policy.json) records these exact allowed addresses
-and the future workload name. Docker's local administrator remains trusted. This network name does not itself
-verify a container identity. P3-12 must bind the approved workload and fixed
-upstream policy before making it usable; arbitrary remote URL registration must
-never use this path. No MCP service is deployed by this fixture. Standalone discovery and opt-in read tests live in
-[apps/odoo-mcp](../../apps/odoo-mcp/README.robot.md); the product route remains unavailable.
+The internal Docker network `opencrane-odoo-mcp-upstream` carries the Odoo
+endpoint `odoo:8069` at `172.30.52.2` on subnet `172.30.52.0/28`.
+The [upstream policy](upstream-policy.json) lists that address and disallows
+remote registration. The network name grants no permissions. The isolation
+check in [journey.py](journey.py) verifies that PostgreSQL is unreachable
+from this network. The fixture runs no MCP service.
 
 ## Pins, licences and evidence
 

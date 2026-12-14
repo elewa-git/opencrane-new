@@ -6,6 +6,10 @@ Design for [#53](https://github.com/elewa-git/opencrane-new/issues/53), 10 Octob
 file was written. No repository edits, deployments, fixture starts, tests, model calls or spending. Network access was limited to GitHub
 reads.
 
+> **Historical proposal.** OpenCrane no longer includes the standalone order reader
+> described below. The [current catalogue flow](../../product/workspace-journey-review.md)
+> uses a separately managed MCP server for Odoo.
+
 ## Sources and current readiness
 
 Read #53 and comments; #47, #49, #50, #52, #46, #48, #51, #63 and #105 with their comments; PRs #329,

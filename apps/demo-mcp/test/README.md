@@ -18,7 +18,8 @@ credential. A change to one mode should leave the other mode predictable.
 
 The tests call the [demo implementation](../src/README.md). The
 [demo package](../README.md) describes the behaviour of the service.
-The separate [Odoo tests](../../odoo-mcp/test/README.md) cover business records.
+The [server inventory helper](../../server/test/inventory.ts) checks that the
+product can read the demo tool list.
 
 ## How to run or test it
 

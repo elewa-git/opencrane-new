@@ -18,14 +18,13 @@ world. Put a rule that several programs must apply in its owning
 | [Assistant computer](computer/README.md) | Follow the work inside a person's private computer. |
 | [Operations](ops/README.md) | Trace background work or rebuild a view of saved events. |
 | [Demo tool server](demo-mcp/README.md) | Exercise tool calls with synthetic quotes. |
-| [Odoo tool server](odoo-mcp/README.md) | Test the standalone draft order prototype independently of the catalogue. |
 
 ## How it connects
 
 The website sends requests to the server. The server checks access before
 handing work to an assistant computer. Operations workers handle jobs that
-continue after the request ends. The two tool servers have their own entry
-points and can be tested independently.
+continue after the request ends. The demo tool server runs separately so
+developers can test a connection without contacting a supplier.
 
 See the [project guide](../README.md) for the wider system.
 
