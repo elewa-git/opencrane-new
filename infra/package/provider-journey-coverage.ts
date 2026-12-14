@@ -73,11 +73,16 @@ const memberBudgetReplies: ExpectedReply[] = [
   { transport: 'direct', method: 'GET', path: /^\/api\/conversations\/[^/]+\/history$/u,
     label: 'member turn history reads', minimum: 2 },
 ];
-const memberChatReply: ExpectedReply = {
-  transport: 'page', method: 'POST', path: /^\/api\/conversations\/[^/]+\/messages$/u,
-  label: 'member chat sends', minimum: 2,
-};
+const memberChatReplies: ExpectedReply[] = [
+  { transport: 'page', method: 'GET', path: /^\/api\/chat$/u,
+    label: 'personal chat setup checks before and after the provider', minimum: 2 },
+  { transport: 'page', method: 'POST', path: /^\/api\/conversations\/[^/]+\/messages$/u,
+    label: 'first reply and member chat sends', minimum: 3 },
+  { transport: 'page', method: 'GET', path: /^\/api\/conversations\/[^/]+\/messages$/u,
+    label: 'first reply read again after reload at both widths', minimum: 2 },
+];
 
+/** List the replies each person's page must show, so a skipped journey step fails. */
 export function providerJourneyCoverage(owner: Page, admin: Page, member: Page,
   budget: boolean): ExpectedBrowserReplies {
   const ownerReplies = [...invitationReplies];
@@ -89,7 +94,7 @@ export function providerJourneyCoverage(owner: Page, admin: Page, member: Page,
     memberReplies.push(...memberBudgetReplies);
   } else {
     adminReplies.push(...providerReplies);
-    memberReplies.push(memberChatReply);
+    memberReplies.push(...memberChatReplies);
   }
   return new Map([[owner, ownerReplies], [admin, adminReplies], [member, memberReplies]]);
 }

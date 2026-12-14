@@ -23,6 +23,8 @@ import { providerEventDisclosureScript, providerKeyModesScript, qualificationReq
 import { createProviderConnection, finishSelectingProviderModels, providerSetup, saveProviderKey,
   selectChatDefault, verifyProvider } from './provider-settings.ts';
 import { completePersonalWelcome } from '../dev-stack/browser-persona.ts';
+import { checkBlockedFirstChat, checkReplyAfterReload, sendFirstReply, unlockWithoutAutoSend }
+  from './first-reply-journey.ts';
 import { completeProviderSignIn } from '../dev-stack/browser-signin.ts';
 import { packageConnectionArgs, verifyPackageOwner } from '../dev-stack/packaged.ts';
 
@@ -390,6 +392,55 @@ function readRequestCount() {
   return privateScript(qualificationRequestCountScript, null);
 }
 
+/** Finish welcome before any provider exists and check the member is shown a way forward. */
+async function welcomeBeforeProvider(member) {
+  step('member welcome without a provider',
+    'A new member must finish welcome while the organisation has no model provider.');
+  await completePersonalWelcome(member, origin);
+  for (const width of [1280, 390]) {
+    step(`blocked first chat at ${width}px`,
+      'Without a provider the member must see a way forward and be unable to send or upload.');
+    const viewport = { width, height: width === 390 ? 844 : 900 };
+    await member.setViewportSize(viewport);
+    await navigateWithReplies(member, `${origin}/workspace`, responses);
+    await checkBlockedFirstChat(member);
+    await capture(member, 'blocked-first-chat', width);
+    const outcome = { check: `blocked first chat at ${width}px`, result: 'PASS' };
+    outcomes.push(outcome);
+  }
+}
+
+/**
+ * Recheck on the page left open since the blocked check, without reloading it, so the member
+ * sees chat unlock. Then send one message and check its reply survives a reload at both widths.
+ */
+async function firstReplyAfterProvider(member) {
+  const desktop = { width: 1280, height: 900 };
+  await member.setViewportSize(desktop);
+  step('first chat unlock without auto-send',
+    'After the admin enables a model, chat must unlock without sending anything by itself.');
+  const unlocked = await unlockWithoutAutoSend(member, readRequestCount, 5000);
+  const unlockOutcome = { check: 'first chat unlocked without auto-send', result: 'PASS',
+    recheck: unlocked.recheck };
+  outcomes.push(unlockOutcome);
+  step('single first reply', 'One message must get the free-provider reply.');
+  const replyTimeout = 120_000;
+  await sendFirstReply(member, replyTimeout);
+  const after = await readRequestCount();
+  assert(after > unlocked.before, 'The free provider answered the first message');
+  await capture(member, 'first-reply', 1280);
+  for (const width of [1280, 390]) {
+    step(`first reply after reload at ${width}px`,
+      'The first reply must still show after a reload.');
+    const viewport = { width, height: width === 390 ? 844 : 900 };
+    await member.setViewportSize(viewport);
+    await checkReplyAfterReload(member, replyTimeout);
+    await capture(member, 'first-reply-reload', width);
+    const outcome = { check: `first reply after reload at ${width}px`, result: 'PASS' };
+    outcomes.push(outcome);
+  }
+}
+
 function inspectBeforeNavigation(page) {
   return waitForBrowserReplies(page, responses);
 }
@@ -402,6 +453,7 @@ async function runMemberJourney(ownerPage, admin, member) {
     const results = await chargedBudgetJourney(journey);
     outcomes.push(...results);
   } else {
+    await firstReplyAfterProvider(member.page);
     step('provider Pod recreation', 'Private custody must survive server Pod recreation.');
     await recreateProviderPod();
     step('member chat', 'Member chats must receive replies at both viewport widths.');
@@ -458,10 +510,13 @@ async function runProviderJourney() {
   const admin = await invite(ownerPage, 'without-assistant', 'admin');
   step('member invitation and sign-in', 'The separate member must accept the owner invitation.');
   const member = await invite(ownerPage, 'member', 'member');
+  if (!budget) await welcomeBeforeProvider(member.page);
   step('Settings setup', 'Provider setup must finish before starting member chats.');
   await connect(budget ? ownerPage : admin.page);
-  step('member welcome', 'The new member must complete welcome before the first personal chat.');
-  await completePersonalWelcome(member.page, origin);
+  if (budget) {
+    step('member welcome', 'The new member must complete welcome before the first personal chat.');
+    await completePersonalWelcome(member.page, origin);
+  }
   await runMemberJourney(ownerPage, admin, member);
   step('credential disclosure checks', 'No inspected artifact or event may disclose a credential.');
   await checkDisclosure();
