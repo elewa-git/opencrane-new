@@ -52,7 +52,7 @@ does not prove access to this data.
 
 ### Renewing a linked grant
 
-`createChatGptGrantsFromFile` returns `link`, `renew(silo, memberId, fresh)` and `reply`.
+`createChatGptGrantsFromFile` returns `link`, `renew(silo, memberId, fresh)`, `confirmPlan` and `reply`.
 They share one store and one write queue per member. `createChatGptLinkFromFile`
 returns only `link`. No browser command starts renewal or a reply.
 
@@ -107,6 +107,18 @@ Logs contain only the operation and failure category.
 
 ### Offline personal plan admission
 
+With an in-memory provider, `confirmPlan` checks access and reads the existing grant without
+renewing it. It returns a digest of the grant owner, consent id, conversation, turn and model.
+The owner already identifies the registration, silo and member. The private consent id stays
+inside Models. A missing or revoked grant refuses the selection. No live transport is enabled.
+
+The [server test](../../apps/server/test/personal-plan-turn.test.ts) saves a message and
+admits its turn before sending a signed request. Models checks the same reference on both
+events and the original human principal. A replacement grant cannot be renewed by the old
+turn. A caller joining a renewal must also match the returned grant. A personal turn cannot
+obtain an organisation permit even before its first dispatch. A monthly limit reached by
+reported usage stops the next paid request. Administrative stops still apply to both payers.
+
 [`modelAdmission`](src/decision-context.ts) checks the model route, request, verified turn,
 requester, assistant and recorded paying group. Linking an account and adding client metadata
 cannot switch the payer. The live gateway supplies no personal confirmation and accepts only
@@ -145,7 +157,8 @@ route returns the organisation's test key to the gateway with a reservation for
 the same request and provider binding. A missing key returns 403 and a zero budget
 returns 402. Neither refusal releases a key or switches to the member's plan.
 
-Only tests supply a stand-in confirmation for a member, silo, conversation, turn and model.
+Only tests without a queued message supply a separate confirmation for a member, silo,
+conversation, turn and model. A separate confirmation cannot override a saved message.
 For a shared child, read the parent group's creation event once to identify the creator.
 The child records who asked for it. Check that requester's permissions, the turn's sharing
 class and the creator's active membership. Refuse a mismatch without changing payer.

@@ -24,6 +24,7 @@ Account and Spending.
 | --- | --- |
 | [route.ts](route.ts) | A command fails the access check. |
 | [link.ts](link.ts) | A callback expires, is repeated or races with a disconnect. |
+| [plan.ts](plan.ts) | Check how one private message stays tied to the selected account and model. |
 | [usage.ts](usage.ts) | Check which current usage windows and manual reset details reach the member. |
 | [renewal.ts](renewal.ts) | A grant is not renewed, renews twice or comes back after a disconnect. |
 | [responses.ts](responses.ts) | A simulated provider reports a usage limit or stops before finishing a reply. |

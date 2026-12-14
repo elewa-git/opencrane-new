@@ -32,7 +32,9 @@ name a clean upload by the sender in that conversation. The server reads these f
 events before its short write access check and saves one `message.posted` event.
 The event stores the message as bounded plaintext `utterance`; no conversation key is needed.
 The bridge uses only that message's files. Older messages without file ids keep
-their earlier delivery behaviour. A retry compares the ids as well as the text.
+their earlier delivery behaviour. A retry compares the ids, text, execution mode
+and any personal plan reference. Only the server command context can supply
+that reference. The computer cannot add it or replace it during turn admission.
 The change status route checks access and the caller's earliest visible position.
 Before the feed catches up, it reads the sender's original saved message by its
 command id and returns its position with `projection.content: applying`.

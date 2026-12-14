@@ -686,6 +686,14 @@ limits for the organisation, paying group, assistant and run.
 The outer reservation group also restores legacy nested calls during replay.
 Late settlement retains the original reservation timestamp, group and tariff.
 
+In private chat tests the server can save an optional `chatGptPlanRef` on
+`message.posted`. This digest ties one message to the member's consent and model.
+The server keeps it on `computer.turn_started` and `computer.turn_closed`. Models
+checks that the message and start agree before dispatch. A personal turn keeps
+its paying group for administrative stops and cannot obtain a paid model permit.
+The reference contains no account details or credentials. Older messages and
+the installed composer continue to use organisation billing.
+
 `budget.period_started.periodStart` is the first day of the UTC month at 00:00.
 The elected actor records rollover on its existing timer and fences old leaders
 on acquisition. Reads and reservations derive periods from UTC timestamps, so
