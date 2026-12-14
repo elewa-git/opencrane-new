@@ -1,7 +1,6 @@
 import { vi } from 'vitest';
 import { memberAuthorisation } from '@opencrane/authz';
-import { systemClock, type EventStore, type StoredEvent } from '@opencrane/event-store';
-import { event } from '@opencrane/event-store/testing';
+import { EventStore, serverEvent, systemClock, type StoredEvent } from '@opencrane/event-store';
 import { parseEventByType } from '@opencrane/events';
 import { BudgetActor } from '../../src/actor.ts';
 import { authorityFence } from '../../src/authority.ts';
@@ -26,9 +25,10 @@ export async function modelAdmissionFixture(raw: string, scenario: AdmissionScen
   /** Save a validated server event at its position in this test's history. */
   function save(subject: string, type: string, data: unknown, memberId = 'bob') {
     const sequence = rows.length + 1;
-    const base = event('event-' + sequence, subject, type);
-    const principal = { kind: 'human', id: memberId };
-    const parsed = parseEventByType({ ...base, silo, source: 'opencrane-server', principal, data });
+    const id = 'event-' + sequence;
+    const principal = { kind: 'human' as const, id: memberId };
+    const saved = serverEvent({ id, commandId: id, silo, subject, type, principal, data });
+    const parsed = parseEventByType(saved);
     if (!parsed.success) throw new Error('Invalid fixture event ' + type);
     const row = { event: parsed.event, sequence };
     rows.push(row);
@@ -100,21 +100,26 @@ function sharedOrigin(save: (subject: string, type: string, data: unknown, membe
 
 /** Serve the same per-subject positions to history and access checks. */
 function admissionStore(rows: StoredEvent[]) {
+  /** Read the latest saved position in a stream or the whole log. */
   function head(subject?: string) {
-    const last = rows.findLast(row => !subject || row.event.subject === subject);
-    return Promise.resolve(last?.sequence ?? 0);
+    for (let index = rows.length - 1; index >= 0; index--) {
+      const row = rows[index]!;
+      if (!subject || row.event.subject === subject) return Promise.resolve(row.sequence);
+    }
+    return Promise.resolve(0);
   }
+  /** Read only the requested range, stopping at the position captured on entry. */
   async function* readStream(subject: string, from = 1, _deadline?: number,
     _closes?: boolean, through = Infinity) {
+    const limit = Math.min(through, await head(subject));
     for (const row of rows) {
-      if (row.event.subject === subject && row.sequence >= from && row.sequence <= through) {
+      if (row.event.subject === subject && row.sequence >= from && row.sequence <= limit) {
         yield row;
       }
     }
   }
-  const reader = { head, readStream, clock: systemClock } satisfies
-    Pick<EventStore, 'head' | 'readStream' | 'clock'>;
-  return reader as EventStore;
+  const store = vi.mockObject(EventStore.prototype);
+  return Object.assign(store, { head, readStream, clock: systemClock });
 }
 
 /** Stand in for the permission service while retaining the model decision's access checks. */

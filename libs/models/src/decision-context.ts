@@ -10,6 +10,7 @@ import { AuthorityRefused, authorityHistoryReader, currentAuthority,
 import type { DecisionGrants } from './decision-grants.ts';
 import { legacyTurnSchema, parseTurnToken, requireModelRoute } from './decision-turn-token.ts';
 import { requestSchema } from './model-request.ts';
+import { activeMember } from './member-authority.ts';
 import { groupMembership } from './paying-group.ts';
 import { ModelRequestRefused as RequestRefused, data, priceTableId,
   type ModelCall } from './state.ts';
@@ -77,15 +78,21 @@ export async function modelAdmission(actor: BudgetActor, binding: Binding,
   const context = { ...access, resourceType: 'model', resourceId: parsed.data.model };
   const call = await decisionContext(actor, binding, identity, context);
   if (plan === undefined) return { payer: 'organisation' as const, call };
-  if (plan.confirmed !== true || plan.silo !== actor.silo || plan.model !== call.model ||
-      plan.conversationId !== call.conversationId || plan.turnId !== call.turnId) {
-    throw new AuthorityRefused('Personal plan confirmation refused');
-  }
+  requirePlanConfirmation(plan, actor.silo, call);
   const memberId = await modelCreator(actor, identity, request);
   if (plan.memberId !== memberId) {
     throw new AuthorityRefused('Personal plan creator mismatch');
   }
+  await activeMember(actor.store, binding, memberId, { requiredRole: 'member', fresh: access.fresh });
   return { payer: 'chatgpt' as const, memberId, request: parsed.data };
+}
+
+/** Refuse a different turn or model without falling back to organisation payment. */
+function requirePlanConfirmation(plan: ChatGptPlanConfirmation, silo: string, call: ModelCall) {
+  if (plan.confirmed !== true || plan.silo !== silo || plan.model !== call.model ||
+      plan.conversationId !== call.conversationId || plan.turnId !== call.turnId) {
+    throw new AuthorityRefused('Personal plan confirmation refused');
+  }
 }
 
 /** A child records who requested it. Only the saved parent identifies the group chat's creator. */
@@ -98,10 +105,21 @@ async function modelCreator(actor: BudgetActor, identity: DecisionIdentity,
     throw new AuthorityRefused('Personal plan conversation refused');
   }
   const chat = conversationCreatedDataSchema.parse(creation.event.data);
+  if (chat.mode !== 'agent_session') throw new AuthorityRefused('Assistant chat required');
+  const configuration = sessionConfiguration({ conversation: chat, memoryEnabled: false });
+  if (configuration.sharingClass !== turnToken.sharingClass) {
+    throw new AuthorityRefused('Personal plan sharing class mismatch');
+  }
   if (!('contextKind' in chat)) return chat.createdBy;
   const { parentConversationId, sourcePosition } = chat.origin;
+  return groupCreator(actor, parentConversationId, sourcePosition, request.fresh.deadline);
+}
+
+/** Read only the first event and require the group to predate the child's source message. */
+async function groupCreator(actor: BudgetActor, parentConversationId: string,
+  sourcePosition: number, deadline: number) {
   const read = { silo: actor.silo, subject: 'conversation-' + parentConversationId,
-    type: 'conversation.created', deadline: request.fresh.deadline };
+    type: 'conversation.created', deadline };
   const parent = await readFirstEvent(actor.store, read);
   const group = conversationCreatedDataSchema.parse(parent.event.data);
   if (group.mode !== 'group' || group.conversationId !== parentConversationId ||

@@ -211,6 +211,7 @@ it.each(['person', 'assistant'] as const)(
   'refuses personal model admission after the %s loses model access', async denied => {
     const raw = JSON.stringify(modelRequest);
     const { actor, binding, identity, request, permissions } = await modelAdmissionFixture(raw);
+    /** Leave every permission except the selected model grant intact. */
     function checkModel(kind: 'person' | 'assistant') {
       return Promise.resolve({ allowed: kind !== denied, status: 'ok' as const });
     }
