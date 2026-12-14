@@ -54,6 +54,16 @@ export interface SignedRequestScenario extends Pick<AdmissionScenario, 'afterDis
   managed?: { organisationKey: string | undefined };
 }
 
+/** Use an ephemeral signing key for the server and the decision handler. */
+export async function modelIssuer(directory: string) {
+  const issuer = 'https://lifecycle.example.test/';
+  const privateKeyPath = directory + '/issuer.pem';
+  const keys = await generateKeyPair('ES256', { extractable: true });
+  await writeFile(privateKeyPath, await exportPKCS8(keys.privateKey), { mode: 0o600 });
+  const tokens = await tokenIssuer({ privateKeyPath, issuer });
+  return { issuer, tokens };
+}
+
 /** Issue passes for the recorded computer and turn, using only this test's signing key. */
 export async function signedModelRequest(directory: string, raw: string,
   setup: SignedRequestScenario = {}) {
@@ -62,11 +72,7 @@ export async function signedModelRequest(directory: string, raw: string,
   const fixture = await modelAdmissionFixture(raw, scenario);
   const { actor, binding, request } = fixture;
   await actor.start();
-  const issuer = 'https://lifecycle.example.test/';
-  const privateKeyPath = directory + '/issuer.pem';
-  const keys = await generateKeyPair('ES256', { extractable: true });
-  await writeFile(privateKeyPath, await exportPKCS8(keys.privateKey), { mode: 0o600 });
-  const tokens = await tokenIssuer({ privateKeyPath, issuer });
+  const { issuer, tokens } = await modelIssuer(directory);
   const credentials = computerCredentials(actor.store, tokens, actor.silo);
   const { computer, turnToken } = fixture.identity;
   const computerId = computer.computer;
@@ -112,7 +118,7 @@ export async function signedModelRequest(directory: string, raw: string,
 }
 
 /** Run the HTTP handler without opening a port or connecting to a provider. */
-async function send(handle: RequestListener, url: string, headers: Record<string, string>, raw: string) {
+export async function send(handle: RequestListener, url: string, headers: Record<string, string>, raw: string) {
   const request = new IncomingMessage(new Socket());
   request.method = 'POST';
   request.url = url;

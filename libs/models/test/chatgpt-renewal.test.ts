@@ -1,6 +1,6 @@
 import { mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { exportJWK, generateKeyPair, SignJWT } from 'jose';
+import { registration, rotatedReply, scope, session, testIssuer } from './support/chatgpt-issuer.ts';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { FirstEventRefused } from '@opencrane/event-store';
 import type { ChatGptCommand } from '@opencrane/protocol';
@@ -16,33 +16,15 @@ import { inspectTestConsent } from './support/chatgpt-grant.ts';
 import { modelAdmissionFixture, type AdmissionScenario } from './support/model-admission.ts';
 import { developmentReply, readModelEvents, signedModelRequest } from './support/model-request.ts';
 
-const issuer = 'https://auth.openai.com';
-const discovery = { issuer, authorization_endpoint: issuer + '/api/accounts/authorize',
-  token_endpoint: issuer + '/api/accounts/oauth/token',
-  jwks_uri: issuer + '/.well-known/jwks.json' };
-const origin = 'https://assistant.example.com';
-const clientId = 'approved-test-client';
-const redirectUri = origin + '/api/me/chatgpt/callback';
-const registration = { clientId, redirectUri, approvedForHostedPlan: true,
-  tokenEndpointAuthMethod: 'client_secret_basic', clientSecret: 'demo secret',
-  encryptionKey: Buffer.alloc(32, 7).toString('base64') };
-const scope = 'openid profile email offline_access resource.invoke chatgpt.tokens.use.direct';
-const session = { sessionDigest: 'c'.repeat(64), origin };
-const start = { ...session, action: 'start', returnTo: 'account' } as const;
 const status = { ...session, action: 'status' } as const;
 const disconnect = { ...session, action: 'disconnect' } as const;
-const keys = await generateKeyPair('RS256');
-const jwk = { ...await exportJWK(keys.publicKey), kid: 'renewal-key', alg: 'RS256' };
-
 let path: string;
 let directory: string;
 let config: string;
 let grants: ChatGptGrants;
 let issued: number;
-let nonce: string;
+let provider: ReturnType<typeof testIssuer>;
 let refreshRequests: number;
-let signInCount: number;
-let reuseSignInTokens: boolean;
 let renewalReply: () => Response | Promise<Response>;
 let duringRenewal: () => void | Promise<void>;
 const fresh = vi.fn(async function confirmMembership() {});
@@ -51,47 +33,10 @@ const modelRequest = { model: 'gpt-6.1-sol', input: 'Say hello.', stream: true,
   max_output_tokens: 2000 };
 const eventHeaders = { 'content-type': 'text/event-stream; charset=utf-8' };
 
-/** Sign an ID token as the offline issuer for the given account. */
-async function idToken(subject: string, extra: Record<string, unknown> = {}) {
-  const payload = { iss: issuer, sub: subject, aud: clientId, iat: issued, exp: issued + 300,
-    email: 'fixture@example.com', email_verified: true, ...extra };
-  return new SignJWT(payload).setProtectedHeader({ alg: 'RS256', kid: jwk.kid })
-    .sign(keys.privateKey);
-}
-
-/** Sign each consent separately even when the issuer returns identical tokens. */
-async function signInReply() {
-  signInCount++;
-  const tokenNumber = reuseSignInTokens ? 1 : signInCount;
-  const token = await idToken('account-1', { nonce });
-  return Response.json({ id_token: token, scope, token_type: 'Bearer', expires_in: 120,
-    access_token: `access-sign-in-${tokenNumber}`, refresh_token: `refresh-sign-in-${tokenNumber}` });
-}
-
-/** Rotate both tokens, which is what the offline issuer does by default. */
-function rotatedReply() {
-  return Response.json({ access_token: 'access-rotated', refresh_token: 'refresh-rotated',
-    token_type: 'Bearer', expires_in: 3600, scope });
-}
-
-/** Stand in for OpenAI's sign-in endpoints so no real account or network is used. */
-async function offlineIssuer(input: string | URL | Request, init?: RequestInit) {
-  const url = input instanceof Request ? input.url : String(input);
-  expect(init?.redirect).toBe('error');
-  if (url === issuer + '/.well-known/openid-configuration') return Response.json(discovery);
-  if (url === discovery.jwks_uri) return Response.json({ keys: [jwk] });
-  if (url !== discovery.token_endpoint) throw new Error('Unexpected provider request');
-  if (!(init?.body instanceof URLSearchParams)) throw new Error('Invalid body');
-  const form = init.body;
-  if (form.get('grant_type') === 'authorization_code') return signInReply();
-  expect(form.get('grant_type')).toBe('refresh_token');
-  expect(form.get('client_id')).toBe(clientId);
-  expect(form.get('resource')).toBe('https://api.openai.com/v1');
-  expect(form.has('client_secret')).toBe(false);
-  const basic = Buffer.from(clientId + ':demo+secret').toString('base64');
-  expect(new Headers(init.headers).get('authorization')).toBe('Basic ' + basic);
+/** Allow each test to change the issuer's response during renewal. */
+async function refresh(token: string | null) {
   refreshRequests++;
-  lastRefreshToken = form.get('refresh_token');
+  lastRefreshToken = token;
   await duringRenewal();
   return renewalReply();
 }
@@ -107,18 +52,9 @@ function renew(member = 'alice') {
   return grants.renew('one', member, fresh);
 }
 
-/** Link Alice's ChatGPT account through the normal sign-in callback. */
-async function signIn(member = 'alice') {
-  const begun = await invoke(start, member);
-  if (begun.status !== 'redirect') throw new Error('Missing sign-in redirect');
-  const query = new URL(begun.url).searchParams;
-  nonce = query.get('nonce')!;
-  const callback = { ...session, action: 'callback' as const, state: query.get('state')!,
-    code: 'one-use-code' };
-  const result = await invoke(callback, member);
-  expect(result).toStrictEqual({
-    status: 'connected', email: 'fixture@example.com', returnTo: 'account',
-  });
+/** Sign in through the same store used for renewal and replies. */
+function signIn(member = 'alice') {
+  return provider.signIn(grants.link, member, fresh);
 }
 
 /** Read every stored file as text to prove no token is written in clear text. */
@@ -133,12 +69,10 @@ async function setup() {
   config = path + '/config.json';
   directory = path + '/private';
   await writeFile(config, JSON.stringify({ ...registration, directory }));
-  vi.stubGlobal('fetch', vi.fn(offlineIssuer));
   fresh.mockReset();
   issued = Math.floor(Date.now() / 1000);
   refreshRequests = 0;
-  signInCount = 0;
-  reuseSignInTokens = false;
+  provider = testIssuer(issued, refresh);
   lastRefreshToken = null;
   renewalReply = rotatedReply;
   duringRenewal = function nothing() {};
@@ -244,7 +178,7 @@ it.each([
   duringRenewal = async function changeLink() {
     expect(await invoke(disconnect, 'bob')).toStrictEqual({ status: 'ready' });
     if (example.reconnect) {
-      reuseSignInTokens = example.reuse;
+      provider.state.reuseSignInTokens = example.reuse;
       await signIn('bob');
     }
     replacement = await storedText();
@@ -267,7 +201,7 @@ it.each([
     expect(await invoke(status, 'bob')).toStrictEqual({ status: 'ready' });
     return;
   }
-  expect(signInCount).toBe(2);
+  expect(provider.state.signInCount).toBe(2);
   expect(await invoke(status, 'bob')).toStrictEqual({
     status: 'connected', email: 'fixture@example.com',
   });
@@ -280,7 +214,7 @@ it.each([
 
 it('stops a signed request on relink after dispatch and refuses a paid retry', async () => {
   vi.spyOn(Date, 'now').mockReturnValue(issued * 1000);
-  reuseSignInTokens = true;
+  provider.state.reuseSignInTokens = true;
   await signIn('bob');
   responses.mockResolvedValueOnce(streamedReply());
   let replacement: string | undefined;
@@ -297,7 +231,7 @@ it('stops a signed request on relink after dispatch and refuses a paid retry', a
 
   await expectPersonalRefusal(signed, { status: 'stale' });
   await expectPaidRetryRefused(signed, before);
-  expect(signInCount).toBe(2);
+  expect(provider.state.signInCount).toBe(2);
   expect(refreshRequests).toBe(2);
   expect(responses).not.toHaveBeenCalled();
   expect(await storedText() === replacement).toBe(true);
@@ -1138,7 +1072,7 @@ it('checks current membership before asking and before saving', respectsMembersh
 async function respectsAccount() {
   await signIn();
   renewalReply = async function otherAccount() {
-    const token = await idToken('account-2');
+    const token = await provider.idToken('account-2');
     return Response.json({ access_token: 'access-other', refresh_token: 'refresh-other',
       token_type: 'Bearer', expires_in: 3600, scope, id_token: token });
   };

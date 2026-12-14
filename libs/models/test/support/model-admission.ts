@@ -36,8 +36,8 @@ export interface AdmissionScenario {
   afterDispatch?: () => Promise<void>;
 }
 
-/** Supply the checked turn and saved events without starting a listener or database. */
-export async function modelAdmissionFixture(raw: string, scenario: AdmissionScenario = {}) {
+/** Share the member and team setup without assuming that a computer has started work. */
+function admissionHistory() {
   const rows: StoredEvent[] = [];
   /** Save a validated server event at its position in this test's history. */
   function save(subject: string, type: string, data: unknown, memberId = 'bob', commandId?: string) {
@@ -58,7 +58,23 @@ export async function modelAdmissionFixture(raw: string, scenario: AdmissionScen
   }
   save('team-sales', 'team.created', { teamId: 'sales', name: 'Sales', createdBy: 'alice' });
   save('team-sales', 'team.member_added', { teamId: 'sales', memberId: 'bob', addedBy: 'alice' });
-  const startBobTurn = openChat(save, 'bob', scenario);
+  return { rows, save };
+}
+
+/** Leave both computers ready for the server to admit the first real message. */
+export function privateChatHistory() {
+  const { rows, save } = admissionHistory();
+  const alice = openChat(save, 'alice', { privateChat: true });
+  const bob = openChat(save, 'bob', { privateChat: true });
+  const store = admissionStore(rows);
+  const permissions = allowRequester();
+  return { store, binding, alice, bob, permissions };
+}
+
+/** Supply the checked turn and saved events without starting a listener or database. */
+export async function modelAdmissionFixture(raw: string, scenario: AdmissionScenario = {}) {
+  const { rows, save } = admissionHistory();
+  const { startTurn: startBobTurn } = openChat(save, 'bob', scenario);
   const identity = startBobTurn('turn');
   const claims = identity.turnToken;
   if (scenario.creatorRemoved) {
@@ -94,7 +110,7 @@ export async function modelAdmissionFixture(raw: string, scenario: AdmissionScen
   }
   /** Use the same log and spending limits for a member without plan consent. */
   function openAliceChat() {
-    const startTurn = openChat(save, 'alice', { privateChat: true });
+    const { startTurn } = openChat(save, 'alice', { privateChat: true });
     /** Start a fresh turn so the next spending decision cannot reuse the previous permit. */
     return function startAliceTurn(turnId: string) {
       return prepareOrganisationTurn(actor, startTurn(turnId), raw);
@@ -144,7 +160,7 @@ function openChat(save: SaveEvent, requesterId: 'alice' | 'bob', scenario: Admis
   const common = { silo, assistant: assistantId, iat: 1, exp: 121 };
   const computer = { ...common, typ: 'computer', computer: computerId, generation: 1 };
   /** Save the start that the gateway checks against the computer and turn claims. */
-  return function startTurn(turnId: string) {
+  function startTurn(turnId: string) {
     const turn = { ...common, ...choice, typ: 'turn', conversation: conversationId, requester: requesterId,
       turn: turnId, thread: threadId, task: 'chat_turn', model,
       delegation: [requesterId], ...sharing };
@@ -152,7 +168,8 @@ function openChat(save: SaveEvent, requesterId: 'alice' | 'bob', scenario: Admis
       turnId, threadId, task: 'chat_turn', payingGroupId: 'sales', executionMode: 'restricted',
       ...choice, ...sharing }, requesterId);
     return decisionIdentity({ computer, turn, sequence: ready.sequence });
-  };
+  }
+  return { assistantId, computerId, conversationId, threadId, requesterId, startTurn };
 }
 
 /** Check the recorded computer and turn afresh for each caller, whatever the payer. */
@@ -227,7 +244,7 @@ function sharedOrigin(save: SaveEvent, parent: AdmissionScenario['parent']) {
 }
 
 /** Serve the same per-subject positions to history and access checks. */
-function admissionStore(rows: StoredEvent[], afterWrite: (type: string) => Promise<void>) {
+function admissionStore(rows: StoredEvent[], afterWrite?: (type: string) => Promise<void>) {
   /** Read the latest saved position in a stream or the whole log. */
   function head(subject?: string) {
     for (let index = rows.length - 1; index >= 0; index--) {
@@ -255,7 +272,7 @@ function admissionStore(rows: StoredEvent[], afterWrite: (type: string) => Promi
     if (await head(event.subject) !== command.expectedSequence) return { status: 'conflict' };
     const sequence = rows.length + 1;
     rows.push({ sequence, event });
-    await afterWrite(event.type);
+    await afterWrite?.(event.type);
     return { status: 'appended', sequence, outcome: { kind: 'appended' } };
   }
   const store = vi.mockObject(EventStore.prototype);
