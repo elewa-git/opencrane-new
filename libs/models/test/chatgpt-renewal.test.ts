@@ -9,7 +9,7 @@ import { BudgetActor, createChatGptGrantsFromFile, totals, type ChatGptGrants } 
 import { AuthorityRefused, ModelAccessRefused } from '../src/authority.ts';
 import { modelAdmission } from '../src/decision-context.ts';
 import { MemberAccessRefused } from '../src/member-authority.ts';
-import { modelAdmissionFixture } from './support/model-admission.ts';
+import { modelAdmissionFixture, type AdmissionScenario } from './support/model-admission.ts';
 
 const issuer = 'https://auth.openai.com';
 const discovery = { issuer, authorization_endpoint: issuer + '/api/accounts/authorize',
@@ -172,10 +172,10 @@ it('uses Bob’s own confirmation at model admission for his private chat', asyn
 });
 
 /** Admit Bob's private question with the same store he used for sign-in. */
-async function privateTurn() {
+async function privateTurn(changes: Pick<AdmissionScenario, 'change'> = {}) {
   await signIn('bob');
   const raw = JSON.stringify(modelRequest);
-  const scenario = { privateChat: true };
+  const scenario = { privateChat: true, ...changes };
   const { actor, binding, identity, request } = await modelAdmissionFixture(raw, scenario);
   await actor.start();
   const plan = { ...confirmation, memberId: 'bob', conversationId: 'private' };
@@ -230,6 +230,18 @@ it('refuses to replay a lost private ChatGPT turn after the budget actor restart
   expect(recovered.state.dispatches).toHaveLength(1);
   expect(recovered.state.reservations).toEqual([]);
   expect(totals(recovered.state).monthCents).toBe(0);
+});
+
+it.each([
+  { change: 'Stop', dispatches: 0 },
+  { change: 'model revocation', dispatches: 1 },
+] as const)('blocks a private ChatGPT turn on $change before send', async example => {
+  const { actor, reply } = await privateTurn({ change: example.change });
+  responses.mockResolvedValueOnce(streamedReply());
+  expect(await reply(grants)).toStrictEqual({ status: 'refused' });
+  expect(responses).not.toHaveBeenCalled();
+  expect(actor.state.dispatches).toHaveLength(example.dispatches);
+  expect(actor.state.reservations).toEqual([]);
 });
 
 it.each([

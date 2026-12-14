@@ -18,6 +18,7 @@ export interface AdmissionScenario {
   parent?: 'missing' | 'direct';
   creatorRemoved?: boolean;
   omitSharingClass?: boolean;
+  change?: 'Stop' | 'model revocation';
 }
 
 /** Supply the checked turn and saved events without starting a listener or database. */
@@ -67,7 +68,18 @@ export async function modelAdmissionFixture(raw: string, scenario: AdmissionScen
     executionMode: 'restricted', ...sharing,
   });
   const turn = requireRecordedActiveTurn(identity.turnToken, started, undefined);
-  const store = admissionStore(rows);
+  /** Change the saved facts while the actor is waiting for a write to finish. */
+  function afterWrite(type: string) {
+    if (scenario.change === 'Stop' && type === 'decision.recorded') {
+      save('conversation-' + conversationId, 'agent.turn_stop_requested',
+        { conversationId, turnId: claims.turn, requestedBy: claims.requester });
+    }
+    if (scenario.change === 'model revocation' && type === 'budget.call_dispatch_admitted') {
+      save(grants.subject, 'grant.revoked', { resourceType: 'model', resourceId: claims.model,
+        granteeKind: 'member', granteeId: claims.requester, revokedBy: 'admin' }, 'admin');
+    }
+  }
+  const store = admissionStore(rows, afterWrite);
   const actor = new BudgetActor(store, silo);
   const permissions = allowRequester();
   const grants = await readDecisionGrants(store, silo, claims.model, performance.now() + 2000);
@@ -100,7 +112,7 @@ function sharedOrigin(save: (subject: string, type: string, data: unknown, membe
 }
 
 /** Serve the same per-subject positions to history and access checks. */
-function admissionStore(rows: StoredEvent[]) {
+function admissionStore(rows: StoredEvent[], afterWrite: (type: string) => void) {
   /** Read the latest saved position in a stream or the whole log. */
   function head(subject?: string) {
     for (let index = rows.length - 1; index >= 0; index--) {
@@ -128,6 +140,7 @@ function admissionStore(rows: StoredEvent[]) {
     if (await head(event.subject) !== command.expectedSequence) return { status: 'conflict' };
     const sequence = rows.length + 1;
     rows.push({ sequence, event });
+    afterWrite(event.type);
     return { status: 'appended', sequence, outcome: { kind: 'appended' } };
   }
   const store = vi.mockObject(EventStore.prototype);
