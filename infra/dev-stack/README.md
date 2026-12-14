@@ -2,16 +2,17 @@
 
 ## What this is
 
-This package starts a full local copy of OpenCrane for development and testing.
-It brings the apps and services together and checks product journeys.
-The chat and terminal tests finish welcome before the first message.
-Developers can also check files, spending and organisation settings.
-The focused tool approval driver asks the free model to use a reviewed demo tool
-in a long chat, through the published connection and guarded local TLS transport.
-It seeds earlier messages in small batches and checks projection progress between them.
-It checks browser approval, one use and Stop refusing an already approved request.
-The demo records the received request body. The saved approval use identifies the
-gateway's decision.
+This package starts a local copy of OpenCrane and checks how people use it.
+Tests with a personal assistant finish welcome before the first message.
+In the nightly check, colleagues choose **Skip welcome setup** before
+opening direct and group chats. Developers can also check files, spending
+and organisation settings.
+
+The approval test asks the free model to use a reviewed demo tool in a long
+chat over a local TLS connection. It adds earlier messages in batches and
+checks projection progress between them. It checks that approval permits one
+use and that Stop prevents a pending call. The demo records the request body.
+The saved approval use identifies the gateway’s decision.
 
 ## Where it fits
 
@@ -123,7 +124,6 @@ infra/dev-stack/down.sh
 
 A fresh start replaces that stack's data and credentials. Always stop the claimed
 stack when finished, including after a failure.
-`claim.sh --id 1` reserves only slot 1 when the other slot is in use.
 [README.robot.md](README.robot.md#starting-and-stopping-the-stack) explains readiness,
 restart behaviour and focused tests. Type checks run with
 `nice -n 10 npm run typecheck:dev-stack`.

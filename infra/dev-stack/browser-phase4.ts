@@ -12,6 +12,7 @@ import { models, ownershipSubject } from '@opencrane/models';
 import { modelForTask } from '@opencrane/models/routing';
 import { readEvents } from '@opencrane/projections';
 import { readConversations } from './browser-group-chat.ts';
+import { prepareColleagueWorkspace } from './browser-persona.ts';
 import { readOwners, waitForChange } from './ownership-fixture.ts';
 
 export type Phase4Status = 'PASS' | 'FAIL' | 'NOT PROVEN' | 'PAID / NOT RUN';
@@ -668,6 +669,7 @@ function matchesAssistant(id: string, name: string, row: AssistantRow): boolean 
   return row.assistantId === id && (row.name === undefined || row.name === name);
 }
 
+/** Prepare the recipient before measuring activity and check messages in both directions. */
 async function qualifyDirectChat(
   options: BrowserPhase4Options,
   ownerPage: Page,
@@ -675,6 +677,7 @@ async function qualifyDirectChat(
   memberDesktop: Page,
   output: string,
 ): Promise<void> {
+  await prepareColleagueWorkspace(ownerPage, options.origin);
   const beforeActivityCount = await agentActivityCount(options.store);
   await memberMobile.setViewportSize({ width: 390, height: 844 });
   await startDirectDraft(memberMobile, options.origin);
