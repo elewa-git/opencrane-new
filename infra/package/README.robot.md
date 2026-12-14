@@ -404,7 +404,9 @@ before a separate admin connects the test provider. At 1280 and 390 px,
 `first-reply-journey.ts` checks that the notice says **Personal chat needs a model**
 and asks the member to contact an admin. It must offer **Check again** and
 **Message a colleague**. The message box, **Attach** button and **Review chat setup** link
-must be absent.
+must be absent. The admin's invitation omits a personal assistant. After skipping
+welcome, the admin follows **Message a colleague**, chooses the test member and
+checks that the direct message box is editable without sending anything.
 With `--budget`, the owner connects the provider before the member finishes welcome.
 
 The person connecting the provider opens **Models & providers** from the organisation

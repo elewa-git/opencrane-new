@@ -136,14 +136,15 @@ async function screenshots(page, name) {
   await page.setViewportSize(viewport);
 }
 
-async function invite(ownerPage, role, membershipRole) {
+/** Keep the model setup admin independent of the assistant the member will use. */
+async function invite(ownerPage, role, membershipRole, personalAssistant) {
   const memberId = randomUUID();
   const user = setup.users[role];
   const loginParts = user.login.split('@');
   const userName = loginParts[0];
   const email = `${userName}@example.test`;
   const data = { commandId: randomUUID(), memberId, email, role: membershipRole,
-    personalAssistant: 'provision', expectedSequence: 0 };
+    personalAssistant, expectedSequence: 0 };
   stage = { check: `invite ${membershipRole}`, expectedHttpStatus: 200,
     detail: 'The owner must be able to save the invitation.' };
   const response = await postJourneyCommand(ownerPage, origin, '/api/invitations', data);
@@ -460,9 +461,10 @@ async function runProviderJourney() {
   step('owner sign-in', 'The owner must finish single sign-on into the fresh installation.');
   const ownerPage = await login('owner');
   step('admin invitation and sign-in', 'The separate admin must accept the owner invitation.');
-  const admin = await invite(ownerPage, 'without-assistant', 'admin');
+  const adminAssistant = budget ? 'provision' : 'none';
+  const admin = await invite(ownerPage, 'without-assistant', 'admin', adminAssistant);
   step('member invitation and sign-in', 'The separate member must accept the owner invitation.');
-  const member = await invite(ownerPage, 'member', 'member');
+  const member = await invite(ownerPage, 'member', 'member', 'provision');
   await runMemberJourney(ownerPage, admin, member);
   step('credential disclosure checks', 'No inspected artifact or event may disclose a credential.');
   await checkDisclosure();

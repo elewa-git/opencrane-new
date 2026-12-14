@@ -2,8 +2,8 @@ import assert from 'node:assert/strict';
 import type { Page } from 'playwright';
 import { completePersonalWelcome } from '../dev-stack/browser-persona.ts';
 import type { ChargedBudgetJourney } from '../dev-stack/charged-budget-journey.ts';
-import { checkBlockedFirstChat, checkReplyAfterReload, sendFirstReply, unlockWithoutAutoSend,
-  watchMessagePosts } from './first-reply-journey.ts';
+import { checkBlockedFirstChat, checkReplyAfterReload, checkUnassignedChat, sendFirstReply,
+  unlockWithoutAutoSend, watchMessagePosts } from './first-reply-journey.ts';
 
 export type FirstReplyJourney = Required<Pick<ChargedBudgetJourney,
   'member' | 'admin' | 'origin' | 'readRequestCount' | 'capture' | 'step' | 'beforeNavigate'>> & {
@@ -12,6 +12,37 @@ export type FirstReplyJourney = Required<Pick<ChargedBudgetJourney,
 
 const widths = [1280, 390];
 const replyTimeout = 120_000;
+
+/** Use the separate admin account to check colleague chat before enabling any model. */
+async function checkColleagueRoute(journey: FirstReplyJourney) {
+  const { admin, origin, beforeNavigate, capture, step } = journey;
+  const check = 'colleague chat without a personal assistant';
+  step(check, 'Someone invited without an assistant must be able to choose a colleague.');
+  await beforeNavigate(admin);
+  await admin.goto(origin + '/welcome/survey');
+  const skip = admin.getByRole('button', { name: 'Skip welcome setup', exact: true });
+  await skip.click();
+  await admin.waitForURL(origin + '/workspace');
+  const colleague = await checkUnassignedChat(admin);
+  for (const width of widths) {
+    await capture(admin, 'without-assistant', width);
+    assert.equal(await colleague.isVisible(), true, 'The colleague link stays visible');
+  }
+  await beforeNavigate(admin);
+  await colleague.click();
+  await admin.waitForURL(origin + '/workspace/direct');
+  const search = admin.getByRole('searchbox', { name: 'Search colleagues' });
+  await search.fill('Package member');
+  const colleagueName = { name: /^Package member\s*Add person$/u };
+  const person = admin.getByRole('button', colleagueName);
+  await person.click();
+  const select = admin.getByRole('button', { name: 'Use selection', exact: true });
+  await select.click();
+  const message = admin.getByRole('textbox', { name: 'Message', exact: true });
+  await message.waitFor();
+  assert.equal(await message.isEditable(), true, 'The person can write a direct message');
+  return { check, result: 'PASS' };
+}
 
 /** Prove that finishing welcome offers a way forward without promising a working chat. */
 async function openBlockedWorkspace(journey: FirstReplyJourney) {
@@ -75,6 +106,8 @@ export async function checkFirstReply(journey: FirstReplyJourney) {
   const outcomes = await checkBlockedWorkspace(journey);
   const posts = watchMessagePosts(member);
   try {
+    const colleague = await checkColleagueRoute(journey);
+    outcomes.push(colleague);
     step('Settings setup', 'A separate admin must connect the model for the waiting member.');
     await connect(admin);
     step('first chat unlock without auto-send', 'Rechecking must never send a message.');

@@ -26,9 +26,28 @@ function agentReplies(page: Page) {
   return page.getByRole('article', { name: 'Agent reply', exact: true });
 }
 
+/** Check the link in the setup notice, independently of links in the navigation menu. */
+async function colleagueLink(page: Page) {
+  const notice = setupNotice(page);
+  const colleague = notice.getByRole('link', { name: 'Message a colleague' });
+  assert.equal(await colleague.isVisible(), true, 'The member can still message a colleague');
+  const colleagueHref = await colleague.getAttribute('href');
+  assert.equal(colleagueHref === '/workspace/direct', true, 'The link opens colleague messaging');
+  return colleague;
+}
+
+/** Distinguish an invitation without an assistant from a missing model or a pending assignment. */
+export async function checkUnassignedChat(page: Page) {
+  const notice = setupNotice(page);
+  await notice.waitFor();
+  const explanation = notice.getByText('You don’t have a personal assistant.');
+  assert.equal(await explanation.isVisible(), true, 'Explain why there is no personal assistant');
+  return colleagueLink(page);
+}
+
 /**
  * Check that a member whose organisation has no model provider sees a way forward and can
- * neither send nor upload. The member must be on the workspace with the notice showing.
+ * neither send nor upload. Check both the completed welcome and the workspace.
  */
 export async function checkBlockedFirstChat(page: Page): Promise<void> {
   const notice = setupNotice(page);
@@ -41,10 +60,7 @@ export async function checkBlockedFirstChat(page: Page): Promise<void> {
   assert.equal(await adminLink.count(), 0, 'A member is not sent to admin settings');
   const checkAgain = notice.getByRole('button', { name: 'Check again' });
   assert.equal(await checkAgain.isEnabled(), true, 'The member can check again later');
-  const colleague = notice.getByRole('link', { name: 'Message a colleague' });
-  assert.equal(await colleague.isVisible(), true, 'The member can still message a colleague');
-  const colleagueHref = await colleague.getAttribute('href');
-  assert.equal(colleagueHref === '/workspace/direct', true, 'The link opens colleague messaging');
+  await colleagueLink(page);
   const messageBox = composer(page);
   assert.equal(await messageBox.count(), 0, 'Sending is blocked without a model');
   const send = page.getByRole('button', { name: 'Send message', exact: true });
