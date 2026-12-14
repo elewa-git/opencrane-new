@@ -119,7 +119,7 @@ async function setup() {
   config = path + '/config.json';
   directory = path + '/private';
   await writeFile(config, JSON.stringify({ ...registration, directory }));
-  vi.stubGlobal('fetch', offlineIssuer);
+  vi.stubGlobal('fetch', vi.fn(offlineIssuer));
   fresh.mockReset();
   issued = Math.floor(Date.now() / 1000);
   refreshRequests = 0;
@@ -176,6 +176,73 @@ async function replyAfterRenewal() {
   expect(refreshRequests).toBe(1);
 }
 it('reads one personal Responses stream with the renewed grant', replyAfterRenewal);
+
+/** Simulate a connection that disappears once a partial answer has arrived. */
+function interruptedStream() {
+  const partial = 'data: {"type":"response.output_text.delta","delta":"Private draft"}\n\n';
+  function startReply(controller: ReadableStreamDefaultController<Uint8Array>) {
+    controller.enqueue(Buffer.from(partial));
+  }
+  function loseConnection() {
+    throw new Error('Lost reply with access-rotated');
+  }
+  const stream = new ReadableStream({ start: startReply, pull: loseConnection });
+  return new Response(stream, { headers: eventHeaders });
+}
+
+async function lostPersonalReply(loss: string) {
+  const warn = vi.spyOn(linkLogger, 'warn').mockImplementation(() => undefined);
+  await signIn();
+  vi.mocked(fetch).mockClear();
+  if (loss === 'before headers') {
+    responses.mockRejectedValueOnce(new Error('Lost reply with access-rotated'));
+  } else if (loss === 'during streaming') {
+    responses.mockResolvedValueOnce(interruptedStream());
+  } else {
+    const partial = 'data: {"type":"response.output_text.delta","delta":"Private draft"}\n\n';
+    responses.mockResolvedValueOnce(new Response(partial, { headers: eventHeaders }));
+  }
+  const result = await grants.reply('one', 'alice', modelRequest, fresh);
+  expect(result).toStrictEqual({ status: 'uncertain' });
+  expect(warn.mock.calls).toStrictEqual([
+    [{ operation: 'reply', category: 'unavailable' }, 'ChatGPT link failed'],
+  ]);
+  expect((await renew()).status).toBe('current');
+  expect(refreshRequests).toBe(1);
+  expect(fetch).toHaveBeenCalledTimes(1);
+  expect(responses).toHaveBeenCalledTimes(1);
+}
+it.each(['before headers', 'during streaming', 'before completion'])(
+  'never retries or switches payer after a personal Responses loss %s', lostPersonalReply);
+
+const firstDelta = 'data: {"type":"response.output_text.delta","delta":"Hello."}\n\n';
+const completed = 'data: {"type":"response.completed",' +
+  '"response":{"status":"completed","model":"gpt-6.1-sol"}}\n\n';
+const unsafeReplies = [
+  { kind: 'an HTTP refusal', body: firstDelta + completed, status: 503 },
+  { kind: 'a different media type', body: firstDelta + completed, type: 'text/plain' },
+  { kind: 'an unfinished event', body: firstDelta + completed.trimEnd() },
+  { kind: 'a failed response', body: firstDelta + 'data: {"type":"response.failed"}\n\n' + completed },
+  { kind: 'a different model', body: firstDelta + completed.replace('gpt-6.1-sol', 'other') },
+  { kind: 'no answer', body: completed },
+  { kind: 'a split credential', body: 'data: {"type":"response.output_text.delta","delta":"access-"}\n\n' +
+    'data: {"type":"response.output_text.delta","delta":"rotated"}\n\n' + completed },
+  { kind: 'a refresh token', body: firstDelta.replace('Hello.', 'refresh-rotated') + completed },
+];
+
+async function discardsUnsafeReply(example: typeof unsafeReplies[number]) {
+  const warn = vi.spyOn(linkLogger, 'warn').mockImplementation(() => undefined);
+  await signIn();
+  const headers = { 'content-type': example.type ?? 'text/event-stream' };
+  const reply = new Response(example.body, { status: example.status ?? 200, headers });
+  responses.mockResolvedValueOnce(reply);
+  const result = await grants.reply('one', 'alice', modelRequest, fresh);
+  expect(result.status).toBe('uncertain');
+  expect(result).toStrictEqual({ status: 'uncertain' });
+  expect(JSON.stringify(warn.mock.calls)).not.toMatch(/access-|refresh-|rotated|Hello/u);
+  expect(responses).toHaveBeenCalledTimes(1);
+}
+it.each(unsafeReplies)('discards a personal Responses stream with $kind', discardsUnsafeReply);
 
 async function rotatesEncryptedGrant() {
   await signIn();
