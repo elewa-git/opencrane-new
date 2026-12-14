@@ -534,7 +534,10 @@ describe.skipIf(!process.env['PG_TEST_URL'])('memory with PostgreSQL and NATS', 
         await nats.seed([envelope]);
         await runner.run(projection);
         const after = await state();
-        expect(after.facts).toEqual(before.facts);
+        // The additional historical link changes only its count on the retained row.
+        const expectedCount = before.dependencies.length + 1;
+        expect(after.facts).toEqual([{ ...before.facts[0], dependency_count: expectedCount }]);
+        expect(after.dependencies).toHaveLength(expectedCount);
         expect(after.dependencies).toEqual(expect.arrayContaining(before.dependencies));
         expect(after.dependencies).toContainEqual(expect.objectContaining({
           memory_id: 'first', revision: '1', dependency_id: 'parent',

@@ -35,6 +35,8 @@ async function create(db: Query): Promise<void> {
     content_status TEXT NOT NULL, search_text TEXT, search_vector TSVECTOR,
     position BIGINT NOT NULL, saved_at TEXT NOT NULL,
     PRIMARY KEY (silo, scope_id, memory_id))`);
+  // Existing rows predate complete link tracking. Do not certify them with a default of zero.
+  await db.query('ALTER TABLE memory_facts ADD COLUMN IF NOT EXISTS dependency_count INTEGER');
   await db.query(`CREATE INDEX IF NOT EXISTS memory_facts_order
     ON memory_facts (silo, scope_id, position, memory_id)`);
   await db.query(`CREATE INDEX IF NOT EXISTS memory_facts_initial
@@ -101,47 +103,68 @@ function indexText(text: string | null) {
   return terms.join(' ');
 }
 
+/** Store each historical link once. A repeated write may still add a new dependency. */
+async function saveDependencies(db: Query, fact: string[], current: MemoryWrite | null) {
+  let added = 0;
+  if (!current) return added;
+  for (const dependency of current.dependsOn) {
+    const edge = [...fact, current.revision, dependency.memoryId, dependency.revision];
+    const result = await db.query(`INSERT INTO memory_dependencies VALUES ($1,$2,$3,$4,$5,$6)
+      ON CONFLICT DO NOTHING RETURNING dependency_id`, edge);
+    added += result.rows.length;
+  }
+  return added;
+}
+
+type PreviousFact = {
+  revision: string | number | null;
+  content_status: string;
+  dependency_count: number | null;
+};
+
+/** Only replay can recover missing links from an older projection. */
+function savedLinkCount(previous: PreviousFact | undefined, added: number) {
+  if (!previous) return added;
+  if (previous.dependency_count === null) return null;
+  return previous.dependency_count + added;
+}
+
 async function writeMemory(
   db: Query, event: EventEnvelope, data: SavedMemoryWrite, current: MemoryWrite | null,
   text: string | null, status: string, position: number,
 ): Promise<void> {
   const fact = [event.silo, data.scopeId, data.memoryId];
+  const added = await saveDependencies(db, fact, current);
+  const previous = await db.query<PreviousFact>(`SELECT revision, content_status, dependency_count
+    FROM memory_facts WHERE silo=$1 AND scope_id=$2 AND memory_id=$3`, fact);
+  const saved = previous.rows[0];
+  const linkCount = savedLinkCount(saved, added);
+  const revision = saved?.revision == null ? null : Number(saved.revision);
+  const replace = shouldReplaceMemoryRevision(revision, current?.revision ?? null);
+  // Keep tombstones permanent. Older writes contribute links without replacing the fact.
+  if (saved?.content_status === 'erased' || !replace) {
+    if (added > 0 && linkCount !== null) {
+      await db.query(`UPDATE memory_facts SET dependency_count=$4
+        WHERE silo=$1 AND scope_id=$2 AND memory_id=$3`, [...fact, linkCount]);
+    }
+    await writeChange(db, event, data, current, position);
+    return;
+  }
   const fields = metadata(current);
   const values = [...fact, ...fields, data.ciphertext, data.keyId, status, text, position,
-    event.time, indexText(text)];
-  // Retain links from every saved revision, even when its value is no longer current.
-  if (current !== null) {
-    for (const dependency of current.dependsOn) {
-      const edge = [...fact, current.revision, dependency.memoryId, dependency.revision];
-      await db.query(`INSERT INTO memory_dependencies VALUES ($1,$2,$3,$4,$5,$6)
-        ON CONFLICT DO NOTHING`, edge);
-    }
-  }
-  const previous = await db.query<{ revision: string | number | null; content_status: string }>(
-    `SELECT revision, content_status FROM memory_facts
-      WHERE silo=$1 AND scope_id=$2 AND memory_id=$3`, fact,
-  );
-  // Keep the tombstone permanent if a later saved write reuses this identity.
-  if (previous.rows[0]?.content_status === 'erased') {
-    await writeChange(db, event, data, current, position);
-    return;
-  }
-  const storedRevision = previous.rows[0]?.revision;
-  const previousRevision = storedRevision == null ? null : Number(storedRevision);
-  if (!shouldReplaceMemoryRevision(previousRevision, current?.revision ?? null)) {
-    await writeChange(db, event, data, current, position);
-    return;
-  }
+    event.time, indexText(text), linkCount];
   // Build the search vector explicitly from the current text. Keep SQL limited to indexing.
   await db.query(`INSERT INTO memory_facts
     (silo, scope_id, memory_id, scope_kind, owner_id, revision, kind, pinned, expires_at,
-      sources, ciphertext, key_id, content_status, search_text, search_vector, position, saved_at)
+      sources, ciphertext, key_id, content_status, search_text, search_vector, position, saved_at,
+      dependency_count)
     VALUES
-    ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,to_tsvector('simple',$17),$15,$16)
+    ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,to_tsvector('simple',$17),$15,$16,$18)
     ON CONFLICT (silo, scope_id, memory_id) DO UPDATE SET
     scope_kind=$4, owner_id=$5, revision=$6, kind=$7, pinned=$8, expires_at=$9,
     sources=$10, ciphertext=$11, key_id=$12, content_status=$13,
-    search_text=$14, search_vector=to_tsvector('simple',$17), position=$15, saved_at=$16`, values);
+    search_text=$14, search_vector=to_tsvector('simple',$17), position=$15, saved_at=$16,
+    dependency_count=$18`, values);
   await writeChange(db, event, data, current, position);
 }
 
