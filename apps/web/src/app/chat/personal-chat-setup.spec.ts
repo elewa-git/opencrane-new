@@ -1,5 +1,55 @@
 import { mountWelcomeWorkspace } from '../../../test/support/welcome-workspace';
+import { typeWorkspaceMessage } from '../../../test/support/workspace-message';
 import { ChatSession } from './chat-session';
+
+it('tests one private message at the limit and waits for a successful reply before offering the plan', async () => {
+  const account = { email: 'fixture@example.com', organisationLimitReached: true };
+  const context: Record<string, unknown> = { chatGptTrial: account };
+  const screen = await mountWelcomeWorkspace(context);
+  const { fixture, root, sent } = screen;
+  try {
+    const chat = fixture.debugElement.injector.get(ChatSession);
+    function loaded() {
+      expect(chat.loading()).toBe(false);
+    }
+    await vi.waitFor(loaded);
+    screen.completeWelcome();
+    fixture.detectChanges();
+    const trial = root.querySelector<HTMLButtonElement>('#test-chatgpt-plan');
+    expect(trial?.textContent).toContain('Test my ChatGPT plan');
+    expect(root.textContent).toContain(account.email);
+    expect(root.querySelector('#use-chatgpt-plan')).toBeNull();
+    expect(chat.canSend('Paid message')).toBe(false);
+    trial?.click();
+    fixture.detectChanges();
+    expect(root.textContent).toContain('Your next message will test your ChatGPT plan');
+    typeWorkspaceMessage(screen, 'Say hello.');
+    expect(sent).toEqual([]);
+    root.querySelector<HTMLButtonElement>('button.send')?.click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const id = sent[0]?.id;
+    expect(id).toBeTruthy();
+    expect(sent).toEqual([{ id, text: 'Say hello.', useChatGptPlan: true }]);
+    expect(root.querySelector('#use-chatgpt-plan')).toBeNull();
+    async function checkResult() {
+      root.querySelector<HTMLButtonElement>('#check-chatgpt-plan')?.click();
+      await fixture.whenStable();
+      fixture.detectChanges();
+    }
+    await checkResult();
+    expect(root.querySelector('#use-chatgpt-plan')).toBeNull();
+    expect(chat.canSend('Follow-up')).toBe(false);
+    delete context['chatGptTrial'];
+    context['chatGptPlan'] = account;
+    await checkResult();
+    expect(root.querySelector<HTMLInputElement>('#use-chatgpt-plan')?.checked).toBe(false);
+    expect(sent).toHaveLength(1);
+  } finally {
+    fixture.destroy();
+    vi.restoreAllMocks();
+  }
+});
 
 it('requires a choice at the organisation limit and sends only the plan flag with the draft', async () => {
   const chatGptPlan = { email: 'fixture@example.com', organisationLimitReached: true };
