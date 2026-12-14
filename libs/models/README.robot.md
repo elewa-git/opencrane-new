@@ -112,10 +112,15 @@ renewing it. It returns a digest of the grant owner, consent id, conversation, t
 The owner already identifies the registration, silo and member. The private consent id stays
 inside Models. A missing or revoked grant refuses the selection. No live transport is enabled.
 
-The [server test](../../apps/server/test/personal-plan-turn.test.ts) saves a message and
-admits its turn before sending a signed request. Models checks the same reference on both
-events and the original human principal. A replacement grant cannot be renewed by the old
-turn. A caller joining a renewal must also match the returned grant. A personal turn cannot
+The [server test](../../apps/server/test/personal-plan-turn.test.ts) posts a private message.
+The server signs `action: confirm`, `conversationId`, `turnId` and the current chat model for
+`POST /personal-plan`. Models verifies the command digest, member and silo and checks
+membership again before and after reading the grant. Only the in-memory provider enables
+this action. Without it the route returns HTTP 503. Sign-in, confirmation and the reply
+use one grant store. The server saves the returned reference on the message and turn.
+Models checks that the two references match and verifies the original sender.
+An old turn cannot renew a replacement grant. A caller joining a renewal must also
+match the returned grant. A personal turn cannot
 obtain an organisation permit even before its first dispatch. A monthly limit reached by
 reported usage stops the next paid request. Administrative stops still apply to both payers.
 

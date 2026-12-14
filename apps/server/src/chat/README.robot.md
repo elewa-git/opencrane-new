@@ -27,6 +27,14 @@ An unfinished or skipped welcome returns HTTP 409 with
 human chats and routine delivery retain their existing rules. The check reads history
 before the final short write access check and changes no Memory permissions.
 
+With a test provider, a private message can include `useChatGptPlan: true`. Omit it for
+organisation payment. Only the chat creator using their own personal assistant can
+choose the plan. Managed-only installations refuse it. The server checks the session,
+origin, posting permission and welcome before asking Models to confirm the choice.
+It rechecks write access after confirmation. A Models refusal returns HTTP 403 with
+`personal_plan_refused`. Missing configuration, transport errors and invalid results
+return HTTP 503 with `personal_plan_unavailable`. Neither saves a message or retries.
+
 Message commands accept up to 100 file ids with text, or files alone. Each id must
 name a clean upload by the sender in that conversation. The server reads these file
 events before its short write access check and saves one `message.posted` event.
@@ -34,7 +42,8 @@ The event stores the message as bounded plaintext `utterance`; no conversation k
 The bridge uses only that message's files. Older messages without file ids keep
 their earlier delivery behaviour. A retry compares the ids, text, execution mode
 and any personal plan reference. Only the server command context can supply
-that reference. The computer cannot add it or replace it during turn admission.
+that reference. A change of payer or a new sign-in conflicts with the saved id (HTTP 409).
+The computer cannot add it or replace it during turn admission.
 The change status route checks access and the caller's earliest visible position.
 Before the feed catches up, it reads the sender's original saved message by its
 command id and returns its position with `projection.content: applying`.

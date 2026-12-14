@@ -22,7 +22,7 @@ Account and Spending.
 
 | File | Start here when |
 | --- | --- |
-| [route.ts](route.ts) | A command fails the access check. |
+| [route.ts](route.ts) | A signed account command or private plan confirmation fails the access check. |
 | [link.ts](link.ts) | A callback expires, is repeated or races with a disconnect. |
 | [plan.ts](plan.ts) | Check how one private message stays tied to the selected account and model. |
 | [usage.ts](usage.ts) | Check which current usage windows and manual reset details reach the member. |

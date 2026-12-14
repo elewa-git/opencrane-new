@@ -14,6 +14,10 @@ needs the session's origin. Both routes require an authenticated session.
 The server resolves the member from the session and checks current membership.
 Disabled installations report `unavailable`. A transport failure is retryable.
 
+The [message route](../chat/README.robot.md) uses the same signer to request a private
+plan reference from Models. The account routes do not accept `confirm`. The message
+route accepts only the reference in the reply and keeps it out of the browser response.
+
 The browser follows the returned OpenAI authorisation link. The registered
 `GET /api/me/chatgpt/callback` accepts a code or an error with single-use state.
 The models process checks the original member and session. The server redirects

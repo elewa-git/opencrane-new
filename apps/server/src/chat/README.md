@@ -16,6 +16,8 @@ use that exchange.
 This folder handles conversations between people and with assistants. It saves messages, sends assistant work to the right computer and returns replies and live updates while checking who may read each chat.
 Personal messages require a completed welcome. An unfinished member gets a plain
 refusal before any assistant work starts.
+In offline tests a member can choose their ChatGPT plan for a message to their own
+assistant. If Models cannot confirm the choice, the server leaves the message unsent.
 One message can name clean uploads from its author. The command checks each file before
 saving the message. Older messages still open without file references.
 

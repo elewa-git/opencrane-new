@@ -16,11 +16,12 @@ Only a private status read can return current plan windows and manual reset coun
 Only the models process reads `CHATGPT_LINK_CONFIG_FILE` and the private credential
 directory. See [setup](../../libs/models/README.robot.md#chatgpt-account-linking).
 
-The [offline turn test](test/personal-plan-turn.test.ts) supplies the Models confirmation
-through the server's chat command context. The public message body cannot set
-`chatGptPlanRef`. A retry must keep the original choice. Only the private creator using
-their own assistant can start this turn, with managed mode off. The saved reference stays
-out of the displayed message. The installed composer still uses organisation payment.
+The [offline turn test](test/personal-plan-turn.test.ts) sends a signed-in member's
+[private message](src/chat/README.robot.md) with `useChatGptPlan: true`. Models confirms
+the choice before the server saves the message. Only the private creator using their
+own assistant can start this turn, with managed mode off. The browser cannot supply
+`chatGptPlanRef` or read it in the receipt or displayed message. The installed composer
+still uses organisation payment.
 
 ## Personal tool choices
 
