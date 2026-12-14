@@ -1,8 +1,10 @@
 import { TestBed } from '@angular/core/testing';
 import { z } from 'zod';
-import { vi } from 'vitest';
+import { expect, vi } from 'vitest';
 import { SOCKET_FACTORY, type SocketLike } from '../../src/app/core/socket-factory';
+import { ChatSession } from '../../src/app/chat/chat-session';
 import { mountWorkspaceFixture } from './workspace-fixture';
+import { typeWorkspaceMessage } from './workspace-message';
 
 const creationFields = { conversationId: z.string(), assistantId: z.string() };
 const creationSchema = z.object(creationFields);
@@ -32,9 +34,9 @@ export async function mountWelcomeWorkspace(context: Record<string, unknown> = {
   const sent: { id: string }[] = [];
   let completed = false;
   let offline = false;
-  let historyAfterRefusal: number | undefined;
-  function refusePlan(historyStatus = 200) {
-    historyAfterRefusal = historyStatus;
+  let historyStatus = 200;
+  function setHistoryStatus(status: number) {
+    historyStatus = status;
   }
   function interruptPlan() {
     offline = true;
@@ -65,7 +67,7 @@ export async function mountWelcomeWorkspace(context: Record<string, unknown> = {
         const body = messageBody(options);
         const message = messageSchema.parse(body);
         sent.push(message);
-        if (historyAfterRefusal !== undefined) {
+        if (message['useChatGptPlan'] && !context['chatGptPlan'] && !context['chatGptTrial']) {
           const refusal = { status: 'refused', reason: 'personal_plan_refused' };
           return Promise.resolve(Response.json(refusal, { status: 403 }));
         }
@@ -81,8 +83,8 @@ export async function mountWelcomeWorkspace(context: Record<string, unknown> = {
         }
         result = { status: 'appended', sequence: 1 };
       } else {
-        if (historyAfterRefusal !== undefined && historyAfterRefusal !== 200) {
-          return Promise.resolve(new Response(null, { status: historyAfterRefusal }));
+        if (historyStatus !== 200) {
+          return Promise.resolve(new Response(null, { status: historyStatus }));
         }
         result = { rows: [], position: 0, generation: 1, computerState: 'ready' };
       }
@@ -92,5 +94,34 @@ export async function mountWelcomeWorkspace(context: Record<string, unknown> = {
   const provider = { useValue: liveSocket };
   TestBed.overrideProvider(SOCKET_FACTORY, provider);
   const capture = await mountWorkspaceFixture(fetchWorkspace);
-  return { ...capture, sent, completeWelcome, interruptPlan, refusePlan };
+  return { ...capture, sent, completeWelcome, interruptPlan, setHistoryStatus };
+}
+
+/** Disconnect after the member chooses a plan and before they press Send. */
+export async function sendAfterDisconnect(historyStatus = 200, memberId = 'me', atLimit = false) {
+  const account = { email: 'fixture@example.com', organisationLimitReached: atLimit };
+  const context: Record<string, unknown> = { chatGptPlan: account };
+  const screen = await mountWelcomeWorkspace(context);
+  const { fixture, root } = screen;
+  const chat = fixture.debugElement.injector.get(ChatSession);
+  function loaded() {
+    expect(chat.loading()).toBe(false);
+  }
+  await vi.waitFor(loaded);
+  screen.completeWelcome();
+  fixture.detectChanges();
+  root.querySelector<HTMLInputElement>('#use-chatgpt-plan')?.click();
+  fixture.detectChanges();
+  const text = 'Keep this private draft';
+  typeWorkspaceMessage(screen, text);
+  delete context['chatGptPlan'];
+  context['memberId'] = memberId;
+  if (atLimit) {
+    context['personalChatIssue'] = 'spending';
+  }
+  screen.setHistoryStatus(historyStatus);
+  root.querySelector<HTMLButtonElement>('button.send')?.click();
+  await fixture.whenStable();
+  fixture.detectChanges();
+  return { ...screen, chat, account, context, text };
 }

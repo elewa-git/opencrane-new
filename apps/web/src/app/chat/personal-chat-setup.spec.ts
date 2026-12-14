@@ -1,4 +1,4 @@
-import { mountWelcomeWorkspace } from '../../../test/support/welcome-workspace';
+import { mountWelcomeWorkspace, sendAfterDisconnect } from '../../../test/support/welcome-workspace';
 import { typeWorkspaceMessage } from '../../../test/support/workspace-message';
 import { ChatSession } from './chat-session';
 
@@ -135,26 +135,8 @@ it('requires a choice at the organisation limit and sends only the plan flag wit
 });
 
 it('keeps the private draft after disconnect and waits for a new choice after reconnection', async () => {
-  const account = { email: 'fixture@example.com', organisationLimitReached: false };
-  const context: Record<string, unknown> = { chatGptPlan: account };
-  const screen = await mountWelcomeWorkspace(context);
-  const { fixture, root, sent } = screen;
+  const { fixture, root, sent, chat, account, context, text } = await sendAfterDisconnect();
   try {
-    const chat = fixture.debugElement.injector.get(ChatSession);
-    function loaded() {
-      expect(chat.loading()).toBe(false);
-    }
-    await vi.waitFor(loaded);
-    screen.completeWelcome();
-    fixture.detectChanges();
-    root.querySelector<HTMLInputElement>('#use-chatgpt-plan')?.click();
-    const text = 'Keep this private draft';
-    typeWorkspaceMessage(screen, text);
-    delete context['chatGptPlan'];
-    screen.refusePlan();
-    root.querySelector<HTMLButtonElement>('button.send')?.click();
-    await fixture.whenStable();
-    fixture.detectChanges();
     expect(sent).toHaveLength(1);
     expect(sent[0]).toMatchObject({ text, useChatGptPlan: true });
     expect(chat.drafts.text()).toBe(text);
@@ -175,6 +157,53 @@ it('keeps the private draft after disconnect and waits for a new choice after re
     fixture.detectChanges();
     expect(chat.canSend(text)).toBe(true);
     expect(root.querySelector<HTMLTextAreaElement>('#message')?.value).toBe(text);
+    expect(sent).toHaveLength(1);
+    root.querySelector<HTMLButtonElement>('button.send')?.click();
+    await fixture.whenStable();
+    expect(sent).toHaveLength(2);
+    expect(sent[1]).toMatchObject({ text, useChatGptPlan: true });
+    expect(sent[1]?.id).not.toBe(sent[0]?.id);
+  } finally {
+    fixture.destroy();
+    vi.restoreAllMocks();
+  }
+});
+
+it.each([
+  { status: 401, member: 'me' },
+  { status: 403, member: 'me' },
+  { status: 200, member: 'someone-else' },
+])('clears private state after a plan refusal with history $status and member $member', async test => {
+  const { fixture, root, sent, chat, account } = await sendAfterDisconnect(test.status, test.member);
+  try {
+    expect(sent).toHaveLength(1);
+    expect(root.textContent).toContain('You no longer have access');
+    expect(root.textContent).not.toContain('Reconnect ChatGPT');
+    expect(root.textContent).not.toContain(account.email);
+    expect(chat.drafts.text()).toBe('');
+    expect(chat.drafts.submitted()).toBe('');
+    expect(chat.conversations()).toEqual([]);
+    expect(chat.queued()).toBe(false);
+  } finally {
+    fixture.destroy();
+    vi.restoreAllMocks();
+  }
+});
+
+it('offers reconnection at the spending limit only after confirming chat access', async () => {
+  const screen = await sendAfterDisconnect(503, 'me', true);
+  const { fixture, root, sent, chat, text } = screen;
+  try {
+    expect(root.textContent).not.toContain('Reconnect ChatGPT');
+    expect(chat.canSend(text)).toBe(false);
+    screen.setHistoryStatus(200);
+    root.querySelector<HTMLButtonElement>('oc-chat-setup button')?.click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(root.textContent).toContain('Reconnect ChatGPT');
+    expect(root.textContent).not.toContain('Use organisation budget');
+    expect(chat.drafts.text()).toBe(text);
+    expect(chat.canSend(text)).toBe(false);
     expect(sent).toHaveLength(1);
   } finally {
     fixture.destroy();
