@@ -6,9 +6,8 @@ The back end for OpenCrane sign-in, conversations and organisation settings.
 It runs as a Node.js service that answers requests from the website.
 It checks access, saves changes in the [event log](../../GLOSSARY.md#event-log-event-store)
 and passes assistant work to the right computer.
-During welcome, the website can show a model setup step as soon as a personal
-assistant is assigned. Personal chat requires a usable model and a completed
-welcome. The server also checks model permissions and spending limits.
+Welcome checks for a usable model before opening assistant chat.
+Personal chat also requires a completed welcome, model permissions and a budget.
 A separate program here checks AI calls against spending limits and tool rules.
 A failed personal tool renewal leaves other chat tools available.
 Chat and My tools flag apps that need an admin to finish sign-in setup.

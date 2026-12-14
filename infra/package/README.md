@@ -59,11 +59,10 @@ Not built yet:
    Survey, persona and Memory keys survive restarts on private storage.
    Installation publishes the built-in Memory tools. Completing onboarding gives only
    the member and their own personal assistant permission to read and change their Memory.
-3. **An owner connects a model provider.** The default install uses a stand-in. With
-   `models.mode: provider`, welcome guides the owner to Models & providers to save a key,
-   agree to one paid test and switch on member chats. In the free test, a member waits on the
-   setup notice, checks again once the model is ready and finishes welcome. Their first
-   message is sent only when they ask, and the reply survives a reload.
+3. **An owner connects a model provider.** In provider mode, welcome guides the owner
+   to save a key, approve one paid test and switch on member chats. The default install
+   uses a stand-in. In the free test, a member checks again, finishes welcome and
+   sends one message. The reply survives a reload.
 4. **An admin sets a monthly ceiling.** In Spending, they choose the paying group
    and enter the limit in euros. A member's reply uses that group's budget.
    Change history shows that turn's actual charge. Spending shows the total.
