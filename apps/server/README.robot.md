@@ -1058,14 +1058,22 @@ and group checks are reused within one request and are checked again on the next
 Reads check permission once, without a write fence or conversation history.
 
 Queries allow 256 UTF-8 bytes after NFC normalisation and eight Unicode words.
-Words contain Unicode letters, combining marks and numbers. Stored search text uses NFC too. TypeScript builds
-literal full-text terms and prefixes. PostgreSQL ranks pins, exact matches, prefix rank,
-then memory id. Pages contain up to 20 whole facts and 16 KiB, with no totals or sources.
-A fact that cannot fit alone is replaced by `{memoryId, revision, reason: "page_limit"}`.
-Destroyed and quarantined content is excluded. Expiry is compared using `Date` instants.
+The index and query use the same lower-case Unicode letters, combining marks and numbers.
+For example, `INV-12` supplies the words `inv` and `12`. Each word must match as a prefix.
+Facts with every word present in full come first. Within each group PostgreSQL orders
+by pin, text rank and memory id. Blank browsing orders by pin and memory id.
+
+The query checks the silo, scope, available status, projection generation and expiry before
+paging. PostgreSQL keeps one extra matching id to check whether another page exists.
+Only the selected ids supply text. Pages contain up to 20 whole facts and 16 KiB,
+with no totals or sources. Recall shares this query and reserves space for its proof
+and reply. A fact that cannot fit alone with its cursor is replaced by
+`{memoryId, revision, reason: "page_limit"}`.
+
 Signed cursors use the existing cookie secret with a separate signing prefix. They bind
 requester, silo, scope, normalised query, order, scope position and projection generation.
-The signed cursor also keeps the first page time, so expiry cannot shift later pages.
+Cursors from the previous ordering return 409. Expiry uses the first page time at
+millisecond precision, so later pages keep the same offsets.
 Changes reset paging with 409. Memory or setup-table lag and a concurrent rebuild return 503.
 Scope lookup uses the same setup-table path with or without stored facts and skips old id formats.
 Unknown, foreign and forbidden scopes return the same 404. Invalid input returns 422.

@@ -4,7 +4,8 @@ This folder lets people review, save, correct and forget information the assista
 
 ## What it is responsible for
 
-- Lists and searches memories the person may read, and returns individual facts and their available sources.
+- Lists and searches memories the person may read. Search puts whole words before prefixes,
+  so `INV-12` comes before a pinned `INV-120`. Opening a fact shows its available sources.
 - Saves human facts, corrections and forget requests, with checks for lost replies.
 - Checks current access before reading private text or saving a change.
 - Records which facts an assistant loaded before returning their text.
@@ -108,6 +109,7 @@ flowchart LR
   gateway["AI gateway"] -->|passes checked recall, remember, correct and forget calls| memory
   memory -->|clears withdrawn or stopped private replies| chat
   memory -->|checks access, facts, nightly records and allowance| models["Models library"]
+  memory -->|reads one permitted page of facts| database["PostgreSQL"]
   memory -->|supplies initial input once| computer["Computer input renderer"]
 ```
 
