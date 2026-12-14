@@ -4,6 +4,7 @@ import { Socket } from 'node:net';
 import { computerCredentials, tokenIssuer } from '@opencrane/auth';
 import { exportPKCS8, generateKeyPair } from 'jose';
 import { vi } from 'vitest';
+import { BudgetActor } from '../../src/actor.ts';
 import type { ChatGptStandIn } from '../../src/chatgpt/stand-in.ts';
 import { decisionHandler } from '../../src/decision.ts';
 import type { DecisionConversationRead } from '../../src/decision-conversation.ts';
@@ -89,13 +90,20 @@ export async function signedModelRequest(directory: string, raw: string,
   const providers = managed ? { secrets, gatewayUrl: 'http://unused.test' } : undefined;
   const options = { providers, logger: { warn: vi.fn() } };
   /** Take confirmation only from the service, independently of the computer's headers and body. */
-  function post(standIn?: ChatGptStandIn, url = '/v1/responses', session = turnToken.thread) {
+  function post(current: BudgetActor, standIn?: ChatGptStandIn, url = '/v1/responses',
+    session = turnToken.thread) {
     const headers = { authorization: 'Bearer ' + pass.value, 'x-turn-token': turn.value,
       'session-id': session, 'content-type': 'application/json' };
-    const handle = decisionHandler(actor, identity, binding, options, standIn);
+    const handle = decisionHandler(current, identity, binding, options, standIn);
     return send(handle, url, headers, raw);
   }
-  return { actor, post };
+  /** Replay the budget log before checking a new decision for the same signed turn. */
+  async function restart() {
+    const recovered = new BudgetActor(actor.store, actor.silo, actor.now);
+    await recovered.start();
+    return { actor: recovered, post: post.bind(undefined, recovered) };
+  }
+  return { actor, post: post.bind(undefined, actor), restart, warnings: options.logger.warn.mock.calls };
 }
 
 /** Run the HTTP handler without opening a port or connecting to a provider. */
