@@ -1,12 +1,12 @@
 import { rememberPreparationMs } from '@opencrane/events/memory-recall';
-import { memoryKeys } from '@opencrane/projections';
+import { recallReferences } from './recall-references.ts';
 import { randomUUID } from 'node:crypto';
-import { memoryHistory, memoryReferences, memoryRights, prepareMemoryReads, prepareLoadedMemory,
+import { memoryHistory, memoryRights, prepareMemoryReads, prepareLoadedMemory,
   type MemoryContext, type parseMemoryRequest }
   from '@opencrane/models';
 import type { MemoryOptions } from './access.ts';
 
-import { listFacts, memorySnapshot } from './reads.ts';
+import { listFacts } from './reads.ts';
 import { readRecallContext } from './recall-delivery.ts';
 import { recallProofBytes } from './recall-proof.ts';
 import { measureMemoryOperation } from './initial-refusal.ts';
@@ -18,8 +18,10 @@ function binding(context: MemoryContext) {
     turn, thread, operation, scopes, bodyDigest, callId, requestId });
 }
 
+/** Read private facts only after checking access, before the final signed request. */
 async function load(options: MemoryOptions, context: MemoryContext,
   parsed: ReturnType<typeof parseMemoryRequest>, secret: string) {
+  const deadline = performance.now() + 10_000;
   const input = parsed.input;
   if (!input || context.silo !== options.silo) {
     throw new Error('Memory preparation refused');
@@ -44,18 +46,15 @@ async function load(options: MemoryOptions, context: MemoryContext,
   const { scope } = await memoryRights(options.store, options.binding, context, parsed,
     performance.now() + 2000, undefined, access);
 
-  const snapshot = await memorySnapshot(options, scope);
-  const rows = await readScope(options, scope.scopeId);
   const query = { q: input.query, cursor: input.cursor };
   const emptyReply = { jsonrpc: '2.0', id: parsed.request.id,
     result: { content: [], structuredContent: null } };
   const envelopeBytes = Buffer.byteLength(JSON.stringify(emptyReply)) - 4;
   const proofBytes = recallProofBytes(secret, context, input.limit, evidence.inputGeneration);
   const bounds = { pageFacts: input.limit, pageBytes: 16384 - envelopeBytes - proofBytes };
-  const facts = await listFacts(options, context.requester, scope, query, secret, bounds);
-  if (!options.keyDirectory) throw new Error('Memory keys unavailable');
-  const keys = memoryKeys(options.keyDirectory);
-  const references = memoryReferences(rows, options.silo, scope.scopeId, keys);
+  const settings = { secret, bounds };
+  const { page: facts, snapshot } = await listFacts(options, context.requester, scope, query, settings);
+  const references = await recallReferences(options, scope, snapshot, facts.facts, deadline);
   return { operation: 'recall' as const, evidence, access, snapshot, references, facts };
 }
 

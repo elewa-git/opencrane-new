@@ -162,6 +162,7 @@ async function readDetail(request: FastifyRequest, options: MemoryOptions, reque
   return detailFact(options, requester, scope, detail.data.memoryId);
 }
 
+/** Resolve read access before loading a fact, its page or the details of a turn. */
 async function readContent(request: FastifyRequest, options: MemoryOptions, requester: string,
   checks: ReturnType<typeof memoryAccessChecks>, secret: string) {
   if (request.routeOptions.url === '/api/memory/turns/:conversationId/:turnId') {
@@ -191,5 +192,6 @@ async function readContent(request: FastifyRequest, options: MemoryOptions, requ
     return { ...detail, canForget: access.canForget, canCorrect };
   }
   const query = readInput.parse(request.query);
-  return await listFacts(options, requester, scope, query, secret);
+  const { page } = await listFacts(options, requester, scope, query, { secret });
+  return page;
 }

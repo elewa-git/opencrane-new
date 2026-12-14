@@ -11,6 +11,7 @@ import { shouldReplaceMemoryRevision } from './memory-revision.ts';
 type SavedMemoryWrite = ReturnType<typeof memoryValueEventSchema.parse>['data'];
 type MemoryWrite = Extract<SavedMemoryWrite, { schemaVersion: 1 }>;
 
+/** Set up searchable facts, revision links and the record of saved changes. */
 async function create(db: Query): Promise<void> {
   await db.query(`CREATE TABLE IF NOT EXISTS memory_maintenance_runs (
     silo TEXT NOT NULL, scope_id TEXT NOT NULL, event_id TEXT NOT NULL, data JSONB NOT NULL,
@@ -36,7 +37,9 @@ async function create(db: Query): Promise<void> {
     position BIGINT NOT NULL, saved_at TEXT NOT NULL,
     PRIMARY KEY (silo, scope_id, memory_id))`);
   // Existing rows predate complete link tracking. Do not certify them with a default of zero.
-  await db.query('ALTER TABLE memory_facts ADD COLUMN IF NOT EXISTS dependency_count INTEGER');
+  await db.query(`ALTER TABLE memory_facts
+    ADD COLUMN IF NOT EXISTS dependency_count INTEGER,
+    ADD COLUMN IF NOT EXISTS forgotten BOOLEAN NOT NULL DEFAULT FALSE`);
   await db.query(`CREATE INDEX IF NOT EXISTS memory_facts_order
     ON memory_facts (silo, scope_id, position, memory_id)`);
   await db.query(`CREATE INDEX IF NOT EXISTS memory_facts_initial
@@ -129,10 +132,17 @@ function savedLinkCount(previous: PreviousFact | undefined, added: number) {
   return previous.dependency_count + added;
 }
 
-async function writeMemory(
-  db: Query, event: EventEnvelope, data: SavedMemoryWrite, current: MemoryWrite | null,
-  text: string | null, status: string, position: number,
-): Promise<void> {
+export type PreparedMemoryFact = {
+  data: SavedMemoryWrite;
+  current: MemoryWrite | null;
+  text: string | null;
+  status: string;
+};
+
+/** Keep one current fact and the links from every revision, including repeated writes. */
+async function writeMemory(db: Query, event: EventEnvelope, prepared: PreparedMemoryFact,
+  position: number): Promise<void> {
+  const { data, current, text, status } = prepared;
   const fact = [event.silo, data.scopeId, data.memoryId];
   const added = await saveDependencies(db, fact, current);
   const previous = await db.query<PreviousFact>(`SELECT revision, content_status, dependency_count
@@ -194,6 +204,7 @@ async function hideMemoryFacts(db: Query, silo: string, scopeId: string, hidden:
     WHERE silo=$1 AND scope_id=$2 AND memory_id=ANY($3::text[])`, parameters);
 }
 
+/** Keep the direct erasure distinct from the copies it makes unusable. */
 function prepareForgotten(envelope: EventEnvelope,
   erasure: Awaited<ReturnType<typeof memoryErasureHistory>> | undefined) {
   const saved = memoryForgottenEventSchema.parse(envelope);
@@ -202,9 +213,10 @@ function prepareForgotten(envelope: EventEnvelope,
   }
   const data = memoryForgottenDataSchema.parse(saved.data);
   const hidden = [...erasure.hidden(saved.silo, data.scopeId)];
+  /** Hide the complete set of affected facts and record the request together. */
   async function applyForgotten(db: Query, _event: EventEnvelope, position: number) {
     await hideMemoryFacts(db, saved.silo, data.scopeId, hidden);
-    await db.query(`UPDATE memory_facts SET revision=$4
+    await db.query(`UPDATE memory_facts SET revision=$4, forgotten=TRUE
       WHERE silo=$1 AND scope_id=$2 AND memory_id=$3`,
       [saved.silo, data.scopeId, data.memoryId, data.revision]);
     const change = [saved.silo, data.scopeId, saved.id, saved.commandId ?? null,
@@ -307,6 +319,7 @@ export function memoryProjection(custody: {
   async function inspectHistory(events: AsyncIterable<StoredEvent>) {
     erasure = await memoryErasureHistory(events);
   }
+  /** Resolve keys and validate Memory events before opening a database transaction. */
   async function prepare(envelope: EventEnvelope): Promise<Projection['apply']> {
     if (envelope.type === 'memory.cleanup_recorded') {
       checkedEvent(envelope);
@@ -345,8 +358,10 @@ export function memoryProjection(custody: {
       }
     }
     const current = 'schemaVersion' in data ? data : null;
+    /** Save the fact and remove any dependent text before advancing the checkpoint. */
     async function apply(db: Query, _event: EventEnvelope, position: number): Promise<void> {
-      await writeMemory(db, parsed, data, current, text, status, position);
+      const prepared = { data, current, text, status };
+      await writeMemory(db, parsed, prepared, position);
       if (identity && erasure) {
         const affected = [...erasure.hidden(identity.silo, identity.scopeId)];
         await hideMemoryFacts(db, identity.silo, identity.scopeId, affected);

@@ -53,7 +53,8 @@ export { parseMemoryRequest } from './mcp.ts';
 export { MemoryToolRefused, memoryRights, loadedMemoryRights, verifyMemoryContext, type MemoryContext } from './memory-context.ts';
 
 export { conversationParticipation, conversationHistoryPosition } from './conversation.ts';
-export { memoryReferences } from './memory-lineage.ts';
+export { memoryReferences, checkMemoryReferences, type MemoryReferenceFact }
+  from './memory-lineage.ts';
 export { providerTurnAdmission, personalBudgetBlocked, managedProviderCallsEnabled } from './provider-turns.ts';
 export { decisionProvider, providerModelAvailable } from './decision-provider.ts';
 

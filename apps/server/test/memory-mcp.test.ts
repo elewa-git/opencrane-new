@@ -1266,7 +1266,7 @@ async function prepareRecallPage(query: string) {
   const bounds = { pageFacts: 2, pageBytes: limits.pageBytes };
   const secret = testAuthConfig().cookieSecret;
   // Wait for the checked projection and first search before starting the signed pass.
-  await listFacts(memory, 'alice', scope, search, secret, bounds);
+  await listFacts(memory, 'alice', scope, search, { secret, bounds });
 }
 
 function coldLookupClock() {

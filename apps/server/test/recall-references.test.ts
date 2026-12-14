@@ -23,7 +23,7 @@ async function fixture() {
   const nats = await natsFixture();
   onTestFinished(nats.close);
   const storage = await databases();
-  onTestFinished(storage.close);
+  onTestFinished(storage.close.bind(storage));
   const keyDirectory = await mkdtemp('/tmp/recall-links-');
   async function clean() {
     await rm(keyDirectory, { recursive: true, force: true });
@@ -65,7 +65,7 @@ async function fixture() {
     const projected = await recallReferences(options, scope, snapshot, facts, performance.now() + 10000);
     return [saved, projected];
   }
-  return { db, keys, write, checks, append };
+  return { db, keys, write, checks, append, options };
 }
 
 async function corrections() {
@@ -131,3 +131,47 @@ async function incomplete() {
 }
 it('refuses mixed ownership, pre-rebuild rows and gaps in saved links', incomplete);
 
+async function batchedLinks() {
+  const test = await fixture();
+  const sources = [];
+  for (let index = 0; index < 65; index += 1) {
+    const id = `source-${index}`;
+    sources.push(ref(id));
+    await test.write(id);
+  }
+  const roots = [];
+  for (let index = 0; index < 9; index += 1) {
+    const id = `derived-${index}`;
+    const offset = Math.min(index * 8, sources.length - 32);
+    await test.write(id, sources.slice(offset, offset + 32));
+    roots.push(ref(id));
+  }
+  const checks = await test.checks(roots);
+  for (const check of checks) {
+    for (const root of roots) expect(check.current(root)).toBe('current');
+  }
+  test.keys.delete({ silo, ...scope, ...ref('source-64') });
+  for (const check of checks) {
+    expect(check.current(ref('derived-8'))).toBe('invalid');
+    expect(check.current(ref('derived-0'))).toBe('current');
+  }
+}
+it('checks all 288 links and 65 supporting facts across multiple batches', batchedLinks, 60_000);
+
+async function changedScope() {
+  const test = await fixture();
+  await test.write('selected');
+  const selected = [ref('selected')];
+  await test.checks(selected);
+  const snapshot = await memorySnapshot(test.options, scope);
+  await test.write('later');
+  await test.checks(selected);
+  const deadline = performance.now() + 10000;
+  await expect(recallReferences(test.options, scope, snapshot, selected, deadline))
+    .rejects.toThrow('Memory changed during preparation');
+  const now = await memorySnapshot(test.options, scope);
+  const rebuilt = { ...now, generation: 'older' };
+  await expect(recallReferences(test.options, scope, rebuilt, selected, deadline))
+    .rejects.toThrow('Memory changed during preparation');
+}
+it('refuses a later scope position or rebuild between the page and its references', changedScope);
