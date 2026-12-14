@@ -39,8 +39,13 @@ export async function sendStandInReply(res: ServerResponse,
     throw new AuthorityRefused('Personal dispatch unavailable');
   }
   const reply = await admission.reply(grants);
-  if (reply.status !== 'completed') throw new AuthorityRefused('Personal reply unavailable');
   res.setHeader('x-opencrane-payer', admission.payer);
+  if (reply.status !== 'completed') {
+    // A lost reply can follow a saved dispatch. Do not record a second, contradictory denial.
+    res.writeHead(reply.status === 'uncertain' ? 409 : 403);
+    res.end(JSON.stringify(reply));
+    return;
+  }
   res.setHeader('content-type', 'text/event-stream');
   res.end(textStream(reply.text, admission.request.model));
 }
