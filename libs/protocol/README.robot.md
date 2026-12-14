@@ -95,6 +95,9 @@ against the [event catalogue package](../events/README.md) before accepting it.
 
 `chatContextSchema` includes the authorised member’s optional display name and
 role (`owner`, `admin` or `member`), and personal assistant id.
+Optional `chatGptPlan` contains `organisationLimitReached` and an optional verified
+email for the member's tested account. Omission leaves the organisation as the
+only possible payer. No account id or payer reference crosses this boundary.
 Optional `personalChatIssue` names a current obstacle. Values are `welcome`, `provider`,
 `model_access`, `spending`, `unassigned`, `read_only` and `unavailable`. A missing id
 without an issue may still mean that assignment is pending. A restore marked

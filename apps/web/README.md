@@ -18,7 +18,7 @@ The browser uses the website's own address for server connections.
 flowchart LR
   browser["Person's browser<br/>pages and controls"] -->|opens pages| web["apps/web<br/>the website"]
   web -->|checks accounts, app searches, consent, messages and requests| server["apps/server<br/>back end"]
-  server -->|checks chat and group access separately, returns budgets and plan limits| web
+  server -->|checks chat and group access separately, returns budgets, payer choices and plan limits| web
   web -->|links to personal usage| chatgpt["ChatGPT"]
   web -.-> protocol["libs/protocol<br/>shared messages"]
 ```
@@ -59,6 +59,7 @@ Each result shows its own permissions. A missing app opens an editable request.
 - Let admins search the official MCP Registry by name, check an address and review the tools.
 - Let admins manage groups, assistants, model providers and tool servers.
 - Let people link their own ChatGPT plan, see confirmed limits and check who pays for chat.
+  A test provider can offer their plan for a private draft after a successful reply.
 - Connect and test providers, choose the chat default and switch on member chats through Settings.
 - Show personal monthly budgets and model use in Account, and spending and history to admins.
 - Keep unknown save results tied to their original reference while checking status.

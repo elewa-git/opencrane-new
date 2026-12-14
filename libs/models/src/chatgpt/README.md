@@ -27,7 +27,7 @@ Account and Spending.
 | [plan.ts](plan.ts) | Check how one private message stays tied to the selected account and model. |
 | [usage.ts](usage.ts) | Check which current usage windows and manual reset details reach the member. |
 | [renewal.ts](renewal.ts) | A grant is not renewed, renews twice or comes back after a disconnect. |
-| [responses.ts](responses.ts) | A simulated provider reports a usage limit or stops before finishing a reply. |
+| [responses.ts](responses.ts) | Check whether the current consent and model completed a simulated reply or hit a limit. |
 | [stand-in.ts](stand-in.ts) | Check which reply text and payer reach a private chat in offline tests. |
 | [provider.ts](provider.ts) | The registration, consent, signed identity or a token renewal reply needs checking. |
 | [credentials.ts](credentials.ts) | A stored grant cannot be read, replaced or removed. |

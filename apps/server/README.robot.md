@@ -20,8 +20,8 @@ The [offline turn test](test/personal-plan-turn.test.ts) sends a signed-in membe
 [private message](src/chat/README.robot.md) with `useChatGptPlan: true`. Models confirms
 the choice before the server saves the message. Only the private creator using their
 own assistant can start this turn, with managed mode off. The browser cannot supply
-`chatGptPlanRef` or read it in the receipt or displayed message. The installed composer
-still uses organisation payment.
+`chatGptPlanRef` or read it in the receipt or displayed message. A provider that
+only supports account linking never offers a personal payer.
 
 ## Personal tool choices
 
@@ -1897,7 +1897,9 @@ before opening their short access check.
 (`owner`, `admin` or `member`) and personal assistant id (null while provisioning
 or after an invitation without an assistant). `personalChatIssue` gives one reason
 to hold the composer. It checks restore mode, the invitation, welcome completion,
-the active provider and selected model, both use grants and the minimum reservation.
+the active provider and selected model, both use grants and spending stops.
+The [private plan check](src/chat/README.robot.md) can offer a tested plan at
+the organisation limit without enabling a paid send in the composer.
 The server reads the same `PACKAGE_PROVIDER_MODE` as the model service in a package.
 A failed check returns `unavailable` while saved chats remain readable. This check
 cannot reserve money, test the provider or replace the checks when a turn starts.

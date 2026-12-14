@@ -14,7 +14,7 @@ progress. Other cases exercise the server's connection to a computer.
 - [auth-flow.test.ts](auth-flow.test.ts) follows sign-in.
 - [chat-http.test.ts](chat-http.test.ts) checks conversation requests.
 - [personal-plan.test.ts](personal-plan.test.ts) checks private plan status and usage.
-- [personal-plan-turn.test.ts](personal-plan-turn.test.ts) checks signed-in sends, refused
+- [personal-plan-turn.test.ts](personal-plan-turn.test.ts) checks payer availability, signed-in sends, refused
   plan choices and a saved personal reply at the organisation's monthly limit.
 - [bridge-replay.test.ts](bridge-replay.test.ts) checks what happens after reconnecting.
 - [Support](support/README.md) sets up identities, services and controlled failures.

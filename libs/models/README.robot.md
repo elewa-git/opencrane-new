@@ -107,6 +107,13 @@ Logs contain only the operation and failure category.
 
 ### Offline personal plan admission
 
+A signed `availability` read asks about the current chat model. Only a completed
+reply from that model counts as evidence. The test provider keeps the last successful
+model and consent id per owner in memory. Restarting clears this evidence. A new
+sign-in, disconnect or revocation invalidates it. An access token due for renewal
+can still qualify. Only a send may renew it. With no verified plan the result is
+`{ plan: null }`. Otherwise the plan contains only the optional verified email.
+
 With an in-memory provider, `confirmPlan` checks access and reads the existing grant without
 renewing it. It returns a digest of the grant owner, consent id, conversation, turn and model.
 The owner already identifies the registration, silo and member. The private consent id stays
@@ -236,8 +243,8 @@ For people, read [README.md](README.md) first.
 
 `providerModelAvailable` checks the selected model against the current provider
 before both the setup answer and the provider decision. No key is read for setup.
-`personalBudgetBlocked` checks the same recorded usage and administrative
-stops as a paid send. A receipt, permissions change or provider change can
+`personalBudgetStatus` distinguishes exhausted organisation funds from an
+administrative stop or missing payer. Only the first allows a tested personal plan. A receipt, permissions change or provider change can
 still arrive between setup and dispatch.
 
 ## Saved welcome completion

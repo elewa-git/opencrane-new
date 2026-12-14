@@ -27,6 +27,13 @@ An unfinished or skipped welcome returns HTTP 409 with
 human chats and routine delivery retain their existing rules. The check reads history
 before the final short write access check and changes no Memory permissions.
 
+The chat context read and initial assignment update check both model grants before
+asking Models about a personal plan. No check runs in managed mode, during a drain,
+without a paying group or during an administrative stop. A confirmed account returns
+`chatGptPlan` with an optional verified email and `organisationLimitReached`. A member
+without a tested plan at the limit still gets `personalChatIssue: spending`. Reads
+never request a message reference, renew a grant or run a provider test.
+
 With a test provider, a private message can include `useChatGptPlan: true`. Omit it for
 organisation payment. Only the chat creator using their own personal assistant can
 choose the plan. Managed-only installations refuse it. The server checks the session,

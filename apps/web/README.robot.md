@@ -18,6 +18,13 @@ session at `/workspace?new=1`. Chat keeps draft text and confirmed file referenc
 per session in page memory. Delivery evidence must load again before sending.
 A confirmed send keeps later edits. Access loss clears all those drafts.
 
+The private composer shows who pays. The organisation remains the default. When
+`GET /api/chat` offers a tested `chatGptPlan`, the creator can select it for their
+own assistant. At the organisation limit the composer waits for that choice.
+Selecting the plan sends nothing. The choice stays with the draft on this page.
+Only a selected plan adds `useChatGptPlan: true` to the message, including retries.
+Shared sessions show no personal account or payment control.
+
 The personal draft has three prompts. Selecting one edits the composer without sending.
 Browse apps opens My tools in a new tab. Account & budget opens the live monthly euro balance.
 The meter only appears for a known positive limit and known balance. It measures the
