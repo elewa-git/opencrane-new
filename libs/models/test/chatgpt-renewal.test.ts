@@ -13,6 +13,7 @@ import { MemberAccessRefused } from '../src/member-authority.ts';
 import { CallRetryRefused } from '../src/root-budget.ts';
 import type { ModelCall } from '../src/state.ts';
 import { modelAdmissionFixture, type AdmissionScenario } from './support/model-admission.ts';
+import { readModelEvents, signedModelRequest } from './support/model-request.ts';
 
 const issuer = 'https://auth.openai.com';
 const discovery = { issuer, authorization_endpoint: issuer + '/api/accounts/authorize',
@@ -162,6 +163,38 @@ it('keeps the saved organisation payer at model admission after linking ChatGPT'
 
 const confirmation = { confirmed: true, silo: 'one', memberId: 'alice', conversationId: 'child',
   turnId: 'turn', model: 'gpt-6.1-sol' };
+
+it('returns one visible private reply and its payer for a signed model request', async () => {
+  await signIn('bob');
+  const { actor, post } = await signedModelRequest(path, JSON.stringify(modelRequest));
+  const plan = { ...confirmation, memberId: 'bob', conversationId: 'private' };
+  const standIn = { grants, confirmation: plan };
+  const answer = new Response(firstDelta + completed, { headers: eventHeaders });
+  responses.mockResolvedValueOnce(answer);
+  const before = totals(actor.state);
+  const reply = await post(standIn);
+  expect(reply.status).toBe(200);
+  expect(reply.headers['content-type']).toBe('text/event-stream');
+  expect(reply.headers['x-opencrane-payer']).toBe('chatgpt');
+  expect(reply.headers['x-provider-key']).toBeUndefined();
+  expect(reply.headers['x-reservation-id']).toBeUndefined();
+  expect(readModelEvents(reply.body)).toMatchObject([
+    { type: 'response.created' },
+    { type: 'response.output_item.added', item: { type: 'message', role: 'assistant' } },
+    { type: 'response.output_text.delta', delta: 'Hello.' },
+    { type: 'response.output_item.done', item: { role: 'assistant',
+      content: [{ type: 'output_text', text: 'Hello.' }] } },
+    { type: 'response.completed', response: { status: 'completed', model: 'gpt-6.1-sol' } },
+  ]);
+  expect(JSON.stringify(reply)).not.toMatch(/access-|refresh-|Bearer |bob|Say hello/u);
+  expect(refreshRequests).toBe(1);
+  expect(responses).toHaveBeenCalledTimes(1);
+  expect(actor.state.dispatches).toMatchObject([
+    { modelCall: { requesterId: 'bob', model: 'chatgpt-plan', turnId: 'turn' } },
+  ]);
+  expect(actor.state.reservations).toEqual([]);
+  expect(totals(actor.state)).toEqual(before);
+});
 
 it('uses Bob’s own confirmation at model admission for his private chat', async () => {
   const raw = JSON.stringify(modelRequest);

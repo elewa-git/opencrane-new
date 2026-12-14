@@ -1,0 +1,92 @@
+import { writeFile } from 'node:fs/promises';
+import { IncomingMessage, ServerResponse, type RequestListener } from 'node:http';
+import { Socket } from 'node:net';
+import { computerCredentials, tokenIssuer } from '@opencrane/auth';
+import { exportPKCS8, generateKeyPair } from 'jose';
+import { vi } from 'vitest';
+import { decisionHandler } from '../../src/decision.ts';
+import type { DecisionConversationRead } from '../../src/decision-conversation.ts';
+import { modelAdmissionFixture } from './model-admission.ts';
+
+/** Read the frames a chat client receives, including the final assistant message. */
+export function readModelEvents(body: string) {
+  const events: unknown[] = [];
+  const frames = body.split('\n\n');
+  for (const frame of frames) {
+    if (!frame) continue;
+    const lines = frame.split('\n');
+    const data = lines.find(isData);
+    if (!data) throw new Error('Missing event data');
+    events.push(JSON.parse(data.slice(6)));
+  }
+  return events;
+}
+
+/** Ignore the event name when decoding a single-line data field. */
+function isData(line: string) {
+  return line.startsWith('data: ');
+}
+
+/** Issue passes for the recorded computer and turn, using only this test's signing key. */
+export async function signedModelRequest(directory: string, raw: string) {
+  const scenario = { privateChat: true };
+  const fixture = await modelAdmissionFixture(raw, scenario);
+  const { actor, binding, request } = fixture;
+  await actor.start();
+  const issuer = 'https://lifecycle.example.test/';
+  const privateKeyPath = directory + '/issuer.pem';
+  const keys = await generateKeyPair('ES256', { extractable: true });
+  await writeFile(privateKeyPath, await exportPKCS8(keys.privateKey), { mode: 0o600 });
+  const tokens = await tokenIssuer({ privateKeyPath, issuer });
+  const credentials = computerCredentials(actor.store, tokens, actor.silo);
+  const { computer, turnToken } = fixture.identity;
+  const computerId = computer.computer;
+  const assistantId = computer.assistant;
+  const pass = await tokens.computer({ silo: actor.silo, assistantId, computerId,
+    generation: computer.generation, tokenId: 'token:' + computerId });
+  const turn = await credentials.turn({ assistantId, conversationId: turnToken.conversation,
+    turnId: turnToken.turn, requesterId: turnToken.requester, threadId: turnToken.thread,
+    task: turnToken.task, model: turnToken.model });
+  const headers = { authorization: 'Bearer ' + pass.value, 'x-turn-token': turn.value,
+    'session-id': turnToken.thread, 'content-type': 'application/json' };
+
+  /** Supply the saved conversation as the projection would for this one active turn. */
+  function conversationHistory(read: DecisionConversationRead) {
+    if (read.conversationId !== turnToken.conversation || read.turnId !== turnToken.turn) {
+      throw new Error('Unexpected chat');
+    }
+    const { conversation } = request;
+    const sequence = conversation.at(-1)!.sequence;
+    return Promise.resolve({ conversation, sequence });
+  }
+  const identity = { issuer, jwks: tokens.jwks, conversationHistory };
+  const options = { logger: { warn: vi.fn() } };
+  /** Take confirmation only from the service, independently of the computer's headers and body. */
+  function post(standIn?: Parameters<typeof decisionHandler>[4], url = '/v1/responses') {
+    const handle = decisionHandler(actor, identity, binding, options, standIn);
+    return send(handle, url, headers, raw);
+  }
+  return { actor, post };
+}
+
+/** Run the HTTP handler without opening a port or connecting to a provider. */
+async function send(handle: RequestListener, url: string, headers: Record<string, string>, raw: string) {
+  const request = new IncomingMessage(new Socket());
+  request.method = 'POST';
+  request.url = url;
+  request.headers = headers;
+  request.complete = true;
+  request.push(Buffer.from(raw));
+  request.push(null);
+  const response = new ServerResponse(request);
+  const finished = Promise.withResolvers<string>();
+  /** Capture the complete response body in place of writing to a socket. */
+  function finish(body?: unknown) {
+    finished.resolve(typeof body === 'string' ? body : '');
+    return response;
+  }
+  vi.spyOn(response, 'end').mockImplementation(finish);
+  handle(request, response);
+  const body = await finished.promise;
+  return { status: response.statusCode, headers: response.getHeaders(), body };
+}

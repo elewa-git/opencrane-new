@@ -107,6 +107,8 @@ function openChat(save: SaveEvent, requesterId: 'alice' | 'bob', scenario: Admis
   const shared = scenario.privateChat ? {} : sharedOrigin(save, scenario.parent);
   save('conversation-' + conversationId, 'conversation.created', { ...chat, ...shared }, requesterId);
   const subject = 'computer-' + assistantId;
+  const tokenId = 'token:' + computerId;
+  save(subject, 'computer.claimed', { assistantId, computerId, tokenId, generation: 1 }, requesterId);
   const ready = save(subject, 'computer.ready', { assistantId, computerId, generation: 1 }, requesterId);
   const sharing = scenario.privateChat || scenario.omitSharingClass ? {} : { sharingClass: 'shared_only' };
   const common = { silo, assistant: assistantId, iat: 1, exp: 121 };
