@@ -168,6 +168,26 @@ async function singleFlight() {
 }
 it('sends one refresh request when several callers renew at once', singleFlight);
 
+async function refuseAccess() {
+  throw new Error('Access revoked');
+}
+
+async function checksEachCaller(refusedCaller: string) {
+  await signIn();
+  const first = refusedCaller === 'first' ? refuseAccess : fresh;
+  const second = refusedCaller === 'second' ? refuseAccess : fresh;
+  const results = await Promise.all([
+    grants.renew('one', 'alice', first),
+    grants.renew('one', 'alice', second),
+  ]);
+  const [refused, allowed] = refusedCaller === 'first' ? results : [results[1], results[0]];
+  expect(refused).toEqual({ status: 'refused' });
+  expect(allowed.status).toBe('renewed');
+  expect((await renew()).status).toBe('current');
+  expect(refreshRequests).toBe(1);
+}
+it.each(['first', 'second'])('checks each caller when the %s caller lacks access', checksEachCaller);
+
 async function separatesRevocation() {
   await signIn();
   renewalReply = function revoked() {
