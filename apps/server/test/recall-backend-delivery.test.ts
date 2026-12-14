@@ -32,7 +32,11 @@ async function recallsStoredFact() {
   const args = { scopeId, query: 'garden' };
   const poisoned = { 'x-memory-context': 'forged', 'x-turn-token': 'forged',
     'session-id': 'other-thread', 'x-requester-id': 'bob', 'x-memory-scope': 'other-scope' };
+  const reads = vi.spyOn(test.setup.nats.store, 'readStream');
   const response = await test.native.recall(threadId, args, poisoned);
+  for (const [subject] of reads.mock.calls) {
+    expect(subject).not.toBe(`scope-${scopeId}`);
+  }
   const result = page.parse(response).result;
   const savedAt: unknown = expect.any(String);
   const expectedFact = { memoryId: 'garden', revision: 1, text: factText, kind: 'fact',
