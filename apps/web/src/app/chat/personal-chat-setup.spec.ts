@@ -107,6 +107,40 @@ it('ignores a late trial result after leaving the conversation', async () => {
   }
 });
 
+it('clears private data when the trial check returns a different member', async () => {
+  const { fixture, root, chat, sent, receive, setup, end, eligible, waitForSetup } = await sendPlanTrial();
+  try {
+    chat.drafts.text.set('Private follow-up');
+    setup.mockResolvedValueOnce(Response.json({ ...eligible, memberId: 'someone-else' }));
+    receive(end);
+    await waitForSetup();
+    expect(chat.denied()).toBe(true);
+    expect(chat.drafts.text()).toBe('');
+    expect(root.querySelector('#use-chatgpt-plan')).toBeNull();
+    expect(sent).toHaveLength(1);
+  } finally {
+    fixture.destroy();
+    vi.restoreAllMocks();
+  }
+});
+
+it('leaves a failed trial for manual recovery', async () => {
+  const { fixture, root, chat, sent, receive, setup, end } = await sendPlanTrial();
+  try {
+    receive({ ...end, type: 'agent.turn_failed' });
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(chat.active()).toBeUndefined();
+    expect(setup).toHaveBeenCalledOnce();
+    expect(root.querySelector('#check-chatgpt-plan')).toBeTruthy();
+    expect(root.querySelector('#use-chatgpt-plan')).toBeNull();
+    expect(sent).toHaveLength(1);
+  } finally {
+    fixture.destroy();
+    vi.restoreAllMocks();
+  }
+});
+
 it('keeps a test through an outage and requires a fresh request when the plan remains unconfirmed', async () => {
   const chatGptTrial = { organisationLimitReached: false };
   const screen = await mountWelcomeWorkspace({ chatGptTrial });

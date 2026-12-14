@@ -3,11 +3,13 @@ import { isChatAccessFailure, readChatTail, requestChat } from './chat-session-h
 import { chatContextSchema, type ChatContext, type ChatConversation,
   type MemoryAdmission, type ServerMessage } from '@opencrane/protocol';
 import type { SessionDrafts } from './session-drafts';
+import type { Turn } from './chat-state';
 import type { WebSocketService } from '../core/websocket.service';
 
 export interface AssignmentState {
   memberId: WritableSignal<string>;
   displayName: WritableSignal<string>;
+  currentRevision(): number;
   clearAfterAccessChange(): void;
   assistantId: WritableSignal<string | null>;
   role: WritableSignal<ChatContext['role']>;
@@ -15,6 +17,7 @@ export interface AssignmentState {
   memoryAdmission: WritableSignal<MemoryAdmission>;
   selected: WritableSignal<string>;
   selectedConversation: Signal<ChatConversation | undefined>;
+  turns: Signal<Turn[]>;
   drafts: SessionDrafts;
 }
 
@@ -32,11 +35,27 @@ export class PersonalAssignment {
   private readonly socket: WebSocketService;
   private readonly state: AssignmentState;
 
+  /** Follow assignment updates and completed plan tests for this workspace. */
   constructor(socket: WebSocketService, state: AssignmentState) {
     this.socket = socket;
     this.state = state;
     this.subscription = socket.received.subscribe(this.receive.bind(this));
     effect(this.subscribeWhenConnected.bind(this));
+    effect(this.checkCompletedTrial.bind(this));
+  }
+
+  /** Ask the server once for the payer choice after this draft's own test succeeds. */
+  private checkCompletedTrial(): void {
+    const { drafts } = this.state;
+    const id = drafts.trialTurnId();
+    if (!id || drafts.payment() !== 'test_sent' || !this.plan()?.trial || this.checking()) return;
+    for (const turn of this.state.turns()) {
+      if (turn.author !== 'agent' || turn.id !== id) continue;
+      if (turn.state !== 'done') return;
+      drafts.trialTurnId.set('');
+      void this.recheck(this.state.currentRevision());
+      return;
+    }
   }
 
   /** Show account details only on a new personal draft or the creator's own assistant chat. */
@@ -113,8 +132,13 @@ export class PersonalAssignment {
     return this.recheck();
   }
 
+  /** Discard late test results on navigation. Access loss still applies to the whole workspace. */
+  private leftTrial(trialSession?: number): boolean {
+    return trialSession !== undefined && trialSession !== this.state.currentRevision();
+  }
+
   /** Confirm the same member and, after a plan refusal, access to this specific conversation. */
-  async recheck(): Promise<void> {
+  async recheck(trialSession?: number): Promise<void> {
     if (this.checking() || !this.state.memberId()) return;
     const revision = ++this.revision;
     const conversation = this.state.selected();
@@ -127,6 +151,7 @@ export class PersonalAssignment {
         this.state.clearAfterAccessChange();
         return;
       }
+      if (this.leftTrial(trialSession)) return;
       if (refused) {
         await readChatTail(conversation, 1);
         if (revision !== this.revision) return;
@@ -139,7 +164,7 @@ export class PersonalAssignment {
         this.state.clearAfterAccessChange();
         return;
       }
-      this.issue.set('unavailable');
+      if (!this.leftTrial(trialSession)) this.issue.set('unavailable');
     } finally {
       if (revision === this.revision) this.checking.set(false);
     }

@@ -293,7 +293,6 @@ export class ChatSession implements OnDestroy {
       await this.deliver(revision);
       if (revision !== this.revision) return false;
       this.sendFailure.set(undefined);
-      this.drafts.confirmed();
       this.uploadBatch.sent();
       this.executionMode.set('restricted');
       return true;
@@ -421,7 +420,8 @@ export class ChatSession implements OnDestroy {
       recorded: savedChatChange, fail: this.fail.bind(this),
     };
   }
-  private currentRevision(): number { return this.revision; }
+  /** Identify the open session even if the member leaves and returns to the same chat. */
+  currentRevision(): number { return this.revision; }
 
   private async list(revision = this.revision, attempt?: number): Promise<void> {
     const previous = this.selectedConversation();
@@ -496,6 +496,7 @@ export class ChatSession implements OnDestroy {
       generation: this.generation,
     });
   }
+  /** Match the saved message to its draft before reconnecting for the reply. */
   private async deliver(revision: number): Promise<void> {
     const command = this.pending!;
     await this.ensureConversation(command.conversationId);
@@ -512,6 +513,7 @@ export class ChatSession implements OnDestroy {
       data: { text: command.text, authorId: this.memberId(),
         attachmentIds: command.attachmentIds },
     }]);
+    this.drafts.confirmed(command.id);
     this.pending = undefined;
     this.socket.connect();
   }
