@@ -4,6 +4,7 @@ import { reportFailure, requireFresh } from './diagnostics.ts';
 import { MemberAccessRefused } from '../member-authority.ts';
 import { credentialStore } from './credentials.ts';
 import { authorize, exchange, loadClient, verifyDiscovery, type Client, type Credential } from './provider.ts';
+import { createRenewal, type ChatGptRenewal } from './renewal.ts';
 
 type Fresh = () => Promise<void>;
 export type ChatGptLink = (
@@ -22,10 +23,19 @@ interface Attempt {
   timer: NodeJS.Timeout;
 }
 
+/** Renews the signed-in member's grant inside the models process. Returns no tokens. */
+export type ChatGptRenew = (silo: string, memberId: string, fresh: Fresh) => Promise<ChatGptRenewal>;
+
+/** The sign-in link and the renewal, sharing one encrypted store and one write queue. */
+export interface ChatGptGrants {
+  link: ChatGptLink;
+  renew: ChatGptRenew;
+}
+
 /** Give the browser connection status and any verified email while keeping tokens private. */
 function status(value?: Credential): Exclude<ChatGptResult, { status: 'redirect' }> {
   if (!value) return { status: 'ready' };
-  if (value.expiresAt <= Date.now()) return { status: 'expired' };
+  if (value.revoked || value.expiresAt <= Date.now()) return { status: 'expired' };
   return value.email ? { status: 'connected', email: value.email } : { status: 'connected' };
 }
 
@@ -57,14 +67,31 @@ async function begin(attempts: Map<string, Attempt>, config: Client, owner: stri
   }
 }
 
-/** Each models process owns its in-flight attempts. Only completed grants survive a restart. */
-export async function createChatGptLinkFromFile(filename: string, requiredDirectory?: string): Promise<ChatGptLink> {
+/** Name a grant file after its registration, callback, silo and member, never the member id. */
+function ownerOf(config: Client, silo: string, memberId: string) {
+  return sha256HexOfJson(['chatgpt', config.clientId, config.redirectUri, silo, memberId]);
+}
+
+/**
+ * Create the sign-in link and the renewal from one configuration file. They share one store so
+ * a disconnect and a renewal for the same member queue behind each other. Each models process
+ * owns its in-flight attempts; only completed grants survive a restart.
+ */
+export async function createChatGptGrantsFromFile(filename: string,
+  requiredDirectory?: string): Promise<ChatGptGrants> {
   const { config, origin, key } = await loadClient(filename);
   if (requiredDirectory && requiredDirectory !== config.directory) {
     throw new Error('ChatGPT link requires its dedicated grant directory');
   }
   const store = credentialStore(config, key);
   const attempts = new Map<string, Attempt>();
+  const renewOwner = createRenewal(config, store);
+
+  /** Renew only the grant of this member in this silo. */
+  async function renew(silo: string, memberId: string, fresh: Fresh) {
+    if (!silo || !memberId) return { status: 'missing' } as const;
+    return renewOwner(ownerOf(config, silo, memberId), fresh);
+  }
 
   /** Claim the callback once for the session that started it and honour its return page. */
   async function finish(owner: string, command: Callback, fresh: Fresh): Promise<ChatGptResult> {
@@ -104,7 +131,7 @@ export async function createChatGptLinkFromFile(filename: string, requiredDirect
     try {
       const command = chatGptCommandSchema.parse(raw);
       if (command.origin !== origin || !silo || !memberId) return { status: 'unavailable' };
-      const owner = sha256HexOfJson(['chatgpt', config.clientId, config.redirectUri, silo, memberId]);
+      const owner = ownerOf(config, silo, memberId);
       await requireFresh(fresh);
       switch (command.action) {
         case 'status':
@@ -123,5 +150,12 @@ export async function createChatGptLinkFromFile(filename: string, requiredDirect
       return { status: 'failed' };
     }
   }
-  return link;
+  return { link, renew };
+}
+
+/** Keep the sign-in entry point for callers that do not renew grants yet. */
+export async function createChatGptLinkFromFile(filename: string,
+  requiredDirectory?: string): Promise<ChatGptLink> {
+  const grants = await createChatGptGrantsFromFile(filename, requiredDirectory);
+  return grants.link;
 }

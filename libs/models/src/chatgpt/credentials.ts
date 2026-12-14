@@ -10,13 +10,11 @@ const missing = z.object({ code: z.literal('ENOENT') });
 const prefix = 'secret:provider-';
 const issuer = 'OpenCrane ChatGPT link';
 
-/** Bind each encrypted grant to its registered client and member-specific owner. */
-export function credentialStore(config: Client, key: Uint8Array) {
-  const secrets = providerSecrets(config.directory);
+/** Create a per-owner write queue so writes for one member never overlap. */
+function ownerQueue() {
   const mutations = new Map<string, Promise<void>>();
-
   /** Queue writes per owner so a disconnect runs even if the previous save failed. */
-  async function mutate(owner: string, operation: () => Promise<void>) {
+  return async function mutate(owner: string, operation: () => Promise<void>) {
     const previous = mutations.get(owner) ?? Promise.resolve();
     const next = previous.then(operation, operation);
     mutations.set(owner, next);
@@ -25,7 +23,13 @@ export function credentialStore(config: Client, key: Uint8Array) {
     } finally {
       if (mutations.get(owner) === next) mutations.delete(owner);
     }
-  }
+  };
+}
+
+/** Bind each encrypted grant to its registered client and member-specific owner. */
+export function credentialStore(config: Client, key: Uint8Array) {
+  const secrets = providerSecrets(config.directory);
+  const mutate = ownerQueue();
 
   /** Only a missing file means unlinked. A corrupt or misplaced grant must fail closed. */
   async function read(owner: string) {
@@ -42,13 +46,24 @@ export function credentialStore(config: Client, key: Uint8Array) {
     }
   }
 
-  /** Stage the new grant privately so a failed reconnection leaves the old one usable. */
-  async function save(owner: string, value: Credential, confirm: () => Promise<void>) {
+  /** Encrypt a grant for its owner and write it under a random private name. */
+  async function stage(owner: string, value: Credential) {
     const encrypted = await new EncryptJWT({ credential: value })
       .setProtectedHeader({ alg: 'dir', enc: 'A256GCM' })
       .setIssuer(issuer).setAudience(config.clientId).setSubject(owner).encrypt(key);
-    const stage = randomBytes(32).toString('hex');
-    await secrets.save(prefix + stage, encrypted);
+    const name = randomBytes(32).toString('hex');
+    await secrets.save(prefix + name, encrypted);
+    return name;
+  }
+
+  /** Swap a staged grant in for the owner's grant in one rename. */
+  async function publish(name: string, owner: string) {
+    await rename(join(config.directory, name), join(config.directory, owner));
+  }
+
+  /** Stage the new grant privately so a failed reconnection leaves the old one usable. */
+  async function save(owner: string, value: Credential, confirm: () => Promise<void>) {
+    const name = await stage(owner, value);
     /** Check the account and current permissions immediately before publishing the grant. */
     async function replace() {
       const current = await read(owner);
@@ -56,13 +71,40 @@ export function credentialStore(config: Client, key: Uint8Array) {
         throw new Error('Disconnect before changing ChatGPT account');
       }
       await confirm();
-      await rename(join(config.directory, stage), join(config.directory, owner));
+      await publish(name, owner);
     }
     try {
       await mutate(owner, replace);
     } finally {
-      await secrets.remove(prefix + stage);
+      await secrets.remove(prefix + name);
     }
+  }
+
+  /**
+   * Replace a grant during renewal only if it is still the one renewal started from. Returns
+   * false without writing when the member disconnected or linked again in the meantime, so a
+   * late renewal can never bring back or overwrite a grant. Throws if `confirm` refuses.
+   */
+  async function rotate(owner: string, expected: Credential, value: Credential,
+    confirm: () => Promise<void>) {
+    const name = await stage(owner, value);
+    let published = false;
+    /** Compare the stored grant with the one renewal read, then recheck access and publish. */
+    async function replaceIfUnchanged() {
+      const current = await read(owner);
+      const unchanged = current !== undefined && current.subject === expected.subject &&
+        current.refreshToken === expected.refreshToken;
+      if (!unchanged) return;
+      await confirm();
+      await publish(name, owner);
+      published = true;
+    }
+    try {
+      await mutate(owner, replaceIfUnchanged);
+    } finally {
+      await secrets.remove(prefix + name);
+    }
+    return published;
   }
   /** Delete the local grant after any pending replacement for this member. */
   function remove(owner: string, confirm: () => Promise<void>) {
@@ -73,5 +115,5 @@ export function credentialStore(config: Client, key: Uint8Array) {
     }
     return mutate(owner, disconnect);
   }
-  return { read, save, remove };
+  return { read, save, rotate, remove };
 }

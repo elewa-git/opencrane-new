@@ -1,0 +1,109 @@
+import { reportFailure, requireFresh } from './diagnostics.ts';
+import { MemberAccessRefused } from '../member-authority.ts';
+import type { credentialStore } from './credentials.ts';
+import { renewGrant, type Client, type Credential, type Renewal } from './provider.ts';
+
+type Fresh = () => Promise<void>;
+type Store = ReturnType<typeof credentialStore>;
+
+/** Renew a grant once it has five minutes or less left, so a call never starts on a dying token. */
+const renewalMarginMs = 5 * 60 * 1000;
+
+/**
+ * What a renewal did. None of these carries a token, so the result is safe to log or return.
+ * - `renewed`: a new grant was saved. `current`: the grant has enough time left.
+ * - `missing`: nothing is linked. `revoked`: the member must sign in again.
+ * - `stale`: the member disconnected or linked again during renewal; nothing was saved.
+ * - `refused`: current membership no longer allows it. `unavailable`: try again later.
+ */
+export type ChatGptRenewal =
+  | { status: 'renewed' | 'current'; expiresAt: number }
+  | { status: 'missing' | 'revoked' | 'stale' | 'refused' | 'unavailable' };
+
+/** Decide what a stored grant needs before anything is sent to OpenAI. */
+function readiness(current: Credential | undefined): ChatGptRenewal | undefined {
+  if (!current) return { status: 'missing' };
+  if (current.revoked) return { status: 'revoked' };
+  if (current.expiresAt - Date.now() > renewalMarginMs) {
+    return { status: 'current', expiresAt: current.expiresAt };
+  }
+  return undefined;
+}
+
+/** Pick the grant to save: the renewed one, or the old one marked revoked so retries stop. */
+function nextGrant(current: Credential, renewal: Renewal): Credential {
+  if (renewal.outcome === 'renewed') return renewal.credential;
+  return { ...current, revoked: true };
+}
+
+/** Report the saved result, logging a revocation by its category only. */
+function savedResult(renewal: Renewal, saved: Credential): ChatGptRenewal {
+  if (renewal.outcome === 'renewed') return { status: 'renewed', expiresAt: saved.expiresAt };
+  reportFailure('renew', undefined, 'revoked');
+  return { status: 'revoked' };
+}
+
+/**
+ * Create the models-process renewal for personal ChatGPT grants. Only one renewal runs per
+ * member at a time; callers that arrive meanwhile share its result, so one refresh token is
+ * never spent twice. Membership is checked before contacting OpenAI and again before saving.
+ */
+export function createRenewal(config: Client, store: Store) {
+  const running = new Map<string, Promise<ChatGptRenewal>>();
+
+  /** Save the renewal outcome unless the grant changed or access ended meanwhile. */
+  async function save(owner: string, current: Credential, renewal: Renewal, fresh: Fresh) {
+    const next = nextGrant(current, renewal);
+    /** Recheck membership inside the write queue, just before the new grant is published. */
+    function confirm() {
+      return requireFresh(fresh);
+    }
+    try {
+      const published = await store.rotate(owner, current, next, confirm);
+      if (!published) return { status: 'stale' } as const;
+      return savedResult(renewal, next);
+    } catch (error) {
+      if (error instanceof MemberAccessRefused) return { status: 'refused' } as const;
+      reportFailure('renew', error);
+      return { status: 'unavailable' } as const;
+    }
+  }
+
+  /** Read the grant and renew it if it is close to expiry. */
+  async function renewOnce(owner: string, fresh: Fresh): Promise<ChatGptRenewal> {
+    try {
+      await requireFresh(fresh);
+    } catch {
+      return { status: 'refused' };
+    }
+    let current: Credential | undefined;
+    try {
+      current = await store.read(owner);
+    } catch (error) {
+      reportFailure('renew', error);
+      return { status: 'unavailable' };
+    }
+    const early = readiness(current);
+    if (early || !current) return early ?? { status: 'missing' };
+    const renewal = await renewGrant(config, current);
+    if (renewal.outcome === 'unavailable') {
+      reportFailure('renew', undefined);
+      return { status: 'unavailable' };
+    }
+    return save(owner, current, renewal, fresh);
+  }
+
+  /** Join a renewal already running for this owner, or start one and clear it when done. */
+  async function renew(owner: string, fresh: Fresh): Promise<ChatGptRenewal> {
+    const existing = running.get(owner);
+    if (existing) return existing;
+    const attempt = renewOnce(owner, fresh);
+    running.set(owner, attempt);
+    try {
+      return await attempt;
+    } finally {
+      if (running.get(owner) === attempt) running.delete(owner);
+    }
+  }
+  return renew;
+}

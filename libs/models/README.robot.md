@@ -33,8 +33,29 @@ membership and saved membership positions. Encrypted files bind the silo,
 member, client and callback. Reconnecting requires the same OpenAI subject.
 Disconnect removes the local grant. Revoke access in ChatGPT separately.
 Keep the key stable across restarts. Losing it requires disconnecting the old
-grant and signing in again. An expired token requires a fresh sign-in.
-The linking endpoint does not route inference, refresh tokens or read plan quotas.
+grant and signing in again.
+
+### Renewing a linked grant
+
+`createChatGptGrantsFromFile` returns the sign-in `link` and a `renew(silo, memberId, fresh)`
+function that share one store and one write queue per member. `createChatGptLinkFromFile`
+returns only `link`. Only the models process calls `renew`; no browser command starts it.
+
+| Rule | Value |
+| --- | --- |
+| When to renew | The stored access token has 5 minutes or less left. Otherwise the result is `current`. |
+| Request | `POST` to the token endpoint with `grant_type=refresh_token`, the stored refresh token, `client_id` and `resource`, using the same client authentication as sign-in. No redirects; 5 second limit. |
+| One at a time | Concurrent calls for one member share one request and one result. |
+| Rotation | The new grant is encrypted, staged under a random name and renamed over the old one. A reply without `refresh_token` keeps the old refresh token. |
+| Stale renewal | The new grant is published only if the stored grant still has the same subject and refresh token. A disconnect or a new link meanwhile gives `stale` and writes nothing. |
+| Membership | `fresh` runs before the request and again inside the write queue before publishing. A refusal gives `refused` and writes nothing. |
+| Account | If the reply has an ID token, its signature, issuer, audience and age are checked and its `sub` must equal the stored subject. |
+| Revoked | HTTP 400 or 401 with `error: invalid_grant`, a reply without the required scopes, or a different `sub`. The grant is kept, marked revoked, and status shows `expired` until the member signs in again. Further renewals return `revoked` without a request. |
+| Temporary | Network errors, timeouts, other HTTP errors (including `invalid_client`, 429 and 5xx) and unreadable replies. The stored grant is unchanged; the result is `unavailable`. |
+| Results | `renewed` and `current` carry `expiresAt`; `missing`, `revoked`, `stale`, `refused` and `unavailable` carry nothing else. No result includes a token. |
+| Logs | Only `{ operation: 'renew', category }` with `category` `unavailable` or `revoked`. No reply body, token or error text is logged. |
+
+Renewal does not route model calls, change who pays, or read plan quotas.
 
 ## Personal tool choices
 

@@ -12,6 +12,10 @@ Account and Spending.
   Reconnecting a different account requires a disconnect first.
 - Recheck membership before saving or removing a grant. Disconnect deletes the local
   copy. The member can revoke access separately in ChatGPT.
+- Renew a grant inside the models process when it has five minutes or less left. Only one
+  renewal runs per member at a time. A refused renewal marks the grant as needing a fresh
+  sign-in; a temporary failure keeps the grant for a later retry. A renewal never brings back
+  a disconnected grant or overwrites one the member linked again meanwhile.
 
 ## Main files
 
@@ -19,7 +23,8 @@ Account and Spending.
 | --- | --- |
 | [route.ts](route.ts) | A command fails the access check. |
 | [link.ts](link.ts) | A callback expires, is repeated or races with a disconnect. |
-| [provider.ts](provider.ts) | The registration, consent or signed identity needs checking. |
+| [renewal.ts](renewal.ts) | A grant is not renewed, renews twice or comes back after a disconnect. |
+| [provider.ts](provider.ts) | The registration, consent, signed identity or a token renewal reply needs checking. |
 | [credentials.ts](credentials.ts) | A stored grant cannot be read, replaced or removed. |
 | [diagnostics.ts](diagnostics.ts) | A failure needs reporting without exposing tokens. |
 
@@ -30,8 +35,9 @@ The [models decision server](../decision.ts) receives a signed command on `/pers
 [Member authority](../member-authority.ts) checks access in the same silo.
 
 The browser receives a sign-in URL or a status and, when available, a verified email.
-The tokens stay in the models process and its private storage. This flow does not send
-model requests, read plan quotas or change the organisation’s provider.
+The tokens stay in the models process and its private storage. Renewal is called inside the
+models process and returns only what happened, never a token. This part does not send model
+requests, read plan quotas, change who pays or change the organisation’s provider.
 
 See [registration and storage settings](../../README.robot.md#chatgpt-account-linking)
 before enabling sign-in.
@@ -42,7 +48,8 @@ Run the sign-in tests from the repository root. They use a simulated OpenAI prov
 and temporary encrypted files. No personal account is needed.
 
 ```sh
-nice -n 10 npx vitest run libs/models/test/chatgpt-link.test.ts --maxWorkers=2
+nice -n 10 npx vitest run libs/models/test/chatgpt-link.test.ts \
+  libs/models/test/chatgpt-renewal.test.ts --maxWorkers=2
 ```
 
 With the [Models test services](../../README.robot.md#run-and-test) available, check

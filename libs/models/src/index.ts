@@ -167,4 +167,6 @@ export { personalOAuthRefresh, type PersonalOAuthRefreshOptions }
   from './oauth-refresh-runtime.ts';
 
 export { memoryHistory } from './memory-history.ts';
-export { createChatGptLinkFromFile, type ChatGptLink } from './chatgpt/link.ts';
+export { createChatGptGrantsFromFile, createChatGptLinkFromFile, type ChatGptGrants,
+  type ChatGptLink, type ChatGptRenew } from './chatgpt/link.ts';
+export type { ChatGptRenewal } from './chatgpt/renewal.ts';
