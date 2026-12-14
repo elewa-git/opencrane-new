@@ -75,3 +75,34 @@ export async function approvePersona(page: Page): Promise<void> {
   const approved = page.getByText('Approved revision r2', approvedOptions);
   await approved.waitFor();
 }
+
+/**
+ * Let a colleague enter the workspace without personal setup. Confirm that the survey skip
+ * was saved before starting chat checks. Stop if the account is in any other welcome step.
+ */
+export async function prepareColleagueWorkspace(page: Page, origin: string): Promise<void> {
+  const destination = await readColleagueEntry(page, origin);
+  if (destination === 'workspace') {
+    return;
+  }
+  assert(destination === 'survey', 'The colleague must need the survey or have workspace access');
+
+  await page.goto(`${origin}/welcome/survey`);
+  const skipOptions = { name: 'Skip welcome setup', exact: true };
+  const skip = page.getByRole('button', skipOptions);
+  await skip.click();
+  await page.waitForURL(`${origin}/workspace`);
+
+  const savedDestination = await readColleagueEntry(page, origin);
+  assert(savedDestination === 'workspace', 'The colleague must have saved workspace access');
+}
+
+/** Read a colleague’s welcome destination through their authenticated browser session. */
+async function readColleagueEntry(page: Page, origin: string): Promise<unknown> {
+  const response = await readJourneyApi(page, `${origin}/api/onboarding/entry`);
+  assert.equal(response.status(), 200, 'The colleague’s welcome entry must be readable');
+  const entry: unknown = await response.json();
+  assert(entry !== null && typeof entry === 'object' && 'next' in entry,
+    'The colleague’s welcome entry must include a destination');
+  return entry.next;
+}
