@@ -354,10 +354,11 @@
             detail="Memory-free turns use local tools and write to the shared computer disk. This mode applies to your next turn."
             [showAction]="false" />
         }
-      @if (!chat.denied() && (!chat.setupIssue() || chat.active())) {
-      @if (!teamSession() && !chat.loading() && chat.assistantId() && !chat.setupIssue()) {
+      @let payment = chat.drafts.payment();
+      @let refusedAtLimit = payment === 'refused' && chat.setupIssue() === 'spending';
+      @if (!chat.denied() && !teamSession() && !chat.loading() && chat.assistantId()
+        && (!chat.setupIssue() || refusedAtLimit)) {
         <div class="personal-payer">
-          @let payment = chat.drafts.payment();
           @let locked = chat.busy() || chat.queued() || chat.assignment.checking();
           <span role="status">
             @if (payment === 'test') { Your next message will test your ChatGPT plan. }
@@ -365,16 +366,18 @@
               Test sent. Plan access is unconfirmed.
             }
             @else if (payment === 'plan') { Using ChatGPT plan }
-            @else if (payment === 'refused') { ChatGPT plan refused. Message not sent. }
+            @else if (payment === 'refused') { We couldn’t use your ChatGPT plan. Your draft is still here. }
             @else if (chat.assignment.paymentIssue()) { Organisation limit reached }
             @else { Your organisation pays }
           </span>
           @if (payment === 'refused' && !chat.assignment.plan()) {
             <a href="/account" target="_blank" rel="noopener">Reconnect ChatGPT in Account</a>
-            <button type="button" id="check-chatgpt-plan" [disabled]="locked"
-              (click)="checkSetup()">Check again</button>
+            @if (!refusedAtLimit) {
+              <button type="button" id="check-chatgpt-plan" [disabled]="locked"
+                (click)="checkSetup()">Check again</button>
+            }
           }
-          @if (payment === 'refused' && !chat.assignment.plan()?.organisationLimitReached) {
+          @if (payment === 'refused' && !refusedAtLimit && !chat.assignment.plan()?.organisationLimitReached) {
             <button type="button" [disabled]="locked"
               (click)="chat.drafts.payment.set('organisation')">Use organisation budget</button>
           }
@@ -409,6 +412,7 @@
           }
         </div>
       }
+      @if (!chat.denied() && (!chat.setupIssue() || chat.active())) {
       <oc-chat-composer [draft]="chat.queued() ? chat.drafts.submitted() : draft()"
         [placeholder]="composerPlaceholder()"
         [attachments]="chat.uploadBatch.chips()" [waitingForFiles]="chat.uploadWaitReason()"

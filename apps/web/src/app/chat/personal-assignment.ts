@@ -1,6 +1,6 @@
 import { computed, effect, signal, type Signal, type WritableSignal } from '@angular/core';
-import { isChatAccessFailure, requestChat } from './chat-session-http';
-import { chatContextSchema, chatFeedSchema, type ChatContext, type ChatConversation,
+import { isChatAccessFailure, readChatTail, requestChat } from './chat-session-http';
+import { chatContextSchema, type ChatContext, type ChatConversation,
   type MemoryAdmission, type ServerMessage } from '@opencrane/protocol';
 import type { SessionDrafts } from './session-drafts';
 import type { WebSocketService } from '../core/websocket.service';
@@ -58,7 +58,7 @@ export class PersonalAssignment {
     const plan = this.plan();
     const { drafts } = this.state;
     if (drafts.payment() === 'refused') {
-      return 'Your draft is still here. Choose how to pay before sending.';
+      return 'Choose how to pay before sending.';
     }
     if (drafts.payment() === 'test_sent' && plan?.trial) {
       return 'Check the test result before sending again.';
@@ -77,7 +77,9 @@ export class PersonalAssignment {
     const issue = this.issue();
     const payment = this.state.drafts.payment();
     const plan = this.plan();
-    if (payment === 'refused') return issue;
+    if (payment === 'refused') {
+      return issue;
+    }
     if (payment !== 'organisation' && !plan) {
       return issue ?? 'unavailable';
     }
@@ -126,8 +128,7 @@ export class PersonalAssignment {
         return;
       }
       if (refused) {
-        const path = `/api/conversations/${conversation}/messages?tail=1`;
-        chatFeedSchema.parse(await requestChat(path));
+        await readChatTail(conversation, 1);
         if (revision !== this.revision) return;
       }
       this.apply(context);

@@ -17,8 +17,8 @@ import { isActiveTurn, lastConfirmedTurnAt, shouldShowMaintenance,
 import { shortTime } from './file-presentation';
 import { ChatSessionStop, type StopScreen } from './chat-session-stop';
 import { sessionWaitingReason, updateComputerStatus, applyComputerMessage } from './chat-session-status';
-import { isChatAccessFailure, readChatIdentity, ReadFailure, MessageRefused, failedChatSend, chatFailureMessage,
-  requestChat, savedChatChange, sendChatMessage } from './chat-session-http';
+import { isChatAccessFailure, readChatIdentity, readChatTail, ReadFailure, MessageRefused,
+  failedChatSend, chatFailureMessage, requestChat, savedChatChange, sendChatMessage } from './chat-session-http';
 import { ReadMarker } from './read-marker';
 import { displayAgentSessions, includeRequestedConversation, isTeamConversation, type PendingChatMessage,
   resumeAgentSession, selectedSessionPayingGroupId,
@@ -345,6 +345,7 @@ export class ChatSession implements OnDestroy {
     if (this.selected()) await this.refresh();
     else await this.load();
   }
+  /** Prepend earlier rows only while the member still has access to the same history. */
   async loadOlder(): Promise<boolean> {
     const before = this.olderBefore();
     if (!before || this.olderLoading() || this.denied() || !this.selected()) return false;
@@ -619,9 +620,9 @@ export class ChatSession implements OnDestroy {
   private isCurrentHistoryRun(revision: number, run: number): boolean {
     return revision === this.revision && run === this.historyRun;
   }
+  /** Replace the transcript only if this is still the active history read. */
   private async readTail(id: string, revision: number, run: number): Promise<void> {
-    const feed = chatFeedSchema.parse(await requestChat(
-      `/api/conversations/${id}/messages?tail=50`));
+    const feed = await readChatTail(id, 50);
     if (!this.isCurrentHistoryRun(revision, run)) return;
     this.privateState.checkProjection(feed.generation);
     this.rows.set(feed.rows);

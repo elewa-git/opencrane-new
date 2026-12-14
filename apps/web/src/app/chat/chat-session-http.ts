@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { chatContextSchema, type ChatContext } from '@opencrane/protocol';
+import { chatContextSchema, chatFeedSchema, type ChatContext } from '@opencrane/protocol';
 import { retryRead } from '../core/read-retry';
 import type { PendingChatMessage } from './conversations-data';
 
@@ -26,7 +26,7 @@ export class ReadFailure extends Error {
 
 class MessageUnconfirmed extends Error {}
 export class MessageRefused extends Error {
-  readonly reason: 'welcome_required' | 'personal_plan_refused';
+  readonly reason: z.infer<typeof messageRefusalSchema>['reason'];
 
   /** Distinguish a refused message from an uncertain send or a loss of chat access. */
   constructor(reason: MessageRefused['reason']) {
@@ -86,7 +86,9 @@ function chatReply(response: Response): Promise<unknown> {
 }
 
 /** Check refusals before retrying a competing append with its original command id. */
-export async function requestChat(path: string, body?: unknown, personalPlan = false): Promise<unknown> {
+export async function requestChat(
+  path: string, body?: unknown, personalPlan = false,
+): Promise<unknown> {
   for (let attempt = 0; ; attempt++) {
     const options: RequestInit = { signal: AbortSignal.timeout(15_000) };
     if (body) {
@@ -99,6 +101,12 @@ export async function requestChat(path: string, body?: unknown, personalPlan = f
     if (body && response.status === 409 && attempt < 2) continue;
     return chatReply(response);
   }
+}
+
+/** Read a bounded history page that confirms access to the requested conversation. */
+export async function readChatTail(conversationId: string, limit: number) {
+  const path = `/api/conversations/${conversationId}/messages?tail=${limit}`;
+  return chatFeedSchema.parse(await requestChat(path));
 }
 
 export async function savedChatChange(
