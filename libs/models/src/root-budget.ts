@@ -5,8 +5,9 @@ import { isDeepStrictEqual } from 'node:util';
 import { z } from 'zod';
 import { budgetRootAllowanceSetDataSchema, type budgetCallDispatchAdmittedDataSchema,
   type budgetRootStoppedDataSchema } from '@opencrane/events';
-import { applyBudget, budgetStopId, chatGptPlan, emptyBudget, exceededReasons, requireDispatchReservation,
-  roundedCents, settledUnits, wholeCents, type BudgetState, type ModelCall } from './state.ts';
+import { applyBudget, budgetStopId, chatGptPlan, emptyBudget, exceededReasons,
+  requireDispatchReservation, roundedCents, settledUnits, wholeCents,
+  type BudgetState, type ModelCall } from './state.ts';
 
 type Append = (type: string, payload: unknown) => Promise<void>;
 type Root = BudgetState['roots'][number];
@@ -276,6 +277,11 @@ export async function checkRootGrant(state: BudgetState, call: ModelCall,
   return root.position;
 }
 
+/** Turn ids can repeat across chats. A fresh request id must still keep the same payer. */
+function sameTurn(first: ModelCall, second: ModelCall) {
+  return first.conversationId === second.conversationId && first.turnId === second.turnId;
+}
+
 /** Check that the call still matches its saved permit and has never been cleared for sending. */
 export function checkDispatchBinding(state: BudgetState,
   parsed: z.infer<typeof budgetCallDispatchAdmittedDataSchema>) {
@@ -290,6 +296,12 @@ export function checkDispatchBinding(state: BudgetState,
   }
   if (state.dispatches.some(matchesDispatch)) {
     throw new Error('Call already admitted; no further send permission');
+  }
+  // An organisation reservation can arrive while the personal grant is being renewed.
+  if (input.modelCall.model === chatGptPlan) {
+    for (const { call } of state.reservations) {
+      if (sameTurn(call, input.modelCall)) throw new CallRetryRefused();
+    }
   }
   requireDispatchReservation(state, input);
   return input;
@@ -324,8 +336,7 @@ export class CallRetryRefused extends Error {
 /** A personal send may have reached the provider even if its reply never arrived. */
 export function requireOrganisationTurn(state: BudgetState, call: ModelCall) {
   for (const { modelCall } of state.dispatches) {
-    if (modelCall.model === chatGptPlan && modelCall.conversationId === call.conversationId &&
-        modelCall.turnId === call.turnId) {
+    if (modelCall.model === chatGptPlan && sameTurn(modelCall, call)) {
       throw new CallRetryRefused();
     }
   }
