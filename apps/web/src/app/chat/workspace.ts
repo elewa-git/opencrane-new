@@ -587,6 +587,9 @@ export class Workspace implements OnInit {
     if (this.chat.setupIssue() && !this.chat.active()) return 'Personal chat needs attention.';
     if (this.chat.computer() === 'recovering') return 'Your computer is recovering. Sending is paused until it is ready.';
     if (this.chat.denied()) return 'Sign in to send messages.';
+    if (this.chat.assignment.needsPlan() && !this.chat.active()) {
+      return 'Choose your ChatGPT plan to send a message.';
+    }
     if (this.chat.loading()) return 'Loading your workspace…';
     if (this.chat.railUnavailable()) return 'Reconnect to your computer to start a session.';
     if (!this.chat.selected() && !this.recipient()) return 'Choose your agent to start a session.';

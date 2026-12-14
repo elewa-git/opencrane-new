@@ -355,6 +355,26 @@
             [showAction]="false" />
         }
       @if (!chat.denied() && (!chat.setupIssue() || chat.active())) {
+      @if (!teamSession() && !chat.loading() && chat.assistantId() && !chat.setupIssue()) {
+        <div class="personal-payer">
+          <span role="status">
+            @if (chat.drafts.useChatGptPlan()) { Using ChatGPT plan }
+            @else if (chat.assignment.needsPlan()) { Organisation limit reached }
+            @else { Your organisation pays }
+          </span>
+          @if (chat.assignment.plan(); as plan) {
+            <label>
+              <input type="checkbox" id="use-chatgpt-plan" #planChoice
+                [checked]="chat.drafts.useChatGptPlan()" [disabled]="chat.busy() || chat.queued()"
+                (change)="chat.drafts.useChatGptPlan.set(planChoice.checked)" />
+              Use my ChatGPT plan @if (plan.email) { ({{ plan.email }}) }
+            </label>
+            <a href="https://chatgpt.com/settings/usage" target="_blank" rel="noopener noreferrer">
+              Manage usage
+            </a>
+          }
+        </div>
+      }
       <oc-chat-composer [draft]="chat.queued() ? chat.drafts.submitted() : draft()"
         [placeholder]="composerPlaceholder()"
         [attachments]="chat.uploadBatch.chips()" [waitingForFiles]="chat.uploadWaitReason()"

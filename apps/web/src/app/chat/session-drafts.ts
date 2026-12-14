@@ -4,15 +4,20 @@ import { createPendingMessage } from './conversations-data';
 export class SessionDrafts {
   readonly text = signal('');
   readonly submitted = signal('');
-  private readonly saved = new Map<string, string>();
+  readonly useChatGptPlan = signal(false);
+  private readonly saved = new Map<string, { text: string; useChatGptPlan: boolean }>();
   private creationId = '';
 
   // Only explicit navigation switches drafts. The first send or upload gives
   // the open draft an id without moving its text to another conversation.
-  /** Restore only the destination conversation’s text and start a fresh submission attempt. */
+  /** Keep the payer with the draft and start a fresh submission attempt on navigation. */
   open(previous: string, next: string): void {
-    if (this.text()) this.saved.set(previous, this.text());
-    this.text.set(this.saved.get(next) ?? '');
+    const text = this.text();
+    const useChatGptPlan = this.useChatGptPlan();
+    if (text || useChatGptPlan) this.saved.set(previous, { text, useChatGptPlan });
+    const draft = this.saved.get(next);
+    this.text.set(draft?.text ?? '');
+    this.useChatGptPlan.set(draft?.useChatGptPlan ?? false);
     this.saved.delete(next);
     this.creationId = '';
     this.submitted.set('');
@@ -31,6 +36,7 @@ export class SessionDrafts {
    */
   prepare(text: string, selected: string, memoryFree: boolean, attachments: string[]) {
     const created = createPendingMessage(text, selected, this.creationId, memoryFree, attachments);
+    if (this.useChatGptPlan()) created.pending.useChatGptPlan = true;
     this.creationId = created.creationId;
     this.submitted.set(text);
     return created.pending;
@@ -46,6 +52,7 @@ export class SessionDrafts {
   /** Forget saved drafts and submission references when the workspace loses its private state. */
   clear(): void {
     this.text.set('');
+    this.useChatGptPlan.set(false);
     this.saved.clear();
     this.creationId = '';
     this.submitted.set('');

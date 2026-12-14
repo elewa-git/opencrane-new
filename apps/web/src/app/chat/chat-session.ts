@@ -320,7 +320,8 @@ export class ChatSession implements OnDestroy {
   canSend(text: string): boolean {
     const hasContent = Boolean(text.trim() || this.uploadBatch.readyIds().length);
     const waitingForFiles = this.uploadWaitReason();
-    return Boolean(hasContent && !this.setupIssue() && !this.busy() && !this.active() && !waitingForFiles
+    return Boolean(hasContent && !this.setupIssue() && !this.assignment.needsPlan()
+      && !this.busy() && !this.active() && !waitingForFiles
       && !this.denied() && this.computer() !== 'recovering'
       && this.selectedAssistantId()
       && !hasSavedClose(this.selectedConversation(), this.rows()));

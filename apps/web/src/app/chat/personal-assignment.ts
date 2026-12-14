@@ -1,6 +1,8 @@
-import { effect, signal, type WritableSignal } from '@angular/core';
+import { computed, effect, signal, type Signal, type WritableSignal } from '@angular/core';
 import { isChatAccessFailure, requestChat } from './chat-session-http';
-import { chatContextSchema, type ChatContext, type MemoryAdmission, type ServerMessage } from '@opencrane/protocol';
+import { chatContextSchema, type ChatContext, type ChatConversation,
+  type MemoryAdmission, type ServerMessage } from '@opencrane/protocol';
+import type { SessionDrafts } from './session-drafts';
 import type { WebSocketService } from '../core/websocket.service';
 
 export interface AssignmentState {
@@ -12,11 +14,17 @@ export interface AssignmentState {
   personalConnections: WritableSignal<boolean>;
   memoryAdmission: WritableSignal<MemoryAdmission>;
   selected: WritableSignal<string>;
+  selectedConversation: Signal<ChatConversation | undefined>;
+  drafts: SessionDrafts;
 }
 
 export class PersonalAssignment {
   readonly issue = signal<ChatContext['personalChatIssue']>(undefined);
   readonly checking = signal(false);
+  private readonly testedPlan = signal<ChatContext['chatGptPlan']>(undefined);
+  readonly plan = computed(this.privatePlan.bind(this));
+  readonly needsPlan = computed(() =>
+    this.plan()?.organisationLimitReached && !this.state.drafts.useChatGptPlan());
   private revision = 0;
   private readonly watching = signal(false);
   private readonly subscription;
@@ -30,9 +38,22 @@ export class PersonalAssignment {
     effect(this.subscribeWhenConnected.bind(this));
   }
 
-  /** Let a team session proceed through personal setup issues unless the account is read-only. */
+  /** Show account details only on a new personal draft or the creator's own assistant chat. */
+  private privatePlan(): ChatContext['chatGptPlan'] {
+    if (this.issue() || !this.state.assistantId()) return undefined;
+    if (!this.state.selected()) return this.testedPlan();
+    const chat = this.state.selectedConversation();
+    if (chat?.mode !== 'agent_session' || chat.assistantKind !== 'personal') return undefined;
+    if (chat.createdBy !== this.state.memberId() || chat.assistantId !== this.state.assistantId()) {
+      return undefined;
+    }
+    return this.testedPlan();
+  }
+
+  /** Hold a draft if its selected plan disappears. Never silently change the payer. */
   issueFor(team: boolean): ChatContext['personalChatIssue'] {
     const issue = this.issue();
+    if (this.state.drafts.useChatGptPlan() && !this.plan()) return issue ?? 'unavailable';
     if (team && issue !== 'read_only') return undefined;
     return issue;
   }
@@ -40,6 +61,7 @@ export class PersonalAssignment {
   /** Discard the previous member’s identity and capabilities before accepting new session data. */
   clear(): void {
     this.revision++;
+    this.testedPlan.set(undefined);
     this.issue.set(undefined);
     this.checking.set(false);
     this.watching.set(false);
@@ -82,6 +104,7 @@ export class PersonalAssignment {
     this.revision++;
     this.checking.set(false);
     this.issue.set(context.personalChatIssue);
+    this.testedPlan.set(context.chatGptPlan);
     this.state.memberId.set(context.memberId);
     this.state.role.set(context.role);
     this.state.assistantId.set(context.assistantId);
