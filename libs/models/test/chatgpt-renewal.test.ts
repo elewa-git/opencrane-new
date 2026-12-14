@@ -257,6 +257,51 @@ it.each([
   expect(lastRefreshToken === expected).toBe(true);
 });
 
+it('stops a signed request on relink after dispatch and refuses a paid retry', async () => {
+  vi.spyOn(Date, 'now').mockReturnValue(issued * 1000);
+  reuseSignInTokens = true;
+  await signIn('bob');
+  responses.mockResolvedValueOnce(streamedReply());
+  let replacement: string | undefined;
+  /** Renew both links at the same instant so only their consent ids differ. */
+  async function reconnect() {
+    expect(await invoke(disconnect, 'bob')).toStrictEqual({ status: 'ready' });
+    await signIn('bob');
+    expect((await renew('bob')).status).toBe('renewed');
+    replacement = await storedText();
+  }
+  const raw = JSON.stringify(modelRequest);
+  const signed = await signedModelRequest(path, raw, { afterDispatch: reconnect });
+  const before = totals(signed.actor.state, signed.actor.now());
+
+  const reply = await signed.post({ grants, confirmation: bobPlan });
+  expect(signInCount).toBe(2);
+  expect(refreshRequests).toBe(2);
+  expect(reply.status).toBe(403);
+  expect(reply.headers).toEqual({
+    'content-type': 'application/json',
+    'x-opencrane-payer': 'chatgpt',
+  });
+  expect(JSON.parse(reply.body)).toStrictEqual({ status: 'stale' });
+  expect(responses).not.toHaveBeenCalled();
+
+  const recovered = await signed.restart();
+  const paid = await recovered.post(undefined, '/authorize');
+  expect(paid.status).toBe(403);
+  expect(JSON.parse(paid.body)).toStrictEqual({ error: 'Model call retry refused' });
+  expectNoPermit(paid);
+  expect(recovered.actor.state.dispatches).toMatchObject([
+    { modelCall: { requesterId: 'bob', conversationId: 'private', turnId: 'turn',
+      model: 'chatgpt-plan' } },
+  ]);
+  expect(recovered.actor.state.reservations).toEqual([]);
+  expect(totals(recovered.actor.state, recovered.actor.now())).toEqual(before);
+  expect(responses).not.toHaveBeenCalled();
+  expect(await storedText() === replacement).toBe(true);
+  grants = await createChatGptGrantsFromFile(config, directory, responses);
+  expect((await invoke(status, 'bob')).status).toBe('connected');
+});
+
 it('keeps a lost signed model request uncertain and refuses a paid retry', async () => {
   vi.spyOn(linkLogger, 'warn').mockImplementation(() => undefined);
   await signIn('bob');
