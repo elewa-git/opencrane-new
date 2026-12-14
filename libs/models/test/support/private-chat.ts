@@ -63,6 +63,14 @@ export async function privateChatFixture() {
   const paid = decisionHandler(actor, identity, binding, options);
   const personal = decisionHandler(actor, identity, binding, options, { grants });
 
+  /** Carry the server's signed plan command to the real handler without opening a port. */
+  async function confirm(init: RequestInit, enabled = true) {
+    const headers = Object.fromEntries(new Headers(init.headers));
+    if (init.method !== 'POST' || typeof init.body !== 'string') throw new Error('Invalid request');
+    const result = await send(enabled ? personal : paid, '/personal-plan', headers, init.body);
+    return new Response(result.body, { status: result.status });
+  }
+
   /** Send the same bounded computer request to either the paid gate or the test provider. */
   async function request(chat: PrivateChat, token: string, model: string, input: string) {
     const { assistantId, computerId, threadId } = chat;
@@ -75,7 +83,8 @@ export async function privateChatFixture() {
     const respond = send.bind(undefined, personal, '/v1/responses', headers, raw);
     return { authorise, respond };
   }
-  return { actor, binding, tokens, alice, bob, select, request, connect, refresh, responses, permissions };
+  return { actor, binding, tokens, alice, bob, select, request, connect, refresh, responses,
+    permissions, confirm };
 }
 
 /** Copy the captured history so a later write cannot change an earlier permission check. */

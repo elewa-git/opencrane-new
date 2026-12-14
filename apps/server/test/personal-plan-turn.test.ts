@@ -1,17 +1,19 @@
 import { afterEach, expect, it, vi } from 'vitest';
-import { totals } from '@opencrane/models';
+import { modelForTask, totals } from '@opencrane/models';
 import { readModelEvents } from '@opencrane/models/testing/private-chat';
 import { ChatConflict } from '../src/chat/commands.ts';
 import { BudgetAdmissionRejected } from '../src/chat/turns.ts';
-import { privatePlanChats } from './support/private-plan-chats.ts';
+import { privatePlanChats, privatePlanMessages } from './support/private-plan-chats.ts';
+
+const usePlan = { useChatGptPlan: true };
 
 afterEach(() => {
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
 
-it('answers a saved personal message at the monthly cap and refuses the next paid turn', async () => {
-  const { actor, alice, bob, select, send } = await privatePlanChats();
+it('answers a signed-in member at the monthly cap and refuses the next paid turn', async () => {
+  const { actor, alice, bob, select, send, exchange } = await privatePlanMessages();
   const paid = await send(alice, 'first');
   const permit = await paid.authorise();
   expect(permit.status).toBe(200);
@@ -23,7 +25,7 @@ it('answers a saved personal message at the monthly cap and refuses the next pai
   expect(before.monthCents).toBe(19);
 
   const selected = await select(bob, 'personal');
-  const personal = await send(bob, 'personal', selected);
+  const personal = await send(bob, 'personal', usePlan);
   const reply = await personal.respond();
   expect(reply.status).toBe(200);
   expect(reply.headers['x-opencrane-payer']).toBe('chatgpt');
@@ -36,6 +38,7 @@ it('answers a saved personal message at the monthly cap and refuses the next pai
   expect(JSON.stringify(history)).not.toContain(selected);
   const next = await send(alice, 'second');
   expect((await next.authorise()).status).toBe(402);
+  expect(exchange.mock.calls.length).toBe(1);
   expect(actor.state.reservations).toMatchObject([{ id: reservation, call: { requesterId: 'alice' } }]);
   expect(actor.state.dispatches).toMatchObject([
     { reservationId: reservation, modelCall: { requesterId: 'alice', turnId: 'first' } },
@@ -43,6 +46,59 @@ it('answers a saved personal message at the monthly cap and refuses the next pai
       payingGroupId: 'sales' } },
   ]);
   expect(totals(actor.state, actor.now())).toEqual(before);
+});
+
+it('never saves a paid message for an unavailable personal choice', async () => {
+  const { actor, alice, bob, post, exchange, confirm, refresh, responses } = await privatePlanMessages();
+  const before = await actor.store.head();
+  const missing = await post(alice, 'missing', usePlan);
+  expect(missing.statusCode).toBe(403);
+  expect(missing.json()).toEqual({ status: 'refused', reason: 'personal_plan_refused' });
+  function disabledPlan(init: RequestInit) {
+    return confirm(init, false);
+  }
+  exchange.mockImplementationOnce(disabledPlan);
+  const disabled = await post(bob, 'disabled', usePlan);
+  expect(disabled.statusCode).toBe(503);
+  exchange.mockRejectedValueOnce(new Error('Service offline'));
+  const offline = await post(bob, 'offline', usePlan);
+  expect(offline.statusCode).toBe(503);
+  expect(offline.json()).toEqual({ status: 'unavailable', reason: 'personal_plan_unavailable' });
+  exchange.mockResolvedValueOnce(Response.json({ status: 'connected' }));
+  expect((await post(bob, 'status', usePlan)).statusCode).toBe(503);
+  expect(await actor.store.head()).toBe(before);
+  expect(exchange.mock.calls.length).toBe(4);
+  expect(refresh.mock.calls.length).toBe(0);
+  expect(responses.mock.calls.length).toBe(0);
+});
+
+it('signs the exact conversation, message and model before saving the choice', async () => {
+  const { actor, bob, post, exchange, confirm } = await privatePlanMessages();
+  const before = await actor.store.head();
+  const command = { action: 'confirm', conversationId: bob.conversationId,
+    turnId: 'signed', model: modelForTask('chat_turn') };
+  function differentTurn(init: RequestInit) {
+    return confirm({ ...init, body: JSON.stringify({ ...command, turnId: 'different' }) });
+  }
+  exchange.mockImplementationOnce(differentTurn);
+  expect((await post(bob, 'signed', usePlan)).statusCode).toBe(403);
+  const body = exchange.mock.calls[0]?.[0].body;
+  if (typeof body !== 'string') throw new Error('Missing plan confirmation command');
+  expect(JSON.parse(body)).toEqual(command);
+  expect(await actor.store.head()).toBe(before);
+});
+
+it('rejects a client reference and checks chat access before confirming a plan', async () => {
+  const { actor, alice, bob, post, exchange, select } = await privatePlanMessages();
+  const before = await actor.store.head();
+  const chatGptPlanRef = await select(bob, 'copied');
+  for (const fields of [{ chatGptPlanRef }, { ...usePlan, chatGptPlanRef }, { useChatGptPlan: false }]) {
+    expect((await post(bob, 'copied', fields)).statusCode).toBe(400);
+  }
+  const other = { ...alice, conversationId: bob.conversationId };
+  expect((await post(other, 'denied', usePlan)).statusCode).toBe(403);
+  expect(exchange.mock.calls.length).toBe(0);
+  expect(await actor.store.head()).toBe(before);
 });
 
 it('refuses a queued turn after reconnection without renewing the replacement or charging the organisation',

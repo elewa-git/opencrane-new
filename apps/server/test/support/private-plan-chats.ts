@@ -1,12 +1,17 @@
+import { encodeSession } from '@opencrane/auth';
 import { readEventAt } from '@opencrane/event-store';
 import { readConversationProse } from '@opencrane/events';
 import { privateChatFixture, readModelEvents, type PrivateChat } from '@opencrane/models/testing/private-chat';
+import { expect, onTestFinished, vi } from 'vitest';
 import { z } from 'zod';
 import { chatCommand, chatHistory } from '../../src/chat/commands.ts';
 import { chatDisplayData } from '../../src/chat/display.ts';
 import { recordBridgeReports } from '../../src/chat/reports.ts';
 import { turnCommand } from '../../src/chat/turns.ts';
 import { releaseTurnCredentials } from '../../src/chat/turn-credentials.ts';
+import { buildServer } from '../../src/server.ts';
+import { completeWelcome } from './completed-welcome.ts';
+import { testAuthConfig } from './test-auth-config.ts';
 
 const output = z.object({
   type: z.literal('response.output_item.done'),
@@ -30,12 +35,18 @@ export async function privatePlanChats() {
 
   /** Keep the member’s choice on the server side of the chat command. */
   async function send(chat: PrivateChat, turnId: string, chatGptPlanRef?: string) {
-    const { requesterId, assistantId, computerId, conversationId, threadId } = chat;
+    const { requesterId, conversationId } = chat;
     const context = { silo, memberId: requesterId, chatGptPlanRef };
     const message = { id: turnId, conversationId, text: 'Say hello.', executionMode: 'memory_free' };
     const saved = await chatCommand(store, context, message);
     if (saved.status !== 'appended') throw new Error('Message not saved');
-    const row = await readEventAt(store, 'conversation-' + conversationId, saved.sequence, Infinity);
+    return admit(chat, turnId, saved.sequence);
+  }
+
+  /** Start the computer only for the exact message acknowledged by the server. */
+  async function admit(chat: PrivateChat, turnId: string, sequence: number) {
+    const { requesterId, assistantId, computerId, conversationId, threadId } = chat;
+    const row = await readEventAt(store, 'conversation-' + conversationId, sequence, Infinity);
     if (!row) throw new Error('Message unavailable');
     const input = readConversationProse(row.event.data);
     const computer = { silo, assistantId, computerId, binding };
@@ -72,5 +83,54 @@ export async function privatePlanChats() {
     }
     return { ...request, complete };
   }
-  return { ...fixture, send };
+  return { ...fixture, send, admit };
+}
+
+const receipt = z.strictObject({ status: z.literal('appended'), sequence: z.int().positive() });
+
+/** Exercise the installed message route with separate signed-in members and one models store. */
+export async function privatePlanMessages() {
+  const fixture = await privatePlanChats();
+  const { actor, binding, tokens, alice, bob, confirm } = fixture;
+  const { store, silo } = actor;
+  await completeWelcome(store, { silo, memberId: alice.requesterId });
+  await completeWelcome(store, { silo, memberId: bob.requesterId });
+  const config = testAuthConfig({ expectedOrgId: 'org-acme' });
+  const origin = new URL(config.redirectUri).origin;
+  const decisionUrl = 'https://models.invalid';
+  const issuer = globalThis.fetch;
+  const exchange = vi.fn(confirm);
+  /** Forward only the model command here. The test issuer handles simulated renewal. */
+  function offline(input: string | URL | Request, init?: RequestInit) {
+    if (input === decisionUrl + '/personal-plan' && init) return exchange(init);
+    return issuer(input, init);
+  }
+  vi.stubGlobal('fetch', offline);
+  /** Resolve the test session through the same feed used by the chat guard. */
+  function memberId(_silo: string, _issuer: string, sub: string) {
+    return Promise.resolve(sub);
+  }
+  const db = { query: vi.fn().mockResolvedValue({ rows: [] }) };
+  const chat = { store, silo, binding, db, feed: { memberId } };
+  const providers = { ...chat, verification: { decisionUrl, tokens } };
+  const app = buildServer(config, { chat, providers });
+  onTestFinished(async () => { await app.close(); });
+
+  /** Submit the composer body under the selected member's own session. */
+  function post(chat: PrivateChat, id: string, fields: Record<string, unknown> = {}) {
+    const session = { sub: chat.requesterId, orgId: 'org-acme', roles: [], authTime: 1, exp: 2000000000 };
+    const cookie = config.cookieName + '=' + encodeSession(config, session);
+    const url = '/api/conversations/' + chat.conversationId + '/messages';
+    const payload = { id, text: 'Say hello.', executionMode: 'memory_free', ...fields };
+    return app.inject({ method: 'POST', url, headers: { origin, cookie }, payload });
+  }
+
+  /** Follow the receipt through turn admission without supplying any private reference. */
+  async function send(chat: PrivateChat, id: string, fields?: Record<string, unknown>) {
+    const response = await post(chat, id, fields);
+    expect(response.statusCode).toBe(200);
+    const saved = receipt.parse(response.json());
+    return fixture.admit(chat, id, saved.sequence);
+  }
+  return { ...fixture, post, send, exchange };
 }
