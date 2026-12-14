@@ -73,9 +73,21 @@ expired grant. Only the stand-in receives the authenticated POST to `/v1/respons
 [The reply reader](src/chatgpt/responses.ts) accepts up to 1 MiB of server-sent events
 from the stand-in. It combines text deltas and checks for exposed credentials before
 returning `completed` with text. It requires a complete final event for the requested model.
-A lost, refused or unsafe response gives `uncertain` with no partial text. Logs contain
-only the operation and failure category. No retry, payer change or organisation charge
-follows. Live routing, turn admission and plan limits remain separate.
+A lost or unsafe response gives `uncertain` with no partial text.
+
+For HTTP 429 and 503 the reader accepts up to 32 KiB of JSON. Only the HTTP status and
+the exact `error.code` decide the result. An unreadable body supplies no code.
+
+| Responses refusal | Result |
+| --- | --- |
+| HTTP 429 with `subscription_sharing_usage_limit_exceeded` | `usage_limit` with `manageUsageUrl` set to [Manage usage](https://chatgpt.com/settings/usage). |
+| Any other HTTP 429 | `rate_limited` |
+| HTTP 503 with `subscription_sharing_usage_unavailable` | `usage_unavailable` |
+| Any other HTTP refusal | `uncertain` |
+
+The limit may apply only to this app. The reader reports no percentage or reset time.
+It keeps the grant and never repeats the request, changes payer or charges the organisation.
+Logs contain only the operation and failure category. Live routing and admission are unchanged.
 
 ## Personal tool choices
 

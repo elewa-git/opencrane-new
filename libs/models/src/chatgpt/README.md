@@ -24,7 +24,7 @@ Account and Spending.
 | [route.ts](route.ts) | A command fails the access check. |
 | [link.ts](link.ts) | A callback expires, is repeated or races with a disconnect. |
 | [renewal.ts](renewal.ts) | A grant is not renewed, renews twice or comes back after a disconnect. |
-| [responses.ts](responses.ts) | An offline personal reply fails or ends before the answer is complete. |
+| [responses.ts](responses.ts) | A simulated provider reports a usage limit or stops before finishing a reply. |
 | [provider.ts](provider.ts) | The registration, consent, signed identity or a token renewal reply needs checking. |
 | [credentials.ts](credentials.ts) | A stored grant cannot be read, replaced or removed. |
 | [diagnostics.ts](diagnostics.ts) | A failure needs reporting without exposing tokens. |
@@ -38,8 +38,9 @@ The [models decision server](../decision.ts) receives a signed command on `/pers
 The browser receives a sign-in URL or a status and, when available, a verified email.
 The tokens stay in the models process and its private storage. Renewal returns only what
 happened. In offline tests a simulated provider receives one request after a fresh access
-check. A lost reply leaves the grant in place and stops the call. Live chats still use the
-organisation’s provider. Linking an account does not change who pays or read plan quotas.
+check. A confirmed usage limit may apply only to this app. The result includes a link to
+Manage usage. Temporary failures and lost replies leave the grant in place. The call never
+repeats or switches payer. Live chats still use the organisation’s provider.
 
 See [registration and storage settings](../../README.robot.md#chatgpt-account-linking)
 before enabling sign-in.
