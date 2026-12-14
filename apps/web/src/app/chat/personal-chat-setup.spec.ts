@@ -34,9 +34,11 @@ it('checks setup once when the private test finishes and leaves the plan uncheck
     expect(root.querySelector('#use-chatgpt-plan')).toBeNull();
     expect(setup).toHaveBeenCalledOnce();
     const time = '2026-12-14T08:00:00Z';
-    receive({ id, time, position: 1, type: 'message.posted', data: { text: 'Say hello.', authorId: 'me' } });
+    receive({ id: 'other', time, position: 1, type: 'message.posted',
+      data: { text: 'Previous question', authorId: 'me' } });
     receive({ id: 'earlier', time, position: 2, type: 'agent.turn_completed', data: { turnId: 'other' } });
-    receive({ id: 'answer', time, position: 3, type: 'agent.message_completed',
+    receive({ id, time, position: 3, type: 'message.posted', data: { text: 'Say hello.', authorId: 'me' } });
+    receive({ id: 'answer', time, position: 4, type: 'agent.message_completed',
       data: { turnId: id, text: 'Hello from your computer.' } });
     await fixture.whenStable();
     fixture.detectChanges();
@@ -46,7 +48,7 @@ it('checks setup once when the private test finishes and leaves the plan uncheck
     expect(chat.canSend('Follow-up')).toBe(false);
     delete context['chatGptTrial'];
     context['chatGptPlan'] = account;
-    const end = { id: 'done', time, position: 4, type: 'agent.turn_completed', data: { turnId: id } };
+    const end = { id: 'done', time, position: 5, type: 'agent.turn_completed', data: { turnId: id } };
     receive(end);
     await screen.waitForSetup();
     expect(setup).toHaveBeenCalledTimes(2);
@@ -166,7 +168,14 @@ it('keeps a test through an outage and requires a fresh request when the plan re
     expect(sent[1]).toEqual(sent[0]);
     chat.newSession();
     await chat.select('chat');
+    const time = '2026-12-14T08:00:00Z';
+    const turnId = sent[0]!.id;
+    screen.receive({ id: turnId, time, position: 1, type: 'message.posted',
+      data: { text: 'Test this message', authorId: 'me' } });
+    screen.receive({ id: 'end', time, position: 2, type: 'agent.turn_completed', data: { turnId } });
+    await fixture.whenStable();
     fixture.detectChanges();
+    expect(screen.setup).toHaveBeenCalledOnce();
     expect(chat.active()).toBeUndefined();
     expect(chat.canSend('Follow-up')).toBe(false);
     expect(root.querySelector('#use-chatgpt-plan')).toBeNull();
