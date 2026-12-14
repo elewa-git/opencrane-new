@@ -239,11 +239,12 @@ it('keeps a second member on the organisation budget up to its monthly cap', asy
   expect(actor.state.reservations).toEqual([]);
 
   const startAliceTurn = openAliceChat();
-  const first = await startAliceTurn('paid');
+  // Reusing Bob's turn id in another chat must not carry his payer across.
+  const first = await startAliceTurn('turn');
   await expectReservationRequired(actor, first.modelCall, first.fresh);
   const { reservationId } = await first.grant();
   const paidCall = { requesterId: 'alice', payingGroupId: 'sales', model: 'gpt-6.1-sol',
-    turnId: 'paid', conversationId: 'alice-private' };
+    turnId: 'turn', conversationId: 'alice-private' };
   expect(actor.state.reservations).toMatchObject([{ id: reservationId, call: paidCall }]);
   expect(actor.state.dispatches).toMatchObject([
     { modelCall: { requesterId: 'bob', model: 'chatgpt-plan' } },
@@ -300,6 +301,18 @@ it('refuses organisation payment after a lost private ChatGPT reply and restart'
   const next = await prepareBobCall(recovered, 'next');
   const { reservationId } = await next.grant();
   expect(recovered.state.reservations).toMatchObject([{ id: reservationId, call: { turnId: 'next' } }]);
+});
+
+it('refuses a pending organisation reservation after a lost private ChatGPT reply', async () => {
+  const { actor, reply, prepareBobCall } = await privateTurn();
+  const pending = await prepareBobCall(actor);
+  responses.mockResolvedValueOnce(interruptedStream());
+  expect(await reply(grants)).toStrictEqual({ status: 'uncertain' });
+
+  await expect(pending.grant()).rejects.toThrow(CallRetryRefused);
+  expect(actor.state.reservations).toEqual([]);
+  expect(actor.state.dispatches).toHaveLength(1);
+  expect(responses).toHaveBeenCalledTimes(1);
 });
 
 it('sends a private ChatGPT turn once when two decisions race', async () => {
