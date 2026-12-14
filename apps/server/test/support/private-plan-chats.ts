@@ -89,7 +89,7 @@ export async function privatePlanChats() {
 const receipt = z.strictObject({ status: z.literal('appended'), sequence: z.int().positive() });
 
 /** Exercise the installed message route with separate signed-in members and one models store. */
-export async function privatePlanMessages() {
+export async function privatePlanMessages(managedOnly = false) {
   const fixture = await privatePlanChats();
   const { actor, binding, tokens, alice, bob, confirm } = fixture;
   const { store, silo } = actor;
@@ -111,7 +111,7 @@ export async function privatePlanMessages() {
     return Promise.resolve(sub);
   }
   const db = { query: vi.fn().mockResolvedValue({ rows: [] }) };
-  const chat = { store, silo, binding, db, feed: { memberId } };
+  const chat = { store, silo, binding, db, feed: { memberId }, managedOnly };
   const providers = { ...chat, verification: { decisionUrl, tokens } };
   const app = buildServer(config, { chat, providers });
   onTestFinished(async () => { await app.close(); });

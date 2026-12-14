@@ -1,4 +1,5 @@
 import { afterEach, expect, it, vi } from 'vitest';
+import { memberAuthorisation } from '@opencrane/authz';
 import { modelForTask, totals } from '@opencrane/models';
 import { readModelEvents } from '@opencrane/models/testing/private-chat';
 import { ChatConflict } from '../src/chat/commands.ts';
@@ -24,7 +25,6 @@ it('answers a signed-in member at the monthly cap and refuses the next paid turn
   const before = totals(actor.state, actor.now());
   expect(before.monthCents).toBe(19);
 
-  const selected = await select(bob, 'personal');
   const personal = await send(bob, 'personal', usePlan);
   const reply = await personal.respond();
   expect(reply.status).toBe(200);
@@ -35,7 +35,7 @@ it('answers a signed-in member at the monthly cap and refuses the next paid turn
   });
   const history = await personal.complete(reply.body);
   expect(history).toContainEqual(expect.objectContaining({ text: 'Hello from your computer.' }));
-  expect(JSON.stringify(history)).not.toContain(selected);
+  expect(JSON.stringify(history)).not.toContain(await select(bob, 'personal'));
   const next = await send(alice, 'second');
   expect((await next.authorise()).status).toBe(402);
   expect(exchange.mock.calls.length).toBe(1);
@@ -99,6 +99,45 @@ it('rejects a client reference and checks chat access before confirming a plan',
   expect((await post(other, 'denied', usePlan)).statusCode).toBe(403);
   expect(exchange.mock.calls.length).toBe(0);
   expect(await actor.store.head()).toBe(before);
+});
+
+it('keeps managed-only installations on the organisation route', async () => {
+  const { actor, bob, post, exchange } = await privatePlanMessages(true);
+  const before = await actor.store.head();
+  expect((await post(bob, 'managed', usePlan)).statusCode).toBe(403);
+  expect(await actor.store.head()).toBe(before);
+  expect((await post(bob, 'ordinary')).statusCode).toBe(200);
+  expect(exchange.mock.calls.length).toBe(0);
+});
+
+it('rechecks posting permission after Models confirms the plan', async () => {
+  const { actor, bob, binding, post, exchange, confirm } = await privatePlanMessages();
+  const before = await actor.store.head();
+  const access = memberAuthorisation(binding);
+  async function withdraw(init: RequestInit) {
+    const reply = await confirm(init);
+    vi.mocked(access.conversation).mockResolvedValue({ allowed: false, status: 'ok' });
+    return reply;
+  }
+  exchange.mockImplementationOnce(withdraw);
+  expect((await post(bob, 'withdrawn', usePlan)).statusCode).toBe(403);
+  expect(exchange.mock.calls.length).toBe(1);
+  expect(await actor.store.head()).toBe(before);
+});
+
+it('returns the same receipt only while the signed-in member keeps the same payer and consent', async () => {
+  const { actor, bob, post, connect, refresh, responses } = await privatePlanMessages();
+  const first = await post(bob, 'same', usePlan);
+  expect(first.statusCode).toBe(200);
+  const saved = await actor.store.head();
+  const again = await post(bob, 'same', usePlan);
+  expect(again.json()).toEqual(first.json());
+  expect((await post(bob, 'same')).statusCode).toBe(409);
+  await connect();
+  expect((await post(bob, 'same', usePlan)).statusCode).toBe(409);
+  expect(await actor.store.head()).toBe(saved);
+  expect(refresh.mock.calls.length).toBe(0);
+  expect(responses.mock.calls.length).toBe(0);
 });
 
 it('refuses a queued turn after reconnection without renewing the replacement or charging the organisation',
