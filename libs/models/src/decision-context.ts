@@ -1,10 +1,14 @@
+import { randomUUID } from 'node:crypto';
 import { sha256HexOfJson } from '@opencrane/events/digest';
 import { z } from 'zod';
 import { memberAuthorisation, type Binding } from '@opencrane/authz';
 import { conversationCreatedDataSchema, conversationEventId, sessionConfiguration }
   from '@opencrane/events';
 import { readFirstEvent, type StoredEvent } from '@opencrane/event-store';
-import { BudgetActor } from './actor.ts';
+import { envelope, type BudgetActor } from './actor.ts';
+import type { ChatGptGrants } from './chatgpt/link.ts';
+import { queuedPosition, requireActiveConversationTurn } from './decision-activity.ts';
+import { turnRootBinding } from './root-budget.ts';
 import { AuthorityRefused, authorityHistoryReader, currentAuthority,
   type authorityFence } from './authority.ts';
 import type { DecisionGrants } from './decision-grants.ts';
@@ -12,7 +16,7 @@ import { legacyTurnSchema, parseTurnToken, requireModelRoute } from './decision-
 import { requestSchema } from './model-request.ts';
 import { activeMember } from './member-authority.ts';
 import { groupMembership } from './paying-group.ts';
-import { ModelRequestRefused as RequestRefused, data, priceTableId,
+import { ModelRequestRefused as RequestRefused, chatGptPlan, data, priceTableId,
   type ModelCall } from './state.ts';
 
 const id = legacyTurnSchema.shape.assistant;
@@ -84,7 +88,44 @@ export async function modelAdmission(actor: BudgetActor, binding: Binding,
     throw new AuthorityRefused('Personal plan creator mismatch');
   }
   await activeMember(actor.store, binding, memberId, { requiredRole: 'member', fresh: access.fresh });
-  return { payer: 'chatgpt' as const, memberId, request: parsed.data };
+  const { turnToken } = identity;
+  const privateChat = !managedRoute && !managedCallsEnabled && !turnToken.sharingClass &&
+    turnToken.task === 'chat_turn' && !call.conversationId.startsWith('routine-session-') &&
+    memberId === call.requesterId;
+  const reply = privateChat ? privateReply(actor, call, request, parsed.data) : undefined;
+  return { payer: 'chatgpt' as const, memberId, request: parsed.data, reply };
+}
+
+/** Keep the authorised request and the creator's identity fixed until the offline send. */
+function privateReply(actor: BudgetActor, call: ModelCall, request: ModelAdmissionRequest,
+  checked: z.infer<typeof requestSchema>) {
+  const { fresh, conversation, turn } = request;
+  const { requesterId, assistantId, conversationId, turnId, contextDigest } = call;
+  requireActiveConversationTurn(conversation, turnId);
+  const admittedAt = queuedPosition(conversation, turn);
+  const root = turnRootBinding(actor.state, conversationId, turnId);
+  const body = structuredClone(checked);
+
+  /** Save a decision and ask the budget actor to enforce Stop without a paid reservation. */
+  async function admit(bodyDigest: string) {
+    const requestId = randomUUID();
+    const modelCall = { ...call, requestId, model: chatGptPlan };
+    await actor.checkBudget(modelCall, fresh, admittedAt, root.rootId);
+    const details = { requestId, requesterId, assistantId, conversationId, turnId, contextDigest,
+      route: 'model', outcome: 'allow', reason: 'chatgpt_plan_allowed' };
+    const event = envelope(actor.silo, 'decision-' + requestId, 'decision.recorded', details);
+    const command = { event, expectedSequence: 0, historyChecked: true as const,
+      deadline: fresh.deadline, checkAccess: fresh };
+    const saved = await actor.store.append(command);
+    if (saved.status !== 'appended') throw new Error('Decision audit unavailable');
+    const dispatch = { callId: requestId, decisionId: event.id, bodyDigest, modelCall, ...root };
+    await actor.admitDispatch(dispatch, fresh, admittedAt);
+  }
+
+  /** Only the models process supplies the store with a simulated provider. */
+  return function reply(grants: ChatGptGrants) {
+    return grants.reply(actor.silo, requesterId, body, fresh, admit);
+  };
 }
 
 /** Refuse a different turn or model without falling back to organisation payment. */

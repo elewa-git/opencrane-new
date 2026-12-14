@@ -5,7 +5,7 @@ import { MemberAccessRefused } from '../member-authority.ts';
 import { credentialStore } from './credentials.ts';
 import { authorize, exchange, loadClient, verifyDiscovery, type Client, type Credential } from './provider.ts';
 import { createRenewal, type ChatGptRenewal } from './renewal.ts';
-import { createReply, type ChatGptReply, type ChatGptResponses } from './responses.ts';
+import { createReply, type AdmitReply, type ChatGptReply, type ChatGptResponses } from './responses.ts';
 
 type Fresh = () => Promise<void>;
 export type ChatGptLink = (
@@ -31,7 +31,8 @@ export type ChatGptRenew = (silo: string, memberId: string, fresh: Fresh) => Pro
 export interface ChatGptGrants {
   link: ChatGptLink;
   renew: ChatGptRenew;
-  reply: (silo: string, memberId: string, request: unknown, fresh: Fresh) => Promise<ChatGptReply>;
+  reply: (silo: string, memberId: string, request: unknown, fresh: Fresh,
+    admit?: AdmitReply) => Promise<ChatGptReply>;
 }
 
 /** Give the browser connection status and any verified email while keeping tokens private. */
@@ -99,9 +100,10 @@ export async function createChatGptGrantsFromFile(filename: string,
   }
 
   /** Use the same member and registration as the original sign-in. */
-  async function reply(silo: string, memberId: string, request: unknown, fresh: Fresh) {
+  async function reply(silo: string, memberId: string, request: unknown, fresh: Fresh,
+    admit?: AdmitReply) {
     if (!silo || !memberId) return { status: 'missing' } as const;
-    return replyToOwner(ownerOf(config, silo, memberId), request, fresh);
+    return replyToOwner(ownerOf(config, silo, memberId), request, fresh, admit);
   }
 
   /** Claim the callback once for the session that started it and honour its return page. */

@@ -166,8 +166,9 @@ it('uses Bob’s own confirmation at model admission for his private chat', asyn
   const { actor, binding, identity, request } = await modelAdmissionFixture(raw, scenario);
   const plan = { ...confirmation, memberId: 'bob', conversationId: 'private' };
   const admitted = await modelAdmission(actor, binding, identity, request, plan);
-  expect(admitted).toEqual({ payer: 'chatgpt', memberId: 'bob', request: modelRequest,
-    reply: expect.any(Function) });
+  const { reply, ...result } = admitted;
+  expect(result).toStrictEqual({ payer: 'chatgpt', memberId: 'bob', request: modelRequest });
+  expect(reply).toBeTypeOf('function');
 });
 
 /** Admit Bob's private question with the same store he used for sign-in. */

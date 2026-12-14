@@ -1,4 +1,5 @@
 import { isDeepStrictEqual } from 'node:util';
+import { sha256Hex } from '@opencrane/events/digest';
 import { z } from 'zod';
 import { readResponse, readResponseText } from '../connection-custody-response.ts';
 import { containsCredentialText, credentialPatterns } from '../credential-patterns.ts';
@@ -15,6 +16,7 @@ const usageError = z.object({ error: z.object({ code: z.string() }) });
 
 /** Only the trusted provider inside models receives the authenticated request. */
 export type ChatGptResponses = (request: Request) => Promise<Response>;
+export type AdmitReply = (bodyDigest: string) => Promise<void>;
 export type ChatGptReply =
   | Exclude<ChatGptRenewal, { expiresAt: number }>
   | { status: 'completed'; text: string }
@@ -121,7 +123,7 @@ export function createReply(renew: ReturnType<typeof createRenewal>,
   store: ReturnType<typeof credentialStore>, respond?: ChatGptResponses) {
   /** Recheck this caller after shared renewal and refuse any change to the grant meanwhile. */
   return async function reply(owner: string, raw: unknown,
-    fresh: () => Promise<void>): Promise<ChatGptReply> {
+    fresh: () => Promise<void>, admit?: AdmitReply): Promise<ChatGptReply> {
     if (!respond) return { status: 'unavailable' };
     const checked = requestSchema.safeParse(raw);
     if (!checked.success) return { status: 'refused' };
@@ -133,10 +135,12 @@ export function createReply(renew: ReturnType<typeof createRenewal>,
     let request: Request;
     try {
       await requireFresh(fresh);
+      if (admit) await admit(sha256Hex(body));
       const current = await store.read(owner);
       if (!isDeepStrictEqual(current, grant) || grant.expiresAt <= Date.now()) {
         return { status: 'stale' };
       }
+      if (admit) await requireFresh(fresh);
       request = personalRequest(body, grant);
     } catch (error) {
       if (error instanceof MemberAccessRefused) return { status: 'refused' };

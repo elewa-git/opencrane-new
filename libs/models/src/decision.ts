@@ -27,7 +27,7 @@ import { readBody } from './decision-request-body.ts';
 import { AuthorityRefused, decisionAuthorityFence } from './authority.ts';
 import { readDecisionGrants } from './decision-grants.ts';
 import { confirmDecisionAccess, decisionActivity, decisionHistoryDeadline,
-  requireActiveConversationTurn }
+  queuedPosition, requireActiveConversationTurn }
   from './decision-activity.ts';
 import { requireCurrentComputer, requireRecordedActiveTurn, requireSharedTurnTools }
   from './turn-binding-check.ts';
@@ -48,7 +48,6 @@ import type { ChildStartHandler } from './decision-child-start.ts';
 import { maintenanceOrChildRoute, type MaintenancePrepare } from './decision-maintenance.ts';
 import { z } from 'zod';
 import type { Binding } from '@opencrane/authz';
-import type { StoredEvent } from '@opencrane/event-store';
 import { BudgetActor, BudgetRefused, envelope } from './actor.ts';
 import { data, models, priceTableId } from './state.ts';
 
@@ -60,16 +59,6 @@ function activeTurn(turnToken: z.infer<typeof legacyTurnSchema>,
   if (facts.control) throw new Error('Computer control is pending');
   requireCurrentComputer(facts.lifecycle, computerSequence);
   return requireRecordedActiveTurn(turnToken, facts.firstStart, facts.firstClose);
-}
-
-function queuedPosition(conversation: StoredEvent[], turn: StoredEvent) {
-  const turnId = data(turn.event)['turnId'];
-  function requestedTurn(row: StoredEvent) {
-    return row.event.type === 'message.posted' && row.event.id === turnId;
-  }
-  const queued = conversation.find(requestedTurn);
-  // Use history already loaded before access checks. Legacy turns may have no message.
-  return queued?.sequence ?? turn.sequence;
 }
 
 function requireConnectedClient(req: IncomingMessage, res: ServerResponse) {
