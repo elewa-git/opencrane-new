@@ -12,14 +12,19 @@ import { confirmDecisionAccess, decisionActivity, queuedPosition, requireActiveC
 import { decisionIdentity, modelAdmission, type DecisionIdentity } from '../../src/decision-context.ts';
 import { readDecisionGrants } from '../../src/decision-grants.ts';
 import { modelPermission } from '../../src/decision-provider.ts';
+import { providerSecretRef } from '../../src/providers.ts';
 import { requireCurrentComputer, requireRecordedActiveTurn } from '../../src/turn-binding-check.ts';
 
 const silo = 'one';
 const model = 'gpt-6.1-sol';
+const providerId = 'primary';
+const keyCommand = 'save-key';
+export const managedKeyReference = providerSecretRef(silo, providerId, keyCommand);
 const binding = { silo, apiUrl: 'https://permissions.example.test',
   storeId: '01ARZ3NDEKTSV4RRFFQ69G5FAV', authorizationModelId: '01ARZ3NDEKTSV4RRFFQ69G5FAW' };
 
-type SaveEvent = (subject: string, type: string, data: unknown, member?: string) => StoredEvent;
+type SaveEvent = (subject: string, type: string, data: unknown, member?: string,
+  commandId?: string) => StoredEvent;
 
 export interface AdmissionScenario {
   privateChat?: boolean;
@@ -34,11 +39,11 @@ export interface AdmissionScenario {
 export async function modelAdmissionFixture(raw: string, scenario: AdmissionScenario = {}) {
   const rows: StoredEvent[] = [];
   /** Save a validated server event at its position in this test's history. */
-  function save(subject: string, type: string, data: unknown, memberId = 'bob') {
+  function save(subject: string, type: string, data: unknown, memberId = 'bob', commandId?: string) {
     const sequence = rows.length + 1;
     const id = 'event-' + sequence;
     const principal = { kind: 'human' as const, id: memberId };
-    const saved = serverEvent({ id, commandId: id, silo, subject, type, principal, data });
+    const saved = serverEvent({ id, commandId: commandId ?? id, silo, subject, type, principal, data });
     const parsed = parseEventByType(saved);
     if (!parsed.success) throw new Error('Invalid fixture event ' + type);
     const row = { event: parsed.event, sequence };
@@ -97,13 +102,21 @@ export async function modelAdmissionFixture(raw: string, scenario: AdmissionScen
 
 /** Use the saved default's actual position when binding the turn to a managed provider. */
 function managedChoice(save: SaveEvent) {
-  const provider = { providerId: 'primary', revision: 3, changedBy: 'admin' };
-  const choice = save('provider-primary', 'provider.model_binding_set', { ...provider,
+  const subject = 'provider-' + providerId;
+  const provider = { providerId, revision: 3, changedBy: 'admin' };
+  save('budget-' + silo, 'budget.ceiling_set', { scope: 'global', setBy: 'installation',
+    defaultPayingGroupId: 'sales', dailyCeilingCents: 2000, ceilingCents: 20000 }, 'admin');
+  save(subject, 'provider.created', { ...provider, revision: 1, provider: 'openai',
+    name: 'Primary' }, 'admin');
+  save(subject, 'provider.key_saved', { ...provider, revision: 2,
+    secretRef: managedKeyReference }, 'admin', keyCommand);
+  const selected = save(subject, 'provider.models_selected', { ...provider, models: [model] }, 'admin');
+  const choice = save(subject, 'provider.model_binding_set', { ...provider,
     kind: 'silo_default', dependantId: silo, task: 'chat_turn', model, state: 'active',
-    expectedProviderSequence: 0, previousBindingSequence: 0 }, 'admin');
+    expectedProviderSequence: selected.sequence, previousBindingSequence: 0 }, 'admin');
   save('budget-' + silo, 'provider.managed_calls_enabled', { ...provider,
     expectedProviderSequence: choice.sequence }, 'admin');
-  return { providerId: provider.providerId, bindingSequence: choice.sequence, model };
+  return { providerId, bindingSequence: choice.sequence, model };
 }
 
 /** Give each member a separate chat, assistant and computer in the same installation. */

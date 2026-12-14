@@ -7,7 +7,8 @@ import { vi } from 'vitest';
 import type { ChatGptStandIn } from '../../src/chatgpt/stand-in.ts';
 import { decisionHandler } from '../../src/decision.ts';
 import type { DecisionConversationRead } from '../../src/decision-conversation.ts';
-import { modelAdmissionFixture } from './model-admission.ts';
+import { providerSecrets } from '../../src/provider-secrets.ts';
+import { managedKeyReference, modelAdmissionFixture } from './model-admission.ts';
 
 /** Give the development provider only the serialised body and collect its events without a socket. */
 export async function developmentReply(request: Request) {
@@ -81,7 +82,12 @@ export async function signedModelRequest(directory: string, raw: string,
     return Promise.resolve({ conversation, sequence });
   }
   const identity = { issuer, jwks: tokens.jwks, conversationHistory };
-  const options = { logger: { warn: vi.fn() } };
+  const secrets = providerSecrets(directory + '/organisation');
+  if (managed?.organisationKey !== undefined) {
+    await secrets.save(managedKeyReference, managed.organisationKey);
+  }
+  const providers = managed ? { secrets, gatewayUrl: 'http://unused.test' } : undefined;
+  const options = { providers, logger: { warn: vi.fn() } };
   /** Take confirmation only from the service, independently of the computer's headers and body. */
   function post(standIn?: ChatGptStandIn, url = '/v1/responses', session = turnToken.thread) {
     const headers = { authorization: 'Bearer ' + pass.value, 'x-turn-token': turn.value,
