@@ -87,13 +87,28 @@ function metadata(current: MemoryWrite | null): unknown[] {
     current.expiresAt, JSON.stringify(current.sources)];
 }
 
+/** Use the same words in searches and the index so INV-12 includes the number 12. */
+export function memorySearchTerms(text: string): string[] {
+  const normalised = text.normalize('NFC');
+  const lower = normalised.toLocaleLowerCase('und');
+  return lower.match(/[\p{L}\p{M}\p{N}]+/gu) ?? [];
+}
+
+/** Keep the original fact for display. Index its words only when the text is available. */
+function indexText(text: string | null) {
+  if (text === null) return null;
+  const terms = memorySearchTerms(text);
+  return terms.join(' ');
+}
+
 async function writeMemory(
   db: Query, event: EventEnvelope, data: SavedMemoryWrite, current: MemoryWrite | null,
   text: string | null, status: string, position: number,
 ): Promise<void> {
   const fact = [event.silo, data.scopeId, data.memoryId];
   const fields = metadata(current);
-  const values = [...fact, ...fields, data.ciphertext, data.keyId, status, text, position, event.time];
+  const values = [...fact, ...fields, data.ciphertext, data.keyId, status, text, position,
+    event.time, indexText(text)];
   // Retain links from every saved revision, even when its value is no longer current.
   if (current !== null) {
     for (const dependency of current.dependsOn) {
@@ -118,12 +133,15 @@ async function writeMemory(
     return;
   }
   // Build the search vector explicitly from the current text. Keep SQL limited to indexing.
-  await db.query(`INSERT INTO memory_facts VALUES
-    ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,to_tsvector('simple',$14),$15,$16)
+  await db.query(`INSERT INTO memory_facts
+    (silo, scope_id, memory_id, scope_kind, owner_id, revision, kind, pinned, expires_at,
+      sources, ciphertext, key_id, content_status, search_text, search_vector, position, saved_at)
+    VALUES
+    ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,to_tsvector('simple',$17),$15,$16)
     ON CONFLICT (silo, scope_id, memory_id) DO UPDATE SET
     scope_kind=$4, owner_id=$5, revision=$6, kind=$7, pinned=$8, expires_at=$9,
     sources=$10, ciphertext=$11, key_id=$12, content_status=$13,
-    search_text=$14, search_vector=to_tsvector('simple',$14), position=$15, saved_at=$16`, values);
+    search_text=$14, search_vector=to_tsvector('simple',$17), position=$15, saved_at=$16`, values);
   await writeChange(db, event, data, current, position);
 }
 
