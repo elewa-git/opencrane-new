@@ -5,7 +5,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { FirstEventRefused } from '@opencrane/event-store';
 import type { ChatGptCommand } from '@opencrane/protocol';
 import { linkLogger } from '../src/chatgpt/diagnostics.ts';
-import { createChatGptGrantsFromFile, type ChatGptGrants } from '../src/index.ts';
+import { createChatGptGrantsFromFile, totals, type ChatGptGrants } from '../src/index.ts';
 import { AuthorityRefused, ModelAccessRefused } from '../src/authority.ts';
 import { modelAdmission } from '../src/decision-context.ts';
 import { MemberAccessRefused } from '../src/member-authority.ts';
@@ -166,7 +166,50 @@ it('uses Bob’s own confirmation at model admission for his private chat', asyn
   const { actor, binding, identity, request } = await modelAdmissionFixture(raw, scenario);
   const plan = { ...confirmation, memberId: 'bob', conversationId: 'private' };
   const admitted = await modelAdmission(actor, binding, identity, request, plan);
-  expect(admitted).toEqual({ payer: 'chatgpt', memberId: 'bob', request: modelRequest });
+  expect(admitted).toEqual({ payer: 'chatgpt', memberId: 'bob', request: modelRequest,
+    reply: expect.any(Function) });
+});
+
+/** Admit Bob's private question with the same store he used for sign-in. */
+async function privateTurn() {
+  await signIn('bob');
+  const raw = JSON.stringify(modelRequest);
+  const scenario = { privateChat: true };
+  const { actor, binding, identity, request } = await modelAdmissionFixture(raw, scenario);
+  await actor.start();
+  const plan = { ...confirmation, memberId: 'bob', conversationId: 'private' };
+  const admitted = await modelAdmission(actor, binding, identity, request, plan);
+  if (admitted.payer !== 'chatgpt' || !admitted.reply) throw new Error('Missing private reply');
+  return { actor, reply: admitted.reply };
+}
+
+it('admits one private ChatGPT turn before sending without an organisation charge', async () => {
+  const { actor, reply } = await privateTurn();
+  const before = totals(actor.state);
+  let admittedAtSend = false;
+  /** Record what the provider can observe at the instant it receives the request. */
+  function respond() {
+    admittedAtSend = actor.state.dispatches.length === 1 && actor.state.reservations.length === 0;
+    const answer = new Response(firstDelta + completed, { headers: eventHeaders });
+    return Promise.resolve(answer);
+  }
+  responses.mockImplementation(respond);
+  expect(await reply(grants)).toStrictEqual({ status: 'completed', text: 'Hello.' });
+  expect(refreshRequests).toBe(1);
+  expect(responses).toHaveBeenCalledTimes(1);
+  expect(admittedAtSend).toBe(true);
+  const [sent] = responses.mock.calls[0]!;
+  expect(await sent.json()).toStrictEqual({
+    model: 'gpt-6.1-sol', input: 'Say hello.', stream: true, store: false,
+  });
+  expect(actor.state.dispatches).toHaveLength(1);
+  const [dispatch] = actor.state.dispatches;
+  expect(dispatch?.modelCall).toMatchObject({ requesterId: 'bob', model: 'chatgpt-plan',
+    conversationId: 'private', turnId: 'turn', payingGroupId: 'sales' });
+  expect(dispatch?.reservationId).toBeUndefined();
+  expect(actor.state.reservations).toEqual([]);
+  expect(totals(actor.state)).toEqual(before);
+  expect(JSON.stringify(dispatch)).not.toMatch(/access-|refresh-|Say hello|Hello\./u);
 });
 
 it.each([

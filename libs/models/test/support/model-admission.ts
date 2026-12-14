@@ -1,6 +1,7 @@
 import { vi } from 'vitest';
 import { memberAuthorisation } from '@opencrane/authz';
-import { EventStore, serverEvent, systemClock, type StoredEvent } from '@opencrane/event-store';
+import { EventStore, serverEvent, systemClock, type AppendCommand, type AppendResult,
+  type StoredEvent } from '@opencrane/event-store';
 import { parseEventByType } from '@opencrane/events';
 import { BudgetActor } from '../../src/actor.ts';
 import { authorityFence } from '../../src/authority.ts';
@@ -118,8 +119,19 @@ function admissionStore(rows: StoredEvent[]) {
       }
     }
   }
+  /** Keep the actor's conditional writes so a new actor can replay the same log. */
+  async function append(command: AppendCommand): Promise<AppendResult> {
+    const parsed = parseEventByType(command.event);
+    if (!parsed.success) throw new Error('Invalid model event');
+    const { event } = parsed;
+    await command.checkAccess?.();
+    if (await head(event.subject) !== command.expectedSequence) return { status: 'conflict' };
+    const sequence = rows.length + 1;
+    rows.push({ sequence, event });
+    return { status: 'appended', sequence, outcome: { kind: 'appended' } };
+  }
   const store = vi.mockObject(EventStore.prototype);
-  return Object.assign(store, { head, readStream, clock: systemClock });
+  return Object.assign(store, { head, readStream, append, clock: systemClock });
 }
 
 /** Stand in for the permission service while retaining the model decision's access checks. */
