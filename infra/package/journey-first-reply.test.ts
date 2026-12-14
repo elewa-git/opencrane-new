@@ -4,78 +4,101 @@ import { once } from 'node:events';
 import type { AddressInfo } from 'node:net';
 import { test } from 'node:test';
 import { chromium, type Browser, type Page } from 'playwright';
-import { checkBlockedFirstChat, checkReplyAfterReload, sendFirstReply, unlockWithoutAutoSend }
-  from './first-reply-journey.ts';
+import * as journey from './first-reply-journey.ts';
 
-/** What the fixture workspace does, including the broken variants the checks must catch. */
+type BrokenTranscript = 'missing prompt' | 'duplicate prompt' | 'missing reply' | 'duplicate reply';
+
 type Fixture = {
   providerReady: boolean;
-  sent: boolean;
   providerCalls: number;
-  autoSend: boolean;
-  dropReply: boolean;
-  showAttachWhileBlocked: boolean;
+  colleagueHref: string;
+  blockedControl?: 'attach' | 'send' | 'upload';
+  autoSend?: boolean;
+  duplicatePost?: 'send' | 'reload';
+  switchConversation?: boolean;
+  initialTranscript?: BrokenTranscript;
+  reloadedTranscript?: BrokenTranscript;
 };
 
-/** Start every test with no provider, no message and no broken behaviour. */
 function freshFixture(): Fixture {
-  return { providerReady: false, sent: false, providerCalls: 0, autoSend: false,
-    dropReply: false, showAttachWhileBlocked: false };
+  return { providerReady: false, providerCalls: 0, colleagueHref: '/workspace/direct' };
 }
 
-const setupNotice = `<section aria-label="Personal chat setup">
-  <h2>Personal chat needs a model</h2>
-  <p>Ask your admin to choose a model and switch on member chats.</p>
-  <button type="button" id="check-again">Check again</button>
-  <a href="/workspace/direct">Message a colleague</a>
-</section>`;
+const prompt = '<article aria-label="Your message"><div class="prose">Say hello briefly.</div></article>';
 const reply = `<article aria-label="Agent reply"><div class="prose">Hello from your computer.</div>
-  <p class="turn-status">Done</p></article>`;
+  <p class="turn-status" role="status">Done</p></article>`;
+const composer = `<form class="composer"><label for="message">Message your agent</label>
+  <textarea id="message"></textarea><input hidden type="file" aria-label="Choose files">
+  <button type="button" aria-label="Attach">+</button>
+  <button type="submit" aria-label="Send message">Send</button></form>`;
 
-/** Render the composer: blocked with a reason, or ready with the Attach button. */
-function composer(fixture: Fixture) {
-  const blocked = !fixture.providerReady;
-  const attach = !blocked || fixture.showAttachWhileBlocked
-    ? '<button type="button" id="attach" aria-label="Attach">+</button>' : '';
-  const reason = blocked ? '<div id="composer-reason">Personal chat needs attention.</div>' : '';
-  const disabled = blocked ? ' disabled aria-describedby="composer-reason"' : '';
-  return `<form class="composer">${reason}<label for="message">Message your agent</label>
-    <textarea id="message"${disabled}></textarea>${attach}</form>`;
+function setupNotice(fixture: Fixture) {
+  return `<section aria-label="Personal chat setup">
+    <h2>Personal chat needs a model</h2>
+    <p>Ask your admin to choose a model and switch on member chats.</p>
+    <button type="button" id="check-again">Check again</button>
+    <a href="${fixture.colleagueHref}">Message a colleague</a>
+  </section>`;
 }
 
-/** The page script: Check again, sending on Enter, and the optional broken auto-send. */
-function pageScript(fixture: Fixture) {
+function blockedControl(fixture: Fixture) {
+  switch (fixture.blockedControl) {
+    case 'attach': return '<button type="button" aria-label="Attach">+</button>';
+    case 'send': return '<button type="button" aria-label="Send message">Send</button>';
+    case 'upload': return '<input hidden type="file" aria-label="Choose files">';
+    default: return '';
+  }
+}
+
+function transcriptMarkup(broken: BrokenTranscript | undefined) {
+  if (broken === 'missing prompt') return reply;
+  if (broken === 'duplicate prompt') return prompt + prompt + reply;
+  if (broken === 'missing reply') return prompt;
+  if (broken === 'duplicate reply') return prompt + reply + reply;
+  return prompt + reply;
+}
+
+function pageScript(fixture: Fixture, reopened: boolean) {
   return `<script>
+    function post(text) {
+      return fetch('/api/conversations/one/messages', { method: 'POST', body: text });
+    }
     async function send(text) {
-      await fetch('/api/conversations/one/messages', { method: 'POST', body: text });
-      document.querySelector('.transcript').innerHTML = ${JSON.stringify(reply)};
+      await post(text);
+      ${fixture.duplicatePost === 'send' ? 'await post(text);' : ''}
+      history.replaceState({}, '', '/workspace?conversation=one');
+      document.querySelector('.transcript').innerHTML =
+        ${JSON.stringify(transcriptMarkup(fixture.initialTranscript))};
     }
     async function checkAgain() {
-      const context = await (await fetch('/api/chat')).json();
+      const response = await fetch('/api/chat');
+      const context = await response.json();
       if (!context.ready) return;
-      ${fixture.autoSend ? "sessionStorage.setItem('autosend', 'yes');" : ''}
-      location.reload();
+      ${fixture.autoSend ? "await post('draft sent without asking');" : ''}
+      document.getElementById('chat-controls').innerHTML = ${JSON.stringify(composer)};
     }
-    document.getElementById('check-again')?.addEventListener('click', checkAgain);
-    document.getElementById('message').addEventListener('keydown', event => {
-      if (event.key === 'Enter') { event.preventDefault(); send(event.target.value); }
-    });
-    if (sessionStorage.getItem('autosend')) {
-      sessionStorage.removeItem('autosend');
-      send('draft sent without asking');
+    function sendOnEnter(event) {
+      if (event.target.id === 'message' && event.key === 'Enter') {
+        event.preventDefault();
+        send(event.target.value);
+      }
     }
+    const recheckButton = document.getElementById('check-again');
+    recheckButton?.addEventListener('click', checkAgain);
+    document.addEventListener('keydown', sendOnEnter);
+    ${reopened && fixture.switchConversation
+      ? "history.replaceState({}, '', '/workspace?conversation=two');" : ''}
+    ${reopened && fixture.duplicatePost === 'reload' ? "post('Say hello briefly.');" : ''}
   </script>`;
 }
 
-/** Render the fixture workspace the same way the real page arranges these parts. */
-function workspace(fixture: Fixture) {
-  const notice = fixture.providerReady ? '' : setupNotice;
-  const transcript = fixture.sent && !fixture.dropReply ? reply : '';
-  return `<main>${notice}<section class="transcript">${transcript}</section>
-    ${composer(fixture)}</main>${pageScript(fixture)}`;
+function workspace(fixture: Fixture, reopened: boolean) {
+  const controls = fixture.providerReady ? composer : setupNotice(fixture) + blockedControl(fixture);
+  const transcript = reopened ? transcriptMarkup(fixture.reloadedTranscript) : '';
+  return `<main><section class="transcript">${transcript}</section>
+    <div id="chat-controls">${controls}</div></main>${pageScript(fixture, reopened)}`;
 }
 
-/** Serve the fixture workspace, its chat check and its message endpoint. */
 function serveFixture(fixture: Fixture) {
   return function serve(request: IncomingMessage, response: ServerResponse): void {
     if (request.url === '/api/chat') {
@@ -85,19 +108,19 @@ function serveFixture(fixture: Fixture) {
     }
     if (request.url === '/api/conversations/one/messages' && request.method === 'POST') {
       fixture.providerCalls++;
-      fixture.sent = true;
       response.writeHead(200, { 'content-type': 'application/json' });
       response.end('{}');
       return;
     }
+    const reopened = request.url === '/workspace?conversation=one' && fixture.providerCalls > 0;
     response.writeHead(200, { 'content-type': 'text/html' });
-    response.end(workspace(fixture));
+    response.end(workspace(fixture, reopened));
   };
 }
 
-/** Open the fixture workspace in a fresh browser page and clean everything up afterwards. */
-async function withWorkspace(fixture: Fixture, run: (page: Page) => Promise<void>) {
-  const server = createServer(serveFixture(fixture));
+async function withWorkspace(fixture: Fixture, run: (page: Page, fixture: Fixture) => Promise<void>) {
+  const serve = serveFixture(fixture);
+  const server = createServer(serve);
   server.listen(0, '127.0.0.1');
   await once(server, 'listening');
   const { port } = server.address() as AddressInfo;
@@ -106,7 +129,7 @@ async function withWorkspace(fixture: Fixture, run: (page: Page) => Promise<void
     browser = await chromium.launch({ headless: true });
     const page = await browser.newPage();
     await page.goto(`http://127.0.0.1:${port}/workspace`);
-    await run(page);
+    await run(page, fixture);
   } finally {
     await browser?.close();
     server.close();
@@ -114,74 +137,199 @@ async function withWorkspace(fixture: Fixture, run: (page: Page) => Promise<void
   }
 }
 
-/** Read the fixture's provider call count, as the live journey reads the free provider's. */
 function counter(fixture: Fixture) {
   return function readRequestCount() {
     return Promise.resolve(fixture.providerCalls);
   };
 }
 
-async function blockedMemberSeesWayForward(): Promise<void> {
-  const fixture = freshFixture();
-  await withWorkspace(fixture, async function check(page) {
-    for (const width of [1280, 390]) {
-      await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
-      await checkBlockedFirstChat(page);
-    }
-  });
-  const broken = freshFixture();
-  broken.showAttachWhileBlocked = true;
-  await withWorkspace(broken, async function check(page) {
-    await assert.rejects(checkBlockedFirstChat(page), /Uploading is blocked/u);
-  });
+async function checkBlockedAtBothWidths(page: Page) {
+  for (const width of [1280, 390]) {
+    await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
+    await journey.checkBlockedFirstChat(page);
+  }
 }
-test('a member without a provider sees a way forward and cannot send or upload',
+
+async function blockedMemberSeesWayForward() {
+  await withWorkspace(freshFixture(), checkBlockedAtBothWidths);
+}
+
+test('a blocked member sees a colleague link and cannot send or upload at either width',
   blockedMemberSeesWayForward);
 
-async function checkAgainDoesNotSend(): Promise<void> {
-  const fixture = freshFixture();
-  await withWorkspace(fixture, async function check(page) {
-    fixture.providerReady = true;
-    const unlocked = await unlockWithoutAutoSend(page, counter(fixture), 500);
-    assert.deepEqual(unlocked, { before: 0, recheck: 'check again' });
-    assert.equal(fixture.providerCalls, 0);
-  });
-  const live = freshFixture();
-  live.providerReady = true;
-  await withWorkspace(live, async function check(page) {
-    const unlocked = await unlockWithoutAutoSend(page, counter(live), 500);
-    assert.deepEqual(unlocked, { before: 0, recheck: 'live update' });
-    assert.equal(live.providerCalls, 0);
-  });
-  const broken = freshFixture();
-  broken.autoSend = true;
-  await withWorkspace(broken, async function check(page) {
-    broken.providerReady = true;
-    const unlocking = unlockWithoutAutoSend(page, counter(broken), 1000);
-    await assert.rejects(unlocking, /without being asked/u);
-  });
+async function checkBlockedControlIsRejected(page: Page, fixture: Fixture) {
+  let error = /Uploading is blocked/u;
+  if (fixture.blockedControl === 'send') error = /Sending is blocked/u;
+  if (!fixture.blockedControl) error = /opens colleague messaging/u;
+  await assert.rejects(journey.checkBlockedFirstChat(page), error);
 }
-test('Check again unlocks chat without sending anything by itself', checkAgainDoesNotSend);
 
-async function replySurvivesReload(): Promise<void> {
-  const fixture = freshFixture();
-  fixture.providerReady = true;
-  await withWorkspace(fixture, async function check(page) {
-    await sendFirstReply(page, 5000);
-    assert.equal(fixture.providerCalls, 1);
+async function blockedControlsAreRejected() {
+  const badLink = freshFixture();
+  badLink.colleagueHref = '/org/models';
+  await withWorkspace(badLink, checkBlockedControlIsRejected);
+  const controls = ['send', 'attach', 'upload'] as const;
+  for (const control of controls) {
+    const fixture = freshFixture();
+    fixture.blockedControl = control;
+    await withWorkspace(fixture, checkBlockedControlIsRejected);
+  }
+}
+
+test('a broken colleague link or a blocked chat with send or upload controls cannot pass',
+  blockedControlsAreRejected);
+
+async function checkQuietUnlock(page: Page, fixture: Fixture) {
+  const expectedRecheck = fixture.providerReady ? 'live update' : 'check again';
+  const posts = journey.watchMessagePosts(page);
+  const readRequestCount = counter(fixture);
+  try {
+    fixture.providerReady = true;
+    const unlocked = await journey.unlockWithoutAutoSend(page, readRequestCount, posts);
+    assert.deepEqual(unlocked, { before: 0, recheck: expectedRecheck });
+  } finally {
+    posts.stop();
+  }
+}
+
+async function chatCanUnlockQuietly() {
+  for (const liveUpdate of [false, true]) {
+    const fixture = freshFixture();
+    fixture.providerReady = liveUpdate;
+    await withWorkspace(fixture, checkQuietUnlock);
+  }
+}
+
+test('Check again and live updates can each unlock chat without sending anything',
+  chatCanUnlockQuietly);
+
+async function postBeforeConnection() {
+  await fetch('/api/conversations/one/messages', { method: 'POST', body: 'early draft' });
+}
+
+async function checkAutomaticSendIsRejected(page: Page, fixture: Fixture) {
+  const posts = journey.watchMessagePosts(page);
+  const readRequestCount = counter(fixture);
+  try {
+    if (!fixture.autoSend) await page.evaluate(postBeforeConnection);
+    fixture.providerReady = true;
+    const unlocking = journey.unlockWithoutAutoSend(page, readRequestCount, posts);
+    await assert.rejects(unlocking, /without being asked/u);
+  } finally {
+    posts.stop();
+  }
+}
+
+async function automaticSendsAreRejected() {
+  for (const autoSend of [false, true]) {
+    const fixture = freshFixture();
+    fixture.autoSend = autoSend;
+    await withWorkspace(fixture, checkAutomaticSendIsRejected);
+  }
+}
+
+test('a message posted before or during Check again cannot pass', automaticSendsAreRejected);
+
+async function checkPromptAndReplyAtBothWidths(page: Page, fixture: Fixture) {
+  const posts = journey.watchMessagePosts(page);
+  try {
+    const conversation = await journey.sendFirstReply(page, 5000);
+    assert.equal(conversation, 'one');
+    posts.assertSingle(conversation);
     for (const width of [1280, 390]) {
       await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
-      await checkReplyAfterReload(page, 5000);
+      await journey.checkReplyAfterReload(page, 5000, conversation);
+      posts.assertSingle(conversation);
     }
     assert.equal(fixture.providerCalls, 1);
-  });
-  const broken = freshFixture();
-  broken.providerReady = true;
-  broken.dropReply = true;
-  await withWorkspace(broken, async function check(page) {
-    await sendFirstReply(page, 5000);
-    await assert.rejects(checkReplyAfterReload(page, 1000));
-  });
+  } finally {
+    posts.stop();
+  }
 }
-test('one send gets a reply that is still shown after a reload at both widths',
-  replySurvivesReload);
+
+async function promptAndReplySurviveReload() {
+  const fixture = freshFixture();
+  fixture.providerReady = true;
+  await withWorkspace(fixture, checkPromptAndReplyAtBothWidths);
+}
+
+test('one send is shown with its reply after reload at both widths', promptAndReplySurviveReload);
+
+async function checkBadTranscriptBeforeReload(error: RegExp, page: Page) {
+  await assert.rejects(journey.sendFirstReply(page, 1000), error);
+}
+
+async function checkBadTranscriptAfterReload(error: RegExp, page: Page) {
+  await journey.sendFirstReply(page, 5000);
+  await assert.rejects(journey.checkReplyAfterReload(page, 1000, 'one'), error);
+}
+
+async function incompleteOrDuplicateTranscriptsAreRejected() {
+  const counts: [BrokenTranscript, RegExp][] = [
+    ['missing prompt', /Exactly one prompt/u],
+    ['duplicate prompt', /Exactly one prompt/u],
+    ['duplicate reply', /Exactly one agent reply/u],
+  ];
+  for (const [broken, error] of counts) {
+    const before = freshFixture();
+    before.providerReady = true;
+    before.initialTranscript = broken;
+    const checkBefore = checkBadTranscriptBeforeReload.bind(undefined, error);
+    await withWorkspace(before, checkBefore);
+    const after = freshFixture();
+    after.providerReady = true;
+    after.reloadedTranscript = broken;
+    const checkAfter = checkBadTranscriptAfterReload.bind(undefined, error);
+    await withWorkspace(after, checkAfter);
+  }
+}
+
+test('wrong transcript counts fail before and after reload',
+  incompleteOrDuplicateTranscriptsAreRejected);
+
+async function checkReloadWithoutReply(page: Page) {
+  await journey.sendFirstReply(page, 5000);
+  await assert.rejects(journey.checkReplyAfterReload(page, 1000, 'one'));
+}
+
+async function invalidReloadIsRejected() {
+  const missing = freshFixture();
+  missing.providerReady = true;
+  missing.reloadedTranscript = 'missing reply';
+  await withWorkspace(missing, checkReloadWithoutReply);
+  const switched = freshFixture();
+  switched.providerReady = true;
+  switched.switchConversation = true;
+  const checkSwitch = checkBadTranscriptAfterReload.bind(undefined, /same conversation/u);
+  await withWorkspace(switched, checkSwitch);
+}
+
+test('a missing reply or a switch to another conversation after reload cannot pass',
+  invalidReloadIsRejected);
+
+async function checkDuplicatePostIsRejected(page: Page, fixture: Fixture) {
+  const posts = journey.watchMessagePosts(page);
+  try {
+    const conversation = await journey.sendFirstReply(page, 5000);
+    if (fixture.duplicatePost === 'reload') {
+      posts.assertSingle(conversation);
+      await journey.checkReplyAfterReload(page, 5000, conversation);
+    }
+    const checkSinglePost = posts.assertSingle.bind(undefined, conversation);
+    assert.throws(checkSinglePost, /Exactly one message POST/u);
+  } finally {
+    posts.stop();
+  }
+}
+
+async function duplicatePostsAreRejected() {
+  for (const stage of ['send', 'reload'] as const) {
+    const fixture = freshFixture();
+    fixture.providerReady = true;
+    fixture.duplicatePost = stage;
+    await withWorkspace(fixture, checkDuplicatePostIsRejected);
+  }
+}
+
+test('a duplicate message POST during send or reload cannot pass with one visible reply',
+  duplicatePostsAreRejected);
