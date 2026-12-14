@@ -1,18 +1,24 @@
+import { randomUUID } from 'node:crypto';
 import { vi } from 'vitest';
 import { memberAuthorisation } from '@opencrane/authz';
 import { EventStore, serverEvent, systemClock, type AppendCommand, type AppendResult,
   type StoredEvent } from '@opencrane/event-store';
 import { parseEventByType } from '@opencrane/events';
-import { BudgetActor } from '../../src/actor.ts';
+import { BudgetActor, envelope } from '../../src/actor.ts';
 import { decisionAuthorityFence } from '../../src/authority.ts';
-import { confirmDecisionAccess, decisionActivity } from '../../src/decision-activity.ts';
-import { decisionIdentity } from '../../src/decision-context.ts';
+import { grantModelCall } from '../../src/call-retry.ts';
+import { confirmDecisionAccess, decisionActivity, queuedPosition, requireActiveConversationTurn }
+  from '../../src/decision-activity.ts';
+import { decisionIdentity, modelAdmission, type DecisionIdentity } from '../../src/decision-context.ts';
 import { readDecisionGrants } from '../../src/decision-grants.ts';
+import { modelPermission } from '../../src/decision-provider.ts';
 import { requireCurrentComputer, requireRecordedActiveTurn } from '../../src/turn-binding-check.ts';
 
 const silo = 'one';
 const binding = { silo, apiUrl: 'https://permissions.example.test',
   storeId: '01ARZ3NDEKTSV4RRFFQ69G5FAV', authorizationModelId: '01ARZ3NDEKTSV4RRFFQ69G5FAW' };
+
+type SaveEvent = (subject: string, type: string, data: unknown, member?: string) => StoredEvent;
 
 export interface AdmissionScenario {
   privateChat?: boolean;
@@ -44,50 +50,84 @@ export async function modelAdmissionFixture(raw: string, scenario: AdmissionScen
   }
   save('team-sales', 'team.created', { teamId: 'sales', name: 'Sales', createdBy: 'alice' });
   save('team-sales', 'team.member_added', { teamId: 'sales', memberId: 'bob', addedBy: 'alice' });
-  const assistant = scenario.privateChat ? { ownerId: 'bob', kind: 'personal' }
-    : { ownerId: 'sales', kind: 'team', payingGroupId: 'sales' };
-  save('assistant-helper', 'assistant.created', { assistantId: 'helper', ...assistant });
-  const conversationId = scenario.privateChat ? 'private' : 'child';
-  const chat = { conversationId, mode: 'agent_session', createdBy: 'bob', assistantId: 'helper' };
-  const shared = scenario.privateChat ? {} : sharedOrigin(save, scenario.parent);
-  save('conversation-' + conversationId, 'conversation.created', { ...chat, ...shared });
+  const startBobTurn = openChat(save, 'bob', scenario);
+  const identity = startBobTurn('turn');
+  const claims = identity.turnToken;
   if (scenario.creatorRemoved) {
     save('member-alice', 'member.removed', { memberId: 'alice', removedBy: 'admin' });
   }
-  const ready = save('computer-helper', 'computer.ready',
-    { assistantId: 'helper', computerId: 'computer', generation: 1 });
-  const sharing = scenario.privateChat || scenario.omitSharingClass ? {} : { sharingClass: 'shared_only' };
-  const common = { silo, assistant: 'helper', iat: 1, exp: 121 };
-  const computer = { ...common, typ: 'computer', computer: 'computer', generation: 1 };
-  const claims = { ...common, typ: 'turn', conversation: conversationId, requester: 'bob',
-    turn: 'turn', thread: 'thread', task: 'chat_turn', model: 'gpt-6.1-sol',
-    delegation: ['bob'], ...sharing };
-  const identity = decisionIdentity({ computer, turn: claims, sequence: ready.sequence });
-  save('computer-helper', 'computer.turn_started', {
-    conversationId, requesterId: 'bob', assistantId: 'helper', computerId: 'computer',
-    turnId: 'turn', threadId: 'thread', task: 'chat_turn', payingGroupId: 'sales',
-    executionMode: 'restricted', ...sharing,
-  });
   /** Change the saved facts while the actor is waiting for a write to finish. */
   function afterWrite(type: string) {
     if (scenario.change === 'Stop' && type === 'decision.recorded') {
+      const conversationId = claims.conversation;
       save('conversation-' + conversationId, 'agent.turn_stop_requested',
         { conversationId, turnId: claims.turn, requestedBy: claims.requester });
     }
     if (scenario.change === 'model revocation' && type === 'budget.call_dispatch_admitted') {
-      save(grants.subject, 'grant.revoked', { resourceType: 'model', resourceId: claims.model,
+      save(request.grants.subject, 'grant.revoked', { resourceType: 'model', resourceId: claims.model,
         granteeKind: 'member', granteeId: claims.requester, revokedBy: 'admin' }, 'admin');
     }
   }
+  const budgetTime = new Date();
+  /** Keep settlement and the next call in the same UTC month. */
+  function now() {
+    return budgetTime;
+  }
   const store = admissionStore(rows, afterWrite);
-  const actor = new BudgetActor(store, silo);
+  const actor = new BudgetActor(store, silo, now);
   const permissions = allowRequester();
+  const { request } = await checkedRequest(store, identity, raw);
+  /** Use the same log and spending limits for a member without plan consent. */
+  function openAliceChat() {
+    const startTurn = openChat(save, 'alice', { privateChat: true });
+    /** Start a fresh turn so the next spending decision cannot reuse the previous permit. */
+    return function ask(turnId: string) {
+      return organisationTurn(actor, startTurn(turnId), raw);
+    };
+  }
+  return { actor, binding, identity, request, permissions, openAliceChat };
+}
+
+/** Give each member a separate chat, assistant and computer in the same installation. */
+function openChat(save: SaveEvent, requesterId: 'alice' | 'bob', scenario: AdmissionScenario) {
+  const prefix = requesterId === 'alice' ? 'alice-' : '';
+  const assistantId = prefix + 'helper';
+  const computerId = prefix + 'computer';
+  const threadId = prefix + 'thread';
+  const conversationId = scenario.privateChat ? prefix + 'private' : 'child';
+  const assistant = scenario.privateChat ? { ownerId: requesterId, kind: 'personal' }
+    : { ownerId: 'sales', kind: 'team', payingGroupId: 'sales' };
+  save('assistant-' + assistantId, 'assistant.created', { assistantId, ...assistant }, requesterId);
+  const chat = { conversationId, mode: 'agent_session', createdBy: requesterId, assistantId };
+  const shared = scenario.privateChat ? {} : sharedOrigin(save, scenario.parent);
+  save('conversation-' + conversationId, 'conversation.created', { ...chat, ...shared }, requesterId);
+  const subject = 'computer-' + assistantId;
+  const ready = save(subject, 'computer.ready', { assistantId, computerId, generation: 1 }, requesterId);
+  const sharing = scenario.privateChat || scenario.omitSharingClass ? {} : { sharingClass: 'shared_only' };
+  const common = { silo, assistant: assistantId, iat: 1, exp: 121 };
+  const computer = { ...common, typ: 'computer', computer: computerId, generation: 1 };
+  /** Save the start that the gateway checks against the computer and turn claims. */
+  return function startTurn(turnId: string) {
+    const turn = { ...common, typ: 'turn', conversation: conversationId, requester: requesterId,
+      turn: turnId, thread: threadId, task: 'chat_turn', model: 'gpt-6.1-sol',
+      delegation: [requesterId], ...sharing };
+    save(subject, 'computer.turn_started', { conversationId, requesterId, assistantId, computerId,
+      turnId, threadId, task: 'chat_turn', payingGroupId: 'sales', executionMode: 'restricted',
+      ...sharing }, requesterId);
+    return decisionIdentity({ computer, turn, sequence: ready.sequence });
+  };
+}
+
+/** Check the recorded computer and turn afresh for each caller, whatever the payer. */
+async function checkedRequest(store: EventStore, identity: DecisionIdentity, raw: string) {
+  const claims = identity.turnToken;
   const started = store.clock.now();
-  const activity = await decisionActivity(store, silo, claims.assistant, conversationId,
+  const activity = await decisionActivity(store, silo, claims.assistant, claims.conversation,
     claims.turn, started + 2000);
   const { conversation, managedCallsEnabled } = activity;
-  requireCurrentComputer(activity.computer.lifecycle, ready.sequence);
-  const turn = requireRecordedActiveTurn(identity.turnToken, activity.computer.firstStart,
+  requireActiveConversationTurn(conversation, claims.turn);
+  requireCurrentComputer(activity.computer.lifecycle, identity.liveSequence);
+  const turn = requireRecordedActiveTurn(claims, activity.computer.firstStart,
     activity.computer.firstClose);
   const grants = await readDecisionGrants(store, silo, claims.model, started + 2000);
   const authority = await decisionAuthorityFence(store, started, [],
@@ -98,12 +138,33 @@ export async function modelAdmissionFixture(raw: string, scenario: AdmissionScen
   }
   const fresh = Object.assign(confirm, authority);
   const request = { raw, managedRoute: false, managedCallsEnabled, conversation, turn, fresh, grants };
-  return { actor, binding, identity, request, permissions };
+  return { request, activity };
+}
+
+/** Run the gateway's paid checks and save the permit needed to settle a simulated usage report. */
+async function organisationTurn(actor: BudgetActor, identity: DecisionIdentity, raw: string) {
+  const { request, activity } = await checkedRequest(actor.store, identity, raw);
+  const admission = await modelAdmission(actor, binding, identity, request);
+  if (admission.payer !== 'organisation') throw new Error('Expected an organisation call');
+  const { call } = admission;
+  const { fresh, conversation, turn } = request;
+  const { modelCall } = await modelPermission(call, randomUUID(), identity.turnToken, activity,
+    fresh.deadline);
+  /** Link the decision to the reservation before dispatch, as the gateway does. */
+  async function allow(permitId: string, requestId: string) {
+    const { requesterId, assistantId, conversationId, turnId, contextDigest } = call;
+    const details = { requestId, permitId, requesterId, assistantId, conversationId, turnId,
+      contextDigest, route: 'model', outcome: 'allow', reason: 'model_allowed' };
+    const event = envelope(silo, 'decision-' + requestId, 'decision.recorded', details);
+    const saved = await actor.store.append({ event, expectedSequence: 0, historyChecked: true });
+    if (saved.status !== 'appended') throw new Error('Could not save the paid decision');
+    return event.id;
+  }
+  return grantModelCall(actor, modelCall, raw, fresh, queuedPosition(conversation, turn), allow);
 }
 
 /** Keep the group creator distinct from the person who requested the side chat. */
-function sharedOrigin(save: (subject: string, type: string, data: unknown, member?: string) => StoredEvent,
-  parent: AdmissionScenario['parent']) {
+function sharedOrigin(save: SaveEvent, parent: AdmissionScenario['parent']) {
   const parentId = parent === 'missing' ? 'other' : 'parent';
   const group = save('conversation-' + parentId, 'conversation.created', {
     conversationId: parentId, mode: parent === 'direct' ? 'direct' : 'group', createdBy: 'alice',
