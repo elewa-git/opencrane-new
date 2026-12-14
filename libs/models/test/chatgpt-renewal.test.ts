@@ -163,12 +163,12 @@ it('keeps the saved organisation payer at model admission after linking ChatGPT'
 
 const confirmation = { confirmed: true, silo: 'one', memberId: 'alice', conversationId: 'child',
   turnId: 'turn', model: 'gpt-6.1-sol' };
+const bobPlan = { ...confirmation, memberId: 'bob', conversationId: 'private' };
 
 it('returns one visible private reply and its payer for a signed model request', async () => {
   await signIn('bob');
   const { actor, post } = await signedModelRequest(path, JSON.stringify(modelRequest));
-  const plan = { ...confirmation, memberId: 'bob', conversationId: 'private' };
-  const standIn = { grants, confirmation: plan };
+  const standIn = { grants, confirmation: bobPlan };
   const answer = new Response(firstDelta + completed, { headers: eventHeaders });
   responses.mockResolvedValueOnce(answer);
   const before = totals(actor.state);
@@ -194,6 +194,24 @@ it('returns one visible private reply and its payer for a signed model request',
   ]);
   expect(actor.state.reservations).toEqual([]);
   expect(totals(actor.state)).toEqual(before);
+});
+
+it('keeps a lost signed model request uncertain and refuses a paid retry', async () => {
+  vi.spyOn(linkLogger, 'warn').mockImplementation(() => undefined);
+  await signIn('bob');
+  const { actor, post } = await signedModelRequest(path, JSON.stringify(modelRequest));
+  const standIn = { grants, confirmation: bobPlan };
+  responses.mockResolvedValueOnce(interruptedStream());
+  const lost = await post(standIn);
+  expect(lost.status).toBe(409);
+  expect(lost.headers['x-opencrane-payer']).toBe('chatgpt');
+  expect(JSON.parse(lost.body)).toStrictEqual({ status: 'uncertain' });
+  const paid = await post(undefined, '/authorize');
+  expect(paid.status).toBe(403);
+  expect(paid.headers['x-reservation-id']).toBeUndefined();
+  expect(responses).toHaveBeenCalledTimes(1);
+  expect(actor.state.dispatches).toHaveLength(1);
+  expect(actor.state.reservations).toEqual([]);
 });
 
 it('uses Bob’s own confirmation at model admission for his private chat', async () => {
