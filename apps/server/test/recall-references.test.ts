@@ -6,7 +6,7 @@ import { createLogger } from '@opencrane/observability';
 import { memoryKeys, memoryProjection, memoryScopeId, pgDb, ProjectionRunner }
   from '@opencrane/projections';
 import { expect, it, onTestFinished } from 'vitest';
-import { memorySnapshot } from '../src/memory/reads.ts';
+import { listFacts, memorySnapshot } from '../src/memory/reads.ts';
 import { recallReferences } from '../src/memory/recall-references.ts';
 
 const silo = 'test';
@@ -19,7 +19,7 @@ function ref(memoryId: string, revision = 1) {
   return { scopeId, memoryId, revision };
 }
 
-async function fixture() {
+async function fixture(time?: string) {
   const nats = await natsFixture();
   onTestFinished(nats.close);
   const storage = await databases();
@@ -38,6 +38,7 @@ async function fixture() {
   let sequence = 0;
   async function append(type: string, data: unknown) {
     const envelope = { ...event(`record-${sequence}`, subject, type), data };
+    if (time) envelope.time = time;
     const result = await nats.store.append({ event: envelope, expectedSequence: sequence });
     if (result.status !== 'appended') throw new Error('Append failed');
     sequence = result.sequence;
@@ -175,3 +176,17 @@ async function changedScope() {
     .rejects.toThrow('Memory changed during preparation');
 }
 it('refuses a later scope position or rebuild between the page and its references', changedScope);
+
+async function expiredHistory() {
+  const test = await fixture('0000-01-01T00:00:00.000Z');
+  await test.write('ancient', [], 1, '0000-01-01T00:00:00.12345Z');
+  await test.write('current');
+  await test.checks([ref('current')]);
+  const settings = { secret: 'local-page' };
+  for (const q of ['', 'Synthetic']) {
+    const result = await listFacts(test.options, 'alice', scope, { q }, settings);
+    expect(result.page).toMatchObject({ returnedCount: 1, nextCursor: null,
+      facts: [{ memoryId: 'current' }] });
+  }
+}
+it('keeps browsing and search available beside an expired year-zero fact', expiredHistory);
