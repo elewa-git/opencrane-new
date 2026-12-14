@@ -7,7 +7,8 @@ can check their signed-in name, monthly budget and model use, and continue their
 page links to saved persona review.
 
 When the operator has enabled sign-in, people can link or disconnect their own
-ChatGPT subscription here. Linking leaves the organisation’s chat billing in place.
+ChatGPT subscription here. The organisation still pays for chats. People can
+open ChatGPT to check their plan limits when OpenCrane cannot show them.
 
 ## Where it fits
 
@@ -20,6 +21,7 @@ or Block for a tool, read an Allow saved in chat, and request an add-on.
 flowchart LR
   web["apps/web<br/>personal screens"] -->|opens| settings["settings<br/>account and menu"]
   settings -->|reads identity and budgets and manages tool choices and consent| server["apps/server<br/>account and tools"]
+  settings -->|opens usage for a linked account| chatgpt["ChatGPT"]
   settings -->|links to| welcome["welcome<br/>survey and persona"]
   settings -.->|uses| ui["ui<br/>shared controls"]
 ```

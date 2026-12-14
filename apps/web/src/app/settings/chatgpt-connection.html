@@ -11,8 +11,12 @@
     <div role="status">
       @switch (account()?.status) {
         @case ('connected') {
-          Linked@if (account()?.email; as email) { to {{ email }}}. Chats still use organisation billing.
-          <a href="https://chatgpt.com/settings/usage" target="_blank" rel="noopener noreferrer">View limits in ChatGPT ↗</a>
+          <div>Linked@if (account()?.email; as email) { to {{ email }}}</div>
+          <div>Chats use the organisation budget.</div>
+          <div>Limits unavailable in OpenCrane.</div>
+          <a href="https://chatgpt.com/settings/usage" target="_blank" rel="noopener noreferrer">
+            Manage usage in ChatGPT ↗
+          </a>
         }
         @case ('unavailable') { Personal sign-in hasn’t been enabled here. }
         @case ('failed') { We couldn’t confirm your connection. Check again before making changes. }

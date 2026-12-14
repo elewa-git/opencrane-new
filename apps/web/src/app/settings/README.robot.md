@@ -10,7 +10,9 @@ menu. `pages.ts` names Account, Preferences, Assistant and My tools routes.
 `chatgpt-connection.*` reads `/api/me/chatgpt` only after the Account identity check.
 It also appears on Spending after the admin read succeeds. The return query can
 explain an interrupted flow. Only a fresh authenticated read can show a linked
-account. Usage links open ChatGPT. No plan quota is inferred from spending.
+account. The connected state names the organisation as the payer. It shows
+“Limits unavailable in OpenCrane” and links to Manage usage in ChatGPT.
+No percentage or reset date is inferred from spending. Disconnecting removes the link.
 
 `account-budget.*` subscribes to the existing `chat-context` socket with `budget: true`.
 It shows the assigned monthly limit, the member’s own used and remaining cents,

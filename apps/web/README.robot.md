@@ -839,7 +839,8 @@ specs and captures intercept requests; none uses a paid upstream.
 The AI connections panel in Spending reuses the provider command flow for the
 organisation key. A model test needs fresh consent. The personal control uses
 the [member routes](../server/src/providers/README.robot.md#personal-chatgpt-link).
-The Account page exposes only the personal control. Refresh checks both idle
+Account shows just the personal control. Both pages name the current chat payer
+and link to ChatGPT when limits are unavailable. Refresh checks both idle
 connections and updates usage. A denied provider read clears the admin screen.
 
 `/org/spending` shows global daily and monthly limits, configured paying-group and
