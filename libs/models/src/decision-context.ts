@@ -50,6 +50,7 @@ export type DecisionContextAccess = {
   grants?: DecisionGrants | undefined;
 };
 
+/** Supply the verified turn and the gateway's fresh check for both access changes and Stop. */
 export type ModelAdmissionRequest = Omit<DecisionContextAccess, 'resourceType' | 'resourceId'> & {
   raw: string;
   managedRoute: boolean;

@@ -4,10 +4,11 @@ import { EventStore, serverEvent, systemClock, type AppendCommand, type AppendRe
   type StoredEvent } from '@opencrane/event-store';
 import { parseEventByType } from '@opencrane/events';
 import { BudgetActor } from '../../src/actor.ts';
-import { authorityFence } from '../../src/authority.ts';
+import { decisionAuthorityFence } from '../../src/authority.ts';
+import { confirmDecisionAccess, decisionActivity } from '../../src/decision-activity.ts';
 import { decisionIdentity } from '../../src/decision-context.ts';
 import { readDecisionGrants } from '../../src/decision-grants.ts';
-import { requireRecordedActiveTurn } from '../../src/turn-binding-check.ts';
+import { requireCurrentComputer, requireRecordedActiveTurn } from '../../src/turn-binding-check.ts';
 
 const silo = 'one';
 const binding = { silo, apiUrl: 'https://permissions.example.test',
@@ -49,7 +50,7 @@ export async function modelAdmissionFixture(raw: string, scenario: AdmissionScen
   const conversationId = scenario.privateChat ? 'private' : 'child';
   const chat = { conversationId, mode: 'agent_session', createdBy: 'bob', assistantId: 'helper' };
   const shared = scenario.privateChat ? {} : sharedOrigin(save, scenario.parent);
-  const created = save('conversation-' + conversationId, 'conversation.created', { ...chat, ...shared });
+  save('conversation-' + conversationId, 'conversation.created', { ...chat, ...shared });
   if (scenario.creatorRemoved) {
     save('member-alice', 'member.removed', { memberId: 'alice', removedBy: 'admin' });
   }
@@ -62,12 +63,11 @@ export async function modelAdmissionFixture(raw: string, scenario: AdmissionScen
     turn: 'turn', thread: 'thread', task: 'chat_turn', model: 'gpt-6.1-sol',
     delegation: ['bob'], ...sharing };
   const identity = decisionIdentity({ computer, turn: claims, sequence: ready.sequence });
-  const started = save('computer-helper', 'computer.turn_started', {
+  save('computer-helper', 'computer.turn_started', {
     conversationId, requesterId: 'bob', assistantId: 'helper', computerId: 'computer',
     turnId: 'turn', threadId: 'thread', task: 'chat_turn', payingGroupId: 'sales',
     executionMode: 'restricted', ...sharing,
   });
-  const turn = requireRecordedActiveTurn(identity.turnToken, started, undefined);
   /** Change the saved facts while the actor is waiting for a write to finish. */
   function afterWrite(type: string) {
     if (scenario.change === 'Stop' && type === 'decision.recorded') {
@@ -82,10 +82,22 @@ export async function modelAdmissionFixture(raw: string, scenario: AdmissionScen
   const store = admissionStore(rows, afterWrite);
   const actor = new BudgetActor(store, silo);
   const permissions = allowRequester();
-  const grants = await readDecisionGrants(store, silo, claims.model, performance.now() + 2000);
-  const fresh = await authorityFence(store, store.clock.now());
-  const request = { raw, managedRoute: false, managedCallsEnabled: false,
-    conversation: [created], turn, fresh, grants };
+  const started = store.clock.now();
+  const activity = await decisionActivity(store, silo, claims.assistant, conversationId,
+    claims.turn, started + 2000);
+  const { conversation, managedCallsEnabled } = activity;
+  requireCurrentComputer(activity.computer.lifecycle, ready.sequence);
+  const turn = requireRecordedActiveTurn(identity.turnToken, activity.computer.firstStart,
+    activity.computer.firstClose);
+  const grants = await readDecisionGrants(store, silo, claims.model, started + 2000);
+  const authority = await decisionAuthorityFence(store, started, [],
+    claims.requester, claims.assistant, grants);
+  /** Use the gateway's turn and access checks so Stop still applies during a write. */
+  function confirm() {
+    return confirmDecisionAccess(activity, authority, false, true);
+  }
+  const fresh = Object.assign(confirm, authority);
+  const request = { raw, managedRoute: false, managedCallsEnabled, conversation, turn, fresh, grants };
   return { actor, binding, identity, request, permissions };
 }
 
