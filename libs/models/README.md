@@ -6,7 +6,7 @@ The AI access and spending library for OpenCrane.
 It checks whether an assistant may use an AI model or tool and whether recorded
 spending has reached a limit. It also checks model availability and manages
 organisation and personal tool rules and approvals. When enabled, it verifies
-a member’s ChatGPT sign-in and keeps that grant private to the member.
+a member’s ChatGPT sign-in and keeps their grant and plan limits private.
 Its running part is the [models process](../../GLOSSARY.md#models-process),
 a separate program started from `apps/server`.
 
@@ -27,7 +27,7 @@ flowchart LR
   ops["apps/ops<br/>background workers"] -.-> models
   computer["apps/computer<br/>assistant computers"] -.-> models
   models -->|checks personal sign-in when enabled| chatgpt["OpenAI<br/>ChatGPT sign-in"]
-  models -.->|one private reply per signed turn in offline tests| standin["Simulated ChatGPT provider"]
+  models -.->|private replies and plan limits in offline tests| standin["Simulated ChatGPT provider"]
   models <-->|AI, tool and web checks and refusals| gateway["agentgateway<br/>AI gateway"]
   models -.->|checks personal sign-in and passes| auth["libs/auth and libs/authz<br/>passes and permissions"]
   models -.->|reads and saves spending, access choices and Memory grants| store["libs/event-store<br/>saved event log"]

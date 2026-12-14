@@ -11,7 +11,7 @@ concurrent calls can finish and that the next paid call stops at the limit.
 ## Main files
 
 - [`post-event.test.ts`](post-event.test.ts) checks late usage, retries, concurrent calls and period resets.
-- [`chatgpt-link.test.ts`](chatgpt-link.test.ts) checks personal account linking.
+- [`chatgpt-link.test.ts`](chatgpt-link.test.ts) checks account linking and keeps usage private to the linked member.
 - [`chatgpt-renewal.test.ts`](chatgpt-renewal.test.ts) checks renewal, the chat creator's plan
   confirmation and the requester's model access. It checks Stop and competing payment decisions.
   After a lost reply and a restart, the same turn cannot switch to organisation payment or

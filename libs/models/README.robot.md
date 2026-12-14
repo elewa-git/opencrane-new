@@ -35,6 +35,21 @@ Disconnect removes the local grant. Revoke access in ChatGPT separately.
 Keep the key stable across restarts. Losing it requires disconnecting the old
 grant and signing in again.
 
+### Reading personal usage
+
+An offline test can pass a fourth argument to `createChatGptGrantsFromFile`.
+This reader supplies an existing [Codex snapshot](https://github.com/openai/codex/blob/rust-v0.159.2/codex-rs/app-server-protocol/schema/json/v2/GetAccountRateLimitsResponse.json)
+and its original check time in Unix seconds. Check the silo, member and verified
+subject against the active connection. Use the named Codex bucket when a map
+is present. Otherwise use the single bucket only if unnamed or labelled Codex.
+Return only [current windows and reset details](../protocol/README.robot.md#account-links-and-spending).
+A failed read leaves the link intact. Never expose credit IDs or calculate counts from
+the length of a partial list. Status cannot redeem a reset, renew a token or send a turn.
+
+The running service has no approved member usage source configured. It omits
+`usage` without looking up the operator's Codex session. A linked account alone
+does not prove access to this data.
+
 ### Renewing a linked grant
 
 `createChatGptGrantsFromFile` returns `link`, `renew(silo, memberId, fresh)` and `reply`.

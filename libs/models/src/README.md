@@ -13,7 +13,7 @@ total.
 
 - [`member-authority.ts`](member-authority.ts) checks whether a member is active.
 - [`mcp.ts`](mcp.ts) checks policy for calls to tools using the Model Context Protocol (MCP).
-- [chatgpt](chatgpt/README.md) links and renews a member’s personal ChatGPT account.
+- [chatgpt](chatgpt/README.md) links a member’s ChatGPT account, renews access and filters usage details.
   Offline tests use that grant for one reply from a simulated provider.
 - [decision-context.ts](decision-context.ts) checks model access and the chat creator's consent
   for a simulated private reply. Live calls still use the organisation's budget.

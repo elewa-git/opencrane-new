@@ -2,7 +2,7 @@
 
 ## What this is
 
-Shared message shapes for the OpenCrane browser app and back end. Both sides use the same schemas, written rules for what each message must contain, to check messages before using them. The package also defines the shapes for chat, computers, integrations, add-on requests, budgets, charges under review, personal ChatGPT links, approvals, model access, organisation web domains and receipts for saved changes.
+Shared message shapes for the OpenCrane browser app and back end. Both sides use the same schemas, written rules for what each message must contain, to check messages before using them. The package also defines the shapes for chat, computers, integrations, add-on requests, budgets, charges under review, personal ChatGPT links and limits, approvals, model access, organisation web domains and receipts for saved changes.
 
 ## Where it fits
 
@@ -13,7 +13,7 @@ flowchart LR
   web["apps/web<br/>browser app"] -.->|chat replies and default modes, masked views, file ids, service readiness and private clearances| protocol["libs/protocol<br/>shared reply shapes"]
   server["apps/server<br/>back end"] -.->|chat context, personal budgets, calls and reconnect status| protocol
   projections["libs/projections<br/>read tables"] -.->|safe history, family filters and personal tool choices| protocol
-  models["libs/models<br/>AI rules and spending"] -.->|approval cards and tool choices| protocol
+  models["libs/models<br/>AI rules and spending"] -.->|approval cards, plan limits and tool choices| protocol
   protocol -.-> zod["Zod<br/>data checks"]
   protocol -.->|record ID checks| events["libs/events<br/>event definitions"]
 ```

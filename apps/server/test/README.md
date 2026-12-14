@@ -13,7 +13,7 @@ progress. Other cases exercise the server's connection to a computer.
 
 - [auth-flow.test.ts](auth-flow.test.ts) follows sign-in.
 - [chat-http.test.ts](chat-http.test.ts) checks conversation requests.
-- [personal-plan.test.ts](personal-plan.test.ts) exercises the member's subscription connection.
+- [personal-plan.test.ts](personal-plan.test.ts) checks private plan status and usage.
 - [bridge-replay.test.ts](bridge-replay.test.ts) checks what happens after reconnecting.
 - [Support](support/README.md) sets up identities, services and controlled failures.
 

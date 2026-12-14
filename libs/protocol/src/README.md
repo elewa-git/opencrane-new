@@ -13,7 +13,7 @@ reader may do now.
 - [`index.ts`](index.ts) publishes the message definitions for callers.
 - [`chat-context.ts`](chat-context.ts) defines the context sent to a chat.
 - [`member-budget.ts`](member-budget.ts) describes a member’s own budget summary.
-- [`chatgpt.ts`](chatgpt.ts) defines personal account messages.
+- [`chatgpt.ts`](chatgpt.ts) checks private account messages and hides expired readings.
 - [`approvals.ts`](approvals.ts) defines what the browser can see about an approval.
 
 ## How it connects

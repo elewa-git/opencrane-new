@@ -464,6 +464,14 @@ command to a session digest and site origin. `chatGptResultSchema` permits only
 OpenAI's registered authorisation endpoint as a redirect. The browser reads
 account status independently of the return URL.
 
+Only `connected` accepts `usage`. Times are Unix seconds. `currentChatGptUsage`
+discards future readings and those at least five minutes old. It removes each
+window at its own reset time. The provider may send up to two windows with
+`windowDurationMins`, `usedPercent` and `resetsAt`. The independent
+`manualResets.availableCount` can be zero. Its `expiresAt` list may be incomplete.
+When any listed date passes, hide the count until a new reading arrives.
+Never infer entitlement to send a message from this display.
+
 The budget summary sends `monthlyLimitReached` and `dailyLimitReached` for the
 organisation and `monthlyLimitReached` for each group or assistant. These flags
 compare exact recorded usage to the limit even when rounding for display
