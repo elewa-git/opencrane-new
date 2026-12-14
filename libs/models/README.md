@@ -41,8 +41,7 @@ flowchart LR
 - Check that the connection is still ready before pausing new model calls.
 - Check current membership, grants and permissions before allowing calls.
   Identify a refused model grant so the chat can explain lost access.
-- Renew a member’s ChatGPT grant privately. Only offline tests use it for a model reply
-  and check whether the provider confirms a usage limit.
+- Renew ChatGPT access privately. Only offline tests check personal replies and usage limits.
 - Check supervised web requests against the organisation’s optional domain list,
   including personal chats with Memory on. Save each connection in Activity.
 - Keep limits in euro cents and add fractional charges before applying a limit.
