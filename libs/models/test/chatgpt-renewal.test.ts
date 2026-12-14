@@ -168,8 +168,8 @@ async function singleFlight() {
 }
 it('sends one refresh request when several callers renew at once', singleFlight);
 
-async function refuseAccess() {
-  throw new Error('Access revoked');
+function refuseAccess() {
+  return Promise.reject(new Error('Access revoked'));
 }
 
 async function refusesFirstCaller() {
