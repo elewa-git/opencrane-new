@@ -31,6 +31,10 @@ export async function mountWelcomeWorkspace(context: Record<string, unknown> = {
   const conversations = [original];
   const sent: { id: string }[] = [];
   let completed = false;
+  let offline = false;
+  function interruptPlan() {
+    offline = true;
+  }
   function completeWelcome() {
     completed = true;
   }
@@ -51,11 +55,17 @@ export async function mountWelcomeWorkspace(context: Record<string, unknown> = {
       }
     }
     if (path.endsWith('/approvals')) result = { cards: [], csrf: 'fixture' };
+    if (path.includes('/changes/')) return Promise.resolve(new Response(null, { status: 404 }));
     if (path.endsWith('/messages')) {
       if (options?.method === 'POST') {
         const body = messageBody(options);
         const message = messageSchema.parse(body);
         sent.push(message);
+        if (offline) {
+          offline = false;
+          const failure = { status: 'unavailable', reason: 'personal_plan_unavailable' };
+          return Promise.resolve(Response.json(failure, { status: 503 }));
+        }
         if (!completed) {
           const refusal = JSON.stringify({ status: 'refused', reason: 'welcome_required' });
           const responseOptions = { status: 409 };
@@ -71,5 +81,5 @@ export async function mountWelcomeWorkspace(context: Record<string, unknown> = {
   const provider = { useValue: liveSocket };
   TestBed.overrideProvider(SOCKET_FACTORY, provider);
   const capture = await mountWorkspaceFixture(fetchWorkspace);
-  return { ...capture, sent, completeWelcome };
+  return { ...capture, sent, completeWelcome, interruptPlan };
 }

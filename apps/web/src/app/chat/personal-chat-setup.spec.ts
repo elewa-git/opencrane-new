@@ -6,7 +6,10 @@ it('requires a choice at the organisation limit and sends only the plan flag wit
   const screen = await mountWelcomeWorkspace({ chatGptPlan });
   try {
     const chat = screen.fixture.debugElement.injector.get(ChatSession);
-    await vi.waitFor(() => expect(chat.loading()).toBe(false));
+    function loaded() {
+      expect(chat.loading()).toBe(false);
+    }
+    await vi.waitFor(loaded);
     screen.fixture.detectChanges();
     expect(screen.root.textContent).toContain('Organisation limit reached');
     expect(screen.root.textContent).toContain(chatGptPlan.email);
@@ -30,7 +33,48 @@ it('requires a choice at the organisation limit and sends only the plan flag wit
     expect(screen.root.querySelector<HTMLInputElement>('#use-chatgpt-plan')?.checked).toBe(true);
     screen.completeWelcome();
     expect(await chat.send('Hello')).toBe(true);
-    expect(screen.sent).toEqual([{ id: expect.any(String), text: 'Hello', useChatGptPlan: true }]);
+    const id = screen.sent[0]?.id;
+    expect(id).toBeTruthy();
+    expect(screen.sent).toEqual([{ id, text: 'Hello', useChatGptPlan: true }]);
+  } finally {
+    screen.fixture.destroy();
+    vi.restoreAllMocks();
+  }
+});
+
+it('keeps the chosen payer and message id on a manual retry after a plan outage', async () => {
+  const chatGptPlan = { email: 'fixture@example.com', organisationLimitReached: false };
+  const screen = await mountWelcomeWorkspace({ chatGptPlan });
+  try {
+    const chat = screen.fixture.debugElement.injector.get(ChatSession);
+    function loaded() {
+      expect(chat.loading()).toBe(false);
+    }
+    await vi.waitFor(loaded);
+    screen.fixture.detectChanges();
+    expect(screen.root.textContent).toContain('Your organisation pays');
+    const choice = screen.root.querySelector<HTMLInputElement>('#use-chatgpt-plan');
+    choice?.click();
+    screen.completeWelcome();
+    screen.interruptPlan();
+    chat.drafts.text.set('My question');
+    expect(await chat.send('My question')).toBe(false);
+    screen.fixture.detectChanges();
+    expect(screen.sent).toHaveLength(1);
+    expect(screen.sent[0]).toMatchObject({ useChatGptPlan: true, text: 'My question' });
+    expect(chat.drafts.text()).toBe('My question');
+    expect(choice?.disabled).toBe(true);
+    expect(await chat.send('My question')).toBe(true);
+    expect(screen.sent).toHaveLength(2);
+    expect(screen.sent[1]).toEqual(screen.sent[0]);
+    const row = chat.conversations()[0];
+    if (row?.mode !== 'agent_session') throw new Error('Missing conversation');
+    chat.newSession();
+    chat.conversations.set([{ ...row, assistantKind: 'team', conversationId: 'shared' }]);
+    await chat.select('shared');
+    screen.fixture.detectChanges();
+    expect(screen.root.querySelector('#use-chatgpt-plan')).toBeNull();
+    expect(screen.root.textContent).not.toContain(chatGptPlan.email);
   } finally {
     screen.fixture.destroy();
     vi.restoreAllMocks();
