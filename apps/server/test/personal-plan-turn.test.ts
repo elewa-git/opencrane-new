@@ -73,6 +73,24 @@ it('offers a plan only after the first successful test turn and saves the next p
   expect(totals(actor.state, actor.now())).toEqual(before);
 });
 
+it('keeps a failed first trial unverified and refuses a paid retry on the same service', async () => {
+  const { actor, bob, send, context, responses, refresh } = await privatePlanMessages();
+  const trial = await send(bob, 'limited', usePlan);
+  const limit = { error: { code: 'subscription_sharing_usage_limit_exceeded' } };
+  responses.mockResolvedValueOnce(Response.json(limit, { status: 429 }));
+  const failed = await trial.respond();
+  expect(failed.status).toBe(403);
+  expect(JSON.parse(failed.body)).toMatchObject({ status: 'usage_limit' });
+  expect((await context(bob))['chatGptPlan']).toBeUndefined();
+  expect((await trial.authorise()).status).toBe(403);
+  expect((await trial.respond()).status).toBe(403);
+  expect(responses).toHaveBeenCalledOnce();
+  expect(refresh).toHaveBeenCalledOnce();
+  expect(actor.state.reservations).toEqual([]);
+  expect(actor.state.dispatches).toHaveLength(1);
+  expect(totals(actor.state, actor.now()).monthCents).toBe(0);
+});
+
 it('keeps model permission and administrative stops ahead of private plan availability', async () => {
   const { actor, bob, context, testPlan, permissions, exchange } = await privatePlanMessages();
   await testPlan();
