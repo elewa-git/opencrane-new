@@ -5,12 +5,14 @@ the decision it cares about. These helpers prepare that state.
 
 ## What it is responsible for
 
-Build repeatable tool scenarios and saved receipts. Keep each expected outcome in the test that
+Build repeatable model and tool scenarios and saved receipts. Keep each expected outcome in the test that
 describes the behaviour.
 
 ## Main files
 
 - [`mcp-dispatch-fixture.ts`](mcp-dispatch-fixture.ts) prepares a dispatch using a sample Codex request.
+- [`model-admission.ts`](model-admission.ts) supplies private and shared chats with saved events
+  and a simulated permission service.
 - [`personal-requester.ts`](personal-requester.ts) sets up a caller for a personal tool.
 - [`catalogue-evidence.ts`](catalogue-evidence.ts) prepares evidence used in catalogue checks.
 - [`dispatch-receipts.ts`](dispatch-receipts.ts) prepares records of tool dispatch.

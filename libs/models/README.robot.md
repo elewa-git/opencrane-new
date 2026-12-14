@@ -87,7 +87,21 @@ the exact `error.code` decide the result. An unreadable body supplies no code.
 
 The limit may apply only to this app. The reader reports no percentage or reset time.
 It keeps the grant and never repeats the request, changes payer or charges the organisation.
-Logs contain only the operation and failure category. Live routing and admission are unchanged.
+Logs contain only the operation and failure category.
+
+### Offline personal plan admission
+
+[`modelAdmission`](src/decision-context.ts) checks the model route, request, verified turn,
+requester, assistant and recorded paying group. Linking an account and adding client metadata
+cannot switch the payer. The live gateway supplies no personal confirmation and accepts only
+the organisation result for credential release and spending checks.
+
+Only tests supply a stand-in confirmation for a member, silo, conversation, turn and model.
+For a shared child, read the parent group's creation event once to identify the creator.
+The child records who asked for it. Check that requester's permissions, the turn's sharing
+class and the creator's active membership. Refuse a mismatch without changing payer.
+The personal result stays inside models and contains the creator id and checked model request.
+It does not issue a dispatch permit, read a grant, reserve money or send a request.
 
 ## Personal tool choices
 
