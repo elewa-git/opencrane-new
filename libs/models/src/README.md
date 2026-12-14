@@ -17,6 +17,8 @@ total.
   Offline tests use that grant for one reply from a simulated provider.
 - [decision-context.ts](decision-context.ts) checks model access and the chat creator's consent
   for a simulated private reply. Live calls still use the organisation's budget.
+- [root-budget.ts](root-budget.ts) checks the saved payer for a turn. The
+  [budget actor](actor.ts) uses it to prevent competing calls from charging different payers.
 - [decision-activity.ts](decision-activity.ts) checks for Stop and finds when the turn was queued.
 - [model-request.ts](model-request.ts) checks streaming requests and local tools. Offline
   tests also use it to prepare the request body for a personal plan.

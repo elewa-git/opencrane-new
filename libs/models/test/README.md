@@ -13,8 +13,9 @@ concurrent calls can finish and that the next paid call stops at the limit.
 - [`post-event.test.ts`](post-event.test.ts) checks late usage, retries, concurrent calls and period resets.
 - [`chatgpt-link.test.ts`](chatgpt-link.test.ts) checks personal account linking.
 - [`chatgpt-renewal.test.ts`](chatgpt-renewal.test.ts) checks renewal, the chat creator's plan
-  confirmation and the requester's model access. It checks Stop, concurrent sends and replay
-  after a lost private reply. One member uses a simulated personal plan without an organisation
+  confirmation and the requester's model access. It checks Stop and competing payment decisions.
+  After a lost reply and a restart, the same turn cannot switch to organisation payment or
+  send again. One member uses a simulated personal plan without an organisation
   charge. A second member needs a reservation and cannot start another paid call once reported
   spending reaches the monthly limit. The tests also distinguish a confirmed plan limit from
   a temporary refusal.

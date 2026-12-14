@@ -41,7 +41,7 @@ flowchart LR
 - Check that the connection is still ready before pausing new model calls.
 - Check current membership, grants and permissions before allowing calls.
   Identify a refused model grant so the chat can explain lost access.
-- Renew ChatGPT access privately. Offline tests check one reply without an organisation charge.
+- Renew ChatGPT access privately. A lost reply in offline tests cannot switch to organisation payment.
 - Check supervised web requests against the organisation’s optional domain list,
   including personal chats with Memory on. Save each connection in Activity.
 - Keep limits in euro cents and add fractional charges before applying a limit.

@@ -12,7 +12,8 @@ describes the behaviour.
 
 - [`mcp-dispatch-fixture.ts`](mcp-dispatch-fixture.ts) prepares a dispatch using a sample Codex request.
 - [`model-admission.ts`](model-admission.ts) supplies private and shared chats, a simulated
-  permission service and a log the budget actor can reload. Two members can use separate
+  permission service and a log the budget actor can reload. Tests can request a fresh decision
+  without plan confirmation for the same turn or a new one. Two members can use separate
   assistants with the same budget actor. It can record Stop or revoke model access during a write.
 - [`personal-requester.ts`](personal-requester.ts) sets up a caller for a personal tool.
 - [`catalogue-evidence.ts`](catalogue-evidence.ts) prepares evidence used in catalogue checks.

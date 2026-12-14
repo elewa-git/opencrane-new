@@ -117,6 +117,13 @@ second send. This offline path allows only one request per turn, including any a
 to follow up with a tool result. Recheck access and the grant before sending. If either
 check fails after dispatch was recorded, the permission stays used and nothing is sent.
 
+After a personal dispatch, a new decision without confirmation raises `CallRetryRefused`
+before organisation credential access. [The actor](src/actor.ts) checks the saved dispatch
+again before reserving a paid call, including after a restart. If a paid reservation was
+saved first, [the dispatch check](src/root-budget.ts) refuses the personal send. Both
+checks match the conversation and turn within the silo. A new turn can use the
+organisation budget, and another chat can use the same turn id.
+
 The [two-member test](test/chatgpt-renewal.test.ts) uses one actor for both payers.
 Without plan consent the second member must obtain a reservation through `grantModelCall`.
 The test supplies a usage report for that reservation. Only the second member records
