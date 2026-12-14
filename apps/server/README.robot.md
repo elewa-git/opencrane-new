@@ -27,8 +27,8 @@ The [offline turn test](test/personal-plan-turn.test.ts) sends a signed-in membe
 the choice before the server saves the message. Only the private creator using their
 own assistant can start this turn, with managed mode off. The browser cannot supply
 `chatGptPlanRef` or read it in the receipt or displayed message. A provider that
-only supports account linking never offers a personal payer. The test sends the first
-trial explicitly through the message route. The composer cannot start that trial yet.
+only supports account linking never offers a trial or a personal payer. The composer
+uses the same message route for an explicit trial and a later plan selection.
 
 ## Personal tool choices
 

@@ -11,7 +11,7 @@ This shared library is used by the browser app (`apps/web`), the back end (`apps
 ```mermaid
 flowchart LR
   web["apps/web<br/>browser app"] -.->|chat replies and default modes, masked views, file ids, service readiness and private clearances| protocol["libs/protocol<br/>shared reply shapes"]
-  server["apps/server<br/>back end"] -.->|chat context, tested plans, personal budgets, calls and reconnect status| protocol
+  server["apps/server<br/>back end"] -.->|chat context, plan trials and choices, budgets, calls and reconnect status| protocol
   projections["libs/projections<br/>read tables"] -.->|safe history, family filters and personal tool choices| protocol
   models["libs/models<br/>AI rules and spending"] -.->|approval cards, plan limits and tool choices| protocol
   protocol -.-> zod["Zod<br/>data checks"]
@@ -22,7 +22,7 @@ flowchart LR
 
 - Define shared reply shapes and share the record ID checks used by the browser.
 - Name why a chat default choice was refused so the browser can show what to do.
-- Describe a tested private plan and whether the organisation has reached its limit.
+- Distinguish a trial from a tested private plan and report the organisation limit.
 - Choose the default chat mode from whether its assistant is personal or shared.
 - Check the optional close permission in authorised conversation list rows.
 - Check the safe assistant service readiness field on chat history and live updates.

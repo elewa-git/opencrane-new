@@ -52,7 +52,7 @@ does not prove access to this data.
 
 ### Renewing a linked grant
 
-`createChatGptGrantsFromFile` returns `link`, `renew(silo, memberId, fresh)`, `verifiedPlan`,
+`createChatGptGrantsFromFile` returns `link`, `renew(silo, memberId, fresh)`, `planAvailability`,
 `confirmPlan` and `reply`.
 They share one store and one write queue per member. `createChatGptLinkFromFile`
 returns only `link`. No browser command starts renewal or a reply.
@@ -112,8 +112,9 @@ A signed `availability` read asks about the current chat model. Only a completed
 reply from that model counts as evidence. The test provider keeps the last successful
 model and consent id per owner in memory. Restarting clears this evidence. A new
 sign-in, disconnect or revocation invalidates it. An access token due for renewal
-can still qualify. Only a send may renew it. With no verified plan the result is
-`{ plan: null }`. Otherwise the plan contains only the optional verified email.
+can still qualify. Only a send may renew it. Without a test provider or a current
+grant the result is `{ plan: null }`. Otherwise the plan contains `tested` and
+the optional verified email. When `tested` is false, offer a trial only.
 
 With an in-memory provider, `confirmPlan` checks access and reads the existing grant without
 renewing it. It returns a digest of the grant owner, consent id, conversation, turn and model.
@@ -250,8 +251,9 @@ For people, read [README.md](README.md) first.
 `providerModelAvailable` checks the selected model against the current provider
 before both the setup answer and the provider decision. No key is read for setup.
 `personalBudgetStatus` distinguishes exhausted organisation funds from an
-administrative stop or missing payer. Only the first allows a tested personal plan. A receipt, permissions change or provider change can
-still arrive between setup and dispatch.
+administrative stop or missing payer. Only the first allows a personal trial or a
+tested plan. A receipt, permissions change or provider change can still arrive
+between setup and dispatch.
 
 ## Saved welcome completion
 
