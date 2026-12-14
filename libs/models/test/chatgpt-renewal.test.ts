@@ -5,6 +5,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import type { ChatGptCommand } from '@opencrane/protocol';
 import { linkLogger } from '../src/chatgpt/diagnostics.ts';
 import { createChatGptGrantsFromFile, type ChatGptGrants } from '../src/index.ts';
+import { AuthorityRefused, ModelAccessRefused } from '../src/authority.ts';
 import { modelAdmission } from '../src/decision-context.ts';
 import { sharedModelAdmission } from './support/model-admission.ts';
 
@@ -153,6 +154,47 @@ it('keeps the saved organisation payer at model admission after linking ChatGPT'
   expect(refreshRequests).toBe(0);
   expect(responses).not.toHaveBeenCalled();
 });
+
+const confirmation = { confirmed: true, silo: 'one', memberId: 'alice', conversationId: 'child',
+  turnId: 'turn', model: 'gpt-6.1-sol' };
+
+it('checks Bob’s model access at model admission for Alice’s group chat', async () => {
+  const raw = JSON.stringify(modelRequest);
+  const { actor, binding, identity, request, permissions } = await sharedModelAdmission(raw);
+  const admitted = await modelAdmission(actor, binding, identity, request, confirmation);
+  expect(admitted).toEqual({ payer: 'chatgpt', memberId: 'alice', request: modelRequest });
+  expect(permissions).toHaveBeenCalledWith('person', 'bob', 'model', 'gpt-6.1-sol');
+  expect(permissions).toHaveBeenCalledWith('assistant', 'helper', 'model', 'gpt-6.1-sol');
+  expect(actor.state.reservations).toEqual([]);
+});
+
+it.each([
+  ['the child requester', { memberId: 'bob' }],
+  ['an unconfirmed plan', { confirmed: false }],
+  ['another silo', { silo: 'other' }],
+  ['another conversation', { conversationId: 'parent' }],
+  ['another turn', { turnId: 'earlier' }],
+  ['another model', { model: 'gpt-6-luna' }],
+] as const)('refuses personal model admission for %s without changing payer', async (_, change) => {
+  const raw = JSON.stringify(modelRequest);
+  const { actor, binding, identity, request } = await sharedModelAdmission(raw);
+  const invalid = { ...confirmation, ...change };
+  await expect(modelAdmission(actor, binding, identity, request, invalid))
+    .rejects.toThrow(AuthorityRefused);
+  expect(actor.state.reservations).toEqual([]);
+});
+
+it.each(['person', 'assistant'] as const)(
+  'refuses personal model admission after the %s loses model access', async denied => {
+    const raw = JSON.stringify(modelRequest);
+    const { actor, binding, identity, request, permissions } = await sharedModelAdmission(raw);
+    function checkModel(kind: 'person' | 'assistant') {
+      return Promise.resolve({ allowed: kind !== denied, status: 'ok' as const });
+    }
+    permissions.mockImplementation(checkModel);
+    await expect(modelAdmission(actor, binding, identity, request, confirmation))
+      .rejects.toThrow(ModelAccessRefused);
+  });
 
 /** Split an event across reads, as a provider can do on the wire. */
 function streamedReply() {
