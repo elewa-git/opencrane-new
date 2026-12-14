@@ -96,6 +96,22 @@ requester, assistant and recorded paying group. Linking an account and adding cl
 cannot switch the payer. The live gateway supplies no personal confirmation and accepts only
 the organisation result for credential release and spending checks.
 
+The [in-memory request test](test/support/model-request.ts) calls the same
+[`decisionHandler`](src/decision.ts) that `startDecision` uses. It signs the computer
+and turn passes and sends the proxy's `POST /v1/responses` request. Only the test supplies
+the sign-in store and a trusted confirmation. With that stand-in, the handler rejects
+model requests to `/authorize`, where a successful decision would allow paid forwarding.
+Without it, the decision service returns 404 for `/v1/responses`. The running gateway
+continues to forward organisation calls after authorisation.
+
+After private admission the [stand-in](src/chatgpt/stand-in.ts) sets
+`x-opencrane-payer` to `chatgpt`. It builds a fresh Responses event stream from the
+checked text and model. It sends no upstream headers, usage estimate or reservation.
+On a lost reply it returns HTTP 409 with `status: uncertain` and no partial answer.
+Other failures from the reply reader return HTTP 403 with the safe result.
+The test checks the response at the computer's request boundary. It opens no listener
+and does not exercise the gateway binary, Codex or the browser.
+
 Only tests supply a stand-in confirmation for a member, silo, conversation, turn and model.
 For a shared child, read the parent group's creation event once to identify the creator.
 The child records who asked for it. Check that requester's permissions, the turn's sharing

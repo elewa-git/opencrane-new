@@ -25,6 +25,7 @@ Account and Spending.
 | [link.ts](link.ts) | A callback expires, is repeated or races with a disconnect. |
 | [renewal.ts](renewal.ts) | A grant is not renewed, renews twice or comes back after a disconnect. |
 | [responses.ts](responses.ts) | A simulated provider reports a usage limit or stops before finishing a reply. |
+| [stand-in.ts](stand-in.ts) | Check which reply text and payer reach a private chat in offline tests. |
 | [provider.ts](provider.ts) | The registration, consent, signed identity or a token renewal reply needs checking. |
 | [credentials.ts](credentials.ts) | A stored grant cannot be read, replaced or removed. |
 | [diagnostics.ts](diagnostics.ts) | A failure needs reporting without exposing tokens. |

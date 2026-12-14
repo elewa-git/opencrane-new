@@ -27,7 +27,7 @@ flowchart LR
   ops["apps/ops<br/>background workers"] -.-> models
   computer["apps/computer<br/>assistant computers"] -.-> models
   models -->|checks personal sign-in when enabled| chatgpt["OpenAI<br/>ChatGPT sign-in"]
-  models -.->|one private reply per turn in offline tests| standin["Simulated ChatGPT provider"]
+  models -.->|one private reply per signed turn in offline tests| standin["Simulated ChatGPT provider"]
   models <-->|AI, tool and web checks and refusals| gateway["agentgateway<br/>AI gateway"]
   models -.->|checks personal sign-in and passes| auth["libs/auth and libs/authz<br/>passes and permissions"]
   models -.->|reads and saves spending, access choices and Memory grants| store["libs/event-store<br/>saved event log"]
@@ -75,7 +75,7 @@ decline with a reason. These commands save events without granting tool access.
 ## Processes it handles
 
 1. **An assistant makes an AI call.** The gateway asks the models process to check
-   its passes, access and spending. It records permission for one send.
+   access and spending for one send. Offline tests return a private reply and identify its payer.
 2. **A call finishes.** The library counts reported usage towards each applicable
    limit. Running calls may finish above the limit. New paid calls then pause.
    Missing usage stays open for review without reducing the available budget.

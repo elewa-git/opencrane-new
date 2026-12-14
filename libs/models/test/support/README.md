@@ -15,6 +15,8 @@ describes the behaviour.
   permission service and a log the budget actor can reload. Tests can request a fresh decision
   without plan confirmation for the same turn or a new one. Two members can use separate
   assistants with the same budget actor. It can record Stop or revoke model access during a write.
+- [model-request.ts](model-request.ts) signs passes for the saved computer and turn, calls
+  the decision handler without a listener and reads the reply events.
 - [`personal-requester.ts`](personal-requester.ts) sets up a caller for a personal tool.
 - [`catalogue-evidence.ts`](catalogue-evidence.ts) prepares evidence used in catalogue checks.
 - [`dispatch-receipts.ts`](dispatch-receipts.ts) prepares records of tool dispatch.

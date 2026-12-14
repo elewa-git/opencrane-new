@@ -15,8 +15,8 @@ concurrent calls can finish and that the next paid call stops at the limit.
 - [`chatgpt-renewal.test.ts`](chatgpt-renewal.test.ts) checks renewal, the chat creator's plan
   confirmation and the requester's model access. It checks Stop and competing payment decisions.
   After a lost reply and a restart, the same turn cannot switch to organisation payment or
-  send again. One member uses a simulated personal plan without an organisation
-  charge. A second member needs a reservation and cannot start another paid call once reported
+  send again. A signed request returns a simulated assistant message and identifies the
+  personal payer. A second member needs a reservation and cannot start another paid call once reported
   spending reaches the monthly limit. The tests also distinguish a confirmed plan limit from
   a temporary refusal.
 - [`model-request.test.ts`](model-request.test.ts) checks which local tool calls are allowed
