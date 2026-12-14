@@ -16,10 +16,15 @@ afterEach(() => {
 it('offers only a tested personal plan at the cap without renewing or sending on a read', async () => {
   const { actor, alice, bob, context, send, connect, refresh, responses,
     reachLimit, testPlan } = await privatePlanMessages();
+  const initial = await actor.store.head();
   const linked = await context(bob);
   expect(linked['assistantId']).toBe(bob.assistantId);
   expect(linked['chatGptPlan']).toBeUndefined();
+  expect(linked['chatGptTrial']).toEqual({ email: 'fixture@example.com', organisationLimitReached: false });
   expect(linked['personalChatIssue']).toBeUndefined();
+  expect(await actor.store.head()).toBe(initial);
+  expect(refresh).not.toHaveBeenCalled();
+  expect(responses).not.toHaveBeenCalled();
   await testPlan();
   await reachLimit();
   const next = await send(alice, 'second');
@@ -30,7 +35,9 @@ it('offers only a tested personal plan at the cap without renewing or sending on
   const blocked = await context(alice);
   expect(blocked['personalChatIssue']).toBe('spending');
   expect(blocked['chatGptPlan']).toBeUndefined();
+  expect(blocked['chatGptTrial']).toBeUndefined();
   const eligible = await context(bob);
+  expect(eligible['chatGptTrial']).toBeUndefined();
   expect(eligible['chatGptPlan']).toEqual({ email: 'fixture@example.com', organisationLimitReached: true });
   expect(eligible['personalChatIssue']).toBeUndefined();
   expect(eligible).not.toHaveProperty('chatGptPlanRef');
@@ -40,7 +47,8 @@ it('offers only a tested personal plan at the cap without renewing or sending on
   await connect();
   const replacement = await context(bob);
   expect(replacement['chatGptPlan']).toBeUndefined();
-  expect(replacement['personalChatIssue']).toBe('spending');
+  expect(replacement['chatGptTrial']).toEqual({ email: 'fixture@example.com', organisationLimitReached: true });
+  expect(replacement['personalChatIssue']).toBeUndefined();
 });
 
 it('offers a plan only after the first successful test turn and saves the next private reply', async () => {
@@ -101,10 +109,12 @@ it('keeps model permission and administrative stops ahead of private plan availa
   const denied = await context(bob);
   expect(denied['personalChatIssue']).toBe('model_access');
   expect(denied['chatGptPlan']).toBeUndefined();
+  expect(denied['chatGptTrial']).toBeUndefined();
   await actor.configure({ scope: 'global', ceilingCents: 0, setBy: 'admin' });
   const stopped = await context(bob);
   expect(stopped['personalChatIssue']).toBe('spending');
   expect(stopped['chatGptPlan']).toBeUndefined();
+  expect(stopped['chatGptTrial']).toBeUndefined();
   expect(exchange).not.toHaveBeenCalled();
 });
 
@@ -141,7 +151,9 @@ it('keeps linking separate from personal replies without a Responses provider', 
   const setup = await privatePlanMessages({ linkOnly: true });
   const { actor, bob, context, post, send, refresh, responses } = setup;
   const before = await actor.store.head();
-  expect((await context(bob))['chatGptPlan']).toBeUndefined();
+  const linked = await context(bob);
+  expect(linked['chatGptPlan']).toBeUndefined();
+  expect(linked['chatGptTrial']).toBeUndefined();
   const disabled = await post(bob, 'disabled', usePlan);
   expect(disabled.statusCode).toBe(503);
   expect(await actor.store.head()).toBe(before);
@@ -204,6 +216,7 @@ it('keeps managed-only installations on the organisation route', async () => {
   const setup = await context(bob);
   expect(setup['personalChatIssue']).toBe('provider');
   expect(setup['chatGptPlan']).toBeUndefined();
+  expect(setup['chatGptTrial']).toBeUndefined();
   const before = await actor.store.head();
   expect((await post(bob, 'managed', usePlan)).statusCode).toBe(403);
   expect(await actor.store.head()).toBe(before);
