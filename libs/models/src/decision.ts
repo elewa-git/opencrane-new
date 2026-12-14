@@ -173,7 +173,7 @@ export function decisionHandler(actor: BudgetActor, identity: DecisionServiceIde
     void (async () => {
       res.setHeader('content-type', 'application/json');
       if (req.url === '/personal-plan' && req.method === 'POST') {
-        await personalPlanRoute(req, res, actor, identity, binding);
+        await personalPlanRoute(req, res, actor, { identity, standIn }, binding);
         return;
       }
       if (await internalRoutes(req, res, actor, identity, binding, providers,

@@ -1,14 +1,23 @@
+import { chatIdSchema } from '@opencrane/events';
 import { sha256HexOfJson } from '@opencrane/events/digest';
+import { z } from 'zod';
+import { modelForTask } from '../routing.ts';
 import { chatGptPlan } from '../state.ts';
 
+// The signed command supplies the message details. Its pass identifies the member and silo.
+export const chatGptPlanCommandSchema = z.strictObject({
+  action: z.literal('confirm'),
+  conversationId: chatIdSchema,
+  turnId: chatIdSchema,
+  model: z.literal(modelForTask('chat_turn')),
+});
+export type ChatGptPlanCommand = z.infer<typeof chatGptPlanCommandSchema>;
+
 /** Bind the member's explicit choice to one model request in one private conversation. */
-export interface ChatGptPlanConfirmation {
+export interface ChatGptPlanConfirmation extends Omit<ChatGptPlanCommand, 'action'> {
   confirmed: boolean;
   silo: string;
   memberId: string;
-  conversationId: string;
-  turnId: string;
-  model: string;
 }
 
 /** Keep the consent id inside models. A new sign-in invalidates earlier queued choices. */
