@@ -14,6 +14,8 @@ have additional prerequisites in the [operations guide](../README.md).
 - [replay.test.ts](replay.test.ts) checks how records are rebuilt.
 - [routine-leadership.test.ts](routine-leadership.test.ts) checks who runs the routine scan.
 - [worker-reactions.test.ts](worker-reactions.test.ts) checks how workers respond to saved changes.
+- [kubernetes.test.ts](kubernetes.test.ts) checks which Pod can receive a computer credential.
+- [wake.test.ts](wake.test.ts) checks that a resumed computer waits for its old Pod to go.
 - [lifecycle-k3d.test.ts](lifecycle-k3d.test.ts) exercises computer lifecycle changes in Kubernetes.
 - [Support](support/README.md) controls clocks, processes and failures.
 

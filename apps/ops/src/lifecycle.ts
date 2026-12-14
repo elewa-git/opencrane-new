@@ -307,10 +307,11 @@ async function reconcileComputer(store: EventStore, kube: SandboxClient,
   return true;
 }
 
+/** Compare the observed Pod with the saved identity before renewing its credentials. */
 async function reconcileReadyComputer(store: EventStore, kube: SandboxClient,
   state: ComputerState, events: StoredEvent[], tokens: Tokens, sink: CredentialSink,
   checkIdle: IdleCheck) {
-  const sandbox = await kube.state(state.computerId);
+  const sandbox = await kube.state(state.computerId, readyPodUid(state));
   if (sandbox && !sandbox.outdated) {
     if (sandbox.suspended) kube.forgetMode(state.computerId);
     await kube.mode(state.computerId, 'Running');
