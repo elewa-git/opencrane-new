@@ -11,8 +11,8 @@ and organisation settings.
 The approval test asks the free model to use a reviewed demo tool in a long
 chat over a local TLS connection. It adds earlier messages in batches and
 checks projection progress between them. It checks that approval permits one
-use and that Stop prevents a pending call. The demo records the request body.
-The saved approval use identifies the gateway’s decision.
+use and that Stop prevents a call the user has already approved. The demo records
+the request body. The saved approval use identifies the gateway’s decision.
 
 ## Where it fits
 

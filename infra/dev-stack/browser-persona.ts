@@ -82,7 +82,9 @@ export async function approvePersona(page: Page): Promise<void> {
  */
 export async function prepareColleagueWorkspace(page: Page, origin: string): Promise<void> {
   const destination = await readColleagueEntry(page, origin);
-  if (destination === 'workspace') return;
+  if (destination === 'workspace') {
+    return;
+  }
   assert(destination === 'survey', 'The colleague must need the survey or have workspace access');
 
   await page.goto(`${origin}/welcome/survey`);

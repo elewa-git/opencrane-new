@@ -71,7 +71,9 @@ async function serveColleagueWelcome(context: TestContext) {
         break;
       case 'POST /api/onboarding/survey':
         calls.push('submit skip');
-        if (entry.saveSkip) entry.next = 'workspace';
+        if (entry.saveSkip) {
+          entry.next = 'workspace';
+        }
         response.writeHead(303, { location: '/workspace' });
         response.end();
         break;
