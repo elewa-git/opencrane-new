@@ -41,6 +41,7 @@ let issued: number;
 let nonce: string;
 let refreshRequests: number;
 let signInCount: number;
+let reuseSignInTokens: boolean;
 let renewalReply: () => Response | Promise<Response>;
 let duringRenewal: () => void | Promise<void>;
 const fresh = vi.fn(async function confirmMembership() {});
@@ -57,12 +58,13 @@ async function idToken(subject: string, extra: Record<string, unknown> = {}) {
     .sign(keys.privateKey);
 }
 
-/** Answer a first sign-in with a short-lived grant numbered by sign-in count. */
+/** Sign each consent separately even when the issuer returns identical tokens. */
 async function signInReply() {
   signInCount++;
+  const tokenNumber = reuseSignInTokens ? 1 : signInCount;
   const token = await idToken('account-1', { nonce });
   return Response.json({ id_token: token, scope, token_type: 'Bearer', expires_in: 120,
-    access_token: `access-sign-in-${signInCount}`, refresh_token: `refresh-sign-in-${signInCount}` });
+    access_token: `access-sign-in-${tokenNumber}`, refresh_token: `refresh-sign-in-${tokenNumber}` });
 }
 
 /** Rotate both tokens, which is what the offline issuer does by default. */
@@ -133,6 +135,7 @@ async function setup() {
   issued = Math.floor(Date.now() / 1000);
   refreshRequests = 0;
   signInCount = 0;
+  reuseSignInTokens = false;
   lastRefreshToken = null;
   renewalReply = rotatedReply;
   duringRenewal = function nothing() {};
@@ -193,6 +196,62 @@ it('returns the development provider reply and personal payer for a signed model
   ]);
   expect(actor.state.reservations).toEqual([]);
   expect(totals(actor.state)).toEqual(before);
+});
+
+it.each([
+  { change: 'disconnect', reconnect: false, reuse: false, revoked: false },
+  { change: 'relink with new tokens', reconnect: true, reuse: false, revoked: false },
+  { change: 'relink with identical tokens', reconnect: true, reuse: true, revoked: false },
+  { change: 'relink before a late revocation', reconnect: true, reuse: true, revoked: true },
+])('stops a signed request during renewal on $change', async example => {
+  vi.spyOn(Date, 'now').mockReturnValue(issued * 1000);
+  const warn = vi.spyOn(linkLogger, 'warn').mockImplementation(() => undefined);
+  await signIn('bob');
+  const signed = await signedModelRequest(path, JSON.stringify(modelRequest));
+  const before = totals(signed.actor.state, signed.actor.now());
+  responses.mockResolvedValueOnce(streamedReply());
+  let replacement: string | undefined;
+  duringRenewal = async function changeLink() {
+    expect(await invoke(disconnect, 'bob')).toStrictEqual({ status: 'ready' });
+    if (example.reconnect) {
+      reuseSignInTokens = example.reuse;
+      await signIn('bob');
+    }
+    replacement = await storedText();
+  };
+  if (example.revoked) renewalReply = revokedReply;
+
+  const reply = await signed.post({ grants, confirmation: bobPlan });
+  expect(reply.status).toBe(403);
+  expect(reply.headers).toEqual({
+    'content-type': 'application/json',
+    'x-opencrane-payer': 'chatgpt',
+  });
+  expect(JSON.parse(reply.body)).toStrictEqual({ status: 'stale' });
+  expect(refreshRequests).toBe(1);
+  expect(responses).not.toHaveBeenCalled();
+  expect(warn).not.toHaveBeenCalled();
+  expect(signed.warnings).toEqual([]);
+  const recovered = await signed.restart();
+  expect(recovered.actor.state.dispatches).toEqual([]);
+  expect(recovered.actor.state.reservations).toEqual([]);
+  expect(totals(recovered.actor.state, recovered.actor.now())).toEqual(before);
+
+  expect(await storedText() === replacement).toBe(true);
+  grants = await createChatGptGrantsFromFile(config, directory, responses);
+  if (!example.reconnect) {
+    expect(await invoke(status, 'bob')).toStrictEqual({ status: 'ready' });
+    return;
+  }
+  expect(signInCount).toBe(2);
+  expect(await invoke(status, 'bob')).toStrictEqual({
+    status: 'connected', email: 'fixture@example.com',
+  });
+  duringRenewal = function nothing() {};
+  renewalReply = rotatedReply;
+  expect(await renew('bob')).toStrictEqual({ status: 'renewed', expiresAt: (issued + 3600) * 1000 });
+  const expected = example.reuse ? 'refresh-sign-in-1' : 'refresh-sign-in-2';
+  expect(lastRefreshToken === expected).toBe(true);
 });
 
 it('keeps a lost signed model request uncertain and refuses a paid retry', async () => {
@@ -935,11 +994,14 @@ async function refusesJoiningCaller() {
 }
 it('checks each caller who joins while the provider is responding', refusesJoiningCaller);
 
+/** Refuse the refresh token used by the pending request. */
+function revokedReply() {
+  return Response.json({ error: 'invalid_grant' }, { status: 400 });
+}
+
 async function separatesRevocation() {
   await signIn();
-  renewalReply = function revoked() {
-    return Response.json({ error: 'invalid_grant' }, { status: 400 });
-  };
+  renewalReply = revokedReply;
   expect(await renew()).toEqual({ status: 'revoked' });
   expect(await invoke(status)).toEqual({ status: 'expired' });
   expect(await renew()).toEqual({ status: 'revoked' });
