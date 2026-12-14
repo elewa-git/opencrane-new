@@ -118,9 +118,9 @@ export async function privatePlanMessages(managedOnly = false) {
     return Promise.resolve({ rows });
   }
   const db = { query: vi.fn().mockImplementation(assignment) };
-  const chat = { store, silo, binding, db, feed: { memberId }, managedOnly };
-  const providers = { ...chat, verification: { decisionUrl, tokens } };
-  const app = buildServer(config, { chat, providers });
+  const planVerification = { decisionUrl, tokens };
+  const chat = { store, silo, binding, db, feed: { memberId }, managedOnly, planVerification };
+  const app = buildServer(config, { chat });
   onTestFinished(async () => { await app.close(); });
 
   /** Read setup and send the message under the same member's session. */
@@ -151,5 +151,25 @@ export async function privatePlanMessages(managedOnly = false) {
     const saved = receipt.parse(response.json());
     return fixture.admit(chat, id, saved.sequence);
   }
-  return { ...fixture, context, post, send, exchange };
+
+  /** Complete one real private test turn with the simulated provider before offering the plan. */
+  async function testPlan() {
+    const trial = await send(bob, 'trial', { useChatGptPlan: true });
+    const reply = await trial.respond();
+    expect(reply.status).toBe(200);
+    await trial.complete(reply.body);
+  }
+
+  /** Settle Alice's first paid request at the configured monthly ceiling. */
+  async function reachLimit() {
+    const paid = await send(alice, 'first');
+    const permit = await paid.authorise();
+    expect(permit.status).toBe(200);
+    const reservation = permit.headers['x-reservation-id'];
+    if (typeof reservation !== 'string') throw new Error('Missing organisation reservation');
+    await actor.effect(reservation, { inputTokens: 90_000, outputTokens: 2000 });
+    await actor.settleRecorded(reservation, reservation + ':effect.observed');
+    return reservation;
+  }
+  return { ...fixture, context, post, send, exchange, testPlan, reachLimit };
 }

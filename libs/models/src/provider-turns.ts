@@ -108,24 +108,23 @@ export function queuedPersonalPayer(store: EventStore, silo: string,
   return readStreamSummary(store, silo, `budget-${silo}`, providerMode, deadline, takePayer);
 }
 
-/**
- * Check whether a new personal turn can start using the latest saved budget and default payer.
- */
-export function personalBudgetBlocked(store: EventStore, silo: string,
+/** Distinguish a spending limit on paid calls from a stop that applies to both payers. */
+export function personalBudgetStatus(store: EventStore, silo: string,
   assistantId: string, deadline: number) {
-  /**
-   * Block work without a payer and check both recorded stops and spending that has just reached a
-   * limit.
-   */
-  function blocked(summary: Mode) {
-    const payingGroupId = summary.budget.defaultPayingGroupId;
-    if (!payingGroupId) return true;
+  /** Check new work at the current budget position, then check the organisation's remaining funds. */
+  function status(summary: Mode): 'stopped' | 'limit_reached' | 'available' {
+    const { budget } = summary;
+    const payingGroupId = budget.defaultPayingGroupId;
+    if (!payingGroupId) return 'stopped';
     const scope = { assistantId, payingGroupId };
     const now = new Date();
-    if (scopeStopId(summary.budget, scope, now)) return true;
-    return exceededReasons(summary.budget, scope, now).length > 0;
+    if (scopeStopId(budget, scope, now, budget.sequence)) return 'stopped';
+    if (scopeStopId(budget, scope, now) || exceededReasons(budget, scope, now).length > 0) {
+      return 'limit_reached';
+    }
+    return 'available';
   }
-  return readStreamSummary(store, silo, `budget-${silo}`, providerMode, deadline, blocked);
+  return readStreamSummary(store, silo, `budget-${silo}`, providerMode, deadline, status);
 }
 
 export async function providerTurnAdmission(store: EventStore, silo: string,

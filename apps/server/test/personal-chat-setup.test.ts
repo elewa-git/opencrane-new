@@ -2,7 +2,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { event, natsFixture } from '@opencrane/event-store/testing';
 import { priceTableId, providerSecretRef } from '@opencrane/models';
 import { completeWelcome, appendWelcomeExample } from './support/completed-welcome.ts';
-import { personalChatIssue } from '../src/chat/personal-chat-setup.ts';
+import { personalChatSetup } from '../src/chat/personal-chat-setup.ts';
 
 let nats: Awaited<ReturnType<typeof natsFixture>>;
 let counter = 0;
@@ -30,10 +30,11 @@ function grant() {
   return Promise.resolve(allowed);
 }
 
-function check(managedOnly = true, use: Parameters<typeof personalChatIssue>[2] = grant) {
+async function check(managedOnly = true, use: Parameters<typeof personalChatSetup>[2] = grant) {
   const options = { store: nats.store, silo: 'test', managedOnly };
   const context = { memberId: 'alice', assistantId: 'agent' };
-  return personalChatIssue(options, context, use);
+  const setup = await personalChatSetup(options, context, use);
+  return setup.personalChatIssue;
 }
 
 async function selectModels() {
@@ -112,7 +113,7 @@ async function unassigned() {
   await nats.seed([{ ...join, data }]);
   const context = { memberId: 'alice', assistantId: null };
   const options = { store: nats.store, silo: 'test', managedOnly: true };
-  expect(await personalChatIssue(options, context, grant)).toBe('unassigned');
+  expect(await personalChatSetup(options, context, grant)).toEqual({ personalChatIssue: 'unassigned' });
 }
 
 async function removedModel() {

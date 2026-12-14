@@ -1,7 +1,6 @@
 import { canAdminCloseGroup } from './group-close-access.ts';
 import { requirePersonalWelcome, WelcomeRequired } from './welcome-required.ts';
 import { confirmChatGptPlan, PersonalPlanFailure } from '../providers/personal-plan.ts';
-import type { ProviderOptions } from '../providers/routes.ts';
 import { assistantCreationDetails } from './session-creation.ts';
 import { chatHistoryReply } from './history.ts';
 import { isPublicChatId } from './public-id.ts';
@@ -57,13 +56,8 @@ function validatePublicCommandIds(request: FastifyRequest) {
   }
 }
 
-export interface ChatRouteOptions {
-  chat: ChatOptions | undefined;
-  verification: ProviderOptions['verification'];
-}
-
 /** Apply the same session and conversation checks to reads, ordinary sends and plan choices. */
-export function registerChatRoutes(app: FastifyInstance, config: AuthConfig, routes: ChatRouteOptions) {
+export function registerChatRoutes(app: FastifyInstance, config: AuthConfig, chat?: ChatOptions) {
   app.get('/api/chat', handler);
   app.get('/api/conversations/:conversationId/origin', handler);
   app.get('/api/chat/colleagues', handler);
@@ -102,7 +96,7 @@ export function registerChatRoutes(app: FastifyInstance, config: AuthConfig, rou
     reply.header('cache-control', 'no-store');
     try {
       const { conversationId } = parameters.parse(request.params);
-      return await chatHistoryReply(request, reply, config, routes.chat, id.parse(conversationId));
+      return await chatHistoryReply(request, reply, config, chat, id.parse(conversationId));
     } catch (error) {
       if (error instanceof MemberRefusal || error instanceof z.ZodError || isChatRefused(error)) {
         return chatRefusal(request, reply, error);
@@ -120,7 +114,7 @@ export function registerChatRoutes(app: FastifyInstance, config: AuthConfig, rou
       const origin = request.routeOptions.url === '/api/conversations/:conversationId/origin';
       if (origin) {
         const checks = { write: false };
-        const context = await requireMember(request, reply, config, routes.chat, checks);
+        const context = await requireMember(request, reply, config, chat, checks);
         const result = await childOrigin(context.options, context.memberId,
           idSchema.parse(conversationId));
         return reply.send(result);
@@ -132,7 +126,7 @@ export function registerChatRoutes(app: FastifyInstance, config: AuthConfig, rou
       if (participants || preferences || closing) accessConversationId = undefined;
       const checks = { write: request.method === 'POST', conversationId: accessConversationId,
         allowApplying: commandId !== undefined };
-      const context = await requireMember(request, reply, config, routes.chat, checks);
+      const context = await requireMember(request, reply, config, chat, checks);
       // Preserve organisation and session refusals before validating command input.
       validatePublicCommandIds(request);
       const { memberId, access } = context;
@@ -158,7 +152,7 @@ export function registerChatRoutes(app: FastifyInstance, config: AuthConfig, rou
         return await readChatRoute(request, reply, configured, memberId, config.cookieSecret,
           conversationId, commandId, access);
       }
-      const result = await write(request, configured, memberId, conversationId, routes.verification);
+      const result = await write(request, configured, memberId, conversationId);
       const code = appendStatusCode(result);
       let response: unknown = { status: result.status };
       if (result.status === 'appended') response = result;
@@ -375,7 +369,7 @@ async function conversationList(options: ChatOptions, memberId: string,
 /** Confirm the member's choice before opening the short access check for the append. */
 async function write(
   request: FastifyRequest, options: ChatOptions, memberId: string,
-  conversationId: string | undefined, verification: ProviderOptions['verification'],
+  conversationId: string | undefined,
 ) {
   const { input, useChatGptPlan } = readChatCommand(request.body, memberId, conversationId);
   const member = { silo: options.silo, memberId };
@@ -389,7 +383,7 @@ async function write(
       if (!ownChat || options.managedOnly) {
         throw new MemberRefusal(403, 'refused');
       }
-      chatGptPlanRef = await confirmChatGptPlan(verification, member, input);
+      chatGptPlanRef = await confirmChatGptPlan(options.planVerification, member, input);
     }
   }
   async function checkFresh(operation: 'retry' | 'append') {

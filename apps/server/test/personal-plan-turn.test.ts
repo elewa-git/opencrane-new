@@ -14,21 +14,14 @@ afterEach(() => {
 });
 
 it('offers only a tested personal plan at the cap without renewing or sending on a read', async () => {
-  const { actor, alice, bob, context, send, connect, refresh, responses } = await privatePlanMessages();
+  const { actor, alice, bob, context, send, connect, refresh, responses,
+    reachLimit, testPlan } = await privatePlanMessages();
   const linked = await context(bob);
   expect(linked['assistantId']).toBe(bob.assistantId);
   expect(linked['chatGptPlan']).toBeUndefined();
   expect(linked['personalChatIssue']).toBeUndefined();
-  const trial = await send(bob, 'trial', usePlan);
-  const reply = await trial.respond();
-  expect(reply.status).toBe(200);
-  await trial.complete(reply.body);
-  const paid = await send(alice, 'first');
-  const permit = await paid.authorise();
-  const reservation = permit.headers['x-reservation-id'];
-  if (typeof reservation !== 'string') throw new Error('Missing organisation reservation');
-  await actor.effect(reservation, { inputTokens: 90_000, outputTokens: 2000 });
-  await actor.settleRecorded(reservation, reservation + ':effect.observed');
+  await testPlan();
+  await reachLimit();
   const next = await send(alice, 'second');
   expect((await next.authorise()).status).toBe(402);
   const before = await actor.store.head();
@@ -50,15 +43,26 @@ it('offers only a tested personal plan at the cap without renewing or sending on
   expect(replacement['personalChatIssue']).toBe('spending');
 });
 
+it('keeps model permission and administrative stops ahead of private plan availability', async () => {
+  const { actor, bob, context, testPlan, permissions, exchange } = await privatePlanMessages();
+  await testPlan();
+  const ready = await context(bob);
+  expect(ready['chatGptPlan']).toEqual({ email: 'fixture@example.com', organisationLimitReached: false });
+  exchange.mockClear();
+  permissions.mockResolvedValueOnce({ allowed: false, status: 'ok' });
+  const denied = await context(bob);
+  expect(denied['personalChatIssue']).toBe('model_access');
+  expect(denied['chatGptPlan']).toBeUndefined();
+  await actor.configure({ scope: 'global', ceilingCents: 0, setBy: 'admin' });
+  const stopped = await context(bob);
+  expect(stopped['personalChatIssue']).toBe('spending');
+  expect(stopped['chatGptPlan']).toBeUndefined();
+  expect(exchange).not.toHaveBeenCalled();
+});
+
 it('answers a signed-in member at the monthly cap and refuses the next paid turn', async () => {
-  const { actor, alice, bob, select, send, exchange } = await privatePlanMessages();
-  const paid = await send(alice, 'first');
-  const permit = await paid.authorise();
-  expect(permit.status).toBe(200);
-  const reservation = permit.headers['x-reservation-id'];
-  if (typeof reservation !== 'string') throw new Error('Missing organisation reservation');
-  await actor.effect(reservation, { inputTokens: 90_000, outputTokens: 2000 });
-  await actor.settleRecorded(reservation, reservation + ':effect.observed');
+  const { actor, alice, bob, select, send, exchange, reachLimit } = await privatePlanMessages();
+  const reservation = await reachLimit();
   const before = totals(actor.state, actor.now());
   expect(before.monthCents).toBe(19);
 
@@ -139,7 +143,10 @@ it('rejects a client reference and checks chat access before confirming a plan',
 });
 
 it('keeps managed-only installations on the organisation route', async () => {
-  const { actor, bob, post, exchange } = await privatePlanMessages(true);
+  const { actor, bob, post, context, exchange } = await privatePlanMessages(true);
+  const setup = await context(bob);
+  expect(setup['personalChatIssue']).toBe('provider');
+  expect(setup['chatGptPlan']).toBeUndefined();
   const before = await actor.store.head();
   expect((await post(bob, 'managed', usePlan)).statusCode).toBe(403);
   expect(await actor.store.head()).toBe(before);
