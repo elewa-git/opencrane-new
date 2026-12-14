@@ -1,10 +1,9 @@
 import assert from 'node:assert/strict';
-import { setTimeout as delay } from 'node:timers/promises';
 import type { Page, Request } from 'playwright';
 
 /** The prompt the member sends once, and the free test provider's fixed answer to it. */
-export const firstReplyPrompt = 'Say hello briefly.';
-export const fixtureReplyText = 'Hello from your computer.';
+const firstReplyPrompt = 'Say hello briefly.';
+const fixtureReplyText = 'Hello from your computer.';
 
 /** Reads how many calls the free test provider has received so far. */
 export type RequestCounter = () => Promise<number>;
@@ -19,13 +18,12 @@ function setupNotice(page: Page) {
 
 /** Find the member's message box by its label. */
 function composer(page: Page) {
-  return page.getByRole('textbox', { name: 'Message your agent' });
+  return page.getByRole('textbox', { name: 'Message your agent', exact: true });
 }
 
-/** Find finished agent replies, so a reply still being written is never counted. */
-function finishedReplies(page: Page) {
-  const replies = page.getByRole('article', { name: 'Agent reply', exact: true });
-  return replies.filter({ hasText: 'Done' });
+/** Find all agent replies so an extra unfinished reply also fails the journey. */
+function agentReplies(page: Page) {
+  return page.getByRole('article', { name: 'Agent reply', exact: true });
 }
 
 /**
@@ -45,25 +43,50 @@ export async function checkBlockedFirstChat(page: Page): Promise<void> {
   assert.equal(await checkAgain.isEnabled(), true, 'The member can check again later');
   const colleague = notice.getByRole('link', { name: 'Message a colleague' });
   assert.equal(await colleague.isVisible(), true, 'The member can still message a colleague');
-  assert.equal(await composer(page).isDisabled(), true, 'Sending is blocked without a model');
-  const attach = page.getByRole('button', { name: 'Attach' });
+  const colleagueHref = await colleague.getAttribute('href');
+  assert.equal(colleagueHref === '/workspace/direct', true, 'The link opens colleague messaging');
+  const messageBox = composer(page);
+  assert.equal(await messageBox.count(), 0, 'Sending is blocked without a model');
+  const send = page.getByRole('button', { name: 'Send message', exact: true });
+  const enabledControls = page.locator(':enabled');
+  const enabledSend = send.and(enabledControls);
+  assert.equal(await enabledSend.count(), 0, 'Sending is blocked without a model');
+  const attach = page.getByRole('button', { name: 'Attach', exact: true });
   assert.equal(await attach.count(), 0, 'Uploading is blocked without a model');
+  const upload = page.locator('input[type="file"]');
+  assert.equal(await upload.count(), 0, 'Uploading is blocked without a model');
 }
 
-/** Record every message the page posts from now on, so a hidden send cannot go unnoticed. */
-function watchMessagePosts(page: Page) {
+/** Observe message sends from before the admin enables chat until the member has reloaded. */
+export function watchMessagePosts(page: Page) {
   const posts: string[] = [];
-  /** Keep only message sends; other requests such as the chat check are expected. */
-  function record(request: Request) {
-    const path = new URL(request.url()).pathname;
+
+  /** Count every message send, including requests that fail or receive no response. */
+  function record(request: Request): void {
+    const address = new URL(request.url());
+    const path = address.pathname;
     if (request.method() === 'POST' && messagePath.test(path)) posts.push(path);
   }
-  page.on('request', record);
-  /** Stop recording once the check is finished. */
-  function stop() {
+
+  /** Refuse automatic sends before the member presses Enter. */
+  function assertNone(): void {
+    assert.equal(posts.length, 0, 'No message was sent without being asked');
+  }
+
+  /** Require one send to the conversation whose prompt and reply are shown. */
+  function assertSingle(conversationId: string): void {
+    assert.equal(posts.length, 1, 'Exactly one message POST was made');
+    const expectedPath = `/api/conversations/${encodeURIComponent(conversationId)}/messages`;
+    assert.equal(posts[0] === expectedPath, true, 'The message was sent to this conversation');
+  }
+
+  /** Stop recording once the journey checks have finished. */
+  function stop(): void {
     page.off('request', record);
   }
-  return { posts, stop };
+
+  page.on('request', record);
+  return { assertNone, assertSingle, stop };
 }
 
 /** How chat was unlocked: by pressing Check again, or by a live update before the press. */
@@ -73,44 +96,69 @@ export type Recheck = 'check again' | 'live update';
 async function recheckSetup(page: Page): Promise<Recheck> {
   const notice = setupNotice(page);
   if (!(await notice.isVisible())) return 'live update';
-  await notice.getByRole('button', { name: 'Check again' }).click();
+  const checkAgain = notice.getByRole('button', { name: 'Check again' });
+  await checkAgain.click();
   return 'check again';
 }
 
 /**
- * Recheck after an admin enabled a model, and prove chat unlocks without sending anything by
- * itself. Waits `settleMs` after unlocking for any late automatic send. Returns the provider
- * call count before the check, for the single send that follows, and how chat was unlocked.
+ * Check that the composer unlocks without a message or provider call. Keep the message
+ * observer running through send and reload so that a later automatic send also fails.
  */
 export async function unlockWithoutAutoSend(page: Page, readRequestCount: RequestCounter,
-  settleMs: number): Promise<{ before: number; recheck: Recheck }> {
+  posts: ReturnType<typeof watchMessagePosts>): Promise<{ before: number; recheck: Recheck }> {
+  posts.assertNone();
   const before = await readRequestCount();
-  const watcher = watchMessagePosts(page);
-  let recheck: Recheck;
-  try {
-    recheck = await recheckSetup(page);
-    await setupNotice(page).waitFor({ state: 'hidden' });
-    await composer(page).waitFor();
-    assert.equal(await composer(page).isEnabled(), true, 'Check again unlocks sending');
-    await delay(settleMs);
-    assert.equal(watcher.posts.length, 0, 'No message was sent without being asked');
-  } finally {
-    watcher.stop();
-  }
-  assert.equal(await readRequestCount(), before, 'The provider got no call without being asked');
-  assert.equal(await finishedReplies(page).count(), 0, 'No reply appeared without being asked');
+  const recheck = await recheckSetup(page);
+  const notice = setupNotice(page);
+  await notice.waitFor({ state: 'hidden' });
+  const messageBox = composer(page);
+  await messageBox.waitFor();
+  assert.equal(await messageBox.isEnabled(), true, 'Check again unlocks sending');
+  const after = await readRequestCount();
+  posts.assertNone();
+  assert.equal(after, before, 'The provider got no call without being asked');
+  const replies = agentReplies(page);
+  assert.equal(await replies.count(), 0, 'No reply appeared without being asked');
   return { before, recheck };
 }
 
-/** Send the first prompt once and wait up to `waitMs` for the finished fixture reply. */
-export async function sendFirstReply(page: Page, waitMs: number): Promise<void> {
+/** Verify the first conversation shows only the expected prompt and completed answer. */
+async function checkTranscript(page: Page, waitMs: number): Promise<void> {
+  const replies = agentReplies(page);
+  const outcomes = replies.locator('.turn-status');
+  const finished = outcomes.filter({ hasText: /^\s*Done\s*$/u });
+  const firstFinished = finished.first();
+  await firstFinished.waitFor({ timeout: waitMs });
+  const prompts = page.getByRole('article', { name: 'Your message', exact: true });
+  assert.equal(await prompts.count(), 1, 'Exactly one prompt is shown');
+  assert.equal(await replies.count(), 1, 'Exactly one agent reply is shown');
+  const promptContent = prompts.locator('.prose');
+  const replyContent = replies.locator('.prose');
+  assert.equal(await promptContent.isVisible(), true, 'The prompt is visible at this width');
+  assert.equal(await replyContent.isVisible(), true, 'The reply is visible at this width');
+  const shownPrompt = await promptContent.innerText();
+  const shownReply = await replyContent.innerText();
+  assert.equal(shownPrompt === firstReplyPrompt, true, 'The prompt matches what the member sent');
+  assert.equal(shownReply === fixtureReplyText, true, 'The reply is the fixture answer');
+}
+
+/** Read the conversation's address so a copied transcript at a different address cannot pass. */
+function conversationInWorkspace(page: Page): string | null {
+  const address = new URL(page.url());
+  if (address.pathname !== '/workspace') return null;
+  return address.searchParams.get('conversation');
+}
+
+/** Send the first prompt once, verify the transcript and return the conversation to reload. */
+export async function sendFirstReply(page: Page, waitMs: number): Promise<string> {
   const box = composer(page);
   await box.fill(firstReplyPrompt);
   await box.press('Enter');
-  const reply = finishedReplies(page);
-  await reply.first().waitFor({ timeout: waitMs });
-  const content = reply.first().locator('.prose');
-  assert.equal(await content.innerText(), fixtureReplyText, 'The reply is the fixture answer');
+  await checkTranscript(page, waitMs);
+  const conversation = conversationInWorkspace(page);
+  assert(conversation, 'The first reply opens a conversation in the workspace');
+  return conversation;
 }
 
 /** Mark the current page so a reload that kept the old page in memory is caught. */
@@ -120,21 +168,21 @@ async function markPage(page: Page) {
 
 /** Check the mark is gone, which shows the page was really loaded again. */
 async function pageWasReloaded(page: Page) {
-  return (await page.evaluate(`window.${reloadMarker} === undefined`)) === true;
+  const markerIsGone = await page.evaluate<boolean>(`window.${reloadMarker} === undefined`);
+  return markerIsGone;
 }
 
-/**
- * Reload the conversation and check the one reply is still there, read again from the
- * server rather than left over from the old page. Waits up to `waitMs` for the reply.
- */
-export async function checkReplyAfterReload(page: Page, waitMs: number): Promise<void> {
+/** Reload and verify the prompt and reply appear again in the original conversation. */
+export async function checkReplyAfterReload(page: Page, waitMs: number,
+  conversationId: string): Promise<void> {
+  assert.equal(conversationInWorkspace(page) === conversationId, true,
+    'The same conversation is open before reload');
   await markPage(page);
   await page.reload();
   assert.equal(await pageWasReloaded(page), true, 'The page was loaded again');
-  const reply = finishedReplies(page);
-  await reply.first().waitFor({ timeout: waitMs });
-  assert.equal(await reply.count(), 1, 'Exactly one reply is shown after reload');
-  const content = reply.first().locator('.prose');
-  assert.equal(await content.innerText(), fixtureReplyText, 'The same reply is shown');
-  assert.equal(await reply.first().isVisible(), true, 'The reply is visible at this width');
+  assert.equal(conversationInWorkspace(page) === conversationId, true,
+    'The same conversation is open after reload');
+  await checkTranscript(page, waitMs);
+  assert.equal(conversationInWorkspace(page) === conversationId, true,
+    'The same conversation shows the saved prompt and reply');
 }

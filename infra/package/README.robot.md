@@ -395,12 +395,16 @@ fleet marker to refuse ordinary provider mode before Helm and to mark the models
 container, even when preparation was unmarked. An unmarked installer refuses a
 fleet-prepared runtime Secret. `DEV_REAL_PROVIDER` stays unset during qualification.
 
+Both provider journeys check the running models process and the free stand-in before
+opening Settings. The runner keeps the screenshots and result in the claimed slot's
+`package-provider-journey` directory, or `package-budget-journey` for the budget checks.
+
 Without `--budget`, `provider-journey.test.mjs` takes a new member through welcome
 before a separate admin connects the test provider. At 1280 and 390 px,
 `first-reply-journey.ts` checks that the notice says **Personal chat needs a model**
 and asks the member to contact an admin. It must offer **Check again** and
-**Message a colleague** and omit the **Review chat setup** link. The message box
-must be disabled and the **Attach** button absent.
+**Message a colleague**. The message box, **Attach** button and **Review chat setup** link
+must be absent.
 With `--budget`, the owner connects the provider before the member finishes welcome.
 
 The person connecting the provider opens **Models & providers** from the organisation
@@ -431,21 +435,21 @@ Select chat default in Settings once. It waits for the explicit choice to be
 recorded before starting the drain.
 
 In the journey without `--budget`, the runner returns to the member's open page
-at 1280 px after the admin switches on member chats. It clicks **Check again**
-unless a live update has already cleared the notice. It watches for message posts
-through the check and for five seconds after the message box becomes available.
-The stand-in's request count must stay the same, with no message post or finished reply.
-The member then sends one message. The runner waits for the stand-in's finished
-reply and checks that its request count has increased. It reloads at 1280 and
-390 px and requires exactly one finished reply with the same text at each width.
+at 390 px after the admin switches on member chats. It clicks **Check again**
+unless a live update has already cleared the notice. It counts the member's message
+requests from before the admin connects the provider until both reloads finish.
+Rechecking must leave the stand-in's request count unchanged and send no message.
+The member sends one message. The runner checks that the stand-in received a request
+and that the same conversation shows the prompt and finished reply exactly once.
+It checks both again after reloading at 1280 and 390 px. Extra sends fail the test.
 It then recreates the server Pod and checks a new chat at each width.
 
 `provider-journey-coverage.ts` requires the member's page to supply at least two
 inspected 2xx responses to `GET /api/chat`, three to `POST /api/conversations/:id/messages`
 and two to `GET /api/conversations/:id/messages` across this journey.
 The offline Chromium fixtures in `journey-first-reply.test.ts` also check that
-the helpers catch an exposed **Attach** button, an automatic send and a reply
-that disappears on reload.
+the helpers catch an exposed **Attach** button, an automatic or duplicate send, a changed
+conversation and missing or repeated messages.
 
 The driver listens for API replies as Chromium delivers them to the page. It
 reads each body when the request finishes. Chromium keeps the bodies outside the

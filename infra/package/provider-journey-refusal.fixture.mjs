@@ -4,6 +4,7 @@ function fixtureModule(source) {
   return { format: 'module', source, shortCircuit: true };
 }
 
+/** Keep the driver's files inside the temporary test folder and replace its cluster access. */
 function load(url, context, nextLoad) {
   if (url.endsWith('/infra/dev-stack/journey-entry.ts')) {
     return fixtureModule('export {};');
