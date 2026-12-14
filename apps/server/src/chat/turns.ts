@@ -466,6 +466,7 @@ function isFinalAdmissionRefusal(error: unknown): error is Error {
     error.message !== 'Paying group authority changed; try again';
 }
 
+/** Check the saved payer and execution mode, then provide fresh access checks for the turn. */
 async function admitTurn(store: EventStore, context: TurnContext, conversation: ChatFacts,
   facts: ComputerFacts, data: TurnBinding, requested: unknown, mode: ExecutionMode) {
   const details = await assistantDetailsFor(store, context);

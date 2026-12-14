@@ -6,10 +6,10 @@ function emptyChat(): StoredEvent[] {
   return [];
 }
 
+/** Retain payer and approval facts for model decisions without keeping chat text. */
 function addChat(summary: StoredEvent[], row: StoredEvent) {
   if (outputReportTypes.includes(row.event.type)) return;
   if (row.event.type === 'message.posted') {
-    // Keep the payer choice and approval facts without retaining the message text.
     const fields = data(row.event);
     const conversationId = fields['conversationId'];
     const chatGptPlanRef = fields['chatGptPlanRef'];

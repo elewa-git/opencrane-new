@@ -49,6 +49,7 @@ function commandType(input: Input) {
   return 'message.posted';
 }
 
+/** Reject a reused command id unless the sender and requested change match the saved event. */
 function verifyRetry(
   previous: StoredEvent, input: Input, context: Context,
 ) {
@@ -73,6 +74,7 @@ function verifyRetry(
   if (!matches) throw new ChatConflict('Id reused');
 }
 
+/** Check that a repeated send keeps the original content, execution mode and payer. */
 function sameMessageRetry(
   data: Record<string, unknown>,
   input: Extract<Input, { text: string }>,
@@ -152,6 +154,7 @@ function stoppedTurnId(input: Input) {
   return undefined;
 }
 
+/** Check access before saving and verify the result in case another request saved the id first. */
 async function saveChatCommand(
   store: Store, context: Context,
   input: Input, fresh?: (operation: 'retry' | 'append') => Promise<number>,
@@ -206,6 +209,7 @@ function reportUnavailableAppend(result: AppendResult) {
     'Chat append unavailable');
 }
 
+/** Build the event with the sender and any confirmed plan supplied by the server. */
 function commandData(input: Input, context: Context) {
   const conversationId = input.conversationId;
   if ('assistantId' in input) {
@@ -259,6 +263,7 @@ async function verifyInputAttachments(store: Store, context: Context, input: Inp
   await verifyAttachments(store, context, input.conversationId, input.attachmentIds);
 }
 
+/** Refuse incompatible commands and keep personal plans in the creator's private chat. */
 function validateConversation(facts: { created: StoredEvent | undefined; closed: boolean;
   position: number | undefined; sequence: number }, input: Input, context: Context) {
   if ('mode' in input) {

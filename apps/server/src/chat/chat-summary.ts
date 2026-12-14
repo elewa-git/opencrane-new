@@ -43,6 +43,8 @@ function emptyChat(): ChatSummary {
     messages: new Map(), closedTurnIds: new Set(), cleanupEndedTurnIds: new Set(),
     reports: new Map(), reportCount: 0, memoryContexts: new Map(), memoryFailure: undefined };
 }
+
+/** Keep the facts needed for commands and turn admission as each chat event arrives. */
 function addChat(summary: ChatSummary, row: StoredEvent) {
   const event = row.event;
   addCommandFacts(summary, row);
