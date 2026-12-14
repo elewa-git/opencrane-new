@@ -38,7 +38,7 @@ export const chatInput = z.union([
   z.object({ id, conversationId, stopTurnId: id }).strict(),
 ]);
 type Input = z.infer<typeof chatInput>;
-type Context = { silo: string; memberId: string };
+type Context = { silo: string; memberId: string; chatGptPlanRef?: string | undefined };
 export class ChatConflict extends Error {}
 
 type Store = Pick<EventStore, 'readStream' | 'append' | 'clock'>;
@@ -68,7 +68,7 @@ function verifyRetry(
   } else if ('stopTurnId' in input) {
     matches = data['turnId'] === input.stopTurnId;
   } else {
-    matches = sameMessageRetry(data, input);
+    matches = sameMessageRetry(data, input, context);
   }
   if (!matches) throw new ChatConflict('Id reused');
 }
@@ -76,11 +76,13 @@ function verifyRetry(
 function sameMessageRetry(
   data: Record<string, unknown>,
   input: Extract<Input, { text: string }>,
+  context: Context,
 ): boolean {
   const saved = messagePostedDataSchema.parse(data);
   const savedIds = saved.attachmentIds ?? [];
   const requestedIds = input.attachmentIds ?? [];
-  return saved.utterance === input.text && saved.executionMode === input.executionMode
+  return saved.chatGptPlanRef === context.chatGptPlanRef
+    && saved.utterance === input.text && saved.executionMode === input.executionMode
     && isDeepStrictEqual(savedIds, requestedIds);
 }
 
@@ -167,7 +169,7 @@ async function saveChatCommand(
   }
   const closed = await participationClosed(store, context.silo, input.conversationId);
   if (closed) throw new ChatConflict('Conversation state conflict');
-  validateConversation(facts, input, context.memberId);
+  validateConversation(facts, input, context);
   await verifyInputAttachments(store, context, input);
   if ('stopTurnId' in input) {
     const turn = await readEventAt(store, subject, facts.turnPosition ?? 0,
@@ -230,6 +232,7 @@ function commandData(input: Input, context: Context) {
   const data = {
     conversationId, authorId: context.memberId, authorKind: 'human', contentType: 'text', utterance: input.text,
     attachmentIds: input.attachmentIds ?? [],
+    ...(context.chatGptPlanRef === undefined ? {} : { chatGptPlanRef: context.chatGptPlanRef }),
   };
   if (input.executionMode) return { ...data, executionMode: input.executionMode };
   return data;
@@ -257,13 +260,18 @@ async function verifyInputAttachments(store: Store, context: Context, input: Inp
 }
 
 function validateConversation(facts: { created: StoredEvent | undefined; closed: boolean;
-  position: number | undefined; sequence: number }, input: Input, memberId: string) {
+  position: number | undefined; sequence: number }, input: Input, context: Context) {
   if ('mode' in input) {
     if (facts.sequence) throw new ChatConflict('Conversation state conflict');
     return;
   }
   if (!facts.created || facts.closed) throw new ChatConflict('Conversation state conflict');
   const created = conversationCreatedDataSchema.parse(facts.created.event.data);
+  const { memberId, chatGptPlanRef } = context;
+  if (chatGptPlanRef !== undefined && (created.mode !== 'agent_session' ||
+      created.createdBy !== memberId || created.payingGroupId || 'routinePreparation' in created)) {
+    throw new ChatConflict('Personal plan requires your own assistant chat');
+  }
   if (created.mode !== 'agent_session') {
     if ('stopTurnId' in input || input.executionMode !== undefined) {
       throw new ChatConflict('Human conversation refused');

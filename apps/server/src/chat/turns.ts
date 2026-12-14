@@ -4,8 +4,8 @@ import { personalMemoryReadiness } from '../memory/package-readiness.ts';
 import { computerSummary, type ComputerSummary, type TurnSummary,
   type ThreadSummary } from '@opencrane/auth';
 import type { Binding } from '@opencrane/authz';
-import { optionalProviderTurnBindingSchema, sessionAssistantSchema, sessionConfiguration,
-  type SessionAssistant, type EventEnvelope } from '@opencrane/events';
+import { messagePostedDataSchema, optionalProviderTurnBindingSchema, sessionAssistantSchema,
+  sessionConfiguration, type SessionAssistant, type EventEnvelope } from '@opencrane/events';
 import {
   authorityFence,
   turnBudgetStop,
@@ -34,6 +34,7 @@ const bindingFields = optionalProviderTurnBindingSchema.safeExtend({
   requesterId: z.string(), task: z.literal('chat_turn'), payingGroupId: z.string().optional(),
   messageId: z.string().optional(), rootId: z.string().optional(),
   model: z.string().optional(), sharingClass: z.literal('shared_only').optional(),
+  chatGptPlanRef: messagePostedDataSchema.shape.chatGptPlanRef,
 });
 const binding = bindingFields.strip();
 const sessionDetails = z.object({
@@ -85,8 +86,7 @@ export async function turnCommand(store: EventStore, context: TurnContext, input
   const requested = requestedTurn(conversation, context.assistantId);
   const subject = `computer-${context.assistantId}`;
   const facts = await computerFacts(store, context.silo, context.assistantId, input);
-  const data = decideTurn(facts, conversation, input, context.computerId,
-    requested.requesterId, requested.sharingClass);
+  const data = decideTurn(facts, conversation, input, context.computerId, requested);
   if (!data) return;
   let fresh: WriteAuthority | undefined;
   let routineDeadline: number | undefined;
@@ -354,8 +354,28 @@ function refuseSavedBudgetStop(turn: TurnSummary | undefined, input: TurnInput) 
   }
 }
 
+/** Take the payer from the saved message and keep the same choice on replay and closure. */
+function turnBinding(started: StoredEvent | undefined, input: TurnInput,
+  requested: ReturnType<typeof requestedTurn>, reference: string | undefined) {
+  if (started) {
+    const saved = binding.parse(started.event.data);
+    if (saved.chatGptPlanRef !== reference) {
+      throw new ReportRejected('Turn payer changed');
+    }
+    return saved;
+  }
+  const { requesterId, sharingClass } = requested;
+  const fields = { ...input, requesterId, task: 'chat_turn', sharingClass };
+  const data = binding.parse({ ...fields, chatGptPlanRef: reference });
+  if (reference === undefined) {
+    delete data.chatGptPlanRef;
+  }
+  return data;
+}
+
+/** Recover the original binding or check that the computer can accept a new turn. */
 function decideTurn(facts: ComputerFacts, conversation: ChatFacts, input: TurnInput,
-  computerId: string, requesterId: string, sharingClass: ContextClass | undefined) {
+  computerId: string, requested: ReturnType<typeof requestedTurn>) {
   const turn = facts.turn;
   const closed = turn?.firstClose;
   const started = turn?.firstStart;
@@ -371,12 +391,7 @@ function decideTurn(facts: ComputerFacts, conversation: ChatFacts, input: TurnIn
     if (input.status === 'started' && !input.replay) throw new ReportRejected('Turn is closed');
     return;
   }
-  let data: TurnBinding;
-  if (started) {
-    data = binding.parse(started.event.data);
-  } else {
-    data = binding.parse({ ...input, requesterId, task: 'chat_turn', sharingClass });
-  }
+  const data = turnBinding(started, input, requested, conversation.message?.chatGptPlanRef);
   if (input.status === 'started') {
     requireNoControl(facts);
     if (!input.threadId || input.threadId !== data.threadId) {
@@ -467,6 +482,10 @@ async function admitTurn(store: EventStore, context: TurnContext, conversation: 
   // Read provider and budget history before starting the short access check.
   const admission = await providerTurnAdmission(store, context.silo,
     context.assistantId, performance.now() + 10_000, queued);
+  if (data.chatGptPlanRef && (configuration.kind !== 'personal' || details.ownerId !== data.requesterId ||
+      created.createdBy !== data.requesterId || admission.enabled)) {
+    throw new TurnAdmissionRejected('Personal plan unavailable for this turn');
+  }
   applyProviderChoice(data, admission);
   const payer = await payingGroup(store, context, conversation, data.requesterId, details,
     admission.defaultPayingGroupId);
