@@ -9,30 +9,43 @@ export class PayingGroupName {
   private lastDenied = false;
   private readonly accessLost: () => void;
 
+  /** Let the caller clear the chat when the browser session has ended. */
   constructor(accessLost: () => void) {
     this.accessLost = accessLost;
   }
 
+  /** Clear the old name as soon as the paying group or chat access changes. */
   update(groupId: string, denied: boolean): void {
-    if (groupId === this.lastGroupId && denied === this.lastDenied) return;
+    if (groupId === this.lastGroupId && denied === this.lastDenied) {
+      return;
+    }
     this.lastGroupId = groupId;
     this.lastDenied = denied;
     const request = ++this.request;
     this.name.set('');
-    if (!groupId || denied) return;
+    if (!groupId || denied) {
+      return;
+    }
     void this.read(groupId, request);
   }
 
+  /** Show a checked name only while its group and access period are current. */
   private async read(groupId: string, request: number): Promise<void> {
     try {
       const path = `/api/chat/groups/${encodeURIComponent(groupId)}`;
-      const group = chatGroupSnapshotSchema.parse(await requestChat(path));
+      const response = await requestChat(path);
+      const group = chatGroupSnapshotSchema.parse(response);
       // Ignore a late name from a previous session or access period.
-      if (request !== this.request || group.groupId !== groupId) return;
+      if (request !== this.request || group.groupId !== groupId) {
+        return;
+      }
       this.name.set(group.name.trim());
     } catch (error) {
-      if (request !== this.request) return;
-      if (error instanceof ReadFailure && [401, 403].includes(error.status)) {
+      if (request !== this.request) {
+        return;
+      }
+      // A reader can have chat access without belonging to the paying group.
+      if (error instanceof ReadFailure && error.status === 401) {
         this.accessLost();
       }
     }
