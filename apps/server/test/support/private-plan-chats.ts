@@ -31,6 +31,8 @@ function completedMessage(body: string) {
 export async function privatePlanChats() {
   const fixture = await privateChatFixture();
   const { actor, binding, tokens } = fixture;
+  // The computer numbers reports across turns. A new message does not restart the sequence.
+  const reportPositions = new Map<string, number>();
   const { store, silo } = actor;
 
   /** Keep the member’s choice on the server side of the chat command. */
@@ -68,11 +70,15 @@ export async function privatePlanChats() {
     async function complete(body: string) {
       const item = completedMessage(body);
       const details = { conversationId, assistantId, requesterId, turnId };
+      const previousSequence = reportPositions.get(computerId) ?? 0;
       const answer = { ...details, type: 'agent.message_completed', messageId: item.id,
-        text: item.content[0].text, previousSequence: 0, sequence: 1 };
+        text: item.content[0].text, previousSequence, sequence: previousSequence + 1 };
       await recordBridgeReports(store, computer, [answer]);
-      const end = { ...details, type: 'agent.turn_completed', previousSequence: 1, sequence: 2 };
+      reportPositions.set(computerId, answer.sequence);
+      const end = { ...details, type: 'agent.turn_completed',
+        previousSequence: answer.sequence, sequence: answer.sequence + 1 };
       await recordBridgeReports(store, computer, [end]);
+      reportPositions.set(computerId, end.sequence);
       await turnCommand(store, computer, { ...report, status: 'completed' });
       const rows = await chatHistory(store, silo, conversationId);
       const history = [];

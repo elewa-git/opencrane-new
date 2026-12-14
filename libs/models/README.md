@@ -7,8 +7,7 @@ It checks whether an assistant may use an AI model or tool and whether recorded
 spending has reached a limit. It also checks model availability and manages
 organisation and personal tool rules and approvals. When enabled, it verifies
 a member’s ChatGPT sign-in and keeps their grant and plan limits private.
-Its running part is the [models process](../../GLOSSARY.md#models-process),
-a separate program started from `apps/server`.
+`apps/server` starts the [models process](../../GLOSSARY.md#models-process) separately.
 
 ## Where it fits
 
@@ -41,8 +40,8 @@ flowchart LR
 - Check that the connection is still ready before pausing new model calls.
 - Check current membership, grants and permissions before allowing calls.
   Identify a refused model grant so the chat can explain lost access.
-- Renew ChatGPT access privately. In offline tests, offer only a plan that has answered
-  with the current model. Confirm the payer for each private message and keep that choice if a reply is lost.
+- Renew ChatGPT access privately. In tests, offer a plan after the chosen model replies.
+  Confirm who pays for each private message and keep that choice if a reply is lost.
 - Check supervised web requests against the organisation’s optional domain list,
   including personal chats with Memory on. Save each connection in Activity.
 - Keep limits in euro cents and add fractional charges before applying a limit.
