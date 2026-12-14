@@ -3,9 +3,11 @@
 Account and Spending now support linking a personal ChatGPT account behind
 [approved hosted configuration](../../../libs/models/README.robot.md#chatgpt-account-linking).
 Admins can also connect an organisation OpenAI key on Spending. Linking leaves
-the current chat payer unchanged. Plan usage is available through ChatGPT.
-The remaining work for [personal model use](https://github.com/elewa-git/opencrane-new/issues/1173)
-includes live authorisation, refreshing grants, model routing and usage reporting.
+the current chat payer unchanged. Members can check plan usage in ChatGPT.
+Offline tests with a simulated provider covered renewal, disconnection,
+model replies and the usage display. [Personal model use](https://github.com/elewa-git/opencrane-new/issues/1173)
+still needs a working route from the chat composer, confirmed provider access
+and a source of live usage readings for each account.
 
 ## Proposed personal chat experience
 
@@ -28,14 +30,58 @@ Use the provider's window duration and reset timestamp. Expired, missing or stal
 data shows “Limits unavailable” and a link to manage usage. Expose a meter with a
 text equivalent. Keep the member's account and limits private in shared chats.
 
+## Who runs the installation
+
+A member signs in to OpenCrane through the organisation first. Linking ChatGPT
+records the member’s account. It grants no OpenCrane permissions.
+Keep the organisation key separate. Never use one employee’s Codex login as the
+default account for a company.
+
+### Elewa hosts the service
+
+For a [remotely hosted app](https://developers.openai.com/siwc/token-sharing-open-source),
+use [OpenAI’s interest form](https://openai.com/form/sign-in-with-chatgpt-interest/).
+Choose **Sign in and ChatGPT plan use for AI requests**. Describe the hosted
+service and the separate installations run by customers.
+
+When [OAuth apps](https://platform.openai.com/oauth-apps) is available, register
+a staging client with the exact HTTPS origin and `/api/me/chatgpt/callback`.
+Keep production separate. Once the client exists, members of its OpenAI Platform
+organisation can [test sign-in during review](https://developers.openai.com/siwc/request-client-id).
+ChatGPT workspace membership alone is insufficient. This sign-in test does not
+establish permission to use a plan. The current OpenCrane connector requires
+hosted plan access. Keep it disabled until that access is confirmed.
+
+### A company runs its own installation
+
+Keep the callback, member grants and storage in that installation. Confirm with
+OpenAI whether the company needs its own registered client for the company’s
+domain. Do not distribute a common client secret with the installer. For ChatGPT
+Business, [workspace permissions and spending limits](https://help.openai.com/en/articles/20001542-using-your-chatgpt-plan-in-other-apps-and-sites)
+also apply. Each member must choose the intended account and workspace.
+
+OpenAI describes [registration for open-source clients](https://developers.openai.com/siwc/token-sharing-open-source/sign-in)
+and a [self-hosted VM flow](https://developers.openai.com/siwc/token-sharing-open-source/self-hosted-vms).
+A qualifying client keeps a stable host identity and separate registrations
+for each account and workspace. The browser callback is local. The VM guide
+covers a selected account. Confirm eligibility for a shared web installation
+before adopting this flow. OpenCrane currently supports only the registered
+HTTPS callback.
+
+### Which usage figures belong to the member
+
+[OpenClaw’s Codex integration](https://docs.openclaw.ai/plugins/codex-harness#saved-account-usage)
+reads limits for a chosen Codex profile. Its [app-specific ChatGPT integration](https://github.com/openclaw/openclaw/blob/main/docs/providers/openai/authentication.md)
+links to ChatGPT for usage. An app can have its own weekly limit within the overall plan allowance.
+
+The [Codex app-server](https://learn.chatgpt.com/docs/app-server) can report
+usage windows and optional manual resets through `account/rateLimits/read`.
+Use only a reading verified for the member’s current plan. Use the reported
+available count, since the provider may list only some expiry dates. Keep an
+unknown count distinct from zero. Reading the page must never use a reset.
+
 ## What needs to be proved
 
-- **Hosted access.** The pilot is hosted by Elewa. The
-  [OpenAI guide](https://developers.openai.com/siwc/token-sharing-open-source)
-  directs remotely hosted and paid apps to a separate application process. Verify
-  eligibility for this installation before requesting a real account. An open-source
-  licence alone does not establish access. For eligible self-hosting, persist an opaque
-  host id per host and bind each registration to its member and selected workspace.
 - **Token handling.** Only the models process can read provider tokens. Bind consent
   to the signed-in member, current session, issuer, state and PKCE attempt. Exchange,
   verify, store, refresh and revoke behind that boundary. Persist encrypted secrets
