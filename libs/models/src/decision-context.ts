@@ -2,12 +2,13 @@ import { randomUUID } from 'node:crypto';
 import { sha256HexOfJson } from '@opencrane/events/digest';
 import { z } from 'zod';
 import { memberAuthorisation, type Binding } from '@opencrane/authz';
-import { conversationCreatedDataSchema, conversationEventId, sessionConfiguration }
-  from '@opencrane/events';
+import { conversationCreatedDataSchema, conversationEventId, messagePostedDataSchema,
+  sessionConfiguration } from '@opencrane/events';
 import { readFirstEvent, type StoredEvent } from '@opencrane/event-store';
 import { envelope, type BudgetActor } from './actor.ts';
 import type { ChatGptGrants } from './chatgpt/link.ts';
-import { queuedPosition, requireActiveConversationTurn } from './decision-activity.ts';
+import type { ChatGptPlanConfirmation } from './chatgpt/plan.ts';
+import { queuedMessage, queuedPosition, requireActiveConversationTurn } from './decision-activity.ts';
 import { requireOrganisationTurn, turnRootBinding } from './root-budget.ts';
 import { AuthorityRefused, authorityHistoryReader, currentAuthority,
   type authorityFence } from './authority.ts';
@@ -57,16 +58,6 @@ export type ModelAdmissionRequest = Omit<DecisionContextAccess, 'resourceType' |
   managedCallsEnabled: boolean;
 };
 
-/** Only the offline stand-in supplies consent. Never take this from the computer's request. */
-export interface ChatGptPlanConfirmation {
-  confirmed: boolean;
-  silo: string;
-  memberId: string;
-  conversationId: string;
-  turnId: string;
-  model: string;
-}
-
 /** Check the gateway request against the verified turn before selecting a payer. */
 export async function modelAdmission(actor: BudgetActor, binding: Binding,
   identity: DecisionIdentity, request: ModelAdmissionRequest, plan?: ChatGptPlanConfirmation) {
@@ -82,13 +73,16 @@ export async function modelAdmission(actor: BudgetActor, binding: Binding,
   }
   const context = { ...access, resourceType: 'model', resourceId: parsed.data.model };
   const call = await decisionContext(actor, binding, identity, context);
-  if (plan === undefined) {
+  const reference = savedPlanReference(request, call, plan);
+  if (plan === undefined && reference === undefined) {
     requireOrganisationTurn(actor.state, call);
     return { payer: 'organisation' as const, call };
   }
-  requirePlanConfirmation(plan, actor.silo, call);
+  if (plan) {
+    requirePlanConfirmation(plan, actor.silo, call);
+  }
   const memberId = await modelCreator(actor, identity, request);
-  if (plan.memberId !== memberId) {
+  if ((plan?.memberId ?? call.requesterId) !== memberId) {
     throw new AuthorityRefused('Personal plan creator mismatch');
   }
   await activeMember(actor.store, binding, memberId, { requiredRole: 'member', fresh: access.fresh });
@@ -96,13 +90,29 @@ export async function modelAdmission(actor: BudgetActor, binding: Binding,
   const privateChat = !managedRoute && !managedCallsEnabled && !turnToken.sharingClass &&
     turnToken.task === 'chat_turn' && !call.conversationId.startsWith('routine-session-') &&
     memberId === call.requesterId;
-  const reply = privateChat ? privateReply(actor, call, request, parsed.data) : undefined;
+  const reply = privateChat ? privateReply(actor, call, request, parsed.data, reference) : undefined;
   return { payer: 'chatgpt' as const, memberId, request: parsed.data, reply };
+}
+
+/** Never allow a second confirmation or a missing message to change a recorded payer. */
+function savedPlanReference(request: ModelAdmissionRequest, call: ModelCall,
+  plan: ChatGptPlanConfirmation | undefined) {
+  const message = queuedMessage(request.conversation, request.turn);
+  const reference = data(request.turn.event)['chatGptPlanRef'];
+  const queued = message && data(message.event)['chatGptPlanRef'];
+  if (queued !== reference || (message && plan)) {
+    throw new AuthorityRefused('Turn payer changed');
+  }
+  if (reference !== undefined && (message?.event.principal?.kind !== 'human' ||
+      message.event.principal.id !== call.requesterId)) {
+    throw new AuthorityRefused('Personal plan requester mismatch');
+  }
+  return messagePostedDataSchema.shape.chatGptPlanRef.parse(reference);
 }
 
 /** Keep the authorised request and the creator's identity fixed until the offline send. */
 function privateReply(actor: BudgetActor, call: ModelCall, request: ModelAdmissionRequest,
-  checked: z.infer<typeof requestSchema>) {
+  checked: z.infer<typeof requestSchema>, reference: string | undefined) {
   const { fresh, conversation, turn } = request;
   const { requesterId, assistantId, conversationId, turnId, contextDigest } = call;
   requireActiveConversationTurn(conversation, turnId);
@@ -130,7 +140,8 @@ function privateReply(actor: BudgetActor, call: ModelCall, request: ModelAdmissi
 
   /** Only the models process supplies the store with a simulated provider. */
   return function reply(grants: ChatGptGrants) {
-    return grants.reply(actor.silo, requesterId, body, fresh, admit);
+    const dispatch = { admit, conversationId, turnId, reference };
+    return grants.reply(actor.silo, requesterId, body, fresh, dispatch);
   };
 }
 

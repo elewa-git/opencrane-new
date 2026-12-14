@@ -4,6 +4,7 @@ import type { credentialStore } from './credentials.ts';
 import { renewGrant, type Client, type Credential, type Renewal } from './provider.ts';
 
 type Fresh = () => Promise<void>;
+type ConsentCheck = (consentId: string) => boolean;
 type Store = ReturnType<typeof credentialStore>;
 type FailedRenewal = { status: 'missing' | 'revoked' | 'stale' | 'refused' | 'unavailable' };
 type GrantCheck = { status: 'renewed' | 'current'; grant: Credential } | FailedRenewal;
@@ -73,13 +74,17 @@ export function createRenewal(config: Client, store: Store) {
   }
 
   /** Read the grant and renew it if it is close to expiry. */
-  async function renewOnce(owner: string, fresh: Fresh): Promise<GrantCheck> {
+  async function renewOnce(owner: string, fresh: Fresh, matches?: ConsentCheck): Promise<GrantCheck> {
     let current: Credential | undefined;
     try {
       current = await store.read(owner);
     } catch (error) {
       reportFailure('renew', error);
       return { status: 'unavailable' };
+    }
+    // A queued request must never rotate the grant from a later sign-in.
+    if (current && matches && !matches(current.consentId)) {
+      return { status: 'stale' };
     }
     const early = readiness(current);
     if (early || !current) return early ?? { status: 'missing' };
@@ -92,15 +97,21 @@ export function createRenewal(config: Client, store: Store) {
   }
 
   /** Check access before joining a renewal so one caller cannot decide another's access. */
-  async function renew(owner: string, fresh: Fresh): Promise<GrantCheck> {
+  async function renew(owner: string, fresh: Fresh, matches?: ConsentCheck): Promise<GrantCheck> {
     try {
       await requireFresh(fresh);
     } catch {
       return { status: 'refused' };
     }
     const existing = running.get(owner);
-    if (existing) return existing;
-    const attempt = renewOnce(owner, fresh);
+    if (existing) {
+      const result = await existing;
+      if ('grant' in result && matches && !matches(result.grant.consentId)) {
+        return { status: 'stale' };
+      }
+      return result;
+    }
+    const attempt = renewOnce(owner, fresh, matches);
     running.set(owner, attempt);
     try {
       return await attempt;

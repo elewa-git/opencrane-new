@@ -1,13 +1,14 @@
 import { randomUUID } from 'node:crypto';
 import type { ServerResponse } from 'node:http';
 import { AuthorityRefused } from '../authority.ts';
-import type { ChatGptPlanConfirmation, modelAdmission } from '../decision-context.ts';
+import type { modelAdmission } from '../decision-context.ts';
+import type { ChatGptPlanConfirmation } from './plan.ts';
 import type { ChatGptGrants } from './link.ts';
 
-/** Only the in-memory handler receives the sign-in store and this turn's confirmation. */
+/** Only older tests without a queued message supply a separate confirmation. */
 export interface ChatGptStandIn {
   grants: ChatGptGrants;
-  confirmation: ChatGptPlanConfirmation;
+  confirmation?: ChatGptPlanConfirmation;
 }
 
 /** Encode each data field on one line so answer text cannot introduce a second event. */

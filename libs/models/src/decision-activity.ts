@@ -173,14 +173,19 @@ export function decisionAccessStarted(managedRoute: boolean, loadedMemory: boole
   return started;
 }
 
-/** Use the original message position for spending stops. Older turns may have no message. */
-export function queuedPosition(conversation: StoredEvent[], turn: StoredEvent) {
+/** Find the original message in the history already loaded for this turn. */
+export function queuedMessage(conversation: StoredEvent[], turn: StoredEvent) {
   const turnId = data(turn.event)['turnId'];
   /** Match this turn in the conversation already read before checking access. */
   function requestedTurn(row: StoredEvent) {
     return row.event.type === 'message.posted' && row.event.id === turnId;
   }
-  const queued = conversation.find(requestedTurn);
+  return conversation.find(requestedTurn);
+}
+
+/** Use the original message position for spending stops. Older turns may have no message. */
+export function queuedPosition(conversation: StoredEvent[], turn: StoredEvent) {
+  const queued = queuedMessage(conversation, turn);
   return queued?.sequence ?? turn.sequence;
 }
 

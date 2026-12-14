@@ -5,6 +5,7 @@ import { MemberAccessRefused } from '../member-authority.ts';
 import { credentialStore } from './credentials.ts';
 import { authorize, exchange, loadClient, verifyDiscovery, type Client, type Credential } from './provider.ts';
 import { accountUsage, type UsageReader } from './usage.ts';
+import { planReference, type ChatGptPlanConfirmation } from './plan.ts';
 import { createRenewal, type ChatGptRenewal } from './renewal.ts';
 import { createReply, type AdmitReply, type ChatGptReply, type ChatGptResponses } from './responses.ts';
 
@@ -32,6 +33,7 @@ export type ChatGptRenew = (silo: string, memberId: string, fresh: Fresh) => Pro
 export interface ChatGptGrants {
   link: ChatGptLink;
   renew: ChatGptRenew;
+  confirmPlan: (plan: ChatGptPlanConfirmation, fresh: Fresh) => Promise<string>;
   reply: (silo: string, memberId: string, request: unknown, fresh: Fresh,
     admit?: AdmitReply) => Promise<ChatGptReply>;
 }
@@ -86,6 +88,29 @@ function ownerOf(config: Client, silo: string, memberId: string) {
   return sha256HexOfJson(['chatgpt', config.clientId, config.redirectUri, silo, memberId]);
 }
 
+/** Confirm a test turn without rotating tokens. Never turn a failed choice into a paid send. */
+async function confirmSelection(config: Client, store: ReturnType<typeof credentialStore>,
+  available: boolean, plan: ChatGptPlanConfirmation, fresh: Fresh) {
+  const { silo, memberId } = plan;
+  if (!available || plan.confirmed !== true || !silo || !memberId) {
+    throw new MemberAccessRefused('Personal plan unavailable');
+  }
+  const owner = ownerOf(config, silo, memberId);
+  await requireFresh(fresh);
+  let current: Credential | undefined;
+  try {
+    current = await store.read(owner);
+  } catch (error) {
+    reportFailure('read', error);
+    throw new MemberAccessRefused('Personal plan unavailable', { cause: error });
+  }
+  if (!current || current.revoked) {
+    throw new MemberAccessRefused('Personal plan unavailable');
+  }
+  await requireFresh(fresh);
+  return planReference(owner, current.consentId, plan);
+}
+
 /**
  * Create the sign-in link and the renewal from one configuration file. They share one store so
  * a disconnect and a renewal for the same member queue behind each other. Each models process
@@ -102,6 +127,8 @@ export async function createChatGptGrantsFromFile(filename: string,
   const attempts = new Map<string, Attempt>();
   const renewOwner = createRenewal(config, store);
   const replyToOwner = createReply(renewOwner, store, responses);
+
+  const confirmPlan = confirmSelection.bind(undefined, config, store, responses !== undefined);
 
   /** Return only the renewal status and expiry. Keep the checked grant inside models. */
   async function renew(silo: string, memberId: string, fresh: Fresh) {
@@ -175,7 +202,7 @@ export async function createChatGptGrantsFromFile(filename: string,
       return { status: 'failed' };
     }
   }
-  return { link, renew, reply };
+  return { link, renew, reply, confirmPlan };
 }
 
 /** Keep the sign-in entry point for callers that do not renew grants yet. */

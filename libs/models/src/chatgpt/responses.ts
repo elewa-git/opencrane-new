@@ -9,6 +9,7 @@ import { chatGptRequestBody, requestSchema } from '../model-request.ts';
 import type { credentialStore } from './credentials.ts';
 import { reportFailure, requireFresh } from './diagnostics.ts';
 import { responsesEndpoint, type Credential } from './provider.ts';
+import { planReference } from './plan.ts';
 import type { ChatGptRenewal, createRenewal } from './renewal.ts';
 
 const manageUsageUrl = 'https://chatgpt.com/settings/usage';
@@ -16,7 +17,12 @@ const usageError = z.object({ error: z.object({ code: z.string() }) });
 
 /** Only the trusted provider inside models receives the authenticated request. */
 export type ChatGptResponses = (request: Request) => Promise<Response>;
-export type AdmitReply = (bodyDigest: string) => Promise<void>;
+export type AdmitReply = {
+  admit: (bodyDigest: string) => Promise<void>;
+  conversationId: string;
+  turnId: string;
+  reference: string | undefined;
+};
 export type ChatGptReply =
   | Exclude<ChatGptRenewal, { expiresAt: number }>
   | { status: 'completed'; text: string }
@@ -123,17 +129,26 @@ export function createReply(renew: ReturnType<typeof createRenewal>,
   store: ReturnType<typeof credentialStore>, respond?: ChatGptResponses) {
   /** Recheck this caller after shared renewal and refuse any change to the grant meanwhile. */
   return async function reply(owner: string, raw: unknown,
-    fresh: () => Promise<void>, admit?: AdmitReply): Promise<ChatGptReply> {
+    fresh: () => Promise<void>, dispatch?: AdmitReply): Promise<ChatGptReply> {
     if (!respond) return { status: 'unavailable' };
     const checked = requestSchema.safeParse(raw);
     if (!checked.success) return { status: 'refused' };
+    const { model } = checked.data;
     const body = chatGptRequestBody(checked.data);
     if (Buffer.byteLength(body) > maxRequestBodyBytes) return { status: 'refused' };
-    const result = await renew(owner, fresh);
+    /** Compare this caller's saved choice even when joining another turn's renewal. */
+    function matches(consentId: string) {
+      if (dispatch?.reference === undefined) {
+        return true;
+      }
+      const turn = { ...dispatch, model };
+      return dispatch.reference === planReference(owner, consentId, turn);
+    }
+    const result = await renew(owner, fresh, matches);
     if (!('grant' in result)) return result;
-    if (admit) {
+    if (dispatch) {
       try {
-        await admit(sha256Hex(body));
+        await dispatch.admit(sha256Hex(body));
       } catch (error) {
         reportFailure('reply', error);
         return { status: 'refused' };
@@ -159,7 +174,7 @@ export function createReply(renew: ReturnType<typeof createRenewal>,
         const code = await usageErrorCode(response);
         return usageRefusal(response.status, code);
       }
-      const text = await privateReply(response, checked.data.model, grant);
+      const text = await privateReply(response, model, grant);
       return { status: 'completed', text };
     } catch (error) {
       // The provider may already have handled the call. Never repeat it or change payer.
