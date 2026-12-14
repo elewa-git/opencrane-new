@@ -5,7 +5,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { FirstEventRefused } from '@opencrane/event-store';
 import type { ChatGptCommand } from '@opencrane/protocol';
 import { linkLogger } from '../src/chatgpt/diagnostics.ts';
-import { createChatGptGrantsFromFile, totals, type ChatGptGrants } from '../src/index.ts';
+import { BudgetActor, createChatGptGrantsFromFile, totals, type ChatGptGrants } from '../src/index.ts';
 import { AuthorityRefused, ModelAccessRefused } from '../src/authority.ts';
 import { modelAdmission } from '../src/decision-context.ts';
 import { MemberAccessRefused } from '../src/member-authority.ts';
@@ -179,9 +179,13 @@ async function privateTurn() {
   const { actor, binding, identity, request } = await modelAdmissionFixture(raw, scenario);
   await actor.start();
   const plan = { ...confirmation, memberId: 'bob', conversationId: 'private' };
-  const admitted = await modelAdmission(actor, binding, identity, request, plan);
-  if (admitted.payer !== 'chatgpt' || !admitted.reply) throw new Error('Missing private reply');
-  return { actor, reply: admitted.reply };
+  /** Make a new decision for the same turn, including after an actor restart. */
+  async function admit(current: BudgetActor) {
+    const admitted = await modelAdmission(current, binding, identity, request, plan);
+    if (admitted.payer !== 'chatgpt' || !admitted.reply) throw new Error('Missing private reply');
+    return admitted.reply;
+  }
+  return { actor, reply: await admit(actor), admit };
 }
 
 it('admits one private ChatGPT turn before sending without an organisation charge', async () => {
@@ -211,6 +215,21 @@ it('admits one private ChatGPT turn before sending without an organisation charg
   expect(actor.state.reservations).toEqual([]);
   expect(totals(actor.state)).toEqual(before);
   expect(JSON.stringify(dispatch)).not.toMatch(/access-|refresh-|Say hello|Hello\./u);
+});
+
+it('refuses to replay a lost private ChatGPT turn after the budget actor restarts', async () => {
+  const { actor, reply, admit } = await privateTurn();
+  responses.mockResolvedValueOnce(interruptedStream());
+  responses.mockResolvedValueOnce(streamedReply());
+  expect(await reply(grants)).toStrictEqual({ status: 'uncertain' });
+  const recovered = new BudgetActor(actor.store, actor.silo);
+  await recovered.start();
+  const retry = await admit(recovered);
+  expect(await retry(grants)).toStrictEqual({ status: 'refused' });
+  expect(responses).toHaveBeenCalledTimes(1);
+  expect(recovered.state.dispatches).toHaveLength(1);
+  expect(recovered.state.reservations).toEqual([]);
+  expect(totals(recovered.state).monthCents).toBe(0);
 });
 
 it.each([
