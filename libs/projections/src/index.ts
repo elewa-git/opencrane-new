@@ -15,7 +15,7 @@ export {
   readEvents,
   EventReadTimeoutError,
   type Projection,
-  type ProjectionInput,
+  type RecoverProjectionRead,
   type EventSource,
 } from "./runner.ts";
 export { members } from "./members.ts";

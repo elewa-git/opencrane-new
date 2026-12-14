@@ -122,7 +122,7 @@ function verifyEventsConfig(config: StreamConfig, replicas: number): void {
   }
 }
 
-// Retry temporary failures for at most one second, or until the caller's earlier deadline.
+/** Retry temporary failures within the read deadline and stop when the caller cancels. */
 async function retryRead<Value>(read: () => Promise<Value>, callerDeadline = Infinity,
   signal?: AbortSignal, clock: Clock = systemClock) {
   const deadline = Math.min(callerDeadline, clock.now() + readMs);
@@ -133,6 +133,7 @@ async function retryRead<Value>(read: () => Promise<Value>, callerDeadline = Inf
     try {
       return await readBeforeDeadline(read, deadline, signal, clock);
     } catch (error) {
+      signal?.throwIfAborted();
       if (!isEventStoreUnavailable(error)) {
         throw error;
       }
@@ -533,7 +534,7 @@ export class EventStore {
 
   /** Return the latest global position, or latest position for an entity or category. */
   async head(subject?: string, deadline = Infinity,
-    includeConversationCloses = false): Promise<number> {
+    includeConversationCloses = false, signal?: AbortSignal): Promise<number> {
     const manager = this.manager;
     if (subject !== undefined) {
       const wire = conversationReadSubject(subject, includeConversationCloses);
@@ -541,9 +542,9 @@ export class EventStore {
       function readSubjectHead() {
         return manager.streams.getMessage(streamName, query);
       }
-      const message = await retryRead(readSubjectHead, deadline, undefined, this.clock);
+      const message = await retryRead(readSubjectHead, deadline, signal, this.clock);
       return message?.seq ?? 0;
     }
-    return this.readHead(deadline);
+    return this.readHead(deadline, signal);
   }
 }

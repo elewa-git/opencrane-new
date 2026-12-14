@@ -5,7 +5,8 @@ import { decodeEvent, type StoredEvent } from '@opencrane/event-store';
 import { envelope } from '@opencrane/models';
 import { createLogger } from '@opencrane/observability';
 import { EventReadTimeoutError, ProjectionRunner,
-  type Db, type EventSource, type Projection, type Query } from '@opencrane/projections';
+  type Db, type EventSource, type Projection, type Query,
+  type RecoverProjectionRead } from '@opencrane/projections';
 import { afterEach, expect, it, vi } from 'vitest';
 import { createLiveProjectionRunner } from '../src/projection-reader.ts';
 
@@ -38,7 +39,10 @@ function storage() {
   }
   const db: Db = { query: emptyQuery, transaction };
   vi.spyOn(db, 'query').mockImplementation(query);
-  return { db, checkpoint: () => checkpoint };
+  function readCheckpoint() {
+    return checkpoint;
+  }
+  return { db, checkpoint: readCheckpoint };
 }
 
 function fixture(source: EventSource) {
@@ -102,9 +106,166 @@ function waitUntilAborted(signal: AbortSignal | undefined) {
   return blocked.promise;
 }
 
+it('cancels an in-flight head read before the source can return', async () => {
+  const started = Promise.withResolvers<AbortSignal | undefined>();
+  const released = Promise.withResolvers<number>();
+  async function readHead(
+    _subject?: string, _deadline?: number, _includeConversationCloses?: boolean, signal?: AbortSignal,
+  ) {
+    started.resolve(signal);
+    if (!signal) {
+      return released.promise;
+    }
+    await waitUntilAborted(signal);
+    signal.throwIfAborted();
+    return 0;
+  }
+  const head = vi.fn(readHead);
+  const subscribe = vi.fn<EventSource['subscribe']>();
+  const { run, projection, stop, completeRebuild, warn } = fixture({ head, subscribe });
+  const reason = new Error('Worker stopped');
+  function failure(error: unknown) {
+    return error;
+  }
+  const outcome = run(projection).catch(failure);
+  try {
+    const sourceSignal = await started.promise;
+    stop.abort(reason);
+
+    expect(sourceSignal).toBe(stop.signal);
+    await expect(Promise.race([outcome, setImmediate()])).resolves.toBe(reason);
+    expect(head).toHaveBeenCalledTimes(1);
+    expect(subscribe).not.toHaveBeenCalled();
+    expect(completeRebuild).not.toHaveBeenCalled();
+    expect(warn).not.toHaveBeenCalled();
+  } finally {
+    released.resolve(0);
+    await outcome;
+  }
+});
+
+const repeatRead: RecoverProjectionRead = async function repeatRead(_operation, read) {
+  await Promise.all([read(), read()]);
+  await read();
+};
+
+it.each(['application', 'history inspection', 'history with a gap'])(
+  'refuses incomplete %s in public run', async stage => {
+    const inspecting = stage !== 'application';
+    const head = vi.fn<EventSource['head']>().mockResolvedValue(inspecting ? 2 : 1);
+    async function* events() {
+      await Promise.resolve();
+      if (inspecting) {
+        yield saved(1);
+      }
+      if (stage === 'history with a gap') {
+        yield saved(3);
+      }
+    }
+    const subscribe = vi.fn(events);
+    const source = { head, subscribe };
+    const { db, logger, projection, checkpoint, apply, completeRebuild } = fixture(source);
+    const prepare = vi.fn<NonNullable<Projection['prepare']>>().mockResolvedValue(apply);
+    projection.prepare = prepare;
+    if (inspecting) {
+      async function inspect(history: AsyncIterable<StoredEvent>) {
+        for await (const stored of history) {
+          expect(stored.sequence).toBe(1);
+        }
+      }
+      projection.inspectHistory = inspect;
+    }
+
+    const runner = new ProjectionRunner(db, source, logger);
+    await expect(runner.run(projection, { recoverRead: repeatRead }))
+      .rejects.toThrow('EVENTS stream is incomplete');
+    expect(subscribe).toHaveBeenCalledTimes(1);
+    expect(checkpoint()).toBe(0);
+    expect(prepare).not.toHaveBeenCalled();
+    expect(completeRebuild).not.toHaveBeenCalled();
+  });
+
+it('cannot advance the head or event iterator twice for a successful public read', async () => {
+  const head = vi.fn<EventSource['head']>().mockResolvedValue(2);
+  async function* events() {
+    await Promise.resolve();
+    yield saved(1);
+    yield saved(2);
+  }
+  const subscribe = vi.fn(events);
+  const source = { head, subscribe };
+  const { db, logger, projection, checkpoint, apply, completeRebuild } = fixture(source);
+  const runner = new ProjectionRunner(db, source, logger);
+
+  await runner.run(projection, { recoverRead: repeatRead });
+
+  expect(head).toHaveBeenCalledTimes(1);
+  expect(subscribe).toHaveBeenCalledTimes(1);
+  expect(apply.mock.calls.map(appliedPosition)).toEqual([1, 2]);
+  expect(checkpoint()).toBe(2);
+  expect(completeRebuild).toHaveBeenCalledTimes(1);
+});
+
+it('rejects when the recovery callback returns after catching a source error', async () => {
+  const permanent = new Error('Permanent source failure');
+  const head = vi.fn<EventSource['head']>().mockResolvedValue(1);
+  function events(): never {
+    throw permanent;
+  }
+  const subscribe = vi.fn(events);
+  const source = { head, subscribe };
+  const { db, logger, projection, checkpoint, completeRebuild } = fixture(source);
+  const runner = new ProjectionRunner(db, source, logger);
+  const catchRead: RecoverProjectionRead = async function catchRead(_operation, read) {
+    try {
+      await read();
+    } catch {
+      return;
+    }
+  };
+
+  await expect(runner.run(projection, { recoverRead: catchRead })).rejects.toBe(permanent);
+
+  expect(subscribe).toHaveBeenCalledTimes(1);
+  expect(checkpoint()).toBe(0);
+  expect(completeRebuild).not.toHaveBeenCalled();
+});
+
+it('rejects when the recovery callback skips the event read', async () => {
+  const head = vi.fn<EventSource['head']>().mockResolvedValue(1);
+  const subscribe = vi.fn<EventSource['subscribe']>();
+  const source = { head, subscribe };
+  const { db, logger, projection, checkpoint, completeRebuild } = fixture(source);
+  const runner = new ProjectionRunner(db, source, logger);
+  const skipEvent: RecoverProjectionRead = function skipEvent(operation, read) {
+    return operation === 'head' ? read() : Promise.resolve();
+  };
+
+  await expect(runner.run(projection, { recoverRead: skipEvent }))
+    .rejects.toThrow('Projection read recovery did not attempt a read');
+
+  expect(subscribe).not.toHaveBeenCalled();
+  expect(checkpoint()).toBe(0);
+  expect(completeRebuild).not.toHaveBeenCalled();
+});
+
+function subscriptionPosition([fromSequence]: readonly [number, ...unknown[]]) {
+  return fromSequence;
+}
+
+function appliedPosition([, , position]: Parameters<Projection['apply']>) {
+  return position;
+}
+
+function storedPosition(stored: StoredEvent) {
+  return stored.sequence;
+}
+
 it('closes a suspended read and resumes at the missing event without splitting a reply batch',
   async () => {
     const blocked = Promise.withResolvers<void>();
+    const closing = Promise.withResolvers<void>();
+    const finishClosing = Promise.withResolvers<void>();
     const deadlines: AbortController[] = [];
     const closed = vi.fn();
     function deadline() {
@@ -127,6 +288,10 @@ it('closes a suspended read and resumes at the missing event without splitting a
         yield saved(3, true);
         yield saved(4);
       } finally {
+        if (fromSequence === 1) {
+          closing.resolve();
+          await finishClosing.promise;
+        }
         closed(fromSequence, signal?.aborted);
       }
     }
@@ -139,15 +304,21 @@ it('closes a suspended read and resumes at the missing event without splitting a
     expect(applyReplies).not.toHaveBeenCalled();
 
     deadlines.at(-1)!.abort();
-    await work;
+    await closing.promise;
+    try {
+      expect(subscribe.mock.calls.map(subscriptionPosition)).toEqual([1]);
+    } finally {
+      finishClosing.resolve();
+      await work;
+    }
 
     expect(head).toHaveBeenCalledTimes(1);
-    expect(subscribe.mock.calls.map(([fromSequence]) => fromSequence)).toEqual([1, 3]);
+    expect(subscribe.mock.calls.map(subscriptionPosition)).toEqual([1, 3]);
     expect(closed.mock.calls).toEqual([[1, true], [3, true]]);
     const batch = applyReplies.mock.calls[0]?.[1];
-    expect(batch?.map(({ sequence }) => sequence)).toEqual([2, 3]);
+    expect(batch?.map(storedPosition)).toEqual([2, 3]);
     expect(applyReplies).toHaveBeenCalledTimes(1);
-    expect(apply.mock.calls.map(([, , position]) => position)).toEqual([1, 4]);
+    expect(apply.mock.calls.map(appliedPosition)).toEqual([1, 4]);
     expect(checkpoint()).toBe(4);
     expect(completeRebuild).toHaveBeenCalledTimes(1);
     const retry = warn.mock.calls[0]?.[0];
@@ -187,7 +358,7 @@ it('resumes metadata input for the same history inspection before applying any e
 
   expect(inspectHistory).toHaveBeenCalledTimes(1);
   expect(inspected).toEqual([1, 2]);
-  expect(subscribe.mock.calls.map(([fromSequence]) => fromSequence)).toEqual([1, 2, 1]);
+  expect(subscribe.mock.calls.map(subscriptionPosition)).toEqual([1, 2, 1]);
   expect(checkpoint()).toBe(2);
   expect(completeRebuild).toHaveBeenCalledTimes(1);
 });
@@ -322,7 +493,7 @@ it('retries only the missing event and reports exhaustion without advancing the 
     }
     await rejected;
 
-    expect(subscribe.mock.calls.map(([fromSequence]) => fromSequence)).toEqual([1, 2, 2, 2, 2]);
+    expect(subscribe.mock.calls.map(subscriptionPosition)).toEqual([1, 2, 2, 2, 2]);
     expect(checkpoint()).toBe(1);
     expect(completeRebuild).not.toHaveBeenCalled();
     expect(warn).toHaveBeenCalledTimes(4);

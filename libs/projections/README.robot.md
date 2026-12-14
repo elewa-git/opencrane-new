@@ -128,9 +128,14 @@ for later events. An abort stops between transactions; an already running
 transaction may finish.
 
 For a live `run`, the [worker](../../apps/ops/README.robot.md#live-workers)
-can supply `options.input` of type `ProjectionInput`. Its `head()` returns the latest
-position. Its `read(fromSequence, toSequence, signal)` supplies that inclusive range.
-Both history inspection and event processing must keep the same upper bound.
+can supply `options.recoverRead` of type `RecoverProjectionRead`. The worker
+receives the operation (`head` or `event`) and a function to call and await.
+It can repeat a failed read. Concurrent attempts share the same request.
+The runner uses only the result of that request. It rejects a skipped read or
+an unhandled failure even if the callback returns normally.
+The runner reads every position itself and checks the range for early
+completion and gaps. History inspection and event processing share the same
+upper bound. A retry cannot move that bound or mark incomplete work as complete.
 Resume a failed read at the next position that the runner has yet to receive.
 The database checkpoint can lag behind it while reply text is waiting to be
 written. Never repeat a handler, preparation or transaction to recover a read.

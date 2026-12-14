@@ -279,11 +279,12 @@ has that position it keeps it fixed. If a read times out or the store becomes
 unavailable, the worker resumes at the next undelivered position. This preserves
 pending reply text and lets the same history check finish. Each wait for an event
 still has a one-second limit. The [shared policy](../../libs/handlers/README.robot.md)
-allows four further attempts per interrupted read. Shutdown cancels the wait.
+allows four further attempts per interrupted read. Shutdown cancels the wait
+for the latest position, the next event or the next attempt.
 Check the worker log for retries, recovery or exhaustion. The dispatcher's local
 status file does not collect these workers' logs. Gaps, malformed data, failed
 writes and exhaustion stop the worker. A retry never runs a transaction again.
-Manual replay keeps its original error handling.
+Manual replay and any budget rebuild during startup keep their original error handling.
 
 `test/projection-reader.test.ts` checks the read boundary and cancellation.
 `test/projection-worker-interruption.test.ts` uses PGlite to compare member changes

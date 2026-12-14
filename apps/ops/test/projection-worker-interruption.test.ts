@@ -50,7 +50,7 @@ async function memberChanges() {
   return result.rows;
 }
 
-beforeEach(async () => {
+async function initialiseProjection() {
   head.mockReset();
   subscribe.mockReset();
   events = [];
@@ -59,12 +59,15 @@ beforeEach(async () => {
   stop = new AbortController();
   runLive = createLiveProjectionRunner(storage.db, source, logger, stop.signal);
   await runner.initialise(members);
-});
+}
 
-afterEach(async () => {
+async function closeProjection() {
   stop.abort();
   await storage.close();
-});
+}
+
+beforeEach(initialiseProjection);
+afterEach(closeProjection);
 
 it('survives an interrupted head read while idle and applies the next event', async () => {
   events.push(invite);
@@ -88,13 +91,14 @@ it('survives an interrupted head read while idle and applies the next event', as
 
 it('resumes after a delivery interruption with the same history as a clean replay', async () => {
   events.push(invite, join, remove);
-  subscribe.mockImplementationOnce(async function* interruptedRead(fromSequence) {
+  async function* interruptedRead(fromSequence: number) {
     expect(fromSequence).toBe(1);
     yield invite;
     expect(await runner.checkpoint(members)).toBe(1);
     expect(await memberRows()).toEqual([{ member_id: 'alice', status: 'invited' }]);
     throw new TimeoutError();
-  });
+  }
+  subscribe.mockImplementationOnce(interruptedRead);
 
   await runLive(members);
   expect(await runner.checkpoint(members)).toBe(3);
@@ -127,7 +131,8 @@ it('rolls back and propagates a matching timeout thrown by the projection', asyn
   await runLive(members);
   events.push(join);
   const error = new TimeoutError();
-  const apply = vi.fn<Projection['apply']>(members.apply.bind(members));
+  const applyMembers = members.apply.bind(members);
+  const apply = vi.fn<Projection['apply']>(applyMembers);
   const interruptedApply: Projection['apply'] = async function (transaction, envelope, position) {
     await members.apply(transaction, envelope, position);
     throw error;
