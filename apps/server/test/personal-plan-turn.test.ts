@@ -81,6 +81,30 @@ it('offers a plan only after the first successful test turn and saves the next p
   expect(totals(actor.state, actor.now())).toEqual(before);
 });
 
+it('refuses a tested plan disconnected between opening private chat and sending', async () => {
+  const { actor, bob, context, testPlan, disconnect, post, refresh, responses } =
+    await privatePlanMessages();
+  await testPlan();
+  const offered = await context(bob);
+  expect(offered['chatGptPlan']).toEqual({ email: 'fixture@example.com', organisationLimitReached: false });
+  refresh.mockClear();
+  responses.mockClear();
+  expect(await disconnect()).toEqual({ status: 'ready' });
+  const before = await actor.store.head();
+  const refused = await post(bob, 'disconnected', usePlan);
+  expect(refused.statusCode).toBe(403);
+  expect(refused.json()).toEqual({ status: 'refused', reason: 'personal_plan_refused' });
+  const current = await context(bob);
+  expect(current['chatGptPlan']).toBeUndefined();
+  expect(current['chatGptTrial']).toBeUndefined();
+  expect(await actor.store.head()).toBe(before);
+  expect(refresh).not.toHaveBeenCalled();
+  expect(responses).not.toHaveBeenCalled();
+  expect(actor.state.dispatches).toMatchObject([{ modelCall: { turnId: 'trial' } }]);
+  expect(actor.state.reservations).toEqual([]);
+  expect(totals(actor.state, actor.now()).monthCents).toBe(0);
+});
+
 it('keeps a failed first trial unverified and refuses a paid retry on the same service', async () => {
   const { actor, bob, send, context, responses, refresh } = await privatePlanMessages();
   const trial = await send(bob, 'limited', usePlan);

@@ -14,7 +14,7 @@ import { startDecision, type DecisionServiceIdentity } from '../../src/decision.
 import type { DecisionConversationRead } from '../../src/decision-conversation.ts';
 import { decisionChatSummary } from '../../src/decision-summary.ts';
 import { chatOutputLimit, modelForTask } from '../../src/routing.ts';
-import { registration, rotatedReply, testIssuer } from './chatgpt-issuer.ts';
+import { registration, rotatedReply, session, testIssuer } from './chatgpt-issuer.ts';
 import { privateChatHistory } from './model-admission.ts';
 import { developmentReply, modelIssuer, send } from './model-request.ts';
 export { readModelEvents } from './model-request.ts';
@@ -108,6 +108,11 @@ export async function privateChatFixture(configure: ConfigurePlan, linkOnly = fa
   const connect = provider.signIn.bind(undefined, link, bob.requesterId, fresh);
   await connect();
 
+  /** Disconnect the tested account through the same signed route used to link it. */
+  function disconnect() {
+    return link(silo, bob.requesterId, { ...session, action: 'disconnect' }, fresh);
+  }
+
   /** Carry the server's signed plan command to the real handler without opening a port. */
   async function confirm(init: RequestInit) {
     const headers = Object.fromEntries(new Headers(init.headers));
@@ -129,7 +134,7 @@ export async function privateChatFixture(configure: ConfigurePlan, linkOnly = fa
     return { authorise, respond };
   }
   return { actor, binding, tokens, alice, bob, select, request, connect, refresh, responses,
-    permissions, confirm };
+    permissions, confirm, disconnect };
 }
 
 /** Copy the captured history so a later write cannot change an earlier permission check. */
