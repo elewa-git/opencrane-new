@@ -374,13 +374,16 @@
               @if (payment === 'test_sent') {
                 <button type="button" id="check-chatgpt-plan" [disabled]="locked"
                   (click)="checkSetup()">Check test result</button>
-              } @else if (payment === 'test') {
+              }
+              @if (payment === 'test') {
                 <button type="button" [disabled]="locked"
                   (click)="chat.drafts.payment.set('organisation')">Cancel test</button>
               } @else {
                 <button type="button" id="test-chatgpt-plan"
                   [disabled]="locked || !!chat.active() || isClosedConversation()"
-                  (click)="chat.drafts.payment.set('test')">Test my ChatGPT plan</button>
+                  (click)="chat.drafts.payment.set('test')">
+                  {{ payment === 'test_sent' ? 'Test another message' : 'Test my ChatGPT plan' }}
+                </button>
               }
             } @else {
               <label>
