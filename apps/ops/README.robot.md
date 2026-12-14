@@ -284,7 +284,7 @@ conversations all count. The ordinary idle rule still applies to the computer ha
 Run one active lifecycle reconciler per silo. Commands append intent before any
 Kubernetes effect; restart retries claims, modes and credential delivery from events.
 The Kubernetes identity can create/get claims, get/patch/update Sandboxes, get
-PVCs and checked templates, get Pods by name, exec in Pods and POST the Pod proxy
+PVCs and checked templates, get and list Pods, exec in Pods and POST the Pod proxy
 subresource in its namespace.
 It cannot read Secrets, delete Sandboxes, write PVCs or change templates or pools. Install `node infra/dev-stack/computer-admission.mjs <NAMESPACE>` before claims: fail-closed CEL policies pin the computer image and
 security fields and restrict worker Sandbox writes to mode changes, claim ownership repair and the suspended-template update described below.
