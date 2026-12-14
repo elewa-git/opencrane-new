@@ -77,6 +77,11 @@ export async function modelAdmissionFixture(raw: string, scenario: AdmissionScen
   const actor = new BudgetActor(store, silo, now);
   const permissions = allowRequester();
   const { request } = await checkedRequest(store, identity, raw);
+  /** Check Bob's original turn again without plan consent, or start a new turn in his chat. */
+  function prepareBobCall(current: BudgetActor, newTurnId?: string) {
+    const caller = newTurnId === undefined ? identity : startBobTurn(newTurnId);
+    return prepareOrganisationTurn(current, caller, raw);
+  }
   /** Use the same log and spending limits for a member without plan consent. */
   function openAliceChat() {
     const startTurn = openChat(save, 'alice', { privateChat: true });
@@ -85,7 +90,7 @@ export async function modelAdmissionFixture(raw: string, scenario: AdmissionScen
       return prepareOrganisationTurn(actor, startTurn(turnId), raw);
     };
   }
-  return { actor, binding, identity, request, permissions, openAliceChat };
+  return { actor, binding, identity, request, permissions, openAliceChat, prepareBobCall };
 }
 
 /** Give each member a separate chat, assistant and computer in the same installation. */

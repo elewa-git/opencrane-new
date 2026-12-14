@@ -10,6 +10,7 @@ import { BudgetActor, createChatGptGrantsFromFile, memberBudgetSummary, totals,
 import { AuthorityRefused, ModelAccessRefused } from '../src/authority.ts';
 import { modelAdmission } from '../src/decision-context.ts';
 import { MemberAccessRefused } from '../src/member-authority.ts';
+import { CallRetryRefused } from '../src/root-budget.ts';
 import type { ModelCall } from '../src/state.ts';
 import { modelAdmissionFixture, type AdmissionScenario } from './support/model-admission.ts';
 
@@ -179,7 +180,7 @@ async function privateTurn(changes: Pick<AdmissionScenario, 'change'> = {}) {
   const raw = JSON.stringify(modelRequest);
   const scenario = { privateChat: true, ...changes };
   const fixture = await modelAdmissionFixture(raw, scenario);
-  const { actor, binding, identity, request, openAliceChat } = fixture;
+  const { actor, binding, identity, request, openAliceChat, prepareBobCall } = fixture;
   await actor.start();
   const plan = { ...confirmation, memberId: 'bob', conversationId: 'private' };
   /** Make a new decision for the same turn, including after an actor restart. */
@@ -188,7 +189,7 @@ async function privateTurn(changes: Pick<AdmissionScenario, 'change'> = {}) {
     if (admitted.payer !== 'chatgpt' || !admitted.reply) throw new Error('Missing private reply');
     return admitted.reply;
   }
-  return { actor, reply: await admit(actor), admit, openAliceChat };
+  return { actor, reply: await admit(actor), admit, openAliceChat, prepareBobCall };
 }
 
 it('admits one private ChatGPT turn before sending without an organisation charge', async () => {
@@ -279,6 +280,26 @@ it('refuses to replay a lost private ChatGPT turn after the budget actor restart
   expect(recovered.state.dispatches).toHaveLength(1);
   expect(recovered.state.reservations).toEqual([]);
   expect(totals(recovered.state).monthCents).toBe(0);
+});
+
+it('refuses organisation payment after a lost private ChatGPT reply and restart', async () => {
+  const { actor, reply, prepareBobCall } = await privateTurn();
+  responses.mockResolvedValueOnce(interruptedStream());
+  expect(await reply(grants)).toStrictEqual({ status: 'uncertain' });
+  const recovered = new BudgetActor(actor.store, actor.silo, actor.now);
+  await recovered.start();
+
+  await expect(prepareBobCall(recovered)).rejects.toThrow(CallRetryRefused);
+  expect(recovered.state.reservations).toEqual([]);
+  expect(recovered.state.dispatches).toMatchObject([
+    { modelCall: { model: 'chatgpt-plan', conversationId: 'private', turnId: 'turn' } },
+  ]);
+  expect(totals(recovered.state, recovered.now()).monthCents).toBe(0);
+  expect(responses).toHaveBeenCalledTimes(1);
+
+  const next = await prepareBobCall(recovered, 'next');
+  const { reservationId } = await next.grant();
+  expect(recovered.state.reservations).toMatchObject([{ id: reservationId, call: { turnId: 'next' } }]);
 });
 
 it('sends a private ChatGPT turn once when two decisions race', async () => {
