@@ -132,17 +132,11 @@ function savedLinkCount(previous: PreviousFact | undefined, added: number) {
   return previous.dependency_count + added;
 }
 
-export type PreparedMemoryFact = {
-  data: SavedMemoryWrite;
-  current: MemoryWrite | null;
-  text: string | null;
-  status: string;
-};
-
 /** Keep one current fact and the links from every revision, including repeated writes. */
-async function writeMemory(db: Query, event: EventEnvelope, prepared: PreparedMemoryFact,
-  position: number): Promise<void> {
-  const { data, current, text, status } = prepared;
+async function writeMemory(db: Query, event: ReturnType<typeof memoryValueEventSchema.parse>,
+  text: string | null, status: string, position: number): Promise<void> {
+  const data = event.data;
+  const current = 'schemaVersion' in data ? data : null;
   const fact = [event.silo, data.scopeId, data.memoryId];
   const added = await saveDependencies(db, fact, current);
   const previous = await db.query<PreviousFact>(`SELECT revision, content_status, dependency_count
@@ -357,11 +351,9 @@ export function memoryProjection(custody: {
         status = 'quarantined';
       }
     }
-    const current = 'schemaVersion' in data ? data : null;
     /** Save the fact and remove any dependent text before advancing the checkpoint. */
     async function apply(db: Query, _event: EventEnvelope, position: number): Promise<void> {
-      const prepared = { data, current, text, status };
-      await writeMemory(db, parsed, prepared, position);
+      await writeMemory(db, parsed, text, status, position);
       if (identity && erasure) {
         const affected = [...erasure.hidden(identity.silo, identity.scopeId)];
         await hideMemoryFacts(db, identity.silo, identity.scopeId, affected);
