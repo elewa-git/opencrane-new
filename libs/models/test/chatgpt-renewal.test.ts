@@ -267,9 +267,12 @@ it('never grants paid forwarding for a signed model request with a personal stan
   expect(responses).not.toHaveBeenCalled();
 });
 
+const managed = { organisationKey: 'organisation-fixture' };
+const managedRoute = '/authorize/models/managed';
+
 it('refuses a personal reply for a signed managed turn before renewal or payment', async () => {
   await signIn('bob');
-  const { actor, post } = await signedModelRequest(path, JSON.stringify(modelRequest), 'managed');
+  const { actor, post } = await signedModelRequest(path, JSON.stringify(modelRequest), managed);
   const standIn = { grants, confirmation: bobPlan };
   responses.mockImplementationOnce(developmentReply);
   const reply = await post(standIn);
@@ -280,12 +283,36 @@ it('refuses a personal reply for a signed managed turn before renewal or payment
   expect(reply.headers['x-provider-key']).toBeUndefined();
   expect(reply.headers['x-reservation-id']).toBeUndefined();
 
-  const forwarding = await post(standIn, '/authorize/models/managed');
+  const forwarding = await post(standIn, managedRoute);
   expect(forwarding.status).toBe(404);
   expect(forwarding.headers['x-provider-key']).toBeUndefined();
   expect(forwarding.headers['x-reservation-id']).toBeUndefined();
   expect(actor.state.reservations).toEqual([]);
   expect(actor.state.dispatches).toEqual([]);
+  expect(refreshRequests).toBe(0);
+  expect(responses).not.toHaveBeenCalled();
+});
+
+it('requires an organisation reservation and key for a signed managed turn', async () => {
+  await signIn('bob');
+  const metadata = { payer: 'chatgpt', confirmed: 'true' };
+  const raw = JSON.stringify({ ...modelRequest, client_metadata: metadata });
+  const { actor, post } = await signedModelRequest(path, raw, managed);
+  const decision = await post(undefined, managedRoute);
+  expect(decision.status).toBe(200);
+  expect(decision.body).toBe('{}');
+  expect(decision.headers['x-opencrane-payer']).toBeUndefined();
+  expect(decision.headers['x-provider-key'] === managed.organisationKey).toBe(true);
+  expect(actor.state.reservations).toHaveLength(1);
+  const reservation = actor.state.reservations[0]!;
+  expect(decision.headers['x-reservation-id']).toBe(reservation.id);
+  expect(reservation.call).toMatchObject({ providerId: 'primary', model: 'gpt-6.1-sol',
+    requesterId: 'bob', conversationId: 'private', turnId: 'turn', payingGroupId: 'sales' });
+  expect(reservation.call.bindingSequence).toBeGreaterThan(0);
+  expect(actor.state.dispatches).toMatchObject([
+    { reservationId: reservation.id, modelCall: reservation.call },
+  ]);
+  expect(JSON.stringify(decision)).not.toMatch(/access-|refresh-|Bearer /u);
   expect(refreshRequests).toBe(0);
   expect(responses).not.toHaveBeenCalled();
 });

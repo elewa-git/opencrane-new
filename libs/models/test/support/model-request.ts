@@ -50,8 +50,8 @@ function isData(line: string) {
 
 /** Issue passes for the recorded computer and turn, using only this test's signing key. */
 export async function signedModelRequest(directory: string, raw: string,
-  mode: 'legacy' | 'managed' = 'legacy') {
-  const scenario = { privateChat: true, managed: mode === 'managed' };
+  managed?: { organisationKey: string | undefined }) {
+  const scenario = { privateChat: true, managed: managed !== undefined };
   const fixture = await modelAdmissionFixture(raw, scenario);
   const { actor, binding, request } = fixture;
   await actor.start();
