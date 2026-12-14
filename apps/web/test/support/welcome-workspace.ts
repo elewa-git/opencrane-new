@@ -113,7 +113,39 @@ export async function mountWelcomeWorkspace(context: Record<string, unknown> = {
   const provider = { useValue: connect };
   TestBed.overrideProvider(SOCKET_FACTORY, provider);
   const capture = await mountWorkspaceFixture(fetchWorkspace);
-  return { ...capture, sent, completeWelcome, interruptPlan, setHistoryStatus, setup, receive };
+  /** Wait for the setup response as well as the render that requested it. */
+  async function waitForSetup() {
+    const chat = capture.fixture.debugElement.injector.get(ChatSession);
+    function finished() {
+      capture.fixture.detectChanges();
+      expect(chat.assignment.checking()).toBe(false);
+    }
+    await vi.waitFor(finished);
+  }
+  return { ...capture, sent, completeWelcome, interruptPlan, setHistoryStatus, setup, receive, waitForSetup };
+}
+
+/** Send a single trial and let the test control its saved outcome and setup response. */
+export async function sendPlanTrial() {
+  const account = { organisationLimitReached: true };
+  const screen = await mountWelcomeWorkspace({ chatGptTrial: account });
+  const { fixture, root, sent, receive } = screen;
+  const chat = fixture.debugElement.injector.get(ChatSession);
+  function loaded() {
+    expect(chat.loading()).toBe(false);
+  }
+  await vi.waitFor(loaded);
+  screen.completeWelcome();
+  fixture.detectChanges();
+  root.querySelector<HTMLButtonElement>('#test-chatgpt-plan')?.click();
+  expect(await chat.send('Test my plan')).toBe(true);
+  const turnId = sent[0]!.id;
+  const time = '2026-12-14T08:00:00Z';
+  const data = { authorId: 'me', text: 'Test my plan' };
+  receive({ id: turnId, time, position: 1, type: 'message.posted', data });
+  const end = { id: 'end', time, position: 2, type: 'agent.turn_completed', data: { turnId } };
+  const eligible = { memberId: 'me', assistantId: 'assistant', chatGptPlan: account };
+  return { ...screen, end, chat, eligible };
 }
 
 /** Disconnect after the member chooses a plan and before they press Send. */

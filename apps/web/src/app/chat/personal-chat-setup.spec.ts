@@ -1,4 +1,5 @@
-import { mountWelcomeWorkspace, sendAfterDisconnect } from '../../../test/support/welcome-workspace';
+import { deferredReply } from '../../../test/support/deferred-reply';
+import { mountWelcomeWorkspace, sendAfterDisconnect, sendPlanTrial } from '../../../test/support/welcome-workspace';
 import { typeWorkspaceMessage } from '../../../test/support/workspace-message';
 import { ChatSession } from './chat-session';
 
@@ -47,14 +48,58 @@ it('checks setup once when the private test finishes and leaves the plan uncheck
     context['chatGptPlan'] = account;
     const end = { id: 'done', time, position: 4, type: 'agent.turn_completed', data: { turnId: id } };
     receive(end);
-    await fixture.whenStable();
-    fixture.detectChanges();
+    await screen.waitForSetup();
     expect(setup).toHaveBeenCalledTimes(2);
     expect(root.querySelector<HTMLInputElement>('#use-chatgpt-plan')?.checked).toBe(false);
     expect(chat.canSend('Follow-up')).toBe(false);
     receive(end);
     await fixture.whenStable();
     expect(setup).toHaveBeenCalledTimes(2);
+    expect(sent).toHaveLength(1);
+  } finally {
+    fixture.destroy();
+    vi.restoreAllMocks();
+  }
+});
+
+it('keeps an unconfirmed result manual even if the completion is repeated', async () => {
+  const { fixture, root, chat, sent, receive, setup, end, eligible, waitForSetup } = await sendPlanTrial();
+  try {
+    receive(end);
+    await waitForSetup();
+    expect(setup).toHaveBeenCalledTimes(2);
+    receive({ ...end, id: 'repeated', position: 3 });
+    await fixture.whenStable();
+    expect(setup).toHaveBeenCalledTimes(2);
+    expect(chat.canSend('Follow-up')).toBe(false);
+    expect(root.querySelector('#use-chatgpt-plan')).toBeNull();
+    setup.mockResolvedValueOnce(Response.json(eligible));
+    root.querySelector<HTMLButtonElement>('#check-chatgpt-plan')?.click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(root.querySelector<HTMLInputElement>('#use-chatgpt-plan')?.checked).toBe(false);
+    expect(setup).toHaveBeenCalledTimes(3);
+    expect(sent).toHaveLength(1);
+  } finally {
+    fixture.destroy();
+    vi.restoreAllMocks();
+  }
+});
+
+it('ignores a late trial result after leaving the conversation', async () => {
+  const { fixture, root, chat, sent, receive, setup, end, eligible, waitForSetup } = await sendPlanTrial();
+  try {
+    const reply = deferredReply();
+    setup.mockReturnValueOnce(reply.promise);
+    receive(end);
+    fixture.detectChanges();
+    expect(setup).toHaveBeenCalledTimes(2);
+    chat.newSession();
+    reply.release(Response.json(eligible));
+    await waitForSetup();
+    expect(chat.selected()).toBe('');
+    expect(root.querySelector('#use-chatgpt-plan')).toBeNull();
+    expect(root.querySelector<HTMLButtonElement>('#test-chatgpt-plan')?.disabled).toBe(false);
     expect(sent).toHaveLength(1);
   } finally {
     fixture.destroy();
