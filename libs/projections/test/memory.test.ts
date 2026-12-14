@@ -218,6 +218,42 @@ describe.skipIf(!process.env['PG_TEST_URL'])('memory with PostgreSQL and NATS', 
       await checkInvoice();
     });
 
+  it('counts retained links once and does not certify old rows until replay',
+    async function retainedLinks() {
+      const origin = await append('source');
+      const parent = { scopeId: origin.scopeId, memoryId: 'source', revision: 1 };
+      await append('derived', 'alice', 'Earlier order', [parent]);
+      await runner.run(projection);
+      async function counts() {
+        const result = await storage.db.query(
+          'SELECT memory_id, dependency_count FROM memory_facts ORDER BY memory_id');
+        return result.rows;
+      }
+      const initial = [{ memory_id: 'derived', dependency_count: 1 },
+        { memory_id: 'source', dependency_count: 0 }];
+      expect(await counts()).toEqual(initial);
+      const subject = 'scope-' + origin.scopeId;
+      const saved = await readEventAt(nats.reader, subject, 2, Infinity);
+      const original = memoryWrittenEventSchema.parse(saved!.event);
+      const more = { ...parent, memoryId: 'earlier' };
+      const data = { ...original.data, dependsOn: [parent, more] };
+      const repeated = { ...original, data, id: 'additional', commandId: 'additional' };
+      await nats.seed([repeated]);
+      await runner.run(projection);
+      const expected = [{ memory_id: 'derived', dependency_count: 2 }, initial[1]];
+      expect(await counts()).toEqual(expected);
+      await storage.db.query('ALTER TABLE memory_facts DROP COLUMN dependency_count');
+      await runner.initialise(projection);
+      const upgraded = [{ memory_id: 'derived', dependency_count: null },
+        { memory_id: 'source', dependency_count: null }];
+      expect(await counts()).toEqual(upgraded);
+      await nats.seed([{ ...repeated, id: 'duplicate', commandId: 'duplicate' }]);
+      await runner.run(projection);
+      expect(await counts()).toEqual(upgraded);
+      await runner.rebuild(projection);
+      expect(await counts()).toEqual(expected);
+    });
+
   it('quarantines earlier control text without stopping replay', async function controls() {
     await append('old-controls');
     function decrypt() {
