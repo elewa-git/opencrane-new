@@ -2,11 +2,11 @@ import { mountWelcomeWorkspace, sendAfterDisconnect } from '../../../test/suppor
 import { typeWorkspaceMessage } from '../../../test/support/workspace-message';
 import { ChatSession } from './chat-session';
 
-it('tests one private message at the limit and waits for a successful reply before offering the plan', async () => {
+it('checks setup once when the private test finishes and leaves the plan unchecked', async () => {
   const account = { email: 'fixture@example.com', organisationLimitReached: true };
   const context: Record<string, unknown> = { chatGptTrial: account };
   const screen = await mountWelcomeWorkspace(context);
-  const { fixture, root, sent } = screen;
+  const { fixture, root, sent, receive, setup } = screen;
   try {
     const chat = fixture.debugElement.injector.get(ChatSession);
     function loaded() {
@@ -28,22 +28,33 @@ it('tests one private message at the limit and waits for a successful reply befo
     root.querySelector<HTMLButtonElement>('button.send')?.click();
     await fixture.whenStable();
     fixture.detectChanges();
-    const id = sent[0]?.id;
-    expect(id).toBeTruthy();
+    const id = sent[0]!.id;
     expect(sent).toEqual([{ id, text: 'Say hello.', useChatGptPlan: true }]);
     expect(root.querySelector('#use-chatgpt-plan')).toBeNull();
-    async function checkResult() {
-      root.querySelector<HTMLButtonElement>('#check-chatgpt-plan')?.click();
-      await fixture.whenStable();
-      fixture.detectChanges();
-    }
-    await checkResult();
+    expect(setup).toHaveBeenCalledOnce();
+    const time = '2026-12-14T08:00:00Z';
+    receive({ id, time, position: 1, type: 'message.posted', data: { text: 'Say hello.', authorId: 'me' } });
+    receive({ id: 'earlier', time, position: 2, type: 'agent.turn_completed', data: { turnId: 'other' } });
+    receive({ id: 'answer', time, position: 3, type: 'agent.message_completed',
+      data: { turnId: id, text: 'Hello from your computer.' } });
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(root.textContent).toContain('Hello from your computer.');
+    expect(setup).toHaveBeenCalledOnce();
     expect(root.querySelector('#use-chatgpt-plan')).toBeNull();
     expect(chat.canSend('Follow-up')).toBe(false);
     delete context['chatGptTrial'];
     context['chatGptPlan'] = account;
-    await checkResult();
+    const end = { id: 'done', time, position: 4, type: 'agent.turn_completed', data: { turnId: id } };
+    receive(end);
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(setup).toHaveBeenCalledTimes(2);
     expect(root.querySelector<HTMLInputElement>('#use-chatgpt-plan')?.checked).toBe(false);
+    expect(chat.canSend('Follow-up')).toBe(false);
+    receive(end);
+    await fixture.whenStable();
+    expect(setup).toHaveBeenCalledTimes(2);
     expect(sent).toHaveLength(1);
   } finally {
     fixture.destroy();

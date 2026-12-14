@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import type { ChatRow } from '@opencrane/protocol';
 import { z } from 'zod';
 import { expect, vi } from 'vitest';
 import { SOCKET_FACTORY, type SocketLike } from '../../src/app/core/socket-factory';
@@ -44,12 +45,17 @@ export async function mountWelcomeWorkspace(context: Record<string, unknown> = {
   function completeWelcome() {
     completed = true;
   }
+  /** Read the latest offer on each request, including a check after a test reply. */
+  function readSetup() {
+    return Promise.resolve(Response.json({ memberId: 'me', assistantId: 'assistant', ...context }));
+  }
+  const setup = vi.fn(readSetup);
   function fetchWorkspace(input: RequestInfo | URL, options?: RequestInit) {
     const address = input instanceof Request ? input.url : input.toString();
     const path = new URL(address, location.origin).pathname;
     let result: unknown = {};
     if (path === '/auth/me') result = { authenticated: true, user: { name: 'Alex' } };
-    if (path === '/api/chat') result = { memberId: 'me', assistantId: 'assistant', ...context };
+    if (path === '/api/chat') return setup();
     if (path === '/api/conversations') {
       if (options?.method === 'POST') {
         const command = creationSchema.parse(messageBody(options));
@@ -91,10 +97,23 @@ export async function mountWelcomeWorkspace(context: Record<string, unknown> = {
     }
     return Promise.resolve(new Response(JSON.stringify(result)));
   }
-  const provider = { useValue: liveSocket };
+  let socket: SocketLike;
+  /** Follow the replacement socket opened after each send. */
+  function connect() {
+    socket = liveSocket();
+    return socket;
+  }
+  /** Deliver saved rows through the workspace's normal conversation feed. */
+  function receive(row: ChatRow, conversationId = original.conversationId) {
+    const event = { type: 'event', version: 1, topic: 'conversation', conversationId,
+      generation: 1, position: row.position, row };
+    const options = { data: JSON.stringify(event) };
+    socket.onmessage?.(new MessageEvent('message', options));
+  }
+  const provider = { useValue: connect };
   TestBed.overrideProvider(SOCKET_FACTORY, provider);
   const capture = await mountWorkspaceFixture(fetchWorkspace);
-  return { ...capture, sent, completeWelcome, interruptPlan, setHistoryStatus };
+  return { ...capture, sent, completeWelcome, interruptPlan, setHistoryStatus, setup, receive };
 }
 
 /** Disconnect after the member chooses a plan and before they press Send. */
