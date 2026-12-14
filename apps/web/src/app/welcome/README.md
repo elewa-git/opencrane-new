@@ -14,7 +14,7 @@ persona versions and approval results.
 ```mermaid
 flowchart LR
   web["apps/web<br/>sign-in, invitations and workspace links"] -->|opens next step| welcome["welcome<br/>survey, persona edit and chat"]
-  welcome -->|reads and saves| server["apps/server<br/>private onboarding"]
+  welcome -->|checks chat access, reads and saves| server["apps/server<br/>private onboarding"]
   chat["chat<br/>Recent and Archived"] -->|opens saved welcome| welcome
   welcome -.->|uses| state["shared-state<br/>status messages"]
 ```
@@ -30,8 +30,9 @@ flowchart LR
 - Save an edit as a new version while the earlier approval stays active.
 - Keep unsaved words visible beside a newer version when another device saves first.
 - Explain the effect of restarting the survey before saving that choice.
-- Show when approval was saved and link to the welcome chat.
+- Show when approval was saved and link to the next welcome step.
 - Link to unfinished survey or persona review before offering a welcome start.
+- Check the personal assistant and its model before showing the welcome conversation.
 - Show the saved welcome question and answer, then a read-only completion.
 - Open the completed welcome from Recent or Archived and save its archive choice.
 - Show a centred completion notice when a welcome began without an assistant,
@@ -54,12 +55,12 @@ flowchart LR
    is checked with its original command id.
 4. **Approval.** The screen sends one command. If the result is uncertain, it checks
    that same command. Confirmed approval shows the saved time and opens welcome.
-5. **Welcome.** A person finishes any step the server says is needed, then
-   chooses a start that the server confirms is ready.
-   Returning to a saved question shows a welcome-back notice. The screen checks
-   an uncertain answer by its original command and shows the saved completion time
-   before closing the composer. A separate check explains what personal chat
-   needs and offers a first chat only after access is confirmed.
+5. **Welcome.** Once the survey and persona are ready, the website checks whether
+   the person can use their assistant. If it needs a model, the welcome step says
+   who can set one up and lets the person check again or message a colleague.
+   Returning to a ready, saved question shows a welcome-back notice. The website
+   checks an uncertain answer by its original command and shows the saved completion
+   time. It offers a first chat once that access is confirmed.
 6. **Saved welcome.** Recent and Archived open the same completed page.
    Archive and restore move its list row without changing the saved answer.
    A welcome completed without an assistant shows its own notice and human chat actions.

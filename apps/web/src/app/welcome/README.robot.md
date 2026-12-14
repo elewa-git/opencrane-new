@@ -59,9 +59,14 @@ Run `npm run visual:screen-p4-19-edit` for edit, restart and problem captures.
 `/welcome` reads `GET /api/onboarding/welcome`. A `not_started` result names
 the next required step. The page links to the survey until all four answers
 are saved. If an assistant is assigned, it then links to persona review until
-the current approval is saved. Only a ready result offers a start. The choice
-uses the event-backed `assistantAssigned` field on that same read. It does not
-use the chat projection. Start reads
+the current approval is saved. The welcome read chooses the variant using its
+`assistantAssigned` field. Only the assistant variant then checks `GET /api/chat`.
+An assigned assistant with no `personalChatIssue` or with `welcome` can open the
+welcome conversation. A blocked or pending check uses a separate welcome step
+without session navigation, transcript, composer or archive controls. A missing
+model offers `/org/models?from=welcome` to Owners and Admins. Members can ask their
+admin to set one up, check again or message a colleague. Check again rereads
+enrolment before checking personal chat. Start reads
 `/api/onboarding` for the current survey generation, position and approval
 reference, then posts
 `operation: start`. Active welcome uses the saved script version, question,
@@ -77,10 +82,11 @@ confirmed in the current page opens the question without that notice. Completed
 confirmation and crease show the saved `completedAt` time. The desktop page
 includes the session rail; the phone composer has one frame around the text and
 action. The archived display uses `/welcome?section=archived` and remains read-only.
-The completed assistant variant checks `GET /api/chat` for the current assignment
-and `personalChatIssue`. The sentence about a first chat and the link to start
-one require a checked assignment and no issue. The saved acknowledgement and
-transcript stay visible while checking, when setup is incomplete and when a check fails.
+The check can be reused while the same page polls an answer or opens the question
+after a confirmed start. It checks again at completion. The sentence about a first
+chat and the link to start one require a checked assignment and no issue. A saved
+completion with a `welcome` issue offers another check and preserves the read-only
+transcript.
 The page reads the one `kind: welcome` row from `/api/conversations` to show the
 saved archive state and position. It sends `POST /api/onboarding/welcome/archive`
 with the saved `welcomeId`, a fresh command id, the requested choice and

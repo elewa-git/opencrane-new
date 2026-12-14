@@ -1,4 +1,4 @@
-Finishing welcome confirms that your preferences are saved. OpenCrane now
-invites you to start a chat only after checking your assistant and model access.
-If a model is missing, you can ask an admin for help, check again or message
-a colleague.
+Welcome checks for a model before opening assistant chat. Owners and admins
+can connect and test a model during setup, choose a default and switch on
+member chats. Members can message a colleague while they wait, then check
+again without repeating their survey or sending a message.
