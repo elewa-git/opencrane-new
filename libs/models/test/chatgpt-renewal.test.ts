@@ -232,6 +232,33 @@ it('refuses to replay a lost private ChatGPT turn after the budget actor restart
   expect(totals(recovered.state).monthCents).toBe(0);
 });
 
+it('sends a private ChatGPT turn once when two decisions race', async () => {
+  const { actor, reply, admit } = await privateTurn();
+  const other = await admit(actor);
+  responses.mockResolvedValueOnce(streamedReply());
+  const results = await Promise.all([reply(grants), other(grants)]);
+  expect(results).toContainEqual({ status: 'completed', text: 'Hello, Alice.' });
+  expect(results).toContainEqual({ status: 'refused' });
+  expect(responses).toHaveBeenCalledTimes(1);
+  expect(actor.state.dispatches).toHaveLength(1);
+  expect(actor.state.reservations).toEqual([]);
+});
+
+it('requires a paid reservation for an organisation call on the same private ChatGPT turn', async () => {
+  const raw = JSON.stringify(modelRequest);
+  const scenario = { privateChat: true };
+  const { actor, binding, identity, request } = await modelAdmissionFixture(raw, scenario);
+  await actor.start();
+  const result = await modelAdmission(actor, binding, identity, request);
+  if (result.payer !== 'organisation') throw new Error('Expected an organisation call');
+  const dispatch = { callId: 'paid', decisionId: 'decision', bodyDigest: 'a'.repeat(64),
+    modelCall: result.call };
+  await expect(actor.admitDispatch(dispatch, request.fresh))
+    .rejects.toThrow('Paid calls need a reservation');
+  expect(actor.state.dispatches).toEqual([]);
+  expect(responses).not.toHaveBeenCalled();
+});
+
 it.each([
   { change: 'Stop', dispatches: 0 },
   { change: 'model revocation', dispatches: 1 },
