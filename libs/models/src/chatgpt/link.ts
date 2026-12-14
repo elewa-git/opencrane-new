@@ -112,6 +112,12 @@ async function confirmSelection(config: Client, store: ReturnType<typeof credent
   return planReference(owner, current.consentId, plan);
 }
 
+/** Read proof for the signed-in member without exposing the consent id. */
+function verifiedPlanFor(config: Client, replies: ReturnType<typeof createReply>,
+  silo: string, memberId: string, model: string) {
+  return replies.verifiedPlan(ownerOf(config, silo, memberId), model);
+}
+
 /**
  * Create the sign-in link and the renewal from one configuration file. They share one store so
  * a disconnect and a renewal for the same member queue behind each other. Each models process
@@ -129,6 +135,7 @@ export async function createChatGptGrantsFromFile(filename: string,
   const renewOwner = createRenewal(config, store);
   const replies = createReply(renewOwner, store, responses);
 
+  const verifiedPlan = verifiedPlanFor.bind(undefined, config, replies);
   const confirmPlan = confirmSelection.bind(undefined, config, store, responses !== undefined);
 
   /** Return only the renewal status and expiry. Keep the checked grant inside models. */
@@ -137,11 +144,6 @@ export async function createChatGptGrantsFromFile(filename: string,
     const result = await renewOwner(ownerOf(config, silo, memberId), fresh);
     if (!('grant' in result)) return result;
     return { status: result.status, expiresAt: result.grant.expiresAt };
-  }
-
-  /** Read proof for the signed-in member without exposing the consent id. */
-  function verifiedPlan(silo: string, memberId: string, model: string) {
-    return replies.verifiedPlan(ownerOf(config, silo, memberId), model);
   }
 
   /** Use the same member and registration as the original sign-in. */

@@ -1,5 +1,6 @@
 // Follows OpenCrane 1's conversation-composer.component.ts; commit 10abd0ef6 (AGPL-3.0-or-later).
 // The parent owns the draft and outputs. Native controls handle Enter and Stop instead of PrimeNG.
+import type { ChatSession } from './chat-session';
 import { ChatIcon } from './icon';
 import { ChangeDetectionStrategy, Component, input, output, signal } from '@angular/core';
 import type { UploadChip } from './upload-batch';
@@ -70,4 +71,20 @@ export class ChatComposer {
 
 function isReadyChip(chip: UploadChip): boolean {
   return chip.state === 'ready';
+}
+
+/** Explain the first condition preventing the member from typing in the selected session. */
+export function composerReason(chat: ChatSession, closed: boolean, recipient: boolean): string {
+  if (closed) return 'This session is closed. Start a new session to continue.';
+  if (chat.setupIssue() && !chat.active()) return 'Personal chat needs attention.';
+  if (chat.computer() === 'recovering') return 'Your computer is recovering. Sending is paused until it is ready.';
+  if (chat.denied()) return 'Sign in to send messages.';
+  if (chat.assignment.needsPlan() && !chat.active()) {
+    return 'Choose your ChatGPT plan to send a message.';
+  }
+  if (chat.loading()) return 'Loading your workspace…';
+  if (chat.railUnavailable()) return 'Reconnect to your computer to start a session.';
+  if (!chat.selected() && !recipient) return 'Choose your agent to start a session.';
+  if (!chat.selectedAssistantId()) return 'Your personal agent is being prepared.';
+  return '';
 }
