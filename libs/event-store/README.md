@@ -25,7 +25,7 @@ flowchart LR
   parent["libs/<br/>shared libraries"] --> store["libs/event-store<br/>builds and saves events"]
   server["apps/server<br/>back end"] -->|checks positions and saves changes| store
   models["libs/models<br/>AI access and spending"] <-->|reads saved ranges and complete summaries| store
-  ops["apps/ops<br/>background workers"] -->|saves and reads| store
+  ops["apps/ops<br/>background workers"] -->|saves events and cancels reads on shutdown| store
   projections["libs/projections<br/>read tables"] -.->|reads the log| store
   store -->|stores the log| nats["NATS JetStream<br/>saved copies and recovery"]
   store -.->|checks event shapes| events["libs/events<br/>event definitions"]
@@ -63,7 +63,8 @@ flowchart LR
    read for that item. The store checks the record, then saves it or reports a
    conflict. The caller reloads and checks its decision again after a conflict.
 2. **A worker catches up.** It reads events after its saved position and handles
-   them in order. After a restart, it can continue from that position.
+   them in order. A worker that shuts down can stop waiting for the latest
+   position. When it restarts, it continues from its saved position.
 3. **A reader uses a summary.** The library adds new events before returning the
    saved facts. A reader that runs out of time refuses the call; catch-up can
    continue so the next call can use its progress. Readers can also ask for an already

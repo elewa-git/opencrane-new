@@ -14,7 +14,9 @@ This is one of the packages that build everything from the
 [apps/ops](../../apps/ops/README.md), the background workers, starts the
 [dispatcher](../../GLOSSARY.md#dispatcher), which reads new events and puts jobs
 on the list. It resumes after a brief interruption while receiving an event or
-confirming its acknowledgement. Most reactions live in other packages: `libs/authz` updates permissions,
+confirming its acknowledgement. Workers that update read tables use the same
+limits when an event read is interrupted.
+Most reactions live in other packages. `libs/authz` updates permissions,
 `libs/models` handles AI access and spending, and `apps/ops` manages assistants and computers.
 This package also sends saved nightly memory identifiers to the decision process.
 The list is stored in PostgreSQL using pg-boss, a job queue library.
@@ -22,7 +24,7 @@ The list is stored in PostgreSQL using pg-boss, a job queue library.
 ```mermaid
 flowchart LR
   parent["libs/<br/>shared libraries"] --> handlers["libs/handlers<br/>background job queue"]
-  ops["apps/ops and dev startup<br/>background workers, including welcome completion"] -->|checks changes and startup reads; runs queued jobs| handlers
+  ops["apps/ops and dev startup<br/>background workers, including welcome completion"] -->|uses bounded recovery and runs queued jobs| handlers
   handlers -->|reports dispatch failure before lock cleanup| ops
   nats["NATS JetStream<br/>event log"] -->|new events and redelivery| handlers
   handlers -->|confirms saved work| nats

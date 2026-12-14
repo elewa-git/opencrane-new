@@ -1555,8 +1555,14 @@ the selected stack directory.
 ## Browser upload qualification
 
 `upload-journey.ts` accepts the file-list API's HTTP 425 while the files projection
-is applying. It retries within its existing two-minute delivery limit. HTTP 200
-still requires exactly one clean upload; an empty list remains a failure.
+is applying. It shares a two-minute deadline between delivery and waiting for the
+PDF reply. HTTP 200 requires exactly one clean upload. The completed PDF turn must
+have a saved answer containing Willow-47. A saved `agent.turn_failed` for that turn
+ends the check on the first poll that sees it. The diagnosis includes a reason
+only if it is on the bridge failure allowlist. If the history request returns an
+HTTP error, the check reports its status without reading the body.
+`upload-journey.test.ts` checks these outcomes and the shared deadline with synthetic
+HTTP replies.
 
 `demo-prepare.ts` also retries HTTP 425 with `{status: "applying"}` within its
 existing two-minute delivery limit. It waits for the saved PDF to appear as delivered

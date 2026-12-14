@@ -26,6 +26,18 @@ let viewerRole: 'owner' | 'admin' | 'member' | undefined;
 const firstConversation = {
   conversationId: 'chat', assistantId: 'assistant', createdBy: 'me', mode: 'agent_session',
   createdAt: '2026-10-04T10:00:00Z', title: 'Original session', status: 'open',
+} as const;
+
+const knownPayingGroup = {
+  groupId: 'known-payer', name: 'Earlier paying group', position: 1, members: [],
+};
+const sharedConversation = {
+  ...firstConversation, conversationId: 'shared-chat', createdBy: 'colleague',
+  title: 'Shared session', assistantKind: 'team', payingGroupId: 'restricted-payer',
+} as const;
+const sharedMessage = {
+  id: 'shared-message', position: 1, type: 'message.posted', time: firstConversation.createdAt,
+  data: { text: 'Notes for a shared task', authorId: 'colleague' },
 };
 
 function navigationReply(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
@@ -40,6 +52,14 @@ function navigationReply(input: RequestInfo | URL, init?: RequestInit): Promise<
     body = { memberId: 'me', assistantId: 'assistant', role: viewerRole };
   } else if (path === '/api/conversations') {
     body = { rows: [firstConversation] };
+  } else if (path === '/api/chat/groups/known-payer') {
+    body = knownPayingGroup;
+  } else if (path === '/api/chat/groups/restricted-payer') {
+    return Promise.resolve(new Response('{}', { status: 403 }));
+  } else if (path === '/api/chat/groups/expired-payer') {
+    return Promise.resolve(new Response('{}', { status: 401 }));
+  } else if (path === '/api/conversations/shared-chat/messages?tail=50') {
+    body = { rows: [sharedMessage], position: 1, generation: 1, computerState: 'ready' };
   } else {
     body = { rows: [], position: 0, generation: 1, computerState: 'ready' };
   }
@@ -96,6 +116,77 @@ function resetNavigation(): void {
 }
 
 afterEach(resetNavigation);
+
+async function keepSharedChatAfterGroupRefusal(): Promise<void> {
+  const fixture = await mountedWorkspace(1280);
+  const root = rootElement(fixture);
+  const chat = fixture.debugElement.injector.get(ChatSession);
+  const earlierConversation = {
+    ...firstConversation, assistantKind: 'team', payingGroupId: knownPayingGroup.groupId,
+  } as const;
+  chat.conversations.set([earlierConversation, sharedConversation]);
+
+  function checkedNameIsVisible(): void {
+    expect(root.querySelector('.payer-id-note')?.textContent).toContain(knownPayingGroup.name);
+  }
+  await vi.waitFor(checkedNameIsVisible);
+
+  const selection = chat.select(sharedConversation.conversationId);
+  fixture.detectChanges();
+  await selection;
+  await fixture.whenStable();
+
+  expect(fetch).toHaveBeenCalledWith('/api/chat/groups/restricted-payer', expect.anything());
+  expect(root.querySelector('h1')?.textContent?.trim()).toBe(sharedConversation.title);
+  expect(root.querySelector('.transcript')?.textContent).toContain(sharedMessage.data.text);
+  const watch = button(root, 'oc-live-view button.entry');
+  expect(watch.textContent?.trim()).toBe('Watch your computer');
+  expect(watch.disabled).toBe(false);
+  expect(root.querySelector('.payer-id-note')?.textContent?.trim())
+    .toBe('Paying group: Not available.');
+  expect(root.textContent).not.toContain(knownPayingGroup.name);
+  expect(root.textContent).not.toContain(sharedConversation.payingGroupId);
+}
+
+it('keeps the shared chat and viewer when the paying group refuses details',
+  keepSharedChatAfterGroupRefusal);
+
+async function clearChatAfterGroupSignOut(): Promise<void> {
+  const fixture = await mountedWorkspace(1280);
+  const root = rootElement(fixture);
+  const chat = fixture.debugElement.injector.get(ChatSession);
+  const conversation = {
+    ...firstConversation, assistantKind: 'team', payingGroupId: 'expired-payer',
+  } as const;
+  chat.conversations.set([conversation]);
+
+  function accessWasCleared(): void {
+    expect(root.textContent).toContain('You no longer have access');
+  }
+  await vi.waitFor(accessWasCleared);
+  expect(fetch).toHaveBeenCalledWith('/api/chat/groups/expired-payer', expect.anything());
+  expect(root.querySelector('.payer-id-note')).toBeNull();
+  expect(root.querySelector('oc-live-view')).toBeNull();
+}
+
+it('clears the chat when the paying group lookup returns 401', clearChatAfterGroupSignOut);
+
+async function clearChatAfterHistoryRefusal(status: 401 | 403): Promise<void> {
+  const fixture = await mountedWorkspace(1280);
+  const root = rootElement(fixture);
+  const chat = fixture.debugElement.injector.get(ChatSession);
+  expect(button(root, 'oc-live-view button.entry').textContent?.trim()).toBe('Watch your computer');
+  vi.mocked(fetch).mockResolvedValueOnce(new Response('{}', { status }));
+  await chat.refresh();
+  await fixture.whenStable();
+
+  expect(root.textContent).toContain('You no longer have access');
+  expect(root.textContent).not.toContain(firstConversation.title);
+  expect(root.querySelector('oc-live-view')).toBeNull();
+}
+
+it.each([401, 403] as const)('clears the chat when chat history returns %s',
+  clearChatAfterHistoryRefusal);
 
 async function checkGuardedNavigation(condition: 'queued' | 'upload'): Promise<void> {
   const fixture = await mountedWorkspace();

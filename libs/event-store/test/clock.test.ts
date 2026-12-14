@@ -1,6 +1,8 @@
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
+import { jetstream, jetstreamManager, type StreamInfo } from '@nats-io/jetstream';
+import { TimeoutError } from '@nats-io/transport-node';
 import { setImmediate } from 'node:timers/promises';
-import { readBeforeDeadline, systemClock } from '../src/index.ts';
+import { EventStore, readBeforeDeadline, systemClock } from '../src/index.ts';
 import { manualClock, natsFixture } from './testing.ts';
 
 async function manualSleep() {
@@ -68,6 +70,44 @@ async function fixtureClock() {
   }
 }
 it('hands the selected clock to both fixture stores', fixtureClock);
+
+async function abortGlobalHead() {
+  const clock = manualClock();
+  const fixture = await natsFixture();
+  try {
+    const manager = await jetstreamManager(fixture.connection);
+    const client = jetstream(fixture.connection);
+    const store = new EventStore(client, manager, manager, clock);
+    const pending = Promise.withResolvers<StreamInfo>();
+    const info = vi.spyOn(manager.streams, 'info');
+    info.mockReturnValue(pending.promise);
+    const sleep = vi.spyOn(clock, 'sleep');
+    const stop = new AbortController();
+    const reason = new TimeoutError();
+    const head = store.head(undefined, Infinity, false, stop.signal);
+    function captureFailure(error: unknown) {
+      return error;
+    }
+    const rejection = head.catch(captureFailure);
+    const deadlineSignal = sleep.mock.calls[0]?.[1];
+    expect(info).toHaveBeenCalledWith('EVENTS');
+    expect(deadlineSignal?.aborted).toBe(false);
+
+    stop.abort(reason);
+    const outcome = await Promise.race([rejection, setImmediate()]);
+    expect(outcome).toBe(reason);
+    expect(deadlineSignal?.aborted).toBe(true);
+
+    pending.reject(new TimeoutError());
+    clock.advance(1000);
+    await setImmediate();
+    expect(info).toHaveBeenCalledTimes(1);
+    expect(sleep).toHaveBeenCalledTimes(1);
+  } finally {
+    await fixture.close();
+  }
+}
+it('cancels a pending global head read and its deadline without retrying', abortGlobalHead);
 
 async function realClock() {
   const started = performance.now();

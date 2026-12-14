@@ -18,7 +18,7 @@ The browser uses the website's own address for server connections.
 flowchart LR
   browser["Person's browser<br/>pages and controls"] -->|opens pages| web["apps/web<br/>the website"]
   web -->|checks accounts, chat setup, app searches, consent and messages| server["apps/server<br/>back end"]
-  server -->|returns listings, saved results, access refusals and budgets| web
+  server -->|checks chat access and group details separately, returns results and budgets| web
   web -.-> protocol["libs/protocol<br/>shared messages"]
 ```
 
@@ -43,8 +43,8 @@ Each result shows its own permissions. A missing app opens an editable request.
 - Open web addresses, email addresses, shared files and app pages from chat messages.
 - Upload and preview files, explain refusals and show when files are ready to send.
   Offer Share when an assistant mentions a file it has not shared.
-- Offer Reconnect when a personal OAuth account needs attention. Show tool approvals and
-  let people watch their personal assistant's running computer from the chat.
+- Offer Reconnect when a personal OAuth account needs attention. Show tool approvals.
+- Let people watch a personal or shared assistant's computer from a chat they can read.
 - Show permitted memory facts and support personal saving, correction and forgetting.
 - Show the organisation's tools, each member's access and their add-on requests.
   Owners and admins can add or decline requests. Members can connect
@@ -88,8 +88,9 @@ Not built yet:
    reviewed request before starting a private session.
 4. **A person uses files, memory or the desktop.** The website loads permitted data
    and shows its current state. Refused uploads explain the reason and offer retry.
-   In a personal assistant chat, Screenshot saves a picture to the chat. Losing chat
-   access closes the viewer and clears the picture.
+   Screenshot saves a picture to the chat. A reader can watch without seeing the name
+   of the group that pays for the work. Losing chat access closes the viewer and clears
+   the picture.
 5. **An admin changes settings.** They review and save a change, then follow its
    recorded result. A lost reply triggers a status read before another action is offered.
 6. **A person returns to a chat.** The website loads saved messages and catches up
