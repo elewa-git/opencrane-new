@@ -11,6 +11,7 @@ total.
 
 ## Main files
 
+- [`memory-lineage.ts`](memory-lineage.ts) checks whether a fact and its sources are still usable.
 - [`member-authority.ts`](member-authority.ts) checks whether a member is active.
 - [`mcp.ts`](mcp.ts) checks policy for calls to tools using the Model Context Protocol (MCP).
 - [chatgpt](chatgpt/README.md) handles linking a member’s personal ChatGPT account.

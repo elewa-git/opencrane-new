@@ -8,6 +8,7 @@ This folder lets people review, save, correct and forget information the assista
   so `INV-12` comes before a pinned `INV-120`. Opening a fact shows its available sources.
 - Saves human facts, corrections and forget requests, with checks for lost replies.
 - Checks current access before reading private text or saving a change.
+- Checks the facts behind each Recall result, including links saved before a correction.
 - Records which facts an assistant loaded before returning their text.
 - Allows an assistant to save or correct a personal fact only when all loaded facts are recorded.
 - Previews eligible facts for a saved private turn without sending text to a computer.

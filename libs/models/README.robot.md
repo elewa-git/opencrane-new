@@ -2455,6 +2455,12 @@ It refuses cycles and keeps legacy corrections or
 tombstones unusable. Missing or damaged custody raises an error. Private turn previews omit
 references that cannot be checked. Discovery offers recall only until trusted records cover
 every loaded memory reference.
+The event reader and the server's projected Recall reader use `checkMemoryReferences`.
+Both supply the current identity, expiry and links retained from every revision.
+A direct tombstone returns `erased`. A fact whose source has changed is invalid.
+A supporting fact with quarantined text still needs a usable revision key.
+Neither path opens supporting text. A saved permission decision cannot stand in for
+a live key check.
 The optional `checkedAt` is a timestamp in milliseconds for nightly selection at its
 intended boundary. Other callers check the current time on each `current` call.
 `current(reference, at?)` also accepts one timestamp for an individual check, including

@@ -491,16 +491,24 @@ memory's `apply` directly is refused because it would skip preparation.
 metadata, ciphertext, key reference, event position and time. `search_text` and
 `search_vector` are deletable derivatives. Search text is normalised to NFC. Older projected rows need the offline memory rebuild
 to apply the new text checks and normalisation before these reads are enabled.
-The TypeScript projection passes text
-as a parameter to explicit `to_tsvector('simple', $14)` calls; there are no triggers,
-views, generated columns or stored procedures. The order index is
+The TypeScript helper `memorySearchTerms` normalises to NFC, lowercases with locale
+`und` and takes runs of Unicode letters, marks and numbers for indexing and queries.
+The projection passes the space-separated terms to `to_tsvector('simple', $17)`
+and keeps the original normalised text for display. The order index is
 `(silo, scope_id, position, memory_id)`; a GIN index supports full-text queries.
 `memory_dependencies` retains same-scope links from every saved revision. Its primary key
 includes the revision of the fact that used the source. Rebuild memory offline to recover
-previously discarded links.
+previously discarded links. Before enabling the new reader, stop readers and workers
+and rebuild Memory offline to refresh the word index and link counts.
+`memory_facts.dependency_count` counts distinct stored links, including links added
+by repeated or older writes. Count new rows returned by the insert, in the same
+transaction as the fact and checkpoint. Existing rows without a count keep NULL
+until replay. A missing count cannot prove that there were no dependencies.
+`forgotten` identifies a direct tombstone. An erased copy without this flag is
+unusable because a supporting fact changed or was forgotten.
 `shouldReplaceMemoryRevision` checks the existing revision before replacing a fact;
 older links remain. The scanner and reference checker share this TypeScript rule.
-A stale or repeated write keeps the current row and still records the saved event.
+A stale or repeated write preserves the current value and still records the event.
 `memory_changes` stores only command, principal, fact, revision, outcome, position
 and time. Its outcome is `written`, `corrected`, `quarantined` or `forgotten`, independent of key availability.
 It never stores plaintext, ciphertext, keys or source payloads.

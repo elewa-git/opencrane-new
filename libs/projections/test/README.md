@@ -10,6 +10,7 @@ the keys needed to read a conversation.
 
 ## Main files
 
+- [`memory.test.ts`](memory.test.ts) checks search and retained links after replay.
 - [`database.ts`](database.ts) sets up the test database.
 - [`decision-index-replay.test.ts`](decision-index-replay.test.ts) checks the decision index after replay.
 - [`keys.test.ts`](keys.test.ts) covers protected conversation keys and interrupted writes.

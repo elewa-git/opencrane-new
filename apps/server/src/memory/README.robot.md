@@ -96,6 +96,16 @@ browser once and keep tracking until the computer confirms clearance.
 
 ## Recall delivery checks
 
+`listFacts` returns the page and its original scope position and generation.
+The panel returns only the page. During Recall preparation, `recall-references.ts`
+starts with the whole facts that fit on that page. It reads metadata for up to 64
+identifiers at once, then up to 256 links per query in primary key order, including
+links from older revisions. The reads use the original ten-second deadline.
+No supporting text or ciphertext is selected. A missing count, mismatched count,
+wrong owner, missing fact, later scope position or changed generation refuses delivery.
+The signed pass checks the loaded graph with live keys and a single timestamp per
+confirmation. It reads no scope events for this page.
+
 The joined [backend fixture](../../test/recall-backend-delivery.test.ts) uses the same
 MCP handlers and signed gateway contexts as production. Its response observer reads the
 saved conversation evidence before the first result bytes leave the backend. Holding,

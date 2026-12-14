@@ -23,7 +23,7 @@ A missing record or history still catching up prevents a new send.
 
 ```mermaid
 flowchart LR
-  server["apps/server<br/>back end"] -.->|personal choices, refresh and approvals| models["libs/models<br/>AI access and spending"]
+  server["apps/server<br/>back end"] -.->|personal choices, approvals and Memory checks| models["libs/models<br/>AI access and spending"]
   ops["apps/ops<br/>background workers"] -.-> models
   computer["apps/computer<br/>assistant computers"] -.-> models
   models -->|checks personal sign-in when enabled| chatgpt["OpenAI<br/>ChatGPT sign-in"]
@@ -105,7 +105,8 @@ decline with a reason. These commands save events without granting tool access.
    A correction, expiry or loss of access prevents a later call using those facts.
    Initial Memory reads allow busy services to finish every check. Saving a change
    and using a signed tool pass keep their short limits.
-   Memory keeps saved access and fact events and reads later changes on its next check.
+   Recall checks each returned fact and the earlier facts it relies on.
+   Changes to Memory use the same rules with saved events.
    Each access check selects events at its own original position.
    Remember keeps the policy it has already checked. Each confirmation
    still checks live permissions, later access changes and the original time limit.

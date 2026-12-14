@@ -10,6 +10,7 @@ change history.
 
 ## Main files
 
+- [`memory.ts`](memory.ts) indexes words and records the facts behind each revision.
 - [`runner.ts`](runner.ts) reads events and advances each projection.
 - [`db.ts`](db.ts) defines the database operations available to projections.
 - [`pg.ts`](pg.ts) connects to PostgreSQL.

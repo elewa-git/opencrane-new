@@ -5655,8 +5655,10 @@ The throwaway PostgreSQL container and its volume were removed after the third r
 
 `POST /mcp/memory/server/prepare` accepts a signed memory credential with
 `preparing: true`. This credential can load data but cannot execute a tool.
-The route returns only `preparationId` and `inputGeneration`. It loads chat history,
-IAM receipt facts, scope history and the bounded fact page within ten seconds.
+The route returns only `preparationId` and `inputGeneration`. Recall loads chat history, IAM receipts, a bounded fact page and the metadata
+behind its results within ten seconds. It checks the same scope position and
+projection generation before and after loading. Commands still use saved scope history.
+See [Recall delivery checks](src/memory/README.robot.md#recall-delivery-checks).
 At most 128 preparations live in this server process. Each has a random id,
 expires after 30 seconds and is removed before any attempt to use it.
 
