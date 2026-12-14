@@ -49,8 +49,9 @@ function isData(line: string) {
 }
 
 /** Issue passes for the recorded computer and turn, using only this test's signing key. */
-export async function signedModelRequest(directory: string, raw: string) {
-  const scenario = { privateChat: true };
+export async function signedModelRequest(directory: string, raw: string,
+  mode: 'legacy' | 'managed' = 'legacy') {
+  const scenario = { privateChat: true, managed: mode === 'managed' };
   const fixture = await modelAdmissionFixture(raw, scenario);
   const { actor, binding, request } = fixture;
   await actor.start();
@@ -67,7 +68,8 @@ export async function signedModelRequest(directory: string, raw: string) {
     generation: computer.generation, tokenId: 'token:' + computerId });
   const turn = await credentials.turn({ assistantId, conversationId: turnToken.conversation,
     turnId: turnToken.turn, requesterId: turnToken.requester, threadId: turnToken.thread,
-    task: turnToken.task, model: turnToken.model });
+    task: turnToken.task, model: turnToken.model, providerId: turnToken.providerId,
+    bindingSequence: turnToken.bindingSequence });
 
   /** Supply the saved conversation as the projection would for this one active turn. */
   function conversationHistory(read: DecisionConversationRead) {

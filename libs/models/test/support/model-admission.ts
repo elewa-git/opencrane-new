@@ -15,6 +15,7 @@ import { modelPermission } from '../../src/decision-provider.ts';
 import { requireCurrentComputer, requireRecordedActiveTurn } from '../../src/turn-binding-check.ts';
 
 const silo = 'one';
+const model = 'gpt-6.1-sol';
 const binding = { silo, apiUrl: 'https://permissions.example.test',
   storeId: '01ARZ3NDEKTSV4RRFFQ69G5FAV', authorizationModelId: '01ARZ3NDEKTSV4RRFFQ69G5FAW' };
 
@@ -22,6 +23,7 @@ type SaveEvent = (subject: string, type: string, data: unknown, member?: string)
 
 export interface AdmissionScenario {
   privateChat?: boolean;
+  managed?: boolean;
   parent?: 'missing' | 'direct';
   creatorRemoved?: boolean;
   omitSharingClass?: boolean;
@@ -93,8 +95,20 @@ export async function modelAdmissionFixture(raw: string, scenario: AdmissionScen
   return { actor, binding, identity, request, permissions, openAliceChat, prepareBobCall };
 }
 
+/** Use the saved default's actual position when binding the turn to a managed provider. */
+function managedChoice(save: SaveEvent) {
+  const provider = { providerId: 'primary', revision: 3, changedBy: 'admin' };
+  const choice = save('provider-primary', 'provider.model_binding_set', { ...provider,
+    kind: 'silo_default', dependantId: silo, task: 'chat_turn', model, state: 'active',
+    expectedProviderSequence: 0, previousBindingSequence: 0 }, 'admin');
+  save('budget-' + silo, 'provider.managed_calls_enabled', { ...provider,
+    expectedProviderSequence: choice.sequence }, 'admin');
+  return { providerId: provider.providerId, bindingSequence: choice.sequence, model };
+}
+
 /** Give each member a separate chat, assistant and computer in the same installation. */
 function openChat(save: SaveEvent, requesterId: 'alice' | 'bob', scenario: AdmissionScenario) {
+  const choice = scenario.managed ? managedChoice(save) : {};
   const prefix = requesterId === 'alice' ? 'alice-' : '';
   const assistantId = prefix + 'helper';
   const computerId = prefix + 'computer';
@@ -115,12 +129,12 @@ function openChat(save: SaveEvent, requesterId: 'alice' | 'bob', scenario: Admis
   const computer = { ...common, typ: 'computer', computer: computerId, generation: 1 };
   /** Save the start that the gateway checks against the computer and turn claims. */
   return function startTurn(turnId: string) {
-    const turn = { ...common, typ: 'turn', conversation: conversationId, requester: requesterId,
-      turn: turnId, thread: threadId, task: 'chat_turn', model: 'gpt-6.1-sol',
+    const turn = { ...common, ...choice, typ: 'turn', conversation: conversationId, requester: requesterId,
+      turn: turnId, thread: threadId, task: 'chat_turn', model,
       delegation: [requesterId], ...sharing };
     save(subject, 'computer.turn_started', { conversationId, requesterId, assistantId, computerId,
       turnId, threadId, task: 'chat_turn', payingGroupId: 'sales', executionMode: 'restricted',
-      ...sharing }, requesterId);
+      ...choice, ...sharing }, requesterId);
     return decisionIdentity({ computer, turn, sequence: ready.sequence });
   };
 }
