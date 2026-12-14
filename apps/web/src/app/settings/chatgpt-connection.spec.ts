@@ -47,10 +47,26 @@ it.each(['spending', 'account'] as const)('starts personal consent once from %s'
   }));
 });
 
+async function showsUnconfirmedLimits(returnTo: 'account' | 'spending') {
+  const { element, fetcher } = await mount('connected', undefined, returnTo);
+  const status = element.querySelector('[role="status"]');
+  expect(status?.textContent).toContain('Chats use the organisation budget.');
+  expect(status?.textContent).toContain('Limits unavailable');
+  expect(status?.textContent).not.toMatch(/%|€/u);
+  expect(element.querySelector('meter')).toBeNull();
+  const usage = element.querySelector<HTMLAnchorElement>('[role="status"] a');
+  expect(usage?.textContent).toContain('Manage usage in ChatGPT');
+  expect(usage?.href).toBe('https://chatgpt.com/settings/usage');
+  expect(usage?.rel).toContain('noreferrer');
+  expect(fetcher).toHaveBeenCalledOnce();
+}
+
+it.each(['account', 'spending'] as const)(
+  'keeps missing plan limits separate from the organisation budget on %s', showsUnconfirmedLimits);
+
 it('shows verified personal details and asks before unlinking', async () => {
   const { click, fetcher, element, fixture } = await mount('connected', { status: 'ready' });
   expect(element.textContent).toContain('alex@example.org');
-  expect(element.querySelector('a')?.href).toBe('https://chatgpt.com/settings/usage');
   click('Disconnect');
   click('Keep linked');
   expect(fetcher).toHaveBeenCalledOnce();
@@ -61,6 +77,8 @@ it('shows verified personal details and asks before unlinking', async () => {
     expect(element.textContent).toContain('ChatGPT disconnected');
   });
   expect(element.textContent).not.toContain('alex@example.org');
+  expect(element.textContent).not.toContain('Limits unavailable');
+  expect(element.querySelector('[role="status"] a')).toBeNull();
   expect(fetcher.mock.calls[1]?.[1]?.body).toBe(JSON.stringify({ action: 'disconnect' }));
 });
 
