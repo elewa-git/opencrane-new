@@ -36,6 +36,7 @@ import { hostedImageCheckHandler, recoverHostedImageChecks }
 import { trustedHostedImageInputs } from './hosted-image-inputs.ts';
 import { runAndWriteHostedImageCheck } from '../../../infra/clamav/image-worker.mjs';
 import { runRoutineScheduler } from './routine-production.ts';
+import { createLiveProjectionRunner } from './projection-reader.ts';
 import type { Handler, JetStreamRecoveryStatus } from '@opencrane/handlers';
 import type { HandlerName } from '@opencrane/events';
 
@@ -126,8 +127,9 @@ let runtime: HandlerRuntime | undefined;
 let commands: Awaited<ReturnType<typeof connectEventStore>> | undefined;
 let watcher: Promise<void> | undefined;
 let connectionScan: Promise<void> | undefined;
+/** Initialise this worker's tables and poll for new events until shutdown or drain failure. */
 async function runProjectionWorker(projection: Projection, store: EventStore) {
-  const runner = new ProjectionRunner(db.db, store, logger);
+  const run = createLiveProjectionRunner(db.db, store, logger, stop.signal);
   // Hold the database lock while creating shared tables. Other workers may start together.
   async function initialiseProjection(locked: Db) {
     if (memoryDatabaseUrl) {
@@ -169,22 +171,21 @@ async function runProjectionWorker(projection: Projection, store: EventStore) {
     await initialiseBudgetProjection(db.db, store, logger);
   }
   while (!stop.signal.aborted) {
-    await runner.run(projection, { signal: stop.signal });
+    await run(projection);
     if (mode === 'mcp-catalogue') {
-      await runner.run(connectionProfiles, { signal: stop.signal });
-      await runner.run(addonRequests, { signal: stop.signal });
-      const personalToolOptions = { signal: stop.signal };
-      await runner.run(personalToolPermissions, personalToolOptions);
+      await run(connectionProfiles);
+      await run(addonRequests);
+      await run(personalToolPermissions);
     }
     if (mode === 'conversations') {
-      await runner.run(childRequests, { signal: stop.signal });
+      await run(childRequests);
     }
     if (mode === 'members') {
-      await runner.run(personalSettings, { signal: stop.signal });
-      await runner.run(groups, { signal: stop.signal });
-      await runner.run(providers, { signal: stop.signal });
-      await runner.run(modelAccess, { signal: stop.signal });
-      await runner.run(egressPolicy, { signal: stop.signal });
+      await run(personalSettings);
+      await run(groups);
+      await run(providers);
+      await run(modelAccess);
+      await run(egressPolicy);
     }
     await delay(100, undefined, { signal: stop.signal });
   }

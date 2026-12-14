@@ -118,7 +118,7 @@ runner. Each transaction checks out one client; failed work rolls back.
 There must be one active runner per projection and database. A handler
 writes only through its supplied transaction and must not make external
 calls. Each event's handler writes, processed-event id and checkpoint commit
-together. Errors propagate and stop the drain; callers may retry with
+together. By default, errors propagate and stop the drain. Callers may retry with
 `run(projection, { attempt: 2 })`. There is no automatic poison-event skip.
 `run` drains to the head captured on entry, from the stored global checkpoint.
 The source must provide every event in global order. A finite `readEvents` call
@@ -126,6 +126,15 @@ raises `EventReadTimeoutError` after one second waiting for a position. An early
 end or nonconsecutive position fails as incomplete history. Poll or call again
 for later events. An abort stops between transactions; an already running
 transaction may finish.
+
+For a live `run`, the [worker](../../apps/ops/README.robot.md#live-workers)
+can supply `options.input` of type `ProjectionInput`. Its `head()` returns the latest
+position. Its `read(fromSequence, toSequence, signal)` supplies that inclusive range.
+Both history inspection and event processing must keep the same upper bound.
+Resume a failed read at the next position that the runner has yet to receive.
+The database checkpoint can lag behind it while reply text is waiting to be
+written. Never repeat a handler, preparation or transaction to recover a read.
+Rebuilds and ordinary calls use the original source without this recovery.
 
 Adjacent `agent.message_delta` events share one transaction, up to 64 events or
 512 KiB of encoded events. A single larger event is processed alone. The runner

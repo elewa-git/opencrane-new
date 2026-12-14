@@ -272,6 +272,23 @@ restart and SIGKILL after creation before the delivery can acknowledge completio
 projections continuously with projection-reader NATS credentials and `DATABASE_URL`.
 The `mcp-catalogue` worker also builds `connectionProfiles`. It creates the table with
 the shared setup lock and catches up its own checkpoint before starting another pass.
+
+`createLiveProjectionRunner` wraps only reads from the event log. If the store is
+temporarily unavailable, a worker can retry reading the latest position. Once it
+has that position it keeps it fixed. If a read times out or the store becomes
+unavailable, the worker resumes at the next undelivered position. This preserves
+pending reply text and lets the same history check finish. Each wait for an event
+still has a one-second limit. The [shared policy](../../libs/handlers/README.robot.md)
+allows four further attempts per interrupted read. Shutdown cancels the wait.
+Check the worker log for retries, recovery or exhaustion. The dispatcher's local
+status file does not collect these workers' logs. Gaps, malformed data, failed
+writes and exhaustion stop the worker. A retry never runs a transaction again.
+Manual replay keeps its original error handling.
+
+`test/projection-reader.test.ts` checks the read boundary and cancellation.
+`test/projection-worker-interruption.test.ts` uses PGlite to compare member changes
+and the saved position with a full rebuild and to check rollback on a failed write.
+
 `-- dispatcher` runs durable dispatch, OpenFGA and the lifecycle reactions. It uses
 dispatcher NATS credentials for delivery and `COMMAND_NATS_*` credentials for the
 single conditional appends made by reactions. `KUBECONFIG`, `KUBE_NAMESPACE`,

@@ -25,6 +25,11 @@ export interface EventSource {
   ): AsyncIterable<StoredEvent>;
 }
 
+export interface ProjectionInput {
+  head(): Promise<number>;
+  read(fromSequence: number, toSequence: number, signal?: AbortSignal): AsyncIterable<StoredEvent>;
+}
+
 const replayIdleMs = 1_000;
 
 export class EventReadTimeoutError extends Error {
@@ -72,6 +77,16 @@ export async function* readEvents(
     stop.abort();
     await iterator.return?.();
   }
+}
+
+/** Check the requested replay limit against the position the reader can reach. */
+async function readProjectionHead(input: Pick<EventSource, 'head'>, toSequence?: number) {
+  const sourceHead = await input.head();
+  const head = toSequence ?? sourceHead;
+  if (!Number.isSafeInteger(head) || head < 0 || head > sourceHead) {
+    throw new Error("Invalid replay head");
+  }
+  return head;
 }
 
 /** One active runner per projection. Handlers must only write through the supplied transaction. */
@@ -151,30 +166,30 @@ export class ProjectionRunner {
     return runHandler(this.logger, run, handleEvent);
   }
 
-  /** Process events up to the position read when this call began. Stop on failure; retry with a higher attempt. */
+  /** Drain to the captured position and leave failures in projection work visible to the caller. */
   async run(
     projection: Projection,
     {
       signal,
       attempt = 1,
       toSequence,
-    }: { signal?: AbortSignal; attempt?: number; toSequence?: number } = {},
+      input,
+    }: { signal?: AbortSignal; attempt?: number; toSequence?: number; input?: ProjectionInput } = {},
   ): Promise<void> {
     let checkpoint = await this.checkpoint(projection);
     const startedFromBeginning = checkpoint === 0;
-    const sourceHead = await this.source.head();
-    const head = toSequence ?? sourceHead;
-    if (!Number.isSafeInteger(head) || head < 0 || head > sourceHead) {
-      throw new Error("Invalid replay head");
-    }
+    const head = await readProjectionHead(input ?? this.source, toSequence);
     if (checkpoint >= head) {
       if (startedFromBeginning) {
         await this.completeRebuild(projection);
       }
       return;
     }
-    await projection.inspectHistory?.(readEvents(this.source, 1, head, signal));
-    const events = readEvents(this.source, checkpoint + 1, head, signal);
+    await this.inspectHistory(projection, head, signal, input);
+    const fromSequence = checkpoint + 1;
+    const events = input
+      ? input.read(fromSequence, head, signal)
+      : readEvents(this.source, fromSequence, head, signal);
     for await (const batch of replyBatches(events)) {
       signal?.throwIfAborted();
       const apply = this.apply.bind(this);
@@ -193,6 +208,19 @@ export class ProjectionRunner {
     if (startedFromBeginning) {
       await this.completeRebuild(projection);
     }
+  }
+
+  /** Inspect the captured history before preparing events for application. */
+  private async inspectHistory(
+    projection: Projection, head: number, signal?: AbortSignal, input?: ProjectionInput,
+  ): Promise<void> {
+    if (!projection.inspectHistory) {
+      return;
+    }
+    const history = input
+      ? input.read(1, head, signal)
+      : readEvents(this.source, 1, head, signal);
+    await projection.inspectHistory(history);
   }
 
   private async completeRebuild(projection: Projection): Promise<void> {
