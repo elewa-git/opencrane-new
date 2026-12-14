@@ -565,9 +565,12 @@ position prove that this range has no gaps. Other streams use an empty conversat
 enter the selected conversation facts. Conversation rows use the event store’s
 conversation-read guard, including participation closes and keeping other participation changes separate. The index
 stores only silo, conversation, position, event id,
-type and turn id. Its indexes support metadata, exact turn and queued-message lookups,
-and the latest record of each requested type. Selection returns saved event positions;
-business checks remain in TypeScript in the models library.
+type and turn id. Its indexes support metadata, exact turn and queued-message lookups.
+For each requested type the reader seeks to the covered position in the existing
+type index and takes the latest record, if present. Selection combines these facts
+by saved position and returns each row once. The models library applies business checks.
+The PostgreSQL lookup test checks the blocks touched by fact selection in a long chat.
+The coverage checks below still count their required rows.
 
 The checkpoint covers index writes, including private memory records excluded from
 the visible feed. Each included event also advances a separate coverage count and last
