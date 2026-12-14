@@ -4,7 +4,8 @@ import type { Logger } from '@opencrane/observability';
 const retryDelaysMs = [100, 200, 400, 800];
 
 export type JetStreamRecoveryStatus = {
-  operation: 'Dispatcher pull' | 'Dispatcher acknowledgement' | 'Computer watcher read';
+  operation: 'Dispatcher pull' | 'Dispatcher acknowledgement' | 'Computer watcher read'
+    | 'Projection head read' | 'Projection event read';
   phase: 'retrying' | 'recovered' | 'exhausted';
   attempts: number;
 };

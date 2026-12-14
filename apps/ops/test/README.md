@@ -11,6 +11,9 @@ have additional prerequisites in the [operations guide](../README.md).
 
 ## Main files
 
+- [projection-reader.test.ts](projection-reader.test.ts) checks which interruptions can be retried.
+- [projection-worker-interruption.test.ts](projection-worker-interruption.test.ts) checks that
+  member history matches a clean rebuild after a read stops partway through.
 - [replay.test.ts](replay.test.ts) checks how records are rebuilt.
 - [routine-leadership.test.ts](routine-leadership.test.ts) checks who runs the routine scan.
 - [worker-reactions.test.ts](worker-reactions.test.ts) checks how workers respond to saved changes.

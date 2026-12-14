@@ -66,8 +66,11 @@ remains five seconds.
 
 Each recovery operation has up to four retries, after 100, 200, 400 and 800 ms.
 It logs the cause of each retry and its outcome. Exhaustion rejects with the last
-cause. A closed NATS connection is terminal. The ops computer watcher uses the
-same recovery policy around incremental reads.
+cause. A closed NATS connection stops the dispatcher. The ops computer watcher uses the
+same recovery policy around incremental reads. Live projection workers use it
+for each interrupted read of the latest position or the next event. They log
+`Projection head read` and `Projection event read` in their own process.
+They do not use the dispatcher's reporter.
 The checkpoint row serialises overlapping dispatchers and rejects gaps,
 silo mismatches and subscription changes. Registration takes a catalogue
 name and handle function; subscriptions come from `libs/events`, checked
