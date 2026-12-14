@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { z } from 'zod';
+import { deferredReply } from '../../../test/support/deferred-reply';
 import { WelcomeChat } from './welcome-chat';
 
 const active = { status: 'welcome_active', welcomeId: 'welcome-one',
@@ -70,6 +71,7 @@ describe('saved welcome chat', () => {
     await vi.advanceTimersByTimeAsync(1);
     screen.fixture.detectChanges();
     expect(screen.root.textContent).toContain('Preferences saved');
+    expect(screen.root.textContent).toContain('Your first chat starts with a new message.');
     expect(screen.root.textContent).toContain('Start a new chat');
     await vi.advanceTimersByTimeAsync(20_000);
     expect(reads).toBe(2);
@@ -90,8 +92,41 @@ describe('saved welcome chat', () => {
     await show(screen, 'Review chat setup');
     expect(screen.root.querySelector('a[href="/org/models"]')).toBeTruthy();
     expect(screen.root.textContent).not.toContain('Start a new chat');
-    expect(screen.root.textContent).not.toContain('You can start a new chat');
+    expect(screen.root.textContent).toContain('Thanks. Your preferences are saved.');
+    expect(screen.root.textContent).not.toContain('Your first chat starts with a new message.');
   });
+
+  async function checkBeforeOfferingChat() {
+    const pending = deferredReply();
+    const recovered = deferredReply();
+    let checks = 0;
+    function read(url: string) {
+      if (url === '/api/chat') {
+        checks += 1;
+        return checks === 1 ? pending.promise : recovered.promise;
+      }
+      if (url.startsWith('/api/conversations')) return reply({ rows: [], nextCursor: null });
+      return reply({ ...active, status: 'completed', answered: 1, nextStep: null,
+        question: null, answer: 'Help with planning', completedAt: '2026-10-14T09:03:00.000Z' });
+    }
+    const screen = mount(read);
+    const nextChat = 'Your first chat starts with a new message.';
+    await show(screen, 'Checking personal chat');
+    expect(screen.root.textContent).toContain('Thanks. Your preferences are saved.');
+    expect(screen.root.textContent).not.toContain(nextChat);
+    pending.release(await reply({ memberId: 'me', assistantId: 'agent', role: 'member',
+      personalChatIssue: 'provider' }));
+    await show(screen, 'Personal chat needs a model');
+    expect(screen.root.querySelector('a[href="/workspace?new=1"]')).toBeNull();
+    const retry = screen.root.querySelector('oc-chat-setup button');
+    if (!(retry instanceof HTMLButtonElement)) throw new Error('Missing chat check button');
+    retry.click();
+    recovered.release(await reply({ memberId: 'me', assistantId: 'agent', role: 'member' }));
+    await show(screen, nextChat);
+    const newChat = screen.root.querySelector('a[href="/workspace?new=1"]');
+    expect(newChat?.textContent?.trim()).toBe('Start a new chat');
+  }
+  it('offers the first chat only after a member checks that it is available', checkBeforeOfferingChat);
 
   it('stops after six checks and keeps a manual check with plain saving text', async () => {
     vi.useFakeTimers();
