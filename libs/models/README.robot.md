@@ -117,6 +117,11 @@ second send. This offline path allows only one request per turn, including any a
 to follow up with a tool result. Recheck access and the grant before sending. If either
 check fails after dispatch was recorded, the permission stays used and nothing is sent.
 
+The [two-member test](test/chatgpt-renewal.test.ts) uses one actor for both payers.
+Without plan consent the second member must obtain a reservation through `grantModelCall`.
+The test supplies a usage report for that reservation. Only the second member records
+spending, and the next paid call stops at the organisation's monthly limit.
+
 ## Personal tool choices
 
 `setPersonalToolChoice` checks the published tool and the member’s existing tool

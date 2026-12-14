@@ -14,8 +14,10 @@ concurrent calls can finish and that the next paid call stops at the limit.
 - [`chatgpt-link.test.ts`](chatgpt-link.test.ts) checks personal account linking.
 - [`chatgpt-renewal.test.ts`](chatgpt-renewal.test.ts) checks renewal, the chat creator's plan
   confirmation and the requester's model access. It checks Stop, concurrent sends and replay
-  after a lost private reply. The organisation pays nothing for the simulated personal turn.
-  It also distinguishes a confirmed usage limit from a temporary refusal.
+  after a lost private reply. One member uses a simulated personal plan without an organisation
+  charge. A second member needs a reservation and cannot start another paid call once reported
+  spending reaches the monthly limit. The tests also distinguish a confirmed plan limit from
+  a temporary refusal.
 - [`model-request.test.ts`](model-request.test.ts) checks which local tool calls are allowed
   and how a personal request carries a tool result without changing the organisation's output limit.
 - [`mcp-dispatch.test.ts`](mcp-dispatch.test.ts) checks whether a tool call can proceed.
