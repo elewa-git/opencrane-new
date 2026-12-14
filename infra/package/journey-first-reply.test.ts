@@ -31,6 +31,7 @@ const composer = `<form class="composer"><label for="message">Message your agent
   <textarea id="message"></textarea><input hidden type="file" aria-label="Choose files">
   <button type="button" aria-label="Attach">+</button>
   <button type="submit" aria-label="Send message">Send</button></form>`;
+const startWelcome = '<button type="button">Continue with your assistant</button>';
 
 function setupNotice(fixture: Fixture) {
   return `<section aria-label="Personal chat setup">
@@ -75,7 +76,7 @@ function pageScript(fixture: Fixture, reopened: boolean) {
       const context = await response.json();
       if (!context.ready) return;
       ${fixture.autoSend ? "await post('draft sent without asking');" : ''}
-      document.getElementById('chat-controls').innerHTML = ${JSON.stringify(composer)};
+      document.getElementById('chat-controls').innerHTML = ${JSON.stringify(startWelcome)};
     }
     function sendOnEnter(event) {
       if (event.target.id === 'message' && event.key === 'Enter') {
@@ -179,28 +180,53 @@ async function blockedControlsAreRejected() {
 test('a broken colleague link or a blocked chat with send or upload controls cannot pass',
   blockedControlsAreRejected);
 
+async function checkPrematureWelcomeControls(page: Page, fixture: Fixture) {
+  const blockedMarkup = setupNotice(fixture);
+  const prematureControls = [
+    '<nav aria-label="Sessions"><a href="/welcome"># welcome</a></nav>',
+    '<button aria-label="Open navigation">☰</button>',
+    '<section aria-label="Saved welcome conversation">Your assistant</section>',
+    '<section aria-label="Conversation messages">Your assistant</section>',
+    '<p>What would make this week easier?</p>',
+    startWelcome,
+    '<button>Continue without an assistant</button>',
+    '<label>Your answer<textarea></textarea></label>',
+    '<button>Send answer</button>',
+    '<a href="/workspace">Start a new chat</a>',
+    composer,
+  ];
+  for (const controls of prematureControls) {
+    await page.setContent(blockedMarkup + controls);
+    await assert.rejects(journey.checkBlockedFirstChat(page), /blocked without a model/u);
+  }
+}
+
+async function prematureWelcomeControlsAreRejected() {
+  await withWorkspace(freshFixture(), checkPrematureWelcomeControls);
+}
+
+test('blocked chat refuses an early transcript, session navigation or welcome controls',
+  prematureWelcomeControlsAreRejected);
+
 async function checkQuietUnlock(page: Page, fixture: Fixture) {
-  const expectedRecheck = fixture.providerReady ? 'live update' : 'check again';
   const posts = journey.watchMessagePosts(page);
   const readRequestCount = counter(fixture);
   try {
     fixture.providerReady = true;
     const unlocked = await journey.unlockWithoutAutoSend(page, readRequestCount, posts);
-    assert.deepEqual(unlocked, { before: 0, recheck: expectedRecheck });
+    assert.equal(unlocked, 0);
+    const assistant = page.getByRole('button', { name: 'Continue with your assistant' });
+    assert.equal(await assistant.isEnabled(), true);
   } finally {
     posts.stop();
   }
 }
 
 async function chatCanUnlockQuietly() {
-  for (const liveUpdate of [false, true]) {
-    const fixture = freshFixture();
-    fixture.providerReady = liveUpdate;
-    await withWorkspace(fixture, checkQuietUnlock);
-  }
+  await withWorkspace(freshFixture(), checkQuietUnlock);
 }
 
-test('Check again and live updates can each unlock chat without sending anything',
+test('Check again makes the next welcome step available without sending anything',
   chatCanUnlockQuietly);
 
 async function postBeforeConnection() {

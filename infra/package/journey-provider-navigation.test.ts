@@ -2,18 +2,24 @@
 import assert from 'node:assert/strict';
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import { once } from 'node:events';
-import { test } from 'node:test';
+import { test, type TestContext } from 'node:test';
 import { setTimeout as delay } from 'node:timers/promises';
 import { chromium, type CDPSession, type Page } from 'playwright';
 import { postJourneyCommand, readJourneyApi } from '../dev-stack/browser-api.ts';
 import { assertNoBrowserDisclosure } from './provider-disclosure.ts';
 import { answer } from '../dev-stack/real-model-journey.ts';
 import { providerFailure } from './provider-failure.ts';
-import { finishBrowserReplies, navigateWithReplies, waitForBrowserReplies, watchBrowserReplies }
+import { beginProviderSignIn, finishBrowserReplies, navigateWithReplies, waitForBrowserReplies,
+  watchBrowserReplies }
   from './provider-navigation.ts';
 import type { ExpectedReply } from './provider-reply-coverage.ts';
 
 function serve(request: IncomingMessage, response: ServerResponse): void {
+  if (request.url === '/join/person/invitation') {
+    response.writeHead(200, { 'content-type': 'text/html' });
+    response.end('<a href="/auth/login?returnTo=/join/person/invitation">Sign in to accept</a>');
+    return;
+  }
   if (request.url === '/api/check' ||
       request.url === '/api/conversations/fixture/approvals?key=private-query') {
     response.writeHead(200, { 'content-type': 'application/json' });
@@ -617,3 +623,42 @@ async function coversPageAndDirectReplies(fixture: ReplyFixture): Promise<void> 
 const testCoveredOperations = withMarkedReply.bind(undefined, coversPageAndDirectReplies);
 test('shutdown accepts the expected page and direct replies after both inspections',
   testCoveredOperations);
+
+
+async function keepsInvitationDuringSignIn(fixture: ReplyFixture) {
+  const { page, origin, replies } = fixture;
+  await watchBrowserReplies(page, origin, replies, inspectMarkedBody);
+  const invitation = { memberId: 'person', invitationId: 'invitation' };
+  await beginProviderSignIn(page, origin, replies, invitation);
+  const destination = new URL(page.url());
+  assert.equal(destination.pathname, '/auth/login');
+  assert.equal(destination.searchParams.get('returnTo'), '/join/person/invitation');
+  assert.equal(replies.length, 0, 'An invited person never opens member APIs before joining');
+}
+
+async function startsWithInvitation() {
+  await withMarkedReply(keepsInvitationDuringSignIn);
+}
+
+test('sign in on the invitation before accessing a workspace', startsWithInvitation);
+
+async function boundsOtherPageInspections(context: TestContext) {
+  const browser = await chromium.launch({ headless: true });
+  try {
+    const page = await browser.newPage();
+    await page.waitForLoadState('networkidle');
+    const pending = Promise.withResolvers<void>();
+    context.mock.timers.enable({ apis: ['setTimeout'] });
+    const navigation = waitForBrowserReplies(page, [pending.promise]);
+    const check = assert.rejects(navigation, /reply inspection did not finish before navigation/u);
+    await delay(0);
+    context.mock.timers.tick(30_001);
+    pending.resolve();
+    await check;
+  } finally {
+    context.mock.timers.reset();
+    await browser.close();
+  }
+}
+
+test('an unread response in another browser session cannot stall sign-in', boundsOtherPageInspections);
