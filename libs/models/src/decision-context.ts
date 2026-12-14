@@ -105,20 +105,22 @@ function privateReply(actor: BudgetActor, call: ModelCall, request: ModelAdmissi
   const admittedAt = queuedPosition(conversation, turn);
   const root = turnRootBinding(actor.state, conversationId, turnId);
   const body = structuredClone(checked);
+  // A new decision for this turn must never repeat a send whose reply may have been lost.
+  const callId = digestContext([chatGptPlan, actor.silo, conversationId, turnId]);
 
   /** Save a decision and ask the budget actor to enforce Stop without a paid reservation. */
   async function admit(bodyDigest: string) {
     const requestId = randomUUID();
     const modelCall = { ...call, requestId, model: chatGptPlan };
     await actor.checkBudget(modelCall, fresh, admittedAt, root.rootId);
-    const details = { requestId, requesterId, assistantId, conversationId, turnId, contextDigest,
+    const details = { requestId, callId, requesterId, assistantId, conversationId, turnId, contextDigest,
       route: 'model', outcome: 'allow', reason: 'chatgpt_plan_allowed' };
     const event = envelope(actor.silo, 'decision-' + requestId, 'decision.recorded', details);
     const command = { event, expectedSequence: 0, historyChecked: true as const,
       deadline: fresh.deadline, checkAccess: fresh };
     const saved = await actor.store.append(command);
     if (saved.status !== 'appended') throw new Error('Decision audit unavailable');
-    const dispatch = { callId: requestId, decisionId: event.id, bodyDigest, modelCall, ...root };
+    const dispatch = { callId, decisionId: event.id, bodyDigest, modelCall, ...root };
     await actor.admitDispatch(dispatch, fresh, admittedAt);
   }
 

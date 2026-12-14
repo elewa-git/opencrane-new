@@ -131,16 +131,22 @@ export function createReply(renew: ReturnType<typeof createRenewal>,
     if (Buffer.byteLength(body) > maxRequestBodyBytes) return { status: 'refused' };
     const result = await renew(owner, fresh);
     if (!('grant' in result)) return result;
+    if (admit) {
+      try {
+        await admit(sha256Hex(body));
+      } catch (error) {
+        reportFailure('reply', error);
+        return { status: 'refused' };
+      }
+    }
     const { grant } = result;
     let request: Request;
     try {
       await requireFresh(fresh);
-      if (admit) await admit(sha256Hex(body));
       const current = await store.read(owner);
       if (!isDeepStrictEqual(current, grant) || grant.expiresAt <= Date.now()) {
         return { status: 'stale' };
       }
-      if (admit) await requireFresh(fresh);
       request = personalRequest(body, grant);
     } catch (error) {
       if (error instanceof MemberAccessRefused) return { status: 'refused' };
