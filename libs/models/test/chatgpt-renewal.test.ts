@@ -5,6 +5,8 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import type { ChatGptCommand } from '@opencrane/protocol';
 import { linkLogger } from '../src/chatgpt/diagnostics.ts';
 import { createChatGptGrantsFromFile, type ChatGptGrants } from '../src/index.ts';
+import { modelAdmission } from '../src/decision-context.ts';
+import { sharedModelAdmission } from './support/model-admission.ts';
 
 const issuer = 'https://auth.openai.com';
 const discovery = { issuer, authorization_endpoint: issuer + '/api/accounts/authorize',
@@ -138,6 +140,19 @@ async function cleanup() {
   await rm(path, { recursive: true, force: true });
 }
 afterEach(cleanup);
+
+it('keeps the saved organisation payer at model admission after linking ChatGPT', async () => {
+  await signIn();
+  expect(await invoke(status)).toMatchObject({ status: 'connected' });
+  const metadata = { payer: 'chatgpt', memberId: 'alice', confirmed: 'true' };
+  const raw = JSON.stringify({ ...modelRequest, client_metadata: metadata });
+  const { actor, binding, identity, request } = await sharedModelAdmission(raw);
+  const result = await modelAdmission(actor, binding, identity, request);
+  expect(result).toMatchObject({ payer: 'organisation',
+    call: { requesterId: 'bob', payingGroupId: 'sales', model: 'gpt-6.1-sol' } });
+  expect(refreshRequests).toBe(0);
+  expect(responses).not.toHaveBeenCalled();
+});
 
 /** Split an event across reads, as a provider can do on the wire. */
 function streamedReply() {
