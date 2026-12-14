@@ -62,8 +62,9 @@ Not built yet:
    member's computer stays awake while they set up, for up to an hour after joining.
    Their first chat message ends that extra time, wherever they send it.
    A later message wakes the same computer with its saved files. The worker checks
-   the computer's own Pod before handing over credentials. Image changes take effect
-   when a paused computer starts again.
+   the computer's own Pod before handing over credentials. When the same Pod is
+   still running and ready, the worker can skip a restart simulation. Image changes
+   take effect when a paused computer starts again.
 5. **Private data needs cleanup.** Saved corrections, forgetting and connection
    changes trigger cleanup jobs. Failed cleanup remains recoverable after restart;
    hidden memory stays hidden while physical key removal is pending.

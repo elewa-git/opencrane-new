@@ -177,7 +177,7 @@ export class SandboxClient {
   }
 
   /** Read both bindings and the Pod that will receive the credential in one kubectl call. */
-  async state(name: string): Promise<SandboxState | undefined> {
+  async state(name: string, expectedReadyPodUid?: string): Promise<SandboxState | undefined> {
     const output = await this.run('get', `sandbox/${name}`, `sandboxclaim/${name}`, `pod/${name}`,
       '--ignore-not-found', '-o', 'json');
     if (!output) return undefined;
@@ -190,12 +190,16 @@ export class SandboxClient {
     if (typeof uid !== 'string') throw new Error('Sandbox has no UID');
     const pod = computerPod(items, name, uid);
     const podUid = kubernetesField(pod, 'metadata', 'uid');
-    const outdated = await this.isOutdated(name);
     const ready = typeof podUid === 'string' && reportsReady(sandbox) && reportsReady(pod);
-    return {
-      uid, outdated, ready, suspended: isFullySuspended(sandbox),
-      ...(typeof podUid === 'string' ? { podUid } : {}),
-    };
+    const state: SandboxState = { uid, ready, suspended: isFullySuspended(sandbox) };
+    if (typeof podUid === 'string') state.podUid = podUid;
+    // A confirmed Running Pod keeps its current template until it is suspended.
+    // An unchanged mode never needs a patch. Leave drift unknown until it can matter.
+    const unchanged = ready && expectedReadyPodUid === podUid
+      && this.modes.get(name) === 'Running'
+      && kubernetesField(sandbox, 'spec', 'operatingMode') === 'Running';
+    if (!unchanged) state.outdated = await this.isOutdated(name);
+    return state;
   }
 
   /** Send short-lived credentials to the computer and remember only confirmed delivery. */
