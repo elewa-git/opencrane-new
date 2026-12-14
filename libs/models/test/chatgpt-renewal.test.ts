@@ -244,6 +244,65 @@ async function discardsUnsafeReply(example: typeof unsafeReplies[number]) {
 }
 it.each(unsafeReplies)('discards a personal Responses stream with $kind', discardsUnsafeReply);
 
+async function refusesBeforeSending() {
+  await signIn();
+  await renew();
+  responses.mockResolvedValueOnce(streamedReply());
+  const check = vi.fn<() => Promise<void>>(refuseAccess);
+  check.mockResolvedValueOnce(undefined);
+  const result = await grants.reply('one', 'alice', modelRequest, check);
+  expect(result).toStrictEqual({ status: 'refused' });
+  expect(responses).not.toHaveBeenCalled();
+}
+it('rechecks access before a personal Responses call with a current grant', refusesBeforeSending);
+
+async function relinksBeforeSending() {
+  const clock = vi.spyOn(Date, 'now');
+  clock.mockReturnValue(issued * 1000);
+  await signIn();
+  await renew();
+  responses.mockResolvedValueOnce(streamedReply());
+  async function reconnect() {
+    expect(await invoke(disconnect)).toStrictEqual({ status: 'ready' });
+    await signIn();
+    renewalReply = function replacement() {
+      return Response.json({ access_token: 'access-relinked', refresh_token: 'refresh-relinked',
+        token_type: 'Bearer', expires_in: 3600, scope });
+    };
+    expect((await renew()).status).toBe('renewed');
+  }
+  const check = vi.fn(reconnect);
+  check.mockResolvedValueOnce(undefined);
+  const result = await grants.reply('one', 'alice', modelRequest, check);
+  expect(result).toStrictEqual({ status: 'stale' });
+  expect(responses).not.toHaveBeenCalled();
+  expect((await renew()).status).toBe('current');
+}
+it('refuses a personal Responses call if a new grant has the same expiry', relinksBeforeSending);
+
+async function refusesWithoutProvider() {
+  grants = await createChatGptGrantsFromFile(config);
+  await signIn();
+  vi.mocked(fetch).mockClear();
+  const result = await grants.reply('one', 'alice', modelRequest, fresh);
+  expect(result).toStrictEqual({ status: 'unavailable' });
+  expect(fetch).not.toHaveBeenCalled();
+}
+it('never contacts a default personal Responses provider', refusesWithoutProvider);
+
+async function refusesBeforeRenewal() {
+  await signIn();
+  vi.mocked(fetch).mockClear();
+  const unsafe = { ...modelRequest, tools: [{ type: 'web_search' }] };
+  expect(await grants.reply('one', 'alice', unsafe, fresh)).toStrictEqual({ status: 'refused' });
+  expect(await grants.reply('one', 'bob', modelRequest, fresh)).toStrictEqual({ status: 'missing' });
+  expect(await grants.reply('two', 'alice', modelRequest, fresh)).toStrictEqual({ status: 'missing' });
+  expect(fetch).not.toHaveBeenCalled();
+  expect(responses).not.toHaveBeenCalled();
+}
+it('refuses unsupported tools or a different owner before a personal Responses call',
+  refusesBeforeRenewal);
+
 async function rotatesEncryptedGrant() {
   await signIn();
   const result = await renew();
