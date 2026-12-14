@@ -315,6 +315,18 @@ it('refuses a pending organisation reservation after a lost private ChatGPT repl
   expect(responses).toHaveBeenCalledTimes(1);
 });
 
+it('refuses a pending private ChatGPT reply when the organisation reserved first', async () => {
+  const { actor, reply, prepareBobCall } = await privateTurn();
+  const paid = await prepareBobCall(actor);
+  const reservationId = await actor.beginCall(paid.modelCall, paid.fresh);
+  responses.mockResolvedValueOnce(streamedReply());
+
+  expect(await reply(grants)).toStrictEqual({ status: 'refused' });
+  expect(responses).not.toHaveBeenCalled();
+  expect(actor.state.dispatches).toEqual([]);
+  expect(actor.state.reservations).toMatchObject([{ id: reservationId, call: paid.modelCall }]);
+});
+
 it('sends a private ChatGPT turn once when two decisions race', async () => {
   const { actor, reply, admit } = await privateTurn();
   const other = await admit(actor);
