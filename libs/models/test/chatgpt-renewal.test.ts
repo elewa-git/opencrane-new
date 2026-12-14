@@ -10,6 +10,7 @@ import { BudgetActor, createChatGptGrantsFromFile, memberBudgetSummary, totals,
 import { AuthorityRefused, ModelAccessRefused } from '../src/authority.ts';
 import { modelAdmission } from '../src/decision-context.ts';
 import { MemberAccessRefused } from '../src/member-authority.ts';
+import type { ModelCall } from '../src/state.ts';
 import { modelAdmissionFixture, type AdmissionScenario } from './support/model-admission.ts';
 
 const issuer = 'https://auth.openai.com';
@@ -219,6 +220,15 @@ it('admits one private ChatGPT turn before sending without an organisation charg
   expect(JSON.stringify(dispatch)).not.toMatch(/access-|refresh-|Say hello|Hello\./u);
 });
 
+/** Try the paid call without a reservation before allowing any simulated provider use. */
+async function expectReservationRequired(actor: BudgetActor, modelCall: ModelCall,
+  confirm: () => Promise<void>) {
+  const dispatch = { callId: modelCall.requestId ?? 'paid', decisionId: 'decision',
+    bodyDigest: 'a'.repeat(64), modelCall };
+  await expect(actor.admitDispatch(dispatch, confirm))
+    .rejects.toThrow('Paid calls need a reservation');
+}
+
 it('keeps a second member on the organisation budget up to its monthly cap', async () => {
   const { actor, reply, openAliceChat } = await privateTurn();
   await actor.configure({ scope: 'global', ceilingCents: 19, defaultPayingGroupId: 'sales',
@@ -227,8 +237,10 @@ it('keeps a second member on the organisation budget up to its monthly cap', asy
   expect(await reply(grants)).toEqual({ status: 'completed', text: 'Hello.' });
   expect(actor.state.reservations).toEqual([]);
 
-  const ask = openAliceChat();
-  const { reservationId } = await ask('paid');
+  const startAliceTurn = openAliceChat();
+  const first = await startAliceTurn('paid');
+  await expectReservationRequired(actor, first.modelCall, first.fresh);
+  const { reservationId } = await first.grant();
   const paidCall = { requesterId: 'alice', payingGroupId: 'sales', model: 'gpt-6.1-sol',
     turnId: 'paid', conversationId: 'alice-private' };
   expect(actor.state.reservations).toMatchObject([{ id: reservationId, call: paidCall }]);
@@ -245,8 +257,10 @@ it('keeps a second member on the organisation budget up to its monthly cap', asy
     .toMatchObject({ usedCents: 19, leftCents: 0 });
   expect(memberBudgetSummary(actor.state, 'bob', 'helper', actor.now()))
     .toMatchObject({ usedCents: 0, models: [] });
-  await expect(ask('over-cap')).rejects.toThrow('Silo spending cap reached (monthly)');
-  expect(actor.state.stoppedWork).toMatchObject([{ conversationId: 'alice-private', turnId: 'over-cap' }]);
+  const next = await startAliceTurn('over-cap');
+  await expect(next.grant()).rejects.toThrow('Silo spending cap reached (monthly)');
+  const stopped = { conversationId: 'alice-private', turnId: 'over-cap' };
+  expect(actor.state.stoppedWork).toMatchObject([stopped]);
   expect(actor.state.reservations).toHaveLength(1);
   expect(actor.state.dispatches).toHaveLength(2);
   expect(responses).toHaveBeenCalledTimes(1);
@@ -286,10 +300,7 @@ it('requires a paid reservation for an organisation call on the same private Cha
   await actor.start();
   const result = await modelAdmission(actor, binding, identity, request);
   if (result.payer !== 'organisation') throw new Error('Expected an organisation call');
-  const dispatch = { callId: 'paid', decisionId: 'decision', bodyDigest: 'a'.repeat(64),
-    modelCall: result.call };
-  await expect(actor.admitDispatch(dispatch, request.fresh))
-    .rejects.toThrow('Paid calls need a reservation');
+  await expectReservationRequired(actor, result.call, request.fresh);
   expect(actor.state.dispatches).toEqual([]);
   expect(responses).not.toHaveBeenCalled();
 });

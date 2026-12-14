@@ -81,8 +81,8 @@ export async function modelAdmissionFixture(raw: string, scenario: AdmissionScen
   function openAliceChat() {
     const startTurn = openChat(save, 'alice', { privateChat: true });
     /** Start a fresh turn so the next spending decision cannot reuse the previous permit. */
-    return function ask(turnId: string) {
-      return organisationTurn(actor, startTurn(turnId), raw);
+    return function startAliceTurn(turnId: string) {
+      return prepareOrganisationTurn(actor, startTurn(turnId), raw);
     };
   }
   return { actor, binding, identity, request, permissions, openAliceChat };
@@ -141,8 +141,8 @@ async function checkedRequest(store: EventStore, identity: DecisionIdentity, raw
   return { request, activity };
 }
 
-/** Run the gateway's paid checks and save the permit needed to settle a simulated usage report. */
-async function organisationTurn(actor: BudgetActor, identity: DecisionIdentity, raw: string) {
+/** Expose the checked call before the gateway requests permission to spend. */
+async function prepareOrganisationTurn(actor: BudgetActor, identity: DecisionIdentity, raw: string) {
   const { request, activity } = await checkedRequest(actor.store, identity, raw);
   const admission = await modelAdmission(actor, binding, identity, request);
   if (admission.payer !== 'organisation') throw new Error('Expected an organisation call');
@@ -160,7 +160,12 @@ async function organisationTurn(actor: BudgetActor, identity: DecisionIdentity, 
     if (saved.status !== 'appended') throw new Error('Could not save the paid decision');
     return event.id;
   }
-  return grantModelCall(actor, modelCall, raw, fresh, queuedPosition(conversation, turn), allow);
+  /** Let the budget actor decide whether this call can go ahead. */
+  function grant() {
+    const admittedAt = queuedPosition(conversation, turn);
+    return grantModelCall(actor, modelCall, raw, fresh, admittedAt, allow);
+  }
+  return { modelCall, fresh, grant };
 }
 
 /** Keep the group creator distinct from the person who requested the side chat. */
