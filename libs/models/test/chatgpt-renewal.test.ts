@@ -1,0 +1,308 @@
+import { mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { exportJWK, generateKeyPair, SignJWT } from 'jose';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import type { ChatGptCommand } from '@opencrane/protocol';
+import { linkLogger } from '../src/chatgpt/diagnostics.ts';
+import { createChatGptGrantsFromFile, type ChatGptGrants } from '../src/index.ts';
+
+const issuer = 'https://auth.openai.com';
+const discovery = { issuer, authorization_endpoint: issuer + '/api/accounts/authorize',
+  token_endpoint: issuer + '/api/accounts/oauth/token',
+  jwks_uri: issuer + '/.well-known/jwks.json' };
+const origin = 'https://assistant.example.com';
+const clientId = 'approved-test-client';
+const redirectUri = origin + '/api/me/chatgpt/callback';
+const registration = { clientId, redirectUri, approvedForHostedPlan: true,
+  tokenEndpointAuthMethod: 'client_secret_basic', clientSecret: 'demo secret',
+  encryptionKey: Buffer.alloc(32, 7).toString('base64') };
+const scope = 'openid profile email offline_access resource.invoke chatgpt.tokens.use.direct';
+const session = { sessionDigest: 'c'.repeat(64), origin };
+const start = { ...session, action: 'start', returnTo: 'account' } as const;
+const status = { ...session, action: 'status' } as const;
+const disconnect = { ...session, action: 'disconnect' } as const;
+const keys = await generateKeyPair('RS256');
+const jwk = { ...await exportJWK(keys.publicKey), kid: 'renewal-key', alg: 'RS256' };
+
+let path: string;
+let directory: string;
+let config: string;
+let grants: ChatGptGrants;
+let issued: number;
+let nonce: string;
+let refreshRequests: number;
+let signInCount: number;
+let renewalReply: () => Response | Promise<Response>;
+let duringRenewal: () => void | Promise<void>;
+const fresh = vi.fn(async function confirmMembership() {});
+
+/** Sign an ID token as the offline issuer for the given account. */
+async function idToken(subject: string, extra: Record<string, unknown> = {}) {
+  const payload = { iss: issuer, sub: subject, aud: clientId, iat: issued, exp: issued + 300,
+    email: 'fixture@example.com', email_verified: true, ...extra };
+  return new SignJWT(payload).setProtectedHeader({ alg: 'RS256', kid: jwk.kid })
+    .sign(keys.privateKey);
+}
+
+/** Answer a first sign-in with a short-lived grant numbered by sign-in count. */
+async function signInReply() {
+  signInCount++;
+  const token = await idToken('account-1', { nonce });
+  return Response.json({ id_token: token, scope, token_type: 'Bearer', expires_in: 120,
+    access_token: `access-sign-in-${signInCount}`, refresh_token: `refresh-sign-in-${signInCount}` });
+}
+
+/** Rotate both tokens, which is what the offline issuer does by default. */
+function rotatedReply() {
+  return Response.json({ access_token: 'access-rotated', refresh_token: 'refresh-rotated',
+    token_type: 'Bearer', expires_in: 3600, scope });
+}
+
+/** Stand in for OpenAI's sign-in endpoints so no real account or network is used. */
+async function offlineIssuer(input: string | URL | Request, init?: RequestInit) {
+  const url = input instanceof Request ? input.url : String(input);
+  expect(init?.redirect).toBe('error');
+  if (url === issuer + '/.well-known/openid-configuration') return Response.json(discovery);
+  if (url === discovery.jwks_uri) return Response.json({ keys: [jwk] });
+  if (url !== discovery.token_endpoint) throw new Error('Unexpected provider request');
+  if (!(init?.body instanceof URLSearchParams)) throw new Error('Invalid body');
+  const form = init.body;
+  if (form.get('grant_type') === 'authorization_code') return signInReply();
+  expect(form.get('grant_type')).toBe('refresh_token');
+  expect(form.get('client_id')).toBe(clientId);
+  expect(form.get('resource')).toBe('https://api.openai.com/v1');
+  expect(form.has('client_secret')).toBe(false);
+  const basic = Buffer.from(clientId + ':demo+secret').toString('base64');
+  expect(new Headers(init.headers).get('authorization')).toBe('Basic ' + basic);
+  refreshRequests++;
+  lastRefreshToken = form.get('refresh_token');
+  await duringRenewal();
+  return renewalReply();
+}
+let lastRefreshToken: string | null;
+
+/** Send a link command for a member, defaulting to Alice in silo one. */
+function invoke(command: ChatGptCommand, member = 'alice') {
+  return grants.link('one', member, command, fresh);
+}
+
+/** Ask the models process to renew Alice's grant, as later model routing will. */
+function renew(member = 'alice') {
+  return grants.renew('one', member, fresh);
+}
+
+/** Link Alice's ChatGPT account through the normal sign-in callback. */
+async function signIn(member = 'alice') {
+  const begun = await invoke(start, member);
+  if (begun.status !== 'redirect') throw new Error('Missing sign-in redirect');
+  const query = new URL(begun.url).searchParams;
+  nonce = query.get('nonce')!;
+  const callback = { ...session, action: 'callback' as const, state: query.get('state')!,
+    code: 'one-use-code' };
+  const result = await invoke(callback, member);
+  expect(result.status).toBe('connected');
+}
+
+/** Read every stored file as text to prove no token is written in clear text. */
+async function storedText() {
+  const files = await readdir(directory);
+  const contents = await Promise.all(files.map(file => readFile(directory + '/' + file, 'utf8')));
+  return contents.join('\n');
+}
+
+async function setup() {
+  path = await mkdtemp(tmpdir() + '/chatgpt-renewal-');
+  config = path + '/config.json';
+  directory = path + '/private';
+  await writeFile(config, JSON.stringify({ ...registration, directory }));
+  vi.stubGlobal('fetch', offlineIssuer);
+  fresh.mockReset();
+  issued = Math.floor(Date.now() / 1000);
+  refreshRequests = 0;
+  signInCount = 0;
+  lastRefreshToken = null;
+  renewalReply = rotatedReply;
+  duringRenewal = function nothing() {};
+  grants = await createChatGptGrantsFromFile(config);
+}
+beforeEach(setup);
+
+async function cleanup() {
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+  await rm(path, { recursive: true, force: true });
+}
+afterEach(cleanup);
+
+async function rotatesEncryptedGrant() {
+  await signIn();
+  const result = await renew();
+  expect(result.status).toBe('renewed');
+  expect(JSON.stringify(result)).not.toMatch(/access-|refresh-/u);
+  expect(lastRefreshToken).toBe('refresh-sign-in-1');
+  expect(await readdir(directory)).toHaveLength(1);
+  expect(await storedText()).not.toMatch(/access-|refresh-|account-1/u);
+  const again = await renew();
+  expect(again.status).toBe('current');
+  expect(refreshRequests).toBe(1);
+  expect(await invoke(status)).toEqual({ status: 'connected', email: 'fixture@example.com' });
+}
+it('rotates a grant near expiry into a new encrypted file without returning tokens',
+  rotatesEncryptedGrant);
+
+async function keepsCurrentGrant() {
+  renewalReply = rotatedReply;
+  await signIn();
+  await renew();
+  refreshRequests = 0;
+  expect((await renew()).status).toBe('current');
+  expect(refreshRequests).toBe(0);
+}
+it('leaves a grant with plenty of time left alone', keepsCurrentGrant);
+
+async function singleFlight() {
+  await signIn();
+  const results = await Promise.all([renew(), renew(), renew()]);
+  expect(refreshRequests).toBe(1);
+  for (const result of results) expect(result.status).toBe('renewed');
+}
+it('sends one refresh request when several callers renew at once', singleFlight);
+
+async function separatesRevocation() {
+  await signIn();
+  renewalReply = function revoked() {
+    return Response.json({ error: 'invalid_grant' }, { status: 400 });
+  };
+  expect(await renew()).toEqual({ status: 'revoked' });
+  expect(await invoke(status)).toEqual({ status: 'expired' });
+  expect(await renew()).toEqual({ status: 'revoked' });
+  expect(refreshRequests).toBe(1);
+  expect(await storedText()).not.toMatch(/access-|refresh-/u);
+}
+it('marks a refused refresh as revoked so the member must sign in again', separatesRevocation);
+
+/** Return the given transient failure from the offline issuer. */
+function transient(kind: string) {
+  return function failTemporarily(): Response {
+    if (kind === 'network') throw new TypeError('fetch failed');
+    if (kind === 'malformed') return Response.json({ access_token: 'access-partial' });
+    if (kind === 'client') return Response.json({ error: 'invalid_client' }, { status: 401 });
+    return new Response('busy', { status: Number(kind) });
+  };
+}
+async function keepsGrantOnTransientFailure(kind: string) {
+  await signIn();
+  const before = await storedText();
+  renewalReply = transient(kind);
+  expect(await renew()).toEqual({ status: 'unavailable' });
+  expect(await storedText()).toBe(before);
+  renewalReply = rotatedReply;
+  expect((await renew()).status).toBe('renewed');
+  expect(lastRefreshToken).toBe('refresh-sign-in-1');
+}
+it.each(['network', '503', '429', 'malformed', 'client'])(
+  'keeps the grant and allows a later retry after a temporary %s failure',
+  keepsGrantOnTransientFailure);
+
+async function staleRefreshAfterDisconnect() {
+  await signIn();
+  duringRenewal = async function memberDisconnects() {
+    expect(await invoke(disconnect)).toEqual({ status: 'ready' });
+  };
+  expect((await renew()).status).not.toBe('renewed');
+  expect(await readdir(directory)).toEqual([]);
+  expect(await invoke(status)).toEqual({ status: 'ready' });
+}
+it('cannot bring back a grant the member disconnected during renewal', staleRefreshAfterDisconnect);
+
+async function staleRefreshAfterNewLink() {
+  await signIn();
+  duringRenewal = async function memberLinksAgain() {
+    duringRenewal = function nothing() {};
+    expect(await invoke(disconnect)).toEqual({ status: 'ready' });
+    await signIn();
+  };
+  expect((await renew()).status).not.toBe('renewed');
+  duringRenewal = function nothing() {};
+  expect((await renew()).status).toBe('renewed');
+  expect(lastRefreshToken).toBe('refresh-sign-in-2');
+}
+it('cannot replace a newer link made while the old grant was renewing', staleRefreshAfterNewLink);
+
+async function respectsMembership() {
+  await signIn();
+  fresh.mockRejectedValueOnce(new Error('Access revoked'));
+  expect(await renew()).toEqual({ status: 'refused' });
+  expect(refreshRequests).toBe(0);
+  const before = await storedText();
+  duringRenewal = function membershipEnds() {
+    fresh.mockRejectedValue(new Error('Access revoked'));
+  };
+  expect(await renew()).toEqual({ status: 'refused' });
+  expect(await storedText()).toBe(before);
+}
+it('checks current membership before asking and before saving', respectsMembership);
+
+async function respectsAccount() {
+  await signIn();
+  renewalReply = async function otherAccount() {
+    const token = await idToken('account-2');
+    return Response.json({ access_token: 'access-other', refresh_token: 'refresh-other',
+      token_type: 'Bearer', expires_in: 3600, scope, id_token: token });
+  };
+  expect(await renew()).toEqual({ status: 'revoked' });
+  expect(await storedText()).not.toMatch(/access-other|refresh-other/u);
+  expect(await invoke(status)).toEqual({ status: 'expired' });
+}
+it('refuses a renewed grant for a different OpenAI account', respectsAccount);
+
+async function respectsScopes() {
+  await signIn();
+  renewalReply = function narrower() {
+    return Response.json({ access_token: 'access-narrow', refresh_token: 'refresh-narrow',
+      token_type: 'Bearer', expires_in: 3600, scope: 'openid profile email' });
+  };
+  expect(await renew()).toEqual({ status: 'revoked' });
+  expect(await invoke(status)).toEqual({ status: 'expired' });
+}
+it('treats a renewal without the required permissions as revoked', respectsScopes);
+
+async function keepsOldRefreshToken() {
+  await signIn();
+  renewalReply = function withoutRotation() {
+    return Response.json({ access_token: 'access-kept', token_type: 'Bearer', expires_in: 3600 });
+  };
+  expect((await renew()).status).toBe('renewed');
+  renewalReply = rotatedReply;
+  const clock = vi.spyOn(Date, 'now');
+  clock.mockReturnValue((issued + 3500) * 1000);
+  expect((await renew()).status).toBe('renewed');
+  expect(lastRefreshToken).toBe('refresh-sign-in-1');
+}
+it('keeps the previous refresh token when the issuer does not rotate it', keepsOldRefreshToken);
+
+async function isolatesMembers() {
+  await signIn();
+  expect(await renew('bob')).toEqual({ status: 'missing' });
+  expect(await grants.renew('two', 'alice', fresh)).toEqual({ status: 'missing' });
+  expect(refreshRequests).toBe(0);
+}
+it('renews only the signed-in member grant in its own silo', isolatesMembers);
+
+async function safeDiagnostics() {
+  const warn = vi.spyOn(linkLogger, 'warn').mockImplementation(() => undefined);
+  await signIn();
+  renewalReply = transient('503');
+  await renew();
+  renewalReply = function revoked() {
+    return Response.json({ error: 'invalid_grant', error_description: 'refresh-sign-in-1' },
+      { status: 400 });
+  };
+  await renew();
+  expect(warn.mock.calls).toEqual([
+    [{ operation: 'renew', category: 'unavailable' }, 'ChatGPT link failed'],
+    [{ operation: 'renew', category: 'revoked' }, 'ChatGPT link failed'],
+  ]);
+  expect(JSON.stringify(warn.mock.calls)).not.toMatch(/access-|refresh-/u);
+}
+it('logs only the step and whether the failure was temporary or a revocation', safeDiagnostics);
