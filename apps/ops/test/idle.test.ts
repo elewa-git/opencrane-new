@@ -190,6 +190,7 @@ async function limitsReadyPodChecks() {
     }
     await until(threeMorePassesFinished);
     expect(state).toHaveBeenCalledTimes(1);
+    expect(state).toHaveBeenLastCalledWith('computer', 'old-pod');
     now += 30_000;
     function nextPodCheckFinished() {
       return sink.mock.calls.length >= 2;

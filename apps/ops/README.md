@@ -17,10 +17,10 @@ Assistant computers run in [Kubernetes](../../GLOSSARY.md#kubernetes).
 
 ```mermaid
 flowchart LR
-  nats["NATS<br/>event log"] -->|supplies saved changes and personal tool choices| ops["apps/ops<br/>background workers"]
+  nats["NATS<br/>event log"] -->|supplies events from the position the worker requests| ops["apps/ops<br/>background workers"]
   ops -->|stores jobs and read tables; reserves queue connections; limits other pools| pg["PostgreSQL<br/>jobs and content"]
   ops -->|checks and updates permissions| fga["OpenFGA<br/>access checks"]
-  ops -->|starts and pauses| computer["apps/computer<br/>assistant computers"]
+  ops -->|starts, checks and pauses| computer["apps/computer<br/>assistant computers"]
   ops -.-> handlers["libs/handlers<br/>background reactions"]
   ops -.-> projections["libs/projections<br/>read tables"]
   ops -.-> models["libs/models<br/>AI access rules"]
@@ -61,8 +61,10 @@ Not built yet:
 4. **A computer sits idle.** The worker pauses it after the idle period. A new
    member's computer stays awake while they set up, for up to an hour after joining.
    Their first chat message ends that extra time, wherever they send it.
-   A later message wakes the same computer with its saved files; image changes take
-   effect when a paused computer starts again.
+   A later message wakes the same computer with its saved files. The worker checks
+   the computer's own Pod before handing over credentials. When the same Pod is
+   still running and ready, the worker can skip a restart simulation. Image changes
+   take effect when a paused computer starts again.
 5. **Private data needs cleanup.** Saved corrections, forgetting and connection
    changes trigger cleanup jobs. Failed cleanup remains recoverable after restart;
    hidden memory stays hidden while physical key removal is pending.
@@ -76,13 +78,16 @@ Not built yet:
 
 Run these commands from the repository root with the service settings in
 [README.robot.md](README.robot.md#live-workers).
-The `members` worker writes read tables in PostgreSQL.
+The `members` worker writes read tables in PostgreSQL. If the event log briefly stops
+responding, workers that update tables resume at the next event. Check each worker's
+log for interruptions and recoveries. A missing event or a failed write stops the worker.
 The `dispatcher` worker updates permissions and saves events while running background
 jobs. It resumes work after a brief interruption in event delivery, acknowledgement
 or computer watcher reads and logs each recovery.
 It keeps a small group of database connections for fetching and finishing jobs.
 Other connections stay with reactions while they wait for outside services.
-On the local stack, the status command shows the latest recovery for each affected operation.
+On the local stack, the status command shows the dispatcher's latest recovery for each
+affected operation.
 Only the replay command with `--dry-run` is read-only: it inspects saved event history.
 
 ```sh

@@ -1,10 +1,18 @@
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { setTimeout as delay } from 'node:timers/promises';
+import { isBridgeFailureReason } from '@opencrane/events/bridge-failure-reason';
+import { createLogger } from '@opencrane/observability';
+import { chatFeedSchema, type ChatRow } from '@opencrane/protocol';
 import { uploadPdf } from '../../apps/server/test/support/upload-pdf.ts';
 
+type UploadHeaders = { origin: string; cookie: string };
+const logger = createLogger('upload-journey');
+
 /** Check uploads and refusals through HTTP as well as through the browser. */
-export async function uploadJourney(server: string, headers: { origin: string; cookie: string }, conversationId: string) {
+export async function uploadJourney(
+  server: string, headers: UploadHeaders, conversationId: string,
+) {
   const url = `${server}/api/conversations/${conversationId}/files`;
   const upload = (name: string, bytes: Buffer) => fetch(url, { method: 'POST', headers: { ...headers, 'content-type': 'application/octet-stream',
     'x-file-name': name, 'idempotency-key': randomUUID() }, body: new Uint8Array(bytes) });
@@ -29,17 +37,84 @@ export async function uploadJourney(server: string, headers: { origin: string; c
     assert(Date.now() < deadline, 'Upload delivery timed out'); if (!textPath) await delay(100);
   }
   const id = randomUUID();
-  const response = await fetch(`${server}/api/conversations/${conversationId}/messages`, { method: 'POST', headers: { ...headers, 'content-type': 'application/json' },
-    body: JSON.stringify({ id, text: `UPLOAD_PDF_PROOF Read /workspace/${textPath} and tell me the project code.` }) });
+  const messagesUrl = `${server}/api/conversations/${conversationId}/messages`;
+  const text = `UPLOAD_PDF_PROOF Read /workspace/${textPath} and tell me the project code.`;
+  const response = await fetch(messagesUrl, {
+    method: 'POST',
+    headers: { ...headers, 'content-type': 'application/json' },
+    body: JSON.stringify({ id, text }),
+  });
   assert.equal(response.status, 200);
+  await waitForPdfAnswer(messagesUrl, headers, id, deadline);
+  return {
+    path: `/workspace/uploads/${conversationId}/${fileId}/project.pdf`,
+    textPath: `/workspace/${textPath}`,
+  };
+}
+
+/** Wait for this PDF turn within the deadline already used for delivery. */
+async function waitForPdfAnswer(
+  messagesUrl: string, headers: UploadHeaders, turnId: string, deadline: number,
+) {
   while (true) {
-    const result = await fetch(`${server}/api/conversations/${conversationId}/messages`, { headers });
-    const { rows } = await result.json() as { rows: Array<{ type: string; data: { turnId?: string; text?: string } }> };
-    if (rows.some(row => row.type === 'agent.turn_completed' && row.data.turnId === id)) {
-      assert(rows.some(row => row.type === 'agent.message_completed' && row.data.turnId === id && row.data.text?.includes('Willow-47')));
-      break;
+    const result = await fetch(messagesUrl, { headers });
+    if (result.status !== 200) {
+      try {
+        await result.body?.cancel();
+      } catch {
+        logger.warn({
+          operation: 'cancel_pdf_history_body',
+          category: 'response_stream_failure',
+          status: result.status,
+        }, 'Could not cancel PDF answer history body');
+      }
+      throw new Error(`PDF answer history returned HTTP ${result.status}`);
     }
-    assert(Date.now() < deadline, 'PDF answer timed out'); await delay(100);
+    const rows = await readPdfHistory(result);
+    if (hasCompletedPdfAnswer(rows, turnId)) return;
+    assert(Date.now() < deadline, 'PDF answer timed out');
+    await delay(100);
   }
-  return { path: `/workspace/uploads/${conversationId}/${fileId}/project.pdf`, textPath: `/workspace/${textPath}` };
+}
+
+/** Validate the history before checking the answer and keep malformed content out of errors. */
+async function readPdfHistory(response: Response) {
+  try {
+    const payload: unknown = await response.json();
+    const history = chatFeedSchema.safeParse(payload);
+    if (history.success) return history.data.rows;
+  } catch {
+    logger.warn({
+      operation: 'read_pdf_history',
+      category: 'unreadable_history',
+      status: response.status,
+    }, 'Could not read PDF answer history');
+  }
+  throw new Error('Invalid PDF answer history');
+}
+
+/** Check both completion and the saved answer, and report terminal failures safely. */
+function hasCompletedPdfAnswer(rows: ChatRow[], turnId: string) {
+  let completed = false;
+  let hasExpectedCode = false;
+
+  for (const row of rows) {
+    if (row.data.turnId !== turnId) continue;
+    const { reason, text } = row.data;
+    switch (row.type) {
+      case 'agent.turn_failed': {
+        const detail = isBridgeFailureReason(reason) ? ` (${reason})` : '';
+        throw new Error(`PDF answer failed${detail}`);
+      }
+      case 'agent.turn_completed':
+        completed = true;
+        break;
+      case 'agent.message_completed':
+        if (text?.includes('Willow-47')) hasExpectedCode = true;
+        break;
+    }
+  }
+
+  if (completed) assert(hasExpectedCode, 'Completed PDF answer did not contain Willow-47');
+  return completed;
 }

@@ -586,8 +586,8 @@ It creates a private session with `POST /api/conversations`, using one command i
 conversation id, assistant id and the same payer id. After a lost reply, Check status
 reads that command's change route and never repeats the create. A confirmed session opens
 at `/workspace?conversation=<id>`. The transcript and payer id come from the authorised
-conversation list; the member route does not supply the payer's name. The workspace says
-that desktop access is separate. Uploads are unavailable for these sessions because this
+conversation list. The workspace checks the payer's name separately. A reader can
+watch a ready computer from the session. Uploads are unavailable for these sessions because this
 create route does not accept them. Child delegation and child start status are not part of
 these routes. Browser captures use intercepted replies and do not prove live access or
 computer provisioning. [P4-7 screen receipt](../../docs/process/p4-7-screens/receipt.md).
@@ -1342,7 +1342,7 @@ flowchart LR
   server -.->|recovery tests use the transcript helper| web
   web["apps/web<br/>sign-in, chat, dated approvals cleared on closure, native refusals, saved read and archive choices, access clearing, welcome survey and admin pages"] -->|requests, spending corrections, status reads, one subscription per connection, upload list checks, catch-up after reconnects and access closures| server["apps/server<br/>the back end"]
   web -.->|uses| protocol["libs/protocol<br/>message rules"]
-  web -->|shows saved Stop outcomes and real failures for replies and screenshots| capture["Reply and screenshot status<br/>workspace and viewer"]
+  web -->|keeps the viewer open when only the group name is private, shows capture results| capture["Reply and screenshot status<br/>workspace and viewer"]
   web -->|saves keys and grants; reads model use and facts| providers["Provider pages<br/>keys, checks, model choices, chat switch-on, access and receipts"]
   web -->|chooses audiences, checks person and assistant pairs, reviews tools and keeps results| integrations["Integrations pages<br/>register, add, package admission, changes, tools and access explanations"]
   web -->|checks role and removal outcomes; clears on lost access| people["People pages<br/>member directory, group changes, owners and invitations"]
@@ -1728,9 +1728,14 @@ saved read position. A refused read or socket policy close clears the chat and p
 work. A refused later saved-link page also clears names loaded on earlier pages.
 A missing or foreign saved link shows the same neutral unavailable screen.
 A socket resync keeps the checked transcript through a failed replacement read. Only a
-successful tail read replaces those rows. A private shared session reads the
-paying group detail by id and displays its checked name, or a neutral label if it cannot
-be checked. The id is never printed in the session.
+successful tail read replaces those rows.
+
+A shared chat reader may be outside the group that pays for the work.
+`PayingGroupName` clears the previous name before reading `GET /api/chat/groups/:id`.
+A 403 here hides the group details. The label says **Paying group: Not available.**
+The transcript and live viewer keep their own access checks. A 401 still clears the chat.
+The session never displays the group id. `chat/navigation.spec.ts` checks these cases
+and verifies that a 401 or 403 on chat history still closes the viewer.
 The display receipt under `docs/process/screen-p4-6-catchup` records intercepted
 read failure, reconnect and unavailable-link screens at 1280 and 390 pixels.
 
