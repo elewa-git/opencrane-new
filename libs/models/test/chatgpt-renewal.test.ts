@@ -677,7 +677,7 @@ const limitBody = JSON.stringify({
     reset_at: 3_600, remaining_percent: 0, manageUsageUrl: 'https://untrusted.example.com' },
 });
 const temporaryLimit = { status: 'rate_limited' };
-const usageRefusals = [
+const http429Refusals = [
   { kind: 'a confirmed limit', status: 429, body: limitBody,
     expected: { status: 'usage_limit', manageUsageUrl: 'https://chatgpt.com/settings/usage' } },
   { kind: 'a bare 429', status: 429, body: null, expected: temporaryLimit },
@@ -692,14 +692,57 @@ const usageRefusals = [
   { kind: 'an oversized error', status: 429,
     body: JSON.stringify({ error: { code: limitCode, message: 'é'.repeat(16_384) } }),
     expected: temporaryLimit },
+  { kind: 'an unavailable code on HTTP 429', status: 429,
+    body: JSON.stringify({ error: { code: unavailableCode } }), expected: temporaryLimit },
+];
+const usageRefusals = [
+  ...http429Refusals,
   { kind: 'an unavailable usage service', status: 503,
     body: JSON.stringify({ error: { code: unavailableCode, message: 'refresh-rotated' } }),
     expected: { status: 'usage_unavailable' } },
   { kind: 'a limit code on HTTP 503', status: 503, body: limitBody,
     expected: { status: 'uncertain' } },
-  { kind: 'an unavailable code on HTTP 429', status: 429,
-    body: JSON.stringify({ error: { code: unavailableCode } }), expected: temporaryLimit },
 ];
+
+it.each(http429Refusals)('keeps a signed 429 private and refuses payment after $kind', async example => {
+  const warn = vi.spyOn(linkLogger, 'warn').mockImplementation(() => undefined);
+  await signIn('bob');
+  const signed = await signedModelRequest(path, JSON.stringify(modelRequest));
+  const before = totals(signed.actor.state, signed.actor.now());
+  const headers = { 'retry-after': '3600', 'x-provider-detail': 'Private draft' };
+  responses.mockResolvedValueOnce(new Response(example.body, { status: example.status, headers }));
+
+  const reply = await signed.post({ grants, confirmation: bobPlan });
+  expect(reply.status).toBe(403);
+  expect(reply.headers).toEqual({
+    'content-type': 'application/json',
+    'x-opencrane-payer': 'chatgpt',
+  });
+  expect(JSON.parse(reply.body)).toStrictEqual(example.expected);
+  expect((await invoke(status, 'bob')).status).toBe('connected');
+
+  const recovered = await signed.restart();
+  const paid = await recovered.post(undefined, '/authorize');
+  expect(paid.status).toBe(403);
+  expect(JSON.parse(paid.body)).toStrictEqual({ error: 'Model call retry refused' });
+  expectNoPermit(paid);
+  expect(recovered.actor.state.dispatches).toMatchObject([
+    { modelCall: { requesterId: 'bob', conversationId: 'private', turnId: 'turn',
+      model: 'chatgpt-plan' } },
+  ]);
+  expect(recovered.actor.state.reservations).toEqual([]);
+  expect(totals(recovered.actor.state, recovered.actor.now())).toEqual(before);
+  expect(refreshRequests).toBe(1);
+  expect(responses).toHaveBeenCalledTimes(1);
+  expectSafeReplyWarnings([...signed.warnings, ...warn.mock.calls]);
+});
+
+/** Allow a diagnostic for an unreadable response without exposing the provider's error. */
+function expectSafeReplyWarnings(warnings: readonly unknown[]) {
+  for (const entry of warnings) {
+    expect(entry).toStrictEqual([{ operation: 'reply', category: 'unavailable' }, 'ChatGPT link failed']);
+  }
+}
 
 async function keepsGrantAfterRefusal(example: typeof usageRefusals[number]) {
   const warn = vi.spyOn(linkLogger, 'warn').mockImplementation(() => undefined);
@@ -717,9 +760,7 @@ async function keepsGrantAfterRefusal(example: typeof usageRefusals[number]) {
   expect((await invoke(status)).status).toBe('connected');
   expect(responses).toHaveBeenCalledTimes(1);
   expect(fetch).not.toHaveBeenCalled();
-  for (const entry of warn.mock.calls) {
-    expect(entry).toStrictEqual([{ operation: 'reply', category: 'unavailable' }, 'ChatGPT link failed']);
-  }
+  expectSafeReplyWarnings(warn.mock.calls);
 }
 it.each(usageRefusals)('keeps the grant without replay after personal Responses returns $kind',
   keepsGrantAfterRefusal);
