@@ -51,6 +51,48 @@ it('tests one private message at the limit and waits for a successful reply befo
   }
 });
 
+it('keeps a test through an outage and requires a fresh request when the plan remains unconfirmed', async () => {
+  const chatGptTrial = { organisationLimitReached: false };
+  const screen = await mountWelcomeWorkspace({ chatGptTrial });
+  const { fixture, root, sent } = screen;
+  try {
+    const chat = fixture.debugElement.injector.get(ChatSession);
+    function loaded() {
+      expect(chat.loading()).toBe(false);
+    }
+    await vi.waitFor(loaded);
+    screen.completeWelcome();
+    screen.interruptPlan();
+    fixture.detectChanges();
+    expect(root.textContent).toContain('Your organisation pays');
+    const field = typeWorkspaceMessage(screen, 'Test this message');
+    root.querySelector<HTMLButtonElement>('#test-chatgpt-plan')?.click();
+    expect(await chat.send(field.value)).toBe(false);
+    fixture.detectChanges();
+    expect(field.value).toBe('Test this message');
+    expect(sent).toHaveLength(1);
+    expect(sent[0]).toMatchObject({ text: field.value, useChatGptPlan: true });
+    expect(await chat.send(field.value)).toBe(true);
+    expect(sent[1]).toEqual(sent[0]);
+    chat.newSession();
+    await chat.select('chat');
+    fixture.detectChanges();
+    expect(chat.active()).toBeUndefined();
+    expect(chat.canSend('Follow-up')).toBe(false);
+    expect(root.querySelector('#use-chatgpt-plan')).toBeNull();
+    const another = root.querySelector<HTMLButtonElement>('#test-chatgpt-plan');
+    expect(another).toBeTruthy();
+    another?.click();
+    fixture.detectChanges();
+    expect(chat.canSend('A new test')).toBe(true);
+    expect(root.textContent).toContain('Your next message will test your ChatGPT plan');
+    expect(sent).toHaveLength(2);
+  } finally {
+    fixture.destroy();
+    vi.restoreAllMocks();
+  }
+});
+
 it('requires a choice at the organisation limit and sends only the plan flag with the draft', async () => {
   const chatGptPlan = { email: 'fixture@example.com', organisationLimitReached: true };
   const screen = await mountWelcomeWorkspace({ chatGptPlan });
