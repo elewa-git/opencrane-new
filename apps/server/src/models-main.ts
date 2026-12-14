@@ -1,5 +1,5 @@
 import type { Binding } from '@opencrane/authz';
-import { modelGatewayRoute } from './models-route.ts';
+import { modelGatewayRoute, personalPlanOptions } from './models-route.ts';
 import { memoryModelRoute } from './models-memory.ts';
 import { routineLifecycle } from './routine-lifecycle.ts';
 import { bindRoutineBudgetOwner } from './routine-delivery-owner.ts';
@@ -14,7 +14,7 @@ import { readFile, mkdir } from 'node:fs/promises';
 import { setTimeout as delay } from 'node:timers/promises';
 import { connectEventStore, isEventStoreUnavailable } from '@opencrane/event-store';
 import { connectProjectionDb } from '@opencrane/projections';
-import { createChatGptLinkFromFile, providerSecrets, BudgetActor, startDecision, startGateway, startEgress,
+import { providerSecrets, BudgetActor, startDecision, startGateway, startEgress,
   ingestUsage, managedProviderCallsEnabled,
   gatewayConfigurationWorker, connectionCustodyFromFile, oauthConfigurationFromFile,
   decisionConversationReader, personalOAuthRefresh,
@@ -81,14 +81,6 @@ const jwks = z.object({ keys: z.array(z.object({ kty: z.literal('EC'), kid: z.st
   .parse(JSON.parse(await readFile(required('MODEL_JWKS_FILE'), 'utf8'))) satisfies JSONWebKeySet;
 const memoryRoute = memoryModelRoute(process.env);
 const mcpRoutes: NonNullable<ReturnType<typeof memoryModelRoute>>[] = [];
-/** Enable sign-in only when configured and require dedicated storage in packaged mode. */
-async function personalPlanOptions() {
-  const file = process.env['CHATGPT_LINK_CONFIG_FILE'];
-  if (!file) return {};
-  const directory = process.env['PACKAGE_PROVIDER_MODE'] === '1'
-    ? '/var/lib/opencrane/chatgpt-secrets/keys' : undefined;
-  return { chatGptLink: await createChatGptLinkFromFile(file, directory) };
-}
 
 if (memoryRoute) {
   mcpRoutes.push(memoryRoute);
@@ -102,7 +94,7 @@ try {
     let memory: Awaited<ReturnType<typeof tokenIssuer>> | undefined;
     if (signingFile) memory = await tokenIssuer({ privateKeyPath: signingFile, issuer });
     const conversationHistory = decisionConversationReader(events.store, db.db, silo);
-    const identity = { jwks, issuer, conversationHistory, ...await personalPlanOptions(),
+    const identity = { jwks, issuer, conversationHistory, ...await personalPlanOptions(process.env),
       ...(memory ? { memory, egress: memory } : {}) };
     const binding = { silo, apiUrl: required('OPENFGA_API_URL'),
       storeId: required('OPENFGA_STORE_ID'),

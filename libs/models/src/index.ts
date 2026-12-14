@@ -171,3 +171,5 @@ export { createChatGptGrantsFromFile, createChatGptLinkFromFile, type ChatGptGra
   type ChatGptLink, type ChatGptRenew } from './chatgpt/link.ts';
 export type { ChatGptRenewal } from './chatgpt/renewal.ts';
 export type { ChatGptPlanCommand } from './chatgpt/plan.ts';
+export type { ChatGptResponses } from './chatgpt/responses.ts';
+export type { PersonalPlanOptions } from './chatgpt/route.ts';

@@ -5,8 +5,7 @@ import type { EventStore } from '@opencrane/event-store';
 import { CommandAccessRefused, verifyCommand } from '@opencrane/auth';
 import type { JSONWebKeySet } from 'jose';
 import { z } from 'zod';
-import type { ChatGptLink } from './link.ts';
-import type { ChatGptStandIn } from './stand-in.ts';
+import type { ChatGptGrants, ChatGptLink } from './link.ts';
 import { chatGptPlanCommandSchema } from './plan.ts';
 import { readBody } from '../decision-request-body.ts';
 import { reportFailure } from './diagnostics.ts';
@@ -14,15 +13,17 @@ import { activeMember, MemberAccessRefused, readActiveMember } from '../member-a
 
 const personalCommand = z.union([chatGptCommandSchema, chatGptPlanCommandSchema]);
 
-export interface PersonalPlanService {
-  identity: { jwks: JSONWebKeySet; issuer: string; chatGptLink?: ChatGptLink };
-  standIn: ChatGptStandIn | undefined;
-}
+/** Use one store for all account actions. A link alone cannot authorise a reply. */
+export type PersonalPlanOptions =
+  | { chatGptLink?: ChatGptLink; chatGptGrants?: never }
+  | { chatGptGrants: ChatGptGrants; chatGptLink?: never };
+
+type PersonalPlanService = PersonalPlanOptions & { jwks: JSONWebKeySet; issuer: string };
 
 /** Admit personal account commands only for the signed, active member of this silo. */
 export async function personalPlanRoute(req: IncomingMessage, res: ServerResponse,
-  actor: { store: EventStore; silo: string }, service: PersonalPlanService, binding: Binding) {
-  const { identity, standIn } = service;
+  actor: { store: EventStore; silo: string }, identity: PersonalPlanService, binding: Binding) {
+  const grants = identity.chatGptGrants;
   res.setHeader('cache-control', 'no-store');
   try {
     const raw: unknown = JSON.parse(await readBody(req));
@@ -32,7 +33,7 @@ export async function personalPlanRoute(req: IncomingMessage, res: ServerRespons
     const { memberId } = await verifyCommand(identity, raw, actor.silo, authorization, 'chatgpt-link');
     await readActiveMember(actor.store, binding, memberId);
     if (command.action === 'availability') {
-      const plan = await standIn?.grants.verifiedPlan(actor.silo, memberId, command.model);
+      const plan = await grants?.verifiedPlan(actor.silo, memberId, command.model);
       res.end(JSON.stringify({ plan: plan ?? null }));
       return;
     }
@@ -43,18 +44,18 @@ export async function personalPlanRoute(req: IncomingMessage, res: ServerRespons
       await activeMember(actor.store, binding, memberId, { requiredRole: 'member' });
     }
     if (command.action === 'confirm') {
-      if (!standIn) {
+      if (!grants) {
         res.statusCode = 503;
         res.end('{"status":"unavailable"}');
         return;
       }
       const { conversationId, turnId, model } = command;
       const plan = { confirmed: true, silo: actor.silo, memberId, conversationId, turnId, model };
-      const chatGptPlanRef = await standIn.grants.confirmPlan(plan, fresh);
+      const chatGptPlanRef = await grants.confirmPlan(plan, fresh);
       res.end(JSON.stringify({ chatGptPlanRef }));
       return;
     }
-    const link = standIn?.grants.link ?? identity.chatGptLink;
+    const link = grants?.link ?? identity.chatGptLink;
     const result = link
       ? await link(actor.silo, memberId, command, fresh)
       : { status: 'unavailable' };

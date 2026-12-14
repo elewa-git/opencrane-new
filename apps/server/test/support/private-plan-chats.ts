@@ -9,6 +9,7 @@ import { chatDisplayData } from '../../src/chat/display.ts';
 import { recordBridgeReports } from '../../src/chat/reports.ts';
 import { turnCommand } from '../../src/chat/turns.ts';
 import { releaseTurnCredentials } from '../../src/chat/turn-credentials.ts';
+import { personalPlanOptions } from '../../src/models-route.ts';
 import { buildServer } from '../../src/server.ts';
 import { completeWelcome } from './completed-welcome.ts';
 import { testAuthConfig } from './test-auth-config.ts';
@@ -29,7 +30,7 @@ function completedMessage(body: string) {
 
 /** Issue the normal bridge pass for a message saved by the server, without opening a socket. */
 export async function privatePlanChats(linkOnly = false) {
-  const fixture = await privateChatFixture(linkOnly);
+  const fixture = await privateChatFixture(personalPlanOptions, linkOnly);
   const { actor, binding, tokens } = fixture;
   // The computer numbers reports across turns. A new message does not restart the sequence.
   const reportPositions = new Map<string, number>();
