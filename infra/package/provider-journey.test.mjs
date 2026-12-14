@@ -11,8 +11,8 @@ import { postJourneyCommand, readJourneyApi } from '../dev-stack/browser-api.ts'
 import { chargedBudgetJourney } from '../dev-stack/charged-budget-journey.ts';
 import { directory, root } from '../dev-stack/config.ts';
 import { stackId } from '../dev-stack/identity.ts';
-import { finishBrowserReplies, navigateWithReplies, runShutdownStep, waitForBrowserReplies,
-  watchBrowserReplies } from './provider-navigation.ts';
+import { beginProviderSignIn, finishBrowserReplies, navigateWithReplies, runShutdownStep,
+  waitForBrowserReplies, watchBrowserReplies } from './provider-navigation.ts';
 import { assertNoBrowserDisclosure, checkProviderArtifacts } from './provider-disclosure.ts';
 import { providerJourneyCoverage } from './provider-journey-coverage.ts';
 import { providerFailure, writeShutdownFailure } from './provider-failure.ts';
@@ -91,7 +91,8 @@ async function wrongKeyStatus() {
   outcomes.push(outcome);
 }
 
-async function login(role) {
+/** Use a separate browser session for each account and confirm the invitation on return. */
+async function login(role, invitation) {
   const viewport = { width: 1280, height: 900 };
   const contextOptions = { viewport };
   const context = await browser.newContext(contextOptions);
@@ -100,13 +101,14 @@ async function login(role) {
   page.setDefaultTimeout(30_000);
   const user = setup.users[role];
   assert(user, 'The claimed slot must have this separate test identity');
-  await navigateWithReplies(page, origin, responses);
-  const signInOptions = { name: 'Continue with single sign-on', exact: true };
-  const signIn = page.getByRole('button', signInOptions);
-  await signIn.click();
+  await beginProviderSignIn(page, origin, responses, invitation);
   const password = await readFile(user.passwordFile, 'utf8');
   secrets.push(password.trim());
   await completeProviderSignIn(page, user.login, password, origin, setup.issuer);
+  if (invitation) {
+    const name = page.getByRole('textbox', { name: 'Display name', exact: true });
+    await name.waitFor();
+  }
   return page;
 }
 
@@ -152,7 +154,8 @@ async function invite(ownerPage, role, membershipRole, personalAssistant) {
   const invitation = await response.json();
   assert(invitation.invitationId, 'The invitation must be recorded');
   step(`${membershipRole} sign-in`, 'The invited person must finish single sign-on.');
-  const page = await login(role);
+  const link = { memberId, invitationId: invitation.invitationId };
+  const page = await login(role, link);
   stage = { check: `${membershipRole} accepts invitation`, expectedHttpStatus: 200,
     detail: 'The separately signed-in person must be able to accept the invitation.' };
   const join = { memberId, invitationId: invitation.invitationId, commandId: randomUUID(),
@@ -179,9 +182,9 @@ async function waitForModels(page, providerId) {
   throw new Error('The selected models did not finish applying');
 }
 
+/** Open the provider settings from the overview in the spending journey. */
 async function openProviderSettings(admin) {
   step('open Settings', 'The person setting up the provider must reach Models & providers.');
-  // A new admin's workspace starts at the private welcome survey.
   await navigateWithReplies(admin, `${origin}/org/overview`, responses);
   const modelsOptions = { name: 'Models & providers', exact: true };
   const models = admin.getByRole('link', modelsOptions);
@@ -189,7 +192,7 @@ async function openProviderSettings(admin) {
   const headingOptions = { name: 'Models & providers', exact: true };
   const heading = admin.getByRole('heading', headingOptions);
   await heading.waitFor();
-  await screenshots(admin, budget ? 'owner-settings' : 'admin-settings');
+  await screenshots(admin, 'owner-settings');
 }
 
 async function checkNewKeyEntry(admin) {
@@ -294,8 +297,8 @@ async function switchOnProviderChats(admin, providerId) {
   outcomes.push(outcome);
 }
 
-async function connect(admin) {
-  await openProviderSettings(admin);
+/** Connect the free provider from the open Models & providers page. */
+async function connectProvider(admin) {
   await checkNewKeyEntry(admin);
   const verification = await checkWrongProviderKey(admin);
   await checkRightProviderKey(admin, verification.providerUrl, verification.facts);
@@ -397,7 +400,8 @@ async function runMemberJourney(ownerPage, admin, member) {
   };
   if (budget) {
     step('Settings setup', 'The owner must connect a provider before the budget checks.');
-    await connect(ownerPage);
+    await openProviderSettings(ownerPage);
+    await connectProvider(ownerPage);
     step('member welcome', 'The member must complete welcome before the first personal chat.');
     await completePersonalWelcome(member.page, origin);
     const budgetCheck = { ...journey, owner: ownerPage, memberId: member.memberId };
@@ -405,7 +409,7 @@ async function runMemberJourney(ownerPage, admin, member) {
     outcomes.push(...results);
     return;
   }
-  const firstReply = { ...journey, connect };
+  const firstReply = { ...journey, owner: ownerPage, connectProvider };
   const results = await checkFirstReply(firstReply);
   outcomes.push(...results);
   step('provider Pod recreation', 'Private custody must survive server Pod recreation.');

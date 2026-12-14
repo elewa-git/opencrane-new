@@ -81,6 +81,12 @@ const memberChatReplies: ExpectedReply[] = [
   { transport: 'page', method: 'GET', path: /^\/api\/conversations\/[^/]+\/messages$/u,
     label: 'first reply read again after reload at both widths', minimum: 2 },
 ];
+const welcomeReplies: ExpectedReply[] = [
+  { transport: 'page', method: 'POST', path: /^\/api\/onboarding\/persona$/u,
+    label: 'persona creation, revision and approval', minimum: 3 },
+  { transport: 'page', method: 'POST', path: /^\/api\/onboarding\/welcome$/u,
+    label: 'welcome start and answer after setup', minimum: 2 },
+];
 
 /** List the replies each person's page must show, so a skipped journey step fails. */
 export function providerJourneyCoverage(owner: Page, admin: Page, member: Page,
@@ -93,8 +99,8 @@ export function providerJourneyCoverage(owner: Page, admin: Page, member: Page,
     adminReplies.push(...adminBudgetReplies);
     memberReplies.push(...memberBudgetReplies);
   } else {
-    adminReplies.push(...providerReplies);
-    memberReplies.push(...memberChatReplies);
+    ownerReplies.push(...welcomeReplies, ...providerReplies);
+    memberReplies.push(...welcomeReplies, ...memberChatReplies);
   }
   return new Map([[owner, ownerReplies], [admin, adminReplies], [member, memberReplies]]);
 }

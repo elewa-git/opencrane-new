@@ -231,6 +231,25 @@ export async function watchBrowserReplies(page: Page, origin: string, replies: P
   inspectDirectJourneyReplies(page, inspectDirectReply);
 }
 
+/**
+ * Keep an invited person on their invitation until they join. The normal sign-in page
+ * asks for a workspace destination, which a person without membership cannot read yet.
+ */
+export async function beginProviderSignIn(page: Page, origin: string, replies: Promise<void>[],
+  invitation?: { memberId: string; invitationId: string }): Promise<void> {
+  if (invitation) {
+    const member = encodeURIComponent(invitation.memberId);
+    const invite = encodeURIComponent(invitation.invitationId);
+    await navigateWithReplies(page, origin + '/join/' + member + '/' + invite, replies);
+    const accept = page.getByRole('link', { name: 'Sign in to accept', exact: true });
+    await accept.click();
+    return;
+  }
+  await navigateWithReplies(page, origin, replies);
+  const signIn = page.getByRole('button', { name: 'Continue with single sign-on', exact: true });
+  await signIn.click();
+}
+
 export async function navigateWithReplies(page: Page, url: string,
   replies: Promise<void>[]): Promise<void> {
   await waitForBrowserReplies(page, replies);
@@ -277,10 +296,12 @@ async function waitForIdle(page: Page): Promise<void> {
   await waitForCompletion(completion, 'Browser API requests did not finish before navigation');
 }
 
+/** Check every session's replies before leaving the page, even on the first sign-in. */
 export async function waitForBrowserReplies(page: Page, replies: Promise<void>[]): Promise<void> {
-  // Report any failed inspection before starting the next journey step.
   await waitForIdle(page);
-  await Promise.all(replies);
+  // Another account can have an unread reply even when this page is idle.
+  const inspections = inspectReplies(replies);
+  await waitForCompletion(inspections, 'Browser reply inspection did not finish before navigation');
 }
 
 async function stopNewRequests(page: Page): Promise<void> {

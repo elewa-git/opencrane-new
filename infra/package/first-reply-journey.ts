@@ -45,10 +45,7 @@ export async function checkUnassignedChat(page: Page) {
   return colleagueLink(page);
 }
 
-/**
- * Check that a member whose organisation has no model provider sees a way forward and can
- * neither send nor upload. Check both the completed welcome and the workspace.
- */
+/** Check that a member waiting for a model sees setup advice in place of assistant chat. */
 export async function checkBlockedFirstChat(page: Page): Promise<void> {
   const notice = setupNotice(page);
   await notice.waitFor();
@@ -56,11 +53,12 @@ export async function checkBlockedFirstChat(page: Page): Promise<void> {
   assert.equal(await heading.isVisible(), true, 'The notice names the missing model');
   const advice = notice.getByText('Ask your admin to choose a model and switch on member chats.');
   assert.equal(await advice.isVisible(), true, 'A member is told who can fix it');
-  const adminLink = notice.getByRole('link', { name: 'Review chat setup' });
+  const adminLink = page.getByRole('link', { name: /^(Review chat setup|Set up a model)$/u });
   assert.equal(await adminLink.count(), 0, 'A member is not sent to admin settings');
   const checkAgain = notice.getByRole('button', { name: 'Check again' });
   assert.equal(await checkAgain.isEnabled(), true, 'The member can check again later');
   await colleagueLink(page);
+  await checkBlockedWelcome(page);
   const messageBox = composer(page);
   assert.equal(await messageBox.count(), 0, 'Sending is blocked without a model');
   const send = page.getByRole('button', { name: 'Send message', exact: true });
@@ -71,6 +69,26 @@ export async function checkBlockedFirstChat(page: Page): Promise<void> {
   assert.equal(await attach.count(), 0, 'Uploading is blocked without a model');
   const upload = page.locator('input[type="file"]');
   assert.equal(await upload.count(), 0, 'Uploading is blocked without a model');
+}
+
+/** Keep session navigation, the welcome transcript and the next welcome step closed. */
+async function checkBlockedWelcome(page: Page): Promise<void> {
+  const sessions = page.getByRole('navigation', { name: 'Sessions', exact: true });
+  assert.equal(await sessions.count(), 0, 'Session navigation is blocked without a model');
+  const navigation = page.getByRole('button', { name: 'Open navigation', exact: true });
+  assert.equal(await navigation.count(), 0, 'Mobile session navigation is blocked without a model');
+  const transcriptName = /^(Saved welcome conversation|Conversation messages)$/u;
+  const transcript = page.getByRole('region', { name: transcriptName });
+  assert.equal(await transcript.count(), 0, 'The transcript is blocked without a model');
+  const question = page.getByText('What would make this week easier?', { exact: true });
+  assert.equal(await question.count(), 0, 'The welcome question is blocked without a model');
+  const welcomeActions = /^(Continue (with your|without an) assistant|Send answer)$/u;
+  const action = page.getByRole('button', { name: welcomeActions });
+  assert.equal(await action.count(), 0, 'Assistant welcome actions are blocked without a model');
+  const answer = page.getByRole('textbox', { name: 'Your answer', exact: true });
+  assert.equal(await answer.count(), 0, 'The welcome composer is blocked without a model');
+  const newChat = page.getByRole('link', { name: 'Start a new chat', exact: true });
+  assert.equal(await newChat.count(), 0, 'Starting a new chat is blocked without a model');
 }
 
 /** Observe message sends from before the admin enables chat until the member has reloaded. */
@@ -105,38 +123,27 @@ export function watchMessagePosts(page: Page) {
   return { assertNone, assertSingle, stop };
 }
 
-/** How chat was unlocked: by pressing Check again, or by a live update before the press. */
-export type Recheck = 'check again' | 'live update';
-
-/** Press Check again if the notice is still showing; a live update may already have cleared it. */
-async function recheckSetup(page: Page): Promise<Recheck> {
-  const notice = setupNotice(page);
-  if (!(await notice.isVisible())) return 'live update';
-  const checkAgain = notice.getByRole('button', { name: 'Check again' });
-  await checkAgain.click();
-  return 'check again';
-}
-
 /**
- * Check that the composer unlocks without a message or provider call. Keep the message
- * observer running through send and reload so that a later automatic send also fails.
+ * Recheck readiness on the waiting page and wait for the next welcome step. Return the
+ * provider request count so the caller can check for automatic calls before the first send.
  */
 export async function unlockWithoutAutoSend(page: Page, readRequestCount: RequestCounter,
-  posts: ReturnType<typeof watchMessagePosts>): Promise<{ before: number; recheck: Recheck }> {
+  posts: ReturnType<typeof watchMessagePosts>): Promise<number> {
   posts.assertNone();
   const before = await readRequestCount();
-  const recheck = await recheckSetup(page);
   const notice = setupNotice(page);
+  const checkAgain = notice.getByRole('button', { name: 'Check again', exact: true });
+  await checkAgain.click();
   await notice.waitFor({ state: 'hidden' });
-  const messageBox = composer(page);
-  await messageBox.waitFor();
-  assert.equal(await messageBox.isEnabled(), true, 'Check again unlocks sending');
+  const welcome = page.getByRole('button', { name: 'Continue with your assistant', exact: true });
+  await welcome.waitFor();
+  assert.equal(await welcome.isEnabled(), true, 'Check again makes the welcome action available');
   const after = await readRequestCount();
   posts.assertNone();
   assert.equal(after, before, 'The provider got no call without being asked');
   const replies = agentReplies(page);
   assert.equal(await replies.count(), 0, 'No reply appeared without being asked');
-  return { before, recheck };
+  return before;
 }
 
 /** Verify the first conversation shows only the expected prompt and completed answer. */

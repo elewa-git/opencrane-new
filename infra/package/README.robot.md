@@ -399,19 +399,27 @@ Both provider journeys check the running models process and the free stand-in be
 opening Settings. The runner keeps the screenshots and result in the claimed slot's
 `package-provider-journey` directory, or `package-budget-journey` for the budget checks.
 
-Without `--budget`, `provider-journey.test.mjs` takes a new member through welcome
-before a separate admin connects the test provider. At 1280 and 390 px,
-`first-reply-journey.ts` checks that the notice says **Personal chat needs a model**
-and asks the member to contact an admin. It must offer **Check again** and
-**Message a colleague**. The message box, **Attach** button and **Review chat setup** link
-must be absent. The admin's invitation omits a personal assistant. After skipping
+Invited test accounts start single sign-on from their invitation. The browser waits for
+the display name field before accepting through the checked join command. This keeps a
+new account out of the workspace entry check until it has membership.
+The browser checks replies from all signed-in accounts before navigation. An unfinished
+inspection fails after 30 seconds even if the page about to navigate is already idle.
+
+Without `--budget`, `provider-journey.test.mjs` leaves a new member on the welcome
+page after they approve their persona. At 1280 and 390 px, `first-reply-journey.ts`
+checks that **Personal chat needs a model** asks the member to contact an admin and
+offers **Check again** and **Message a colleague**. The notice replaces session
+navigation, the transcript and all welcome and chat controls, including file uploads.
+The separate admin's invitation omits a personal assistant. After skipping
 welcome, the admin follows **Message a colleague**, chooses the test member and
 checks that the direct message box is editable without sending anything.
-With `--budget`, the owner connects the provider before the member finishes welcome.
 
-The person connecting the provider opens **Models & providers** from the organisation
-overview because a new admin may still be at the welcome survey. The runner scopes key entry
-and actions to the open, named dialog, waits for the named step and uses an enabled Check
+The owner approves their own persona and follows **Set up a model** from welcome to
+**Models & providers**. After enabling member chats, **Return to welcome** takes the
+owner back to finish welcome. With `--budget`, the owner opens **Models & providers**
+from the organisation overview and connects the provider before the member finishes welcome.
+The runner scopes key entry and actions to the open, named dialog, waits for the named
+step and uses an enabled Check
 status control while the original change is applying. A disabled control does not
 stop the runner from following automatic advancement to the next step. Closed replacement dialogs are not
 key-entry targets. Verification and model-selection status reads use that same
@@ -436,22 +444,23 @@ waits for the background worker to save the first chat default, then clicks
 Select chat default in Settings once. It waits for the explicit choice to be
 recorded before starting the drain.
 
-In the journey without `--budget`, the runner returns to the member's open page
-at 390 px after the admin switches on member chats. It clicks **Check again**
-unless a live update has already cleared the notice. It counts the member's message
-requests from before the admin connects the provider until both reloads finish.
-Rechecking must leave the stand-in's request count unchanged and send no message.
-The member sends one message. The runner checks that the stand-in received a request
-and that the same conversation shows the prompt and finished reply exactly once.
+In the journey without `--budget`, the member clicks **Check again** on the same page
+at 390 px after the owner switches on member chats. The member follows **Continue with
+your assistant**, finishes welcome, then follows **Start a new chat**. The runner counts
+the member's message requests from before provider setup until both reloads finish.
+Checking again and finishing welcome must leave the stand-in's request count unchanged
+and send no chat message. The member sends one message. The runner checks that the stand-in
+received a request and that the same conversation shows the prompt and finished reply exactly once.
 It checks both again after reloading at 1280 and 390 px. Extra sends fail the test.
 It then recreates the server Pod and checks a new chat at each width.
 
-`provider-journey-coverage.ts` requires the member's page to supply at least two
-inspected 2xx responses to `GET /api/chat`, three to `POST /api/conversations/:id/messages`
-and two to `GET /api/conversations/:id/messages` across this journey.
-The offline Chromium fixtures in `journey-first-reply.test.ts` also check that
-the helpers catch an exposed **Attach** button, an automatic or duplicate send, a changed
-conversation and missing or repeated messages.
+`provider-journey-coverage.ts` requires the owner's page to show the provider setup replies
+and both the owner's and the member's pages to show their persona approval and welcome saves.
+The member's page must supply at least two inspected 2xx responses to `GET /api/chat`, three to
+`POST /api/conversations/:id/messages` and two to `GET /api/conversations/:id/messages`.
+The offline Chromium fixtures in `journey-first-reply.test.ts` also check that the helpers
+catch premature welcome, transcript or upload controls, an automatic or duplicate send,
+a changed conversation and missing or repeated messages.
 
 The driver listens for API replies as Chromium delivers them to the page. It
 reads each body when the request finishes. Chromium keeps the bodies outside the
