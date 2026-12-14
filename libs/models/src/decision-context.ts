@@ -8,7 +8,7 @@ import { readFirstEvent, type StoredEvent } from '@opencrane/event-store';
 import { envelope, type BudgetActor } from './actor.ts';
 import type { ChatGptGrants } from './chatgpt/link.ts';
 import { queuedPosition, requireActiveConversationTurn } from './decision-activity.ts';
-import { turnRootBinding } from './root-budget.ts';
+import { requireOrganisationTurn, turnRootBinding } from './root-budget.ts';
 import { AuthorityRefused, authorityHistoryReader, currentAuthority,
   type authorityFence } from './authority.ts';
 import type { DecisionGrants } from './decision-grants.ts';
@@ -82,7 +82,10 @@ export async function modelAdmission(actor: BudgetActor, binding: Binding,
   }
   const context = { ...access, resourceType: 'model', resourceId: parsed.data.model };
   const call = await decisionContext(actor, binding, identity, context);
-  if (plan === undefined) return { payer: 'organisation' as const, call };
+  if (plan === undefined) {
+    requireOrganisationTurn(actor.state, call);
+    return { payer: 'organisation' as const, call };
+  }
   requirePlanConfirmation(plan, actor.silo, call);
   const memberId = await modelCreator(actor, identity, request);
   if (plan.memberId !== memberId) {

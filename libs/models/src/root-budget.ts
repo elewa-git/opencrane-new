@@ -5,7 +5,7 @@ import { isDeepStrictEqual } from 'node:util';
 import { z } from 'zod';
 import { budgetRootAllowanceSetDataSchema, type budgetCallDispatchAdmittedDataSchema,
   type budgetRootStoppedDataSchema } from '@opencrane/events';
-import { applyBudget, budgetStopId, emptyBudget, exceededReasons, requireDispatchReservation,
+import { applyBudget, budgetStopId, chatGptPlan, emptyBudget, exceededReasons, requireDispatchReservation,
   roundedCents, settledUnits, wholeCents, type BudgetState, type ModelCall } from './state.ts';
 
 type Append = (type: string, payload: unknown) => Promise<void>;
@@ -320,6 +320,17 @@ export class CallRetryRefused extends Error {
     super('Model call retry refused');
   }
 }
+
+/** A personal send may have reached the provider even if its reply never arrived. */
+export function requireOrganisationTurn(state: BudgetState, call: ModelCall) {
+  for (const { modelCall } of state.dispatches) {
+    if (modelCall.model === chatGptPlan && modelCall.conversationId === call.conversationId &&
+        modelCall.turnId === call.turnId) {
+      throw new CallRetryRefused();
+    }
+  }
+}
+
 /**
  * Recover the original identifier only for an exact retry with no evidence of a send. Refuse
  * expired or uncertain calls to avoid a second charge.
