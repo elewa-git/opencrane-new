@@ -124,8 +124,11 @@ After private admission the [stand-in](src/chatgpt/stand-in.ts) sets
 checked text and model. It sends no upstream headers, usage estimate or reservation.
 On a lost reply it returns HTTP 409 with `status: uncertain` and no partial answer.
 Other failures from the reply reader return HTTP 403 with the safe result.
-The test checks the response at the computer's request boundary. It opens no listener
-and does not exercise the gateway binary, Codex or the browser.
+The [signed request test](test/chatgpt-renewal.test.ts) gives the serialised body
+without headers to the [development provider](../../infra/dev-stack/model-stub.ts).
+It checks that the computer receives one complete message for `gpt-6.1-sol` with the
+personal payer and no simulated usage report. It opens no listener and does not
+exercise the gateway binary, Codex or the browser.
 
 Only tests supply a stand-in confirmation for a member, silo, conversation, turn and model.
 For a shared child, read the parent group's creation event once to identify the creator.
