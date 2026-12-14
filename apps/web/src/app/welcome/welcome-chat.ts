@@ -296,16 +296,17 @@ export class WelcomeChat implements OnDestroy {
         this.state.set('survey');
         return;
       }
-      if (variant === 'assistant' && !progress.approval) {
-        this.state.set('persona');
-        return;
-      }
       const body: Record<string, unknown> = { operation: 'start',
         commandId: crypto.randomUUID(), generation: progress.survey.generation,
         expectedPosition: progress.survey.position, scriptVersion: 'welcome-v1', variant };
-      if (variant === 'assistant' && progress.approval) {
-        body['revision'] = progress.approval.revision;
-        body['revisionId'] = progress.approval.revisionId;
+      if (variant === 'assistant') {
+        const approval = progress.approval;
+        if (!approval) {
+          this.state.set('persona');
+          return;
+        }
+        body['revision'] = approval.revision;
+        body['revisionId'] = approval.revisionId;
       }
       await this.send(body, 'start');
     } catch {

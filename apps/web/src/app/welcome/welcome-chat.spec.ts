@@ -162,7 +162,7 @@ describe('saved welcome chat', () => {
     expect(screen.root.textContent).not.toContain('Saved private answer');
     expect(screen.root.textContent).not.toContain(active.question);
     const archiveReads = screen.fetchSpy.mock.calls.filter(([url]) =>
-      String(url).startsWith('/api/conversations'));
+      typeof url === 'string' && url.startsWith('/api/conversations'));
     expect(archiveReads).toHaveLength(0);
     const retry = screen.root.querySelector('oc-chat-setup button');
     if (!(retry instanceof HTMLButtonElement)) throw new Error('Missing chat check button');
