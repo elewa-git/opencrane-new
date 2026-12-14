@@ -115,7 +115,8 @@ The [in-memory request test](test/support/model-request.ts) calls the same
 [`decisionHandler`](src/decision.ts) that `startDecision` uses. It signs the computer
 and turn passes and sends the proxy's `POST /v1/responses` request. Only the test supplies
 the sign-in store and a trusted confirmation. With that stand-in, the handler rejects
-model requests to `/authorize`, where a successful decision would allow paid forwarding.
+model requests to `/authorize` and `/authorize/models/managed`, where a successful
+decision would allow paid forwarding.
 Without it, the decision service returns 404 for `/v1/responses`. The running gateway
 continues to forward organisation calls after authorisation.
 
@@ -129,6 +130,13 @@ without headers to the [development provider](../../infra/dev-stack/model-stub.t
 It checks that the computer receives one complete message for `gpt-6.1-sol` with the
 personal payer and no simulated usage report. It opens no listener and does not
 exercise the gateway binary, Codex or the browser.
+
+With `provider.managed_calls_enabled` recorded, the test signs a turn bound to the
+saved provider and model. Even with plan consent, the private request returns 403
+before renewal, reservation or dispatch. In a separate test the ordinary managed
+route returns the organisation's test key to the gateway with a reservation for
+the same request and provider binding. A missing key returns 403 and a zero budget
+returns 402. Neither refusal releases a key or switches to the member's plan.
 
 Only tests supply a stand-in confirmation for a member, silo, conversation, turn and model.
 For a shared child, read the parent group's creation event once to identify the creator.
