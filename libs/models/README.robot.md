@@ -125,6 +125,12 @@ After private admission the [stand-in](src/chatgpt/stand-in.ts) sets
 checked text and model. It sends no upstream headers, usage estimate or reservation.
 On a lost reply it returns HTTP 409 with `status: uncertain` and no partial answer.
 Other failures from the reply reader return HTTP 403 with the safe result.
+For a provider HTTP 429 the signed request tests check the complete JSON and headers.
+Only a confirmed limit includes [Manage usage](https://chatgpt.com/settings/usage).
+The provider's message, details and retry time stay private. After the budget actor
+restarts, a new request to `/authorize` for the same turn still returns HTTP 403
+without a reservation. The original personal dispatch is the only one on record.
+
 The [signed request test](test/chatgpt-renewal.test.ts) gives the serialised body
 without headers to the [development provider](../../infra/dev-stack/model-stub.ts).
 It checks that the computer receives one complete message for `gpt-6.1-sol` with the

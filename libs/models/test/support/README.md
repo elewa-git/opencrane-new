@@ -17,8 +17,9 @@ describes the behaviour.
   assistants with the same budget actor. It can record Stop or revoke model access during a write.
   For managed calls it records the default provider, budget and turn binding.
 - [model-request.ts](model-request.ts) signs passes for the saved computer and turn and calls
-  the decision handler without a listener. It sends only the body to the development model
-  and collects the reply events in memory. Managed tests keep the organisation's test key
+  the decision handler without a listener. It can replay the budget log and check the same
+  passes again after a restart. It sends only the body to the development model and collects
+  the reply events in memory. Managed tests keep the organisation's test key
   in a separate temporary directory from the member's ChatGPT grant.
 - [`personal-requester.ts`](personal-requester.ts) sets up a caller for a personal tool.
 - [`catalogue-evidence.ts`](catalogue-evidence.ts) prepares evidence used in catalogue checks.

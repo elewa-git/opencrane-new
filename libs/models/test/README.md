@@ -19,7 +19,9 @@ concurrent calls can finish and that the next paid call stops at the limit.
   personal payer. A turn bound to a managed provider refuses the personal request.
   The organisation needs its own key and budget to authorise that turn. A second member
   cannot start another paid call once reported spending reaches the monthly limit.
-  The tests also distinguish a confirmed plan limit from a temporary refusal.
+  After a provider returns HTTP 429, only a confirmed limit gives the member a Manage usage
+  link. The tests check that private errors stay out of replies and logs and that a restart
+  cannot turn the refusal into an organisation charge.
 - [`model-request.test.ts`](model-request.test.ts) checks which local tool calls are allowed
   and how a personal request carries a tool result without changing the organisation's output limit.
 - [`mcp-dispatch.test.ts`](mcp-dispatch.test.ts) checks whether a tool call can proceed.
