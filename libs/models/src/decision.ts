@@ -101,11 +101,19 @@ export async function startDecision(
   const options = { providers, dispatchOptions, egress, logger };
   const handle = decisionHandler(actor, identity, binding, options);
   const server = createServer(handle);
-  server.listen(port, '127.0.0.1'); await once(server, 'listening');
+  server.listen(port, '127.0.0.1');
+  await once(server, 'listening');
   const address = server.address();
   if (!address || typeof address === 'string') throw new Error('Decision listen failed');
-  return { url: `http://127.0.0.1:${address.port}`, models,
-    close: () => new Promise<void>((resolve, reject) => { if (!server.listening) { resolve(); return; } server.closeAllConnections(); server.close(error => error ? reject(error) : resolve()); }) };
+  /** Close active connections before waiting for the listener to stop. */
+  async function close() {
+    if (!server.listening) return;
+    server.closeAllConnections();
+    const closed = Promise.withResolvers<void>();
+    server.close(error => error ? closed.reject(error) : closed.resolve());
+    return closed.promise;
+  }
+  return { url: `http://127.0.0.1:${address.port}`, models, close };
 }
 
 /** Run the same credential, turn and spending checks with or without an HTTP listener. */
@@ -132,12 +140,11 @@ export function decisionHandler(actor: BudgetActor, identity: DecisionServiceIde
     let auditAttempted = false;
     let requestId: string = randomUUID();
     const route = req.url?.startsWith('/authorize/mcp/') ? 'mcp' : 'model';
-    // A successful /authorize would let the gateway send a second, paid request.
-    const personal = req.url === '/v1/responses' ? standIn : undefined;
     let contextDigest = sha256Hex('unverified');
     let callId: string | undefined;
     let toolFacts: { logicalRequestId: string; serverId: string; toolName: string } | undefined;
     let correlation: { conversationId: string; turnId: string } | undefined;
+    /** Save the decision before releasing a permit. Refuse the call if the write fails. */
     const audit = async (outcome: 'allow' | 'ask' | 'deny', reason: string,
       permitId?: string, approvalId?: string,
       release?: Zod.infer<typeof toolCredentialReleaseSchema>) => {
@@ -156,6 +163,7 @@ export function decisionHandler(actor: BudgetActor, identity: DecisionServiceIde
       }
       return event.id;
     };
+    /** Tie the organisation's decision to the request that obtained the reservation. */
     async function allowModel(reservation: string, originalRequestId: string) {
       requestId = originalRequestId;
       return audit('allow', 'model_allowed', reservation);
@@ -172,7 +180,7 @@ export function decisionHandler(actor: BudgetActor, identity: DecisionServiceIde
         childStart, maintenancePrepare)) return;
       const memoryRoute = req.url === '/authorize/mcp/memory/server';
       const managedRoute = req.url === '/authorize/models/managed';
-      if ((!personal && !knownDecisionRoute(req.url)) || req.method !== 'POST') {
+      if (!knownDecisionRoute(req.url, standIn !== undefined) || req.method !== 'POST') {
         res.writeHead(404);
         res.end();
         return;
@@ -227,12 +235,13 @@ export function decisionHandler(actor: BudgetActor, identity: DecisionServiceIde
       stage = 'authority';
       const authority = await decisionAuthorityFence(actor.store, accessStarted,
         subjects, turnToken.requester, computer.assistant, grants);
+      /** Recheck any routine before dispatch using the original access deadline. */
       async function confirmRoutine() {
         await routine?.confirm(authority.deadline);
       }
       let needsApproval = false;
+      /** Check for a saved prohibition before checking the member's current permissions. */
       async function confirmAccess() {
-        // Preserve saved prohibition when its member removal also invalidates access.
         await confirmRoutine();
         await confirmDecisionAccess(activity, authority, needsApproval, true);
       }
@@ -245,12 +254,10 @@ export function decisionHandler(actor: BudgetActor, identity: DecisionServiceIde
       correlation = { conversationId: turnToken.conversation, turnId: turnToken.turn };
       contextDigest = digestContext([computer, turnToken]);
       stage = 'request';
+      /** Check spending stops and sign the loaded memory before releasing the read permit. */
       async function memoryDecision() {
         if (!identity.memory) throw new Error('Memory signing unavailable');
-        const claims = { silo: actor.silo, requester: turnToken.requester,
-          assistant: computer.assistant, computer: computer.computer, generation: computer.generation,
-          conversation: turnToken.conversation, turn: turnToken.turn, thread: turnToken.thread };
-        const memory = await prepareMemoryContext(actor.store, binding, claims, raw,
+        const memory = await prepareMemoryContext(actor.store, binding, memoryClaims, raw,
           req.headers, fresh.deadline, requestId, fresh.include, memoryReads);
         const policy = mcpSender.bindPolicy(memory.policy);
         contextDigest = memory.contextDigest;
@@ -350,10 +357,10 @@ export function decisionHandler(actor: BudgetActor, identity: DecisionServiceIde
       }
       const request = { raw, managedRoute, managedCallsEnabled: activity.managedCallsEnabled,
         fresh, conversation, turn, grants };
-      const admission = await modelAdmission(actor, binding, callIdentity, request, personal?.confirmation);
-      if (personal) {
+      const admission = await modelAdmission(actor, binding, callIdentity, request, standIn?.confirmation);
+      if (standIn) {
         requireConnectedClient(req, res);
-        return sendStandInReply(res, admission, personal.grants);
+        return sendStandInReply(res, admission, standIn.grants);
       }
       if (admission.payer !== 'organisation') throw new AuthorityRefused('Personal dispatch unavailable');
       const { call } = admission;

@@ -40,7 +40,9 @@ export function requireModelRoute(turnToken: z.infer<typeof legacyTurnSchema>,
   }
 }
 
-export function knownDecisionRoute(url: string | undefined) {
-  return url === '/authorize/models/managed' || url === '/authorize' ||
-    url?.startsWith('/authorize/mcp/');
+/** Keep the stand-in separate from /authorize, where success would permit a paid send. */
+export function knownDecisionRoute(url: string | undefined, personalStandIn: boolean) {
+  if (url?.startsWith('/authorize/mcp/')) return true;
+  if (personalStandIn) return url === '/v1/responses';
+  return url === '/authorize/models/managed' || url === '/authorize';
 }
