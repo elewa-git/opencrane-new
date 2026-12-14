@@ -4,6 +4,7 @@ import { reportFailure, requireFresh } from './diagnostics.ts';
 import { MemberAccessRefused } from '../member-authority.ts';
 import { credentialStore } from './credentials.ts';
 import { authorize, exchange, loadClient, verifyDiscovery, type Client, type Credential } from './provider.ts';
+import { accountUsage, type UsageReader } from './usage.ts';
 import { createRenewal, type ChatGptRenewal } from './renewal.ts';
 import { createReply, type AdmitReply, type ChatGptReply, type ChatGptResponses } from './responses.ts';
 
@@ -40,6 +41,16 @@ function status(value?: Credential): Exclude<ChatGptResult, { status: 'redirect'
   if (!value) return { status: 'ready' };
   if (value.revoked || value.expiresAt <= Date.now()) return { status: 'expired' };
   return value.email ? { status: 'connected', email: value.email } : { status: 'connected' };
+}
+
+/** Read optional usage only after confirming an unexpired connection for this member. */
+function statusWithUsage(credential: Credential | undefined, silo: string, memberId: string,
+  read?: UsageReader) {
+  const result = status(credential);
+  if (!credential || result.status !== 'connected' || !read) return result;
+  const account = { silo, memberId, subject: credential.subject };
+  const usage = accountUsage(account, read);
+  return usage ? { ...result, usage } : result;
 }
 
 /** Cancel the old expiry timer so it cannot clear a newer attempt for the same member. */
@@ -81,7 +92,8 @@ function ownerOf(config: Client, silo: string, memberId: string) {
  * owns its in-flight attempts. Only supply a Responses provider for offline tests inside models.
  */
 export async function createChatGptGrantsFromFile(filename: string,
-  requiredDirectory?: string, responses?: ChatGptResponses): Promise<ChatGptGrants> {
+  requiredDirectory?: string, responses?: ChatGptResponses,
+  readUsage?: UsageReader): Promise<ChatGptGrants> {
   const { config, origin, key } = await loadClient(filename);
   if (requiredDirectory && requiredDirectory !== config.directory) {
     throw new Error('ChatGPT link requires its dedicated grant directory');
@@ -148,7 +160,7 @@ export async function createChatGptGrantsFromFile(filename: string,
       await requireFresh(fresh);
       switch (command.action) {
         case 'status':
-          return status(await store.read(owner));
+          return statusWithUsage(await store.read(owner), silo, memberId, readUsage);
         case 'start':
           return await begin(attempts, config, owner, command, fresh);
         case 'callback':

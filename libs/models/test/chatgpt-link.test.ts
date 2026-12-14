@@ -322,3 +322,23 @@ it('shows only the connected account’s current Codex limits without consuming 
   expect(await invoke(status)).toEqual({ status: 'ready' });
   expect(exchanges).toBe(1);
 });
+
+it('keeps the link and valid windows when reset details are invalid or the usage source fails', async () => {
+  const warn = vi.spyOn(linkLogger, 'warn').mockImplementation(() => undefined);
+  const primary = { windowDurationMins: 300, resetsAt: issued + 500, usedPercent: 50 };
+  const credits = [{ status: 'available', resetType: 'codexRateLimits', expiresAt: issued + 200 }];
+  const limits = { rateLimits: { primary }, rateLimitResetCredits: { availableCount: 0, credits } };
+  const reading = { silo: 'one', memberId: 'alice', subject: 'account-1', checkedAt: issued, limits };
+  const read = vi.fn().mockReturnValue(reading);
+  const grants = await createChatGptGrantsFromFile(config, directory, undefined, read);
+  link = grants.link;
+  await invoke(await begin());
+  const connected = { status: 'connected', email };
+  expect(await invoke(status)).toEqual({ ...connected, usage: { checkedAt: issued, windows: [primary] } });
+  read.mockImplementationOnce(() => { throw new Error('hidden account detail'); });
+  expect(await invoke(status)).toEqual(connected);
+  expect(warn.mock.calls).toEqual([
+    [{ operation: 'usage', category: 'unavailable' }, 'ChatGPT link failed'],
+  ]);
+  expect(exchanges).toBe(1);
+});

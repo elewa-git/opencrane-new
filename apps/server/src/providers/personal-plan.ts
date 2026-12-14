@@ -1,7 +1,7 @@
 import { isOrganisationSession, readSessionCookie, type AuthConfig } from '@opencrane/auth';
 import { sha256HexOfJson } from '@opencrane/events/digest';
 import { AuthorityApplying, MemberAccessRefused, readActiveMember } from '@opencrane/models';
-import { chatGptCommandSchema, chatGptResultSchema,
+import { chatGptCommandSchema, chatGptResultSchema, currentChatGptUsage,
   type ChatGptCommand, type ChatGptResult } from '@opencrane/protocol';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
@@ -105,7 +105,10 @@ export function registerPersonalPlan(app: FastifyInstance, config: AuthConfig, o
     try {
       const result = await execute(request, config, options);
       if (result.status === 'redirect') return reply.send(result);
-      return reply.send({ status: result.status, ...(result.email ? { email: result.email } : {}) });
+      const linked = { status: result.status, ...(result.email ? { email: result.email } : {}) };
+      if (request.method !== 'GET' || result.status !== 'connected') return reply.send(linked);
+      const usage = currentChatGptUsage(result.usage, Math.floor(Date.now() / 1000));
+      return reply.send({ ...linked, usage });
     } catch (error) {
       if (error instanceof MemberRefusal) return reply.code(error.statusCode).send({ status: error.status });
       if (error instanceof MemberAccessRefused) return reply.code(403).send({ status: 'refused' });

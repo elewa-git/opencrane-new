@@ -4,7 +4,7 @@ import { CommandAccessRefused } from '@opencrane/auth';
 
 export const linkLogger = createLogger('chatgpt-link');
 type Operation = 'membership' | 'authorization' | 'exchange' | 'persist' | 'read' | 'remove' |
-  'renew' | 'reply';
+  'renew' | 'reply' | 'usage';
 type Category = 'unavailable' | 'revoked';
 
 /**
