@@ -1,7 +1,9 @@
 import { vi } from 'vitest';
 import { memberAuthorisation } from '@opencrane/authz';
 import { systemClock, type EventStore, type StoredEvent } from '@opencrane/event-store';
-import { BudgetActor, envelope } from '../../src/actor.ts';
+import { event } from '@opencrane/event-store/testing';
+import { parseEventByType } from '@opencrane/events';
+import { BudgetActor } from '../../src/actor.ts';
 import { authorityFence } from '../../src/authority.ts';
 import { decisionIdentity } from '../../src/decision-context.ts';
 import { readDecisionGrants } from '../../src/decision-grants.ts';
@@ -11,19 +13,27 @@ const silo = 'one';
 const binding = { silo, apiUrl: 'https://permissions.example.test',
   storeId: '01ARZ3NDEKTSV4RRFFQ69G5FAV', authorizationModelId: '01ARZ3NDEKTSV4RRFFQ69G5FAW' };
 
+export interface AdmissionScenario {
+  privateChat?: boolean;
+  parent?: 'missing' | 'direct';
+  creatorRemoved?: boolean;
+  omitSharingClass?: boolean;
+}
+
 /** Supply the checked turn and saved events without starting a listener or database. */
-export async function sharedModelAdmission(raw: string) {
+export async function modelAdmissionFixture(raw: string, scenario: AdmissionScenario = {}) {
   const rows: StoredEvent[] = [];
   /** Save a validated server event at its position in this test's history. */
-  function save(subject: string, type: string, payload: unknown) {
-    const event = { ...envelope(silo, subject, type, payload), source: 'opencrane-server' };
-    const row = { event, sequence: rows.length + 1 };
+  function save(subject: string, type: string, data: unknown, memberId = 'bob') {
+    const sequence = rows.length + 1;
+    const base = event('event-' + sequence, subject, type);
+    const principal = { kind: 'human', id: memberId };
+    const parsed = parseEventByType({ ...base, silo, source: 'opencrane-server', principal, data });
+    if (!parsed.success) throw new Error('Invalid fixture event ' + type);
+    const row = { event: parsed.event, sequence };
     rows.push(row);
     return row;
   }
-  const parent = save('conversation-parent', 'conversation.created', {
-    conversationId: 'parent', mode: 'group', createdBy: 'alice', participantIds: ['alice', 'bob'],
-  });
   for (const memberId of ['alice', 'bob']) {
     const member = { memberId, email: memberId + '@example.test', displayName: memberId,
       role: 'member' };
@@ -31,26 +41,29 @@ export async function sharedModelAdmission(raw: string) {
   }
   save('team-sales', 'team.created', { teamId: 'sales', name: 'Sales', createdBy: 'alice' });
   save('team-sales', 'team.member_added', { teamId: 'sales', memberId: 'bob', addedBy: 'alice' });
-  save('assistant-helper', 'assistant.created', { assistantId: 'helper', ownerId: 'sales',
-    kind: 'team', payingGroupId: 'sales' });
-  const child = save('conversation-child', 'conversation.created', {
-    conversationId: 'child', mode: 'agent_session', contextKind: 'shared_child', createdBy: 'bob',
-    assistantId: 'helper', payingGroupId: 'sales',
-    initialJoins: [{ participantId: 'bob', parentJoinEventId: parent.event.id,
-      parentJoinPosition: parent.sequence }],
-    origin: { parentConversationId: 'parent', sourceMessageId: 'source', sourcePosition: 2,
-      intentEventId: 'intent', intentPosition: 3, requestId: 'request', firstInputId: 'turn' },
-  });
+  const assistant = scenario.privateChat ? { ownerId: 'bob', kind: 'personal' }
+    : { ownerId: 'sales', kind: 'team', payingGroupId: 'sales' };
+  save('assistant-helper', 'assistant.created', { assistantId: 'helper', ...assistant });
+  const conversationId = scenario.privateChat ? 'private' : 'child';
+  const chat = { conversationId, mode: 'agent_session', createdBy: 'bob', assistantId: 'helper' };
+  const shared = scenario.privateChat ? {} : sharedOrigin(save, scenario.parent);
+  const created = save('conversation-' + conversationId, 'conversation.created', { ...chat, ...shared });
+  if (scenario.creatorRemoved) {
+    save('member-alice', 'member.removed', { memberId: 'alice', removedBy: 'admin' });
+  }
+  const ready = save('computer-helper', 'computer.ready',
+    { assistantId: 'helper', computerId: 'computer', generation: 1 });
+  const sharing = scenario.privateChat || scenario.omitSharingClass ? {} : { sharingClass: 'shared_only' };
   const common = { silo, assistant: 'helper', iat: 1, exp: 121 };
   const computer = { ...common, typ: 'computer', computer: 'computer', generation: 1 };
-  const claims = { ...common, typ: 'turn', conversation: 'child', requester: 'bob', turn: 'turn',
-    thread: 'thread', task: 'chat_turn', model: 'gpt-6.1-sol', delegation: ['bob'],
-    sharingClass: 'shared_only' };
-  const identity = decisionIdentity({ computer, turn: claims, sequence: 1 });
+  const claims = { ...common, typ: 'turn', conversation: conversationId, requester: 'bob',
+    turn: 'turn', thread: 'thread', task: 'chat_turn', model: 'gpt-6.1-sol',
+    delegation: ['bob'], ...sharing };
+  const identity = decisionIdentity({ computer, turn: claims, sequence: ready.sequence });
   const started = save('computer-helper', 'computer.turn_started', {
-    conversationId: 'child', requesterId: 'bob', assistantId: 'helper', computerId: 'computer',
+    conversationId, requesterId: 'bob', assistantId: 'helper', computerId: 'computer',
     turnId: 'turn', threadId: 'thread', task: 'chat_turn', payingGroupId: 'sales',
-    executionMode: 'restricted', sharingClass: 'shared_only',
+    executionMode: 'restricted', ...sharing,
   });
   const turn = requireRecordedActiveTurn(identity.turnToken, started, undefined);
   const store = admissionStore(rows);
@@ -59,8 +72,30 @@ export async function sharedModelAdmission(raw: string) {
   const grants = await readDecisionGrants(store, silo, claims.model, performance.now() + 2000);
   const fresh = await authorityFence(store, store.clock.now());
   const request = { raw, managedRoute: false, managedCallsEnabled: false,
-    conversation: [child], turn, fresh, grants };
+    conversation: [created], turn, fresh, grants };
   return { actor, binding, identity, request, permissions };
+}
+
+/** Keep the group creator distinct from the person who requested the side chat. */
+function sharedOrigin(save: (subject: string, type: string, data: unknown, member?: string) => StoredEvent,
+  parent: AdmissionScenario['parent']) {
+  const parentId = parent === 'missing' ? 'other' : 'parent';
+  const group = save('conversation-' + parentId, 'conversation.created', {
+    conversationId: parentId, mode: parent === 'direct' ? 'direct' : 'group', createdBy: 'alice',
+    participantIds: ['alice', 'bob'],
+  }, 'alice');
+  const source = save('conversation-parent', 'message.posted', { conversationId: 'parent',
+    authorId: 'bob', authorKind: 'human', utterance: 'Please help', contentType: 'text' });
+  const initialJoins = [{ participantId: 'bob', parentJoinEventId: group.event.id,
+    parentJoinPosition: group.sequence }];
+  const input = { sourceMessageId: source.event.id, sourcePosition: source.sequence,
+    requestId: 'request', firstInputId: 'turn' };
+  const intent = save('conversation-parent', 'conversation.child_requested', { ...input,
+    conversationId: 'parent', childConversationId: 'child', createdBy: 'bob', assistantId: 'helper',
+    payingGroupId: 'sales', allowanceBoundCents: 1000, initialJoins });
+  const origin = { ...input, parentConversationId: 'parent', intentEventId: intent.event.id,
+    intentPosition: intent.sequence };
+  return { contextKind: 'shared_child', payingGroupId: 'sales', origin, initialJoins };
 }
 
 /** Serve the same per-subject positions to history and access checks. */

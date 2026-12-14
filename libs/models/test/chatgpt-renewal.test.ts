@@ -2,12 +2,14 @@ import { mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { exportJWK, generateKeyPair, SignJWT } from 'jose';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { FirstEventRefused } from '@opencrane/event-store';
 import type { ChatGptCommand } from '@opencrane/protocol';
 import { linkLogger } from '../src/chatgpt/diagnostics.ts';
 import { createChatGptGrantsFromFile, type ChatGptGrants } from '../src/index.ts';
 import { AuthorityRefused, ModelAccessRefused } from '../src/authority.ts';
 import { modelAdmission } from '../src/decision-context.ts';
-import { sharedModelAdmission } from './support/model-admission.ts';
+import { MemberAccessRefused } from '../src/member-authority.ts';
+import { modelAdmissionFixture } from './support/model-admission.ts';
 
 const issuer = 'https://auth.openai.com';
 const discovery = { issuer, authorization_endpoint: issuer + '/api/accounts/authorize',
@@ -147,7 +149,7 @@ it('keeps the saved organisation payer at model admission after linking ChatGPT'
   expect(await invoke(status)).toMatchObject({ status: 'connected' });
   const metadata = { payer: 'chatgpt', memberId: 'alice', confirmed: 'true' };
   const raw = JSON.stringify({ ...modelRequest, client_metadata: metadata });
-  const { actor, binding, identity, request } = await sharedModelAdmission(raw);
+  const { actor, binding, identity, request } = await modelAdmissionFixture(raw);
   const result = await modelAdmission(actor, binding, identity, request);
   expect(result).toMatchObject({ payer: 'organisation',
     call: { requesterId: 'bob', payingGroupId: 'sales', model: 'gpt-6.1-sol' } });
@@ -158,9 +160,30 @@ it('keeps the saved organisation payer at model admission after linking ChatGPT'
 const confirmation = { confirmed: true, silo: 'one', memberId: 'alice', conversationId: 'child',
   turnId: 'turn', model: 'gpt-6.1-sol' };
 
+it('uses Bob’s own confirmation at model admission for his private chat', async () => {
+  const raw = JSON.stringify(modelRequest);
+  const scenario = { privateChat: true };
+  const { actor, binding, identity, request } = await modelAdmissionFixture(raw, scenario);
+  const plan = { ...confirmation, memberId: 'bob', conversationId: 'private' };
+  const admitted = await modelAdmission(actor, binding, identity, request, plan);
+  expect(admitted).toEqual({ payer: 'chatgpt', memberId: 'bob', request: modelRequest });
+});
+
+it.each([
+  ['the parent has no creation event', { parent: 'missing' }, FirstEventRefused],
+  ['the parent is a direct chat', { parent: 'direct' }, AuthorityRefused],
+  ['the shared turn lacks its sharing class', { omitSharingClass: true }, AuthorityRefused],
+  ['the group creator has left the silo', { creatorRemoved: true }, MemberAccessRefused],
+] as const)('refuses personal model admission when %s', async (_, scenario, refusal) => {
+  const raw = JSON.stringify(modelRequest);
+  const { actor, binding, identity, request } = await modelAdmissionFixture(raw, scenario);
+  await expect(modelAdmission(actor, binding, identity, request, confirmation))
+    .rejects.toThrow(refusal);
+});
+
 it('checks Bob’s model access at model admission for Alice’s group chat', async () => {
   const raw = JSON.stringify(modelRequest);
-  const { actor, binding, identity, request, permissions } = await sharedModelAdmission(raw);
+  const { actor, binding, identity, request, permissions } = await modelAdmissionFixture(raw);
   const admitted = await modelAdmission(actor, binding, identity, request, confirmation);
   expect(admitted).toEqual({ payer: 'chatgpt', memberId: 'alice', request: modelRequest });
   expect(permissions).toHaveBeenCalledWith('person', 'bob', 'model', 'gpt-6.1-sol');
@@ -177,7 +200,7 @@ it.each([
   ['another model', { model: 'gpt-6-luna' }],
 ] as const)('refuses personal model admission for %s without changing payer', async (_, change) => {
   const raw = JSON.stringify(modelRequest);
-  const { actor, binding, identity, request } = await sharedModelAdmission(raw);
+  const { actor, binding, identity, request } = await modelAdmissionFixture(raw);
   const invalid = { ...confirmation, ...change };
   await expect(modelAdmission(actor, binding, identity, request, invalid))
     .rejects.toThrow(AuthorityRefused);
@@ -187,7 +210,7 @@ it.each([
 it.each(['person', 'assistant'] as const)(
   'refuses personal model admission after the %s loses model access', async denied => {
     const raw = JSON.stringify(modelRequest);
-    const { actor, binding, identity, request, permissions } = await sharedModelAdmission(raw);
+    const { actor, binding, identity, request, permissions } = await modelAdmissionFixture(raw);
     function checkModel(kind: 'person' | 'assistant') {
       return Promise.resolve({ allowed: kind !== denied, status: 'ok' as const });
     }
