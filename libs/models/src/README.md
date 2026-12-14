@@ -13,7 +13,9 @@ total.
 
 - [`member-authority.ts`](member-authority.ts) checks whether a member is active.
 - [`mcp.ts`](mcp.ts) checks policy for calls to tools using the Model Context Protocol (MCP).
-- [chatgpt](chatgpt/README.md) handles linking a member’s personal ChatGPT account.
+- [chatgpt](chatgpt/README.md) links and renews a member’s personal ChatGPT account.
+- [model-request.ts](model-request.ts) checks streaming requests and local tools. Offline
+  tests also use it to prepare the request body for a personal plan.
 - [`state.ts`](state.ts) calculates totals from saved spending changes.
 - [`settlement-amount.ts`](settlement-amount.ts) reconciles a call with the usage reported for it.
 

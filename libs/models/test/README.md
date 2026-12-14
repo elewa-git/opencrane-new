@@ -12,8 +12,10 @@ concurrent calls can finish and that the next paid call stops at the limit.
 
 - [`post-event.test.ts`](post-event.test.ts) checks late usage, retries, concurrent calls and period resets.
 - [`chatgpt-link.test.ts`](chatgpt-link.test.ts) checks personal account linking.
-- [`chatgpt-renewal.test.ts`](chatgpt-renewal.test.ts) checks renewing a linked personal
-  account against a simulated OpenAI sign-in service.
+- [`chatgpt-renewal.test.ts`](chatgpt-renewal.test.ts) checks each caller's access when
+  renewing a linked personal account with a simulated OpenAI sign-in service.
+- [`model-request.test.ts`](model-request.test.ts) checks which local tool calls are allowed
+  and how a personal request carries a tool result without changing the organisation's output limit.
 - [`mcp-dispatch.test.ts`](mcp-dispatch.test.ts) checks whether a tool call can proceed.
 - [fixtures](fixtures/README.md) holds sample requests from a specific Codex version.
 - [support](support/README.md) builds reusable scenarios for these tests.

@@ -47,3 +47,12 @@ export const requestSchema = z.object({ model: z.enum(activeModelIds), stream: z
   prompt_cache_key: z.string().max(200).optional(), client_metadata: z.record(z.string(), z.string()).optional(),
   store: z.literal(false).optional(), service_tier: z.literal('default').optional(),
 }).strict();
+
+/**
+ * Serialise a streaming request checked by requestSchema for the member's ChatGPT plan.
+ * Keep the proxy's output bound on the original request for organisation spending checks.
+ */
+export function chatGptRequestBody(checked: z.infer<typeof requestSchema>) {
+  const { max_output_tokens, ...body } = checked;
+  return JSON.stringify({ ...body, store: false });
+}

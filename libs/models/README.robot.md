@@ -57,6 +57,14 @@ returns only `link`. Only the models process calls `renew`; no browser command s
 
 Renewal does not route model calls, change who pays, or read plan quotas.
 
+### Personal model request format
+
+Only offline tests call `chatGptRequestBody` in [model-request.ts](src/model-request.ts).
+Pass the result of `requestSchema.parse` so the usual streaming and local tool checks apply.
+The personal JSON body sets `store` to `false` and omits `max_output_tokens`. The original
+request keeps its output bound for organisation spending checks. The helper does not select
+a payer, authorise a turn or contact a provider.
+
 ## Personal tool choices
 
 `setPersonalToolChoice` checks the published tool and the member’s existing tool

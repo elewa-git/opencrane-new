@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest';
-import { requestSchema } from '../src/model-request.ts';
+import { chatGptRequestBody, requestSchema } from '../src/model-request.ts';
+import codexFollowUp from './fixtures/codex-0.159.2-follow-up.json' with { type: 'json' };
 
 const call = { type: 'custom_tool_call', id: 'ct_read', call_id: 'call_read',
   name: 'exec', namespace: 'functions', input: 'text(await tools.read({}));' };
@@ -33,3 +34,16 @@ function refusesUnexpectedFields() {
   expect(requestSchema.safeParse(request).success).toBe(false);
 }
 it('still refuses oversized namespaces, wrong types and unknown fields', refusesUnexpectedFields);
+
+function preparesPersonalFollowUp() {
+  const { store, ...followUp } = codexFollowUp;
+  const model = 'gpt-6.1-sol';
+  const proxyRequest = { ...followUp, model, max_output_tokens: 2000 };
+  const checked = requestSchema.parse(proxyRequest);
+  const personal: unknown = JSON.parse(chatGptRequestBody(checked));
+  expect(personal).toStrictEqual({ ...codexFollowUp, model, stream: true, store: false });
+  expect(checked).toStrictEqual(proxyRequest);
+  expect(requestSchema.safeParse(personal).success).toBe(false);
+}
+it('streams a personal tool follow-up without storage and keeps the organisation output bound',
+  preparesPersonalFollowUp);
