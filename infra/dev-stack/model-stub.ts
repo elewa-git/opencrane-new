@@ -1,14 +1,12 @@
 // Dev-stack qualification only: this process never contacts an external provider.
 import { appendFileSync, readFileSync } from 'node:fs';
-import { createServer, type ServerResponse } from 'node:http';
+import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import type { MemoryModelInput } from './memory-tool-model.ts';
 import type { stageBModelCall } from './stage-b-model.ts';
 import { createHash, randomUUID } from 'node:crypto';
 import { setTimeout as delay } from 'node:timers/promises';
 const approvalRevision = process.env['MODEL_STUB_MCP_REVISION'];
-if (!approvalRevision) throw new Error('Approval stub revision is missing');
 const approvalGeneration = process.env['MODEL_STUB_MCP_GENERATION'];
-if (!approvalGeneration) throw new Error('Approval stub generation is missing');
 const calls: Array<{ body: string; requestId: string }> = [];
 let modelRequests = 0;
 const providerCounts = { managed: 0, other: 0 };
@@ -186,10 +184,10 @@ function modelResponseInput(body: ModelRequest) {
   return { rawUserText, prompt, output, customOutput, pdf };
 }
 
-function readModelRequest(chunks: Buffer[]): ModelRequest {
+/** Save a copy only when the development server explicitly requests a capture. */
+function readModelRequest(chunks: Buffer[], captureFile?: string): ModelRequest {
   const bytes = Buffer.concat(chunks);
   const encoded = bytes.toString();
-  const captureFile = process.env['MODEL_STUB_CAPTURE'];
   if (captureFile) {
     appendFileSync(captureFile, encoded + '\n', { mode: 0o600 });
   }
@@ -226,15 +224,18 @@ function fallbackToolCall(input: ModelFallbackInput) {
   return undefined;
 }
 
+/** Start one event stream and cancel any pending text when the client leaves. */
 function startModelResponse(res: ServerResponse) {
   const stopped = new AbortController();
+  /** Cancel the delay before the next chunk. */
   function stopReply() {
     stopped.abort();
   }
   res.once('close', stopReply);
-  res.writeHead(200, { 'content-type': 'text/event-stream' });
+  res.setHeader('content-type', 'text/event-stream');
   const id = `resp_${randomUUID()}`;
   const message = `msg_${randomUUID()}`;
+  /** Send one complete event per write. */
   function emit(event: ModelEvent) {
     return res.write(`event: ${event.type}\ndata: ${JSON.stringify(event)}\n\n`);
   }
@@ -247,8 +248,8 @@ function startModelResponse(res: ServerResponse) {
  * Give provider checks a fixed reply and usage report, and choose streamed chat responses from
  * the test request.
  */
-async function respondToModel(res: ServerResponse, chunks: Buffer[]) {
-  const body = readModelRequest(chunks);
+export async function respondToModel(res: ServerResponse, chunks: Buffer[], captureFile?: string) {
+  const body = readModelRequest(chunks, captureFile);
   if (body.stream === false) {
     const content = [{ type: 'output_text', text: 'OK' }];
     const output = [{ type: 'message', role: 'assistant', content }];
@@ -309,7 +310,8 @@ async function respondToModel(res: ServerResponse, chunks: Buffer[]) {
   res.end();
 }
 
-const server = createServer((req, res) => {
+/** Check the configured development credentials before serving model or tool requests. */
+function handleModelRequest(req: IncomingMessage, res: ServerResponse) {
   // Count arrivals even when the route or credential is refused.
   if (req.url?.startsWith('/v1/')) {
     modelRequests += 1;
@@ -369,14 +371,36 @@ const server = createServer((req, res) => {
   const chunks: Buffer[] = [];
   req.on('data', (chunk: Buffer) => chunks.push(chunk));
   if (req.method !== 'POST' || req.url !== '/v1/responses') { res.writeHead(404); res.end(); return; }
+  /** Close an incomplete response so the caller cannot mistake it for success. */
   function responseFailed() {
     res.destroy();
   }
+  /** Count provider use once the request has arrived in full. */
   function respond() {
     countProviderRequest(req.headers.authorization);
-    void respondToModel(res, chunks).catch(responseFailed);
+    void respondToModel(res, chunks, process.env['MODEL_STUB_CAPTURE']).catch(responseFailed);
   }
   req.on('end', respond);
-});
-server.listen(Number(process.env['MODEL_STUB_PORT'] ?? process.env['STUB_PORT'] ?? 43003), process.env['MODEL_STUB_HOST'] ?? '127.0.0.1', () => { const address = server.address(); if (address && typeof address !== 'string') console.log(`Stub ready ${address.port}`); });
-for (const signal of ['SIGTERM', 'SIGINT']) process.once(signal, () => { server.closeAllConnections(); server.close(); });
+}
+
+/** Start only for the development launcher. Importing the reply writer needs no listener. */
+export function startModelStub() {
+  if (!approvalRevision) throw new Error('Approval stub revision is missing');
+  if (!approvalGeneration) throw new Error('Approval stub generation is missing');
+  const server = createServer(handleModelRequest);
+  /** Tell the launcher which port the operating system assigned. */
+  function ready() {
+    const address = server.address();
+    if (address && typeof address !== 'string') console.log(`Stub ready ${address.port}`);
+  }
+  /** Close outstanding fixture streams when the launcher stops. */
+  function stop() {
+    server.closeAllConnections();
+    server.close();
+  }
+  const port = Number(process.env['MODEL_STUB_PORT'] ?? process.env['STUB_PORT'] ?? 43003);
+  server.listen(port, process.env['MODEL_STUB_HOST'] ?? '127.0.0.1', ready);
+  for (const signal of ['SIGTERM', 'SIGINT']) process.once(signal, stop);
+}
+
+if (import.meta.main || process.argv[1] === import.meta.filename) startModelStub();
