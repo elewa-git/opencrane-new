@@ -38,6 +38,7 @@ async function create(db: Query): Promise<void> {
     PRIMARY KEY (silo, scope_id, memory_id))`);
   // Existing rows predate complete link tracking. Do not certify them with a default of zero.
   await db.query(`ALTER TABLE memory_facts
+    ADD COLUMN IF NOT EXISTS expires_at_ms BIGINT,
     ADD COLUMN IF NOT EXISTS dependency_count INTEGER,
     ADD COLUMN IF NOT EXISTS forgotten BOOLEAN NOT NULL DEFAULT FALSE`);
   await db.query(`CREATE INDEX IF NOT EXISTS memory_facts_order
@@ -92,11 +93,30 @@ function metadata(current: MemoryWrite | null): unknown[] {
     current.expiresAt, JSON.stringify(current.sources)];
 }
 
-/** Use the same words in searches and the index so INV-12 includes the number 12. */
-export function memorySearchTerms(text: string): string[] {
+/**
+ * Supply the same words to the index and query. Keep joined identifiers together when
+ * building a query so its exact match can require the words to occur in order.
+ */
+export function memorySearchTerms(text: string, form: 'words' | 'hyphenated' = 'words'): string[] {
   const normalised = text.normalize('NFC');
   const lower = normalised.toLocaleLowerCase('und');
-  return lower.match(/[\p{L}\p{M}\p{N}]+/gu) ?? [];
+  const wordPattern = /[\p{L}\p{M}\p{N}]+/gu;
+  if (form === 'words') {
+    return lower.match(wordPattern) ?? [];
+  }
+  const groups: string[] = [];
+  let previousEnd = 0;
+  for (const match of lower.matchAll(wordPattern)) {
+    const word = match[0];
+    const previous = groups.at(-1);
+    if (previous !== undefined && lower.slice(previousEnd, match.index) === '-') {
+      groups[groups.length - 1] = `${previous}-${word}`;
+    } else {
+      groups.push(word);
+    }
+    previousEnd = match.index + word.length;
+  }
+  return groups;
 }
 
 /** Keep the original fact for display. Index its words only when the text is available. */
@@ -155,20 +175,22 @@ async function writeMemory(db: Query, event: ReturnType<typeof memoryValueEventS
     return;
   }
   const fields = metadata(current);
+  // Match the event validator's millisecond precision, including dates before year one.
+  const expiresAtMs = current?.expiresAt ? Date.parse(current.expiresAt) : null;
   const values = [...fact, ...fields, data.ciphertext, data.keyId, status, text, position,
-    event.time, indexText(text), linkCount];
+    event.time, indexText(text), linkCount, expiresAtMs];
   // Build the search vector explicitly from the current text. Keep SQL limited to indexing.
   await db.query(`INSERT INTO memory_facts
     (silo, scope_id, memory_id, scope_kind, owner_id, revision, kind, pinned, expires_at,
       sources, ciphertext, key_id, content_status, search_text, search_vector, position, saved_at,
-      dependency_count)
+      dependency_count, expires_at_ms)
     VALUES
-    ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,to_tsvector('simple',$17),$15,$16,$18)
+    ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,to_tsvector('simple',$17),$15,$16,$18,$19)
     ON CONFLICT (silo, scope_id, memory_id) DO UPDATE SET
     scope_kind=$4, owner_id=$5, revision=$6, kind=$7, pinned=$8, expires_at=$9,
     sources=$10, ciphertext=$11, key_id=$12, content_status=$13,
     search_text=$14, search_vector=to_tsvector('simple',$17), position=$15, saved_at=$16,
-    dependency_count=$18`, values);
+    dependency_count=$18, expires_at_ms=$19`, values);
   await writeChange(db, event, data, current, position);
 }
 

@@ -23,15 +23,20 @@ function searchTerms(query: string) {
   if (Buffer.byteLength(normalised) > limits.queryBytes) {
     throw new z.ZodError([]);
   }
-  const terms = memorySearchTerms(normalised);
-  if (terms.length > limits.queryTerms || (query.trim() !== '' && terms.length === 0)) {
+  const groups = memorySearchTerms(normalised, 'hyphenated');
+  const exact: string[] = [];
+  const prefix: string[] = [];
+  for (const group of groups) {
+    const words = group.split('-');
+    exact.push(words.join(' <-> '));
+    for (const word of words) {
+      prefix.push(`${word}:*`);
+    }
+  }
+  if (prefix.length > limits.queryTerms || (query.trim() !== '' && prefix.length === 0)) {
     throw new z.ZodError([]);
   }
-  const prefix: string[] = [];
-  for (const term of terms) {
-    prefix.push(`${term}:*`);
-  }
-  return { exact: terms.join(' & '), prefix: prefix.join(' & ') };
+  return { exact: exact.join(' & '), prefix: prefix.join(' & ') };
 }
 
 type Snapshot = { position: number; generation: string };
@@ -121,11 +126,10 @@ function factPageSql(search: boolean) {
     filter = "AND search_vector @@ to_tsquery('simple',$9)";
     order = 'exact_match DESC, pinned DESC, text_rank DESC, memory_id';
   }
-  // Stored expiry times are UTC. Read through milliseconds to match JavaScript Date precision.
   return `WITH candidates AS MATERIALIZED (
     SELECT memory_id, pinned${scores} FROM memory_facts
     WHERE silo=$1 AND scope_id=$2 AND ${currentProjection()} AND content_status=$5
-      AND (expires_at IS NULL OR left(expires_at, 23)::timestamp > $6::timestamp)
+      AND (expires_at IS NULL OR expires_at_ms > $6::bigint)
       ${filter}
     ORDER BY ${order} LIMIT ($7::integer + 1) OFFSET $8
   ), page AS (
@@ -143,19 +147,20 @@ export type MemoryPageSettings = {
 };
 
 /** Return whole facts within the caller's limits after it has authorised this scope. */
-export async function listFacts(options: MemoryOptions, requester: string, scope: Scope,
+export async function listFacts(options: Pick<MemoryOptions, 'db' | 'silo' | 'store'>,
+  requester: string, scope: Scope,
   query: z.infer<typeof readInput>, settings: MemoryPageSettings) {
   const { secret, bounds = limits } = settings;
   const terms = searchTerms(query.q);
   const state = await memorySnapshot(options, scope);
   const identity = [options.silo, requester, scope.scopeId, query.q.normalize('NFC'),
-    'exact-pin-rank-id-v2', state.position, state.generation];
+    'exact-pin-rank-id-v3', state.position, state.generation];
   const binding = sha256HexOfJson(identity);
   const { offset, asOf } = readCursor(secret, binding, query.cursor);
   const pageFacts = Math.min(bounds.pageFacts, limits.pageFacts);
   const pageBytes = Math.min(bounds.pageBytes, limits.pageBytes);
   const values = [options.silo, scope.scopeId, state.position, state.generation,
-    'available', asOf.toISOString(), pageFacts, offset];
+    'available', asOf.getTime(), pageFacts, offset];
   const search = terms.prefix !== '';
   if (search) {
     values.push(terms.prefix, terms.exact);
@@ -194,7 +199,8 @@ export async function listFacts(options: MemoryOptions, requester: string, scope
   }
 }
 
-async function requireSameProjection(options: MemoryOptions, state: Snapshot) {
+/** Refuse a page assembled while the read tables were being rebuilt. */
+async function requireSameProjection(options: Pick<MemoryOptions, 'db'>, state: Snapshot) {
   const result = await options.db.query<{ sequence: string; generation: string }>(`
     SELECT sequence, generation FROM projection_checkpoints
     JOIN projection_generations USING (name) WHERE name='memory'`);

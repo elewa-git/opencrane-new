@@ -494,7 +494,10 @@ to apply the new text checks and normalisation before these reads are enabled.
 The TypeScript helper `memorySearchTerms` normalises to NFC, lowercases with locale
 `und` and takes runs of Unicode letters, marks and numbers for indexing and queries.
 The projection passes the space-separated terms to `to_tsvector('simple', $17)`
-and keeps the original normalised text for display. The order index is
+and keeps the original normalised text for display.
+Store `expires_at` unchanged for callers. Derive `expires_at_ms` using JavaScript
+`Date.parse` during projection so search and delivery use the same millisecond
+when checking expiry. This also covers year zero, which SQL timestamps reject. The order index is
 `(silo, scope_id, position, memory_id)`; a GIN index supports full-text queries.
 `memory_dependencies` retains same-scope links from every saved revision. Its primary key
 includes the revision of the fact that used the source. Rebuild memory offline to recover

@@ -1419,8 +1419,8 @@ it('excludes expired, destroyed and quarantined content', async function exclude
     await write('bob', 'person', id, 'Filtering marker');
   }
   await runner.run(projection);
-  await storage.queue.query("UPDATE memory_facts SET expires_at=$1 WHERE memory_id=$2",
-    ['2020-01-01T00:00:00Z', 'filter_expired']);
+  await storage.queue.query("UPDATE memory_facts SET expires_at=$1, expires_at_ms=$3 WHERE memory_id=$2",
+    ['2020-01-01T00:00:00Z', 'filter_expired', Date.UTC(2020, 0, 1)]);
   await storage.queue.query("UPDATE memory_facts SET content_status='unavailable' WHERE memory_id=$1",
     ['filter_destroyed']);
   await storage.queue.query("UPDATE memory_facts SET content_status='quarantined' WHERE memory_id=$1",
@@ -1630,10 +1630,9 @@ it('reuses applied membership checks across scopes only within one request',
 
 it('treats equal expiry instants with different timestamp text as expired',
   async function equalExpiry() {
-    await write('bob', 'person', 'equal_expiry', 'Equal expiry marker');
+    await write('bob', 'person', 'equal_expiry', 'Equal expiry marker', false, 'acme', [],
+      '2026-10-09T11:00:00.000999999Z');
     await runner.run(projection);
-    await storage.queue.query('UPDATE memory_facts SET expires_at=$1 WHERE memory_id=$2',
-      ['2026-10-09T11:00:00.000999999Z', 'equal_expiry']);
     vi.useFakeTimers({ toFake: ['Date'] });
     try {
       vi.setSystemTime(new Date('2026-10-09T11:00:00.000Z'));
@@ -1647,13 +1646,13 @@ it('treats equal expiry instants with different timestamp text as expired',
 
 it('compares expiry as an instant and keeps the first page time', async function expiryPages() {
   for (let index = 0; index < 23; index++) {
-    await write('bob', 'person', `expiry_${String(index).padStart(2, '0')}`, 'Expiry marker');
+    let expiry: string | null = null;
+    if (index === 0 || index === 21) expiry = '2026-10-09T12:00:00Z';
+    if (index === 1) expiry = '2026-10-09T12:00:02.000Z';
+    const id = `expiry_${String(index).padStart(2, '0')}`;
+    await write('bob', 'person', id, 'Expiry marker', false, 'acme', [], expiry);
   }
   await runner.run(projection);
-  await storage.queue.query('UPDATE memory_facts SET expires_at=$1 WHERE memory_id=$2',
-    ['2026-10-09T12:00:00Z', 'expiry_00']);
-  await storage.queue.query('UPDATE memory_facts SET expires_at=$1 WHERE memory_id=$2',
-    ['2026-10-09T12:00:00Z', 'expiry_21']);
   vi.useFakeTimers({ toFake: ['Date'] });
   try {
     vi.setSystemTime(new Date('2026-10-09T11:59:59Z'));
@@ -1669,8 +1668,7 @@ it('compares expiry as an instant and keeps the first page time', async function
     const latest = await get(`${path('bob')}/facts?q=expiry`);
     expect(latest.json<{ nextCursor: string | null }>().nextCursor).toBeTypeOf('string');
     expect(latest.json<{ facts: { memoryId: string }[] }>().facts[0]?.memoryId).toBe('expiry_01');
-    await storage.queue.query('UPDATE memory_facts SET expires_at=$1 WHERE memory_id=$2',
-      ['2026-10-09T12:00:01.000Z', 'expiry_01']);
+    vi.setSystemTime(new Date('2026-10-09T12:00:02Z'));
     const atExpiry = await get(`${path('bob')}/facts?q=expiry`);
     expect(atExpiry.json<{ facts: { memoryId: string }[] }>().facts[0]?.memoryId)
       .toBe('expiry_02');
@@ -1774,8 +1772,8 @@ it('refuses expired detail and waits for projection catch-up', async function de
   expect((await get(url)).statusCode).toBe(503);
   await runner.run(projection);
   expect((await get(url)).statusCode).toBe(200);
-  await storage.queue.query('UPDATE memory_facts SET expires_at=$1 WHERE memory_id=$2',
-    ['2020-01-01T00:00:00Z', 'detail-lag']);
+  await storage.queue.query('UPDATE memory_facts SET expires_at=$1, expires_at_ms=$3 WHERE memory_id=$2',
+    ['2020-01-01T00:00:00Z', 'detail-lag', Date.UTC(2020, 0, 1)]);
   expect((await get(url)).statusCode).toBe(404);
 });
 
