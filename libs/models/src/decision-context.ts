@@ -7,7 +7,8 @@ import { BudgetActor } from './actor.ts';
 import { AuthorityRefused, authorityHistoryReader, currentAuthority,
   type authorityFence } from './authority.ts';
 import type { DecisionGrants } from './decision-grants.ts';
-import { legacyTurnSchema, parseTurnToken } from './decision-turn-token.ts';
+import { legacyTurnSchema, parseTurnToken, requireModelRoute } from './decision-turn-token.ts';
+import { requestSchema } from './model-request.ts';
 import { groupMembership } from './paying-group.ts';
 import { ModelRequestRefused as RequestRefused, data, priceTableId,
   type ModelCall } from './state.ts';
@@ -42,6 +43,30 @@ export type DecisionContextAccess = {
   turn: StoredEvent;
   grants?: DecisionGrants | undefined;
 };
+
+export type ModelAdmissionRequest = Omit<DecisionContextAccess, 'resourceType' | 'resourceId'> & {
+  raw: string;
+  managedRoute: boolean;
+  managedCallsEnabled: boolean;
+};
+
+/** Check the gateway request against the verified turn before selecting a payer. */
+export async function modelAdmission(actor: BudgetActor, binding: Binding,
+  identity: DecisionIdentity, request: ModelAdmissionRequest) {
+  const { raw, managedRoute, managedCallsEnabled, ...access } = request;
+  requireModelRoute(identity.turnToken, managedRoute, managedCallsEnabled);
+  const parsed = requestSchema.safeParse(JSON.parse(raw));
+  if (!parsed.success) {
+    throw new RequestRefused('Model request refused: use a supported model, a positive integer ' +
+      'output bound (max_output_tokens: 16–2000), n = 1 and supported text/local tools only');
+  }
+  if (parsed.data.model !== identity.turnToken.model) {
+    throw new Error('Model does not match turn grant');
+  }
+  const context = { ...access, resourceType: 'model', resourceId: parsed.data.model };
+  const call = await decisionContext(actor, binding, identity, context);
+  return { payer: 'organisation' as const, call };
+}
 
 export async function decisionContext(actor: BudgetActor, binding: Binding,
   identity: DecisionIdentity, access: DecisionContextAccess): Promise<ModelCall> {

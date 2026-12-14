@@ -3,14 +3,13 @@ import { personalPlanRoute } from './chatgpt/route.ts';
 import { egressRequests, type EgressServiceIdentity } from './egress-capability.ts';
 import { sha256Hex } from '@opencrane/events/digest';
 import type { DecisionConversationReader } from './decision-conversation.ts';
-import { decisionContext, decisionIdentity, digestContext, type DecisionIdentity }
+import { decisionContext, decisionIdentity, digestContext, modelAdmission, type DecisionIdentity }
   from './decision-context.ts';
 import { personalToolAccess, toolAccessWithinDeadline } from './tool-authority.ts';
 import { createLogger, type Logger } from '@opencrane/observability';
 import { prepareRoutineDispatch, RoutineDispatchRefused } from './routine-dispatch.ts';
 import { privateDecisionReason, decisionRefusalBody, respondDecisionUnavailable } from './decision-refusal.ts';
 import { prepareMemoryDecision, memoryAccessStarted } from './memory-prepare-request.ts';
-import { requestSchema } from './model-request.ts';
 import type { EgressRelayRegistry } from './egress-relay.ts';
 import { refuseCallRetry, grantModelCall } from './call-retry.ts';
 import { turnRootBinding } from './root-budget.ts';
@@ -32,8 +31,7 @@ import { confirmDecisionAccess, decisionActivity, decisionHistoryDeadline,
   from './decision-activity.ts';
 import { requireCurrentComputer, requireRecordedActiveTurn, requireSharedTurnTools }
   from './turn-binding-check.ts';
-import { legacyTurnSchema, requireManagedTurnClaims,
-  requireModelRoute, knownDecisionRoute }
+import { legacyTurnSchema, requireManagedTurnClaims, knownDecisionRoute }
   from './decision-turn-token.ts';
 import { personalToolPolicy } from './tool-permissions.ts';
 import { mcpPolicy, parseMcpCall, requireMcpThread } from './mcp.ts';
@@ -52,7 +50,7 @@ import { z } from 'zod';
 import type { Binding } from '@opencrane/authz';
 import type { StoredEvent } from '@opencrane/event-store';
 import { BudgetActor, BudgetRefused, envelope } from './actor.ts';
-import { ModelRequestRefused as RequestRefused, data, models, priceTableId } from './state.ts';
+import { data, models, priceTableId } from './state.ts';
 
 const id = legacyTurnSchema.shape.assistant;
 
@@ -345,14 +343,9 @@ export async function startDecision(
         markRefusedDecision(res, outcome === 'allow');
         res.writeHead(outcome === 'allow' ? 200 : 403); res.end(JSON.stringify({ reason, requestId, approvalId })); return;
       }
-      requireModelRoute(turnToken, managedRoute, activity.managedCallsEnabled);
-      const parsed = requestSchema.safeParse(JSON.parse(raw));
-      if (!parsed.success) throw new RequestRefused('Model request refused: use a supported model, a positive integer output bound (max_output_tokens: 16–2000), n = 1 and supported text/local tools only');
-      const body = parsed.data;
-      if (body.model !== turnToken.model) throw new Error('Model does not match turn grant');
-      const contextAccess = { resourceType: 'model', resourceId: body.model,
+      const request = { raw, managedRoute, managedCallsEnabled: activity.managedCallsEnabled,
         fresh, conversation, turn, grants };
-      const call = await decisionContext(actor, binding, callIdentity, contextAccess);
+      const { call } = await modelAdmission(actor, binding, callIdentity, request);
       contextDigest = call.contextDigest;
       const { credential, modelCall } = await modelPermission(
         call, requestId, turnToken, activity, fresh.deadline, providers);
