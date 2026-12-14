@@ -95,8 +95,8 @@ Not built yet:
    Rollback can resume; fleet maintenance is refused.
 11. **A developer checks or removes an install.** Fresh checks verify chat, spending
    and unauthenticated refusal; cleanup checks ownership before removing a package.
-   Provider journeys name failed steps and expected conditions, and refuse unreadable
-   replies or leaked keys without exposing failure details.
+   Provider journeys accept invitations in the browser and follow the survey after
+   membership is ready. They report the failed step and keep reply contents private.
 
 ## How to run or test it
 

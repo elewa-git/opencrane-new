@@ -5,9 +5,10 @@ const invitationReplies: ExpectedReply[] = [
   { transport: 'direct', method: 'POST', path: /^\/api\/invitations$/u,
     label: 'owner invitations', minimum: 2 },
 ];
-const joinReply: ExpectedReply = {
-  transport: 'direct', method: 'POST', path: /^\/members\/join$/u, label: 'invitation acceptance',
-};
+const joinedReplies: ExpectedReply[] = [
+  { transport: 'page', method: 'POST', path: /^\/members\/join$/u, label: 'invitation acceptance' },
+  { transport: 'page', method: 'GET', path: /^\/api\/onboarding\/entry$/u, label: 'onboarding entry' },
+];
 const providerReplies: ExpectedReply[] = [
   { transport: 'page', method: 'GET', path: /^\/api\/org\/providers$/u,
     label: 'Models & providers' },
@@ -92,8 +93,8 @@ const welcomeReplies: ExpectedReply[] = [
 export function providerJourneyCoverage(owner: Page, admin: Page, member: Page,
   budget: boolean): ExpectedBrowserReplies {
   const ownerReplies = [...invitationReplies];
-  const adminReplies = [joinReply];
-  const memberReplies = [joinReply];
+  const adminReplies = [...joinedReplies];
+  const memberReplies = [...joinedReplies];
   if (budget) {
     ownerReplies.push(...providerReplies, ...assistantSetupReplies);
     adminReplies.push(...adminBudgetReplies);

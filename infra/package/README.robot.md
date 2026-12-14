@@ -399,9 +399,9 @@ Both provider journeys check the running models process and the free stand-in be
 opening Settings. The runner keeps the screenshots and result in the claimed slot's
 `package-provider-journey` directory, or `package-budget-journey` for the budget checks.
 
-Invited test accounts start single sign-on from their invitation. The browser waits for
-the display name field before accepting through the checked join command. This keeps a
-new account out of the workspace entry check until it has membership.
+Invited test accounts start single sign-on from their invitation. Each person enters a
+display name and clicks **Accept invitation**. The runner checks the join receipt and
+lets the invitation page wait for membership before it follows the survey route.
 The browser checks replies from all signed-in accounts before navigation. An unfinished
 inspection fails after 30 seconds even if the page about to navigate is already idle.
 
@@ -456,15 +456,17 @@ It then recreates the server Pod and checks a new chat at each width.
 
 `provider-journey-coverage.ts` requires the owner's page to show the provider setup replies
 and both the owner's and the member's pages to show their persona approval and welcome saves.
+The invited admin and member must each supply inspected 2xx browser replies for
+`POST /members/join` and `GET /api/onboarding/entry`.
 The member's page must supply at least two inspected 2xx responses to `GET /api/chat`, three to
 `POST /api/conversations/:id/messages` and two to `GET /api/conversations/:id/messages`.
 The offline Chromium fixtures in `journey-first-reply.test.ts` also check that the helpers
 catch premature welcome, transcript or upload controls, an automatic or duplicate send,
 a changed conversation and missing or repeated messages.
 
-The driver listens for API replies as Chromium delivers them to the page. It
-reads each body when the request finishes. Chromium keeps the bodies outside the
-page so that a page change does not discard them. The browser keeps up to
+The driver listens for same-origin API and invitation replies as Chromium delivers
+them to the page. It reads each body when the request finishes. Chromium keeps the
+bodies outside the page so that a page change does not discard them. The browser keeps up to
 8 MiB per reply and 32 MiB per page for these reads. A missing or incomplete
 body fails the check. The driver never sends the request again.
 Before a driver navigation or reload, it waits for active API requests and their
@@ -476,8 +478,8 @@ and its listener have closed, a request with no reply may be left out. The
 driver still checks a reply reported during close. An unreadable reply fails
 the journey.
 `journey-provider-navigation.test.ts` covers an immediate page change, a late
-request before navigation, and shutdown with a finished reply, a new chat
-approval poll, or an unreadable reply that the page received.
+request before navigation, invitation acceptance with a delayed entry check, and
+shutdown with a finished reply, a new chat approval poll, or an unreadable reply.
 The event-disclosure command reads the saved events inside the server Pod and
 returns only the number checked. Its fixture runs the same command against a
 disposable event store and requires a matching event to be refused.

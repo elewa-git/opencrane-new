@@ -9,12 +9,23 @@ import { postJourneyCommand, readJourneyApi } from '../dev-stack/browser-api.ts'
 import { assertNoBrowserDisclosure } from './provider-disclosure.ts';
 import { answer } from '../dev-stack/real-model-journey.ts';
 import { providerFailure } from './provider-failure.ts';
-import { beginProviderSignIn, finishBrowserReplies, navigateWithReplies, waitForBrowserReplies,
-  watchBrowserReplies }
+import { acceptProviderInvitation, beginProviderSignIn, finishBrowserReplies, navigateWithReplies,
+  waitForBrowserReplies, watchBrowserReplies }
   from './provider-navigation.ts';
 import type { ExpectedReply } from './provider-reply-coverage.ts';
 
 function serve(request: IncomingMessage, response: ServerResponse): void {
+  if (request.method === 'POST' && request.url === '/members/join') {
+    request.resume();
+    response.writeHead(200, { 'content-type': 'application/json' });
+    response.end('{"status":"joined","memberId":"person"}');
+    return;
+  }
+  if (request.url === '/api/onboarding/entry') {
+    response.writeHead(200, { 'content-type': 'application/json' });
+    response.end('{"next":"survey"}');
+    return;
+  }
   if (request.url === '/join/person/invitation') {
     response.writeHead(200, { 'content-type': 'text/html' });
     response.end('<a href="/auth/login?returnTo=/join/person/invitation">Sign in to accept</a>');
@@ -38,6 +49,27 @@ function serve(request: IncomingMessage, response: ServerResponse): void {
       }
       go();
     </script>`);
+  } else if (request.url === '/invitation-accept') {
+    response.end(`<form>
+      <label for="display-name">Display name</label>
+      <input id="display-name" name="displayName" required>
+      <button>Accept invitation</button>
+      </form><script>
+        async function acceptInvitation(event) {
+          event.preventDefault();
+          const displayName = new FormData(event.currentTarget).get('displayName');
+          const joined = await fetch('/members/join', { method: 'POST', body: displayName });
+          const receipt = await joined.json();
+          if (!joined.ok || receipt.status !== 'joined') return;
+          const firstEntry = await fetch('/api/onboarding/entry');
+          if (firstEntry.status !== 403) return;
+          await firstEntry.text();
+          const projectedEntry = await fetch('/api/onboarding/entry');
+          const entry = await projectedEntry.json();
+          if (entry.next === 'survey') location.assign('/welcome/survey');
+        }
+        document.querySelector('form').addEventListener('submit', acceptInvitation);
+      </script>`);
   } else if (request.url === '/charged-reply') {
     response.end(`<section class="transcript" aria-busy="false"></section>
       <textarea aria-label="Message your agent"></textarea>
@@ -452,10 +484,16 @@ type ReplyFixture = {
 };
 
 async function withMarkedReply(run: (fixture: ReplyFixture) => Promise<void>): Promise<void> {
+  let entryChecks = 0;
   function respond(request: IncomingMessage, response: ServerResponse): void {
     if (request.url === '/api/marked') {
       request.resume();
       response.end(JSON.stringify({ value: disclosureMarker }));
+      return;
+    }
+    if (request.url === '/api/onboarding/entry' && entryChecks++ === 0) {
+      response.writeHead(403, { 'content-type': 'application/json' });
+      response.end('{"status":"refused"}');
       return;
     }
     serve(request, response);
@@ -623,6 +661,31 @@ async function coversPageAndDirectReplies(fixture: ReplyFixture): Promise<void> 
 const testCoveredOperations = withMarkedReply.bind(undefined, coversPageAndDirectReplies);
 test('shutdown accepts the expected page and direct replies after both inspections',
   testCoveredOperations);
+
+async function invitationRepliesAreInspected({ page, browser, origin, replies }: ReplyFixture) {
+  const bodies: string[] = [];
+  function inspect(body: string) { bodies.push(body); }
+  page.setDefaultTimeout(5_000);
+  await watchBrowserReplies(page, origin, replies, inspect);
+  await page.goto(`${origin}/invitation-accept`);
+  await acceptProviderInvitation(page, origin, 'Fixture member', 'person', replies);
+  assert.equal(new URL(page.url()).pathname, '/welcome/survey');
+  await page.evaluate(async function submitUnrelatedRequest() {
+    const unrelated = await fetch('/members/join/other', { method: 'POST' });
+    await unrelated.text();
+  });
+  const acceptance: ExpectedReply = { transport: 'page', method: 'POST',
+    path: /^\/members\/join$/u, label: 'invitation acceptance' };
+  const entry: ExpectedReply = { transport: 'page', method: 'GET',
+    path: /^\/api\/onboarding\/entry$/u, label: 'onboarding entry' };
+  const coverage = new Map([[page, [acceptance, entry]]]);
+  await finishBrowserReplies(browser, replies, undefined, coverage);
+  assert.deepEqual(bodies.toSorted(), ['{"next":"survey"}',
+    '{"status":"joined","memberId":"person"}', '{"status":"refused"}']);
+}
+
+const testInvitationReplies = withMarkedReply.bind(undefined, invitationRepliesAreInspected);
+test('inspects the invitation acceptance and entry replies from the browser', testInvitationReplies);
 
 
 async function keepsInvitationDuringSignIn(fixture: ReplyFixture) {

@@ -11,8 +11,8 @@ import { postJourneyCommand, readJourneyApi } from '../dev-stack/browser-api.ts'
 import { chargedBudgetJourney } from '../dev-stack/charged-budget-journey.ts';
 import { directory, root } from '../dev-stack/config.ts';
 import { stackId } from '../dev-stack/identity.ts';
-import { beginProviderSignIn, finishBrowserReplies, navigateWithReplies, runShutdownStep,
-  waitForBrowserReplies, watchBrowserReplies } from './provider-navigation.ts';
+import { acceptProviderInvitation, beginProviderSignIn, finishBrowserReplies, navigateWithReplies,
+  runShutdownStep, waitForBrowserReplies, watchBrowserReplies } from './provider-navigation.ts';
 import { assertNoBrowserDisclosure, checkProviderArtifacts } from './provider-disclosure.ts';
 import { providerJourneyCoverage } from './provider-journey-coverage.ts';
 import { providerFailure, writeShutdownFailure } from './provider-failure.ts';
@@ -156,14 +156,10 @@ async function invite(ownerPage, role, membershipRole, personalAssistant) {
   step(`${membershipRole} sign-in`, 'The invited person must finish single sign-on.');
   const link = { memberId, invitationId: invitation.invitationId };
   const page = await login(role, link);
-  stage = { check: `${membershipRole} accepts invitation`, expectedHttpStatus: 200,
-    detail: 'The separately signed-in person must be able to accept the invitation.' };
-  const join = { memberId, invitationId: invitation.invitationId, commandId: randomUUID(),
-    displayName: membershipRole === 'admin' ? 'Package admin' : 'Package member' };
-  const joined = await postJourneyCommand(page, origin, '/members/join', join);
-  assert.equal(joined.status(), 200, 'The separately signed-in person can accept');
-  const joinedResult = await joined.json();
-  assert.equal(joinedResult.status, 'joined');
+  stage = { check: `${membershipRole} accepts invitation and opens survey`, expectedHttpStatus: 200,
+    detail: 'The signed-in person must reach the survey after accepting the invitation.' };
+  const displayName = membershipRole === 'admin' ? 'Package admin' : 'Package member';
+  await acceptProviderInvitation(page, origin, displayName, memberId, responses);
   return { page, memberId };
 }
 
