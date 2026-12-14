@@ -29,6 +29,13 @@ plan adds `useChatGptPlan: true` to the message and any manual retry. The choice
 stays with the private draft on this page. Shared sessions show no personal
 account or payment control.
 
+When a plan send returns HTTP 403 with `personal_plan_refused`, the workspace drops
+the unsaved command and checks `GET /api/chat` and the conversation’s latest history
+page (`tail=1`). A different member or a refused read clears private state. A temporary
+read failure blocks sending and offers **Check again**. Once access is confirmed,
+the member can reconnect in Account in another tab, even at the spending limit.
+Checking again never posts the draft. Sending requires a new payer choice.
+
 The personal draft has three prompts. Selecting one edits the composer without sending.
 Browse apps opens My tools in a new tab. Account & budget opens the live monthly euro balance.
 The meter only appears for a known positive limit and known balance. It measures the

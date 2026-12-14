@@ -12,6 +12,7 @@ arrives.
 ## Main files
 
 - [workspace-fixture.ts](workspace-fixture.ts) opens a workspace with test HTTP and socket connections.
+- [welcome-workspace.ts](welcome-workspace.ts) simulates welcome, plan refusals and changes to chat access.
 - [workspace-message.ts](workspace-message.ts) supports message interactions.
 - [dialog-fixture.ts](dialog-fixture.ts) sets up a dialog.
 - [deferred-reply.ts](deferred-reply.ts) and [controlled-timeout.ts](controlled-timeout.ts) control timing.
