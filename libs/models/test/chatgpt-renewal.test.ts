@@ -35,6 +35,10 @@ let signInCount: number;
 let renewalReply: () => Response | Promise<Response>;
 let duringRenewal: () => void | Promise<void>;
 const fresh = vi.fn(async function confirmMembership() {});
+const responses = vi.fn<(request: Request) => Promise<Response>>();
+const modelRequest = { model: 'gpt-6.1-sol', input: 'Say hello.', stream: true,
+  max_output_tokens: 2000 };
+const eventHeaders = { 'content-type': 'text/event-stream; charset=utf-8' };
 
 /** Sign an ID token as the offline issuer for the given account. */
 async function idToken(subject: string, extra: Record<string, unknown> = {}) {
@@ -123,7 +127,8 @@ async function setup() {
   lastRefreshToken = null;
   renewalReply = rotatedReply;
   duringRenewal = function nothing() {};
-  grants = await createChatGptGrantsFromFile(config);
+  responses.mockReset();
+  grants = await createChatGptGrantsFromFile(config, directory, responses);
 }
 beforeEach(setup);
 
@@ -133,6 +138,44 @@ async function cleanup() {
   await rm(path, { recursive: true, force: true });
 }
 afterEach(cleanup);
+
+/** Split an event across reads, as a provider can do on the wire. */
+function streamedReply() {
+  const chunks = [
+    'event: response.output_text.delta\r\ndata: {"type":"response.output_text.delta","del',
+    'ta":"Hello, "}\r\n\r\ndata: {"type":"response.output_text.delta","delta":"Alice."}\n\n',
+    'event: response.completed\ndata: {"type":"response.completed",' +
+      '"response":{"status":"completed","model":"gpt-6.1-sol"}}\n\n',
+  ];
+  function startStream(controller: ReadableStreamDefaultController<Uint8Array>) {
+    for (const chunk of chunks) controller.enqueue(Buffer.from(chunk));
+    controller.close();
+  }
+  const stream = new ReadableStream({ start: startStream });
+  return new Response(stream, { headers: eventHeaders });
+}
+
+async function replyAfterRenewal() {
+  await signIn();
+  responses.mockResolvedValueOnce(streamedReply());
+  const result = await grants.reply('one', 'alice', modelRequest, fresh);
+  expect(result).toStrictEqual({ status: 'completed', text: 'Hello, Alice.' });
+  expect(refreshRequests).toBe(1);
+  expect(responses).toHaveBeenCalledTimes(1);
+  const [request] = responses.mock.calls[0]!;
+  expect(request.url).toBe('https://api.openai.com/v1/responses');
+  expect(request.method).toBe('POST');
+  expect(request.redirect).toBe('error');
+  expect(request.headers.get('authorization') === 'Bearer access-rotated').toBe(true);
+  expect(request.headers.get('accept')).toBe('text/event-stream');
+  expect(request.headers.get('content-type')).toBe('application/json');
+  expect(await request.json()).toStrictEqual({
+    model: 'gpt-6.1-sol', input: 'Say hello.', stream: true, store: false,
+  });
+  expect((await renew()).status).toBe('current');
+  expect(refreshRequests).toBe(1);
+}
+it('reads one personal Responses stream with the renewed grant', replyAfterRenewal);
 
 async function rotatesEncryptedGrant() {
   await signIn();
