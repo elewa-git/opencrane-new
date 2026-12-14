@@ -4,9 +4,10 @@ This folder contains the workspace where people talk to their assistant, exchang
 
 ## What it is responsible for
 
-- Shows the payer before sending a personal message. With a simulated provider, a
-  member can test one message and check the result before choosing their ChatGPT
-  plan. The choice stays with the draft and its retries. If the plan disconnects,
+- Shows the payer before sending a personal message. With a simulated provider,
+  the open chat checks the result once after a test reply. The member can then
+  choose a confirmed ChatGPT plan or check again if unsure. The choice stays
+  with the draft and its retries. If the plan disconnects,
   the workspace checks access again. A member who still has access can reconnect
   and choose how to pay before sending the draft.
 - Shows what is missing before a personal chat can start. Shared sessions honour read-only restores.

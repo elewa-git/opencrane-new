@@ -20,10 +20,10 @@ A confirmed send keeps later edits. Access loss clears all those drafts.
 
 The private composer shows who pays. The organisation remains the default.
 With a simulated provider, `GET /api/chat` can offer `chatGptTrial`. **Test my
-ChatGPT plan** prepares one draft. Only Send posts it. A receipt leaves the
-plan unconfirmed. **Check test result** reads the context again. Until it
-returns `chatGptPlan`, the member can explicitly test another message once the
-turn ends. Only a successful test reveals the unchecked payer choice.
+ChatGPT plan** prepares one draft. Only Send posts it. After the matching assistant
+turn reaches Done, the same open chat checks setup once. Only `chatGptPlan` in
+the server response reveals the unchecked choice. If still unconfirmed, use
+**Check test result** or explicitly test another message after the turn ends.
 At the organisation limit ordinary sends stay blocked. The trial or selected
 plan adds `useChatGptPlan: true` to the message and any manual retry. The choice
 stays with the private draft on this page. Shared sessions show no personal
