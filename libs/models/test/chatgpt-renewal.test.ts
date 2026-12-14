@@ -270,6 +270,16 @@ it('never grants paid forwarding for a signed model request with a personal stan
 const managed = { organisationKey: 'organisation-fixture' };
 const managedRoute = '/authorize/models/managed';
 
+/** Check that neither payer supplied a credential or permission to send. */
+function expectNoPermit(result: { headers: Record<string, unknown>; body: string }) {
+  expect(result.headers['x-opencrane-payer']).toBeUndefined();
+  expect(result.headers['x-provider-key']).toBeUndefined();
+  expect(result.headers['x-reservation-id']).toBeUndefined();
+  const wire = JSON.stringify(result);
+  expect(wire).not.toContain(managed.organisationKey);
+  expect(wire).not.toMatch(/access-|refresh-|Bearer /u);
+}
+
 it('refuses a personal reply for a signed managed turn before renewal or payment', async () => {
   await signIn('bob');
   const { actor, post } = await signedModelRequest(path, JSON.stringify(modelRequest), managed);
@@ -277,16 +287,14 @@ it('refuses a personal reply for a signed managed turn before renewal or payment
   responses.mockImplementationOnce(developmentReply);
   const reply = await post(standIn);
   expect(reply.status).toBe(403);
-  expect(JSON.parse(reply.body)).toMatchObject({ error: 'Managed provider calls are not available yet' });
+  const refusal = { error: 'Managed provider calls are not available yet' };
+  expect(JSON.parse(reply.body)).toMatchObject(refusal);
   expect(reply.headers['x-opencrane-decision']).toBe('refused');
-  expect(reply.headers['x-opencrane-payer']).toBeUndefined();
-  expect(reply.headers['x-provider-key']).toBeUndefined();
-  expect(reply.headers['x-reservation-id']).toBeUndefined();
+  expectNoPermit(reply);
 
   const forwarding = await post(standIn, managedRoute);
   expect(forwarding.status).toBe(404);
-  expect(forwarding.headers['x-provider-key']).toBeUndefined();
-  expect(forwarding.headers['x-reservation-id']).toBeUndefined();
+  expectNoPermit(forwarding);
   expect(actor.state.reservations).toEqual([]);
   expect(actor.state.dispatches).toEqual([]);
   expect(refreshRequests).toBe(0);
@@ -306,6 +314,7 @@ it('requires an organisation reservation and key for a signed managed turn', asy
   expect(actor.state.reservations).toHaveLength(1);
   const reservation = actor.state.reservations[0]!;
   expect(decision.headers['x-reservation-id']).toBe(reservation.id);
+  expect(decision.headers['x-request-id']).toBe(reservation.call.requestId);
   expect(reservation.call).toMatchObject({ providerId: 'primary', model: 'gpt-6.1-sol',
     requesterId: 'bob', conversationId: 'private', turnId: 'turn', payingGroupId: 'sales' });
   expect(reservation.call.bindingSequence).toBeGreaterThan(0);
@@ -313,6 +322,25 @@ it('requires an organisation reservation and key for a signed managed turn', asy
     { reservationId: reservation.id, modelCall: reservation.call },
   ]);
   expect(JSON.stringify(decision)).not.toMatch(/access-|refresh-|Bearer /u);
+  expect(refreshRequests).toBe(0);
+  expect(responses).not.toHaveBeenCalled();
+});
+
+it.each([
+  { reason: 'a missing key', organisationKey: undefined, status: 403 },
+  { reason: 'a zero budget', ...managed, ceilingCents: 0, status: 402 },
+])('refuses a signed managed turn with $reason despite a linked plan', async example => {
+  await signIn('bob');
+  const { actor, post } = await signedModelRequest(path, JSON.stringify(modelRequest), example);
+  if ('ceilingCents' in example) {
+    await actor.configure({ scope: 'global', ceilingCents: example.ceilingCents, setBy: 'admin' });
+  }
+  const decision = await post(undefined, managedRoute);
+  expect(decision.status).toBe(example.status);
+  expect(decision.headers['x-opencrane-decision']).toBe('refused');
+  expectNoPermit(decision);
+  expect(actor.state.reservations).toEqual([]);
+  expect(actor.state.dispatches).toEqual([]);
   expect(refreshRequests).toBe(0);
   expect(responses).not.toHaveBeenCalled();
 });
