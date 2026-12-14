@@ -59,7 +59,7 @@ flowchart LR
    Returning to a saved question shows a welcome-back notice. The screen checks
    an uncertain answer by its original command and shows the saved completion time
    before closing the composer. A separate check explains what personal chat
-   needs or offers a new chat. The check never sends a message.
+   needs and offers a first chat only after access is confirmed.
 6. **Saved welcome.** Recent and Archived open the same completed page.
    Archive and restore move its list row without changing the saved answer.
    A welcome completed without an assistant shows its own notice and human chat actions.

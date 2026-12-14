@@ -78,8 +78,9 @@ confirmation and crease show the saved `completedAt` time. The desktop page
 includes the session rail; the phone composer has one frame around the text and
 action. The archived display uses `/welcome?section=archived` and remains read-only.
 The completed assistant variant checks `GET /api/chat` for the current assignment
-and `personalChatIssue` before offering a fresh chat. The saved transcript stays
-visible while checking, when setup is incomplete and when the check fails.
+and `personalChatIssue`. The sentence about a first chat and the link to start
+one require a checked assignment and no issue. The saved acknowledgement and
+transcript stay visible while checking, when setup is incomplete and when a check fails.
 The page reads the one `kind: welcome` row from `/api/conversations` to show the
 saved archive state and position. It sends `POST /api/onboarding/welcome/archive`
 with the saved `welcomeId`, a fresh command id, the requested choice and

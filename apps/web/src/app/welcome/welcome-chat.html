@@ -72,6 +72,7 @@
     </section>
   } @else if (saved(); as welcome) {
     @if (welcome.status !== 'not_started') {
+      @let canStartChat = !checkingChat() && !chatIssue() && chatAssigned();
       @if (state() === 'completed' && welcome.variant === 'no_assistant') {
         <section class="no-assistant-notice" aria-label="Completed welcome">
           @if (welcome.assignmentStatus === 'not_requested') {
@@ -110,13 +111,12 @@
           <div class="assistant-row">
             <span class="avatar" aria-hidden="true">▲</span>
             <div class="message">
-              <strong>{{ welcome.variant === 'assistant' ? 'Your assistant' : 'OpenCrane' }}</strong>
+              <strong>Your assistant</strong>
               <time [attr.datetime]="welcome.completedAt">
                 {{ welcome.completedAt | date:'HH:mm':'UTC' }}
               </time>
-              <p>{{ welcome.variant === 'assistant'
-                ? 'Thanks. Your preferences are saved. Your first chat starts with a new message.'
-                : 'Your welcome is saved. You can start a direct or group chat when you are ready.' }}</p>
+              <p>Thanks. Your preferences are saved.{{ canStartChat
+                ? ' Your first chat starts with a new message.' : '' }}</p>
             </div>
           </div>
           @if (chatIssue(); as issue) {
@@ -183,7 +183,7 @@
           @if (welcome.variant === 'assistant') {
             @if (checkingChat()) {
               <p role="status">Checking personal chat…</p>
-            } @else if (!chatIssue() && chatAssigned()) {
+            } @else if (canStartChat) {
               <a class="primary" href="/workspace?new=1">Start a new chat</a>
             } @else {
               <a class="secondary" href="/workspace">Open workspace</a>
