@@ -23,6 +23,20 @@ async function chatModel(options: SetupOptions, assistantId: string, deadline: n
 }
 
 /**
+ * Check whether both the assigned assistant and its member can use the selected chat model.
+ * Keep a failed permission read distinct from a denied grant.
+ */
+async function chatModelAccessIssue(use: ModelUse, memberId: string, assistantId: string,
+  model: string): Promise<'unavailable' | 'model_access' | undefined> {
+  const member = use('person', memberId, 'model', model);
+  const assistant = use('assistant', assistantId, 'model', model);
+  const [memberGrant, assistantGrant] = await Promise.all([member, assistant]);
+  if (memberGrant.status !== 'ok' || assistantGrant.status !== 'ok') return 'unavailable';
+  if (!memberGrant.allowed || !assistantGrant.allowed) return 'model_access';
+  return undefined;
+}
+
+/**
  * Find the first obstacle to a personal reply without starting or authorising a turn.
  * Return only the cause. Keep the model, payer and other members’ usage private.
  */
@@ -35,16 +49,14 @@ export async function personalChatIssue(options: SetupOptions, context: ChatCont
   if (!assistantId && await admissionChoice(options, memberId, deadline) === 'none') {
     return 'unassigned';
   }
+  // Let an assigned member see the model setup step during welcome.
+  const model = assistantId ? await chatModel(options, assistantId, deadline) : undefined;
+  if (assistantId && !model) return 'provider';
   const history = await surveyHistory(options, memberId);
   if (!history.welcome?.completion) return 'welcome';
-  if (!assistantId) return undefined;
-  const model = await chatModel(options, assistantId, deadline);
-  if (!model) return 'provider';
-  const member = use('person', memberId, 'model', model);
-  const assistant = use('assistant', assistantId, 'model', model);
-  const [memberGrant, assistantGrant] = await Promise.all([member, assistant]);
-  if (memberGrant.status !== 'ok' || assistantGrant.status !== 'ok') return 'unavailable';
-  if (!memberGrant.allowed || !assistantGrant.allowed) return 'model_access';
+  if (!assistantId || !model) return undefined;
+  const modelIssue = await chatModelAccessIssue(use, memberId, assistantId, model);
+  if (modelIssue) return modelIssue;
   if (await personalBudgetBlocked(store, silo, assistantId, deadline)) return 'spending';
   return undefined;
 }

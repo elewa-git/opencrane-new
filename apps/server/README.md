@@ -6,8 +6,9 @@ The back end for OpenCrane sign-in, conversations and organisation settings.
 It runs as a Node.js service that answers requests from the website.
 It checks access, saves changes in the [event log](../../GLOSSARY.md#event-log-event-store)
 and passes assistant work to the right computer.
-Before the first personal message, the website can check welcome progress, the
-assigned assistant, the model and the smallest amount needed for a reply.
+During welcome, the website can show a model setup step as soon as a personal
+assistant is assigned. Personal chat requires a usable model and a completed
+welcome. The server also checks model permissions and spending limits.
 A separate program here checks AI calls against spending limits and tool rules.
 A failed personal tool renewal leaves other chat tools available.
 Chat and My tools flag apps that need an admin to finish sign-in setup.
@@ -23,7 +24,7 @@ The server uses shared libraries to read events, check permissions and load read
 
 ```mermaid
 flowchart LR
-  web["apps/web<br/>the website"] <-->|requests, assignment and budget updates| server["apps/server<br/>the back end"]
+  web["apps/web<br/>the website"] <-->|requests, chat readiness, assignment and budget| server["apps/server<br/>the back end"]
   server -->|reads tool updates and saves permitted events| nats["NATS<br/>the event log"]
   server -->|reads tables| postgres["PostgreSQL<br/>read tables"]
   server -->|searches public listings by name| registry["Official MCP Registry<br/>tool server directory"]
