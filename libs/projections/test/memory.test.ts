@@ -198,6 +198,26 @@ describe.skipIf(!process.env['PG_TEST_URL'])('memory with PostgreSQL and NATS', 
       expect(await state()).toEqual(before);
     });
 
+  it('indexes every invoice word while keeping the original text and owner across replay',
+    async function invoice() {
+      const text = 'Send INV-12 to Café Nord';
+      const invoice = await append('invoice', 'alice', text);
+      await append('private', 'bob', text);
+      await runner.run(projection);
+      async function checkInvoice() {
+        const query = 'inv & 12 & café';
+        const matches = await readMemoryFactIds(storage.db, 'test', invoice.scopeId, query);
+        expect(matches).toEqual([{ memory_id: 'invoice' }]);
+        const result = await storage.db.query(
+          'SELECT search_text FROM memory_facts WHERE silo=$1 AND scope_id=$2',
+          ['test', invoice.scopeId]);
+        expect(result.rows).toEqual([{ search_text: text }]);
+      }
+      await checkInvoice();
+      await runner.rebuild(projection);
+      await checkInvoice();
+    });
+
   it('quarantines earlier control text without stopping replay', async function controls() {
     await append('old-controls');
     function decrypt() {
