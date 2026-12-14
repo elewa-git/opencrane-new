@@ -15,11 +15,12 @@ total.
 - [`mcp.ts`](mcp.ts) checks policy for calls to tools using the Model Context Protocol (MCP).
 - [chatgpt](chatgpt/README.md) links and renews a member’s personal ChatGPT account.
   Offline tests use that grant for one reply from a simulated provider.
-- [decision-context.ts](decision-context.ts) checks the requester's model access. Offline tests
-  check the chat creator's consent separately. Live calls still use the organisation's budget.
+- [decision-context.ts](decision-context.ts) checks model access and the chat creator's consent
+  for a simulated private reply. Live calls still use the organisation's budget.
+- [decision-activity.ts](decision-activity.ts) checks for Stop and finds when the turn was queued.
 - [model-request.ts](model-request.ts) checks streaming requests and local tools. Offline
   tests also use it to prepare the request body for a personal plan.
-- [`state.ts`](state.ts) calculates totals from saved spending changes.
+- [`state.ts`](state.ts) calculates spending and checks which calls need a reservation.
 - [`settlement-amount.ts`](settlement-amount.ts) reconciles a call with the usage reported for it.
 
 ## How it connects

@@ -11,8 +11,9 @@ describes the behaviour.
 ## Main files
 
 - [`mcp-dispatch-fixture.ts`](mcp-dispatch-fixture.ts) prepares a dispatch using a sample Codex request.
-- [`model-admission.ts`](model-admission.ts) supplies private and shared chats with saved events
-  and a simulated permission service.
+- [`model-admission.ts`](model-admission.ts) supplies private and shared chats, a simulated
+  permission service and a log the budget actor can reload. It can record Stop or revoke
+  model access while a write is in progress.
 - [`personal-requester.ts`](personal-requester.ts) sets up a caller for a personal tool.
 - [`catalogue-evidence.ts`](catalogue-evidence.ts) prepares evidence used in catalogue checks.
 - [`dispatch-receipts.ts`](dispatch-receipts.ts) prepares records of tool dispatch.

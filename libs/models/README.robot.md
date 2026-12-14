@@ -100,8 +100,22 @@ Only tests supply a stand-in confirmation for a member, silo, conversation, turn
 For a shared child, read the parent group's creation event once to identify the creator.
 The child records who asked for it. Check that requester's permissions, the turn's sharing
 class and the creator's active membership. Refuse a mismatch without changing payer.
-The personal result stays inside models and contains the creator id and checked model request.
-It does not issue a dispatch permit, read a grant, reserve money or send a request.
+The personal result stays inside models. It contains the creator id and checked request.
+Only a private chat with the creator as requester can use `reply(grants)` in these tests.
+Shared chats, managed providers, routines and delegated tasks cannot send through it.
+
+The private reply uses the sign-in store and a copy of the checked request. After renewal,
+it checks spending stops and saves `decision.recorded` with reason `chatgpt_plan_allowed`.
+The budget actor serialises `budget.call_dispatch_admitted` with Stop. The dispatch uses
+`chatgpt-plan` for the unmetered service, the requester as the plan owner and a digest
+of the serialised provider body. The saved group still identifies which stops apply.
+There is no `budget.reserved` event or organisation charge.
+
+Each decision has its own request id. The call id binds the service, silo, conversation
+and turn, so concurrent decisions and a restart after a lost reply cannot authorise a
+second send. This offline path allows only one request per turn, including any attempt
+to follow up with a tool result. Recheck access and the grant before sending. If either
+check fails after dispatch was recorded, the permission stays used and nothing is sent.
 
 ## Personal tool choices
 

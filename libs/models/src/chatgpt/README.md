@@ -37,8 +37,10 @@ The [models decision server](../decision.ts) receives a signed command on `/pers
 
 The browser receives a sign-in URL or a status and, when available, a verified email.
 The tokens stay in the models process and its private storage. Renewal returns only what
-happened. In offline tests a simulated provider receives one request after a fresh access
-check. A confirmed usage limit may apply only to this app. The result includes a link to
+happened. In offline tests the [decision service](../decision-context.ts) asks the budget
+actor to allow one private send after renewal. The models process checks access and the
+stored grant again before contacting the simulated provider. A confirmed usage limit
+may apply only to this app. The result includes a link to
 Manage usage. Temporary failures and lost replies leave the grant in place. The call never
 repeats or switches payer. Live chats still use the organisation’s provider.
 
