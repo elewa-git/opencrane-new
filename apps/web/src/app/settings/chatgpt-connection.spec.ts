@@ -58,6 +58,7 @@ async function showsUnconfirmedLimits(returnTo: 'account' | 'spending') {
   const status = element.querySelector('[role="status"]');
   expect(status?.textContent).toContain('Chats use the organisation budget.');
   expect(status?.textContent).toContain('Limits unavailable');
+  expect(status?.textContent).toContain('We don’t read usage from your Codex app.');
   expect(status?.textContent).not.toMatch(/%|€/u);
   expect(element.querySelector('meter')).toBeNull();
   const usage = element.querySelector<HTMLAnchorElement>('[role="status"] a');
@@ -95,6 +96,9 @@ async function showsConfirmedLimits(returnTo: 'account' | 'spending') {
   expect(element.querySelector('time[datetime="2027-01-16T08:00:00.000Z"]')).not.toBeNull();
   expect(element.querySelector('time[datetime="2027-01-15T08:00:00.000Z"]')).not.toBeNull();
   expect(element.textContent).toContain('Last checked');
+  for (const time of element.querySelectorAll('time')) {
+    expect(time.textContent?.trim()).toMatch(/GMT(?:[+-]\d+(:\d+)?)?$/u);
+  }
 }
 
 it.each(['account', 'spending'] as const)(
@@ -111,6 +115,8 @@ it.each([
   expect(resets?.textContent ?? '').toContain(`${manualResets.availableCount} available`);
   expect(resets?.querySelectorAll('time')).toHaveLength(manualResets.expiresAt.length);
   if (manualResets.expiresAt.length) {
+    expect(resets?.textContent).toContain('Expiry dates reported for 1 of 3');
+    expect(resets?.querySelector('time')?.textContent).toContain('GMT');
     expect(resets?.querySelector('time')?.getAttribute('datetime'))
       .toBe('2027-01-16T08:00:00.000Z');
   }
