@@ -1193,8 +1193,8 @@ it('ranks exact invoice terms before pinned prefixes in the requested scope', as
     memberId: 'invoice-reader', role: 'member', email: 'invoice@example.test', displayName: 'Reader',
   });
   await write('invoice-reader', 'person', 'a-prefix', 'inv-121');
-  await write('invoice-reader', 'person', 'exact', 'INV-12');
-  await write('invoice-reader', 'person', 'z-pin', 'INV-120', true);
+  await write('invoice-reader', 'person', 'exact', 'Accounts approved invoice INV-12.');
+  await write('invoice-reader', 'person', 'z-pin', 'Invoice INV-120 covers 12 boxes.', true);
   await write('owner', 'person', 'private-invoice', 'INV-12', true);
   await write('sales', 'group', 'group-invoice', 'INV-12', true);
   await write('invoice-reader', 'person', 'foreign-invoice', 'INV-12', true, 'foreign');
