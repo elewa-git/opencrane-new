@@ -24,7 +24,7 @@ import { commandReference } from '../src/memory/command-history.ts';
 import { reconcileCommands } from '../src/memory/commands.ts';
 import * as memoryAdmission from '../src/memory/admission.ts';
 import { buildServer } from '../src/server.ts';
-import { readBoundedFactPage } from './support/memory-search.ts';
+import { checkInvoicePages, readBoundedFactPage } from './support/memory-search.ts';
 import { memoryKeyFiles } from './support/memory-key-files.ts';
 import { testAuthConfig } from './support/test-auth-config.ts';
 
@@ -1189,18 +1189,17 @@ it('uses one refusal for unknown, foreign and forbidden ids', async function ref
   expect((await get(`${path('bob')}/facts`, 'bob', 'foreign')).statusCode).toBe(404);
 });
 it('ranks exact invoice terms before pinned prefixes in the requested scope', async function search() {
-  await write('bob', 'person', 'prefix', 'inv-121');
-  await write('bob', 'person', 'exact', 'INV-12');
-  await write('bob', 'person', 'pin', 'INV-120', true);
+  await append('member-invoice-reader', 'member.joined', {
+    memberId: 'invoice-reader', role: 'member', email: 'invoice@example.test', displayName: 'Reader',
+  });
+  await write('invoice-reader', 'person', 'a-prefix', 'inv-121');
+  await write('invoice-reader', 'person', 'exact', 'INV-12');
+  await write('invoice-reader', 'person', 'z-pin', 'INV-120', true);
   await write('owner', 'person', 'private-invoice', 'INV-12', true);
   await write('sales', 'group', 'group-invoice', 'INV-12', true);
-  await write('bob', 'person', 'foreign-invoice', 'INV-12', true, 'foreign');
+  await write('invoice-reader', 'person', 'foreign-invoice', 'INV-12', true, 'foreign');
   await runner.run(projection);
-  const response = await get(`${path('bob')}/facts?q=inv-12`);
-  expect(response.statusCode).toBe(200);
-  expect(response.json()).toMatchObject({ facts: [
-    { memoryId: 'exact' }, { memoryId: 'pin' }, { memoryId: 'prefix' },
-  ], returnedCount: 3, nextCursor: null });
+  await checkInvoicePages(memory, config.cookieSecret, get);
   expect((await get(`${path('bob')}/facts?q=${encodeURIComponent('café 東京')}`))
     .json()).toMatchObject({ returnedCount: 1 });
   for (const query of ['x'.repeat(257), 'a b c d e f g h i', '!!!']) {
@@ -1634,7 +1633,7 @@ it('treats equal expiry instants with different timestamp text as expired',
     await write('bob', 'person', 'equal_expiry', 'Equal expiry marker');
     await runner.run(projection);
     await storage.queue.query('UPDATE memory_facts SET expires_at=$1 WHERE memory_id=$2',
-      ['2026-10-09T11:00:00Z', 'equal_expiry']);
+      ['2026-10-09T11:00:00.000999999Z', 'equal_expiry']);
     vi.useFakeTimers({ toFake: ['Date'] });
     try {
       vi.setSystemTime(new Date('2026-10-09T11:00:00.000Z'));
@@ -1668,6 +1667,7 @@ it('compares expiry as an instant and keeps the first page time', async function
       { memoryId: 'expiry_20' }, { memoryId: 'expiry_21' }, { memoryId: 'expiry_22' },
     ], returnedCount: 3, nextCursor: null });
     const latest = await get(`${path('bob')}/facts?q=expiry`);
+    expect(latest.json()).toMatchObject({ returnedCount: 20, nextCursor: expect.any(String) });
     expect(latest.json<{ facts: { memoryId: string }[] }>().facts[0]?.memoryId).toBe('expiry_01');
     await storage.queue.query('UPDATE memory_facts SET expires_at=$1 WHERE memory_id=$2',
       ['2026-10-09T12:00:01.000Z', 'expiry_01']);
