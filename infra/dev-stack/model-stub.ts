@@ -42,6 +42,7 @@ interface ModelInput {
   output?: unknown;
 }
 interface ModelRequest {
+  model?: string;
   stream?: boolean;
   input?: ModelInput[] | string;
 }
@@ -54,8 +55,12 @@ function isModelInput(value: unknown): value is ModelInput {
   }
   return !('role' in value) || typeof value.role === 'string';
 }
+/** Check the model name before including it in the completion event. */
 function isModelRequest(value: unknown): value is ModelRequest {
   if (typeof value !== 'object' || value === null) {
+    return false;
+  }
+  if ('model' in value && typeof value.model !== 'string') {
     return false;
   }
   if ('stream' in value && typeof value.stream !== 'boolean') {
@@ -304,7 +309,8 @@ export async function respondToModel(res: ServerResponse, chunks: Buffer[], capt
   // stays visible at both widths when the two calls are rounded together.
   const inputTokens = prompt.includes('Say hello briefly at ') ? 4600 : 1000;
   const usage = { input_tokens: inputTokens, output_tokens: 120, total_tokens: inputTokens + 120 };
-  const response = { id, status: 'completed', model: 'gpt-6-luna', usage };
+  const model = body.model ?? 'gpt-6-luna';
+  const response = { id, status: 'completed', model, usage };
   const completed = { type: 'response.completed', response };
   emit(completed);
   res.end();
