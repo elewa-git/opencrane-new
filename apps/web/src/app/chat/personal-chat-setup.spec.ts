@@ -134,6 +134,54 @@ it('requires a choice at the organisation limit and sends only the plan flag wit
   }
 });
 
+it('keeps the private draft after disconnect and waits for a new choice after reconnection', async () => {
+  const account = { email: 'fixture@example.com', organisationLimitReached: false };
+  const context: Record<string, unknown> = { chatGptPlan: account };
+  const screen = await mountWelcomeWorkspace(context);
+  const { fixture, root, sent } = screen;
+  try {
+    const chat = fixture.debugElement.injector.get(ChatSession);
+    function loaded() {
+      expect(chat.loading()).toBe(false);
+    }
+    await vi.waitFor(loaded);
+    screen.completeWelcome();
+    fixture.detectChanges();
+    root.querySelector<HTMLInputElement>('#use-chatgpt-plan')?.click();
+    const text = 'Keep this private draft';
+    typeWorkspaceMessage(screen, text);
+    delete context['chatGptPlan'];
+    screen.refusePlan();
+    root.querySelector<HTMLButtonElement>('button.send')?.click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(sent).toHaveLength(1);
+    expect(sent[0]).toMatchObject({ text, useChatGptPlan: true });
+    expect(chat.drafts.text()).toBe(text);
+    expect(chat.selected()).toBe('chat');
+    expect(chat.queued()).toBe(false);
+    expect(chat.canSend(text)).toBe(false);
+    expect(root.textContent).not.toContain(account.email);
+    expect(root.textContent).not.toContain('Your organisation pays');
+    const reconnect = root.querySelector<HTMLAnchorElement>('.personal-payer a[href="/account"]');
+    expect(reconnect?.textContent).toContain('Reconnect');
+    expect(reconnect?.target).toBe('_blank');
+    context['chatGptTrial'] = account;
+    root.querySelector<HTMLButtonElement>('#check-chatgpt-plan')?.click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(chat.canSend(text)).toBe(false);
+    root.querySelector<HTMLButtonElement>('#test-chatgpt-plan')?.click();
+    fixture.detectChanges();
+    expect(chat.canSend(text)).toBe(true);
+    expect(root.querySelector<HTMLTextAreaElement>('#message')?.value).toBe(text);
+    expect(sent).toHaveLength(1);
+  } finally {
+    fixture.destroy();
+    vi.restoreAllMocks();
+  }
+});
+
 it('keeps the chosen payer and message id on a manual retry after a plan outage', async () => {
   const chatGptPlan = { email: 'fixture@example.com', organisationLimitReached: false };
   const screen = await mountWelcomeWorkspace({ chatGptPlan });

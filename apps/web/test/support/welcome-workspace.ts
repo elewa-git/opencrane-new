@@ -32,6 +32,10 @@ export async function mountWelcomeWorkspace(context: Record<string, unknown> = {
   const sent: { id: string }[] = [];
   let completed = false;
   let offline = false;
+  let historyAfterRefusal: number | undefined;
+  function refusePlan(historyStatus = 200) {
+    historyAfterRefusal = historyStatus;
+  }
   function interruptPlan() {
     offline = true;
   }
@@ -61,6 +65,10 @@ export async function mountWelcomeWorkspace(context: Record<string, unknown> = {
         const body = messageBody(options);
         const message = messageSchema.parse(body);
         sent.push(message);
+        if (historyAfterRefusal !== undefined) {
+          const refusal = { status: 'refused', reason: 'personal_plan_refused' };
+          return Promise.resolve(Response.json(refusal, { status: 403 }));
+        }
         if (offline) {
           offline = false;
           const failure = { status: 'unavailable', reason: 'personal_plan_unavailable' };
@@ -73,6 +81,9 @@ export async function mountWelcomeWorkspace(context: Record<string, unknown> = {
         }
         result = { status: 'appended', sequence: 1 };
       } else {
+        if (historyAfterRefusal !== undefined && historyAfterRefusal !== 200) {
+          return Promise.resolve(new Response(null, { status: historyAfterRefusal }));
+        }
         result = { rows: [], position: 0, generation: 1, computerState: 'ready' };
       }
     }
@@ -81,5 +92,5 @@ export async function mountWelcomeWorkspace(context: Record<string, unknown> = {
   const provider = { useValue: liveSocket };
   TestBed.overrideProvider(SOCKET_FACTORY, provider);
   const capture = await mountWorkspaceFixture(fetchWorkspace);
-  return { ...capture, sent, completeWelcome, interruptPlan };
+  return { ...capture, sent, completeWelcome, interruptPlan, refusePlan };
 }
