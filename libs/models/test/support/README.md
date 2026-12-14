@@ -11,6 +11,8 @@ describes the behaviour.
 ## Main files
 
 - [`mcp-dispatch-fixture.ts`](mcp-dispatch-fixture.ts) prepares a dispatch using a sample Codex request.
+- [chatgpt-grant.ts](chatgpt-grant.ts) checks the consent id in an encrypted test grant and
+  recreates the older file format without that id.
 - [`model-admission.ts`](model-admission.ts) supplies private and shared chats, a simulated
   permission service and a log the budget actor can reload. Tests can request a fresh decision
   without plan confirmation for the same turn or a new one. Two members can use separate

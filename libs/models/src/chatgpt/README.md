@@ -14,8 +14,9 @@ Account and Spending.
   copy. The member can revoke access separately in ChatGPT.
 - Renew a grant inside the models process when it has five minutes or less left. Check each
   caller's access before sharing a single renewal for the member. If OpenAI revokes access,
-  the member must sign in again. A temporary failure keeps the grant. A renewal never brings back
-  a disconnected grant or overwrites one the member linked again meanwhile.
+  the member must sign in again. A temporary failure keeps the grant. Each sign-in has its own
+  private id, so a late renewal cannot restore a disconnected grant or change a newer one,
+  even when the provider returns the same tokens.
 
 ## Main files
 

@@ -62,7 +62,8 @@ returns only `link`. No browser command starts renewal or a reply.
 | Request | `POST` to the token endpoint with `grant_type=refresh_token`, the stored refresh token, `client_id` and `resource`, using the same client authentication as sign-in. No redirects; 5 second limit. |
 | One at a time | Concurrent authorised callers for one member share one request and result. |
 | Rotation | The new grant is encrypted, staged under a random name and renamed over the old one. A reply without `refresh_token` keeps the old refresh token. |
-| Stale renewal | The new grant is published only if the stored grant still has the same subject and refresh token. A disconnect or a new link meanwhile gives `stale` and writes nothing. |
+| Consent | Each verified sign-in gets a random 32-byte id inside the encrypted grant. Renewal preserves it. Older grants use the SHA-256 digest of the encrypted file until renewal saves that id. Status never writes the file. |
+| Stale renewal | Compare the entire grant in the member's write queue. A disconnect or new consent stops a late success or revocation with `stale`, even if all provider fields match. The signed offline request then returns HTTP 403 without a dispatch or reservation. |
 | Membership | Each caller runs `fresh` before looking for a renewal. A refusal gives that caller `refused` without affecting other callers. The caller who starts the renewal checks again inside the write queue. If that check fails, nothing is published. |
 | Account | If the reply has an ID token, its signature, issuer, audience and age are checked and its `sub` must equal the stored subject. |
 | Revoked | HTTP 400 or 401 with `error: invalid_grant`, a reply without the required scopes, or a different `sub`. The grant is kept, marked revoked, and status shows `expired` until the member signs in again. Further renewals return `revoked` without a request. |
