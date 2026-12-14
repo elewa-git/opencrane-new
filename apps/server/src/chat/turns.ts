@@ -44,7 +44,7 @@ const sessionDetails = z.object({
 
 type TurnBinding = z.infer<typeof binding>;
 export type ExecutionMode = 'restricted' | 'memory_free';
-export type ContextClass = 'shared_only';
+type ContextClass = 'shared_only';
 export async function requiredExecutionMode(assistantKind: string, requested: unknown,
   _silo: string): Promise<ExecutionMode> {
   const input = { conversation: {}, assistantKind, requestedMode: requested, memoryEnabled: false };
