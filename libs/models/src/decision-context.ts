@@ -1,8 +1,9 @@
 import { sha256HexOfJson } from '@opencrane/events/digest';
 import { z } from 'zod';
 import { memberAuthorisation, type Binding } from '@opencrane/authz';
-import { sessionConfiguration } from '@opencrane/events';
-import type { StoredEvent } from '@opencrane/event-store';
+import { conversationCreatedDataSchema, conversationEventId, sessionConfiguration }
+  from '@opencrane/events';
+import { readFirstEvent, type StoredEvent } from '@opencrane/event-store';
 import { BudgetActor } from './actor.ts';
 import { AuthorityRefused, authorityHistoryReader, currentAuthority,
   type authorityFence } from './authority.ts';
@@ -50,9 +51,19 @@ export type ModelAdmissionRequest = Omit<DecisionContextAccess, 'resourceType' |
   managedCallsEnabled: boolean;
 };
 
+/** Only the offline stand-in supplies consent. Never take this from the computer's request. */
+export interface ChatGptPlanConfirmation {
+  confirmed: boolean;
+  silo: string;
+  memberId: string;
+  conversationId: string;
+  turnId: string;
+  model: string;
+}
+
 /** Check the gateway request against the verified turn before selecting a payer. */
 export async function modelAdmission(actor: BudgetActor, binding: Binding,
-  identity: DecisionIdentity, request: ModelAdmissionRequest) {
+  identity: DecisionIdentity, request: ModelAdmissionRequest, plan?: ChatGptPlanConfirmation) {
   const { raw, managedRoute, managedCallsEnabled, ...access } = request;
   requireModelRoute(identity.turnToken, managedRoute, managedCallsEnabled);
   const parsed = requestSchema.safeParse(JSON.parse(raw));
@@ -65,7 +76,39 @@ export async function modelAdmission(actor: BudgetActor, binding: Binding,
   }
   const context = { ...access, resourceType: 'model', resourceId: parsed.data.model };
   const call = await decisionContext(actor, binding, identity, context);
-  return { payer: 'organisation' as const, call };
+  if (plan === undefined) return { payer: 'organisation' as const, call };
+  if (plan.confirmed !== true || plan.silo !== actor.silo || plan.model !== call.model ||
+      plan.conversationId !== call.conversationId || plan.turnId !== call.turnId) {
+    throw new AuthorityRefused('Personal plan confirmation refused');
+  }
+  const memberId = await modelCreator(actor, identity, request);
+  if (plan.memberId !== memberId) {
+    throw new AuthorityRefused('Personal plan creator mismatch');
+  }
+  return { payer: 'chatgpt' as const, memberId, request: parsed.data };
+}
+
+/** A child records who requested it. Only the saved parent identifies the group chat's creator. */
+async function modelCreator(actor: BudgetActor, identity: DecisionIdentity,
+  request: ModelAdmissionRequest) {
+  const creation = request.conversation.find(isConversationCreated);
+  const { turnToken } = identity;
+  if (!creation || creation.event.silo !== actor.silo ||
+      conversationEventId(creation.event) !== turnToken.conversation) {
+    throw new AuthorityRefused('Personal plan conversation refused');
+  }
+  const chat = conversationCreatedDataSchema.parse(creation.event.data);
+  if (!('contextKind' in chat)) return chat.createdBy;
+  const { parentConversationId, sourcePosition } = chat.origin;
+  const read = { silo: actor.silo, subject: 'conversation-' + parentConversationId,
+    type: 'conversation.created', deadline: request.fresh.deadline };
+  const parent = await readFirstEvent(actor.store, read);
+  const group = conversationCreatedDataSchema.parse(parent.event.data);
+  if (group.mode !== 'group' || group.conversationId !== parentConversationId ||
+      parent.sequence >= sourcePosition) {
+    throw new AuthorityRefused('Personal plan parent refused');
+  }
+  return group.createdBy;
 }
 
 export async function decisionContext(actor: BudgetActor, binding: Binding,

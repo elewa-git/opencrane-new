@@ -345,7 +345,9 @@ export async function startDecision(
       }
       const request = { raw, managedRoute, managedCallsEnabled: activity.managedCallsEnabled,
         fresh, conversation, turn, grants };
-      const { call } = await modelAdmission(actor, binding, callIdentity, request);
+      const admission = await modelAdmission(actor, binding, callIdentity, request);
+      if (admission.payer !== 'organisation') throw new AuthorityRefused('Personal dispatch unavailable');
+      const { call } = admission;
       contextDigest = call.contextDigest;
       const { credential, modelCall } = await modelPermission(
         call, requestId, turnToken, activity, fresh.deadline, providers);
