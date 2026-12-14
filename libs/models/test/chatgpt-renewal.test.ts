@@ -215,6 +215,60 @@ async function lostPersonalReply(loss: string) {
 it.each(['before headers', 'during streaming', 'before completion'])(
   'never retries or switches payer after a personal Responses loss %s', lostPersonalReply);
 
+const limitCode = 'subscription_sharing_usage_limit_exceeded';
+const unavailableCode = 'subscription_sharing_usage_unavailable';
+const limitBody = JSON.stringify({
+  error: { code: limitCode, message: 'Private draft', detail: 'access-rotated',
+    reset_at: 3_600, remaining_percent: 0, manageUsageUrl: 'https://untrusted.example.com' },
+});
+const temporaryLimit = { status: 'rate_limited' };
+const usageRefusals = [
+  { kind: 'a confirmed limit', status: 429, body: limitBody,
+    expected: { status: 'usage_limit', manageUsageUrl: 'https://chatgpt.com/settings/usage' } },
+  { kind: 'a bare 429', status: 429, body: null, expected: temporaryLimit },
+  { kind: 'a misleading message and detail', status: 429,
+    body: JSON.stringify({ error: { code: 'rate_limit', message: limitCode, detail: limitCode } }),
+    expected: temporaryLimit },
+  { kind: 'a similar code', status: 429,
+    body: JSON.stringify({ error: { code: limitCode + '_other' } }), expected: temporaryLimit },
+  { kind: 'a code outside error', status: 429,
+    body: JSON.stringify({ code: limitCode }), expected: temporaryLimit },
+  { kind: 'invalid JSON', status: 429, body: 'Private draft', expected: temporaryLimit },
+  { kind: 'an oversized error', status: 429,
+    body: JSON.stringify({ error: { code: limitCode, message: 'é'.repeat(16_384) } }),
+    expected: temporaryLimit },
+  { kind: 'an unavailable usage service', status: 503,
+    body: JSON.stringify({ error: { code: unavailableCode, message: 'refresh-rotated' } }),
+    expected: { status: 'usage_unavailable' } },
+  { kind: 'a limit code on HTTP 503', status: 503, body: limitBody,
+    expected: { status: 'uncertain' } },
+  { kind: 'an unavailable code on HTTP 429', status: 429,
+    body: JSON.stringify({ error: { code: unavailableCode } }), expected: temporaryLimit },
+];
+
+async function keepsGrantAfterRefusal(example: typeof usageRefusals[number]) {
+  const warn = vi.spyOn(linkLogger, 'warn').mockImplementation(() => undefined);
+  await signIn();
+  await renew();
+  const before = await storedText();
+  vi.mocked(fetch).mockClear();
+  const headers = { 'content-type': 'application/json', 'retry-after': '3600' };
+  const refusal = new Response(example.body, { status: example.status, headers });
+  responses.mockResolvedValueOnce(refusal);
+
+  const result = await grants.reply('one', 'alice', modelRequest, fresh);
+  expect(result).toStrictEqual(example.expected);
+  expect(await storedText()).toBe(before);
+  expect((await invoke(status)).status).toBe('connected');
+  expect(responses).toHaveBeenCalledTimes(1);
+  expect(fetch).not.toHaveBeenCalled();
+  for (const entry of warn.mock.calls) {
+    expect(entry).toStrictEqual([{ operation: 'reply', category: 'unavailable' }, 'ChatGPT link failed']);
+  }
+}
+it.each(usageRefusals)('keeps the grant without replay after personal Responses returns $kind',
+  keepsGrantAfterRefusal);
+
 const firstDelta = 'data: {"type":"response.output_text.delta","delta":"Hello."}\n\n';
 const completed = 'data: {"type":"response.completed",' +
   '"response":{"status":"completed","model":"gpt-6.1-sol"}}\n\n';
