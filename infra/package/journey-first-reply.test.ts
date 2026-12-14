@@ -333,3 +333,25 @@ async function duplicatePostsAreRejected() {
 
 test('a duplicate message POST during send or reload cannot pass with one visible reply',
   duplicatePostsAreRejected);
+
+async function checkTeamOnlyNotice(page: Page) {
+  const explanation = 'You don’t have a personal assistant. You can ask your admin about adding one.';
+  const notice = `<section aria-label="Personal chat setup">
+    <h2>Your workspace is set up for team conversations</h2>
+    <p>${explanation}</p>
+    <a href="/workspace/direct">Message a colleague</a>
+  </section>`;
+  await page.setContent(notice);
+  await journey.checkUnassignedChat(page);
+  await page.setContent(notice.replace(explanation, 'Your model is offline.'));
+  await assert.rejects(journey.checkUnassignedChat(page), /no personal assistant/u);
+  await page.setContent(notice.replace('/workspace/direct', '/workspace'));
+  await assert.rejects(journey.checkUnassignedChat(page), /opens colleague messaging/u);
+}
+
+async function unassignedMemberSeesColleagueLink() {
+  await withWorkspace(freshFixture(), checkTeamOnlyNotice);
+}
+
+test('a member invited without an assistant gets an explanation and a working colleague link',
+  unassignedMemberSeesColleagueLink);
