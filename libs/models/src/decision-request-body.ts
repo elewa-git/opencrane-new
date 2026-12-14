@@ -1,6 +1,9 @@
 import type { IncomingMessage } from 'node:http';
 import { losslessJson } from '@opencrane/events/lossless-json';
 
+export const maxRequestBodyBytes = 1_048_576;
+
+/** Reject oversized bodies before checking that the JSON can be read without losing data. */
 export async function readBody(req: IncomingMessage, allowEmpty = false) {
   const chunks: Buffer[] = [];
   let length = 0;
@@ -8,7 +11,7 @@ export async function readBody(req: IncomingMessage, allowEmpty = false) {
     const bytes: unknown = chunk;
     if (!Buffer.isBuffer(bytes)) throw new Error('Invalid request');
     length += bytes.length;
-    if (length > 1_048_576) throw new Error('Request too large');
+    if (length > maxRequestBodyBytes) throw new Error('Request too large');
     chunks.push(bytes);
   }
   const text = new TextDecoder('utf-8', { fatal: true }).decode(Buffer.concat(chunks));

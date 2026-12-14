@@ -5,6 +5,8 @@ import { renewGrant, type Client, type Credential, type Renewal } from './provid
 
 type Fresh = () => Promise<void>;
 type Store = ReturnType<typeof credentialStore>;
+type FailedRenewal = { status: 'missing' | 'revoked' | 'stale' | 'refused' | 'unavailable' };
+type GrantCheck = { status: 'renewed' | 'current'; grant: Credential } | FailedRenewal;
 
 /** Renew a grant once it has five minutes or less left, so a call never starts on a dying token. */
 const renewalMarginMs = 5 * 60 * 1000;
@@ -18,14 +20,14 @@ const renewalMarginMs = 5 * 60 * 1000;
  */
 export type ChatGptRenewal =
   | { status: 'renewed' | 'current'; expiresAt: number }
-  | { status: 'missing' | 'revoked' | 'stale' | 'refused' | 'unavailable' };
+  | FailedRenewal;
 
 /** Decide what a stored grant needs before anything is sent to OpenAI. */
-function readiness(current: Credential | undefined): ChatGptRenewal | undefined {
+function readiness(current: Credential | undefined): GrantCheck | undefined {
   if (!current) return { status: 'missing' };
   if (current.revoked) return { status: 'revoked' };
   if (current.expiresAt - Date.now() > renewalMarginMs) {
-    return { status: 'current', expiresAt: current.expiresAt };
+    return { status: 'current', grant: current };
   }
   return undefined;
 }
@@ -37,8 +39,8 @@ function nextGrant(current: Credential, renewal: Renewal): Credential {
 }
 
 /** Report the saved result, logging a revocation by its category only. */
-function savedResult(renewal: Renewal, saved: Credential): ChatGptRenewal {
-  if (renewal.outcome === 'renewed') return { status: 'renewed', expiresAt: saved.expiresAt };
+function savedResult(renewal: Renewal, saved: Credential): GrantCheck {
+  if (renewal.outcome === 'renewed') return { status: 'renewed', grant: saved };
   reportFailure('renew', undefined, 'revoked');
   return { status: 'revoked' };
 }
@@ -47,9 +49,10 @@ function savedResult(renewal: Renewal, saved: Credential): ChatGptRenewal {
  * Create the models-process renewal for personal ChatGPT grants. Only one renewal runs per
  * member at a time so the same refresh token is never spent twice. Check each caller's
  * membership before sharing work and check the caller who started the renewal again before saving.
+ * Keep the checked grant inside models so a reply can detect a replacement before sending.
  */
 export function createRenewal(config: Client, store: Store) {
-  const running = new Map<string, Promise<ChatGptRenewal>>();
+  const running = new Map<string, Promise<GrantCheck>>();
 
   /** Save the renewal outcome unless the grant changed or access ended meanwhile. */
   async function save(owner: string, current: Credential, renewal: Renewal, fresh: Fresh) {
@@ -70,7 +73,7 @@ export function createRenewal(config: Client, store: Store) {
   }
 
   /** Read the grant and renew it if it is close to expiry. */
-  async function renewOnce(owner: string, fresh: Fresh): Promise<ChatGptRenewal> {
+  async function renewOnce(owner: string, fresh: Fresh): Promise<GrantCheck> {
     let current: Credential | undefined;
     try {
       current = await store.read(owner);
@@ -89,7 +92,7 @@ export function createRenewal(config: Client, store: Store) {
   }
 
   /** Check access before joining a renewal so one caller cannot decide another's access. */
-  async function renew(owner: string, fresh: Fresh): Promise<ChatGptRenewal> {
+  async function renew(owner: string, fresh: Fresh): Promise<GrantCheck> {
     try {
       await requireFresh(fresh);
     } catch {

@@ -5,6 +5,7 @@ import { MemberAccessRefused } from '../member-authority.ts';
 import { credentialStore } from './credentials.ts';
 import { authorize, exchange, loadClient, verifyDiscovery, type Client, type Credential } from './provider.ts';
 import { createRenewal, type ChatGptRenewal } from './renewal.ts';
+import { createReply, type ChatGptReply, type ChatGptResponses } from './responses.ts';
 
 type Fresh = () => Promise<void>;
 export type ChatGptLink = (
@@ -26,10 +27,11 @@ interface Attempt {
 /** Renews the signed-in member's grant inside the models process. Returns no tokens. */
 export type ChatGptRenew = (silo: string, memberId: string, fresh: Fresh) => Promise<ChatGptRenewal>;
 
-/** The sign-in link and the renewal, sharing one encrypted store and one write queue. */
+/** Keep sign-in, renewal and the offline reply on one encrypted store. */
 export interface ChatGptGrants {
   link: ChatGptLink;
   renew: ChatGptRenew;
+  reply: (silo: string, memberId: string, request: unknown, fresh: Fresh) => Promise<ChatGptReply>;
 }
 
 /** Give the browser connection status and any verified email while keeping tokens private. */
@@ -75,10 +77,10 @@ function ownerOf(config: Client, silo: string, memberId: string) {
 /**
  * Create the sign-in link and the renewal from one configuration file. They share one store so
  * a disconnect and a renewal for the same member queue behind each other. Each models process
- * owns its in-flight attempts; only completed grants survive a restart.
+ * owns its in-flight attempts. Only supply a Responses provider for offline tests inside models.
  */
 export async function createChatGptGrantsFromFile(filename: string,
-  requiredDirectory?: string): Promise<ChatGptGrants> {
+  requiredDirectory?: string, responses?: ChatGptResponses): Promise<ChatGptGrants> {
   const { config, origin, key } = await loadClient(filename);
   if (requiredDirectory && requiredDirectory !== config.directory) {
     throw new Error('ChatGPT link requires its dedicated grant directory');
@@ -86,11 +88,20 @@ export async function createChatGptGrantsFromFile(filename: string,
   const store = credentialStore(config, key);
   const attempts = new Map<string, Attempt>();
   const renewOwner = createRenewal(config, store);
+  const replyToOwner = createReply(renewOwner, store, responses);
 
-  /** Renew only the grant of this member in this silo. */
+  /** Return only the renewal status and expiry. Keep the checked grant inside models. */
   async function renew(silo: string, memberId: string, fresh: Fresh) {
     if (!silo || !memberId) return { status: 'missing' } as const;
-    return renewOwner(ownerOf(config, silo, memberId), fresh);
+    const result = await renewOwner(ownerOf(config, silo, memberId), fresh);
+    if (!('grant' in result)) return result;
+    return { status: result.status, expiresAt: result.grant.expiresAt };
+  }
+
+  /** Use the same member and registration as the original sign-in. */
+  async function reply(silo: string, memberId: string, request: unknown, fresh: Fresh) {
+    if (!silo || !memberId) return { status: 'missing' } as const;
+    return replyToOwner(ownerOf(config, silo, memberId), request, fresh);
   }
 
   /** Claim the callback once for the session that started it and honour its return page. */
@@ -150,7 +161,7 @@ export async function createChatGptGrantsFromFile(filename: string,
       return { status: 'failed' };
     }
   }
-  return { link, renew };
+  return { link, renew, reply };
 }
 
 /** Keep the sign-in entry point for callers that do not renew grants yet. */

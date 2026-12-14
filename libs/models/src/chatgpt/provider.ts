@@ -12,6 +12,7 @@ const authorization = issuer + '/api/accounts/authorize';
 const tokenEndpoint = issuer + '/api/accounts/oauth/token';
 const jwksUri = issuer + '/.well-known/jwks.json';
 const resource = 'https://api.openai.com/v1';
+export const responsesEndpoint = resource + '/responses';
 const required = ['openid', 'offline_access', 'resource.invoke', 'chatgpt.tokens.use.direct'];
 const metadata = z.object({ issuer: z.literal(issuer), authorization_endpoint: z.literal(authorization),
   token_endpoint: z.literal(tokenEndpoint), jwks_uri: z.literal(jwksUri) });

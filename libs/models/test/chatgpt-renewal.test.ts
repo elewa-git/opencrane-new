@@ -303,6 +303,26 @@ async function refusesBeforeRenewal() {
 it('refuses unsupported tools or a different owner before a personal Responses call',
   refusesBeforeRenewal);
 
+async function boundsPersonalRequest() {
+  await signIn();
+  const largeRequest = { ...modelRequest, input: 'é'.repeat(524_288) };
+  const result = await grants.reply('one', 'alice', largeRequest, fresh);
+  expect(result).toStrictEqual({ status: 'refused' });
+  expect(refreshRequests).toBe(0);
+  expect(responses).not.toHaveBeenCalled();
+}
+it('refuses an oversized personal Responses request before renewal', boundsPersonalRequest);
+
+async function boundsPersonalReply() {
+  await signIn();
+  const oversized = firstDelta.replace('Hello.', 'é'.repeat(524_288)) + completed;
+  responses.mockResolvedValueOnce(new Response(oversized, { headers: eventHeaders }));
+  const result = await grants.reply('one', 'alice', modelRequest, fresh);
+  expect(result.status).toBe('uncertain');
+  expect(responses).toHaveBeenCalledTimes(1);
+}
+it('discards an oversized personal Responses stream', boundsPersonalReply);
+
 async function rotatesEncryptedGrant() {
   await signIn();
   const result = await renew();

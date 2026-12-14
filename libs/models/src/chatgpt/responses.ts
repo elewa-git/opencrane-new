@@ -1,0 +1,127 @@
+import { isDeepStrictEqual } from 'node:util';
+import { z } from 'zod';
+import { readResponseText } from '../connection-custody-response.ts';
+import { containsCredentialText, credentialPatterns } from '../credential-patterns.ts';
+import { maxRequestBodyBytes } from '../decision-request-body.ts';
+import { MemberAccessRefused } from '../member-authority.ts';
+import { chatGptRequestBody, requestSchema } from '../model-request.ts';
+import type { credentialStore } from './credentials.ts';
+import { reportFailure, requireFresh } from './diagnostics.ts';
+import { responsesEndpoint, type Credential } from './provider.ts';
+import type { ChatGptRenewal, createRenewal } from './renewal.ts';
+
+/** Only the trusted provider inside models receives the authenticated request. */
+export type ChatGptResponses = (request: Request) => Promise<Response>;
+export type ChatGptReply =
+  | Exclude<ChatGptRenewal, { expiresAt: number }>
+  | { status: 'completed'; text: string }
+  | { status: 'uncertain' };
+
+const event = z.discriminatedUnion('type', [
+  z.object({ type: z.literal('response.output_text.delta'), delta: z.string() }),
+  z.object({ type: z.literal('response.completed'),
+    response: z.object({ status: z.literal('completed'), model: z.string() }) }),
+  z.object({ type: z.enum(['response.created', 'response.output_item.added',
+    'response.output_item.done']) }),
+]);
+
+/** Join data lines within one server-sent event and ignore comments and empty frames. */
+function readEvent(frame: string) {
+  const data: string[] = [];
+  const lines = frame.split(/\r?\n/u);
+  for (const line of lines) {
+    if (line.startsWith('data:')) data.push(line.slice(5));
+  }
+  if (data.length === 0) return undefined;
+  const json = data.join('\n');
+  return event.parse(JSON.parse(json));
+}
+
+/** Keep partial text inside models until the requested model confirms completion. */
+function completedText(stream: string, model: string) {
+  const frames = stream.split(/\r?\n\r?\n/u);
+  const tail = frames.pop();
+  if (tail?.trim()) throw new Error('Unfinished personal reply event');
+  const parts: string[] = [];
+  let completed = false;
+  for (const frame of frames) {
+    const item = readEvent(frame);
+    if (!item) continue;
+    if (completed) throw new Error('Unexpected event after completion');
+    if (item.type === 'response.output_text.delta') parts.push(item.delta);
+    if (item.type === 'response.completed') {
+      if (item.response.model !== model) throw new Error('Unexpected personal model');
+      completed = true;
+    }
+  }
+  const text = parts.join('');
+  if (!completed || !text.trim()) throw new Error('Personal reply incomplete');
+  return text;
+}
+
+/** Check the assembled answer so a token split across events cannot reach the caller. */
+async function privateReply(response: Response, model: string, grant: Credential) {
+  const type = response.headers.get('content-type') ?? '';
+  if (!response.ok || !/^text\/event-stream\s*(?:;|$)/iu.test(type)) {
+    await response.body?.cancel();
+    throw new Error('Personal stream unavailable');
+  }
+  const stream = await readResponseText(response, 1_048_576);
+  const text = completedText(stream, model);
+  for (const token of [grant.accessToken, grant.refreshToken]) {
+    const patterns = credentialPatterns(token);
+    if (containsCredentialText(text, patterns)) throw new Error('Unsafe personal reply');
+  }
+  return text;
+}
+
+/** Build the personal request without forwarding any headers from the computer. */
+function personalRequest(body: string, grant: Credential) {
+  const headers = {
+    authorization: 'Bearer ' + grant.accessToken,
+    accept: 'text/event-stream',
+    'content-type': 'application/json',
+  };
+  return new Request(responsesEndpoint, {
+    method: 'POST', headers, body, redirect: 'error', signal: AbortSignal.timeout(15_000),
+  });
+}
+
+/** Send one checked request to the supplied in-memory provider. There is no default transport. */
+export function createReply(renew: ReturnType<typeof createRenewal>,
+  store: ReturnType<typeof credentialStore>, respond?: ChatGptResponses) {
+  /** Recheck this caller after shared renewal and refuse any change to the grant meanwhile. */
+  return async function reply(owner: string, raw: unknown,
+    fresh: () => Promise<void>): Promise<ChatGptReply> {
+    if (!respond) return { status: 'unavailable' };
+    const checked = requestSchema.safeParse(raw);
+    if (!checked.success) return { status: 'refused' };
+    const body = chatGptRequestBody(checked.data);
+    if (Buffer.byteLength(body) > maxRequestBodyBytes) return { status: 'refused' };
+    const result = await renew(owner, fresh);
+    if (!('grant' in result)) return result;
+    const { grant } = result;
+    let request: Request;
+    try {
+      await requireFresh(fresh);
+      const current = await store.read(owner);
+      if (!isDeepStrictEqual(current, grant) || grant.expiresAt <= Date.now()) {
+        return { status: 'stale' };
+      }
+      request = personalRequest(body, grant);
+    } catch (error) {
+      if (error instanceof MemberAccessRefused) return { status: 'refused' };
+      reportFailure('reply', error);
+      return { status: 'unavailable' };
+    }
+    try {
+      const response = await respond(request);
+      const text = await privateReply(response, checked.data.model, grant);
+      return { status: 'completed', text };
+    } catch (error) {
+      // The provider may already have handled the call. Never repeat it or change payer.
+      reportFailure('reply', error);
+      return { status: 'uncertain' };
+    }
+  };
+}
