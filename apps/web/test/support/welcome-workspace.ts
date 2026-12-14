@@ -7,7 +7,7 @@ import { mountWorkspaceFixture } from './workspace-fixture';
 const creationFields = { conversationId: z.string(), assistantId: z.string() };
 const creationSchema = z.object(creationFields);
 const messageFields = { id: z.string() };
-const messageSchema = z.object(messageFields);
+const messageSchema = z.object(messageFields).passthrough();
 
 function liveSocket(): SocketLike {
   const socket: SocketLike = { readyState: 1, onopen: null, onclose: null,

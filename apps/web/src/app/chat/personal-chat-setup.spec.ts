@@ -1,6 +1,42 @@
 import { mountWelcomeWorkspace } from '../../../test/support/welcome-workspace';
 import { ChatSession } from './chat-session';
 
+it('requires a choice at the organisation limit and sends only the plan flag with the draft', async () => {
+  const chatGptPlan = { email: 'fixture@example.com', organisationLimitReached: true };
+  const screen = await mountWelcomeWorkspace({ chatGptPlan });
+  try {
+    const chat = screen.fixture.debugElement.injector.get(ChatSession);
+    await vi.waitFor(() => expect(chat.loading()).toBe(false));
+    screen.fixture.detectChanges();
+    expect(screen.root.textContent).toContain('Organisation limit reached');
+    expect(screen.root.textContent).toContain(chatGptPlan.email);
+    expect(await chat.send('Hello')).toBe(false);
+    expect(screen.sent).toHaveLength(0);
+    const choice = screen.root.querySelector<HTMLInputElement>('#use-chatgpt-plan');
+    expect(choice?.checked).toBe(false);
+    choice?.click();
+    screen.fixture.detectChanges();
+    expect(screen.root.textContent).toContain('Using ChatGPT plan');
+    expect(screen.root.querySelector('a[href="https://chatgpt.com/settings/usage"]')).toBeTruthy();
+    expect(screen.root.querySelector('#message')).toBeTruthy();
+    expect(screen.sent).toHaveLength(0);
+    chat.drafts.text.set('Hello');
+    chat.newSession();
+    screen.fixture.detectChanges();
+    expect(chat.canSend('A different draft')).toBe(false);
+    await chat.select('chat');
+    screen.fixture.detectChanges();
+    expect(chat.drafts.text()).toBe('Hello');
+    expect(screen.root.querySelector<HTMLInputElement>('#use-chatgpt-plan')?.checked).toBe(true);
+    screen.completeWelcome();
+    expect(await chat.send('Hello')).toBe(true);
+    expect(screen.sent).toEqual([{ id: expect.any(String), text: 'Hello', useChatGptPlan: true }]);
+  } finally {
+    screen.fixture.destroy();
+    vi.restoreAllMocks();
+  }
+});
+
 async function personalSetup() {
   const context = { personalChatIssue: 'welcome', role: 'member' };
   const screen = await mountWelcomeWorkspace(context);
