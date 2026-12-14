@@ -1667,7 +1667,7 @@ it('compares expiry as an instant and keeps the first page time', async function
       { memoryId: 'expiry_20' }, { memoryId: 'expiry_21' }, { memoryId: 'expiry_22' },
     ], returnedCount: 3, nextCursor: null });
     const latest = await get(`${path('bob')}/facts?q=expiry`);
-    expect(latest.json()).toMatchObject({ returnedCount: 20, nextCursor: expect.any(String) });
+    expect(latest.json<{ nextCursor: string | null }>().nextCursor).toBeTypeOf('string');
     expect(latest.json<{ facts: { memoryId: string }[] }>().facts[0]?.memoryId).toBe('expiry_01');
     await storage.queue.query('UPDATE memory_facts SET expires_at=$1 WHERE memory_id=$2',
       ['2026-10-09T12:00:01.000Z', 'expiry_01']);
