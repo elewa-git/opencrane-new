@@ -17,8 +17,7 @@ import { assertNoBrowserDisclosure, checkProviderArtifacts } from './provider-di
 import { providerJourneyCoverage } from './provider-journey-coverage.ts';
 import { providerFailure, writeShutdownFailure } from './provider-failure.ts';
 import { providerEventDisclosureScript, providerKeyModesScript, qualificationRequestCountScript,
-  withBudgetQualification,
-  wrongKeyStatusScript }
+  withProviderQualification, wrongKeyStatusScript }
   from './provider-probe.ts';
 import { createProviderConnection, finishSelectingProviderModels, providerSetup, saveProviderKey,
   selectChatDefault, verifyProvider } from './provider-settings.ts';
@@ -35,7 +34,7 @@ const execute = promisify(execFile);
 const origin = `http://127.0.0.1:${25000 + Number(stackId) * 100 + 6}`;
 const budget = process.argv[2] === '--budget';
 const output = budget ? `${directory}/package-budget-journey`
-  : `${root}/docs/process/work-pilot-1110-s1/live`;
+  : `${directory}/package-provider-journey`;
 const wrongCredential = randomUUID();
 const secrets = [wrongCredential];
 const inspectBrowserBody = assertNoBrowserDisclosure.bind(undefined, secrets);
@@ -548,12 +547,8 @@ async function runProviderJourney() {
 try {
   const directoryOptions = { recursive: true };
   await mkdir(output, directoryOptions);
-  if (budget) {
-    step('verify qualification', 'The separate free stand-in must be reachable before setup.');
-    await withBudgetQualification(kube, readRequestCount, runProviderJourney);
-  } else {
-    await runProviderJourney();
-  }
+  step('verify qualification', 'The separate free stand-in must be reachable before setup.');
+  await withProviderQualification(kube, readRequestCount, runProviderJourney);
 } catch (error) {
   const failure = providerFailure(stage, error);
   outcomes.push(failure);
