@@ -138,59 +138,97 @@ Technical note: in-flight work has no merged PR number yet.
 
 <!-- Gathered release notes start -->
 
-The admission journey is recorded in the [admission journey receipt](docs/process/work-admission-1271-s1/journey.md).
+### Personal accounts and tools
 
-### Onboarding and account setup
+Members can connect a personal tool account through browser consent, review its
+permissions before signing in, and use its tools in chat. My tools shows Connected
+after consent and Reconnect when access expires or is revoked. Fresh consent
+restores access; cancellation connects nothing. Personal OAuth refresh keeps its
+tokens in the secret store, handles competing refreshes safely, and leaves other
+chat tools available if renewal fails.
 
-New members can claim a fresh organisation as its first Owner with a time-limited installation token. The welcome page checks whether a saved answer finished and keeps the check button available while it is still saving. Saved survey answers remain available after welcome starts or finishes, including after a backup restore. Members can open personal settings from Account, see their current identity name and tell which profile details are not available yet. A prepared host can set up customer sign-in and the first Owner claim with one command; DNS and the HTTPS certificate still need manual setup.
+Members can link or disconnect their own hosted ChatGPT subscription from Account;
+admins have the same personal control in Spending. Linking does not change who pays
+for the current chat. Admins can connect OpenAI from Spending, check a key for free,
+choose whether to run a paid test, set euro limits and select groups by name.
 
-CI and test work for onboarding checks the claim, welcome and sign-in paths and keeps the related browser fixtures reliable.
+Admins can discover remote servers in the official MCP Registry, check the exact
+address, and review sign-in and access requirements before registering them.
+Publication and access remain under the organisation's control, and blocked tools
+explain why they cannot be used.
 
-### Invitations, groups and roles
+Members can browse Microsoft 365, Odoo, Google Workspace, Slack, Notion, GitHub
+and Linear by their logos in My tools; Odoo Sales and Accounting have separate
+icons. They can check each app's access or open an editable request, and see when
+an admin must finish setup. Welcome shows missing setup, keeps drafts separate when
+switching conversations, and returns members to confirmed files. Members can start
+a private session with an editable suggestion, check permissions, connect an account
+and return to the same conversation. Account & budget shows their monthly euro
+balance.
 
-Owners and admins can create groups, review membership changes and remove a member after seeing what access they will lose. Owners can invite members, change their roles, appoint an active successor and then step down to Admin. The last Owner cannot be removed or step down without a successor. If a reply is lost, owners can check the original change instead of repeating it.
+### Personal Memory and conversations
 
-CI and test work for invitations and roles covers lost replies, membership changes and the rules that protect the last Owner.
+Members can use Recall, Remember, Correct and Forget in personal chats, and see
+saved facts on their Memory screen. Completing welcome gives only the member and
+their personal assistant the needed Memory access. Other members, shared assistants
+and admins do not gain that access. Memory calls continue to check ownership,
+permissions, saved facts and expiry; Forget removes facts from future reads while
+saved replies, command results and files remain. Removing loaded Memory also clears
+that turn from local replay and disk before confirming removal.
 
-### Customer and provider setup
+Personal chats retain their approved persona and can use their shell, files and
+allowed websites through the gateway. Replies, command results and shared files
+remain available after reload, and later messages reuse the saved conversation.
+Personal Memory chats can read files attached to the current message. Completed
+turns release their computer for sleep. A personal chat that has not completed
+welcome receives a link to finish it before assistant work begins.
 
-Owners and admins can create shared assistants for a group, choose permissions and which group pays, and review remote service connections. They can add a remote tool server, inspect its discovered tools and set each reviewed tool to Allow, Ask or Block. Provider checks show whether a test succeeded, failed or has an unknown result, and a free check can be restarted only after the server confirms it was not recorded. Owners and admins can also save and rotate provider keys and inspect model reachability and test evidence. Access lists show exact totals for up to 100 model permissions and use the owner's display name for personal assistants.
+Memory tools and other tool catalogues continue to work after long histories without
+rereading all earlier events each time. Checked policies and saved positions let
+Recall and Remember finish within their access windows while still refusing expired
+or changed permissions. Personal chats retain replies when a background check
+confirms the same catalogue; a failed check or changed rule refuses the old decision.
+Memory stays off when its keys are missing or not private, and saved facts remain
+untrusted data.
 
-CI and test work for setup checks saved settings, safe retries and provider responses without exposing credentials.
+Owners and admins can complete the removal review for a member after welcome and
+chat creation. The review checks Memory grants with the same permissions and saved
+confirmations as tool grants; unknown grants and unfinished permission changes keep
+removal unavailable. Owners and admins can close a group chat after its creator
+leaves the installation. That does not grant access to its messages or files.
 
-### Memory and tools in personal chats
+### Spending and model access
 
-Members can choose a memory-free chat when they want a separate conversation without saved personal memory. Personal assistants now receive clear instructions about their available tools, file sharing and network access. In Settings → My tools, members can save Ask or Block for each tool for later chats. When an admin allows a tool, Allow always can save the member's choice and run that action; an admin's Ask still asks each time and Block still refuses. Approved tools remain subject to current access checks, and private Memory turns keep web access and shared prompt files disabled.
+Spending totals include reported usage, new holds and evidence-backed charges even
+when the read table is behind. Unknown outcomes keep their reservation, and repeated
+reads and settlements count each charge once. A call may finish above its limit;
+new paid calls pause until there is room again, and owners can see overruns separately
+from missing usage.
 
-### Chat, files and the computer view
+Members whose model access is removed see a clear message to ask an admin. The
+gateway refuses the request without retrying, choosing another model or contacting
+the provider.
 
-Members can see assistant-created files in chat, preview and download supported files, and open uploaded or assistant images in the file preview. Upload refusals explain the problem and how to try again. People with desktop access can watch their personal assistant's computer and save a screenshot in chat; access ending closes the view promptly. Members can use HTTPS pages and downloads through the organisation's gateway when an Owner or Admin has allowed the relevant domains.
+### Installation and operations
 
-Paused computers update to the checked image while keeping their home files. Other computers can resume while an update waits. CI and test work for chat and computer files covers upload checks, previews, screenshots, computer restarts and gateway refusals.
+Packaged in-place updates use the same generated runtime settings as fresh installs,
+including the internal Memory address. An update stops before publishing images or
+changing the installation when scanner approval will expire too soon for rollback;
+operators are told to plan recovery from a verified backup into a fresh installation.
+Background jobs keep processing through their own small database pool while
+reactions wait for outside services. Startup stops when queue settings cannot load,
+and local and packaged installs use the same connection settings.
 
-### Remote tools and approvals
+The computer view hides recognised secrets in terminal output and screenshots,
+including credentials split by control characters. It replaces binary data and very
+long lines while keeping ordinary output readable. The assistant still receives the
+original command results, and completed commands keep their checked output.
 
-Members can review a specific remote tool action and approve or refuse it. Owners and admins can grant or revoke tool access for a person, group or assistant, and check the saved result if a reply is lost. The gateway checks current permissions and the reviewed tool details again before sending a call. A retry is offered only when saved evidence confirms that the earlier attempt sent nothing. Activity shows tool hand-offs and outcomes without exposing arguments or results.
+### CI and verification
 
-CI and test work for tools covers access changes, approval decisions, uncertain outcomes and safe dispatch retries.
-
-### Budgets and spending
-
-Members can see their monthly limit, their own use, the remaining amount and the reset date in Account. Owners and admins can review money reserved for unfinished model calls and settle or release it with a saved receipt or a reference showing that work was not sent. When a call was never allowed or sent, its reserved amount is released; uncertain outcomes keep the amount reserved until the saved evidence is resolved.
-
-CI and test work for budgets covers concurrent holds, failed writes, retries and recovery without charging twice.
-
-### Backups, restore and operations
-
-Operators can plan packaged installs and shared scanning, and can distinguish local checks from owner-controlled hosting and full product journeys. Operators can export a bounded, checked event snapshot and restore its events to a separate empty server. This does not restore a running installation; coordinated database, object and volume backup and live recovery remain outstanding. When the background workers that process events are updated, they offer a dry-run plan and queue old events for newly added subscriptions while writers and workers are stopped. If interrupted, the work resumes from saved progress; operators can inspect unfinished work and cancel a failed job. Existing installations that update the computer state must rebuild saved computer state from events once before serving chat; fresh installations do not need that step. Backup restore also accepts complete backups with add-on requests and personal tool permissions, while missing keys or current Memory deletion evidence still prevent recovery.
-
-CI and test work for operations checks package contents, licence records, handler upgrades, recovery and disposable test fixtures.
-
-### Reliability and access
-
-Long chats continue to load and accept turns without rereading the full conversation on each step. Chat lists, live updates and permission checks stay responsive as conversations grow. Activity in another chat or a file upload does not interrupt reading, while real permission removals still close access promptly. Spending and tool decisions recover from saved results after a lost reply without repeating an uncertain action. A person allowed by name from another sign-in organisation can use chat, members, groups, files and other screens. Invitations from People include a personal assistant when the colleague joins.
-
-CI and test work across these areas improves fixture cleanup, timing checks and parallel runs; it does not change what members can do.
+CI now checks package allowlists and dev-stack build-context exceptions, package
+approval includes the Memory helper, and tests cover slow kubectl startup, Memory
+catalogue changes, model-access refusals and operator contracts after gathering.
 <!-- Gathered release notes end -->
 
 ## Phase 3: Governed work (in progress)
