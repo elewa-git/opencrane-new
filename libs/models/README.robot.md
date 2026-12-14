@@ -52,7 +52,8 @@ does not prove access to this data.
 
 ### Renewing a linked grant
 
-`createChatGptGrantsFromFile` returns `link`, `renew(silo, memberId, fresh)`, `confirmPlan` and `reply`.
+`createChatGptGrantsFromFile` returns `link`, `renew(silo, memberId, fresh)`, `verifiedPlan`,
+`confirmPlan` and `reply`.
 They share one store and one write queue per member. `createChatGptLinkFromFile`
 returns only `link`. No browser command starts renewal or a reply.
 
@@ -119,12 +120,18 @@ renewing it. It returns a digest of the grant owner, consent id, conversation, t
 The owner already identifies the registration, silo and member. The private consent id stays
 inside Models. A missing or revoked grant refuses the selection. No live transport is enabled.
 
-The [server test](../../apps/server/test/personal-plan-turn.test.ts) posts a private message.
+The [server test](../../apps/server/test/personal-plan-turn.test.ts) uses
+[the models process setup](../../apps/server/src/models-route.ts) with a simulated provider.
+It starts one decision service with `chatGptGrants`, replacing only the HTTP socket.
+Signed linking, the first test message, availability and later replies share that store.
+A refused trial leaves the plan hidden. A successful trial makes the plan available
+to its owner, including at the organisation's spending limit.
+
 The server signs `action: confirm`, `conversationId`, `turnId` and the current chat model for
 `POST /personal-plan`. Models verifies the command digest, member and silo and checks
 membership again before and after reading the grant. Only the in-memory provider enables
-this action. Without it the route returns HTTP 503. Sign-in, confirmation and the reply
-use one grant store. The server saves the returned reference on the message and turn.
+this action. With only `chatGptLink` the route returns HTTP 503 for confirmation.
+The server saves the returned reference on the message and turn.
 Models checks that the two references match and verifies the original sender.
 An old turn cannot renew a replacement grant. A caller joining a renewal must also
 match the returned grant. A personal turn cannot
@@ -138,12 +145,11 @@ the organisation result for credential release and spending checks.
 
 The [in-memory request test](test/support/model-request.ts) calls the same
 [`decisionHandler`](src/decision.ts) that `startDecision` uses. It signs the computer
-and turn passes and sends the proxy's `POST /v1/responses` request. Only the test supplies
-the sign-in store and a trusted confirmation. With that stand-in, the handler rejects
-model requests to `/authorize` and `/authorize/models/managed`, where a successful
-decision would allow paid forwarding.
-Without it, the decision service returns 404 for `/v1/responses`. The running gateway
-continues to forward organisation calls after authorisation.
+and turn passes and sends the proxy's `POST /v1/responses` request. Without a personal
+provider this route returns 404. With one, it can return only a personal reply.
+The same service checks organisation calls at `/authorize` and `/authorize/models/managed`.
+It refuses a saved personal turn there before granting any paid permit. Isolated tests
+that supply a separate confirmation cannot request paid forwarding at either route.
 
 After private admission the [stand-in](src/chatgpt/stand-in.ts) sets
 `x-opencrane-payer` to `chatgpt`. It builds a fresh Responses event stream from the

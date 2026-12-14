@@ -15,7 +15,8 @@ describes the behaviour.
   recreates the older file format without that id.
 - [chatgpt-issuer.ts](chatgpt-issuer.ts) signs test identities and simulates renewal.
 - [private-chat.ts](private-chat.ts) gives the server tests two ready computers, one linked
-  account and a shared budget. It runs signed plan confirmations and model requests in memory.
+  account and a shared budget. It replaces the HTTP socket so one decision service handles
+  signed linking, plan choices and both members' model requests in memory.
 - [`model-admission.ts`](model-admission.ts) supplies private and shared chats, a simulated
   permission service and a log the budget actor can reload. Tests can request a fresh decision
   without plan confirmation for the same turn or a new one. Two members can use separate

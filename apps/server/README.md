@@ -30,7 +30,7 @@ flowchart LR
   server -->|signs people in| zitadel["Zitadel<br/>sign-in service"]
   server -->|signs in and renews each personal tool separately| oauth["Tool provider<br/>personal account sign-in"]
   server -->|checks chat and other permissions| openfga["OpenFGA<br/>permissions service"]
-  server -.->|checks calls, personal plan choices and approvals| models["libs/models<br/>AI access rules"]
+  server -.->|checks calls, plan access and approvals| models["libs/models<br/>AI access rules"]
 ```
 
 ## What it is responsible for
@@ -46,8 +46,8 @@ flowchart LR
   Save replies and checked files from personal chats with Memory on.
 - Show each signed-in member their own budget and model use, tools and connection status.
 - Let a member link a personal ChatGPT subscription when the operator has enabled it.
-  Show current limits when available. In offline tests, offer a tested plan before
-  sending and confirm the choice before saving a private message.
+  Show current limits when available. In offline tests, offer the plan after a successful
+  test reply and confirm the choice before saving a private message.
 - Save their own Ask or Block choice for each tool and apply it to later chat calls.
 - Check and scan files before storing them or passing them to a computer.
 - Check chat access before opening a desktop view or saving a screenshot.

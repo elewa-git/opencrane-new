@@ -38,6 +38,9 @@ Account and Spending.
 The [models decision server](../decision.ts) receives a signed command on `/personal-plan`.
 [Auth](../../../auth/README.md) verifies the command for the `chatgpt-link` audience.
 [Member authority](../member-authority.ts) checks access in the same silo.
+With a simulated provider, one store handles linking, checking plan availability,
+confirming the payer and sending private replies. Only a completed test reply
+qualifies the current account and model.
 
 The browser receives a sign-in URL or a status and, when available, a verified email.
 The tokens stay in the models process and its private storage. Renewal returns only what

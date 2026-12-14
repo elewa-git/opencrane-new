@@ -26,7 +26,7 @@ flowchart LR
   ops["apps/ops<br/>background workers"] -.-> models
   computer["apps/computer<br/>assistant computers"] -.-> models
   models -->|checks personal sign-in when enabled| chatgpt["OpenAI<br/>ChatGPT sign-in"]
-  models -.->|private replies and plan limits in offline tests| standin["Development model and simulated usage"]
+  models -.->|test replies and plan limits offline| standin["Development model and simulated usage"]
   models <-->|AI, tool and web checks and refusals| gateway["agentgateway<br/>AI gateway"]
   models -.->|checks personal sign-in and passes| auth["libs/auth and libs/authz<br/>passes and permissions"]
   models -.->|reads and saves spending, access choices and Memory grants| store["libs/event-store<br/>saved event log"]
@@ -40,8 +40,8 @@ flowchart LR
 - Check that the connection is still ready before pausing new model calls.
 - Check current membership, grants and permissions before allowing calls.
   Identify a refused model grant so the chat can explain lost access.
-- Renew ChatGPT access privately. In tests, offer a plan after the chosen model replies.
-  Confirm who pays for each private message and keep that choice if a reply is lost.
+- Renew ChatGPT access privately. In tests, use one store for sign-in and private replies.
+  Offer a plan after the chosen model replies and keep the payer fixed if a reply is lost.
 - Check supervised web requests against the organisation’s optional domain list,
   including personal chats with Memory on. Save each connection in Activity.
 - Keep limits in euro cents and add fractional charges before applying a limit.
