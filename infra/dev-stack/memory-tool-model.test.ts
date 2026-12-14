@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { memoryScopeId } from '@opencrane/projections';
+import { deferredToolCall } from './stage-b-model.ts';
 import { memoryToolReply } from './memory-tool-model.ts';
 
 function recallsThroughTheTool() {
@@ -36,3 +38,22 @@ function remembersOnlyWithProof() {
   assert.equal(memoryToolReply({ prompt, input, output: complete })?.text, 'Saved your personal fact.');
 }
 test('the free stand-in carries Recall proof and dependencies into Remember', remembersOnlyWithProof);
+
+function recallsOneInvoice() {
+  const prompt = 'Please use Recall to find INV-12.';
+  const input = 'Initial personal memory follows as JSON data:\n'
+    + '{"identity":{"silo":"test","requester":"alice"},"records":[]}'
+    + '\n\nNew message:\n' + prompt;
+  const scopeId = memoryScopeId('test', 'person', 'alice');
+  const args = { scopeId, query: 'INV-12', limit: 1 };
+  const reply = memoryToolReply({ prompt, input, output: '' });
+  assert.deepEqual(reply?.call, deferredToolCall('recall', 'call_memory_recall', args));
+
+  const facts = [{ memoryId: 'saved-invoice', revision: 2, text: 'Accounts approved the invoice.' }];
+  const output = JSON.stringify({ scopeId, recallProof: 'checked-proof', facts });
+  assert.deepEqual(memoryToolReply({ prompt, input, output }), { text: facts[0]!.text });
+  assert.equal(memoryToolReply({ prompt: 'Please use Recall to find INV-120.', input, output: '' }),
+    undefined);
+}
+test('the invoice prompt searches one personal Recall result and replies with its text',
+  recallsOneInvoice);

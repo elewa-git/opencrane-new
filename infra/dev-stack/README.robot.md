@@ -106,8 +106,10 @@ In a secondary stack, `memory-mcp-proxy` forwards only the two Memory POST paths
 over a socket in the private models folder. The models container reaches this socket
 through the existing socket bridge. The host server stays on loopback.
 
-`memory-tool-model.ts` handles two synthetic browser requests: looking up a walking
-destination with Recall and saving a supplied personal fact with Remember. It reads
+`memory-tool-model.ts` handles synthetic browser prompts for a walking destination,
+an invoice search and saving a supplied personal fact. The exact prompt
+`Please use Recall to find INV-12.` calls Recall with the query `INV-12` and a limit
+of one. The stand-in answers with the returned fact text. It reads
 the member identity from the server’s initial Memory block and uses the shared scope
 id helper. It invokes the offered tool through the same deferred-tool helper as the
 demo journey. It does not invent a tool result. Remember carries the returned Recall
