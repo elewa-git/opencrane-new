@@ -176,37 +176,26 @@ export class SandboxClient {
     } })], {});
   }
 
-  /** Read both sides of the computer binding so a missing claim can trigger repair. */
+  /** Read both bindings and the Pod that will receive the credential in one kubectl call. */
   async state(name: string): Promise<SandboxState | undefined> {
-    // Check both bindings in one kubectl process; either missing needs claim repair.
-    const output = await this.run('get', `sandbox/${name}`, `sandboxclaim/${name}`, '--ignore-not-found', '-o', 'json');
+    const output = await this.run('get', `sandbox/${name}`, `sandboxclaim/${name}`, `pod/${name}`,
+      '--ignore-not-found', '-o', 'json');
     if (!output) return undefined;
     const resources: unknown = JSON.parse(output);
-    const bindings = kubernetesField(resources, 'items');
-    if (!Array.isArray(bindings)) throw new Error('Invalid Kubernetes bindings response');
-    const sandbox: unknown = bindings.find((item: unknown) => kubernetesField(item, 'kind') === 'Sandbox');
-    if (!sandbox || !bindings.some((item: unknown) => kubernetesField(item, 'kind') === 'SandboxClaim')) return undefined;
-    const conditions = kubernetesField(sandbox, 'status', 'conditions');
-    const list: unknown[] = Array.isArray(conditions) ? conditions : [];
-    /** Look up controller observations by type because Kubernetes can reorder conditions. */
-    const condition = (type: string) => list.find((item) => kubernetesField(item, 'type') === type);
-    const ready = condition('Ready');
+    const items = kubernetesField(resources, 'items');
+    if (!Array.isArray(items)) throw new Error('Invalid Kubernetes bindings response');
+    const sandbox = resourceOfKind(items, 'Sandbox');
+    if (!sandbox || !resourceOfKind(items, 'SandboxClaim')) return undefined;
     const uid = kubernetesField(sandbox, 'metadata', 'uid');
     if (typeof uid !== 'string') throw new Error('Sandbox has no UID');
-    const pods: unknown = JSON.parse(await this.run('get', 'pods', '-o', 'json'));
-    const items = kubernetesField(pods, 'items');
-    const pod: unknown = (Array.isArray(items) ? items : []).find((item: unknown) => {
-      const owners = kubernetesField(item, 'metadata', 'ownerReferences');
-      return Array.isArray(owners) && owners.some((owner: unknown) => kubernetesField(owner, 'uid') === uid);
-    });
+    const pod = computerPod(items, name, uid);
     const podUid = kubernetesField(pod, 'metadata', 'uid');
-    const podConditions = kubernetesField(pod, 'status', 'conditions');
-    const podReady = Array.isArray(podConditions) && podConditions.some((c: unknown) => kubernetesField(c, 'type') === 'Ready' && kubernetesField(c, 'status') === 'True');
+    const outdated = await this.isOutdated(name);
+    const ready = typeof podUid === 'string' && reportsReady(sandbox) && reportsReady(pod);
     return {
-      uid, outdated: await this.isOutdated(name),
-      ready: kubernetesField(ready, 'status') === 'True' && podReady,
-      suspended: isFullySuspended(sandbox),
-      ...(typeof podUid === 'string' ? { podUid } : {}) };
+      uid, outdated, ready, suspended: isFullySuspended(sandbox),
+      ...(typeof podUid === 'string' ? { podUid } : {}),
+    };
   }
 
   /** Send short-lived credentials to the computer and remember only confirmed delivery. */
@@ -236,6 +225,41 @@ export class SandboxClient {
     // Remember only successful patches so a failed request is retried.
     this.modes.set(name, operatingMode);
   }
+}
+
+/** Find a binding by kind because missing resources change the order of the results. */
+function resourceOfKind(items: unknown[], kind: string): unknown {
+  for (const item of items) {
+    if (kubernetesField(item, 'kind') === kind) return item;
+  }
+  return undefined;
+}
+
+/** Match the exec target and its owner even when a replacement reuses the same Pod name. */
+function computerPod(items: unknown[], name: string, sandboxUid: string): unknown {
+  for (const item of items) {
+    if (kubernetesField(item, 'kind') !== 'Pod') continue;
+    if (kubernetesField(item, 'metadata', 'name') !== name) continue;
+    const owners = kubernetesField(item, 'metadata', 'ownerReferences');
+    if (!Array.isArray(owners)) continue;
+    for (const owner of owners) {
+      if (kubernetesField(owner, 'uid') === sandboxUid) return item;
+    }
+  }
+  return undefined;
+}
+
+/** Keep a terminating Pod's identity for the old Pod check, but never mark it ready. */
+function reportsReady(resource: unknown): boolean {
+  if (kubernetesField(resource, 'metadata', 'deletionTimestamp')) return false;
+  const conditions = kubernetesField(resource, 'status', 'conditions');
+  if (!Array.isArray(conditions)) return false;
+  for (const condition of conditions) {
+    if (kubernetesField(condition, 'type') === 'Ready') {
+      return kubernetesField(condition, 'status') === 'True';
+    }
+  }
+  return false;
 }
 
 /** Check the assistant and computer together before reusing a retained sandbox. */

@@ -284,12 +284,21 @@ conversations all count. The ordinary idle rule still applies to the computer ha
 Run one active lifecycle reconciler per silo. Commands append intent before any
 Kubernetes effect; restart retries claims, modes and credential delivery from events.
 The Kubernetes identity can create/get claims, get/patch/update Sandboxes, get
-PVCs and checked templates, list Pods, exec in Pods and POST the Pod proxy subresource in its namespace.
+PVCs and checked templates, get Pods by name, exec in Pods and POST the Pod proxy
+subresource in its namespace.
 It cannot read Secrets, delete Sandboxes, write PVCs or change templates or pools. Install `node infra/dev-stack/computer-admission.mjs <NAMESPACE>` before claims: fail-closed CEL policies pin the computer image and
 security fields and restrict worker Sandbox writes to mode changes, claim ownership repair and the suspended-template update described below.
 Kubernetes RBAC has no field-level patch permission or operating-mode subresource.
 The policies cover all Pods in the dedicated computer namespace without a bypassable
 label selector; install service workloads elsewhere.
+
+One `kubectl get` reads the named Sandbox, SandboxClaim and Pod. These are separate
+API reads. A missing Sandbox or claim still triggers repair. A missing Pod during
+startup means the worker must wait. It checks the Pod name used for credential
+delivery and the Sandbox owner UID. Both the Sandbox and Pod must report Ready,
+with neither being deleted. Keep a terminating Pod's UID until it disappears so a
+resume can still recognise the previous Pod. The server-side admission dry run
+still checks the template before the worker reports the result.
 
 The required credential sink uses authenticated Pod exec as root to run
 `/app/src/install-credential.ts`. It sends the token only on standard input.

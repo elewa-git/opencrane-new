@@ -20,7 +20,7 @@ flowchart LR
   nats["NATS<br/>event log"] -->|supplies saved changes and personal tool choices| ops["apps/ops<br/>background workers"]
   ops -->|stores jobs and read tables; reserves queue connections; limits other pools| pg["PostgreSQL<br/>jobs and content"]
   ops -->|checks and updates permissions| fga["OpenFGA<br/>access checks"]
-  ops -->|starts and pauses| computer["apps/computer<br/>assistant computers"]
+  ops -->|starts, checks and pauses| computer["apps/computer<br/>assistant computers"]
   ops -.-> handlers["libs/handlers<br/>background reactions"]
   ops -.-> projections["libs/projections<br/>read tables"]
   ops -.-> models["libs/models<br/>AI access rules"]
@@ -61,8 +61,9 @@ Not built yet:
 4. **A computer sits idle.** The worker pauses it after the idle period. A new
    member's computer stays awake while they set up, for up to an hour after joining.
    Their first chat message ends that extra time, wherever they send it.
-   A later message wakes the same computer with its saved files; image changes take
-   effect when a paused computer starts again.
+   A later message wakes the same computer with its saved files. The worker checks
+   the computer's own Pod before handing over credentials. Image changes take effect
+   when a paused computer starts again.
 5. **Private data needs cleanup.** Saved corrections, forgetting and connection
    changes trigger cleanup jobs. Failed cleanup remains recoverable after restart;
    hidden memory stays hidden while physical key removal is pending.
