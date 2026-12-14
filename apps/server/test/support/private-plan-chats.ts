@@ -1,9 +1,26 @@
 import { readEventAt } from '@opencrane/event-store';
 import { readConversationProse } from '@opencrane/events';
-import { privateChatFixture, type PrivateChat } from '@opencrane/models/testing/private-chat';
-import { chatCommand } from '../../src/chat/commands.ts';
+import { privateChatFixture, readModelEvents, type PrivateChat } from '@opencrane/models/testing/private-chat';
+import { z } from 'zod';
+import { chatCommand, chatHistory } from '../../src/chat/commands.ts';
+import { chatDisplayData } from '../../src/chat/display.ts';
+import { recordBridgeReports } from '../../src/chat/reports.ts';
 import { turnCommand } from '../../src/chat/turns.ts';
 import { releaseTurnCredentials } from '../../src/chat/turn-credentials.ts';
+
+const output = z.object({
+  type: z.literal('response.output_item.done'),
+  item: z.object({ id: z.string(), content: z.tuple([z.object({ text: z.string() })]) }),
+});
+
+/** Stand in for the computer by reading the provider's completed message. */
+function completedMessage(body: string) {
+  for (const event of readModelEvents(body)) {
+    const result = output.safeParse(event);
+    if (result.success) return result.data.item;
+  }
+  throw new Error('Missing completed reply');
+}
 
 /** Issue the normal bridge pass for a message saved by the server, without opening a socket. */
 export async function privatePlanChats() {
@@ -35,7 +52,25 @@ export async function privatePlanChats() {
       acknowledgement, unexpectedMemory);
     const { token, model } = acknowledgement;
     if (!token || !model) throw new Error('Turn pass unavailable');
-    return fixture.request(chat, token, model, input);
+    const request = await fixture.request(chat, token, model, input);
+    /** Save the computer's answer and read it back through the chat display contract. */
+    async function complete(body: string) {
+      const item = completedMessage(body);
+      const details = { conversationId, assistantId, requesterId, turnId };
+      const answer = { ...details, type: 'agent.message_completed', messageId: item.id,
+        text: item.content[0].text, previousSequence: 0, sequence: 1 };
+      await recordBridgeReports(store, computer, [answer]);
+      const end = { ...details, type: 'agent.turn_completed', previousSequence: 1, sequence: 2 };
+      await recordBridgeReports(store, computer, [end]);
+      await turnCommand(store, computer, { ...report, status: 'completed' });
+      const rows = await chatHistory(store, silo, conversationId);
+      const history = [];
+      for (const { event } of rows) {
+        history.push(chatDisplayData(event.type, event.data));
+      }
+      return history;
+    }
+    return { ...request, complete };
   }
   return { ...fixture, send };
 }

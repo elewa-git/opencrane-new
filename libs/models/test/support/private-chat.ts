@@ -8,7 +8,7 @@ import { decisionHandler } from '../../src/decision.ts';
 import type { DecisionConversationRead } from '../../src/decision-conversation.ts';
 import { decisionChatSummary } from '../../src/decision-summary.ts';
 import { chatOutputLimit, modelForTask } from '../../src/routing.ts';
-import { registration, testIssuer } from './chatgpt-issuer.ts';
+import { registration, rotatedReply, testIssuer } from './chatgpt-issuer.ts';
 import { privateChatHistory } from './model-admission.ts';
 import { developmentReply, modelIssuer, send } from './model-request.ts';
 export { readModelEvents } from './model-request.ts';
@@ -37,7 +37,8 @@ export async function privateChatFixture() {
   const directory = path + '/private';
   const config = path + '/config.json';
   await writeFile(config, JSON.stringify({ ...registration, directory }));
-  const provider = testIssuer(Math.floor(Date.now() / 1000));
+  const refresh = vi.fn(rotatedReply);
+  const provider = testIssuer(Math.floor(Date.now() / 1000), refresh);
   const responses = vi.fn(developmentReply);
   const grants = await createChatGptGrantsFromFile(config, directory, responses);
   const fresh = vi.fn<() => Promise<void>>().mockResolvedValue(undefined);
@@ -74,7 +75,7 @@ export async function privateChatFixture() {
     const respond = send.bind(undefined, personal, '/v1/responses', headers, raw);
     return { authorise, respond };
   }
-  return { actor, binding, tokens, alice, bob, select, request, connect, responses, permissions };
+  return { actor, binding, tokens, alice, bob, select, request, connect, refresh, responses, permissions };
 }
 
 /** Copy the captured history so a later write cannot change an earlier permission check. */
