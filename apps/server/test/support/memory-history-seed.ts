@@ -6,8 +6,9 @@ export async function seedMemoryHistory(store: EventStore,
   const policy = await readToolPolicy(store, 'test', 'memory');
   const checks = count - 500;
   const events: StoredEvent['event'][] = [];
-  const checkedAt = new Date().toISOString();
-  const expiresAt = new Date(Date.now() + 300_000).toISOString();
+  const checkedAtMs = Date.now();
+  const checkedAt = new Date(checkedAtMs).toISOString();
+  const expiresAt = new Date(checkedAtMs + 300_000).toISOString();
   for (let index = 0; index < checks; index++) {
     const data = { serverId: 'memory', outcome: 'unchanged',
       schemaDigest: policy.catalogue!.schemaDigest, checkedAt, expiresAt };
