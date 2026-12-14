@@ -43,6 +43,22 @@ it('offers only a tested personal plan at the cap without renewing or sending on
   expect(replacement['personalChatIssue']).toBe('spending');
 });
 
+it('saves a second private reply after the member has tested the plan', async () => {
+  const { actor, bob, send, testPlan, reachLimit } = await privatePlanMessages();
+  await testPlan();
+  await reachLimit();
+  const before = totals(actor.state, actor.now());
+  const next = await send(bob, 'follow-up', usePlan);
+  const reply = await next.respond();
+  expect(reply.status).toBe(200);
+  expect(reply.headers['x-opencrane-payer']).toBe('chatgpt');
+  const history = await next.complete(reply.body);
+  expect(history).toContainEqual(expect.objectContaining({
+    turnId: 'follow-up', text: 'Hello from your computer.',
+  }));
+  expect(totals(actor.state, actor.now())).toEqual(before);
+});
+
 it('keeps model permission and administrative stops ahead of private plan availability', async () => {
   const { actor, bob, context, testPlan, permissions, exchange } = await privatePlanMessages();
   await testPlan();
