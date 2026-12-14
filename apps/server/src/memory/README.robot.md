@@ -33,6 +33,8 @@ scope result was not. It uses the saved root even after the window or binding ch
 An unresolved earlier night blocks another night's preparation. No step starts a turn,
 model call, tool call or computer.
 
+The [search contract](../../README.robot.md#memory-scope-and-search-reads) covers exact
+and prefix ranking, byte limits and signed paging for the panel and Recall.
 The [server contract](../../README.robot.md) describes the existing memory commands.
 The [initial personal load contract](../../../../docs/process/p4-15-pr5d/README.robot.md)
 records the two evidence commands and their checks. The
