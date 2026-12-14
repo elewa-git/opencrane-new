@@ -351,8 +351,6 @@ values. Stub mode does not install the provider key volume. Provider preparation
 writes no fallback key or local stub settings. The launcher starts managed routing
 before setup. Both server and models read `PACKAGE_PROVIDER_MODE` so the
 workspace can explain when a provider still needs to be switched on.
-The provider journey starts from the organisation overview because a new
-admin may still be at the welcome survey. The member finishes welcome first.
 The provider-mode server Deployment uses `Recreate`. Its one models process
 holds the budget lock for its lifetime. An update stops that Pod before starting
 its replacement, which takes the lock before reporting readiness. This includes
@@ -397,7 +395,16 @@ fleet marker to refuse ordinary provider mode before Helm and to mark the models
 container, even when preparation was unmarked. An unmarked installer refuses a
 fleet-prepared runtime Secret. `DEV_REAL_PROVIDER` stays unset during qualification.
 
-`provider-journey.test.mjs` follows the visible Settings setup. It scopes key entry
+Without `--budget`, `provider-journey.test.mjs` takes a new member through welcome
+before a separate admin connects the test provider. At 1280 and 390 px,
+`first-reply-journey.ts` checks that the notice says **Personal chat needs a model**
+and asks the member to contact an admin. It must offer **Check again** and
+**Message a colleague** and omit the **Review chat setup** link. The message box
+must be disabled and the **Attach** button absent.
+With `--budget`, the owner connects the provider before the member finishes welcome.
+
+The person connecting the provider opens **Models & providers** from the organisation
+overview because a new admin may still be at the welcome survey. The runner scopes key entry
 and actions to the open, named dialog, waits for the named step and uses an enabled Check
 status control while the original change is applying. A disabled control does not
 stop the runner from following automatic advancement to the next step. Closed replacement dialogs are not
@@ -422,6 +429,24 @@ The runner waits for the model answer to appear before capturing either width. I
 waits for the background worker to save the first chat default, then clicks
 Select chat default in Settings once. It waits for the explicit choice to be
 recorded before starting the drain.
+
+In the journey without `--budget`, the runner returns to the member's open page
+at 1280 px after the admin switches on member chats. It clicks **Check again**
+unless a live update has already cleared the notice. It watches for message posts
+through the check and for five seconds after the message box becomes available.
+The stand-in's request count must stay the same, with no message post or finished reply.
+The member then sends one message. The runner waits for the stand-in's finished
+reply and checks that its request count has increased. It reloads at 1280 and
+390 px and requires exactly one finished reply with the same text at each width.
+It then recreates the server Pod and checks a new chat at each width.
+
+`provider-journey-coverage.ts` requires the member's page to supply at least two
+inspected 2xx responses to `GET /api/chat`, three to `POST /api/conversations/:id/messages`
+and two to `GET /api/conversations/:id/messages` across this journey.
+The offline Chromium fixtures in `journey-first-reply.test.ts` also check that
+the helpers catch an exposed **Attach** button, an automatic send and a reply
+that disappears on reload.
+
 The driver listens for API replies as Chromium delivers them to the page. It
 reads each body when the request finishes. Chromium keeps the bodies outside the
 page so that a page change does not discard them. The browser keeps up to
