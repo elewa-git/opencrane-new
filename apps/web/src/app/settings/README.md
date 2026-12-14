@@ -8,8 +8,9 @@ page links to saved persona review.
 
 When the operator has enabled sign-in, people can link or disconnect their own
 ChatGPT subscription here. The organisation still pays for chats. People can see
-how much of each reported plan limit remains, when it resets and whether manual
-resets are available. They can open ChatGPT to manage their usage.
+how much of each reported plan limit remains, when it resets in their time zone
+and whether manual resets are available. OpenCrane does not read the local Codex
+app. People can open ChatGPT to check their usage if a reading is missing.
 
 ## Where it fits
 

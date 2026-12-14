@@ -15,6 +15,7 @@
           <div>Chats use the organisation budget.</div>
           @if (!usage()?.windows?.length) {
             <div>Limits unavailable in OpenCrane.</div>
+            <div>We don’t read usage from your Codex app.</div>
           }
           <a href="https://chatgpt.com/settings/usage" target="_blank" rel="noopener noreferrer">
             Manage usage in ChatGPT ↗
@@ -76,7 +77,13 @@
         </div>
         @if (resets.expiresAt.length) {
           <div class="usage-expiry">
-            <div>Reported expiry dates</div>
+            @if (resets.expiresAt.length < resets.availableCount) {
+              <div>
+                Expiry dates reported for {{ resets.expiresAt.length }} of {{ resets.availableCount }}
+              </div>
+            } @else {
+              <div>Reported expiry dates</div>
+            }
             <ul>
               @for (expiry of resets.expiresAt; track $index) {
                 <li><time [attr.datetime]="dateTime(expiry)">{{ localTime(expiry) }}</time></li>

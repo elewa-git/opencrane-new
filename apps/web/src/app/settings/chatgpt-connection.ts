@@ -16,6 +16,7 @@ type Action = 'status' | 'start' | 'disconnect';
 
 const localDateTime = new Intl.DateTimeFormat('en-GB', {
   day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit',
+  timeZoneName: 'shortOffset',
 });
 
 const percentageFormat = new Intl.NumberFormat('en-GB', { maximumFractionDigits: 2 });

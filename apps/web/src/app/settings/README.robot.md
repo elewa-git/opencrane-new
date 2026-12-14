@@ -15,9 +15,11 @@ Manage usage in ChatGPT. The shared protocol filters stale usage and expired res
 times. The card gives each confirmed window its own labelled meter of the remaining
 percentage and a local reset date and time. When the provider reports manual resets,
 the card shows the count and any reported expiry dates independently of the windows.
-The last check uses the browser's time zone. Usage ages out on the open page without
-another request. Missing windows show “Limits unavailable in OpenCrane”. The only
-source of these limits is the status response. Disconnecting removes the link.
+When some expiry dates are missing, the card says how many the provider supplied.
+All times on the card include the browser’s local offset at that instant. Usage ages
+out on the open page without another request. Missing windows show “Limits unavailable
+in OpenCrane” and explain that the local Codex app is separate. The only source of
+these limits is the status response. Disconnecting removes the link.
 
 `account-budget.*` subscribes to the existing `chat-context` socket with `budget: true`.
 It shows the assigned monthly limit, the member’s own used and remaining cents,
