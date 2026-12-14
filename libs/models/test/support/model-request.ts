@@ -9,7 +9,7 @@ import type { ChatGptStandIn } from '../../src/chatgpt/stand-in.ts';
 import { decisionHandler } from '../../src/decision.ts';
 import type { DecisionConversationRead } from '../../src/decision-conversation.ts';
 import { providerSecrets } from '../../src/provider-secrets.ts';
-import { managedKeyReference, modelAdmissionFixture } from './model-admission.ts';
+import { managedKeyReference, modelAdmissionFixture, type AdmissionScenario } from './model-admission.ts';
 
 /** Give the development provider only the serialised body and collect its events without a socket. */
 export async function developmentReply(request: Request) {
@@ -50,10 +50,15 @@ function isData(line: string) {
   return line.startsWith('data: ');
 }
 
+export interface SignedRequestScenario extends Pick<AdmissionScenario, 'afterDispatch'> {
+  managed?: { organisationKey: string | undefined };
+}
+
 /** Issue passes for the recorded computer and turn, using only this test's signing key. */
 export async function signedModelRequest(directory: string, raw: string,
-  managed?: { organisationKey: string | undefined }) {
-  const scenario = { privateChat: true, managed: managed !== undefined };
+  setup: SignedRequestScenario = {}) {
+  const { managed, ...changes } = setup;
+  const scenario = { privateChat: true, managed: managed !== undefined, ...changes };
   const fixture = await modelAdmissionFixture(raw, scenario);
   const { actor, binding, request } = fixture;
   await actor.start();
