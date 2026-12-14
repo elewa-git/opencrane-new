@@ -40,6 +40,33 @@ export const chatInput = z.union([
 type Input = z.infer<typeof chatInput>;
 type Context = { silo: string; memberId: string; chatGptPlanRef?: string | undefined };
 export class ChatConflict extends Error {}
+export class InvalidChatRequest extends Error {}
+
+/** Accept an explicit plan choice only on messages. Private references never come from the client. */
+export function readChatCommand(value: unknown, memberId: string, conversationId?: string) {
+  const { useChatGptPlan, ...body } = z.record(z.string(), z.unknown()).parse(value);
+  if (conversationId && 'conversationId' in body) {
+    throw new InvalidChatRequest('Conversation id belongs in the path');
+  }
+  let command = body;
+  if (conversationId) {
+    command = { ...body, conversationId };
+  }
+  const input = chatInput.parse(command);
+  if ('mode' in input && conversationId) {
+    throw new InvalidChatRequest('Creation belongs on the conversation route');
+  }
+  if ('colleagueId' in input && input.colleagueId === memberId) {
+    throw new InvalidChatRequest('A direct chat needs another person');
+  }
+  if (!('mode' in input) && !conversationId) {
+    throw new InvalidChatRequest('Conversation required');
+  }
+  if (useChatGptPlan !== undefined && (useChatGptPlan !== true || !('text' in input))) {
+    throw new InvalidChatRequest('Invalid personal plan choice');
+  }
+  return { input, useChatGptPlan };
+}
 
 type Store = Pick<EventStore, 'readStream' | 'append' | 'clock'>;
 

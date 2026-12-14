@@ -1,6 +1,8 @@
 import { isOrganisationSession, readSessionCookie, type AuthConfig } from '@opencrane/auth';
+import { messagePostedDataSchema } from '@opencrane/events';
 import { sha256HexOfJson } from '@opencrane/events/digest';
-import { AuthorityApplying, MemberAccessRefused, readActiveMember } from '@opencrane/models';
+import { AuthorityApplying, MemberAccessRefused, modelForTask, readActiveMember,
+  type ChatGptPlanCommand } from '@opencrane/models';
 import { chatGptCommandSchema, chatGptResultSchema, currentChatGptUsage,
   type ChatGptCommand, type ChatGptResult } from '@opencrane/protocol';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
@@ -35,12 +37,19 @@ function commandFor(request: FastifyRequest, origin: string, cookie: string) {
   return chatGptCommandSchema.parse({ ...context, ...action });
 }
 
-/** Sign the exact member command and accept a redirect only when starting sign-in. */
-async function sendCommand(options: ProviderOptions, memberId: string,
-  command: ChatGptCommand): Promise<ChatGptResult> {
-  const service = options.verification;
-  if (!service?.tokens.chatGptLink) return { status: 'unavailable' };
-  const capability = { silo: options.silo, memberId, commandDigest: sha256HexOfJson(command) };
+type Member = { silo: string; memberId: string };
+const confirmation = z.strictObject({
+  chatGptPlanRef: messagePostedDataSchema.shape.chatGptPlanRef.unwrap(),
+});
+
+/** Sign the exact command for the authenticated member, without sending a browser cookie. */
+async function postCommand(service: ProviderOptions['verification'], member: Member,
+  command: ChatGptCommand | ChatGptPlanCommand): Promise<unknown> {
+  if (!service?.tokens.chatGptLink) {
+    return { status: 'unavailable' };
+  }
+  const { silo, memberId } = member;
+  const capability = { silo, memberId, commandDigest: sha256HexOfJson(command) };
   const token = await service.tokens.chatGptLink(capability);
   const headers = { authorization: 'Bearer ' + token.value, 'content-type': 'application/json' };
   const response = await fetch(service.decisionUrl + '/personal-plan', {
@@ -52,7 +61,40 @@ async function sendCommand(options: ProviderOptions, memberId: string,
     if (response.status === 403) throw new MemberAccessRefused();
     throw new MemberRefusal(503, 'unavailable');
   }
-  const result = chatGptResultSchema.safeParse(await response.json());
+  return response.json();
+}
+
+/** Refuse the send before saving anything if Models cannot confirm the chosen plan. */
+export class PersonalPlanFailure extends Error {
+  readonly reason: 'personal_plan_refused' | 'personal_plan_unavailable';
+
+  /** Keep the cause private and distinguish lost access from a temporary failure. */
+  constructor(cause: unknown) {
+    super('Personal plan confirmation failed', { cause });
+    this.reason = cause instanceof MemberAccessRefused
+      ? 'personal_plan_refused' : 'personal_plan_unavailable';
+  }
+}
+
+/** Request a reference for this one message. An account status cannot authorise a send. */
+export async function confirmChatGptPlan(service: ProviderOptions['verification'], member: Member,
+  message: { conversationId: string; id: string }) {
+  const command: ChatGptPlanCommand = { action: 'confirm', conversationId: message.conversationId,
+    turnId: message.id, model: modelForTask('chat_turn') };
+  try {
+    const result = await postCommand(service, member, command);
+    return confirmation.parse(result).chatGptPlanRef;
+  } catch (cause) {
+    throw new PersonalPlanFailure(cause);
+  }
+}
+
+/** Accept a redirect only when starting sign-in. */
+async function sendCommand(options: ProviderOptions, memberId: string,
+  command: ChatGptCommand): Promise<ChatGptResult> {
+  const member = { silo: options.silo, memberId };
+  const response = await postCommand(options.verification, member, command);
+  const result = chatGptResultSchema.safeParse(response);
   if (!result.success || (result.data.status === 'redirect' && command.action !== 'start')) {
     throw new MemberRefusal(503, 'unavailable');
   }

@@ -136,7 +136,8 @@ export function registerRoutes(
   }
   registerEffectRoutes(app, authConfig, options.integrations);
   registerComputerRoutes(app, authConfig, options.computers);
-  registerChatRoutes(app, authConfig, options.chat);
+  const chatRoutes = { chat: options.chat, verification: options.providers?.verification };
+  registerChatRoutes(app, authConfig, chatRoutes);
   registerTakeoverRoutes(app, authConfig, options.chat, options.takeoverRequestsEnabled);
   registerPublicationRoutes(app, authConfig, options.chat);
   registerChildRoutes(app, authConfig, options.chat);

@@ -116,7 +116,7 @@ it('rechecks posting permission after Models confirms the plan', async () => {
   const access = memberAuthorisation(binding);
   async function withdraw(init: RequestInit) {
     const reply = await confirm(init);
-    vi.mocked(access.conversation).mockResolvedValue({ allowed: false, status: 'ok' });
+    vi.spyOn(access, 'conversation').mockResolvedValue({ allowed: false, status: 'ok' });
     return reply;
   }
   exchange.mockImplementationOnce(withdraw);
