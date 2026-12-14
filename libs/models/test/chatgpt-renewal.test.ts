@@ -12,6 +12,7 @@ import { modelAdmission } from '../src/decision-context.ts';
 import { MemberAccessRefused } from '../src/member-authority.ts';
 import { CallRetryRefused } from '../src/root-budget.ts';
 import type { ModelCall } from '../src/state.ts';
+import { inspectTestConsent } from './support/chatgpt-grant.ts';
 import { modelAdmissionFixture, type AdmissionScenario } from './support/model-admission.ts';
 import { developmentReply, readModelEvents, signedModelRequest } from './support/model-request.ts';
 
@@ -115,7 +116,9 @@ async function signIn(member = 'alice') {
   const callback = { ...session, action: 'callback' as const, state: query.get('state')!,
     code: 'one-use-code' };
   const result = await invoke(callback, member);
-  expect(result.status).toBe('connected');
+  expect(result).toStrictEqual({
+    status: 'connected', email: 'fixture@example.com', returnTo: 'account',
+  });
 }
 
 /** Read every stored file as text to prove no token is written in clear text. */
@@ -932,14 +935,41 @@ async function boundsPersonalReply() {
 }
 it('discards an oversized personal Responses stream', boundsPersonalReply);
 
+it('reads an older encrypted grant without writing and keeps its consent across renewals', async () => {
+  const clock = vi.spyOn(Date, 'now');
+  clock.mockReturnValue(issued * 1000);
+  await signIn();
+  const fixture = await inspectTestConsent(await storedText(), registration.encryptionKey);
+  const legacy = await fixture.previousFormat();
+  const [file] = await readdir(directory);
+  await writeFile(directory + '/' + file, legacy);
+
+  grants = await createChatGptGrantsFromFile(config, directory, responses);
+  expect(await invoke(status)).toStrictEqual({ status: 'connected', email: 'fixture@example.com' });
+  expect(await storedText() === legacy).toBe(true);
+  expect(refreshRequests).toBe(0);
+  expect(await renew()).toStrictEqual({ status: 'renewed', expiresAt: (issued + 3600) * 1000 });
+  const saved = await inspectTestConsent(await storedText(), registration.encryptionKey);
+
+  clock.mockReturnValue((issued + 3500) * 1000);
+  grants = await createChatGptGrantsFromFile(config, directory, responses);
+  expect(await renew()).toStrictEqual({ status: 'renewed', expiresAt: (issued + 7100) * 1000 });
+  const renewed = await inspectTestConsent(await storedText(), registration.encryptionKey);
+  expect(renewed.consentId === saved.consentId).toBe(true);
+  expect(refreshRequests).toBe(2);
+});
+
 async function rotatesEncryptedGrant() {
   await signIn();
+  const original = await inspectTestConsent(await storedText(), registration.encryptionKey);
   const result = await renew();
   expect(result.status).toBe('renewed');
   expect(JSON.stringify(result)).not.toMatch(/access-|refresh-/u);
   expect(lastRefreshToken).toBe('refresh-sign-in-1');
   expect(await readdir(directory)).toHaveLength(1);
   expect(await storedText()).not.toMatch(/access-|refresh-|account-1/u);
+  const renewed = await inspectTestConsent(await storedText(), registration.encryptionKey);
+  expect(renewed.consentId === original.consentId).toBe(true);
   const again = await renew();
   expect(again.status).toBe('current');
   expect(refreshRequests).toBe(1);
