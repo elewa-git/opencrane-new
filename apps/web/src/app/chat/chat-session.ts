@@ -17,8 +17,7 @@ import { isActiveTurn, lastConfirmedTurnAt, shouldShowMaintenance,
 import { shortTime } from './file-presentation';
 import { ChatSessionStop, type StopScreen } from './chat-session-stop';
 import { sessionWaitingReason, updateComputerStatus, applyComputerMessage } from './chat-session-status';
-import { isChatAccessFailure, readChatIdentity, ReadFailure, WelcomeRequired,
-  failedChatSend, chatFailureMessage,
+import { isChatAccessFailure, readChatIdentity, ReadFailure, MessageRefused, failedChatSend, chatFailureMessage,
   requestChat, savedChatChange, sendChatMessage } from './chat-session-http';
 import { ReadMarker } from './read-marker';
 import { displayAgentSessions, includeRequestedConversation, isTeamConversation, type PendingChatMessage,
@@ -299,17 +298,20 @@ export class ChatSession implements OnDestroy {
       this.executionMode.set('restricted');
       return true;
     } catch (error) {
-      if (revision === this.revision) this.sendFailed(error);
+      if (revision === this.revision) await this.sendFailed(error);
       return false;
     }
     finally { if (revision === this.revision) this.busy.set(false); }
   }
-  private sendFailed(error: unknown): void {
-    const failure = failedChatSend(error, this.sendFailure());
-    this.sendFailure.set(failure);
-    if (error instanceof WelcomeRequired) {
+  /** Release a refused command so the member can correct the draft without replaying it. */
+  private async sendFailed(error: unknown): Promise<void> {
+    this.sendFailure.set(failedChatSend(error, this.sendFailure()));
+    if (error instanceof MessageRefused) {
       this.pending = undefined;
       this.socket.connect();
+      if (error.reason === 'personal_plan_refused') {
+        return this.assignment.planRefused();
+      }
     }
     this.fail(error);
   }
@@ -365,7 +367,7 @@ export class ChatSession implements OnDestroy {
       return true;
     } catch (error) {
       if (revision === this.revision) {
-        if (error instanceof ReadFailure && [401, 403].includes(error.status)) {
+        if (isChatAccessFailure(error)) {
           this.clearDenied();
         } else {
           this.olderFailure.set(true);

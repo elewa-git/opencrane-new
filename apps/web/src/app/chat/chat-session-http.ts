@@ -25,38 +25,53 @@ export class ReadFailure extends Error {
 }
 
 class MessageUnconfirmed extends Error {}
-export class WelcomeRequired extends Error {}
+export class MessageRefused extends Error {
+  readonly reason: 'welcome_required' | 'personal_plan_refused';
+
+  /** Distinguish a refused message from an uncertain send or a loss of chat access. */
+  constructor(reason: MessageRefused['reason']) {
+    super(reason);
+    this.reason = reason;
+  }
+}
 
 type SendFailure = 'unsent' | 'unknown' | undefined;
 
+/** Queue only messages whose original command can still be checked or retried. */
 export function failedChatSend(error: unknown, previous: SendFailure): SendFailure {
-  if (error instanceof WelcomeRequired) return undefined;
+  if (error instanceof MessageRefused) return undefined;
   if (error instanceof MessageUnconfirmed) return 'unknown';
   return previous ?? 'unsent';
 }
 
+/** Give the workspace a safe message without exposing the server's response. */
 export function chatFailureMessage(error: unknown, pending: boolean): string {
-  if (error instanceof WelcomeRequired) return 'welcome_required';
+  if (error instanceof MessageRefused) return error.reason;
   if (pending) {
     return '↻ Offline or unavailable — message queued on this page. Retry to send it once.';
   }
   return '× Could not load the conversation. Retry when the connection returns.';
 }
 
-const welcomeRefusalSchema = z.object({
-  status: z.literal('refused'), reason: z.literal('welcome_required'),
+const messageRefusalSchema = z.strictObject({
+  status: z.literal('refused'), reason: z.enum(['welcome_required', 'personal_plan_refused']),
 });
 
-async function checkWelcomeRefusal(response: Response): Promise<void> {
-  if (response.status !== 409) return;
+/** Only a message sent on a personal plan can receive a recoverable plan refusal. */
+async function checkMessageRefusal(response: Response, personalPlan: boolean): Promise<void> {
+  const planRefusal = personalPlan && response.status === 403;
+  if (response.status !== 409 && !planRefusal) return;
   let body: unknown;
   try {
-    body = await response.clone().json();
+    body = await response.json();
   } catch (cause) {
     throw new ReadFailure(response.status, { cause });
   }
-  const refusal = welcomeRefusalSchema.safeParse(body);
-  if (refusal.success) throw new WelcomeRequired();
+  const refusal = messageRefusalSchema.safeParse(body);
+  const expected = planRefusal ? 'personal_plan_refused' : 'welcome_required';
+  if (refusal.success && refusal.data.reason === expected) {
+    throw new MessageRefused(expected);
+  }
 }
 
 export function isChatAccessFailure(error: unknown): boolean {
@@ -70,7 +85,8 @@ function chatReply(response: Response): Promise<unknown> {
   return response.json() as Promise<unknown>;
 }
 
-export async function requestChat(path: string, body?: unknown): Promise<unknown> {
+/** Check refusals before retrying a competing append with its original command id. */
+export async function requestChat(path: string, body?: unknown, personalPlan = false): Promise<unknown> {
   for (let attempt = 0; ; attempt++) {
     const options: RequestInit = { signal: AbortSignal.timeout(15_000) };
     if (body) {
@@ -79,8 +95,7 @@ export async function requestChat(path: string, body?: unknown): Promise<unknown
       options.body = JSON.stringify(body);
     }
     const response = await fetch(path, options);
-    await checkWelcomeRefusal(response);
-    // Retry a competing append with the same id so the saved command cannot be repeated.
+    await checkMessageRefusal(response, personalPlan);
     if (body && response.status === 409 && attempt < 2) continue;
     return chatReply(response);
   }
@@ -113,12 +128,13 @@ function changeStatusPending(response: Response): boolean {
   return [404, 425, 503].includes(response.status);
 }
 
+/** Check for a saved message only when the server might have accepted the send. */
 export async function sendChatMessage(command: PendingChatMessage): Promise<void> {
   const { conversationId, ...body } = command;
   try {
-    await requestChat(`/api/conversations/${conversationId}/messages`, body);
+    await requestChat(`/api/conversations/${conversationId}/messages`, body, body.useChatGptPlan);
   } catch (sendError) {
-    if (sendError instanceof WelcomeRequired) throw sendError;
+    if (sendError instanceof MessageRefused) throw sendError;
     // These replies prove the send was refused before it could be saved.
     if (sendError instanceof ReadFailure && [400, 401, 403, 409, 425].includes(sendError.status)) {
       throw sendError;

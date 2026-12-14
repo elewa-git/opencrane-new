@@ -365,9 +365,19 @@
               Test sent. Plan access is unconfirmed.
             }
             @else if (payment === 'plan') { Using ChatGPT plan }
+            @else if (payment === 'refused') { ChatGPT plan refused. Message not sent. }
             @else if (chat.assignment.paymentIssue()) { Organisation limit reached }
             @else { Your organisation pays }
           </span>
+          @if (payment === 'refused' && !chat.assignment.plan()) {
+            <a href="/account" target="_blank" rel="noopener">Reconnect ChatGPT in Account</a>
+            <button type="button" id="check-chatgpt-plan" [disabled]="locked"
+              (click)="checkSetup()">Check again</button>
+          }
+          @if (payment === 'refused' && !chat.assignment.plan()?.organisationLimitReached) {
+            <button type="button" [disabled]="locked"
+              (click)="chat.drafts.payment.set('organisation')">Use organisation budget</button>
+          }
           @if (chat.assignment.plan(); as plan) {
             @if (plan.trial) {
               @if (plan.email) { <span>{{ plan.email }}</span> }

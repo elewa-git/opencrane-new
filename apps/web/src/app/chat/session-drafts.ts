@@ -1,7 +1,7 @@
 import { signal } from '@angular/core';
 import { createPendingMessage } from './conversations-data';
 
-type Payment = 'organisation' | 'test' | 'test_sent' | 'plan';
+type Payment = 'organisation' | 'test' | 'test_sent' | 'plan' | 'refused';
 
 export class SessionDrafts {
   readonly text = signal('');

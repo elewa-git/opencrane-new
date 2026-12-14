@@ -1,6 +1,6 @@
 import { computed, effect, signal, type Signal, type WritableSignal } from '@angular/core';
 import { isChatAccessFailure, requestChat } from './chat-session-http';
-import { chatContextSchema, type ChatContext, type ChatConversation,
+import { chatContextSchema, chatFeedSchema, type ChatContext, type ChatConversation,
   type MemoryAdmission, type ServerMessage } from '@opencrane/protocol';
 import type { SessionDrafts } from './session-drafts';
 import type { WebSocketService } from '../core/websocket.service';
@@ -57,6 +57,9 @@ export class PersonalAssignment {
   private paymentBlock(): string {
     const plan = this.plan();
     const { drafts } = this.state;
+    if (drafts.payment() === 'refused') {
+      return 'Your draft is still here. Choose how to pay before sending.';
+    }
     if (drafts.payment() === 'test_sent' && plan?.trial) {
       return 'Check the test result before sending again.';
     }
@@ -74,6 +77,7 @@ export class PersonalAssignment {
     const issue = this.issue();
     const payment = this.state.drafts.payment();
     const plan = this.plan();
+    if (payment === 'refused') return issue;
     if (payment !== 'organisation' && !plan) {
       return issue ?? 'unavailable';
     }
@@ -99,10 +103,20 @@ export class PersonalAssignment {
     this.state.personalConnections.set(false);
   }
 
-  /** Recheck setup for the same member and clear the workspace if the signed-in account changed. */
+  /** Hold the draft and hide the stale account while checking access again. */
+  planRefused(): Promise<void> {
+    this.state.drafts.payment.set('refused');
+    this.offer.set(undefined);
+    this.issue.set('unavailable');
+    return this.recheck();
+  }
+
+  /** Confirm the same member and, after a plan refusal, access to this specific conversation. */
   async recheck(): Promise<void> {
     if (this.checking() || !this.state.memberId()) return;
     const revision = ++this.revision;
+    const conversation = this.state.selected();
+    const refused = this.state.drafts.payment() === 'refused';
     this.checking.set(true);
     try {
       const context = chatContextSchema.parse(await requestChat('/api/chat'));
@@ -110,6 +124,11 @@ export class PersonalAssignment {
       if (context.memberId !== this.state.memberId()) {
         this.state.clearAfterAccessChange();
         return;
+      }
+      if (refused) {
+        const path = `/api/conversations/${conversation}/messages?tail=1`;
+        chatFeedSchema.parse(await requestChat(path));
+        if (revision !== this.revision) return;
       }
       this.apply(context);
       if (!this.state.selected()) this.watch();
