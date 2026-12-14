@@ -13,7 +13,7 @@ import { MemberAccessRefused } from '../src/member-authority.ts';
 import { CallRetryRefused } from '../src/root-budget.ts';
 import type { ModelCall } from '../src/state.ts';
 import { modelAdmissionFixture, type AdmissionScenario } from './support/model-admission.ts';
-import { readModelEvents, signedModelRequest } from './support/model-request.ts';
+import { developmentReply, readModelEvents, signedModelRequest } from './support/model-request.ts';
 
 const issuer = 'https://auth.openai.com';
 const discovery = { issuer, authorization_endpoint: issuer + '/api/accounts/authorize',
@@ -165,12 +165,11 @@ const confirmation = { confirmed: true, silo: 'one', memberId: 'alice', conversa
   turnId: 'turn', model: 'gpt-6.1-sol' };
 const bobPlan = { ...confirmation, memberId: 'bob', conversationId: 'private' };
 
-it('returns one visible private reply and its payer for a signed model request', async () => {
+it('returns the development provider reply and personal payer for a signed model request', async () => {
   await signIn('bob');
   const { actor, post } = await signedModelRequest(path, JSON.stringify(modelRequest));
   const standIn = { grants, confirmation: bobPlan };
-  const answer = new Response(firstDelta + completed, { headers: eventHeaders });
-  responses.mockResolvedValueOnce(answer);
+  responses.mockImplementationOnce(developmentReply);
   const before = totals(actor.state);
   const reply = await post(standIn);
   expect(reply.status).toBe(200);
@@ -181,12 +180,12 @@ it('returns one visible private reply and its payer for a signed model request',
   expect(readModelEvents(reply.body)).toMatchObject([
     { type: 'response.created' },
     { type: 'response.output_item.added', item: { type: 'message', role: 'assistant' } },
-    { type: 'response.output_text.delta', delta: 'Hello.' },
+    { type: 'response.output_text.delta', delta: 'Hello from your computer.' },
     { type: 'response.output_item.done', item: { role: 'assistant',
-      content: [{ type: 'output_text', text: 'Hello.' }] } },
+      content: [{ type: 'output_text', text: 'Hello from your computer.' }] } },
     { type: 'response.completed', response: { status: 'completed', model: 'gpt-6.1-sol' } },
   ]);
-  expect(JSON.stringify(reply)).not.toMatch(/access-|refresh-|Bearer |bob|Say hello/u);
+  expect(JSON.stringify(reply)).not.toMatch(/access-|refresh-|Bearer |bob|Say hello|usage/u);
   expect(refreshRequests).toBe(1);
   expect(responses).toHaveBeenCalledTimes(1);
   expect(actor.state.dispatches).toMatchObject([

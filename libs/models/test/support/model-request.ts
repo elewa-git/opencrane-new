@@ -9,6 +9,26 @@ import { decisionHandler } from '../../src/decision.ts';
 import type { DecisionConversationRead } from '../../src/decision-conversation.ts';
 import { modelAdmissionFixture } from './model-admission.ts';
 
+/** Give the development provider only the serialised body and collect its events without a socket. */
+export async function developmentReply(request: Request) {
+  const { respondToModel } = await import('../../../../infra/dev-stack/model-stub.ts');
+  const response = new ServerResponse(new IncomingMessage(new Socket()));
+  const frames: string[] = [];
+  /** Keep each write in order so the personal reply reader sees the provider's complete stream. */
+  function write(frame: unknown) {
+    if (typeof frame !== 'string') throw new Error('Expected a text event');
+    frames.push(frame);
+    return true;
+  }
+  vi.spyOn(response, 'write').mockImplementation(write);
+  const body = Buffer.from(await request.arrayBuffer());
+  await respondToModel(response, [body]);
+  const contentType = response.getHeader('content-type');
+  if (typeof contentType !== 'string') throw new Error('Missing provider content type');
+  const headers = { 'content-type': contentType };
+  return new Response(frames.join(''), { status: response.statusCode, headers });
+}
+
 /** Read the frames a chat client receives, including the final assistant message. */
 export function readModelEvents(body: string) {
   const events: unknown[] = [];
