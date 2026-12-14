@@ -255,6 +255,19 @@ it('keeps a signed model request on the organisation gateway without a stand-in'
   expect(responses).not.toHaveBeenCalled();
 });
 
+it('never grants paid forwarding for a signed model request with a personal stand-in', async () => {
+  await signIn('bob');
+  const { actor, post } = await signedModelRequest(path, JSON.stringify(modelRequest));
+  const standIn = { grants, confirmation: bobPlan };
+  const decision = await post(standIn, '/authorize');
+  expect(decision.status).toBe(404);
+  expect(decision.headers['x-reservation-id']).toBeUndefined();
+  expect(actor.state.reservations).toEqual([]);
+  expect(actor.state.dispatches).toEqual([]);
+  expect(refreshRequests).toBe(0);
+  expect(responses).not.toHaveBeenCalled();
+});
+
 it('uses Bob’s own confirmation at model admission for his private chat', async () => {
   const raw = JSON.stringify(modelRequest);
   const scenario = { privateChat: true };
