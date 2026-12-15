@@ -64,6 +64,60 @@ it('checks setup once when the private test finishes and leaves the plan uncheck
   }
 });
 
+async function sendPlanFollowUp() {
+  const account = { email: 'fixture@example.com', organisationLimitReached: false };
+  const screen = await mountWelcomeWorkspace({ chatGptPlan: account });
+  const { fixture, root, sent, receive } = screen;
+  const chat = fixture.debugElement.injector.get(ChatSession);
+  function loaded() {
+    expect(chat.loading()).toBe(false);
+  }
+  await vi.waitFor(loaded);
+  screen.completeWelcome();
+  fixture.detectChanges();
+  root.querySelector<HTMLInputElement>('#use-chatgpt-plan')?.click();
+  const text = 'Keep my follow-up';
+  typeWorkspaceMessage(screen, text);
+  root.querySelector<HTMLButtonElement>('button.send')?.click();
+  await fixture.whenStable();
+  fixture.detectChanges();
+  const turnId = sent[0]!.id;
+  expect(sent).toEqual([{ id: turnId, text, useChatGptPlan: true }]);
+  const time = '2026-12-14T08:00:00Z';
+  receive({ id: turnId, time, position: 1, type: 'message.posted', data: { text, authorId: 'me' } });
+  const failed = { id: 'end', time, position: 2, type: 'agent.turn_failed',
+    data: { turnId, reason: 'model_error' } };
+  const refusal = { conversationId: 'chat', turnId, reason: 'usage_limit' };
+  const context = { memberId: 'me', assistantId: 'assistant', chatGptPlan: { ...account, refusal } };
+  return { ...screen, chat, text, failed, context, refusal };
+}
+
+it.each([
+  ['usage_limit', 'You reached a ChatGPT plan limit.'],
+  ['rate_limited', 'ChatGPT is temporarily limiting requests.'],
+  ['usage_unavailable', 'ChatGPT could not check your plan usage.'],
+])('explains %s and restores only the text without resending or changing payer', async (reason, message) => {
+  const { fixture, root, sent, receive, setup, waitForSetup, text, failed, context, refusal } =
+    await sendPlanFollowUp();
+  try {
+    refusal.reason = reason;
+    setup.mockResolvedValueOnce(Response.json(context));
+    receive(failed);
+    await waitForSetup();
+    expect(root.querySelector('.personal-payer')?.textContent).toContain(message);
+    expect(root.querySelector('a[href="https://chatgpt.com/settings/usage"]')).toBeTruthy();
+    expect(root.querySelector<HTMLInputElement>('#use-chatgpt-plan')?.checked).toBe(true);
+    expect(root.querySelector<HTMLTextAreaElement>('#message')?.value).toBe(text);
+    receive({ ...failed, id: 'repeated', position: 3 });
+    await fixture.whenStable();
+    expect(setup).toHaveBeenCalledTimes(2);
+    expect(sent).toHaveLength(1);
+  } finally {
+    fixture.destroy();
+    vi.restoreAllMocks();
+  }
+});
+
 it('keeps an unconfirmed result manual even if the completion is repeated', async () => {
   const { fixture, root, chat, sent, receive, setup, end, eligible, waitForSetup } = await sendPlanTrial();
   try {
