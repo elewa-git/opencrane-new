@@ -68,6 +68,16 @@ describe('Account', () => {
     expect(paths).toEqual(['/api/account', '/api/me/chatgpt']);
   });
 
+  it('shows that groups are updating alongside the available account details', async () => {
+    serveAccount({ ...account, groups: null });
+    const { element } = openAccount();
+
+    await vi.waitFor(() => expect(element.textContent).toContain('Group memberships are updating'));
+    expect(element.querySelector('.membership-role')?.textContent).toContain('Admin');
+    expect(element.textContent).not.toContain('No group memberships');
+    expect(element.querySelector('oc-account-budget')).toBeTruthy();
+  });
+
   it('identifies missing values, empty membership and the alternative to an assistant', async () => {
     serveAccount({ ...account, name: null, email: null, groups: [], assistant: 'not_requested' });
     const { element } = openAccount();

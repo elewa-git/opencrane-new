@@ -171,9 +171,9 @@ it('returns verified own identity, saved role and only own current group facts',
   group(setup, 'local', 'Colleagues');
   group(setup, 'synced', 'Directory group', 'identity_provider');
   group(setup, 'removed', 'Former group');
-  setup.project(['local', 'synced', 'removed']);
   setup.save('team-removed', 'team.member_removed',
     { teamId: 'removed', memberId: 'alice', removedBy: 'owner' });
+  setup.project(['local', 'synced', 'removed']);
   const response = await setup.request();
   expect(response.statusCode).toBe(200);
   expect(response.json()).toEqual({
@@ -185,7 +185,7 @@ it('returns verified own identity, saved role and only own current group facts',
     assistant: 'not_requested', next: 'survey',
   });
   expect(setup.query.mock.calls[0]?.[1]?.slice(0, 2)).toEqual(['test', 'alice']);
-  expect(setup.permission).toHaveBeenCalledTimes(2);
+  expect(setup.permission).toHaveBeenCalledTimes(1);
   expect(response.body).not.toContain('private-id-token');
   expect(response.body).not.toContain('alice-invited');
 });
@@ -216,9 +216,11 @@ it('refuses expired, wrong issuer, wrong organisation, missing and removed membe
     expect((await setup.request({}, '/api/account', wrongIssuer)).statusCode).toBe(401);
     expect((await setup.request({ orgId: 'another-org' })).statusCode).toBe(403);
     expect((await setup.request({ sub: 'not-admitted' })).statusCode).toBe(403);
-    setup.save('member-alice', 'member.removed', { memberId: 'alice', removedBy: 'owner' });
-    expect((await setup.request()).statusCode).toBe(403);
     expect(setup.query).not.toHaveBeenCalled();
+    setup.save('member-alice', 'member.removed', { memberId: 'alice', removedBy: 'owner' });
+    const removed = await setup.request();
+    expect(removed.statusCode).toBe(403);
+    expect(removed.json()).toEqual({ status: 'refused' });
   });
 
 it('refuses access when the deployment silo does not match the permissions binding',
@@ -258,7 +260,6 @@ it('reports IAM and corrupt assistant records as unavailable', async function un
   const unavailable = await setup.request();
   expect(unavailable.statusCode).toBe(503);
   expect(unavailable.json()).toEqual({ status: 'unavailable' });
-  expect(setup.query).not.toHaveBeenCalled();
   assign(setup, 'alice', 'bob');
   const invalid = await setup.request();
   expect(invalid.statusCode).toBe(503);
@@ -361,7 +362,7 @@ function pauseGroupRead(setup: Fixture) {
   return { ready: ready.promise, release };
 }
 
-it('checks the same member again after a pending group read', async function removalDuringRead() {
+it('refuses a member removed during a pending group read', async function removalDuringRead() {
   const setup = fixture();
   join(setup, 'alice', 'none');
   const groupRead = pauseGroupRead(setup);
@@ -441,7 +442,7 @@ it('refuses a changed identity binding and reports role changes after slow reads
     expect(rebound.json()).toEqual({ status: 'refused' });
   });
 
-it('waits for a new own group and ignores unrelated changes and an add that was already removed',
+it('keeps Account available while the group projection catches up',
   async function projectedGroupCatchUp() {
     const setup = fixture();
     join(setup, 'alice', 'none');
@@ -449,26 +450,41 @@ it('waits for a new own group and ignores unrelated changes and an add that was 
     setup.save('team-other', 'team.created', { teamId: 'other', name: 'Other', createdBy: 'owner' });
     setup.save('team-other', 'team.member_added',
       { teamId: 'other', memberId: 'bob', addedBy: 'owner' });
-    group(setup, 'temporary', 'Temporary');
-    setup.save('team-temporary', 'team.member_removed',
-      { teamId: 'temporary', memberId: 'alice', removedBy: 'owner' });
-    const noChange = await setup.request();
-    expect(noChange.statusCode).toBe(200);
-    expect(noChange.json()).toMatchObject({ groups: [] });
+    const behindOtherGroup = await setup.request();
+    expect(behindOtherGroup.statusCode).toBe(200);
+    expect(behindOtherGroup.json()).toMatchObject({
+      name: 'Alice at SSO', role: 'member', assistant: 'not_requested', groups: null,
+    });
+    setup.project([]);
+    const currentEmpty = await setup.request();
+    expect(currentEmpty.statusCode).toBe(200);
+    expect(currentEmpty.json()).toMatchObject({ groups: [] });
+
     group(setup, 'new', 'New group', 'identity_provider');
-    const applying = await setup.request();
-    expect(applying.statusCode).toBe(425);
-    expect(applying.json()).toEqual({ status: 'access_applying' });
-    function checkedTail([subject, from, , , through]: Parameters<Fixture['readStream']>) {
-      return subject === 'team-*' && from === 2 && through === 8;
-    }
-    expect(setup.readStream.mock.calls.some(checkedTail)).toBe(true);
+    const behindOwnGroup = await setup.request();
+    expect(behindOwnGroup.statusCode).toBe(200);
+    expect(behindOwnGroup.json()).toMatchObject({ groups: null });
     setup.project(['new']);
     const current = await setup.request();
     expect(current.statusCode).toBe(200);
     expect(current.json()).toMatchObject({
       groups: [{ name: 'New group', membershipSource: 'identity_provider' }],
     });
+
+    setup.save('team-new', 'team.member_removed',
+      { teamId: 'new', memberId: 'alice', removedBy: 'owner' });
+    const behindRemoval = await setup.request();
+    expect(behindRemoval.statusCode).toBe(200);
+    expect(behindRemoval.json()).toMatchObject({ groups: null });
+    setup.project([]);
+    const currentAfterRemoval = await setup.request();
+    expect(currentAfterRemoval.statusCode).toBe(200);
+    expect(currentAfterRemoval.json()).toMatchObject({ groups: [] });
+
+    function readsUnrelatedGroup([subject]: Parameters<Fixture['readStream']>) {
+      return subject === 'team-*' || subject === 'team-other';
+    }
+    expect(setup.readStream.mock.calls.filter(readsUnrelatedGroup)).toEqual([]);
   });
 
 it('links to neither survey nor persona when only chat is configured', async function chatOnly() {

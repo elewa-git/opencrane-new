@@ -32,7 +32,7 @@ export const accountResponseSchema = z.strictObject({
   email: z.string().min(1).nullable(),
   provider: z.string().min(1),
   role: memberHeaderSchema.shape.role,
-  groups: z.array(group.omit({ groupId: true })).max(memberGroupLimit),
+  groups: z.array(group.omit({ groupId: true })).max(memberGroupLimit).nullable(),
   assistant: welcomeStartedDataSchema.shape.assignmentStatus,
   next: z.enum(['survey', 'persona']).nullable(),
 });

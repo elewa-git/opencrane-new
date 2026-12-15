@@ -5,8 +5,10 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import type { ChatOptions } from '../chat/access.ts';
 import { savedMemberGroups } from '../chat/groups.ts';
-import { MemberRefusal, requireMember } from '../members/guard.ts';
+import type { MemberAccount } from '../members/admission.ts';
+import { memberCandidate, MemberRefusal, requireMember } from '../members/guard.ts';
 import { memberReadFailure } from '../members/read-failure.ts';
+import { sessionFor } from '../members/routes.ts';
 import { SurveyConflict, SurveyUnknown } from './commands.ts';
 import { surveyHistory } from './history.ts';
 import type { OnboardingOptions } from './options.ts';
@@ -25,20 +27,27 @@ export function registerAccountRoute(app: FastifyInstance, config: AuthConfig,
 
   /** Confirm the same session and membership before sharing account data. */
   async function account(request: FastifyRequest, reply: FastifyReply) {
+    reply.header('cache-control', 'no-store');
     try {
-      const context = await requireMember(request, reply, config, options, readCheck);
       if (!noQuery.safeParse(request.query).success) {
+        await requireMember(request, reply, config, options, readCheck);
         return reply.code(422).send({ status: 'invalid' });
       }
-      const accountRead = readAccount(context.options, context.memberId, context.session,
-        config, onboarding !== undefined);
+      const session = sessionFor(request, config, new Date());
+      const candidate = await memberCandidate(session, config, options);
+      const identity = { issuer: config.issuerUrl, sub: candidate.session.sub };
+      const accountRead = readAccountContent(candidate.options, candidate.memberId, identity,
+        onboarding !== undefined);
       const [result] = await Promise.allSettled([accountRead]);
-      // A lost session or membership takes precedence over a content failure.
+      // Check access after content loads, even if one of the content reads failed.
       const current = await requireMember(request, reply, config, options, readCheck);
-      if (current.memberId !== context.memberId || current.session.sub !== context.session.sub) {
+      if (current.memberId !== candidate.memberId || current.session.sub !== identity.sub) {
         throw new MemberRefusal(403, 'refused');
       }
-      return settledValue(result);
+      if (current.session.exp * 1000 <= Date.now()) throw new MemberRefusal(401, 'refused');
+      const { assignment, content } = settledValue(result);
+      const provider = config.providerLabel ?? 'Single sign-on';
+      return accountFacts(current.session, provider, assignment, content);
     } catch (error) {
       return accountRefusal(request, reply, error);
     }
@@ -46,16 +55,13 @@ export function registerAccountRoute(app: FastifyInstance, config: AuthConfig,
 }
 
 /** Finish slow content reads before taking the current assignment and role. */
-async function readAccount(options: ChatOptions, memberId: string, session: SessionData,
-  config: AuthConfig, canContinue: boolean): Promise<AccountResponse> {
+async function readAccountContent(options: ChatOptions, memberId: string,
+  identity: MemberAccount, canContinue: boolean) {
   const groupRead = savedMemberGroups(options, memberId);
   const historyRead = canContinue ? surveyHistory(options, memberId) : undefined;
   const [groups, history] = await Promise.all([groupRead, historyRead]);
-  const content = { groups, history };
-  const identity = { issuer: config.issuerUrl, sub: session.sub };
   const assignment = await assistantAssignment(options, memberId, identity);
-  const provider = config.providerLabel ?? 'Single sign-on';
-  return accountFacts(session, provider, assignment, content);
+  return { assignment, content: { groups, history } };
 }
 
 /** Keep dependency failures available for classification after the membership check. */

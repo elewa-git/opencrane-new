@@ -49,7 +49,8 @@ flowchart LR
 ## Processes it handles
 
 1. **Account.** A member sees the details supplied by their identity provider and
-   where their group memberships came from. If a welcome step is available, Account links to it.
+   where their group memberships came from. While groups update, the rest of Account stays available.
+   If a welcome step is available, Account links to it.
    My tools remains available when no personal assistant was requested. The budget card shows
    the member’s limit and use in euros and updates as charges arrive. Providers set separate limits.
 2. **Navigation.** The shell keeps Account, Preferences, Assistant and My tools

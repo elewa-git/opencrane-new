@@ -1,7 +1,6 @@
 import { z } from 'zod';
 import { accountResponseSchema, memberGroupLimit, type AccountResponse } from '@opencrane/protocol';
 import { memberAuthorisation } from '@opencrane/authz';
-import { AuthorityApplying } from '@opencrane/models';
 import { getEventDefinition, chatIdSchema } from '@opencrane/events';
 import { readStreamSummary, WrongSiloError, type StoredEvent, type SummaryKind }
   from '@opencrane/event-store';
@@ -15,9 +14,9 @@ const querySchema = z.object({
   after: chatIdSchema.optional(),
   limit: z.coerce.number().int().min(1).max(50).default(20),
 }).strict();
-type AccountGroup = AccountResponse['groups'][number];
+type AccountGroup = NonNullable<AccountResponse['groups']>[number];
 type GroupJoin = { eventId: string; source: AccountGroup['membershipSource'] };
-const membershipSource = accountResponseSchema.shape.groups.element.shape.membershipSource;
+const membershipSource = accountResponseSchema.shape.groups.unwrap().element.shape.membershipSource;
 const groupData = z.object({ teamId: chatIdSchema, name: z.string().optional(),
   memberId: chatIdSchema.optional(), membershipSource: membershipSource.optional() });
 
@@ -110,37 +109,10 @@ async function projectedMemberGroups(options: ChatOptions, memberId: string, dea
   return { position, ids };
 }
 
-type ProjectedGroups = Awaited<ReturnType<typeof projectedMemberGroups>>;
-
-/** Detect any new own group that the projection is still applying. */
-async function requireDiscoveredGroups(options: ChatOptions, memberId: string,
-  projected: ProjectedGroups, deadline: number) {
-  const through = await options.store.head('team-*', deadline);
-  if (through <= projected.position) return;
-  const from = projected.position + 1;
-  const pending = new Set<string>();
-  let last = projected.position;
-  const rows = options.store.readStream('team-*', from, deadline, false, through);
-  for await (const row of rows) {
-    last = row.sequence;
-    const event = row.event;
-    if (event.silo !== options.silo) continue;
-    const added = event.type === 'team.member_added';
-    if (!added && event.type !== 'team.member_removed') continue;
-    const data = groupData.parse(event.data);
-    if (data.memberId !== memberId || projected.ids.has(data.teamId)) continue;
-    if (added) pending.add(data.teamId);
-    else pending.delete(data.teamId);
-  }
-  if (last !== through) throw new Error('Group projection catch-up read incomplete');
-  if (pending.size) throw new AuthorityApplying('Group membership is still being applied');
-}
-
 /** List group names and membership sources visible to the signed-in member. */
 export async function savedMemberGroups(options: ChatOptions, memberId: string) {
   const deadline = performance.now() + 10_000;
   const projected = await projectedMemberGroups(options, memberId, deadline);
-  await requireDiscoveredGroups(options, memberId, projected, deadline);
   const groups: AccountGroup[] = [];
   for (const groupId of projected.ids) {
     const facts = await groupFacts(options, groupId, deadline);
@@ -149,6 +121,9 @@ export async function savedMemberGroups(options: ChatOptions, memberId: string) 
     if (!facts.name) throw new Error('Group name unavailable');
     groups.push({ name: facts.name, membershipSource: join.source });
   }
+  // Include changes saved while reading candidate groups without opening other groups' streams.
+  const latestGroupEvent = await options.store.head('team-*', deadline);
+  if (latestGroupEvent > projected.position) return null;
   return groups;
 }
 

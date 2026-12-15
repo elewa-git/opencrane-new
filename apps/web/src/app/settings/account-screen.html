@@ -53,7 +53,9 @@
             <div>
               <dt>Groups</dt>
               <dd>
-                @if (current.details.groups.length) {
+                @if (current.details.groups === null) {
+                  Group memberships are updating
+                } @else if (current.details.groups.length) {
                   <ul class="groups" role="list">
                     @for (group of current.details.groups; track $index) {
                       <li>

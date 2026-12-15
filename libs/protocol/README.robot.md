@@ -17,6 +17,7 @@ current conversation member. Older rows omit it.
 `accountResponseSchema` checks the reply to `GET /api/account`. Missing name
 and verified email are null. It accepts the public provider label, role and
 the name and membership source of up to 100 groups, as in the member directory.
+A null group list means the group projection is still catching up.
 It rejects member ids, group ids and grants. `assistant` uses the welcome assignment values. `next` is `survey`,
 `persona` or null. The website reads the organisation name from its page.
 

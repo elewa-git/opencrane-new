@@ -42,7 +42,8 @@ Older replies without that field still work. Parsing a receipt grants no access.
 ### Account
 
 The browser checks the signed-in person's name, verified email, sign-in service,
-role and groups. An assistant assignment does not promise that a chat can start.
+role and groups. It can show the other account details while groups are updating.
+An assistant assignment does not promise that a chat can start.
 The reply can direct the person to the welcome survey or to their saved persona.
 
 ### Chat and tools

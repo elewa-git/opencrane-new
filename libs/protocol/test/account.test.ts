@@ -39,3 +39,8 @@ it('allows absent claims without guessing a name or email', readAccount);
 it('rejects private ids and group permissions', rejectAdditionalData);
 it('limits group details to the same 100 entries as the member directory', rejectUnboundedMembership);
 it('rejects unknown roles, destinations and claims of chat readiness', rejectUnknownStates);
+
+it('allows the group list to be pending independently of other account details', () => {
+  const pending = { ...account, groups: null };
+  expect(accountResponseSchema.parse(pending)).toEqual(pending);
+});

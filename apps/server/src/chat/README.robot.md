@@ -1,8 +1,8 @@
 # Chat contracts
 
 The Account read uses the same incremental `team-` summary as chat to find current
-membership and its local or identity-provider source. It first checks projected
-group candidates against recent saved membership changes. See the
+membership and its local or identity-provider source. It reads saved facts for projected
+group candidates and checks the group projection position before returning the list. See the
 [Account contract](../onboarding/README.robot.md).
 
 Personal tool preparation and missing-key notices share `turnToolReaders`. Its selection

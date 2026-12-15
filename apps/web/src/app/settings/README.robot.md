@@ -4,7 +4,8 @@ For people, read [README.md](README.md) first.
 
 `account-screen.*` reads `GET /api/account` with no-store, refuses redirects and validates the
 reply against `accountResponseSchema`. It shows verified sign-in claims, the configured provider
-and organisation label, the member's role and the source of each group membership. Missing
+and organisation label, the member's role and the source of each group membership. A null
+group list shows Group memberships are updating and leaves the other details visible. Missing
 name, email or organisation label shows Not provided. Assignment and welcome links come from
 the reply. Assigned comes from the checked personal assistant creation. The membership record
 says whether an assistant was requested. Workspace checks chat availability separately.

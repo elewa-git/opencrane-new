@@ -8,7 +8,8 @@ assistant or spend money.
 
 ## What it is responsible for
 
-- Shows the signed-in member their current role, groups, assistant status and sign-in details.
+- Shows the signed-in member their role, assistant status and sign-in details. Shows group
+  memberships once the group tables have caught up.
 - Links to the survey or persona review when onboarding is available.
 - Reads confirmed progress from the member's saved history.
 - Sends members to their next unfinished step when they sign in.
@@ -66,7 +67,7 @@ membership and saves each change in the member's personal event history.
 flowchart LR
   web[Website] --> onboarding[Account and welcome routes]
   onboarding --> access[Current session and membership]
-  onboarding --> groups[Projected groups and recent saved changes]
+  onboarding --> groups[Group candidates and saved facts]
   onboarding --> events[Personal events]
   workers[Background workers] -->|confirm saved answer| events
   events --> tables[Read tables]
