@@ -29,7 +29,12 @@ type UsageRefusal =
   | { status: 'rate_limited' | 'usage_unavailable' | 'uncertain' };
 type ProviderReply = { status: 'completed'; text: string } | UsageRefusal;
 export type ChatGptReply = Exclude<ChatGptRenewal, { expiresAt: number }> | ProviderReply;
-type TestedPlan = { consentId: string; model: string; refusal?: ChatGptPlanRefusal };
+type PlanResult = {
+  consentId: string;
+  model: string;
+  tested: boolean;
+  refusal?: ChatGptPlanRefusal;
+};
 
 const event = z.discriminatedUnion('type', [
   z.object({ type: z.literal('response.output_text.delta'), delta: z.string() }),
@@ -62,14 +67,6 @@ function usageRefusal(status: 429 | 503, code: string | undefined): UsageRefusal
   }
   if (code === 'subscription_sharing_usage_unavailable') return { status: 'usage_unavailable' };
   return { status: 'uncertain' };
-}
-
-/** Keep the last failed follow-up with its tested plan. A failed trial proves no access. */
-function recordRefusal(proof: TestedPlan | undefined, dispatch: AdmitReply | undefined,
-  reason: UsageRefusal['status']) {
-  if (!proof || !dispatch) return;
-  const { conversationId, turnId } = dispatch;
-  proof.refusal = { conversationId, turnId, reason };
 }
 
 /** Join data lines within one server-sent event and ignore comments and empty frames. */
@@ -154,12 +151,12 @@ async function requestReply(respond: ChatGptResponses, request: Request, model: 
 /** Send one checked request to the supplied in-memory provider. There is no default transport. */
 export function createReply(renew: ReturnType<typeof createRenewal>,
   store: ReturnType<typeof credentialStore>, respond?: ChatGptResponses) {
-  const completed = new Map<string, TestedPlan>();
+  const results = new Map<string, PlanResult>();
 
   /** A later sign-in or model change cannot inherit a result from an earlier test. */
-  function testedPlan(owner: string, model: string, consentId: string) {
-    const proof = completed.get(owner);
-    if (proof?.model === model && proof.consentId === consentId) return proof;
+  function currentResult(owner: string, model: string, consentId: string) {
+    const result = results.get(owner);
+    if (result?.model === model && result.consentId === consentId) return result;
     return undefined;
   }
 
@@ -172,10 +169,10 @@ export function createReply(renew: ReturnType<typeof createRenewal>,
     if (!grant || grant.revoked) {
       return null;
     }
-    const proof = testedPlan(owner, model, grant.consentId);
-    const tested = Boolean(proof);
+    const result = currentResult(owner, model, grant.consentId);
+    const tested = result?.tested ?? false;
     const account = grant.email ? { tested, email: grant.email } : { tested };
-    if (proof?.refusal) return { ...account, refusal: proof.refusal };
+    if (result?.refusal) return { ...account, refusal: result.refusal };
     return account;
   }
 
@@ -221,11 +218,15 @@ export function createReply(renew: ReturnType<typeof createRenewal>,
       return { status: 'unavailable' };
     }
     const outcome = await requestReply(respond, request, model, grant);
+    const { consentId } = grant;
     if (outcome.status === 'completed') {
-      completed.set(owner, { consentId: grant.consentId, model });
-    } else {
-      const proof = testedPlan(owner, model, grant.consentId);
-      recordRefusal(proof, dispatch, outcome.status);
+      results.set(owner, { consentId, model, tested: true });
+    } else if (dispatch) {
+      // A failed trial has a result but only a previous success can qualify the plan.
+      const tested = currentResult(owner, model, consentId)?.tested ?? false;
+      const { conversationId, turnId } = dispatch;
+      const refusal = { conversationId, turnId, reason: outcome.status };
+      results.set(owner, { consentId, model, tested, refusal });
     }
     return outcome;
   }

@@ -120,10 +120,13 @@ it.each([
     });
   });
 
-it('reports a lost personal follow-up only to its sender without replay or company payment', async () => {
+it.each([
+  { turn: 'first trial', offer: 'chatGptTrial', calls: 1 },
+  { turn: 'personal follow-up', offer: 'chatGptPlan', calls: 2 },
+])('reports a lost $turn only to its sender without replay or company payment', async test => {
   const { actor, alice, bob, testPlan, send, context, refresh, responses } =
     await privatePlanMessages({ managedOnly: true, managedModel: 'gpt-6-luna' });
-  await testPlan();
+  if (test.offer === 'chatGptPlan') await testPlan();
   const turnId = 'lost';
   const next = await send(bob, turnId, usePlan);
   responses.mockRejectedValueOnce(new Error('Connection lost after dispatch'));
@@ -137,15 +140,18 @@ it('reports a lost personal follow-up only to its sender without replay or compa
   expect(history.at(-1)).toEqual({ conversationId: bob.conversationId, turnId, reason: 'model_error' });
 
   const before = await actor.store.head();
-  expect((await context(bob))['chatGptPlan']).toEqual({
-    email: 'fixture@example.com', organisationLimitReached: false,
+  const failed = await context(bob);
+  const account = { email: 'fixture@example.com', organisationLimitReached: false };
+  if (test.offer === 'chatGptTrial') expect(failed['chatGptPlan']).toBeUndefined();
+  expect(failed[test.offer]).toEqual({
+    ...account,
     refusal: { conversationId: bob.conversationId, turnId, reason: 'uncertain' },
   });
-  expect((await context(alice))['chatGptPlan']).toBeUndefined();
+  expect((await context(alice))[test.offer]).toBeUndefined();
   expect(await actor.store.head()).toBe(before);
-  expect(responses).toHaveBeenCalledTimes(2);
+  expect(responses).toHaveBeenCalledTimes(test.calls);
   expect(refresh).toHaveBeenCalledOnce();
-  expect(actor.state.dispatches).toHaveLength(2);
+  expect(actor.state.dispatches).toHaveLength(test.calls);
   expect(actor.state.reservations).toEqual([]);
   expect(totals(actor.state, actor.now()).monthCents).toBe(0);
 
@@ -154,10 +160,10 @@ it('reports a lost personal follow-up only to its sender without replay or compa
   expect(reply.status).toBe(200);
   expect(reply.headers['x-opencrane-payer']).toBe('chatgpt');
   await fresh.complete(reply.body);
-  expect((await context(bob))['chatGptPlan']).toEqual({
-    email: 'fixture@example.com', organisationLimitReached: false,
-  });
-  expect(responses).toHaveBeenCalledTimes(3);
+  const confirmed = await context(bob);
+  expect(confirmed['chatGptTrial']).toBeUndefined();
+  expect(confirmed['chatGptPlan']).toEqual(account);
+  expect(responses).toHaveBeenCalledTimes(test.calls + 1);
   expect(actor.state.reservations).toEqual([]);
 });
 
@@ -183,44 +189,6 @@ it('refuses a tested plan disconnected between opening private chat and sending'
   expect(actor.state.dispatches).toMatchObject([{ modelCall: { turnId: 'trial' } }]);
   expect(actor.state.reservations).toEqual([]);
   expect(totals(actor.state, actor.now()).monthCents).toBe(0);
-});
-
-it('reports a lost first trial only to its owner and requires a successful new test', async () => {
-  const { actor, alice, bob, context, send, testPlan, refresh, responses } =
-    await privatePlanMessages({ managedOnly: true, managedModel: 'gpt-6-luna' });
-  const turnId = 'lost-trial';
-  const trial = await send(bob, turnId, usePlan);
-  responses.mockRejectedValueOnce(new Error('Connection lost after dispatch'));
-  const lost = await trial.viaGateway();
-  expect(lost.status).toBe(409);
-  expect(lost.headers['x-opencrane-payer']).toBe('chatgpt');
-  expect(JSON.parse(lost.body)).toEqual({ status: 'uncertain' });
-  expect((await trial.viaGateway()).status).toBe(403);
-  expect((await trial.authorise()).status).toBe(403);
-  const history = await trial.fail();
-  expect(history.at(-1)).toEqual({ conversationId: bob.conversationId, turnId, reason: 'model_error' });
-
-  const before = await actor.store.head();
-  const account = { email: 'fixture@example.com', organisationLimitReached: false };
-  const failed = await context(bob);
-  expect(failed['chatGptPlan']).toBeUndefined();
-  expect(failed['chatGptTrial']).toEqual({
-    ...account, refusal: { conversationId: bob.conversationId, turnId, reason: 'uncertain' },
-  });
-  expect((await context(alice))['chatGptTrial']).toBeUndefined();
-  expect(await actor.store.head()).toBe(before);
-  expect(responses).toHaveBeenCalledOnce();
-  expect(refresh).toHaveBeenCalledOnce();
-  expect(actor.state.dispatches).toHaveLength(1);
-  expect(actor.state.reservations).toEqual([]);
-  expect(totals(actor.state, actor.now()).monthCents).toBe(0);
-
-  await testPlan();
-  const confirmed = await context(bob);
-  expect(confirmed['chatGptTrial']).toBeUndefined();
-  expect(confirmed['chatGptPlan']).toEqual(account);
-  expect(responses).toHaveBeenCalledTimes(2);
-  expect(actor.state.reservations).toEqual([]);
 });
 
 it('keeps a failed first trial unverified and refuses a paid retry on the same service', async () => {
