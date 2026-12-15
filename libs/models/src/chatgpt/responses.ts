@@ -1,5 +1,6 @@
 import { isDeepStrictEqual } from 'node:util';
 import { sha256Hex } from '@opencrane/events/digest';
+import type { ChatGptPlanRefusal } from '@opencrane/protocol';
 import { z } from 'zod';
 import { readResponse, readResponseText } from '../connection-custody-response.ts';
 import { containsCredentialText, credentialPatterns } from '../credential-patterns.ts';
@@ -23,11 +24,14 @@ export type AdmitReply = {
   turnId: string;
   reference: string | undefined;
 };
+type UsageRefusal =
+  | { status: 'usage_limit'; manageUsageUrl: typeof manageUsageUrl }
+  | { status: 'rate_limited' | 'usage_unavailable' | 'uncertain' };
 export type ChatGptReply =
   | Exclude<ChatGptRenewal, { expiresAt: number }>
   | { status: 'completed'; text: string }
-  | { status: 'usage_limit'; manageUsageUrl: typeof manageUsageUrl }
-  | { status: 'rate_limited' | 'usage_unavailable' | 'uncertain' };
+  | UsageRefusal;
+type TestedPlan = { consentId: string; model: string; refusal?: ChatGptPlanRefusal };
 
 const event = z.discriminatedUnion('type', [
   z.object({ type: z.literal('response.output_text.delta'), delta: z.string() }),
@@ -51,7 +55,7 @@ async function usageErrorCode(response: Response) {
 }
 
 /** A confirmed limit can apply to this app alone. Offer the member the trusted usage page. */
-function usageRefusal(status: 429 | 503, code: string | undefined): ChatGptReply {
+function usageRefusal(status: 429 | 503, code: string | undefined): UsageRefusal {
   if (status === 429) {
     if (code === 'subscription_sharing_usage_limit_exceeded') {
       return { status: 'usage_limit', manageUsageUrl };
@@ -60,6 +64,14 @@ function usageRefusal(status: 429 | 503, code: string | undefined): ChatGptReply
   }
   if (code === 'subscription_sharing_usage_unavailable') return { status: 'usage_unavailable' };
   return { status: 'uncertain' };
+}
+
+/** Keep only the last known refusal on an existing test. A failed trial proves no access. */
+function recordRefusal(proof: TestedPlan | undefined, dispatch: AdmitReply | undefined,
+  reason: UsageRefusal['status']) {
+  if (!proof || !dispatch || reason === 'uncertain') return;
+  const { conversationId, turnId } = dispatch;
+  proof.refusal = { conversationId, turnId, reason };
 }
 
 /** Join data lines within one server-sent event and ignore comments and empty frames. */
@@ -127,7 +139,14 @@ function personalRequest(body: string, grant: Credential) {
 /** Send one checked request to the supplied in-memory provider. There is no default transport. */
 export function createReply(renew: ReturnType<typeof createRenewal>,
   store: ReturnType<typeof credentialStore>, respond?: ChatGptResponses) {
-  const completed = new Map<string, { consentId: string; model: string }>();
+  const completed = new Map<string, TestedPlan>();
+
+  /** A later sign-in or model change cannot inherit a result from an earlier test. */
+  function testedPlan(owner: string, model: string, consentId: string) {
+    const proof = completed.get(owner);
+    if (proof?.model === model && proof.consentId === consentId) return proof;
+    return undefined;
+  }
 
   /** Offer a trial only with a test provider. Reading the current grant never renews it. */
   async function planAvailability(owner: string, model: string) {
@@ -138,9 +157,11 @@ export function createReply(renew: ReturnType<typeof createRenewal>,
     if (!grant || grant.revoked) {
       return null;
     }
-    const proof = completed.get(owner);
-    const tested = proof?.model === model && proof.consentId === grant.consentId;
-    return grant.email ? { tested, email: grant.email } : { tested };
+    const proof = testedPlan(owner, model, grant.consentId);
+    const tested = Boolean(proof);
+    const account = grant.email ? { tested, email: grant.email } : { tested };
+    if (proof?.refusal) return { ...account, refusal: proof.refusal };
+    return account;
   }
 
   /** Recheck this caller after shared renewal and refuse any change to the grant meanwhile. */
@@ -188,7 +209,10 @@ export function createReply(renew: ReturnType<typeof createRenewal>,
       const response = await respond(request);
       if (response.status === 429 || response.status === 503) {
         const code = await usageErrorCode(response);
-        return usageRefusal(response.status, code);
+        const refusal = usageRefusal(response.status, code);
+        const proof = testedPlan(owner, model, grant.consentId);
+        recordRefusal(proof, dispatch, refusal.status);
+        return refusal;
       }
       const text = await privateReply(response, model, grant);
       completed.set(owner, { consentId: grant.consentId, model });

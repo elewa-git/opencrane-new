@@ -206,11 +206,17 @@ export const chatChangeSchema = z.object({
   }).strict(),
 }).strict();
 const planOffer = chatGptAccountSchema.extend({ organisationLimitReached: z.boolean() });
+export const chatGptPlanRefusalSchema = z.strictObject({
+  conversationId: chatIdSchema,
+  turnId: chatIdSchema,
+  reason: z.enum(['usage_limit', 'rate_limited', 'usage_unavailable']),
+});
+export type ChatGptPlanRefusal = z.infer<typeof chatGptPlanRefusalSchema>;
 export const chatContextSchema = z.object({
   memberId: z.string(), displayName: z.string().nullable().optional(),
   role: memberHeaderSchema.shape.role.optional(),
   personalConnections: z.boolean().optional(),
-  chatGptPlan: planOffer.optional(),
+  chatGptPlan: planOffer.extend({ refusal: chatGptPlanRefusalSchema.optional() }).optional(),
   chatGptTrial: planOffer.optional(),
   personalChatIssue: z.enum(['welcome', 'unassigned', 'provider', 'model_access',
     'spending', 'unavailable', 'read_only']).optional(),

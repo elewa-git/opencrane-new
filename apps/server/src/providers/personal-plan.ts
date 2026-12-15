@@ -4,7 +4,7 @@ import { sha256HexOfJson } from '@opencrane/events/digest';
 import { AuthorityApplying, MemberAccessRefused, modelForTask, readActiveMember,
   type ChatGptPlanCommand } from '@opencrane/models';
 import { chatGptAccountSchema, chatGptCommandSchema, chatGptResultSchema, currentChatGptUsage,
-  type ChatGptCommand, type ChatGptResult } from '@opencrane/protocol';
+  chatGptPlanRefusalSchema, type ChatGptCommand, type ChatGptResult } from '@opencrane/protocol';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { MemberRefusal, sameOrigin } from '../members/guard.ts';
@@ -64,7 +64,9 @@ async function postCommand(service: ProviderOptions['verification'], member: Mem
   return response.json();
 }
 
-const account = chatGptAccountSchema.extend({ tested: z.boolean() });
+const account = chatGptAccountSchema.extend({
+  tested: z.boolean(), refusal: chatGptPlanRefusalSchema.optional(),
+});
 const availability = z.strictObject({ plan: account.nullable() });
 
 /** Ask Models whether the current account needs a test or has already completed one. */

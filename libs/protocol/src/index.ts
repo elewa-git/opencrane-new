@@ -41,6 +41,7 @@ export {
   chatGroupsSchema,
   chatGroupSnapshotSchema,
   chatContextSchema, type ChatContext,
+  chatGptPlanRefusalSchema, type ChatGptPlanRefusal,
   computerStateSchema,
   memoryAdmissionSchema,
   type ComputerState,

@@ -1,5 +1,6 @@
 import { sha256HexOfJson } from '@opencrane/events/digest';
-import { chatGptCommandSchema, type ChatGptCommand, type ChatGptResult } from '@opencrane/protocol';
+import { chatGptCommandSchema, type ChatGptCommand, type ChatGptPlanRefusal,
+  type ChatGptResult } from '@opencrane/protocol';
 import { reportFailure, requireFresh } from './diagnostics.ts';
 import { MemberAccessRefused } from '../member-authority.ts';
 import { credentialStore } from './credentials.ts';
@@ -34,7 +35,7 @@ export interface ChatGptGrants {
   link: ChatGptLink;
   renew: ChatGptRenew;
   planAvailability: (silo: string, memberId: string, model: string) =>
-    Promise<{ tested: boolean; email?: string } | null>;
+    Promise<{ tested: boolean; email?: string; refusal?: ChatGptPlanRefusal } | null>;
   confirmPlan: (plan: ChatGptPlanConfirmation, fresh: Fresh) => Promise<string>;
   reply: (silo: string, memberId: string, request: unknown, fresh: Fresh,
     admit?: AdmitReply) => Promise<ChatGptReply>;
