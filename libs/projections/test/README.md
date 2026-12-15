@@ -11,6 +11,8 @@ the keys needed to read a conversation.
 ## Main files
 
 - [`database.ts`](database.ts) sets up the test database.
+- [`decision-index-lookup.test.ts`](decision-index-lookup.test.ts) checks which facts a call reads in a
+  long chat and how much of the index PostgreSQL visits.
 - [`decision-index-replay.test.ts`](decision-index-replay.test.ts) checks the decision index after replay.
 - [`keys.test.ts`](keys.test.ts) covers protected conversation keys and interrupted writes.
 - [`audit.test.ts`](audit.test.ts) checks what appears in change history.
