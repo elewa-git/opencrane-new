@@ -4,6 +4,7 @@ import { execFile } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { once } from 'node:events';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { pipeline } from 'node:stream/promises';
 import { promisify } from 'node:util';
 import { setTimeout as delay } from 'node:timers/promises';
 import { chromium } from 'playwright';
@@ -52,14 +53,17 @@ function step(check, detail) {
 const recordShutdownFailure = writeShutdownFailure.bind(
   undefined, `${directory}/browser-shutdown.log`, secrets);
 
-async function kube(args) {
+/** Run kubectl on the verified slot and deliver any conditional request body over stdin. */
+async function kube(args, input) {
   const commandArgs = [...connection.args, '-n', owner.namespace, ...args];
   const options = {
     env: connection.environment,
     timeout: 180_000,
     maxBuffer: 4 * 1024 * 1024,
   };
-  const result = await execute('kubectl', commandArgs, options);
+  const pending = execute('kubectl', commandArgs, options);
+  const sending = input === undefined ? undefined : pipeline([input], pending.child.stdin);
+  const [result] = await Promise.all([pending, sending]);
   return result.stdout;
 }
 
@@ -341,13 +345,12 @@ async function recreateProviderPod(history) {
   const pod = JSON.parse(podJson);
   const oldUid = pod.items[0].metadata.uid;
   assert(oldUid, 'The server Pod must have an identity before replacement');
-  step('check logs before replacement', 'The departing server must have complete, clean logs.');
-  const logs = await history.checkCurrentAndPrevious(oldUid);
+  step('check logs before replacement',
+    'The server must have clean logs and stay unchanged until deletion.');
+  const logs = await history.checkAndDeleteServer(oldUid, owner.namespace);
   const logOutcome = { check: 'setup logs checked before Pod recreation', result: 'PASS', ...logs };
   outcomes.push(logOutcome);
   step('recreate provider Pod', 'The replacement server Pod must become ready.');
-  const deleteArgs = ['delete', 'pod', pod.items[0].metadata.name, '--wait=true'];
-  await kube(deleteArgs);
   const rolloutArgs = ['rollout', 'status', 'deployment/server', '--timeout=180s'];
   await kube(rolloutArgs);
   const replacedJson = await kube(podArgs);

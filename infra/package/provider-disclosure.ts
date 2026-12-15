@@ -9,12 +9,13 @@ export function assertNoBrowserDisclosure(secrets: readonly string[], body: stri
   }
 }
 
-type KubeReader = (args: string[]) => Promise<string>;
+type KubeCommand = (args: string[], input?: string) => Promise<string>;
+type ServerReplacement = { uid: string; namespace: string };
 
 type ArtifactReader = {
   readLocalValues: () => Promise<string>;
   readInstalledValues: () => Promise<string>;
-  kube: KubeReader;
+  kube: KubeCommand;
 };
 
 /** Check private input without including its contents in a failure. */
@@ -34,8 +35,12 @@ const containerStatus = containerName.extend({
 });
 const podList = z.object({
   items: z.array(z.object({
-    metadata: z.object({ name: resourceName, uid: resourceName,
-      labels: z.object({ app: z.string() }) }),
+    metadata: z.object({
+      name: resourceName,
+      uid: resourceName,
+      resourceVersion: z.string().min(1),
+      labels: z.object({ app: z.string() }),
+    }),
     spec: z.object({ containers: z.array(containerName), initContainers: z.array(containerName)
       .default([]) }),
     status: z.object({ containerStatuses: z.array(containerStatus),
@@ -44,7 +49,12 @@ const podList = z.object({
 });
 type Pod = z.infer<typeof podList>['items'][number];
 type ContainerStatus = z.infer<typeof containerStatus>;
-type PodStatus = { name: string; app: string; containers: Map<string, ContainerStatus> };
+type PodStatus = {
+  name: string;
+  app: string;
+  resourceVersion: string;
+  containers: Map<string, ContainerStatus>;
+};
 type PodInventory = Map<string, PodStatus>;
 type ScanState = { pods: PodInventory; checkedPreviousLogs: number };
 type LogCounts = { checkedCurrentLogs: number; checkedPreviousLogs: number };
@@ -86,7 +96,7 @@ function containerNameOf(container: z.infer<typeof containerName>): string {
 }
 
 /** Take a fresh inventory so log reads can be checked against pod and container changes. */
-async function readPodInventory(kube: KubeReader, secrets: readonly string[]): Promise<PodInventory> {
+async function readPodInventory(kube: KubeCommand, secrets: readonly string[]): Promise<PodInventory> {
   const args = ['get', 'pods', '-l', 'app in (server,model-qualification)', '-o', 'json'];
   const content = await kube(args);
   checkArtifact(content, secrets, 'pod list');
@@ -99,13 +109,14 @@ async function readPodInventory(kube: KubeReader, secrets: readonly string[]): P
     const containers: PodStatus['containers'] = new Map();
     addContainerStatuses(containers, spec.containers, status.containerStatuses);
     addContainerStatuses(containers, spec.initContainers, status.initContainerStatuses);
-    pods.set(metadata.uid, { name: metadata.name, app: metadata.labels.app, containers });
+    const { uid, name, resourceVersion, labels } = metadata;
+    pods.set(uid, { name, app: labels.app, resourceVersion, containers });
   }
   return pods;
 }
 
 /** Read each newly stopped instance while kubectl still has its previous log. */
-async function checkPodLogs(pod: PodStatus, before: PodStatus | undefined, kube: KubeReader,
+async function checkPodLogs(pod: PodStatus, before: PodStatus | undefined, kube: KubeCommand,
   secrets: readonly string[], includeCurrent: boolean): Promise<number> {
   let checked = 0;
   for (const [name, status] of pod.containers) {
@@ -146,14 +157,33 @@ function assertRetainedPods(before: PodInventory, now: PodInventory): void {
   }
 }
 
-/** Keep only container identities and counts, and refuse restarts missed between inspections. */
-export function providerLogHistory(kube: KubeReader, secrets: readonly string[]) {
+/** Ask Kubernetes to refuse deletion if the server changed after the last log read. */
+async function deleteScannedServer(kube: KubeCommand, pods: PodInventory,
+  replacement: ServerReplacement): Promise<void> {
+  const { uid, namespace } = replacement;
+  const server = pods.get(uid);
+  assert(server?.app === 'server', 'Missing server pod to replace');
+  // A raw request needs the verified namespace in its path as well as the kubectl flags.
+  const target = resourceName.parse(namespace);
+  const path = `/api/v1/namespaces/${target}/pods/${server.name}`;
+  const preconditions = { uid, resourceVersion: server.resourceVersion };
+  const options = { apiVersion: 'v1', kind: 'DeleteOptions', preconditions };
+  const args = ['delete', '--raw=' + path, '-f', '-'];
+  await kube(args, JSON.stringify(options));
+  // Raw deletion returns before the old pod has finished shutting down.
+  const waitArgs = ['wait', '--for=delete', 'pod/' + server.name, '--timeout=180s'];
+  await kube(waitArgs);
+}
+
+/** Keep only identities, versions and counts, and refuse restarts missed between inspections. */
+export function providerLogHistory(kube: KubeCommand, secrets: readonly string[]) {
   let state: ScanState = { pods: new Map(), checkedPreviousLogs: 0 };
   let retiredServerUid: string | undefined;
   let checking = false;
 
   /** Count only reads bracketed by matching inventories. */
-  async function checkLogs(includeCurrent: boolean, retiringServerUid?: string): Promise<LogCounts> {
+  async function checkLogs(includeCurrent: boolean, replacement?: ServerReplacement):
+    Promise<LogCounts> {
     assert(!checking, 'Log inspections must run in order');
     checking = true;
     try {
@@ -161,9 +191,6 @@ export function providerLogHistory(kube: KubeReader, secrets: readonly string[])
       assertRetainedPods(state.pods, before);
       assert(!retiredServerUid || !before.has(retiredServerUid),
         'Expected the scanned server pod to be replaced');
-      if (retiringServerUid) {
-        assert(before.get(retiringServerUid)?.app === 'server', 'Missing server pod to replace');
-      }
       let checkedCurrentLogs = 0;
       let checkedPreviousLogs = state.checkedPreviousLogs;
       for (const [uid, pod] of before) {
@@ -174,8 +201,11 @@ export function providerLogHistory(kube: KubeReader, secrets: readonly string[])
       const after = await readPodInventory(kube, secrets);
       // Compare the parsed maps without exposing their contents in assertion errors.
       assert(isDeepStrictEqual(before, after), 'Container evidence changed during log inspection');
-      if (retiringServerUid) after.delete(retiringServerUid);
-      retiredServerUid = retiringServerUid;
+      if (replacement) {
+        await deleteScannedServer(kube, after, replacement);
+        after.delete(replacement.uid);
+      }
+      retiredServerUid = replacement?.uid;
       state = { pods: after, checkedPreviousLogs };
       return { checkedCurrentLogs, checkedPreviousLogs };
     } finally {
@@ -189,11 +219,17 @@ export function providerLogHistory(kube: KubeReader, secrets: readonly string[])
   }
 
   /** Count current logs in this scan and all previous instances read throughout the journey. */
-  function checkCurrentAndPrevious(retiringServerUid?: string): Promise<LogCounts> {
-    return checkLogs(true, retiringServerUid);
+  function checkCurrentAndPrevious(): Promise<LogCounts> {
+    return checkLogs(true);
   }
 
-  return { checkPrevious, checkCurrentAndPrevious };
+  /** Retire only the exact server instance whose logs passed inspection. */
+  function checkAndDeleteServer(uid: string, namespace: string): Promise<LogCounts> {
+    const replacement = { uid, namespace };
+    return checkLogs(true, replacement);
+  }
+
+  return { checkPrevious, checkCurrentAndPrevious, checkAndDeleteServer };
 }
 
 const valuesEvidence = z.record(z.string(), z.unknown());

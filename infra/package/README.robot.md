@@ -2682,9 +2682,13 @@ Kubernetes normally retains [only the latest previous log](https://kubernetes.io
 The driver reads each newly stopped instance while it is available. If two restarts
 occur between checks, the earlier log is missing and the run fails.
 
-The driver compares pod and container identities and restart counts before and after
-each scan. It keeps these details and counts in memory. Only the server explicitly
-checked for replacement may disappear. The result counts current logs in that scan
+The driver compares pod identities and resource versions, container identities and
+restart counts before and after each scan. It keeps these details in memory.
+Before replacing the server, the driver supplies its last checked UID and resource
+version as [deletion preconditions](https://kubernetes.io/docs/reference/kubernetes-api/definitions/delete-options-v1-meta/).
+If the server changes after the scan, the request fails and the driver stops.
+Only a successful deletion and wait allow the old server to disappear from later checks.
+The result counts current logs in that scan
 and all previous logs checked so far. A failed read or missing server or stand-in
 output stops the run. A successful read can be empty for a quiet container.
 `journey-provider-artifacts.test.ts` covers two restarts, a gap, a key in the first log,

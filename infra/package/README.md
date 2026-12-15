@@ -15,9 +15,9 @@ in the recorded Kubernetes cluster.
 
 ```mermaid
 flowchart LR
-  stack["infra/dev-stack<br/>slot ownership and host timer"] --> package["infra/package<br/>Helm install, runtime defaults, update and rollback"]
+  stack["infra/dev-stack<br/>slot ownership and host timer"] --> package["infra/package<br/>Helm install, runtime defaults, log checks, update and rollback"]
   ci["GitHub packaging job<br/>approved images"] --> package
-  package -->|installs apps and workers with bounded database pools| apps["Apps and assistant computers<br/>sign-in, chat, spending and log checks"]
+  package -->|installs apps and workers with bounded database pools| apps["Apps and assistant computers<br/>sign-in, chat, web requests and spending"]
   tailnet["Pilot users<br/>Tailscale Serve"] -->|through the loopback forwarder| apps
   package -->|starts services and Memory policy, warms sign-in and refreshes the scanner| services["Private databases, event log,<br/>keys, file store and scanner"]
   apps --> models["Model gateway<br/>model and personal Memory calls"]

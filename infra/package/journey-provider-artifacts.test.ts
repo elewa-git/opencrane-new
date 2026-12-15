@@ -18,6 +18,7 @@ type PodFixture = {
   serverUid?: string;
   standInUid?: string;
   restartDuringCurrentRead?: boolean;
+  restartBeforeDelete?: boolean;
 };
 
 function fixturePod(app: RequiredApp, name: string, containers: string[], fixture?: PodFixture) {
@@ -37,7 +38,8 @@ function fixturePod(app: RequiredApp, name: string, containers: string[], fixtur
   const podStatus = { containerStatuses: containers.map(status),
     initContainerStatuses: init.map(status) };
   const uid = app === 'server' ? fixture?.serverUid : fixture?.standInUid;
-  const metadata = { name, uid: uid ?? `${name}-uid`, labels: { app } };
+  const resourceVersion = String(42 + (observedRestarts ?? 0));
+  const metadata = { name, uid: uid ?? `${name}-uid`, resourceVersion, labels: { app } };
   return { metadata, spec: podSpec, status: podStatus };
 }
 
@@ -90,7 +92,29 @@ function fixtureReader(source?: Source, fault?: Fault, unavailable?: QuietLog,
     const label = previous ? 'previous server log' : 'server log';
     return content(label, 'safe server log');
   }
-  async function kube(args: string[]): Promise<string> {
+  let deletionAccepted = false;
+  async function kube(args: string[], input?: string): Promise<string> {
+    if (args[0] === 'delete') {
+      assert(fixture && input);
+      const endpoint = `/api/v1/namespaces/${testNamespace}/pods/server-fixture`;
+      assert.deepEqual(args, ['delete', '--raw=' + endpoint, '-f', '-']);
+      const options = JSON.parse(input);
+      assert.deepEqual(options, { apiVersion: 'v1', kind: 'DeleteOptions',
+        preconditions: { uid: fixture.serverUid, resourceVersion: '42' } });
+      if (fixture.restartBeforeDelete) fixture.count = 2;
+      const current = String(42 + (fixture.count ?? 0));
+      if (options.preconditions.resourceVersion !== current) {
+        throw new Error('Resource version conflict');
+      }
+      deletionAccepted = true;
+      return '{}';
+    }
+    if (args[0] === 'wait') {
+      assert(deletionAccepted && fixture);
+      assert.deepEqual(args, ['wait', '--for=delete', 'pod/server-fixture', '--timeout=180s']);
+      fixture.serverUid = 'replacement-server';
+      return '';
+    }
     if (args[0] === 'get' && args[1] === 'pods') return podEvidence();
     if (args[0] === 'get') return content('manifests', '{"items":[{"note":"safe"}]}');
     return logEvidence(args);
@@ -226,13 +250,29 @@ async function refusesRestartWhileReading(): Promise<void> {
 
 test('refuses a restart while the current log is being read', refusesRestartWhileReading);
 
+const testNamespace = 'opencrane-package-1';
+
+async function refusesRestartBeforeDeletion(): Promise<void> {
+  const fixture = { serverUid: 'retiring-server', count: 0, restartBeforeDelete: true };
+  const reader = fixtureReader(undefined, undefined, undefined, fixture);
+  const history = providerLogHistory(reader.kube, [marker]);
+  await history.checkPrevious();
+  const replacing = history.checkAndDeleteServer('retiring-server', testNamespace);
+  await assert.rejects(replacing, /Resource version conflict/u);
+  assert.equal(fixture.count, 2);
+  await assert.rejects(history.checkPrevious(), /Missing older container log evidence/u);
+}
+
+test('refuses replacement if the server restarted after the final log inspection',
+  refusesRestartBeforeDeletion);
+
 async function checksApprovedServerReplacement(): Promise<void> {
   const fixture = { serverUid: 'retiring-server' };
   const reader = fixtureReader(undefined, undefined, undefined, fixture);
   const history = providerLogHistory(reader.kube, [marker]);
-  const before = await history.checkCurrentAndPrevious('retiring-server');
+  const before = await history.checkAndDeleteServer('retiring-server', testNamespace);
   assert.deepEqual(before, { checkedCurrentLogs: 4, checkedPreviousLogs: 2 });
-  fixture.serverUid = 'replacement-server';
+  assert.equal(fixture.serverUid, 'replacement-server');
   const result = await checkProviderArtifacts(reader, [marker], history);
   assert.deepEqual(result, { checkedCurrentLogs: 4, checkedPreviousLogs: 3 });
 }
@@ -244,7 +284,7 @@ async function refusesCredentialInRetiringServer(): Promise<void> {
   const reader = fixtureReader('server log', 'marked');
   const history = providerLogHistory(reader.kube, [marker]);
   const rejection = { message: 'A public artifact disclosed a key' };
-  await assert.rejects(history.checkCurrentAndPrevious('server-fixture-uid'), rejection);
+  await assert.rejects(history.checkAndDeleteServer('server-fixture-uid', testNamespace), rejection);
 }
 
 test('checks the retiring server current log before allowing its replacement',
@@ -253,7 +293,7 @@ test('checks the retiring server current log before allowing its replacement',
 async function refusesToRetireTheStandIn(): Promise<void> {
   const reader = fixtureReader();
   const history = providerLogHistory(reader.kube, [marker]);
-  await assert.rejects(history.checkCurrentAndPrevious('stand-in-fixture-uid'),
+  await assert.rejects(history.checkAndDeleteServer('stand-in-fixture-uid', testNamespace),
     /Missing server pod to replace/u);
 }
 
@@ -263,8 +303,7 @@ async function refusesUnobservedPodReplacement(): Promise<void> {
   const fixture = { serverUid: 'retiring-server', standInUid: 'original-stand-in' };
   const reader = fixtureReader(undefined, undefined, undefined, fixture);
   const history = providerLogHistory(reader.kube, [marker]);
-  await history.checkCurrentAndPrevious('retiring-server');
-  fixture.serverUid = 'replacement-server';
+  await history.checkAndDeleteServer('retiring-server', testNamespace);
   fixture.standInUid = 'replacement-stand-in';
   await assert.rejects(checkProviderArtifacts(reader, [marker], history),
     /Pod evidence disappeared between log inspections/u);
