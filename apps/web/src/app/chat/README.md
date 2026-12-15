@@ -7,8 +7,9 @@ This folder contains the workspace where people talk to their assistant, exchang
 - Shows the payer before sending a personal message. With a simulated provider,
   the open chat checks the result once after a test reply. The member can then
   choose a confirmed ChatGPT plan or check again if unsure. The choice stays
-  with the draft and its retries. After a later refusal or lost reply, the chat
-  explains what happened and restores the message text without replacing a newer draft.
+  with the draft and its retries. After a refusal or lost reply, even on the first test,
+  the chat checks access and restores the text without replacing a newer draft.
+  A failed test leaves the plan unconfirmed and waits for a new choice.
   If the plan disconnects, the workspace checks access again. A member who still has
   access can reconnect and choose how to pay before sending the draft.
 - Shows what is missing before a personal chat can start. Shared sessions honour read-only restores.

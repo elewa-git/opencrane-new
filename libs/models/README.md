@@ -21,7 +21,7 @@ A missing record or history still catching up prevents a new send.
 
 ```mermaid
 flowchart LR
-  server["apps/server<br/>back end"] -.->|membership, signed plan tests, choices, failed replies, refresh and approvals| models["libs/models<br/>AI access and spending"]
+  server["apps/server<br/>back end"] -.->|membership, signed trial results, choices, failed replies, refresh and approvals| models["libs/models<br/>AI access and spending"]
   ops["apps/ops<br/>background workers"] -.-> models
   computer["apps/computer<br/>assistant computers"] -.-> models
   models -->|checks personal sign-in when enabled| chatgpt["OpenAI<br/>ChatGPT sign-in"]
@@ -41,7 +41,7 @@ flowchart LR
 - Check current membership, grants and permissions before allowing calls.
   Identify a refused model grant so the chat can explain lost access.
 - Renew ChatGPT access privately. In tests, use one store for sign-in and private replies.
-  Offer only a tested account and model. Report later refusals or lost replies to that member.
+  Report failed trials and later replies privately. Only a successful reply qualifies the plan.
 - Check supervised web requests against the organisation’s optional domain list,
   including personal chats with Memory on. Save each connection in Activity.
 - Keep limits in euro cents and add fractional charges before applying a limit.

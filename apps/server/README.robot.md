@@ -30,8 +30,8 @@ keeps its own model and carries no company provider binding. The browser cannot 
 `chatGptPlanRef` or read it in the receipt or displayed message. A provider that
 only supports account linking never offers a trial or a personal payer. The composer
 uses the same message route for an explicit trial and a later plan selection.
-The signed availability read can identify a later refused or unconfirmed reply
-on the tested plan. It returns no provider message or suggested retry time.
+The signed availability read can identify a refused or unconfirmed reply on a
+trial or a tested plan. It returns no provider message or suggested retry time.
 
 ## Personal tool choices
 

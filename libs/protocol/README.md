@@ -13,7 +13,7 @@ flowchart LR
   web["apps/web<br/>browser app"] -.->|chat replies and default modes, masked views, file ids, service readiness and private clearances| protocol["libs/protocol<br/>shared reply shapes"]
   server["apps/server<br/>back end"] -.->|account details, chat context, plan trials, choices, failed replies, budgets, calls and reconnect status| protocol
   projections["libs/projections<br/>read tables"] -.->|safe history, family filters and personal tool choices| protocol
-  models["libs/models<br/>AI rules and spending"] -.->|approval cards, plan limits and tool choices| protocol
+  models["libs/models<br/>AI rules and spending"] -.->|approval cards, trial results, plan limits and tool choices| protocol
   protocol -.-> zod["Zod<br/>data checks"]
   protocol -.->|record ID checks| events["libs/events<br/>event definitions"]
 ```
@@ -22,7 +22,7 @@ flowchart LR
 
 - Define shared reply shapes and share the record ID checks used by the browser.
 - Name why a chat default choice was refused so the browser can show what to do.
-- Distinguish a trial, a tested plan, a refused or unconfirmed reply and the organisation limit.
+- Distinguish a trial from a tested plan even when either reports a refused or lost reply.
 - Choose the default chat mode from whether its assistant is personal or shared.
 - Check the optional close permission in authorised conversation list rows.
 - Check the safe assistant service readiness field on chat history and live updates.

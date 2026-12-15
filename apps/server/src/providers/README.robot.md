@@ -16,7 +16,7 @@ Disabled installations report `unavailable`. A transport failure is retryable.
 
 The [message route](../chat/README.robot.md) uses the same signer to request a private
 plan reference from Models. The chat context signs a separate `availability` read
-for the chat model. A tested plan can include a refusal checked against the shared
+for the chat model. A trial or tested plan can include a refusal checked against the shared
 chat schema. The account routes accept neither action. The message
 route accepts only the reference in the reply and keeps it out of the browser response.
 

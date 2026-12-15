@@ -116,9 +116,10 @@ can still qualify. Only a send may renew it. Without a test provider or a curren
 grant the result is `{ plan: null }`. Otherwise the plan contains `tested` and
 the optional verified email. When `tested` is false, offer a trial only.
 
-For a tested plan, keep the last failed follow-up in memory with that proof.
-Return only the conversation, turn and [reason](../protocol/README.robot.md#public-contract-and-usage)
-from a dispatched follow-up under the same consent and model. A lost or unsafe reply
+Keep the last result in memory for the same owner, consent and model. A failed trial
+leaves `tested` false. A failed follow-up preserves the previous success.
+For either failure, return only the conversation, turn and [reason](../protocol/README.robot.md#public-contract-and-usage)
+from the dispatched request. A lost or unsafe reply
 gives `uncertain`, as does an unrecognised HTTP 503. Neither confirms a plan limit.
 A successful reply replaces the proof and clears the failure.
 
@@ -131,7 +132,7 @@ The [server test](../../apps/server/test/personal-plan-turn.test.ts) uses
 [the models process setup](../../apps/server/src/models-route.ts) with a simulated provider.
 It starts one decision service with `chatGptGrants`, replacing only the HTTP socket.
 Signed linking, the first test message, availability and later replies share that store.
-A refused trial leaves the plan hidden. A successful trial makes the plan available
+A refused or lost trial leaves the plan hidden. A successful trial makes the plan available
 to its owner, including at the organisation's spending limit.
 
 The server signs `action: confirm`, `conversationId`, `turnId` and the current chat model for

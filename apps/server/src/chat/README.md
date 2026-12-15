@@ -20,7 +20,7 @@ With a simulated provider a member can test a linked ChatGPT account in private 
 even at the organisation limit. After a successful test, they can choose the plan
 alongside the organisation's managed model. The organisation pays for ordinary sends.
 If Models cannot confirm a personal choice, the server leaves the message unsent.
-If the provider later refuses a saved message, the member can check why in chat.
+Members can check why a saved trial or follow-up failed, including a lost reply.
 One message can name clean uploads from its author. The command checks each file before
 saving the message. Older messages still open without file references.
 

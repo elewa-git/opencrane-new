@@ -106,7 +106,8 @@ For a linked account with a test provider, `chatGptTrial` offers a first test.
 Only after success does `chatGptPlan` replace it. Both carry
 `organisationLimitReached` and an optional verified email. Without either field
 only the organisation can pay. No account id or payer reference crosses this boundary.
-Only a tested plan can include `refusal`. It carries the private `conversationId`,
+Either offer can include `refusal`. A failed trial still offers only another test.
+The refusal carries the private `conversationId`,
 `turnId` and one reason, `usage_limit`, `rate_limited`, `usage_unavailable` or
 `uncertain`. The last means the provider may have processed the request but
 Models could not confirm the reply. No reason grants permission to retry or supplies a reset time.

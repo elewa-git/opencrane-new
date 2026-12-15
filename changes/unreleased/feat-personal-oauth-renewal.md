@@ -11,6 +11,7 @@ plan alongside a managed company model, even at the organisation limit.
 An administrator can still pause chat. If the plan disconnects before sending, members
 who still have chat access can reconnect and choose how to pay without losing their
 draft. The open chat distinguishes a plan limit from a temporary slowdown or an
-unavailable usage check. If a later reply is lost, it warns that ChatGPT may
-have processed the message. It recovers the text without replacing newer edits,
-changing payer or sending again. Live chats still use the organisation budget.
+unavailable usage check. If a reply is lost, even during the first test, the chat
+warns that ChatGPT may have processed the message. It checks access and recovers
+the text without replacing newer edits or sending again. A lost test leaves the
+plan unconfirmed and waits for a new choice. Live chats still use the organisation budget.

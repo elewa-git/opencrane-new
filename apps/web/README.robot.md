@@ -29,11 +29,13 @@ plan adds `useChatGptPlan: true` to the message and any manual retry. The choice
 stays with the private draft on this page. Shared sessions show no personal
 account or payment control.
 
-After a tested plan turn fails, the open chat checks setup and conversation access
-once. Match `chatGptPlan.refusal` to the conversation and the submitted turn.
+After a trial ends with `model_error` or a tested plan turn fails, the open chat
+checks the member and conversation access once. Match `chatGptTrial.refusal` or
+`chatGptPlan.refusal` to the conversation and the submitted turn.
 Distinguish a confirmed limit, a temporary throttle, an unavailable usage check
 and an uncertain reply. For `uncertain`, warn that ChatGPT may have processed the
-message. Keep the payer. Restore the member's text from the transcript only if the
+message. Keep a tested plan selected. A failed trial requires a new payment choice
+even if a separate test succeeds. Restore the member's text from the transcript only if the
 draft is still empty. Files stay on the original message. A later send needs a
 new command. An unavailable check leaves recovery pending for **Check again**.
 Changing sessions discards the pending check. New consent requires a new choice.
