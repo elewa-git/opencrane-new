@@ -2,7 +2,7 @@ import { signal } from '@angular/core';
 import { createPendingMessage } from './conversations-data';
 
 type Payment = 'organisation' | 'test' | 'test_sent' | 'plan' | 'refused';
-type PlanTurn = { id: string; state: 'waiting' | 'failed' | 'checked' };
+type PlanTurn = { id: string; trial: boolean; state: 'waiting' | 'failed' | 'checked' };
 
 export class SessionDrafts {
   readonly text = signal('');
@@ -59,9 +59,11 @@ export class SessionDrafts {
 
   /** Follow a personal reply only in this open chat and keep edits made during the send. */
   confirmed(turnId: string): void {
-    this.planTurn.set(this.usesChatGptPlan() ? { id: turnId, state: 'waiting' } : undefined);
+    const trial = this.payment() === 'test';
+    const turn: PlanTurn = { id: turnId, trial, state: 'waiting' };
+    this.planTurn.set(this.usesChatGptPlan() ? turn : undefined);
     // A receipt confirms the message. Only Models can confirm that the test succeeded.
-    if (this.payment() === 'test') {
+    if (trial) {
       this.payment.set('test_sent');
     }
     // Keep edits typed while the original request or a retry was in flight.

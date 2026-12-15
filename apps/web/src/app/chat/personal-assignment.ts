@@ -45,7 +45,15 @@ export class PersonalAssignment {
     effect(this.checkPlanTurn.bind(this));
   }
 
-  /** Ask once after a successful trial or a failed follow-up. Neither result authorises a send. */
+  /** Only Models can distinguish a lost trial reply from a confirmed plan limit. */
+  private checkFailure(turn: Turn): boolean {
+    if (turn.state !== 'failed') return false;
+    const payment = this.state.drafts.payment();
+    if (payment === 'plan') return true;
+    return payment === 'test_sent' && turn.reason === 'model_error';
+  }
+
+  /** Check the submitted turn once. A failure never authorises a new send. */
   private checkPlanTurn(): void {
     const { drafts } = this.state;
     const pending = drafts.planTurn();
@@ -54,8 +62,8 @@ export class PersonalAssignment {
       if (turn.author !== 'agent' || turn.id !== pending.id) continue;
       if (drafts.payment() === 'test_sent' && this.plan()?.trial && turn.state === 'done') {
         drafts.planTurn.set(undefined);
-      } else if (drafts.payment() === 'plan' && turn.state === 'failed') {
-        drafts.planTurn.set({ id: turn.id, state: 'failed' });
+      } else if (this.checkFailure(turn)) {
+        drafts.planTurn.set({ ...pending, state: 'failed' });
       } else {
         return;
       }
@@ -68,8 +76,11 @@ export class PersonalAssignment {
   private matchingRefusal() {
     const { drafts } = this.state;
     const turn = drafts.planTurn();
-    const refusal = this.plan()?.refusal;
-    if (turn?.state !== 'checked' || drafts.payment() !== 'plan') return undefined;
+    const plan = this.plan();
+    const refusal = plan?.refusal;
+    if (turn?.state !== 'checked' || turn.trial !== plan?.trial) return undefined;
+    const expectedPayment = turn.trial ? 'refused' : 'plan';
+    if (drafts.payment() !== expectedPayment) return undefined;
     if (refusal?.conversationId !== this.state.selected()) return undefined;
     if (refusal.turnId !== turn.id) return undefined;
     return refusal.reason;
@@ -81,10 +92,10 @@ export class PersonalAssignment {
     const failed = drafts.planTurn();
     // A temporary setup failure leaves the original turn pending for Check again.
     if (failed?.state !== 'failed' || this.issue() === 'unavailable') return;
-    drafts.planTurn.set({ id: failed.id, state: 'checked' });
-    if (!this.plan() || this.plan()?.trial) {
+    drafts.planTurn.set({ ...failed, state: 'checked' });
+    // A failed test needs a fresh choice even if another session later qualifies the plan.
+    if (failed.trial || !this.plan() || this.plan()?.trial) {
       drafts.payment.set('refused');
-      return;
     }
     if (!this.planRefusal() || drafts.text()) return;
     for (const turn of this.state.turns()) {
