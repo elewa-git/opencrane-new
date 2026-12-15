@@ -417,7 +417,9 @@ both new-key form screenshots before typing, checks the browser refusal, and
 confirms HTTP 401 for that same synthetic wrong credential from the server Pod.
 The private probe passes the credential through stdin and records only its status.
 It reads the native Fetch response's numeric status; the browser request API has
-a different status method. `journey-provider-probe.test.ts` pins the native 401 response.
+a different status method. `journey-provider-probe.test.ts` checks the native 401 response
+and runs the packaged driver with unavailable pod details. The driver must stop before it
+launches Chromium and keep the test key out of the failure report.
 The runner waits for the model answer to appear before capturing either width. It
 waits for the background worker to save the first chat default, then clicks
 Select chat default in Settings once. It waits for the explicit choice to be
@@ -2666,10 +2668,27 @@ the new settled total in whole euro cents.
 The admin saves a ceiling one cent below the total. Chat shows the monthly limit
 for the next turn, and the stand-in's `/journey-counts` counter stays the same.
 It counts every request to a `/v1/` route before checking the route or key.
-The disclosure check includes values read from the installed Helm release and
-logs from the server and stand-in pods. It reads the previous log from every
-container that restarted. Failed reads and missing server or stand-in output
-fail the check. A successful read can be empty for a container that writes no logs.
+The browser fixture in `journey-budget-observations.test.ts` runs the same driver with
+controlled replies. It changes one result at a time. A wrong tariff, a different increase
+in spending, a lowered ceiling equal to spending or another provider request after refusal
+must each fail the journey. Lowering the ceiling exercises refusal after a change by an admin.
+The gateway tests separately check a completed call that takes spending over the limit.
+
+The disclosure check covers local and installed Helm values, manifests and the logs of
+every regular and initialisation container in the server and stand-in pods. The driver
+loads the synthetic credentials before checking for restarts. It checks again after
+sign-in and welcome, before deliberately replacing a server and at the end of the run.
+Kubernetes normally retains [only the latest previous log](https://kubernetes.io/docs/concepts/cluster-administration/logging/#log-rotation).
+The driver reads each newly stopped instance while it is available. If two restarts
+occur between checks, the earlier log is missing and the run fails.
+
+The driver compares pod and container identities and restart counts before and after
+each scan. It keeps these details and counts in memory. Only the server explicitly
+checked for replacement may disappear. The result counts current logs in that scan
+and all previous logs checked so far. A failed read or missing server or stand-in
+output stops the run. A successful read can be empty for a quiet container.
+`journey-provider-artifacts.test.ts` covers two restarts, a gap, a key in the first log,
+a missing pod and a restart during a scan.
 
 Copy the masked screenshots and `result.json` from the slot's
 `package-budget-journey` directory before `package-down` and `down.sh`. On failure,

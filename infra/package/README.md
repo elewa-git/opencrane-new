@@ -17,7 +17,7 @@ in the recorded Kubernetes cluster.
 flowchart LR
   stack["infra/dev-stack<br/>slot ownership and host timer"] --> package["infra/package<br/>Helm install, runtime defaults, update and rollback"]
   ci["GitHub packaging job<br/>approved images"] --> package
-  package -->|installs apps and workers with bounded database pools| apps["Apps and assistant computers<br/>sign-in, chat, web requests and spending"]
+  package -->|installs apps and workers with bounded database pools| apps["Apps and assistant computers<br/>sign-in, chat, spending and log checks"]
   tailnet["Pilot users<br/>Tailscale Serve"] -->|through the loopback forwarder| apps
   package -->|starts services and Memory policy, warms sign-in and refreshes the scanner| services["Private databases, event log,<br/>keys, file store and scanner"]
   apps --> models["Model gateway<br/>model and personal Memory calls"]
@@ -95,8 +95,8 @@ Not built yet:
    Rollback can resume; fleet maintenance is refused.
 11. **A developer checks or removes an install.** Fresh checks verify chat, spending
    and unauthenticated refusal; cleanup checks ownership before removing a package.
-   Provider journeys name failed steps and expected conditions, and refuse unreadable
-   replies or leaked keys without exposing failure details.
+   Provider tests catch wrong charges, leaked keys and gaps in logs after a restart.
+   Unreadable replies fail the check. Failure reports keep private details out.
 
 ## How to run or test it
 
