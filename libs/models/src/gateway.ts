@@ -3,6 +3,7 @@ import { recordIdSchema } from '@opencrane/events';
 import { spawn, type ChildProcess } from 'node:child_process';
 import { toolObservation, toolObservationSchema, recordToolObservation } from './tool-dispatch.ts';
 import { providerGatewayRoutes } from './provider-gateway.ts';
+import { personalResponsesPath } from './routing.ts';
 import { egressGatewayRoutes } from './egress-gateway.ts';
 import { randomUUID } from 'node:crypto';
 import { appendFile, open, readFile, writeFile } from 'node:fs/promises';
@@ -46,7 +47,48 @@ function logNumber(line: string, field: string): number | undefined {
   const number = value === undefined ? undefined : Number(value);
   return Number.isSafeInteger(number) ? number : undefined;
 }
+
+/** Keep computer and turn passes on this host at startup and after a catalogue change. */
+export function loopbackListener(value: string) {
+  const endpoint = URL.parse(value);
+  if (!endpoint || endpoint.protocol !== 'http:' || endpoint.hostname !== '127.0.0.1' ||
+      endpoint.port === '' || endpoint.username !== '' || endpoint.password !== '' ||
+      endpoint.pathname !== '/' || endpoint.search !== '' || endpoint.hash !== '') {
+    throw new Error('Gateway configuration refused');
+  }
+  return endpoint;
+}
+
+/** Require the computer pass before asking Models to check the turn and its permissions. */
+function computerAuth(decisionUrl: string, issuer: string) {
+  return { mode: 'strict', preserveToken: true, issuer, audiences: ['agentgateway'],
+    location: { header: { name: 'authorization', prefix: 'Bearer ' } },
+    jwks: { url: decisionUrl + '/jwks.json' } };
+}
+
+/** Send only the authenticated request to Models. No company key or external backend applies. */
+function personalModelRoute(decision: URL, issuer: string) {
+  const headers = [
+    '"content-type":"application/json"',
+    '"accept":"text/event-stream"',
+    '"authorization":"Bearer " + jwt.rawToken.unredacted()',
+    '"x-turn-token":request.headers.join()["x-turn-token"]',
+    '"session-id":request.headers.join()["session-id"]',
+  ];
+  return {
+    name: 'personal-model', gateways: 'default',
+    matches: [{ path: { exact: personalResponsesPath }, method: 'POST' }],
+    policies: {
+      jwtAuth: computerAuth(decision.origin, issuer),
+      transformations: { request: { replace: '{' + headers.join(', ') + '}' } },
+      urlRewrite: { path: { full: '/v1/responses' } },
+    },
+    backends: [{ host: decision.host }],
+  };
+}
+
 interface McpRoute { serverId: string; connectionId: string; upstream: string }
+/** Check the computer and tool call before forwarding the single-use permit to Models. */
 export function mcpRoute(route: McpRoute, decisionUrl: string, issuer: string) {
   const segment = recordIdSchema;
   segment.parse(route.serverId); segment.parse(route.connectionId);
@@ -62,8 +104,7 @@ export function mcpRoute(route: McpRoute, decisionUrl: string, issuer: string) {
   upstreamHeaders.push('"x-opencrane-mcp-permit":request.headers["x-opencrane-mcp-permit"]');
   return { name: `mcp-${route.serverId}-${route.connectionId}`, gateways: 'default', matches: [{ path: { exact: path }, method: 'POST' }],
     policies: {
-      jwtAuth: { mode: 'strict', preserveToken: true, issuer, audiences: ['agentgateway'],
-        location: { header: { name: 'authorization', prefix: 'Bearer ' } }, jwks: { url: `${decisionUrl}/jwks.json` } },
+      jwtAuth: computerAuth(decisionUrl, issuer),
       extAuthz: { host: new URL(decisionUrl).host, policies: preparationWait,
         includeRequestHeaders: ['authorization', 'x-turn-token', 'session-id',
           'mcp-protocol-version', 'mcp-method', 'mcp-name', 'x-opencrane-tool-mode',
@@ -82,6 +123,8 @@ export function mcpRoute(route: McpRoute, decisionUrl: string, issuer: string) {
       urlRewrite: { path: { full: `/dispatch${path}` } },
     }, backends: [{ host: new URL(decisionUrl).host }] };
 }
+
+/** Build one set of authenticated routes for startup and later catalogue changes. */
 export function gatewayConfig(
   port: number, readinessPort: number, decisionUrl: string, keyFile: string | undefined,
   issuer: string, upstream?: string, mcpRoutes: McpRoute[] = [],
@@ -90,7 +133,7 @@ export function gatewayConfig(
   if (!managedCalls && keyFile === undefined) {
     throw new Error('A legacy gateway requires a provider key file');
   }
-  const decision = new URL(decisionUrl);
+  const decision = loopbackListener(decisionUrl);
   const modelHeaders = [...MODEL_UPSTREAM_HEADERS];
   const decisionPath = managedCalls ? '/authorize/models/managed' : '/authorize';
   const metadata: Record<string, string> = {
@@ -104,12 +147,14 @@ export function gatewayConfig(
   const backendAuth = managedCalls ? {} : { backendAuth: { key: { file: keyFile } } };
   // Let history load before its separate two-second access check starts.
   const modelPreparation = managedCalls ? { policies: historyPreparationWait } : {};
+  /** Bind each reviewed tool route to this installation's decision service. */
   function configuredMcpRoute(route: McpRoute) {
     return mcpRoute(route, decisionUrl, issuer);
   }
   const providerRoutes = providerGatewayRoutes(decisionUrl, issuer, upstream);
   const configuredMcpRoutes = mcpRoutes.map(configuredMcpRoute);
   const egressRoutes = egressGatewayRoutes(egressDecisionUrl, issuer);
+  const personal = personalModelRoute(decision, issuer);
   return {
     config: { adminAddr: 'off', statsAddr: 'off', readinessAddr: `127.0.0.1:${readinessPort}` },
     gateways: { default: { port } },
@@ -121,12 +166,11 @@ export function gatewayConfig(
       cacheWriteTokens: 'has(llm.cacheCreationInputTokens) ? llm.cacheCreationInputTokens : uint(0)',
       decisionRequestId: 'response.headers["x-request-id"]',
       toolRequestId: 'extauthz.toolRequestId' } } },
-    routes: [...providerRoutes, ...configuredMcpRoutes, ...egressRoutes, {
+    routes: [...providerRoutes, ...configuredMcpRoutes, ...egressRoutes, personal, {
       name: 'models', gateways: 'default',
       matches: [{ path: { exact: '/v1/responses' }, method: 'POST' }],
       policies: {
-          jwtAuth: { mode: 'strict', preserveToken: true, issuer, audiences: ['agentgateway'],
-          location: { header: { name: 'authorization', prefix: 'Bearer ' } }, jwks: { url: `${decisionUrl}/jwks.json` } },
+        jwtAuth: computerAuth(decisionUrl, issuer),
         extAuthz: { host: decision.host, ...modelPreparation,
           includeRequestHeaders: ['authorization', 'x-turn-token', 'session-id'],
           includeRequestBody: { maxRequestBytes: 1_048_576, allowPartialMessage: false },
@@ -212,6 +256,7 @@ export async function ingestUsage(actor: BudgetActor, file: string,
   }
 }
 
+/** Keep reportable usage and refusals without saving the gateway's raw log line. */
 export function gatewayUsage(line: string) {
   // Keep configuration probes out of call usage. They send no model or tool request.
   const configurationCheck = /\broute=default\/configuration(?=\s|$)/u;
@@ -222,11 +267,12 @@ export function gatewayUsage(line: string) {
   const tool = toolObservation(line);
   if (tool) return tool;
   const status = logNumber(line, 'http\\.status');
-  // Provider attempts already record dispatch and result on their own stream.
-  // They have no native usage reservation, so the ordinary refusal fallback would invent rows.
+  // Models records provider checks and personal replies without a company reservation.
+  // Keep authentication failures that stop at the gateway.
   const providerRoute =
     /\broute=default\/provider-(?:openai|anthropic)-(?:reachability|test)(?=\s|$)/u;
-  if (providerRoute.test(line) && status !== 401) {
+  const personalRoute = /\broute=default\/personal-model(?=\s|$)/u;
+  if ((providerRoute.test(line) || personalRoute.test(line)) && status !== 401) {
     return undefined;
   }
   const id = /\breservation="([a-f0-9-]{36})"/u.exec(line)?.[1];
