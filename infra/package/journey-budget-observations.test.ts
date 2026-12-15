@@ -139,7 +139,24 @@ const history = `
   document.querySelector('.row-button').addEventListener('click', openRecord);
 </script>`;
 
-function spendingPage(settledCents: number): string {
+/** Render the spent and remaining amounts in the same order as the Spending page. */
+function moneyCard(heading: string, { monthCents, ceilingCents }: SpendingCardAmounts): string {
+  const spent = budgetFieldAmount(monthCents);
+  const ceiling = budgetFieldAmount(ceilingCents);
+  const remaining = budgetFieldAmount(Math.max(0, ceilingCents - monthCents));
+  return `
+<article>
+  <h3>${heading}</h3>
+  <div class="amount"><strong>€${spent}</strong> of €${ceiling} spent</div>
+  <p class="remaining">€${remaining} left</p>
+</article>`;
+}
+
+/** Keep the company card accurate when simulating stale paying-group totals. */
+function spendingPage(state: SpendingFixtureState): string {
+  const groupAmounts = state.observations.visibleGroupAmounts ?? state;
+  const groupCard = moneyCard(`Paying group · ${groupId}`, groupAmounts);
+  const companyCard = moneyCard('This month', state);
   return `
 <button>Edit limits</button>
 <form>
@@ -149,10 +166,8 @@ function spendingPage(settledCents: number): string {
   <button>Save budget</button>
 </form>
 <p role="status"></p>
-<article>
-  <h2>Paying group · ${groupId}</h2>
-  <dl><dt>Settled</dt><dd>€${budgetFieldAmount(settledCents)}</dd></dl>
-</article>
+${companyCard}
+${groupCard}
 <script>
   async function saveBudget(event) {
     event.preventDefault();
@@ -164,9 +179,12 @@ function spendingPage(settledCents: number): string {
 </script>`;
 }
 
+type SpendingCardAmounts = { monthCents: number; ceilingCents: number };
+
 type DriverObservations = {
   chargedCents: number;
   spendingIncreaseCents: number;
+  visibleGroupAmounts?: SpendingCardAmounts;
   spendingAtLoweredCeiling?: boolean;
   providerRequestAfterRefusal?: boolean;
 };
@@ -289,7 +307,7 @@ function routeJourneyPages(state: SpendingFixtureState) {
       await route.fulfill({ contentType, body: workspace });
     } else {
       assert.equal(location.pathname, '/org/spending');
-      await route.fulfill({ contentType, body: spendingPage(state.monthCents) });
+      await route.fulfill({ contentType, body: spendingPage(state) });
     }
   }
 
@@ -340,6 +358,22 @@ test('the charged budget journey rejects a different qualification tariff',
   driverTimeout, rejectsDriverTariff);
 
 const expectedObservations = { chargedCents: 1, spendingIncreaseCents: 1 };
+
+const misleadingAmounts = [
+  { label: 'the ceiling', monthCents: 7, ceilingCents: 8 },
+  { label: 'the amount left', monthCents: 7, ceilingCents: 15 },
+  { label: 'another card', monthCents: 7, ceilingCents: 500 },
+];
+for (const { label, monthCents, ceilingCents } of misleadingAmounts) {
+  async function rejectsMisleadingAmount(context: TestContext): Promise<void> {
+    const visibleGroupAmounts = { monthCents, ceilingCents };
+    const actual = runDriver(context, { ...expectedObservations, visibleGroupAmounts });
+    await assert.rejects(actual, /waiting for .*€0\.08 of €5\.00 spent/u);
+  }
+
+  test(`the charged budget journey rejects a matching amount in ${label}`,
+    driverTimeout, rejectsMisleadingAmount);
+}
 
 async function rejectsDriverSpending(context: TestContext): Promise<void> {
   const actual = runDriver(context, { ...expectedObservations, spendingIncreaseCents: 2 });

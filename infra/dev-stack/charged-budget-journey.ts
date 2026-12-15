@@ -2,8 +2,8 @@ import assert from 'node:assert/strict';
 import { setTimeout as delay } from 'node:timers/promises';
 import type { Locator, Page } from 'playwright';
 import { assertAuditMoney, openTurnSpending, readSuccessfulTurnAudit } from './browser-audit.ts';
-import { findBudgetNoticeForPrompt, loadBudgetEditor, readBudgetSummary, saveBudgetCeiling,
-  scopedBudget, type JourneyBudgetCeiling } from './browser-budgets.ts';
+import { budgetFieldAmount, findBudgetNoticeForPrompt, loadBudgetEditor, readBudgetSummary,
+  saveBudgetCeiling, scopedBudget, type JourneyBudgetCeiling } from './browser-budgets.ts';
 import { openBudgetConversation, prepareBudgetAssistant, type BudgetAssistant }
   from './budget-fixture.ts';
 import { answer, sendForReply } from './real-model-journey.ts';
@@ -41,20 +41,20 @@ async function waitForCharge(admin: Page, origin: string, groupId: string, previ
 }
 
 /**
- * Check the amount visible on the intended group’s card so a matching total elsewhere cannot pass
- * the test.
+ * Check the full spending line on the paying group’s card to distinguish its spending from
+ * the ceiling, the amount left and other cards.
  */
-async function showSettledCost(admin: Page, origin: string, groupId: string, cents: number,
-  beforeNavigate?: BeforePageNavigation) {
+async function showSettledCost(journey: ChargedBudgetJourney, groupId: string, spentCents: number,
+  ceilingCents: number) {
+  const { admin, origin, beforeNavigate } = journey;
   await loadBudgetEditor(admin, origin, undefined, beforeNavigate);
   const heading = admin.getByRole('heading', { name: `Paying group · ${groupId}`, exact: true });
   const cards = admin.getByRole('article');
   const card = cards.filter({ has: heading });
-  const labels = card.locator('dt');
-  const settled = labels.filter({ hasText: /^Settled$/u });
-  const amount = settled.locator('xpath=following-sibling::dd[1]');
-  const expectedAmount = amount.filter({ hasText: `€${(cents / 100).toFixed(2)}` });
-  await expectedAmount.waitFor({ state: 'visible' });
+  const spent = budgetFieldAmount(spentCents);
+  const ceiling = budgetFieldAmount(ceilingCents);
+  const spending = card.getByText(`€${spent} of €${ceiling} spent`, { exact: true });
+  await spending.waitFor({ state: 'visible' });
 }
 
 export async function chooseMemoryFreeTurn(member: Page) {
@@ -144,7 +144,7 @@ async function qualifyWidth(journey: ChargedBudgetJourney, assistant: BudgetAssi
   step(`read turn spending at ${width}px`,
     'Change history must show only the 1-cent charge for this turn.');
   await showTurnCost(journey, auditId, width);
-  await showSettledCost(admin, origin, groupId, spentCents, beforeNavigate);
+  await showSettledCost(journey, groupId, spentCents, ceilingCents);
   await capture(admin, 'settled-spending', width);
 
   step(`lower monthly ceiling at ${width}px`, 'The saved ceiling must be below recorded spending.');
