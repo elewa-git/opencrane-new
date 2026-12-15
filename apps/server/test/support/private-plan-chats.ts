@@ -163,7 +163,7 @@ export async function privatePlanMessages({ managedOnly = false, linkOnly = fals
   /** Complete one real private test turn with the simulated provider before offering the plan. */
   async function testPlan() {
     const trial = await send(bob, 'trial', { useChatGptPlan: true });
-    const reply = await trial.respond();
+    const reply = await trial.viaGateway();
     expect(reply.status).toBe(200);
     await trial.complete(reply.body);
   }
@@ -171,7 +171,7 @@ export async function privatePlanMessages({ managedOnly = false, linkOnly = fals
   /** Settle Alice's first paid request at the configured monthly ceiling. */
   async function reachLimit() {
     const paid = await send(alice, 'first');
-    const permit = await paid.authorise();
+    const permit = await paid.viaGateway();
     expect(permit.status).toBe(200);
     const reservation = permit.headers['x-reservation-id'];
     if (typeof reservation !== 'string') throw new Error('Missing organisation reservation');

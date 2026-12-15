@@ -190,7 +190,7 @@ it.each([
   expect(before.monthCents).toBe(19);
 
   const personal = await send(bob, 'personal', usePlan);
-  const reply = await personal.respond();
+  const reply = await personal.viaGateway();
   expect(reply.status).toBe(200);
   expect(reply.headers['x-opencrane-payer']).toBe('chatgpt');
   expect(reply.headers['x-reservation-id']).toBeUndefined();
@@ -201,7 +201,7 @@ it.each([
   expect(history).toContainEqual(expect.objectContaining({ text: 'Hello from your computer.' }));
   expect(JSON.stringify(history)).not.toContain(await select(bob, 'personal'));
   const next = await send(alice, 'second');
-  expect((await next.authorise()).status).toBe(402);
+  expect((await next.viaGateway()).status).toBe(402);
   expect(exchange.mock.calls.length).toBe(1);
   expect(actor.state.reservations).toMatchObject([{ id: reservation, call: { requesterId: 'alice' } }]);
   expect(actor.state.dispatches).toMatchObject([

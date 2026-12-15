@@ -2,6 +2,7 @@ import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { Server, type RequestListener } from 'node:http';
 import { tmpdir } from 'node:os';
 import { onTestFinished, vi } from 'vitest';
+import { z } from 'zod';
 import { turnTokenAudience } from '@opencrane/auth';
 import type { Binding } from '@opencrane/authz';
 import { readStreamSummary } from '@opencrane/event-store';
@@ -14,15 +15,37 @@ import type { PersonalPlanOptions } from '../../src/chatgpt/route.ts';
 import { startDecision, type DecisionServiceIdentity } from '../../src/decision.ts';
 import type { DecisionConversationRead } from '../../src/decision-conversation.ts';
 import { decisionChatSummary } from '../../src/decision-summary.ts';
-import { chatOutputLimit, modelForTask } from '../../src/routing.ts';
+import { gatewayConfig } from '../../src/gateway.ts';
+import { modelForTask, modelGatewayRequest } from '../../src/routing.ts';
 import { registration, rotatedReply, session, testIssuer } from './chatgpt-issuer.ts';
 import { privateChatHistory } from './model-admission.ts';
 import { developmentReply, managedProvider, modelIssuer, send } from './model-request.ts';
-export { readModelEvents } from './model-request.ts';
+export { readModelEvents, send } from './model-request.ts';
 
 export type PrivateChat = Omit<ReturnType<typeof privateChatHistory>['alice'], 'startTurn'>;
 type ConfigurePlan = (environment: NodeJS.ProcessEnv, responses?: ChatGptResponses) =>
   Promise<PersonalPlanOptions>;
+
+const postRoute = z.object({ method: z.literal('POST'), path: z.object({ exact: z.string() }) });
+const rewrite = z.object({ path: z.object({ full: z.string() }) });
+
+/** Follow the generated POST route in memory. Stop company requests at authorisation. */
+function decisionPath(path: string, issuer: string, managed: boolean) {
+  const key = managed ? undefined : '/unused';
+  const config = gatewayConfig(3100, 3101, 'http://127.0.0.1:3102', key, issuer,
+    undefined, [], undefined, managed);
+  for (const route of config.routes) {
+    const match = postRoute.safeParse(route.matches[0]);
+    if (!match.success || match.data.path.exact !== path) continue;
+    const policies = route.policies;
+    if ('urlRewrite' in policies) return rewrite.parse(policies.urlRewrite).path.full;
+    if ('extAuthz' in policies) {
+      const target: unknown = JSON.parse(policies.extAuthz.protocol.http.path);
+      if (typeof target === 'string') return target;
+    }
+  }
+  throw new Error('Missing gateway route');
+}
 
 /** Run the normal decision service with only the network socket replaced. */
 async function offlineDecision(actor: BudgetActor, identity: DecisionServiceIdentity,
@@ -129,15 +152,17 @@ export async function privateChatFixture(configure: ConfigurePlan, linkOnly = fa
     const { assistantId, computerId, threadId } = chat;
     const pass = await tokens.computer({ silo, assistantId, computerId, generation: 1,
       tokenId: 'token:' + computerId });
-    const headers = { authorization: 'Bearer ' + pass.value, 'x-turn-token': token,
-      'session-id': threadId, 'content-type': 'application/json' };
-    const raw = JSON.stringify({ model, input, stream: true, max_output_tokens: chatOutputLimit });
+    const grant = { computer: pass.value, token };
+    const payload = { model, input, stream: true };
+    const { path, headers, raw } = modelGatewayRequest(grant, threadId, payload);
     const paidRoute = managed ? '/authorize/models/managed' : '/authorize';
     const authorise = send.bind(undefined, handle, paidRoute, headers, raw);
     const respond = send.bind(undefined, handle, '/v1/responses', headers, raw);
     const claims = await tokens.verify(token, turnTokenAudience);
     const route = { personal: claims['useChatGptPlan'], hasReference: 'chatGptPlanRef' in claims };
-    return { authorise, respond, route };
+    const destination = decisionPath(path, issuer, Boolean(managed));
+    const viaGateway = send.bind(undefined, handle, destination, headers, raw);
+    return { authorise, respond, route, viaGateway };
   }
   return { actor, binding, tokens, alice, bob, select, request, connect, refresh, responses,
     permissions, confirm, disconnect, pauseChat };

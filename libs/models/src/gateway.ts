@@ -3,7 +3,7 @@ import { recordIdSchema } from '@opencrane/events';
 import { spawn, type ChildProcess } from 'node:child_process';
 import { toolObservation, toolObservationSchema, recordToolObservation } from './tool-dispatch.ts';
 import { providerGatewayRoutes } from './provider-gateway.ts';
-import { personalResponsesPath } from './routing.ts';
+import { personalResponsesPath, responsesPath } from './routing.ts';
 import { egressGatewayRoutes } from './egress-gateway.ts';
 import { randomUUID } from 'node:crypto';
 import { appendFile, open, readFile, writeFile } from 'node:fs/promises';
@@ -81,7 +81,7 @@ function personalModelRoute(decision: URL, issuer: string) {
     policies: {
       jwtAuth: computerAuth(decision.origin, issuer),
       transformations: { request: { replace: '{' + headers.join(', ') + '}' } },
-      urlRewrite: { path: { full: '/v1/responses' } },
+      urlRewrite: { path: { full: responsesPath } },
     },
     backends: [{ host: decision.host }],
   };
@@ -168,7 +168,7 @@ export function gatewayConfig(
       toolRequestId: 'extauthz.toolRequestId' } } },
     routes: [...providerRoutes, ...configuredMcpRoutes, ...egressRoutes, personal, {
       name: 'models', gateways: 'default',
-      matches: [{ path: { exact: '/v1/responses' }, method: 'POST' }],
+      matches: [{ path: { exact: responsesPath }, method: 'POST' }],
       policies: {
         jwtAuth: computerAuth(decisionUrl, issuer),
         extAuthz: { host: decision.host, ...modelPreparation,
@@ -179,7 +179,7 @@ export function gatewayConfig(
             metadata } }, failureMode: { denyWithStatus: 503 } },
         transformations: { request: { replace: `{${modelHeaders.join(', ')}}` } },
       }, backends: [{ ai: { name: 'openai', provider: { openAI: {} }, ...(upstream ? { hostOverride: upstream } : {}) },
-        policies: { ...backendAuth, ai: { routes: { '/v1/responses': 'responses' }, overrides: { service_tier: 'default' } } } }],
+        policies: { ...backendAuth, ai: { routes: { [responsesPath]: 'responses' }, overrides: { service_tier: 'default' } } } }],
     }],
   };
 }
