@@ -27,6 +27,19 @@ for both a regular and an initialisation container. It refused a key in the
 first instance, a missing required pod, an unavailable log, two restarts between
 inspections and a restart during a scan. The pod and log replies were simulated.
 
+**PASS** with the [server replacement fix](https://github.com/elewa-git/opencrane-new/commit/327bffdf8464c63afda8f98bfa209b8c39b6e605).
+The same command ran 128 checks. All passed. The 30 log checks also passed
+separately with the fixture requiring the wait for deletion. The fixture
+recorded two restarts just after the last inspection. The conflicting deletion
+failed and the next inspection refused the gap. Removing the UID, the resource
+version or the wait in memory, one at a time, broke the tests.
+
+A local HTTP fixture received two conditional requests through the driver's
+command helper and kubectl v1.37.1 with an empty kubeconfig. Both matched
+the inspected server UID and resource version. A simulated HTTP 409 stopped
+the test before the wait. HTTP 200 reached the simulated wait. No cluster
+was contacted during these checks.
+
 ## When a completed call takes spending over the limit
 
 **PASS** for seven selected [gateway tests](../../../libs/models/test/gateway.test.ts).
