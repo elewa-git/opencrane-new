@@ -1,4 +1,4 @@
-import { recordIdSchema } from '@opencrane/events';
+import { recordIdSchema, welcomeStartedDataSchema } from '@opencrane/events';
 import { z } from 'zod';
 
 const memberId = recordIdSchema;
@@ -26,6 +26,17 @@ const group = z.object({
   name: z.string(),
   membershipSource: z.enum(['local', 'identity_provider']),
 }).strict();
+export const accountResponseSchema = z.strictObject({
+  name: z.string().min(1).nullable(),
+  email: z.string().min(1).nullable(),
+  provider: z.string().min(1),
+  role: memberHeaderSchema.shape.role,
+  groups: z.array(group.omit({ groupId: true })),
+  assistant: welcomeStartedDataSchema.shape.assignmentStatus,
+  next: z.enum(['survey', 'persona']).nullable(),
+});
+export type AccountResponse = z.infer<typeof accountResponseSchema>;
+
 export const memberDirectoryRowSchema = memberHeaderSchema.omit({ permissions: true }).extend({
   email: z.string(),
   status: z.literal('joined'),
