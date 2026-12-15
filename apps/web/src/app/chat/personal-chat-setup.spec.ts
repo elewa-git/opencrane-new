@@ -118,6 +118,104 @@ it.each([
   }
 });
 
+it('keeps newer edits and sends only on an explicit new request to the plan', async () => {
+  const screen = await sendPlanFollowUp();
+  const { fixture, root, sent, receive, setup, waitForSetup, failed, context } = screen;
+  try {
+    const field = typeWorkspaceMessage(screen, 'My newer draft');
+    setup.mockResolvedValueOnce(Response.json(context));
+    receive(failed);
+    await waitForSetup();
+    expect(field.value).toBe('My newer draft');
+    expect(root.textContent).toContain('You reached a ChatGPT plan limit.');
+    expect(sent).toHaveLength(1);
+    root.querySelector<HTMLButtonElement>('button.send')?.click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(sent).toHaveLength(2);
+    expect(sent[1]).toMatchObject({ text: 'My newer draft', useChatGptPlan: true });
+    expect(sent[1]?.id).not.toBe(sent[0]?.id);
+    expect(root.textContent).not.toContain('You reached a ChatGPT plan limit.');
+  } finally {
+    fixture.destroy();
+    vi.restoreAllMocks();
+  }
+});
+
+it.each(['turnId', 'conversationId'] as const)('ignores a refusal with a different %s', async field => {
+  const { fixture, root, sent, receive, setup, waitForSetup, failed, context, refusal } =
+    await sendPlanFollowUp();
+  try {
+    refusal[field] = 'different';
+    setup.mockResolvedValueOnce(Response.json(context));
+    receive(failed);
+    await waitForSetup();
+    expect(root.textContent).not.toContain('You reached a ChatGPT plan limit.');
+    expect(root.querySelector<HTMLTextAreaElement>('#message')?.value).toBe('');
+    expect(sent).toHaveLength(1);
+  } finally {
+    fixture.destroy();
+    vi.restoreAllMocks();
+  }
+});
+
+it('checks a replacement account afresh instead of carrying over the old plan choice', async () => {
+  const { fixture, root, chat, sent, receive, setup, waitForSetup, failed } = await sendPlanFollowUp();
+  try {
+    const chatGptTrial = { organisationLimitReached: false };
+    setup.mockResolvedValueOnce(Response.json({ memberId: 'me', assistantId: 'assistant', chatGptTrial }));
+    receive(failed);
+    await waitForSetup();
+    expect(root.querySelector('#test-chatgpt-plan')).toBeTruthy();
+    expect(root.querySelector('#use-chatgpt-plan')).toBeNull();
+    expect(root.textContent).not.toContain('You reached a ChatGPT plan limit.');
+    expect(chat.canSend('Another question')).toBe(false);
+    expect(sent).toHaveLength(1);
+  } finally {
+    fixture.destroy();
+    vi.restoreAllMocks();
+  }
+});
+
+it('clears private data if conversation access ends before recovery', async () => {
+  const { fixture, chat, sent, receive, setup, setHistoryStatus, waitForSetup, failed, context } =
+    await sendPlanFollowUp();
+  try {
+    setHistoryStatus(403);
+    setup.mockResolvedValueOnce(Response.json(context));
+    receive(failed);
+    await waitForSetup();
+    expect(chat.denied()).toBe(true);
+    expect(chat.drafts.text()).toBe('');
+    expect(sent).toHaveLength(1);
+  } finally {
+    fixture.destroy();
+    vi.restoreAllMocks();
+  }
+});
+
+it('recovers once after the plan check was unavailable and the member checks again', async () => {
+  const { fixture, root, sent, receive, setup, waitForSetup, failed, context, text } =
+    await sendPlanFollowUp();
+  try {
+    const unavailable = { memberId: 'me', assistantId: 'assistant', personalChatIssue: 'unavailable' };
+    setup.mockResolvedValueOnce(Response.json(unavailable));
+    receive(failed);
+    await waitForSetup();
+    expect(root.querySelector('#message')).toBeNull();
+    setup.mockResolvedValueOnce(Response.json(context));
+    root.querySelector<HTMLButtonElement>('oc-chat-setup button')?.click();
+    await waitForSetup();
+    expect(root.querySelector<HTMLTextAreaElement>('#message')?.value).toBe(text);
+    expect(root.textContent).toContain('You reached a ChatGPT plan limit.');
+    expect(setup).toHaveBeenCalledTimes(3);
+    expect(sent).toHaveLength(1);
+  } finally {
+    fixture.destroy();
+    vi.restoreAllMocks();
+  }
+});
+
 it('keeps an unconfirmed result manual even if the completion is repeated', async () => {
   const { fixture, root, chat, sent, receive, setup, end, eligible, waitForSetup } = await sendPlanTrial();
   try {
