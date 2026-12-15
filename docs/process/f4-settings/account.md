@@ -3,9 +3,9 @@
 **PASS for reading Account.** The full [personal settings capability](../ledger.md#phase-4)
 remains PARTIAL. Saving a preferred name and managing private preferences were outside this run.
 
-Tested `a5d7b90a4716bd93488fe784fd57f384db37fdba` on 15 December 2026 UTC.
-Installation started at 01:42:01. The browser finished at 01:46:52.
-Health checks and release of the secondary slot completed at 01:47:36.
+Tested `c5c65e43b4d00566aa02ccfbbfccb2e7758043e3` on 15 December 2026 UTC.
+Installation started at 02:01:55. The browser finished at 02:06:42.
+Health checks and release of the secondary slot completed at 02:07:39.
 Installation, browser, health check and shutdown each returned zero.
 
 ## How to repeat the journey
@@ -40,3 +40,5 @@ establish chat readiness. A member without an assistant, an unavailable service,
 keyboard retry and reduced motion were checked separately with disposable browser
 replies using `nice -n 10 npm run visual:f4-settings` after the production web build.
 Those checks produced 22 captures and do not count as live proof of those states.
+Separate automated tests covered a change of signed-in user in a hidden tab,
+expiry during slow reads, delayed group updates and long membership histories.
