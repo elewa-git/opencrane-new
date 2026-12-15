@@ -1,4 +1,4 @@
-import { loadedChanges, seedMemoryChange, writeLoadedMemoryChange,
+import { checkDispatchScopeReads, loadedChanges, seedMemoryChange, writeLoadedMemoryChange,
   type LoadedChange, type MemoryChangeWriter } from './support/memory-dispatch-changes.ts';
 /* eslint max-lines: ["error", { max: 1889, skipBlankLines: true, skipComments: true }] */
 import { invalidateMemoryContext } from '../src/memory/invalidation.ts';
@@ -16,7 +16,7 @@ import { z } from 'zod';
 import { grantStream } from '@opencrane/authz';
 import { until } from '@opencrane/authz/testing';
 import { catalogueEvidence, fixture, reviewCatalogue, toolEvidence } from '@opencrane/models/testing';
-import { history, ingestUsage, parseMemoryRequest, readToolPolicy, startDecision, BudgetActor } from '@opencrane/models';
+import { history, ingestUsage, memoryHistory, parseMemoryRequest, readToolPolicy, startDecision, BudgetActor } from '@opencrane/models';
 import { memoryKeys, memoryProjection, memoryScopeId } from '@opencrane/projections';
 import { buildServer } from '../src/server.ts';
 import { readChatFacts } from '../src/chat/chat-summary.ts';
@@ -928,48 +928,18 @@ async function refusesAfterColdReplay() {
 }
 it('refuses loaded memory after cold decision and summary replay', refusesAfterColdReplay);
 
-async function checksOnlyNewScopeRows(revoke: boolean) {
+async function checksOnlyNewScopeRows(revoke: boolean, cold: boolean) {
   await setup.slowDecisions();
   await renewCredentials();
   await seedRecallFact();
   expect((await directRecall('load')).statusCode).toBe(200);
-  const position = await setup.nats.store.head(`scope-${scopeId}`);
-  const admit = setup.actor.admitDispatch.bind(setup.actor);
-  async function unrelatedBeforeConfirm(...args: Parameters<typeof admit>) {
-    await changeLoadedMemory('forget', 'unloaded');
-    return admit(...args);
-  }
-  const admission = vi.spyOn(setup.actor, 'admitDispatch');
-  admission.mockImplementation(unrelatedBeforeConfirm);
-  const read = setup.nats.store.readStream.bind(setup.nats.store);
-  const starts: number[] = [];
-  async function* observe(...args: Parameters<typeof read>) {
-    if (args[0] === `scope-${scopeId}`) {
-      starts.push(args[1] ?? 1);
-      if (args[1] === 1) await delay(2100);
-      // Revoke during final confirmation, after the reservation has been made.
-      if (revoke && starts.length === 2 && args[1] === position + 1) {
-        await changeLoadedMemory('assistant_read');
-      }
-    }
-    yield* read(...args);
-  }
-  const spy = vi.spyOn(setup.nats.store, 'readStream');
-  spy.mockImplementation(observe);
-  try {
-    expect((await setup.call()).status).toBe(revoke ? 403 : 200);
-    expect(starts).toEqual([position + 1, position + 1]);
-    if (revoke) {
-      expect(setup.received()).toBe(0);
-      expect(setup.actor.state.reservations[0]?.settledCents).toBe(0);
-    }
-  } finally {
-    spy.mockRestore();
-    admission.mockRestore();
-  }
+  await checkDispatchScopeReads(setup, scopeId, revoke, cold);
 }
-it.each([false, true])('reads saved scope changes and checks new rows, revoke=%s',
+it.each([[false, false], [true, false]])('reads saved scope changes and checks new rows, revoke=%s',
   checksOnlyNewScopeRows);
+it('reads a cold scope before the short access check', async function coldScope() {
+  await checksOnlyNewScopeRows(true, true);
+});
 
 async function refusesPassAfterAnotherRecall() {
   await seedRecallFact();
@@ -1328,7 +1298,10 @@ async function allowsMemoryRenewal(loaded: boolean) {
   if (loaded) {
     await seedRecallFact();
     expect((await directRecall('load')).statusCode).toBe(200);
-    savedPosition = await setup.nats.store.head(`scope-${scopeId}`);
+    const subject = `scope-${scopeId}`;
+    savedPosition = await setup.nats.store.head(subject);
+    // Renew a turn whose gateway has already checked the saved Memory history.
+    await memoryHistory(setup.nats.store, subject, 'test', performance.now() + 10_000);
     await changeLoadedMemory('forget', 'unloaded');
   } else {
     await changeLoadedMemory('assistant_read');

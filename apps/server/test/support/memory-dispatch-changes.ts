@@ -1,6 +1,9 @@
 import type { EventEnvelope } from '@opencrane/events';
 import { grantStream } from '@opencrane/authz';
-import { envelope } from '@opencrane/models';
+import { envelope, memoryHistory } from '@opencrane/models';
+import type { fixture } from '@opencrane/models/testing';
+import { setTimeout as delay } from 'node:timers/promises';
+import { expect, vi } from 'vitest';
 
 export const loadedChanges = ['correct', 'forget', 'member_read', 'assistant_read',
   'member_mcp', 'assistant_mcp'] as const;
@@ -35,4 +38,53 @@ export async function seedMemoryChange(seed: MemoryEventSeed, subject: string, t
   // Save the event alone while admission waits. Leave unrelated projection work behind.
   const event = { ...envelope('test', subject, type, data), source: 'opencrane-server' };
   await seed([event]);
+}
+
+export async function checkDispatchScopeReads(setup: Awaited<ReturnType<typeof fixture>>,
+  scopeId: string, revoke: boolean, cold: boolean) {
+  const store = setup.nats.store;
+  const subject = `scope-${scopeId}`;
+  const position = await store.head(subject);
+  if (!cold) {
+    // Recall gets its facts from PostgreSQL. Prepare the gateway's event history explicitly.
+    await memoryHistory(store, subject, 'test', performance.now() + 10_000);
+  }
+  const admit = setup.actor.admitDispatch.bind(setup.actor);
+  async function unrelatedBeforeConfirm(...args: Parameters<typeof admit>) {
+    await writeLoadedMemoryChange(setup.append, scopeId, 'forget', 'unloaded');
+    return admit(...args);
+  }
+  const read = store.readStream.bind(store);
+  const starts: number[] = [];
+  async function* observe(...args: Parameters<typeof read>) {
+    if (args[0] === subject) {
+      const from = args[1] ?? 1;
+      starts.push(from);
+      if (from === 1) {
+        // Exceed the access deadline while still within the history deadline.
+        expect(args[2]! - performance.now()).toBeGreaterThan(2100);
+        await delay(2100);
+      }
+      if (revoke && starts.length === 2 && from === position + 1) {
+        // Revoke during final confirmation, after the reservation has been made.
+        await writeLoadedMemoryChange(setup.append, scopeId, 'assistant_read', 'private-fact');
+      }
+    }
+    yield* read(...args);
+  }
+  const admission = vi.spyOn(setup.actor, 'admitDispatch').mockImplementation(unrelatedBeforeConfirm);
+  const spy = vi.spyOn(store, 'readStream').mockImplementation(observe);
+  try {
+    const response = await setup.call();
+    expect(response.status, response.text).toBe(revoke ? 403 : 200);
+    const expected = cold ? [1, position + 1] : [position + 1, position + 1];
+    expect(starts).toEqual(expected);
+    if (revoke) {
+      expect(setup.received()).toBe(0);
+      expect(setup.actor.state.reservations[0]?.settledCents).toBe(0);
+    }
+  } finally {
+    spy.mockRestore();
+    admission.mockRestore();
+  }
 }

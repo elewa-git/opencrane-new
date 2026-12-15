@@ -146,7 +146,10 @@ wrapped by the generic Memory refusal. The log contains no exception text.
 
 Renewal is settled at its final access check's read. Correct or Forget saved after that
 read is ordered after renewal and enforced at the next confirmation. Renewal releases
-no memory text. The existing `memory-dispatch.test.ts` boundary assertions remain unchanged.
+no memory text. The dispatch and renewal tests prepare the event-history cache before
+checking incremental read positions. A separate cold dispatch test checks that its first
+scope history read uses the longer preparation deadline and that final access still
+checks the later rows before releasing a call.
 
 The [Remember contract](../../../../docs/process/p4-15-pr4n/README.robot.md) records native
 write qualification checks and original agent-command status without resubmission.
