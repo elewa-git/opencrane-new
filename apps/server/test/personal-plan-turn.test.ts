@@ -133,6 +133,8 @@ it('reports a lost personal follow-up only to its sender without replay or compa
   expect(JSON.parse(lost.body)).toEqual({ status: 'uncertain' });
   expect((await next.viaGateway()).status).toBe(403);
   expect((await next.authorise()).status).toBe(403);
+  const history = await next.fail();
+  expect(history.at(-1)).toEqual({ conversationId: bob.conversationId, turnId, reason: 'model_error' });
 
   const before = await actor.store.head();
   expect((await context(bob))['chatGptPlan']).toEqual({
@@ -146,6 +148,17 @@ it('reports a lost personal follow-up only to its sender without replay or compa
   expect(actor.state.dispatches).toHaveLength(2);
   expect(actor.state.reservations).toEqual([]);
   expect(totals(actor.state, actor.now()).monthCents).toBe(0);
+
+  const fresh = await send(bob, 'deliberate-new-send', usePlan);
+  const reply = await fresh.viaGateway();
+  expect(reply.status).toBe(200);
+  expect(reply.headers['x-opencrane-payer']).toBe('chatgpt');
+  await fresh.complete(reply.body);
+  expect((await context(bob))['chatGptPlan']).toEqual({
+    email: 'fixture@example.com', organisationLimitReached: false,
+  });
+  expect(responses).toHaveBeenCalledTimes(3);
+  expect(actor.state.reservations).toEqual([]);
 });
 
 it('refuses a tested plan disconnected between opening private chat and sending', async () => {

@@ -67,20 +67,31 @@ export async function privatePlanChats(linkOnly = false, managedModel?: string) 
     const { token, model } = acknowledgement;
     if (!token || !model) throw new Error('Turn pass unavailable');
     const request = await fixture.request(chat, token, model, input);
-    /** Save the computer's answer and read it back through the chat display contract. */
+    const details = { conversationId, assistantId, requesterId, turnId };
+    /** Save only a complete answer before reporting success. */
     async function complete(body: string) {
       const item = completedMessage(body);
-      const details = { conversationId, assistantId, requesterId, turnId };
       const previousSequence = reportPositions.get(computerId) ?? 0;
       const answer = { ...details, type: 'agent.message_completed', messageId: item.id,
         text: item.content[0].text, previousSequence, sequence: previousSequence + 1 };
       await recordBridgeReports(store, computer, [answer]);
       reportPositions.set(computerId, answer.sequence);
-      const end = { ...details, type: 'agent.turn_completed',
-        previousSequence: answer.sequence, sequence: answer.sequence + 1 };
+      return finish('completed');
+    }
+    /** Report a lost reply without putting private plan details in the transcript. */
+    function fail() {
+      return finish('failed');
+    }
+    /** Close the turn and read the saved result through the chat display contract. */
+    async function finish(status: 'completed' | 'failed') {
+      const previousSequence = reportPositions.get(computerId) ?? 0;
+      const outcome = status === 'failed'
+        ? { type: 'agent.turn_failed', reason: 'model_error' }
+        : { type: 'agent.turn_completed' };
+      const end = { ...details, ...outcome, previousSequence, sequence: previousSequence + 1 };
       await recordBridgeReports(store, computer, [end]);
       reportPositions.set(computerId, end.sequence);
-      await turnCommand(store, computer, { ...report, status: 'completed' });
+      await turnCommand(store, computer, { ...report, status });
       const rows = await chatHistory(store, silo, conversationId);
       const history = [];
       for (const { event } of rows) {
@@ -88,7 +99,7 @@ export async function privatePlanChats(linkOnly = false, managedModel?: string) 
       }
       return history;
     }
-    return { ...request, complete };
+    return { ...request, complete, fail };
   }
   return { ...fixture, send, admit };
 }
