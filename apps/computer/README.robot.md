@@ -56,6 +56,15 @@ stdout while it keeps running. These are fixture checks, not a live process qual
 
 For people, read [README.md](README.md) first.
 
+Codex posts only to `/v1/responses`. After checking the caller and live thread again,
+the proxy reads the `useChatGptPlan` hint from the installed turn pass. Only literal
+`true` selects `/personal/v1/responses` on the configured gateway. Other turns keep
+`/v1/responses`. Both requests carry the same 2,000-token bound and only the proxy's
+JSON content type, computer pass, turn pass and thread id. Models verifies the passes
+and saved choice. Client headers and message fields cannot choose the route.
+[The offline proxy test](test/personal-model.test.ts) replaces the sockets and checks
+that a lost connection sends no second request.
+
 Codex 0.159.2 reports an incomplete response caused by `max_output_tokens`
 in the failed turn’s `error.message`. The runner recognises that exact message
 and reports `model_output_limit`. It records a structured log with the turn id

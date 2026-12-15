@@ -13,6 +13,7 @@ conditions, keeping each expected result with its scenario.
 
 - [private-plan-chats.ts](private-plan-chats.ts) reads setup and posts messages as two members,
   runs turn admission and records successive replies from each simulated computer.
+  It follows the generated gateway routes for the trial and the company spending check.
 - [routine-spending.ts](routine-spending.ts) reaches a spending limit with reported usage before a routine tries to send.
 - [spending-journey.ts](spending-journey.ts) checks that an admin can correct a rejected payment group without losing the draft limit.
 - [first-owner.ts](first-owner.ts) prepares an installation's first owner.

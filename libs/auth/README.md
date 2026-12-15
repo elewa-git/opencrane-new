@@ -27,7 +27,7 @@ flowchart LR
   ops["apps/ops<br/>background workers"] -.-> auth
   models["libs/models<br/>AI access and spending"] -.-> auth
   auth -->|signs people in| zitadel["Zitadel<br/>sign-in service"]
-  auth -.->|reads computer control, closure and requested end reasons| store["libs/event-store<br/>saved event log"]
+  auth -.->|reads computer control, closure and turn choices| store["libs/event-store<br/>saved event log"]
   auth -.->|reads session settings| events["libs/events<br/>event formats and session settings"]
 ```
 
@@ -43,7 +43,7 @@ flowchart LR
   and personal ChatGPT links. Models checks what the member may do.
 - Sign and check brief passes for computers, chat turns and memory calls. A chat
   turn is one message and the assistant's reply. Check work passes against the saved
-  computer state and the matching turn.
+  computer state and the matching turn. Mark a personal plan choice without sharing the account reference.
 - Stop new AI work while a person is taking control of an assistant's computer,
   using saved records alone. Sign separate stop requests that cannot authorise AI calls.
 - Read the saved writer lease and closure separately from computer readiness.

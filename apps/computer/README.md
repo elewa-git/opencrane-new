@@ -28,7 +28,7 @@ flowchart LR
   server["apps/server<br/>back end"] -->|sends work, persona and files| computer
   computer -->|reports results and access refusals| server
   computer -->|runs assistant work| desktop["Codex, shell and terminal<br/>working tools and masked output"]
-  computer -->|sends checked calls and web requests| gateway["agentgateway<br/>AI gateway"]
+  computer -->|sends personal or company calls and web requests| gateway["agentgateway<br/>AI gateway"]
   computer -.->|reads shared checks| events["libs/events<br/>session settings, IDs and digests"]
   computer -.-> models["libs/models<br/>private caller checks"]
 ```
@@ -49,6 +49,7 @@ flowchart LR
   Keep the original command results available to the assistant for its work.
 - Run the assistant, file tools and desktop as separate users with limited access.
 - Check short-lived passes and private callers before AI or reviewed tool calls.
+  Use the turn pass to route a personal test reply through the same gateway.
 - Reuse shared ID checks for turns and tool references, and digests for file checks.
 - Keep waiting tool calls for checked retries without inventing a new request.
 - Save personal Memory replies for delivery after a restart.

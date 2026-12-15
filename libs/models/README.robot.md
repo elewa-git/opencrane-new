@@ -146,8 +146,18 @@ reported usage stops the next paid request. Administrative stops still apply to 
 
 [`modelAdmission`](src/decision-context.ts) checks the model route, request, verified turn,
 requester, assistant and recorded paying group. Linking an account and adding client metadata
-cannot switch the payer. The live gateway supplies no personal confirmation and accepts only
-the organisation result for credential release and spending checks.
+cannot switch the payer. Only the organisation routes can release a company credential
+and authorise a paid send.
+
+The [computer proxy](../../apps/computer/src/proxy.ts) uses the signed turn's
+`useChatGptPlan` hint to select `POST /personal/v1/responses` at the gateway.
+At startup and after catalogue changes, this route requires the computer JWT and
+rewrites the path to `/v1/responses` on the local Models listener. It forwards
+the verified computer pass, turn pass and session id with fixed content headers.
+It has no AI backend or provider key. Models verifies both passes again.
+The [server fixture](test/support/private-chat.ts) follows the generated route in
+memory. It stops company sends at the paid decision and uses the simulated provider
+for personal replies. It does not run the gateway binary.
 
 The [in-memory request test](test/support/model-request.ts) calls the same
 [`decisionHandler`](src/decision.ts) that `startDecision` uses. It signs the computer
@@ -1052,6 +1062,8 @@ model or tool request. Previously, its successful probes became random
 `gateway.observation_recorded` events with `observation_missing`. Those writes could
 change the global event position during a conditional budget append and stop the writer.
 Ordinary model, tool and provider refusal observations keep their existing behaviour.
+The `default/personal-model` route has no company reservation. Only its HTTP 401
+authentication failures enter the gateway audit. Models records personal dispatches.
 `test/gateway-start.test.ts` checks 200, 401 and 403 control responses, alongside the
 existing provider JWT refusal test.
 

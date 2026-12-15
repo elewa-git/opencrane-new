@@ -28,6 +28,8 @@ concurrent calls can finish and that the next paid call stops at the limit.
   cannot turn the refusal into an organisation charge.
 - [`model-request.test.ts`](model-request.test.ts) checks which local tool calls are allowed
   and how a personal request carries a tool result without changing the organisation's output limit.
+- [gateway-renderer.test.ts](gateway-renderer.test.ts) checks the personal route, headers
+  and usage reporting at startup and after a catalogue change.
 - [`mcp-dispatch.test.ts`](mcp-dispatch.test.ts) checks whether a tool call can proceed.
 - [fixtures](fixtures/README.md) holds sample requests from a specific Codex version.
 - [support](support/README.md) builds reusable scenarios for these tests.

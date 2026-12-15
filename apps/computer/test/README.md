@@ -13,6 +13,7 @@ and file permissions inside a running container.
 
 - [command-redaction.test.ts](command-redaction.test.ts) checks command labels for sensitive values.
 - [approval-holds.test.ts](approval-holds.test.ts) checks how Codex pauses a request for approval.
+- [personal-model.test.ts](personal-model.test.ts) checks the proxy's two model routes and a lost connection.
 - [run.mjs](run.mjs) runs the image checks.
 - [Fixtures](fixtures/README.md) supply captured inputs and [support](support/README.md) supplies test helpers.
 
