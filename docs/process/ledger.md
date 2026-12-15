@@ -91,7 +91,7 @@ fresh-install proof. Phase 5 remains in the index linked above.
 | P4-15 Isolated preferences and pinned facts | [#97](https://github.com/elewa-git/opencrane-new/issues/97) | Part 2026-11-17 `df068a68c` | NOT RUN | — |
 | P4-16 Manage knowledge and preferences | [#98](https://github.com/elewa-git/opencrane-new/issues/98) | No | NOT RUN | — |
 | P4-17 Nightly memory dreams | [#99](https://github.com/elewa-git/opencrane-new/issues/99) | Part 2026-11-11 `acc4f934f` | NOT RUN | — |
-| P4-18 Account and personal settings | [#100](https://github.com/elewa-git/opencrane-new/issues/100) | No | NOT RUN | — |
+| P4-18 Account and personal settings | [#100](https://github.com/elewa-git/opencrane-new/issues/100) | Part 2026-12-15 `a5d7b90a4` | PARTIAL 2026-12-15 `a5d7b90a4` | [Receipt](f4-settings/account.md) |
 | P4-19 Onboarding persona | [#101](https://github.com/elewa-git/opencrane-new/issues/101) | Part 2026-11-17 `df068a68c` | NOT RUN | — |
 | P4-20 Welcome chat | [#102](https://github.com/elewa-git/opencrane-new/issues/102) | Part 2026-11-10 `b3b307b63` | NOT RUN | — |
 | P4-21 Provider connection and verification | [#103](https://github.com/elewa-git/opencrane-new/issues/103) | Yes 2026-10-07 `71c70b873` | PARTIAL 2026-10-23 `610f345ab` | [Receipt](p4-journey/runs-2026-10-23/fresh-2/receipt.json) |
