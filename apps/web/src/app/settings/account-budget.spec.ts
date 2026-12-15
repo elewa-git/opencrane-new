@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { exampleAccount } from '../../../test/support/account-fixture';
 import { AccountScreen } from './account-screen';
 import { SOCKET_FACTORY, type SocketLike } from '../core/socket-factory';
 
@@ -19,11 +20,8 @@ function createSocket(): SocketLike {
 }
 
 function reply(input: RequestInfo | URL): Promise<Response> {
-  let body: unknown = { state: 'complete' };
-  if (input === '/auth/me') {
-    body = { authenticated: true, user: { name: 'Alex' } };
-  }
-  return Promise.resolve(new Response(JSON.stringify(body)));
+  const body = input === '/api/account' ? exampleAccount : { status: 'unavailable' };
+  return Promise.resolve(Response.json(body));
 }
 
 function receive(budget: unknown): void {
@@ -115,6 +113,9 @@ async function clearsRefusedBudget(): Promise<void> {
   const closeEvent = new CloseEvent('close', refusalOptions);
   socket?.onclose?.(closeEvent);
   fixture.detectChanges();
+  expect(root.textContent).toContain('You cannot access this account');
+  expect(root.textContent).not.toContain('alex@example.test');
+  expect(root.querySelector('oc-chatgpt-connection')).toBeNull();
   expect(root.textContent).not.toContain('€20.00');
   expect(root.textContent).not.toContain('gpt-6.1-sol');
   expect(root.querySelector('meter')).toBeNull();
