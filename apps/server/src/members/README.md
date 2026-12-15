@@ -35,7 +35,7 @@ The shared guard checks the session, configured organisation, installation, curr
 | [routes.ts](routes.ts), [guard.ts](guard.ts) | Read browser sessions and provide common member checks. |
 | [bootstrap.ts](bootstrap.ts), [join.ts](join.ts), [admission.ts](admission.ts) | Claim an installation and confirm invitation acceptance against saved accounts. |
 | [invitation-email.ts](invitation-email.ts), [invitation-routes.ts](invitation-routes.ts), [invitations.ts](invitations.ts), [refusals.ts](refusals.ts) | Check invitation input and save invitations, renewals and refusals. |
-| [read-routes.ts](read-routes.ts), [read-counts.ts](read-counts.ts) | Return member headers, the admin directory and checked counts. |
+| [read-routes.ts](read-routes.ts), [read-counts.ts](read-counts.ts), [read-failure.ts](read-failure.ts) | Return member details and counts. Classify failures for Account and member reads without logging private data. |
 | [groups.ts](groups.ts), [group-routes.ts](group-routes.ts) | Manage groups and their saved changes. |
 | [ownership.ts](ownership.ts), [ownership-routes.ts](ownership-routes.ts), [roles.ts](roles.ts), [role-routes.ts](role-routes.ts) | Handle ownership, Member/Admin roles and removal requests. |
 | [inventory.ts](inventory.ts), [inventory-routes.ts](inventory-routes.ts), [retained-content.ts](retained-content.ts), [removal.ts](removal.ts) | Review access, retained history and departure cleanup. |

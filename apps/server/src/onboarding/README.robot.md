@@ -4,26 +4,30 @@ For people, read [README.md](README.md) first.
 
 `GET /api/account` returns the current member's account facts. It rejects all query
 fields with 422 and uses `Cache-Control: no-store` on every reply. The shared member
-guard checks the session, organisation, silo and current membership. When the saved
-admission has an explicit sign-in binding, its issuer and subject must match the
-session as well. Refusals return 401, 403 or 425. A dependency failure returns 503.
+guard checks the session, organisation, silo and current membership. The assignment
+read follows the group and optional survey reads to get the current role and check
+any explicit saved sign-in binding. Before replying, check the session and the same
+member again. Refusals return 401, 403 or 425. A dependency failure returns 503.
 
 `name` and verified `email` come from the signed-in session. A missing value or an
 unverified email returns null. `provider` uses `OIDC_PROVIDER_LABEL` when set and
 defaults to `Single sign-on`. The role uses saved membership and ownership. Group
-projection rows identify candidates for this silo and member. The saved group events
-supply each name and current membership source. A removed group drops out before
-its projection catches up. An added group becomes discoverable once projected. If
-there are more than 100 projected memberships, the read returns 503.
+projection candidates and their checkpoint come from the same snapshot. Check only
+group events between that position and the current end of the group log. A saved
+addition for this member that is missing from the projection returns 425 with
+`access_applying`. Unrelated additions and memberships already removed do not hold
+the reply. Saved group events supply each name and membership source and remove
+stale candidates. If there are more than 100 projected memberships, return 503.
 
 `assistant` shares the assignment check with welcome. A checked creation means
 `assigned`. An admission which requested no assistant gives `not_requested`. An
 admission awaiting creation gives `provisioning`. No computer state is read.
-`next` offers `persona` for an assigned assistant with a current saved revision,
-including after approval or welcome. Otherwise it offers `survey` if there are
-unfinished steps and welcome has not started. The member can choose this link after
-a survey skip. With no link the value is null. No account read decrypts answers,
-prepares keys, appends events or starts assistant work.
+`next` is null when onboarding is unconfigured. With onboarding, an assigned member
+whose four survey steps are saved can open persona review, which can generate the
+first revision. The link stays available with a current revision after approval or
+welcome. Otherwise the read offers `survey` for unfinished steps before welcome.
+The member can choose this link after a survey skip. Account reads open no encrypted
+answers and prepare no keys, append no events and start no assistant work.
 
 `GET /api/onboarding/entry` checks current membership and returns only `next`.
 It uses saved survey history without decrypting any content. New and part-finished

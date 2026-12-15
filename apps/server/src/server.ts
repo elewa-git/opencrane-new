@@ -142,7 +142,7 @@ export function registerRoutes(
   registerPublicationRoutes(app, authConfig, options.chat);
   registerChildRoutes(app, authConfig, options.chat);
   registerSurveyRoutes(app, authConfig, options.onboarding);
-  registerAccountRoute(app, authConfig, options.onboarding ?? options.chat);
+  registerAccountRoute(app, authConfig, options.chat, options.onboarding);
   registerAssistantRoutes(app, authConfig, options.chat);
   registerAuditRoutes(app, authConfig, options.audit);
   registerLiveView(app, authConfig, options.liveView);

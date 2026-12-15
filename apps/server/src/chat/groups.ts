@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { accountResponseSchema, memberGroupLimit, type AccountResponse } from '@opencrane/protocol';
 import { memberAuthorisation } from '@opencrane/authz';
+import { AuthorityApplying } from '@opencrane/models';
 import { getEventDefinition, chatIdSchema } from '@opencrane/events';
 import { readStreamSummary, WrongSiloError, type StoredEvent, type SummaryKind }
   from '@opencrane/event-store';
@@ -85,36 +86,68 @@ async function ownGroup(options: ChatOptions, memberId: string,
   if (!permission.allowed || !await auth.applied(join.eventId)) throw new ChatRefused('Group refused');
 }
 
-type GroupPage = { after?: string | undefined; q: string; limit: number };
-
-/** Find the signed-in member's projected groups before checking their saved membership. */
-function groupCandidates(options: ChatOptions, memberId: string, page: GroupPage,
-  deadline?: number) {
-  const queryOptions = deadline === undefined ? undefined : { deadline };
-  return options.db.query<{ group_id: string }>(
-    `SELECT g.group_id FROM groups g JOIN group_members m
-      ON m.silo = g.silo AND m.group_id = g.group_id
-      WHERE g.silo = $1 AND m.member_id = $2 AND g.group_id > $3
-      AND ($4 = '' OR strpos(lower(g.name), lower($4)) > 0)
-      ORDER BY g.group_id LIMIT $5`,
-    [options.silo, memberId, page.after ?? '', page.q, page.limit], queryOptions);
+/** Read the own group candidates and their projection position from the same snapshot. */
+async function projectedMemberGroups(options: ChatOptions, memberId: string, deadline: number) {
+  const result = await options.db.query<{ sequence: string | number; group_id: string | null }>(
+    `SELECT checkpoint.sequence, candidate.group_id
+      FROM projection_checkpoints checkpoint
+      LEFT JOIN LATERAL (
+        SELECT group_id FROM group_members
+        WHERE silo = $1 AND member_id = $2 ORDER BY group_id LIMIT $3
+      ) candidate ON true
+      WHERE checkpoint.name = 'groups'
+      ORDER BY candidate.group_id`,
+    [options.silo, memberId, memberGroupLimit + 1], { deadline });
+  if (result.rows.length > memberGroupLimit) throw new Error('Member groups exceed read limit');
+  const position = Number(result.rows[0]?.sequence);
+  if (!Number.isSafeInteger(position) || position < 0) {
+    throw new Error('Group projection position unavailable');
+  }
+  const ids = new Set<string>();
+  for (const row of result.rows) {
+    if (row.group_id !== null) ids.add(row.group_id);
+  }
+  return { position, ids };
 }
 
-/** List the group's public name and membership source for this member's account. */
+type ProjectedGroups = Awaited<ReturnType<typeof projectedMemberGroups>>;
+
+/** Detect any new own group that the projection is still applying. */
+async function requireDiscoveredGroups(options: ChatOptions, memberId: string,
+  projected: ProjectedGroups, deadline: number) {
+  const through = await options.store.head('team-*', deadline);
+  if (through <= projected.position) return;
+  const from = projected.position + 1;
+  const pending = new Set<string>();
+  let last = projected.position;
+  const rows = options.store.readStream('team-*', from, deadline, false, through);
+  for await (const row of rows) {
+    last = row.sequence;
+    const event = row.event;
+    if (event.silo !== options.silo) continue;
+    const added = event.type === 'team.member_added';
+    if (!added && event.type !== 'team.member_removed') continue;
+    const data = groupData.parse(event.data);
+    if (data.memberId !== memberId || projected.ids.has(data.teamId)) continue;
+    if (added) pending.add(data.teamId);
+    else pending.delete(data.teamId);
+  }
+  if (last !== through) throw new Error('Group projection catch-up read incomplete');
+  if (pending.size) throw new AuthorityApplying('Group membership is still being applied');
+}
+
+/** List group names and membership sources visible to the signed-in member. */
 export async function savedMemberGroups(options: ChatOptions, memberId: string) {
   const deadline = performance.now() + 10_000;
-  const page = { q: '', limit: memberGroupLimit + 1 };
-  const candidates = await groupCandidates(options, memberId, page, deadline);
-  if (candidates.rows.length > memberGroupLimit) {
-    throw new Error('Member groups exceed read limit');
-  }
+  const projected = await projectedMemberGroups(options, memberId, deadline);
+  await requireDiscoveredGroups(options, memberId, projected, deadline);
   const groups: AccountGroup[] = [];
-  for (const candidate of candidates.rows) {
-    const facts = await groupFacts(options, candidate.group_id, deadline);
+  for (const groupId of projected.ids) {
+    const facts = await groupFacts(options, groupId, deadline);
     const join = facts.joins.get(memberId);
-    if (facts.name && join) {
-      groups.push({ name: facts.name, membershipSource: join.source });
-    }
+    if (!join) continue;
+    if (!facts.name) throw new Error('Group name unavailable');
+    groups.push({ name: facts.name, membershipSource: join.source });
   }
   return groups;
 }
@@ -122,8 +155,13 @@ export async function savedMemberGroups(options: ChatOptions, memberId: string) 
 /** List the member's group choices for creating a chat. */
 export async function chatGroups(options: ChatOptions, memberId: string, query: unknown) {
   const input = querySchema.parse(query);
-  const search = { after: input.after, q: input.q, limit: input.limit + 1 };
-  const candidates = await groupCandidates(options, memberId, search);
+  const candidates = await options.db.query<{ group_id: string }>(
+    `SELECT g.group_id FROM groups g JOIN group_members m
+      ON m.silo = g.silo AND m.group_id = g.group_id
+      WHERE g.silo = $1 AND m.member_id = $2 AND g.group_id > $3
+      AND ($4 = '' OR strpos(lower(g.name), lower($4)) > 0)
+      ORDER BY g.group_id LIMIT $5`,
+    [options.silo, memberId, input.after ?? '', input.q, input.limit + 1]);
   const page = candidates.rows.slice(0, input.limit);
   const rows = [];
   for (const candidate of page) {

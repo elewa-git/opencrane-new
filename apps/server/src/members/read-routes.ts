@@ -1,10 +1,9 @@
 import { memberJoinedDataSchema, recordIdSchema } from '@opencrane/events';
-import { isEventStoreUnavailable } from '@opencrane/event-store';
 import type { FastifyBaseLogger, FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';
 import { z } from 'zod';
 import { isOrganisationSession, type AuthConfig } from '@opencrane/auth';
 import { memberAuthorisation } from '@opencrane/authz';
-import { AuthorityApplying, currentMembership, readActiveMember,
+import { currentMembership, readActiveMember,
   MemberAccessRefused } from '@opencrane/models';
 import { memberHeaderSchema, memberPageQuerySchema, memberDetailSchema,
   memberDirectorySchema, memberGroupLimit } from '@opencrane/protocol';
@@ -12,6 +11,7 @@ import { registerToolExplanation } from '../integrations/explanation-routes.ts';
 import { readActiveIdentity, type MemberAccount } from './admission.ts';
 import { registerMemberInventory } from './inventory-routes.ts';
 import { memberCounts } from './read-counts.ts';
+import { memberReadFailure } from './read-failure.ts';
 import type { GroupOptions } from './group-routes.ts';
 import { sessionFor } from './routes.ts';
 
@@ -204,26 +204,6 @@ function permissionDiagnostic(error: unknown) {
     cause = cause.cause;
   }
   return { dependencyCode: 'unknown' };
-}
-
-function memberReadFailure(error: unknown) {
-  // Dependency messages and validation issues can contain private data.
-  if (isEventStoreUnavailable(error)) return 'event_store_unavailable';
-  if (error instanceof AuthorityApplying) return 'membership_applying';
-  if (error instanceof z.ZodError) return 'invalid_stored_data';
-  if (error instanceof Error) {
-    const code: unknown = Reflect.get(error, 'code');
-    const severity: unknown = Reflect.get(error, 'severity');
-    if (typeof severity === 'string' && typeof code === 'string' && /^[A-Z0-9]{5}$/u.test(code)) {
-      return code;
-    }
-    if (error.message === 'IAM unavailable') return 'iam_unavailable';
-    if (error.message === 'Members feed unavailable') return 'members_feed_unavailable';
-    if (error.message === 'Query read timeout') return 'database_timeout';
-    if (error.message === 'Member content unavailable') return 'member_content_unavailable';
-    if (error.message === 'Member groups exceed read limit') return 'member_group_limit';
-  }
-  return 'unexpected_error';
 }
 
 function parseRequest<T>(schema: z.ZodType<T>, input: unknown) {

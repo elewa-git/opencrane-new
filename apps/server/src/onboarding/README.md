@@ -9,6 +9,7 @@ assistant or spend money.
 ## What it is responsible for
 
 - Shows the signed-in member their current role, groups, assistant status and sign-in details.
+- Links to the survey or persona review when onboarding is available.
 - Reads confirmed progress from the member's saved history.
 - Sends members to their next unfinished step when they sign in.
 - Saves the choice to skip the survey so future sign-ins go to the workspace.
@@ -64,8 +65,8 @@ membership and saves each change in the member's personal event history.
 ```mermaid
 flowchart LR
   web[Website] --> onboarding[Account and welcome routes]
-  onboarding --> access[Member access]
-  onboarding --> groups[Projected group list and saved memberships]
+  onboarding --> access[Current session and membership]
+  onboarding --> groups[Projected groups and recent saved changes]
   onboarding --> events[Personal events]
   workers[Background workers] -->|confirm saved answer| events
   events --> tables[Read tables]

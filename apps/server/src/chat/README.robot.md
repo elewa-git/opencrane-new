@@ -1,5 +1,10 @@
 # Chat contracts
 
+The Account read uses the same incremental `team-` summary as chat to find current
+membership and its local or identity-provider source. It first checks projected
+group candidates against recent saved membership changes. See the
+[Account contract](../onboarding/README.robot.md).
+
 Personal tool preparation and missing-key notices share `turnToolReaders`. Its selection
 reader checks `assistantMayUsePersonalKey` before an offer or signed selection. Missing
 lists allow only the owner’s personal assistant; explicit empty lists allow none.
