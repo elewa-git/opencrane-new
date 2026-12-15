@@ -82,11 +82,12 @@ it('offers a plan only after the first successful test turn and saves the next p
 });
 
 it.each([
-  [429, 'subscription_sharing_usage_limit_exceeded', 'usage_limit'],
-  [429, 'rate_limit_exceeded', 'rate_limited'],
-  [503, 'subscription_sharing_usage_unavailable', 'usage_unavailable'],
+  [429, 'subscription_sharing_usage_limit_exceeded', 'usage_limit', 403],
+  [429, 'rate_limit_exceeded', 'rate_limited', 403],
+  [503, 'subscription_sharing_usage_unavailable', 'usage_unavailable', 403],
+  [503, 'subscription_sharing_usage_limit_exceeded', 'uncertain', 409],
 ] as const)('reports only the refused follow-up to the current plan owner for %s %s',
-  async (status, code, reason) => {
+  async (status, code, reason, expectedStatus) => {
     const { actor, alice, bob, testPlan, send, context, connect, refresh, responses } =
       await privatePlanMessages();
     await testPlan();
@@ -95,7 +96,7 @@ it.each([
     const error = { code, message: 'Provider detail', retry_after: 120 };
     responses.mockResolvedValueOnce(Response.json({ error }, { status }));
     const failed = await next.respond();
-    expect(failed.status).toBe(403);
+    expect(failed.status).toBe(expectedStatus);
     expect(JSON.parse(failed.body)).toMatchObject({ status: reason });
     expect((await next.authorise()).status).toBe(403);
     const before = await actor.store.head();
@@ -118,6 +119,34 @@ it.each([
       email: 'fixture@example.com', organisationLimitReached: false,
     });
   });
+
+it('reports a lost personal follow-up only to its sender without replay or company payment', async () => {
+  const { actor, alice, bob, testPlan, send, context, refresh, responses } =
+    await privatePlanMessages({ managedOnly: true, managedModel: 'gpt-6-luna' });
+  await testPlan();
+  const turnId = 'lost';
+  const next = await send(bob, turnId, usePlan);
+  responses.mockRejectedValueOnce(new Error('Connection lost after dispatch'));
+  const lost = await next.viaGateway();
+  expect(lost.status).toBe(409);
+  expect(lost.headers['x-opencrane-payer']).toBe('chatgpt');
+  expect(JSON.parse(lost.body)).toEqual({ status: 'uncertain' });
+  expect((await next.viaGateway()).status).toBe(403);
+  expect((await next.authorise()).status).toBe(403);
+
+  const before = await actor.store.head();
+  expect((await context(bob))['chatGptPlan']).toEqual({
+    email: 'fixture@example.com', organisationLimitReached: false,
+    refusal: { conversationId: bob.conversationId, turnId, reason: 'uncertain' },
+  });
+  expect((await context(alice))['chatGptPlan']).toBeUndefined();
+  expect(await actor.store.head()).toBe(before);
+  expect(responses).toHaveBeenCalledTimes(2);
+  expect(refresh).toHaveBeenCalledOnce();
+  expect(actor.state.dispatches).toHaveLength(2);
+  expect(actor.state.reservations).toEqual([]);
+  expect(totals(actor.state, actor.now()).monthCents).toBe(0);
+});
 
 it('refuses a tested plan disconnected between opening private chat and sending', async () => {
   const { actor, bob, context, testPlan, disconnect, post, refresh, responses } =
