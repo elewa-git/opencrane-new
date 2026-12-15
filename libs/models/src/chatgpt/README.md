@@ -41,7 +41,7 @@ The [models decision server](../decision.ts) receives a signed command on `/pers
 With a simulated provider, a linked member can request a trial. One store handles
 linking, checking plan availability, confirming the payer and sending private replies.
 Only a completed test reply qualifies the current account and model.
-The same check can explain a later refusal for one private message. A new sign-in
+The same check can identify a later refusal or lost reply for one private message. A new sign-in
 cannot inherit the earlier account's result.
 
 The browser receives a sign-in URL or a status and, when available, a verified email.

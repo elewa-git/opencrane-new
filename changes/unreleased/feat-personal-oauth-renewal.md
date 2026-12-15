@@ -10,6 +10,7 @@ The open chat checks the result after the reply. Members can choose their tested
 plan alongside a managed company model, even at the organisation limit.
 An administrator can still pause chat. If the plan disconnects before sending, members
 who still have chat access can reconnect and choose how to pay without losing their
-draft. After a later refusal, the open chat distinguishes a plan limit from a
-temporary slowdown or an unavailable usage check. It recovers the text without
-replacing newer edits or sending again. Live chats still use the organisation budget.
+draft. The open chat distinguishes a plan limit from a temporary slowdown or an
+unavailable usage check. If a later reply is lost, it warns that ChatGPT may
+have processed the message. It recovers the text without replacing newer edits,
+changing payer or sending again. Live chats still use the organisation budget.

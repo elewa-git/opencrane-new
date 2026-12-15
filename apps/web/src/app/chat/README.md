@@ -7,11 +7,10 @@ This folder contains the workspace where people talk to their assistant, exchang
 - Shows the payer before sending a personal message. With a simulated provider,
   the open chat checks the result once after a test reply. The member can then
   choose a confirmed ChatGPT plan or check again if unsure. The choice stays
-  with the draft and its retries. After a later plan refusal, the chat explains
-  the reason and restores the message text without replacing a newer draft.
-  If the plan disconnects,
-  the workspace checks access again. A member who still has access can reconnect
-  and choose how to pay before sending the draft.
+  with the draft and its retries. After a later refusal or lost reply, the chat
+  explains what happened and restores the message text without replacing a newer draft.
+  If the plan disconnects, the workspace checks access again. A member who still has
+  access can reconnect and choose how to pay before sending the draft.
 - Shows what is missing before a personal chat can start. Shared sessions honour read-only restores.
 - Keeps unsent text and confirmed attachments with the right session until the page closes. Wait for the file delivery record to load again before sending. A failed upload needs a new attempt after switching sessions.
 - Runs assistant sessions at `/workspace`, with replies shown as they arrive, uploads, file previews and tool activity. Stop asks the assistant to end its reply; it waits for confirmation, keeps partial text and preserves real failure messages. A budget stop explains the spending limit. The notice shows a reset time only when that limit has one.

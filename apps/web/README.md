@@ -17,7 +17,7 @@ The browser uses the website's own address for server connections.
 ```mermaid
 flowchart LR
   browser["Person's browser<br/>pages and controls"] -->|opens pages| web["apps/web<br/>the website"]
-  web -->|checks accounts, consent, messages, chat access, trials and refusals| server["apps/server<br/>back end"]
+  web -->|checks accounts, consent, messages, chat access, trials and failed replies| server["apps/server<br/>back end"]
   server -->|checks chat and group access separately, returns budgets, plan trials, payer choices and limits| web
   web -->|links to personal usage| chatgpt["ChatGPT"]
   web -.-> protocol["libs/protocol<br/>shared messages"]
@@ -61,7 +61,8 @@ Each result shows its own permissions. A missing app opens an editable request.
 - Let people link their own ChatGPT plan, see confirmed limits and check who pays for chat.
   With a simulated provider they can test one private message. The website checks
   the result after the reply and lets them choose the plan if the server confirms it.
-  If ChatGPT refuses a later reply, show why and recover the text without sending it again.
+  If ChatGPT refuses a later request or the reply is lost, explain what happened
+  and recover the text without sending it again.
   If the plan disconnects, check chat access again before offering to reconnect.
 - Connect and test providers, choose the chat default and switch on member chats through Settings.
 - Show read-only identity, membership, monthly budget and model use in Account.
