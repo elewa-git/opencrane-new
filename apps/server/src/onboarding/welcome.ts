@@ -115,8 +115,9 @@ export function welcomeRequiredStep(history: History, assistantAssigned: boolean
 }
 
 /**
- * Allow only one start after all four survey steps. Require the approved revision
- * number and id for the assistant variant. Leave both out of a start without an assistant.
+ * Require all four saved survey steps and no current welcome. A survey edit can
+ * clear an unfinished welcome. Require the approved revision number and id for
+ * the assistant variant. Leave both out of a start without an assistant.
  */
 function checkStart(input: z.infer<typeof start>, history: History) {
   if (welcomeRequiredStep(history, input.variant === 'assistant') || history.welcome) {
@@ -151,7 +152,10 @@ function checkAnswer(input: z.infer<typeof answer>, history: History) {
   }
 }
 
-/** Require the current survey generation and personal position for a new command. */
+/**
+ * Require the current survey generation and survey position for a new command.
+ * The survey position advances when the member's history records an onboarding event.
+ */
 function checkInput(input: Input, history: History) {
   if (input.generation !== history.generation || input.expectedPosition !== history.position) {
     throw new SurveyConflict();
