@@ -8,7 +8,7 @@ import { memberJoinedDataSchema, siloOwnerBootstrappedDataSchema,
   welcomeStartedDataSchema, welcomeAnswerRecordedDataSchema,
   type EventEnvelope } from '@opencrane/events';
 import type { StoredEvent } from '@opencrane/event-store';
-import { currentMembership, isAuthorityChanged, personalAssistantId } from '@opencrane/models';
+import { currentAdmission, isAuthorityChanged, personalAssistantId } from '@opencrane/models';
 import { onboardingKeyIdentity } from '@opencrane/projections';
 import { chatAccess, isChatRefused, writeChatAccess }
   from '../chat/access.ts';
@@ -31,26 +31,19 @@ type Input = z.infer<typeof inputSchema>;
 type History = Awaited<ReturnType<typeof surveyHistory>>;
 type Saved = NonNullable<Awaited<ReturnType<typeof savedCommand>>>;
 type AssignmentOptions = Pick<OnboardingOptions, 'store' | 'silo'>;
-type Membership = Awaited<ReturnType<typeof currentMembership>>;
+type Membership = Awaited<ReturnType<typeof currentAdmission>>;
 type AssignmentStatus = z.infer<typeof welcomeStartedDataSchema.shape.assignmentStatus>;
 
 /** Honour the latest joining decision about provisioning a personal assistant. */
 export async function admissionChoice(options: AssignmentOptions, memberId: string,
   deadline: number) {
-  const membership = await currentMembership(options.store, options.silo, memberId,
-    undefined, deadline);
+  const membership = await currentAdmission(options.store, options.silo, memberId, deadline);
   return assistantAdmission(membership).choice;
 }
 
 /** Read the joining decision for this active admission, including legacy provisioning. */
 function assistantAdmission(membership: Membership) {
-  /** Find the saved admission that carried the provisioning decision. */
-  function isJoin(row: Membership['facts'][number]) {
-    return row.event.type === 'member.joined' ||
-      row.event.type === 'silo.owner_bootstrapped';
-  }
-  const joined = membership.facts.findLast(isJoin);
-  const role = membership.role;
+  const { joined, role } = membership;
   if (!joined || !role) throw new SurveyConflict();
   if (joined.event.type === 'silo.owner_bootstrapped') {
     const { identity } = siloOwnerBootstrappedDataSchema.parse(joined.event.data);
@@ -92,8 +85,7 @@ export async function assistantAssignment(options: AssignmentOptions, memberId: 
   const assistantId = personalAssistantId(options.silo, memberId);
   const subject = `assistant-${assistantId}`;
   const deadline = performance.now() + 10_000;
-  const membership = await currentMembership(options.store, options.silo, memberId,
-    undefined, deadline);
+  const membership = await currentAdmission(options.store, options.silo, memberId, deadline);
   if (expectedIdentity && !membership.role) throw new MemberRefusal(403, 'refused');
   const { choice, role, identity } = assistantAdmission(membership);
   // For a legacy join, the member guard has checked the accepted invitation's binding.

@@ -35,7 +35,8 @@ export { readEffect, readEffectChange, listEffects, resolveEffect, resolutionCom
 
 export { ownershipConfirmationHandler } from './ownership-confirmation.ts';
 export { seedOwnership, seedDevelopmentOwnership, ownershipSeedHandler,
-  ownershipSubject, ownershipState, currentMembership, currentOwnershipMembership } from './ownership.ts';
+  ownershipSubject, ownershipState, currentMembership, currentAdmission,
+  currentOwnershipMembership } from './ownership.ts';
 export { providerCommand, providerCommandSchema, providerAuthority, providerReceipt,
   ProviderChoiceRefused, ProviderRefused, ProviderUnpriced, ProviderConflict,
   providerSecretRef, providerHistory,
