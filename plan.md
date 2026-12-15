@@ -148,7 +148,11 @@ Owner direction (29 November 2026), given after two external reviews of this rep
 **What this changes.**
 
 - Security work goes first to the edge of a silo: sign-in, the gateway and its rules for outgoing traffic, credentials, who can reach the installation, and backups. Reduce protection between parts inside one customer's cluster where it adds needless complexity.
-- Memory in turns (#97) does not wait for a decision on what Forget promises. Update the [turn memory spec](docs/specs/phase-4/p4-15-turn-memory.md) as part of that work: it currently switches every tool off on a memory turn and keeps replies in RAM only. Personal turns on the package will move this way when #1221 merges, replacing the development-only qualification gate.
+- Personal chats on the package already use the [turn Memory design](docs/specs/phase-4/p4-15-turn-memory.md)
+  through #1221. They keep approved tools and save replies in the private conversation.
+  Reuse the existing personal facts and preference commands for #98. The remaining work
+  in #97 concerns isolation on shared assistants. It can proceed when scheduled without
+  waiting for a separate decision on the scope of Forget.
 
 **Owner decisions on 15 December 2026.**
 
