@@ -6,12 +6,14 @@ For people, read [README.md](README.md) first.
 reply against `accountResponseSchema`. It shows verified sign-in claims, the configured provider
 and organisation label, the member's role and the source of each group membership. Missing
 name, email or organisation label shows Not provided. Assignment and welcome links come from
-the reply. Assigned describes the membership record. Chat availability is checked in Workspace.
+the reply. Assigned comes from the checked personal assistant creation. The membership record
+says whether an assistant was requested. Workspace checks chat availability separately.
 The page offers My tools for all admitted members, including those without a personal assistant.
 
 An expired session or membership refusal hides all private details and panels. An unavailable
 read offers a fresh GET. The page aborts old reads on navigation and sign-out. It discards private
-details before the browser caches the page and reads them again when the browser restores it.
+details when the tab is hidden or the browser caches the page for Back navigation. On return it
+reads the account again before opening new budget and ChatGPT connections.
 `personal-settings-shell.*` renders desktop navigation and the phone menu.
 `pages.ts` names Account, Preferences, Assistant and My tools routes.
 
@@ -27,8 +29,11 @@ per-model amounts and the UTC reset date. The remaining budget meter uses the
 server’s `leftCents` and `limitCents`. It appears only for a known remaining amount
 and a positive limit. It measures OpenCrane spending in euros. The provider sets
 its own usage limits. Null limits show “No limit set” and ask an owner. One note explains that only reported charges count, totals round up for display and limits can be shared. A closed connection
-clears amounts. A policy refusal clears Account and ignores later frames. Normal socket reconnects
-subscribe again. `account-budget.spec.ts` covers display, live replacement and refusal.
+clears amounts. A budget policy refusal clears private details and panels immediately, then
+one Account read distinguishes an expired session from a membership refusal. If the read still
+confirms membership, the person can retry without automatically reopening the refused socket.
+Normal socket reconnects subscribe again. `account-budget.spec.ts` covers display, live replacement,
+refusal and switching between signed-in accounts.
 
 `my-tools.*` reads `GET /api/my/tools` to show each registered server by name
 and the member's status. Search and popular shortcuts use `featured-apps.ts`

@@ -15,6 +15,8 @@ type AccountState =
   | { kind: 'loading' | 'signed-out' | 'refused' | 'failed' }
   | { kind: 'ready'; details: AccountResponse };
 
+type AccountRead = 'open' | 'chatgpt-refused' | 'budget-refused';
+
 const accountMessages = {
   loading: 'Checking your account',
   'signed-out': 'Your session expired',
@@ -68,8 +70,9 @@ function readFailure(error: unknown): string {
   styleUrl: './account-screen.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
-    '(window:pagehide)': 'hideCachedAccount($event)',
-    '(window:pageshow)': 'restoreCachedAccount($event)',
+    '(document:visibilitychange)': 'updatePageVisibility()',
+    '(window:pagehide)': 'updatePageVisibility($event)',
+    '(window:pageshow)': 'updatePageVisibility($event)',
   },
 })
 export class AccountScreen implements OnDestroy {
@@ -78,6 +81,7 @@ export class AccountScreen implements OnDestroy {
   private readonly signingOut = this.session.signedOut.subscribe(this.clearSignedOutAccount.bind(this));
   private readonly changeDetector = inject(ChangeDetectorRef);
   private request?: AbortController;
+  private pageHidden = document.visibilityState === 'hidden';
   protected readonly state = signal<AccountState>({ kind: 'loading' });
   protected readonly message = computed(this.stateMessage.bind(this));
   protected readonly orgName = displayValue(organisationName());
@@ -104,21 +108,24 @@ export class AccountScreen implements OnDestroy {
     this.heading()?.nativeElement.focus();
   }
 
-  /** Strip private details from the page before the browser keeps it for Back navigation. */
-  protected hideCachedAccount(event: PageTransitionEvent): void {
-    if (!event.persisted) return;
-    this.clearAccount('loading');
-    this.changeDetector.detectChanges();
+  /** Drop private details on hide and require a new account read when the page returns. */
+  protected updatePageVisibility(event?: PageTransitionEvent): void {
+    if (event && !event.persisted) return;
+    const hidden = event?.type === 'pagehide' || document.visibilityState === 'hidden';
+    if (hidden === this.pageHidden) return;
+    this.pageHidden = hidden;
+    if (hidden) {
+      this.clearAccount('loading');
+      // The browser can freeze a cached page before Angular runs change detection.
+      this.changeDetector.detectChanges();
+    } else {
+      this.startRead();
+    }
   }
 
-  /** Recheck membership before revealing an Account page kept in browser history. */
-  protected restoreCachedAccount(event: PageTransitionEvent): void {
-    if (event.persisted) this.startRead();
-  }
-
-  /** A policy refusal on the budget feed ends access to the account details and connections. */
+  /** Clear details on a socket refusal and check whether the session or membership ended. */
   protected budgetAccessRefused(): void {
-    if (this.state().kind === 'ready') this.clearAccount('refused');
+    if (this.state().kind === 'ready') void this.loadAccount('budget-refused');
   }
 
   /** Distinguish an expired session from a refusal that may only apply to ChatGPT. */
@@ -127,7 +134,7 @@ export class AccountScreen implements OnDestroy {
     if (status === 401) {
       this.clearSignedOutAccount();
     } else {
-      void this.loadAccount(true);
+      void this.loadAccount('chatgpt-refused');
     }
   }
 
@@ -142,7 +149,7 @@ export class AccountScreen implements OnDestroy {
   }
 
   /** Drop displayed details and cancel any read that could put them back. */
-  private clearAccount(kind: 'loading' | 'signed-out' | 'refused'): void {
+  private clearAccount(kind: 'loading' | 'signed-out'): void {
     this.request?.abort();
     this.state.set({ kind });
   }
@@ -152,21 +159,27 @@ export class AccountScreen implements OnDestroy {
     this.clearAccount('signed-out');
   }
 
-  /** Replace account data after the read, keeping a refused ChatGPT request from running again. */
-  private async loadAccount(keepCards = false): Promise<void> {
+  /** Read fresh details and keep a refused card from making the same request automatically. */
+  private async loadAccount(purpose: AccountRead = 'open'): Promise<void> {
+    if (this.pageHidden) return;
     if (!this.session.isActive()) {
       this.clearSignedOutAccount();
       return;
     }
     this.request?.abort();
-    if (!keepCards) this.state.set({ kind: 'loading' });
+    if (purpose !== 'chatgpt-refused') this.state.set({ kind: 'loading' });
+    if (purpose === 'budget-refused') this.changeDetector.detectChanges();
     const request = new AbortController();
     this.request = request;
     const signal = AbortSignal.any([request.signal, AbortSignal.timeout(10_000)]);
     try {
       const result = await readAccount(signal);
       signal.throwIfAborted();
-      this.state.set(result);
+      if (purpose === 'budget-refused' && result.kind === 'ready') {
+        this.state.set({ kind: 'failed' });
+      } else {
+        this.state.set(result);
+      }
     } catch (error: unknown) {
       if (request.signal.aborted) return;
       console.warn('Account read failed', { cause: readFailure(error) });
