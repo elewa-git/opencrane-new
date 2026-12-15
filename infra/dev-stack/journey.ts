@@ -24,7 +24,7 @@ import { integrationsResponseSchema, realtimeMessageSchema, type IntegrationRow,
 import { journeyTool, reviewJourneyTools } from './journey-tool-policy.ts';
 import { journeyIntegrationRegistration } from './journey-integration-fixture.ts';
 import { browserChatJourney } from './browser-chat.ts';
-import { completePersonalWelcome } from './browser-persona.ts';
+import { completePersonalWelcome, prepareColleagueWorkspace } from './browser-persona.ts';
 import { browserBudgetJourney, restoreBudgetCeilings } from './browser-budgets.ts';
 import { prepareBudgetAssistant } from './budget-fixture.ts';
 import { auditPrompt, browserAuditJourney } from './browser-audit.ts';
@@ -195,6 +195,7 @@ async function groupChatMembers() {
   return { otherPage, thirdPage };
 }
 
+/** Use the fixture session to open a colleague’s workspace with the people picker ready. */
 async function openSyntheticGroupPage(cookie: string) {
   assert(browser);
   const context = await browser.browser.newContext({ viewport: { width: 390, height: 844 } });
@@ -203,6 +204,7 @@ async function openSyntheticGroupPage(cookie: string) {
     httpOnly: true, sameSite: 'Lax' }]);
   const page = await context.newPage();
   page.setDefaultTimeout(30_000);
+  await prepareColleagueWorkspace(page, origin);
   await page.goto(`${origin}/workspace/direct`);
   await page.locator('#colleague-search').waitFor();
   return page;

@@ -228,3 +228,21 @@ describe('isOrganisationSession', () => {
     expect(isOrganisationSession(config, { sub: 'owner-1', orgId: 'org-home' })).toBe(false);
   });
 });
+
+function providerLabel() {
+  const named = { ...requiredEnv, OIDC_PROVIDER_LABEL: '  School sign-in  ' };
+  expect(loadAuthConfig(named).providerLabel).toBe('School sign-in');
+  expect(loadAuthConfig(requiredEnv).providerLabel).toBeUndefined();
+}
+
+function rejectProviderLabel(value: string) {
+  function configure() {
+    loadAuthConfig({ ...requiredEnv, OIDC_PROVIDER_LABEL: value });
+  }
+  expect(configure).toThrow();
+}
+
+it('reads a public label without inferring it from the issuer', providerLabel);
+it.each(['a'.repeat(81), 'First\nSecond', 'https://login.example.test'])(
+  'rejects an unsafe provider label %j', rejectProviderLabel,
+);

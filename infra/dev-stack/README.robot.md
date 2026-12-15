@@ -595,8 +595,9 @@ infra/dev-stack/status.sh
 infra/dev-stack/down.sh
 ```
 
-By default, `up` runs the core journey. If the browser opens the welcome survey,
-the ordinary chat check saves a skip for its test member before sending a message.
+By default, `up` runs the core journey. The member who chats with a personal
+assistant completes the survey, approves the persona and saves the welcome
+answer. The test waits for personal Memory access before sending a message.
 CORE completes its browser logout and token exposure checks, then closes the
 browser before its final members and MCP catalogue replay checks. Completed pages
 therefore stop polling during replay. The replay commands retain their 60-second
@@ -670,8 +671,9 @@ website and checks compression, caching, proxy routes, security headers and a Me
 diagram in Chromium. It starts only temporary HTTP servers.
 `nice -n 10 node --experimental-strip-types --test infra/dev-stack/web-development.test.mjs`
 starts Angular's development server and checks the escaped installation name,
-development client and blob PDF preview. The development entry uses the installed
-Angular builder's HTML transform extension; this integration test checks that
+development client and blob PDF preview. Within five minutes, the test waits for
+the child to report a successful start over Node's interprocess channel and
+fetches the page once. The test also checks the Angular builder's HTML transform
 extension against the pinned Angular version.
 
 Repeated startup stops the secondary model container before migration and starts
@@ -1227,8 +1229,15 @@ The owner's own browser sign-in remains a manual check and is **NOT RUN** by the
 
 `journey.ts` calls the groups-only checks in `browser-phase4.ts` and
 `browser-group-chat.ts` after the existing
-browser checks. Both modules reuse the signed-in owner and member pages. The group
-chat check creates a conversation from the To line with two colleagues, checks the
+browser checks. Both modules reuse the signed-in owner and member pages.
+The owner login belongs to the test admin. Before counting activity for direct
+messages, check the admin’s own `/api/onboarding/entry`. Do the same for each
+extra colleague before opening the group chat picker. When the next step is
+`survey`, select **Skip welcome setup** in that browser and check that the saved
+destination is `workspace`. Leave a ready account alone. An unexpected step
+or failed check stops the test before the colleague opens the chat.
+
+The group chat check creates a conversation from the To line with two colleagues, checks the
 mode before the first message, and sends ordinary messages to each member. It waits
 for earlier computer starts to finish, then counts AI, computer and budget events
 around those sends. Synthetic colleagues use the existing event fixture and

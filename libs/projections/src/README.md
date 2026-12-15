@@ -14,6 +14,7 @@ change history.
 - [`db.ts`](db.ts) defines the database operations available to projections.
 - [`pg.ts`](pg.ts) connects to PostgreSQL.
 - [`conversations.ts`](conversations.ts) builds the conversation view.
+- [`decision-conversation-index.ts`](decision-conversation-index.ts) finds saved facts for call checks.
 - [`audit.ts`](audit.ts) builds the change history.
 
 ## How it connects

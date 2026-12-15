@@ -60,14 +60,15 @@ Each result shows its own permissions. A missing app opens an editable request.
 - Let admins manage groups, assistants, model providers and tool servers.
 - Let people link their own ChatGPT plan on enabled installations and keep shared OpenAI keys separate.
 - Connect and test providers, choose the chat default and switch on member chats through Settings.
-- Show personal monthly budgets and model use in Account, and spending and history to admins.
+- Show read-only identity, membership, monthly budget and model use in Account.
+  Show spending and history to admins.
 - Keep unknown save results tied to their original reference while checking status.
 - Support phones, keyboard navigation and clear messages when access changes.
 
 Not built yet:
 
 - Organisation Routines and personal Preferences pages.
-- Some profile details and the Invitations list.
+- Account editing and the Invitations list.
 
 ## Processes it handles
 

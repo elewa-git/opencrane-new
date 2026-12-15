@@ -4,6 +4,8 @@ import { z } from 'zod';
 const configSchema = z
   .object({
     issuerUrl: z.string().url(),
+    // Only this public label can identify the sign-in service on Account.
+    providerLabel: z.string().max(80).regex(/^[\p{L}\p{N}\p{M} .&'’()-]+$/u).optional(),
     clientId: z.string().min(1),
     clientSecret: z.string().min(1).optional(),
     redirectUri: z.string().url(),
@@ -88,6 +90,7 @@ export function loadAuthConfig(env: NodeJS.ProcessEnv = process.env): AuthConfig
 
   return configSchema.parse({
     ...readDefaults(env),
+    providerLabel: text(env, 'OIDC_PROVIDER_LABEL') || undefined,
     issuerUrl: env['OIDC_ISSUER_URL']!.trim(),
     clientId: env['OIDC_CLIENT_ID']!.trim(),
     ...(clientSecret ? { clientSecret } : {}),

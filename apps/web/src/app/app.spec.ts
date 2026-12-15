@@ -2,9 +2,11 @@ import { computed, signal } from '@angular/core';
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import type { IntegrationRow, IntegrationsResponse } from '@opencrane/protocol';
 import type { MockInstance } from 'vitest';
+import { exampleAccount, idleAccountSocket } from '../../test/support/account-fixture';
 import { deferredReply } from '../../test/support/deferred-reply';
 import { App } from './app';
 import { NAVIGATE } from './core/navigate';
+import { SOCKET_FACTORY } from './core/socket-factory';
 import { WebSocketService } from './core/websocket.service';
 
 const row = (serverId: string, kind: IntegrationRow['status']['kind'], detail: string): IntegrationRow => ({
@@ -45,6 +47,7 @@ function configureAppTestBed(): void {
   };
   const providers = [
     { provide: NAVIGATE, useValue: vi.fn() },
+    { provide: SOCKET_FACTORY, useValue: idleAccountSocket },
     { provide: WebSocketService, useValue: webSocketService },
   ];
   const testModule = { imports: [App], providers };
@@ -717,35 +720,15 @@ describe('personal settings shell', () => {
     globalThis.history.replaceState({}, '', '/');
   });
 
-  it('loads only the identity name and marks unavailable profile fields', async () => {
-    const fixture = await create(response({ authenticated: true, user: { name: 'Taylor Example' } }));
-    await vi.waitFor(() => expect(root(fixture).textContent).toContain('Taylor Example'));
+  it('opens Account in its settings shell and reads the two independent panels', async () => {
+    const fixture = await create(response(exampleAccount));
+    await vi.waitFor(() => expect(root(fixture).textContent).toContain('alex@example.test'));
     expect(root(fixture).querySelectorAll('.sidebar nav a')).toHaveLength(4);
     expect(root(fixture).querySelector('[aria-current="page"]')?.getAttribute('href')).toBe('/account');
-    expect(root(fixture).textContent).toContain('Profile details not available yet');
-    expect(root(fixture).textContent).toContain('Email, organisation, role and groups');
-    expect(root(fixture).querySelector('.identity')?.hasAttribute('aria-labelledby')).toBe(false);
-    expect(root(fixture).textContent).not.toContain('alex@');
-    const status = root(fixture).querySelector('[role="status"][aria-live="polite"]');
-    expect(status?.textContent).toContain('Identity loaded from your current session');
-    expect(status?.textContent).not.toContain('Taylor Example');
-    await vi.waitFor(() => expect(fetchSpy).toHaveBeenCalledTimes(3));
-    const request = fetchSpy.mock.calls[0];
-    if (!request) throw new Error('Expected an identity request');
-    expect(request[0]).toBe('/auth/me');
-    const requestOptions = request[1];
-    expect(requestOptions?.cache).toBe('no-store');
-    expect(requestOptions?.signal).toBeInstanceOf(AbortSignal);
-    expect(fetchSpy).toHaveBeenCalledWith('/api/onboarding', expect.anything());
+    expect(fetchSpy).toHaveBeenCalledWith('/api/account', expect.objectContaining({ cache: 'no-store' }));
     expect(fetchSpy).toHaveBeenCalledWith('/api/me/chatgpt', expect.objectContaining({
       cache: 'no-store', redirect: 'error',
     }));
-  });
-
-  it('shows no invented identity name when the provider omitted it', async () => {
-    const fixture = await create(response({ authenticated: true, user: { name: '  ' } }));
-    await vi.waitFor(() => expect(root(fixture).textContent).toContain('Name not provided'));
-    expect(root(fixture).textContent).not.toContain('Taylor Example');
   });
 
   it('opens My tools from settings and reads the member’s tools', async () => {
@@ -807,55 +790,38 @@ describe('personal settings shell', () => {
     'shows an unknown settings route inside its shell at %s', checkUnknownAccountRoute,
   );
 
-  async function checkSignedOutIdentity(): Promise<void> {
-    const fixture = await create(response({ authenticated: false, user: null }));
-    await vi.waitFor(() => expect(root(fixture).textContent).toContain('Your session expired'));
-    const state = root(fixture).querySelector('oc-shared-state .state');
-    expect(state?.getAttribute('data-state')).toBe('access_changed');
-    expect(state?.getAttribute('data-glyph-name')).toBe('access_changed');
-    expect(root(fixture).querySelector('a[href="/"]')?.textContent).toBe('Sign in again');
-    expect(root(fixture).textContent).not.toContain('Identity unavailable');
-    expect(root(fixture).querySelector('.sr-only')?.textContent?.trim())
-      .toBe('Your session expired.');
-  }
-
-  it('shows a lock state and sign-in link when the identity says the session expired',
-    checkSignedOutIdentity);
-
   async function checkServerErrorCanBeRetried(): Promise<void> {
     const fixture = await create(response({ error: 'unavailable' }, 500));
-    await vi.waitFor(() => expect(root(fixture).textContent).toContain("Couldn't load your identity"));
+    await vi.waitFor(() => expect(root(fixture).textContent).toContain("Couldn't load your account"));
     expect(root(fixture).querySelector('oc-shared-state .state')?.getAttribute('data-state'))
       .toBe('failed');
     expect(button(root(fixture), 'Try again')).toBeTruthy();
     expect(root(fixture).textContent).not.toContain('Sign in again');
     expect(fetchSpy).toHaveBeenCalledTimes(1);
-    const identity = { authenticated: true, user: { name: 'Taylor Example' } };
-    fetchSpy.mockResolvedValueOnce(response(identity));
+    fetchSpy.mockResolvedValueOnce(response(exampleAccount));
     button(root(fixture), 'Try again').click();
-    await vi.waitFor(() => expect(root(fixture).textContent).toContain('Taylor Example'));
-    await vi.waitFor(() => expect(fetchSpy).toHaveBeenCalledTimes(4));
-    expect(fetchSpy).toHaveBeenNthCalledWith(2, '/auth/me', expect.anything());
-    expect(fetchSpy).toHaveBeenCalledWith('/api/onboarding', expect.anything());
+    await vi.waitFor(() => expect(root(fixture).textContent).toContain('alex@example.test'));
+    await vi.waitFor(() => expect(fetchSpy).toHaveBeenCalledTimes(3));
+    expect(fetchSpy).toHaveBeenNthCalledWith(2, '/api/account', expect.anything());
     expect(fetchSpy).toHaveBeenCalledWith('/api/me/chatgpt', expect.anything());
     expect(globalThis.document.activeElement).toBe(root(fixture).querySelector('h1'));
     expect(root(fixture).querySelector('.sr-only')?.textContent?.trim())
-      .toContain('Identity loaded from your current session.');
+      .toContain('Account details loaded.');
   }
 
-  it('offers a retry after a server error and repeats the identity read',
+  it('offers a retry after a server error and repeats the account read',
     checkServerErrorCanBeRetried);
 
   async function checkInvalidJsonUsesFailedState(): Promise<void> {
     const invalidJson = new Response('{not json', { status: 200 });
     const fixture = await create(invalidJson);
-    await vi.waitFor(() => expect(root(fixture).textContent).toContain("Couldn't load your identity"));
+    await vi.waitFor(() => expect(root(fixture).textContent).toContain("Couldn't load your account"));
     expect(button(root(fixture), 'Try again')).toBeTruthy();
     expect(root(fixture).textContent).not.toContain('Sign in again');
     expect(root(fixture).querySelector('.sr-only')?.textContent?.trim())
-      .toBe("Couldn't load your identity.");
+      .toBe("Couldn't load your account.");
   }
 
-  it('uses the failed state when the identity response is not valid JSON',
+  it('uses the failed state when the account response is not valid JSON',
     checkInvalidJsonUsesFailedState);
 });

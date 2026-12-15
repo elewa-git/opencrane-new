@@ -64,6 +64,7 @@ export type DecisionConversationLookup = {
   ignoredTypes: readonly string[];
 };
 
+/** Check index coverage before returning the facts needed for a conversation decision. */
 export async function decisionConversationPositions(db: Query, lookup: DecisionConversationLookup) {
   const options = { deadline: lookup.deadline };
   const checkpoint = await db.query<{ sequence: string }>(
@@ -77,17 +78,23 @@ export async function decisionConversationPositions(db: Query, lookup: DecisionC
   await requireCompleteDecisionIndex(db, lookup);
   const parameters = [lookup.silo, lookup.conversationId, position, lookup.turnId,
     lookup.metadataTypes, lookup.latestTypes, lookup.ignoredTypes];
+  // Bound the ordered range to one type and end it at the covered position.
+  // Ordering by type first lets even a missing type stop at the type index boundary.
   const result = await db.query<{ position: string; event_id: string; type: string }>(`
     SELECT position, event_id, type FROM decision_conversation_events
       WHERE silo=$1 AND conversation_id=$2 AND position <= $3
         AND ((turn_id=$4 AND NOT(type=ANY($7))) OR event_id=$4 OR type=ANY($5))
     UNION
-    SELECT position, event_id, type FROM (
-      SELECT DISTINCT ON (type) position, event_id, type
-        FROM decision_conversation_events
-        WHERE silo=$1 AND conversation_id=$2 AND position <= $3 AND type=ANY($6)
-        ORDER BY type, position DESC
-    ) latest ORDER BY position`, parameters, options);
+    SELECT latest.position, latest.event_id, latest.type
+      FROM unnest($6::text[]) AS requested(type)
+      CROSS JOIN LATERAL (
+        SELECT position, event_id, type FROM decision_conversation_events
+          WHERE silo=$1 AND conversation_id=$2
+            AND type >= requested.type AND (type, position) <= (requested.type, $3)
+          ORDER BY type DESC, position DESC
+          LIMIT 1
+      ) latest
+    ORDER BY position`, parameters, options);
   return { checkpointPosition, position, rows: result.rows };
 }
 
