@@ -292,6 +292,51 @@ it('clears private data when the trial check returns a different member', async 
   }
 });
 
+/** Give the composer the saved failure and the separate result of the private plan check. */
+async function lostTrial() {
+  const screen = await sendPlanTrial();
+  const { turnId } = screen.end.data;
+  const failed = { ...screen.end, type: 'agent.turn_failed', data: { turnId, reason: 'model_error' } };
+  const refusal = { conversationId: 'chat', turnId, reason: 'uncertain' };
+  const chatGptTrial = { organisationLimitReached: true, refusal };
+  const context = { memberId: 'me', assistantId: 'assistant', chatGptTrial };
+  return { ...screen, failed, context, refusal };
+}
+
+it('recovers a lost first trial at the company limit without qualifying or repeating it', async () => {
+  const { fixture, root, chat, sent, receive, setup, failed, context, waitForSetup } = await lostTrial();
+  try {
+    const text = 'Test my plan';
+    expect(sent).toEqual([{ id: failed.data.turnId, text, useChatGptPlan: true }]);
+    expect(root.querySelector<HTMLTextAreaElement>('#message')?.value).toBe('');
+    setup.mockResolvedValueOnce(Response.json(context));
+    receive(failed);
+    await waitForSetup();
+    expect(root.querySelector<HTMLTextAreaElement>('#message')?.value).toBe(text);
+    expect(root.textContent).toContain('ChatGPT may have processed your message.');
+    expect(root.textContent).toContain('Plan access is unconfirmed.');
+    expect(root.textContent).not.toContain('Your organisation pays');
+    expect(root.querySelector('#use-chatgpt-plan')).toBeNull();
+    expect(chat.canSend(text)).toBe(false);
+    receive({ ...failed, id: 'repeated', position: 3 });
+    await fixture.whenStable();
+    expect(setup).toHaveBeenCalledTimes(2);
+    expect(sent).toHaveLength(1);
+    root.querySelector<HTMLButtonElement>('#test-chatgpt-plan')?.click();
+    fixture.detectChanges();
+    expect(root.textContent).not.toContain('ChatGPT may have processed your message.');
+    expect(sent).toHaveLength(1);
+    root.querySelector<HTMLButtonElement>('button.send')?.click();
+    await fixture.whenStable();
+    expect(sent).toHaveLength(2);
+    expect(sent[1]).toMatchObject({ text, useChatGptPlan: true });
+    expect(sent[1]?.id).not.toBe(failed.data.turnId);
+  } finally {
+    fixture.destroy();
+    vi.restoreAllMocks();
+  }
+});
+
 it('leaves a failed trial for manual recovery', async () => {
   const { fixture, root, chat, sent, receive, setup, end } = await sendPlanTrial();
   try {
