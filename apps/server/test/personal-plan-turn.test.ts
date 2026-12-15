@@ -180,8 +180,11 @@ it('keeps model permission and administrative stops ahead of private plan availa
   expect(exchange).not.toHaveBeenCalled();
 });
 
-it('answers a signed-in member at the monthly cap and refuses the next paid turn', async () => {
-  const { actor, alice, bob, select, send, exchange, reachLimit } = await privatePlanMessages();
+it.each([
+  { route: 'legacy', options: {} },
+  { route: 'managed', options: { managedOnly: true, managedModel: 'gpt-6.1-sol' } },
+])('answers a member at the monthly cap and refuses the next $route paid turn', async ({ options }) => {
+  const { actor, alice, bob, select, send, exchange, reachLimit } = await privatePlanMessages(options);
   const reservation = await reachLimit();
   const before = totals(actor.state, actor.now());
   expect(before.monthCents).toBe(19);
@@ -310,6 +313,49 @@ it('keeps the tested personal choice separate from a different managed chat mode
     call: { requesterId: 'bob', turnId: 'company', providerId: 'primary', model: managedModel },
   }]);
   expect(responses).toHaveBeenCalledTimes(2);
+});
+
+it.each(['person', 'assistant'])('keeps company chat available when the %s lacks the personal model grant',
+  async denied => {
+    const managedModel = 'gpt-6-luna';
+    const { actor, bob, context, send, post, testPlan, exchange, permissions, responses } =
+      await privatePlanMessages({ managedOnly: true, managedModel });
+    await testPlan();
+    const queued = await send(bob, 'queued', usePlan);
+    function companyOnly(kind: string, _id: string, _resource: string, model: string) {
+      const allowed = kind !== denied || model === managedModel;
+      return Promise.resolve({ status: 'ok' as const, allowed });
+    }
+    permissions.mockImplementation(companyOnly);
+    exchange.mockClear();
+    const before = await actor.store.head();
+    const setup = await context(bob);
+    expect(setup['personalChatIssue']).toBeUndefined();
+    expect(setup['chatGptPlan']).toBeUndefined();
+    expect(setup['chatGptTrial']).toBeUndefined();
+    expect((await post(bob, 'refused', usePlan)).statusCode).toBe(403);
+    expect(await actor.store.head()).toBe(before);
+    expect(exchange).not.toHaveBeenCalled();
+    expect((await queued.respond()).status).toBe(403);
+    expect(responses).toHaveBeenCalledOnce();
+    expect(actor.state.reservations).toEqual([]);
+    const company = await send(bob, 'company');
+    expect((await company.authorise()).status).toBe(200);
+  });
+
+it('respects an administrator pause after a private turn starts and before renewal', async () => {
+  const { actor, bob, context, post, send, pauseChat, refresh, responses } =
+    await privatePlanMessages({ managedOnly: true, managedModel: 'gpt-6-luna' });
+  const queued = await send(bob, 'queued', usePlan);
+  pauseChat();
+  expect((await context(bob))['personalChatIssue']).toBe('provider');
+  expect((await post(bob, 'paused', usePlan)).statusCode).toBe(403);
+  expect((await queued.respond()).status).toBe(403);
+  expect((await queued.authorise()).status).toBe(403);
+  expect(refresh).not.toHaveBeenCalled();
+  expect(responses).not.toHaveBeenCalled();
+  expect(actor.state.reservations).toEqual([]);
+  expect(actor.state.dispatches).toEqual([]);
 });
 
 it('keeps managed-only installations closed to personal sends before switch-on', async () => {

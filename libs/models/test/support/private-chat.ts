@@ -60,7 +60,7 @@ export async function privateChatFixture(configure: ConfigurePlan, linkOnly = fa
     await rm(path, { recursive: true, force: true });
   }
   onTestFinished(close);
-  const { store, binding, alice, bob, permissions } = privateChatHistory(managedModel);
+  const { store, binding, alice, bob, permissions, pauseChat } = privateChatHistory(managedModel);
   const { silo } = binding;
   const now = new Date();
   /** Keep paid usage and the two subsequent messages in the same billing month. */
@@ -137,7 +137,7 @@ export async function privateChatFixture(configure: ConfigurePlan, linkOnly = fa
     return { authorise, respond };
   }
   return { actor, binding, tokens, alice, bob, select, request, connect, refresh, responses,
-    permissions, confirm, disconnect };
+    permissions, confirm, disconnect, pauseChat };
 }
 
 /** Copy the captured history so a later write cannot change an earlier permission check. */

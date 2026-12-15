@@ -64,12 +64,22 @@ function admissionHistory() {
 /** Leave both computers ready for the server to admit the first real message. */
 export function privateChatHistory(managedModel?: string) {
   const { rows, save } = admissionHistory();
-  if (managedModel) managedChoice(save, managedModel);
+  const choice = managedModel && managedChoice(save, managedModel);
+  /** Pause the default after the member has already received a turn pass. */
+  function pauseChat() {
+    if (!choice) throw new Error('No managed chat binding');
+    const { bindingSequence, model } = choice;
+    save('provider-' + providerId, 'provider.model_binding_set', {
+      providerId, revision: 3, changedBy: 'admin', kind: 'silo_default', dependantId: silo,
+      task: 'chat_turn', model, state: 'paused', expectedProviderSequence: bindingSequence,
+      previousBindingSequence: bindingSequence,
+    }, 'admin');
+  }
   const alice = openChat(save, 'alice', { privateChat: true });
   const bob = openChat(save, 'bob', { privateChat: true });
   const store = admissionStore(rows);
   const permissions = allowRequester();
-  return { store, binding, alice, bob, permissions };
+  return { store, binding, alice, bob, permissions, pauseChat };
 }
 
 /** Supply the checked turn and saved events without starting a listener or database. */
