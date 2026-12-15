@@ -1,4 +1,4 @@
-import { routineEvent as record } from './support/routine-event.ts';
+import { routineEvent as record, stoppedRoutineBudget } from './support/routine-event.ts';
 /* eslint max-lines: ["error", { max: 1980, skipBlankLines: true, skipComments: true }] */
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
@@ -883,24 +883,41 @@ async function wrongComputerLink() {
 }
 it('keeps routine instructions off a connection for another computer', wrongComputerLink);
 
+type RoutineChange = { status: 'pending' | 'started' | 'applied' };
+
+async function expectRefusedStart(computer: typeof preparedComputer, change: RoutineChange) {
+  const wake = vi.fn(computer.wake);
+  const result = await sendWithFixtureTime(sender, wake);
+  expect(result).toEqual({ status: 'unknown' });
+  expect(wake, 'The sender must reach the computer').toHaveBeenCalledTimes(1);
+  // An early refusal can leave the prepared session open without sending a turn.
+  expect(computer.sends, 'The sender must send one turn to the bridge').toBe(1);
+  expect(change.status, 'The change must take effect at the computer start').toBe('applied');
+  const link = await computer.wake();
+  function completed() {
+    return computer.starts > 0 || computer.closedSessions > 0 ||
+      link.socket.readyState === link.socket.CLOSED;
+  }
+  await until(completed);
+  expect(computer.starts).toBe(0);
+  expect(link.socket.readyState).toBe(link.socket.OPEN);
+}
+
 async function refusesLateChangeWithDelay(kind: string, publicationClock?: ManualClock) {
   const computer = await recordingComputer();
   const append = nats.store.append.bind(nats.store);
-  let injected = false;
+  const change: RoutineChange = { status: 'pending' };
   async function changed(...args: Parameters<typeof append>) {
     const proposed = proposedEvent.parse(args[0].event);
     if (publicationClock && proposed.type === 'computer.turn_started') {
       publicationClock.advance(2100);
     }
     const result = await append(...args);
-    if (!injected && proposed.type === 'computer.turn_started' && result.status === 'appended') {
-      injected = true;
+    if (change.status === 'pending' && proposed.type === 'computer.turn_started' &&
+        result.status === 'appended') {
+      change.status = 'started';
       if (kind === 'Stop') {
-        const stoppedData = { rootId: actor.state.roots[0]!.rootId,
-          reason: 'allowance_exhausted', attemptedBoundCents: 1, availableCents: 0 };
-        const stopped = record('late-stop', 'budget-test', 'budget.root_stopped', stoppedData);
-        stopped.source = 'models';
-        stopped.principal = { kind: 'system', id: 'models' };
+        const stopped = stoppedRoutineBudget(actor.state.roots[0]!.rootId);
         await nats.seed([stopped]);
       } else if (kind === 'budget ceiling') {
         await actor.configure({ scope: 'global', ceilingCents: 0,
@@ -912,20 +929,13 @@ async function refusesLateChangeWithDelay(kind: string, publicationClock?: Manua
       } else {
         await changes(kind);
       }
+      change.status = 'applied';
     }
     return result;
   }
   vi.spyOn(nats.store, 'append').mockImplementation(changed);
   try {
-    await sendWithFixtureTime(sender, computer.wake);
-    const link = await computer.wake();
-    function completed() {
-      return computer.starts > 0 || computer.closedSessions > 0;
-    }
-    await until(completed);
-    expect(injected).toBe(true);
-    expect(computer.starts).toBe(0);
-    expect(link.socket.readyState).toBe(link.socket.OPEN);
+    await expectRefusedStart(computer, change);
     expect(await savedStarts()).toHaveLength(1);
   } finally {
     await computer.close();
@@ -983,11 +993,11 @@ it('retries an unsaved start after another computer thread advances its stream',
 async function refusesRelevantComputerChange(kind: string) {
   const computer = await recordingComputer();
   const append = nats.store.append.bind(nats.store);
-  let injected = false;
+  const change: RoutineChange = { status: 'pending' };
   async function changeBeforeAppend(...args: Parameters<typeof append>) {
     const proposed = proposedEvent.parse(args[0].event);
-    if (!injected && proposed.type === 'computer.turn_started') {
-      injected = true;
+    if (change.status === 'pending' && proposed.type === 'computer.turn_started') {
+      change.status = 'started';
       if (kind === 'replacement') {
         await changes('computer');
       } else {
@@ -998,20 +1008,13 @@ async function refusesRelevantComputerChange(kind: string) {
           'computer.turn_started', competingStart);
         await nats.seed([competing]);
       }
+      change.status = 'applied';
     }
     return append(...args);
   }
   vi.spyOn(nats.store, 'append').mockImplementation(changeBeforeAppend);
   try {
-    await sendWithFixtureTime(sender, computer.wake);
-    const link = await computer.wake();
-    function completed() {
-      return computer.starts > 0 || computer.closedSessions > 0;
-    }
-    await until(completed);
-    expect(injected).toBe(true);
-    expect(computer.starts).toBe(0);
-    expect(link.socket.readyState).toBe(link.socket.OPEN);
+    await expectRefusedStart(computer, change);
     const starts = await savedStarts();
     for (const start of starts) {
       expect(start.event.data).not.toMatchObject({ turnId });
