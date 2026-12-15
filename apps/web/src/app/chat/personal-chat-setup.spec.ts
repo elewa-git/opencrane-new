@@ -94,8 +94,8 @@ async function sendPlanFollowUp() {
 
 it.each([
   ['usage_limit', 'You reached a ChatGPT plan limit.'],
-  ['rate_limited', 'ChatGPT is temporarily limiting requests.'],
-  ['usage_unavailable', 'ChatGPT could not check your plan usage.'],
+  ['rate_limited', 'ChatGPT is temporarily limiting requests. Try again later.'],
+  ['usage_unavailable', 'ChatGPT could not check your plan usage. Try again later.'],
 ])('explains %s and restores only the text without resending or changing payer', async (reason, message) => {
   const { fixture, root, sent, receive, setup, waitForSetup, text, failed, context, refusal } =
     await sendPlanFollowUp();
@@ -104,8 +104,11 @@ it.each([
     setup.mockResolvedValueOnce(Response.json(context));
     receive(failed);
     await waitForSetup();
-    expect(root.querySelector('.personal-payer')?.textContent).toContain(message);
-    expect(root.querySelector('a[href="https://chatgpt.com/settings/usage"]')).toBeTruthy();
+    const status = root.querySelector('.personal-payer [role="status"]');
+    expect(status?.textContent?.trim()).toBe(message);
+    const links = root.querySelectorAll('.personal-payer a[href="https://chatgpt.com/settings/usage"]');
+    expect(links).toHaveLength(1);
+    expect(links[0]?.textContent?.trim()).toBe('Manage usage');
     expect(root.querySelector<HTMLInputElement>('#use-chatgpt-plan')?.checked).toBe(true);
     expect(root.querySelector<HTMLTextAreaElement>('#message')?.value).toBe(text);
     receive({ ...failed, id: 'repeated', position: 3 });
@@ -135,6 +138,8 @@ it('keeps newer edits and sends only on an explicit new request to the plan', as
     expect(sent).toHaveLength(2);
     expect(sent[1]).toMatchObject({ text: 'My newer draft', useChatGptPlan: true });
     expect(sent[1]?.id).not.toBe(sent[0]?.id);
+    const status = root.querySelector('.personal-payer [role="status"]');
+    expect(status?.textContent?.trim()).toBe('Using ChatGPT plan');
     expect(root.textContent).not.toContain('You reached a ChatGPT plan limit.');
   } finally {
     fixture.destroy();
