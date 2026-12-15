@@ -272,6 +272,24 @@ restart and SIGKILL after creation before the delivery can acknowledge completio
 projections continuously with projection-reader NATS credentials and `DATABASE_URL`.
 The `mcp-catalogue` worker also builds `connectionProfiles`. It creates the table with
 the shared setup lock and catches up its own checkpoint before starting another pass.
+
+`createLiveProjectionRunner` wraps only reads from the event log. If the store is
+temporarily unavailable, a worker can retry reading the latest position. Once it
+has that position it keeps it fixed. If a read times out or the store becomes
+unavailable, the worker resumes at the next undelivered position. This preserves
+pending reply text and lets the same history check finish. Each wait for an event
+still has a one-second limit. The [shared policy](../../libs/handlers/README.robot.md)
+allows four further attempts per interrupted read. Shutdown cancels the wait
+for the latest position, the next event or the next attempt.
+Check the worker log for retries, recovery or exhaustion. The dispatcher's local
+status file does not collect these workers' logs. Gaps, malformed data, failed
+writes and exhaustion stop the worker. A retry never runs a transaction again.
+Manual replay and any budget rebuild during startup keep their original error handling.
+
+`test/projection-reader.test.ts` checks the read boundary and cancellation.
+`test/projection-worker-interruption.test.ts` uses PGlite to compare member changes
+and the saved position with a full rebuild and to check rollback on a failed write.
+
 `-- dispatcher` runs durable dispatch, OpenFGA and the lifecycle reactions. It uses
 dispatcher NATS credentials for delivery and `COMMAND_NATS_*` credentials for the
 single conditional appends made by reactions. `KUBECONFIG`, `KUBE_NAMESPACE`,
@@ -284,12 +302,29 @@ conversations all count. The ordinary idle rule still applies to the computer ha
 Run one active lifecycle reconciler per silo. Commands append intent before any
 Kubernetes effect; restart retries claims, modes and credential delivery from events.
 The Kubernetes identity can create/get claims, get/patch/update Sandboxes, get
-PVCs and checked templates, list Pods, exec in Pods and POST the Pod proxy subresource in its namespace.
+PVCs and checked templates, get and list Pods, exec in Pods and POST the Pod proxy
+subresource in its namespace.
 It cannot read Secrets, delete Sandboxes, write PVCs or change templates or pools. Install `node infra/dev-stack/computer-admission.mjs <NAMESPACE>` before claims: fail-closed CEL policies pin the computer image and
 security fields and restrict worker Sandbox writes to mode changes, claim ownership repair and the suspended-template update described below.
 Kubernetes RBAC has no field-level patch permission or operating-mode subresource.
 The policies cover all Pods in the dedicated computer namespace without a bypassable
 label selector; install service workloads elsewhere.
+
+One `kubectl get` reads the named Sandbox, SandboxClaim and Pod. These are separate
+API reads. A missing Sandbox or claim still triggers repair. A missing Pod during
+startup means the worker must wait. It checks the Pod name used for credential
+delivery and the Sandbox owner UID. Both the Sandbox and Pod must report Ready,
+with neither being deleted. Keep a terminating Pod's UID until it disappears so a
+resume can still recognise the previous Pod.
+
+The worker skips the server-side restart simulation only for a Ready computer
+when it has already confirmed Running, the Sandbox still requests Running, the
+same Pod UID is saved in the Ready event and both resources are ready. Keep
+`outdated` absent in that case. The template may still have changed, but the
+worker keeps a running Pod until suspension. Check admission on startup, claim,
+resume, a missing or changed Pod, a mode change and before upgrades. Every real
+write still goes through cluster admission. Credential renewal and the timing of
+identity checks stay the same.
 
 The required credential sink uses authenticated Pod exec as root to run
 `/app/src/install-credential.ts`. It sends the token only on standard input.
@@ -508,7 +543,7 @@ is recorded.
 
 ## Computer image updates
 
-The worker asks the cluster whether a Running mode patch would pass admission.
+Before changing the mode, the worker asks whether a Running patch would pass admission.
 A denied server-side dry-run means that the installed policy refuses the old template.
 The worker reads `SandboxTemplate/computer` from the cluster at upgrade time. It does
 not cache a template file or infer drift from that file.

@@ -18,7 +18,7 @@ Callers check access before returning private data.
 
 ```mermaid
 flowchart LR
-  ops["apps/ops<br/>background workers"] -.->|updates tables, including personal tool choices| projections["libs/projections<br/>read tables"]
+  ops["apps/ops<br/>background workers"] -.->|resumes live reads and updates tables| projections["libs/projections<br/>read tables"]
   server["apps/server<br/>back end"] -.->|reads facts and checks their sources| projections
   models["libs/models<br/>AI access rules"] -.->|prove saved decision records| projections
   projections -.-> store["libs/event-store<br/>saved event log"]
@@ -51,8 +51,8 @@ Not built yet:
 
 1. **A change is saved.** A worker reads the event and updates the matching tables.
    The table changes and worker position commit together, so a failed update leaves
-   the event available to try again. A read that times out is reported separately
-   from a missing position in the event log.
+   the event available to try again. Live workers can resume an interrupted read.
+   A missing event stops the worker. A manual rebuild stops on either problem.
 2. **A person opens a chat.** The server reads the newest visible messages and can
    request older pages. The tables preserve participation and closing records;
    the server checks current access before returning them.

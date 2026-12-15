@@ -597,8 +597,9 @@ infra/dev-stack/status.sh
 infra/dev-stack/down.sh
 ```
 
-By default, `up` runs the core journey. If the browser opens the welcome survey,
-the ordinary chat check saves a skip for its test member before sending a message.
+By default, `up` runs the core journey. The member who chats with a personal
+assistant completes the survey, approves the persona and saves the welcome
+answer. The test waits for personal Memory access before sending a message.
 CORE completes its browser logout and token exposure checks, then closes the
 browser before its final members and MCP catalogue replay checks. Completed pages
 therefore stop polling during replay. The replay commands retain their 60-second
@@ -1229,8 +1230,15 @@ The owner's own browser sign-in remains a manual check and is **NOT RUN** by the
 
 `journey.ts` calls the groups-only checks in `browser-phase4.ts` and
 `browser-group-chat.ts` after the existing
-browser checks. Both modules reuse the signed-in owner and member pages. The group
-chat check creates a conversation from the To line with two colleagues, checks the
+browser checks. Both modules reuse the signed-in owner and member pages.
+The owner login belongs to the test admin. Before counting activity for direct
+messages, check the admin’s own `/api/onboarding/entry`. Do the same for each
+extra colleague before opening the group chat picker. When the next step is
+`survey`, select **Skip welcome setup** in that browser and check that the saved
+destination is `workspace`. Leave a ready account alone. An unexpected step
+or failed check stops the test before the colleague opens the chat.
+
+The group chat check creates a conversation from the To line with two colleagues, checks the
 mode before the first message, and sends ordinary messages to each member. It waits
 for earlier computer starts to finish, then counts AI, computer and budget events
 around those sends. Synthetic colleagues use the existing event fixture and
@@ -1557,8 +1565,14 @@ the selected stack directory.
 ## Browser upload qualification
 
 `upload-journey.ts` accepts the file-list API's HTTP 425 while the files projection
-is applying. It retries within its existing two-minute delivery limit. HTTP 200
-still requires exactly one clean upload; an empty list remains a failure.
+is applying. It shares a two-minute deadline between delivery and waiting for the
+PDF reply. HTTP 200 requires exactly one clean upload. The completed PDF turn must
+have a saved answer containing Willow-47. A saved `agent.turn_failed` for that turn
+ends the check on the first poll that sees it. The diagnosis includes a reason
+only if it is on the bridge failure allowlist. If the history request returns an
+HTTP error, the check reports its status without reading the body.
+`upload-journey.test.ts` checks these outcomes and the shared deadline with synthetic
+HTTP replies.
 
 `demo-prepare.ts` also retries HTTP 425 with `{status: "applying"}` within its
 existing two-minute delivery limit. It waits for the saved PDF to appear as delivered
