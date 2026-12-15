@@ -64,14 +64,15 @@ Each result shows its own permissions. A missing app opens an editable request.
   If ChatGPT refuses a later reply, show why and recover the text without sending it again.
   If the plan disconnects, check chat access again before offering to reconnect.
 - Connect and test providers, choose the chat default and switch on member chats through Settings.
-- Show personal monthly budgets and model use in Account, and spending and history to admins.
+- Show read-only identity, membership, monthly budget and model use in Account.
+  Show spending and history to admins.
 - Keep unknown save results tied to their original reference while checking status.
 - Support phones, keyboard navigation and clear messages when access changes.
 
 Not built yet:
 
 - Organisation Routines and personal Preferences pages.
-- Some profile details and the Invitations list.
+- Account editing and the Invitations list.
 
 ## Processes it handles
 

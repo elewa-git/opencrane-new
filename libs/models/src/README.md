@@ -11,6 +11,7 @@ total.
 
 ## Main files
 
+- [`ownership.ts`](ownership.ts) reads current membership, appointment and admission details.
 - [`member-authority.ts`](member-authority.ts) checks whether a member is active.
 - [`mcp.ts`](mcp.ts) checks policy for calls to tools using the Model Context Protocol (MCP).
 - [chatgpt](chatgpt/README.md) links a member’s ChatGPT account, renews access and filters usage details.

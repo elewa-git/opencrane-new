@@ -23,7 +23,7 @@ It uses the shared session settings when signing a chat pass.
 ```mermaid
 flowchart LR
   package["infra/package<br/>packaged installation"] -->|checks storage credentials| auth["libs/auth<br/>sign-in and service passes"]
-  server["apps/server<br/>back end"] -.->|checks sign-in and passes| auth
+  server["apps/server<br/>back end"] -.->|reads the public sign-in label and checks sign-in and passes| auth
   ops["apps/ops<br/>background workers"] -.-> auth
   models["libs/models<br/>AI access and spending"] -.-> auth
   auth -->|signs people in| zitadel["Zitadel<br/>sign-in service"]
@@ -33,6 +33,7 @@ flowchart LR
 
 ## What it is responsible for
 
+- Give Account the public sign-in service name that the operator chose.
 - Send a person to Zitadel and check its sign-in response, including the signed
   email and whether Zitadel verified it.
 - Keep personal tool sign-in handoffs, signed-in sessions and sign-ins in progress in encrypted cookies.

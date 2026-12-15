@@ -2,15 +2,29 @@
 
 For people, read [README.md](README.md) first.
 
-`account-screen.*` reads `/auth/me` and `/api/onboarding`. It shows the
-session name as read-only and offers `/welcome/survey` only for an unfinished
-survey. `personal-settings-shell.*` renders desktop navigation and the phone
-menu. `pages.ts` names Account, Preferences, Assistant and My tools routes.
+`account-screen.*` reads `GET /api/account` with no-store, refuses redirects and validates the
+reply against `accountResponseSchema`. It shows verified sign-in claims, the configured provider
+and organisation label, the member's role and the source of each group membership. A null
+group list shows Group memberships are updating and leaves the other details visible. Missing
+name, email or organisation label shows Not provided. Assignment and welcome links come from
+the reply. Assigned comes from the checked personal assistant creation. The membership record
+says whether an assistant was requested. Workspace checks chat availability separately.
+The page offers My tools for all admitted members, including those without a personal assistant.
 
-`chatgpt-connection.*` reads `/api/me/chatgpt` only after the Account identity check.
-It also appears on Spending after the admin read succeeds. The return query can
-explain an interrupted flow. Only a fresh authenticated read can show a linked
-account. The connected state names the organisation as the payer and links to
+An expired session or membership refusal hides all private details and panels. An unavailable
+read offers a fresh GET. The page aborts old reads on navigation and sign-out. It discards private
+details when the tab is hidden or the browser caches the page for Back navigation. On return it
+reads the account again before opening new budget and ChatGPT connections.
+`personal-settings-shell.*` renders desktop navigation and the phone menu.
+`pages.ts` names Account, Preferences, Assistant and My tools routes.
+
+`chatgpt-connection.*` reads `/api/me/chatgpt` only after the Account read succeeds.
+It also appears on Spending after the admin read succeeds. On Account an expired ChatGPT session
+clears the page. A ChatGPT access refusal rechecks membership and preserves the failed connection
+when membership is still valid.
+The return query can explain an interrupted flow. Only a fresh authenticated read can show a
+linked account. No plan quota is inferred from spending.
+The connected state names the organisation as the payer and links to
 Manage usage in ChatGPT. The shared protocol filters stale usage and expired reset
 times. The card gives each confirmed window its own labelled meter of the remaining
 percentage and a local reset date and time. When the provider reports manual resets,
@@ -27,8 +41,11 @@ per-model amounts and the UTC reset date. The remaining budget meter uses the
 server’s `leftCents` and `limitCents`. It appears only for a known remaining amount
 and a positive limit. It measures OpenCrane spending in euros. The provider sets
 its own usage limits. Null limits show “No limit set” and ask an owner. One note explains that only reported charges count, totals round up for display and limits can be shared. A closed connection
-clears amounts; a policy refusal also ignores later frames. Normal socket reconnects
-subscribe again. `account-budget.spec.ts` covers display, live replacement and refusal.
+clears amounts. A budget policy refusal clears private details and panels immediately, then
+one Account read distinguishes an expired session from a membership refusal. If the read still
+confirms membership, the person can retry without automatically reopening the refused socket.
+Normal socket reconnects subscribe again. `account-budget.spec.ts` covers display, live replacement,
+refusal and switching between signed-in accounts.
 
 `my-tools.*` reads `GET /api/my/tools` to show each registered server by name
 and the member's status. Search and popular shortcuts use `featured-apps.ts`
@@ -113,5 +130,4 @@ The [personal-key API](../../../../../docs/api/personal-keys.md) defines the con
 
 The Assistant page links to `/welcome/persona`. That screen checks four saved
 survey steps and the current revision before offering approval. The Assistant
-page itself still has no assignment or editing controls. Account does not show
-email, organisation, role, groups or an editable preferred name yet.
+page itself still has no assignment or editing controls. Account has no preferred-name editor yet.

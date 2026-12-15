@@ -8,6 +8,8 @@ import { createGzip } from 'node:zlib';
 import { organisationPage } from '../package/web-page.mjs';
 import { forwardUpgrade } from '../package/web.mjs';
 
+export const developmentWebsiteReady = 'development website ready';
+
 const contentTypes = {
   '.css': 'text/css; charset=utf-8',
   '.html': 'text/html; charset=utf-8',
@@ -222,6 +224,7 @@ if (process.argv[1] === new URL(import.meta.url).pathname) {
   if (mode === '--development') {
     const { startDevelopmentServer } = await import('./web-development.mjs');
     await startDevelopmentServer(Number(port), ownerHost, proxyFile);
+    process.send?.(developmentWebsiteReady);
   } else {
     await startWebServer(buildDirectory, Number(port), ownerHost, proxyFile);
   }

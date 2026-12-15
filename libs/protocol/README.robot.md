@@ -14,6 +14,13 @@ public domains; entries allow exact names, including separately listed subdomain
 16,384 characters. The server sends it only after decrypting a saved view for a
 current conversation member. Older rows omit it.
 
+`accountResponseSchema` checks the reply to `GET /api/account`. Missing name
+and verified email are null. It accepts the public provider label, role and
+the name and membership source of up to 100 groups, as in the member directory.
+A null group list means the group projection is still catching up.
+It rejects member ids, group ids and grants. `assistant` uses the welcome assignment values. `next` is `survey`,
+`persona` or null. The website reads the organisation name from its page.
+
 `memberHeaderSchema` requires literal false role and removal flags.
 `memberDetailSchema` accepts booleans for those flags. The directory accepts a
 boolean `permissions.invite`; it does not give a Member directory access.

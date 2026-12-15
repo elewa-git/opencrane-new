@@ -1,6 +1,6 @@
 # Onboarding
 
-This folder saves a member's welcome survey, persona revisions and scripted welcome. Reloading
+This folder shows a member's Account and saves their welcome survey, persona revisions and scripted welcome. Reloading
 restores all three. Sign-in checks where the member left off. Private answers and persona text are encrypted. A member can
 approve one saved version for their personal assistant's identity. The chat bridge
 loads that version for personal Memory-free turns. Saving does not start an
@@ -8,6 +8,9 @@ assistant or spend money.
 
 ## What it is responsible for
 
+- Shows the signed-in member their role, assistant status and sign-in details. Shows group
+  memberships once the group tables have caught up.
+- Links to the survey or persona review when onboarding is available.
 - Reads confirmed progress from the member's saved history.
 - Sends members to their next unfinished step when they sign in.
 - Saves the choice to skip the survey so future sign-ins go to the workspace.
@@ -27,7 +30,7 @@ assistant or spend money.
 - Shows a completed welcome as read-only after survey or assistant changes.
 - Saves and restores the member's welcome archive choice without starting a chat.
 
-Reads check current membership after loading, before opening private answers.
+Reads of private answers check current membership after loading, before opening the answers.
 Opening a persona revision loads that version before checking membership. Writes
 finish history loading before the short access check. Each accepted request saves
 one record. Repeated requests check membership again after loading the original
@@ -45,6 +48,7 @@ until a worker confirms the saved answer. Completion keeps the original words.
 
 | File | What it does |
 | --- | --- |
+| [account.ts](account.ts) | Returns the signed-in member’s account facts and setup link. |
 | [routes.ts](routes.ts) | Serves the next sign-in page, progress, saves and original results. |
 | [commands.ts](commands.ts) | Checks step order, revision versions and repeated requests before saving. |
 | [history.ts](history.ts) | Reads saved history and opens authorised encrypted answers. |
@@ -56,13 +60,14 @@ until a worker confirms the saved answer. Completion keeps the original words.
 
 ## How it connects
 
-The website sends survey, persona and welcome requests to the server. This folder checks
+The website sends Account, survey, persona and welcome requests to the server. This folder checks
 membership and saves each change in the member's personal event history.
 
 ```mermaid
 flowchart LR
-  web[Website] --> onboarding[Survey, persona and welcome routes]
-  onboarding --> access[Member access]
+  web[Website] --> onboarding[Account and welcome routes]
+  onboarding --> access[Current session and membership]
+  onboarding --> groups[Group candidates and saved facts]
   onboarding --> events[Personal events]
   workers[Background workers] -->|confirm saved answer| events
   events --> tables[Read tables]
@@ -78,5 +83,5 @@ Browse [all server entry points and request handlers](../README.md).
 From the repository root, run
 
 ```sh
-nice -n 10 npm test -- apps/server/test/approved-persona.test.ts
+nice -n 10 npm test -- apps/server/test/account-http.test.ts apps/server/test/approved-persona.test.ts
 ```

@@ -11,7 +11,7 @@ This shared library is used by the browser app (`apps/web`), the back end (`apps
 ```mermaid
 flowchart LR
   web["apps/web<br/>browser app"] -.->|chat replies and default modes, masked views, file ids, service readiness and private clearances| protocol["libs/protocol<br/>shared reply shapes"]
-  server["apps/server<br/>back end"] -.->|chat context, plan trials, choices and refusals, budgets, calls and reconnect status| protocol
+  server["apps/server<br/>back end"] -.->|account details, chat context, plan trials, choices, refusals, budgets, calls and reconnect status| protocol
   projections["libs/projections<br/>read tables"] -.->|safe history, family filters and personal tool choices| protocol
   models["libs/models<br/>AI rules and spending"] -.->|approval cards, plan limits and tool choices| protocol
   protocol -.-> zod["Zod<br/>data checks"]
@@ -39,6 +39,13 @@ without retaining them in their recent-message cache.
 A separate clearance carries only the matching chat, turn, thread and input identities.
 An effect detail can include an original resolution receipt, with integer euro cents.
 Older replies without that field still work. Parsing a receipt grants no access.
+
+### Account
+
+The browser checks the signed-in person's name, verified email, sign-in service,
+role and groups. It can show the other account details while groups are updating.
+An assistant assignment does not promise that a chat can start.
+The reply can direct the person to the welcome survey or to their saved persona.
 
 ### Chat and tools
 

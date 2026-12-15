@@ -45,7 +45,10 @@ the member can reconnect in Account in another tab, even at the spending limit.
 Checking again never posts the draft. Sending requires a new payer choice.
 
 The personal draft has three prompts. Selecting one edits the composer without sending.
-Browse apps opens My tools in a new tab. Account & budget opens the live monthly euro balance.
+Browse apps opens My tools in a new tab. Account & budget opens the read-only account and live monthly
+euro balance. Account reads the signed-in identity, membership and welcome step from
+`GET /api/account` and displays the configured organisation name. See the
+[personal settings contracts](src/app/settings/README.robot.md).
 The meter only appears for a known positive limit and known balance. It measures the
 organisation’s monthly budget. A provider may enforce separate usage limits.
 

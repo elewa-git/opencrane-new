@@ -11,6 +11,7 @@ lifetime of signed tokens.
 ## Main files
 
 - [command-capability.ts](command-capability.ts) checks that a signed pass covers the exact command, silo and intended recipient.
+- [`config.ts`](config.ts) checks sign-in settings, including the optional public provider name.
 - [credentials.ts](credentials.ts) checks the saved computer and model choice before signing a turn pass.
 - [`flow.ts`](flow.ts) coordinates sign-in with the identity provider.
 - [`return-to.ts`](return-to.ts) checks where the browser may go after signing in.

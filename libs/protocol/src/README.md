@@ -12,6 +12,7 @@ reader may do now.
 
 - [`index.ts`](index.ts) publishes the message definitions for callers.
 - [`chat-context.ts`](chat-context.ts) defines the context sent to a chat.
+- [`members.ts`](members.ts) describes Account and the separate member directory replies.
 - [`chat.ts`](chat.ts) checks plan offers and the reason a private turn was refused.
 - [`member-budget.ts`](member-budget.ts) describes a member’s own budget summary.
 - [`chatgpt.ts`](chatgpt.ts) checks private account messages and hides expired readings.

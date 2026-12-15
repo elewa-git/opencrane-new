@@ -852,7 +852,7 @@ opening any answer. The first survey save can create a key for an existing membe
 See [onboarding route contracts](src/onboarding/README.robot.md).
 
 `src/members/guard.ts` supplies `requireMember`, `MemberRefusal`, `idSchema` and
-`sameOrigin`. Chat, approval, file and personal tool-instance routes use it. Other member routes,
+`sameOrigin`. Account, chat, approval, file and personal tool-instance routes use it. Other member routes,
 screenshots, live view and integrations still use their existing checks; their
 migration is the remaining part of #121.
 

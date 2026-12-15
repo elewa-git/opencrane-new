@@ -2586,6 +2586,13 @@ owners again before trying to save them.
 
 New owners need `member.ownership_confirmed`: see the [ownership contract](../../docs/api/ownership.md).
 
+`currentAdmission` supplies the most recent admission and current role to Account
+and assistant setup. It keeps the last admission, latest role event and ownership
+confirmations per member. A separate index groups ownership events by appointee.
+Each read applies new member events first and then new ownership events so a
+confirmation can find the appointment it names. The role follows the same rules as
+`currentMembership`. The result grants no permission. The server checks access separately.
+
 `currentMembership` reads only the named member and ownership streams. It returns
 that member’s role and the events needed to check their access. Pending appointments
 need the matching confirmation in that member’s stream. `currentOwnershipMembership`

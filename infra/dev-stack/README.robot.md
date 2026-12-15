@@ -678,8 +678,9 @@ website and checks compression, caching, proxy routes, security headers and a Me
 diagram in Chromium. It starts only temporary HTTP servers.
 `nice -n 10 node --experimental-strip-types --test infra/dev-stack/web-development.test.mjs`
 starts Angular's development server and checks the escaped installation name,
-development client and blob PDF preview. The development entry uses the installed
-Angular builder's HTML transform extension; this integration test checks that
+development client and blob PDF preview. Within five minutes, the test waits for
+the child to report a successful start over Node's interprocess channel and
+fetches the page once. The test also checks the Angular builder's HTML transform
 extension against the pinned Angular version.
 
 Repeated startup stops the secondary model container before migration and starts
