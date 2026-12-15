@@ -70,8 +70,19 @@ describe('where the signed-in member goes next', function entryTests() {
   async function stopsReadingAtDeadline() {
     const signal = new AbortController().signal;
     const request = vi.spyOn(globalThis, 'fetch');
-    const unfinishedBody = new ReadableStream();
-    request.mockResolvedValue(new Response(unfinishedBody, { status: 403 }));
+    function fetchWithUnfinishedBody(_input: RequestInfo | URL, options?: RequestInit) {
+      const requestSignal = options?.signal;
+      function start(controller: ReadableStreamDefaultController<Uint8Array>) {
+        function abortBody() {
+          controller.error(new DOMException('The body read was aborted', 'AbortError'));
+        }
+        requestSignal?.addEventListener('abort', abortBody, { once: true });
+      }
+      // Model the browser ending a Fetch body when the request signal aborts.
+      const unfinishedBody = new ReadableStream({ start });
+      return Promise.resolve(new Response(unfinishedBody, { status: 403 }));
+    }
+    request.mockImplementation(fetchWithUnfinishedBody);
     const result = onboardingEntry(signal, true);
     const expired = expect(result).rejects.toMatchObject({ name: 'TimeoutError' });
     await vi.advanceTimersByTimeAsync(10_000);

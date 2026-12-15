@@ -40,9 +40,15 @@ async function readEntry(signal: AbortSignal, justJoined: boolean): Promise<Entr
     const response = await fetch('/api/onboarding/entry', { cache: 'no-store', signal });
     signal.throwIfAborted();
     if (response.status === 425 || (justJoined && response.status === 403)) {
-      // Drain the body so Chromium can finish the request before the page moves on.
-      const finishedReply = response.body?.pipeTo(new WritableStream(), { signal });
-      await Promise.all([finishedReply, waitForMembership(signal)]);
+      // Let Fetch finish the request before the browser checks membership again.
+      const finishedReply = response.arrayBuffer();
+      try {
+        await Promise.all([finishedReply, waitForMembership(signal)]);
+      } catch (error) {
+        // A Fetch body read can report a generic abort instead of the deadline reason.
+        signal.throwIfAborted();
+        throw error;
+      }
       continue;
     }
     return parseEntry(response);
