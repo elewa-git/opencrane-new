@@ -27,10 +27,8 @@ export type AdmitReply = {
 type UsageRefusal =
   | { status: 'usage_limit'; manageUsageUrl: typeof manageUsageUrl }
   | { status: 'rate_limited' | 'usage_unavailable' | 'uncertain' };
-export type ChatGptReply =
-  | Exclude<ChatGptRenewal, { expiresAt: number }>
-  | { status: 'completed'; text: string }
-  | UsageRefusal;
+type ProviderReply = { status: 'completed'; text: string } | UsageRefusal;
+export type ChatGptReply = Exclude<ChatGptRenewal, { expiresAt: number }> | ProviderReply;
 type TestedPlan = { consentId: string; model: string; refusal?: ChatGptPlanRefusal };
 
 const event = z.discriminatedUnion('type', [
@@ -136,6 +134,23 @@ function personalRequest(body: string, grant: Credential) {
   });
 }
 
+/** Send once. The provider may have processed the message even if the reply was lost. */
+async function requestReply(respond: ChatGptResponses, request: Request, model: string,
+  grant: Credential): Promise<ProviderReply> {
+  try {
+    const response = await respond(request);
+    if (response.status === 429 || response.status === 503) {
+      const code = await usageErrorCode(response);
+      return usageRefusal(response.status, code);
+    }
+    const text = await privateReply(response, model, grant);
+    return { status: 'completed', text };
+  } catch (error) {
+    reportFailure('reply', error);
+    return { status: 'uncertain' };
+  }
+}
+
 /** Send one checked request to the supplied in-memory provider. There is no default transport. */
 export function createReply(renew: ReturnType<typeof createRenewal>,
   store: ReturnType<typeof credentialStore>, respond?: ChatGptResponses) {
@@ -205,25 +220,14 @@ export function createReply(renew: ReturnType<typeof createRenewal>,
       reportFailure('reply', error);
       return { status: 'unavailable' };
     }
-    let refusal: UsageRefusal;
-    try {
-      const response = await respond(request);
-      if (response.status === 429 || response.status === 503) {
-        const code = await usageErrorCode(response);
-        refusal = usageRefusal(response.status, code);
-      } else {
-        const text = await privateReply(response, model, grant);
-        completed.set(owner, { consentId: grant.consentId, model });
-        return { status: 'completed', text };
-      }
-    } catch (error) {
-      // The provider may already have handled the call. Never repeat it or change payer.
-      reportFailure('reply', error);
-      refusal = { status: 'uncertain' };
+    const outcome = await requestReply(respond, request, model, grant);
+    if (outcome.status === 'completed') {
+      completed.set(owner, { consentId: grant.consentId, model });
+    } else {
+      const proof = testedPlan(owner, model, grant.consentId);
+      recordRefusal(proof, dispatch, outcome.status);
     }
-    const proof = testedPlan(owner, model, grant.consentId);
-    recordRefusal(proof, dispatch, refusal.status);
-    return refusal;
+    return outcome;
   }
   return { reply, planAvailability };
 }
