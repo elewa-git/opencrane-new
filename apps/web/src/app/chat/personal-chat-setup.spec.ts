@@ -383,6 +383,26 @@ it('does not switch a recovered trial to company payment when another test succe
   }
 });
 
+it.each(['turnId', 'conversationId'] as const)('keeps a trial unconfirmed for a different %s', async field => {
+  const screen = await lostTrial();
+  const { fixture, root, sent, setup, context, receive, failed, refusal, waitForSetup } = screen;
+  try {
+    refusal[field] = 'different';
+    setup.mockResolvedValueOnce(Response.json(context));
+    receive(failed);
+    await waitForSetup();
+    expect(root.querySelector<HTMLTextAreaElement>('#message')?.value).toBe('');
+    expect(root.textContent).not.toContain('ChatGPT may have processed your message.');
+    expect(root.textContent).not.toContain('Your draft is still here.');
+    expect(root.querySelector('#check-chatgpt-plan')).toBeTruthy();
+    expect(root.querySelector('#use-chatgpt-plan')).toBeNull();
+    expect(sent).toHaveLength(1);
+  } finally {
+    fixture.destroy();
+    vi.restoreAllMocks();
+  }
+});
+
 it('leaves a failed trial for manual recovery', async () => {
   const { fixture, root, chat, sent, receive, setup, end } = await sendPlanTrial();
   try {
