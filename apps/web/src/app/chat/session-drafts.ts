@@ -2,12 +2,13 @@ import { signal } from '@angular/core';
 import { createPendingMessage } from './conversations-data';
 
 type Payment = 'organisation' | 'test' | 'test_sent' | 'plan' | 'refused';
+type PlanTurn = { id: string; state: 'waiting' | 'failed' | 'checked' };
 
 export class SessionDrafts {
   readonly text = signal('');
   readonly submitted = signal('');
   readonly payment = signal<Payment>('organisation');
-  readonly trialTurnId = signal('');
+  readonly planTurn = signal<PlanTurn | undefined>(undefined);
   private readonly saved = new Map<string, { text: string; payment: Payment }>();
   private creationId = '';
 
@@ -24,7 +25,7 @@ export class SessionDrafts {
     this.text.set(draft?.text ?? '');
     this.payment.set(draft?.payment ?? 'organisation');
     this.saved.delete(next);
-    this.trialTurnId.set('');
+    this.planTurn.set(undefined);
     this.creationId = '';
     this.submitted.set('');
   }
@@ -56,12 +57,12 @@ export class SessionDrafts {
     return created.pending;
   }
 
-  /** Track the test reply only in this open chat and keep edits made during the send. */
+  /** Follow a personal reply only in this open chat and keep edits made during the send. */
   confirmed(turnId: string): void {
+    this.planTurn.set(this.usesChatGptPlan() ? { id: turnId, state: 'waiting' } : undefined);
     // A receipt confirms the message. Only Models can confirm that the test succeeded.
     if (this.payment() === 'test') {
       this.payment.set('test_sent');
-      this.trialTurnId.set(turnId);
     }
     // Keep edits typed while the original request or a retry was in flight.
     if (this.text() === this.submitted()) this.text.set('');
@@ -71,7 +72,7 @@ export class SessionDrafts {
   /** Forget saved drafts and submission references when the workspace loses its private state. */
   clear(): void {
     this.text.set('');
-    this.trialTurnId.set('');
+    this.planTurn.set(undefined);
     this.payment.set('organisation');
     this.saved.clear();
     this.creationId = '';

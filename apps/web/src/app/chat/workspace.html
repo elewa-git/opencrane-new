@@ -365,7 +365,14 @@
             @else if (payment === 'test_sent' && chat.assignment.plan()?.trial) {
               Test sent. Plan access is unconfirmed.
             }
-            @else if (payment === 'plan') { Using ChatGPT plan }
+            @else if (payment === 'plan') {
+              Using ChatGPT plan
+              @switch (chat.assignment.planRefusal()) {
+                @case ('usage_limit') { You reached a ChatGPT plan limit. Check Manage usage. }
+                @case ('rate_limited') { ChatGPT is temporarily limiting requests. Try again later. }
+                @case ('usage_unavailable') { ChatGPT could not check your plan usage. Try again later. }
+              }
+            }
             @else if (payment === 'refused') { We couldn’t use your ChatGPT plan. Your draft is still here. }
             @else if (chat.assignment.paymentIssue()) { Organisation limit reached }
             @else { Your organisation pays }
@@ -401,7 +408,7 @@
             } @else {
               <label>
                 <input type="checkbox" id="use-chatgpt-plan" #planChoice
-                  [checked]="payment === 'plan'" [disabled]="locked"
+                  [checked]="payment === 'plan'" [disabled]="locked || !!chat.active()"
                   (change)="chat.drafts.payment.set(planChoice.checked ? 'plan' : 'organisation')" />
                 Use my ChatGPT plan @if (plan.email) { ({{ plan.email }}) }
               </label>

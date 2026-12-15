@@ -28,6 +28,7 @@ export class PersonalAssignment {
   readonly checking = signal(false);
   private readonly offer = signal<Offer | undefined>(undefined);
   readonly plan = computed(this.privatePlan.bind(this));
+  readonly planRefusal = computed(this.matchingRefusal.bind(this));
   readonly paymentIssue = computed(this.paymentBlock.bind(this));
   private revision = 0;
   private readonly watching = signal(false);
@@ -35,26 +36,61 @@ export class PersonalAssignment {
   private readonly socket: WebSocketService;
   private readonly state: AssignmentState;
 
-  /** Follow assignment updates and completed plan tests for this workspace. */
+  /** Follow assignment updates and the member's own plan turns in this workspace. */
   constructor(socket: WebSocketService, state: AssignmentState) {
     this.socket = socket;
     this.state = state;
     this.subscription = socket.received.subscribe(this.receive.bind(this));
     effect(this.subscribeWhenConnected.bind(this));
-    effect(this.checkCompletedTrial.bind(this));
+    effect(this.checkPlanTurn.bind(this));
   }
 
-  /** Ask the server once for the payer choice after this draft's own test succeeds. */
-  private checkCompletedTrial(): void {
+  /** Ask once after a successful trial or a failed follow-up. Neither result authorises a send. */
+  private checkPlanTurn(): void {
     const { drafts } = this.state;
-    const id = drafts.trialTurnId();
-    if (!id || drafts.payment() !== 'test_sent' || !this.plan()?.trial || this.checking()) return;
+    const pending = drafts.planTurn();
+    if (pending?.state !== 'waiting' || this.checking() || !this.plan()) return;
     for (const turn of this.state.turns()) {
-      if (turn.author !== 'agent' || turn.id !== id) continue;
-      if (turn.state !== 'done') return;
-      drafts.trialTurnId.set('');
-      void this.recheck(this.state.currentRevision());
+      if (turn.author !== 'agent' || turn.id !== pending.id) continue;
+      if (drafts.payment() === 'test_sent' && this.plan()?.trial && turn.state === 'done') {
+        drafts.planTurn.set(undefined);
+      } else if (drafts.payment() === 'plan' && turn.state === 'failed') {
+        drafts.planTurn.set({ id: turn.id, state: 'failed' });
+      } else {
+        return;
+      }
+      void this.recheck();
       return;
+    }
+  }
+
+  /** Never attribute another conversation's refusal to this message. */
+  private matchingRefusal() {
+    const { drafts } = this.state;
+    const turn = drafts.planTurn();
+    const refusal = this.plan()?.refusal;
+    if (turn?.state !== 'checked' || drafts.payment() !== 'plan') return undefined;
+    if (refusal?.conversationId !== this.state.selected()) return undefined;
+    if (refusal.turnId !== turn.id) return undefined;
+    return refusal.reason;
+  }
+
+  /** Restore only the sender's text from the authorised transcript and preserve any newer draft. */
+  private recoverPlanMessage(): void {
+    const { drafts } = this.state;
+    const failed = drafts.planTurn();
+    if (failed?.state !== 'failed') return;
+    drafts.planTurn.set({ id: failed.id, state: 'checked' });
+    if (!this.plan() || this.plan()?.trial) {
+      drafts.payment.set('refused');
+      return;
+    }
+    if (!this.planRefusal() || drafts.text()) return;
+    for (const turn of this.state.turns()) {
+      if (turn.id === failed.id && turn.author === 'you') {
+        drafts.text.set(turn.text);
+        return;
+      }
     }
   }
 
@@ -76,6 +112,9 @@ export class PersonalAssignment {
   private paymentBlock(): string {
     const plan = this.plan();
     const { drafts } = this.state;
+    if (drafts.planTurn()?.state === 'failed') {
+      return 'Checking your ChatGPT plan.';
+    }
     if (drafts.payment() === 'refused') {
       return 'Choose how to pay before sending.';
     }
@@ -132,17 +171,28 @@ export class PersonalAssignment {
     return this.recheck();
   }
 
-  /** Discard late test results on navigation. Access loss still applies to the whole workspace. */
-  private leftTrial(trialSession?: number): boolean {
-    return trialSession !== undefined && trialSession !== this.state.currentRevision();
+  /** Access loss applies across the workspace. Keep a temporary failure in the original chat. */
+  private checkFailed(error: unknown, session: number): void {
+    if (isChatAccessFailure(error)) {
+      this.state.clearAfterAccessChange();
+    } else if (session === this.state.currentRevision()) {
+      this.issue.set('unavailable');
+    }
+  }
+
+  /** Recheck access before recovering either an unsaved draft or a refused saved message. */
+  private needsHistoryCheck(): boolean {
+    const { drafts } = this.state;
+    return drafts.payment() === 'refused' || drafts.planTurn()?.state === 'failed';
   }
 
   /** Confirm the same member and, after a plan refusal, access to this specific conversation. */
-  async recheck(trialSession?: number): Promise<void> {
+  async recheck(): Promise<void> {
     if (this.checking() || !this.state.memberId()) return;
     const revision = ++this.revision;
+    const session = this.state.currentRevision();
     const conversation = this.state.selected();
-    const refused = this.state.drafts.payment() === 'refused';
+    const refused = this.needsHistoryCheck();
     this.checking.set(true);
     try {
       const context = chatContextSchema.parse(await requestChat('/api/chat'));
@@ -151,20 +201,16 @@ export class PersonalAssignment {
         this.state.clearAfterAccessChange();
         return;
       }
-      if (this.leftTrial(trialSession)) return;
+      if (session !== this.state.currentRevision()) return;
       if (refused) {
         await readChatTail(conversation, 1);
-        if (revision !== this.revision) return;
+        if (revision !== this.revision || session !== this.state.currentRevision()) return;
       }
       this.apply(context);
+      if (refused) this.recoverPlanMessage();
       if (!this.state.selected()) this.watch();
     } catch (error) {
-      if (revision !== this.revision) return;
-      if (isChatAccessFailure(error)) {
-        this.state.clearAfterAccessChange();
-        return;
-      }
-      if (!this.leftTrial(trialSession)) this.issue.set('unavailable');
+      if (revision === this.revision) this.checkFailed(error, session);
     } finally {
       if (revision === this.revision) this.checking.set(false);
     }
