@@ -2,11 +2,9 @@
 
 ## What this is
 
-The AI access and spending library for OpenCrane.
-It checks whether an assistant may use an AI model or tool and whether recorded
-spending has reached a limit. It also checks model availability and manages
-organisation and personal tool rules and approvals. When enabled, it verifies
-a member’s ChatGPT sign-in and keeps their grant and plan limits private.
+This library checks model availability, access and spending limits. It manages
+tool rules and approvals for organisations and individuals. When enabled, it
+verifies a member’s ChatGPT sign-in and keeps their grant and plan limits private.
 `apps/server` starts the [models process](../../GLOSSARY.md#models-process) separately.
 
 ## Where it fits
