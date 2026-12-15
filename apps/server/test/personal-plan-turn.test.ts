@@ -81,6 +81,44 @@ it('offers a plan only after the first successful test turn and saves the next p
   expect(totals(actor.state, actor.now())).toEqual(before);
 });
 
+it.each([
+  [429, 'subscription_sharing_usage_limit_exceeded', 'usage_limit'],
+  [429, 'rate_limit_exceeded', 'rate_limited'],
+  [503, 'subscription_sharing_usage_unavailable', 'usage_unavailable'],
+] as const)('reports only the refused follow-up to the current plan owner for %s %s',
+  async (status, code, reason) => {
+    const { actor, alice, bob, testPlan, send, context, connect, refresh, responses } =
+      await privatePlanMessages();
+    await testPlan();
+    const turnId = 'follow-up';
+    const next = await send(bob, turnId, usePlan);
+    const error = { code, message: 'Provider detail', retry_after: 120 };
+    responses.mockResolvedValueOnce(Response.json({ error }, { status }));
+    const failed = await next.respond();
+    expect(failed.status).toBe(403);
+    expect(JSON.parse(failed.body)).toMatchObject({ status: reason });
+    expect((await next.authorise()).status).toBe(403);
+    const before = await actor.store.head();
+    const refused = await context(bob);
+    expect(refused['chatGptPlan']).toEqual({
+      email: 'fixture@example.com', organisationLimitReached: false,
+      refusal: { conversationId: bob.conversationId, turnId, reason },
+    });
+    expect((await context(alice))['chatGptPlan']).toBeUndefined();
+    expect(await actor.store.head()).toBe(before);
+    expect(responses).toHaveBeenCalledTimes(2);
+    expect(refresh).toHaveBeenCalledOnce();
+    expect(actor.state.dispatches).toHaveLength(2);
+    expect(actor.state.reservations).toEqual([]);
+    expect(totals(actor.state, actor.now()).monthCents).toBe(0);
+    await connect();
+    const replacement = await context(bob);
+    expect(replacement['chatGptPlan']).toBeUndefined();
+    expect(replacement['chatGptTrial']).toEqual({
+      email: 'fixture@example.com', organisationLimitReached: false,
+    });
+  });
+
 it('refuses a tested plan disconnected between opening private chat and sending', async () => {
   const { actor, bob, context, testPlan, disconnect, post, refresh, responses } =
     await privatePlanMessages();
