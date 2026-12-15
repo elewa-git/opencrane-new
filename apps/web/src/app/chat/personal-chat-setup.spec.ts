@@ -187,10 +187,12 @@ it('checks a replacement account afresh instead of carrying over the old plan ch
 });
 
 it.each([
-  { reason: 'usage_limit', member: 'me', history: 403 },
-  { reason: 'uncertain', member: 'another', history: 200 },
-])('clears private data if access changes before recovering $reason', async test => {
-  const screen = await sendPlanFollowUp();
+  { reason: 'usage_limit', member: 'me', history: 403, send: sendPlanFollowUp },
+  { reason: 'uncertain', member: 'another', history: 200, send: sendPlanFollowUp },
+  { reason: 'uncertain', member: 'me', history: 403, send: lostTrial },
+  { reason: 'uncertain', member: 'another', history: 200, send: lostTrial },
+])('clears private data after $send with member $member and history $history', async test => {
+  const screen = await test.send();
   const { fixture, chat, sent, receive, setup, setHistoryStatus, waitForSetup, failed, context } = screen;
   try {
     screen.refusal.reason = test.reason;
@@ -331,6 +333,50 @@ it('recovers a lost first trial at the company limit without qualifying or repea
     expect(sent).toHaveLength(2);
     expect(sent[1]).toMatchObject({ text, useChatGptPlan: true });
     expect(sent[1]?.id).not.toBe(failed.data.turnId);
+  } finally {
+    fixture.destroy();
+    vi.restoreAllMocks();
+  }
+});
+
+it('keeps newer text and distinguishes a limited trial from a lost reply', async () => {
+  const screen = await lostTrial();
+  const { fixture, root, receive, setup, failed, context, refusal, waitForSetup, sent } = screen;
+  try {
+    refusal.reason = 'usage_limit';
+    const field = typeWorkspaceMessage(screen, 'A newer draft');
+    setup.mockResolvedValueOnce(Response.json(context));
+    receive(failed);
+    await waitForSetup();
+    expect(field.value).toBe('A newer draft');
+    expect(root.textContent).toContain('You reached a ChatGPT plan limit.');
+    expect(root.textContent).not.toContain('ChatGPT may have processed your message.');
+    expect(root.querySelector('#use-chatgpt-plan')).toBeNull();
+    expect(sent).toHaveLength(1);
+  } finally {
+    fixture.destroy();
+    vi.restoreAllMocks();
+  }
+});
+
+it('does not switch a recovered trial to company payment when another test succeeds', async () => {
+  const screen = await lostTrial();
+  const { fixture, root, chat, sent, receive, setup, failed, context, eligible, waitForSetup } = screen;
+  try {
+    context.chatGptTrial.organisationLimitReached = false;
+    setup.mockResolvedValueOnce(Response.json(context));
+    receive(failed);
+    await waitForSetup();
+    expect(chat.canSend('Test my plan')).toBe(false);
+    eligible.chatGptPlan.organisationLimitReached = false;
+    setup.mockResolvedValueOnce(Response.json(eligible));
+    root.querySelector<HTMLButtonElement>('#check-chatgpt-plan')?.click();
+    await waitForSetup();
+    expect(root.querySelector<HTMLTextAreaElement>('#message')?.value).toBe('Test my plan');
+    expect(root.querySelector<HTMLInputElement>('#use-chatgpt-plan')?.checked).toBe(false);
+    expect(chat.canSend('Test my plan')).toBe(false);
+    expect(root.textContent).not.toContain('Your organisation pays');
+    expect(sent).toHaveLength(1);
   } finally {
     fixture.destroy();
     vi.restoreAllMocks();
