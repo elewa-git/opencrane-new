@@ -2,6 +2,34 @@
 
 For people, read [README.md](README.md) first.
 
+`GET /api/account` returns the current member's account facts. It rejects all query
+fields with 422 and uses `Cache-Control: no-store` on every reply. The signed-in
+session supplies a member candidate for the content reads. The assignment read
+follows the group and optional survey reads to get the current role and check
+any explicit saved sign-in binding. Before replying, the shared guard checks the
+same session and candidate's current membership once. Refusals return 401, 403
+or 425. A dependency failure returns 503.
+
+`name` and verified `email` come from the checked session. A missing value or an
+unverified email returns null. `provider` uses `OIDC_PROVIDER_LABEL` when set and
+defaults to `Single sign-on`. The role uses saved membership and ownership. Group
+candidates and their projection checkpoint come from the same snapshot. Read
+saved names and membership sources only for those candidates, excluding stale
+memberships. Compare the checkpoint with the latest group event position.
+A lagging projection returns `groups: null` alongside the other Account facts.
+A current projection with no memberships returns `groups: []`.
+If there are more than 100 projected memberships, return 503.
+
+`assistant` shares the assignment check with welcome. A checked creation means
+`assigned`. An admission which requested no assistant gives `not_requested`. An
+admission awaiting creation gives `provisioning`. No computer state is read.
+`next` is null when onboarding is unconfigured. With onboarding, an assigned member
+whose four survey steps are saved can open persona review, which can generate the
+first revision. The link stays available with a current revision after approval or
+welcome. Otherwise the read offers `survey` for unfinished steps before welcome.
+The member can choose this link after a survey skip. Account reads open no encrypted
+answers and prepare no keys, append no events and start no assistant work.
+
 `GET /api/onboarding/entry` checks current membership and returns only `next`.
 It uses saved survey history without decrypting any content. New and part-finished
 surveys send the member to `survey`. A completed survey without approval sends

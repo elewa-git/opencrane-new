@@ -8,11 +8,12 @@ import { memberJoinedDataSchema, siloOwnerBootstrappedDataSchema,
   welcomeStartedDataSchema, welcomeAnswerRecordedDataSchema,
   type EventEnvelope } from '@opencrane/events';
 import type { StoredEvent } from '@opencrane/event-store';
-import { currentMembership, isAuthorityChanged, personalAssistantId } from '@opencrane/models';
+import { currentAdmission, isAuthorityChanged, personalAssistantId } from '@opencrane/models';
 import { onboardingKeyIdentity } from '@opencrane/projections';
 import { chatAccess, isChatRefused, writeChatAccess }
   from '../chat/access.ts';
-import { idSchema } from '../members/guard.ts';
+import { idSchema, MemberRefusal } from '../members/guard.ts';
+import { sameAccount, type MemberAccount } from '../members/admission.ts';
 import { surveyHistory, savedCommand, surveyReceipt } from './history.ts';
 import { SurveyConflict, SurveyUnknown } from './commands.ts';
 import { welcomeScripts } from './script.ts';
@@ -29,40 +30,40 @@ const inputSchema = z.discriminatedUnion('operation', [start, answer]);
 type Input = z.infer<typeof inputSchema>;
 type History = Awaited<ReturnType<typeof surveyHistory>>;
 type Saved = NonNullable<Awaited<ReturnType<typeof savedCommand>>>;
+type AssignmentOptions = Pick<OnboardingOptions, 'store' | 'silo'>;
+type Membership = Awaited<ReturnType<typeof currentAdmission>>;
+type AssignmentStatus = z.infer<typeof welcomeStartedDataSchema.shape.assignmentStatus>;
 
 /** Honour the latest joining decision about provisioning a personal assistant. */
-export async function admissionChoice(options: Pick<OnboardingOptions, 'store' | 'silo'>,
-  memberId: string, deadline: number) {
-  const member = await currentMembership(options.store, options.silo, memberId,
-    undefined, deadline);
-  /** Find the membership events that set whether to provision a personal assistant. */
-  function isJoin(row: typeof member.facts[number]) {
-    return row.event.type === 'member.joined' ||
-      row.event.type === 'silo.owner_bootstrapped';
-  }
-  const joined = member.facts.findLast(isJoin);
-  if (!joined || !member.role) throw new SurveyConflict();
+export async function admissionChoice(options: AssignmentOptions, memberId: string,
+  deadline: number) {
+  const membership = await currentAdmission(options.store, options.silo, memberId, deadline);
+  return assistantAdmission(membership).choice;
+}
+
+/** Read the joining decision for this active admission, including legacy provisioning. */
+function assistantAdmission(membership: Membership) {
+  const { joined, role } = membership;
+  if (!joined || !role) throw new SurveyConflict();
   if (joined.event.type === 'silo.owner_bootstrapped') {
-    siloOwnerBootstrappedDataSchema.parse(joined.event.data);
-    return 'provision';
+    const { identity } = siloOwnerBootstrappedDataSchema.parse(joined.event.data);
+    return { role, identity, choice: 'provision' as const };
   }
   const choice = memberJoinedDataSchema.safeParse(joined.event.data);
   if (!choice.success) throw new SurveyUnknown();
-  return choice.data.personalAssistant ?? 'provision';
+  const personalAssistant = choice.data.personalAssistant ?? 'provision';
+  return { role, identity: choice.data.identity, choice: personalAssistant };
 }
 
-/** Read the first event to verify the assistant's creation. */
-async function firstAssistantEvent(options: OnboardingOptions, subject: string, deadline: number) {
+/** Stop as soon as the first saved assistant event is found. */
+async function firstAssistantEvent(options: AssignmentOptions, subject: string, deadline: number) {
   for await (const row of options.store.readStream(subject, 1, deadline)) return row;
   return undefined;
 }
 
-/**
- * Treat an empty stream as unassigned. For an existing stream, require a valid
- * creation event from the computer lifecycle service for this member's personal assistant.
- */
+/** Treat missing or inconsistent assignment history as unavailable. */
 function checkedAssistant(creation: StoredEvent | undefined,
-  options: OnboardingOptions, memberId: string, assistantId: string, position: number) {
+  options: AssignmentOptions, memberId: string, assistantId: string, position: number) {
   if (!position) return false;
   if (!creation || creation.event.type !== 'assistant.created' ||
       creation.event.silo !== options.silo ||
@@ -78,35 +79,36 @@ function checkedAssistant(creation: StoredEvent | undefined,
   return true;
 }
 
-/**
- * Read assignment from saved events so a delayed read table cannot change the offered welcome.
- * Refuse a creation event that conflicts with the member's choice to skip provisioning.
- */
-async function assistantAssignment(options: OnboardingOptions, memberId: string) {
+/** Resolve current membership and the saved assistant assignment before any computer starts. */
+export async function assistantAssignment(options: AssignmentOptions, memberId: string,
+  expectedIdentity?: MemberAccount) {
   const assistantId = personalAssistantId(options.silo, memberId);
   const subject = `assistant-${assistantId}`;
   const deadline = performance.now() + 10_000;
-  const choice = await admissionChoice(options, memberId, deadline);
+  const membership = await currentAdmission(options.store, options.silo, memberId, deadline);
+  if (expectedIdentity && !membership.role) throw new MemberRefusal(403, 'refused');
+  const { choice, role, identity } = assistantAdmission(membership);
+  // For a legacy join, the member guard has checked the accepted invitation's binding.
+  if (expectedIdentity && identity && !sameAccount(identity, expectedIdentity)) {
+    throw new MemberRefusal(403, 'refused');
+  }
   const position = await options.store.head(subject, deadline);
   const creation = position ? await firstAssistantEvent(options, subject, deadline) : undefined;
   const assigned = checkedAssistant(creation, options, memberId, assistantId, position);
   if (choice === 'none' && assigned) throw new SurveyConflict();
-  return { assistantId, subject, position, assigned, choice };
+  let status: AssignmentStatus = 'provisioning';
+  if (assigned) status = 'assigned';
+  else if (choice === 'none') status = 'not_requested';
+  return { assistantId, subject, position, status, role };
 }
 
-/**
- * Use the same assignment check for the welcome page and the start command.
- * Propagate read failures so the page cannot offer the unassigned option on a failed read.
- */
+/** Use the saved assignment to choose which welcome can start. */
 export async function welcomeAssistantAssigned(options: OnboardingOptions, memberId: string) {
   const assignment = await assistantAssignment(options, memberId);
-  return assignment.assigned;
+  return assignment.status === 'assigned';
 }
 
-/**
- * Ask the member to finish the four survey steps first. Ask for persona
- * approval next if the member has an assigned assistant.
- */
+/** Find the first unmet prerequisite for starting the offered welcome. */
 export function welcomeRequiredStep(history: History, assistantAssigned: boolean):
   'survey' | 'persona' | null {
   if (history.steps.length !== 4) return 'survey';
@@ -172,10 +174,7 @@ function encryptedAnswer(options: OnboardingOptions, memberId: string, value: st
   return { encrypted: encrypted.ciphertext, encryptedDigest, keyRef: encrypted.keyId };
 }
 
-/**
- * Prepare one personal event for a checked command. A start keeps the verified
- * assignment and persona references for later reads. An answer carries encrypted text.
- */
+/** Save the frozen assignment and the private scripted answer in the welcome record. */
 function buildEvent(options: OnboardingOptions, memberId: string, input: Input,
   assignment: Awaited<ReturnType<typeof assistantAssignment>> | null) {
   const id = randomUUID();
@@ -186,12 +185,8 @@ function buildEvent(options: OnboardingOptions, memberId: string, input: Input,
   if (input.operation === 'start') {
     if (!assignment) throw new SurveyUnknown();
     type = 'onboarding.welcome_started';
-    let assignmentStatus: 'assigned' | 'not_requested' | 'provisioning';
-    if (assignment.assigned) assignmentStatus = 'assigned';
-    else if (assignment.choice === 'none') assignmentStatus = 'not_requested';
-    else assignmentStatus = 'provisioning';
     data = { ...identity, welcomeId: id, variant: input.variant,
-      assignmentStatus,
+      assignmentStatus: assignment.status,
       revision: input.variant === 'assistant' ? input.revision : null,
       revisionId: input.variant === 'assistant' ? input.revisionId : null,
       assistantId: input.variant === 'assistant' ? assignment.assistantId : null };
@@ -295,11 +290,7 @@ async function appendWelcome(options: OnboardingOptions, memberId: string, input
   }
 }
 
-/**
- * Save one welcome start or scripted answer after checking access and the requested position.
- * Use the current assignment for a start. A worker confirms the saved answer separately.
- * Retry with the same command id and input to recover a lost receipt.
- */
+/** Validate, then append at most one scripted welcome change. */
 export async function welcomeCommand(options: OnboardingOptions, memberId: string, body: unknown) {
   const input = inputSchema.parse(body);
   if (Buffer.byteLength(JSON.stringify(body)) > 16384) throw new z.ZodError([]);
@@ -309,8 +300,10 @@ export async function welcomeCommand(options: OnboardingOptions, memberId: strin
   checkInput(input, history);
   const assignment = input.operation === 'start' ?
     await assistantAssignment(options, memberId) : null;
-  if (input.operation === 'start' && assignment?.assigned !==
-      (input.variant === 'assistant')) throw new SurveyConflict();
+  const assigned = assignment?.status === 'assigned';
+  if (input.operation === 'start' && assigned !== (input.variant === 'assistant')) {
+    throw new SurveyConflict();
+  }
   const event = buildEvent(options, memberId, input, assignment);
   // Finish history and encryption before opening the short access check.
   const fresh = await writeChatAccess(options, { memberId });

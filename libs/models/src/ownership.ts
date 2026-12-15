@@ -1,5 +1,6 @@
 import { registerHandler } from '@opencrane/handlers';
-import type { AppendCommand, EventStore, StoredEvent } from '@opencrane/event-store';
+import { readStreamSummary, type AppendCommand, type EventStore, type StoredEvent,
+  type SummaryKind } from '@opencrane/event-store';
 import { legacyMemberRole, ownershipSeededSchema, ownershipTransferredSchema,
   ownershipSteppedDownSchema, ownershipConfirmedSchema } from '@opencrane/events';
 import { envelope } from './budget-migration.ts';
@@ -205,20 +206,30 @@ export async function currentMembership(store: Pick<EventStore, 'readStream'>,
   const positions = new Map<string, number>();
   positions.set(`member-${memberId}`, membership.at(-1)?.sequence ?? 0);
   positions.set(subject, ownership.at(-1)?.sequence ?? 0);
-  const owners = memberOwnership(ownership, confirmations, memberId);
   const memberFacts = membership.filter(isMemberState);
+  const { role, ownershipFacts } = membershipRole(memberFacts.at(-1), ownership,
+    confirmations, memberId);
+  const facts = [...memberFacts, ...ownershipFacts];
+  return { role, facts, ownership, confirmations, positions };
+}
+
+/** Apply the same appointment and step-down rules to full and incremental reads. */
+function membershipRole(latest: StoredEvent | undefined, ownership: StoredEvent[],
+  confirmations: StoredEvent[], memberId: string) {
+  const owners = memberOwnership(ownership, confirmations, memberId);
+  /** Include the initial owners and changes for this member. */
   function concernsMember(row: StoredEvent) {
     return relevantOwnership(row, memberId);
   }
+  /** Ignore pending transfers until the appointed member confirms them. */
   function grantsOwnership(row: StoredEvent) {
     if (row.event.type !== 'ownership.transferred') return concernsMember(row);
     const transfer = ownershipTransferredSchema.parse(row.event.data);
     return !transfer.awaitingConfirmation && concernsMember(row);
   }
   const ownershipFacts = ownership.filter(grantsOwnership);
-  const role = roleWithOwnership(memberFacts.at(-1), ownershipFacts, owners, memberId);
-  const facts = [...memberFacts, ...ownershipFacts];
-  return { role, facts, ownership, confirmations, positions };
+  const role = roleWithOwnership(latest, ownershipFacts, owners, memberId);
+  return { role, ownershipFacts };
 }
 
 function isConfirmation(row: StoredEvent) {
@@ -252,6 +263,93 @@ function memberOwnership(rows: StoredEvent[], confirmations: StoredEvent[], memb
     }
   }
   return owners;
+}
+
+type Admission = {
+  joined?: StoredEvent;
+  latest?: StoredEvent;
+  confirmations: StoredEvent[];
+};
+
+type OwnershipChanges = {
+  seed?: StoredEvent;
+  byMember: Map<string, StoredEvent[]>;
+  size: number;
+};
+
+/** Keep the latest admission separately because later role changes omit sign-in details. */
+function saveAdmission(state: Admission, row: StoredEvent) {
+  if (!isMemberState(row)) return;
+  if (row.event.type === 'member.joined' || row.event.type === 'silo.owner_bootstrapped') {
+    state.joined = row;
+  }
+  if (isConfirmation(row)) state.confirmations.push(row);
+  state.latest = row;
+}
+
+/** Index appointments once per silo so one person never has to replay other appointments. */
+function saveOwnership(state: OwnershipChanges, row: StoredEvent) {
+  const event = row.event;
+  if (event.type === 'ownership.seeded') {
+    ownershipSeededSchema.parse(event.data);
+    state.seed = row;
+    return;
+  }
+  const change = event.type === 'ownership.transferred'
+    ? ownershipTransferredSchema.parse(event.data) : ownershipSteppedDownSchema.parse(event.data);
+  const rows = state.byMember.get(change.memberId) ?? [];
+  rows.push(row);
+  state.byMember.set(change.memberId, rows);
+  state.size += 1;
+}
+
+/** Start a member without an admission or a confirmed appointment. */
+function emptyAdmission(): Admission {
+  return { confirmations: [] };
+}
+
+/** Start the ownership index before its first seed. */
+function emptyOwnership(): OwnershipChanges {
+  return { byMember: new Map(), size: 0 };
+}
+
+/** Count confirmations separately from the two fixed member records. */
+function confirmationCount(state: Admission) {
+  return state.confirmations.length;
+}
+
+/** Limit all cached appointments together, including former owners. */
+function changeCount(state: OwnershipChanges) {
+  return state.size;
+}
+
+const admissions: SummaryKind<Admission> = {
+  name: 'member-admission', keep: 256, empty: emptyAdmission, add: saveAdmission,
+  budget: { limit: 8192, size: confirmationCount },
+};
+const appointments: SummaryKind<OwnershipChanges> = {
+  name: 'member-appointments', keep: 8, empty: emptyOwnership, add: saveOwnership,
+  budget: { limit: 16384, size: changeCount },
+};
+
+/** Copy the confirmation list before the next read can add another appointment. */
+function copyAdmission(state: Admission) {
+  return { ...state, confirmations: [...state.confirmations] };
+}
+
+/** Read the current role and joining decision without granting any permission. */
+export async function currentAdmission(store: Pick<EventStore, 'clock' | 'readStream'>,
+  silo: string, memberId: string, deadline: number) {
+  const member = await readStreamSummary(store, silo, `member-${memberId}`, admissions,
+    deadline, copyAdmission);
+  /** Read ownership second so every confirmation has its earlier appointment available. */
+  function select(state: OwnershipChanges) {
+    const changes = state.byMember.get(memberId) ?? [];
+    const ownership = state.seed ? [state.seed, ...changes] : changes;
+    const facts = membershipRole(member.latest, ownership, member.confirmations, memberId);
+    return { role: facts.role, joined: member.joined };
+  }
+  return readStreamSummary(store, silo, ownershipSubject(silo), appointments, deadline, select);
 }
 
 /** Read the complete owner set only for operations that need every owner. */

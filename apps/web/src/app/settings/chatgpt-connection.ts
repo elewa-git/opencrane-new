@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject, InjectionToken, input, signal,
+import { ChangeDetectionStrategy, Component, inject, InjectionToken, input, output, signal,
   type OnDestroy, type OnInit } from '@angular/core';
 import { chatGptResultSchema, type ChatGptResult } from '@opencrane/protocol';
 
@@ -28,6 +28,7 @@ function returnMessage() {
 })
 export class ChatGptConnection implements OnInit, OnDestroy {
   readonly returnTo = input<'spending' | 'account'>('account');
+  readonly accessRefused = output<401 | 403>();
   protected readonly account = signal<Status | undefined>(undefined);
   protected readonly pending = signal<Action | undefined>(undefined);
   protected readonly message = signal(returnMessage());
@@ -66,7 +67,13 @@ export class ChatGptConnection implements OnInit, OnDestroy {
           body: JSON.stringify(action === 'start' ? { action, returnTo: this.returnTo() } : { action }),
         }),
       });
-      if (!response.ok) throw new Error('Account unavailable');
+      signal.throwIfAborted();
+      if (!response.ok) {
+        if (response.status === 401 || response.status === 403) {
+          this.accessRefused.emit(response.status);
+        }
+        throw new Error('Account unavailable');
+      }
       const body: unknown = await response.json();
       const result = chatGptResultSchema.parse(body);
       signal.throwIfAborted();

@@ -3,33 +3,34 @@
 ## What this is
 
 This folder shows a person's Account page, My tools and settings menu. People
-can check their signed-in name, monthly budget and model use, and continue their welcome survey. The Assistant
-page links to saved persona review.
+can check their signed-in name and email, see their organisation role and groups,
+and find out whether they have a personal assistant. Account shows their monthly budget,
+model use and the next available welcome step.
 
 When the operator has enabled sign-in, people can link or disconnect their own
 ChatGPT subscription here. Linking leaves the organisation’s chat billing in place.
 
 ## Where it fits
 
-These pages are part of the website. They read identity and progress from the
-server, receive their own budget updates, and show the apps the organisation has added.
+These pages are part of the website. They read the current account and receive budget updates
+from the server. They also show the apps the organisation has added.
 People can search by name, connect an account, choose which assistants may use it, save Ask
 or Block for a tool, read an Allow saved in chat, and request an add-on.
 
 ```mermaid
 flowchart LR
   web["apps/web<br/>personal screens"] -->|opens| settings["settings<br/>account and menu"]
-  settings -->|reads identity and budgets and manages tool choices and consent| server["apps/server<br/>account and tools"]
+  settings -->|reads account and budget and manages tool choices| server["apps/server<br/>account and tools"]
   settings -->|links to| welcome["welcome<br/>survey and persona"]
   settings -.->|uses| ui["ui<br/>shared controls"]
 ```
 
 ## What it is responsible for
 
-- Show the signed-in name and monthly budget as read-only.
-- Show only the member’s model use, with live amounts and the next reset date.
-- Distinguish an expired session, a failed read and a missing name.
-- Check survey progress before offering its continuation link.
+- Show the organisation, role, groups and group sources alongside read-only sign-in details.
+- Show the member’s model use, with live amounts and the next reset date.
+- Clear personal details when access ends. Offer a retry when the read fails.
+- Show the assistant assignment and offer the available survey or persona step.
 - Show desktop navigation and a phone menu for personal settings.
 - Link Assistant to saved persona review.
 - Save a personal key only after the reviewed server verifies its account, then choose it for use.
@@ -47,11 +48,11 @@ flowchart LR
 
 ## Processes it handles
 
-1. **Account.** The page reads the current session and shows the name it returned.
-   It checks welcome progress before offering the survey link. Its budget card shows
-   the assigned monthly limit, the person’s own use and the estimated amount
-   left in euros. The bar updates as charges arrive. Providers set separate
-   usage limits.
+1. **Account.** A member sees the details supplied by their identity provider and
+   where their group memberships came from. While groups update, the rest of Account stays available.
+   If a welcome step is available, Account links to it.
+   My tools remains available when no personal assistant was requested. The budget card shows
+   the member’s limit and use in euros and updates as charges arrive. Providers set separate limits.
 2. **Navigation.** The shell keeps Account, Preferences, Assistant and My tools
    in one menu. Assistant offers a link to the separate persona review screen.
 3. **Find an app.** My tools searches the list by name. Open Tool permissions

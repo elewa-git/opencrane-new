@@ -26,7 +26,8 @@ so a removed member ID or two active IDs for one account cannot grant access. Ac
 
 Access reviews use an index of saved grants, groups and assistants. They include Memory read and write grants and check them with the permissions service, just like tool grants. They check new indexed history without rereading for unrelated read acknowledgements. Removed access stays incomplete until permission confirmations arrive. Reviews stop above 100 groups or 500 distinct people, and remain incomplete after an upgrade until the index has been rebuilt. Private retained history appears only as counts and dates. A complete review permits removal. Other people can keep posting messages while departure cleanup proceeds; a lost removal reply can be recovered from saved changes.
 
-The shared guard checks the session, configured organisation, installation, current membership and conversation access. Writes must come from this website. It sets replies to prevent browser caching. It does not read an entire conversation or start the short write access check. Commands load history first, then check only the small records that decide access. Live connections keep checking membership; saved removals take effect before the permissions service catches up.
+The shared guard checks the session, configured organisation, installation, current membership and conversation access. Writes must come from this website. It sets replies to prevent browser caching. Account finds its member ID from the signed-in session
+before loading facts, then checks membership before sending them. It does not read an entire conversation or start the short write access check. Commands load history first, then check only the small records that decide access. Live connections keep checking membership; saved removals take effect before the permissions service catches up.
 
 ## Main files
 
@@ -35,7 +36,7 @@ The shared guard checks the session, configured organisation, installation, curr
 | [routes.ts](routes.ts), [guard.ts](guard.ts) | Read browser sessions and provide common member checks. |
 | [bootstrap.ts](bootstrap.ts), [join.ts](join.ts), [admission.ts](admission.ts) | Claim an installation and confirm invitation acceptance against saved accounts. |
 | [invitation-email.ts](invitation-email.ts), [invitation-routes.ts](invitation-routes.ts), [invitations.ts](invitations.ts), [refusals.ts](refusals.ts) | Check invitation input and save invitations, renewals and refusals. |
-| [read-routes.ts](read-routes.ts), [read-counts.ts](read-counts.ts) | Return member headers, the admin directory and checked counts. |
+| [read-routes.ts](read-routes.ts), [read-counts.ts](read-counts.ts), [read-failure.ts](read-failure.ts) | Return member details and counts. Classify failures for Account and member reads without logging private data. |
 | [groups.ts](groups.ts), [group-routes.ts](group-routes.ts) | Manage groups and their saved changes. |
 | [ownership.ts](ownership.ts), [ownership-routes.ts](ownership-routes.ts), [roles.ts](roles.ts), [role-routes.ts](role-routes.ts) | Handle ownership, Member/Admin roles and removal requests. |
 | [inventory.ts](inventory.ts), [inventory-routes.ts](inventory-routes.ts), [retained-content.ts](retained-content.ts), [removal.ts](removal.ts) | Review access, retained history and departure cleanup. |
