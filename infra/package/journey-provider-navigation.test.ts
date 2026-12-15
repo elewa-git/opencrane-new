@@ -2,6 +2,8 @@
 import assert from 'node:assert/strict';
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import { once } from 'node:events';
+import { readFileSync } from 'node:fs';
+import { stripTypeScriptTypes } from 'node:module';
 import { test, type TestContext } from 'node:test';
 import { setTimeout as delay } from 'node:timers/promises';
 import { chromium, type CDPSession, type Page } from 'playwright';
@@ -54,19 +56,17 @@ function serve(request: IncomingMessage, response: ServerResponse): void {
       <label for="display-name">Display name</label>
       <input id="display-name" name="displayName" required>
       <button>Accept invitation</button>
-      </form><script>
+      </form><script type="importmap">{"imports":{"zod":"/fixture-zod/index.js"}}</script>
+      <script type="module">
+        import { onboardingEntry } from '/fixture-welcome-entry.js';
         async function acceptInvitation(event) {
           event.preventDefault();
           const displayName = new FormData(event.currentTarget).get('displayName');
           const joined = await fetch('/members/join', { method: 'POST', body: displayName });
           const receipt = await joined.json();
           if (!joined.ok || receipt.status !== 'joined') return;
-          const firstEntry = await fetch('/api/onboarding/entry');
-          if (firstEntry.status !== 403) return;
-          await firstEntry.text();
-          const projectedEntry = await fetch('/api/onboarding/entry');
-          const entry = await projectedEntry.json();
-          if (entry.next === 'survey') location.assign('/welcome/survey');
+          const entry = await onboardingEntry(new AbortController().signal, true);
+          if (entry.kind === 'destination') location.assign(entry.path);
         }
         document.querySelector('form').addEventListener('submit', acceptInvitation);
       </script>`);
@@ -483,6 +483,22 @@ type ReplyFixture = {
   replies: Promise<void>[];
 };
 
+const membershipRefusals = 6;
+const membershipRefusal = '{"status":"refused"}';
+const welcomeEntrySource = new URL('../../apps/web/src/app/welcome/entry.ts', import.meta.url);
+const zodRoot = new URL('./', import.meta.resolve('zod'));
+
+function welcomeEntryModule(path: string | undefined): string | Buffer | undefined {
+  if (path === '/fixture-welcome-entry.js') {
+    return stripTypeScriptTypes(readFileSync(welcomeEntrySource, 'utf8'));
+  }
+  const relativePath = /^\/fixture-zod\/((?:[\w-]+\/)*[\w.-]+\.js)$/u.exec(path ?? '')?.[1];
+  if (relativePath) {
+    return readFileSync(new URL(relativePath, zodRoot));
+  }
+  return undefined;
+}
+
 async function withMarkedReply(run: (fixture: ReplyFixture) => Promise<void>): Promise<void> {
   let entryChecks = 0;
   function respond(request: IncomingMessage, response: ServerResponse): void {
@@ -491,9 +507,15 @@ async function withMarkedReply(run: (fixture: ReplyFixture) => Promise<void>): P
       response.end(JSON.stringify({ value: disclosureMarker }));
       return;
     }
-    if (request.url === '/api/onboarding/entry' && entryChecks++ === 0) {
-      response.writeHead(403, { 'content-type': 'application/json' });
-      response.end('{"status":"refused"}');
+    if (request.url === '/api/onboarding/entry' && entryChecks++ < membershipRefusals) {
+      response.writeHead(403, { 'content-type': 'application/json', 'cache-control': 'no-store' });
+      response.end(membershipRefusal);
+      return;
+    }
+    const entryModule = welcomeEntryModule(request.url);
+    if (entryModule !== undefined) {
+      response.writeHead(200, { 'content-type': 'text/javascript' });
+      response.end(entryModule);
       return;
     }
     serve(request, response);
@@ -680,8 +702,9 @@ async function invitationRepliesAreInspected({ page, browser, origin, replies }:
     path: /^\/api\/onboarding\/entry$/u, label: 'onboarding entry' };
   const coverage = new Map([[page, [acceptance, entry]]]);
   await finishBrowserReplies(browser, replies, undefined, coverage);
-  assert.deepEqual(bodies.toSorted(), ['{"next":"survey"}',
-    '{"status":"joined","memberId":"person"}', '{"status":"refused"}']);
+  const expectedBodies = ['{"next":"survey"}', '{"status":"joined","memberId":"person"}'];
+  for (let reply = 0; reply < membershipRefusals; reply++) expectedBodies.push(membershipRefusal);
+  assert.deepEqual(bodies.toSorted(), expectedBodies.toSorted());
 }
 
 const testInvitationReplies = withMarkedReply.bind(undefined, invitationRepliesAreInspected);

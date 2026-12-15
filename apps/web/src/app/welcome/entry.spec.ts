@@ -27,10 +27,12 @@ describe('where the signed-in member goes next', function entryTests() {
   async function waitsForMembership(status: number, justJoined: boolean) {
     const signal = new AbortController().signal;
     const request = vi.spyOn(globalThis, 'fetch');
-    request.mockResolvedValueOnce(new Response(null, { status }));
+    const temporary = Response.json({ status: 'refused' }, { status });
+    request.mockResolvedValueOnce(temporary);
     request.mockResolvedValueOnce(Response.json({ next: 'survey' }));
     const result = onboardingEntry(signal, justJoined);
     await vi.advanceTimersByTimeAsync(299);
+    expect(temporary.bodyUsed).toBe(true);
     expect(request).toHaveBeenCalledTimes(1);
     await vi.advanceTimersByTimeAsync(1);
     await expect(result).resolves.toEqual({ kind: 'destination', path: '/welcome/survey' });
@@ -64,4 +66,18 @@ describe('where the signed-in member goes next', function entryTests() {
     expect(vi.getTimerCount()).toBe(0);
   }
   it('stops retrying at the entry deadline', stopsAtDeadline, 1000);
+
+  async function stopsReadingAtDeadline() {
+    const signal = new AbortController().signal;
+    const request = vi.spyOn(globalThis, 'fetch');
+    const unfinishedBody = new ReadableStream();
+    request.mockResolvedValue(new Response(unfinishedBody, { status: 403 }));
+    const result = onboardingEntry(signal, true);
+    const expired = expect(result).rejects.toMatchObject({ name: 'TimeoutError' });
+    await vi.advanceTimersByTimeAsync(10_000);
+    await expired;
+    expect(request).toHaveBeenCalledTimes(1);
+    expect(vi.getTimerCount()).toBe(0);
+  }
+  it('stops reading a temporary reply at the entry deadline', stopsReadingAtDeadline, 1000);
 });
