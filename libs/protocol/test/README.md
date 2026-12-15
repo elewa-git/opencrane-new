@@ -9,6 +9,7 @@ optional fields appear.
 
 ## Main files
 
+- [`account.test.ts`](account.test.ts) checks the details Account can show.
 - [`member-budget.test.ts`](member-budget.test.ts) checks context messages with and without a private budget.
 - [`approvals.test.ts`](approvals.test.ts) covers approval messages.
 - [`effects.test.ts`](effects.test.ts) checks replies about action outcomes.

@@ -1,5 +1,6 @@
 import {
-  afterNextRender, ChangeDetectionStrategy, Component, effect, inject, signal, type OnDestroy,
+  afterNextRender, ChangeDetectionStrategy, Component, effect, inject, output, signal,
+  type OnDestroy,
 } from '@angular/core';
 import type { MemberBudget, ServerMessage } from '@opencrane/protocol';
 import { WebSocketService } from '../core/websocket.service';
@@ -20,6 +21,7 @@ const dateFormat = new Intl.DateTimeFormat('en-GB', {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AccountBudget implements OnDestroy {
+  readonly accessRefused = output<void>();
   private readonly socket = inject(WebSocketService);
   protected readonly budget = signal<MemberBudget | undefined>(undefined);
   protected readonly accessLost = signal(false);
@@ -81,5 +83,6 @@ export class AccountBudget implements OnDestroy {
     // Keep refusal final until the card is reopened so late updates cannot restore amounts.
     this.accessLost.set(true);
     this.clearBudget();
+    this.accessRefused.emit();
   }
 }

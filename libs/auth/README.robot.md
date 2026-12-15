@@ -60,6 +60,10 @@ An HTTPS name that already starts with `__Host-` is used as supplied. With a cha
 name, people sign in again and the callback clears the retired cookie at `/`.
 Cookies left at other paths under the retired name have no effect.
 Zitadel needs its provider-specific claim names and matching scopes.
+`OIDC_PROVIDER_LABEL` is an optional public name for Account. The server trims
+it and uses “Single sign-on” when it is blank or missing. Use up to 80 characters
+from letters, combining marks, numbers, spaces, full stops, ampersands,
+apostrophes, parentheses and hyphens. The label has no effect on who can sign in.
 Production requires an organisation pin. Keep the cookie key in the secret store;
 `OIDC_CLIENT_SECRET_ENV_VAR` names the variable through which a client secret is injected.
 `OIDC_EXTRA_IDENTITIES` is a development and test JSON array of `{ "issuer", "subject" }`
