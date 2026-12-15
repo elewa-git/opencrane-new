@@ -16,7 +16,7 @@ import { assistantProcessor } from '../src/chat/bridge-poll.ts';
 import { createLogger } from '@opencrane/observability';
 import { holdFixtureClock } from '../../ops/test/support/routine-clock.ts';
 import { expectRoutineInput } from './support/routine-prose.ts';
-import { exhaustRoutineBudget } from './support/routine-spending.ts';
+import { exhaustRoutineBudget, setRoutineBudgetToZero } from './support/routine-spending.ts';
 import { routineAsk } from './support/routine-ask.ts';
 import { advanceRoutineFixtureClock, checkSlowPayerPublication, sendWithFixtureTime }
   from './support/routine-sender-clock.ts';
@@ -920,8 +920,7 @@ async function refusesLateChangeWithDelay(kind: string, publicationClock?: Manua
         const stopped = stoppedRoutineBudget(actor.state.roots[0]!.rootId);
         await nats.seed([stopped]);
       } else if (kind === 'budget ceiling') {
-        await actor.configure({ scope: 'global', ceilingCents: 0,
-          dailyCeilingCents: 0, setBy: 'admin' });
+        await setRoutineBudgetToZero(actor);
       } else if (kind === 'payer') {
         const removed = { teamId: 'sales', memberId: 'alice', removedBy: 'admin' };
         const removal = record('late-payer', 'team-sales', 'team.member_removed', removed);
