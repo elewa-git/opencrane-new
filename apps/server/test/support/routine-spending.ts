@@ -10,6 +10,13 @@ export function otherBudgetCall() {
     priceTableId, contextDigest: '0'.repeat(64) };
 }
 
+// A competing edit can refuse the change without throwing.
+export async function setRoutineBudgetToZero(actor: BudgetActor) {
+  const limit = { scope: 'global', ceilingCents: 0, dailyCeilingCents: 0, setBy: 'admin' };
+  const saved = await actor.configure(limit);
+  expect(saved.status).toBe('appended');
+}
+
 // Charge a different turn so the routine must check current usage before it starts.
 export async function exhaustRoutineBudget(actor: BudgetActor, limit: Limit) {
   const call = otherBudgetCall();
