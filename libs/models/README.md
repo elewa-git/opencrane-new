@@ -2,6 +2,7 @@
 
 ## What this is
 
+The AI access and spending library for OpenCrane.
 This library checks model availability, access and spending limits. It manages
 tool rules and approvals for organisations and individuals. When enabled, it
 verifies a member’s ChatGPT sign-in and keeps their grant and plan limits private.
