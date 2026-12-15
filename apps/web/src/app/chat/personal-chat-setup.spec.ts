@@ -92,11 +92,14 @@ async function sendPlanFollowUp() {
   return { ...screen, chat, text, failed, context, refusal };
 }
 
-it.each([
+const failedFollowUps = [
   ['usage_limit', 'You reached a ChatGPT plan limit.'],
   ['rate_limited', 'ChatGPT is temporarily limiting requests. Try again later.'],
   ['usage_unavailable', 'ChatGPT could not check your plan usage. Try again later.'],
-])('explains %s and restores only the text without resending or changing payer', async (reason, message) => {
+  ['uncertain', 'We couldn’t confirm a reply. ChatGPT may have processed your message.'],
+] as const;
+
+it.each(failedFollowUps)('restores text and keeps the payer after %s', async (reason, message) => {
   const { fixture, root, sent, receive, setup, waitForSetup, text, failed, context, refusal } =
     await sendPlanFollowUp();
   try {
@@ -121,16 +124,17 @@ it.each([
   }
 });
 
-it('keeps newer edits and sends only on an explicit new request to the plan', async () => {
+it.each(failedFollowUps)('keeps newer edits after %s and waits for a new send', async (reason, message) => {
   const screen = await sendPlanFollowUp();
-  const { fixture, root, sent, receive, setup, waitForSetup, failed, context } = screen;
+  const { fixture, root, sent, receive, setup, waitForSetup, failed, context, refusal } = screen;
   try {
+    refusal.reason = reason;
     const field = typeWorkspaceMessage(screen, 'My newer draft');
     setup.mockResolvedValueOnce(Response.json(context));
     receive(failed);
     await waitForSetup();
     expect(field.value).toBe('My newer draft');
-    expect(root.textContent).toContain('You reached a ChatGPT plan limit.');
+    expect(root.textContent).toContain(message);
     expect(sent).toHaveLength(1);
     root.querySelector<HTMLButtonElement>('button.send')?.click();
     await fixture.whenStable();
@@ -140,7 +144,7 @@ it('keeps newer edits and sends only on an explicit new request to the plan', as
     expect(sent[1]?.id).not.toBe(sent[0]?.id);
     const status = root.querySelector('.personal-payer [role="status"]');
     expect(status?.textContent?.trim()).toBe('Using ChatGPT plan');
-    expect(root.textContent).not.toContain('You reached a ChatGPT plan limit.');
+    expect(root.textContent).not.toContain(message);
   } finally {
     fixture.destroy();
     vi.restoreAllMocks();
@@ -182,11 +186,16 @@ it('checks a replacement account afresh instead of carrying over the old plan ch
   }
 });
 
-it('clears private data if conversation access ends before recovery', async () => {
-  const { fixture, chat, sent, receive, setup, setHistoryStatus, waitForSetup, failed, context } =
-    await sendPlanFollowUp();
+it.each([
+  { reason: 'usage_limit', member: 'me', history: 403 },
+  { reason: 'uncertain', member: 'another', history: 200 },
+])('clears private data if access changes before recovering $reason', async test => {
+  const screen = await sendPlanFollowUp();
+  const { fixture, chat, sent, receive, setup, setHistoryStatus, waitForSetup, failed, context } = screen;
   try {
-    setHistoryStatus(403);
+    screen.refusal.reason = test.reason;
+    context.memberId = test.member;
+    setHistoryStatus(test.history);
     setup.mockResolvedValueOnce(Response.json(context));
     receive(failed);
     await waitForSetup();

@@ -370,6 +370,9 @@
                 @case ('usage_limit') { You reached a ChatGPT plan limit. }
                 @case ('rate_limited') { ChatGPT is temporarily limiting requests. Try again later. }
                 @case ('usage_unavailable') { ChatGPT could not check your plan usage. Try again later. }
+                @case ('uncertain') {
+                  We couldn’t confirm a reply. ChatGPT may have processed your message.
+                }
                 @default { Using ChatGPT plan }
               }
             }
