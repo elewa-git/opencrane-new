@@ -1,12 +1,12 @@
 {
-  "date": "2026-12-09",
-  "status": "Image build, source contents, licence review and the focused bridge fixture passed. The model-access journey is recorded separately.",
-  "sourceCommit": "b1a721bb47ea0ebcbcfac2c125a8ceab50803117",
-  "image": "k3d-ocn-registry:5000/opencrane/computer@sha256:5e3e420d103b2ca76b1dc2da895b9ee07e879be400799d3a1f9e9d4a6c2f917d",
-  "releaseDigest": "sha256:5e3e420d103b2ca76b1dc2da895b9ee07e879be400799d3a1f9e9d4a6c2f917d",
-  "uncompressedBytes": 2940615112,
+  "date": "2026-12-15",
+  "status": "The build, installed files, licences and private turn passed. Two MCP checks failed on both this image and its predecessor. The installed personal plan journey is pending.",
+  "sourceCommit": "a88f1a6349fd8e7f7745de4963f04229c01ac97a",
+  "image": "k3d-ocn-registry:5000/opencrane/computer@sha256:a449b608425bb8d53117e5beb774467f21d5e590c52fd37b6ed7618e46977225",
+  "releaseDigest": "sha256:a449b608425bb8d53117e5beb774467f21d5e590c52fd37b6ed7618e46977225",
+  "uncompressedBytes": 2940619168,
   "codexVersion": "0.159.2",
-  "previousImage": "k3d-ocn-registry:5000/opencrane/computer@sha256:f9a01659274957869bf9e54aedde1a18827605358531b4a1ccbbf68827a0ccf9",
+  "previousImage": "k3d-ocn-registry:5000/opencrane/computer@sha256:5e3e420d103b2ca76b1dc2da895b9ee07e879be400799d3a1f9e9d4a6c2f917d",
   "checks": {
     "build": {
       "result": "PASS",
@@ -23,10 +23,25 @@
     },
     "bridgeFixture": {
       "result": "PASS",
-      "record": "bridge-capabilities.log"
+      "record": "bridge-from-archive.log"
+    },
+    "installedBridge": {
+      "result": "PASS",
+      "record": "installed-bridge.log"
+    },
+    "codexMcpWire": {
+      "result": "FAIL",
+      "record": "wire.json",
+      "previousImageRecord": "baseline-wire.json",
+      "failedOnBoth": [
+        "R2",
+        "R7"
+      ],
+      "notRun": [
+        "R8"
+      ]
     }
   },
-  "journeyReceipt": "docs/process/work-models-104-s1/journey.md",
   "sourceFiles": {
     "apps/computer/src/approval-holds.ts": "571676fedac953a4a91e79c0428475ed12123f805f92e4749835a84485027177",
     "apps/computer/src/artifacts.py": "9778aa50a589635352dd466329b8d22e38243f819e2c1a624d944bf0f2300698",
@@ -75,7 +90,7 @@
     "apps/computer/src/prompts/soul.md": "7e28fefb947d1798c11e2124786c5b8db8f0ba83bd976bda89d000c668b8506f",
     "apps/computer/src/proxy-control.ts": "8d4319bbe33a83c40b83899090e45742c3fe9734979b37f0c37b9bd55dd7ac9f",
     "apps/computer/src/proxy-requests.ts": "7e8a6d17ddde67f3b02086f2a6a375dd222ab96c5a566b90ef3683f970d5dcb6",
-    "apps/computer/src/proxy.ts": "a13455214bc8765fd8f5ad8bc96e23c7363207421fbae07d0371faacbaae18c0",
+    "apps/computer/src/proxy.ts": "d3b1e037b7cc821df5826b8db5f70dac32a2be7721a834354517870181bfff78",
     "apps/computer/src/read-attachment.py": "ac3ec8f5fdfc520780b45c95b64647419f8977727d44fd8303022dfb29b7ab6b",
     "apps/computer/src/receive-file.py": "53748c002363fa58390b8447105ee7e42aae4add81a77e03b1ef883fe26533bf",
     "apps/computer/src/report-journal.ts": "3b6f1860da03086c9968d38ee251a71f9132f4970fe67096a9212bf1abb071db",
