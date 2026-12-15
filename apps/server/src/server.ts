@@ -6,6 +6,7 @@ import { registerTakeoverRoutes } from './computers/takeover-routes.ts';
 import { registerChildRoutes } from './chat/child-routes.ts';
 import { registerPublicationRoutes } from './chat/publications.ts';
 import { registerSurveyRoutes } from './onboarding/routes.ts';
+import { registerAccountRoute } from './onboarding/account.ts';
 import { registerRoleRoutes } from './members/role-routes.ts';
 import { registerInvitationEmail,
   type InvitationEmailOptions } from './members/invitation-email.ts';
@@ -141,6 +142,7 @@ export function registerRoutes(
   registerPublicationRoutes(app, authConfig, options.chat);
   registerChildRoutes(app, authConfig, options.chat);
   registerSurveyRoutes(app, authConfig, options.onboarding);
+  registerAccountRoute(app, authConfig, options.onboarding ?? options.chat);
   registerAssistantRoutes(app, authConfig, options.chat);
   registerAuditRoutes(app, authConfig, options.audit);
   registerLiveView(app, authConfig, options.liveView);

@@ -7,7 +7,7 @@ import { memberAuthorisation } from '@opencrane/authz';
 import { AuthorityApplying, currentMembership, readActiveMember,
   MemberAccessRefused } from '@opencrane/models';
 import { memberHeaderSchema, memberPageQuerySchema, memberDetailSchema,
-  memberDirectorySchema } from '@opencrane/protocol';
+  memberDirectorySchema, memberGroupLimit } from '@opencrane/protocol';
 import { registerToolExplanation } from '../integrations/explanation-routes.ts';
 import { readActiveIdentity, type MemberAccount } from './admission.ts';
 import { registerMemberInventory } from './inventory-routes.ts';
@@ -235,6 +235,7 @@ function parseRequest<T>(schema: z.ZodType<T>, input: unknown) {
   }
 }
 
+/** Read bounded content for one authorised directory row. */
 async function directoryRow(options: GroupOptions, memberId: string,
   membership: Awaited<ReturnType<typeof currentMembership>>) {
   const result = await options.db.query<{ email: string; display_name: string | null }>(
@@ -251,9 +252,9 @@ async function directoryRow(options: GroupOptions, memberId: string,
     groupId: string; name: string; membershipSource: string;
   }>(`SELECT g.group_id AS "groupId", g.name, m.membership_source AS "membershipSource"
     FROM group_members m JOIN groups g USING (silo, group_id)
-    WHERE m.silo = $1 AND m.member_id = $2 ORDER BY g.group_id LIMIT 101`,
-  [options.silo, memberId]);
-  if (groups.rows.length > 100) throw new Error('Member groups exceed read limit');
+    WHERE m.silo = $1 AND m.member_id = $2 ORDER BY g.group_id LIMIT $3`,
+  [options.silo, memberId, memberGroupLimit + 1]);
+  if (groups.rows.length > memberGroupLimit) throw new Error('Member groups exceed read limit');
   return { memberId, displayName: member.display_name, email: member.email,
     role: membership.role, status: 'joined' as const, joinedAt, groups: groups.rows };
 }
