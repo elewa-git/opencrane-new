@@ -29,6 +29,8 @@ own assistant can start this turn, with managed mode off. The browser cannot sup
 `chatGptPlanRef` or read it in the receipt or displayed message. A provider that
 only supports account linking never offers a trial or a personal payer. The composer
 uses the same message route for an explicit trial and a later plan selection.
+The signed availability read can identify a later refused turn on the tested
+plan. It returns no provider message or suggested retry time.
 
 ## Personal tool choices
 

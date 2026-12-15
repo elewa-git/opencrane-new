@@ -9,4 +9,6 @@ before sending. With a simulated provider, members can test one private message.
 The open chat checks the result after the reply. Members can choose
 their plan even at the organisation limit. If it disconnects before sending, members
 who still have chat access can reconnect and choose how to pay without losing their
-draft. Live chats still use the organisation budget.
+draft. After a later refusal, the open chat distinguishes a plan limit from a
+temporary slowdown or an unavailable usage check. It recovers the text without
+replacing newer edits or sending again. Live chats still use the organisation budget.

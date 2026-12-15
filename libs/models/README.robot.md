@@ -116,6 +116,11 @@ can still qualify. Only a send may renew it. Without a test provider or a curren
 grant the result is `{ plan: null }`. Otherwise the plan contains `tested` and
 the optional verified email. When `tested` is false, offer a trial only.
 
+For a tested plan, keep the most recent classified refusal in memory with that
+proof. Return only the conversation, turn and [reason](../protocol/README.robot.md#public-contract-and-usage)
+from a dispatched follow-up under the same consent and model. A successful reply
+replaces the proof and clears the refusal. A missing result proves no limit.
+
 With an in-memory provider, `confirmPlan` checks access and reads the existing grant without
 renewing it. It returns a digest of the grant owner, consent id, conversation, turn and model.
 The owner already identifies the registration, silo and member. The private consent id stays

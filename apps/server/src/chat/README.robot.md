@@ -32,7 +32,8 @@ asking Models about a personal plan. No check runs in managed mode, during a dra
 without a paying group or during an administrative stop. With a simulated provider,
 a linked account returns `chatGptTrial` until its model completes a reply. Then it
 returns `chatGptPlan`. Each contains an optional verified email and
-`organisationLimitReached`. At that limit, a member without either offer gets
+`organisationLimitReached`. Only `chatGptPlan` can identify a refused follow-up and
+its safe reason. At the organisation limit, a member without either offer gets
 `personalChatIssue: spending`. Reads never request a message reference, renew a grant
 or run a provider test.
 

@@ -29,6 +29,14 @@ plan adds `useChatGptPlan: true` to the message and any manual retry. The choice
 stays with the private draft on this page. Shared sessions show no personal
 account or payment control.
 
+After a tested plan turn fails, the open chat checks setup and conversation access
+once. Match `chatGptPlan.refusal` to the conversation and the submitted turn.
+Distinguish a confirmed limit, a temporary throttle and an unavailable usage
+check. Keep the payer. Restore the member's text from the transcript only if the
+draft is still empty. Files stay on the original message. A later send needs a
+new command. An unavailable check leaves recovery pending for **Check again**.
+Changing sessions discards the pending check. New consent requires a new choice.
+
 When a plan send returns HTTP 403 with `personal_plan_refused`, the workspace drops
 the unsaved command and checks `GET /api/chat` and the conversation’s latest history
 page (`tail=1`). A different member or a refused read clears private state. A temporary
