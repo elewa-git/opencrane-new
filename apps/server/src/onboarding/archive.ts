@@ -19,6 +19,10 @@ type Saved = NonNullable<Awaited<ReturnType<typeof savedCommand>>>;
 
 export class WelcomeNotFound extends Error {}
 
+/**
+ * Require the member's own completed welcome. Refuse a stale archive position
+ * when the requested choice would undo the current one.
+ */
 function checkWelcome(history: History, input: Input) {
   const welcome = history.welcome;
   if (!welcome?.completion || welcome.start.event.id !== input.welcomeId) {
@@ -28,6 +32,10 @@ function checkWelcome(history: History, input: Input) {
       input.archived !== welcome.archive.archived) throw new SurveyConflict();
 }
 
+/**
+ * Record the archive choice against the generation saved at welcome start.
+ * Pass history that has already been checked for the member's completed welcome.
+ */
 function archiveEvent(options: ChatOptions, memberId: string, input: Input,
   history: History): EventEnvelope {
   const started = welcomeStartedDataSchema.parse(history.welcome?.start.event.data);
@@ -41,6 +49,10 @@ function archiveEvent(options: ChatOptions, memberId: string, input: Input,
   return event;
 }
 
+/**
+ * Check current membership and compare the welcome, choice and previous
+ * archive position before returning the saved receipt.
+ */
 async function checkedReceipt(options: ChatOptions, memberId: string, input: Input,
   saved: Saved) {
   // Check membership after reading the original event, before returning its result.
@@ -54,6 +66,11 @@ async function checkedReceipt(options: ChatOptions, memberId: string, input: Inp
   return surveyReceipt(saved.row);
 }
 
+/**
+ * Save a completed welcome's archive or restore choice with one conditional append.
+ * Send the current archive position. Retry a lost reply with the original position,
+ * choice and command id to recover the saved receipt.
+ */
 export async function welcomeArchiveCommand(options: ChatOptions, memberId: string,
   body: unknown) {
   const input = archiveInput.parse(body);

@@ -35,6 +35,7 @@ export async function admissionChoice(options: Pick<OnboardingOptions, 'store' |
   memberId: string, deadline: number) {
   const member = await currentMembership(options.store, options.silo, memberId,
     undefined, deadline);
+  /** Find the membership events that set whether to provision a personal assistant. */
   function isJoin(row: typeof member.facts[number]) {
     return row.event.type === 'member.joined' ||
       row.event.type === 'silo.owner_bootstrapped';
@@ -50,11 +51,16 @@ export async function admissionChoice(options: Pick<OnboardingOptions, 'store' |
   return choice.data.personalAssistant ?? 'provision';
 }
 
+/** Read the first event to verify the assistant's creation. */
 async function firstAssistantEvent(options: OnboardingOptions, subject: string, deadline: number) {
   for await (const row of options.store.readStream(subject, 1, deadline)) return row;
   return undefined;
 }
 
+/**
+ * Treat an empty stream as unassigned. For an existing stream, require a valid
+ * creation event from the computer lifecycle service for this member's personal assistant.
+ */
 function checkedAssistant(creation: StoredEvent | undefined,
   options: OnboardingOptions, memberId: string, assistantId: string, position: number) {
   if (!position) return false;
@@ -72,6 +78,10 @@ function checkedAssistant(creation: StoredEvent | undefined,
   return true;
 }
 
+/**
+ * Read assignment from saved events so a delayed read table cannot change the offered welcome.
+ * Refuse a creation event that conflicts with the member's choice to skip provisioning.
+ */
 async function assistantAssignment(options: OnboardingOptions, memberId: string) {
   const assistantId = personalAssistantId(options.silo, memberId);
   const subject = `assistant-${assistantId}`;
@@ -84,11 +94,19 @@ async function assistantAssignment(options: OnboardingOptions, memberId: string)
   return { assistantId, subject, position, assigned, choice };
 }
 
+/**
+ * Use the same assignment check for the welcome page and the start command.
+ * Propagate read failures so the page cannot offer the unassigned option on a failed read.
+ */
 export async function welcomeAssistantAssigned(options: OnboardingOptions, memberId: string) {
   const assignment = await assistantAssignment(options, memberId);
   return assignment.assigned;
 }
 
+/**
+ * Ask the member to finish the four survey steps first. Ask for persona
+ * approval next if the member has an assigned assistant.
+ */
 export function welcomeRequiredStep(history: History, assistantAssigned: boolean):
   'survey' | 'persona' | null {
   if (history.steps.length !== 4) return 'survey';
@@ -96,6 +114,10 @@ export function welcomeRequiredStep(history: History, assistantAssigned: boolean
   return null;
 }
 
+/**
+ * Allow only one start after all four survey steps. Require the approved revision
+ * number and id for the assistant variant. Leave both out of a start without an assistant.
+ */
 function checkStart(input: z.infer<typeof start>, history: History) {
   if (welcomeRequiredStep(history, input.variant === 'assistant') || history.welcome) {
     throw new SurveyConflict();
@@ -109,6 +131,10 @@ function checkStart(input: z.infer<typeof start>, history: History) {
   }
 }
 
+/**
+ * Accept the first answer only for the saved welcome and its scripted question.
+ * Limit it to 4,096 UTF-8 bytes. Require the scripted acknowledgement without an assistant.
+ */
 function checkAnswer(input: z.infer<typeof answer>, history: History) {
   const current = history.welcome;
   if (!current || current.answers.length || current.start.event.id !== input.welcomeId) {
@@ -125,6 +151,7 @@ function checkAnswer(input: z.infer<typeof answer>, history: History) {
   }
 }
 
+/** Require the current survey generation and personal position for a new command. */
 function checkInput(input: Input, history: History) {
   if (input.generation !== history.generation || input.expectedPosition !== history.position) {
     throw new SurveyConflict();
@@ -133,6 +160,7 @@ function checkInput(input: Input, history: History) {
   else checkAnswer(input, history);
 }
 
+/** Use the member's personal key and return a digest of the encrypted bytes for verification. */
 function encryptedAnswer(options: OnboardingOptions, memberId: string, value: string) {
   const encrypted = options.keys.encrypt(options.silo, onboardingKeyIdentity(memberId), value);
   const bytes = Buffer.from(encrypted.ciphertext, 'base64');
@@ -140,6 +168,10 @@ function encryptedAnswer(options: OnboardingOptions, memberId: string, value: st
   return { encrypted: encrypted.ciphertext, encryptedDigest, keyRef: encrypted.keyId };
 }
 
+/**
+ * Prepare one personal event for a checked command. A start keeps the verified
+ * assignment and persona references for later reads. An answer carries encrypted text.
+ */
 function buildEvent(options: OnboardingOptions, memberId: string, input: Input,
   assignment: Awaited<ReturnType<typeof assistantAssignment>> | null) {
   const id = randomUUID();
@@ -171,6 +203,10 @@ function buildEvent(options: OnboardingOptions, memberId: string, input: Input,
   return event;
 }
 
+/**
+ * Return the welcome id for a saved start. Report a saved answer as pending
+ * because a separate worker confirms completion.
+ */
 function receipt(row: NonNullable<Awaited<ReturnType<typeof savedCommand>>>['row']) {
   const base = surveyReceipt(row);
   if (row.event.type === 'onboarding.welcome_started') {
@@ -179,10 +215,15 @@ function receipt(row: NonNullable<Awaited<ReturnType<typeof savedCommand>>>['row
   return { ...base, status: 'completion_pending' as const };
 }
 
+/**
+ * Report the result of the original start or answer. Pass a checked welcome
+ * event. An answer keeps its original pending status even after completion.
+ */
 export function welcomeReceipt(row: NonNullable<Awaited<ReturnType<typeof savedCommand>>>['row']) {
   return receipt(row);
 }
 
+/** Match the original start even after the assignment or persona changes. */
 function matchesStart(input: z.infer<typeof start>, saved: Saved) {
   const event = saved.row.event;
   const data = welcomeStartedDataSchema.safeParse(event.data);
@@ -192,6 +233,10 @@ function matchesStart(input: z.infer<typeof start>, saved: Saved) {
     data.data.revisionId === (input.revisionId ?? null);
 }
 
+/**
+ * Compare the answer text and question with the saved event to detect a changed retry.
+ * Check current membership before calling because this opens the saved answer.
+ */
 function matchesAnswer(options: OnboardingOptions, memberId: string,
   input: z.infer<typeof answer>, saved: Saved) {
   const event = saved.row.event;
@@ -207,6 +252,10 @@ function matchesAnswer(options: OnboardingOptions, memberId: string,
   return savedAnswer === input.answer;
 }
 
+/**
+ * Return a receipt only if the member still has access and the command
+ * matches the saved event and its original survey position and generation.
+ */
 async function checkedReceipt(options: OnboardingOptions, memberId: string, input: Input,
   saved: Saved) {
   // Check membership after the point read, before opening a saved answer.
@@ -219,6 +268,10 @@ async function checkedReceipt(options: OnboardingOptions, memberId: string, inpu
   return receipt(saved.row);
 }
 
+/**
+ * Use the caller's checked write deadline and the loaded personal sequence
+ * for one conditional append. Read back the saved event before confirming the result.
+ */
 async function appendWelcome(options: OnboardingOptions, memberId: string, input: Input,
   history: History, event: EventEnvelope, deadline: number) {
   try {
@@ -238,6 +291,11 @@ async function appendWelcome(options: OnboardingOptions, memberId: string, input
   }
 }
 
+/**
+ * Save one welcome start or scripted answer after checking access and the requested position.
+ * Use the current assignment for a start. A worker confirms the saved answer separately.
+ * Retry with the same command id and input to recover a lost receipt.
+ */
 export async function welcomeCommand(options: OnboardingOptions, memberId: string, body: unknown) {
   const input = inputSchema.parse(body);
   if (Buffer.byteLength(JSON.stringify(body)) > 16384) throw new z.ZodError([]);
