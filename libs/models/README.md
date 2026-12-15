@@ -23,7 +23,7 @@ A missing record or history still catching up prevents a new send.
 
 ```mermaid
 flowchart LR
-  server["apps/server<br/>back end"] -.->|personal choices, approvals and Memory checks| models["libs/models<br/>AI access and spending"]
+  server["apps/server<br/>back end"] -.->|membership, personal choices, refresh, approvals and Memory checks| models["libs/models<br/>AI access and spending"]
   ops["apps/ops<br/>background workers"] -.-> models
   computer["apps/computer<br/>assistant computers"] -.-> models
   models -->|checks personal sign-in when enabled| chatgpt["OpenAI<br/>ChatGPT sign-in"]
@@ -35,6 +35,7 @@ flowchart LR
 
 ## What it is responsible for
 
+- Read the latest admission and role for Account and assistant setup without changing access.
 - Choose models for tasks, save the chat default and check provider choices for new turns.
   An admin can set the default once the connection is reachable and a model has answered.
 - Check that the connection is still ready before pausing new model calls.

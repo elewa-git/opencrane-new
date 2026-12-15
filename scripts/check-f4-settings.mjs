@@ -2,8 +2,9 @@ import assert from 'node:assert/strict';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { extname, resolve } from 'node:path';
 import { chromium } from 'playwright';
+import { organisationPage } from '../infra/package/web-page.mjs';
 
-const output = resolve('docs/process/f4-settings');
+const output = resolve(process.env['SETTINGS_EVIDENCE_DIR'] ?? 'docs/process/f4-settings');
 const build = resolve('apps/web/dist/web/browser');
 const origin = 'https://f4.opencrane.test';
 const captures = [];
@@ -16,30 +17,66 @@ const contentTypes = {
   '.woff': 'font/woff', '.woff2': 'font/woff2', '.svg': 'image/svg+xml',
 };
 
+/** Serve the built files with the installation’s public organisation label. */
 async function interceptAssets(route) {
   const url = new URL(route.request().url());
   let filename = resolve(build, `.${url.pathname}`);
   if (!extname(url.pathname)) filename = resolve(build, 'index.html');
   if (!filename.startsWith(`${build}/`)) return route.abort();
-  const body = await readFile(filename);
+  const file = await readFile(filename);
+  let body = file;
+  if (filename.endsWith('/index.html')) body = organisationPage(file.toString(), 'Kijani Supplies');
   const contentType = contentTypes[extname(filename)] ?? 'application/octet-stream';
   await route.fulfill({ body, contentType });
 }
 
+/** Send the monthly budget only when the Account card subscribes. */
+function budgetFeed(socket) {
+  /** Keep private budget figures out of the initial account response. */
+  function subscribe(message) {
+    const request = JSON.parse(message);
+    if (request.topic !== 'chat-context' || !request.budget) return;
+    const budget = {
+      limitCents: 2000, usedCents: 0, leftCents: 2000,
+      resetAt: '2027-01-01T00:00:00.000Z', models: [],
+    };
+    const data = { memberId: 'member', assistantId: null };
+    socket.send(JSON.stringify({ type: 'context', topic: 'chat-context', data, budget }));
+  }
+  socket.onMessage(subscribe);
+}
+
+/** Serve disposable replies without signing in or contacting a provider. */
 async function readFixture(route) {
   const pathname = new URL(route.request().url()).pathname;
+  if (pathname === '/api/account') {
+    const account = {
+      name: 'Jo Harris', email: 'member@example.test', provider: 'School sign-in',
+      role: 'member', groups: [{ name: 'Sales', membershipSource: 'local' }],
+      assistant: 'not_requested', next: 'survey',
+    };
+    return route.fulfill({ json: account });
+  }
+  if (pathname === '/api/my/tools') return route.fulfill({ json: { rows: [] } });
+  if (pathname === '/api/me/chatgpt') return route.fulfill({ json: { status: 'unavailable' } });
   if (pathname === '/auth/me') {
     await route.fulfill({ json: {
       authenticated: true,
-      user: { name: 'Visual fixture account' },
+      user: { name: 'Jo Harris' },
     } });
     return;
   }
   await route.fulfill({ json: {} });
 }
 
+/** Refuse an account read after session expiry. */
 async function signedOutIdentity(route) {
-  await route.fulfill({ json: { authenticated: false, user: null } });
+  await route.fulfill({ status: 401, json: { status: 'refused' } });
+}
+
+/** Keep membership refusal distinct from a missing session. */
+async function removedMember(route) {
+  await route.fulfill({ status: 403, json: { status: 'refused' } });
 }
 
 async function failedIdentity(route) {
@@ -83,14 +120,23 @@ async function capture(page, name, width, motion) {
   captures.push(filename);
 }
 
+/** Check the member’s read-only details and available links at both widths. */
 async function checkAccount(page, width, motion) {
   await page.goto(`${origin}/account`);
-  const identityName = page.locator('.value');
+  const identityName = page.locator('dd.profile-name');
   await identityName.waitFor();
-  assert((await identityName.textContent()).includes('Visual fixture account'));
+  assert((await identityName.textContent()).includes('Jo Harris'));
   await page.evaluate(fontsReady);
   assert.equal(await page.getByRole('heading', { name: 'Account', exact: true }).count(), 1);
-  assert.equal(await page.getByText('Profile details not available yet', { exact: true }).count(), 1);
+  const main = page.getByRole('main');
+  await main.locator('oc-account-budget .reset').waitFor();
+  assert.equal(await main.getByText('Kijani Supplies', { exact: true }).count(), 1);
+  assert.equal(await main.getByText('member@example.test', { exact: true }).count(), 1);
+  assert.equal(await main.getByText('School sign-in', { exact: true }).count(), 1);
+  assert.equal(await main.getByText('No personal assistant was requested').count(), 1);
+  assert.equal(await main.locator('a[href="/account/tools"]').count(), 1);
+  assert.equal(await main.locator('a[href="/welcome/survey"]').count(), 1);
+  assert.equal(await main.locator('a[href="/welcome/persona"]').count(), 0);
   assert.equal(await page.locator('oc-composer').count(), 0);
   assert.equal(await page.locator('.sidebar [aria-current="page"]').getAttribute('href'), '/account');
   if (width === 1280) {
@@ -110,12 +156,12 @@ async function checkAccount(page, width, motion) {
   await capture(page, 'account', width, motion);
 }
 
+/** Check the route from Assistant settings to persona review. */
 async function checkAssistant(page, width) {
   await page.goto(`${origin}/account/assistant`);
   await page.getByRole('heading', { name: 'Assistant', exact: true }).waitFor();
-  await page.getByText('Your assistant is assigned in the workspace.', {
-    exact: false,
-  }).waitFor();
+  await page.getByText('Assistant settings are not available yet.').waitFor();
+  assert.equal(await page.locator('main a[href="/welcome/persona"]').count(), 1);
   assert.equal(await page.locator('.sidebar [aria-current="page"]').getAttribute('href'),
     '/account/assistant');
   assert.equal(await page.getByText(/P4-|P3-/u).count(), 0, 'No ticket numbers on screen');
@@ -151,31 +197,43 @@ async function checkTitlePositions(page, width) {
   }
 }
 
+/** Confirm that refusal hides private data and a retry restores keyboard focus. */
 async function checkFailureStates(page, width) {
-  await page.route('**/auth/me', signedOutIdentity);
+  const path = '**/api/account';
+  await page.route(path, signedOutIdentity);
   await page.goto(`${origin}/account`);
   await page.getByText('Your session expired', { exact: true }).waitFor();
   assert.equal(await page.getByRole('link', { name: 'Sign in again' }).getAttribute('href'), '/');
   await capture(page, 'session-expired', width, 'no-preference');
-  await page.unroute('**/auth/me', signedOutIdentity);
+  await page.unroute(path, signedOutIdentity);
 
-  await page.route('**/auth/me', failedIdentity);
+  await page.route(path, removedMember);
   await page.goto(`${origin}/account`);
-  await page.getByRole('button', { name: 'Try again' }).waitFor();
+  await page.getByText('You cannot access this account', { exact: true }).waitFor();
+  assert.equal(await page.locator('main dd, oc-account-budget, oc-chatgpt-connection').count(), 0);
+  await capture(page, 'membership-ended', width, 'no-preference');
+  await page.unroute(path, removedMember);
+
+  await page.route(path, failedIdentity);
+  await page.goto(`${origin}/account`);
+  const retry = page.getByRole('button', { name: 'Try again' });
+  await retry.waitFor();
   assert.equal(await page.locator('oc-shared-state .state').getAttribute('data-state'), 'failed');
   assert.equal(await page.getByRole('link', { name: 'Sign in again' }).count(), 0);
   await capture(page, 'identity-failed', width, 'no-preference');
-  await page.unroute('**/auth/me', failedIdentity);
+  await page.unroute(path, failedIdentity);
+  await retry.press('Enter');
+  await page.locator('dd.profile-name').waitFor();
+  assert(await page.locator('main h1').evaluate(focused));
 }
 
-async function checkUnavailableTools(page, width, motion) {
+/** Check that a member with no configured tools sees an empty list. */
+async function checkEmptyTools(page, width, motion) {
   await page.goto(`${origin}/account/tools`);
-  await page.getByText('Your personal tool connections are not available yet.', {
-    exact: true,
-  }).waitFor();
+  await page.getByText('No tools have been added yet.', { exact: true }).waitFor();
   assert.equal(await page.getByRole('heading', { name: 'My tools', exact: true }).count(), 1);
   assert.equal(await page.locator('.register-row').count(), 0);
-  assert.equal(await page.getByText('Odoo Community', { exact: true }).count(), 0);
+  assert.equal(await page.locator('oc-tool-connections').count(), 0);
   assert.equal(await page.locator('.sidebar [aria-current="page"]').getAttribute('href'),
     '/account/tools');
   await capture(page, 'my-tools', width, motion);
@@ -243,11 +301,12 @@ try {
         viewport: { width, height: 900 }, reducedMotion: motion,
       });
       await page.route(`${origin}/**`, interceptAssets);
+      await page.routeWebSocket('**/ws', budgetFeed);
       await page.route('**/auth/me', readFixture);
       await page.route('**/api/**', readFixture);
       await checkAccount(page, width, motion);
       await checkUnavailablePreferences(page, width, motion);
-      await checkUnavailableTools(page, width, motion);
+      await checkEmptyTools(page, width, motion);
       if (motion === 'no-preference') {
         await checkTitlePositions(page, width);
         await checkAssistant(page, width);
@@ -265,7 +324,7 @@ try {
     comparedFrames: ['ONB-50', 'ONB-51', 'ONB-52', 'INT-60', 'INT-61'],
     knownDifferences: [
       'The settings sidebar has no viewer name or initials row, matching the organisation shell.',
-      'Account omits Email, Organisation, Role, preferred-name, assistant-card, Save and Open My tools controls.',
+      'Preferred name editing remains unavailable on Account.',
       'My tools omits the INT-60 and INT-61 introductory line.',
       'Preferences omits the ONB-52 Personal · only you label.',
       'The account logo is not the smaller, lighter ONB-50 mark.',
@@ -274,9 +333,8 @@ try {
       'ONB-51 failed state has a text Try again button, not a bordered button in a red card.',
       'The ONB-51 failed message differs from Nothing changed.',
       'Loading shows one Checking line instead of the ONB-51 skeleton rows.',
-      'These aren\'t your settings is not built because /auth/me does not return that state.',
     ],
-    scope: 'Settings shell, available identity name, and honest unavailable screen bodies',
+    scope: 'Settings, read-only account, access loss, keyboard navigation and recovery',
   };
   await writeFile(`${output}/visual.json`, `${JSON.stringify(result, null, 2)}\n`);
   console.log(`PASS F4 settings: ${captures.length} captures; shell, routes and phone menu`);
