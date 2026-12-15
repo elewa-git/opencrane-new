@@ -4,8 +4,9 @@ This folder lets people review, save, correct and forget information the assista
 
 ## What it is responsible for
 
-- Lists and searches memories the person may read. Search puts whole words before prefixes,
-  so `INV-12` comes before a pinned `INV-120`. Opening a fact shows its available sources.
+- Lists and searches memories the person may read. Search puts whole words and identifiers
+  before prefixes, so `INV-12` comes before a pinned `INV-12-001`. Opening a fact shows its
+  available sources.
 - Saves human facts, corrections and forget requests, with checks for lost replies.
 - Checks current access before reading private text or saving a change.
 - Checks the facts behind each Recall result, including links saved before a correction.

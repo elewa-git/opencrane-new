@@ -93,17 +93,11 @@ function metadata(current: MemoryWrite | null): unknown[] {
     current.expiresAt, JSON.stringify(current.sources)];
 }
 
-/**
- * Supply the same words to the index and query. Keep joined identifiers together when
- * building a query so its exact match can require the words to occur in order.
- */
-export function memorySearchTerms(text: string, form: 'words' | 'hyphenated' = 'words'): string[] {
+/** Give the index and query the same words and keep each hyphenated identifier whole. */
+export function memorySearchTerms(text: string): string[] {
   const normalised = text.normalize('NFC');
   const lower = normalised.toLocaleLowerCase('und');
   const wordPattern = /[\p{L}\p{M}\p{N}]+/gu;
-  if (form === 'words') {
-    return lower.match(wordPattern) ?? [];
-  }
   const groups: string[] = [];
   let previousEnd = 0;
   for (const match of lower.matchAll(wordPattern)) {
@@ -119,11 +113,19 @@ export function memorySearchTerms(text: string, form: 'words' | 'hyphenated' = '
   return groups;
 }
 
-/** Keep the original fact for display. Index its words only when the text is available. */
-function indexText(text: string | null) {
-  if (text === null) return null;
+/** Index words for prefix matching and keep complete identifiers for exact matching. */
+function indexTerms(text: string | null) {
+  if (text === null) return { words: null, identifiers: null };
   const terms = memorySearchTerms(text);
-  return terms.join(' ');
+  const words: string[] = [];
+  const identifiers: string[] = [];
+  for (const term of terms) {
+    const parts = term.split('-');
+    words.push(...parts);
+    // PostgreSQL cannot store a lexeme over 2046 bytes. A query is much shorter.
+    if (parts.length > 1 && Buffer.byteLength(term) <= 2046) identifiers.push(term);
+  }
+  return { words: words.join(' '), identifiers };
 }
 
 /** Store each historical link once. A repeated write may still add a new dependency. */
@@ -177,19 +179,21 @@ async function writeMemory(db: Query, event: ReturnType<typeof memoryValueEventS
   const fields = metadata(current);
   // Match the event validator's millisecond precision, including dates before year one.
   const expiresAtMs = current?.expiresAt ? Date.parse(current.expiresAt) : null;
+  const { words, identifiers } = indexTerms(text);
   const values = [...fact, ...fields, data.ciphertext, data.keyId, status, text, position,
-    event.time, indexText(text), linkCount, expiresAtMs];
-  // Build the search vector explicitly from the current text. Keep SQL limited to indexing.
+    event.time, words, linkCount, expiresAtMs, identifiers];
+  // Whole identifiers have no positions, so only their words contribute to text rank.
+  const searchVector = "to_tsvector('simple',$17) || array_to_tsvector($20::text[])";
   await db.query(`INSERT INTO memory_facts
     (silo, scope_id, memory_id, scope_kind, owner_id, revision, kind, pinned, expires_at,
       sources, ciphertext, key_id, content_status, search_text, search_vector, position, saved_at,
       dependency_count, expires_at_ms)
     VALUES
-    ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,to_tsvector('simple',$17),$15,$16,$18,$19)
+    ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,${searchVector},$15,$16,$18,$19)
     ON CONFLICT (silo, scope_id, memory_id) DO UPDATE SET
     scope_kind=$4, owner_id=$5, revision=$6, kind=$7, pinned=$8, expires_at=$9,
     sources=$10, ciphertext=$11, key_id=$12, content_status=$13,
-    search_text=$14, search_vector=to_tsvector('simple',$17), position=$15, saved_at=$16,
+    search_text=$14, search_vector=${searchVector}, position=$15, saved_at=$16,
     dependency_count=$18, expires_at_ms=$19`, values);
   await writeChange(db, event, data, current, position);
 }

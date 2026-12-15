@@ -198,25 +198,37 @@ describe.skipIf(!process.env['PG_TEST_URL'])('memory with PostgreSQL and NATS', 
       expect(await state()).toEqual(before);
     });
 
-  it('indexes every invoice word while keeping the original text and owner across replay',
-    async function invoice() {
-      const text = 'Send INV-12 to Café Nord';
-      const invoice = await append('invoice', 'alice', text);
-      await append('private', 'bob', text);
-      await runner.run(projection);
-      async function checkInvoice() {
-        const query = 'inv & 12 & café';
-        const matches = await readMemoryFactIds(storage.db, 'test', invoice.scopeId, query);
-        expect(matches).toEqual([{ memory_id: 'invoice' }]);
-        const result = await storage.db.query(
-          'SELECT search_text FROM memory_facts WHERE silo=$1 AND scope_id=$2',
-          ['test', invoice.scopeId]);
-        expect(result.rows).toEqual([{ search_text: text }]);
-      }
-      await checkInvoice();
-      await runner.rebuild(projection);
-      await checkInvoice();
-    });
+  it('indexes whole invoice numbers and their words across replay', async function invoice() {
+    const text = 'Send INV-12 to Café Nord';
+    const invoice = await append('invoice', 'alice', text);
+    await append('longer', 'alice', 'Send INV-12-001 to Café Nord');
+    await append('private', 'bob', text);
+    const oversized = `${'part-'.repeat(425)}tail`;
+    await append('oversized', 'alice', oversized);
+    await runner.run(projection);
+    async function readExact() {
+      const result = await storage.db.query(`SELECT memory_id, search_text FROM memory_facts
+        WHERE silo=$1 AND scope_id=$2 AND search_vector @@ $3::tsquery`,
+      ['test', invoice.scopeId, "'inv-12'"]);
+      return result.rows;
+    }
+    async function checkInvoice() {
+      const query = 'inv & 12 & café';
+      const matches = await readMemoryFactIds(storage.db, 'test', invoice.scopeId, query);
+      expect(matches).toEqual([{ memory_id: 'invoice' }, { memory_id: 'longer' }]);
+      expect(await readExact()).toEqual([{ memory_id: 'invoice', search_text: text }]);
+      const longMatch = await readMemoryFactIds(storage.db, 'test', invoice.scopeId, 'tail');
+      expect(longMatch).toEqual([{ memory_id: 'oversized' }]);
+    }
+    await checkInvoice();
+    // Restore the earlier word-only index for already-projected facts before upgrading.
+    await storage.db.query(`UPDATE memory_facts
+      SET search_vector=to_tsvector('simple', replace(search_text, '-', ' '))
+      WHERE silo=$1 AND scope_id=$2`, ['test', invoice.scopeId]);
+    expect(await readExact()).toEqual([]);
+    await runner.rebuild(projection);
+    await checkInvoice();
+  });
 
   it('counts retained links once and does not certify old rows until replay',
     async function retainedLinks() {

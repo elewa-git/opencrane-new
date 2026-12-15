@@ -87,8 +87,8 @@ Not built yet:
    the existing broker checks and records each release to a tool.
    In a personal chat, the assistant can recall, save, correct or forget that member’s
    facts. A checked empty Recall lets the assistant save its first fact.
-   The Memory screen shows those changes. Searching for an invoice number brings
-   its exact match ahead of longer numbers that start the same way.
+   The Memory screen shows those changes. Searching for `INV-12` brings that
+   invoice ahead of a pinned `INV-12-001`.
    Recall checks just those results and the saved facts they rely on.
 5. **An admin changes settings.** The server checks their rights and saves the change.
    Web access uses the latest saved domain list immediately; other changes also update

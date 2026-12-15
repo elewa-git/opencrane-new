@@ -1060,10 +1060,10 @@ Reads check permission once, without a write fence or conversation history.
 Queries allow 256 UTF-8 bytes after NFC normalisation and eight Unicode words.
 The index and query use the same lower-case Unicode letters, combining marks and numbers.
 For example, `INV-12` supplies the words `inv` and `12`. Each word must match as a prefix.
-Facts with every word present in full come first. Words joined by a hyphen in the query
-must also appear next to each other in the same order for an exact match. For example,
-`INV-120 covers 12 boxes` is a prefix match for `INV-12`. Searching for `inv 12` with a
-space accepts the two whole words anywhere in the fact. Within each group PostgreSQL
+Facts with every query term present in full come first. A hyphenated term matches in full
+when it is the entire hyphenated identifier in the fact. Both `INV-12-001` and
+`INV-120 covers 12 boxes` are prefix matches for `INV-12`. Searching for `inv 12`
+with a space accepts the two whole words anywhere in the fact. Within each group PostgreSQL
 orders by pin, text rank and memory id. Blank browsing orders by pin and memory id.
 
 The query checks the silo, scope, available status, projection generation and expiry before

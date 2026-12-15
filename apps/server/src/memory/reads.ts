@@ -23,12 +23,18 @@ function searchTerms(query: string) {
   if (Buffer.byteLength(normalised) > limits.queryBytes) {
     throw new z.ZodError([]);
   }
-  const groups = memorySearchTerms(normalised, 'hyphenated');
-  const exact: string[] = [];
+  const groups = memorySearchTerms(normalised);
+  const exactWords: string[] = [];
+  const exactIdentifiers: string[] = [];
   const prefix: string[] = [];
   for (const group of groups) {
     const words = group.split('-');
-    exact.push(words.join(' <-> '));
+    if (words.length === 1) {
+      exactWords.push(group);
+    } else {
+      // The shared tokenizer allows only word characters and internal hyphens here.
+      exactIdentifiers.push(`'${group}'`);
+    }
     for (const word of words) {
       prefix.push(`${word}:*`);
     }
@@ -36,7 +42,8 @@ function searchTerms(query: string) {
   if (prefix.length > limits.queryTerms || (query.trim() !== '' && prefix.length === 0)) {
     throw new z.ZodError([]);
   }
-  return { exact: exact.join(' & '), prefix: prefix.join(' & ') };
+  return { exactWords: exactWords.join(' & ') || null,
+    exactIdentifiers: exactIdentifiers.join(' & ') || null, prefix: prefix.join(' & ') };
 }
 
 type Snapshot = { position: number; generation: string };
@@ -121,7 +128,8 @@ function factPageSql(search: boolean) {
   let filter = '';
   let order = 'pinned DESC, memory_id';
   if (search) {
-    scores = `, search_vector @@ to_tsquery('simple',$10) AS exact_match,
+    scores = `, ($10::text IS NULL OR search_vector @@ to_tsquery('simple',$10))
+      AND ($11::tsquery IS NULL OR search_vector @@ $11::tsquery) AS exact_match,
       ts_rank_cd(search_vector,to_tsquery('simple',$9)) AS text_rank`;
     filter = "AND search_vector @@ to_tsquery('simple',$9)";
     order = 'exact_match DESC, pinned DESC, text_rank DESC, memory_id';
@@ -154,16 +162,16 @@ export async function listFacts(options: Pick<MemoryOptions, 'db' | 'silo' | 'st
   const terms = searchTerms(query.q);
   const state = await memorySnapshot(options, scope);
   const identity = [options.silo, requester, scope.scopeId, query.q.normalize('NFC'),
-    'exact-pin-rank-id-v3', state.position, state.generation];
+    'exact-pin-rank-id-v4', state.position, state.generation];
   const binding = sha256HexOfJson(identity);
   const { offset, asOf } = readCursor(secret, binding, query.cursor);
   const pageFacts = Math.min(bounds.pageFacts, limits.pageFacts);
   const pageBytes = Math.min(bounds.pageBytes, limits.pageBytes);
-  const values = [options.silo, scope.scopeId, state.position, state.generation,
-    'available', asOf.getTime(), pageFacts, offset];
+  const values: (string | number | null)[] = [options.silo, scope.scopeId,
+    state.position, state.generation, 'available', asOf.getTime(), pageFacts, offset];
   const search = terms.prefix !== '';
   if (search) {
-    values.push(terms.prefix, terms.exact);
+    values.push(terms.prefix, terms.exactWords, terms.exactIdentifiers);
   }
   const result = await options.db.query(factPageSql(search), values);
   await requireSameProjection(options, state);
