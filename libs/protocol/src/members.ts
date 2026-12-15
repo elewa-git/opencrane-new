@@ -21,6 +21,7 @@ export const memberHeaderSchema = z.object({
   role: z.enum(['owner', 'admin', 'member']),
   permissions: headerPermissions,
 }).strict();
+export const memberGroupLimit = 100;
 const group = z.object({
   groupId: memberId,
   name: z.string(),
@@ -31,7 +32,7 @@ export const accountResponseSchema = z.strictObject({
   email: z.string().min(1).nullable(),
   provider: z.string().min(1),
   role: memberHeaderSchema.shape.role,
-  groups: z.array(group.omit({ groupId: true })),
+  groups: z.array(group.omit({ groupId: true })).max(memberGroupLimit),
   assistant: welcomeStartedDataSchema.shape.assignmentStatus,
   next: z.enum(['survey', 'persona']).nullable(),
 });
@@ -41,7 +42,7 @@ export const memberDirectoryRowSchema = memberHeaderSchema.omit({ permissions: t
   email: z.string(),
   status: z.literal('joined'),
   joinedAt: z.iso.datetime(),
-  groups: z.array(group).max(100),
+  groups: z.array(group).max(memberGroupLimit),
 }).strict();
 export const memberDetailSchema = memberDirectoryRowSchema.extend({
   permissions: managementPermissions,
