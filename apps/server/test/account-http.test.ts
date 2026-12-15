@@ -64,7 +64,7 @@ function fixture(silo = 'test', auth = config) {
   const appendSpy = vi.fn(append);
   const storeOperations = { clock: systemClock, readStream, head: position, append: appendSpy };
   // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- Stub the event store's read methods.
-  const store = storeOperations as EventStore;
+  const store = storeOperations as unknown as EventStore;
   const query = vi.fn<Query['query']>().mockResolvedValue({ rows: [] });
   function memberId(requestedSilo: string, issuer: string, subject: string) {
     expect(requestedSilo).toBe('test');
