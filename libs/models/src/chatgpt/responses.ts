@@ -66,10 +66,10 @@ function usageRefusal(status: 429 | 503, code: string | undefined): UsageRefusal
   return { status: 'uncertain' };
 }
 
-/** Keep only the last known refusal on an existing test. A failed trial proves no access. */
+/** Keep the last failed follow-up with its tested plan. A failed trial proves no access. */
 function recordRefusal(proof: TestedPlan | undefined, dispatch: AdmitReply | undefined,
   reason: UsageRefusal['status']) {
-  if (!proof || !dispatch || reason === 'uncertain') return;
+  if (!proof || !dispatch) return;
   const { conversationId, turnId } = dispatch;
   proof.refusal = { conversationId, turnId, reason };
 }
@@ -205,23 +205,25 @@ export function createReply(renew: ReturnType<typeof createRenewal>,
       reportFailure('reply', error);
       return { status: 'unavailable' };
     }
+    let refusal: UsageRefusal;
     try {
       const response = await respond(request);
       if (response.status === 429 || response.status === 503) {
         const code = await usageErrorCode(response);
-        const refusal = usageRefusal(response.status, code);
-        const proof = testedPlan(owner, model, grant.consentId);
-        recordRefusal(proof, dispatch, refusal.status);
-        return refusal;
+        refusal = usageRefusal(response.status, code);
+      } else {
+        const text = await privateReply(response, model, grant);
+        completed.set(owner, { consentId: grant.consentId, model });
+        return { status: 'completed', text };
       }
-      const text = await privateReply(response, model, grant);
-      completed.set(owner, { consentId: grant.consentId, model });
-      return { status: 'completed', text };
     } catch (error) {
       // The provider may already have handled the call. Never repeat it or change payer.
       reportFailure('reply', error);
-      return { status: 'uncertain' };
+      refusal = { status: 'uncertain' };
     }
+    const proof = testedPlan(owner, model, grant.consentId);
+    recordRefusal(proof, dispatch, refusal.status);
+    return refusal;
   }
   return { reply, planAvailability };
 }

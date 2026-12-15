@@ -209,7 +209,7 @@ const planOffer = chatGptAccountSchema.extend({ organisationLimitReached: z.bool
 export const chatGptPlanRefusalSchema = z.strictObject({
   conversationId: chatIdSchema,
   turnId: chatIdSchema,
-  reason: z.enum(['usage_limit', 'rate_limited', 'usage_unavailable']),
+  reason: z.enum(['usage_limit', 'rate_limited', 'usage_unavailable', 'uncertain']),
 });
 export type ChatGptPlanRefusal = z.infer<typeof chatGptPlanRefusalSchema>;
 export const chatContextSchema = z.object({
