@@ -71,6 +71,16 @@ export async function modelIssuer(directory: string) {
   return { issuer, tokens };
 }
 
+/** Keep simulated organisation credentials separate from the member's grant. */
+export async function managedProvider(directory: string, managed: SignedRequestScenario['managed']) {
+  if (!managed) return undefined;
+  const secrets = providerSecrets(directory + '/organisation');
+  if (managed.organisationKey !== undefined) {
+    await secrets.save(managedKeyReference, managed.organisationKey);
+  }
+  return { secrets, gatewayUrl: 'http://unused.test' };
+}
+
 /** Issue passes for the recorded computer and turn, using only this test's signing key. */
 export async function signedModelRequest(directory: string, raw: string,
   setup: SignedRequestScenario = {}) {
@@ -101,11 +111,7 @@ export async function signedModelRequest(directory: string, raw: string,
     return Promise.resolve({ conversation, sequence });
   }
   const identity = { issuer, jwks: tokens.jwks, conversationHistory };
-  const secrets = providerSecrets(directory + '/organisation');
-  if (managed?.organisationKey !== undefined) {
-    await secrets.save(managedKeyReference, managed.organisationKey);
-  }
-  const providers = managed ? { secrets, gatewayUrl: 'http://unused.test' } : undefined;
+  const providers = await managedProvider(directory, managed);
   const options = { providers, logger: { warn: vi.fn() } };
   /** Take confirmation only from the service, independently of the computer's headers and body. */
   function post(current: BudgetActor, standIn?: ChatGptStandIn, url = '/v1/responses',

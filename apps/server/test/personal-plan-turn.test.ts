@@ -273,7 +273,46 @@ it('rejects a client reference and checks chat access before confirming a plan',
   expect(await actor.store.head()).toBe(before);
 });
 
-it('keeps managed-only installations on the organisation route', async () => {
+it('keeps the tested personal choice separate from a different managed chat model', async () => {
+  const managedModel = 'gpt-6-luna';
+  const { actor, bob, context, send, testPlan, refresh, responses } =
+    await privatePlanMessages({ managedOnly: true, managedModel });
+  const account = { email: 'fixture@example.com', organisationLimitReached: false };
+  const linked = await context(bob);
+  expect(linked['personalChatIssue']).toBeUndefined();
+  expect(linked['chatGptTrial']).toEqual(account);
+  expect(linked['chatGptPlan']).toBeUndefined();
+  expect(refresh).not.toHaveBeenCalled();
+  await testPlan();
+  expect((await context(bob))['chatGptPlan']).toEqual(account);
+
+  const personal = await send(bob, 'personal', usePlan);
+  expect((await personal.authorise()).status).toBe(403);
+  const answer = await personal.respond();
+  expect(answer.status).toBe(200);
+  expect(answer.headers['x-opencrane-payer']).toBe('chatgpt');
+  expect(answer.headers['x-provider-key']).toBeUndefined();
+  expect(answer.headers['x-reservation-id']).toBeUndefined();
+  const history = await personal.complete(answer.body);
+  expect(history).toContainEqual(expect.objectContaining({
+    turnId: 'personal', text: 'Hello from your computer.',
+  }));
+  expect(actor.state.reservations).toEqual([]);
+  expect(totals(actor.state, actor.now()).monthCents).toBe(0);
+
+  const company = await send(bob, 'company');
+  expect((await company.respond()).status).toBe(403);
+  const paid = await company.authorise();
+  expect(paid.status).toBe(200);
+  expect(paid.headers['x-opencrane-payer']).toBeUndefined();
+  expect(actor.state.reservations).toMatchObject([{
+    id: paid.headers['x-reservation-id'],
+    call: { requesterId: 'bob', turnId: 'company', providerId: 'primary', model: managedModel },
+  }]);
+  expect(responses).toHaveBeenCalledTimes(2);
+});
+
+it('keeps managed-only installations closed to personal sends before switch-on', async () => {
   const { actor, bob, post, context, exchange } = await privatePlanMessages({ managedOnly: true });
   const setup = await context(bob);
   expect(setup['personalChatIssue']).toBe('provider');

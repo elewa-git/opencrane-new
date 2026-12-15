@@ -62,8 +62,9 @@ function admissionHistory() {
 }
 
 /** Leave both computers ready for the server to admit the first real message. */
-export function privateChatHistory() {
+export function privateChatHistory(managedModel?: string) {
   const { rows, save } = admissionHistory();
+  if (managedModel) managedChoice(save, managedModel);
   const alice = openChat(save, 'alice', { privateChat: true });
   const bob = openChat(save, 'bob', { privateChat: true });
   const store = admissionStore(rows);
@@ -120,7 +121,7 @@ export async function modelAdmissionFixture(raw: string, scenario: AdmissionScen
 }
 
 /** Use the saved default's actual position when binding the turn to a managed provider. */
-function managedChoice(save: SaveEvent) {
+function managedChoice(save: SaveEvent, selectedModel = model) {
   const subject = 'provider-' + providerId;
   const provider = { providerId, revision: 3, changedBy: 'admin' };
   save('budget-' + silo, 'budget.ceiling_set', { scope: 'global', setBy: 'installation',
@@ -129,13 +130,14 @@ function managedChoice(save: SaveEvent) {
     name: 'Primary' }, 'admin');
   save(subject, 'provider.key_saved', { ...provider, revision: 2,
     secretRef: managedKeyReference }, 'admin', keyCommand);
-  const selected = save(subject, 'provider.models_selected', { ...provider, models: [model] }, 'admin');
+  const models = selectedModel === model ? [model] : [model, selectedModel];
+  const selected = save(subject, 'provider.models_selected', { ...provider, models }, 'admin');
   const choice = save(subject, 'provider.model_binding_set', { ...provider,
-    kind: 'silo_default', dependantId: silo, task: 'chat_turn', model, state: 'active',
+    kind: 'silo_default', dependantId: silo, task: 'chat_turn', model: selectedModel, state: 'active',
     expectedProviderSequence: selected.sequence, previousBindingSequence: 0 }, 'admin');
   save('budget-' + silo, 'provider.managed_calls_enabled', { ...provider,
     expectedProviderSequence: choice.sequence }, 'admin');
-  return { providerId, bindingSequence: choice.sequence, model };
+  return { providerId, bindingSequence: choice.sequence, model: selectedModel };
 }
 
 /** Give each member a separate chat, assistant and computer in the same installation. */
@@ -245,11 +247,16 @@ function sharedOrigin(save: SaveEvent, parent: AdmissionScenario['parent']) {
 
 /** Serve the same per-subject positions to history and access checks. */
 function admissionStore(rows: StoredEvent[], afterWrite?: (type: string) => Promise<void>) {
+  /** Include the provider category used when selecting the assistant's current chat model. */
+  function matches(subject: string, row: StoredEvent) {
+    if (subject === 'provider-*') return row.event.subject.startsWith('provider-');
+    return row.event.subject === subject;
+  }
   /** Read the latest saved position in a stream or the whole log. */
   function head(subject?: string) {
     for (let index = rows.length - 1; index >= 0; index--) {
       const row = rows[index]!;
-      if (!subject || row.event.subject === subject) return Promise.resolve(row.sequence);
+      if (!subject || matches(subject, row)) return Promise.resolve(row.sequence);
     }
     return Promise.resolve(0);
   }
@@ -258,7 +265,7 @@ function admissionStore(rows: StoredEvent[], afterWrite?: (type: string) => Prom
     _closes?: boolean, through = Infinity) {
     const limit = Math.min(through, await head(subject));
     for (const row of rows) {
-      if (row.event.subject === subject && row.sequence >= from && row.sequence <= limit) {
+      if (matches(subject, row) && row.sequence >= from && row.sequence <= limit) {
         yield row;
       }
     }

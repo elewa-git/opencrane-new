@@ -16,7 +16,7 @@ import { decisionChatSummary } from '../../src/decision-summary.ts';
 import { chatOutputLimit, modelForTask } from '../../src/routing.ts';
 import { registration, rotatedReply, session, testIssuer } from './chatgpt-issuer.ts';
 import { privateChatHistory } from './model-admission.ts';
-import { developmentReply, modelIssuer, send } from './model-request.ts';
+import { developmentReply, managedProvider, modelIssuer, send } from './model-request.ts';
 export { readModelEvents } from './model-request.ts';
 
 export type PrivateChat = Omit<ReturnType<typeof privateChatHistory>['alice'], 'startTurn'>;
@@ -25,7 +25,7 @@ type ConfigurePlan = (environment: NodeJS.ProcessEnv, responses?: ChatGptRespons
 
 /** Run the normal decision service with only the network socket replaced. */
 async function offlineDecision(actor: BudgetActor, identity: DecisionServiceIdentity,
-  binding: Binding): Promise<RequestListener> {
+  binding: Binding, providers: Awaited<ReturnType<typeof managedProvider>>): Promise<RequestListener> {
   let handle: RequestListener | undefined;
   /** Deliver Node's listening event without binding a port. */
   function listen(this: Server) {
@@ -43,7 +43,7 @@ async function offlineDecision(actor: BudgetActor, identity: DecisionServiceIden
   }
   const socket = vi.spyOn(Server.prototype, 'listen').mockImplementation(listen);
   try {
-    const decision = await startDecision(actor, identity, binding);
+    const decision = await startDecision(actor, identity, binding, 0, providers);
     onTestFinished(decision.close);
   } finally {
     socket.mockRestore();
@@ -53,14 +53,14 @@ async function offlineDecision(actor: BudgetActor, identity: DecisionServiceIden
 }
 
 /** Give two members a single budget and only Bob a connection to the test provider. */
-export async function privateChatFixture(configure: ConfigurePlan, linkOnly = false) {
+export async function privateChatFixture(configure: ConfigurePlan, linkOnly = false, managedModel?: string) {
   const path = await mkdtemp(tmpdir() + '/private-plan-');
   /** Remove the test registration and the temporary signing and encryption files. */
   async function close() {
     await rm(path, { recursive: true, force: true });
   }
   onTestFinished(close);
-  const { store, binding, alice, bob, permissions } = privateChatHistory();
+  const { store, binding, alice, bob, permissions } = privateChatHistory(managedModel);
   const { silo } = binding;
   const now = new Date();
   /** Keep paid usage and the two subsequent messages in the same billing month. */
@@ -96,7 +96,9 @@ export async function privateChatFixture(configure: ConfigurePlan, linkOnly = fa
       decisionChatSummary, read.deadline, snapshot);
   }
   const identity = { issuer, jwks: tokens.jwks, conversationHistory, ...options };
-  const handle = await offlineDecision(actor, identity, binding);
+  const managed = managedModel ? { organisationKey: 'organisation-fixture' } : undefined;
+  const providers = await managedProvider(path, managed);
+  const handle = await offlineDecision(actor, identity, binding, providers);
 
   /** Link through the same signed account route that will read the plan later. */
   const link: ChatGptLink = async (silo, memberId, command) => {
@@ -129,7 +131,8 @@ export async function privateChatFixture(configure: ConfigurePlan, linkOnly = fa
     const headers = { authorization: 'Bearer ' + pass.value, 'x-turn-token': token,
       'session-id': threadId, 'content-type': 'application/json' };
     const raw = JSON.stringify({ model, input, stream: true, max_output_tokens: chatOutputLimit });
-    const authorise = send.bind(undefined, handle, '/authorize', headers, raw);
+    const paidRoute = managed ? '/authorize/models/managed' : '/authorize';
+    const authorise = send.bind(undefined, handle, paidRoute, headers, raw);
     const respond = send.bind(undefined, handle, '/v1/responses', headers, raw);
     return { authorise, respond };
   }
