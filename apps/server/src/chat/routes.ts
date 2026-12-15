@@ -36,7 +36,7 @@ import { colleagues, chatChange } from './reads.ts';
 import { chatCommand, chatInput, ChatConflict, InvalidChatRequest, readChatCommand } from './commands.ts';
 import { chatGroups, chatGroupSnapshot, reviewedGroup, GroupSnapshotTooLarge } from './groups.ts';
 import { personalContext } from './context.ts';
-import { withPersonalSetup } from './personal-chat-setup.ts';
+import { canChoosePersonalPlan, withPersonalSetup } from './personal-chat-setup.ts';
 import { stateCommand, stateChange, listPreference } from './state.ts';
 import { closeCommand } from './close.ts';
 import { welcomeListChoice } from './list-welcome.ts';
@@ -378,9 +378,9 @@ async function write(
     await assistantCreationDetails(options, memberId, input);
   }
   if ('text' in input) {
-    const ownChat = await requirePersonalWelcome(options, memberId, input.conversationId);
+    const assistantId = await requirePersonalWelcome(options, memberId, input.conversationId);
     if (useChatGptPlan) {
-      if (!ownChat || options.managedOnly) {
+      if (!assistantId || !await canChoosePersonalPlan(options, memberId, assistantId)) {
         throw new MemberRefusal(403, 'refused');
       }
       chatGptPlanRef = await confirmChatGptPlan(options.planVerification, member, input);

@@ -86,12 +86,17 @@ export async function modelAdmission(actor: BudgetActor, binding: Binding,
     throw new AuthorityRefused('Personal plan creator mismatch');
   }
   await activeMember(actor.store, binding, memberId, { requiredRole: 'member', fresh: access.fresh });
-  const { turnToken } = identity;
-  const privateChat = !managedRoute && !managedCallsEnabled && !turnToken.sharingClass &&
-    turnToken.task === 'chat_turn' && !call.conversationId.startsWith('routine-session-') &&
-    memberId === call.requesterId;
+  const privateChat = memberId === call.requesterId && privatePlanTurn(identity.turnToken, request, reference);
   const reply = privateChat ? privateReply(actor, call, request, parsed.data, reference) : undefined;
   return { payer: 'chatgpt' as const, memberId, request: parsed.data, reply };
+}
+
+/** After switch-on only a saved private choice can use the separate subscription model. */
+function privatePlanTurn(turn: DecisionIdentity['turnToken'], request: ModelAdmissionRequest,
+  reference: string | undefined) {
+  if (request.managedRoute || (request.managedCallsEnabled && !reference)) return false;
+  return !turn.sharingClass && turn.task === 'chat_turn' &&
+    !turn.conversation.startsWith('routine-session-');
 }
 
 /** Never allow a second confirmation or a missing message to change a recorded payer. */

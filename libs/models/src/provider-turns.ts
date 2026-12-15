@@ -127,6 +127,19 @@ export function personalBudgetStatus(store: EventStore, silo: string,
   return readStreamSummary(store, silo, `budget-${silo}`, providerMode, deadline, status);
 }
 
+/** An assistant's own pause or model choice takes precedence over the installation default. */
+export function chatRouting(store: EventStore, silo: string, assistantId: string, deadline: number) {
+  /** Take only the routing facts for this assistant from the saved choices. */
+  function takeAdmission(summary: Routing) {
+    const own = summary.choices.get(choiceKey('assistant', assistantId));
+    const fallback = summary.choices.get(choiceKey('silo_default', silo));
+    const choice = own ?? fallback;
+    return { choice, draining: summary.draining };
+  }
+  return readStreamSummary(store, silo, 'provider-*', providerRouting, deadline, takeAdmission);
+}
+
+/** Read provider routing and the paying group in force when the message was queued. */
 export async function providerTurnAdmission(store: EventStore, silo: string,
   assistantId: string, deadline: number, queued?: QueuedWork) {
   function takeBudgetAdmission(summary: Mode) {
@@ -140,17 +153,10 @@ export async function providerTurnAdmission(store: EventStore, silo: string,
     }
     return { enabled: summary.enabled, defaultPayingGroupId, stopId };
   }
-  function takeAdmission(summary: Routing) {
-    const own = summary.choices.get(choiceKey('assistant', assistantId));
-    const fallback = summary.choices.get(choiceKey('silo_default', silo));
-    const choice = own ?? fallback;
-    return { choice, draining: summary.draining };
-  }
   // Fold payer and switch-on together so each new spending row is read only once.
   const budget = await readStreamSummary(
     store, silo, `budget-${silo}`, providerMode, deadline, takeBudgetAdmission);
-  const admission = await readStreamSummary(
-    store, silo, 'provider-*', providerRouting, deadline, takeAdmission);
+  const admission = await chatRouting(store, silo, assistantId, deadline);
   const draining = admission.draining && !budget.enabled;
   return { enabled: budget.enabled, defaultPayingGroupId: budget.defaultPayingGroupId,
     choice: admission.choice, draining, stopId: budget.stopId };

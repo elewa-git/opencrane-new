@@ -55,7 +55,7 @@ export { MemoryToolRefused, memoryRights, loadedMemoryRights, verifyMemoryContex
 export { conversationParticipation, conversationHistoryPosition } from './conversation.ts';
 export { memoryReferences } from './memory-lineage.ts';
 export { providerTurnAdmission, personalBudgetStatus, managedProviderCallsEnabled } from './provider-turns.ts';
-export { decisionProvider, providerModelAvailable } from './decision-provider.ts';
+export { decisionProvider, providerModelAvailable, chatModelPolicy } from './decision-provider.ts';
 
 export { providerDrainCommand, providerDrainStatus } from './provider-drain.ts';
 

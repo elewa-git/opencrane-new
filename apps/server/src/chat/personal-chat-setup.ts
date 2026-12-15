@@ -1,7 +1,6 @@
 import type { FastifyBaseLogger } from 'fastify';
 import { memberAuthorisation } from '@opencrane/authz';
-import { modelForTask, personalBudgetStatus, providerModelAvailable,
-  providerTurnAdmission } from '@opencrane/models';
+import { chatModelPolicy, modelForTask, personalBudgetStatus } from '@opencrane/models';
 import type { ChatContext } from '@opencrane/protocol';
 import { surveyHistory } from '../onboarding/history.ts';
 import { admissionChoice } from '../onboarding/welcome.ts';
@@ -12,35 +11,49 @@ type SetupOptions = Pick<ChatOptions, 'store' | 'silo' | 'managedOnly' | 'readOn
 type Setup = Pick<ChatContext, 'personalChatIssue' | 'chatGptPlan' | 'chatGptTrial'>;
 type ModelUse = ReturnType<typeof memberAuthorisation>['use'];
 
-/** Return a usable chat model under the current provider policy, including managed-only mode. */
-async function chatModel(options: SetupOptions, assistantId: string, deadline: number) {
-  const { store, silo } = options;
-  const admission = await providerTurnAdmission(store, silo, assistantId, deadline);
-  if (admission.draining) return undefined;
-  if (!admission.enabled) {
-    if (options.managedOnly) return undefined;
-    return { model: modelForTask('chat_turn'), managed: false };
-  }
-  const choice = admission.choice;
-  if (choice?.state !== 'active') return undefined;
-  if (!await providerModelAvailable(store, silo, choice, deadline)) return undefined;
-  return { model: choice.model, managed: true };
+/** A grant for the organisation's model cannot authorise a different personal model. */
+async function modelIssue(use: ModelUse, memberId: string, assistantId: string, model: string) {
+  const member = use('person', memberId, 'model', model);
+  const assistant = use('assistant', assistantId, 'model', model);
+  const [memberGrant, assistantGrant] = await Promise.all([member, assistant]);
+  if (memberGrant.status !== 'ok' || assistantGrant.status !== 'ok') return 'unavailable' as const;
+  if (!memberGrant.allowed || !assistantGrant.allowed) return 'model_access' as const;
+  return undefined;
+}
+
+/** Keep a working company option when only the personal model is unavailable. */
+async function modelAccess(options: SetupOptions, memberId: string, assistantId: string,
+  use: ModelUse, deadline: number) {
+  const { enabled, model } = await chatModelPolicy(options.store, options.silo, assistantId, deadline);
+  if (!model || (options.managedOnly && !enabled)) return { issue: 'provider' as const };
+  const issue = await modelIssue(use, memberId, assistantId, model);
+  if (issue) return { issue };
+  const personal = modelForTask('chat_turn');
+  const planAllowed = model === personal || !await modelIssue(use, memberId, assistantId, personal);
+  return { planAllowed };
+}
+
+/** Check the saved assistant's current model access before confirming the member's choice. */
+export async function canChoosePersonalPlan(options: ChatOptions, memberId: string, assistantId: string) {
+  const auth = memberAuthorisation(options.binding);
+  const use = auth.use.bind(auth);
+  const access = await modelAccess(options, memberId, assistantId, use, performance.now() + 10_000);
+  return access.planAllowed === true;
 }
 
 /** Only a completed test makes a linked account a payer. An administrative stop blocks both. */
 async function payerChoices(options: SetupOptions, memberId: string, assistantId: string,
-  managed: boolean, deadline: number): Promise<Setup> {
+  planAllowed: boolean, deadline: number): Promise<Setup> {
   const { store, silo } = options;
   const status = await personalBudgetStatus(store, silo, assistantId, deadline);
   if (status === 'stopped') return { personalChatIssue: 'spending' };
   const organisationLimitReached = status === 'limit_reached';
-  if (!managed) {
-    const plan = await availableChatGptPlan(options.planVerification, { silo, memberId });
-    if (plan) {
-      const { tested, ...account } = plan;
-      const offer = { ...account, organisationLimitReached };
-      return tested ? { chatGptPlan: offer } : { chatGptTrial: offer };
-    }
+  const service = planAllowed ? options.planVerification : undefined;
+  const plan = await availableChatGptPlan(service, { silo, memberId });
+  if (plan) {
+    const { tested, ...account } = plan;
+    const offer = { ...account, organisationLimitReached };
+    return tested ? { chatGptPlan: offer } : { chatGptTrial: offer };
   }
   if (organisationLimitReached) return { personalChatIssue: 'spending' };
   return {};
@@ -58,17 +71,9 @@ export async function personalChatSetup(options: SetupOptions, context: ChatCont
   const history = await surveyHistory(options, memberId);
   if (!history.welcome?.completion) return { personalChatIssue: 'welcome' };
   if (!assistantId) return {};
-  const choice = await chatModel(options, assistantId, deadline);
-  if (!choice) return { personalChatIssue: 'provider' };
-  const { model } = choice;
-  const member = use('person', memberId, 'model', model);
-  const assistant = use('assistant', assistantId, 'model', model);
-  const [memberGrant, assistantGrant] = await Promise.all([member, assistant]);
-  if (memberGrant.status !== 'ok' || assistantGrant.status !== 'ok') {
-    return { personalChatIssue: 'unavailable' };
-  }
-  if (!memberGrant.allowed || !assistantGrant.allowed) return { personalChatIssue: 'model_access' };
-  return payerChoices(options, memberId, assistantId, choice.managed, deadline);
+  const access = await modelAccess(options, memberId, assistantId, use, deadline);
+  if (access.issue) return { personalChatIssue: access.issue };
+  return payerChoices(options, memberId, assistantId, access.planAllowed, deadline);
 }
 
 /** Keep other chats usable when the personal readiness check cannot complete. */

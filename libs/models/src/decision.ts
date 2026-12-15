@@ -198,11 +198,12 @@ export function decisionHandler(actor: BudgetActor, identity: DecisionServiceIde
       const historyDeadline = decisionHistoryDeadline(
         managedRoute || memoryRoute, decisionDeadline, routineSession);
       stage = 'turn_history';
-      const history = { deadline: historyDeadline, conversationHistory: identity.conversationHistory };
+      const history = { deadline: historyDeadline, conversationHistory: identity.conversationHistory,
+        personalReply: destination.kind === 'personal' };
       const activity = await decisionActivity(actor.store, actor.silo, computer.assistant,
         turnToken.conversation, turnToken.turn, history, managedTurn);
       stage = 'active_turn';
-      requireManagedTurnClaims(checked.turn, activity.managedCallsEnabled);
+      requireManagedTurnClaims(checked.turn, !history.personalReply && activity.managedCallsEnabled);
       const conversation = activity.conversation;
       requireActiveConversationTurn(conversation, turnToken.turn);
       const turn = activeTurn(turnToken, activity.computer, checked.sequence);

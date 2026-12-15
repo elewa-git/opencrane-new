@@ -484,7 +484,7 @@ async function admitTurn(store: EventStore, context: TurnContext, conversation: 
   const admission = await providerTurnAdmission(store, context.silo,
     context.assistantId, performance.now() + 10_000, queued);
   if (data.chatGptPlanRef && (configuration.kind !== 'personal' || details.ownerId !== data.requesterId ||
-      created.createdBy !== data.requesterId || admission.enabled)) {
+      created.createdBy !== data.requesterId)) {
     throw new TurnAdmissionRejected('Personal plan unavailable for this turn');
   }
   applyProviderChoice(data, admission);
@@ -520,6 +520,7 @@ function addLifecycleDetails(data: { executionMode?: ExecutionMode; status?: 'co
   }
 }
 
+/** Respect pauses for both payers. Bind only organisation work to a managed provider. */
 function applyProviderChoice(data: TurnBinding,
   admission: Awaited<ReturnType<typeof providerTurnAdmission>>) {
   if (admission.draining) {
@@ -535,6 +536,7 @@ function applyProviderChoice(data: TurnBinding,
   if (choice.state === 'paused') {
     throw new TurnAdmissionRejected('Model work is paused by an administrator');
   }
+  if (data.chatGptPlanRef) return;
   data.providerId = choice.providerId;
   data.bindingSequence = choice.bindingSequence;
   data.model = choice.model;
