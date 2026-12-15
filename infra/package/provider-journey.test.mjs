@@ -13,7 +13,8 @@ import { directory, root } from '../dev-stack/config.ts';
 import { stackId } from '../dev-stack/identity.ts';
 import { finishBrowserReplies, navigateWithReplies, runShutdownStep, waitForBrowserReplies,
   watchBrowserReplies } from './provider-navigation.ts';
-import { assertNoBrowserDisclosure, checkProviderArtifacts } from './provider-disclosure.ts';
+import { assertNoBrowserDisclosure, checkProviderArtifacts, providerLogHistory }
+  from './provider-disclosure.ts';
 import { providerJourneyCoverage } from './provider-journey-coverage.ts';
 import { providerFailure, writeShutdownFailure } from './provider-failure.ts';
 import { providerEventDisclosureScript, providerKeyModesScript, qualificationRequestCountScript,
@@ -90,6 +91,23 @@ async function wrongKeyStatus() {
   outcomes.push(outcome);
 }
 
+/** Check the first logs against every test password, even before its owner signs in. */
+async function readSignInSetup() {
+  const saved = await readFile(`${directory}/zitadel.json`, 'utf8');
+  const identities = JSON.parse(saved);
+  const users = {};
+  for (const role of ['owner', 'without-assistant', 'member']) {
+    const user = identities.users[role];
+    assert(user, 'The claimed slot must have this separate test identity');
+    const password = await readFile(user.passwordFile, 'utf8');
+    assert(password.trim(), 'The test identity needs a password');
+    secrets.push(password.trim());
+    users[role] = { login: user.login, password };
+  }
+  return { issuer: identities.issuer, users };
+}
+
+/** Open a separate signed-in browser context for this test identity. */
 async function login(role) {
   const viewport = { width: 1280, height: 900 };
   const contextOptions = { viewport };
@@ -98,14 +116,11 @@ async function login(role) {
   await watchBrowserReplies(page, origin, responses, inspectBrowserBody);
   page.setDefaultTimeout(30_000);
   const user = setup.users[role];
-  assert(user, 'The claimed slot must have this separate test identity');
   await navigateWithReplies(page, origin, responses);
   const signInOptions = { name: 'Continue with single sign-on', exact: true };
   const signIn = page.getByRole('button', signInOptions);
   await signIn.click();
-  const password = await readFile(user.passwordFile, 'utf8');
-  secrets.push(password.trim());
-  await completeProviderSignIn(page, user.login, password, origin, setup.issuer);
+  await completeProviderSignIn(page, user.login, user.password, origin, setup.issuer);
   return page;
 }
 
@@ -316,7 +331,8 @@ async function privateModes() {
   return state;
 }
 
-async function recreateProviderPod() {
+/** Check the departing server's logs and verify custody after the deliberate replacement. */
+async function recreateProviderPod(history) {
   step('private modes before recreation',
     'Custody must have one uid 1000 key with 0600 files and a 0700 folder.');
   const before = await privateModes();
@@ -324,15 +340,10 @@ async function recreateProviderPod() {
   const podJson = await kube(podArgs);
   const pod = JSON.parse(podJson);
   const oldUid = pod.items[0].metadata.uid;
-  const logArgs = ['logs', pod.items[0].metadata.name, '--all-containers=true',
-    '--prefix=true', '--tail=-1'];
-  const logs = await kube(logArgs);
-  for (const secret of secrets) {
-    assert(!logs.includes(secret), 'Setup logs disclosed a key');
-  }
-  const logOptions = { mode: 0o600 };
-  await writeFile(`${directory}/provider-before-recreation.log`, logs, logOptions);
-  const logOutcome = { check: 'setup logs checked before Pod recreation', result: 'PASS' };
+  assert(oldUid, 'The server Pod must have an identity before replacement');
+  step('check logs before replacement', 'The departing server must have complete, clean logs.');
+  const logs = await history.checkCurrentAndPrevious(oldUid);
+  const logOutcome = { check: 'setup logs checked before Pod recreation', result: 'PASS', ...logs };
   outcomes.push(logOutcome);
   step('recreate provider Pod', 'The replacement server Pod must become ready.');
   const deleteArgs = ['delete', 'pod', pod.items[0].metadata.name, '--wait=true'];
@@ -394,7 +405,8 @@ function inspectBeforeNavigation(page) {
   return waitForBrowserReplies(page, responses);
 }
 
-async function runMemberJourney(ownerPage, admin, member) {
+/** Verify spending or server replacement with the same log checks used during setup. */
+async function runMemberJourney(ownerPage, admin, member, history) {
   if (budget) {
     const pages = { owner: ownerPage, admin: admin.page, member: member.page };
     const journey = { ...pages, memberId: member.memberId, origin, readRequestCount, capture, step,
@@ -403,13 +415,14 @@ async function runMemberJourney(ownerPage, admin, member) {
     outcomes.push(...results);
   } else {
     step('provider Pod recreation', 'Private custody must survive server Pod recreation.');
-    await recreateProviderPod();
+    await recreateProviderPod(history);
     step('member chat', 'Member chats must receive replies at both viewport widths.');
     await memberChats(member.page);
   }
 }
 
-async function checkDisclosure() {
+/** Check the final installation and include earlier container instances in the result. */
+async function checkDisclosure(history) {
   function readLocalValues() {
     return readFile(`${directory}/package-values.json`, 'utf8');
   }
@@ -425,7 +438,7 @@ async function checkDisclosure() {
     return result.stdout;
   }
   const reader = { kube, readLocalValues, readInstalledValues };
-  const logs = await checkProviderArtifacts(reader, secrets);
+  const logs = await checkProviderArtifacts(reader, secrets, history);
   const inspected = await privateScript(providerEventDisclosureScript, secrets);
   assert(inspected.checkedEvents > 0);
   const outcome = {
@@ -437,14 +450,22 @@ async function checkDisclosure() {
   outcomes.push(outcome);
 }
 
+/** Inspect terminated containers while Kubernetes still retains their logs. */
+async function checkRestarts(history) {
+  step('check previous container logs', 'Every previous container must have a checked log.');
+  await history.checkPrevious();
+}
+
+/** Start the browser only after verifying that no earlier log evidence is missing. */
 async function runProviderJourney() {
   step('read qualification settings', 'The claimed slot must have its free test accounts and key.');
-  const savedSetup = await readFile(`${directory}/zitadel.json`, 'utf8');
-  setup = JSON.parse(savedSetup);
+  setup = await readSignInSetup();
   const savedCredential = await readFile(`${directory}/model-qualification-key`, 'utf8');
   credential = savedCredential.trim();
   assert(credential, 'The qualification key must be present');
   secrets.push(credential);
+  const history = providerLogHistory(kube, secrets);
+  await checkRestarts(history);
 
   // Save the wrong key privately so the collector can remove it from failure logs.
   const privateFileOptions = { mode: 0o600 };
@@ -458,13 +479,15 @@ async function runProviderJourney() {
   const admin = await invite(ownerPage, 'without-assistant', 'admin');
   step('member invitation and sign-in', 'The separate member must accept the owner invitation.');
   const member = await invite(ownerPage, 'member', 'member');
+  await checkRestarts(history);
   step('Settings setup', 'Provider setup must finish before starting member chats.');
   await connect(budget ? ownerPage : admin.page);
   step('member welcome', 'The new member must complete welcome before the first personal chat.');
   await completePersonalWelcome(member.page, origin);
-  await runMemberJourney(ownerPage, admin, member);
+  await checkRestarts(history);
+  await runMemberJourney(ownerPage, admin, member, history);
   step('credential disclosure checks', 'No inspected artifact or event may disclose a credential.');
-  await checkDisclosure();
+  await checkDisclosure(history);
   step('finish API disclosure inspections',
     'All response inspections must pass through browser shutdown.');
   const expectedReplies = providerJourneyCoverage(ownerPage, admin.page, member.page, budget);
