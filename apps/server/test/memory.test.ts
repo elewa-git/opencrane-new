@@ -1188,13 +1188,14 @@ it('uses one refusal for unknown, foreign and forbidden ids', async function ref
   }
   expect((await get(`${path('bob')}/facts`, 'bob', 'foreign')).statusCode).toBe(404);
 });
-it('ranks exact invoice terms before pinned prefixes in the requested scope', async function search() {
+it('ranks a whole invoice number before longer pinned matches in the requested scope', async function search() {
   await append('member-invoice-reader', 'member.joined', {
     memberId: 'invoice-reader', role: 'member', email: 'invoice@example.test', displayName: 'Reader',
   });
   await write('invoice-reader', 'person', 'a-prefix', 'inv-121');
   await write('invoice-reader', 'person', 'exact', 'Accounts approved invoice INV-12.');
   await write('invoice-reader', 'person', 'z-pin', 'Invoice INV-120 covers 12 boxes.', true);
+  await write('invoice-reader', 'person', 'z-extended', 'Invoice INV-12-001 covers 12 boxes.', true);
   await write('owner', 'person', 'private-invoice', 'INV-12', true);
   await write('sales', 'group', 'group-invoice', 'INV-12', true);
   await write('invoice-reader', 'person', 'foreign-invoice', 'INV-12', true, 'foreign');

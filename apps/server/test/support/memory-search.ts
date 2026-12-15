@@ -42,21 +42,21 @@ export async function checkInvoicePages(options: MemoryOptions, secret: string,
   const response = await get(`${path}?q=${query}`, ownerId);
   expect(response.statusCode).toBe(200);
   expect(response.json()).toMatchObject({ facts: [
-    { memoryId: 'exact' }, { memoryId: 'z-pin' }, { memoryId: 'a-prefix' },
-  ], returnedCount: 3, nextCursor: null });
+    { memoryId: 'exact' }, { memoryId: 'z-extended' }, { memoryId: 'z-pin' }, { memoryId: 'a-prefix' },
+  ], returnedCount: 4, nextCursor: null });
 
   const loose = await get(`${path}?q=inv%2012`, ownerId);
   expect(loose.json()).toMatchObject({ facts: [
-    { memoryId: 'z-pin' }, { memoryId: 'exact' }, { memoryId: 'a-prefix' },
-  ], returnedCount: 3 });
+    { memoryId: 'z-extended' }, { memoryId: 'z-pin' }, { memoryId: 'exact' }, { memoryId: 'a-prefix' },
+  ], returnedCount: 4 });
 
   const browse = await get(path, ownerId);
   expect(browse.json()).toMatchObject({ facts: [
-    { memoryId: 'z-pin' }, { memoryId: 'a-prefix' }, { memoryId: 'exact' },
-  ], returnedCount: 3, nextCursor: null });
+    { memoryId: 'z-extended' }, { memoryId: 'z-pin' }, { memoryId: 'a-prefix' }, { memoryId: 'exact' },
+  ], returnedCount: 4, nextCursor: null });
 
   const state = await memorySnapshot(options, scope);
-  for (const version of ['pin-exact-rank-id', 'exact-pin-rank-id-v2']) {
+  for (const version of ['pin-exact-rank-id', 'exact-pin-rank-id-v2', 'exact-pin-rank-id-v3']) {
     const oldOrder = [options.silo, ownerId, scopeId, query, version, state.position, state.generation];
     const cursor = pageCursor(secret, sha256HexOfJson(oldOrder), 1, new Date());
     const stale = await get(`${path}?q=${query}&cursor=${encodeURIComponent(cursor)}`, ownerId);
