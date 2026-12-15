@@ -79,7 +79,8 @@ export class PersonalAssignment {
   private recoverPlanMessage(): void {
     const { drafts } = this.state;
     const failed = drafts.planTurn();
-    if (failed?.state !== 'failed') return;
+    // A temporary setup failure leaves the original turn pending for Check again.
+    if (failed?.state !== 'failed' || this.issue() === 'unavailable') return;
     drafts.planTurn.set({ id: failed.id, state: 'checked' });
     if (!this.plan() || this.plan()?.trial) {
       drafts.payment.set('refused');
