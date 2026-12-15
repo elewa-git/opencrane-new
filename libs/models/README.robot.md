@@ -174,9 +174,12 @@ It checks that the computer receives one complete message for `gpt-6.1-sol` with
 personal payer and no simulated usage report. It opens no listener and does not
 exercise the gateway binary, Codex or the browser.
 
-With `provider.managed_calls_enabled` recorded, the test signs a turn bound to the
-saved provider and model. Even with plan consent, the private request returns 403
-before renewal, reservation or dispatch. In a separate test the ordinary managed
+With `provider.managed_calls_enabled` recorded, only an explicit personal message and
+matching start can use the simulated subscription. The bridge signs the personal chat
+model without a company provider id or binding position. Models checks the active chat
+policy before renewal and again before dispatch. The ordinary gateway routes still
+require managed claims. A turn bound to a managed provider returns 403 on the personal
+route before renewal, reservation or dispatch. In a separate test the ordinary managed
 route returns the organisation's test key to the gateway with a reservation for
 the same request and provider binding. A missing key returns 403 and a zero budget
 returns 402. Neither refusal releases a key or switches to the member's plan.
@@ -253,8 +256,8 @@ For people, read [README.md](README.md) first.
 
 ## Personal chat setup
 
-`providerModelAvailable` checks the selected model against the current provider
-before both the setup answer and the provider decision. No key is read for setup.
+`chatModelPolicy` checks for a drain or pause and uses `providerModelAvailable`
+to check the managed model for setup and personal replies. These checks read no key.
 `personalBudgetStatus` distinguishes exhausted organisation funds from an
 administrative stop or missing payer. Only the first allows a personal trial or a
 tested plan. A receipt, permissions change or provider change can still arrive

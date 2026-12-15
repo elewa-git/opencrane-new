@@ -22,6 +22,7 @@ total.
 - [root-budget.ts](root-budget.ts) checks the saved payer for a turn. The
   [budget actor](actor.ts) uses it to prevent competing calls from charging different payers.
 - [decision-activity.ts](decision-activity.ts) checks for Stop and finds when the turn was queued.
+  It rechecks [chat pauses](decision-provider.ts) before personal renewal and dispatch.
 - [model-request.ts](model-request.ts) checks streaming requests and local tools. Offline
   tests also use it to prepare the request body for a personal plan.
 - [`state.ts`](state.ts) calculates spending and checks which calls need a reservation.

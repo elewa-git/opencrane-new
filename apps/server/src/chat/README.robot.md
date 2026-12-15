@@ -27,9 +27,11 @@ An unfinished or skipped welcome returns HTTP 409 with
 human chats and routine delivery retain their existing rules. The check reads history
 before the final short write access check and changes no Memory permissions.
 
-The chat context read and initial assignment update check both model grants before
-asking Models about a personal plan. No check runs in managed mode, during a drain,
-without a paying group or during an administrative stop. With a simulated provider,
+The chat context read and initial assignment update check the member's and assistant's
+grants for the current chat model. If the personal model differs, both also need access
+to that model before the server asks Models about a plan. Losing only that access leaves
+company chat available. No plan is offered during a drain or pause, without a paying
+group or during an administrative stop. With a simulated provider,
 a linked account returns `chatGptTrial` until its model completes a reply. Then it
 returns `chatGptPlan`. Each contains an optional verified email and
 `organisationLimitReached`. Only `chatGptPlan` can identify a refused follow-up and
@@ -39,8 +41,10 @@ or run a provider test.
 
 With a test provider, a private message can include `useChatGptPlan: true`. Omit it for
 organisation payment. Only the chat creator using their own personal assistant can
-choose the plan. Managed-only installations refuse it. The server checks the session,
-origin, posting permission and welcome before asking Models to confirm the choice.
+choose the plan. Managed-only installations require an active chat model after switch-on.
+The server checks the session, origin, posting permission, welcome and model grants
+before asking Models to confirm the choice. An explicit personal turn keeps its own
+model and skips the company provider binding. An ordinary turn keeps that binding.
 It rechecks write access after confirmation. A Models refusal returns HTTP 403 with
 `personal_plan_refused`. Missing configuration, transport errors and invalid results
 return HTTP 503 with `personal_plan_unavailable`. Neither saves a message or retries.

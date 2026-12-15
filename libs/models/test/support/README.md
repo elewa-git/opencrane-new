@@ -17,6 +17,7 @@ describes the behaviour.
 - [private-chat.ts](private-chat.ts) gives the server tests two ready computers, one linked
   account and a shared budget. It replaces the HTTP socket so one decision service handles
   signed linking and disconnection, plan choices and both members' model requests in memory.
+  A managed chat can use a different company model and pause after a turn starts.
 - [`model-admission.ts`](model-admission.ts) supplies private and shared chats, a simulated
   permission service and a log the budget actor can reload. Tests can request a fresh decision
   without plan confirmation for the same turn or a new one. Two members can use separate

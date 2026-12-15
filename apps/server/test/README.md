@@ -16,6 +16,8 @@ progress. Other cases exercise the server's connection to a computer.
 - [personal-plan.test.ts](personal-plan.test.ts) checks private plan status and usage.
 - [personal-plan-turn.test.ts](personal-plan-turn.test.ts) checks the first test reply, a refused
   trial, disconnection before Send, later plan refusals and a reply at the organisation limit.
+  It checks separate model permissions and payers on a managed installation and a pause
+  between turn admission and renewal.
 - [bridge-replay.test.ts](bridge-replay.test.ts) checks what happens after reconnecting.
 - [Support](support/README.md) sets up identities, services and controlled failures.
 

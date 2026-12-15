@@ -25,7 +25,8 @@ to the same function. No environment setting selects the test provider.
 The [offline turn test](test/personal-plan-turn.test.ts) sends a signed-in member's
 [private message](src/chat/README.robot.md) with `useChatGptPlan: true`. Models confirms
 the choice before the server saves the message. Only the private creator using their
-own assistant can start this turn, with managed mode off. The browser cannot supply
+own assistant can start this turn. With managed calls enabled, the personal choice
+keeps its own model and carries no company provider binding. The browser cannot supply
 `chatGptPlanRef` or read it in the receipt or displayed message. A provider that
 only supports account linking never offers a trial or a personal payer. The composer
 uses the same message route for an explicit trial and a later plan selection.

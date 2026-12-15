@@ -17,8 +17,9 @@ This folder handles conversations between people and with assistants. It saves m
 Personal messages require a completed welcome. An unfinished member gets a plain
 refusal before any assistant work starts.
 With a simulated provider a member can test a linked ChatGPT account in private chat,
-even at the organisation limit. A successful test lets them choose the plan for later
-messages. If Models cannot confirm the choice, the server leaves the message unsent.
+even at the organisation limit. After a successful test, they can choose the plan
+alongside the organisation's managed model. The organisation pays for ordinary sends.
+If Models cannot confirm a personal choice, the server leaves the message unsent.
 If the provider later refuses a saved message, the member can check why in chat.
 One message can name clean uploads from its author. The command checks each file before
 saving the message. Older messages still open without file references.
