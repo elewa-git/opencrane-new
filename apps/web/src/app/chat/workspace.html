@@ -366,11 +366,11 @@
               Test sent. Plan access is unconfirmed.
             }
             @else if (payment === 'plan') {
-              Using ChatGPT plan
               @switch (chat.assignment.planRefusal()) {
-                @case ('usage_limit') { You reached a ChatGPT plan limit. Check Manage usage. }
+                @case ('usage_limit') { You reached a ChatGPT plan limit. }
                 @case ('rate_limited') { ChatGPT is temporarily limiting requests. Try again later. }
                 @case ('usage_unavailable') { ChatGPT could not check your plan usage. Try again later. }
+                @default { Using ChatGPT plan }
               }
             }
             @else if (payment === 'refused') { We couldn’t use your ChatGPT plan. Your draft is still here. }
