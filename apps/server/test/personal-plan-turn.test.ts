@@ -418,6 +418,23 @@ it('refuses a queued turn after reconnection without renewing the replacement or
     expect(refresh.mock.calls.length).toBe(0);
   });
 
+it('signs only the route choice on initial and renewed passes for the same model', async () => {
+  const { actor, bob, send, select, responses } = await privatePlanChats();
+  const selected = await select(bob, 'personal');
+  const initial = await send(bob, 'personal', selected);
+  const renewed = await send(bob, 'personal', selected);
+  expect(initial.route).toEqual({ personal: true, hasReference: false });
+  expect(renewed.route).toEqual(initial.route);
+  const reply = await renewed.respond();
+  expect(reply.status).toBe(200);
+  await renewed.complete(reply.body);
+  const company = await send(bob, 'company');
+  expect(company.route).toEqual({ personal: undefined, hasReference: false });
+  expect((await company.respond()).status).toBe(403);
+  expect(responses).toHaveBeenCalledOnce();
+  expect(actor.state.reservations).toEqual([]);
+});
+
 it('keeps the saved payer on retry and refuses a paid request before personal dispatch', async () => {
   const { actor, bob, select, send } = await privatePlanChats();
   const selected = await select(bob, 'pinned');

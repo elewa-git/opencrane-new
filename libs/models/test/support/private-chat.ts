@@ -2,6 +2,7 @@ import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { Server, type RequestListener } from 'node:http';
 import { tmpdir } from 'node:os';
 import { onTestFinished, vi } from 'vitest';
+import { turnTokenAudience } from '@opencrane/auth';
 import type { Binding } from '@opencrane/authz';
 import { readStreamSummary } from '@opencrane/event-store';
 import { sha256HexOfJson } from '@opencrane/events/digest';
@@ -134,7 +135,9 @@ export async function privateChatFixture(configure: ConfigurePlan, linkOnly = fa
     const paidRoute = managed ? '/authorize/models/managed' : '/authorize';
     const authorise = send.bind(undefined, handle, paidRoute, headers, raw);
     const respond = send.bind(undefined, handle, '/v1/responses', headers, raw);
-    return { authorise, respond };
+    const claims = await tokens.verify(token, turnTokenAudience);
+    const route = { personal: claims['useChatGptPlan'], hasReference: 'chatGptPlanRef' in claims };
+    return { authorise, respond, route };
   }
   return { actor, binding, tokens, alice, bob, select, request, connect, refresh, responses,
     permissions, confirm, disconnect, pauseChat };
