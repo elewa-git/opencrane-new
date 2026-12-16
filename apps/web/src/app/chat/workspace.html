@@ -434,6 +434,8 @@
         (attachmentRemoved)="chat.uploadBatch.remove($event)"
         (attachmentRetried)="chat.retryUpload($event)"
         [reason]="reason()" [queued]="chat.queued()"
+        [showLockedDraft]="payment === 'refused' && !!chat.assignment.planRefusal()
+          && reason() === chat.assignment.paymentIssue()"
         [teamSession]="teamSession()" [memoryFree]="chat.executionMode() === 'memory_free'"
         (memoryFreeSelected)="selectMemoryFree()" (privateSelected)="chat.choosePrivate()"
         (draftChange)="draft.set($event)" (submitted)="send($event)"

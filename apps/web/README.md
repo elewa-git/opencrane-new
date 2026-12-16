@@ -62,7 +62,8 @@ Each result shows its own permissions. A missing app opens an editable request.
   With a simulated provider they can test one private message. The website checks
   the result after the reply and lets them choose the plan if the server confirms it.
   If ChatGPT refuses a request or the reply is lost, check chat access and recover
-  the text without sending again. A failed test still needs a new payment choice.
+  the text without sending again. Show the recovered draft while waiting for
+  a new payment choice after a failed test.
   If the plan disconnects, check chat access again before offering to reconnect.
 - Connect and test providers, choose the chat default and switch on member chats through Settings.
 - Show read-only identity, membership, monthly budget and model use in Account.

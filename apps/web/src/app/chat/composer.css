@@ -39,7 +39,8 @@ kbd { font: 11px var(--oc-font-mono); background: #eef1f2; border: 1px solid #de
 .notice { color: #616a6c; font-size: 11px; margin: 8px 2px 0; }
 .mobile-mode { display: none; }
 .disabled { background: #eff8f8; color: var(--oc-ink-muted); }
-.disabled textarea { display: none; }
+.disabled textarea:not(.show-draft) { display: none; }
+.disabled textarea.show-draft { opacity: 1; color: #334e59; }
 .disabled-field { display: flex; align-items: center; gap: 10px; min-height: 54px; font-size: 13px; }
 @media(max-width: 700px) {
   .composer {

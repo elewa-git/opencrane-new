@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { failedTurnActivity } from './turn-failure.ts';
+import { failedReply, failedTurnActivity, incompleteReply } from './turn-failure.ts';
 import { fileRefusalWords } from './file-refusal-words.ts';
 import type { ChatConversation, ChatRow } from '@opencrane/protocol';
 
@@ -152,10 +152,11 @@ export function hasHighlightedTool(records: ToolActivityRecord[], highlightedId:
   return false;
 }
 
+/** Keep reply outcomes distinct from computer commands in the details panel. */
 export function toolKind(record: ToolActivityRecord): string {
   if (record.nativeRequestId) return 'Native consent request';
   if (record.callId) return 'Governed tool call';
-  if (record.label === 'Reply failed') {
+  if (record.label === failedReply || record.label === incompleteReply) {
     return 'Agent run';
   }
   return 'Computer command';

@@ -9,7 +9,8 @@ This folder contains the workspace where people talk to their assistant, exchang
   choose a confirmed ChatGPT plan or check again if unsure. The choice stays
   with the draft and its retries. After a refusal or lost reply, even on the first test,
   the chat checks access and restores the text without replacing a newer draft.
-  A failed test leaves the plan unconfirmed and waits for a new choice.
+  A failed test leaves the plan unconfirmed. Show the recovered draft while the
+  member chooses how to pay. Keep editing and sending locked until they choose.
   If the plan disconnects, the workspace checks access again. A member who still has
   access can reconnect and choose how to pay before sending the draft.
 - Shows what is missing before a personal chat can start. Shared sessions honour read-only restores.
@@ -80,6 +81,7 @@ After ten seconds without an ending report, it says “Stop not confirmed”.
 The reply stays active and Stop can be tried again. A confirmed stopped reply keeps
 its partial text and shows its stopped outcome both live and after reload.
 A refused model grant shows “You no longer have access to this model. Ask an admin.”
+A model error shows “Reply incomplete”. The provider may have processed the request.
 Other failures still show “Reply failed”, even when Stop was requested.
 A reply whose output was lost stays incomplete; recovery pauses sending and explains why.
 

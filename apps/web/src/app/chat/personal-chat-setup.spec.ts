@@ -317,6 +317,12 @@ it('recovers a lost first trial at the company limit without qualifying or repea
     expect(root.querySelector<HTMLTextAreaElement>('#message')?.value).toBe(text);
     expect(root.textContent).toContain('ChatGPT may have processed your message.');
     expect(root.textContent).toContain('Plan access is unconfirmed.');
+    const draft = root.querySelector<HTMLTextAreaElement>('#message')!;
+    expect(draft.disabled).toBe(true);
+    expect(draft.classList.contains('show-draft')).toBe(true);
+    expect(root.querySelector('button.send')).toBeNull();
+    expect(root.textContent).toContain('Reply incomplete');
+    expect(root.textContent).not.toContain('Reply failed');
     expect(root.textContent).not.toContain('Your organisation pays');
     expect(root.querySelector('#use-chatgpt-plan')).toBeNull();
     expect(chat.canSend(text)).toBe(false);
@@ -349,6 +355,8 @@ it('keeps newer text and distinguishes a limited trial from a lost reply', async
     receive(failed);
     await waitForSetup();
     expect(field.value).toBe('A newer draft');
+    expect(field.classList.contains('show-draft')).toBe(true);
+    expect(field.disabled).toBe(true);
     expect(root.textContent).toContain('You reached a ChatGPT plan limit.');
     expect(root.textContent).not.toContain('ChatGPT may have processed your message.');
     expect(root.querySelector('#use-chatgpt-plan')).toBeNull();

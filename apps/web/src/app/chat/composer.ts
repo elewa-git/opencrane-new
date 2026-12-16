@@ -13,6 +13,7 @@ export class ChatComposer {
   readonly stopping = input(false);
   readonly busy = input(false);
   readonly reason = input('');
+  readonly showLockedDraft = input(false);
   readonly queued = input(false);
   readonly teamSession = input(false);
   readonly directMode = input(false);

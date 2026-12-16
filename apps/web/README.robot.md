@@ -35,7 +35,9 @@ checks the member and conversation access once. Match `chatGptTrial.refusal` or
 Distinguish a confirmed limit, a temporary throttle, an unavailable usage check
 and an uncertain reply. For `uncertain`, warn that ChatGPT may have processed the
 message. Keep a tested plan selected. A failed trial requires a new payment choice
-even if a separate test succeeds. Restore the member's text from the transcript only if the
+even if a separate test succeeds. While payment is the only block, show the
+disabled draft for the matching refusal. Keep Send hidden. Restore the member's
+text from the transcript only if the
 draft is still empty. Files stay on the original message. A later send needs a
 new command. An unavailable check leaves recovery pending for **Check again**.
 Changing sessions discards the pending check. New consent requires a new choice.
@@ -166,7 +168,8 @@ as the turn outcome, live and after reload. It shows no generic “Reply failed�
 `model_output_limit` shows a plain explanation of the model response length limit.
 The page suggests asking for a smaller reply. It does not show raw provider errors.
 `model_error`, `model_output_limit`, `restricted_tool_refused` and `bridge_restarted` keep their failure
-activity even after Stop.
+activity even after Stop. Show “Reply incomplete” for `model_error`. The lack of
+a complete reply does not prove that the provider rejected the request.
 The derived `stopped` state keeps partial text and suppresses the synthetic
 “Reply failed” activity, live and after reload.
 Only a derived `failed` turn gets that activity. Old feed rows need no migration
