@@ -170,8 +170,8 @@ The page suggests asking for a smaller reply. It does not show raw provider erro
 `model_error`, `model_output_limit`, `restricted_tool_refused` and `bridge_restarted` keep their failure
 activity even after Stop. Show “Reply incomplete” for `model_error`. The lack of
 a complete reply does not prove that the provider rejected the request.
-The derived `stopped` state keeps partial text and suppresses the synthetic
-“Reply failed” activity, live and after reload.
+The derived `stopped` state keeps partial text and shows no failure activity,
+live and after reload.
 Only a derived `failed` turn gets that activity. Old feed rows need no migration
 or replay change. `agent.output_lost` without text keeps “Didn't complete · nothing
 was repeated”. Human group chats use the separate direct-chat view and start no
@@ -928,7 +928,7 @@ the append outcome is not known. Check status sends one GET only.
 
 Transcript tool records come from `agent.command_ran` and `agent.turn_failed`.
 Restricted turns do not report commands. Team turns sent from the workspace run
-restricted, so they show at most the “Reply failed” line. Tool details show the
+restricted, so they show at most one line explaining a reply failure. Tool details show the
 recorded result, UTC time and event reference, then say that the location, account
 and attempt history are not available. The transcript does not show raw arguments,
 tokens or full tool output. Live tool start and finish rows update one polite status
@@ -1426,7 +1426,8 @@ assistant check open rather than guessing an answer.
   the Assistant page, which shows when persona review becomes available.
 - Lets people start conversations, send messages and stop a reply.
   A stopped reply keeps its partial text and shows only its stopped outcome,
-  both live and after a reload. Failed replies still show “Reply failed”.
+  both live and after a reload. A model error shows “Reply incomplete”.
+  Other failures show “Reply failed” unless the member lost model access.
   Closing a session clears its approval cards and any open approval details.
   An approval awaiting another use still shows its earlier saved uses.
 - Shows why a spending limit stopped work, including its reset time when available.
