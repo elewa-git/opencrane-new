@@ -24,15 +24,15 @@ other embedded files and links that load outside content remain refused. Each
 inspection refusal has a fixed reason code. The response and request log carry
 that code without file names, document part names or parser details.
 
-A file waits in server memory while [ClamAV](../../../../GLOSSARY.md#clamav-virus-scanner) scans it. Only a clean file reaches the files bucket; an infected file receives a rejection. File access follows the latest join, so a later participant cannot fetch older attachments. A later invitation alone does not undo a saved removal. Replies tell browsers and caches not to store private results.
+A file waits in server memory while [ClamAV](../../../../GLOSSARY.md#clamav-virus-scanner) scans it. An overdue virus list adds a warning to a member's attachment if the scan finds no malware. A detection or a failed check still stops the upload. File access follows the latest join, so a later participant cannot fetch older attachments. A later invitation alone does not undo a saved removal. Replies tell browsers and caches not to store private results.
 
 A local test can start the reviewed scanner service and send clean and virus test
 bytes through this same upload path. It requires a fresh, separately approved
 scanner database and never saves the test file contents.
 The server checks each scanner reply against the approved virus lists. It reads
 the approval again after checking access and before storing the file. During a
-scanner replacement, it can accept a reply from either approved list that is still
-fresh.
+scanner replacement, it can accept a valid reply from either approved list.
+Screenshots and assistant publications still need an up-to-date list.
 
 File lists use the saved read tables before checking newer events. They return a waiting response while the file table catches up with a saved upload. The website checks again before showing the upload as Ready. Other chat activity does not hold up the list, and old messages do not need to be replayed.
 

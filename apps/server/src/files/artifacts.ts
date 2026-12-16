@@ -1,10 +1,10 @@
 import { sha256Hex, sha256HexOfJson } from '@opencrane/events/digest';
-import { artifactListSchema, fileUploadedDataSchema } from '@opencrane/events';
+import { artifactListSchema } from '@opencrane/events';
 import type { WebSocket, RawData } from 'ws';
 import { z } from 'zod';
-import { fileCommand, ownConversation } from './commands.ts';
+import { fileCommand, ownConversation, verifySavedUpload } from './commands.ts';
 import { FileRefusal } from './refusals.ts';
-import { uploadFile, uploadIdentity, type FileOptions } from './routes.ts';
+import { findPreviousUpload, uploadFile, uploadIdentity, type FileOptions } from './routes.ts';
 
 type Artifacts = ReturnType<typeof artifactListSchema.parse>;
 type Artifact = Extract<Artifacts[number], { name: string }>;
@@ -13,6 +13,7 @@ export type ArtifactPublication = {
   readArtifact?: (artifact: Artifact) => Promise<Buffer>;
 };
 
+/** Resume only the files saved for this turn and this exact publication. */
 export async function publishArtifacts(context: ArtifactPublication, memberId: string,
   conversationId: string, turnId: string, artifacts: Artifacts) {
   const { files, readArtifact } = context;
@@ -27,11 +28,14 @@ export async function publishArtifacts(context: ArtifactPublication, memberId: s
     if ('size' in artifact) remaining -= artifact.size;
     if (rows.some(alreadyPublished)) continue;
     const fileId = uploadIdentity(files.silo, conversationId, memberId, key);
-    function savedUpload(row: typeof rows[number]) { return row.event.id === `file-upload-${fileId}`; }
-    const previous = rows.find(savedUpload);
+    const previous = findPreviousUpload(rows, fileId);
     let resultData;
     if (previous?.event.type === 'file.uploaded') {
-      const file = fileUploadedDataSchema.parse(previous.event.data);
+      if ('reason' in artifact || remaining < 0) throw new FileRefusal('id_reused');
+      const { name, size, sha256 } = artifact;
+      const source = { conversationId, fileId, turnId, uploadedBy: memberId, name, size, sha256 };
+      const file = verifySavedUpload(previous, source);
+      if (!file) throw new FileRefusal('id_reused');
       resultData = { path: `uploads/${conversationId}/${file.fileId}/${file.name}`, reason: undefined };
     } else {
       resultData = await publishArtifact(files, readArtifact, memberId,

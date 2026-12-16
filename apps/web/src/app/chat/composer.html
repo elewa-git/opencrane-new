@@ -20,7 +20,8 @@
   @if (attachments().length) {
     <ul class="attachment-chips" aria-label="Attachments">
       @for (chip of attachments(); track chip.key) {
-        <li class="attachment-chip upload-status" [class.refused]="chip.state === 'failed'">
+        <li class="attachment-chip upload-status" [class.refused]="chip.state === 'failed'"
+          [class.outdated]="chip.scanWarning === 'outdated'">
           <span class="attachment-name">{{ chip.name }}</span>
           <span role="status" aria-live="polite">
             @if (chip.state === 'queued') { Waiting to upload… }
@@ -40,6 +41,9 @@
           <button type="button" [disabled]="queued() || busy()"
             [attr.aria-label]="'Remove ' + chip.name"
             (click)="attachmentRemoved.emit(chip.key)">Remove</button>
+          @if (chip.scanWarning === 'outdated') {
+            <span class="scan-warning" role="status">Virus protection is out of date. Ask an admin to update it.</span>
+          }
         </li>
       }
     </ul>

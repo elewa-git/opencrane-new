@@ -121,6 +121,7 @@ function receive(request, expected, signal) {
   return new Promise(collect);
 }
 
+/** Authenticate each upload or image part before accepting its bytes. */
 export function createScannerService({ scanner, tls, trust, clock = Date.now }) {
   // Keep public trust in deployment settings; never select keys from request data.
   function seconds() {
@@ -137,7 +138,7 @@ export function createScannerService({ scanner, tls, trust, clock = Date.now }) 
     arrivals.set(socket, timing);
   }
   const { scan, signal: retired, databaseUpdatedAt } = scanner;
-  const databaseExpiry = Date.parse(databaseUpdatedAt) + 86400000;
+  const updated = Date.parse(databaseUpdatedAt);
   let activeRequests = 0;
 
   async function authenticate(value, input) {
@@ -154,6 +155,7 @@ export function createScannerService({ scanner, tls, trust, clock = Date.now }) 
     throw new Error(refusal);
   }
 
+  /** Keep authentication and scan deadlines in force through the final response. */
   async function handle(request, response) {
     // Reserve capacity before verifying passes or collecting any file bytes.
     if (activeRequests >= maximumRequests) {
@@ -175,10 +177,11 @@ export function createScannerService({ scanner, tls, trust, clock = Date.now }) 
         cancel();
       }
     }
-    function current() {
+    /** Check both clocks before each transfer and before releasing the result. */
+    function current(deadline) {
       const now = clock();
-      requireRequest(!signal.aborted && now >= started && now - started < 60000 &&
-        performance.now() - elapsedStart < 60000 && now < databaseExpiry);
+      requireRequest(!signal.aborted && now >= started && now >= updated &&
+        now - started < 60000 && performance.now() - elapsedStart < 60000 && now < deadline);
       return now;
     }
     const elapsed = Math.max(clock() - started, performance.now() - elapsedStart);
@@ -187,24 +190,28 @@ export function createScannerService({ scanner, tls, trust, clock = Date.now }) 
     request.once('aborted', cancel);
     response.once('close', disconnected);
     try {
-      current();
       const input = metadata(request);
+      // Only image admission requires a list checked within the last day.
+      const deadline = input.purpose === 'image' ? updated + 86400000 : Infinity;
+      current(deadline);
       const value = request.headers.authorization.slice(7);
       await authenticate(value, input);
-      current();
+      current(deadline);
       const pending = receive(request, input.byteCount, signal);
       response.writeContinue();
       const bytes = await pending;
       await authenticate(value, input);
-      current();
+      current(deadline);
       const scanInput = { bytes, sha256: input.sha256, byteCount: input.byteCount, signal };
       const result = await scan(scanInput);
       const claims = await authenticate(value, input);
-      const now = current();
+      const now = current(deadline);
+      const checked = Date.parse(result.checkedAt);
+      const expires = Math.min(Date.parse(result.expiresAt), checked + 120000,
+        deadline, claims.exp * 1000);
       requireRequest(result.sha256 === input.sha256 && result.byteCount === input.byteCount &&
-        result.databaseUpdatedAt === databaseUpdatedAt &&
-        Date.parse(result.checkedAt) <= now && Date.parse(result.expiresAt) > now);
-      const expires = Math.min(Date.parse(result.expiresAt), databaseExpiry, claims.exp * 1000);
+        result.databaseUpdatedAt === databaseUpdatedAt && checked >= updated &&
+        checked <= now && expires > now);
       const resultForCaller = { ...result, ...input, expiresAt: new Date(expires).toISOString() };
       reply(response, 200, resultForCaller);
     } catch {

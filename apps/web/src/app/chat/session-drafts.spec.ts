@@ -146,12 +146,13 @@ async function keepLaterDraft(status: number) {
   }
 }
 
-async function keepDraftOnUpload() {
+async function keepDraftOnUpload(outdated: boolean) {
   const view = await mountDrafts();
   try {
     function acknowledge(this: XMLHttpRequest) {
       Object.defineProperty(this, 'status', { value: 201 });
-      Object.defineProperty(this, 'responseText', { value: '{"fileId":"file"}' });
+      const response = { fileId: 'file', scanWarning: outdated ? 'outdated' : undefined };
+      Object.defineProperty(this, 'responseText', { value: JSON.stringify(response) });
       this.dispatchEvent(new Event('load'));
     }
     const upload = vi.spyOn(XMLHttpRequest.prototype, 'send');
@@ -165,18 +166,28 @@ async function keepDraftOnUpload() {
     expect(upload).toHaveBeenCalledOnce();
     expect(created).toBeTruthy();
     expect(field.value).toBe('Summarise this file');
+    const warning = 'Virus protection is out of date. Ask an admin to update it.';
+    const chip = view.root.querySelector('.attachment-chip')!;
+    expect(chip.textContent?.includes(warning)).toBe(outdated);
+    expect(chip.textContent).not.toContain('Retry upload');
     const delivery = { id: 'delivered', position: 1, type: 'file.delivered' as const,
       time: '2026-12-08T09:00:00Z', data: { fileId: 'file' } };
     view.chat.rows.set([delivery]);
+    view.fixture.detectChanges();
     expect(view.chat.uploadBatch.readyIds()).toEqual(['file']);
+    expect(chip.textContent).toContain('Ready');
+    expect(chip.textContent?.includes(warning)).toBe(outdated);
+    expect(view.chat.canSend(field.value)).toBe(true);
     view.workspace['newSession']();
     view.fixture.detectChanges();
     expect(field.value).toBe('');
     expect(view.chat.uploadBatch.chips()).toEqual([]);
+    expect(view.root.textContent).not.toContain(warning);
     await view.chat.select(created);
     view.fixture.detectChanges();
     expect(field.value).toBe('Summarise this file');
     expect(view.root.querySelector('.attachment-chip')?.textContent).toContain('note.txt');
+    expect(view.root.textContent?.includes(warning)).toBe(outdated);
     expect(view.chat.canSend(field.value)).toBe(false);
     view.chat.rows.set([delivery]);
     await view.workspace['send'](field.value);
@@ -240,6 +251,7 @@ async function searchAndIdentify() {
 it('keeps personal, shared and new drafts separate on this page', isolateDrafts);
 it('clears private words when access changes', clearAfterDenial);
 it.each([200, 425])('keeps later edits after a first send returns %i', keepLaterDraft);
-it('restores confirmed uploads with their draft and sends only after delivery', keepDraftOnUpload);
+it.each([false, true])('keeps the draft and warning until delivery and send, outdated list = %s',
+  keepDraftOnUpload);
 it('discards an attachment removed from a restored draft', removeRestoredFile);
 it('finds loaded titles and ids and labels shared assistants', searchAndIdentify);

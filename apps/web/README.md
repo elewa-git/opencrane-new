@@ -18,7 +18,7 @@ The browser uses the website's own address for server connections.
 flowchart LR
   browser["Person's browser<br/>pages and controls"] -->|opens pages| web["apps/web<br/>the website"]
   web -->|checks accounts, app searches, consent, messages and requests| server["apps/server<br/>back end"]
-  server -->|checks chat access and group details separately, returns results and budgets| web
+  server -->|checks chat access and group details, returns results, scan warnings and budgets| web
   web -.-> protocol["libs/protocol<br/>shared messages"]
 ```
 
@@ -86,7 +86,8 @@ Not built yet:
    group and allowance from their own group-chat message. The server checks the
    reviewed request before starting a private session.
 4. **A person uses files, memory or the desktop.** The website loads permitted data
-   and shows its current state. Refused uploads explain the reason and offer retry.
+   and shows its current state. A file scanned with an outdated virus list carries a
+   warning and can still be sent. Refused uploads explain the reason and offer retry.
    Screenshot saves a picture to the chat. A reader can watch without seeing the name
    of the group that pays for the work. Losing chat access closes the viewer and clears
    the picture.

@@ -16,8 +16,9 @@ use that exchange.
 This folder handles conversations between people and with assistants. It saves messages, sends assistant work to the right computer and returns replies and live updates while checking who may read each chat.
 Personal messages require a completed welcome. An unfinished member gets a plain
 refusal before any assistant work starts.
-One message can name clean uploads from its author. The command checks each file before
-saving the message. Older messages still open without file references.
+One message can name its author's scanned attachments. The command checks each file
+before saving the message. Keep the virus list warning visible on the saved file.
+Older messages still open without file references.
 
 Personal chats with Memory on save replies, command results and checked files.
 They can read clean files attached to the current message. Replies and files remain

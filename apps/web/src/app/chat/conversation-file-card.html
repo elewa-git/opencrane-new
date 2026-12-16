@@ -50,6 +50,9 @@
         }
         {{ time() }}
       </small>
+      @if (scanWarning()) {
+        <span class="scan-warning">{{ scanWarning() }}</span>
+      }
     </span>
     <button type="button" [attr.aria-label]="'Open ' + name()" (click)="open()">Open</button>
     @if (createdBy() === 'assistant') {

@@ -79,7 +79,8 @@ export async function readApprovedManifest(path, approvedSha) {
   return JSON.parse(bytes.toString('utf8'));
 }
 
-async function readReleaseEvidence(options, now) {
+/** Verify the installed list and its release binding even when a refresh is overdue. */
+export async function readReleaseEvidence(options, now) {
   const { image, manifestPath, approvedSha, releasePath } = options;
   const pattern = /^(?:[a-z0-9.-]+(?::[0-9]+)?\/)?[a-z0-9]+(?:[._/-][a-z0-9]+)*@sha256:[a-f0-9]{64}$/;
   requireEvidence(pattern.test(image));
@@ -96,6 +97,7 @@ async function readReleaseEvidence(options, now) {
   return manifest;
 }
 
+/** Require a current approval for a new installation, rollout or standalone launcher. */
 export async function readApprovedRelease(options, now) {
   const manifest = await readReleaseEvidence(options, now);
   // Report expiry only after all other approval checks pass, so maintenance cannot hide damage.
