@@ -17,8 +17,8 @@ The browser uses the website's own address for server connections.
 ```mermaid
 flowchart LR
   browser["Person's browser<br/>pages and controls"] -->|opens pages| web["apps/web<br/>the website"]
-  web -->|checks accounts, consent, messages, chat access, trial results and failed replies| server["apps/server<br/>back end"]
-  server -->|checks chat and group access separately, returns budgets, plan trials, payer choices and limits| web
+  web -->|checks accounts, app searches, consent, chat access, messages and replies| server["apps/server<br/>back end"]
+  server -->|returns group details, scan warnings, budgets, plan trials, payer choices and limits| web
   web -->|links to personal usage| chatgpt["ChatGPT"]
   web -.-> protocol["libs/protocol<br/>shared messages"]
 ```
@@ -93,7 +93,8 @@ Not built yet:
    group and allowance from their own group-chat message. The server checks the
    reviewed request before starting a private session.
 4. **A person uses files, memory or the desktop.** The website loads permitted data
-   and shows its current state. Refused uploads explain the reason and offer retry.
+   and shows its current state. A file scanned with an outdated virus list carries a
+   warning and can still be sent. Refused uploads explain the reason and offer retry.
    Screenshot saves a picture to the chat. A reader can watch without seeing the name
    of the group that pays for the work. Losing chat access closes the viewer and clears
    the picture.

@@ -23,8 +23,9 @@ If Models cannot confirm a personal choice, the server leaves the message unsent
 If the personal model becomes unavailable, the browser checks chat access again
 before recovering the draft.
 Members can check why a saved trial or follow-up failed, including a lost reply.
-One message can name clean uploads from its author. The command checks each file before
-saving the message. Older messages still open without file references.
+One message can name its author's scanned attachments. The command checks each file
+before saving the message. Keep the virus list warning visible on the saved file.
+Older messages still open without file references.
 
 Personal chats with Memory on save replies, command results and checked files.
 They can read clean files attached to the current message. Replies and files remain

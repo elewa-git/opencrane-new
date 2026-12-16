@@ -10,12 +10,18 @@ import { sharedCertificates } from '../libs/event-store/test/certificates.ts';
 import { createScannerService } from '../infra/clamav/service.mjs';
 import { scanFile } from '../apps/server/src/files/scanner.ts';
 import { uploadFile } from '../apps/server/src/files/routes.ts';
+import { chatHistory } from '../apps/server/src/chat/commands.ts';
 import { fileCommand, ownConversation } from '../apps/server/src/files/commands.ts';
 
-function commands() {
-  return { fileCommand: vi.fn(), ownConversation: vi.fn() };
+async function commands(importOriginal) {
+  const actual = await importOriginal();
+  return { ...actual, fileCommand: vi.fn(), ownConversation: vi.fn() };
 }
 vi.mock('../apps/server/src/files/commands.ts', commands);
+function conversation() {
+  return { chatHistory: vi.fn() };
+}
+vi.mock('../apps/server/src/chat/commands.ts', conversation);
 let directory, server, settings, tls, now, mode, received, requests, options, previous;
 let heldReply;
 const bytes = Buffer.from('Meeting at ten.');
@@ -111,7 +117,13 @@ async function setup() {
   }
   options = { silo: 'test', scan, objects: { putObject: vi.fn() } };
   ownConversation.mockResolvedValue([]);
-  fileCommand.mockResolvedValue({ status: 'appended', sequence: 1 });
+  chatHistory.mockResolvedValue([]);
+  function saveReceipt(_store, command) {
+    const receipt = { status: 'appended', sequence: 1 };
+    if (command.value.scanWarning) receipt.scanWarning = command.value.scanWarning;
+    return Promise.resolve(receipt);
+  }
+  fileCommand.mockImplementation(saveReceipt);
 }
 async function cleanup() {
   vi.useRealTimers();
@@ -140,14 +152,16 @@ async function refused(content = bytes, fresh) {
 async function exactUpload() {
   const result = await upload();
   expect(result.status).toBe('appended');
+  expect(result).not.toHaveProperty('scanWarning');
   expect(result.fileId).toMatch(/^[a-f0-9]{64}$/);
   expect(received).toEqual([bytes]);
   expect(options.objects.putObject).toHaveBeenCalledOnce();
   const [, saved] = fileCommand.mock.calls[0];
   expect(saved.type).toBe('file.uploaded');
   expect(saved.value).toMatchObject({ sha256: hash(bytes), size: bytes.length });
-  ownConversation.mockResolvedValue([{ sequence: 1,
-    event: { id: saved.eventId, type: saved.type, data: saved.value } }]);
+  const principal = { kind: 'human', id: saved.memberId };
+  const event = { id: saved.eventId, type: saved.type, data: saved.value, principal };
+  ownConversation.mockResolvedValue([{ sequence: 1, event }]);
   await upload();
   expect(options.objects.putObject).toHaveBeenCalledOnce();
   expect(requests).toHaveLength(1);
@@ -216,7 +230,7 @@ const invalid = [
   ['hash', { sha256: 'f'.repeat(64) }], ['count', { byteCount: 1 }],
   ['verdict', { verdict: 'CLEAN' }], ['image', { imageDigest: 'latest' }],
   ['manifest', { manifestDigest: 'unknown' }], ['databases', { databases: [] }],
-  ['stale', { databaseUpdatedAt: '2020-01-01T00:00:00.000Z' }],
+  ['database built after update', { databaseUpdatedAt: '2020-01-01T00:00:00.000Z' }],
   ['future', { databaseUpdatedAt: '2099-01-01T00:00:00.000Z' }],
   ['future check', { checkedAt: '2099-01-01T00:00:00.000Z' }],
   ['expired', { expiresAt: '2020-01-01T00:00:00.000Z' }],
@@ -296,6 +310,42 @@ async function infected() {
   expect(saved.type).toBe('file.rejected');
 }
 test('preserves a verified infected rejection', infected);
+function useOverdueList(result) {
+  result.databaseUpdatedAt = new Date(now - 25 * 60 * 60 * 1000).toISOString();
+  for (const database of result.databases) {
+    database.builtAt = result.databaseUpdatedAt;
+  }
+}
+
+async function overdueInfection() {
+  function detect(result) {
+    useOverdueList(result);
+    result.verdict = 'infected';
+  }
+  mode = detect;
+  expect((await upload()).status).toBe('infected');
+  expect(options.objects.putObject).not.toHaveBeenCalled();
+  expect(fileCommand.mock.calls[0][1].type).toBe('file.rejected');
+}
+test('keeps an infected file out of storage with an overdue list', overdueInfection);
+
+async function automatedFile(source) {
+  mode = useOverdueList;
+  const input = { key: 'key', name: 'notes.txt', bytes, ...source };
+  const pending = uploadFile(options, 'alice', 'conversation', input);
+  await expect(pending).rejects.toMatchObject({ kind: 'scanner', statusCode: 503 });
+  expect(options.objects.putObject).not.toHaveBeenCalled();
+  expect(fileCommand).not.toHaveBeenCalled();
+}
+
+async function checkAccess() {
+  await Promise.resolve();
+}
+const screenshot = { computerId: 'pc', generation: 1, width: 1, height: 1,
+  capturedAt: new Date().toISOString() };
+test.each([{ turnId: 'turn' }, { screenshot, checkAccess }])(
+  'keeps the current list requirement for files from the computer %o', automatedFile);
+
 async function retry() {
   mode = 'lost';
   await refused();
@@ -352,7 +402,6 @@ async function replyAcrossDatabaseDeadline() {
     for (const database of result.databases) {
       database.builtAt = new Date(databaseUpdatedAt - 1000).toISOString();
     }
-    // Model a service that incorrectly extends a previously clean reply.
     result.expiresAt = new Date(now + 60000).toISOString();
   }
   mode = alter;
@@ -363,19 +412,22 @@ async function replyAcrossDatabaseDeadline() {
   heldReply = new Promise(hold);
   try {
     const ready = once(server, 'reply-ready');
-    const pending = refused();
+    const pending = upload();
     await ready;
     now += 500;
     releaseReply();
-    await pending;
-    expect(fileCommand).not.toHaveBeenCalled();
-    expect(options.objects.putObject).not.toHaveBeenCalled();
+    const saved = await pending;
+    expect(saved).toMatchObject({ status: 'appended', scanWarning: 'outdated' });
+    const [, command] = fileCommand.mock.calls[0];
+    expect(command.type).toBe('file.uploaded');
+    expect(command.value).toMatchObject({ scanWarning: 'outdated', sha256: hash(bytes) });
+    expect(options.objects.putObject).toHaveBeenCalledOnce();
   } finally {
     releaseReply();
     Date.now = actualNow;
   }
 }
-test('refuses a held clean reply after database expiry with a valid caller pass',
+test('warns and saves when the list reaches 24 hours while a valid reply is in flight',
   replyAcrossDatabaseDeadline);
 async function timeout() {
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });

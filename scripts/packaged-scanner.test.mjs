@@ -122,36 +122,54 @@ async function refusesOtherRelease() {
 }
 test('refuses a release for another engine or an unapproved manifest', refusesOtherRelease);
 
-async function refusesStaleStartup() {
-  for (const offset of [-86400000, 1]) {
-    manifest.databaseUpdatedAt = new Date(checked + offset).toISOString();
-    await approve();
-    await expect(packagedScanner(settings)).rejects.toThrow();
-  }
+async function refusesFutureStartup() {
+  manifest.databaseUpdatedAt = new Date(checked + 1).toISOString();
+  await approve();
+  await expect(packagedScanner(settings)).rejects.toThrow();
 }
-test('refuses stale and future upstream checks at startup', refusesStaleStartup);
+test('refuses a future upstream check at startup', refusesFutureStartup);
 
-async function refusesExpiredOrChangedBytes() {
+async function refusesChangedBytes() {
   const scanner = await packagedScanner(settings);
   const request = input();
   request.bytes[0] = 0;
   await expect(scanner.scan(request)).rejects.toThrow();
-  vi.mocked(Date.now).mockReturnValue(checked + 86400000);
-  await expect(scanner.scan(input())).rejects.toThrow();
   expect(scanClamd).not.toHaveBeenCalled();
 }
-test('refuses expired database evidence and changed bytes before transfer', refusesExpiredOrChangedBytes);
+test('refuses changed bytes before transfer', refusesChangedBytes);
 
-async function refusesExpiryDuringTransfer() {
+async function restartWithOldList(verdict) {
+  const previous = await packagedScanner(settings);
+  previous.stop();
+  const restart = checked + 86400000;
+  vi.mocked(Date.now).mockReturnValue(restart);
+  vi.mocked(scanClamd).mockResolvedValue(verdict);
   const scanner = await packagedScanner(settings);
+  const result = await scanner.scan(input());
+  expect(scanClamd).toHaveBeenCalledOnce();
+  expect(result).toMatchObject({
+    verdict, databaseUpdatedAt: manifest.databaseUpdatedAt,
+    checkedAt: new Date(restart).toISOString(),
+    expiresAt: new Date(restart + 120000).toISOString(),
+  });
+}
+test.each(['clean', 'infected'])('keeps the original list date for %s results after restart',
+  restartWithOldList);
+
+async function ageingDuringTransfer() {
+  const scanner = await packagedScanner(settings);
+  vi.mocked(Date.now).mockReturnValue(checked + 86400000 - 500);
   function expire() {
     vi.mocked(Date.now).mockReturnValue(checked + 86400000);
     return Promise.resolve('clean');
   }
   vi.mocked(scanClamd).mockImplementation(expire);
-  await expect(scanner.scan(input())).rejects.toThrow();
+  const result = await scanner.scan(input());
+  expect(result.verdict).toBe('clean');
+  expect(result.databaseUpdatedAt).toBe(manifest.databaseUpdatedAt);
+  expect(Date.parse(result.expiresAt)).toBe(checked + 86400000 + 120000);
 }
-test('refuses a result if the database expires during transfer', refusesExpiryDuringTransfer);
+test('finishes a scan when the list reaches 24 hours during transfer', ageingDuringTransfer);
 
 async function refusesDatabaseSize(size) {
   const file = join(settings.databaseDirectory, 'daily.cvd');

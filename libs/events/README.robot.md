@@ -1,5 +1,11 @@
 # Events
 
+## File uploads
+
+A member's `file.uploaded` event may have `scanWarning: "outdated"`. It means
+the scan found no malware using a list last updated at least 24 hours earlier.
+Omit the warning on other uploads. A later refresh cannot change a saved scan.
+
 ## Memory tool definitions
 
 `memory-recall.ts` owns the existing Recall, Remember, Correct and Forget definitions.

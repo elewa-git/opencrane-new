@@ -101,10 +101,16 @@ export function isBudgetStop(row: ChatRow): boolean {
   return row.type === 'agent.turn_stop_requested' && row.data['reason'] === 'budget';
 }
 
-export interface ChatAttachment {
+// Read the same scan result when an upload completes and when the chat reopens.
+export const uploadReceipt = z.object({
+  fileId: z.string(),
+  scanWarning: z.literal('outdated').optional(),
+});
+export type UploadReceipt = z.infer<typeof uploadReceipt>;
+
+export interface ChatAttachment extends UploadReceipt {
   turnId?: string | undefined;
   conversationId: string;
-  fileId: string;
   name: string;
   size: number;
   mime: string;
@@ -492,7 +498,8 @@ function addAvailableFile(turn: Turn, row: ChatRow): void {
   turn.files.push(data.path);
 }
 
-const attachment = z.object({ turnId: z.string().optional(), conversationId: z.string(), fileId: z.string(), name: z.string(),
+const attachment = uploadReceipt.extend({
+  turnId: z.string().optional(), conversationId: z.string(), name: z.string(),
   size: z.number(), mime: z.string(), uploadedBy: z.string(), screenshot: z.object({
     computerId: z.string(), generation: z.number(), capturedAt: z.string(), width: z.number(),
     height: z.number(),

@@ -2197,7 +2197,9 @@ avoids replaying old messages when checking an empty or already available list.
 Rejected uploads, delivery receipts and other chat activity do not hold up the list.
 A missing or invalid checkpoint stays applying. Until the files worker covers an
 upload, GET returns HTTP 425 with `{status: "applying"}` and `Cache-Control: no-store`.
-It returns no partial list. POST still confirms the saved event with HTTP 201.
+It returns no partial list. POST confirms the saved event with HTTP 201.
+When a member's scan found no malware using an overdue list, the receipt, Files
+and chat include the [saved warning](src/files/README.robot.md).
 The route uses the existing read access check once, without a write authority fence.
 The regressions in `test/file-upload-failures.test.ts` hold back the files worker
 and check the immediate read before and after running it. They also keep old

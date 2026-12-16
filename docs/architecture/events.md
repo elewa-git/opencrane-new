@@ -340,7 +340,7 @@ refusal rules remain in the typed models code.
 | `approval.retry_requested` | requester command | unchanged approval after verified non-dispatch | approval read state; one replacement permit |
 | `agent.tool_call_finished` | bridge (reported) | call id, server id, tool name, completed/failed status and optional duration; no result or error text | conversation feed; browser (WebSocket) |
 | `agent.file_publication_started` | server before publishing a completed turn’s files | binds the turn to the SHA-256 digest of its ordered artifact list | none; exact retries keep the original file count and byte allowance |
-| `file.uploaded` | upload, assistant publication or explicit screenshot command after a clean scan and promotion | conversation files, conversations | deliver uploaded bytes over the bridge; assistant publications already exist on the computer |
+| `file.uploaded` | member upload, assistant publication or explicit screenshot after a scan found no malware | conversation files, conversations, optional `scanWarning` of `outdated` for a member upload | deliver uploaded bytes over the bridge; assistant publications already exist on the computer |
 | `file.rejected` | upload or screenshot command after an infected verdict | conversations | refuse the upload clearly; no bytes stored |
 | `file.delivered` | command after the computer acknowledges verified bytes | conversation files, conversations | browser may show the workspace path and delivery outcome (`saved` or `kept_existing`); reconnects skip acknowledged files |
 | `conversation.closed` | saved on `conversation-<id>`; older `participation-<id>` closes remain readable | conversations | queue cancellation, turn Stop and terminal repair through the bridge watcher |

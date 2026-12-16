@@ -53,11 +53,10 @@ import { LiveView } from '../live-view/live-view';
 import { organisationName } from '../core/organisation-name';
 
 import {
-  capturedByLine, fileCreator, fileName, fileScreenshotCreator, fileType,
-  fileUrl, hasAttachment, hasScreenshotFile, hasTranscriptScreenshot, imageThumbnailUrl,
-  isOwnedAgentFile, isScreenshotAttachment, screenshotFacts, screenshotFactsForPath, screenshotIdFromFile,
+  attachmentForPath, capturedByLine, fileCreator, fileName, fileType,
+  fileUrl, hasScreenshotFile, hasTranscriptScreenshot, imageThumbnailUrl,
+  isOwnedAgentFile, isScreenshotAttachment, savedScanWarning, screenshotFacts, screenshotIdFromFile,
   shortTime, utcDateTime,
-  type ScreenshotFacts,
 } from './file-presentation';
 
 @Component({
@@ -386,8 +385,10 @@ export class Workspace implements OnInit {
     if (model?.kind === 'failed' && model.safeToRetry) void this.repeatCapture();
   }
   protected readonly screenshotFacts = screenshotFacts;
-  protected screenshotFactsForPath(path: string): ScreenshotFacts | undefined {
-    return screenshotFactsForPath(path, this.chat.attachments());
+  protected readonly savedScanWarning = savedScanWarning;
+  /** Read attachment details only from this chat's visible records. */
+  protected attachment(path: string) {
+    return attachmentForPath(path, this.chat.attachments());
   }
   private memberUploads() {
     function isMemberUpload(file: ChatAttachment) { return !file.screenshot && !file.turnId; }
@@ -408,8 +409,9 @@ export class Workspace implements OnInit {
     if (fallback instanceof HTMLElement) fallback.hidden = false;
     image.hidden = true;
   }
+  /** Never identify the reader as the sender of someone else's screenshot. */
   protected screenshotCreator(path: string): 'you' | 'participant' {
-    return fileScreenshotCreator(path, this.chat.attachments(), this.chat.memberId());
+    return this.attachment(path)?.uploadedBy === this.chat.memberId() ? 'you' : 'participant';
   }
   protected resized(): void {
     this.desktop.set(globalThis.innerWidth >= 1100);
@@ -597,13 +599,15 @@ export class Workspace implements OnInit {
   private capturePresentation() {
     return captureView(this.capture.state(), this.chat.attachments());
   }
+  /** Check whether the current reader can download this attachment. */
   protected canDownload(path: string): boolean {
-    const file = this.chat.attachments().find(attachment => attachment.path === path);
+    const file = this.attachment(path);
     // Only the uploader can read regular uploads. Session members can read screenshots.
     return !!file && (!!file.screenshot || file.uploadedBy === this.chat.memberId());
   }
+  /** Require a saved attachment before showing a preview. */
   protected canDownloadPreview(path: string): boolean {
-    if (!hasAttachment(path, this.chat.attachments())) return false;
+    if (!this.attachment(path)) return false;
     // Keep downloads available for files made by this conversation's owner.
     const ownedAgentFile = isOwnedAgentFile(
       path, this.files(), this.chat.selected(), this.chat.conversations(), this.chat.memberId());

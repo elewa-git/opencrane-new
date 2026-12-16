@@ -536,7 +536,7 @@ export class ChatSession implements OnDestroy {
       history.replaceState({}, '', `/workspace?conversation=${conversationId}`);
     }
   }
-  /** Link an upload to the intended conversation even before the first message creates it. */
+  /** Link each receipt to the intended draft even before the first message creates the chat. */
   async upload(file?: File, key?: string): Promise<void> {
     if (this.setupIssue()) return;
     const status = {
@@ -565,10 +565,10 @@ export class ChatSession implements OnDestroy {
       this.uploadBatch.transfer = sendUpload(
         pending.conversation, pending.file, pending.key, reportProgress,
       );
-      const fileId = await this.uploadBatch.transfer.completed;
+      const receipt = await this.uploadBatch.transfer.completed;
       if (revision !== this.revision) return;
       if (!this.uploadBatch.hasChip(pending.key)) return;
-      this.uploadBatch.confirmed(fileId);
+      this.uploadBatch.confirmed(receipt.fileId, receipt.scanWarning);
     } catch (error) {
       if (revision === this.revision) {
         const message = error instanceof Error ? error.message : 'Upload unavailable. Retry.';

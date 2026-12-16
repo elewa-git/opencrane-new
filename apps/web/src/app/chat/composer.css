@@ -85,6 +85,11 @@ kbd { font: 11px var(--oc-font-mono); background: #eef1f2; border: 1px solid #de
 .attachment-chips { display: flex; flex-wrap: wrap; gap: 6px; padding: 0; margin: 0 0 8px; list-style: none; }
 .attachment-chip { display: flex; align-items: center; flex-wrap: wrap; gap: 5px; max-width: 100%; padding: 5px 7px; border: 1px solid #b8dfe5; border-radius: 8px; background: #eef9fa; color: #355056; font-size: 12px; }
 .attachment-chip.refused { border-color: #e9bbb5; background: #fff5f3; }
+.attachment-chip.outdated {
+  border-color: var(--oc-warning-border);
+  background: var(--oc-warning-notice);
+}
+.attachment-chip .scan-warning { flex-basis: 100%; color: var(--oc-warning-text); }
 .attachment-name { font-weight: 600; overflow-wrap: anywhere; }
 .attachment-chip progress { width: 70px; }
 .attachment-chip button { padding: 2px 5px; border: 1px solid #c5d3d5; border-radius: 5px; background: white; }
