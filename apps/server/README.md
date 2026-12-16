@@ -97,7 +97,8 @@ Not built yet:
    memory facts, then checks current access before replying.
    Losing access prevents further private reads.
 7. **A person uploads a file.** The server checks its type and scans its contents.
-   A clean file is stored and can be sent with a message; a refused file stays unavailable.
+   If the scan finds no malware, the member can send the file even when an update
+   to the virus list is overdue. The chat shows a warning in that case.
 8. **A person views a desktop.** The server checks whether they can read the chat.
    Losing chat access ends the view within two seconds.
 

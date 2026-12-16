@@ -18,6 +18,7 @@ import {
 } from '@opencrane/projections';
 import { Client } from 'minio/dist/esm/minio.mjs';
 import { afterAll, afterEach, beforeAll, expect, it, vi } from 'vitest';
+import { chatDisplayData } from '../src/chat/display.ts';
 import { fileCommand } from '../src/files/commands.ts';
 import { FileRefusal, FileUnavailable } from '../src/files/refusals.ts';
 import { uploadFile, type FileOptions } from '../src/files/routes.ts';
@@ -289,7 +290,7 @@ it(
   invalidScannerResponse,
 );
 
-function validatedVerdict(verdict: 'clean' | 'infected') {
+function validatedVerdict(verdict: 'clean' | 'infected' | 'outdated') {
   function validate() {
     return verdict;
   }
@@ -338,6 +339,38 @@ it('refuses an empty upload with typed 400 at the upload and HTTP boundaries', e
 
 it('reports an upload still applying instead of returning an incomplete list',
   listsUploadAfterProjectionCatchesUp);
+
+async function warnsOnRetryAndReload() {
+  const putObject = vi.spyOn(options.objects, 'putObject');
+  putObject.mockResolvedValue({ etag: 'fixture', versionId: null });
+  const validate = validatedVerdict('outdated');
+  const scanner = vi.fn().mockResolvedValue(validate);
+  options.scan = scanner;
+  const request = uploadRequest('overdue-list');
+  const upload = await app.inject(request);
+  expect(upload.statusCode, upload.body).toBe(201);
+  const receipt = upload.json<{ fileId: string; sequence: number }>();
+  expect(receipt).toMatchObject({ status: 'appended', scanWarning: 'outdated' });
+
+  const retry = await app.inject(request);
+  expect(retry.statusCode).toBe(201);
+  expect(retry.json()).toEqual(receipt);
+  expect(scanner).toHaveBeenCalledOnce();
+  expect(putObject).toHaveBeenCalledOnce();
+
+  const saved = await options.store.readEvent(receipt.sequence);
+  const display = chatDisplayData(saved.event.type, saved.event.data);
+  const file = { fileId: receipt.fileId, scanWarning: 'outdated' };
+  expect(display).toMatchObject(file);
+  expect(display).not.toHaveProperty('objectKey');
+  await runner.run(conversations);
+  await runner.run(files);
+  const list = await app.inject({ url: request.url, headers: request.headers });
+  expect(list.statusCode).toBe(200);
+  const result = list.json<{ rows: unknown[] }>();
+  expect(result.rows).toContainEqual(expect.objectContaining(file));
+}
+it('keeps the virus list warning on retry, in chat and in Files', warnsOnRetryAndReload);
 
 async function listsUploadsWithoutReplayingProjectedHistory() {
   const conversationId = 'projected-history';

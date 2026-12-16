@@ -26,13 +26,14 @@ import {
   parseFileInput,
 } from './refusals.ts';
 import { inspectionReason } from './inspection-refusal.ts';
+import type { ScanVerdict } from './scanner.ts';
 import { inspectFile } from './types.ts';
 import { fileListApplying } from './list.ts';
 
 export interface FileOptions extends Omit<ChatOptions, 'keys'> {
   objects: Client;
   scan(bytes: Buffer, binding: { silo: string; fileId: string }):
-    Promise<() => 'clean' | 'infected' | Promise<'clean' | 'infected'>>;
+    Promise<() => ScanVerdict | Promise<ScanVerdict>>;
 }
 
 const id = recordIdSchema;
@@ -40,12 +41,13 @@ const limit = 20 * 1024 * 1024;
 const conversationParams = z.object({ conversationId: id });
 const viewQuery = z.object({ path: z.string(), preview: z.string().optional() });
 const filename = z.string().regex(/^[\w][\w .()-]{0,119}$/u);
-const savedUpload = z.object({
-  fileId: z.string(),
-  name: z.string(),
-  sha256: z.string(),
-  size: z.number(),
-});
+const savedUpload = fileUploadedDataSchema.pick({
+  fileId: true,
+  name: true,
+  sha256: true,
+  size: true,
+  scanWarning: true,
+}).strip();
 type UploadedFile = z.infer<typeof fileUploadedDataSchema>;
 
 export function registerFileRoutes(
@@ -321,6 +323,7 @@ export function findPreviousUpload(rows: StoredEvent[], fileId: string) {
   return undefined;
 }
 
+/** Replay the warning the member received when the file was first stored. */
 function acknowledgePreviousUpload(
   previous: StoredEvent,
   fileId: string,
@@ -335,7 +338,8 @@ function acknowledgePreviousUpload(
   if (previous.event.type === 'file.rejected') {
     return infectedUpload(fileId);
   }
-  return { status: 'appended' as const, sequence: previous.sequence, fileId };
+  const warning = scanNotice(saved.scanWarning);
+  return { status: 'appended' as const, sequence: previous.sequence, fileId, ...warning };
 }
 
 function infectedUpload(fileId: string) {
@@ -356,6 +360,7 @@ export interface UploadInput {
   checkAccess?: () => Promise<void>;
 }
 
+/** Inspect, scan and record one file, returning the original receipt on retry. */
 export async function uploadFile(
   options: FileOptions,
   memberId: string,
@@ -395,7 +400,11 @@ export async function uploadFile(
   }
   const objectKey = `${options.silo}/${conversationId}/${fileId}/${sha256}`;
   const verdict = await scanUpload(options, bytes, { fileId, sha256 }, checkAccess);
-  const scanned = await saveCleanObject(options, { verdict, objectKey, bytes, mime });
+  // Only a member attaching their own file can proceed with an overdue virus list.
+  if (verdict === 'outdated' && (turnId !== undefined || screenshot !== undefined)) {
+    throw new FileUnavailable('scanner');
+  }
+  const scanned = await storeScannedFile(options, { verdict, objectKey, bytes, mime });
   const { type, details } = scanned;
   const eventData = { ...data, ...details };
   const command = { silo, memberId, eventId: `file-upload-${fileId}`, type, value: eventData,
@@ -404,8 +413,7 @@ export async function uploadFile(
   return uploadedResult(result, fileId, verdict);
 }
 
-type ScanVerdict = 'clean' | 'infected';
-
+/** Recheck access before using the scanner result for exactly these bytes. */
 async function scanUpload(options: FileOptions, bytes: Buffer,
   identity: { fileId: string; sha256: string }, checkAccess?: () => Promise<void>) {
   const binding = { silo: options.silo, fileId: identity.fileId };
@@ -418,7 +426,14 @@ async function scanUpload(options: FileOptions, bytes: Buffer,
   return verdict;
 }
 
-async function saveCleanObject(options: FileOptions,
+/** Carry the same warning into the event and the upload receipt. */
+function scanNotice(verdict: ScanVerdict | undefined) {
+  if (verdict === 'outdated') return { scanWarning: verdict };
+  return {};
+}
+
+/** Keep detected malware out of storage, even when the list needs an update. */
+async function storeScannedFile(options: FileOptions,
   input: { verdict: ScanVerdict; objectKey: string; bytes: Buffer; mime: string }) {
   const { verdict, objectKey, bytes, mime } = input;
   if (verdict === 'infected') {
@@ -434,9 +449,11 @@ async function saveCleanObject(options: FileOptions,
     }
     throw error;
   }
-  return { type: 'file.uploaded' as const, details: { mime, objectKey } };
+  const details = { mime, objectKey, ...scanNotice(verdict) };
+  return { type: 'file.uploaded' as const, details };
 }
 
+/** Report a warning only after the file event was saved. */
 function uploadedResult(result: AppendResult, fileId: string, verdict: ScanVerdict) {
   if (result.status === 'unavailable') {
     if (result.cause instanceof FileRefusal) throw result.cause;
@@ -448,5 +465,6 @@ function uploadedResult(result: AppendResult, fileId: string, verdict: ScanVerdi
   if (result.status === 'appended' && verdict === 'infected') {
     return infectedUpload(fileId);
   }
+  if (result.status === 'appended') return { ...result, fileId, ...scanNotice(verdict) };
   return { ...result, fileId };
 }

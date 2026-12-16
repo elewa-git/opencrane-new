@@ -34,6 +34,13 @@ The package mounts it read-only. It holds one approved SHA-256 digest at rest an
 two during a scanner rollout. An absent or invalid file makes the scan unavailable.
 Other deployments use `SCANNER_MANIFEST_DIGEST`. The authenticated reply must match
 an approved digest at first validation and again before upload admission. A refusal
-returns the typed scanner 503. The expiry check covers both the reply's deadline and the verified
-database's 24-hour deadline. The upload refusal fixture changes one response
-binding at a time and holds one reply across the database deadline.
+returns the typed scanner 503. Check the reply's own expiry, the caller pass and
+the two-minute maximum even if the virus list is overdue.
+
+For member attachments, the age of the approved list can only produce a warning.
+When the last verified update is at least 24 hours old at final validation and
+the scanner found no malware, save `scanWarning: "outdated"` on `file.uploaded`.
+Return that warning on the original 201 and on a retry with the same key.
+Chat and Files read the saved result even if the list has since been updated.
+An infected verdict still gives 422. An expired result, failed check or outage
+still gives 503. Assistant publications and screenshots need a current list.

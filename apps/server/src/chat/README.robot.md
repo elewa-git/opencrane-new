@@ -33,7 +33,8 @@ human chats and routine delivery retain their existing rules. The check reads hi
 before the final short write access check and changes no Memory permissions.
 
 Message commands accept up to 100 file ids with text, or files alone. Each id must
-name a clean upload by the sender in that conversation. The server reads these file
+name a scanned upload by the sender in that conversation. Chat history and live updates
+carry the optional `scanWarning` from `file.uploaded`. The server reads these file
 events before its short write access check and saves one `message.posted` event.
 The event stores the message as bounded plaintext `utterance`; no conversation key is needed.
 The bridge uses only that message's files. Older messages without file ids keep
