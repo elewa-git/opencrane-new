@@ -50,8 +50,11 @@ choose the plan. Managed-only installations require an active chat model after s
 The server checks the session, origin, posting permission, welcome and model grants
 before asking Models to confirm the choice. An explicit personal turn keeps its own
 model and skips the company provider binding. An ordinary turn keeps that binding.
-It rechecks write access after confirmation. A Models refusal returns HTTP 403 with
-`personal_plan_refused`. Missing configuration, transport errors and invalid results
+It rechecks write access after confirmation. When the personal model is no longer
+allowed or Models refuses the plan, return HTTP 403 with `personal_plan_refused`.
+The browser checks membership and conversation access again before recovering
+the draft. Keep a generic refusal for a conversation outside the member's own
+personal session. Missing configuration, transport errors and invalid results
 return HTTP 503 with `personal_plan_unavailable`. Neither saves a message or retries.
 
 Message commands accept up to 100 file ids with text, or files alone. Each id must

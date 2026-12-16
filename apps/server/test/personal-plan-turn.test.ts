@@ -389,7 +389,9 @@ it.each(['person', 'assistant'])('keeps company chat available when the %s lacks
     expect(setup['personalChatIssue']).toBeUndefined();
     expect(setup['chatGptPlan']).toBeUndefined();
     expect(setup['chatGptTrial']).toBeUndefined();
-    expect((await post(bob, 'refused', usePlan)).statusCode).toBe(403);
+    const refusal = await post(bob, 'refused', usePlan);
+    expect(refusal.statusCode).toBe(403);
+    expect(refusal.json()).toEqual({ status: 'refused', reason: 'personal_plan_refused' });
     expect(await actor.store.head()).toBe(before);
     expect(exchange).not.toHaveBeenCalled();
     expect((await queued.respond()).status).toBe(403);

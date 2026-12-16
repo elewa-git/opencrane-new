@@ -6,7 +6,7 @@ import { chatHistoryReply } from './history.ts';
 import { isPublicChatId } from './public-id.ts';
 import { chatDisplayData } from './display.ts';
 import { participantCommand, participantList } from './participants.ts';
-import { PayingGroupRefused, isAuthorityChanged } from '@opencrane/models';
+import { MemberAccessRefused, PayingGroupRefused, isAuthorityChanged } from '@opencrane/models';
 import { privateSessionReader, sharedAssistantAuthority,
   writePrivateSession } from './private-session.ts';
 import { summary } from './list-summary.ts';
@@ -380,8 +380,10 @@ async function write(
   if ('text' in input) {
     const assistantId = await requirePersonalWelcome(options, memberId, input.conversationId);
     if (useChatGptPlan) {
-      if (!assistantId || !await canChoosePersonalPlan(options, memberId, assistantId)) {
-        throw new MemberRefusal(403, 'refused');
+      if (!assistantId) throw new MemberRefusal(403, 'refused');
+      // The client must recheck chat access before restoring a refused personal draft.
+      if (!await canChoosePersonalPlan(options, memberId, assistantId)) {
+        throw new PersonalPlanFailure(new MemberAccessRefused());
       }
       chatGptPlanRef = await confirmChatGptPlan(options.planVerification, member, input);
     }

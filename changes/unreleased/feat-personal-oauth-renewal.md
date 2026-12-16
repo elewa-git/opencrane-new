@@ -15,4 +15,5 @@ unavailable usage check. If a reply is lost, even during the first test, the cha
 warns that ChatGPT may have processed the message. It checks access and recovers
 the text without replacing newer edits or sending again. A lost test leaves the
 plan unconfirmed. The recovered draft stays visible while the member chooses how
-to pay. Live chats still use the organisation budget.
+to pay. Losing access to just the personal model keeps the unsent draft after
+the app confirms access to the chat. Live chats still use the organisation budget.
