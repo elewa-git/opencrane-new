@@ -40,7 +40,10 @@ the two-minute maximum even if the virus list is overdue.
 For member attachments, the age of the approved list can only produce a warning.
 When the last verified update is at least 24 hours old at final validation and
 the scanner found no malware, save `scanWarning: "outdated"` on `file.uploaded`.
-Return that warning on the original 201 and on a retry with the same key.
+Return the stored warning on each retry, even if two scans overlapped an update.
+Match the member, conversation, file ID, name, size, digest and source. An assistant
+publication must match the original turn. A screenshot must match its capture.
+Reusing a key across sources returns 409.
 Chat and Files read the saved result even if the list has since been updated.
 An infected verdict still gives 422. An expired result, failed check or outage
 still gives 503. Assistant publications and screenshots need a current list.

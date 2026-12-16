@@ -11,14 +11,14 @@ import type {
 import type { Client } from 'minio/dist/esm/minio.mjs';
 import { z } from 'zod';
 import { fileUploadedDataSchema } from '@opencrane/events';
-import type { AppendResult, StoredEvent } from '@opencrane/event-store';
+import type { StoredEvent } from '@opencrane/event-store';
 import type { AuthConfig } from '@opencrane/auth';
 import { listFiles } from '@opencrane/projections';
 import type { ChatOptions } from '../chat/routes.ts';
 import { chatHistory } from '../chat/commands.ts';
 import { sessionFor } from '../members/routes.ts';
 import { requireMember, MemberRefusal } from '../members/guard.ts';
-import { fileCommand, ownConversation } from './commands.ts';
+import { fileCommand, ownConversation, verifySavedUpload } from './commands.ts';
 import {
   FileRefusal,
   FileUnavailable,
@@ -41,13 +41,6 @@ const limit = 20 * 1024 * 1024;
 const conversationParams = z.object({ conversationId: id });
 const viewQuery = z.object({ path: z.string(), preview: z.string().optional() });
 const filename = z.string().regex(/^[\w][\w .()-]{0,119}$/u);
-const savedUpload = fileUploadedDataSchema.pick({
-  fileId: true,
-  name: true,
-  sha256: true,
-  size: true,
-  scanWarning: true,
-}).strip();
 type UploadedFile = z.infer<typeof fileUploadedDataSchema>;
 
 export function registerFileRoutes(
@@ -323,25 +316,6 @@ export function findPreviousUpload(rows: StoredEvent[], fileId: string) {
   return undefined;
 }
 
-/** Replay the warning the member received when the file was first stored. */
-function acknowledgePreviousUpload(
-  previous: StoredEvent,
-  fileId: string,
-  name: string,
-  sha256: string,
-  size: number,
-) {
-  const saved = savedUpload.parse(previous.event.data);
-  if (saved.name !== name || saved.sha256 !== sha256 || saved.size !== size) {
-    throw new FileRefusal('id_reused');
-  }
-  if (previous.event.type === 'file.rejected') {
-    return infectedUpload(fileId);
-  }
-  const warning = scanNotice(saved.scanWarning);
-  return { status: 'appended' as const, sequence: previous.sequence, fileId, ...warning };
-}
-
 function infectedUpload(fileId: string) {
   return { status: 'infected' as const, error: 'File rejected: malware detected', fileId };
 }
@@ -396,7 +370,10 @@ export async function uploadFile(
     : await ownConversation(store, silo, conversationId, memberId, false, true);
   const previous = findPreviousUpload(rows, fileId);
   if (previous) {
-    return acknowledgePreviousUpload(previous, fileId, name, sha256, bytes.length);
+    const saved = verifySavedUpload(previous, data);
+    if (!saved) return infectedUpload(fileId);
+    const warning = scanNotice(saved.scanWarning);
+    return { status: 'appended' as const, sequence: previous.sequence, fileId, ...warning };
   }
   const objectKey = `${options.silo}/${conversationId}/${fileId}/${sha256}`;
   const verdict = await scanUpload(options, bytes, { fileId, sha256 }, checkAccess);
@@ -454,7 +431,7 @@ async function storeScannedFile(options: FileOptions,
 }
 
 /** Report a warning only after the file event was saved. */
-function uploadedResult(result: AppendResult, fileId: string, verdict: ScanVerdict) {
+function uploadedResult(result: Awaited<ReturnType<typeof fileCommand>>, fileId: string, verdict: ScanVerdict) {
   if (result.status === 'unavailable') {
     if (result.cause instanceof FileRefusal) throw result.cause;
     throw new FileUnavailable('event_store', { cause: result.cause });
@@ -465,6 +442,5 @@ function uploadedResult(result: AppendResult, fileId: string, verdict: ScanVerdi
   if (result.status === 'appended' && verdict === 'infected') {
     return infectedUpload(fileId);
   }
-  if (result.status === 'appended') return { ...result, fileId, ...scanNotice(verdict) };
   return { ...result, fileId };
 }

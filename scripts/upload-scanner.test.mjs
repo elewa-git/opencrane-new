@@ -13,8 +13,9 @@ import { uploadFile } from '../apps/server/src/files/routes.ts';
 import { chatHistory } from '../apps/server/src/chat/commands.ts';
 import { fileCommand, ownConversation } from '../apps/server/src/files/commands.ts';
 
-function commands() {
-  return { fileCommand: vi.fn(), ownConversation: vi.fn() };
+async function commands(importOriginal) {
+  const actual = await importOriginal();
+  return { ...actual, fileCommand: vi.fn(), ownConversation: vi.fn() };
 }
 vi.mock('../apps/server/src/files/commands.ts', commands);
 function conversation() {
@@ -117,7 +118,12 @@ async function setup() {
   options = { silo: 'test', scan, objects: { putObject: vi.fn() } };
   ownConversation.mockResolvedValue([]);
   chatHistory.mockResolvedValue([]);
-  fileCommand.mockResolvedValue({ status: 'appended', sequence: 1 });
+  function saveReceipt(_store, command) {
+    const receipt = { status: 'appended', sequence: 1 };
+    if (command.value.scanWarning) receipt.scanWarning = command.value.scanWarning;
+    return Promise.resolve(receipt);
+  }
+  fileCommand.mockImplementation(saveReceipt);
 }
 async function cleanup() {
   vi.useRealTimers();
@@ -153,8 +159,9 @@ async function exactUpload() {
   const [, saved] = fileCommand.mock.calls[0];
   expect(saved.type).toBe('file.uploaded');
   expect(saved.value).toMatchObject({ sha256: hash(bytes), size: bytes.length });
-  ownConversation.mockResolvedValue([{ sequence: 1,
-    event: { id: saved.eventId, type: saved.type, data: saved.value } }]);
+  const principal = { kind: 'human', id: saved.memberId };
+  const event = { id: saved.eventId, type: saved.type, data: saved.value, principal };
+  ownConversation.mockResolvedValue([{ sequence: 1, event }]);
   await upload();
   expect(options.objects.putObject).toHaveBeenCalledOnce();
   expect(requests).toHaveLength(1);
