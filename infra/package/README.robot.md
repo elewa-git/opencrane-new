@@ -475,11 +475,11 @@ service-account token.
 
 `scanner.mjs` reuses the existing HTTPS service and release validation.
 `packaged.mjs` verifies the approved manifest hash, release/image binding, database
-file count and actual hashes before serving scans. It checks the complete upstream
-update time before and after scanning and stops serving after 24 hours.
-A copy, file date or restart cannot renew this time. Stale or uncertain scans keep
-the existing typed upload-unavailable response. Infected bytes keep the existing
-refusal; neither case stores a file or appends `file.uploaded`.
+file count and actual hashes before serving scans. A copy or restart cannot renew
+the original list date. From 24 hours after the last verified update check, a member
+can attach a file after a clean scan with `scanWarning: "outdated"`. Image parts,
+screenshots and assistant files still require a current list. Infected files and
+failed scans cannot enter storage or produce a `file.uploaded` event.
 
 The `scanner` value has one field, `approvedSha`. Preflight fetches the approved
 manifest hash and scanner image digest directly from a successful github.com
@@ -606,8 +606,8 @@ the next run checks those settings and finishes the rollout or restores the old
 scanner. When the old scanner is ready again, the command restores exactly the
 previous approval list and reports the failed refresh. If Kubernetes cannot confirm
 the restore, the report says so and leaves the saved settings for the next run. A
-newer approved release can still replace an expired scanner. Uploads refuse while
-the scanner is unavailable or its virus list has expired.
+newer approved release can still replace an overdue list. Uploads still require
+a verified scan result, even when a member can continue with an older list.
 
 The installer waits for the object store and scanner as well as the existing apps.
 
