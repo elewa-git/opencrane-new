@@ -78,7 +78,7 @@ function abortsAnActiveRemovedFile() {
   const pending = batch.start(makeFile('active.txt'), 'chat', 'active-key');
   if (!pending) throw new Error('Missing active upload');
   const abort = vi.fn();
-  batch.transfer = { abort, completed: Promise.resolve('file-id') };
+  batch.transfer = { abort, completed: Promise.resolve({ fileId: 'file-id' }) };
   batch.remove(pending.key);
   expect(abort).toHaveBeenCalledOnce();
   expect(batch.pending).toBeUndefined();

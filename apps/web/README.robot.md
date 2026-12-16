@@ -1297,6 +1297,12 @@ label “Drop files to add them”. The Attach path remains available to keyboar
 A failed file keeps its request key for Retry upload while later files continue.
 Leaving the session discards files held for retry.
 The composer shows an upload chip for each selected file. Typing stays available.
+When HTTP 201 includes `scanWarning: 'outdated'`, the chip asks the member to contact
+an admin about virus protection. The warning stays with the file through delivery
+and switching chats. It has no effect on Send or Retry. After a reload, the transcript
+and Files use the warning saved in `file.uploaded`. They match the full file path,
+including its id, so files with the same name can have different warnings.
+HTTP 422 still refuses malware. HTTP 503 still reports an unavailable upload.
 Send and Enter wait for the upload and workspace delivery; a refused chip does not
 hold other files. `UploadBatch` derives chip readiness and sendable file ids from
 `file.delivered`, in either order relative to the HTTP acknowledgement. Before delivery,

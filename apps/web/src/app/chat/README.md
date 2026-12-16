@@ -137,8 +137,10 @@ On desktop screens, dropping files onto the conversation or message box starts t
 same upload as Attach. The message box says “Drop files to add them” during a file
 drag, with a polite screen reader announcement. Files upload in order. A failed file
 keeps its plain reason and Retry upload on a removable chip while later files continue.
-The message box stays open for typing. Send and Enter wait for clean uploads and
-workspace delivery. One saved message holds its text and files together. It can
+The message box stays open for typing. Send and Enter wait for accepted files to
+reach the workspace. If the virus list is overdue, the file carries a warning
+through upload and delivery. It can still be sent. The chat and Files show which
+files were scanned with an outdated list. One saved message holds its text and files together. It can
 contain files without text. Sending clears the chips. Retry and Remove keep a minimum 44 × 44 pixel touch target
 on phones and desktop screens. Remove also cancels an upload in progress. Phones keep Attach.
 

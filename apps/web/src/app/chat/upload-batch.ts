@@ -1,6 +1,7 @@
 import { computed, signal } from '@angular/core';
 import type { ChatRow } from '@opencrane/protocol';
 import type { sendUpload } from './upload';
+import type { UploadReceipt } from './chat-state';
 
 export interface PendingUpload {
   file: File;
@@ -12,10 +13,9 @@ export interface UploadFailure extends PendingUpload {
   error: string;
 }
 
-export interface UploadChip {
+export interface UploadChip extends Partial<UploadReceipt> {
   key: string;
   name: string;
-  fileId?: string;
   progress: number;
   state: 'queued' | 'uploading' | 'scanning' | 'preparing' | 'ready' | 'failed';
   error?: string;
@@ -139,13 +139,15 @@ export class UploadBatch {
     this.updateChip(pending.key, chip);
   }
 
-  confirmed(fileId: string): void {
+  /** Keep the scan warning with this file as delivery changes its readiness. */
+  confirmed(fileId: string, scanWarning?: UploadReceipt['scanWarning']): void {
     const pending = this.pending;
     if (pending) {
       const chip: UploadChip = {
         key: pending.key,
         name: pending.file.name,
         fileId,
+        scanWarning,
         progress: 100,
         state: 'preparing',
       };

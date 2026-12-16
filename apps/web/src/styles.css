@@ -32,6 +32,14 @@
 	white-space: nowrap;
 }
 
+.file-name .scan-warning {
+	display: block;
+	margin-top: 4px;
+	color: var(--oc-warning-text);
+	font-size: 12px;
+	white-space: normal;
+}
+
 .agent-badge {
 	display: inline-block;
 	margin-right: 4px;
