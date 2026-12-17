@@ -96,7 +96,11 @@ unknown count distinct from zero. Reading the page must never use a reset.
   requires streaming without storage and rejects that field. Give an eligible personal
   request its own provider serialisation in models. Preserve model permissions,
   conversation checks, supported local tool controls and the organisation path's hard
-  spending bound. Test the actual request shape, including tool calls.
+  spending bound. Only Models may contact the subscription endpoint for inference.
+  The computer still uses its authenticated proxy. Send tool calls, Memory and other
+  network traffic through the same gateway checks as an organisation turn. Memory
+  enforces the member's and assistant's permissions on every operation. A personal
+  plan gives the provider no direct access to tools or Memory.
 - **Usage evidence.** The [pinned Codex implementation](https://github.com/openai/codex/blob/rust-v0.159.2/codex-rs/app-server/src/request_processors/account_processor.rs#L1115-L1162)
   reads limits for a ChatGPT account. Today's local proxy credentials do not supply
   that identity. Verify whether the eligible hosted integration provides equivalent

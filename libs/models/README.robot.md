@@ -91,8 +91,10 @@ over 1 MiB before renewal. After renewal, check the caller again and refuse a ch
 expired grant. Only the stand-in receives the authenticated POST to `/v1/responses`.
 
 [The reply reader](src/chatgpt/responses.ts) accepts up to 1 MiB of server-sent events
-from the stand-in. It combines text deltas and checks for exposed credentials before
-returning `completed` with text. It requires a complete final event for the requested model.
+from the stand-in. It joins text deltas and accepts completed function and custom calls
+only for tools offered in this request. It checks names, namespaces, call ids and exposed
+credentials. The final event must confirm completion for the requested model. A request
+for tools alone does not qualify the member’s plan.
 A lost or unsafe response gives `uncertain` with no partial text.
 
 For HTTP 429 and 503 the reader accepts up to 32 KiB of JSON. Only the HTTP status and
@@ -168,6 +170,12 @@ The [server fixture](test/support/private-chat.ts) follows the generated route i
 memory. It stops company sends at the paid decision and uses the simulated provider
 for personal replies. It does not run the gateway binary.
 
+The [gateway test](../../apps/server/test/personal-plan-memory-gateway.test.ts) runs the
+pinned binary. For MCP, Models checks the signed plan choice against the saved turn,
+message, member and grant. The ordinary tool and Memory checks still apply. Revoking
+the assistant's Memory access stops another read. Only the Models process handles
+the personal credential. The simulated provider has no direct route to tools or Memory.
+
 The [in-memory request test](test/support/model-request.ts) calls the same
 [`decisionHandler`](src/decision.ts) that `startDecision` uses. It signs the computer
 and turn passes and sends the proxy's `POST /v1/responses` request. Without a personal
@@ -178,7 +186,7 @@ that supply a separate confirmation cannot request paid forwarding at either rou
 
 After private admission the [stand-in](src/chatgpt/stand-in.ts) sets
 `x-opencrane-payer` to `chatgpt`. It builds a fresh Responses event stream from the
-checked text and model. It sends no upstream headers, usage estimate or reservation.
+checked text, tool requests and model. It sends no upstream headers, usage estimate or reservation.
 On a lost reply it returns HTTP 409 with `status: uncertain` and no partial answer.
 Other failures from the reply reader return HTTP 403 with the safe result.
 For a provider HTTP 429 the signed request tests check the complete JSON and headers.
@@ -219,9 +227,14 @@ The budget actor serialises `budget.call_dispatch_admitted` with Stop. The dispa
 of the serialised provider body. The saved group still identifies which stops apply.
 There is no `budget.reserved` event or organisation charge.
 
-Each decision gets a new request id. The call id binds the service, silo, conversation
-and turn. Only one send is allowed, even for concurrent decisions, a tool follow-up or
-a restart after a lost reply. After recording dispatch, recheck access and the grant.
+Each decision gets a new request id. The first call id binds the service, silo,
+conversation and turn. For a completed tool request, [steps.ts](src/chatgpt/steps.ts)
+records `model.personal_tools_requested` on that decision stream. It records ids, a count
+and a digest of the ordered calls. It stores no arguments, results or Memory contents.
+The next request must end with those calls and one matching result per call. Its id also
+binds the previous dispatch. Concurrent requests compete for the same step. A lost
+response, restart or replay gives no extra send. Tools still need their own permission.
+After recording dispatch, recheck access and the grant.
 A refusal uses up the permission without sending. Reconnecting returns HTTP 403 with
 `stale` for the pending request even if the account, tokens, scopes and expiry match.
 

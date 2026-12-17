@@ -29,7 +29,8 @@ Account and Spending.
 | [usage.ts](usage.ts) | Check which current usage windows and manual reset details reach the member. |
 | [renewal.ts](renewal.ts) | A grant is not renewed, renews twice or comes back after a disconnect. |
 | [responses.ts](responses.ts) | Check whether the current consent and model completed a simulated reply or hit a limit. |
-| [stand-in.ts](stand-in.ts) | Check which reply text and payer reach a private chat in offline tests. |
+| [stand-in.ts](stand-in.ts) | Check which text, tool requests and payer reach the computer. |
+| [steps.ts](steps.ts) | Check why a tool result can continue a reply only once. |
 | [provider.ts](provider.ts) | The registration, consent, signed identity or a token renewal reply needs checking. |
 | [credentials.ts](credentials.ts) | A stored grant cannot be read, replaced or removed. |
 | [diagnostics.ts](diagnostics.ts) | A failure needs reporting without exposing tokens. |
@@ -48,11 +49,15 @@ A new sign-in cannot inherit the earlier account's result.
 The browser receives a sign-in URL or a status and, when available, a verified email.
 The tokens stay in the models process and its private storage. Renewal returns only what
 happened. In offline tests the [decision service](../decision-context.ts) asks the budget
-actor to allow one private send after renewal. The models process checks access and the
+actor to allow each private model request. The models process checks access and the
 stored grant again before contacting the simulated provider. A confirmed usage limit
 may apply only to this app. The result includes a link to
-Manage usage. Temporary failures and lost replies leave the grant in place. The call never
-repeats or switches payer. Live chats still use the organisation’s provider.
+Manage usage. Temporary failures and lost replies leave the grant in place.
+
+The computer sends tool calls through its proxy and AgentGateway. Memory checks who can
+read or change each fact. A completed request for tools lets the computer send their
+results back to the same plan once. The provider cannot run a tool itself. A lost call
+never repeats or switches payer. Live chats still use the organisation’s provider.
 
 See [registration and storage settings](../../README.robot.md#chatgpt-account-linking)
 before enabling sign-in.

@@ -8,7 +8,8 @@ the link. If the provider revokes access, sign in again. Private chat shows who 
 before sending. With a simulated provider, members can test one private message.
 The open chat checks the result after the reply. Members can choose their tested
 plan alongside a managed company model, even at the organisation limit.
-An administrator can still pause chat. If the plan disconnects before sending, members
+The assistant uses the same gateway and permissions for tools and Memory.
+An administrator can still pause chat. If the linked account changes before sending, members
 who still have chat access can reconnect and choose how to pay without losing their
 draft. The open chat distinguishes a plan limit from a temporary slowdown or an
 unavailable usage check. If a reply is lost, even during the first test, the chat

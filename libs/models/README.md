@@ -26,7 +26,7 @@ flowchart LR
   computer["apps/computer<br/>assistant computers"] -.-> models
   models -->|checks personal sign-in when enabled| chatgpt["OpenAI<br/>ChatGPT sign-in"]
   models -.->|test replies and plan limits offline| standin["Development model and simulated usage"]
-  models <-->|personal test replies and AI, tool and web checks| gateway["agentgateway<br/>AI gateway"]
+  models <-->|AI, tool and web checks for both payers| gateway["agentgateway<br/>AI gateway"]
   models -.->|checks personal sign-in and passes| auth["libs/auth and libs/authz<br/>passes and permissions"]
   models -.->|reads and saves spending, access choices and Memory grants| store["libs/event-store<br/>saved event log"]
   models -.->|reads spending and decision records| projections["libs/projections<br/>read tables"]
@@ -40,8 +40,8 @@ flowchart LR
 - Check that the connection is still ready before pausing new model calls.
 - Check current membership, grants and permissions before allowing calls.
   Identify a refused model grant so the chat can explain lost access.
-- Renew ChatGPT access privately. In tests, check the chosen offer against the sign-in before saving.
-  Report failed trials and later replies privately. Only a successful reply qualifies the plan.
+- Renew ChatGPT access privately. Keep a verified replacement only after checking membership.
+  Check the offer against the sign-in. Only a complete test reply qualifies the plan.
 - Check supervised web requests against the organisation’s optional domain list,
   including personal chats with Memory on. Save each connection in Activity.
 - Keep limits in euro cents and add fractional charges before applying a limit.
@@ -75,7 +75,7 @@ decline with a reason. These commands save events without granting tool access.
 ## Processes it handles
 
 1. **An assistant makes an AI call.** The gateway asks the models process to check
-   access and spending. It routes personal test calls to that process for the reply.
+   access and spending. Personal tests use the same gateway checks for tools and Memory.
 2. **A call finishes.** The library counts reported usage towards each applicable
    limit. Running calls may finish above the limit. New paid calls then pause.
    Missing usage stays open for review without reducing the available budget.
