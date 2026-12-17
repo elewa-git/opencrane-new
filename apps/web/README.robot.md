@@ -25,8 +25,9 @@ turn reaches Done, the same open chat checks setup once. Only `chatGptPlan` in
 the server response reveals the unchecked choice. If still unconfirmed, use
 **Check test result** or explicitly test another message after the turn ends.
 At the organisation limit ordinary sends stay blocked. The trial or selected
-plan adds `useChatGptPlan: true` to the message and any manual retry. The choice
-stays with the private draft on this page. Shared sessions show no personal
+plan includes `useChatGptPlan: true` and `chatGptPlanOfferId` in the message and
+any manual retry. Store the offer ID shown when the member makes their choice
+with that private draft. Shared sessions show no personal
 account or payment control.
 
 After a trial ends with `model_error` or a tested plan turn fails, the open chat
@@ -46,8 +47,9 @@ When a plan send returns HTTP 403 with `personal_plan_refused`, the workspace dr
 the unsaved command and checks `GET /api/chat` and the conversation’s latest history
 page (`tail=1`). A different member or a refused read clears private state. A temporary
 read failure blocks sending and offers **Check again**. Once access is confirmed,
-the member can reconnect in Account in another tab, even at the spending limit.
-Checking again never posts the draft. Sending requires a new payer choice.
+the member can choose the current offer or reconnect in Account in another tab,
+even at the spending limit. Checking again never posts the draft. A replacement
+sign-in requires a new payer choice, even when the email is the same.
 
 The personal draft has three prompts. Selecting one edits the composer without sending.
 Browse apps opens My tools in a new tab. Account & budget opens the read-only account and live monthly

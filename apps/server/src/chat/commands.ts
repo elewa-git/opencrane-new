@@ -1,5 +1,6 @@
 import { createLogger } from '@opencrane/observability';
 import { storageSafeTextSchema } from '@opencrane/events';
+import { chatGptPlanOfferIdSchema } from '@opencrane/protocol';
 import { isDeepStrictEqual } from 'node:util';
 import { serverEvent } from '@opencrane/event-store';
 import { z } from 'zod';
@@ -44,7 +45,7 @@ export class InvalidChatRequest extends Error {}
 
 /** Accept an explicit plan choice only on messages. Private references never come from the client. */
 export function readChatCommand(value: unknown, memberId: string, conversationId?: string) {
-  const { useChatGptPlan, ...body } = z.record(z.string(), z.unknown()).parse(value);
+  const { useChatGptPlan, chatGptPlanOfferId, ...body } = z.record(z.string(), z.unknown()).parse(value);
   if (conversationId && 'conversationId' in body) {
     throw new InvalidChatRequest('Conversation id belongs in the path');
   }
@@ -65,7 +66,11 @@ export function readChatCommand(value: unknown, memberId: string, conversationId
   if (useChatGptPlan !== undefined && (useChatGptPlan !== true || !('text' in input))) {
     throw new InvalidChatRequest('Invalid personal plan choice');
   }
-  return { input, useChatGptPlan };
+  if (chatGptPlanOfferId !== undefined && !useChatGptPlan) {
+    throw new InvalidChatRequest('Personal plan offer requires an explicit choice');
+  }
+  const offerId = chatGptPlanOfferIdSchema.optional().parse(chatGptPlanOfferId);
+  return { input, useChatGptPlan, offerId };
 }
 
 type Store = Pick<EventStore, 'readStream' | 'append' | 'clock'>;

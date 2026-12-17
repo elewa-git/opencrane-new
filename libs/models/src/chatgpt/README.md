@@ -25,7 +25,7 @@ Account and Spending.
 | --- | --- |
 | [route.ts](route.ts) | A signed account command or private plan confirmation fails the access check. |
 | [link.ts](link.ts) | A callback expires, is repeated or races with a disconnect. |
-| [plan.ts](plan.ts) | Check how one private message stays tied to the selected account and model. |
+| [plan.ts](plan.ts) | Check how a private message stays tied to the chosen trial or tested offer. |
 | [usage.ts](usage.ts) | Check which current usage windows and manual reset details reach the member. |
 | [renewal.ts](renewal.ts) | A grant is not renewed, renews twice or comes back after a disconnect. |
 | [responses.ts](responses.ts) | Check whether the current consent and model completed a simulated reply or hit a limit. |

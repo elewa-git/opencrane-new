@@ -355,7 +355,7 @@
             detail="Memory-free turns use local tools and write to the shared computer disk. This mode applies to your next turn."
             [showAction]="false" />
         }
-      @let payment = chat.drafts.payment();
+      @let payment = chat.assignment.payment();
       @let refusedAtLimit = payment === 'refused' && chat.setupIssue() === 'spending';
       @if (!chat.denied() && !teamSession() && !chat.loading() && chat.assistantId()
         && (!chat.setupIssue() || refusedAtLimit)) {
@@ -389,7 +389,7 @@
           }
           @if (payment === 'refused' && !refusedAtLimit && !chat.assignment.plan()?.organisationLimitReached) {
             <button type="button" [disabled]="locked"
-              (click)="chat.drafts.payment.set('organisation')">Use organisation budget</button>
+              (click)="chat.drafts.choosePayment({ payment: 'organisation' })">Use organisation budget</button>
           }
           @if (chat.assignment.plan(); as plan) {
             @if (plan.trial) {
@@ -400,11 +400,11 @@
               }
               @if (payment === 'test') {
                 <button type="button" [disabled]="locked"
-                  (click)="chat.drafts.payment.set('organisation')">Cancel test</button>
+                  (click)="chat.drafts.choosePayment({ payment: 'organisation' })">Cancel test</button>
               } @else {
                 <button type="button" id="test-chatgpt-plan"
                   [disabled]="locked || !!chat.active() || isClosedConversation()"
-                  (click)="chat.drafts.payment.set('test')">
+                  (click)="chat.drafts.choosePayment({ payment: 'test', offerId: plan.offerId })">
                   {{ trialResult ? 'Test another message' : 'Test my ChatGPT plan' }}
                 </button>
               }
@@ -412,7 +412,8 @@
               <label>
                 <input type="checkbox" id="use-chatgpt-plan" #planChoice
                   [checked]="payment === 'plan'" [disabled]="locked || !!chat.active()"
-                  (change)="chat.drafts.payment.set(planChoice.checked ? 'plan' : 'organisation')" />
+                  (change)="chat.drafts.choosePayment(planChoice.checked
+                    ? { payment: 'plan', offerId: plan.offerId } : { payment: 'organisation' })" />
                 Use my ChatGPT plan @if (plan.email) { ({{ plan.email }}) }
               </label>
             }

@@ -23,8 +23,8 @@ must be `/var/lib/opencrane/chatgpt-secrets/keys`. Only offline tests pass a pro
 to the same function. No environment setting selects the test provider.
 
 The [offline turn test](test/personal-plan-turn.test.ts) sends a signed-in member's
-[private message](src/chat/README.robot.md) with `useChatGptPlan: true`. Models confirms
-the choice before the server saves the message. Only the private creator using their
+[private message](src/chat/README.robot.md) with `useChatGptPlan: true` and the selected
+offer ID. Models confirms that offer before the server saves the message. Only the private creator using their
 own assistant can start this turn. With managed calls enabled, the personal choice
 keeps its own model and carries no company provider binding. The browser cannot supply
 `chatGptPlanRef` or read it in the receipt or displayed message. A provider that

@@ -1,15 +1,19 @@
-import { signal } from '@angular/core';
+import { computed, signal } from '@angular/core';
 import { createPendingMessage } from './conversations-data';
 
-type Payment = 'organisation' | 'test' | 'test_sent' | 'plan' | 'refused';
+type PaymentChoice =
+  | { payment: 'organisation' | 'test_sent' | 'refused' }
+  | { payment: 'test' | 'plan'; offerId: string };
 type PlanTurn = { id: string; trial: boolean; state: 'waiting' | 'failed' | 'checked' };
 
 export class SessionDrafts {
   readonly text = signal('');
   readonly submitted = signal('');
-  readonly payment = signal<Payment>('organisation');
+  private readonly choice = signal<PaymentChoice>({ payment: 'organisation' });
+  readonly payment = computed(() => this.choice().payment);
+  readonly offerId = computed(this.chosenOfferId.bind(this));
   readonly planTurn = signal<PlanTurn | undefined>(undefined);
-  private readonly saved = new Map<string, { text: string; payment: Payment }>();
+  private readonly saved = new Map<string, { text: string; choice: PaymentChoice }>();
   private creationId = '';
 
   // Only explicit navigation switches drafts. The first send or upload gives
@@ -17,13 +21,13 @@ export class SessionDrafts {
   /** Keep the payer with the draft and start a fresh submission attempt on navigation. */
   open(previous: string, next: string): void {
     const text = this.text();
-    const payment = this.payment();
-    if (text || payment !== 'organisation') {
-      this.saved.set(previous, { text, payment });
+    const choice = this.choice();
+    if (text || choice.payment !== 'organisation') {
+      this.saved.set(previous, { text, choice });
     }
     const draft = this.saved.get(next);
     this.text.set(draft?.text ?? '');
-    this.payment.set(draft?.payment ?? 'organisation');
+    this.choice.set(draft?.choice ?? { payment: 'organisation' });
     this.saved.delete(next);
     this.planTurn.set(undefined);
     this.creationId = '';
@@ -37,10 +41,16 @@ export class SessionDrafts {
     return this.creationId;
   }
 
-  /** Only an explicit test or a selected plan can use the personal route for the next send. */
-  usesChatGptPlan(): boolean {
-    const payment = this.payment();
-    return payment === 'test' || payment === 'plan';
+  /** Keep the offer shown when the member chose the payer for this draft. */
+  choosePayment(choice: PaymentChoice): void {
+    this.choice.set(choice);
+  }
+
+  /** Return an offer only for an explicit test or tested plan choice. */
+  private chosenOfferId(): string | undefined {
+    const choice = this.choice();
+    if ('offerId' in choice) return choice.offerId;
+    return undefined;
   }
 
   /**
@@ -49,8 +59,10 @@ export class SessionDrafts {
    */
   prepare(text: string, selected: string, memoryFree: boolean, attachments: string[]) {
     const created = createPendingMessage(text, selected, this.creationId, memoryFree, attachments);
-    if (this.usesChatGptPlan()) {
+    const offerId = this.offerId();
+    if (offerId) {
       created.pending.useChatGptPlan = true;
+      created.pending.chatGptPlanOfferId = offerId;
     }
     this.creationId = created.creationId;
     this.submitted.set(text);
@@ -61,10 +73,10 @@ export class SessionDrafts {
   confirmed(turnId: string): void {
     const trial = this.payment() === 'test';
     const turn: PlanTurn = { id: turnId, trial, state: 'waiting' };
-    this.planTurn.set(this.usesChatGptPlan() ? turn : undefined);
+    this.planTurn.set(this.offerId() ? turn : undefined);
     // A receipt confirms the message. Only Models can confirm that the test succeeded.
     if (trial) {
-      this.payment.set('test_sent');
+      this.choosePayment({ payment: 'test_sent' });
     }
     // Keep edits typed while the original request or a retry was in flight.
     if (this.text() === this.submitted()) this.text.set('');
@@ -75,7 +87,7 @@ export class SessionDrafts {
   clear(): void {
     this.text.set('');
     this.planTurn.set(undefined);
-    this.payment.set('organisation');
+    this.choosePayment({ payment: 'organisation' });
     this.saved.clear();
     this.creationId = '';
     this.submitted.set('');

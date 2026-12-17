@@ -4,7 +4,8 @@ import { sha256HexOfJson } from '@opencrane/events/digest';
 import { AuthorityApplying, MemberAccessRefused, modelForTask, readActiveMember,
   type ChatGptPlanCommand } from '@opencrane/models';
 import { chatGptAccountSchema, chatGptCommandSchema, chatGptResultSchema, currentChatGptUsage,
-  chatGptPlanRefusalSchema, type ChatGptCommand, type ChatGptResult } from '@opencrane/protocol';
+  chatGptPlanOfferIdSchema, chatGptPlanRefusalSchema,
+  type ChatGptCommand, type ChatGptResult } from '@opencrane/protocol';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { MemberRefusal, sameOrigin } from '../members/guard.ts';
@@ -65,7 +66,7 @@ async function postCommand(service: ProviderOptions['verification'], member: Mem
 }
 
 const account = chatGptAccountSchema.extend({
-  tested: z.boolean(), refusal: chatGptPlanRefusalSchema.optional(),
+  offerId: chatGptPlanOfferIdSchema, tested: z.boolean(), refusal: chatGptPlanRefusalSchema.optional(),
 });
 const availability = z.strictObject({ plan: account.nullable() });
 
@@ -91,9 +92,9 @@ export class PersonalPlanFailure extends Error {
 
 /** Request a reference for this one message. An account status cannot authorise a send. */
 export async function confirmChatGptPlan(service: ProviderOptions['verification'], member: Member,
-  message: { conversationId: string; id: string }) {
+  message: { conversationId: string; id: string }, offerId: string) {
   const command: ChatGptPlanCommand = { action: 'confirm', conversationId: message.conversationId,
-    turnId: message.id, model: modelForTask('chat_turn') };
+    turnId: message.id, model: modelForTask('chat_turn'), offerId };
   try {
     const result = await postCommand(service, member, command);
     return confirmation.parse(result).chatGptPlanRef;

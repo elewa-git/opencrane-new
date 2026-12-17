@@ -12,6 +12,7 @@ export interface PendingChatMessage {
   attachmentIds?: string[];
   executionMode?: 'memory_free';
   useChatGptPlan?: true;
+  chatGptPlanOfferId?: string;
 }
 
 export function createPendingMessage(

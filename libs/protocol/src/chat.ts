@@ -211,7 +211,9 @@ export const chatGptPlanRefusalSchema = z.strictObject({
   reason: z.enum(['usage_limit', 'rate_limited', 'usage_unavailable', 'uncertain']),
 });
 export type ChatGptPlanRefusal = z.infer<typeof chatGptPlanRefusalSchema>;
+export const chatGptPlanOfferIdSchema = z.string().regex(/^[0-9a-f]{64}$/u);
 const planOffer = chatGptAccountSchema.extend({
+  offerId: chatGptPlanOfferIdSchema,
   organisationLimitReached: z.boolean(),
   refusal: chatGptPlanRefusalSchema.optional(),
 });

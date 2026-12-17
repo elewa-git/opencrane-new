@@ -17,6 +17,7 @@ export interface AssignmentState {
   memoryAdmission: WritableSignal<MemoryAdmission>;
   selected: WritableSignal<string>;
   selectedConversation: Signal<ChatConversation | undefined>;
+  queued: Signal<boolean>;
   turns: Signal<Turn[]>;
   drafts: SessionDrafts;
 }
@@ -28,6 +29,7 @@ export class PersonalAssignment {
   readonly checking = signal(false);
   private readonly offer = signal<Offer | undefined>(undefined);
   readonly plan = computed(this.privatePlan.bind(this));
+  readonly payment = computed(this.currentPayment.bind(this));
   readonly planRefusal = computed(this.matchingRefusal.bind(this));
   readonly paymentIssue = computed(this.paymentBlock.bind(this));
   private revision = 0;
@@ -95,7 +97,7 @@ export class PersonalAssignment {
     drafts.planTurn.set({ ...failed, state: 'checked' });
     // A failed test needs a fresh choice even if another session later qualifies the plan.
     if (failed.trial || !this.plan() || this.plan()?.trial) {
-      drafts.payment.set('refused');
+      drafts.choosePayment({ payment: 'refused' });
     }
     if (!this.planRefusal() || drafts.text()) return;
     for (const turn of this.state.turns()) {
@@ -120,6 +122,16 @@ export class PersonalAssignment {
     return this.offer();
   }
 
+  /** Show a changed offer without carrying forward the earlier selection. */
+  private currentPayment() {
+    const { drafts, queued } = this.state;
+    const choice = drafts.offerId();
+    const plan = this.plan();
+    // A queued command keeps its original choice so its receipt can still be checked.
+    if (!queued() && choice && plan && choice !== plan.offerId) return 'refused';
+    return drafts.payment();
+  }
+
   /** Wait for proof after one test and keep the organisation limit in force for ordinary sends. */
   private paymentBlock(): string {
     const plan = this.plan();
@@ -127,13 +139,13 @@ export class PersonalAssignment {
     if (drafts.planTurn()?.state === 'failed') {
       return 'Checking your ChatGPT plan.';
     }
-    if (drafts.payment() === 'refused') {
+    if (this.payment() === 'refused') {
       return 'Choose how to pay before sending.';
     }
-    if (drafts.payment() === 'test_sent' && plan?.trial) {
+    if (this.payment() === 'test_sent' && plan?.trial) {
       return 'Check the test result before sending again.';
     }
-    if (!plan?.organisationLimitReached || drafts.usesChatGptPlan()) {
+    if (!plan?.organisationLimitReached || drafts.offerId()) {
       return '';
     }
     if (plan.trial) {
@@ -152,9 +164,6 @@ export class PersonalAssignment {
     }
     if (payment !== 'organisation' && !plan) {
       return issue ?? 'unavailable';
-    }
-    if (payment === 'plan' && plan?.trial) {
-      return 'unavailable';
     }
     if (team && issue !== 'read_only') return undefined;
     return issue;
@@ -177,7 +186,10 @@ export class PersonalAssignment {
 
   /** Hold the draft and hide the stale account while checking access again. */
   planRefused(): Promise<void> {
-    this.state.drafts.payment.set('refused');
+    this.state.drafts.choosePayment({ payment: 'refused' });
+    // A check started before the refusal cannot confirm access for this recovery.
+    this.revision++;
+    this.checking.set(false);
     this.offer.set(undefined);
     this.issue.set('unavailable');
     return this.recheck();

@@ -49,8 +49,8 @@ export async function personalPlanRoute(req: IncomingMessage, res: ServerRespons
         res.end('{"status":"unavailable"}');
         return;
       }
-      const { conversationId, turnId, model } = command;
-      const plan = { confirmed: true, silo: actor.silo, memberId, conversationId, turnId, model };
+      const { conversationId, turnId, model, offerId } = command;
+      const plan = { confirmed: true, silo: actor.silo, memberId, conversationId, turnId, model, offerId };
       const chatGptPlanRef = await grants.confirmPlan(plan, fresh);
       res.end(JSON.stringify({ chatGptPlanRef }));
       return;

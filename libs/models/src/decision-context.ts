@@ -146,7 +146,7 @@ export async function personalToolActivity(identity: DecisionIdentity, activity:
   }
   const plan = { confirmed: true, silo: token.silo, memberId: requesterId,
     conversationId: token.conversation, turnId: token.turn, model };
-  const currentPlan = grants.confirmPlan;
+  const currentPlan = grants.confirmSavedPlan;
 
   /** Recheck a disconnect or relink without renewing credentials or extending the deadline. */
   async function checkConsent(until: number) {

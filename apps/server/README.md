@@ -23,7 +23,7 @@ The server uses shared libraries to read events, check permissions and load read
 
 ```mermaid
 flowchart LR
-  web["apps/web<br/>the website"] <-->|account details, chat, trial results, failed replies, payer choices and budgets| server["apps/server<br/>the back end"]
+  web["apps/web<br/>the website"] <-->|account details, chat, trial results, selected offers, failed replies and budgets| server["apps/server<br/>the back end"]
   server -->|reads tool updates and saves permitted events| nats["NATS<br/>the event log"]
   server -->|reads tables| postgres["PostgreSQL<br/>read tables"]
   server -->|searches public listings by name| registry["Official MCP Registry<br/>tool server directory"]
@@ -47,8 +47,9 @@ flowchart LR
 - Show each signed-in member their account, budget and model use, tools and connections.
 - Let a member link a personal ChatGPT subscription when the operator has enabled it.
   Show current limits when available. In offline tests, let the member test one private
-  message and offer the plan as a payer only after the model replies. Explain
-  refusals and lost replies from the first test onwards.
+  message and offer the plan as a payer only after the model replies.
+  Confirm the choice for the same sign-in before saving the message.
+  Explain refusals and lost replies from the first test onwards.
 - Save their own Ask or Block choice for each tool and apply it to later chat calls.
 - Check and scan files before storing them or passing them to a computer.
 - Check chat access before opening a desktop view or saving a screenshot.

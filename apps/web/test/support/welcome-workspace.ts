@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import type { ChatRow } from '@opencrane/protocol';
+import { chatContextSchema, type ChatRow } from '@opencrane/protocol';
 import { z } from 'zod';
 import { expect, vi } from 'vitest';
 import { SOCKET_FACTORY, type SocketLike } from '../../src/app/core/socket-factory';
@@ -11,6 +11,10 @@ const creationFields = { conversationId: z.string(), assistantId: z.string() };
 const creationSchema = z.object(creationFields);
 const messageFields = { id: z.string() };
 const messageSchema = z.object(messageFields).passthrough();
+const planOfferSchema = chatContextSchema.shape.chatGptPlan.unwrap();
+
+export const fixtureTrialOfferId = 'a'.repeat(64);
+export const fixturePlanOfferId = 'b'.repeat(64);
 
 function liveSocket(): SocketLike {
   const socket: SocketLike = { readyState: 1, onopen: null, onclose: null,
@@ -73,7 +77,9 @@ export async function mountWelcomeWorkspace(context: Record<string, unknown> = {
         const body = messageBody(options);
         const message = messageSchema.parse(body);
         sent.push(message);
-        if (message['useChatGptPlan'] && !context['chatGptPlan'] && !context['chatGptTrial']) {
+        const current = planOfferSchema.safeParse(context['chatGptPlan'] ?? context['chatGptTrial']);
+        if (message['useChatGptPlan']
+          && (!current.success || message['chatGptPlanOfferId'] !== current.data.offerId)) {
           const refusal = { status: 'refused', reason: 'personal_plan_refused' };
           return Promise.resolve(Response.json(refusal, { status: 403 }));
         }
@@ -127,7 +133,7 @@ export async function mountWelcomeWorkspace(context: Record<string, unknown> = {
 
 /** Send a single trial and let the test control its saved outcome and setup response. */
 export async function sendPlanTrial() {
-  const account = { organisationLimitReached: true };
+  const account = { organisationLimitReached: true, offerId: fixtureTrialOfferId };
   const screen = await mountWelcomeWorkspace({ chatGptTrial: account });
   const { fixture, root, sent, receive } = screen;
   const chat = fixture.debugElement.injector.get(ChatSession);
@@ -144,13 +150,16 @@ export async function sendPlanTrial() {
   const data = { authorId: 'me', text: 'Test my plan' };
   receive({ id: turnId, time, position: 1, type: 'message.posted', data });
   const end = { id: 'end', time, position: 2, type: 'agent.turn_completed', data: { turnId } };
-  const eligible = { memberId: 'me', assistantId: 'assistant', chatGptPlan: account };
+  const chatGptPlan = { ...account, offerId: fixturePlanOfferId };
+  const eligible = { memberId: 'me', assistantId: 'assistant', chatGptPlan };
   return { ...screen, end, chat, eligible };
 }
 
 /** Disconnect after the member chooses a plan and before they press Send. */
-export async function sendAfterDisconnect(historyStatus = 200, memberId = 'me', atLimit = false) {
-  const account = { email: 'fixture@example.com', organisationLimitReached: atLimit };
+export async function sendAfterDisconnect(historyStatus = 200, memberId = 'me', atLimit = false,
+  reconnect = false) {
+  const account = { email: 'fixture@example.com', organisationLimitReached: atLimit,
+    offerId: fixturePlanOfferId };
   const context: Record<string, unknown> = { chatGptPlan: account };
   const screen = await mountWelcomeWorkspace(context);
   const { fixture, root } = screen;
@@ -167,7 +176,9 @@ export async function sendAfterDisconnect(historyStatus = 200, memberId = 'me', 
   typeWorkspaceMessage(screen, text);
   delete context['chatGptPlan'];
   context['memberId'] = memberId;
-  if (atLimit) {
+  if (reconnect) {
+    context['chatGptTrial'] = { ...account, offerId: fixtureTrialOfferId };
+  } else if (atLimit) {
     context['personalChatIssue'] = 'spending';
   }
   screen.setHistoryStatus(historyStatus);

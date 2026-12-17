@@ -38,22 +38,23 @@ to that model before the server asks Models about a plan. Losing only that acces
 company chat available. No plan is offered during a drain or pause, without a paying
 group or during an administrative stop. With a simulated provider,
 a linked account returns `chatGptTrial` until its model completes a reply. Then it
-returns `chatGptPlan`. Each contains an optional verified email and
-`organisationLimitReached`. Both can identify a refused or unconfirmed reply
+returns `chatGptPlan`. Each contains an opaque `offerId`,
+`organisationLimitReached` and an optional verified email. Both can identify a refused or unconfirmed reply
 and its safe reason. At the organisation limit, a member without either offer gets
 `personalChatIssue: spending`. Reads never request a message reference, renew a grant
 or run a provider test.
 
-With a test provider, a private message can include `useChatGptPlan: true`. Omit it for
-organisation payment. Only the chat creator using their own personal assistant can
-choose the plan. Managed-only installations require an active chat model after switch-on.
+With a test provider, a private message can include `useChatGptPlan: true` and
+`chatGptPlanOfferId` set to the ID shown at selection. Omit both for organisation
+payment. Only the chat creator using their own personal assistant can choose the plan. Managed-only installations require an active chat model after switch-on.
 The server checks the session, origin, posting permission, welcome and model grants
 before asking Models to confirm the choice. An explicit personal turn keeps its own
 model and skips the company provider binding. An ordinary turn keeps that binding.
-It rechecks write access after confirmation. When the personal model is no longer
-allowed or Models refuses the plan, return HTTP 403 with `personal_plan_refused`.
-The browser checks membership and conversation access again before recovering
-the draft. Keep a generic refusal for a conversation outside the member's own
+It rechecks write access after confirmation. Return HTTP 403 with
+`personal_plan_refused` when the offer is missing or stale, the personal model is
+no longer allowed, or Models refuses the plan. A new sign-in invalidates the
+earlier offer even if the verified email is the same. The browser checks membership
+and conversation access again before recovering the draft and asking for a new choice. Keep a generic refusal for a conversation outside the member's own
 personal session. Missing configuration, transport errors and invalid results
 return HTTP 503 with `personal_plan_unavailable`. Neither saves a message or retries.
 
@@ -65,7 +66,8 @@ The event stores the message as bounded plaintext `utterance`; no conversation k
 The bridge uses only that message's files. Older messages without file ids keep
 their earlier delivery behaviour. A retry compares the ids, text, execution mode
 and any personal plan reference. Only the server command context can supply
-that reference. A change of payer or a new sign-in conflicts with the saved id (HTTP 409).
+that reference. Changing payer or submitting a replacement offer under a saved message
+ID conflicts with the saved message (HTTP 409).
 The computer cannot add it or replace it during turn admission.
 The change status route checks access and the caller's earliest visible position.
 Before the feed catches up, it reads the sender's original saved message by its

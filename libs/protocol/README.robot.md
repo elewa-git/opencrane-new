@@ -103,9 +103,11 @@ against the [event catalogue package](../events/README.md) before accepting it.
 `chatContextSchema` includes the authorised member’s optional display name and
 role (`owner`, `admin` or `member`), and personal assistant id.
 For a linked account with a test provider, `chatGptTrial` offers a first test.
-Only after success does `chatGptPlan` replace it. Both carry
-`organisationLimitReached` and an optional verified email. Without either field
-only the organisation can pay. No account id or payer reference crosses this boundary.
+Only after success does `chatGptPlan` replace it. Both carry an opaque `offerId`,
+`organisationLimitReached` and an optional verified email. The browser includes
+the selected ID in `chatGptPlanOfferId` on a personal message. Without either offer
+only the organisation can pay. The private grant ID and saved payer reference stay
+on the server side.
 Either offer can include `refusal`. A failed trial still offers only another test.
 The refusal carries the private `conversationId`,
 `turnId` and one reason, `usage_limit`, `rate_limited`, `usage_unavailable` or

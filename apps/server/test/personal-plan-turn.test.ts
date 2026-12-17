@@ -7,6 +7,7 @@ import { BudgetAdmissionRejected } from '../src/chat/turns.ts';
 import { privatePlanChats, privatePlanMessages } from './support/private-plan-chats.ts';
 
 const usePlan = { useChatGptPlan: true };
+const unknownOffer = { ...usePlan, chatGptPlanOfferId: '0'.repeat(64) };
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -20,7 +21,7 @@ it('offers only a tested personal plan at the cap without renewing or sending on
   const linked = await context(bob);
   expect(linked['assistantId']).toBe(bob.assistantId);
   expect(linked['chatGptPlan']).toBeUndefined();
-  expect(linked['chatGptTrial']).toEqual({ email: 'fixture@example.com', organisationLimitReached: false });
+  expect(linked['chatGptTrial']).toMatchObject({ email: 'fixture@example.com', organisationLimitReached: false });
   expect(linked['personalChatIssue']).toBeUndefined();
   expect(await actor.store.head()).toBe(initial);
   expect(refresh).not.toHaveBeenCalled();
@@ -38,7 +39,7 @@ it('offers only a tested personal plan at the cap without renewing or sending on
   expect(blocked['chatGptTrial']).toBeUndefined();
   const eligible = await context(bob);
   expect(eligible['chatGptTrial']).toBeUndefined();
-  expect(eligible['chatGptPlan']).toEqual({ email: 'fixture@example.com', organisationLimitReached: true });
+  expect(eligible['chatGptPlan']).toMatchObject({ email: 'fixture@example.com', organisationLimitReached: true });
   expect(eligible['personalChatIssue']).toBeUndefined();
   expect(eligible).not.toHaveProperty('chatGptPlanRef');
   expect(await actor.store.head()).toBe(before);
@@ -47,14 +48,14 @@ it('offers only a tested personal plan at the cap without renewing or sending on
   await connect();
   const replacement = await context(bob);
   expect(replacement['chatGptPlan']).toBeUndefined();
-  expect(replacement['chatGptTrial']).toEqual({ email: 'fixture@example.com', organisationLimitReached: true });
+  expect(replacement['chatGptTrial']).toMatchObject({ email: 'fixture@example.com', organisationLimitReached: true });
   expect(replacement['personalChatIssue']).toBeUndefined();
 });
 
 it('offers a plan only after the first successful test turn and saves the next private reply', async () => {
-  const { actor, bob, send, context, reachLimit, refresh, responses } = await privatePlanMessages();
+  const { actor, bob, send, context, reachLimit, refresh, responses, choosePlan } = await privatePlanMessages();
   expect((await context(bob))['chatGptPlan']).toBeUndefined();
-  const trial = await send(bob, 'trial', usePlan);
+  const trial = await send(bob, 'trial', await choosePlan(bob));
   expect(refresh).not.toHaveBeenCalled();
   expect(responses).not.toHaveBeenCalled();
   const answer = await trial.respond();
@@ -65,8 +66,8 @@ it('offers a plan only after the first successful test turn and saves the next p
   const before = totals(actor.state, actor.now());
   expect(before.monthCents).toBe(19);
   const eligible = await context(bob);
-  expect(eligible['chatGptPlan']).toEqual({ email: 'fixture@example.com', organisationLimitReached: true });
-  const next = await send(bob, 'follow-up', usePlan);
+  expect(eligible['chatGptPlan']).toMatchObject({ email: 'fixture@example.com', organisationLimitReached: true });
+  const next = await send(bob, 'follow-up', await choosePlan(bob));
   expect(refresh).toHaveBeenCalledOnce();
   expect(responses).toHaveBeenCalledOnce();
   expect((await next.authorise()).status).toBe(403);
@@ -88,11 +89,11 @@ it.each([
   [503, 'subscription_sharing_usage_limit_exceeded', 'uncertain', 409],
 ] as const)('reports only the refused follow-up to the current plan owner for %s %s',
   async (status, code, reason, expectedStatus) => {
-    const { actor, alice, bob, testPlan, send, context, connect, refresh, responses } =
+    const { actor, alice, bob, testPlan, send, context, connect, refresh, responses, choosePlan } =
       await privatePlanMessages();
     await testPlan();
     const turnId = 'follow-up';
-    const next = await send(bob, turnId, usePlan);
+    const next = await send(bob, turnId, await choosePlan(bob));
     const error = { code, message: 'Provider detail', retry_after: 120 };
     responses.mockResolvedValueOnce(Response.json({ error }, { status }));
     const failed = await next.respond();
@@ -101,7 +102,7 @@ it.each([
     expect((await next.authorise()).status).toBe(403);
     const before = await actor.store.head();
     const refused = await context(bob);
-    expect(refused['chatGptPlan']).toEqual({
+    expect(refused['chatGptPlan']).toMatchObject({
       email: 'fixture@example.com', organisationLimitReached: false,
       refusal: { conversationId: bob.conversationId, turnId, reason },
     });
@@ -115,7 +116,7 @@ it.each([
     await connect();
     const replacement = await context(bob);
     expect(replacement['chatGptPlan']).toBeUndefined();
-    expect(replacement['chatGptTrial']).toEqual({
+    expect(replacement['chatGptTrial']).toMatchObject({
       email: 'fixture@example.com', organisationLimitReached: false,
     });
   });
@@ -124,11 +125,11 @@ it.each([
   { turn: 'first trial', offer: 'chatGptTrial', calls: 1 },
   { turn: 'personal follow-up', offer: 'chatGptPlan', calls: 2 },
 ])('reports a lost $turn only to its sender without replay or company payment', async test => {
-  const { actor, alice, bob, testPlan, send, context, refresh, responses } =
+  const { actor, alice, bob, testPlan, send, context, refresh, responses, choosePlan } =
     await privatePlanMessages({ managedOnly: true, managedModel: 'gpt-6-luna' });
   if (test.offer === 'chatGptPlan') await testPlan();
   const turnId = 'lost';
-  const next = await send(bob, turnId, usePlan);
+  const next = await send(bob, turnId, await choosePlan(bob));
   responses.mockRejectedValueOnce(new Error('Connection lost after dispatch'));
   const lost = await next.viaGateway();
   expect(lost.status).toBe(409);
@@ -143,7 +144,7 @@ it.each([
   const failed = await context(bob);
   const account = { email: 'fixture@example.com', organisationLimitReached: false };
   if (test.offer === 'chatGptTrial') expect(failed['chatGptPlan']).toBeUndefined();
-  expect(failed[test.offer]).toEqual({
+  expect(failed[test.offer]).toMatchObject({
     ...account,
     refusal: { conversationId: bob.conversationId, turnId, reason: 'uncertain' },
   });
@@ -155,29 +156,30 @@ it.each([
   expect(actor.state.reservations).toEqual([]);
   expect(totals(actor.state, actor.now()).monthCents).toBe(0);
 
-  const fresh = await send(bob, 'deliberate-new-send', usePlan);
+  const fresh = await send(bob, 'deliberate-new-send', await choosePlan(bob));
   const reply = await fresh.viaGateway();
   expect(reply.status).toBe(200);
   expect(reply.headers['x-opencrane-payer']).toBe('chatgpt');
   await fresh.complete(reply.body);
   const confirmed = await context(bob);
   expect(confirmed['chatGptTrial']).toBeUndefined();
-  expect(confirmed['chatGptPlan']).toEqual(account);
+  expect(confirmed['chatGptPlan']).toMatchObject(account);
   expect(responses).toHaveBeenCalledTimes(test.calls + 1);
   expect(actor.state.reservations).toEqual([]);
 });
 
 it('refuses a tested plan disconnected between opening private chat and sending', async () => {
-  const { actor, bob, context, testPlan, disconnect, post, refresh, responses } =
+  const { actor, bob, context, testPlan, disconnect, post, refresh, responses, choosePlan } =
     await privatePlanMessages();
   await testPlan();
+  const choice = await choosePlan(bob);
   const offered = await context(bob);
-  expect(offered['chatGptPlan']).toEqual({ email: 'fixture@example.com', organisationLimitReached: false });
+  expect(offered['chatGptPlan']).toMatchObject({ email: 'fixture@example.com', organisationLimitReached: false });
   refresh.mockClear();
   responses.mockClear();
   expect(await disconnect()).toEqual({ status: 'ready' });
   const before = await actor.store.head();
-  const refused = await post(bob, 'disconnected', usePlan);
+  const refused = await post(bob, 'disconnected', choice);
   expect(refused.statusCode).toBe(403);
   expect(refused.json()).toEqual({ status: 'refused', reason: 'personal_plan_refused' });
   const current = await context(bob);
@@ -192,8 +194,8 @@ it('refuses a tested plan disconnected between opening private chat and sending'
 });
 
 it('keeps a failed first trial unverified and refuses a paid retry on the same service', async () => {
-  const { actor, bob, send, context, responses, refresh, connect } = await privatePlanMessages();
-  const trial = await send(bob, 'limited', usePlan);
+  const { actor, bob, send, context, responses, refresh, connect, choosePlan } = await privatePlanMessages();
+  const trial = await send(bob, 'limited', await choosePlan(bob));
   const limit = { error: { code: 'subscription_sharing_usage_limit_exceeded' } };
   responses.mockResolvedValueOnce(Response.json(limit, { status: 429 }));
   const failed = await trial.respond();
@@ -207,7 +209,7 @@ it('keeps a failed first trial unverified and refuses a paid retry on the same s
   expect((await trial.authorise()).status).toBe(403);
   expect((await trial.respond()).status).toBe(403);
   await connect();
-  expect((await context(bob))['chatGptTrial']).toEqual({
+  expect((await context(bob))['chatGptTrial']).toMatchObject({
     email: 'fixture@example.com', organisationLimitReached: false,
   });
   expect(responses).toHaveBeenCalledOnce();
@@ -217,11 +219,65 @@ it('keeps a failed first trial unverified and refuses a paid retry on the same s
   expect(totals(actor.state, actor.now()).monthCents).toBe(0);
 });
 
+it.each(['chatGptPlan', 'chatGptTrial'] as const)(
+  'refuses a selected %s replaced by a new sign-in before posting a message', async kind => {
+    const { actor, bob, context, testPlan, connect, post, send, refresh, responses } =
+      await privatePlanMessages();
+    if (kind === 'chatGptPlan') await testPlan();
+    const original = (await context(bob))[kind];
+    if (!original) throw new Error('Missing original offer');
+    await connect();
+    const replacement = (await context(bob)).chatGptTrial;
+    if (!replacement) throw new Error('Missing replacement trial');
+    expect(replacement.email).toBe(original.email);
+    refresh.mockClear();
+    responses.mockClear();
+    const before = await actor.store.head();
+    const spending = totals(actor.state, actor.now());
+    const dispatches = actor.state.dispatches.length;
+    const fields = { ...usePlan, chatGptPlanOfferId: original.offerId };
+    const refused = await post(bob, 'stale-selection', fields);
+    expect(refused.statusCode).toBe(403);
+    expect(refused.json()).toEqual({ status: 'refused', reason: 'personal_plan_refused' });
+    expect(original.offerId).toMatch(/^[0-9a-f]{64}$/u);
+    expect(replacement.offerId).not.toBe(original.offerId);
+    expect(await actor.store.head()).toBe(before);
+    expect(refresh).not.toHaveBeenCalled();
+    expect(responses).not.toHaveBeenCalled();
+    expect(actor.state.dispatches).toHaveLength(dispatches);
+    expect(actor.state.reservations).toEqual([]);
+    expect(totals(actor.state, actor.now())).toEqual(spending);
+
+    const choice = { ...usePlan, chatGptPlanOfferId: replacement.offerId };
+    const trial = await send(bob, 'replacement-trial', choice);
+    const reply = await trial.viaGateway();
+    expect(reply.status).toBe(200);
+    expect(reply.headers['x-opencrane-payer']).toBe('chatgpt');
+    await trial.complete(reply.body);
+    expect(responses).toHaveBeenCalledOnce();
+    expect(actor.state.reservations).toEqual([]);
+    expect(totals(actor.state, actor.now())).toEqual(spending);
+  });
+
+it('requires a tested plan choice when an earlier trial offer is no longer shown', async () => {
+  const { actor, bob, choosePlan, testPlan, post, responses } = await privatePlanMessages();
+  const trial = await choosePlan(bob);
+  await testPlan();
+  const tested = await choosePlan(bob);
+  expect(tested.chatGptPlanOfferId).not.toBe(trial.chatGptPlanOfferId);
+  const before = await actor.store.head();
+  const refused = await post(bob, 'earlier-trial', trial);
+  expect(refused.statusCode).toBe(403);
+  expect(refused.json()).toEqual({ status: 'refused', reason: 'personal_plan_refused' });
+  expect(await actor.store.head()).toBe(before);
+  expect(responses).toHaveBeenCalledOnce();
+});
+
 it('keeps model permission and administrative stops ahead of private plan availability', async () => {
   const { actor, bob, context, testPlan, permissions, exchange } = await privatePlanMessages();
   await testPlan();
   const ready = await context(bob);
-  expect(ready['chatGptPlan']).toEqual({ email: 'fixture@example.com', organisationLimitReached: false });
+  expect(ready['chatGptPlan']).toMatchObject({ email: 'fixture@example.com', organisationLimitReached: false });
   exchange.mockClear();
   permissions.mockResolvedValueOnce({ allowed: false, status: 'ok' });
   const denied = await context(bob);
@@ -240,12 +296,14 @@ it.each([
   { route: 'legacy', options: {} },
   { route: 'managed', options: { managedOnly: true, managedModel: 'gpt-6.1-sol' } },
 ])('answers a member at the monthly cap and refuses the next $route paid turn', async ({ options }) => {
-  const { actor, alice, bob, select, send, exchange, reachLimit } = await privatePlanMessages(options);
+  const { actor, alice, bob, select, send, exchange, reachLimit, choosePlan } = await privatePlanMessages(options);
   const reservation = await reachLimit();
   const before = totals(actor.state, actor.now());
   expect(before.monthCents).toBe(19);
 
-  const personal = await send(bob, 'personal', usePlan);
+  const choice = await choosePlan(bob);
+  exchange.mockClear();
+  const personal = await send(bob, 'personal', choice);
   const reply = await personal.viaGateway();
   expect(reply.status).toBe(200);
   expect(reply.headers['x-opencrane-payer']).toBe('chatgpt');
@@ -275,7 +333,7 @@ it('keeps linking separate from personal replies without a Responses provider', 
   const linked = await context(bob);
   expect(linked['chatGptPlan']).toBeUndefined();
   expect(linked['chatGptTrial']).toBeUndefined();
-  const disabled = await post(bob, 'disabled', usePlan);
+  const disabled = await post(bob, 'disabled', unknownOffer);
   expect(disabled.statusCode).toBe(503);
   expect(await actor.store.head()).toBe(before);
   const ordinary = await send(bob, 'ordinary');
@@ -286,33 +344,37 @@ it('keeps linking separate from personal replies without a Responses provider', 
 });
 
 it('never saves a paid message for an unavailable personal choice', async () => {
-  const { actor, alice, bob, post, exchange, refresh, responses } = await privatePlanMessages();
+  const { actor, alice, bob, post, exchange, refresh, responses, choosePlan } = await privatePlanMessages();
+  const choice = await choosePlan(bob);
+  exchange.mockClear();
   const before = await actor.store.head();
-  const missing = await post(alice, 'missing', usePlan);
+  const missing = await post(alice, 'missing', unknownOffer);
   expect(missing.statusCode).toBe(403);
   expect(missing.json()).toEqual({ status: 'refused', reason: 'personal_plan_refused' });
   exchange.mockRejectedValueOnce(new Error('Service offline'));
-  const offline = await post(bob, 'offline', usePlan);
+  const offline = await post(bob, 'offline', choice);
   expect(offline.statusCode).toBe(503);
   expect(offline.json()).toEqual({ status: 'unavailable', reason: 'personal_plan_unavailable' });
   exchange.mockResolvedValueOnce(Response.json({ status: 'connected' }));
-  expect((await post(bob, 'status', usePlan)).statusCode).toBe(503);
+  expect((await post(bob, 'status', choice)).statusCode).toBe(503);
   expect(await actor.store.head()).toBe(before);
   expect(exchange.mock.calls.length).toBe(3);
   expect(refresh.mock.calls.length).toBe(0);
   expect(responses.mock.calls.length).toBe(0);
 });
 
-it('signs the exact conversation, message and model before saving the choice', async () => {
-  const { actor, bob, post, exchange, confirm } = await privatePlanMessages();
+it('signs the exact offer, conversation, message and model before saving the choice', async () => {
+  const { actor, bob, post, exchange, confirm, choosePlan } = await privatePlanMessages();
   const before = await actor.store.head();
+  const choice = await choosePlan(bob);
+  exchange.mockClear();
   const command = { action: 'confirm', conversationId: bob.conversationId,
-    turnId: 'signed', model: modelForTask('chat_turn') };
-  function differentTurn(init: RequestInit) {
-    return confirm({ ...init, body: JSON.stringify({ ...command, turnId: 'different' }) });
+    turnId: 'signed', model: modelForTask('chat_turn'), offerId: choice.chatGptPlanOfferId };
+  function changeOffer(init: RequestInit) {
+    return confirm({ ...init, body: JSON.stringify({ ...command, offerId: '0'.repeat(64) }) });
   }
-  exchange.mockImplementationOnce(differentTurn);
-  expect((await post(bob, 'signed', usePlan)).statusCode).toBe(403);
+  exchange.mockImplementationOnce(changeOffer);
+  expect((await post(bob, 'signed', choice)).statusCode).toBe(403);
   const body = exchange.mock.calls[0]?.[0].body;
   if (typeof body !== 'string') throw new Error('Missing plan confirmation command');
   expect(JSON.parse(body)).toEqual(command);
@@ -323,29 +385,34 @@ it('rejects a client reference and checks chat access before confirming a plan',
   const { actor, alice, bob, post, exchange, select } = await privatePlanMessages();
   const before = await actor.store.head();
   const chatGptPlanRef = await select(bob, 'copied');
-  for (const fields of [{ chatGptPlanRef }, { ...usePlan, chatGptPlanRef }, { useChatGptPlan: false }]) {
+  const malformed = [{ chatGptPlanRef }, { ...usePlan, chatGptPlanRef },
+    { useChatGptPlan: false }, { chatGptPlanOfferId: '0'.repeat(64) }];
+  for (const fields of malformed) {
     expect((await post(bob, 'copied', fields)).statusCode).toBe(400);
   }
+  const legacy = await post(bob, 'legacy', usePlan);
+  expect(legacy.statusCode).toBe(403);
+  expect(legacy.json()).toEqual({ status: 'refused', reason: 'personal_plan_refused' });
   const other = { ...alice, conversationId: bob.conversationId };
-  expect((await post(other, 'denied', usePlan)).statusCode).toBe(403);
+  expect((await post(other, 'denied', unknownOffer)).statusCode).toBe(403);
   expect(exchange.mock.calls.length).toBe(0);
   expect(await actor.store.head()).toBe(before);
 });
 
 it('keeps the tested personal choice separate from a different managed chat model', async () => {
   const managedModel = 'gpt-6-luna';
-  const { actor, bob, context, send, testPlan, refresh, responses } =
+  const { actor, bob, context, send, testPlan, refresh, responses, choosePlan } =
     await privatePlanMessages({ managedOnly: true, managedModel });
   const account = { email: 'fixture@example.com', organisationLimitReached: false };
   const linked = await context(bob);
   expect(linked['personalChatIssue']).toBeUndefined();
-  expect(linked['chatGptTrial']).toEqual(account);
+  expect(linked['chatGptTrial']).toMatchObject(account);
   expect(linked['chatGptPlan']).toBeUndefined();
   expect(refresh).not.toHaveBeenCalled();
   await testPlan();
-  expect((await context(bob))['chatGptPlan']).toEqual(account);
+  expect((await context(bob))['chatGptPlan']).toMatchObject(account);
 
-  const personal = await send(bob, 'personal', usePlan);
+  const personal = await send(bob, 'personal', await choosePlan(bob));
   expect((await personal.authorise()).status).toBe(403);
   const answer = await personal.respond();
   expect(answer.status).toBe(200);
@@ -374,10 +441,10 @@ it('keeps the tested personal choice separate from a different managed chat mode
 it.each(['person', 'assistant'])('keeps company chat available when the %s lacks the personal model grant',
   async denied => {
     const managedModel = 'gpt-6-luna';
-    const { actor, bob, context, send, post, testPlan, exchange, permissions, responses } =
+    const { actor, bob, context, send, post, testPlan, exchange, permissions, responses, choosePlan } =
       await privatePlanMessages({ managedOnly: true, managedModel });
     await testPlan();
-    const queued = await send(bob, 'queued', usePlan);
+    const queued = await send(bob, 'queued', await choosePlan(bob));
     function companyOnly(kind: string, _id: string, _resource: string, model: string) {
       const allowed = kind !== denied || model === managedModel;
       return Promise.resolve({ status: 'ok' as const, allowed });
@@ -389,7 +456,7 @@ it.each(['person', 'assistant'])('keeps company chat available when the %s lacks
     expect(setup['personalChatIssue']).toBeUndefined();
     expect(setup['chatGptPlan']).toBeUndefined();
     expect(setup['chatGptTrial']).toBeUndefined();
-    const refusal = await post(bob, 'refused', usePlan);
+    const refusal = await post(bob, 'refused', unknownOffer);
     expect(refusal.statusCode).toBe(403);
     expect(refusal.json()).toEqual({ status: 'refused', reason: 'personal_plan_refused' });
     expect(await actor.store.head()).toBe(before);
@@ -402,12 +469,12 @@ it.each(['person', 'assistant'])('keeps company chat available when the %s lacks
   });
 
 it('respects an administrator pause after a private turn starts and before renewal', async () => {
-  const { actor, bob, context, post, send, pauseChat, refresh, responses } =
+  const { actor, bob, context, post, send, pauseChat, refresh, responses, choosePlan } =
     await privatePlanMessages({ managedOnly: true, managedModel: 'gpt-6-luna' });
-  const queued = await send(bob, 'queued', usePlan);
+  const queued = await send(bob, 'queued', await choosePlan(bob));
   pauseChat();
   expect((await context(bob))['personalChatIssue']).toBe('provider');
-  expect((await post(bob, 'paused', usePlan)).statusCode).toBe(403);
+  expect((await post(bob, 'paused', unknownOffer)).statusCode).toBe(403);
   expect((await queued.respond()).status).toBe(403);
   expect((await queued.authorise()).status).toBe(403);
   expect(refresh).not.toHaveBeenCalled();
@@ -423,15 +490,17 @@ it('keeps managed-only installations closed to personal sends before switch-on',
   expect(setup['chatGptPlan']).toBeUndefined();
   expect(setup['chatGptTrial']).toBeUndefined();
   const before = await actor.store.head();
-  expect((await post(bob, 'managed', usePlan)).statusCode).toBe(403);
+  expect((await post(bob, 'managed', unknownOffer)).statusCode).toBe(403);
   expect(await actor.store.head()).toBe(before);
   expect((await post(bob, 'ordinary')).statusCode).toBe(200);
   expect(exchange.mock.calls.length).toBe(0);
 });
 
 it('rechecks posting permission after Models confirms the plan', async () => {
-  const { actor, bob, binding, post, exchange, confirm } = await privatePlanMessages();
+  const { actor, bob, binding, post, exchange, confirm, choosePlan } = await privatePlanMessages();
   const before = await actor.store.head();
+  const choice = await choosePlan(bob);
+  exchange.mockClear();
   const access = memberAuthorisation(binding);
   async function withdraw(init: RequestInit) {
     const reply = await confirm(init);
@@ -439,21 +508,24 @@ it('rechecks posting permission after Models confirms the plan', async () => {
     return reply;
   }
   exchange.mockImplementationOnce(withdraw);
-  expect((await post(bob, 'withdrawn', usePlan)).statusCode).toBe(403);
+  expect((await post(bob, 'withdrawn', choice)).statusCode).toBe(403);
   expect(exchange.mock.calls.length).toBe(1);
   expect(await actor.store.head()).toBe(before);
 });
 
 it('returns the same receipt only while the signed-in member keeps the same payer and consent', async () => {
-  const { actor, bob, post, connect, refresh, responses } = await privatePlanMessages();
-  const first = await post(bob, 'same', usePlan);
+  const { actor, bob, post, connect, refresh, responses, choosePlan } = await privatePlanMessages();
+  const choice = await choosePlan(bob);
+  const first = await post(bob, 'same', choice);
   expect(first.statusCode).toBe(200);
   const saved = await actor.store.head();
-  const again = await post(bob, 'same', usePlan);
+  const again = await post(bob, 'same', choice);
   expect(again.json()).toEqual(first.json());
   expect((await post(bob, 'same')).statusCode).toBe(409);
   await connect();
-  expect((await post(bob, 'same', usePlan)).statusCode).toBe(409);
+  expect((await post(bob, 'same', choice)).statusCode).toBe(403);
+  const replacement = await choosePlan(bob);
+  expect((await post(bob, 'same', replacement)).statusCode).toBe(409);
   expect(await actor.store.head()).toBe(saved);
   expect(refresh.mock.calls.length).toBe(0);
   expect(responses.mock.calls.length).toBe(0);

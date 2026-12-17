@@ -15,10 +15,11 @@ The server resolves the member from the session and checks current membership.
 Disabled installations report `unavailable`. A transport failure is retryable.
 
 The [message route](../chat/README.robot.md) uses the same signer to request a private
-plan reference from Models. The chat context signs a separate `availability` read
-for the chat model. A trial or tested plan can include a refusal checked against the shared
-chat schema. The account routes accept neither action. The message
-route accepts only the reference in the reply and keeps it out of the browser response.
+plan reference from Models, signing the offer ID with the message details. The chat
+context signs a separate `availability` read for the chat model. A trial or tested
+plan carries its offer ID and can include a refusal checked against the shared chat
+schema. The account routes accept neither action. The message route accepts only the
+reference in the reply and keeps it out of the browser response.
 
 The browser follows the returned OpenAI authorisation link. The registered
 `GET /api/me/chatgpt/callback` accepts a code or an error with single-use state.

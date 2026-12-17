@@ -116,8 +116,10 @@ reply from that model counts as evidence. The test provider keeps the last succe
 model and consent id per owner in memory. Restarting clears this evidence. A new
 sign-in, disconnect or revocation invalidates it. An access token due for renewal
 can still qualify. Only a send may renew it. Without a test provider or a current
-grant the result is `{ plan: null }`. Otherwise the plan contains `tested` and
-the optional verified email. When `tested` is false, offer a trial only.
+grant the result is `{ plan: null }`. Otherwise the plan contains `offerId`,
+`tested` and the optional verified email. When `tested` is false, offer a trial
+only. The opaque offer ID binds the grant owner, consent ID, model and trial
+or tested state.
 
 Keep the last result in memory for the same owner, consent and model. A failed trial
 leaves `tested` false. A failed follow-up preserves the previous success.
@@ -127,9 +129,11 @@ gives `uncertain`, as does an unrecognised HTTP 503. Neither confirms a plan lim
 A successful reply replaces the proof and clears the failure.
 
 With an in-memory provider, `confirmPlan` checks access and reads the existing grant without
-renewing it. It returns a digest of the grant owner, consent id, conversation, turn and model.
-The owner already identifies the registration, silo and member. The private consent id stays
-inside Models. A missing or revoked grant refuses the selection. No live transport is enabled.
+renewing it. It compares the selected offer ID with the grant it read and the
+model's test result for that grant. A missing or revoked grant or a changed offer
+refuses the selection. For a match, return a separate digest of the grant owner,
+consent ID, conversation, turn and model. The owner identifies the registration,
+silo and member. The private consent ID stays inside Models. No live transport is enabled.
 
 The [server test](../../apps/server/test/personal-plan-turn.test.ts) uses
 [the models process setup](../../apps/server/src/models-route.ts) with a simulated provider.
@@ -138,8 +142,8 @@ Signed linking, the first test message, availability and later replies share tha
 A refused or lost trial leaves the plan hidden. A successful trial makes the plan available
 to its owner, including at the organisation's spending limit.
 
-The server signs `action: confirm`, `conversationId`, `turnId` and the current chat model for
-`POST /personal-plan`. Models verifies the command digest, member and silo and checks
+The server signs `action: confirm`, `conversationId`, `turnId`, the current
+chat model and the selected `offerId` for `POST /personal-plan`. Models verifies the command digest, member and silo and checks
 membership again before and after reading the grant. Only the in-memory provider enables
 this action. With only `chatGptLink` the route returns HTTP 503 for confirmation.
 The server saves the returned reference on the message and turn.

@@ -11,7 +11,7 @@ import { chatGptRequestBody, localCall, requestSchema, type LocalCall, type Mode
 import type { credentialStore } from './credentials.ts';
 import { reportFailure, requireFresh } from './diagnostics.ts';
 import { responsesEndpoint, type Credential } from './provider.ts';
-import { planReference } from './plan.ts';
+import { createPlanOffers, planReference } from './plan.ts';
 import type { ChatGptRenewal, createRenewal } from './renewal.ts';
 
 const manageUsageUrl = 'https://chatgpt.com/settings/usage';
@@ -247,21 +247,7 @@ export function createReply(renew: ReturnType<typeof createRenewal>,
     return undefined;
   }
 
-  /** Offer a trial only with a test provider. Reading the current grant never renews it. */
-  async function planAvailability(owner: string, model: string) {
-    if (!respond) {
-      return null;
-    }
-    const grant = await store.read(owner);
-    if (!grant || grant.revoked) {
-      return null;
-    }
-    const result = currentResult(owner, model, grant.consentId);
-    const tested = result?.tested ?? false;
-    const account = grant.email ? { tested, email: grant.email } : { tested };
-    if (result?.refusal) return { ...account, refusal: result.refusal };
-    return account;
-  }
+  const offers = createPlanOffers(store, respond !== undefined, currentResult);
 
   /** Recheck this caller after shared renewal and refuse any change to the grant meanwhile. */
   async function reply(owner: string, raw: unknown,
@@ -312,5 +298,5 @@ export function createReply(renew: ReturnType<typeof createRenewal>,
     }
     return outcome;
   }
-  return { reply, planAvailability };
+  return { reply, ...offers };
 }

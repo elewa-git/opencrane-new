@@ -2,6 +2,7 @@ import { encodeSession } from '@opencrane/auth';
 import { readEventAt } from '@opencrane/event-store';
 import { readConversationProse } from '@opencrane/events';
 import { privateChatFixture, readModelEvents, type PrivateChat } from '@opencrane/models/testing/private-chat';
+import { chatContextSchema } from '@opencrane/protocol';
 import { expect, onTestFinished, vi } from 'vitest';
 import { z } from 'zod';
 import { chatCommand, chatHistory } from '../../src/chat/commands.ts';
@@ -153,7 +154,15 @@ export async function privatePlanMessages({ managedOnly = false, linkOnly = fals
   async function context(chat: PrivateChat) {
     const reply = await app.inject({ method: 'GET', url: '/api/chat', headers: headers(chat) });
     expect(reply.statusCode).toBe(200);
-    return reply.json<Record<string, unknown>>();
+    return chatContextSchema.parse(reply.json());
+  }
+
+  /** Select the offer shown to this signed-in member before submitting their message. */
+  async function choosePlan(chat: PrivateChat) {
+    const { chatGptPlan, chatGptTrial } = await context(chat);
+    const offer = chatGptPlan ?? chatGptTrial;
+    if (!offer) throw new Error('Missing ChatGPT plan offer');
+    return { useChatGptPlan: true, chatGptPlanOfferId: offer.offerId };
   }
 
   /** Submit the composer body under the selected member's own session. */
@@ -173,7 +182,7 @@ export async function privatePlanMessages({ managedOnly = false, linkOnly = fals
 
   /** Complete one real private test turn with the simulated provider before offering the plan. */
   async function testPlan() {
-    const trial = await send(bob, 'trial', { useChatGptPlan: true });
+    const trial = await send(bob, 'trial', await choosePlan(bob));
     const reply = await trial.viaGateway();
     expect(reply.status).toBe(200);
     await trial.complete(reply.body);
@@ -190,5 +199,5 @@ export async function privatePlanMessages({ managedOnly = false, linkOnly = fals
     await actor.settleRecorded(reservation, reservation + ':effect.observed');
     return reservation;
   }
-  return { ...fixture, context, post, send, exchange, testPlan, reachLimit };
+  return { ...fixture, context, choosePlan, post, send, exchange, testPlan, reachLimit };
 }

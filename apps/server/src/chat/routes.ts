@@ -371,7 +371,7 @@ async function write(
   request: FastifyRequest, options: ChatOptions, memberId: string,
   conversationId: string | undefined,
 ) {
-  const { input, useChatGptPlan } = readChatCommand(request.body, memberId, conversationId);
+  const { input, useChatGptPlan, offerId } = readChatCommand(request.body, memberId, conversationId);
   const member = { silo: options.silo, memberId };
   let chatGptPlanRef: string | undefined;
   if ('assistantId' in input) {
@@ -382,10 +382,10 @@ async function write(
     if (useChatGptPlan) {
       if (!assistantId) throw new MemberRefusal(403, 'refused');
       // The client must recheck chat access before restoring a refused personal draft.
-      if (!await canChoosePersonalPlan(options, memberId, assistantId)) {
+      if (!offerId || !await canChoosePersonalPlan(options, memberId, assistantId)) {
         throw new PersonalPlanFailure(new MemberAccessRefused());
       }
-      chatGptPlanRef = await confirmChatGptPlan(options.planVerification, member, input);
+      chatGptPlanRef = await confirmChatGptPlan(options.planVerification, member, input, offerId);
     }
   }
   async function checkFresh(operation: 'retry' | 'append') {

@@ -1,10 +1,12 @@
 import { deferredReply } from '../../../test/support/deferred-reply';
-import { mountWelcomeWorkspace, sendAfterDisconnect, sendPlanTrial } from '../../../test/support/welcome-workspace';
+import { fixturePlanOfferId, fixtureTrialOfferId, mountWelcomeWorkspace,
+  sendAfterDisconnect, sendPlanTrial } from '../../../test/support/welcome-workspace';
 import { typeWorkspaceMessage } from '../../../test/support/workspace-message';
 import { ChatSession } from './chat-session';
 
 it('checks setup once when the private test finishes and leaves the plan unchecked', async () => {
-  const account = { email: 'fixture@example.com', organisationLimitReached: true };
+  const account = { email: 'fixture@example.com', organisationLimitReached: true,
+    offerId: fixtureTrialOfferId };
   const context: Record<string, unknown> = { chatGptTrial: account };
   const screen = await mountWelcomeWorkspace(context);
   const { fixture, root, sent, receive, setup } = screen;
@@ -30,7 +32,8 @@ it('checks setup once when the private test finishes and leaves the plan uncheck
     await fixture.whenStable();
     fixture.detectChanges();
     const id = sent[0]!.id;
-    expect(sent).toEqual([{ id, text: 'Say hello.', useChatGptPlan: true }]);
+    expect(sent).toEqual([{ id, text: 'Say hello.', useChatGptPlan: true,
+      chatGptPlanOfferId: fixtureTrialOfferId }]);
     expect(root.querySelector('#use-chatgpt-plan')).toBeNull();
     expect(setup).toHaveBeenCalledOnce();
     const time = '2026-12-14T08:00:00Z';
@@ -47,7 +50,7 @@ it('checks setup once when the private test finishes and leaves the plan uncheck
     expect(root.querySelector('#use-chatgpt-plan')).toBeNull();
     expect(chat.canSend('Follow-up')).toBe(false);
     delete context['chatGptTrial'];
-    context['chatGptPlan'] = account;
+    context['chatGptPlan'] = { ...account, offerId: fixturePlanOfferId };
     const end = { id: 'done', time, position: 5, type: 'agent.turn_completed', data: { turnId: id } };
     receive(end);
     await screen.waitForSetup();
@@ -65,7 +68,8 @@ it('checks setup once when the private test finishes and leaves the plan uncheck
 });
 
 async function sendPlanFollowUp() {
-  const account = { email: 'fixture@example.com', organisationLimitReached: false };
+  const account = { email: 'fixture@example.com', organisationLimitReached: false,
+    offerId: fixturePlanOfferId };
   const screen = await mountWelcomeWorkspace({ chatGptPlan: account });
   const { fixture, root, sent, receive } = screen;
   const chat = fixture.debugElement.injector.get(ChatSession);
@@ -82,7 +86,8 @@ async function sendPlanFollowUp() {
   await fixture.whenStable();
   fixture.detectChanges();
   const turnId = sent[0]!.id;
-  expect(sent).toEqual([{ id: turnId, text, useChatGptPlan: true }]);
+  expect(sent).toEqual([{ id: turnId, text, useChatGptPlan: true,
+    chatGptPlanOfferId: fixturePlanOfferId }]);
   const time = '2026-12-14T08:00:00Z';
   receive({ id: turnId, time, position: 1, type: 'message.posted', data: { text, authorId: 'me' } });
   const failed = { id: 'end', time, position: 2, type: 'agent.turn_failed',
@@ -171,7 +176,7 @@ it.each(['turnId', 'conversationId'] as const)('ignores a refusal with a differe
 it('checks a replacement account afresh instead of carrying over the old plan choice', async () => {
   const { fixture, root, chat, sent, receive, setup, waitForSetup, failed } = await sendPlanFollowUp();
   try {
-    const chatGptTrial = { organisationLimitReached: false };
+    const chatGptTrial = { organisationLimitReached: false, offerId: fixtureTrialOfferId };
     setup.mockResolvedValueOnce(Response.json({ memberId: 'me', assistantId: 'assistant', chatGptTrial }));
     receive(failed);
     await waitForSetup();
@@ -300,7 +305,7 @@ async function lostTrial() {
   const { turnId } = screen.end.data;
   const failed = { ...screen.end, type: 'agent.turn_failed', data: { turnId, reason: 'model_error' } };
   const refusal = { conversationId: 'chat', turnId, reason: 'uncertain' };
-  const chatGptTrial = { organisationLimitReached: true, refusal };
+  const chatGptTrial = { organisationLimitReached: true, refusal, offerId: fixtureTrialOfferId };
   const context = { memberId: 'me', assistantId: 'assistant', chatGptTrial };
   return { ...screen, failed, context, refusal };
 }
@@ -309,7 +314,8 @@ it('recovers a lost first trial at the company limit without qualifying or repea
   const { fixture, root, chat, sent, receive, setup, failed, context, waitForSetup } = await lostTrial();
   try {
     const text = 'Test my plan';
-    expect(sent).toEqual([{ id: failed.data.turnId, text, useChatGptPlan: true }]);
+    expect(sent).toEqual([{ id: failed.data.turnId, text, useChatGptPlan: true,
+      chatGptPlanOfferId: fixtureTrialOfferId }]);
     expect(root.querySelector<HTMLTextAreaElement>('#message')?.value).toBe('');
     setup.mockResolvedValueOnce(Response.json(context));
     receive(failed);
@@ -429,7 +435,7 @@ it('leaves a failed trial for manual recovery', async () => {
 });
 
 it('keeps a test through an outage and requires a fresh request when the plan remains unconfirmed', async () => {
-  const chatGptTrial = { organisationLimitReached: false };
+  const chatGptTrial = { organisationLimitReached: false, offerId: fixtureTrialOfferId };
   const screen = await mountWelcomeWorkspace({ chatGptTrial });
   const { fixture, root, sent } = screen;
   try {
@@ -477,8 +483,9 @@ it('keeps a test through an outage and requires a fresh request when the plan re
   }
 });
 
-it('requires a choice at the organisation limit and sends only the plan flag with the draft', async () => {
-  const chatGptPlan = { email: 'fixture@example.com', organisationLimitReached: true };
+it('requires a choice at the organisation limit and sends the originally selected offer', async () => {
+  const chatGptPlan = { email: 'fixture@example.com', organisationLimitReached: true,
+    offerId: fixturePlanOfferId };
   const screen = await mountWelcomeWorkspace({ chatGptPlan });
   try {
     const chat = screen.fixture.debugElement.injector.get(ChatSession);
@@ -511,7 +518,8 @@ it('requires a choice at the organisation limit and sends only the plan flag wit
     expect(await chat.send('Hello')).toBe(true);
     const id = screen.sent[0]?.id;
     expect(id).toBeTruthy();
-    expect(screen.sent).toEqual([{ id, text: 'Hello', useChatGptPlan: true }]);
+    expect(screen.sent).toEqual([{ id, text: 'Hello', useChatGptPlan: true,
+      chatGptPlanOfferId: fixturePlanOfferId }]);
   } finally {
     screen.fixture.destroy();
     vi.restoreAllMocks();
@@ -532,7 +540,7 @@ it('keeps the private draft after disconnect and waits for a new choice after re
     const reconnect = root.querySelector<HTMLAnchorElement>('.personal-payer a[href="/account"]');
     expect(reconnect?.textContent).toContain('Reconnect');
     expect(reconnect?.target).toBe('_blank');
-    context['chatGptTrial'] = account;
+    context['chatGptTrial'] = { ...account, offerId: fixtureTrialOfferId };
     root.querySelector<HTMLButtonElement>('#check-chatgpt-plan')?.click();
     await fixture.whenStable();
     fixture.detectChanges();
@@ -546,6 +554,36 @@ it('keeps the private draft after disconnect and waits for a new choice after re
     await fixture.whenStable();
     expect(sent).toHaveLength(2);
     expect(sent[1]).toMatchObject({ text, useChatGptPlan: true });
+    expect(sent[1]?.id).not.toBe(sent[0]?.id);
+  } finally {
+    fixture.destroy();
+    vi.restoreAllMocks();
+  }
+});
+
+it('requires a new trial choice for a replacement sign-in with the same email', async () => {
+  const screen = await sendAfterDisconnect(200, 'me', true, true);
+  const { fixture, root, sent, chat, account, text } = screen;
+  try {
+    expect(sent).toHaveLength(1);
+    expect(sent[0]).toMatchObject({ text, useChatGptPlan: true,
+      chatGptPlanOfferId: fixturePlanOfferId });
+    expect(chat.drafts.text()).toBe(text);
+    expect(chat.canSend(text)).toBe(false);
+    expect(chat.queued()).toBe(false);
+    expect(root.textContent).toContain(account.email);
+    const trial = root.querySelector<HTMLButtonElement>('#test-chatgpt-plan');
+    expect(trial?.disabled).toBe(false);
+    expect(root.querySelector('#use-chatgpt-plan')).toBeNull();
+    expect(sent).toHaveLength(1);
+    trial?.click();
+    fixture.detectChanges();
+    expect(chat.canSend(text)).toBe(true);
+    expect(sent).toHaveLength(1);
+    expect(await chat.send(text)).toBe(true);
+    expect(sent).toHaveLength(2);
+    expect(sent[1]).toMatchObject({ text, useChatGptPlan: true,
+      chatGptPlanOfferId: fixtureTrialOfferId });
     expect(sent[1]?.id).not.toBe(sent[0]?.id);
   } finally {
     fixture.destroy();
@@ -596,7 +634,8 @@ it('offers reconnection at the spending limit only after confirming chat access'
 });
 
 it('keeps the chosen payer and message id on a manual retry after a plan outage', async () => {
-  const chatGptPlan = { email: 'fixture@example.com', organisationLimitReached: false };
+  const chatGptPlan = { email: 'fixture@example.com', organisationLimitReached: false,
+    offerId: fixturePlanOfferId };
   const screen = await mountWelcomeWorkspace({ chatGptPlan });
   try {
     const chat = screen.fixture.debugElement.injector.get(ChatSession);

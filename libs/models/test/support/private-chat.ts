@@ -107,9 +107,12 @@ export async function privateChatFixture(configure: ConfigurePlan, linkOnly = fa
 
   /** Confirm the selected account before queueing this specific message. */
   async function select(chat: PrivateChat, turnId: string) {
-    const plan = { confirmed: true, silo, memberId: chat.requesterId, model: modelForTask('chat_turn'),
-      conversationId: chat.conversationId, turnId };
+    const { requesterId: memberId, conversationId } = chat;
+    const model = modelForTask('chat_turn');
     if (!options.chatGptGrants) throw new Error('Missing personal provider');
+    const offer = await options.chatGptGrants.planAvailability(silo, memberId, model);
+    if (!offer) throw new Error('Missing ChatGPT plan offer');
+    const plan = { confirmed: true, silo, memberId, model, conversationId, turnId, offerId: offer.offerId };
     return options.chatGptGrants.confirmPlan(plan, fresh);
   }
 
