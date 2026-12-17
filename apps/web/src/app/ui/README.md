@@ -6,7 +6,8 @@ This folder supplies the menus, dialogs and visual details used across the websi
 
 - Gives shared buttons a minimum 44 × 44 pixel touch target.
 - Opens dialogs, keeps keyboard focus inside them and returns focus when they close.
-- Provides side drawers, modal sheets and phone navigation menus.
+- Provides side drawers, modal sheets and phone navigation menus. Arrow keys skip the controls
+  inside a separate dialog, such as the usage details in a session menu.
 - Draws the brand mark, paper backgrounds, folded corners and completion effects.
 - Shows loading animations and honours the browser's reduced-motion setting.
 
