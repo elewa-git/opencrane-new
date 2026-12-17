@@ -78,7 +78,9 @@ export async function signedPrivateMemoryTurn(fixture: Fixture,
   const chat = { ...fixture.bob, threadId: 'private-memory-thread' };
   const { conversationId, assistantId, computerId, threadId } = chat;
   const turnId = 'personal-memory';
-  const fields = { executionMode: undefined, useChatGptPlan: true };
+  const choice = await fixture.choosePlan(chat);
+  const fields = { ...choice, executionMode: undefined,
+    text: 'Use Recall to find when the winter garden opens.' };
   const posted = await fixture.post(chat, turnId, fields);
   expect(posted.statusCode).toBe(200);
   const { silo, store, binding } = memory.options;
@@ -103,5 +105,5 @@ export async function signedPrivateMemoryTurn(fixture: Fixture,
   expect(claims['providerId']).toBeUndefined();
   expect(claims['bindingSequence']).toBeUndefined();
   const request = await fixture.request(chat, token, model, initialInput);
-  return { ...request, threadId };
+  return { ...request, threadId, model, initialInput };
 }

@@ -21,8 +21,8 @@ progress. Other cases exercise the server's connection to a computer.
   It checks separate model permissions and payers on a managed installation and a pause
   between turn admission and renewal. It checks that a renewed turn pass keeps the saved route.
 - [personal-plan-memory-gateway.test.ts](personal-plan-memory-gateway.test.ts) sends a private
-  turn through AgentGateway, recalls a saved fact and revokes the assistant's read permission.
-  It checks the simulated subscription reply and the organisation's spending.
+  turn through AgentGateway. The simulated subscription asks for Recall and answers from the
+  saved fact. The test checks refusal after revocation and the organisation's spending.
 - [bridge-replay.test.ts](bridge-replay.test.ts) checks what happens after reconnecting.
 - [Support](support/README.md) sets up identities, services and controlled failures.
 

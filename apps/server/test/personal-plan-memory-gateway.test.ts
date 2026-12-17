@@ -1,10 +1,12 @@
 import { dirname, join, resolve } from 'node:path';
 import { freePort } from '@opencrane/event-store/testing';
 import { startDecision, startGateway, totals } from '@opencrane/models';
+import { chatOutputLimit } from '@opencrane/models/routing';
 import Fastify, { type FastifyRequest } from 'fastify';
 import { afterEach, expect, it, onTestFinished, vi } from 'vitest';
 import { registerMemoryMcp } from '../src/memory/mcp.ts';
 import { privatePlanMessages } from './support/private-plan-chats.ts';
+import { memoryTools, privateRecallProvider, readRecallCall } from './support/private-recall-provider.ts';
 import { privatePlanMemory, signedPrivateMemoryTurn } from './support/private-plan-memory.ts';
 import { testAuthConfig } from './support/test-auth-config.ts';
 
@@ -82,30 +84,43 @@ async function personalRecall() {
   const turn = await signedPrivateMemoryTurn(fixture, memory);
   const { actor } = fixture;
   const budget = totals(actor.state, actor.now());
-  function recall(callId: string) {
+  function recall(callId: string, args: unknown) {
     const headers = { ...turn.headers, 'mcp-method': 'tools/call', 'mcp-name': 'recall',
       'mcp-protocol-version': '2026-07-28' };
     const metadata = { callId, threadId: turn.threadId,
       'io.modelcontextprotocol/protocolVersion': '2026-07-28',
       'io.modelcontextprotocol/clientCapabilities': {} };
-    const params = { name: 'recall', arguments: { scopeId: memory.scopeId }, _meta: metadata };
+    const params = { name: 'recall', arguments: args, _meta: metadata };
     const body = { jsonrpc: '2.0', id: 1, method: 'tools/call', params };
     return post(memoryPath, headers, JSON.stringify(body));
   }
 
-  const result = await recall('allowed');
+  fixture.responses.mockImplementation(privateRecallProvider(memory.scopeId));
+  const message = { type: 'message', role: 'user', content: turn.initialInput };
+  const original = { model: turn.model, stream: true, max_output_tokens: chatOutputLimit,
+    tools: memoryTools, input: [message] };
+  const first = await post(turn.path, turn.headers, JSON.stringify(original));
+  const firstReply = await first.text();
+  expect(first.status, first.ok ? undefined : firstReply).toBe(200);
+  expect(first.headers.get('x-opencrane-payer')).toBe('chatgpt');
+  const call = readRecallCall(firstReply);
+  const args: unknown = JSON.parse(call.arguments);
+  const result = await recall(call.call_id, args);
   expect(result.status).toBe(200);
   const content = { scopeId: memory.scopeId, returnedCount: 1, facts: [{ text: memory.factText }] };
-  expect(await result.json()).toMatchObject({ result: { structuredContent: content } });
+  const output = await result.text();
+  expect(JSON.parse(output)).toMatchObject({ result: { structuredContent: content } });
   expect(calls).toEqual([memoryPath + '/prepare', memoryPath]);
-  expect(fixture.responses).not.toHaveBeenCalled();
+  expect(fixture.responses).toHaveBeenCalledOnce();
 
-  const response = await post(turn.path, turn.headers, turn.raw);
+  const returned = { type: 'function_call_output', call_id: call.call_id, output };
+  const resumed = { ...original, input: [message, call, returned] };
+  const response = await post(turn.path, turn.headers, JSON.stringify(resumed));
   expect(response.status).toBe(200);
   expect(response.headers.get('x-opencrane-payer')).toBe('chatgpt');
-  expect(await response.text()).toContain('Hello from your computer.');
+  expect(await response.text()).toContain(memory.factText);
   await memory.revokeAssistantRead();
-  const refused = await recall('after-revocation');
+  const refused = await recall('after-revocation', args);
   expect(refused.status).toBe(403);
   expect(await refused.text()).not.toContain(memory.factText);
   function executed(path: string) {
@@ -113,7 +128,7 @@ async function personalRecall() {
   }
   const executions = calls.filter(executed);
   expect(executions).toHaveLength(1);
-  expect(fixture.responses).toHaveBeenCalledOnce();
+  expect(fixture.responses).toHaveBeenCalledTimes(2);
   expect(companyCall).not.toHaveBeenCalled();
   expect(actor.state.reservations).toEqual([]);
   expect(totals(actor.state, actor.now())).toEqual(budget);
