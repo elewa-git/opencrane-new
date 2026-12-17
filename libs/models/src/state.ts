@@ -4,6 +4,7 @@ import { budgetExhaustedDataSchema, budgetStopReasonSchema,
   budgetCallDispatchAdmittedDataSchema, budgetRootAllowanceSetDataSchema,
   budgetRootStoppedDataSchema, modelUsageSchema,
   optionalProviderTurnBindingSchema, type EventEnvelope } from '@opencrane/events';
+import { changeSettledUnits, periodSums, type UsageScope } from './budget-usage.ts';
 
 // Pinned standard USD prices, 2 October 2026, at the existing EUR 95/100 planning FX.
 // Integer euro cents per billion tokens retain the $0.125 cache-write rate exactly.
@@ -206,7 +207,11 @@ function applySettlement(state: BudgetState, d: ReturnType<typeof data>) {
   if (!reservation) throw new Error('Unknown reservation');
   const cents = z.int().nonnegative().parse(d['settledCents']);
   const usage = reservationSchema.shape.usage.parse(d['usage']);
-  if (receiptUnits(reservation.call, cents, usage) >= settledUnits(reservation)) {
+  const units = receiptUnits(reservation.call, cents, usage);
+  const previousUnits = settledUnits(reservation);
+  if (units >= previousUnits) {
+    // Move the running sums while they still count this call at its previous charge.
+    changeSettledUnits(state.reservations, settledUnits, reservation, units - previousUnits);
     reservation.settledCents = cents;
     reservation.usage = usage;
   }
@@ -247,17 +252,9 @@ function applyCeiling(state: BudgetState, d: Record<string, unknown>) {
  * Sum reported charges by the original call’s UTC day and month, including receipts that arrived
  * after a reset.
  */
-function periodUsage(state: BudgetState, now: Date, scope?: { scope: 'paying_group' | 'assistant'; scopeId: string }) {
-  const day = now.toISOString().slice(0, 10), month = day.slice(0, 7);
-  let today = 0n, monthly = 0n;
-  for (const r of state.reservations) {
-    if (scope && (scope.scope === 'paying_group' ? r.call.payingGroupId : r.call.assistantId) !== scope.scopeId) continue;
-    if (r.settledCents === undefined) continue;
-    const units = settledUnits(r);
-    if (r.time.startsWith(day)) today += units;
-    if (r.time.startsWith(month)) monthly += units;
-  }
-  return { today, monthly };
+function periodUsage(state: BudgetState, now: Date, scope?: UsageScope) {
+  // Read running sums: this runs for every limit on every call, whatever the history length.
+  return periodSums(state.reservations, settledUnits, now, scope);
 }
 /**
  * Return spending for the installation or a selected payer or assistant using the same period
