@@ -24,8 +24,9 @@ clears the page. A ChatGPT access refusal rechecks membership and preserves the 
 when membership is still valid.
 The return query can explain an interrupted flow. Only a fresh authenticated read can show a
 linked account. No plan quota is inferred from spending.
-The connected state names the organisation as the payer and links to
-Manage usage in ChatGPT. The shared protocol filters stale usage and expired reset
+The connected state names the organisation as the default payer. It explains
+that the member can choose their plan before sending when chat offers it, and
+links to Manage usage in ChatGPT. The shared protocol filters stale usage and expired reset
 times. The card gives each confirmed window its own labelled meter of the remaining
 percentage and a local reset date and time. When the provider reports manual resets,
 the card shows the count and any reported expiry dates independently of the windows.

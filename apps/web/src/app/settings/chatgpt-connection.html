@@ -12,7 +12,8 @@
       @switch (account()?.status) {
         @case ('connected') {
           <div>Linked@if (account()?.email; as email) { to {{ email }}}</div>
-          <div>Chats use the organisation budget.</div>
+          <div>Your organisation pays by default.</div>
+          <div>When available, choose your plan in chat before sending.</div>
           @if (!usage()?.windows?.length) {
             <div>Limits unavailable in OpenCrane.</div>
             <div>We don’t read usage from your Codex app.</div>
@@ -25,7 +26,7 @@
         @case ('failed') { We couldn’t confirm your connection. Check again before making changes. }
         @case ('expired') { Your link has expired. Sign in again to reconnect. }
         @case ('needs_consent') { Allow access to your plan in ChatGPT to finish linking. }
-        @case ('ready') { Link your own plan. This won’t change how chats are billed. }
+        @case ('ready') { Link your own plan. Your organisation pays by default. }
         @case ('cancelled') { Sign-in cancelled. Your billing hasn’t changed. }
         @default { Checking your connection… }
       }

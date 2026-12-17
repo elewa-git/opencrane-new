@@ -8,9 +8,10 @@ and find out whether they have a personal assistant. Account shows their monthly
 model use and the next available welcome step.
 
 When the operator has enabled sign-in, people can link or disconnect their own
-ChatGPT subscription here. The organisation still pays for chats. People can see
-how much of each reported plan limit remains, when it resets in their time zone
-and whether manual resets are available. OpenCrane does not read the local Codex
+ChatGPT subscription here. The organisation pays by default. When their plan is
+available in chat, people can choose it before sending. They can see how much of
+each reported plan limit remains, when it resets in their time zone and whether
+manual resets are available. OpenCrane does not read the local Codex
 app. People can open ChatGPT to check their usage if a reading is missing.
 
 ## Where it fits

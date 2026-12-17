@@ -44,6 +44,7 @@ it.each(['spending', 'account'] as const)('starts personal consent once from %s'
   const url = 'https://auth.openai.com/api/accounts/authorize?state=example';
   const { click, navigate, fetcher, element } = await mount('ready', { status: 'redirect', url }, returnTo);
   expect(element.querySelector('[data-oai-siwc-button]')).not.toBeNull();
+  expect(element.textContent).toContain('Link your own plan. Your organisation pays by default.');
   click('Continue with ChatGPT');
   click('Continue with ChatGPT');
   await vi.waitFor(() => expect(navigate).toHaveBeenCalledWith(url));
@@ -56,7 +57,8 @@ it.each(['spending', 'account'] as const)('starts personal consent once from %s'
 async function showsUnconfirmedLimits(returnTo: 'account' | 'spending') {
   const { element, fetcher } = await mount('connected', undefined, returnTo);
   const status = element.querySelector('[role="status"]');
-  expect(status?.textContent).toContain('Chats use the organisation budget.');
+  expect(status?.textContent).toContain('Your organisation pays by default.');
+  expect(status?.textContent).toContain('When available, choose your plan in chat before sending.');
   expect(status?.textContent).toContain('Limits unavailable');
   expect(status?.textContent).toContain('We don’t read usage from your Codex app.');
   expect(status?.textContent).not.toMatch(/%|€/u);
@@ -89,7 +91,8 @@ async function showsConfirmedLimits(returnTo: 'account' | 'spending') {
   expect(long?.getAttribute('value')).toBe('0');
   expect(element.textContent).toContain('73% remaining');
   expect(element.textContent).toContain('0% remaining');
-  expect(element.textContent).toContain('Chats use the organisation budget.');
+  expect(element.textContent).toContain('Your organisation pays by default.');
+  expect(element.textContent).toContain('When available, choose your plan in chat before sending.');
   expect(element.textContent).not.toContain('Limits unavailable');
   expect(element.querySelector('[aria-label="Manual resets"]')).toBeNull();
   expect(element.querySelector('time[datetime="2027-01-15T09:00:00.000Z"]')).not.toBeNull();
