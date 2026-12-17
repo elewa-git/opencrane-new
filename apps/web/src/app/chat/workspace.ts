@@ -31,6 +31,9 @@ import { ChatIcon } from './icon';
 import { BrandMark } from '../ui/brand-mark';
 import { findSessions, personalSessions, teamSessions } from './session-search';
 import { isTeamConversation, workspaceTitle } from './conversations-data';
+import { AiUsage } from './ai-usage';
+import { UsageRecovery } from './usage-recovery';
+import { UsageToggle } from './usage-toggle';
 import { ChatSession } from './chat-session';
 import { canShareFile, requestFileShare } from './file-sharing';
 import { PayingGroupName } from './paying-group-name';
@@ -66,9 +69,9 @@ import {
     SharedState, ApprovalCards, BudgetStopNotice, ConversationFileCard, CaptureStatus,
     ToolActivityLine, RecoveryNotice, MemoryFreeNotice, MemoryPanel, AssistantMarkdown,
     FoldLoader, ChatComposer, DraftWelcome, ChatSetup, FileDrop, FilePreview, LiveView, CloseReviewDialog,
-    NgTemplateOutlet, ChatIcon, BrandMark, SignOut,
+    NgTemplateOutlet, ChatIcon, BrandMark, SignOut, UsageToggle, UsageRecovery,
   ],
-  providers: [ChatSession, WebSocketService, ScreenshotCapture],
+  providers: [ChatSession, AiUsage, WebSocketService, ScreenshotCapture],
   templateUrl: './workspace.html',
   styleUrls: [
     './workspace.css', './transcript.css', './panel.css', './tool-details.css',
@@ -83,6 +86,7 @@ import {
 })
 export class Workspace implements OnInit {
   protected readonly chat = inject(ChatSession);
+  protected readonly usage = inject(AiUsage);
   protected readonly isOwnerOrAdmin = isOwnerOrAdmin;
   // Opening a draft makes the workspace ignore unfinished reads.
   protected readonly canOpenDraft = () =>

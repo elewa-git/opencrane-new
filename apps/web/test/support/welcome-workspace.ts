@@ -13,6 +13,12 @@ const messageFields = { id: z.string() };
 const messageSchema = z.object(messageFields).passthrough();
 const planOfferSchema = chatContextSchema.shape.chatGptPlan.unwrap();
 
+export function chooseModel(root: HTMLElement, choice: 'test' | 'plan' | 'organisation') {
+  const picker = root.querySelector<HTMLSelectElement>('#chat-model-choice')!;
+  picker.value = choice;
+  picker.dispatchEvent(new Event('change'));
+}
+
 export const fixtureTrialOfferId = 'a'.repeat(64);
 export const fixturePlanOfferId = 'b'.repeat(64);
 
@@ -143,7 +149,7 @@ export async function sendPlanTrial() {
   await vi.waitFor(loaded);
   screen.completeWelcome();
   fixture.detectChanges();
-  root.querySelector<HTMLButtonElement>('#test-chatgpt-plan')?.click();
+  chooseModel(root, 'test');
   expect(await chat.send('Test my plan')).toBe(true);
   const turnId = sent[0]!.id;
   const time = '2026-12-14T08:00:00Z';
@@ -170,7 +176,7 @@ export async function sendAfterDisconnect(historyStatus = 200, memberId = 'me', 
   await vi.waitFor(loaded);
   screen.completeWelcome();
   fixture.detectChanges();
-  root.querySelector<HTMLInputElement>('#use-chatgpt-plan')?.click();
+  chooseModel(root, 'plan');
   fixture.detectChanges();
   const text = 'Keep this private draft';
   typeWorkspaceMessage(screen, text);

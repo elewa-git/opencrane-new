@@ -140,7 +140,14 @@ dialog::backdrop {
 
 .row-status { color: var(--oc-ink-muted); font-size: 11px; margin-left: auto; white-space: nowrap; }
 
-.current-user { border-top: 1px solid #d9dfe0; padding: 12px 0 4px; overflow-wrap: anywhere; }
+.account-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  border-top: 1px solid #d9dfe0;
+  padding: 12px 0 4px;
+}
+.current-user { min-width: 0; flex: 1; overflow-wrap: anywhere; }
 .account-link { display: block; margin-top: 4px; color: var(--oc-accent-dark); font-weight: 600; }
 .current-user:hover .account-link { text-decoration: underline; }
 .current-user strong {

@@ -46,19 +46,31 @@ time { color: var(--oc-ink-muted); font-size: 11px; }
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0 16px;
+  gap: 6px 14px;
   margin: 6px 0;
   font-size: 13px;
   overflow-wrap: anywhere;
 }
-.personal-payer label, .personal-payer a, .personal-payer button {
+.personal-payer a, .personal-payer button {
   display: inline-flex;
   align-items: center;
   gap: 6px;
   min-height: 44px;
 }
 .personal-payer a, .personal-payer button { color: var(--oc-accent-dark); }
-.personal-payer input { accent-color: var(--oc-accent-dark); }
+.personal-payer select {
+  max-width: 100%;
+  min-height: 44px;
+  padding: 0 10px;
+  font: inherit;
+  font-weight: 600;
+  color: #183b48;
+  border: 1px solid var(--oc-border-subtle);
+  border-radius: 10px;
+  background: var(--oc-surface-raised);
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
 .composer-footnote {
   font-size: 12px;
   color: var(--oc-ink-muted);

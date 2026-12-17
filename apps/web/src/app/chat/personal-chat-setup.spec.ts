@@ -1,10 +1,10 @@
 import { deferredReply } from '../../../test/support/deferred-reply';
-import { fixturePlanOfferId, fixtureTrialOfferId, mountWelcomeWorkspace,
+import { chooseModel, fixturePlanOfferId, fixtureTrialOfferId, mountWelcomeWorkspace,
   sendAfterDisconnect, sendPlanTrial } from '../../../test/support/welcome-workspace';
 import { typeWorkspaceMessage } from '../../../test/support/workspace-message';
 import { ChatSession } from './chat-session';
 
-it('checks setup once when the private test finishes and leaves the plan unchecked', async () => {
+it('checks setup once when the private test finishes and requires a fresh choice', async () => {
   const account = { email: 'fixture@example.com', organisationLimitReached: true,
     offerId: fixtureTrialOfferId };
   const context: Record<string, unknown> = { chatGptTrial: account };
@@ -18,12 +18,12 @@ it('checks setup once when the private test finishes and leaves the plan uncheck
     await vi.waitFor(loaded);
     screen.completeWelcome();
     fixture.detectChanges();
-    const trial = root.querySelector<HTMLButtonElement>('#test-chatgpt-plan');
+    const trial = root.querySelector<HTMLOptionElement>('#test-chatgpt-plan');
     expect(trial?.textContent).toContain('Test my ChatGPT plan');
-    expect(root.textContent).toContain(account.email);
+    expect(root.textContent).not.toContain(account.email);
     expect(root.querySelector('#use-chatgpt-plan')).toBeNull();
     expect(chat.canSend('Paid message')).toBe(false);
-    trial?.click();
+    chooseModel(root, 'test');
     fixture.detectChanges();
     expect(root.textContent).toContain('Your next message will test your ChatGPT plan');
     typeWorkspaceMessage(screen, 'Say hello.');
@@ -55,7 +55,7 @@ it('checks setup once when the private test finishes and leaves the plan uncheck
     receive(end);
     await screen.waitForSetup();
     expect(setup).toHaveBeenCalledTimes(2);
-    expect(root.querySelector<HTMLInputElement>('#use-chatgpt-plan')?.checked).toBe(false);
+    expect(root.querySelector<HTMLOptionElement>('#use-chatgpt-plan')?.selected).toBe(false);
     expect(chat.canSend('Follow-up')).toBe(false);
     receive(end);
     await fixture.whenStable();
@@ -79,7 +79,7 @@ async function sendPlanFollowUp() {
   await vi.waitFor(loaded);
   screen.completeWelcome();
   fixture.detectChanges();
-  root.querySelector<HTMLInputElement>('#use-chatgpt-plan')?.click();
+  chooseModel(root, 'plan');
   const text = 'Keep my follow-up';
   typeWorkspaceMessage(screen, text);
   root.querySelector<HTMLButtonElement>('button.send')?.click();
@@ -96,6 +96,36 @@ async function sendPlanFollowUp() {
   const context = { memberId: 'me', assistantId: 'assistant', chatGptPlan: { ...account, refusal } };
   return { ...screen, chat, text, failed, context, refusal };
 }
+
+it('shows fresh allowance after a reset without sending the restored draft', async () => {
+  const { fixture, root, sent, receive, setup, waitForSetup, failed, context, chat, text } =
+    await sendPlanFollowUp();
+  try {
+    const now = Math.floor(Date.now() / 1000);
+    function reading(checkedAt: number, usedPercent: number) {
+      const windows = [{ usedPercent, windowDurationMins: 300, resetsAt: now + 600 }];
+      const usage = { checkedAt, windows, manualResets: { availableCount: 1, expiresAt: [] } };
+      return Response.json({ ...context, chatGptPlan: { ...context.chatGptPlan, usage } });
+    }
+    setup.mockResolvedValueOnce(reading(now - 10, 100));
+    receive(failed);
+    await waitForSetup();
+    expect(root.textContent).toContain('Use reset in ChatGPT');
+    setup.mockResolvedValueOnce(reading(now, 5));
+    await chat.assignment.recheck();
+    fixture.detectChanges();
+    expect(root.textContent).toContain('95% remaining');
+    expect(root.textContent).not.toContain('Use reset in ChatGPT');
+    expect(root.textContent).not.toContain('Plan limit reached');
+    expect(root.querySelector('.switch-organisation')).toBeNull();
+    expect(chat.drafts.text()).toBe(text);
+    expect(chat.assignment.payment()).toBe('plan');
+    expect(sent).toHaveLength(1);
+  } finally {
+    fixture.destroy();
+    vi.restoreAllMocks();
+  }
+});
 
 const failedFollowUps = [
   ['usage_limit', 'You reached a ChatGPT plan limit.'],
@@ -117,7 +147,7 @@ it.each(failedFollowUps)('restores text and keeps the payer after %s', async (re
     const links = root.querySelectorAll('.personal-payer a[href="https://chatgpt.com/settings/usage"]');
     expect(links).toHaveLength(1);
     expect(links[0]?.textContent?.trim()).toBe('Manage usage');
-    expect(root.querySelector<HTMLInputElement>('#use-chatgpt-plan')?.checked).toBe(true);
+    expect(root.querySelector<HTMLOptionElement>('#use-chatgpt-plan')?.selected).toBe(true);
     expect(root.querySelector<HTMLTextAreaElement>('#message')?.value).toBe(text);
     receive({ ...failed, id: 'repeated', position: 3 });
     await fixture.whenStable();
@@ -252,7 +282,7 @@ it('keeps an unconfirmed result manual even if the completion is repeated', asyn
     root.querySelector<HTMLButtonElement>('#check-chatgpt-plan')?.click();
     await fixture.whenStable();
     fixture.detectChanges();
-    expect(root.querySelector<HTMLInputElement>('#use-chatgpt-plan')?.checked).toBe(false);
+    expect(root.querySelector<HTMLOptionElement>('#use-chatgpt-plan')?.selected).toBe(false);
     expect(setup).toHaveBeenCalledTimes(3);
     expect(sent).toHaveLength(1);
   } finally {
@@ -274,7 +304,7 @@ it('ignores a late trial result after leaving the conversation', async () => {
     await waitForSetup();
     expect(chat.selected()).toBe('');
     expect(root.querySelector('#use-chatgpt-plan')).toBeNull();
-    expect(root.querySelector<HTMLButtonElement>('#test-chatgpt-plan')?.disabled).toBe(false);
+    expect(root.querySelector<HTMLOptionElement>('#test-chatgpt-plan')?.disabled).toBe(false);
     expect(sent).toHaveLength(1);
   } finally {
     fixture.destroy();
@@ -336,7 +366,7 @@ it('recovers a lost first trial at the company limit without qualifying or repea
     await fixture.whenStable();
     expect(setup).toHaveBeenCalledTimes(2);
     expect(sent).toHaveLength(1);
-    root.querySelector<HTMLButtonElement>('#test-chatgpt-plan')?.click();
+    chooseModel(root, 'test');
     fixture.detectChanges();
     expect(root.textContent).not.toContain('ChatGPT may have processed your message.');
     expect(sent).toHaveLength(1);
@@ -387,7 +417,7 @@ it('does not switch a recovered trial to company payment when another test succe
     root.querySelector<HTMLButtonElement>('#check-chatgpt-plan')?.click();
     await waitForSetup();
     expect(root.querySelector<HTMLTextAreaElement>('#message')?.value).toBe('Test my plan');
-    expect(root.querySelector<HTMLInputElement>('#use-chatgpt-plan')?.checked).toBe(false);
+    expect(root.querySelector<HTMLOptionElement>('#use-chatgpt-plan')?.selected).toBe(false);
     expect(chat.canSend('Test my plan')).toBe(false);
     expect(root.textContent).not.toContain('Your organisation pays');
     expect(sent).toHaveLength(1);
@@ -449,7 +479,7 @@ it('keeps a test through an outage and requires a fresh request when the plan re
     fixture.detectChanges();
     expect(root.textContent).toContain('Your organisation pays');
     const field = typeWorkspaceMessage(screen, 'Test this message');
-    root.querySelector<HTMLButtonElement>('#test-chatgpt-plan')?.click();
+    chooseModel(root, 'test');
     expect(await chat.send(field.value)).toBe(false);
     fixture.detectChanges();
     expect(field.value).toBe('Test this message');
@@ -470,9 +500,9 @@ it('keeps a test through an outage and requires a fresh request when the plan re
     expect(chat.active()).toBeUndefined();
     expect(chat.canSend('Follow-up')).toBe(false);
     expect(root.querySelector('#use-chatgpt-plan')).toBeNull();
-    const another = root.querySelector<HTMLButtonElement>('#test-chatgpt-plan');
+    const another = root.querySelector<HTMLOptionElement>('#test-chatgpt-plan');
     expect(another).toBeTruthy();
-    another?.click();
+    chooseModel(root, 'test');
     fixture.detectChanges();
     expect(chat.canSend('A new test')).toBe(true);
     expect(root.textContent).toContain('Your next message will test your ChatGPT plan');
@@ -495,12 +525,12 @@ it('requires a choice at the organisation limit and sends the originally selecte
     await vi.waitFor(loaded);
     screen.fixture.detectChanges();
     expect(screen.root.textContent).toContain('Organisation limit reached');
-    expect(screen.root.textContent).toContain(chatGptPlan.email);
+    expect(screen.root.textContent).not.toContain(chatGptPlan.email);
     expect(await chat.send('Hello')).toBe(false);
     expect(screen.sent).toHaveLength(0);
-    const choice = screen.root.querySelector<HTMLInputElement>('#use-chatgpt-plan');
-    expect(choice?.checked).toBe(false);
-    choice?.click();
+    const choice = screen.root.querySelector<HTMLSelectElement>('#chat-model-choice');
+    expect(choice?.value).toBe('organisation');
+    chooseModel(screen.root, 'plan');
     screen.fixture.detectChanges();
     expect(screen.root.textContent).toContain('Using ChatGPT plan');
     expect(screen.root.querySelector('a[href="https://chatgpt.com/settings/usage"]')).toBeTruthy();
@@ -513,7 +543,7 @@ it('requires a choice at the organisation limit and sends the originally selecte
     await chat.select('chat');
     screen.fixture.detectChanges();
     expect(chat.drafts.text()).toBe('Hello');
-    expect(screen.root.querySelector<HTMLInputElement>('#use-chatgpt-plan')?.checked).toBe(true);
+    expect(screen.root.querySelector<HTMLOptionElement>('#use-chatgpt-plan')?.selected).toBe(true);
     screen.completeWelcome();
     expect(await chat.send('Hello')).toBe(true);
     const id = screen.sent[0]?.id;
@@ -545,7 +575,7 @@ it('keeps the private draft after disconnect and waits for a new choice after re
     await fixture.whenStable();
     fixture.detectChanges();
     expect(chat.canSend(text)).toBe(false);
-    root.querySelector<HTMLButtonElement>('#test-chatgpt-plan')?.click();
+    chooseModel(root, 'test');
     fixture.detectChanges();
     expect(chat.canSend(text)).toBe(true);
     expect(root.querySelector<HTMLTextAreaElement>('#message')?.value).toBe(text);
@@ -571,12 +601,12 @@ it('requires a new trial choice for a replacement sign-in with the same email', 
     expect(chat.drafts.text()).toBe(text);
     expect(chat.canSend(text)).toBe(false);
     expect(chat.queued()).toBe(false);
-    expect(root.textContent).toContain(account.email);
-    const trial = root.querySelector<HTMLButtonElement>('#test-chatgpt-plan');
+    expect(root.textContent).not.toContain(account.email);
+    const trial = root.querySelector<HTMLOptionElement>('#test-chatgpt-plan');
     expect(trial?.disabled).toBe(false);
     expect(root.querySelector('#use-chatgpt-plan')).toBeNull();
     expect(sent).toHaveLength(1);
-    trial?.click();
+    chooseModel(root, 'test');
     fixture.detectChanges();
     expect(chat.canSend(text)).toBe(true);
     expect(sent).toHaveLength(1);
@@ -645,8 +675,8 @@ it('keeps the chosen payer and message id on a manual retry after a plan outage'
     await vi.waitFor(loaded);
     screen.fixture.detectChanges();
     expect(screen.root.textContent).toContain('Your organisation pays');
-    const choice = screen.root.querySelector<HTMLInputElement>('#use-chatgpt-plan');
-    choice?.click();
+    const choice = screen.root.querySelector<HTMLSelectElement>('#chat-model-choice');
+    chooseModel(screen.root, 'plan');
     screen.completeWelcome();
     screen.interruptPlan();
     chat.drafts.text.set('My question');
