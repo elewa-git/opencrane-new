@@ -162,10 +162,10 @@ export async function privateChatFixture(configure: ConfigurePlan, linkOnly = fa
     const route = { personal: claims['useChatGptPlan'], hasReference: 'chatGptPlanRef' in claims };
     const destination = decisionPath(path, issuer, Boolean(managed));
     const viaGateway = send.bind(undefined, handle, destination, headers, raw);
-    return { authorise, respond, route, viaGateway };
+    return { authorise, respond, route, viaGateway, path, headers, raw };
   }
   return { actor, binding, tokens, alice, bob, select, request, connect, refresh, responses,
-    permissions, confirm, disconnect, pauseChat };
+    permissions, confirm, disconnect, pauseChat, identity, providers };
 }
 
 /** Copy the captured history so a later write cannot change an earlier permission check. */

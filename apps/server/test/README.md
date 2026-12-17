@@ -20,6 +20,9 @@ progress. Other cases exercise the server's connection to a computer.
   After a lost reply it checks who can see the failure and how a new send clears it.
   It checks separate model permissions and payers on a managed installation and a pause
   between turn admission and renewal. It checks that a renewed turn pass keeps the saved route.
+- [personal-plan-memory-gateway.test.ts](personal-plan-memory-gateway.test.ts) sends a private
+  turn through AgentGateway, recalls a saved fact and revokes the assistant's read permission.
+  It checks the simulated subscription reply and the organisation's spending.
 - [bridge-replay.test.ts](bridge-replay.test.ts) checks what happens after reconnecting.
 - [Support](support/README.md) sets up identities, services and controlled failures.
 
