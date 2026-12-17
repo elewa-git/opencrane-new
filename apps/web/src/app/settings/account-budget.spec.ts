@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import type { MockInstance } from 'vitest';
 import { exampleAccount } from '../../../test/support/account-fixture';
 import { deferredReply } from '../../../test/support/deferred-reply';
+import { AccountBudget } from './account-budget';
 import { AccountScreen } from './account-screen';
 import { BrowserSession } from '../core/browser-session';
 import { SOCKET_FACTORY, type SocketLike } from '../core/socket-factory';
@@ -64,6 +65,30 @@ function cleanup(): void {
   socket = undefined;
 }
 afterEach(cleanup);
+
+it('hides the previous member’s budget immediately and refuses late updates', () => {
+  TestBed.configureTestingModule({ imports: [AccountBudget], providers: [socketProvider] });
+  const fixture = TestBed.createComponent(AccountBudget);
+  fixture.componentRef.setInput('memberId', 'alice');
+  fixture.detectChanges();
+  socket?.onopen?.(new Event('open'));
+  TestBed.tick();
+  receive(summary);
+  expect(fixture.componentInstance.budget()).toEqual(summary);
+  const root: HTMLElement = fixture.nativeElement;
+  expect(root.textContent).not.toContain('€19.57 left');
+  expect(root.textContent).toContain('€0.43');
+  receive({ ...summary, limitCents: 0, leftCents: 0 });
+  fixture.detectChanges();
+  expect(root.querySelector('meter')).toBeNull();
+  expect(root.textContent).toContain('€0.00');
+  expect(root.textContent).not.toContain('€0.00 left');
+  fixture.componentRef.setInput('memberId', 'bob');
+  fixture.detectChanges();
+  expect(fixture.componentInstance.budget()).toBeUndefined();
+  receive(summary);
+  expect(fixture.componentInstance.budget()).toBeUndefined();
+});
 
 async function showsLiveBudget(): Promise<void> {
   const { fixture, root } = await mount();

@@ -9,7 +9,8 @@ model use and the next available welcome step.
 
 When the operator has enabled sign-in, people can link or disconnect their own
 ChatGPT subscription here. The organisation pays by default. When their plan is
-available in chat, people can choose it before sending. They can see how much of
+available in private chat, people can choose a model that uses it before sending.
+The usage button next to their name shows the figures for their choice. They can see how much of
 each reported plan limit remains, when it resets in their time zone and whether
 manual resets are available. OpenCrane does not read the local Codex
 app. People can open ChatGPT to check their usage if a reading is missing.

@@ -58,7 +58,7 @@ async function showsUnconfirmedLimits(returnTo: 'account' | 'spending') {
   const { element, fetcher } = await mount('connected', undefined, returnTo);
   const status = element.querySelector('[role="status"]');
   expect(status?.textContent).toContain('Your organisation pays by default.');
-  expect(status?.textContent).toContain('When available, choose your plan in chat before sending.');
+  expect(status?.textContent).toContain('Choose a model marked ChatGPT in private chat to use your plan.');
   expect(status?.textContent).toContain('Limits unavailable');
   expect(status?.textContent).toContain('We don’t read usage from your Codex app.');
   expect(status?.textContent).not.toMatch(/%|€/u);
@@ -92,7 +92,7 @@ async function showsConfirmedLimits(returnTo: 'account' | 'spending') {
   expect(element.textContent).toContain('73% remaining');
   expect(element.textContent).toContain('0% remaining');
   expect(element.textContent).toContain('Your organisation pays by default.');
-  expect(element.textContent).toContain('When available, choose your plan in chat before sending.');
+  expect(element.textContent).toContain('Choose a model marked ChatGPT in private chat to use your plan.');
   expect(element.textContent).not.toContain('Limits unavailable');
   expect(element.querySelector('[aria-label="Manual resets"]')).toBeNull();
   expect(element.querySelector('time[datetime="2027-01-15T09:00:00.000Z"]')).not.toBeNull();

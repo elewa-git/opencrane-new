@@ -2,7 +2,7 @@
   <header>
     <h2 id="budget-heading">Monthly budget</h2>
     @if (budget(); as current) {
-      @if (!accessLost() && current.leftCents !== null) {
+      @if (!memberId() && !accessLost() && current.leftCents !== null) {
         <strong class="remaining" aria-live="polite">{{ money(current.leftCents) }} left</strong>
       }
     }
@@ -13,6 +13,12 @@
   } @else if (budget(); as current) {
     @if (current.limitCents === null) {
       <p>No limit set. Ask an owner to set a monthly limit for your assistant or paying group.</p>
+    } @else if (memberId() && current.limitCents > 0) {
+      <meter min="0" [max]="current.limitCents" [value]="current.usedCents"
+        aria-label="Monthly budget used by you"
+        [attr.aria-valuetext]="money(current.usedCents) + ' used of ' + money(current.limitCents)">
+        {{ money(current.usedCents) }} used of {{ money(current.limitCents) }}
+      </meter>
     } @else if (current.limitCents > 0 && current.leftCents !== null) {
       <meter min="0" [max]="current.limitCents" [value]="current.leftCents"
         aria-label="Monthly budget remaining"
