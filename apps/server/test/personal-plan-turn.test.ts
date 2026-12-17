@@ -124,7 +124,7 @@ it.each([
 it.each([
   { turn: 'first trial', offer: 'chatGptTrial', calls: 1 },
   { turn: 'personal follow-up', offer: 'chatGptPlan', calls: 2 },
-])('reports a lost $turn only to its sender without replay or company payment', async test => {
+] as const)('reports a lost $turn only to its sender without replay or company payment', async test => {
   const { actor, alice, bob, testPlan, send, context, refresh, responses, choosePlan } =
     await privatePlanMessages({ managedOnly: true, managedModel: 'gpt-6-luna' });
   if (test.offer === 'chatGptPlan') await testPlan();
