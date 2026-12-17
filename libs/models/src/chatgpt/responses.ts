@@ -20,6 +20,7 @@ const usageError = z.object({ error: z.object({ code: z.string() }) });
 /** Only the trusted provider inside models receives the authenticated request. */
 export type ChatGptResponses = (request: Request) => Promise<Response>;
 export type AdmitReply = {
+  confirmRotation: () => Promise<void>;
   admit: (bodyDigest: string) => Promise<(calls: LocalCall[]) => Promise<void>>;
   conversationId: string;
   turnId: string;
@@ -279,7 +280,7 @@ export function createReply(renew: ReturnType<typeof createRenewal>,
       const turn = { ...dispatch, model };
       return dispatch.reference === planReference(owner, consentId, turn);
     }
-    const result = await renew(owner, fresh, matches);
+    const result = await renew(owner, fresh, matches, dispatch?.confirmRotation);
     if (!('grant' in result)) return result;
     const record = await admitSend(body, dispatch);
     if (record === false) return { status: 'refused' };

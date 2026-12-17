@@ -16,7 +16,8 @@ Account and Spending.
   caller's access before sharing a single renewal for the member. If OpenAI revokes access,
   the member must sign in again. A temporary failure keeps the grant. Each sign-in has its own
   private id, so a late renewal cannot restore a disconnected grant or change a newer one,
-  even when the provider returns the same tokens.
+  even when the provider returns the same tokens. Check membership again before keeping a
+  verified replacement after the turn's access deadline has passed.
 
 ## Main files
 

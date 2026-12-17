@@ -61,6 +61,8 @@ export type ModelAdmissionRequest = Omit<DecisionContextAccess, 'resourceType' |
   managedCallsEnabled: boolean;
 };
 
+type PersonalReplyPlan = { body: z.infer<typeof requestSchema>; reference: string | undefined };
+
 /** Check the gateway request against the verified turn before selecting a payer. */
 export async function modelAdmission(actor: BudgetActor, binding: Binding,
   identity: DecisionIdentity, request: ModelAdmissionRequest, plan?: ChatGptPlanConfirmation) {
@@ -90,7 +92,8 @@ export async function modelAdmission(actor: BudgetActor, binding: Binding,
   }
   await activeMember(actor.store, binding, memberId, { requiredRole: 'member', fresh: access.fresh });
   const privateChat = memberId === call.requesterId && privatePlanTurn(identity.turnToken, request, reference);
-  const reply = privateChat ? privateReply(actor, call, request, parsed.data, reference) : undefined;
+  const replyPlan = { body: parsed.data, reference };
+  const reply = privateChat ? privateReply(actor, binding, call, request, replyPlan) : undefined;
   return { payer: 'chatgpt' as const, memberId, request: parsed.data, reply };
 }
 
@@ -166,14 +169,14 @@ export async function personalToolActivity(identity: DecisionIdentity, activity:
 }
 
 /** Keep the authorised request and the creator's identity fixed until the offline send. */
-function privateReply(actor: BudgetActor, call: ModelCall, request: ModelAdmissionRequest,
-  checked: z.infer<typeof requestSchema>, reference: string | undefined) {
+function privateReply(actor: BudgetActor, binding: Binding, call: ModelCall,
+  request: ModelAdmissionRequest, plan: PersonalReplyPlan) {
   const { fresh, conversation, turn } = request;
   const { requesterId, assistantId, conversationId, turnId, contextDigest } = call;
   requireActiveConversationTurn(conversation, turnId);
   const admittedAt = queuedPosition(conversation, turn);
   const root = turnRootBinding(actor.state, conversationId, turnId);
-  const body = structuredClone(checked);
+  const body = structuredClone(plan.body);
 
   /** Save a decision and ask the budget actor to enforce Stop without a paid reservation. */
   async function admit(bodyDigest: string) {
@@ -193,9 +196,14 @@ function privateReply(actor: BudgetActor, call: ModelCall, request: ModelAdmissi
     return recordRequestedTools(actor, requestId, event.id, saved.sequence);
   }
 
+  /** Check current membership before keeping a replacement for a possibly single-use token. */
+  function confirmRotation() {
+    return activeMember(actor.store, binding, requesterId, { requiredRole: 'member' });
+  }
+
   /** Only the models process supplies the store with a simulated provider. */
   return function reply(grants: ChatGptGrants) {
-    const dispatch = { admit, conversationId, turnId, reference };
+    const dispatch = { admit, confirmRotation, conversationId, turnId, reference: plan.reference };
     return grants.reply(actor.silo, requesterId, body, fresh, dispatch);
   };
 }

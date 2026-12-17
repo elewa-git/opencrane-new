@@ -7,6 +7,7 @@ import type { ChatGptCommand } from '@opencrane/protocol';
 import { linkLogger } from '../src/chatgpt/diagnostics.ts';
 import { BudgetActor, createChatGptGrantsFromFile, memberBudgetSummary, totals,
   type ChatGptGrants } from '../src/index.ts';
+import { envelope } from '../src/actor.ts';
 import { AuthorityRefused, ModelAccessRefused } from '../src/authority.ts';
 import { modelAdmission } from '../src/decision-context.ts';
 import { MemberAccessRefused } from '../src/member-authority.ts';
@@ -162,11 +163,74 @@ it('returns the development provider reply and personal payer for a signed model
   expect(totals(actor.state)).toEqual(before);
 });
 
+function expireTurnAccess() {
+  const now = performance.now.bind(performance);
+  vi.spyOn(performance, 'now').mockImplementation(function afterTurnDeadline() {
+    return now() + 2250;
+  });
+}
+
+it('keeps a single-use rotation after the signed turn runs out of time', async () => {
+  const wallClock = vi.spyOn(Date, 'now').mockReturnValue(issued * 1000);
+  await signIn('bob');
+  const signed = await signedModelRequest(path, JSON.stringify(modelRequest));
+  const before = totals(signed.actor.state, signed.actor.now());
+  const original = await storedText();
+  duringRenewal = expireTurnAccess;
+  renewalReply = function rotateOnlyOnce() {
+    return refreshRequests === 1 ? rotatedReply() : revokedReply();
+  };
+
+  await expectPersonalRefusal(signed, { status: 'refused' });
+  expect(responses).not.toHaveBeenCalled();
+  expect(signed.actor.state.dispatches).toEqual([]);
+  expect(signed.actor.state.reservations).toEqual([]);
+  expect(totals(signed.actor.state, signed.actor.now())).toEqual(before);
+  expect(refreshRequests).toBe(1);
+
+  grants = await createChatGptGrantsFromFile(config, directory, responses);
+  wallClock.mockReturnValue((issued + 121) * 1000);
+  const rotated = await storedText();
+  expect(await invoke(status, 'bob')).toStrictEqual({
+    status: 'connected', email: 'fixture@example.com',
+  });
+  expect(rotated === original).toBe(false);
+  expect((await storedText()) === rotated).toBe(true);
+  expect(refreshRequests).toBe(1);
+  expect(await renew('bob')).toStrictEqual({ status: 'current', expiresAt: (issued + 3600) * 1000 });
+  expect(refreshRequests).toBe(1);
+});
+
+it('discards a late rotation after membership is removed', async () => {
+  await signIn('bob');
+  const signed = await signedModelRequest(path, JSON.stringify(modelRequest));
+  const original = await storedText();
+  const { actor } = signed;
+  duringRenewal = async function removeMember() {
+    const subject = 'member-bob';
+    const data = { memberId: 'bob', removedBy: 'admin' };
+    const event = envelope(actor.silo, subject, 'member.removed', data);
+    const expectedSequence = await actor.store.head(subject);
+    const result = await actor.store.append({ event, expectedSequence });
+    expect(result.status).toBe('appended');
+    expireTurnAccess();
+  };
+
+  await expectPersonalRefusal(signed, { status: 'refused' });
+  expect((await storedText()) === original).toBe(true);
+  expect(responses).not.toHaveBeenCalled();
+  expect(signed.actor.state.dispatches).toEqual([]);
+  expect(signed.actor.state.reservations).toEqual([]);
+  expect(refreshRequests).toBe(1);
+});
+
 it.each([
   { change: 'disconnect', reconnect: false, reuse: false, revoked: false },
   { change: 'relink with new tokens', reconnect: true, reuse: false, revoked: false },
   { change: 'relink with identical tokens', reconnect: true, reuse: true, revoked: false },
   { change: 'relink before a late revocation', reconnect: true, reuse: true, revoked: true },
+  { change: 'relink after the turn expires', reconnect: true, reuse: true, revoked: false,
+    expired: true },
 ])('stops a signed request during renewal on $change', async example => {
   vi.spyOn(Date, 'now').mockReturnValue(issued * 1000);
   const warn = vi.spyOn(linkLogger, 'warn').mockImplementation(() => undefined);
@@ -182,6 +246,7 @@ it.each([
       await signIn('bob');
     }
     replacement = await storedText();
+    if (example.expired) expireTurnAccess();
   };
   if (example.revoked) renewalReply = revokedReply;
 

@@ -18,6 +18,8 @@ concurrent calls can finish and that the next paid call stops at the limit.
   Disconnecting during renewal stops a pending send. Signing in again also stops it after
   the budget log records permission to send, even if both tokens and their expiry match.
   The new link survives a restart and the organisation cannot pay for that turn.
+  A single-use rotation can outlast the turn's access check. The expired check blocks the
+  send and a fresh operation finds the renewed grant. Removing the member blocks the save.
   Older encrypted grants still work after a restart and keep their consent across renewals.
   After a lost reply and a restart, the same turn cannot switch to organisation payment or
   send again. A signed request returns the development model's answer and identifies the

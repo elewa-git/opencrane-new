@@ -65,13 +65,16 @@ returns only `link`. No browser command starts renewal or a reply.
 | Rotation | The new grant is encrypted, staged under a random name and renamed over the old one. A reply without `refresh_token` keeps the old refresh token. |
 | Consent | Each verified sign-in gets a random 32-byte id inside the encrypted grant. Renewal preserves it. Older grants use the SHA-256 digest of the encrypted file until renewal saves that id. Status never writes the file. |
 | Stale renewal | Compare the entire grant in the member's write queue. A disconnect or new consent stops a late success or revocation with `stale`, even if all provider fields match. The signed offline request then returns HTTP 403 without a dispatch or reservation. |
-| Membership | Each caller runs `fresh` before looking for a renewal. A refusal gives that caller `refused` without affecting other callers. The caller who starts the renewal checks again inside the write queue. If that check fails, nothing is published. |
+| Membership | Each caller runs `fresh` before looking for a renewal. A refusal gives that caller `refused` without affecting other callers. Check access again inside the write queue. For a validated replacement from a signed send, use a new membership check for the same member and silo. Direct renewal and revocation use the original caller's check. |
 | Account | If the reply has an ID token, its signature, issuer, audience and age are checked and its `sub` must equal the stored subject. |
 | Revoked | HTTP 400 or 401 with `error: invalid_grant`, a reply without the required scopes, or a different `sub`. The grant is kept, marked revoked, and status shows `expired` until the member signs in again. Further renewals return `revoked` without a request. |
 | Temporary | Network errors, timeouts, other HTTP errors (including `invalid_client`, 429 and 5xx) and unreadable replies. The stored grant is unchanged; the result is `unavailable`. |
 | Results | `renewed` and `current` carry `expiresAt`; `missing`, `revoked`, `stale`, `refused` and `unavailable` carry nothing else. No result includes a token. |
 | Logs | Only `{ operation: 'renew', category }` with `category` `unavailable` or `revoked`. No reply body, token or error text is logged. |
 
+A signed send can keep a validated replacement after its two-second turn access
+deadline if the original consent is still active and the new membership check passes.
+Dispatch still uses the original turn check and returns HTTP 403 after expiry.
 Renewal does not route model calls, change who pays, or read plan quotas.
 
 ### Offline personal model replies

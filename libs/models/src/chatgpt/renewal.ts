@@ -49,7 +49,7 @@ function savedResult(renewal: Renewal, saved: Credential): GrantCheck {
 /**
  * Create the models-process renewal for personal ChatGPT grants. Only one renewal runs per
  * member at a time so the same refresh token is never spent twice. Check each caller's
- * membership before sharing work and check the caller who started the renewal again before saving.
+ * access before sharing work. A verified replacement can use a new membership check before saving.
  * Keep the checked grant inside models so a reply can detect a replacement before sending.
  */
 export function createRenewal(config: Client, store: Store) {
@@ -74,7 +74,8 @@ export function createRenewal(config: Client, store: Store) {
   }
 
   /** Read the grant and renew it if it is close to expiry. */
-  async function renewOnce(owner: string, fresh: Fresh, matches?: ConsentCheck): Promise<GrantCheck> {
+  async function renewOnce(owner: string, fresh: Fresh, matches: ConsentCheck | undefined,
+    confirmRotation: Fresh): Promise<GrantCheck> {
     let current: Credential | undefined;
     try {
       current = await store.read(owner);
@@ -93,11 +94,13 @@ export function createRenewal(config: Client, store: Store) {
       reportFailure('renew', undefined);
       return { status: 'unavailable' };
     }
-    return save(owner, current, renewal, fresh);
+    const confirm = renewal.outcome === 'renewed' ? confirmRotation : fresh;
+    return save(owner, current, renewal, confirm);
   }
 
   /** Check access before joining a renewal so one caller cannot decide another's access. */
-  async function renew(owner: string, fresh: Fresh, matches?: ConsentCheck): Promise<GrantCheck> {
+  async function renew(owner: string, fresh: Fresh, matches?: ConsentCheck,
+    confirmRotation = fresh): Promise<GrantCheck> {
     try {
       await requireFresh(fresh);
     } catch {
@@ -111,7 +114,7 @@ export function createRenewal(config: Client, store: Store) {
       }
       return result;
     }
-    const attempt = renewOnce(owner, fresh, matches);
+    const attempt = renewOnce(owner, fresh, matches, confirmRotation);
     running.set(owner, attempt);
     try {
       return await attempt;
