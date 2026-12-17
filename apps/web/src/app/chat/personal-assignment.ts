@@ -230,9 +230,7 @@ export class PersonalAssignment {
         await readChatTail(conversation, 1);
         if (revision !== this.revision || session !== this.state.currentRevision()) return;
       }
-      const lastReading = this.plan()?.usage?.checkedAt;
-      this.apply(context);
-      this.retireLimit(lastReading);
+      this.applyRecheck(context);
       if (refused) this.recoverPlanMessage();
       if (!this.state.selected()) this.watch();
     } catch (error) {
@@ -243,7 +241,9 @@ export class PersonalAssignment {
   }
 
   /** A previous refusal describes the failed message. A newer reading can restore allowance. */
-  private retireLimit(previous: number | undefined): void {
+  private applyRecheck(context: ChatContext): void {
+    const previous = this.plan()?.usage?.checkedAt;
+    this.apply(context);
     // Leave a new failure alone until its matching draft has been recovered.
     if (this.planRefusal() !== 'usage_limit') return;
     const usage = currentChatGptUsage(this.plan()?.usage, Math.floor(Date.now() / 1000));

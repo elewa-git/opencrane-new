@@ -75,7 +75,8 @@ it('hides the previous member’s budget immediately and refuses late updates', 
   TestBed.tick();
   receive(summary);
   expect(fixture.componentInstance.budget()).toEqual(summary);
-  const root: HTMLElement = fixture.nativeElement;
+  const root: unknown = fixture.nativeElement;
+  if (!(root instanceof HTMLElement)) throw new Error('Missing budget card');
   expect(root.textContent).not.toContain('€19.57 left');
   expect(root.textContent).toContain('€0.43');
   receive({ ...summary, limitCents: 0, leftCents: 0 });
