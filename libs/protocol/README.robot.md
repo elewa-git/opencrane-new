@@ -104,9 +104,11 @@ against the [event catalogue package](../events/README.md) before accepting it.
 role (`owner`, `admin` or `member`), and personal assistant id.
 For a linked account with a test provider, `chatGptTrial` offers a first test.
 Only after success does `chatGptPlan` replace it. Both carry an opaque `offerId`,
-`organisationLimitReached` and an optional verified email. The browser includes
-the selected ID in `chatGptPlanOfferId` on a personal message. Without either offer
-only the organisation can pay. The private grant ID and saved payer reference stay
+`organisationLimitReached` and an optional verified email. Both accept optional
+`personalModel` and `organisationModel` IDs. Their optional `usage` uses the
+same [window and reset fields](#account-links-and-spending) as Account for this sign-in.
+The browser includes the selected ID in `chatGptPlanOfferId` on a personal message.
+Without either offer only the organisation can pay. The private grant ID and saved payer reference stay
 on the server side.
 Either offer can include `refusal`. A failed trial still offers only another test.
 The refusal carries the private `conversationId`,

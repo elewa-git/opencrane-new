@@ -3,8 +3,8 @@ import { messagePostedDataSchema } from '@opencrane/events';
 import { sha256HexOfJson } from '@opencrane/events/digest';
 import { AuthorityApplying, MemberAccessRefused, modelForTask, readActiveMember,
   type ChatGptPlanCommand } from '@opencrane/models';
-import { chatGptAccountSchema, chatGptCommandSchema, chatGptResultSchema, currentChatGptUsage,
-  chatGptPlanOfferIdSchema, chatGptPlanRefusalSchema,
+import { chatGptAccountSchema, chatGptCommandSchema, chatGptResultSchema, chatGptUsageSchema,
+  currentChatGptUsage, chatGptPlanOfferIdSchema, chatGptPlanRefusalSchema,
   type ChatGptCommand, type ChatGptResult } from '@opencrane/protocol';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
@@ -67,6 +67,7 @@ async function postCommand(service: ProviderOptions['verification'], member: Mem
 
 const account = chatGptAccountSchema.extend({
   offerId: chatGptPlanOfferIdSchema, tested: z.boolean(), refusal: chatGptPlanRefusalSchema.optional(),
+  usage: z.unknown().optional(),
 });
 const availability = z.strictObject({ plan: account.nullable() });
 
@@ -75,7 +76,13 @@ export async function availableChatGptPlan(service: ProviderOptions['verificatio
   if (!service?.tokens.chatGptLink) return null;
   const command: ChatGptPlanCommand = { action: 'availability', model: modelForTask('chat_turn') };
   const result = await postCommand(service, member, command);
-  return availability.parse(result).plan;
+  const plan = availability.parse(result).plan;
+  if (!plan) return null;
+  const { usage: raw, ...offer } = plan;
+  const parsed = chatGptUsageSchema.safeParse(raw);
+  const usage = currentChatGptUsage(parsed.data, Math.floor(Date.now() / 1000));
+  const personalOffer = { ...offer, personalModel: command.model };
+  return usage ? { ...personalOffer, usage } : personalOffer;
 }
 
 /** Refuse the send before saving anything if Models cannot confirm the chosen plan. */

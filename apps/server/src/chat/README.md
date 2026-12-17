@@ -18,7 +18,8 @@ Personal messages require a completed welcome. An unfinished member gets a plain
 refusal before any assistant work starts.
 With a simulated provider a member can test a linked ChatGPT account in private chat,
 even at the organisation limit. After a successful test, they can choose the plan
-alongside the organisation's managed model. The organisation pays for ordinary sends.
+alongside the organisation's managed model. Each offer names both models and can
+include the member's current plan limits. The organisation pays for ordinary sends.
 If Models cannot confirm a personal choice, the server leaves the message unsent.
 If the personal model becomes unavailable or the member signs in again before
 sending, the browser checks chat access before offering a new choice for the draft.

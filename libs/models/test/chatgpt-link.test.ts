@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { exportJWK, generateKeyPair, SignJWT } from 'jose';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import type { ChatGptCommand } from '@opencrane/protocol';
+import type { UsageAccount } from '../src/chatgpt/usage.ts';
 import { linkLogger } from '../src/chatgpt/diagnostics.ts';
 import { createChatGptGrantsFromFile, createChatGptLinkFromFile, MemberAccessRefused, type ChatGptLink } from '../src/index.ts';
 
@@ -341,4 +342,40 @@ it('keeps the link and valid windows when reset details are invalid or the usage
     [{ operation: 'usage', category: 'unavailable' }, 'ChatGPT link failed'],
   ]);
   expect(exchanges).toBe(1);
+});
+
+it('attaches current usage only to an offer for the same silo, member and sign-in', async () => {
+  const primary = { windowDurationMins: 300, resetsAt: issued + 500, usedPercent: 100 };
+  const limits = { rateLimits: { primary } };
+  const snapshot = (account: UsageAccount) => ({ ...account, checkedAt: issued, limits });
+  const read = vi.fn(snapshot);
+  const respond = vi.fn();
+  const grants = await createChatGptGrantsFromFile(config, directory, respond, read);
+  link = grants.link;
+  await invoke(await begin());
+  const model = 'gpt-6.1-sol';
+  const offer = () => grants.planAvailability('one', 'alice', model);
+  const first = await offer();
+  const usage = { checkedAt: issued, windows: [primary] };
+  if (!first) throw new Error('Missing first trial');
+  const withoutUsage = { offerId: first.offerId, email, tested: false };
+  expect(first).toEqual({ ...withoutUsage, usage });
+  const original = snapshot(read.mock.calls[0]![0]);
+  expect(await grants.planAvailability('one', 'bob', model)).toBeNull();
+  expect(read).toHaveBeenCalledTimes(1);
+  for (const fields of [{ checkedAt: issued - 300 }, { subject: 'other' },
+    { silo: 'two' }, { memberId: 'bob' }]) {
+    read.mockReturnValueOnce({ ...original, ...fields });
+    expect(await offer()).toEqual(withoutUsage);
+  }
+  read.mockImplementationOnce(() => { throw new Error('Private source unavailable'); });
+  expect(await offer()).toEqual(withoutUsage);
+  await invoke(await begin());
+  read.mockReturnValueOnce(original);
+  const replacement = await offer();
+  if (!replacement) throw new Error('Missing replacement trial');
+  expect(replacement).toEqual({ ...withoutUsage, offerId: replacement.offerId });
+  expect(replacement.offerId).not.toEqual(first.offerId);
+  expect(respond).not.toHaveBeenCalled();
+  expect(exchanges).toBe(2);
 });

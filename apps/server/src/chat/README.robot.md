@@ -39,7 +39,11 @@ company chat available. No plan is offered during a drain or pause, without a pa
 group or during an administrative stop. With a simulated provider,
 a linked account returns `chatGptTrial` until its model completes a reply. Then it
 returns `chatGptPlan`. Each contains an opaque `offerId`,
-`organisationLimitReached` and an optional verified email. Both can identify a refused or unconfirmed reply
+`organisationLimitReached` and an optional verified email. The server names the model
+in the signed offer request (`personalModel`) and the active model allowed by chat
+policy (`organisationModel`). Optional `usage` shows current plan limits for the
+same sign-in. Missing or invalid readings leave the offer available.
+Both can identify a refused or unconfirmed reply
 and its safe reason. At the organisation limit, a member without either offer gets
 `personalChatIssue: spending`. Reads never request a message reference, renew a grant
 or run a provider test.

@@ -44,7 +44,7 @@ With a simulated provider, a linked member can request a trial. One store handle
 linking, checking plan availability, confirming the payer and sending private replies.
 Only a completed test reply qualifies the current account and model.
 The same check identifies a refusal or lost reply even on the first test.
-A new sign-in cannot inherit the earlier account's result.
+Each offer can show current usage from the same sign-in. Signing in again requires a fresh reading.
 
 The browser receives a sign-in URL or a status and, when available, a verified email.
 The tokens stay in the models process and its private storage. Renewal returns only what

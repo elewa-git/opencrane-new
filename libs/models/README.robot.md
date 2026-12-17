@@ -43,8 +43,10 @@ and its original check time in Unix seconds. Check the silo, member and verified
 subject against the active connection. Use the named Codex bucket when a map
 is present. Otherwise use the single bucket only if unnamed or labelled Codex.
 Return only [current windows and reset details](../protocol/README.robot.md#account-links-and-spending).
-A failed read leaves the link intact. Never expose credit IDs or calculate counts from
-the length of a partial list. Status cannot redeem a reset, renew a token or send a turn.
+For a trial or tested offer, the reader also receives the private `consentId`.
+Return the ID stored with the snapshot. Models drops readings without the matching ID,
+including those from a previous sign-in to the same account. A failed read leaves the offer and link intact.
+Never expose credit IDs or calculate counts from the length of a partial list. Status cannot redeem a reset, renew a token or send a turn.
 
 The running service has no approved member usage source configured. It omits
 `usage` without looking up the operator's Codex session. A linked account alone
@@ -119,8 +121,9 @@ model and consent id per owner in memory. Restarting clears this evidence. A new
 sign-in, disconnect or revocation invalidates it. An access token due for renewal
 can still qualify. Only a send may renew it. Without a test provider or a current
 grant the result is `{ plan: null }`. Otherwise the plan contains `offerId`,
-`tested` and the optional verified email. When `tested` is false, offer a trial
-only. The opaque offer ID binds the grant owner, consent ID, model and trial
+`tested` and the optional verified email. An unexpired grant can also return
+`usage` from the same [personal usage reader](#reading-personal-usage).
+When `tested` is false, offer a trial only. The opaque offer ID binds the grant owner, consent ID, model and trial
 or tested state.
 
 Keep the last result in memory for the same owner, consent and model. A failed trial

@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { memberHeaderSchema } from './members.ts';
-import { chatGptAccountSchema } from './chatgpt.ts';
-import { chatIdSchema, conversationCreatedDataSchema, hasDirectParticipants,
+import { chatGptAccountSchema, chatGptUsageSchema } from './chatgpt.ts';
+import { chatIdSchema, providerModelIdSchema, conversationCreatedDataSchema, hasDirectParticipants,
   toolDispatchRecordedDataSchema, agentNativeConsentRefusedDataSchema,
   commandActivityLabelSchema } from '@opencrane/events';
 export const computerStateSchema = z.enum(['ready', 'starting', 'recovering', 'not_applicable']);
@@ -215,6 +215,9 @@ export const chatGptPlanOfferIdSchema = z.string().regex(/^[0-9a-f]{64}$/u);
 const planOffer = chatGptAccountSchema.extend({
   offerId: chatGptPlanOfferIdSchema,
   organisationLimitReached: z.boolean(),
+  personalModel: providerModelIdSchema.optional(),
+  organisationModel: providerModelIdSchema.optional(),
+  usage: chatGptUsageSchema.optional(),
   refusal: chatGptPlanRefusalSchema.optional(),
 });
 export const chatContextSchema = z.object({
