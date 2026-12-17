@@ -249,6 +249,20 @@ export function createReply(renew: ReturnType<typeof createRenewal>,
 
   const offers = createPlanOffers(store, respond !== undefined, currentResult);
 
+  /** Keep an unfinished tool request from qualifying a trial or clearing its earlier result. */
+  function rememberOutcome(owner: string, model: string, consentId: string, outcome: ProviderReply,
+    dispatch?: AdmitReply) {
+    if (outcome.status === 'completed') {
+      if (!outcome.calls) results.set(owner, { consentId, model, tested: true });
+    } else if (dispatch) {
+      // A failed trial has a result but only a previous success can qualify the plan.
+      const tested = currentResult(owner, model, consentId)?.tested ?? false;
+      const { conversationId, turnId } = dispatch;
+      const refusal = { conversationId, turnId, reason: outcome.status };
+      results.set(owner, { consentId, model, tested, refusal });
+    }
+  }
+
   /** Recheck this caller after shared renewal and refuse any change to the grant meanwhile. */
   async function reply(owner: string, raw: unknown,
     fresh: () => Promise<void>, dispatch?: AdmitReply): Promise<ChatGptReply> {
@@ -286,16 +300,7 @@ export function createReply(renew: ReturnType<typeof createRenewal>,
     }
     const response = await requestReply(respond, request, model, grant);
     const outcome = await checkedOutcome(response, checked.data, record);
-    const { consentId } = grant;
-    if (outcome.status === 'completed') {
-      if (!outcome.calls) results.set(owner, { consentId, model, tested: true });
-    } else if (dispatch) {
-      // A failed trial has a result but only a previous success can qualify the plan.
-      const tested = currentResult(owner, model, consentId)?.tested ?? false;
-      const { conversationId, turnId } = dispatch;
-      const refusal = { conversationId, turnId, reason: outcome.status };
-      results.set(owner, { consentId, model, tested, refusal });
-    }
+    rememberOutcome(owner, model, grant.consentId, outcome, dispatch);
     return outcome;
   }
   return { reply, ...offers };
