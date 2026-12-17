@@ -293,7 +293,15 @@ function admissionStore(rows: StoredEvent[], afterWrite?: (type: string) => Prom
     return { status: 'appended', sequence, outcome: { kind: 'appended' } };
   }
   const store = vi.mockObject(EventStore.prototype);
-  return Object.assign(store, { head, readStream, append, clock: systemClock });
+  /** Serve the exact saved event requested by catalogue and Memory checks. */
+  function readEvent(sequence: number, deadline = Infinity) {
+    const row = rows[sequence - 1];
+    if (!row || systemClock.now() >= deadline) {
+      return Promise.reject(new Error('Fixture event unavailable'));
+    }
+    return Promise.resolve(row);
+  }
+  return Object.assign(store, { head, readEvent, readStream, append, clock: systemClock });
 }
 
 /** Stand in for the permission service while retaining the model decision's access checks. */

@@ -797,6 +797,109 @@ it.each(usageRefusals)('keeps the grant without replay after personal Responses 
 const firstDelta = 'data: {"type":"response.output_text.delta","delta":"Hello."}\n\n';
 const completed = 'data: {"type":"response.completed",' +
   '"response":{"status":"completed","model":"gpt-6.1-sol"}}\n\n';
+const recall = { type: 'function_call', name: 'recall', namespace: 'mcp__memory',
+  arguments: '{"scopeId":"test"}', call_id: 'recall1' };
+const toolOffer = { type: 'namespace', name: 'mcp__memory',
+  tools: [{ type: 'function', name: 'recall', parameters: {} }] };
+const toolRequest = { ...modelRequest, tools: [toolOffer] };
+
+function toolReply(call: unknown = recall) {
+  const done = { type: 'response.output_item.done', item: call };
+  const stream = 'data: ' + JSON.stringify(done) + '\n\n' + completed;
+  return new Response(stream, { headers: eventHeaders });
+}
+
+function withOutput(call = recall, callId = call.call_id) {
+  const output = { type: 'function_call_output', call_id: callId, output: 'Blue' };
+  const input = [{ role: 'user', content: 'Which colour?' }, call, output];
+  return JSON.stringify({ ...toolRequest, input });
+}
+
+it('uses the matching tool result once on the same signed personal turn', async () => {
+  await signIn('bob');
+  const signed = await signedModelRequest(path, JSON.stringify(toolRequest));
+  const standIn = { grants, confirmation: bobPlan };
+  responses.mockResolvedValueOnce(toolReply());
+  const first = await signed.post(standIn);
+  expect(first.status).toBe(200);
+  expect(readModelEvents(first.body)).toContainEqual({
+    type: 'response.output_item.done', item: recall,
+  });
+  const follow = signed.post.bind(undefined, standIn, '/v1/responses', undefined);
+  expect((await follow(withOutput(recall, 'other'))).status).toBe(403);
+  expect((await follow(withOutput({ ...recall, arguments: '{}' }))).status).toBe(403);
+  expect(responses).toHaveBeenCalledOnce();
+  responses.mockResolvedValueOnce(streamedReply());
+  const next = await follow(withOutput());
+  expect(next.status).toBe(200);
+  expect(next.headers['x-opencrane-payer']).toBe('chatgpt');
+  expect((await follow(withOutput())).status).toBe(403);
+  expect(responses).toHaveBeenCalledTimes(2);
+  expect(signed.actor.state.reservations).toHaveLength(0);
+  expect(signed.actor.state.dispatches).toHaveLength(2);
+});
+
+it('refuses replay after a lost tool follow-up, including on restart and in parallel', async () => {
+  await signIn('bob');
+  const signed = await signedModelRequest(path, JSON.stringify(toolRequest));
+  const standIn = { grants, confirmation: bobPlan };
+  responses.mockResolvedValueOnce(toolReply());
+  expect((await signed.post(standIn)).status).toBe(200);
+  const recovered = await signed.restart();
+  const follow = recovered.post.bind(undefined, standIn, '/v1/responses', undefined);
+  responses.mockRejectedValueOnce(new Error('Connection closed'));
+  const outcomes = await Promise.all([follow(withOutput()), follow(withOutput())]);
+  const codes = outcomes.map(result => result.status);
+  expect(codes).toContain(403);
+  expect(codes).toContain(409);
+  const restart = await signed.restart();
+  const replay = await restart.post(standIn, '/v1/responses', undefined, withOutput());
+  expect(replay.status).toBe(403);
+  expect(responses).toHaveBeenCalledTimes(2);
+  expect(restart.actor.state.reservations).toHaveLength(0);
+});
+
+it('forwards a deferred local tool call and uses the matching output without a company charge',
+  async () => {
+    await signIn('bob');
+    const format = { type: 'grammar', syntax: 'lark', definition: 'start: "recall"' };
+    const tools = [{ type: 'custom', name: 'exec', format }];
+    const offered = { ...modelRequest, tools: [{ type: 'namespace', name: 'functions', tools }] };
+    const signed = await signedModelRequest(path, JSON.stringify(offered));
+    const standIn = { grants, confirmation: bobPlan };
+    const item = { type: 'custom_tool_call', name: 'exec', namespace: 'functions',
+      input: 'recall', call_id: 'exec1' };
+    responses.mockResolvedValueOnce(toolReply(item));
+    const first = await signed.post(standIn);
+    expect(readModelEvents(first.body)).toContainEqual({ type: 'response.output_item.done', item });
+    const output = { type: 'custom_tool_call_output', call_id: 'exec1', output: 'Blue' };
+    const raw = JSON.stringify({ ...offered, input: [item, output] });
+    responses.mockResolvedValueOnce(streamedReply());
+    const reply = await signed.post(standIn, '/v1/responses', undefined, raw);
+    expect(reply.status).toBe(200);
+    expect(responses).toHaveBeenCalledTimes(2);
+    expect(signed.actor.state.reservations).toHaveLength(0);
+  });
+
+it.each([
+  { kind: 'missing offer', change: { name: 'other' } },
+  { kind: 'wrong server', change: { namespace: 'mcp__other' } },
+  { kind: 'credential in arguments', change: { arguments: 'access-rotated' } },
+  { kind: 'credential in identifier', change: { id: 'refresh-rotated' } },
+  { kind: 'unfinished call', change: { status: 'in_progress' } },
+])('does not release a personal tool request with $kind', async ({ change }) => {
+  await signIn('bob');
+  const signed = await signedModelRequest(path, JSON.stringify(toolRequest));
+  const standIn = { grants, confirmation: bobPlan };
+  responses.mockResolvedValueOnce(toolReply({ ...recall, ...change }));
+  const first = await signed.post(standIn);
+  expect(first.status).toBe(409);
+  expect(JSON.parse(first.body)).toEqual({ status: 'uncertain' });
+  const retry = await signed.post(standIn, '/v1/responses', undefined, withOutput());
+  expect(retry.status).toBe(403);
+  expect(responses).toHaveBeenCalledOnce();
+});
+
 const unsafeReplies = [
   { kind: 'an HTTP refusal', body: firstDelta + completed, status: 503 },
   { kind: 'a different media type', body: firstDelta + completed, type: 'text/plain' },

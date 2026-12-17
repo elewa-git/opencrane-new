@@ -1,7 +1,14 @@
-import type { IncomingMessage } from 'node:http';
+import type { IncomingMessage, ServerResponse } from 'node:http';
 import { losslessJson } from '@opencrane/events/lossless-json';
 
 export const maxRequestBodyBytes = 1_048_576;
+
+/** Refuse before holding money when the gateway or another client has hung up. */
+export function requireConnectedClient(req: IncomingMessage, res: ServerResponse) {
+  if (req.socket.destroyed || res.destroyed) {
+    throw new Error('Decision client disconnected');
+  }
+}
 
 /** Reject oversized bodies before checking that the JSON can be read without losing data. */
 export async function readBody(req: IncomingMessage, allowEmpty = false) {

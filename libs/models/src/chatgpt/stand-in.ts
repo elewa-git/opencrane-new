@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import type { ServerResponse } from 'node:http';
 import { AuthorityRefused } from '../authority.ts';
 import type { modelAdmission } from '../decision-context.ts';
+import type { LocalCall } from '../model-request.ts';
 import type { ChatGptGrants } from './link.ts';
 
 /** Encode each data field on one line so answer text cannot introduce a second event. */
@@ -9,19 +10,20 @@ function frame(event: { type: string; [key: string]: unknown }) {
   return `event: ${event.type}\ndata: ${JSON.stringify(event)}\n\n`;
 }
 
-/** Rebuild the development provider's text events using only the checked, complete answer. */
-function textStream(text: string, model: string) {
+/** Rebuild the stream from checked fields. Codex executes local tools under its normal policy. */
+function replyStream(text: string, model: string, calls: LocalCall[] = []) {
   const id = 'resp_' + randomUUID();
   const message = { id: 'msg_' + randomUUID(), type: 'message', role: 'assistant' };
   const content = [{ type: 'output_text', text }];
   const item = { ...message, content };
-  const events = [
-    { type: 'response.created', response: { id } },
-    { type: 'response.output_item.added', item: { ...message, content: [] } },
-    { type: 'response.output_text.delta', delta: text },
-    { type: 'response.output_item.done', item },
-    { type: 'response.completed', response: { id, status: 'completed', model } },
-  ];
+  const events: Parameters<typeof frame>[0][] = [{ type: 'response.created', response: { id } }];
+  if (text) {
+    events.push({ type: 'response.output_item.added', item: { ...message, content: [] } });
+    events.push({ type: 'response.output_text.delta', delta: text });
+    events.push({ type: 'response.output_item.done', item });
+  }
+  for (const call of calls) events.push({ type: 'response.output_item.done', item: call });
+  events.push({ type: 'response.completed', response: { id, status: 'completed', model } });
   const frames = events.map(frame);
   return frames.join('');
 }
@@ -41,5 +43,5 @@ export async function sendStandInReply(res: ServerResponse,
     return;
   }
   res.setHeader('content-type', 'text/event-stream');
-  res.end(textStream(reply.text, admission.request.model));
+  res.end(replyStream(reply.text, admission.request.model, reply.calls));
 }

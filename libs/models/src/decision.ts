@@ -4,7 +4,7 @@ import { sendStandInReply } from './chatgpt/stand-in.ts';
 import { egressRequests, type EgressServiceIdentity } from './egress-capability.ts';
 import { sha256Hex } from '@opencrane/events/digest';
 import type { DecisionConversationReader } from './decision-conversation.ts';
-import { decisionContext, decisionIdentity, digestContext, modelAdmission }
+import { decisionContext, decisionIdentity, digestContext, modelAdmission, personalToolActivity }
   from './decision-context.ts';
 import { personalToolAccess, toolAccessWithinDeadline } from './tool-authority.ts';
 import { createLogger, type Logger } from '@opencrane/observability';
@@ -24,7 +24,7 @@ import { ProviderConflict, ProviderRefused, ProviderUnpriced } from './providers
 import { configureBudget } from './budget-config.ts';
 import { respondBudgetRefusal } from './budget-scope.ts';
 import { approvalDecision } from './approvals.ts';
-import { readBody } from './decision-request-body.ts';
+import { readBody, requireConnectedClient } from './decision-request-body.ts';
 import { AuthorityRefused, decisionAuthorityFence } from './authority.ts';
 import { readDecisionGrants } from './decision-grants.ts';
 import { confirmDecisionAccess, decisionActivity, decisionHistoryDeadline,
@@ -60,13 +60,6 @@ function activeTurn(turnToken: z.infer<typeof legacyTurnSchema>,
   if (facts.control) throw new Error('Computer control is pending');
   requireCurrentComputer(facts.lifecycle, computerSequence);
   return requireRecordedActiveTurn(turnToken, facts.firstStart, facts.firstClose);
-}
-
-function requireConnectedClient(req: IncomingMessage, res: ServerResponse) {
-  // Refuse before holding money when the gateway or another client has hung up.
-  if (req.socket.destroyed || res.destroyed) {
-    throw new Error('Decision client disconnected');
-  }
 }
 
 function linkApprovalAttempt(tool: { logicalRequestId: string }, approvalId: string | undefined) {
@@ -199,8 +192,9 @@ export function decisionHandler(actor: BudgetActor, identity: DecisionServiceIde
         managedRoute || memoryRoute, decisionDeadline, routineSession);
       stage = 'turn_history';
       const history = { deadline: historyDeadline, conversationHistory: identity.conversationHistory,
-        personalReply: destination.kind === 'personal' };
-      const activity = await decisionActivity(actor.store, actor.silo, computer.assistant,
+        personalReply: destination.kind === 'personal' ||
+          (route === 'mcp' && turnToken.useChatGptPlan === true) };
+      let activity = await decisionActivity(actor.store, actor.silo, computer.assistant,
         turnToken.conversation, turnToken.turn, history, managedTurn);
       stage = 'active_turn';
       requireManagedTurnClaims(checked.turn, !history.personalReply && activity.managedCallsEnabled);
@@ -208,7 +202,11 @@ export function decisionHandler(actor: BudgetActor, identity: DecisionServiceIde
       requireActiveConversationTurn(conversation, turnToken.turn);
       const turn = activeTurn(turnToken, activity.computer, checked.sequence);
       // Refuse shared tools before preparing any private Memory history or credentials.
-      if (route === 'mcp') requireSharedTurnTools(turnToken.sharingClass);
+      if (route === 'mcp') {
+        requireSharedTurnTools(turnToken.sharingClass);
+        activity = await personalToolActivity(callIdentity, activity, turn,
+          identity.chatGptGrants, historyDeadline);
+      }
       const admittedAt = queuedPosition(conversation, turn);
       const root = turnRootBinding(actor.state, turnToken.conversation, turnToken.turn);
       stage = 'grants';

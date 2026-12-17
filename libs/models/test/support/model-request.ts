@@ -115,12 +115,12 @@ export async function signedModelRequest(directory: string, raw: string,
   const options = { providers, logger: { warn: vi.fn() } };
   /** Take confirmation only from the service, independently of the computer's headers and body. */
   function post(current: BudgetActor, standIn?: ChatGptStandIn, url = '/v1/responses',
-    session = turnToken.thread) {
+    session = turnToken.thread, body = raw) {
     const headers = { authorization: 'Bearer ' + pass.value, 'x-turn-token': turn.value,
       'session-id': session, 'content-type': 'application/json' };
     const service = standIn ? { ...identity, chatGptGrants: standIn.grants } : identity;
     const handle = decisionHandler(current, service, binding, options, standIn?.confirmation);
-    return send(handle, url, headers, raw);
+    return send(handle, url, headers, body);
   }
   /** Replay the budget log before checking a new decision for the same signed turn. */
   async function restart() {

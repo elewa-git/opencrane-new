@@ -178,6 +178,13 @@ They are separate from browser event schemas, so browser builds do not load Node
 names, schemas, annotation flags, tool revisions and the catalogue digest.
 The event parser binds every MCP event's server id to its exact subject.
 
+## A personal model asks for tools
+
+`model.personal_tools_requested` follows the original `decision.recorded` on its decision
+stream. Only a completed, checked response can supply this record. Save the request id,
+decision id, number of calls and SHA-256 digest of the ordered requests. Keep the arguments
+and results out of the event. The record grants no tool access.
+
 ## Final dispatch admission
 
 `budget.call_dispatch_admitted` records the call id, body SHA-256 hash, decision

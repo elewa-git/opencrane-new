@@ -131,6 +131,7 @@ no access and start no model work. Replay copies ciphertext without touching key
 | `egress.destination_revoked` | Owner/Admin destination command | egress-policy, audit | none; historical destination rules do not authorise connections |
 | `egress.observed` | relay close reaction or admission refusal after a saved dispatch | audit | none; never dispatch on replay |
 | `gateway.observation_recorded` | safe gateway log ingest | audit, including unverified JWT failures | none; no asserted requester identity |
+| `model.personal_tools_requested` | Models after a complete personal response requests local tools | On the original decision stream, record only the request and decision ids, tool count and digest. A matching set of results can start one new model step on the same authorised turn. | No tool permission, replay or charge. |
 | `decision.recorded` | ext_authz, including operation-bound egress; server bridge for budget admission refusals | audit; MCP decisions may carry an exact optional release binding; missing bindings cannot confirm release; decisions feed conversations with turn id, outcome, reason, request id and optional call id and approval id; model budget refusals keep only turn id and reason | egress allows register one private relay only after the final zero-cost spending check; replay opens none; admission is not an observed effect |
 
 Each admission attempt records `requestId`, `route`, `outcome` (allow/ask/deny),

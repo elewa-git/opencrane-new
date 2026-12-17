@@ -1,3 +1,4 @@
+import { personalStepId, recordRequestedTools } from './chatgpt/steps.ts';
 import { randomUUID } from 'node:crypto';
 import { sha256HexOfJson } from '@opencrane/events/digest';
 import { z } from 'zod';
@@ -14,6 +15,8 @@ import { AuthorityRefused, authorityHistoryReader, currentAuthority,
   type authorityFence } from './authority.ts';
 import type { DecisionGrants } from './decision-grants.ts';
 import { legacyTurnSchema, parseTurnToken, requireModelRoute } from './decision-turn-token.ts';
+import type { decisionActivity } from './decision-activity.ts';
+import { modelForTask } from './routing.ts';
 import { requestSchema } from './model-request.ts';
 import { activeMember } from './member-authority.ts';
 import { groupMembership } from './paying-group.ts';
@@ -95,13 +98,18 @@ export async function modelAdmission(actor: BudgetActor, binding: Binding,
 function privatePlanTurn(turn: DecisionIdentity['turnToken'], request: ModelAdmissionRequest,
   reference: string | undefined) {
   if (request.managedRoute || (request.managedCallsEnabled && !reference)) return false;
+  return privateChatToken(turn);
+}
+
+/** Only the owner's private chat may use a personal subscription. */
+function privateChatToken(turn: DecisionIdentity['turnToken']) {
   return !turn.sharingClass && turn.task === 'chat_turn' &&
     !turn.conversation.startsWith('routine-session-');
 }
 
 /** Never allow a second confirmation or a missing message to change a recorded payer. */
-function savedPlanReference(request: ModelAdmissionRequest, call: ModelCall,
-  plan: ChatGptPlanConfirmation | undefined) {
+function savedPlanReference(request: Pick<ModelAdmissionRequest, 'conversation' | 'turn'>,
+  call: Pick<ModelCall, 'requesterId'>, plan?: ChatGptPlanConfirmation) {
   const message = queuedMessage(request.conversation, request.turn);
   const reference = data(request.turn.event)['chatGptPlanRef'];
   const queued = message && data(message.event)['chatGptPlanRef'];
@@ -115,6 +123,48 @@ function savedPlanReference(request: ModelAdmissionRequest, call: ModelCall,
   return messagePostedDataSchema.shape.chatGptPlanRef.parse(reference);
 }
 
+type ToolActivity = Awaited<ReturnType<typeof decisionActivity>>;
+
+/** Check the signed payer against both saved events before preparing any personal tool call. */
+export async function personalToolActivity(identity: DecisionIdentity, activity: ToolActivity,
+  turn: StoredEvent, grants: ChatGptGrants | undefined, deadline: number): Promise<ToolActivity> {
+  const { turnToken: token } = identity;
+  const { conversation } = activity;
+  const requesterId = token.requester;
+  const reference = savedPlanReference({ conversation, turn }, { requesterId });
+  if (!token.useChatGptPlan && !reference) return activity;
+  const model = modelForTask('chat_turn');
+  const created = conversation.find(isConversationCreated);
+  if (!token.useChatGptPlan || !reference || !grants || token.providerId ||
+      token.model !== model || !privateChatToken(token) || !created ||
+      data(created.event)['createdBy'] !== requesterId ||
+      data(created.event)['assistantId'] !== token.assistant) {
+    throw new AuthorityRefused('Personal tool payer mismatch');
+  }
+  const plan = { confirmed: true, silo: token.silo, memberId: requesterId,
+    conversationId: token.conversation, turnId: token.turn, model };
+  const currentPlan = grants.confirmPlan;
+
+  /** Recheck a disconnect or relink without renewing credentials or extending the deadline. */
+  async function checkConsent(until: number) {
+    /** A slow read cannot authorise dispatch after the access check expires. */
+    function checkDeadline() {
+      if (performance.now() >= until) throw new AuthorityRefused('Tool access check expired');
+      return Promise.resolve();
+    }
+    const current = await currentPlan(plan, checkDeadline);
+    if (current !== reference) throw new AuthorityRefused('Personal plan changed');
+  }
+
+  /** Keep the usual pause, Stop and IAM checks on every tool dispatch. */
+  async function confirm(until: number, needsApproval: boolean, refuseMemoryLoads = false) {
+    await checkConsent(until);
+    return activity.confirm(until, needsApproval, refuseMemoryLoads);
+  }
+  await checkConsent(deadline);
+  return { ...activity, confirm };
+}
+
 /** Keep the authorised request and the creator's identity fixed until the offline send. */
 function privateReply(actor: BudgetActor, call: ModelCall, request: ModelAdmissionRequest,
   checked: z.infer<typeof requestSchema>, reference: string | undefined) {
@@ -124,11 +174,10 @@ function privateReply(actor: BudgetActor, call: ModelCall, request: ModelAdmissi
   const admittedAt = queuedPosition(conversation, turn);
   const root = turnRootBinding(actor.state, conversationId, turnId);
   const body = structuredClone(checked);
-  // A new decision for this turn must never repeat a send whose reply may have been lost.
-  const callId = digestContext([chatGptPlan, actor.silo, conversationId, turnId]);
 
   /** Save a decision and ask the budget actor to enforce Stop without a paid reservation. */
   async function admit(bodyDigest: string) {
+    const callId = await personalStepId(actor, call, body.input, fresh.deadline);
     const requestId = randomUUID();
     const modelCall = { ...call, requestId, model: chatGptPlan };
     await actor.checkBudget(modelCall, fresh, admittedAt, root.rootId);
@@ -141,6 +190,7 @@ function privateReply(actor: BudgetActor, call: ModelCall, request: ModelAdmissi
     if (saved.status !== 'appended') throw new Error('Decision audit unavailable');
     const dispatch = { callId, decisionId: event.id, bodyDigest, modelCall, ...root };
     await actor.admitDispatch(dispatch, fresh, admittedAt);
+    return recordRequestedTools(actor, requestId, event.id, saved.sequence);
   }
 
   /** Only the models process supplies the store with a simulated provider. */
