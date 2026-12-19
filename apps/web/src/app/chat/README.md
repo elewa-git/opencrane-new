@@ -24,7 +24,8 @@ This folder contains the workspace where people talk to their assistant, exchang
 - Tells the member when an admin needs to finish setup before they can connect an app.
 - Opens new assistant drafts after the member's identity and session list first load successfully. Keeps the requested session address through retries. A draft can show live replies while an earlier transcript read finishes. An assistant assigned later appears without a reload. Keeps drafts with their conversations, resumes live updates from the last saved position and records the read place in colleague chats once new messages are visible. Lost access clears messages, drafts, names and files, including late replies.
 - Keeps new messages in a colleague chat visible when a slower history request
-  finishes. A change of access still clears the protected conversation.
+  finishes. Losing access clears the conversation. If someone leaves and rejoins
+  during the read, the chat drops messages from before they rejoined.
 - Reviews recipients and participants. More than three recipients require a full review before sending. A group chat's creator manages other participants and stays in the chat; others can leave. Company group membership and chat participants are separate lists.
 - Shows tool reviews to participants while only the requester can allow once, deny, or save Block. A personal Ask under an
   admin Allow also offers Allow always. Saved choices appear in My tools. Missing review fields are named. Saved decision, use and end times remain visible; closing a session clears its approval cards. Native consent refusals show their saved reference and grant no permission.

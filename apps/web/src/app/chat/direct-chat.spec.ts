@@ -2497,7 +2497,7 @@ function deliverChatRow(socket: SocketLike, conversationId: string,
   socket.onmessage?.(new MessageEvent('message', { data: JSON.stringify(update) }));
 }
 
-async function liveMessageDuringGroupRead() {
+async function liveMessageDuringGroupRead(continuation?: Response) {
   const api = createFetchFixture();
   api.addGroupConversation();
   const fixture = await mountWithoutReady(api, 'group-chat');
@@ -2511,6 +2511,7 @@ async function liveMessageDuringGroupRead() {
   function holdHistory(request: RequestRecord): Promise<Response> | undefined {
     if (request.method !== 'GET' || !request.url.includes('/messages')) return undefined;
     reads.push(request);
+    if (reads.length === 2 && continuation) return Promise.resolve(continuation);
     return held.promise;
   }
   api.override(holdHistory);
@@ -2556,16 +2557,23 @@ async function replacesGroupHistory(): Promise<void> {
 
 it('accepts a new generation even if a live message appeared first', replacesGroupHistory);
 
-async function narrowsGroupHistory(): Promise<void> {
-  const { fixture, held, earlier } = await liveMessageDuringGroupRead();
-  held.release(reply({ ...earlier, rows: earlier.rows.slice(1) }));
+async function narrowsGroupHistory(paged: boolean): Promise<void> {
+  const allowed = eventRow(5, 'bob', 'After joining again');
+  const current = { rows: [allowed], position: 5, generation: 1, computerState: 'not_applicable' };
+  const continuation = paged ? reply(current) : undefined;
+  const { fixture, held, earlier, message } = await liveMessageDuringGroupRead(continuation);
+  const narrowed = { ...earlier, rows: earlier.rows.slice(1) };
+  const first = paged ? { ...earlier, position: 3 } : narrowed;
+  held.release(reply(first));
   await settle(fixture);
   expect(root(fixture).textContent).not.toContain('Hello everyone');
-  expect(root(fixture).textContent).toContain('@agent is just text');
+  expect(root(fixture).textContent).not.toContain(message);
+  const visible = paged ? 'After joining again' : '@agent is just text';
+  expect(root(fixture).textContent).toContain(visible);
   fixture.destroy();
 }
 
-it('hides messages from before a changed join position', narrowsGroupHistory);
+it.each([false, true])('hides earlier group history after rejoining, paged %s', narrowsGroupHistory);
 
 async function refusesGroupHistory(): Promise<void> {
   const { fixture, held, message } = await liveMessageDuringGroupRead();

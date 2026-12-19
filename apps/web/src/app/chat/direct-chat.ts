@@ -41,7 +41,7 @@ import {
 } from './direct-chat-display';
 import {
   fetchChatContext, fetchDirectConversations, fetchDirectHistory, fetchDirectPageAndRequested,
-  type DirectFailure,
+  type DirectFailure, type DirectHistory,
 } from './direct-chat-api';
 
 type PageState = 'loading' | 'ready' | 'failed' | 'not_found' | 'access_changed';
@@ -436,7 +436,7 @@ export class DirectChat implements OnInit, OnDestroy {
 
   /** Finish the read without undoing a live update received while waiting. */
   private applyHistory(conversationId: string, previousPosition: number,
-    feed: Extract<Awaited<ReturnType<typeof fetchDirectHistory>>, { kind: 'ok' }>['value']): void {
+    feed: DirectHistory): void {
     this.historyState.set('ready');
     if (hasNewerLiveMessages(feed, this.messages(), this.generation, previousPosition)) return;
     this.messages.set(feed.rows);
