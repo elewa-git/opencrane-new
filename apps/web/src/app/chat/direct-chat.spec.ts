@@ -9,6 +9,10 @@ import { RANDOM_SOURCE, SOCKET_FACTORY, type SocketLike } from '../core/socket-f
 import { WebSocketService } from '../core/websocket.service';
 import type { ChatRow } from '@opencrane/protocol';
 import { deferredReply } from '../../../test/support/deferred-reply';
+import {
+  buttonNamed, chooseColleague, enterMessage, messageField, root, searchField, settle, typeDraft,
+  waitForText,
+} from '../../../test/support/direct-chat-controls';
 
 type ReplyOverride = (request: RequestRecord) => Response | Promise<Response> | undefined;
 
@@ -416,70 +420,6 @@ async function mount(api = createFetchFixture()): Promise<ComponentFixture<Direc
   return fixture;
 }
 
-function root(fixture: ComponentFixture<DirectChat>): HTMLElement {
-  const element: unknown = fixture.nativeElement;
-  if (!(element instanceof HTMLElement)) throw new Error('Expected the direct chat screen');
-  return element;
-}
-
-function searchField(fixture: ComponentFixture<DirectChat>): HTMLInputElement {
-  const field = root(fixture).querySelector<HTMLInputElement>('#colleague-search');
-  if (!field) throw new Error('Expected colleague search');
-  return field;
-}
-
-function messageField(fixture: ComponentFixture<DirectChat>): HTMLTextAreaElement {
-  const field = root(fixture).querySelector<HTMLTextAreaElement>('textarea');
-  if (!field) throw new Error('Expected message field');
-  return field;
-}
-
-async function chooseColleague(fixture: ComponentFixture<DirectChat>, name: string) {
-  function hasName(button: Element): boolean {
-    return Boolean(button.textContent?.includes(name));
-  }
-  const options = Array.from(root(fixture).querySelectorAll('button.colleague-option'));
-  const candidate = options.find(hasName);
-  if (!(candidate instanceof HTMLButtonElement)) {
-    throw new Error(`Expected ${name}; screen shows ${root(fixture).textContent}`);
-  }
-  candidate.click();
-  fixture.detectChanges();
-  await fixture.whenStable();
-  const useSelection = root(fixture).querySelector<HTMLButtonElement>('.finish-selection');
-  if (!useSelection) throw new Error('Expected the recipient review action');
-  useSelection.click();
-  fixture.detectChanges();
-  await fixture.whenStable();
-}
-
-function enterMessage(fixture: ComponentFixture<DirectChat>, value: string): void {
-  const field = messageField(fixture);
-  field.focus();
-  field.value = value;
-  field.dispatchEvent(new Event('input', { bubbles: true }));
-  fixture.detectChanges();
-  field.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
-  fixture.detectChanges();
-}
-
-function enterDraft(fixture: ComponentFixture<DirectChat>, value: string): void {
-  const field = messageField(fixture);
-  field.value = value;
-  field.dispatchEvent(new Event('input', { bubbles: true }));
-  fixture.detectChanges();
-}
-
-async function settle(fixture: ComponentFixture<DirectChat>): Promise<void> {
-  function nextTask(resolve: () => void): void {
-    setTimeout(resolve, 0);
-  }
-  await new Promise<void>(nextTask);
-  fixture.detectChanges();
-  await fixture.whenStable();
-  fixture.detectChanges();
-}
-
 function cleanUpDirectChatTest(): void {
   vi.useRealTimers();
   sessionStorage.clear();
@@ -841,31 +781,6 @@ function messagePosts(api: ReturnType<typeof createFetchFixture>): RequestRecord
     return request.method === 'POST' && request.url.endsWith('/messages');
   }
   return api.requests.filter(isMessagePost);
-}
-
-function buttonNamed(fixture: ComponentFixture<DirectChat>, text: string): HTMLButtonElement {
-  function hasText(button: HTMLButtonElement): boolean {
-    return button.textContent?.trim() === text;
-  }
-  const buttons = Array.from(root(fixture).querySelectorAll<HTMLButtonElement>('button'));
-  const button = buttons.find(hasText);
-  if (!button) throw new Error(`Expected button ${text}`);
-  return button;
-}
-
-function typeDraft(fixture: ComponentFixture<DirectChat>, text: string): void {
-  const field = messageField(fixture);
-  field.value = text;
-  field.dispatchEvent(new Event('input', { bubbles: true }));
-  fixture.detectChanges();
-}
-
-async function waitForText(fixture: ComponentFixture<DirectChat>, text: string): Promise<void> {
-  function showsText(): void {
-    fixture.detectChanges();
-    expect(root(fixture).textContent).toContain(text);
-  }
-  await vi.waitFor(showsText);
 }
 
 async function openExisting(fixture: ComponentFixture<DirectChat>): Promise<void> {
@@ -2582,6 +2497,96 @@ function deliverChatRow(socket: SocketLike, conversationId: string,
   socket.onmessage?.(new MessageEvent('message', { data: JSON.stringify(update) }));
 }
 
+async function liveMessageDuringGroupRead(continuation?: Response) {
+  const api = createFetchFixture();
+  api.addGroupConversation();
+  const fixture = await mountWithoutReady(api, 'group-chat');
+  await waitForText(fixture, 'Hello everyone');
+  await settle(fixture);
+  const socket = api.sockets.at(-1);
+  if (!socket?.onmessage) throw new Error('Expected a group socket');
+
+  const held = deferredReply();
+  const reads: RequestRecord[] = [];
+  function holdHistory(request: RequestRecord): Promise<Response> | undefined {
+    if (request.method !== 'GET' || !request.url.includes('/messages')) return undefined;
+    reads.push(request);
+    if (reads.length === 2 && continuation) return Promise.resolve(continuation);
+    return held.promise;
+  }
+  api.override(holdHistory);
+  const message = 'Confirm the delivery';
+  enterMessage(fixture, message);
+  await settle(fixture);
+  expect(reads).toHaveLength(1);
+  const live = eventRow(3, 'alice', message);
+  live.id = String(messagePosts(api)[0]?.body?.['id']);
+  deliverChatRow(socket, 'group-chat', live);
+  await waitForText(fixture, message);
+  const rows = [eventRow(1, 'bob', 'Hello everyone'), eventRow(2, 'carol', '@agent is just text')];
+  const earlier = { rows, position: 2, generation: 1, computerState: 'not_applicable' };
+  return { api, fixture, socket, reads, message, held, earlier };
+}
+
+async function keepsLiveGroupMessage(): Promise<void> {
+  const { api, fixture, socket, reads, message, held, earlier } = await liveMessageDuringGroupRead();
+  held.release(reply(earlier));
+  await settle(fixture);
+  const transcript = root(fixture).querySelector('.transcript');
+  expect(transcript?.textContent).toContain(message);
+  expect(transcript?.querySelectorAll('article.own')).toHaveLength(1);
+  deliverChatRow(socket, 'group-chat', eventRow(4, 'bob', 'All set'));
+  await settle(fixture);
+  expect(transcript?.textContent).toContain('All set');
+  expect(reads).toHaveLength(1);
+  expect(messagePosts(api)).toHaveLength(1);
+  fixture.destroy();
+}
+
+it('keeps the sender’s live group message when an older history read finishes',
+  keepsLiveGroupMessage);
+
+async function replacesGroupHistory(): Promise<void> {
+  const { fixture, held, earlier, message } = await liveMessageDuringGroupRead();
+  held.release(reply({ ...earlier, generation: 2 }));
+  await settle(fixture);
+  expect(root(fixture).textContent).toContain('Hello everyone');
+  expect(root(fixture).textContent).not.toContain(message);
+  fixture.destroy();
+}
+
+it('accepts a new generation even if a live message appeared first', replacesGroupHistory);
+
+async function narrowsGroupHistory(paged: boolean): Promise<void> {
+  const allowed = eventRow(5, 'bob', 'After joining again');
+  const current = { rows: [allowed], position: 5, generation: 1, computerState: 'not_applicable' };
+  const continuation = paged ? reply(current) : undefined;
+  const { fixture, held, earlier, message } = await liveMessageDuringGroupRead(continuation);
+  const narrowed = { ...earlier, rows: earlier.rows.slice(1) };
+  const first = paged ? { ...earlier, position: 3 } : narrowed;
+  held.release(reply(first));
+  await settle(fixture);
+  expect(root(fixture).textContent).not.toContain('Hello everyone');
+  expect(root(fixture).textContent).not.toContain(message);
+  const visible = paged ? 'After joining again' : '@agent is just text';
+  expect(root(fixture).textContent).toContain(visible);
+  fixture.destroy();
+}
+
+it.each([false, true])('hides earlier group history after rejoining, paged %s', narrowsGroupHistory);
+
+async function refusesGroupHistory(): Promise<void> {
+  const { fixture, held, message } = await liveMessageDuringGroupRead();
+  held.release(reply({}, 403));
+  await settle(fixture);
+  expect(root(fixture).textContent).toContain('You no longer have access');
+  expect(root(fixture).textContent).not.toContain(message);
+  expect(root(fixture).querySelectorAll('article.message, textarea')).toHaveLength(0);
+  fixture.destroy();
+}
+
+it('clears live messages when the history read refuses access', refusesGroupHistory);
+
 async function retainsRateLimitedChat(mode: string, viewportWidth: number): Promise<void> {
   vi.stubGlobal('innerWidth', viewportWidth);
   const api = createFetchFixture();
@@ -2820,7 +2825,7 @@ it.each(['unavailable', 'network', 'malformed'])(
     }
     api.override(failingAssistants);
     const fixture = await openReviewGroup(api);
-    enterDraft(fixture, '@agent please compare these');
+    typeDraft(fixture, '@agent please compare these');
     await waitForText(fixture, 'Assistants could not be loaded');
     expect(root(fixture).textContent).not.toContain('No assistants are available');
     buttonNamed(fixture, 'Try assistants again').click();
@@ -2832,7 +2837,7 @@ it.each(['unavailable', 'network', 'malformed'])(
 it('keeps mention guidance below the composer while typing', async () => {
   const api = reviewFixture();
   const fixture = await openReviewGroup(api);
-  enterDraft(fixture, '@agent please compare these');
+  typeDraft(fixture, '@agent please compare these');
   const composer = root(fixture).querySelector('.composer-wrap');
   const guidance = root(fixture).querySelector('.child-mention-guidance');
   expect(composer?.compareDocumentPosition(guidance!))

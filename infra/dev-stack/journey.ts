@@ -29,6 +29,7 @@ import { browserBudgetJourney, restoreBudgetCeilings } from './browser-budgets.t
 import { prepareBudgetAssistant } from './budget-fixture.ts';
 import { auditPrompt, browserAuditJourney } from './browser-audit.ts';
 import { browserLiveViewJourney } from './browser-live-view.ts';
+import type { DirectExchange } from './browser-former-owner.ts';
 import { browserPhase4, qualifyOwnershipTransfer, type Phase4Assertion } from './browser-phase4.ts';
 import { browserGroupChat } from './browser-group-chat.ts';
 import { prepareOwnershipJourney, restoreOwnershipJourney } from './ownership-fixture.ts';
@@ -100,6 +101,8 @@ async function personalMemoryGrantsReady(requesterId: string, assistantId: strin
   }
   return true;
 }
+
+/** Run the signed-in journeys and preserve the evidence even on failure. */
 async function runPhase4Journey() {
   assert(browser, 'The Phase 4 journey needs real signed-in browser sessions');
   const startedAt = performance.now();
@@ -107,12 +110,13 @@ async function runPhase4Journey() {
   const scope = phase4JourneyScope(phase4Attempt);
   let journeyFailure: unknown;
   try {
-    await browserPhase4({ ownerPage: browser.ownerPage, memberPages: browser.memberPages,
+    const exchange = await browserPhase4({
+      ownerPage: browser.ownerPage, memberPages: browser.memberPages,
       origin, directory, attempt: phase4Attempt, silo,
       secondaryStack: secondary, scope,
       store: events.store, append, assertions: phase4Assertions });
     if (scope === 'all') {
-      await runOwnershipJourney();
+      await runOwnershipJourney(exchange);
     }
     const groupMembers = await groupChatMembers();
     await browserGroupChat({ ownerPage: browser.ownerPage, memberPages: browser.memberPages,
@@ -139,7 +143,8 @@ async function runPhase4Journey() {
   console.log(`PASS Phase 4 browser journey; receipt run-${phase4Attempt}.json`);
 }
 
-async function runOwnershipJourney() {
+/** Use the people from the earlier direct chat to check the ownership handover. */
+async function runOwnershipJourney(exchange: DirectExchange) {
   assert(secondary && browser);
   const contents = await readFile(`${root}/infra/dev-stack/zitadel.json`, 'utf8');
   const setup = JSON.parse(contents) as { extraIdentities: Array<{ subject: string }> };
@@ -159,7 +164,7 @@ async function runOwnershipJourney() {
     const options = { ownerPage: browser.ownerPage, memberPages: browser.memberPages,
       origin, directory, attempt: phase4Attempt, silo, secondaryStack: secondary,
       scope: 'all' as const, store: events.store, append, assertions: phase4Assertions };
-    await qualifyOwnershipTransfer(options, browser.ownerPage, output, memberPage);
+    await qualifyOwnershipTransfer(options, browser.ownerPage, output, memberPage, exchange);
     await restoreOwnershipJourney(context.request, memberPage.request, origin);
     console.log('PASS ownership fixture restored: separate owner, browser admin and member');
   } finally {

@@ -1152,6 +1152,20 @@ its next wait. Every socket close cancels the active history fetch or retry imme
 The socket service sends `connectionClosed` before scheduling a reconnect or reporting
 access loss. A replacement connection reads history again before subscribing from the
 newly loaded position. Switching conversations clears that pending catch-up.
+
+A history read uses the first page’s end position. Ask for the last row of each page
+again because the server checks the current join on every read. Count this row once.
+If it has disappeared, discard the earlier pages and live rows and use the newly
+visible history, even when empty. A second change of visibility or a failed read of
+the replacement clears the conversation. A rebuilt projection can restart the read
+from zero once. A page without a new visible row finishes the read.
+
+When a socket delivers messages during a history read, keep those messages and the live
+position if the reply covers the starting position but ends before the latest live row.
+This applies only to the same projection generation and the same first visible row
+when the read started with history. Replace the transcript on a new generation or a
+different first row. Handle access refusals before comparing positions.
+
 A successful history read opens the socket from the position it loaded,
 so rows applied after that snapshot arrive live. Sends keep their separate waits of
 100, 200, 400, 800, 1600 and 1600 ms. A 403 read remains a refusal and clears protected information. A creation

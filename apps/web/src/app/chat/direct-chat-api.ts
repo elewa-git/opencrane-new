@@ -49,57 +49,78 @@ export async function searchColleagues(query: string, signal: AbortSignal, after
   return read(`/api/chat/colleagues?${params.toString()}`, signal, chatColleaguesSchema);
 }
 
-export async function fetchDirectHistory(conversationId: string, signal: AbortSignal) {
+type HistoryPage = z.infer<typeof chatFeedSchema>;
+export type DirectHistory = HistoryPage & { visibilityChanged: boolean };
+
+/** Compare the authorised overlap before combining pages from separate reads. */
+function historyPageAction(page: HistoryPage, generation?: number, boundary?: ChatRow) {
+  if (generation !== undefined && generation !== page.generation) return 'rebuild';
+  if (!boundary) return 'append';
+  const first = page.rows[0];
+  if (!first || first.position > boundary.position) return 'replace';
+  if (first.position === boundary.position && first.id === boundary.id) return 'append';
+  return 'refuse';
+}
+
+/** Keep a fixed end for the read so a busy group cannot keep it open forever. */
+export async function fetchDirectHistory(conversationId: string, signal: AbortSignal)
+  : Promise<DirectOutcome<DirectHistory>> {
   const id = encodeURIComponent(conversationId);
   const rows: ChatRow[] = [];
-  let since = 0;
-  let targetPosition: number | undefined;
+  let target: number | undefined;
   let generation: number | undefined;
-  let latestFeed: ReturnType<typeof chatFeedSchema.parse> | undefined;
-  let restarts = 0;
+  let rebuilt = false;
+  let visibilityChanged = false;
 
   while (true) {
+    // Ask for the last visible row again. The server limits each page to the current join.
+    const boundary = rows.at(-1);
+    const since = boundary ? boundary.position - 1 : 0;
     const url = `/api/conversations/${id}/messages?since=${since}`;
     const result = await read(url, signal, chatFeedSchema, fetchConversationRead);
-    if (result.kind !== 'ok') return result;
-    latestFeed = result.value;
-
-    if (generation === undefined) {
-      generation = latestFeed.generation;
-      targetPosition = latestFeed.position;
-    } else if (generation !== latestFeed.generation) {
-      restarts += 1;
-      if (restarts > 1) return { kind: 'unavailable' as const };
+    if (result.kind !== 'ok') {
+      if (visibilityChanged) return { kind: 'access_changed' };
+      return result;
+    }
+    const page = result.value;
+    const action = historyPageAction(page, generation, boundary);
+    if (action === 'refuse') return { kind: 'access_changed' };
+    if (action === 'rebuild') {
+      if (visibilityChanged) return { kind: 'access_changed' };
+      if (rebuilt) return { kind: 'unavailable' };
+      rebuilt = true;
       rows.length = 0;
-      since = 0;
-      generation = latestFeed.generation;
-      targetPosition = latestFeed.position;
+      generation = page.generation;
+      target = undefined;
       continue;
     }
-
-    if (targetPosition === undefined) return { kind: 'unavailable' as const };
-    appendHistoryPage(rows, latestFeed.rows, targetPosition);
-    const lastPosition = lastHistoryPosition(rows, since);
-    if (lastPosition >= targetPosition || latestFeed.rows.length === 0) {
-      return {
-        kind: 'ok' as const,
-        value: { ...latestFeed, rows, position: lastPosition },
-      };
+    generation = page.generation;
+    if (action === 'replace') {
+      // The previous join no longer covers this page. Drop the prefix, including live rows.
+      if (visibilityChanged) return { kind: 'access_changed' };
+      visibilityChanged = true;
+      rows.length = 0;
+      target = undefined;
     }
-    since = lastPosition;
+
+    target ??= page.position;
+    const before = rows.length;
+    const position = appendHistoryPage(rows, page.rows, target);
+    if (position >= target || rows.length === before) {
+      return { kind: 'ok', value: { ...page, rows, position, visibilityChanged } };
+    }
   }
 }
 
-function appendHistoryPage(rows: ChatRow[], page: ChatRow[], targetPosition: number | undefined) {
+/** Skip the repeated boundary and leave later appends to the live subscription. */
+function appendHistoryPage(rows: ChatRow[], page: ChatRow[], target: number) {
+  let position = rows.at(-1)?.position ?? 0;
   for (const row of page) {
-    if (targetPosition !== undefined && row.position <= targetPosition) rows.push(row);
+    if (row.position <= position || row.position > target) continue;
+    rows.push(row);
+    position = row.position;
   }
-}
-
-function lastHistoryPosition(rows: ChatRow[], since: number): number {
-  const lastRow = rows.at(-1);
-  if (!lastRow) return since;
-  return lastRow.position;
+  return position;
 }
 
 export async function createDirectChat(
