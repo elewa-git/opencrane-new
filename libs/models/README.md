@@ -40,8 +40,8 @@ flowchart LR
 - Check that the connection is still ready before pausing new model calls.
 - Check current membership, grants and permissions before allowing calls.
   Identify a refused model grant so the chat can explain lost access.
-- Renew ChatGPT access privately. Keep a verified replacement only after checking membership.
-  Check the offer against the sign-in. Only a complete test reply qualifies the plan.
+- Check membership before saving a ChatGPT renewal. Match the offer to the sign-in and
+  recheck access after reading the grant. Only a complete test reply qualifies the plan.
 - Check supervised web requests against the organisation’s optional domain list,
   including personal chats with Memory on. Save each connection in Activity.
 - Keep limits in euro cents and add fractional charges before applying a limit.
