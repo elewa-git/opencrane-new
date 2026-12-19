@@ -14,6 +14,7 @@ export async function webGateway() {
   const sockets = new Set<Socket>();
   const destinations: string[] = [];
   const requests: string[] = [];
+  const tunnels: string[] = [];
   const headerNames: string[] = [];
   function track(socket: Socket) {
     sockets.add(socket);
@@ -45,6 +46,13 @@ export async function webGateway() {
   }
   const gateway = createServer(capability);
   function tunnel(request: IncomingMessage, incoming: Socket, head: Buffer) {
+    if (request.url) tunnels.push(request.url);
+    if (request.url === 'silent.example.com:443') {
+      // Accept the tunnel but leave the client waiting for the website's certificate.
+      incoming.write('HTTP/1.1 200 Connection Established\r\n\r\n');
+      incoming.resume();
+      return;
+    }
     if (request.url !== 'example.com:443') {
       incoming.end('HTTP/1.1 403 Forbidden\r\nContent-Length: 0\r\n\r\n');
       return;
@@ -93,7 +101,7 @@ export async function webGateway() {
     await Promise.all([siteClosed, gatewayClosed]);
     await rm(directory, { recursive: true, force: true });
   }
-  return { run, close, destinations, requests, headerNames };
+  return { run, close, destinations, requests, tunnels, headerNames };
 }
 
 async function websiteCredentials(directory: string) {
@@ -134,6 +142,11 @@ function websitePage(requests: string[], headerNames: string[]) {
     if (request.url === '/slow') {
       response.writeHead(200, { 'content-type': 'text/plain' });
       response.write('partial reply');
+      return;
+    }
+    if (request.url === '/approved-redirect') {
+      response.writeHead(302, { location: '/page' });
+      response.end();
       return;
     }
     if (request.url === '/redirect') {

@@ -27,7 +27,7 @@ flowchart LR
   ops["apps/ops<br/>background workers"] -->|starts and pauses| computer["apps/computer<br/>assistant computer"]
   server["apps/server<br/>back end"] -->|sends work, persona and files| computer
   computer -->|reports results and access refusals| server
-  computer -->|runs assistant work| desktop["Codex, shell and terminal<br/>working tools and masked output"]
+  computer -->|sends instructions and current tools| desktop["Codex, shell and terminal<br/>working tools and masked output"]
   computer -->|sends personal or company calls and web requests| gateway["agentgateway<br/>AI gateway"]
   computer -.->|reads shared checks| events["libs/events<br/>session settings, IDs and digests"]
   computer -.-> models["libs/models<br/>private caller checks"]
@@ -37,7 +37,7 @@ flowchart LR
 
 - Build the computer image with Codex, a desktop and document tools.
   Keep its source readable by the separate users that run those tools.
-- Give personal assistants their approved identity and instructions for their available tools.
+- Give personal assistants their approved identity and the tools allowed for each turn.
 - Run the bridge that receives work and reports its progress.
 - Keep the assistant's files and saved model context for personal chats while it sleeps.
 - Place scanned uploads in the workspace and report new or changed published files.
@@ -68,9 +68,10 @@ Not built yet:
 
 1. **A computer starts.** It prepares private folders and starts the agent, desktop
    and bridge. It reports readiness when the required services respond.
-2. **A person sends a message.** The bridge prepares the conversation and reviewed
-   tools, gives the model its approved identity and computer instructions, then
-   runs the request. It sends progress, results and changed file details
+2. **A person sends a message.** The bridge gives the model its approved identity
+   and computer instructions. It supplies the current tools separately so they
+   can change without losing chat history. The bridge runs the request and sends
+   progress, results and changed file details
    to the server, which checks files before sharing them. Workspace reads keep every
    output chunk, including when a slow process first returns no output.
    The terminal shows checked output lines and a note that some output is hidden.
@@ -90,10 +91,11 @@ Not built yet:
    replies remain saved for delivery after the server reconnects.
 6. **A command fetches a website.** In a personal chat, `opencrane-web` asks the bridge
    to fetch it through the organisation’s gateway. The gateway checks the optional
-   domain list and current access. Up to four fetches run together; further requests
-   wait for a free place. The bridge removes replies after one minute. If reply
-   storage fills up, it returns a clear error. Other shell commands still cannot open
-   network sockets.
+   domain list and current access. The bridge checks the website’s certificate before
+   asking for each page, including after a redirect. Up to four requests run together.
+   Further requests wait for a free place. The bridge removes replies after one minute.
+   If reply storage fills up, it returns a clear error. Other shell commands still
+   cannot open network sockets.
 
 ## How to run or test it
 
