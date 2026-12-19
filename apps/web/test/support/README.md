@@ -13,6 +13,7 @@ arrives.
 
 - [workspace-fixture.ts](workspace-fixture.ts) opens a workspace with test HTTP and socket connections.
 - [workspace-message.ts](workspace-message.ts) supports message interactions.
+- [direct-chat-controls.ts](direct-chat-controls.ts) handles typing and selecting colleagues.
 - [dialog-fixture.ts](dialog-fixture.ts) sets up a dialog.
 - [deferred-reply.ts](deferred-reply.ts) and [controlled-timeout.ts](controlled-timeout.ts) control timing.
 
