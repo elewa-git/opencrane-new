@@ -131,6 +131,7 @@ no access and start no model work. Replay copies ciphertext without touching key
 | `egress.destination_revoked` | Owner/Admin destination command | egress-policy, audit | none; historical destination rules do not authorise connections |
 | `egress.observed` | relay close reaction or admission refusal after a saved dispatch | audit | none; never dispatch on replay |
 | `gateway.observation_recorded` | safe gateway log ingest | audit, including unverified JWT failures | none; no asserted requester identity |
+| `model.personal_tools_requested` | Models after a complete personal response requests local tools | On the original decision stream, record only the request and decision ids, tool count and digest. A matching set of results can start one new model step on the same authorised turn. | No tool permission, replay or charge. |
 | `decision.recorded` | ext_authz, including operation-bound egress; server bridge for budget admission refusals | audit; MCP decisions may carry an exact optional release binding; missing bindings cannot confirm release; decisions feed conversations with turn id, outcome, reason, request id and optional call id and approval id; model budget refusals keep only turn id and reason | egress allows register one private relay only after the final zero-cost spending check; replay opens none; admission is not an observed effect |
 
 Each admission attempt records `requestId`, `route`, `outcome` (allow/ask/deny),
@@ -340,7 +341,7 @@ refusal rules remain in the typed models code.
 | `approval.retry_requested` | requester command | unchanged approval after verified non-dispatch | approval read state; one replacement permit |
 | `agent.tool_call_finished` | bridge (reported) | call id, server id, tool name, completed/failed status and optional duration; no result or error text | conversation feed; browser (WebSocket) |
 | `agent.file_publication_started` | server before publishing a completed turn’s files | binds the turn to the SHA-256 digest of its ordered artifact list | none; exact retries keep the original file count and byte allowance |
-| `file.uploaded` | upload, assistant publication or explicit screenshot command after a clean scan and promotion | conversation files, conversations | deliver uploaded bytes over the bridge; assistant publications already exist on the computer |
+| `file.uploaded` | member upload, assistant publication or explicit screenshot after a scan found no malware | conversation files, conversations, optional `scanWarning` of `outdated` for a member upload | deliver uploaded bytes over the bridge; assistant publications already exist on the computer |
 | `file.rejected` | upload or screenshot command after an infected verdict | conversations | refuse the upload clearly; no bytes stored |
 | `file.delivered` | command after the computer acknowledges verified bytes | conversation files, conversations | browser may show the workspace path and delivery outcome (`saved` or `kept_existing`); reconnects skip acknowledged files |
 | `conversation.closed` | saved on `conversation-<id>`; older `participation-<id>` closes remain readable | conversations | queue cancellation, turn Stop and terminal repair through the bridge watcher |
@@ -685,6 +686,14 @@ never a client-supplied group. One settlement counts towards all applicable
 limits for the organisation, paying group, assistant and run.
 The outer reservation group also restores legacy nested calls during replay.
 Late settlement retains the original reservation timestamp, group and tariff.
+
+In private chat tests the server can save an optional `chatGptPlanRef` on
+`message.posted`. This digest ties one message to the member's consent and model.
+The server keeps it on `computer.turn_started` and `computer.turn_closed`. Models
+checks that the message and start agree before dispatch. A personal turn keeps
+its paying group for administrative stops and cannot obtain a paid model permit.
+The reference contains no account details or credentials. Older messages and
+the installed composer continue to use organisation billing.
 
 `budget.period_started.periodStart` is the first day of the UTC month at 00:00.
 The elected actor records rollover on its existing timer and fences old leaders

@@ -1,3 +1,4 @@
+export { personalToolRequestSchema } from './decision-events.ts';
 export { modelUsageSchema } from './model-usage.ts';
 // unknownEventEnvelopeSchema is deliberately not exported here: it is a
 // test-only building block (see envelope.ts), not part of this library's

@@ -7,6 +7,8 @@ import { readStreamSummary, type EventStore, type StoredEvent,
   type SummaryKind } from '@opencrane/event-store';
 import { applyProvider, type ProviderState } from '@opencrane/projections';
 import { providerSecretRef } from './providers.ts';
+import { chatRouting, managedProviderCallsEnabled } from './provider-turns.ts';
+import { modelForTask } from './routing.ts';
 import type { ProviderSecrets } from './provider-secrets.ts';
 import { data, isActiveModel } from './state.ts';
 
@@ -58,6 +60,20 @@ export async function providerModelAvailable(store: EventStore, silo: string,
   if (!isActiveModel(choice.model)) return false;
   const current = await currentProvider(store, silo, choice, deadline);
   return current !== undefined;
+}
+
+/** Respect chat pauses for either payer without reading a company key or checking funds. */
+export async function chatModelPolicy(store: EventStore, silo: string, assistantId: string,
+  deadline: number) {
+  const enabled = await managedProviderCallsEnabled(store, silo, deadline);
+  const { choice, draining } = await chatRouting(store, silo, assistantId, deadline);
+  if (!enabled) {
+    const model = draining ? undefined : modelForTask('chat_turn');
+    return { enabled, model };
+  }
+  if (choice?.state !== 'active') return { enabled, model: undefined };
+  const available = await providerModelAvailable(store, silo, choice, deadline);
+  return { enabled, model: available ? choice.model : undefined };
 }
 
 /**

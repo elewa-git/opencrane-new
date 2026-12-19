@@ -11,7 +11,15 @@ conditions, keeping each expected result with its scenario.
 
 ## Main files
 
-- [routine-spending.ts](routine-spending.ts) reaches a spending limit with reported usage before a routine tries to send.
+- [private-plan-chats.ts](private-plan-chats.ts) reads setup and posts messages as two members,
+  runs turn admission and records replies and failures from each simulated computer.
+  It follows the generated gateway routes for the trial, follow-ups and the company spending check.
+- [private-plan-memory.ts](private-plan-memory.ts) prepares a saved fact and grants for a
+  personal plan, then obtains the computer's turn pass through initial Memory delivery.
+- [private-recall-provider.ts](private-recall-provider.ts) simulates a subscription asking
+  the computer for Recall and answering with the returned fact.
+- [routine-event.ts](routine-event.ts) builds test events, including a spending stop for a routine.
+- [routine-spending.ts](routine-spending.ts) sets a limit during a routine or reaches it with reported usage.
 - [spending-journey.ts](spending-journey.ts) checks that an admin can correct a rejected payment group without losing the draft limit.
 - [first-owner.ts](first-owner.ts) prepares an installation's first owner.
 - [test-auth-config.ts](test-auth-config.ts) supplies sign-in settings.

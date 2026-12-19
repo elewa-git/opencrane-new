@@ -4,13 +4,14 @@ function fixtureModule(source) {
   return { format: 'module', source, shortCircuit: true };
 }
 
+/** Keep the driver's files inside the temporary test folder and replace its cluster access. */
 function load(url, context, nextLoad) {
   if (url.endsWith('/infra/dev-stack/journey-entry.ts')) {
     return fixtureModule('export {};');
   }
   if (url.endsWith('/infra/dev-stack/config.ts')) {
     return fixtureModule(`export const directory = process.env.PROVIDER_JOURNEY_FIXTURE;
-      export const root = process.cwd();`);
+      export const root = directory;`);
   }
   if (url.endsWith('/infra/dev-stack/packaged.ts')) {
     return fixtureModule(`export async function verifyPackageOwner() {

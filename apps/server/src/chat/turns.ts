@@ -4,8 +4,8 @@ import { personalMemoryReadiness } from '../memory/package-readiness.ts';
 import { computerSummary, type ComputerSummary, type TurnSummary,
   type ThreadSummary } from '@opencrane/auth';
 import type { Binding } from '@opencrane/authz';
-import { optionalProviderTurnBindingSchema, sessionAssistantSchema, sessionConfiguration,
-  type SessionAssistant, type EventEnvelope } from '@opencrane/events';
+import { messagePostedDataSchema, optionalProviderTurnBindingSchema, sessionAssistantSchema,
+  sessionConfiguration, type SessionAssistant, type EventEnvelope } from '@opencrane/events';
 import {
   authorityFence,
   turnBudgetStop,
@@ -34,6 +34,7 @@ const bindingFields = optionalProviderTurnBindingSchema.safeExtend({
   requesterId: z.string(), task: z.literal('chat_turn'), payingGroupId: z.string().optional(),
   messageId: z.string().optional(), rootId: z.string().optional(),
   model: z.string().optional(), sharingClass: z.literal('shared_only').optional(),
+  chatGptPlanRef: messagePostedDataSchema.shape.chatGptPlanRef,
 });
 const binding = bindingFields.strip();
 const sessionDetails = z.object({
@@ -43,7 +44,7 @@ const sessionDetails = z.object({
 
 type TurnBinding = z.infer<typeof binding>;
 export type ExecutionMode = 'restricted' | 'memory_free';
-export type ContextClass = 'shared_only';
+type ContextClass = 'shared_only';
 export async function requiredExecutionMode(assistantKind: string, requested: unknown,
   _silo: string): Promise<ExecutionMode> {
   const input = { conversation: {}, assistantKind, requestedMode: requested, memoryEnabled: false };
@@ -85,8 +86,7 @@ export async function turnCommand(store: EventStore, context: TurnContext, input
   const requested = requestedTurn(conversation, context.assistantId);
   const subject = `computer-${context.assistantId}`;
   const facts = await computerFacts(store, context.silo, context.assistantId, input);
-  const data = decideTurn(facts, conversation, input, context.computerId,
-    requested.requesterId, requested.sharingClass);
+  const data = decideTurn(facts, conversation, input, context.computerId, requested);
   if (!data) return;
   let fresh: WriteAuthority | undefined;
   let routineDeadline: number | undefined;
@@ -354,8 +354,28 @@ function refuseSavedBudgetStop(turn: TurnSummary | undefined, input: TurnInput) 
   }
 }
 
+/** Take the payer from the saved message and keep the same choice on replay and closure. */
+function turnBinding(started: StoredEvent | undefined, input: TurnInput,
+  requested: ReturnType<typeof requestedTurn>, reference: string | undefined) {
+  if (started) {
+    const saved = binding.parse(started.event.data);
+    if (saved.chatGptPlanRef !== reference) {
+      throw new ReportRejected('Turn payer changed');
+    }
+    return saved;
+  }
+  const { requesterId, sharingClass } = requested;
+  const fields = { ...input, requesterId, task: 'chat_turn', sharingClass };
+  const data = binding.parse({ ...fields, chatGptPlanRef: reference });
+  if (reference === undefined) {
+    delete data.chatGptPlanRef;
+  }
+  return data;
+}
+
+/** Recover the original binding or check that the computer can accept a new turn. */
 function decideTurn(facts: ComputerFacts, conversation: ChatFacts, input: TurnInput,
-  computerId: string, requesterId: string, sharingClass: ContextClass | undefined) {
+  computerId: string, requested: ReturnType<typeof requestedTurn>) {
   const turn = facts.turn;
   const closed = turn?.firstClose;
   const started = turn?.firstStart;
@@ -371,12 +391,7 @@ function decideTurn(facts: ComputerFacts, conversation: ChatFacts, input: TurnIn
     if (input.status === 'started' && !input.replay) throw new ReportRejected('Turn is closed');
     return;
   }
-  let data: TurnBinding;
-  if (started) {
-    data = binding.parse(started.event.data);
-  } else {
-    data = binding.parse({ ...input, requesterId, task: 'chat_turn', sharingClass });
-  }
+  const data = turnBinding(started, input, requested, conversation.message?.chatGptPlanRef);
   if (input.status === 'started') {
     requireNoControl(facts);
     if (!input.threadId || input.threadId !== data.threadId) {
@@ -451,6 +466,7 @@ function isFinalAdmissionRefusal(error: unknown): error is Error {
     error.message !== 'Paying group authority changed; try again';
 }
 
+/** Check the saved payer and execution mode, then provide fresh access checks for the turn. */
 async function admitTurn(store: EventStore, context: TurnContext, conversation: ChatFacts,
   facts: ComputerFacts, data: TurnBinding, requested: unknown, mode: ExecutionMode) {
   const details = await assistantDetailsFor(store, context);
@@ -467,6 +483,10 @@ async function admitTurn(store: EventStore, context: TurnContext, conversation: 
   // Read provider and budget history before starting the short access check.
   const admission = await providerTurnAdmission(store, context.silo,
     context.assistantId, performance.now() + 10_000, queued);
+  if (data.chatGptPlanRef && (configuration.kind !== 'personal' || details.ownerId !== data.requesterId ||
+      created.createdBy !== data.requesterId)) {
+    throw new TurnAdmissionRejected('Personal plan unavailable for this turn');
+  }
   applyProviderChoice(data, admission);
   const payer = await payingGroup(store, context, conversation, data.requesterId, details,
     admission.defaultPayingGroupId);
@@ -500,6 +520,7 @@ function addLifecycleDetails(data: { executionMode?: ExecutionMode; status?: 'co
   }
 }
 
+/** Respect pauses for both payers. Bind only organisation work to a managed provider. */
 function applyProviderChoice(data: TurnBinding,
   admission: Awaited<ReturnType<typeof providerTurnAdmission>>) {
   if (admission.draining) {
@@ -515,6 +536,7 @@ function applyProviderChoice(data: TurnBinding,
   if (choice.state === 'paused') {
     throw new TurnAdmissionRejected('Model work is paused by an administrator');
   }
+  if (data.chatGptPlanRef) return;
   data.providerId = choice.providerId;
   data.bindingSequence = choice.bindingSequence;
   data.model = choice.model;

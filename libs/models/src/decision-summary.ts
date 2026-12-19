@@ -6,12 +6,15 @@ function emptyChat(): StoredEvent[] {
   return [];
 }
 
+/** Retain payer and approval facts for model decisions without keeping chat text. */
 function addChat(summary: StoredEvent[], row: StoredEvent) {
   if (outputReportTypes.includes(row.event.type)) return;
   if (row.event.type === 'message.posted') {
-    // Keep the event for approval checks without retaining its encrypted text.
-    const conversationId = data(row.event)['conversationId'];
-    const event = { ...row.event, data: { conversationId } };
+    const fields = data(row.event);
+    const conversationId = fields['conversationId'];
+    const chatGptPlanRef = fields['chatGptPlanRef'];
+    const saved = chatGptPlanRef === undefined ? { conversationId } : { conversationId, chatGptPlanRef };
+    const event = { ...row.event, data: saved };
     const message = { sequence: row.sequence, event };
     summary.push(message);
     return;

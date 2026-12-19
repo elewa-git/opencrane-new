@@ -38,9 +38,13 @@ function requireScan(condition: unknown): asserts condition {
   }
 }
 
-function requireFreshDatabase(now: number, updated: number, expires: number) {
-  const databaseExpiry = updated + 86400000;
-  requireScan(now < databaseExpiry && expires <= databaseExpiry);
+export type ScanVerdict = 'clean' | 'infected' | 'outdated';
+
+/** Warn about an overdue list only when a verified scan found no malware. */
+function uploadVerdict(verdict: z.infer<typeof resultSchema>['verdict'], age: number): ScanVerdict {
+  if (verdict === 'infected') return 'infected';
+  if (age >= 24 * 60 * 60 * 1000) return 'outdated';
+  return 'clean';
 }
 
 async function approvedManifests(settings: ScannerSettings) {
@@ -57,6 +61,7 @@ async function approvedManifests(settings: ScannerSettings) {
   }
 }
 
+/** Bind the scan to these bytes and check its approval again before storage. */
 export async function scanFile(settings: ScannerSettings, bytes: Buffer, binding: UploadBinding) {
   const controller = new AbortController();
   function expire() {
@@ -67,6 +72,7 @@ export async function scanFile(settings: ScannerSettings, bytes: Buffer, binding
   const elapsedStart = performance.now();
   const input = { ...binding, purpose: 'upload' as const, requestId: randomUUID(),
     sha256: hash(bytes), byteCount: bytes.length };
+  /** Send bytes only to the configured scanner with an approved release. */
   async function prepare() {
     requireScan(settings.url && settings.caFile && settings.privateKeyPath && settings.issuer);
     await approvedManifests(settings);
@@ -93,6 +99,7 @@ export async function scanFile(settings: ScannerSettings, bytes: Buffer, binding
     const value = await exchange(url, options, bytes);
     requireScan(performance.now() - elapsedStart < 60000 && Date.now() - started < 60000);
     const result = resultSchema.parse(value);
+    /** Check the original pass, bytes and scan time again after the access check. */
     async function validate() {
       // Read the mounted file again after the reply and at final admission.
       const manifests = await approvedManifests(settings);
@@ -102,7 +109,6 @@ export async function scanFile(settings: ScannerSettings, bytes: Buffer, binding
       const updated = Date.parse(result.databaseUpdatedAt);
       // Keep expiry bounded even if wall time moves backwards.
       requireScan(performance.now() - elapsedStart < expires - started);
-      requireFreshDatabase(now, updated, expires);
       requireScan(now >= started && checked <= now && updated <= checked &&
         expires > now && expires <= checked + 120000 && expires <= issued.expiresAt);
       const names = new Set<string>();
@@ -116,7 +122,7 @@ export async function scanFile(settings: ScannerSettings, bytes: Buffer, binding
         result.requestId === input.requestId && result.fileId === input.fileId &&
         result.sha256 === input.sha256 && result.byteCount === input.byteCount &&
         bytes.length === input.byteCount && hash(bytes) === input.sha256);
-      return result.verdict;
+      return uploadVerdict(result.verdict, now - updated);
     }
     await validate();
     return validate;

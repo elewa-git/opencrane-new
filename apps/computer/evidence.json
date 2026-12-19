@@ -1,12 +1,12 @@
 {
-  "date": "2026-12-09",
-  "status": "Image build, source contents, licence review and the focused bridge fixture passed. The model-access journey is recorded separately.",
-  "sourceCommit": "b1a721bb47ea0ebcbcfac2c125a8ceab50803117",
-  "image": "k3d-ocn-registry:5000/opencrane/computer@sha256:5e3e420d103b2ca76b1dc2da895b9ee07e879be400799d3a1f9e9d4a6c2f917d",
-  "releaseDigest": "sha256:5e3e420d103b2ca76b1dc2da895b9ee07e879be400799d3a1f9e9d4a6c2f917d",
-  "uncompressedBytes": 2940615112,
+  "date": "2026-12-19",
+  "status": "The build, installed files, licence review and private turn passed. MCP reload and removal passed on the rebuilt image. The fork was unnecessary. The wire test excludes discovery expiry.",
+  "sourceCommit": "47e2a48d8c57ac56b6ed9217a40b1991eb9f4376",
+  "image": "k3d-ocn-registry:5000/opencrane/computer@sha256:eb0592c1abbcfee11e5dcf32a578fed95a48c8359e0d622b224ee5d24d359bd8",
+  "releaseDigest": "sha256:eb0592c1abbcfee11e5dcf32a578fed95a48c8359e0d622b224ee5d24d359bd8",
+  "uncompressedBytes": 2940652992,
   "codexVersion": "0.159.2",
-  "previousImage": "k3d-ocn-registry:5000/opencrane/computer@sha256:f9a01659274957869bf9e54aedde1a18827605358531b4a1ccbbf68827a0ccf9",
+  "previousImage": "k3d-ocn-registry:5000/opencrane/computer@sha256:48a6ab25f7b10ab281551c1a4f7f82bbef011016369d39b63941a68a8e4d4021",
   "checks": {
     "build": {
       "result": "PASS",
@@ -23,10 +23,27 @@
     },
     "bridgeFixture": {
       "result": "PASS",
-      "record": "bridge-capabilities.log"
+      "record": "bridge-from-archive.log"
+    },
+    "installedBridge": {
+      "result": "PASS",
+      "record": "installed-bridge.log"
+    },
+    "codexMcpWire": {
+      "result": "PASS",
+      "record": "wire.json",
+      "previousImageRecord": "baseline-wire.json",
+      "failedOnPrevious": [
+        "R2",
+        "R3",
+        "R7"
+      ],
+      "notRun": [
+        "R7",
+        "R8"
+      ]
     }
   },
-  "journeyReceipt": "docs/process/work-models-104-s1/journey.md",
   "sourceFiles": {
     "apps/computer/src/approval-holds.ts": "571676fedac953a4a91e79c0428475ed12123f805f92e4749835a84485027177",
     "apps/computer/src/artifacts.py": "9778aa50a589635352dd466329b8d22e38243f819e2c1a624d944bf0f2300698",
@@ -37,7 +54,7 @@
     "apps/computer/src/bridge-socket.ts": "968f3f1b17e538fb20285a236c230632906cd81e1680b9bce32bfeb02c33973f",
     "apps/computer/src/bridge.ts": "a2741456cceecdcc01d46b6794fd4df6dd556080ac1d0606a845e02340dcfd7f",
     "apps/computer/src/channel.ts": "07bf5ae6db120382d81666811175eda3a04c56f3dfa7e299151ddd690ae4cc57",
-    "apps/computer/src/codex-config.ts": "bb10ab1cf955cf19658abc4039d52a23c7014d3f099ae4f0c29ed7c2ed3f7bf1",
+    "apps/computer/src/codex-config.ts": "dffbdb97fd2e738e7fdbcc135b34bbb763e2f71812dedceb85cd7c068f17bf27",
     "apps/computer/src/codex-connection.ts": "b3ad1d74cabc65151eacac402f42a71f779287b1a017ae50e37e0774c6a9f330",
     "apps/computer/src/command-label.ts": "2da743a742314877328f3bf3973437d5e7a69e6e461c19ce83f9e54190b548dd",
     "apps/computer/src/command-redaction.ts": "f3d448e9f84f33acf3cf2840bcd07dd8b59e866fad572b4e41870be026df1f37",
@@ -64,18 +81,18 @@
     "apps/computer/src/private-supervisor.ts": "02b64ba65c55c4a762f4e083119785476ea13e0980ccd6bc27b0d135d1cbd0b7",
     "apps/computer/src/prompts/LICENSE-Codex": "d17f227e4df5da1600391338865ce0f3055211760a36688f816941d58232d8dc",
     "apps/computer/src/prompts/NOTICE-Codex": "9d71575ecfd9a843fc1677b0efb08053c6ba9fd686a0de1a6f5382fd3c220915",
-    "apps/computer/src/prompts/README.md": "d49752a04bc433a401f54fb48aa591a99bb228de16cd19d8677f02653ff84948",
-    "apps/computer/src/prompts/README.robot.md": "7d1a9ca663d142e835c6169baf6b2d7710f3e275e2e75a4bc242e2af83f44813",
+    "apps/computer/src/prompts/README.md": "109ffa55dfa453fb8ff45eccf6a1c83a7ccb288890db54fa91d6a084aae49fda",
+    "apps/computer/src/prompts/README.robot.md": "5bb382f7393aaed78ff3fb4d1fc2c1a28be9c99e61478caab5a1467fa7bd7f63",
     "apps/computer/src/prompts/agent-personal.md": "ba9e7966299479b517f457f9eb7fd8f98e33f0d3686d8e68d154ceab2aa2e10b",
     "apps/computer/src/prompts/agent-routine.md": "a133f848f378e9ef64d668c6ff7af36b880ec298438ab144af51401a7c501bf4",
     "apps/computer/src/prompts/agent-shared.md": "99c0e239c83767f68ac83150db40d6e2167c00e786f4fe1338fea8db2b8edb2b",
-    "apps/computer/src/prompts/environment-private.md": "7caab3864bcaaa5fba9e2176dd907dee65df59d2ee52c831d6ccd596e5345bb6",
-    "apps/computer/src/prompts/environment-tools.md": "51b9a1844d0d752d9b7bc75041196e7c15b70db6eabd4f5b73e08c692fe4064b",
+    "apps/computer/src/prompts/environment-private.md": "6e88d4f1b439425be16c4bfede6e2f3bdd9d7ba8375ff7beae18a7ae4f269199",
+    "apps/computer/src/prompts/environment-tools.md": "6502bb4213706585544a358dd11807f3324368531b009fcc92ae674ac1016dac",
     "apps/computer/src/prompts/persona.md": "d12cc10dcf04a4b99f4e6e49359ffdafd36905f3eded450ac12ff4ee9c37f506",
     "apps/computer/src/prompts/soul.md": "7e28fefb947d1798c11e2124786c5b8db8f0ba83bd976bda89d000c668b8506f",
     "apps/computer/src/proxy-control.ts": "8d4319bbe33a83c40b83899090e45742c3fe9734979b37f0c37b9bd55dd7ac9f",
     "apps/computer/src/proxy-requests.ts": "7e8a6d17ddde67f3b02086f2a6a375dd222ab96c5a566b90ef3683f970d5dcb6",
-    "apps/computer/src/proxy.ts": "a13455214bc8765fd8f5ad8bc96e23c7363207421fbae07d0371faacbaae18c0",
+    "apps/computer/src/proxy.ts": "d3b1e037b7cc821df5826b8db5f70dac32a2be7721a834354517870181bfff78",
     "apps/computer/src/read-attachment.py": "ac3ec8f5fdfc520780b45c95b64647419f8977727d44fd8303022dfb29b7ab6b",
     "apps/computer/src/receive-file.py": "53748c002363fa58390b8447105ee7e42aae4add81a77e03b1ef883fe26533bf",
     "apps/computer/src/report-journal.ts": "3b6f1860da03086c9968d38ee251a71f9132f4970fe67096a9212bf1abb071db",
@@ -99,7 +116,7 @@
     "apps/computer/src/turn-runner.ts": "b71e97ce21f27eef7e93414ce5b6a8b67087125df1d55c3b0907dbd9a5fe403a",
     "apps/computer/src/turn-stop.ts": "9a3a79d89ca95ea60f401e81e9a6406ff2c318f06d5b17bc740ae4cd4e2ae4e2",
     "apps/computer/src/web-access.ts": "28595cd695396897fda07786fd58887dc131bbc0c8a1a8fc424445d6efe105dc",
-    "apps/computer/src/web-fetch.ts": "94a2965da2739c2df3acc9be00d07fafb0b428edb63f2632e1cdc87700975b34",
+    "apps/computer/src/web-fetch.ts": "1bdaa8a6a0672f46f0235aa8db2fb3436f041a5b670deb1ce313c81c7fc4d797",
     "apps/computer/src/web-requests.ts": "4b524f3d16c15a2b31d107f35c25fbd92cd13c12f60cd82b22f40b7cf8c94122",
     "apps/computer/src/web-responses.ts": "8bdd49c2f6ad5401903393a9ee327dfccc0c40af6d0d3613134ef3f48f6c268d",
     "apps/computer/src/worker-dispatch.ts": "373e34c16c3813ac3a525a4cffd7b7890f7e9ffcdba6b503780bb61ee14e0f77",

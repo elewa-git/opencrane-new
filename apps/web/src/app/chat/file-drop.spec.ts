@@ -15,19 +15,19 @@ afterEach(function restoreBrowser() {
   history.replaceState({}, '', '/');
 });
 
-function fetchWorkspace(input: RequestInfo | URL) {
+function fetchWorkspace(rows: object[], input: RequestInfo | URL) {
   const path = input instanceof Request ? input.url : String(input);
   let body: object = {};
   if (path === '/auth/me') body = { authenticated: true, user: { name: 'Alex' } };
   if (path === '/api/chat') body = { memberId: 'me', assistantId: 'assistant' };
   if (path === '/api/conversations') body = { rows: [conversation] };
   if (path.includes('/messages')) {
-    body = { rows: [], position: 0, generation: 1, computerState: 'ready' };
+    body = { rows, position: rows.length, generation: 1, computerState: 'ready' };
   }
   return Promise.resolve(new Response(JSON.stringify(body)));
 }
 
-async function renderWorkspace(width = 1280) {
+async function renderWorkspace(width = 1280, rows: object[] = []) {
   vi.stubGlobal('innerWidth', width);
   function ignoreRequest() {}
   function captureRequest(this: XMLHttpRequest, file: unknown) {
@@ -39,13 +39,43 @@ async function renderWorkspace(width = 1280) {
   vi.spyOn(XMLHttpRequest.prototype, 'open').mockImplementation(ignoreRequest);
   vi.spyOn(XMLHttpRequest.prototype, 'send').mockImplementation(captureRequest);
   vi.spyOn(XMLHttpRequest.prototype, 'setRequestHeader').mockImplementation(captureHeader);
-  const { fixture, root } = await mountWorkspaceFixture(fetchWorkspace);
+  const { fixture, root } = await mountWorkspaceFixture(fetchWorkspace.bind(null, rows));
   function expectReady() {
     expect(root.querySelector('[aria-label="Attach"]')).not.toBeNull();
   }
   await vi.waitFor(expectReady);
   return { fixture, root };
 }
+
+async function showsSavedWarning(width: number) {
+  const time = '2026-10-04T10:00:00Z';
+  const data = {
+    conversationId: 'chat', uploadedBy: 'me', name: 'minutes.txt', size: 8, mime: 'text/plain',
+  };
+  const rows = [
+    { id: 'first', position: 1, type: 'file.uploaded', time,
+      data: { ...data, fileId: 'first', scanWarning: 'outdated' } },
+    { id: 'second', position: 2, type: 'file.uploaded', time,
+      data: { ...data, fileId: 'second' } },
+    { id: 'sent', position: 3, type: 'message.posted', time,
+      data: { text: 'Compare these', authorId: 'me', attachmentIds: ['first', 'second'] } },
+  ];
+  const { root } = await renderWorkspace(width, rows);
+  const warning = 'Scanned with an outdated virus list.';
+  const cards = root.querySelectorAll('.file-card');
+  expect(cards).toHaveLength(2);
+  expect(cards[0]?.querySelector('a')?.href).toContain('first');
+  expect(cards[0]?.textContent).toContain(warning);
+  expect(cards[1]?.textContent).not.toContain(warning);
+  if (width === 1280) {
+    const files = root.querySelectorAll('.desktop-panel .panel-file');
+    expect(files[0]?.textContent).toContain(warning);
+    expect(files[1]?.textContent).not.toContain(warning);
+  }
+  expect(requests).toHaveLength(0);
+}
+it.each([1280, 390])('keeps a saved warning with the correct file after reload at %i px',
+  showsSavedWarning);
 
 function drag(target: Element, type: string, files: File[] = [], nonFileType = 'text/plain') {
   const event = new Event(type, { bubbles: true, cancelable: true });

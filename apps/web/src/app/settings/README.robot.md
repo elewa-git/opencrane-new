@@ -21,8 +21,26 @@ reads the account again before opening new budget and ChatGPT connections.
 `chatgpt-connection.*` reads `/api/me/chatgpt` only after the Account read succeeds.
 It also appears on Spending after the admin read succeeds. On Account an expired ChatGPT session
 clears the page. A ChatGPT access refusal rechecks membership and preserves the failed connection
-when membership is still valid. The return query can explain an interrupted flow. Only a fresh authenticated read can show a linked
-account. Usage links open ChatGPT. No plan quota is inferred from spending.
+when membership is still valid.
+The return query can explain an interrupted flow. Only a fresh authenticated read can show a
+linked account. No plan quota is inferred from spending.
+The connected state names the organisation as the default payer. It explains
+that the member can choose their plan before sending when chat offers it, and
+links to Manage usage in ChatGPT. The shared protocol filters stale usage and expired reset
+times. The card gives each confirmed window its own labelled meter of the remaining
+percentage and a local reset date and time. When the provider reports manual resets,
+the card shows the count and any reported expiry dates independently of the windows.
+When some expiry dates are missing, the card says how many the provider supplied.
+All times on the card include the browser’s local offset at that instant. Usage ages
+out on the open page without another request. Missing windows show “Limits unavailable
+in OpenCrane” and explain that the local Codex app is separate. The only source of
+these limits is the status response. Disconnecting removes the link.
+
+Account and private chat share `plan-usage.*` and `current-plan-usage.ts` to show
+the same limits and retire them at the same deadlines. The private chat budget
+card accepts updates only for the member who opened the workspace. In this view,
+the meter shows what that member has spent against the monthly limit. Other
+members can exhaust a shared limit before this person reaches it.
 
 `account-budget.*` subscribes to the existing `chat-context` socket with `budget: true`.
 It shows the assigned monthly limit, the member’s own used and remaining cents,

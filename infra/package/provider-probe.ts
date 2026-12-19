@@ -75,20 +75,21 @@ keys.sort(byDigest);
 const state = { directoryMode: folder.mode & 0o7777, uid: folder.uid, keys };
 console.log(JSON.stringify(state));`;
 
-const budgetQualificationScript = `
+const providerQualificationScript = `
 import { requirePackageProviderDestination } from './infra/package/model-settings.ts';
 if (process.env.PACKAGE_PROVIDER_QUALIFICATION !== '1') {
   throw new Error('The running package has qualification disabled');
 }
 requirePackageProviderDestination(process.env);`;
 
-export async function withBudgetQualification(
+/** Verify the running models process uses the free stand-in before opening Settings. */
+export async function withProviderQualification(
   kube: (args: string[]) => Promise<string>,
   readRequestCount: () => Promise<number>,
   start: () => Promise<void>,
 ): Promise<void> {
   const args = ['exec', 'deployment/server', '-c', 'models', '--', 'node',
-    '--experimental-strip-types', '--input-type=module', '-e', budgetQualificationScript];
+    '--experimental-strip-types', '--input-type=module', '-e', providerQualificationScript];
   await kube(args);
   await readRequestCount();
   await start();

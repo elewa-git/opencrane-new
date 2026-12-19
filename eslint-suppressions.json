@@ -227,7 +227,7 @@
   },
   "apps/server/src/chat/turns.ts": {
     "max-params": {
-      "count": 5
+      "count": 4
     }
   },
   "apps/server/src/computers/takeover.ts": {

@@ -3,7 +3,7 @@ import { conversationProseSchema } from './conversation-prose.ts';
 // Keep these four example event schemas together. They share the field shapes in data.ts,
 // and each other event type has its own strict schema there too.
 import { z } from 'zod';
-import { centsSchema } from './data.ts';
+import { centsSchema, digestSchema } from './data.ts';
 import { fileUploadedDataSchema } from './file-events.ts';
 
 // member.joined — an invitation was accepted and someone became a member.
@@ -33,6 +33,7 @@ export const messagePostedDataSchema = z
     contentType: z.enum(['text', 'markdown']),
     attachmentIds: z.array(fileUploadedDataSchema.shape.fileId).max(100).optional(),
     executionMode: z.literal('memory_free').optional(),
+    chatGptPlanRef: digestSchema.optional(),
   })
   .strict();
 

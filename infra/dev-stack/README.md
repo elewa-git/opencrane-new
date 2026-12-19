@@ -24,7 +24,7 @@ A private socket lets the models container call the host server’s Memory tools
 
 ```mermaid
 flowchart LR
-  stack["infra/dev-stack<br/>local OpenCrane"] -->|uses local Kubernetes| devbox["infra/devbox<br/>machine setup"]
+  stack["infra/dev-stack<br/>local OpenCrane and free model"] -->|uses local Kubernetes| devbox["infra/devbox<br/>machine setup"]
   stack -->|starts and checks services| services["NATS, PostgreSQL and OpenFGA<br/>events, tables and permissions"]
   stack -->|starts file services| files["MinIO and ClamAV<br/>files and scanning"]
   stack -->|starts apps and connects personal Memory tools| apps["Server, website and workers<br/>OpenCrane apps"]
@@ -40,8 +40,8 @@ flowchart LR
 - Keep two spare test stacks separate from each other and the owner's stack.
 - Check listener addresses, PostgreSQL TCP readiness, upload scanning and worker
   readiness before browser checks.
-- Prepare test sign-in and a free stand-in AI provider that answers the new message,
-  even when the turn also contains earlier exchanges.
+- Prepare test sign-in and a free provider that answers the latest message and names
+  the requested model. Offline tests can read the same reply without starting a server.
 - Preserve private survey and Memory keys across restarts.
 - Publish the built-in personal Memory tool policy before the apps accept personal chats.
 - Use the free model to recall a walking destination, look up an invoice number

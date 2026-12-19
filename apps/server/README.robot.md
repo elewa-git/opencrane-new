@@ -12,8 +12,27 @@ Memory pass. Missing destination or generation refuses startup when either is se
 
 The server signs a member-specific command for the models process after the
 [session and origin checks](src/providers/README.robot.md#personal-chatgpt-link).
+Both a private status read and an eligible member’s chat offer can return current
+plan windows and manual reset counts.
 Only the models process reads `CHATGPT_LINK_CONFIG_FILE` and the private credential
 directory. See [setup](../../libs/models/README.robot.md#chatgpt-account-linking).
+
+The [models process](src/models-main.ts) calls [personalPlanOptions](src/models-route.ts)
+with the environment alone. A configured account can link, but the process has no
+Responses provider for personal calls. In packaged mode the configured directory
+must be `/var/lib/opencrane/chatgpt-secrets/keys`. Only offline tests pass a provider
+to the same function. No environment setting selects the test provider.
+
+The [offline turn test](test/personal-plan-turn.test.ts) sends a signed-in member's
+[private message](src/chat/README.robot.md) with `useChatGptPlan: true` and the selected
+offer ID. Models confirms that offer before the server saves the message. Only the private creator using their
+own assistant can start this turn. With managed calls enabled, the personal choice
+keeps its own model and carries no company provider binding. The browser cannot supply
+`chatGptPlanRef` or read it in the receipt or displayed message. A provider that
+only supports account linking never offers a trial or a personal payer. The composer
+uses the same message route for an explicit trial and a later plan selection.
+The signed availability read can identify a refused or unconfirmed reply on a
+trial or a tested plan. It returns no provider message or suggested retry time.
 
 ## Personal tool choices
 
@@ -1899,8 +1918,14 @@ before opening their short access check.
 `GET /api/chat` returns the authenticated member id, display name, own role
 (`owner`, `admin` or `member`) and personal assistant id (null while provisioning
 or after an invitation without an assistant). `personalChatIssue` gives one reason
-to hold the composer. It checks restore mode, the invitation, welcome completion,
-the active provider and selected model, both use grants and the minimum reservation.
+to hold the composer. Restore mode takes precedence. An invitation without an
+assistant returns `unassigned`. For an assigned assistant, an unavailable chat
+model returns `provider` so the website can offer setup during welcome. A ready
+model still returns `welcome` until welcome is complete. While assignment is
+pending, the check reports an unfinished welcome without looking for a model.
+Once both the model and welcome are ready, it checks both use grants and spending.
+The [private plan check](src/chat/README.robot.md) can offer a tested plan at
+the organisation limit without enabling a paid send in the composer.
 The server reads the same `PACKAGE_PROVIDER_MODE` as the model service in a package.
 A failed check returns `unavailable` while saved chats remain readable. This check
 cannot reserve money, test the provider or replace the checks when a turn starts.
@@ -2188,7 +2213,9 @@ avoids replaying old messages when checking an empty or already available list.
 Rejected uploads, delivery receipts and other chat activity do not hold up the list.
 A missing or invalid checkpoint stays applying. Until the files worker covers an
 upload, GET returns HTTP 425 with `{status: "applying"}` and `Cache-Control: no-store`.
-It returns no partial list. POST still confirms the saved event with HTTP 201.
+It returns no partial list. POST confirms the saved event with HTTP 201.
+When a member's scan found no malware using an overdue list, the receipt, Files
+and chat include the [saved warning](src/files/README.robot.md).
 The route uses the existing read access check once, without a write authority fence.
 The regressions in `test/file-upload-failures.test.ts` hold back the files worker
 and check the immediate read before and after running it. They also keep old
@@ -5989,8 +6016,12 @@ the WebSocket bridge and computer journal with a local recording execution drive
 It covers duplicate senders, lost replies, restart and a controlled fourteen-second
 wake followed by changed authority. It also holds the saved start reply while Stop,
 model grant loss, payer membership loss, worker ownership loss or routine pause occurs.
-Each must leave zero driver `turn/start` calls. Another thread's computer activity must
-allow exactly one execution; replacement and selected-thread activity must refuse it.
+Before waiting for the private session to close, these tests require one wake,
+one turn sent to the bridge and a completed change. A failed change cannot count
+as a refusal or trigger a second attempt. The sender must report `unknown`.
+The driver must receive zero `turn/start` calls and the shared socket must stay open.
+Another thread's computer activity must allow exactly one execution. Replacement
+and selected-thread activity must refuse it.
 No model service or dev stack is called. Fresh-install live qualification: NOT RUN.
 
 `prepareRoutineComputer` now starts the native thread before saving the private session,

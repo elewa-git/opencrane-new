@@ -15,8 +15,21 @@ total.
 - [`ownership.ts`](ownership.ts) reads current membership, appointment and admission details.
 - [`member-authority.ts`](member-authority.ts) checks whether a member is active.
 - [`mcp.ts`](mcp.ts) checks policy for calls to tools using the Model Context Protocol (MCP).
-- [chatgpt](chatgpt/README.md) handles linking a member’s personal ChatGPT account.
-- [`state.ts`](state.ts) calculates totals from saved spending changes.
+- [chatgpt](chatgpt/README.md) links a member’s ChatGPT account, renews access and filters usage details.
+  Offline tests use that grant for one reply from a simulated provider.
+- [decision-context.ts](decision-context.ts) checks model access and matches a private turn
+  to the payer saved with its message. Live calls still use the organisation's budget.
+- [decision.ts](decision.ts) checks the computer and turn passes. [Route checks](decision-turn-token.ts)
+  keep simulated personal replies separate from permission to forward paid requests.
+- [routing.ts](routing.ts) prepares the computer request. [gateway.ts](gateway.ts) routes
+  a personal test call to the local Models process.
+- [root-budget.ts](root-budget.ts) checks the saved payer for a turn. The
+  [budget actor](actor.ts) uses it to prevent competing calls from charging different payers.
+- [decision-activity.ts](decision-activity.ts) checks for Stop and finds when the turn was queued.
+  It rechecks [chat pauses](decision-provider.ts) before personal renewal and dispatch.
+- [model-request.ts](model-request.ts) checks streaming requests and local tools. Offline
+  tests also use it to prepare the request body for a personal plan.
+- [`state.ts`](state.ts) calculates spending and checks which calls need a reservation.
 - [`settlement-amount.ts`](settlement-amount.ts) reconciles a call with the usage reported for it.
 
 ## How it connects

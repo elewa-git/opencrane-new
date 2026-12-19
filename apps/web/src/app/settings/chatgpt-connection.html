@@ -11,14 +11,22 @@
     <div role="status">
       @switch (account()?.status) {
         @case ('connected') {
-          Linked@if (account()?.email; as email) { to {{ email }}}. Chats still use organisation billing.
-          <a href="https://chatgpt.com/settings/usage" target="_blank" rel="noopener noreferrer">View limits in ChatGPT ↗</a>
+          <div>Linked@if (account()?.email; as email) { to {{ email }}}</div>
+          <div>Your organisation pays by default.</div>
+          <div>Choose a model marked ChatGPT in private chat to use your plan.</div>
+          @if (!usage()?.windows?.length) {
+            <div>Limits unavailable in OpenCrane.</div>
+            <div>We don’t read usage from your Codex app.</div>
+          }
+          <a href="https://chatgpt.com/settings/usage" target="_blank" rel="noopener noreferrer">
+            Manage usage in ChatGPT ↗
+          </a>
         }
         @case ('unavailable') { Personal sign-in hasn’t been enabled here. }
         @case ('failed') { We couldn’t confirm your connection. Check again before making changes. }
         @case ('expired') { Your link has expired. Sign in again to reconnect. }
         @case ('needs_consent') { Allow access to your plan in ChatGPT to finish linking. }
-        @case ('ready') { Link your own plan. This won’t change how chats are billed. }
+        @case ('ready') { Link your own plan. Your organisation pays by default. }
         @case ('cancelled') { Sign-in cancelled. Your billing hasn’t changed. }
         @default { Checking your connection… }
       }
@@ -40,6 +48,7 @@
     }
   }
 </div>
+<oc-plan-usage [usage]="usage()" />
 <p id="chatgpt-help" [hidden]="!helpOpen() || account()?.status !== 'unavailable'">
   Hosted apps need approval from OpenAI. Ask your OpenCrane operator to enable ChatGPT sign-in.
   <a href="https://developers.openai.com/siwc/token-sharing-open-source" target="_blank"

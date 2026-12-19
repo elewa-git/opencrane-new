@@ -170,7 +170,10 @@ it('keeps raw failure codes out of tool details', () => {
   expect(lost.reason).toBe('computer_lost');
   expect(lost.tools[0]?.detail).toBe('Computer was lost');
   rows[1]!.data.reason = 'model_error';
-  expect(transcript(rows, 'me').at(-1)?.tools[0]?.detail).toBe('Run interrupted');
+  const modelFailure = transcript(rows, 'me').at(-1)!.tools[0]!;
+  expect(modelFailure.detail).toBe('Run interrupted');
+  expect(modelFailure.label).toBe('Reply incomplete');
+  expect(toolKind(modelFailure)).toBe('Agent run');
 });
 
 const completedToolCases = [
@@ -482,8 +485,9 @@ function assertFailureAfterStop(testCase: FailureAfterStopCase): void {
   } else {
     expect(live.state).toBe('failed');
     expect(turnOutcome(live)).toBe('Reply did not complete · partial reply kept');
+    const label = testCase.reason === 'model_error' ? 'Reply incomplete' : 'Reply failed';
     expect(live.tools).toEqual([
-      { id: 'ended', label: 'Reply failed', detail: testCase.detail, failed: true,
+      { id: 'ended', label, detail: testCase.detail, failed: true,
         time: '2026-10-22T10:00:04Z' },
     ]);
   }

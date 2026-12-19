@@ -18,6 +18,52 @@ session at `/workspace?new=1`. Chat keeps draft text and confirmed file referenc
 per session in page memory. Delivery evidence must load again before sending.
 A confirmed send keeps later edits. Access loss clears all those drafts.
 
+The private composer pairs each offered model with the source that pays for it.
+The organisation remains the default. Each offer names one configured model per
+source. Keep the account email and connection controls in Account.
+The usage button beside the member's name follows the choice for this draft.
+For personal use, show the smallest remaining percentage across fresh windows.
+Use the same expiry rules as Account. At a limit, link to the provider's Usage
+settings to redeem a reset only when the provider confirms one is available.
+Offer an explicit switch when the organisation can pay. Neither action sends
+the draft. For organisation use, open the member's live budget card with its
+per-model amounts. Show the percentage they have used, since shared limits can
+stop them even when they have spent nothing. A newer positive plan reading on
+**Check again** retires a previous limit warning without submitting the draft.
+A shared conversation has no personal usage control.
+
+With a simulated provider, `GET /api/chat` can offer `chatGptTrial`. **Test my
+ChatGPT plan** prepares one draft. Only Send posts it. After the matching assistant
+turn reaches Done, the same open chat checks setup once. Only `chatGptPlan` in
+the server response offers the tested model for a new choice. If still unconfirmed, use
+**Check test result** or explicitly test another message after the turn ends.
+At the organisation limit ordinary sends stay blocked. The trial or selected
+plan includes `useChatGptPlan: true` and `chatGptPlanOfferId` in the message and
+any manual retry. Store the offer ID shown when the member makes their choice
+with that private draft. Shared sessions show no personal
+account or payment control.
+
+After a trial ends with `model_error` or a tested plan turn fails, the open chat
+checks the member and conversation access once. Match `chatGptTrial.refusal` or
+`chatGptPlan.refusal` to the conversation and the submitted turn.
+Distinguish a confirmed limit, a temporary throttle, an unavailable usage check
+and an uncertain reply. For `uncertain`, warn that ChatGPT may have processed the
+message. Keep a tested plan selected. A failed trial requires a new payment choice
+even if a separate test succeeds. While payment is the only block, show the
+disabled draft for the matching refusal. Keep Send hidden. Restore the member's
+text from the transcript only if the
+draft is still empty. Files stay on the original message. A later send needs a
+new command. An unavailable check leaves recovery pending for **Check again**.
+Changing sessions discards the pending check. New consent requires a new choice.
+
+When a plan send returns HTTP 403 with `personal_plan_refused`, the workspace drops
+the unsaved command and checks `GET /api/chat` and the conversation’s latest history
+page (`tail=1`). A different member or a refused read clears private state. A temporary
+read failure blocks sending and offers **Check again**. Once access is confirmed,
+the member can choose the current offer or reconnect in Account in another tab,
+even at the spending limit. Checking again never posts the draft. A replacement
+sign-in requires a new payer choice, even when the email is the same.
+
 The personal draft has three prompts. Selecting one edits the composer without sending.
 Browse apps opens My tools in a new tab. Account & budget opens the read-only account and live monthly
 euro balance. Account reads the signed-in identity, membership and welcome step from
@@ -137,9 +183,10 @@ as the turn outcome, live and after reload. It shows no generic “Reply failed�
 `model_output_limit` shows a plain explanation of the model response length limit.
 The page suggests asking for a smaller reply. It does not show raw provider errors.
 `model_error`, `model_output_limit`, `restricted_tool_refused` and `bridge_restarted` keep their failure
-activity even after Stop.
-The derived `stopped` state keeps partial text and suppresses the synthetic
-“Reply failed” activity, live and after reload.
+activity even after Stop. Show “Reply incomplete” for `model_error`. The lack of
+a complete reply does not prove that the provider rejected the request.
+The derived `stopped` state keeps partial text and shows no failure activity,
+live and after reload.
 Only a derived `failed` turn gets that activity. Old feed rows need no migration
 or replay change. `agent.output_lost` without text keeps “Didn't complete · nothing
 was repeated”. Human group chats use the separate direct-chat view and start no
@@ -157,6 +204,9 @@ for the workers without resending acceptance. It gives the membership worker up
 to ten seconds to apply the change.
 The app checks progress before drawing `/workspace` or any page under it, including
 on reload. A saved completion or skip keeps the address and its query as requested.
+When only `/welcome` remains, `/workspace/direct` also stays open so that someone waiting
+for a model can message a colleague. Survey and persona steps still take priority.
+Other workspace addresses continue to follow the saved onboarding step.
 A personal-message refusal with `reason: welcome_required` shows one sentence linking
 to `/welcome`. It keeps the typed draft, discards the unsaved command and starts no
 retry or queue. The saved chat's live connection still opens for reading.
@@ -168,7 +218,8 @@ direct workspace visits.
 If the session expires, sign-in is offered again. If membership is refused, the page
 explains the lost access. `/welcome/survey` is a separate page without a chat composer. It reads
 `/api/onboarding` and opens the first unsaved step. The name and optional pronouns
-form sends one checked `save_step` command. A confirmed save reads progress again.
+form sends one checked `save_step` command. Saving and skipping both wait for the full
+confirmation before the page reads progress again or opens the workspace.
 Step 2 reads `GET /api/chat/groups?limit=16` every time it opens. It uses the
 returned group ids as read-only context and never follows `next`. A failed group
 read blocks Continue; Try again only repeats that GET. Work text is trimmed and
@@ -195,7 +246,9 @@ of at most 4,096 UTF-8 bytes. These are wishes only; they grant or install nothi
 Back sends no write. Changing style warns before clearing a later task answer.
 After all four steps, the page links to `/welcome/persona`. That page creates the
 first revision when needed, reviews its saved text and approves the current version.
-The approved screen shows the server's saved time and links to `/workspace`.
+The approved screen shows the server's saved time and links to `/welcome`.
+The assistant conversation stays closed while the model check is pending or blocked.
+A member can recheck without sending a message. An owner or admin can open model setup.
 `/account` reads only
 the onboarding `state` and links to the survey for `not_started` or `survey`.
 No survey answer is stored in the address, console or browser storage.
@@ -803,6 +856,10 @@ aborts reads, clears the policy and focuses the shared access-lost heading. The 
 A tool without the required zero cost and approval details explains why it must stay blocked.
 Publication, access grants and personal connections are separate decisions.
 
+`/org/models?from=welcome` offers a fixed link back to `/welcome`. This is a navigation
+hint only. It never supplies a destination, grants access or sends a provider command.
+The welcome page reads the chat context again on return.
+
 `/org/models` is Models & providers. Owners and admins can create provider connections
 and save or replace their keys. The browser keeps one pending command per provider
 and checks its original command id after a lost reply. Enter uses the same pending
@@ -842,8 +899,9 @@ specs and captures intercept requests; none uses a paid upstream.
 The AI connections panel in Spending reuses the provider command flow for the
 organisation key. A model test needs fresh consent. The personal control uses
 the [member routes](../server/src/providers/README.robot.md#personal-chatgpt-link).
-The Account page exposes only the personal control. Refresh checks both idle
-connections and updates usage. A denied provider read clears the admin screen.
+Account shows just the personal control. Both pages name the current chat payer
+and display the [same plan usage](src/app/settings/README.robot.md). Refresh checks both
+idle connections and updates usage. A denied provider read clears the admin screen.
 
 `/org/spending` shows global daily and monthly limits, configured paying-group and
 assistant limits, reported charges and the amount left. Totals round up to whole
@@ -895,7 +953,7 @@ the append outcome is not known. Check status sends one GET only.
 
 Transcript tool records come from `agent.command_ran` and `agent.turn_failed`.
 Restricted turns do not report commands. Team turns sent from the workspace run
-restricted, so they show at most the “Reply failed” line. Tool details show the
+restricted, so they show at most one line explaining a reply failure. Tool details show the
 recorded result, UTC time and event reference, then say that the location, account
 and attempt history are not available. The transcript does not show raw arguments,
 tokens or full tool output. Live tool start and finish rows update one polite status
@@ -1297,6 +1355,12 @@ label “Drop files to add them”. The Attach path remains available to keyboar
 A failed file keeps its request key for Retry upload while later files continue.
 Leaving the session discards files held for retry.
 The composer shows an upload chip for each selected file. Typing stays available.
+When HTTP 201 includes `scanWarning: 'outdated'`, the chip asks the member to contact
+an admin about virus protection. The warning stays with the file through delivery
+and switching chats. It has no effect on Send or Retry. After a reload, the transcript
+and Files use the warning saved in `file.uploaded`. They match the full file path,
+including its id, so files with the same name can have different warnings.
+HTTP 422 still refuses malware. HTTP 503 still reports an unavailable upload.
 Send and Enter wait for the upload and workspace delivery; a refused chip does not
 hold other files. `UploadBatch` derives chip readiness and sendable file ids from
 `file.delivered`, in either order relative to the HTTP acknowledgement. Before delivery,
@@ -1387,7 +1451,8 @@ assistant check open rather than guessing an answer.
   the Assistant page, which shows when persona review becomes available.
 - Lets people start conversations, send messages and stop a reply.
   A stopped reply keeps its partial text and shows only its stopped outcome,
-  both live and after a reload. Failed replies still show “Reply failed”.
+  both live and after a reload. A model error shows “Reply incomplete”.
+  Other failures show “Reply failed” unless the member lost model access.
   Closing a session clears its approval cards and any open approval details.
   An approval awaiting another use still shows its earlier saved uses.
 - Shows why a spending limit stopped work, including its reset time when available.

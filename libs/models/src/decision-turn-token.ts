@@ -1,4 +1,7 @@
 import { ModelRequestRefused as RequestRefused } from './state.ts';
+import type { ChatGptGrants } from './chatgpt/link.ts';
+import type { ChatGptPlanConfirmation } from './chatgpt/plan.ts';
+import { responsesPath } from './routing.ts';
 import { providerTurnBindingSchema } from '@opencrane/events';
 import { z } from 'zod';
 
@@ -9,6 +12,7 @@ export const legacyTurnSchema = z.object({
   ...common, typ: z.literal('turn'), conversation: id, turn: id, requester: id, thread: id,
   task: z.string().min(1), model: z.string().min(1), delegation: z.array(id).min(1).max(3),
   sharingClass: z.literal('shared_only').optional(),
+  useChatGptPlan: z.literal(true).optional(),
   providerId: id.optional(), bindingSequence: z.int().positive().optional(),
   personalSelections: z.array(z.object({ serverId: id, profileId: id,
     selectionRevision: z.int().positive() })).max(20).optional(),
@@ -40,7 +44,13 @@ export function requireModelRoute(turnToken: z.infer<typeof legacyTurnSchema>,
   }
 }
 
-export function knownDecisionRoute(url: string | undefined) {
-  return url === '/authorize/models/managed' || url === '/authorize' ||
-    url?.startsWith('/authorize/mcp/');
+/** Keep personal replies separate from the decisions that permit paid forwarding. */
+export function decisionRoute(url: string | undefined, grants: ChatGptGrants | undefined,
+  confirmation?: ChatGptPlanConfirmation) {
+  if (url === responsesPath && grants) return { kind: 'personal' as const, grants };
+  const model = url === '/authorize/models/managed' || url === '/authorize';
+  if ((model && !confirmation) || url?.startsWith('/authorize/mcp/')) {
+    return { kind: 'gateway' as const };
+  }
+  return undefined;
 }

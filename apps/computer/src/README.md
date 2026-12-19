@@ -16,8 +16,10 @@ operations the running session can perform.
 - [entrypoint.ts](entrypoint.ts) starts the computer's processes.
 - [bridge.ts](bridge.ts) and [bridge-socket.ts](bridge-socket.ts) connect the computer to the server.
 - [turn-runner.ts](turn-runner.ts) coordinates one turn.
+- [proxy.ts](proxy.ts) sends each model request to the gateway using the live turn pass.
 - [mcp-proxy.ts](mcp-proxy.ts) handles tool requests.
 - [Prompts](prompts/README.md) supply the instructions used by the assistant.
+- [thread-loads.ts](thread-loads.ts) reloads the chat when its tools or instructions change.
 
 ## How it connects
 

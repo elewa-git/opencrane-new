@@ -28,15 +28,22 @@ committed upload do not repeat scanning or create another event.
 
 | Status | Meaning / response |
 | --- | --- |
-| 201 | scan passed, object promoted and event committed: `{status:"appended", fileId, sequence}`; delivery is pending |
+| 201 | stored after scanning, with delivery pending. Returns `{status:"appended", fileId, sequence}` and any saved `scanWarning` |
 | 400 | missing/invalid headers, unsafe basename or empty body |
 | 401 / 403 | missing session / membership, origin or conversation refused |
 | 409 | event-stream contention or key reused for another file |
 | 413 | request exceeds 20 MiB: `{status:"refused", error:"File too large. Maximum size is 20 MiB."}` |
 | 415 | unsupported or mismatched content/filename; unsafe Office container |
 | 422 | `{status:"infected", error:"File rejected: malware detected", fileId}` |
-| 500 | unexpected failure or invalid scanner response: `{status:"failed", error:"Unexpected failure"}` |
-| 503 | confirmed storage, scanner or event-store outage; no clean verdict is assumed |
+| 500 | unexpected failure with `{status:"failed", error:"Unexpected failure"}` |
+| 503 | invalid or expired scanner response, or storage, scanner or event-store outage |
+
+A member can attach and send a supported file when an update to the approved
+virus list is overdue. The scanner must still check the exact bytes. If it finds
+no malware and the list is at least 24 hours old at final validation, the receipt
+and saved file include `scanWarning: "outdated"`. A retry, a reload and a later
+scanner update all preserve the original warning. Detection still gives 422.
+Screenshots and files published by the assistant still require a current list.
 
 Inspection refusals add a fixed `reason` to the existing response, for example
 `{status:"refused", error:"Unsupported or unsafe file content", reason:"macros"}`.
