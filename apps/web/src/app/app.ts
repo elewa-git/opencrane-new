@@ -112,6 +112,7 @@ class AppPage implements OnInit, OnDestroy {
     this.entryRequest.abort();
   }
 
+  /** Read the saved welcome step before opening a workspace page or returning to setup. */
   protected async checkWorkspaceEntry(): Promise<void> {
     this.workspaceEntry.set('checking');
     const signal = this.entryRequest.signal;
@@ -121,8 +122,11 @@ class AppPage implements OnInit, OnDestroy {
         return;
       }
       if (entry.kind === 'destination' && entry.path !== '/workspace') {
-        this.navigate(entry.path);
-        return;
+        // Keep the colleague link usable while a model is missing after persona approval.
+        if (entry.path !== '/welcome' || !this.directChatPage) {
+          this.navigate(entry.path);
+          return;
+        }
       }
       // Let each page handle sign-in and access refusals from its own requests.
       this.workspaceEntry.set('open');

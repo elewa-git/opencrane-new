@@ -124,7 +124,29 @@ describe('opening a workspace address directly', function workspaceRoutes() {
     ['/workspace/future-page', 'survey', '/welcome/survey'],
     ['/workspace/conversations', 'persona', '/welcome/persona'],
     ['/workspace/conversations', 'welcome', '/welcome'],
+    ['/workspace/direct', 'persona', '/welcome/persona'],
+    ['/workspace', 'welcome', '/welcome'],
   ])('sends %s to the %s step before opening the workspace', opensNextWelcomeStep);
+
+  async function canContactColleagueDuringModelSetup() {
+    globalThis.history.replaceState({}, '', '/workspace/direct');
+    const progress = Response.json({ next: 'welcome' });
+    const request = vi.spyOn(globalThis, 'fetch');
+    request.mockResolvedValueOnce(progress);
+    request.mockResolvedValue(new Response(null, { status: 403 }));
+    const fixture = await renderApp();
+    const page = root(fixture);
+    const navigate = TestBed.inject(NAVIGATE);
+    function directChatOpened() {
+      fixture.detectChanges();
+      expect(navigate).not.toHaveBeenCalled();
+      expect(page.querySelector('oc-direct-chat')).not.toBeNull();
+      expect(page.querySelector('oc-workspace')).toBeNull();
+    }
+    await vi.waitFor(directChatOpened);
+    expect(request).toHaveBeenNthCalledWith(1, '/api/onboarding/entry', expect.anything());
+  }
+  it('allows colleague messages while waiting for a chat model', canContactColleagueDuringModelSetup);
 
   async function keepsRequestedPage(progress: Response) {
     const path = '/workspace/conversations?section=archived';

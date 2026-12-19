@@ -157,6 +157,9 @@ for the workers without resending acceptance. It gives the membership worker up
 to ten seconds to apply the change.
 The app checks progress before drawing `/workspace` or any page under it, including
 on reload. A saved completion or skip keeps the address and its query as requested.
+When only `/welcome` remains, `/workspace/direct` also stays open so that someone waiting
+for a model can message a colleague. Survey and persona steps still take priority.
+Other workspace addresses continue to follow the saved onboarding step.
 A personal-message refusal with `reason: welcome_required` shows one sentence linking
 to `/welcome`. It keeps the typed draft, discards the unsaved command and starts no
 retry or queue. The saved chat's live connection still opens for reading.
@@ -168,7 +171,8 @@ direct workspace visits.
 If the session expires, sign-in is offered again. If membership is refused, the page
 explains the lost access. `/welcome/survey` is a separate page without a chat composer. It reads
 `/api/onboarding` and opens the first unsaved step. The name and optional pronouns
-form sends one checked `save_step` command. A confirmed save reads progress again.
+form sends one checked `save_step` command. Saving and skipping both wait for the full
+confirmation before the page reads progress again or opens the workspace.
 Step 2 reads `GET /api/chat/groups?limit=16` every time it opens. It uses the
 returned group ids as read-only context and never follows `next`. A failed group
 read blocks Continue; Try again only repeats that GET. Work text is trimmed and
@@ -195,7 +199,9 @@ of at most 4,096 UTF-8 bytes. These are wishes only; they grant or install nothi
 Back sends no write. Changing style warns before clearing a later task answer.
 After all four steps, the page links to `/welcome/persona`. That page creates the
 first revision when needed, reviews its saved text and approves the current version.
-The approved screen shows the server's saved time and links to `/workspace`.
+The approved screen shows the server's saved time and links to `/welcome`.
+The assistant conversation stays closed while the model check is pending or blocked.
+A member can recheck without sending a message. An owner or admin can open model setup.
 `/account` reads only
 the onboarding `state` and links to the survey for `not_started` or `survey`.
 No survey answer is stored in the address, console or browser storage.
@@ -802,6 +808,10 @@ reply keeps its command id in memory and offers GET-only status checks. Access r
 aborts reads, clears the policy and focuses the shared access-lost heading. The four setup steps are Find an app, Check tools, Tools & access and Publish.
 A tool without the required zero cost and approval details explains why it must stay blocked.
 Publication, access grants and personal connections are separate decisions.
+
+`/org/models?from=welcome` offers a fixed link back to `/welcome`. This is a navigation
+hint only. It never supplies a destination, grants access or sends a provider command.
+The welcome page reads the chat context again on return.
 
 `/org/models` is Models & providers. Owners and admins can create provider connections
 and save or replace their keys. The browser keeps one pending command per provider

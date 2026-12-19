@@ -16,6 +16,11 @@ export async function completePersonalWelcome(page: Page, origin: string): Promi
   assert.equal(welcome.status, 'not_started', 'Start with an empty or completed welcome');
   await approvePersona(page);
   await page.goto(`${origin}/welcome`);
+  await finishSavedWelcome(page);
+}
+
+/** Finish the welcome already open on the page and wait for the saved answer. */
+export async function finishSavedWelcome(page: Page): Promise<void> {
   const startOptions = { name: 'Continue with your assistant', exact: true };
   const start = page.getByRole('button', startOptions);
   await start.click();
@@ -30,6 +35,7 @@ export async function completePersonalWelcome(page: Page, origin: string): Promi
   await completed.waitFor();
 }
 
+/** Save and approve a persona so the member can continue to their welcome. */
 export async function approvePersona(page: Page): Promise<void> {
   const origin = new URL(page.url()).origin;
   await page.goto(`${origin}/welcome/survey`);

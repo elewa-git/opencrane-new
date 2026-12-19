@@ -1,12 +1,12 @@
 {
-  "date": "2026-12-09",
-  "status": "Image build, source contents, licence review and the focused bridge fixture passed. The model-access journey is recorded separately.",
-  "sourceCommit": "b1a721bb47ea0ebcbcfac2c125a8ceab50803117",
-  "image": "k3d-ocn-registry:5000/opencrane/computer@sha256:5e3e420d103b2ca76b1dc2da895b9ee07e879be400799d3a1f9e9d4a6c2f917d",
-  "releaseDigest": "sha256:5e3e420d103b2ca76b1dc2da895b9ee07e879be400799d3a1f9e9d4a6c2f917d",
-  "uncompressedBytes": 2940615112,
+  "date": "2026-12-19",
+  "status": "The build, installed files, licence review and private turn passed. The previous and rebuilt images both failed two MCP checks. The expiry test did not run.",
+  "sourceCommit": "773af8801b393c77bab86b503d26b90cd995e3d2",
+  "image": "k3d-ocn-registry:5000/opencrane/computer@sha256:48a6ab25f7b10ab281551c1a4f7f82bbef011016369d39b63941a68a8e4d4021",
+  "releaseDigest": "sha256:48a6ab25f7b10ab281551c1a4f7f82bbef011016369d39b63941a68a8e4d4021",
+  "uncompressedBytes": 2940685127,
   "codexVersion": "0.159.2",
-  "previousImage": "k3d-ocn-registry:5000/opencrane/computer@sha256:f9a01659274957869bf9e54aedde1a18827605358531b4a1ccbbf68827a0ccf9",
+  "previousImage": "k3d-ocn-registry:5000/opencrane/computer@sha256:5e3e420d103b2ca76b1dc2da895b9ee07e879be400799d3a1f9e9d4a6c2f917d",
   "checks": {
     "build": {
       "result": "PASS",
@@ -23,10 +23,25 @@
     },
     "bridgeFixture": {
       "result": "PASS",
-      "record": "bridge-capabilities.log"
+      "record": "bridge-from-archive.log"
+    },
+    "installedBridge": {
+      "result": "PASS",
+      "record": "installed-bridge.log"
+    },
+    "codexMcpWire": {
+      "result": "FAIL",
+      "record": "wire.json",
+      "previousImageRecord": "baseline-wire.json",
+      "failedOnBoth": [
+        "R2",
+        "R7"
+      ],
+      "notRun": [
+        "R8"
+      ]
     }
   },
-  "journeyReceipt": "docs/process/work-models-104-s1/journey.md",
   "sourceFiles": {
     "apps/computer/src/approval-holds.ts": "571676fedac953a4a91e79c0428475ed12123f805f92e4749835a84485027177",
     "apps/computer/src/artifacts.py": "9778aa50a589635352dd466329b8d22e38243f819e2c1a624d944bf0f2300698",
@@ -99,7 +114,7 @@
     "apps/computer/src/turn-runner.ts": "b71e97ce21f27eef7e93414ce5b6a8b67087125df1d55c3b0907dbd9a5fe403a",
     "apps/computer/src/turn-stop.ts": "9a3a79d89ca95ea60f401e81e9a6406ff2c318f06d5b17bc740ae4cd4e2ae4e2",
     "apps/computer/src/web-access.ts": "28595cd695396897fda07786fd58887dc131bbc0c8a1a8fc424445d6efe105dc",
-    "apps/computer/src/web-fetch.ts": "94a2965da2739c2df3acc9be00d07fafb0b428edb63f2632e1cdc87700975b34",
+    "apps/computer/src/web-fetch.ts": "1bdaa8a6a0672f46f0235aa8db2fb3436f041a5b670deb1ce313c81c7fc4d797",
     "apps/computer/src/web-requests.ts": "4b524f3d16c15a2b31d107f35c25fbd92cd13c12f60cd82b22f40b7cf8c94122",
     "apps/computer/src/web-responses.ts": "8bdd49c2f6ad5401903393a9ee327dfccc0c40af6d0d3613134ef3f48f6c268d",
     "apps/computer/src/worker-dispatch.ts": "373e34c16c3813ac3a525a4cffd7b7890f7e9ffcdba6b503780bb61ee14e0f77",

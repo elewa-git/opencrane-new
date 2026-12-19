@@ -170,6 +170,24 @@ describe('welcome survey', () => {
     expect(fetchSpy.mock.calls.filter(([url]) => url === '/api/onboarding/survey')).toHaveLength(1);
   });
 
+  async function checksAnIncompleteSkip() {
+    const progress = { ...emptyProgress, allowedActions: ['skip'] };
+    const { fixture, element, fetchSpy, navigate } = open(progress);
+    await ready(fixture, element);
+    const truncated = new Response('{"status":"conf');
+    fetchSpy.mockResolvedValueOnce(truncated);
+    buttonNamed(element, 'Skip welcome setup').click();
+    function showsUncertainOutcome() {
+      fixture.detectChanges();
+      expect(element.textContent).toContain('Check status');
+    }
+    await vi.waitFor(showsUncertainOutcome);
+    expect(navigate).not.toHaveBeenCalled();
+    expect(truncated.bodyUsed).toBe(true);
+  }
+  it('keeps the survey open after HTTP 200 with an incomplete skip receipt',
+    checksAnIncompleteSkip);
+
   async function remembersAnUncertainSkip() {
     const progress = { ...emptyProgress, allowedActions: ['skip'] };
     const { fixture, element, fetchSpy, navigate } = open(progress);

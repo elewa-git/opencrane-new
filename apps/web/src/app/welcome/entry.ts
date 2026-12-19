@@ -33,14 +33,22 @@ export async function onboardingEntry(signal: AbortSignal, justJoined = false) {
   }
 }
 
+/** Give the membership and permission workers time to apply a confirmed invitation. */
 async function readEntry(signal: AbortSignal, justJoined: boolean): Promise<EntryResult> {
   for (;;) {
     signal.throwIfAborted();
     const response = await fetch('/api/onboarding/entry', { cache: 'no-store', signal });
     signal.throwIfAborted();
-    // Give the membership and permission workers time to apply a confirmed invitation.
     if (response.status === 425 || (justJoined && response.status === 403)) {
-      await waitForMembership(signal);
+      // Let Fetch finish the request before the browser checks membership again.
+      const finishedReply = response.arrayBuffer();
+      try {
+        await Promise.all([finishedReply, waitForMembership(signal)]);
+      } catch (error) {
+        // A Fetch body read can report a generic abort instead of the deadline reason.
+        signal.throwIfAborted();
+        throw error;
+      }
       continue;
     }
     return parseEntry(response);

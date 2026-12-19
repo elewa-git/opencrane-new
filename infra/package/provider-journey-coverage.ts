@@ -5,9 +5,10 @@ const invitationReplies: ExpectedReply[] = [
   { transport: 'direct', method: 'POST', path: /^\/api\/invitations$/u,
     label: 'owner invitations', minimum: 2 },
 ];
-const joinReply: ExpectedReply = {
-  transport: 'direct', method: 'POST', path: /^\/members\/join$/u, label: 'invitation acceptance',
-};
+const joinedReplies: ExpectedReply[] = [
+  { transport: 'page', method: 'POST', path: /^\/members\/join$/u, label: 'invitation acceptance' },
+  { transport: 'page', method: 'GET', path: /^\/api\/onboarding\/entry$/u, label: 'onboarding entry' },
+];
 const providerReplies: ExpectedReply[] = [
   { transport: 'page', method: 'GET', path: /^\/api\/org\/providers$/u,
     label: 'Models & providers' },
@@ -73,23 +74,34 @@ const memberBudgetReplies: ExpectedReply[] = [
   { transport: 'direct', method: 'GET', path: /^\/api\/conversations\/[^/]+\/history$/u,
     label: 'member turn history reads', minimum: 2 },
 ];
-const memberChatReply: ExpectedReply = {
-  transport: 'page', method: 'POST', path: /^\/api\/conversations\/[^/]+\/messages$/u,
-  label: 'member chat sends', minimum: 2,
-};
+const memberChatReplies: ExpectedReply[] = [
+  { transport: 'page', method: 'GET', path: /^\/api\/chat$/u,
+    label: 'personal chat setup checks before and after the provider', minimum: 2 },
+  { transport: 'page', method: 'POST', path: /^\/api\/conversations\/[^/]+\/messages$/u,
+    label: 'first reply and member chat sends', minimum: 3 },
+  { transport: 'page', method: 'GET', path: /^\/api\/conversations\/[^/]+\/messages$/u,
+    label: 'first reply read again after reload at both widths', minimum: 2 },
+];
+const welcomeReplies: ExpectedReply[] = [
+  { transport: 'page', method: 'POST', path: /^\/api\/onboarding\/persona$/u,
+    label: 'persona creation, revision and approval', minimum: 3 },
+  { transport: 'page', method: 'POST', path: /^\/api\/onboarding\/welcome$/u,
+    label: 'welcome start and answer after setup', minimum: 2 },
+];
 
+/** List the replies each person's page must show, so a skipped journey step fails. */
 export function providerJourneyCoverage(owner: Page, admin: Page, member: Page,
   budget: boolean): ExpectedBrowserReplies {
   const ownerReplies = [...invitationReplies];
-  const adminReplies = [joinReply];
-  const memberReplies = [joinReply];
+  const adminReplies = [...joinedReplies];
+  const memberReplies = [...joinedReplies];
   if (budget) {
     ownerReplies.push(...providerReplies, ...assistantSetupReplies);
     adminReplies.push(...adminBudgetReplies);
     memberReplies.push(...memberBudgetReplies);
   } else {
-    adminReplies.push(...providerReplies);
-    memberReplies.push(memberChatReply);
+    ownerReplies.push(...welcomeReplies, ...providerReplies);
+    memberReplies.push(...welcomeReplies, ...memberChatReplies);
   }
   return new Map([[owner, ownerReplies], [admin, adminReplies], [member, memberReplies]]);
 }
