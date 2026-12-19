@@ -63,6 +63,7 @@ async function followsApprovedRedirect() {
   try {
     const result = await gateway.run('https://example.com/approved-redirect');
     expect(result).toMatchObject({ status: 200 });
+    expect(gateway.tunnels).toEqual(['example.com:443', 'example.com:443']);
     expect(gateway.requests).toEqual(['/approved-redirect', '/page']);
     const approved = '{"host":"example.com","port":443}';
     expect(gateway.destinations).toEqual([approved, approved]);
@@ -86,3 +87,19 @@ async function abortsAnUnfinishedPage() {
   }
 }
 it('returns a failure when a page stops responding after its headers', abortsAnUnfinishedPage);
+
+async function cancelsPendingHandshake() {
+  const { webGateway } = await import('./support/web-gateway.ts');
+  const gateway = await webGateway();
+  try {
+    const reply = await gateway.run('https://silent.example.com/', 500);
+    const refusal = z.object({ error: z.string() }).parse(reply);
+    expect(refusal.error).toMatch(/abort/iu);
+    expect(gateway.destinations).toEqual(['{"host":"silent.example.com","port":443}']);
+    expect(gateway.tunnels).toEqual(['silent.example.com:443']);
+    expect(gateway.requests).toEqual([]);
+  } finally {
+    await gateway.close();
+  }
+}
+it('cancels a connection while waiting for the website certificate', cancelsPendingHandshake);

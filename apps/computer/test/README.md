@@ -11,6 +11,7 @@ and file permissions inside a running container.
 
 ## Main files
 
+- [web-fetch.test.ts](web-fetch.test.ts) checks redirects, refusals and cancellation.
 - [command-redaction.test.ts](command-redaction.test.ts) checks command labels for sensitive values.
 - [approval-holds.test.ts](approval-holds.test.ts) checks how Codex pauses a request for approval.
 - [run.mjs](run.mjs) runs the image checks.
