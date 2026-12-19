@@ -8,7 +8,7 @@
       @if (isOwnerOrAdmin(chat.role())) {
         <a href="/org/integrations"><oc-icon name="settings" /> Settings</a>
       }
-      <ng-container [ngTemplateOutlet]="accountEntry" />
+      @if (!rail()) { <ng-container [ngTemplateOutlet]="accountEntry" /> }
       <oc-sign-out />
     </footer>
   </nav>
@@ -233,10 +233,11 @@
                 <div class="folding" role="status"><oc-fold-loader /> Folding…</div>
               }
               @for (file of turn.files; track file) {
+                @let saved = attachment(file);
                 <oc-conversation-file-card [conversationId]="chat.selected()" [path]="file"
                   [createdAt]="turn.time" [createdBy]="fileCreator(turn.author)"
                   [downloadAllowed]="canDownload(file)"
-                  [screenshot]="screenshotFactsForPath(file)"
+                  [screenshot]="screenshotFacts(saved)" [scanWarning]="savedScanWarning(saved)"
                   [thumbnailUrl]="imageThumbnailUrl(chat.selected(), file, canDownloadPreview(file))"
                   (opened)="preview.set($event)" (filesOpened)="showFiles()" />
               }
@@ -354,6 +355,85 @@
             detail="Memory-free turns use local tools and write to the shared computer disk. This mode applies to your next turn."
             [showAction]="false" />
         }
+      @let payment = chat.assignment.payment();
+      @let refusedAtLimit = payment === 'refused' && chat.setupIssue() === 'spending';
+      @if (!chat.denied() && !teamSession() && !chat.loading() && chat.assistantId()
+        && (!chat.setupIssue() || refusedAtLimit)) {
+        <div class="personal-payer">
+          @let locked = chat.busy() || chat.queued() || chat.assignment.checking();
+          @let trialResult = payment === 'test_sent' || (payment === 'refused' && chat.drafts.planTurn()?.trial);
+          @let normal = payment === 'organisation' || payment === 'plan';
+          <span role="status" [class.sr-only]="normal && !chat.assignment.paymentIssue()
+            && !chat.assignment.planRefusal() && !usage.exhausted()">
+            @if (usage.exhausted() && !chat.assignment.planRefusal()) {
+              You reached a ChatGPT plan limit.
+            }
+            @else if (payment === 'test') { Your next message will test your ChatGPT plan. }
+            @else if (payment === 'plan' || (trialResult && chat.assignment.plan()?.trial)) {
+              @if (trialResult) { Test sent. Plan access is unconfirmed. }
+              @switch (chat.assignment.planRefusal()) {
+                @case ('usage_limit') { You reached a ChatGPT plan limit. }
+                @case ('rate_limited') { ChatGPT is temporarily limiting requests. Try again later. }
+                @case ('usage_unavailable') { ChatGPT could not check your plan usage. Try again later. }
+                @case ('uncertain') {
+                  We couldn’t confirm a reply. ChatGPT may have processed your message.
+                }
+                @default { @if (payment === 'plan') { Using ChatGPT plan } }
+              }
+            }
+            @else if (payment === 'refused') { We couldn’t use your ChatGPT plan. Your draft is still here. }
+            @else if (chat.assignment.paymentIssue()) { Organisation limit reached }
+            @else { Your organisation pays }
+          </span>
+          @if (payment === 'refused' && !chat.assignment.plan()) {
+            <a href="/account" target="_blank" rel="noopener">Reconnect ChatGPT in Account</a>
+            @if (!refusedAtLimit) {
+              <button type="button" id="check-chatgpt-plan" [disabled]="locked"
+                (click)="checkSetup()">Check again</button>
+            }
+          }
+          @if (payment === 'refused' && !refusedAtLimit && !usage.exhausted()
+            && !chat.assignment.plan()?.organisationLimitReached) {
+            <button type="button" [disabled]="locked"
+              (click)="chat.drafts.choosePayment({ payment: 'organisation' })">Use organisation budget</button>
+          }
+          @if (chat.assignment.plan(); as plan) {
+            <select id="chat-model-choice" aria-label="Model and payment source"
+              [disabled]="usage.locked() || isClosedConversation()" #model
+              (change)="usage.choose(model.value)">
+              <option disabled hidden value=""
+                [selected]="payment === 'refused' || (payment === 'test_sent' && plan.trial)">
+                Choose a model
+              </option>
+              <option value="organisation" [selected]="usage.mode() === 'organisation'"
+                [disabled]="plan.organisationLimitReached">
+                {{ plan.organisationModel || 'Default model' }} · Organisation
+              </option>
+              @if (plan.trial) {
+                <option id="test-chatgpt-plan" value="test" [selected]="payment === 'test'">
+                  @if (plan.personalModel) { {{ plan.personalModel }} · }
+                  {{ trialResult ? 'Test another message' : 'Test my ChatGPT plan' }}
+                </option>
+              } @else {
+                <option id="use-chatgpt-plan" value="plan" [selected]="payment === 'plan'">
+                  {{ plan.personalModel || 'Personal model' }} · ChatGPT
+                </option>
+              }
+            </select>
+            @if (plan.trial && trialResult) {
+              <button type="button" id="check-chatgpt-plan" [disabled]="locked"
+                (click)="checkSetup()">Check test result</button>
+            }
+            @if (payment === 'test' && plan.organisationLimitReached) {
+              <button type="button" [disabled]="locked"
+                (click)="chat.drafts.choosePayment({ payment: 'organisation' })">Cancel test</button>
+            }
+            @if (usage.exhausted() || chat.assignment.planRefusal()) {
+              <oc-usage-recovery [closed]="isClosedConversation()" />
+            }
+          }
+        </div>
+      }
       @if (!chat.denied() && (!chat.setupIssue() || chat.active())) {
       <oc-chat-composer [draft]="chat.queued() ? chat.drafts.submitted() : draft()"
         [placeholder]="composerPlaceholder()"
@@ -367,6 +447,8 @@
         (attachmentRemoved)="chat.uploadBatch.remove($event)"
         (attachmentRetried)="chat.retryUpload($event)"
         [reason]="reason()" [queued]="chat.queued()"
+        [showLockedDraft]="payment === 'refused' && !!chat.assignment.planRefusal()
+          && reason() === chat.assignment.paymentIssue()"
         [teamSession]="teamSession()" [memoryFree]="chat.executionMode() === 'memory_free'"
         (memoryFreeSelected)="selectMemoryFree()" (privateSelected)="chat.choosePrivate()"
         (draftChange)="draft.set($event)" (submitted)="send($event)"
@@ -441,15 +523,20 @@
     }
   }
   <ng-template #accountEntry>
+    <div class="account-row">
     <a class="current-user" href="/account" target="_blank" rel="noopener">
       <span class="avatar user" aria-hidden="true">{{ initials() }}</span>
       <span>
         <strong>{{ chat.displayName() }}</strong>
-        <small>{{ organisation }} · Personal</small>
+        <small>{{ organisation }}</small>
         <span class="account-link">Account &amp; budget</span>
         <span class="sr-only">(opens in a new tab)</span>
       </span>
     </a>
+    @if (chat.memberId() && !chat.denied() && !teamSession() && !chat.loading()) {
+      <oc-usage-toggle [closed]="isClosedConversation()" />
+    }
+    </div>
   </ng-template>
   <ng-template #sessionNavigation>
     <div class="rail-content" [attr.aria-busy]="chat.railLoading()">
@@ -581,7 +668,18 @@
           <oc-shared-state kind="access_changed" message="Files unavailable" [showAction]="false" />
         } @else {
         @if (uploads().length) { <h2>Attached by you · {{ uploads().length }}</h2> }
-        @for (file of uploads(); track file.fileId) { <button type="button" class="panel-file" (click)="preview.set(file.path)"><span class="file-type" [attr.data-type]="type(file.name)">{{ type(file.name) }}</span><span class="file-name">{{ file.name }}</span><small>saved</small></button> }
+        @for (file of uploads(); track file.fileId) {
+          <button type="button" class="panel-file" (click)="preview.set(file.path)">
+            <span class="file-type" [attr.data-type]="type(file.name)">{{ type(file.name) }}</span>
+            <span class="file-name">
+              {{ file.name }}
+              @if (savedScanWarning(file); as warning) {
+                <span class="scan-warning">{{ warning }}</span>
+              }
+            </span>
+            <small>saved</small>
+          </button>
+        }
         @if (screenshots().length) { <h2>Screenshots · {{ screenshots().length }}</h2> }
         @if (chat.selected() && !chat.loading() && !chat.denied() && !chat.error()
           && !chat.busy() && !screenshots().length) {
@@ -662,7 +760,7 @@
     <a href="/workspace/conversations" target="_blank" rel="noopener">Search all conversations in a new tab</a>
   </dialog>
   @if (preview()) { <oc-file-preview [path]="preview()" [conversationId]="chat.selected()"
-    [screenshot]="screenshotFactsForPath(preview())" [createdBy]="screenshotCreator(preview())"
+    [screenshot]="screenshotFacts(attachment(preview()))" [createdBy]="screenshotCreator(preview())"
     [conversationTitle]="title()" [downloadAllowed]="canDownloadPreview(preview())"
     (accessCheckRequested)="chat.refresh()" (closed)="preview.set('')" /> }
 </div>

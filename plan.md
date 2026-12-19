@@ -56,9 +56,9 @@ Owner decision (12 November 2026). The first goal is one small customer using Op
 **Pilot security priorities (owner, 15 December 2026).** Prioritise the assistant sandbox,
 cluster isolation, the authenticated proxy and egress controls over further scanner investment.
 Show users when an update is overdue and let an authorised operator request a normal refresh.
-The current upload policy refuses files when the scanner cannot verify them. Keep a stale
-list distinct from a confirmed infection. Changing what an unverified file can be used for
-requires a separate review of who can receive it, including people outside the sandbox.
+A member can attach a file when the scan finds no malware using an overdue list.
+Show the warning. A detection or a failed scan still stops the upload.
+See [file checks](apps/server/src/files/README.md).
 
 After the pilot is live, the code merged from 12 to 25 November is brought up to the code-style and writing rules first (#1188; owner, 25 November 2026).
 
@@ -75,17 +75,20 @@ After the pilot is live, the code merged from 12 to 25 November is brought up to
   (#97, #98, #99). Personal turn context is already covered by #1221. Reuse the existing
   facts and preference commands in #98. See the [simplification track](#simplification-track).
 - Routines (#106, #107).
-- Child chats and delegation (#90, #91, #92, #93).
+- Follow-up messages, sharing and delegation (#91, #92, #93). The first group task
+  and links back to the original message are active work in #90.
 - Taking control of the assistant's screen (#58). The live view stays watch-only.
 - Package, Git and web access from the assistant's computer (#61, #62). Internet access through the gateway, with an optional list of allowed domains, is no longer parked: it is part of #1221.
 - Tool servers that OpenCrane runs itself from an image (#47). The pilot uses a remote tool server.
 - The three-copy event log and the review of bundled image licences (#1112). They moved out of #15, so that #15 holds pilot work only.
 - The welcome conversation, persona editing and further admin history (#101, #102, #109). The first-sign-in survey and persona approval are not parked: they run on the package (#1195).
 
-As capacity opens, return #98 and #90 first, then #105 and #47, then #106 and #109.
+As capacity opens, return #98 alongside #90, then #105 and #47, then #106 and #109.
 Give pilot work priority and stay within six active feature tickets.
 
-Shared group assistants stay as they are today: members share one disk and uploads are refused there (#89).
+On shared group assistants, tool-enabled turns share a disk and browser profile.
+Team session uploads remain unavailable. The default restricted chat has no file
+or browser tools. See [shared assistants](docs/api/shared-assistants.md).
 
 **Done when** the pilot is reinstalled fresh on the new version after the onboarding fixes, and the owner goes through the real onboarding with a new invitation (owner, 26 November 2026; step 6). This is the current accepted completion bar. The unresolved hosting question is whether to move the pilot to an EU server; it does not change this bar. The pilot does not wait for the Phase 3 and Phase 4 qualification tickets (#63, #110); those still decide when the full MVP is done.
 
@@ -124,17 +127,19 @@ A saved welcome can stand on its own. Count the first reply only after it arrive
 4. **Make the payer visible (#1173).** Show the actual monthly euro balance and reset date under
    Account. A missing limits feed must never appear as zero remaining. Company-managed models
    remain company-paid only. A separate personal ChatGPT option requires the member's consent
-   and an explicit selection on a new send. With a confirmed selection, the planned route
-   sends inference directly through Models, even at the organisation spending cap. The
-   personal plan pays.
+   and an explicit selection on a new send. Show the model and who pays in chat.
+   The usage panel follows that choice. Models sends eligible personal inference
+   requests directly to the provider, even at the organisation spending cap.
    Exhausting either allowance never switches the payer automatically. Access and model
    restrictions still apply. All other network traffic and MCP go through the proxy, and
    Memory stays behind the gateway and IAM. See the
-   [personal sign-in proposal](docs/specs/phase-3/personal-model-sign-in.md).
+   [personal sign-in and usage](docs/specs/phase-3/personal-model-sign-in.md).
 
 The first two journeys, the budget display and the Spending connection controls have
-local implementations. Fresh-install qualification, personal routing, plan limits and
-broader MCP dispatch remain open. Defer live ChatGPT registration. Qualify the UI at
+local implementations. A fresh development installation verified private chat,
+renewal, usage limits and a deliberate switch of payer with a simulated provider.
+Live readings, reset use and broader MCP dispatch remain open. Defer live ChatGPT
+registration. Qualify the UI at
 1280 and 390 pixels with separate admin and member sessions. Verify cancelled sign-in with a stand-in, the exact return chat, a refused
 registration, an unavailable Registry and a second installation.
 

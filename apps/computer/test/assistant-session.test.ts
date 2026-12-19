@@ -48,7 +48,7 @@ async function sendsMemoryFreeInstructions(kind: 'personal' | 'team') {
     expect(developer).toContain("The gateway checks the organisation's optional domain list");
     expect(developer).toContain('gateway');
     expect(developer).toContain('missing tools');
-    expect(developer).toContain('Admitted external tools: none');
+    expect(developer).toContain('only the external tools offered for this turn');
   } finally {
     await loads.stop();
     rmSync(directory, { recursive: true, force: true });
@@ -56,6 +56,20 @@ async function sendsMemoryFreeInstructions(kind: 'personal' | 'team') {
 }
 it.each(['personal', 'team'] as const)(
   'sends the generated soul and actual %s instructions to Codex', sendsMemoryFreeInstructions);
+
+function keepsToolNamesOutOfSavedInstructions(executionMode: Turn['executionMode']) {
+  const tools: Turn['tools'] = [{
+    key: 'oc_0123456789', serverId: 'orders', connectionId: 'installed',
+    definitions: ['{"name":"find_order","inputSchema":{"type":"object"}}'],
+    modes: { find_order: 'allow' },
+  }];
+  const turn = { conversationId: 'chat', executionMode, tools };
+  const instructions = computerSessionInstructions(turn);
+  expect(instructions.developer_instructions).not.toContain('find_order');
+  expect(instructions.developer_instructions).toContain('only the external tools offered for this turn');
+}
+it.each(['memory_free', 'restricted'] as const)(
+  'keeps changeable tool names out of saved %s instructions', keepsToolNamesOutOfSavedInstructions);
 
 async function keepsInstructionsOutOfPrivateThreads() {
   const calls: Record<string, unknown>[] = [];

@@ -31,6 +31,9 @@ import { ChatIcon } from './icon';
 import { BrandMark } from '../ui/brand-mark';
 import { findSessions, personalSessions, teamSessions } from './session-search';
 import { isTeamConversation, workspaceTitle } from './conversations-data';
+import { AiUsage } from './ai-usage';
+import { UsageRecovery } from './usage-recovery';
+import { UsageToggle } from './usage-toggle';
 import { ChatSession } from './chat-session';
 import { canShareFile, requestFileShare } from './file-sharing';
 import { PayingGroupName } from './paying-group-name';
@@ -40,7 +43,7 @@ import {
   toolKind as getToolKind, turnContent, turnOutcome, turnStatusIcon,
   type ChatAttachment, type ToolActivityRecord, type Turn,
 } from './chat-state';
-import { ChatComposer } from './composer';
+import { ChatComposer, composerReason } from './composer';
 import { ChatSetup } from '../ui/chat-setup';
 import { DraftWelcome } from './draft-welcome';
 import { CloseReview } from './close-review';
@@ -53,11 +56,10 @@ import { LiveView } from '../live-view/live-view';
 import { organisationName } from '../core/organisation-name';
 
 import {
-  capturedByLine, fileCreator, fileName, fileScreenshotCreator, fileType,
-  fileUrl, hasAttachment, hasScreenshotFile, hasTranscriptScreenshot, imageThumbnailUrl,
-  isOwnedAgentFile, isScreenshotAttachment, screenshotFacts, screenshotFactsForPath, screenshotIdFromFile,
+  attachmentForPath, capturedByLine, fileCreator, fileName, fileType,
+  fileUrl, hasScreenshotFile, hasTranscriptScreenshot, imageThumbnailUrl,
+  isOwnedAgentFile, isScreenshotAttachment, savedScanWarning, screenshotFacts, screenshotIdFromFile,
   shortTime, utcDateTime,
-  type ScreenshotFacts,
 } from './file-presentation';
 
 @Component({
@@ -67,9 +69,9 @@ import {
     SharedState, ApprovalCards, BudgetStopNotice, ConversationFileCard, CaptureStatus,
     ToolActivityLine, RecoveryNotice, MemoryFreeNotice, MemoryPanel, AssistantMarkdown,
     FoldLoader, ChatComposer, DraftWelcome, ChatSetup, FileDrop, FilePreview, LiveView, CloseReviewDialog,
-    NgTemplateOutlet, ChatIcon, BrandMark, SignOut,
+    NgTemplateOutlet, ChatIcon, BrandMark, SignOut, UsageToggle, UsageRecovery,
   ],
-  providers: [ChatSession, WebSocketService, ScreenshotCapture],
+  providers: [ChatSession, AiUsage, WebSocketService, ScreenshotCapture],
   templateUrl: './workspace.html',
   styleUrls: [
     './workspace.css', './transcript.css', './panel.css', './tool-details.css',
@@ -84,6 +86,7 @@ import {
 })
 export class Workspace implements OnInit {
   protected readonly chat = inject(ChatSession);
+  protected readonly usage = inject(AiUsage);
   protected readonly isOwnerOrAdmin = isOwnerOrAdmin;
   // Opening a draft makes the workspace ignore unfinished reads.
   protected readonly canOpenDraft = () =>
@@ -135,7 +138,8 @@ export class Workspace implements OnInit {
     this.chat.clearAfterAccessChange.bind(this.chat));
   protected readonly teamConversations = computed(teamSessions.bind(null, this.chat.conversations));
   protected readonly personalConversations = computed(personalSessions.bind(null, this.chat.conversations));
-  protected readonly reason = computed(this.composerReason.bind(this));
+  protected readonly reason = computed(() =>
+    composerReason(this.chat, this.isClosedConversation(), this.recipient()));
   protected readonly lastConfirmedTurnAt = this.chat.lastConfirmedTurnAt;
   protected readonly teamSession = this.chat.teamSession;
   protected readonly composerPlaceholder = computed(this.messagePlaceholder.bind(this));
@@ -385,8 +389,10 @@ export class Workspace implements OnInit {
     if (model?.kind === 'failed' && model.safeToRetry) void this.repeatCapture();
   }
   protected readonly screenshotFacts = screenshotFacts;
-  protected screenshotFactsForPath(path: string): ScreenshotFacts | undefined {
-    return screenshotFactsForPath(path, this.chat.attachments());
+  protected readonly savedScanWarning = savedScanWarning;
+  /** Read attachment details only from this chat's visible records. */
+  protected attachment(path: string) {
+    return attachmentForPath(path, this.chat.attachments());
   }
   private memberUploads() {
     function isMemberUpload(file: ChatAttachment) { return !file.screenshot && !file.turnId; }
@@ -407,8 +413,9 @@ export class Workspace implements OnInit {
     if (fallback instanceof HTMLElement) fallback.hidden = false;
     image.hidden = true;
   }
+  /** Never identify the reader as the sender of someone else's screenshot. */
   protected screenshotCreator(path: string): 'you' | 'participant' {
-    return fileScreenshotCreator(path, this.chat.attachments(), this.chat.memberId());
+    return this.attachment(path)?.uploadedBy === this.chat.memberId() ? 'you' : 'participant';
   }
   protected resized(): void {
     this.desktop.set(globalThis.innerWidth >= 1100);
@@ -581,19 +588,6 @@ export class Workspace implements OnInit {
   protected isClosedConversation(): boolean {
     return this.closeReview.isClosed(this.chat.selectedConversation(), this.chat.rows());
   }
-  /** Explain the first condition preventing the member from typing in the selected session. */
-  private composerReason(): string {
-    if (this.isClosedConversation()) return 'This session is closed. Start a new session to continue.';
-    if (this.chat.setupIssue() && !this.chat.active()) return 'Personal chat needs attention.';
-    if (this.chat.computer() === 'recovering') return 'Your computer is recovering. Sending is paused until it is ready.';
-    if (this.chat.denied()) return 'Sign in to send messages.';
-    if (this.chat.loading()) return 'Loading your workspace…';
-    if (this.chat.railUnavailable()) return 'Reconnect to your computer to start a session.';
-    if (!this.chat.selected() && !this.recipient()) return 'Choose your agent to start a session.';
-    if (!this.chat.selectedAssistantId()) return 'Your personal agent is being prepared.';
-    return '';
-  }
-
   protected readonly fileCreator = fileCreator;
   protected readonly fileUrl = fileUrl;
   protected readonly imageThumbnailUrl = imageThumbnailUrl;
@@ -609,13 +603,15 @@ export class Workspace implements OnInit {
   private capturePresentation() {
     return captureView(this.capture.state(), this.chat.attachments());
   }
+  /** Check whether the current reader can download this attachment. */
   protected canDownload(path: string): boolean {
-    const file = this.chat.attachments().find(attachment => attachment.path === path);
+    const file = this.attachment(path);
     // Only the uploader can read regular uploads. Session members can read screenshots.
     return !!file && (!!file.screenshot || file.uploadedBy === this.chat.memberId());
   }
+  /** Require a saved attachment before showing a preview. */
   protected canDownloadPreview(path: string): boolean {
-    if (!hasAttachment(path, this.chat.attachments())) return false;
+    if (!this.attachment(path)) return false;
     // Keep downloads available for files made by this conversation's owner.
     const ownedAgentFile = isOwnedAgentFile(
       path, this.files(), this.chat.selected(), this.chat.conversations(), this.chat.memberId());

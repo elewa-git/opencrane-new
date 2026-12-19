@@ -640,6 +640,7 @@ const computerTurnStartedFieldsSchema = optionalProviderTurnBindingSchema.safeEx
   assistantId: id, computerId: id, conversationId: id, turnId: id, threadId: id,
   messageId: id.optional(), rootId: id.optional(),
   requesterId: id, task: z.literal('chat_turn'), payingGroupId: id.optional(),
+  chatGptPlanRef: digestSchema.optional(),
   executionMode: z.enum(['restricted', 'memory_free']).optional(),
   sharingClass: z.literal('shared_only').optional(),
   model: id.optional(),

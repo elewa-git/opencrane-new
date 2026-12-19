@@ -1,6 +1,11 @@
+import { PlanUsage } from './plan-usage';
+import { currentPlanUsage } from './current-plan-usage';
 import { ChangeDetectionStrategy, Component, inject, InjectionToken, input, output, signal,
   type OnDestroy, type OnInit } from '@angular/core';
-import { chatGptResultSchema, type ChatGptResult } from '@opencrane/protocol';
+import {
+  chatGptResultSchema,
+  type ChatGptResult, type ChatGptUsage,
+} from '@opencrane/protocol';
 
 export const openChatGpt = new InjectionToken<(url: string) => void>('ChatGPT sign-in', {
   providedIn: 'root',
@@ -22,6 +27,7 @@ function returnMessage() {
 
 @Component({
   selector: 'oc-chatgpt-connection',
+  imports: [PlanUsage],
   templateUrl: './chatgpt-connection.html',
   styleUrl: './chatgpt-connection.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -30,6 +36,7 @@ export class ChatGptConnection implements OnInit, OnDestroy {
   readonly returnTo = input<'spending' | 'account'>('account');
   readonly accessRefused = output<401 | 403>();
   protected readonly account = signal<Status | undefined>(undefined);
+  protected readonly usage = currentPlanUsage(this.accountUsage.bind(this));
   protected readonly pending = signal<Action | undefined>(undefined);
   protected readonly message = signal(returnMessage());
   protected readonly helpOpen = signal(false);
@@ -48,9 +55,16 @@ export class ChatGptConnection implements OnInit, OnDestroy {
     if (!this.confirming()) void this.request('status');
   }
 
-  /** Cancel outstanding account requests when the member leaves this view. */
+  /** Stop showing usage and cancel account requests when the member leaves this view. */
   ngOnDestroy(): void {
     this.controller.abort();
+  }
+
+  /** Use only the connected account's most recent reading. */
+  private accountUsage(): ChatGptUsage | undefined {
+    const account = this.account();
+    if (account?.status === 'connected') return account.usage;
+    return undefined;
   }
 
   /** Allow only one personal plan action at a time and follow a redirect only to start sign-in. */

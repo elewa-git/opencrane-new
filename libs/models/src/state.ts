@@ -133,12 +133,15 @@ export const stateSchema = z.object({ dailyCeilingCents: z.int().nonnegative(), 
   dispatches: z.array(budgetCallDispatchAdmittedDataSchema).default([]),
   stops: z.array(stopSchema).default([]), stoppedWork: z.array(stoppedWorkSchema).default([]) });
 export type BudgetState = z.infer<typeof stateSchema>;
+export const chatGptPlan = 'chatgpt-plan';
+
+/** Require a matching paid call unless this send belongs to a known unmetered service. */
 export function requireDispatchReservation(state: BudgetState,
   input: z.infer<typeof budgetCallDispatchAdmittedDataSchema>) {
   if (input.reservationId === undefined) {
     // Keep non-metered sends in the same queue so saved spending stops still refuse them.
-    const kind = input.modelCall.model;
-    if (kind !== 'provider-reachability' && kind !== 'computer-egress' && kind !== 'mcp-zero-cost') {
+    const unmetered = ['provider-reachability', 'computer-egress', 'mcp-zero-cost', chatGptPlan];
+    if (!unmetered.includes(input.modelCall.model)) {
       throw new Error('Paid calls need a reservation');
     }
     return;

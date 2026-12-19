@@ -41,6 +41,7 @@ export {
   chatGroupsSchema,
   chatGroupSnapshotSchema,
   chatContextSchema, type ChatContext,
+  chatGptPlanOfferIdSchema, chatGptPlanRefusalSchema, type ChatGptPlanRefusal,
   computerStateSchema,
   memoryAdmissionSchema,
   type ComputerState,
@@ -146,5 +147,7 @@ export { egressDomainsSchema, egressDomainsCommandSchema, egressDomainsStateSche
 export { personalOAuthConsentCommandSchema, personalOAuthConsentSchema,
   personalOAuthCompletionSchema } from './personal-connections.ts';
 
-export { chatGptCommandSchema, chatGptResultSchema, type ChatGptCommand, type ChatGptResult }
+export { chatGptAccountSchema, chatGptCommandSchema, chatGptResultSchema, chatGptUsageSchema,
+  currentChatGptUsage,
+  CHATGPT_USAGE_MAX_AGE_SECONDS, type ChatGptCommand, type ChatGptResult, type ChatGptUsage }
   from './chatgpt.ts';

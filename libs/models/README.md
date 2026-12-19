@@ -3,12 +3,10 @@
 ## What this is
 
 The AI access and spending library for OpenCrane.
-It checks whether an assistant may use an AI model or tool and whether recorded
-spending has reached a limit. It also checks model availability and manages
-organisation and personal tool rules and approvals. When enabled, it verifies
-a member’s ChatGPT sign-in and keeps that grant private to the member.
-Its running part is the [models process](../../GLOSSARY.md#models-process),
-a separate program started from `apps/server`.
+This library checks model availability, access and spending limits. It manages
+tool rules and approvals for organisations and individuals. When enabled, it
+verifies a member’s ChatGPT sign-in and keeps their grant and plan limits private.
+`apps/server` starts the [models process](../../GLOSSARY.md#models-process) separately.
 
 ## Where it fits
 
@@ -23,11 +21,12 @@ A missing record or history still catching up prevents a new send.
 
 ```mermaid
 flowchart LR
-  server["apps/server<br/>back end"] -.->|membership, personal choices, refresh and approvals| models["libs/models<br/>AI access and spending"]
+  server["apps/server<br/>back end"] -.->|membership, signed offer checks, private plan limits and approvals| models["libs/models<br/>AI access and spending"]
   ops["apps/ops<br/>background workers"] -.-> models
   computer["apps/computer<br/>assistant computers"] -.-> models
   models -->|checks personal sign-in when enabled| chatgpt["OpenAI<br/>ChatGPT sign-in"]
-  models <-->|AI, tool and web checks and refusals| gateway["agentgateway<br/>AI gateway"]
+  models -.->|test replies and plan limits offline| standin["Development model and simulated usage"]
+  models <-->|AI, tool and web checks for both payers| gateway["agentgateway<br/>AI gateway"]
   models -.->|checks personal sign-in and passes| auth["libs/auth and libs/authz<br/>passes and permissions"]
   models -.->|reads and saves spending, access choices and Memory grants| store["libs/event-store<br/>saved event log"]
   models -.->|reads spending and decision records| projections["libs/projections<br/>read tables"]
@@ -41,6 +40,8 @@ flowchart LR
 - Check that the connection is still ready before pausing new model calls.
 - Check current membership, grants and permissions before allowing calls.
   Identify a refused model grant so the chat can explain lost access.
+- Match ChatGPT offers and limits to the tested sign-in. Check membership before saving
+  a renewal. Recheck access after reading the grant and the deadline just before sending.
 - Check supervised web requests against the organisation’s optional domain list,
   including personal chats with Memory on. Save each connection in Activity.
 - Keep limits in euro cents and add fractional charges before applying a limit.
@@ -74,7 +75,7 @@ decline with a reason. These commands save events without granting tool access.
 ## Processes it handles
 
 1. **An assistant makes an AI call.** The gateway asks the models process to check
-   its passes, access and spending. It records permission for one send.
+   access and spending. Personal tests use the same gateway checks for tools and Memory.
 2. **A call finishes.** The library counts reported usage towards each applicable
    limit. Running calls may finish above the limit. New paid calls then pause.
    Missing usage stays open for review without reducing the available budget.

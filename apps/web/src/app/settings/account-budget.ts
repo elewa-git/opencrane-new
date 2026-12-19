@@ -1,6 +1,6 @@
 import {
-  afterNextRender, ChangeDetectionStrategy, Component, effect, inject, output, signal,
-  type OnDestroy,
+  afterNextRender, ChangeDetectionStrategy, Component, effect, inject, input, output, signal,
+  type OnChanges, type OnDestroy,
 } from '@angular/core';
 import type { MemberBudget, ServerMessage } from '@opencrane/protocol';
 import { WebSocketService } from '../core/websocket.service';
@@ -20,10 +20,11 @@ const dateFormat = new Intl.DateTimeFormat('en-GB', {
   styleUrl: './account-budget.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class AccountBudget implements OnDestroy {
+export class AccountBudget implements OnChanges, OnDestroy {
   readonly accessRefused = output<void>();
   private readonly socket = inject(WebSocketService);
-  protected readonly budget = signal<MemberBudget | undefined>(undefined);
+  readonly memberId = input<string>();
+  readonly budget = signal<MemberBudget | undefined>(undefined);
   protected readonly accessLost = signal(false);
   protected readonly connectionState = this.socket.state;
   protected readonly money = money;
@@ -35,6 +36,11 @@ export class AccountBudget implements OnDestroy {
   constructor() {
     afterNextRender(this.connect.bind(this));
     effect(this.subscribe.bind(this));
+  }
+
+  /** Hide the last member's amounts before displaying a different workspace identity. */
+  ngOnChanges(): void {
+    this.clearBudget();
   }
 
   /** Release the account subscriptions so private updates stop when the card closes. */
@@ -68,6 +74,11 @@ export class AccountBudget implements OnDestroy {
   /** Take the member’s budget only from an authorised context update. */
   private receive(message: ServerMessage): void {
     if (this.accessLost() || message.type !== 'context') {
+      return;
+    }
+    const memberId = this.memberId();
+    if (memberId && message.data.memberId !== memberId) {
+      this.clearAccess();
       return;
     }
     this.budget.set(message.budget);

@@ -1,9 +1,14 @@
 import { sha256HexOfJson } from '@opencrane/events/digest';
-import { chatGptCommandSchema, type ChatGptCommand, type ChatGptResult } from '@opencrane/protocol';
+import { chatGptCommandSchema, type ChatGptCommand, type ChatGptPlanRefusal,
+  type ChatGptResult, type ChatGptUsage } from '@opencrane/protocol';
 import { reportFailure, requireFresh } from './diagnostics.ts';
 import { MemberAccessRefused } from '../member-authority.ts';
 import { credentialStore } from './credentials.ts';
 import { authorize, exchange, loadClient, verifyDiscovery, type Client, type Credential } from './provider.ts';
+import { accountUsage, type UsageReader } from './usage.ts';
+import type { ChatGptPlanConfirmation, ChatGptPlanSelection } from './plan.ts';
+import { createRenewal, type ChatGptRenewal } from './renewal.ts';
+import { createReply, type AdmitReply, type ChatGptReply, type ChatGptResponses } from './responses.ts';
 
 type Fresh = () => Promise<void>;
 export type ChatGptLink = (
@@ -22,11 +27,37 @@ interface Attempt {
   timer: NodeJS.Timeout;
 }
 
+/** Renews the signed-in member's grant inside the models process. Returns no tokens. */
+export type ChatGptRenew = (silo: string, memberId: string, fresh: Fresh) => Promise<ChatGptRenewal>;
+
+/** Keep sign-in, renewal and the offline reply on one encrypted store. */
+export interface ChatGptGrants {
+  link: ChatGptLink;
+  renew: ChatGptRenew;
+  planAvailability: (silo: string, memberId: string, model: string) =>
+    Promise<{ offerId: string; tested: boolean; email?: string; refusal?: ChatGptPlanRefusal;
+      usage?: ChatGptUsage } | null>;
+  confirmPlan: (plan: ChatGptPlanSelection, fresh: Fresh) => Promise<string>;
+  confirmSavedPlan: (plan: ChatGptPlanConfirmation, fresh: Fresh) => Promise<string>;
+  reply: (silo: string, memberId: string, request: unknown, fresh: Fresh,
+    admit?: AdmitReply) => Promise<ChatGptReply>;
+}
+
 /** Give the browser connection status and any verified email while keeping tokens private. */
 function status(value?: Credential): Exclude<ChatGptResult, { status: 'redirect' }> {
   if (!value) return { status: 'ready' };
-  if (value.expiresAt <= Date.now()) return { status: 'expired' };
+  if (value.revoked || value.expiresAt <= Date.now()) return { status: 'expired' };
   return value.email ? { status: 'connected', email: value.email } : { status: 'connected' };
+}
+
+/** Read optional usage only after confirming an unexpired connection for this member. */
+function statusWithUsage(credential: Credential | undefined, silo: string, memberId: string,
+  read?: UsageReader) {
+  const result = status(credential);
+  if (!credential || result.status !== 'connected' || !read) return result;
+  const account = { silo, memberId, subject: credential.subject };
+  const usage = accountUsage(account, read);
+  return usage ? { ...result, usage } : result;
 }
 
 /** Cancel the old expiry timer so it cannot clear a newer attempt for the same member. */
@@ -57,14 +88,61 @@ async function begin(attempts: Map<string, Attempt>, config: Client, owner: stri
   }
 }
 
-/** Each models process owns its in-flight attempts. Only completed grants survive a restart. */
-export async function createChatGptLinkFromFile(filename: string, requiredDirectory?: string): Promise<ChatGptLink> {
+/** Name a grant file after its registration, callback, silo and member, never the member id. */
+function ownerOf(config: Client, silo: string, memberId: string) {
+  return sha256HexOfJson(['chatgpt', config.clientId, config.redirectUri, silo, memberId]);
+}
+
+/** Confirm the selection or check a saved reference for the original grant owner. */
+async function confirmSelection(config: Client, replies: ReturnType<typeof createReply>,
+  plan: ChatGptPlanConfirmation | ChatGptPlanSelection, fresh: Fresh) {
+  const { silo, memberId } = plan;
+  if (!silo || !memberId) throw new MemberAccessRefused('Personal plan unavailable');
+  return replies.confirmPlan(ownerOf(config, silo, memberId), plan, fresh);
+}
+
+/** Check the signed-in member's plan without exposing the consent id. */
+function planReader(config: Client, replies: ReturnType<typeof createReply>, readUsage?: UsageReader) {
+  /** Match the reading and offer to the same stored grant. */
+  return function planAvailability(silo: string, memberId: string, model: string) {
+    return replies.planAvailability(ownerOf(config, silo, memberId), model, { silo, memberId }, readUsage);
+  };
+}
+
+/**
+ * Create the sign-in link and the renewal from one configuration file. They share one store so
+ * a disconnect and a renewal for the same member queue behind each other. Each models process
+ * owns its in-flight attempts. Only supply a Responses provider for offline tests inside models.
+ */
+export async function createChatGptGrantsFromFile(filename: string,
+  requiredDirectory?: string, responses?: ChatGptResponses,
+  readUsage?: UsageReader): Promise<ChatGptGrants> {
   const { config, origin, key } = await loadClient(filename);
   if (requiredDirectory && requiredDirectory !== config.directory) {
     throw new Error('ChatGPT link requires its dedicated grant directory');
   }
   const store = credentialStore(config, key);
   const attempts = new Map<string, Attempt>();
+  const renewOwner = createRenewal(config, store);
+  const replies = createReply(renewOwner, store, responses);
+
+  const planAvailability = planReader(config, replies, readUsage);
+  const confirmPlan = confirmSelection.bind(undefined, config, replies);
+
+  /** Return only the renewal status and expiry. Keep the checked grant inside models. */
+  async function renew(silo: string, memberId: string, fresh: Fresh) {
+    if (!silo || !memberId) return { status: 'missing' } as const;
+    const result = await renewOwner(ownerOf(config, silo, memberId), fresh);
+    if (!('grant' in result)) return result;
+    return { status: result.status, expiresAt: result.grant.expiresAt };
+  }
+
+  /** Use the same member and registration as the original sign-in. */
+  async function reply(silo: string, memberId: string, request: unknown, fresh: Fresh,
+    admit?: AdmitReply) {
+    if (!silo || !memberId) return { status: 'missing' } as const;
+    return replies.reply(ownerOf(config, silo, memberId), request, fresh, admit);
+  }
 
   /** Claim the callback once for the session that started it and honour its return page. */
   async function finish(owner: string, command: Callback, fresh: Fresh): Promise<ChatGptResult> {
@@ -104,11 +182,11 @@ export async function createChatGptLinkFromFile(filename: string, requiredDirect
     try {
       const command = chatGptCommandSchema.parse(raw);
       if (command.origin !== origin || !silo || !memberId) return { status: 'unavailable' };
-      const owner = sha256HexOfJson(['chatgpt', config.clientId, config.redirectUri, silo, memberId]);
+      const owner = ownerOf(config, silo, memberId);
       await requireFresh(fresh);
       switch (command.action) {
         case 'status':
-          return status(await store.read(owner));
+          return statusWithUsage(await store.read(owner), silo, memberId, readUsage);
         case 'start':
           return await begin(attempts, config, owner, command, fresh);
         case 'callback':
@@ -123,5 +201,12 @@ export async function createChatGptLinkFromFile(filename: string, requiredDirect
       return { status: 'failed' };
     }
   }
-  return link;
+  return { link, renew, reply, confirmPlan, confirmSavedPlan: confirmPlan, planAvailability };
+}
+
+/** Keep the sign-in entry point for callers that do not renew grants yet. */
+export async function createChatGptLinkFromFile(filename: string,
+  requiredDirectory?: string): Promise<ChatGptLink> {
+  const grants = await createChatGptGrantsFromFile(filename, requiredDirectory);
+  return grants.link;
 }

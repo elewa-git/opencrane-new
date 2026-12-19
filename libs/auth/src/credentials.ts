@@ -1,4 +1,4 @@
-import { providerTurnBindingSchema } from '@opencrane/events';
+import { messagePostedDataSchema, providerTurnBindingSchema } from '@opencrane/events';
 import type { IncomingHttpHeaders } from 'node:http';
 import { readStreamSummary, WrongSiloError, type EventStore } from '@opencrane/event-store';
 import { computerSummary, type ComputerSummary } from './computer-summary.ts';
@@ -11,6 +11,7 @@ const recordedChoiceFields = providerTurnBindingSchema.extend({
   model: z.string().min(1), task: z.literal('chat_turn'),
 });
 const recordedChoiceSchema = recordedChoiceFields.strip();
+const recordedPlan = z.object({ chatGptPlanRef: messagePostedDataSchema.shape.chatGptPlanRef.unwrap() });
 const state = z.object({ assistantId: z.string(), computerId: z.string(), generation: z.int().positive() });
 const grant = state.extend({ generation: z.int().positive().optional(), tokenId: z.string().min(1) });
 
@@ -60,6 +61,7 @@ export function computerCredentials(store: Pick<EventStore, 'readStream' | 'cloc
     }
   }
   return {
+    /** Sign the same route on first issue and renewal without exposing the plan reference. */
     async turn(input: {
       assistantId: string; conversationId: string; turnId: string; requesterId: string;
       threadId: string; task: string; model: string;
@@ -70,8 +72,8 @@ export function computerCredentials(store: Pick<EventStore, 'readStream' | 'cloc
       if (input.task === 'native_descendant') throw new Error('Native delegation is disabled');
       const computer = await active(input.assistantId);
       if (!tokens.turn) throw new Error('Turn issuer unavailable');
-      await checkRecordedProviderChoice(store, silo, input);
-      const turn = { ...input, silo, computerTokenId: computer.tokenId };
+      const useChatGptPlan = await checkRecordedProviderChoice(store, silo, input);
+      const turn = { ...input, silo, computerTokenId: computer.tokenId, useChatGptPlan };
       return tokens.turn(turn);
     },
     async check(
@@ -89,12 +91,14 @@ export function computerCredentials(store: Pick<EventStore, 'readStream' | 'cloc
   };
 }
 
+/** Return a personal route hint only for a saved plan choice without a company binding. */
 async function checkRecordedProviderChoice(
   store: Pick<EventStore, 'readStream' | 'clock'>, silo: string, input: {
     assistantId: string; turnId: string; model: string; task: string;
     providerId?: string | undefined; bindingSequence?: number | undefined;
   },
-) {
+): Promise<true | undefined> {
+  /** Use the first saved start even when the computer requests a fresh pass. */
   function take(summary: ComputerSummary) {
     return summary.turns.get(input.turnId)?.firstStart?.event.data;
   }
@@ -103,7 +107,7 @@ async function checkRecordedProviderChoice(
   const choice = recordedChoiceSchema.safeParse(recorded);
   if (input.providerId === undefined && input.bindingSequence === undefined &&
     !choice.success) {
-    return;
+    return recordedPlan.safeParse(recorded).success ? true : undefined;
   }
   const claimedChoice = {
     providerId: input.providerId, bindingSequence: input.bindingSequence,
@@ -115,4 +119,5 @@ async function checkRecordedProviderChoice(
     saved.model !== input.model || saved.task !== input.task) {
     throw new Error('Recorded turn provider choice mismatch');
   }
+  return undefined;
 }

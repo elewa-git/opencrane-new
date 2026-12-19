@@ -16,7 +16,8 @@ import { data, emptyBudget, models, budgetStopId,
   type BudgetState, type ModelCall, type ModelUsage } from './state.ts';
 
 import { history } from './event-history.ts';
-import { hasCallEvidence, retryReservation, type CallRetry, wasAdmitted, checkDispatchBinding,
+import { hasCallEvidence, requireOrganisationTurn, retryReservation, type CallRetry,
+  wasAdmitted, checkDispatchBinding,
   checkRootDispatch, checkRootGrant, checkRootReservation, setRootAllowance,
   stopRootAtCeiling } from './root-budget.ts';
 import { readRootStopEvidence, saveRootStop, type RootStopReason } from './root-stop-evidence.ts';
@@ -160,6 +161,8 @@ export class BudgetActor {
     rootId?: string, retry?: CallRetry,
     rootTurn?: Pick<ModelCall, 'turnId' | 'threadId'>) {
     return this.serial(async () => {
+      // A personal dispatch may have been saved since the gateway checked the payer.
+      requireOrganisationTurn(this.state, call);
       const saved = await retryReservation(this.state, call, rootId, retry,
         this.hasDispatchEvidence.bind(this), fresh);
       if (saved !== undefined) {

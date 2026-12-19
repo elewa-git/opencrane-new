@@ -138,3 +138,106 @@ async function timesOutRunningFetch(): Promise<void> {
 }
 
 it('aborts a stalled history fetch after ten seconds', timesOutRunningFetch, 15_000);
+
+function messageAt(position: number) {
+  return { ...row, id: 'event-' + position, position };
+}
+
+function firstPage() {
+  const rows = [];
+  for (let position = 1; position <= 100; position++) rows.push(messageAt(position));
+  return { ...feed, rows, position: 101 };
+}
+
+type HistoryPage = ReturnType<typeof firstPage>;
+
+async function loadPages(...pages: HistoryPage[]) {
+  const cursors: string[] = [];
+  function nextPage(input: RequestInfo | URL): Promise<Response> {
+    const address = input instanceof Request ? input.url : input;
+    const url = new URL(address, 'https://opencrane.invalid');
+    cursors.push(url.searchParams.get('since') ?? '');
+    const page = pages.shift();
+    // Bound a broken reader without a timer or a real network.
+    if (!page) return Promise.resolve(reply(503, {}));
+    return Promise.resolve(reply(200, page));
+  }
+  vi.stubGlobal('fetch', nextPage);
+  const result = await fetchDirectHistory('group', new AbortController().signal);
+  return { result, cursors };
+}
+
+it('drops earlier history pages if a new join has no visible rows yet', async () => {
+  const empty = { ...feed, rows: [], position: 101 };
+  const { result, cursors } = await loadPages(firstPage(), empty);
+  expect(result).toMatchObject({ kind: 'ok', value: { rows: [], position: 0 } });
+  expect(cursors).toHaveLength(2);
+});
+
+it('uses only the new join when later history pages start beyond the old target', async () => {
+  const allowed = messageAt(104);
+  const rejoined = { ...feed, rows: [allowed], position: 104 };
+  const { result, cursors } = await loadPages(firstPage(), rejoined);
+  expect(cursors).toHaveLength(2);
+  expect(result).toMatchObject({ kind: 'ok', value: { rows: [allowed], position: 104 } });
+});
+
+it('accepts an empty history on the first read', async () => {
+  const empty = { ...feed, rows: [], position: 0 };
+  const { result, cursors } = await loadPages(empty);
+  expect(result).toMatchObject({ kind: 'ok', value: { rows: [], position: 0 } });
+  expect(cursors).toEqual(['0']);
+});
+
+it('uses one overlapping row between history pages and stops at the original end', async () => {
+  const start = firstPage();
+  const next = { ...feed, rows: [messageAt(100), messageAt(101), messageAt(102)], position: 102 };
+  const { result, cursors } = await loadPages(start, next);
+  expect(cursors).toEqual(['0', '99']);
+  const rows = [...start.rows, messageAt(101)];
+  expect(result).toMatchObject({ kind: 'ok', value: { rows, position: 101 } });
+});
+
+it('stops when the only visible continuation is the repeated boundary', async () => {
+  const start = firstPage();
+  const boundary = { ...start, rows: [messageAt(100)] };
+  const { result, cursors } = await loadPages(start, boundary);
+  expect(cursors).toEqual(['0', '99']);
+  expect(result).toMatchObject({ kind: 'ok', value: { rows: start.rows, position: 100 } });
+});
+
+it('replaces all history pages after a rebuild and starts again from zero', async () => {
+  const rebuilt = { ...feed, generation: 2 };
+  const { result, cursors } = await loadPages(firstPage(), rebuilt, rebuilt);
+  expect(cursors).toEqual(['0', '99', '0']);
+  expect(result).toMatchObject({ kind: 'ok', value: rebuilt });
+});
+
+it('stops after a second rebuild during the same read', async () => {
+  const { result, cursors } = await loadPages(
+    firstPage(), { ...feed, generation: 2 }, { ...feed, generation: 3 });
+  expect(cursors).toEqual(['0', '99', '0']);
+  expect(result.kind).toBe('unavailable');
+});
+
+it('clears earlier history pages when a second join interrupts the replacement', async () => {
+  const changed = { ...feed, rows: [messageAt(108)], position: 109 };
+  const later = { ...feed, rows: [messageAt(113)], position: 113 };
+  const { result, cursors } = await loadPages(firstPage(), changed, later);
+  expect(cursors).toEqual(['0', '99', '107']);
+  expect(result.kind).toBe('access_changed');
+});
+
+it('refuses a different event at the same boundary position', async () => {
+  const changed = { ...messageAt(100), id: 'another-message' };
+  const { result, cursors } = await loadPages(firstPage(), { ...feed, rows: [changed], position: 101 });
+  expect(cursors).toEqual(['0', '99']);
+  expect(result.kind).toBe('access_changed');
+});
+
+it('clears old history if loading the replacement fails', async () => {
+  const changed = { ...feed, rows: [messageAt(108)], position: 109 };
+  const { result, cursors } = await loadPages(firstPage(), changed);
+  expect(cursors).toEqual(['0', '99', '107']);
+  expect(result.kind).toBe('access_changed');
+});

@@ -3,9 +3,12 @@
 Account and Spending now support linking a personal ChatGPT account behind
 [approved hosted configuration](../../../libs/models/README.robot.md#chatgpt-account-linking).
 Admins can also connect an organisation OpenAI key on Spending. Linking leaves
-the current chat payer unchanged. Plan usage is available through ChatGPT.
-The remaining work for [personal model use](https://github.com/elewa-git/opencrane-new/issues/1173)
-includes live authorisation, refreshing grants, model routing and usage reporting.
+the current chat payer unchanged. On a fresh development installation, a
+simulated provider supplied a reply, renewed the grant and reported limits
+for the selected account. The private chat used Memory through the gateway.
+[Personal model use](https://github.com/elewa-git/opencrane-new/issues/1173)
+still needs live sign-in, provider readings and verification of reset use.
+Personal payment for shared tasks and routines remains separate work.
 
 ## Personal chat decisions
 
@@ -22,10 +25,12 @@ network access and MCP through the proxy. Keep Memory behind gateway and IAM
 checks. A personal plan grants no tool permissions or extra network access.
 
 Under Account, offer **Continue with ChatGPT** when the installation can support the
-flow. Show the selected account and the payer before sending a message. Confirm plan
-access once on first use. Keep **Using ChatGPT plan** and
-[Manage usage](https://chatgpt.com/settings/usage) close to the composer for eligible
-personal turns. Keep the organisation's monthly euro balance in its own card.
+flow. Keep account details and connection controls there. In private chat, show
+the model and who pays beside the message box. A ChatGPT subscription can cover
+different models. Confirm access to the selected model on first use.
+Open **AI usage** beside the member’s name to see the selected plan’s limits
+or the organisation budget and spending by model. For a personal plan, link to
+[Manage usage](https://chatgpt.com/settings/usage) in ChatGPT.
 See [OpenAI's sign-in and usage guidance](https://developers.openai.com/siwc/ui-ux-guidelines).
 
 The member can disconnect or sign in again. A provider sign-in without permission to
@@ -42,14 +47,58 @@ text equivalent. Show available manual resets and expiry only when the provider
 reports them. A missing count differs from zero. Viewing the count cannot use a
 reset. Keep the member's account and limits private in shared chats.
 
+## Who runs the installation
+
+A member signs in to OpenCrane through the organisation first. Linking ChatGPT
+records the member’s account. It grants no OpenCrane permissions.
+Keep the organisation key separate. Never use one employee’s Codex login as the
+default account for a company.
+
+### Elewa hosts the service
+
+For a [remotely hosted app](https://developers.openai.com/siwc/token-sharing-open-source),
+use [OpenAI’s interest form](https://openai.com/form/sign-in-with-chatgpt-interest/).
+Choose **Sign in and ChatGPT plan use for AI requests**. Describe the hosted
+service and the separate installations run by customers.
+
+When [OAuth apps](https://platform.openai.com/oauth-apps) is available, register
+a staging client with the exact HTTPS origin and `/api/me/chatgpt/callback`.
+Keep production separate. Once the client exists, members of its OpenAI Platform
+organisation can [test sign-in during review](https://developers.openai.com/siwc/request-client-id).
+ChatGPT workspace membership alone is insufficient. This sign-in test does not
+establish permission to use a plan. The current OpenCrane connector requires
+hosted plan access. Keep it disabled until that access is confirmed.
+
+### A company runs its own installation
+
+Keep the callback, member grants and storage in that installation. Confirm with
+OpenAI whether the company needs its own registered client for the company’s
+domain. Do not distribute a common client secret with the installer. For ChatGPT
+Business, [workspace permissions and spending limits](https://help.openai.com/en/articles/20001542-using-your-chatgpt-plan-in-other-apps-and-sites)
+also apply. Each member must choose the intended account and workspace.
+
+OpenAI describes [registration for open-source clients](https://developers.openai.com/siwc/token-sharing-open-source/sign-in)
+and a [self-hosted VM flow](https://developers.openai.com/siwc/token-sharing-open-source/self-hosted-vms).
+A qualifying client keeps a stable host identity and separate registrations
+for each account and workspace. The browser callback is local. The VM guide
+covers a selected account. Confirm eligibility for a shared web installation
+before adopting this flow. OpenCrane currently supports only the registered
+HTTPS callback.
+
+### Which usage figures belong to the member
+
+[OpenClaw’s Codex integration](https://docs.openclaw.ai/plugins/codex-harness#saved-account-usage)
+reads limits for a chosen Codex profile. Its [app-specific ChatGPT integration](https://github.com/openclaw/openclaw/blob/main/docs/providers/openai/authentication.md)
+links to ChatGPT for usage. An app can have its own weekly limit within the overall plan allowance.
+
+The [Codex app-server](https://learn.chatgpt.com/docs/app-server) can report
+usage windows and optional manual resets through `account/rateLimits/read`.
+Use only a reading verified for the member’s current plan. Use the reported
+available count, since the provider may list only some expiry dates. Keep an
+unknown count distinct from zero. Reading the page must never use a reset.
+
 ## What needs to be proved
 
-- **Hosted access.** The pilot is hosted by Elewa. The
-  [OpenAI guide](https://developers.openai.com/siwc/token-sharing-open-source)
-  directs remotely hosted and paid apps to a separate application process. Verify
-  eligibility for this installation before requesting a real account. An open-source
-  licence alone does not establish access. For eligible self-hosting, persist an opaque
-  host id per host and bind each registration to its member and selected workspace.
 - **Token handling.** Only the models process can read provider tokens. Bind consent
   to the signed-in member, current session, issuer, state and PKCE attempt. Exchange,
   verify, store, refresh and revoke behind that boundary. Persist encrypted secrets
@@ -64,7 +113,11 @@ reset. Keep the member's account and limits private in shared chats.
   requires streaming without storage and rejects that field. Give an eligible personal
   request its own provider serialisation in models. Preserve model permissions,
   conversation checks, supported local tool controls and the organisation path's hard
-  spending bound. Test the actual request shape, including tool calls.
+  spending bound. Only Models may contact the subscription endpoint for inference.
+  The computer still uses its authenticated proxy. Send tool calls, Memory and other
+  network traffic through the same gateway checks as an organisation turn. Memory
+  enforces the member's and assistant's permissions on every operation. A personal
+  plan gives the provider no direct access to tools or Memory.
 - **Usage evidence.** The [pinned Codex implementation](https://github.com/openai/codex/blob/rust-v0.159.2/codex-rs/app-server/src/request_processors/account_processor.rs#L1115-L1162)
   reads limits for a ChatGPT account. Today's local proxy credentials do not supply
   that identity. Verify whether the eligible hosted integration provides equivalent
@@ -92,7 +145,7 @@ organisation's budget.
 | Company model selected | Show the company payer before sending. Check its budget and charge actual usage. |
 | Personal option selected and confirmed | Use the creator's plan for eligible calls. Apply the provider's limits. Leave company spending unchanged. |
 | Expired or revoked after refresh | Warn the creator, offer reconnection and identify the organisation payer before a subsequent budgeted turn. |
-| Usage limit reached | Keep the draft, show Manage usage and any verified reset time. Offer an allowed company model for a deliberate new send. Check its budget and never retry automatically. |
+| Usage limit reached | Keep the draft. Show any confirmed reset time and offer a reset in ChatGPT when one is available. Offer a permitted company model. Check its budget and wait for the member to send. |
 | Temporary error or uncertain turn | Retain credentials, show the failure and avoid replay or switching payer. |
 
 Follow the provider's [error classifications](https://developers.openai.com/siwc/token-sharing-open-source/errors-and-recovery).

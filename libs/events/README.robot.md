@@ -1,5 +1,11 @@
 # Events
 
+## File uploads
+
+A member's `file.uploaded` event may have `scanWarning: "outdated"`. It means
+the scan found no malware using a list last updated at least 24 hours earlier.
+Omit the warning on other uploads. A later refresh cannot change a saved scan.
+
 ## Memory tool definitions
 
 `memory-recall.ts` owns the existing Recall, Remember, Correct and Forget definitions.
@@ -45,6 +51,10 @@ an optional redacted `view.preview` of at most 32,768 characters. It refuses an 
 `preview` and keeps older events without a view readable.
 Old events without a label remain valid. The event still keeps only the command
 digest and exit code; raw command text and output are rejected.
+
+`message.posted` and the chat forms of `computer.turn_started` and `computer.turn_closed`
+accept `chatGptPlanRef`, a SHA-256 digest for a single personal model choice.
+The [event catalogue](../../docs/architecture/events.md) describes how Models checks it.
 
 `message.posted` has optional `attachmentIds` with at most 100 file ids. New human
 commands include the field, even when empty. Older events without it still parse.
@@ -167,6 +177,13 @@ They are separate from browser event schemas, so browser builds do not load Node
 `validateMcpCatalogue` checks the complete accepted tool count, distinct names, definition
 names, schemas, annotation flags, tool revisions and the catalogue digest.
 The event parser binds every MCP event's server id to its exact subject.
+
+## A personal model asks for tools
+
+`model.personal_tools_requested` follows the original `decision.recorded` on its decision
+stream. Only a completed, checked response can supply this record. Save the request id,
+decision id, number of calls and SHA-256 digest of the ordered requests. Keep the arguments
+and results out of the event. The record grants no tool access.
 
 ## Final dispatch admission
 

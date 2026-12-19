@@ -116,6 +116,33 @@ afterEach(() => {
   globalThis.history.replaceState({}, '', '/');
 });
 
+function emptyModels(request: RequestSeen) {
+  expect(request.method).toBe('GET');
+  if (request.url === '/api/org/models') return reply(registryRead);
+  return reply(emptyProviderRead);
+}
+
+async function returnFromWelcomeSetup() {
+  globalThis.history.replaceState({}, '', '/org/models?from=welcome&return=https://example.org');
+  const fixture = await mount(emptyModels);
+  const page = screenElement(fixture);
+  const back = page.querySelector('a[href="/welcome"]');
+  expect(back?.textContent?.trim()).toBe('Return to welcome');
+  expect(page.textContent).toContain('Test a model');
+  expect(page.querySelector('dialog[open]')).toBeNull();
+}
+
+async function regularModelSettings() {
+  globalThis.history.replaceState({}, '', '/org/models');
+  const fixture = await mount(emptyModels);
+  const page = screenElement(fixture);
+  expect(page.querySelector('a[href="/welcome"]')).toBeNull();
+  expect(page.textContent).toContain('Choose who can use each model');
+}
+
+it('returns to welcome after model setup without submitting a test', returnFromWelcomeSetup);
+it('keeps regular model settings independent of welcome', regularModelSettings);
+
 async function firstChatDefaultOnSecondConnection() {
   const first = provider('first', 'First connection');
   first.status = 'connected_not_tested';

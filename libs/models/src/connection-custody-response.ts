@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (c) 2026 Jente Rosseel
-export async function readResponse(response: Response, maximumBytes = 32768): Promise<unknown> {
+/** Apply the same byte limit to a provider reply before decoding JSON or reading events. */
+export async function readResponseText(response: Response, maximumBytes: number) {
   if (!response.body) {
     throw new Error('Connection custody response invalid');
   }
@@ -19,10 +20,16 @@ export async function readResponse(response: Response, maximumBytes = 32768): Pr
       }
       chunks.push(chunk.value);
     }
-    return JSON.parse(Buffer.concat(chunks).toString()) as unknown;
+    return Buffer.concat(chunks).toString();
   } finally {
     await reader.cancel();
   }
+}
+
+/** Reject oversized replies before parsing any provider data. */
+export async function readResponse(response: Response, maximumBytes = 32768): Promise<unknown> {
+  const text = await readResponseText(response, maximumBytes);
+  return JSON.parse(text) as unknown;
 }
 
 export function decodeToken(encoded: string) {

@@ -11,6 +11,8 @@ import { grantStream } from '@opencrane/authz';
 import { models, ownershipSubject } from '@opencrane/models';
 import { modelForTask } from '@opencrane/models/routing';
 import { readEvents } from '@opencrane/projections';
+import { chatContextSchema } from '@opencrane/protocol';
+import { openFormerOwnerChat, type DirectExchange } from './browser-former-owner.ts';
 import { readConversations } from './browser-group-chat.ts';
 import { prepareColleagueWorkspace } from './browser-persona.ts';
 import { readOwners, waitForChange } from './ownership-fixture.ts';
@@ -58,7 +60,8 @@ const ownerId = 'zitadel-owner';
 const memberId = 'zitadel-member';
 const placeholderKey = 'journey-placeholder-not-a-provider-key';
 
-export async function browserPhase4(options: BrowserPhase4Options): Promise<void> {
+/** Keep the current direct exchange for the later handover on full runs. */
+export async function browserPhase4(options: BrowserPhase4Options): Promise<DirectExchange> {
   const ownerPage = options.ownerPage;
   const memberMobile = findPage(options.memberPages, 390);
   const memberDesktop = findPage(options.memberPages, 1280);
@@ -71,12 +74,12 @@ export async function browserPhase4(options: BrowserPhase4Options): Promise<void
     attemptDirectory, group);
   await qualifyGroupRemoval(options, ownerPage, memberMobile, attemptDirectory, group,
     assistantId);
-  await qualifyDirectChat(options, ownerPage, memberMobile, memberDesktop,
+  const exchange = await qualifyDirectChat(options, ownerPage, memberMobile, memberDesktop,
     attemptDirectory);
-  if (options.scope === 'groups') {
-    return;
+  if (options.scope === 'all') {
+    await qualifyProvider(options, ownerPage, attemptDirectory);
   }
-  await qualifyProvider(options, ownerPage, attemptDirectory);
+  return exchange;
 }
 
 function findPage(pages: Page[], width: number): Page {
@@ -676,7 +679,7 @@ async function qualifyDirectChat(
   memberMobile: Page,
   memberDesktop: Page,
   output: string,
-): Promise<void> {
+): Promise<DirectExchange> {
   await prepareColleagueWorkspace(ownerPage, options.origin);
   const beforeActivityCount = await agentActivityCount(options.store);
   await memberMobile.setViewportSize({ width: 390, height: 844 });
@@ -752,6 +755,7 @@ async function qualifyDirectChat(
   record(options.assertions, 'direct_chat.exchange_and_no_agent',
     orderIsCorrect && countsAreZero,
     exchangeStatement, exchangeEvidence, memberScreens);
+  return { conversationId: conversation.conversationId, memberMessage, ownerMessage };
 }
 
 async function startDirectDraft(page: Page, origin: string): Promise<void> {
@@ -964,11 +968,13 @@ async function waitForProviderKeySave(
   throw new Error(`The provider key did not finish saving; screen said: ${message}`);
 }
 
+/** Check that the reviewed appointment matches the saved change before stepping down. */
 export async function qualifyOwnershipTransfer(
   options: BrowserPhase4Options,
   page: Page,
   output: string,
-  successorPage?: Page,
+  successorPage: Page,
+  exchange: DirectExchange,
 ): Promise<void> {
   const initial = await ownershipView(page);
   assert.equal(initial.viewer.role, 'owner',
@@ -1030,14 +1036,16 @@ export async function qualifyOwnershipTransfer(
     'The saved change makes the reviewed member an owner and leaves the first owner in place.',
     transferEvidence, resultScreens);
   assert(successorPage, 'The ownership journey needs the successor’s browser session');
-  await qualifyOwnershipHandover(options, page, successorPage, output);
+  await qualifyOwnershipHandover(options, page, successorPage, output, exchange);
 }
 
+/** Check both people's access after the previous owner becomes a member. */
 async function qualifyOwnershipHandover(
   options: BrowserPhase4Options,
   previousOwner: Page,
   successor: Page,
   output: string,
+  exchange: DirectExchange,
 ): Promise<void> {
   await waitForOwnershipRole(successor, memberId);
   await successor.goto(`${options.origin}/org/people/owners`);
@@ -1083,14 +1091,17 @@ async function qualifyOwnershipHandover(
     'The previous owner keeps member access and loses owner and admin access.',
     { ownershipRead: ownerRead.status(), adminRead: adminRead.status(),
       memberRead: memberRead.status() }, formerOwnerScreens);
-  await previousOwner.goto(`${options.origin}/workspace`);
-  await previousOwner.getByRole('textbox', { name: 'Message' }).waitFor();
+  const formerOwner = chatContextSchema.parse(await memberRead.json());
+  assert.equal(formerOwner.memberId, ownerId);
+  assert.equal(formerOwner.role, 'member');
+  await openFormerOwnerChat(previousOwner, options.origin, exchange);
   const memberScreens = await captureAtBothWidths(previousOwner, output,
     'ownership-former-owner-workspace');
   await qualifyLastOwnerRefusal(options, successor, output);
   record(options.assertions, 'ownership.transfer', true,
-    'The browser handover leaves the successor as sole owner and the former owner as a Member.',
-    { previousOwnerId: ownerId, successorId: memberId, previousOwnerRole: 'member' },
+    'The successor is sole owner. The former owner can still reply to their direct chat as a Member.',
+    { previousOwnerId: formerOwner.memberId, successorId: memberId,
+      previousOwnerRole: formerOwner.role, conversationId: exchange.conversationId },
     [...successorScreens, ...formerOwnerScreens, ...memberScreens]);
 }
 

@@ -17,6 +17,13 @@ PDF text. This lets the native long-document test check that the assistant recei
 the whole text while the desktop hides its very long line. The terminal filter
 checks the display copy; it does not change the assistant’s tool results.
 
+Running [model-stub.ts](model-stub.ts) directly or calling `startModelStub()` from
+the secondary launcher checks the approval revision and generation before listening.
+Importing `respondToModel` alone starts no server. The [offline personal reply
+test](../../libs/models/README.robot.md#offline-personal-plan-admission) supplies
+only the request body, with no headers or capture file. The completion event
+names the requested model. Requests without a model still report `gpt-6-luna`.
+
 `model-stub.ts` accepts `MODEL_STUB_PROXY_HOLD=1` only in a disposable computer
 fixture. A synthetic `PROXY_PROOF` prompt makes the native agent call the offered
 recall tool. The stub leaves that tool response open until the fixture stops.
@@ -2397,6 +2404,11 @@ No ownership event is added directly by this fixture.
 The browser appoints the signed-in member. The former owner steps down to Admin,
 and the new owner changes that account to Member through the member detail page.
 The check reads member, admin and owner routes to verify the resulting access.
+It checks the former owner's member ID and role in the chat response. In the same
+browser, the former owner opens **Recent conversations** and follows the link to
+the direct chat from this run. Both saved messages must appear in the transcript
+and the message box must be editable. This works with or without a personal
+assistant. The receipt records the conversation ID without copying message text.
 It checks the sole owner's disabled step-down control and sends refused step-down
 and self-removal commands. Neither refusal may move the corresponding saved position.
 Finally, product commands restore the separate owner, browser Admin and browser Member

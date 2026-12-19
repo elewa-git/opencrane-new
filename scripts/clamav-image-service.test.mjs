@@ -321,6 +321,33 @@ async function transferExpiry(kind) {
   expect(supplied).toHaveLength(0);
 }
 test.each(['pass', 'database'])('refuses %s expiry during image transfer', transferExpiry);
+async function limitImageProof() {
+  await closeServer();
+  const deadline = updated + 86400000;
+  now = deadline - 500;
+  const scan = vi.fn(scanWithInstalledList);
+  async function scanWithInstalledList(input) {
+    return { sha256: input.sha256, byteCount: input.byteCount, verdict: 'clean',
+      databaseUpdatedAt: new Date(updated).toISOString(),
+      checkedAt: new Date(now).toISOString(), expiresAt: new Date(now + 60000).toISOString() };
+  }
+  await start(scan);
+  const image = await send(await input());
+  expect(image.status).toBe(200);
+  expect(Date.parse(image.value.expiresAt)).toBe(deadline);
+  async function scanAcrossDeadline(input) {
+    now = deadline;
+    return scanWithInstalledList(input);
+  }
+  scan.mockImplementationOnce(scanAcrossDeadline);
+  refused(await send(await input()));
+  refused(await send(await input()), true);
+  expect(scan).toHaveBeenCalledTimes(2);
+  const upload = await send(await input(0, 'upload'));
+  expect(upload.status).toBe(200);
+  expect(Date.parse(upload.value.expiresAt)).toBe(now + 60000);
+}
+test('only image results expire with the installed virus list', limitImageProof);
 async function cancelled(kind) {
   mode = 'hang';
   if (kind === 'timeout') {

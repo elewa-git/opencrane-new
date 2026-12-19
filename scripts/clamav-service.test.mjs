@@ -351,31 +351,40 @@ async function transferExpiry(kind) {
   refused(await send(value, {}, transfer));
   expect(supplied).toHaveLength(0);
 }
-test.each(['pass', 'database'])('refuses %s expiry during transfer', transferExpiry);
+test.each(['pass', 'database'])('the separate launcher refuses %s expiry during transfer',
+  transferExpiry);
 
-async function serviceDatabaseDeadline() {
+async function serviceDatabaseDeadline(verdict) {
   server.closeAllConnections();
   server.close();
   await once(server, 'close');
   now = updated + 86400000 - 500;
   const value = await input();
-  async function cleanAfterDeadline(input) {
+  async function scanAfterDeadline(input) {
     now += 500;
-    return { sha256: input.sha256, byteCount: input.byteCount, verdict: 'clean',
+    return { sha256: input.sha256, byteCount: input.byteCount, verdict,
       databaseUpdatedAt: scanner.databaseUpdatedAt,
       checkedAt: new Date(now - 500).toISOString(),
       expiresAt: new Date(now + 60000).toISOString() };
   }
-  const isolatedScanner = { ...scanner, scan: cleanAfterDeadline };
+  const isolatedScanner = { ...scanner, scan: scanAfterDeadline };
   const { createScannerService } = await import('../infra/clamav/service.mjs');
   server = createScannerService({ scanner: isolatedScanner, tls, trust, clock });
   server.listen(0, '127.0.0.1');
   await once(server, 'listening');
-  refused(await send(value));
+  const response = await send(value);
+  expect(response.status).toBe(200);
+  expect(response.value.verdict).toBe(verdict);
+  expect(response.value.databaseUpdatedAt).toBe(scanner.databaseUpdatedAt);
+  expect(Date.parse(response.value.expiresAt)).toBe(now + 60000);
   expect(continued).toBe(true);
+  const next = await send(await input());
+  expect(next.status).toBe(200);
+  expect(next.value.verdict).toBe(verdict);
+  expect(next.value.databaseUpdatedAt).toBe(scanner.databaseUpdatedAt);
 }
-test('refuses a clean engine result after database expiry with a valid caller pass',
-  serviceDatabaseDeadline);
+test.each(['clean', 'infected'])(
+  'returns %s upload results as the list reaches 24 hours and afterwards', serviceDatabaseDeadline);
 async function cancelWork(kind) {
   mode = 'hang';
   const value = await input();

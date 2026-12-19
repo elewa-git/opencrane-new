@@ -11,18 +11,20 @@ import { postJourneyCommand, readJourneyApi } from '../dev-stack/browser-api.ts'
 import { chargedBudgetJourney } from '../dev-stack/charged-budget-journey.ts';
 import { directory, root } from '../dev-stack/config.ts';
 import { stackId } from '../dev-stack/identity.ts';
-import { finishBrowserReplies, navigateWithReplies, runShutdownStep, waitForBrowserReplies,
-  watchBrowserReplies } from './provider-navigation.ts';
+import { acceptProviderInvitation, beginProviderSignIn, finishBrowserReplies,
+  leavePagesForRestart, navigateWithReplies,
+  runShutdownStep, waitForBrowserReplies, watchBrowserReplies } from './provider-navigation.ts';
 import { assertNoBrowserDisclosure, checkProviderArtifacts } from './provider-disclosure.ts';
 import { providerJourneyCoverage } from './provider-journey-coverage.ts';
 import { providerFailure, writeShutdownFailure } from './provider-failure.ts';
 import { providerEventDisclosureScript, providerKeyModesScript, qualificationRequestCountScript,
-  withBudgetQualification,
-  wrongKeyStatusScript }
+  withProviderQualification, wrongKeyStatusScript }
   from './provider-probe.ts';
 import { createProviderConnection, finishSelectingProviderModels, providerSetup, saveProviderKey,
   selectChatDefault, verifyProvider } from './provider-settings.ts';
 import { completePersonalWelcome } from '../dev-stack/browser-persona.ts';
+import { sendFirstReply } from './first-reply-journey.ts';
+import { checkFirstReply } from './provider-first-reply.ts';
 import { completeProviderSignIn } from '../dev-stack/browser-signin.ts';
 import { packageConnectionArgs, verifyPackageOwner } from '../dev-stack/packaged.ts';
 
@@ -33,7 +35,7 @@ const execute = promisify(execFile);
 const origin = `http://127.0.0.1:${25000 + Number(stackId) * 100 + 6}`;
 const budget = process.argv[2] === '--budget';
 const output = budget ? `${directory}/package-budget-journey`
-  : `${root}/docs/process/work-pilot-1110-s1/live`;
+  : `${directory}/package-provider-journey`;
 const wrongCredential = randomUUID();
 const secrets = [wrongCredential];
 const inspectBrowserBody = assertNoBrowserDisclosure.bind(undefined, secrets);
@@ -90,7 +92,8 @@ async function wrongKeyStatus() {
   outcomes.push(outcome);
 }
 
-async function login(role) {
+/** Use a separate browser session for each account and confirm the invitation on return. */
+async function login(role, invitation) {
   const viewport = { width: 1280, height: 900 };
   const contextOptions = { viewport };
   const context = await browser.newContext(contextOptions);
@@ -99,13 +102,14 @@ async function login(role) {
   page.setDefaultTimeout(30_000);
   const user = setup.users[role];
   assert(user, 'The claimed slot must have this separate test identity');
-  await navigateWithReplies(page, origin, responses);
-  const signInOptions = { name: 'Continue with single sign-on', exact: true };
-  const signIn = page.getByRole('button', signInOptions);
-  await signIn.click();
+  await beginProviderSignIn(page, origin, responses, invitation);
   const password = await readFile(user.passwordFile, 'utf8');
   secrets.push(password.trim());
   await completeProviderSignIn(page, user.login, password, origin, setup.issuer);
+  if (invitation) {
+    const name = page.getByRole('textbox', { name: 'Display name', exact: true });
+    await name.waitFor();
+  }
   return page;
 }
 
@@ -135,14 +139,15 @@ async function screenshots(page, name) {
   await page.setViewportSize(viewport);
 }
 
-async function invite(ownerPage, role, membershipRole) {
+/** Keep the model setup admin independent of the assistant the member will use. */
+async function invite(ownerPage, role, membershipRole, personalAssistant) {
   const memberId = randomUUID();
   const user = setup.users[role];
   const loginParts = user.login.split('@');
   const userName = loginParts[0];
   const email = `${userName}@example.test`;
   const data = { commandId: randomUUID(), memberId, email, role: membershipRole,
-    personalAssistant: 'provision', expectedSequence: 0 };
+    personalAssistant, expectedSequence: 0 };
   stage = { check: `invite ${membershipRole}`, expectedHttpStatus: 200,
     detail: 'The owner must be able to save the invitation.' };
   const response = await postJourneyCommand(ownerPage, origin, '/api/invitations', data);
@@ -150,15 +155,12 @@ async function invite(ownerPage, role, membershipRole) {
   const invitation = await response.json();
   assert(invitation.invitationId, 'The invitation must be recorded');
   step(`${membershipRole} sign-in`, 'The invited person must finish single sign-on.');
-  const page = await login(role);
-  stage = { check: `${membershipRole} accepts invitation`, expectedHttpStatus: 200,
-    detail: 'The separately signed-in person must be able to accept the invitation.' };
-  const join = { memberId, invitationId: invitation.invitationId, commandId: randomUUID(),
-    displayName: membershipRole === 'admin' ? 'Package admin' : 'Package member' };
-  const joined = await postJourneyCommand(page, origin, '/members/join', join);
-  assert.equal(joined.status(), 200, 'The separately signed-in person can accept');
-  const joinedResult = await joined.json();
-  assert.equal(joinedResult.status, 'joined');
+  const link = { memberId, invitationId: invitation.invitationId };
+  const page = await login(role, link);
+  stage = { check: `${membershipRole} accepts invitation and opens survey`, expectedHttpStatus: 200,
+    detail: 'The signed-in person must reach the survey after accepting the invitation.' };
+  const displayName = membershipRole === 'admin' ? 'Package admin' : 'Package member';
+  await acceptProviderInvitation(page, origin, displayName, memberId, responses);
   return { page, memberId };
 }
 
@@ -177,9 +179,9 @@ async function waitForModels(page, providerId) {
   throw new Error('The selected models did not finish applying');
 }
 
+/** Open the provider settings from the overview in the spending journey. */
 async function openProviderSettings(admin) {
   step('open Settings', 'The person setting up the provider must reach Models & providers.');
-  // A new admin's workspace starts at the private welcome survey.
   await navigateWithReplies(admin, `${origin}/org/overview`, responses);
   const modelsOptions = { name: 'Models & providers', exact: true };
   const models = admin.getByRole('link', modelsOptions);
@@ -187,7 +189,7 @@ async function openProviderSettings(admin) {
   const headingOptions = { name: 'Models & providers', exact: true };
   const heading = admin.getByRole('heading', headingOptions);
   await heading.waitFor();
-  await screenshots(admin, budget ? 'owner-settings' : 'admin-settings');
+  await screenshots(admin, 'owner-settings');
 }
 
 async function checkNewKeyEntry(admin) {
@@ -292,8 +294,8 @@ async function switchOnProviderChats(admin, providerId) {
   outcomes.push(outcome);
 }
 
-async function connect(admin) {
-  await openProviderSettings(admin);
+/** Connect the free provider from the open Models & providers page. */
+async function connectProvider(admin) {
   await checkNewKeyEntry(admin);
   const verification = await checkWrongProviderKey(admin);
   await checkRightProviderKey(admin, verification.providerUrl, verification.facts);
@@ -357,6 +359,7 @@ async function recreateProviderPod() {
   outcomes.push(outcome);
 }
 
+/** Start fresh conversations after the server restarts to verify the saved provider still works. */
 async function memberChats(member) {
   for (const width of [1280, 390]) {
     step(`member chat at ${width}px`, 'A member message must receive the expected free-provider reply.');
@@ -371,15 +374,7 @@ async function memberChats(member) {
     const draftOptions = { exact: true };
     const draft = member.getByText('Draft', draftOptions);
     await draft.waitFor();
-    await composer.fill('Say hello briefly.');
-    await composer.press('Enter');
-    const replyOptions = { name: 'Agent reply', exact: true };
-    const reply = member.getByRole('article', replyOptions);
-    const doneOptions = { exact: true };
-    const done = reply.getByText('Done', doneOptions);
-    await done.waitFor(waitOptions);
-    const content = reply.locator('.prose');
-    assert.equal(await content.innerText(), 'Hello from your computer.');
+    await sendFirstReply(member, waitOptions.timeout);
     await capture(member, 'member-chat', width);
     const outcome = { check: `member chat at ${width}px`, result: 'PASS' };
     outcomes.push(outcome);
@@ -394,19 +389,32 @@ function inspectBeforeNavigation(page) {
   return waitForBrowserReplies(page, responses);
 }
 
+/** Keep the first reply separate from the budget journey's measured charges. */
 async function runMemberJourney(ownerPage, admin, member) {
+  const journey = {
+    member: member.page, admin: admin.page, origin, readRequestCount, capture, step,
+    beforeNavigate: inspectBeforeNavigation,
+  };
   if (budget) {
-    const pages = { owner: ownerPage, admin: admin.page, member: member.page };
-    const journey = { ...pages, memberId: member.memberId, origin, readRequestCount, capture, step,
-      beforeNavigate: inspectBeforeNavigation };
-    const results = await chargedBudgetJourney(journey);
+    step('Settings setup', 'The owner must connect a provider before the budget checks.');
+    await openProviderSettings(ownerPage);
+    await connectProvider(ownerPage);
+    step('member welcome', 'The member must complete welcome before the first personal chat.');
+    await completePersonalWelcome(member.page, origin);
+    const budgetCheck = { ...journey, owner: ownerPage, memberId: member.memberId };
+    const results = await chargedBudgetJourney(budgetCheck);
     outcomes.push(...results);
-  } else {
-    step('provider Pod recreation', 'Private custody must survive server Pod recreation.');
-    await recreateProviderPod();
-    step('member chat', 'Member chats must receive replies at both viewport widths.');
-    await memberChats(member.page);
+    return;
   }
+  const firstReply = { ...journey, owner: ownerPage, connectProvider };
+  const results = await checkFirstReply(firstReply);
+  outcomes.push(...results);
+  step('leave chat before restart', 'All pages must finish checking replies before the outage.');
+  await leavePagesForRestart(browser, responses);
+  step('provider Pod recreation', 'Private custody must survive server Pod recreation.');
+  await recreateProviderPod();
+  step('member chat', 'Member chats must receive replies at both viewport widths.');
+  await memberChats(member.page);
 }
 
 async function checkDisclosure() {
@@ -437,6 +445,7 @@ async function checkDisclosure() {
   outcomes.push(outcome);
 }
 
+/** Check member recovery and inspect all provider responses before saving a successful result. */
 async function runProviderJourney() {
   step('read qualification settings', 'The claimed slot must have its free test accounts and key.');
   const savedSetup = await readFile(`${directory}/zitadel.json`, 'utf8');
@@ -455,13 +464,10 @@ async function runProviderJourney() {
   step('owner sign-in', 'The owner must finish single sign-on into the fresh installation.');
   const ownerPage = await login('owner');
   step('admin invitation and sign-in', 'The separate admin must accept the owner invitation.');
-  const admin = await invite(ownerPage, 'without-assistant', 'admin');
+  const adminAssistant = budget ? 'provision' : 'none';
+  const admin = await invite(ownerPage, 'without-assistant', 'admin', adminAssistant);
   step('member invitation and sign-in', 'The separate member must accept the owner invitation.');
-  const member = await invite(ownerPage, 'member', 'member');
-  step('Settings setup', 'Provider setup must finish before starting member chats.');
-  await connect(budget ? ownerPage : admin.page);
-  step('member welcome', 'The new member must complete welcome before the first personal chat.');
-  await completePersonalWelcome(member.page, origin);
+  const member = await invite(ownerPage, 'member', 'member', 'provision');
   await runMemberJourney(ownerPage, admin, member);
   step('credential disclosure checks', 'No inspected artifact or event may disclose a credential.');
   await checkDisclosure();
@@ -493,12 +499,8 @@ async function runProviderJourney() {
 try {
   const directoryOptions = { recursive: true };
   await mkdir(output, directoryOptions);
-  if (budget) {
-    step('verify qualification', 'The separate free stand-in must be reachable before setup.');
-    await withBudgetQualification(kube, readRequestCount, runProviderJourney);
-  } else {
-    await runProviderJourney();
-  }
+  step('verify qualification', 'The separate free stand-in must be reachable before setup.');
+  await withProviderQualification(kube, readRequestCount, runProviderJourney);
 } catch (error) {
   const failure = providerFailure(stage, error);
   outcomes.push(failure);

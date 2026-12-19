@@ -1,11 +1,12 @@
 import { canAdminCloseGroup } from './group-close-access.ts';
 import { requirePersonalWelcome, WelcomeRequired } from './welcome-required.ts';
+import { confirmChatGptPlan, PersonalPlanFailure } from '../providers/personal-plan.ts';
 import { assistantCreationDetails } from './session-creation.ts';
 import { chatHistoryReply } from './history.ts';
 import { isPublicChatId } from './public-id.ts';
 import { chatDisplayData } from './display.ts';
 import { participantCommand, participantList } from './participants.ts';
-import { PayingGroupRefused, isAuthorityChanged } from '@opencrane/models';
+import { MemberAccessRefused, PayingGroupRefused, isAuthorityChanged } from '@opencrane/models';
 import { privateSessionReader, sharedAssistantAuthority,
   writePrivateSession } from './private-session.ts';
 import { summary } from './list-summary.ts';
@@ -32,10 +33,10 @@ import {
 } from './access.ts';
 import { requireMember, MemberRefusal, idSchema } from '../members/guard.ts';
 import { colleagues, chatChange } from './reads.ts';
-import { chatCommand, chatInput, ChatConflict } from './commands.ts';
+import { chatCommand, chatInput, ChatConflict, InvalidChatRequest, readChatCommand } from './commands.ts';
 import { chatGroups, chatGroupSnapshot, reviewedGroup, GroupSnapshotTooLarge } from './groups.ts';
 import { personalContext } from './context.ts';
-import { withPersonalSetup } from './personal-chat-setup.ts';
+import { canChoosePersonalPlan, withPersonalSetup } from './personal-chat-setup.ts';
 import { stateCommand, stateChange, listPreference } from './state.ts';
 import { closeCommand } from './close.ts';
 import { welcomeListChoice } from './list-welcome.ts';
@@ -43,7 +44,6 @@ import { welcomeListChoice } from './list-welcome.ts';
 export type { ChatOptions } from './access.ts';
 type Fresh = Awaited<ReturnType<typeof writeChatAccess>>;
 const id = idSchema;
-class InvalidChatRequest extends Error {}
 const publicChatId = id.refine(isPublicChatId, 'Reserved routine session prefix');
 const parameters = z.object({
   conversationId: publicChatId.optional(), commandId: publicChatId.optional(),
@@ -56,7 +56,8 @@ function validatePublicCommandIds(request: FastifyRequest) {
   }
 }
 
-export function registerChatRoutes(app: FastifyInstance, config: AuthConfig, options?: ChatOptions) {
+/** Apply the same session and conversation checks to reads, ordinary sends and plan choices. */
+export function registerChatRoutes(app: FastifyInstance, config: AuthConfig, chat?: ChatOptions) {
   app.get('/api/chat', handler);
   app.get('/api/conversations/:conversationId/origin', handler);
   app.get('/api/chat/colleagues', handler);
@@ -90,11 +91,12 @@ export function registerChatRoutes(app: FastifyInstance, config: AuthConfig, opt
   const closeRoute = { method: 'POST' as const,
     url: '/api/conversations/:conversationId/close', bodyLimit: 4096, handler };
   app.route(closeRoute);
+  /** Keep private history out of caches and handle permission changes during a read. */
   async function historyHandler(request: FastifyRequest, reply: FastifyReply) {
     reply.header('cache-control', 'no-store');
     try {
       const { conversationId } = parameters.parse(request.params);
-      return await chatHistoryReply(request, reply, config, options, id.parse(conversationId));
+      return await chatHistoryReply(request, reply, config, chat, id.parse(conversationId));
     } catch (error) {
       if (error instanceof MemberRefusal || error instanceof z.ZodError || isChatRefused(error)) {
         return chatRefusal(request, reply, error);
@@ -103,6 +105,7 @@ export function registerChatRoutes(app: FastifyInstance, config: AuthConfig, opt
       return chatRefusal(request, reply, unavailable);
     }
   }
+  /** Check the member and origin before reading a chat or interpreting a command. */
   async function handler(request: FastifyRequest, reply: FastifyReply) {
     reply.header('cache-control', 'no-store');
     try {
@@ -111,7 +114,7 @@ export function registerChatRoutes(app: FastifyInstance, config: AuthConfig, opt
       const origin = request.routeOptions.url === '/api/conversations/:conversationId/origin';
       if (origin) {
         const checks = { write: false };
-        const context = await requireMember(request, reply, config, options, checks);
+        const context = await requireMember(request, reply, config, chat, checks);
         const result = await childOrigin(context.options, context.memberId,
           idSchema.parse(conversationId));
         return reply.send(result);
@@ -123,7 +126,7 @@ export function registerChatRoutes(app: FastifyInstance, config: AuthConfig, opt
       if (participants || preferences || closing) accessConversationId = undefined;
       const checks = { write: request.method === 'POST', conversationId: accessConversationId,
         allowApplying: commandId !== undefined };
-      const context = await requireMember(request, reply, config, options, checks);
+      const context = await requireMember(request, reply, config, chat, checks);
       // Preserve organisation and session refusals before validating command input.
       validatePublicCommandIds(request);
       const { memberId, access } = context;
@@ -363,32 +366,27 @@ async function conversationList(options: ChatOptions, memberId: string,
   return { rows, nextCursor };
 }
 
-
+/** Confirm the member's choice before opening the short access check for the append. */
 async function write(
   request: FastifyRequest, options: ChatOptions, memberId: string,
-  conversationId?: string,
+  conversationId: string | undefined,
 ) {
-  const body = z.record(z.string(), z.unknown()).parse(request.body);
-  if (conversationId && 'conversationId' in body) {
-    throw new InvalidChatRequest('Conversation id belongs in the path');
-  }
-  let value = body;
-  if (conversationId) value = { ...body, conversationId };
-  const input = chatInput.parse(value);
-  if ('mode' in input && conversationId) {
-    throw new InvalidChatRequest('Creation belongs on the conversation route');
-  }
-  if ('colleagueId' in input && input.colleagueId === memberId) {
-    throw new InvalidChatRequest('A direct chat needs another person');
-  }
-  if (!('mode' in input) && !conversationId) {
-    throw new InvalidChatRequest('Conversation required');
-  }
+  const { input, useChatGptPlan, offerId } = readChatCommand(request.body, memberId, conversationId);
+  const member = { silo: options.silo, memberId };
+  let chatGptPlanRef: string | undefined;
   if ('assistantId' in input) {
     await assistantCreationDetails(options, memberId, input);
   }
   if ('text' in input) {
-    await requirePersonalWelcome(options, memberId, input.conversationId);
+    const assistantId = await requirePersonalWelcome(options, memberId, input.conversationId);
+    if (useChatGptPlan) {
+      if (!assistantId) throw new MemberRefusal(403, 'refused');
+      // The client must recheck chat access before restoring a refused personal draft.
+      if (!offerId || !await canChoosePersonalPlan(options, memberId, assistantId)) {
+        throw new PersonalPlanFailure(new MemberAccessRefused());
+      }
+      chatGptPlanRef = await confirmChatGptPlan(options.planVerification, member, input, offerId);
+    }
   }
   async function checkFresh(operation: 'retry' | 'append') {
     // Check access just before the append; slow history reads have their own time limit.
@@ -424,7 +422,7 @@ async function write(
     await confirmChatAccess(fresh, snapshot !== undefined);
     return fresh.deadline;
   }
-  const context = { silo: options.silo, memberId };
+  const context = { ...member, chatGptPlanRef };
   return chatCommand(options.store, context, input, checkFresh);
 }
 
@@ -468,7 +466,16 @@ async function assistantCreation(
   return fresh;
 }
 
+/** Give the caller a safe refusal without disclosing private plan or chat details. */
 function chatRefusal(request: FastifyRequest, reply: FastifyReply, error: unknown) {
+  if (error instanceof PersonalPlanFailure) {
+    const reason = error.reason;
+    if (reason === 'personal_plan_refused') {
+      return reply.code(403).send({ status: 'refused', reason });
+    }
+    request.log.warn({ reason }, 'Personal plan confirmation unavailable');
+    return reply.code(503).send({ status: 'unavailable', reason });
+  }
   if (error instanceof MemberRefusal) {
     return reply.code(error.statusCode).send({ status: error.status });
   }

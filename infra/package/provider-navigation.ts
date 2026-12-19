@@ -1,4 +1,6 @@
-import type { APIResponse, Browser, BrowserContext, CDPSession, Page, Request } from 'playwright';
+import assert from 'node:assert/strict';
+import type { APIResponse, Browser, BrowserContext, CDPSession, Page, Request, Response }
+  from 'playwright';
 import { inspectDirectJourneyReplies } from '../dev-stack/browser-api.ts';
 import { ReplyCoverage, ReplyCoverageFailure, type ExpectedBrowserReplies,
   type ReplyOperation } from './provider-reply-coverage.ts';
@@ -17,16 +19,23 @@ type ApiRequest = {
   body?: PromiseWithResolvers<string>;
 };
 
-type WatchedPage = {
+type WatchedRoutes = {
   apiRoot: string;
+  joinUrl: string;
+};
+
+type WatchedPage = {
+  routes: WatchedRoutes;
   session: CDPSession;
   closed: boolean;
   pending: Map<string, ApiRequest>;
   pageRequests: Map<Request, PromiseWithResolvers<void>>;
   coverage: ReplyCoverage;
+  joinReceipt?: { status: unknown; memberId: unknown };
 };
 
 const watchedPages = new WeakMap<Page, WatchedPage>();
+const invitationJoinPath = '/members/join';
 
 export type ShutdownStep = 'draining the collector' | 'closing pages' | 'closing the context'
   | 'closing the browser';
@@ -63,8 +72,9 @@ export class BrowserReplyFailure extends Error {
   }
 }
 
+/** Check disclosure before the caller uses an inspected reply body. */
 async function inspectResponseBody(method: string, response: HttpReply, body: Promise<string>,
-  inspect: (body: string) => void): Promise<void> {
+  inspect: (body: string) => void): Promise<string> {
   let content: string;
   try {
     content = await body;
@@ -72,6 +82,7 @@ async function inspectResponseBody(method: string, response: HttpReply, body: Pr
     throw new BrowserReplyFailure(response, method, cause);
   }
   inspect(content);
+  return content;
 }
 
 async function readBody(session: CDPSession, requestId: string): Promise<string> {
@@ -92,11 +103,18 @@ function trackInspection(replies: Promise<void>[], inspection: Promise<void>): v
   replies.push(inspection);
 }
 
-function trackPageRequests(page: Page, apiRoot: string, coverage: ReplyCoverage,
+/** Include the exact invitation endpoint alongside the API, all on the package's origin. */
+function watchesReply(routes: WatchedRoutes, url: string): boolean {
+  return url.startsWith(routes.apiRoot) || url === routes.joinUrl;
+}
+
+/** Count delivered replies independently of the Chromium session that reads their bodies. */
+function trackPageRequests(page: Page, routes: WatchedRoutes, coverage: ReplyCoverage,
   replies: Promise<void>[]): WatchedPage['pageRequests'] {
   const pending = new Map<Request, PromiseWithResolvers<void>>();
+  /** Wait for every matching request to finish before a scripted navigation. */
   function started(request: Request): void {
-    if (request.url().startsWith(apiRoot)) {
+    if (watchesReply(routes, request.url())) {
       pending.set(request, Promise.withResolvers<void>());
     }
   }
@@ -105,8 +123,9 @@ function trackPageRequests(page: Page, apiRoot: string, coverage: ReplyCoverage,
     pending.delete(request);
     completion?.resolve();
   }
+  /** Require the Chromium collector to inspect every reply the page received. */
   function delivered(request: Request): void {
-    if (request.url().startsWith(apiRoot)) {
+    if (watchesReply(routes, request.url())) {
       const response = request.existingResponse();
       if (response) {
         const reply: ReplyOperation = { url: request.url(), status: response.status(),
@@ -130,20 +149,28 @@ function trackPageRequests(page: Page, apiRoot: string, coverage: ReplyCoverage,
   return pending;
 }
 
+/** Keep inspecting bodies independently of page navigations and Chromium shutdown. */
 function listenForReplies(watcher: WatchedPage, replies: Promise<void>[],
   inspect: (body: string) => void): void {
-  const { apiRoot, session, pending, coverage } = watcher;
+  const { routes, session, pending, coverage } = watcher;
+  /** Attach the pending body and retain its inspection through page changes. */
   function recordReply(request: ApiRequest, response: HttpReply): void {
     const body = Promise.withResolvers<string>();
     request.body = body;
+    /** Retain the join outcome from the body that survives navigation. */
     async function inspectAndCount(): Promise<void> {
-      await inspectResponseBody(request.method, response, body.promise, inspect);
+      const content = await inspectResponseBody(request.method, response, body.promise, inspect);
+      if (response.url === routes.joinUrl && request.method === 'POST' && response.status === 200) {
+        const receipt = JSON.parse(content);
+        watcher.joinReceipt = { status: receipt.status, memberId: receipt.memberId };
+      }
       const reply = { ...response, method: request.method };
       coverage.recordInspection(reply, 'page');
     }
     // Keep a rejection for shutdown even if the page carries on after receiving the reply.
     trackInspection(replies, inspectAndCount());
   }
+  /** Track a matching request even when Chromium reused the ID after a redirect. */
   function requestStarted(event: RequestStarted): void {
     const previous = pending.get(event.requestId);
     if (previous && event.redirectResponse) {
@@ -152,13 +179,14 @@ function listenForReplies(watcher: WatchedPage, replies: Promise<void>[],
       stopRequest(previous, new Error('Chromium did not keep the redirect body'));
       pending.delete(event.requestId);
     }
-    if (event.request.url.startsWith(apiRoot)) {
+    if (watchesReply(routes, event.request.url)) {
       const completion = Promise.withResolvers<void>();
       pending.set(event.requestId, { method: event.request.method, completion });
     }
   }
+  /** Check a matching reply even when the collector missed the start of its request. */
   function responseReceived(event: { requestId: string; response: HttpReply }): void {
-    if (!event.response.url.startsWith(apiRoot)) return;
+    if (!watchesReply(routes, event.response.url)) return;
     let request = pending.get(event.requestId);
     if (!request) {
       const completion = Promise.withResolvers<void>();
@@ -198,17 +226,18 @@ function listenForReplies(watcher: WatchedPage, replies: Promise<void>[],
   session.on('close', sessionClosed);
 }
 
+/** Pair Chromium body inspections with independent delivery evidence from the page. */
 export async function watchBrowserReplies(page: Page, origin: string, replies: Promise<void>[],
   inspect: (body: string) => void): Promise<void> {
-  const apiRoot = `${origin}/api/`;
+  const routes = { apiRoot: `${origin}/api/`, joinUrl: origin + invitationJoinPath };
   const context = page.context();
   const session = await context.newCDPSession(page);
   const pending = new Map<string, ApiRequest>();
   // Observe page requests in Playwright too. Its actions can return before the other session
   // that reads the body reports the request, even after the server has received it.
   const coverage = new ReplyCoverage();
-  const pageRequests = trackPageRequests(page, apiRoot, coverage, replies);
-  const watcher = { apiRoot, session, pending, pageRequests, coverage, closed: false };
+  const pageRequests = trackPageRequests(page, routes, coverage, replies);
+  const watcher = { routes, session, pending, pageRequests, coverage, closed: false };
   listenForReplies(watcher, replies, inspect);
   // Keep bodies available when the page immediately navigates after a reply.
   await session.send('Network.configureDurableMessages', {
@@ -231,10 +260,64 @@ export async function watchBrowserReplies(page: Page, origin: string, replies: P
   inspectDirectJourneyReplies(page, inspectDirectReply);
 }
 
+/**
+ * Keep an invited person on their invitation until they join. The normal sign-in page
+ * asks for a workspace destination, which a person without membership cannot read yet.
+ */
+export async function beginProviderSignIn(page: Page, origin: string, replies: Promise<void>[],
+  invitation?: { memberId: string; invitationId: string }): Promise<void> {
+  if (invitation) {
+    const member = encodeURIComponent(invitation.memberId);
+    const invite = encodeURIComponent(invitation.invitationId);
+    await navigateWithReplies(page, origin + '/join/' + member + '/' + invite, replies);
+    const accept = page.getByRole('link', { name: 'Sign in to accept', exact: true });
+    await accept.click();
+    return;
+  }
+  await navigateWithReplies(page, origin, replies);
+  const signIn = page.getByRole('button', { name: 'Continue with single sign-on', exact: true });
+  await signIn.click();
+}
+
+/** Accept through the invitation page and let onboarding wait for membership to apply. */
+export async function acceptProviderInvitation(page: Page, origin: string, displayName: string,
+  memberId: string, replies: Promise<void>[]): Promise<void> {
+  const name = page.getByRole('textbox', { name: 'Display name', exact: true });
+  await name.fill(displayName);
+  const accept = page.getByRole('button', { name: 'Accept invitation', exact: true });
+  /** Match only the acceptance command emitted by this page. */
+  function isJoin(response: Response): boolean {
+    return response.url() === origin + invitationJoinPath && response.request().method() === 'POST';
+  }
+  const joined = page.waitForResponse(isJoin);
+  const clicked = accept.click();
+  const [response] = await Promise.all([joined, clicked]);
+  assert.equal(response.status(), 200, 'The separately signed-in person can accept');
+  await page.waitForURL(`${origin}/welcome/survey`);
+  await waitForBrowserReplies(page, replies);
+  const receipt = watchedPages.get(page)?.joinReceipt;
+  assert(receipt, 'The browser must inspect the join receipt');
+  assert.equal(receipt.status, 'joined', 'The invitation creates a fresh membership');
+  assert.equal(receipt.memberId === memberId, true, 'The receipt belongs to the invited membership');
+}
+
 export async function navigateWithReplies(page: Page, url: string,
   replies: Promise<void>[]): Promise<void> {
   await waitForBrowserReplies(page, replies);
   await page.goto(url);
+}
+
+/** Stop background polling during Pod recreation without closing the signed-in sessions. */
+export async function leavePagesForRestart(browser: Browser, replies: Promise<void>[]): Promise<void> {
+  const contexts = browser.contexts();
+  const pages = contexts.flatMap(browserContextPages);
+  for (const page of pages) {
+    await navigateWithReplies(page, 'about:blank', replies);
+  }
+  // Check any replies that arrived as a page was leaving before taking the server offline.
+  for (const page of pages) {
+    await waitForBrowserReplies(page, replies);
+  }
 }
 
 function requestFinished(request: ApiRequest): Promise<void> {
@@ -277,17 +360,20 @@ async function waitForIdle(page: Page): Promise<void> {
   await waitForCompletion(completion, 'Browser API requests did not finish before navigation');
 }
 
+/** Check every session's replies before leaving the page, even on the first sign-in. */
 export async function waitForBrowserReplies(page: Page, replies: Promise<void>[]): Promise<void> {
-  // Report any failed inspection before starting the next journey step.
   await waitForIdle(page);
-  await Promise.all(replies);
+  // Another account can have an unread reply even when this page is idle.
+  const inspections = inspectReplies(replies);
+  await waitForCompletion(inspections, 'Browser reply inspection did not finish before navigation');
 }
 
+/** Block new watched requests while Chromium finishes replies already on their way. */
 async function stopNewRequests(page: Page): Promise<void> {
   const watcher = watchedPages.get(page);
   if (watcher) {
-    // Stop new polls while replies already on their way finish.
-    const urls = [`${watcher.apiRoot}*`];
+    const { apiRoot, joinUrl } = watcher.routes;
+    const urls = [`${apiRoot}*`, joinUrl];
     await watcher.session.send('Network.setBlockedURLs', { urls });
   }
 }

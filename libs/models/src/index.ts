@@ -55,8 +55,8 @@ export { MemoryToolRefused, memoryRights, loadedMemoryRights, verifyMemoryContex
 
 export { conversationParticipation, conversationHistoryPosition } from './conversation.ts';
 export { memoryReferences } from './memory-lineage.ts';
-export { providerTurnAdmission, personalBudgetBlocked, managedProviderCallsEnabled } from './provider-turns.ts';
-export { decisionProvider, providerModelAvailable } from './decision-provider.ts';
+export { providerTurnAdmission, personalBudgetStatus, managedProviderCallsEnabled } from './provider-turns.ts';
+export { decisionProvider, providerModelAvailable, chatModelPolicy } from './decision-provider.ts';
 
 export { providerDrainCommand, providerDrainStatus } from './provider-drain.ts';
 
@@ -168,4 +168,9 @@ export { personalOAuthRefresh, type PersonalOAuthRefreshOptions }
   from './oauth-refresh-runtime.ts';
 
 export { memoryHistory } from './memory-history.ts';
-export { createChatGptLinkFromFile, type ChatGptLink } from './chatgpt/link.ts';
+export { createChatGptGrantsFromFile, createChatGptLinkFromFile, type ChatGptGrants,
+  type ChatGptLink, type ChatGptRenew } from './chatgpt/link.ts';
+export type { ChatGptRenewal } from './chatgpt/renewal.ts';
+export type { ChatGptPlanCommand } from './chatgpt/plan.ts';
+export type { ChatGptResponses } from './chatgpt/responses.ts';
+export type { PersonalPlanOptions } from './chatgpt/route.ts';

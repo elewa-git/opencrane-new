@@ -13,8 +13,8 @@ or repeated. It does not admit the image for use.
 
 This is infrastructure beside the development stack and event log settings.
 The Helm package runs the authenticated service with an approved signature set.
-It verifies the actual database bytes and stops accepting uploads when the verified
-upstream check reaches 24 hours. The development adapter remains separate.
+It verifies the database files and keeps scanning with the last approved virus list
+if an update is late. The development adapter remains separate.
 [apps/server](../../apps/server/README.md), the back end, checks uploads with this
 scanner before saving them in [MinIO](../../GLOSSARY.md#minio-file-storage).
 
@@ -23,7 +23,7 @@ flowchart LR
   packaging["GitHub packaging job<br/>github.com"] -->|approves current signature bytes and image| clamav["infra/clamav<br/>virus scanner"]
   stack["infra/dev-stack<br/>local OpenCrane"] -->|fetches the approved package| clamav
   package["infra/package<br/>packaged installation"] -->|starts and refreshes the private service| clamav
-  server["apps/server<br/>file uploads"] -->|sends file bytes over HTTPS| launcher
+  server["apps/server<br/>file uploads"] <-->|file bytes, verdict and list date over HTTPS| launcher
   worker["apps/ops<br/>image worker"] -->|checks bounded files through HTTPS| launcher
   worker -->|claims the scan, then sends proof and checks| models["libs/models<br/>image result writer"]
   launcher["separate HTTPS service"] -->|limits requests and checks caller passes| clamav
@@ -46,8 +46,9 @@ flowchart LR
 
 ## Processes it handles
 
-1. **A person uploads a file.** The server keeps the file in memory while sending
-   its bytes to ClamAV. It saves the file in MinIO only if the scan is clean.
+1. **A person uploads a file.** The server saves it only if the scan finds no malware.
+   If the last update check was at least 24 hours ago, the member sees a warning.
+   Screenshots, assistant files and image parts still require a current virus list.
 2. **The scan finds a virus or cannot finish.** The server refuses the file and leaves it out of storage.
 3. **An operator updates the virus list.** The refresh script prepares a separate
    candidate and records when the complete virus list was checked successfully.
@@ -112,8 +113,8 @@ The separate HTTPS wrapper checks the caller's service, silo and request before
 asking for file bytes. It reserves room for each request before checking the pass
 and refuses excess requests immediately. It also limits connections before TLS starts.
 Its response binds the result to that file or image part and connection.
-A copied result grants nothing. Caller expiry and database expiry are checked again
-before replying. Upload callers now check this response before storage. They keep
+A copied result grants nothing. The service rechecks the caller's pass before replying.
+Image requests also require a current list. Upload callers check the reply before storage and keep
 the same file identity when retrying, with a new request each time. Deployed service
 startup and key rotation still need qualification.
 The package trusts the successful GitHub run for the exact commit and checks the

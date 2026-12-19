@@ -4,6 +4,19 @@ This folder contains the workspace where people talk to their assistant, exchang
 
 ## What it is responsible for
 
+- Shows each model with its payment source. Open AI usage beside your name to see
+  your ChatGPT limits or your organisation budget and spending by model. At a
+  plan limit you can use an available reset in ChatGPT or switch to the organisation
+  model if allowed. The draft waits for you to press Send.
+- With a simulated provider,
+  the open chat checks the result once after a test reply. The member can then
+  choose a confirmed ChatGPT plan or check again if unsure. The chosen offer
+  stays with the draft and its retries. After a refusal or lost reply, even on the first test,
+  the chat checks access and restores the text without replacing a newer draft.
+  A failed test leaves the plan unconfirmed. Show the recovered draft while the
+  member chooses how to pay. Keep editing and sending locked until they choose.
+  If the plan disconnects or the member signs in again, the workspace checks
+  access before the member can choose how to pay for the draft.
 - Shows what is missing before a personal chat can start. Shared sessions honour read-only restores.
 - Keeps unsent text and confirmed attachments with the right session until the page closes. Wait for the file delivery record to load again before sending. A failed upload needs a new attempt after switching sessions.
 - Runs assistant sessions at `/workspace`, with replies shown as they arrive, uploads, file previews and tool activity. Stop asks the assistant to end its reply; it waits for confirmation, keeps partial text and preserves real failure messages. A budget stop explains the spending limit. The notice shows a reset time only when that limit has one.
@@ -23,6 +36,9 @@ This folder contains the workspace where people talk to their assistant, exchang
 - Offers three editable starting points in an empty personal draft. Choosing one fills and focuses the message box. The member can change the text or clear it to see the suggestions again. Only sending starts the session. Browse apps opens My tools in a new tab so the current draft stays on this page.
 - Tells the member when an admin needs to finish setup before they can connect an app.
 - Opens new assistant drafts after the member's identity and session list first load successfully. Keeps the requested session address through retries. A draft can show live replies while an earlier transcript read finishes. An assistant assigned later appears without a reload. Keeps drafts with their conversations, resumes live updates from the last saved position and records the read place in colleague chats once new messages are visible. Lost access clears messages, drafts, names and files, including late replies.
+- Keeps new messages in a colleague chat visible when a slower history request
+  finishes. Losing access clears the conversation. If someone leaves and rejoins
+  during the read, the chat drops messages from before they rejoined.
 - Reviews recipients and participants. More than three recipients require a full review before sending. A group chat's creator manages other participants and stays in the chat; others can leave. Company group membership and chat participants are separate lists.
 - Shows tool reviews to participants while only the requester can allow once, deny, or save Block. A personal Ask under an
   admin Allow also offers Allow always. Saved choices appear in My tools. Missing review fields are named. Saved decision, use and end times remain visible; closing a session clears its approval cards. Native consent refusals show their saved reference and grant no permission.
@@ -72,6 +88,7 @@ After ten seconds without an ending report, it says “Stop not confirmed”.
 The reply stays active and Stop can be tried again. A confirmed stopped reply keeps
 its partial text and shows its stopped outcome both live and after reload.
 A refused model grant shows “You no longer have access to this model. Ask an admin.”
+A model error shows “Reply incomplete”. The provider may have processed the request.
 Other failures still show “Reply failed”, even when Stop was requested.
 A reply whose output was lost stays incomplete; recovery pauses sending and explains why.
 
@@ -137,8 +154,10 @@ On desktop screens, dropping files onto the conversation or message box starts t
 same upload as Attach. The message box says “Drop files to add them” during a file
 drag, with a polite screen reader announcement. Files upload in order. A failed file
 keeps its plain reason and Retry upload on a removable chip while later files continue.
-The message box stays open for typing. Send and Enter wait for clean uploads and
-workspace delivery. One saved message holds its text and files together. It can
+The message box stays open for typing. Send and Enter wait for accepted files to
+reach the workspace. If the virus list is overdue, the file carries a warning
+through upload and delivery. It can still be sent. The chat and Files show which
+files were scanned with an outdated list. One saved message holds its text and files together. It can
 contain files without text. Sending clears the chips. Retry and Remove keep a minimum 44 × 44 pixel touch target
 on phones and desktop screens. Remove also cancels an upload in progress. Phones keep Attach.
 

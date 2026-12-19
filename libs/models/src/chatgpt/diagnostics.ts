@@ -3,12 +3,18 @@ import { MemberAccessRefused } from '../member-authority.ts';
 import { CommandAccessRefused } from '@opencrane/auth';
 
 export const linkLogger = createLogger('chatgpt-link');
-type Operation = 'membership' | 'authorization' | 'exchange' | 'persist' | 'read' | 'remove';
+type Operation = 'membership' | 'authorization' | 'exchange' | 'persist' | 'read' | 'remove' |
+  'renew' | 'reply' | 'usage';
+type Category = 'unavailable' | 'revoked';
 
-/** Skip expected refusals and log only the failed step because errors may contain tokens. */
-export function reportFailure(operation: Operation, error: unknown) {
+/**
+ * Skip expected refusals and log only the failed step and its category, because errors may
+ * contain tokens. `revoked` marks a grant OpenAI refused; `unavailable` is temporary.
+ */
+export function reportFailure(operation: Operation, error: unknown,
+  category: Category = 'unavailable') {
   if (error instanceof MemberAccessRefused || error instanceof CommandAccessRefused) return;
-  linkLogger.warn({ operation, category: 'unavailable' }, 'ChatGPT link failed');
+  linkLogger.warn({ operation, category }, 'ChatGPT link failed');
 }
 
 /** Block a grant change if the latest membership check fails or cannot complete. */

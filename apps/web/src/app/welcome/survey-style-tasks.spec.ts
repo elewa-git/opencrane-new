@@ -98,8 +98,10 @@ describe('survey style and tasks', () => {
     button(screen.root, 'Continue').click();
     await vi.waitFor(() => expect(posts(screen.fetchSpy)).toHaveLength(1));
     expect(screen.root.textContent).toContain('Step 3 of 4');
-    finishSave!(new Response('{}'));
+    const receipt = Response.json({ status: 'confirmed' });
+    finishSave!(receipt);
     await vi.waitFor(() => expect(progressReads).toBe(1));
+    expect(receipt.bodyUsed).toBe(true);
     expect(posts(screen.fetchSpy)).toHaveLength(1);
     await show(screen.root, screen.fixture, 4);
     await vi.waitFor(() => {

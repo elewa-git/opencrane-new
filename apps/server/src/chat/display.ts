@@ -12,6 +12,7 @@ const displayData = rowDisplayData.extend({
   fileId: z.string().optional(), name: z.string().optional(), size: z.number().optional(),
   mime: z.string().optional(), sha256: z.string().optional(),
   uploadedBy: z.string().optional(), screenshot: fileUploadedDataSchema.shape.screenshot,
+  scanWarning: fileUploadedDataSchema.shape.scanWarning,
   changeType: z.string().optional(),
   executionMode: z.enum(['restricted', 'memory_free']).optional(),
   attachmentIds: z.array(z.string()).optional(),
@@ -29,7 +30,7 @@ const proseTypes = new Set([
   'agent.message_completed', 'agent.reasoning_summarised',
 ]);
 
-// Select display fields explicitly. Saved access references are not chat content.
+/** Select chat fields explicitly to keep saved access references private. */
 export function chatDisplayData(type: string, input: unknown) {
   if (typeof input === 'object' && input !== null && 'conversationId' in input &&
       typeof input.conversationId === 'string' && !isPublicChatId(input.conversationId)) {
