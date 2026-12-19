@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os';
 import { registration, rotatedReply, scope, session, testIssuer } from './support/chatgpt-issuer.ts';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { FirstEventRefused } from '@opencrane/event-store';
+import { manualClock } from '@opencrane/event-store/testing';
 import type { ChatGptCommand } from '@opencrane/protocol';
 import { linkLogger } from '../src/chatgpt/diagnostics.ts';
 import { BudgetActor, createChatGptGrantsFromFile, memberBudgetSummary, totals,
@@ -10,7 +11,9 @@ import { BudgetActor, createChatGptGrantsFromFile, memberBudgetSummary, totals,
 import { envelope } from '../src/actor.ts';
 import { AuthorityRefused, ModelAccessRefused } from '../src/authority.ts';
 import { modelAdmission } from '../src/decision-context.ts';
+import * as loadedMemory from '../src/loaded-memory.ts';
 import { MemberAccessRefused } from '../src/member-authority.ts';
+import * as storage from '../src/provider-secrets.ts';
 import { CallRetryRefused } from '../src/root-budget.ts';
 import type { ModelCall } from '../src/state.ts';
 import { inspectTestConsent } from './support/chatgpt-grant.ts';
@@ -201,18 +204,140 @@ it('keeps a single-use rotation after the signed turn runs out of time', async (
   expect(refreshRequests).toBe(1);
 });
 
+async function signedWithFinalRead(duringRead: (actor: BudgetActor) => void | Promise<void>) {
+  const secrets = storage.providerSecrets(directory);
+  vi.spyOn(storage, 'providerSecrets').mockReturnValueOnce(secrets);
+  grants = await createChatGptGrantsFromFile(config, directory, responses);
+  await signIn('bob');
+  const read = secrets.read.bind(secrets);
+  async function delayedRead(reference: string) {
+    const encrypted = await read(reference);
+    await duringRead(signed.actor);
+    return encrypted;
+  }
+  function afterDispatch() {
+    vi.spyOn(secrets, 'read').mockImplementationOnce(delayedRead);
+    return Promise.resolve();
+  }
+  const signed = await signedModelRequest(path, JSON.stringify(modelRequest), { afterDispatch });
+  return signed;
+}
+
+it('allows an on-time send and a disconnect while the reply is pending', async () => {
+  const clock = vi.spyOn(performance, 'now').mockReturnValue(0);
+  function justBeforeDeadline() {
+    clock.mockReturnValue(1999);
+  }
+  const signed = await signedWithFinalRead(justBeforeDeadline);
+  async function disconnectDuringReply() {
+    expect(clock()).toBe(1999);
+    expect(await invoke(disconnect, 'bob')).toStrictEqual({ status: 'ready' });
+    return streamedReply();
+  }
+  responses.mockImplementationOnce(disconnectDuringReply);
+  const result = await signed.post({ grants, confirmation: bobPlan });
+  expect(result.status).toBe(200);
+  expect(responses).toHaveBeenCalledTimes(1);
+  expect((await invoke(status, 'bob')).status).toBe('ready');
+});
+
+it.each([2000, 2001])('blocks a final grant read ending at %i ms and keeps the rotation',
+  async elapsed => {
+    vi.spyOn(Date, 'now').mockReturnValue(issued * 1000);
+    const clock = vi.spyOn(performance, 'now').mockReturnValue(0);
+    function reachDeadline() {
+      clock.mockReturnValue(elapsed);
+    }
+    const signed = await signedWithFinalRead(reachDeadline);
+    responses.mockResolvedValueOnce(streamedReply());
+    const before = totals(signed.actor.state, signed.actor.now());
+
+    await expectPersonalRefusal(signed, { status: 'refused' });
+    expect(clock()).toBe(elapsed);
+    await expectPaidRetryRefused(signed, before);
+    grants = await createChatGptGrantsFromFile(config, directory, responses);
+    const recovered = await signed.restart();
+    const replay = await recovered.post({ grants, confirmation: bobPlan });
+    expect(replay.status).toBe(403);
+    expect(recovered.actor.state.dispatches).toHaveLength(1);
+    expect(await renew('bob')).toStrictEqual({ status: 'current', expiresAt: (issued + 3600) * 1000 });
+    expect(refreshRequests).toBe(1);
+    expect(responses).not.toHaveBeenCalled();
+  });
+
+it.each([
+  { elapsed: 2000, offset: 0, loaded: false },
+  { elapsed: 2001, offset: 0, loaded: false },
+  { elapsed: 1999, offset: -500, loaded: false },
+  { elapsed: 2000, offset: 500, loaded: false },
+  { elapsed: 1999, offset: -500, loaded: true },
+  { elapsed: 2001, offset: 500, loaded: true },
+])('checks send at $elapsed ms with a $offset ms offset and loaded Memory $loaded', async timing => {
+  const { elapsed, offset, loaded } = timing;
+  const started = 5000;
+  const processClock = vi.spyOn(performance, 'now').mockReturnValue(started);
+  const clock = manualClock(started + offset);
+  let deadline: number | undefined;
+  let finalRead = false;
+  function startFinalCheck() {
+    finalRead = true;
+  }
+  const signed = await signedWithFinalRead(startFinalCheck);
+  vi.spyOn(signed.actor.store.clock, 'now').mockImplementation(clock.now.bind(clock));
+  const before = totals(signed.actor.state, signed.actor.now());
+  const prepare = loadedMemory.prepareLoadedMemory;
+  async function withSlowReferences(...parameters: Parameters<typeof prepare>) {
+    const memory = await prepare(...parameters);
+    // Simulate the time spent walking Memory references after the last permission check.
+    async function confirm(...checks: Parameters<typeof memory.confirm>) {
+      await memory.confirm(...checks);
+      if (!finalRead) return;
+      deadline = checks[0].deadline;
+      clock.advance(elapsed);
+      processClock.mockReturnValue(started + elapsed);
+    }
+    return { loaded, confirm };
+  }
+  vi.spyOn(loadedMemory, 'prepareLoadedMemory').mockImplementationOnce(withSlowReferences);
+  responses.mockResolvedValueOnce(streamedReply());
+
+  if (elapsed < 2000) {
+    const result = await signed.post({ grants, confirmation: bobPlan });
+    expect(result.status).toBe(200);
+    expect(responses).toHaveBeenCalledTimes(1);
+  } else {
+    await expectPersonalRefusal(signed, { status: 'refused' });
+    expect(responses).not.toHaveBeenCalled();
+    await expectPaidRetryRefused(signed, before);
+  }
+  expect(deadline).toBe(started + offset + 2000);
+  expect(clock.now()).toBe(started + offset + elapsed);
+});
+
+async function removeMember(actor: BudgetActor) {
+  const subject = 'member-bob';
+  const data = { memberId: 'bob', removedBy: 'admin' };
+  const event = envelope(actor.silo, subject, 'member.removed', data);
+  const expectedSequence = await actor.store.head(subject);
+  const result = await actor.store.append({ event, expectedSequence });
+  expect(result.status).toBe('appended');
+}
+
+it('refuses a send when membership ends during the final grant read', async () => {
+  const signed = await signedWithFinalRead(removeMember);
+  responses.mockResolvedValueOnce(streamedReply());
+  await expectPersonalRefusal(signed, { status: 'refused' });
+  expect(responses).not.toHaveBeenCalled();
+  expect(signed.actor.state.dispatches).toHaveLength(1);
+  expect(signed.actor.state.reservations).toEqual([]);
+});
+
 it('discards a late rotation after membership is removed', async () => {
   await signIn('bob');
   const signed = await signedModelRequest(path, JSON.stringify(modelRequest));
   const original = await storedText();
-  const { actor } = signed;
-  duringRenewal = async function removeMember() {
-    const subject = 'member-bob';
-    const data = { memberId: 'bob', removedBy: 'admin' };
-    const event = envelope(actor.silo, subject, 'member.removed', data);
-    const expectedSequence = await actor.store.head(subject);
-    const result = await actor.store.append({ event, expectedSequence });
-    expect(result.status).toBe('appended');
+  duringRenewal = async function revokeDuringRenewal() {
+    await removeMember(signed.actor);
     expireTurnAccess();
   };
 

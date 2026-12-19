@@ -1,4 +1,3 @@
-import { isDeepStrictEqual } from 'node:util';
 import { sha256Hex } from '@opencrane/events/digest';
 import type { ChatGptPlanRefusal } from '@opencrane/protocol';
 import { z } from 'zod';
@@ -20,6 +19,7 @@ const usageError = z.object({ error: z.object({ code: z.string() }) });
 /** Only the trusted provider inside models receives the authenticated request. */
 export type ChatGptResponses = (request: Request) => Promise<Response>;
 export type AdmitReply = {
+  isExpired: () => boolean;
   confirmRotation: () => Promise<void>;
   admit: (bodyDigest: string) => Promise<(calls: LocalCall[]) => Promise<void>>;
   conversationId: string;
@@ -285,20 +285,31 @@ export function createReply(renew: ReturnType<typeof createRenewal>,
     const record = await admitSend(body, dispatch);
     if (record === false) return { status: 'refused' };
     const { grant } = result;
-    let request: Request;
+    const send = requestReply.bind(undefined, respond);
+    let pending: Promise<ProviderReply> | undefined;
+
+    /** Recheck the original turn after reading the grant. Release the queue as soon as we send. */
+    async function startReply() {
+      const request = personalRequest(body, grant);
+      await requireFresh(fresh);
+      if (grant.expiresAt <= Date.now()) return;
+      // Checking loaded Memory can use the last of the turn's time after access is confirmed.
+      if (dispatch?.isExpired()) {
+        throw new MemberAccessRefused('ChatGPT turn access expired');
+      }
+      pending = send(request, model, grant);
+    }
+
     try {
       await requireFresh(fresh);
-      const current = await store.read(owner);
-      if (!isDeepStrictEqual(current, grant) || grant.expiresAt <= Date.now()) {
-        return { status: 'stale' };
-      }
-      request = personalRequest(body, grant);
+      await store.withCurrent(owner, grant, startReply);
     } catch (error) {
       if (error instanceof MemberAccessRefused) return { status: 'refused' };
       reportFailure('reply', error);
       return { status: 'unavailable' };
     }
-    const response = await requestReply(respond, request, model, grant);
+    if (!pending) return { status: 'stale' };
+    const response = await pending;
     const outcome = await checkedOutcome(response, checked.data, record);
     rememberOutcome(owner, model, grant.consentId, outcome, dispatch);
     return outcome;

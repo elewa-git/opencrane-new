@@ -201,9 +201,15 @@ function privateReply(actor: BudgetActor, binding: Binding, call: ModelCall,
     return activeMember(actor.store, binding, requesterId, { requiredRole: 'member' });
   }
 
+  /** Use the same clock that set the original deadline, even after Memory confirmation. */
+  function isExpired() {
+    return actor.store.clock.now() >= fresh.deadline;
+  }
+
   /** Only the models process supplies the store with a simulated provider. */
   return function reply(grants: ChatGptGrants) {
-    const dispatch = { admit, confirmRotation, conversationId, turnId, reference: plan.reference };
+    const dispatch = { admit, confirmRotation, isExpired, conversationId, turnId,
+      reference: plan.reference };
     return grants.reply(actor.silo, requesterId, body, fresh, dispatch);
   };
 }

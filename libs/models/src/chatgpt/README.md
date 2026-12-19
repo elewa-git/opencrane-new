@@ -49,10 +49,11 @@ Each offer can show current usage from the same sign-in. Signing in again requir
 The browser receives a sign-in URL or a status and, when available, a verified email.
 The tokens stay in the models process and its private storage. Renewal returns only what
 happened. In offline tests the [decision service](../decision-context.ts) asks the budget
-actor to allow each private model request. The models process checks access and the
-stored grant again before contacting the simulated provider. A confirmed usage limit
-may apply only to this app. The result includes a link to
-Manage usage. Temporary failures and lost replies leave the grant in place.
+actor to allow each private model request. The models process reads the stored grant
+and checks the turn’s permissions and Memory. Just before sending, it checks the original
+time limit again. A member can disconnect while waiting for the simulated provider to
+reply. A confirmed usage limit may apply only to this app. The result includes a link
+to Manage usage. Temporary failures and lost replies leave the grant in place.
 
 The computer sends tool calls through its proxy and AgentGateway. Memory checks who can
 read or change each fact. A completed request for tools lets the computer send their

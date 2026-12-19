@@ -1,8 +1,7 @@
 import { rememberPreparationMs, memoryContextLifetimeMs } from '@opencrane/events/memory-recall';
 import { memoryScopeId } from '@opencrane/projections';
 import type { DecisionConversationReader } from './decision-conversation.ts';
-import { decisionAccessStarted } from './decision-activity.ts';
-import type { EventStore } from '@opencrane/event-store';
+import type { Clock, EventStore } from '@opencrane/event-store';
 import type { Binding } from '@opencrane/authz';
 import { prepareMemoryReads } from './memory-preparation.ts';
 import { z } from 'zod';
@@ -73,10 +72,12 @@ export async function prepareMemoryDecision(memoryRoute: boolean, store: EventSt
   return { preparation, reads };
 }
 
-export function memoryAccessStarted(managedRoute: boolean, loaded: boolean, started: number,
-  preparation: Awaited<ReturnType<typeof requestMemoryPreparation>>, routine = false) {
+/** Start the short access check after required history reads, on the event store's clock. */
+export function memoryAccessStarted(historyPrepared: boolean, started: number,
+  preparation: Awaited<ReturnType<typeof requestMemoryPreparation>>, clock: Clock) {
   if (preparation?.operation === 'remember') {
-    return { kind: 'remember_write' as const, started: performance.now() };
+    return { kind: 'remember_write' as const, started: clock.now() };
   }
-  return decisionAccessStarted(managedRoute || preparation !== undefined || routine, loaded, started);
+  if (historyPrepared || preparation !== undefined) return clock.now();
+  return started;
 }

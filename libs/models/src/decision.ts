@@ -229,8 +229,9 @@ export function decisionHandler(actor: BudgetActor, identity: DecisionServiceIde
         memoryClaims, raw, req.headers, requestId, dispatchOptions, identity);
       const { preparation, reads: memoryReads } = preparedMemory;
       const subjects = [`member-${turnToken.requester}`, `assistant-${computer.assistant}`];
-      const accessStarted = preparedPersonal ? performance.now() :
-        memoryAccessStarted(managedRoute, memory.loaded, started, preparation, routine !== undefined);
+      const historyPrepared = managedRoute || memory.loaded || routine !== undefined;
+      const accessStarted = preparedPersonal ? actor.store.clock.now() :
+        memoryAccessStarted(historyPrepared, started, preparation, actor.store.clock);
       stage = 'authority';
       const authority = await decisionAuthorityFence(actor.store, accessStarted,
         subjects, turnToken.requester, computer.assistant, grants);

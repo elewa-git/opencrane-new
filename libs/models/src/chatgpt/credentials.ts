@@ -13,7 +13,7 @@ const prefix = 'secret:provider-';
 const issuer = 'OpenCrane ChatGPT link';
 const storedCredential = credential.partial({ consentId: true });
 
-/** Create a per-owner write queue so writes for one member never overlap. */
+/** Order grant changes and the start of a send for one member at a time. */
 function ownerQueue() {
   const mutations = new Map<string, Promise<void>>();
   /** Queue writes per owner so a disconnect runs even if the previous save failed. */
@@ -86,6 +86,19 @@ export function credentialStore(config: Client, key: Uint8Array) {
   }
 
   /**
+   * Keep a disconnect or new sign-in from replacing the checked grant during a final
+   * access check. Start the operation in the queue, without waiting for any model reply.
+   */
+  async function withCurrent(owner: string, expected: Credential, operation: () => Promise<void>) {
+    /** Skip the operation if the grant changed while waiting. */
+    async function checkGrant() {
+      const current = await read(owner);
+      if (isDeepStrictEqual(current, expected)) await operation();
+    }
+    await mutate(owner, checkGrant);
+  }
+
+  /**
    * Replace a grant during renewal only if it is still the one renewal started from. Returns
    * false without writing when the member disconnected or linked again in the meantime, so a
    * late renewal can never bring back or overwrite a grant. Throws if `confirm` refuses.
@@ -94,16 +107,14 @@ export function credentialStore(config: Client, key: Uint8Array) {
     confirm: () => Promise<void>) {
     const name = await stage(owner, value);
     let published = false;
-    /** Compare the stored grant with the one renewal read, then recheck access and publish. */
-    async function replaceIfUnchanged() {
-      const current = await read(owner);
-      if (!isDeepStrictEqual(current, expected)) return;
+    /** Recheck membership just before publishing the replacement. */
+    async function replace() {
       await confirm();
       await publish(name, owner);
       published = true;
     }
     try {
-      await mutate(owner, replaceIfUnchanged);
+      await withCurrent(owner, expected, replace);
     } finally {
       await secrets.remove(prefix + name);
     }
@@ -118,5 +129,5 @@ export function credentialStore(config: Client, key: Uint8Array) {
     }
     return mutate(owner, disconnect);
   }
-  return { read, save, rotate, remove };
+  return { read, save, rotate, remove, withCurrent };
 }
