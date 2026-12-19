@@ -16,8 +16,9 @@ use that exchange.
 This folder handles conversations between people and with assistants. It saves messages, sends assistant work to the right computer and returns replies and live updates while checking who may read each chat.
 Personal messages require a completed welcome. An unfinished member gets a plain
 refusal before any assistant work starts.
-One message can name clean uploads from its author. The command checks each file before
-saving the message. Older messages still open without file references.
+One message can name its author's scanned attachments. The command checks each file
+before saving the message. Keep the virus list warning visible on the saved file.
+Older messages still open without file references.
 
 Personal chats with Memory on save replies, command results and checked files.
 They can read clean files attached to the current message. Replies and files remain
@@ -153,7 +154,7 @@ If the native turn completes before Stop reaches it, the routine still finishes 
 
 | File | What it does |
 | --- | --- |
-| [routes.ts](routes.ts), [commands.ts](commands.ts), [groups.ts](groups.ts), [reads.ts](reads.ts) | Handle conversation creation, messages, group choices and saved results. The sender can check a saved message while the feed catches up. |
+| [routes.ts](routes.ts), [commands.ts](commands.ts), [groups.ts](groups.ts), [reads.ts](reads.ts) | Handle conversation creation, messages, group choices and saved results. Account uses the same saved facts for the member's projected groups. |
 | [access.ts](access.ts), [participation.ts](participation.ts), [participants.ts](participants.ts), [private-session.ts](private-session.ts) | Check current access, latest joins and participant changes. |
 | [history.ts](history.ts), [display.ts](display.ts), [public-id.ts](public-id.ts), [realtime.ts](realtime.ts), [list-summary.ts](list-summary.ts), [list-cursor.ts](list-cursor.ts), [state.ts](state.ts) | Return visible messages, live updates, lists and personal choices. |
 | [bridge.ts](bridge.ts), [bridge-poll.ts](bridge-poll.ts), [bridge-conversation.ts](bridge-conversation.ts), [start.ts](start.ts) | Connect computers and deliver pending work with the message's files. |

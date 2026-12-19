@@ -14,6 +14,7 @@ export class ChatSetup {
   readonly issue = input.required<Issue>();
   readonly role = input<ChatContext['role']>();
   readonly checking = input(false);
+  readonly onboarding = input(false);
   readonly retry = output();
   protected readonly isAdmin = isOwnerOrAdmin;
   protected readonly headings: Record<Issue, string> = {

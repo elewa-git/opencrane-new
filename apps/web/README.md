@@ -17,13 +17,14 @@ The browser uses the website's own address for server connections.
 ```mermaid
 flowchart LR
   browser["Person's browser<br/>pages and controls"] -->|opens pages| web["apps/web<br/>the website"]
-  web -->|checks accounts, app searches, consent, messages and requests| server["apps/server<br/>back end"]
-  server -->|checks chat access and group details separately, returns results and budgets| web
+  web -->|checks accounts, chat setup, app searches, consent and messages| server["apps/server<br/>back end"]
+  server -->|checks chat access and group details, returns results, scan warnings and budgets| web
   web -.-> protocol["libs/protocol<br/>shared messages"]
 ```
 
-The welcome page confirms saved preferences separately from chat setup.
-People can see what needs attention, check again or message a colleague.
+Before opening the welcome conversation, OpenCrane checks that the assistant has a model.
+Owners and admins can set one up and return to welcome. Members can check again
+or message a colleague while they wait.
 My tools groups Outlook under Microsoft 365 and lists each Odoo connection separately.
 Each result shows its own permissions. A missing app opens an editable request.
 
@@ -59,22 +60,24 @@ Each result shows its own permissions. A missing app opens an editable request.
 - Let admins manage groups, assistants, model providers and tool servers.
 - Let people link their own ChatGPT plan on enabled installations and keep shared OpenAI keys separate.
 - Connect and test providers, choose the chat default and switch on member chats through Settings.
-- Show personal monthly budgets and model use in Account, and spending and history to admins.
+- Show read-only identity, membership, monthly budget and model use in Account.
+  Show spending and history to admins.
 - Keep unknown save results tied to their original reference while checking status.
 - Support phones, keyboard navigation and clear messages when access changes.
 
 Not built yet:
 
 - Organisation Routines and personal Preferences pages.
-- Some profile details and the Invitations list.
+- Account editing and the Invitations list.
 
 ## Processes it handles
 
 1. **A person signs in.** Their company account identifies them.
    The first owner can claim a new installation. An invited person accepts
    their link with the account it was sent to. Sign-in and workspace links open
-   the welcome survey or the step they last reached. Once they finish or skip
-   setup, people can open the workspace page they asked for.
+   the welcome survey or the step they last reached. After approval, people
+   can contact a colleague while they wait for model setup. Finishing or skipping
+   welcome opens the requested workspace page.
    The server checks access to tools and groups.
 2. **A person chats.** They press Enter or Send to send their current text and watch the assistant's reply
    arrive.
@@ -85,7 +88,8 @@ Not built yet:
    group and allowance from their own group-chat message. The server checks the
    reviewed request before starting a private session.
 4. **A person uses files, memory or the desktop.** The website loads permitted data
-   and shows its current state. Refused uploads explain the reason and offer retry.
+   and shows its current state. A file scanned with an outdated virus list carries a
+   warning and can still be sent. Refused uploads explain the reason and offer retry.
    Screenshot saves a picture to the chat. A reader can watch without seeing the name
    of the group that pays for the work. Losing chat access closes the viewer and clears
    the picture.

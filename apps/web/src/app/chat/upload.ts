@@ -1,8 +1,8 @@
 import { z } from 'zod';
 import { fileRefusalWords } from './file-refusal-words.ts';
 import { fetchConversationRead } from './direct-chat-api';
+import { uploadReceipt, type UploadReceipt } from './chat-state';
 
-const uploadReceipt = z.object({ fileId: z.string() });
 const uploadRefusals: Record<number, string> = {
   400: 'Invalid filename or empty file.',
   413: 'File too large. Maximum size is 20 MiB.',
@@ -32,14 +32,16 @@ export function sendUpload(conversation: string, file: File, key: string,
   const xhr = new XMLHttpRequest();
   const applying = new AbortController();
   const url = `/api/conversations/${encodeURIComponent(conversation)}/files`;
-  const completed = new Promise<string>(startUpload);
+  const completed = new Promise<UploadReceipt>(startUpload);
 
-  function startUpload(resolve: (fileId: string) => void, reject: (error: Error) => void) {
+  /** Send the selected bytes once and pass the saved receipt to the composer. */
+  function startUpload(resolve: (receipt: UploadReceipt) => void, reject: (error: Error) => void) {
     function reportProgress(event: ProgressEvent) {
       if (event.lengthComputable) {
         progress(Math.round(event.loaded / event.total * 100));
       }
     }
+    /** Keep the warning from the original response while waiting for the saved files. */
     async function confirmUpload() {
       try {
         const saved = uploadReceipt.parse(JSON.parse(xhr.responseText) as unknown);
@@ -48,7 +50,7 @@ export function sendUpload(conversation: string, file: File, key: string,
         await response.body?.cancel();
         applying.signal.throwIfAborted();
         if (!response.ok) throw new Error('File list unavailable');
-        resolve(saved.fileId);
+        resolve(saved);
       } catch {
         reject(new Error('Upload acknowledgement unavailable. Retry.'));
       }

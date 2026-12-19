@@ -18,7 +18,7 @@
       <p class="revision">Proposed persona · Revision r{{ detail()?.revision }}</p>
       <div class="persona-text">{{ detail()?.replacement }}</div>
       @if (state() === 'approved') {
-        <p class="note">One last welcome question, then we’ll check your chat setup.</p>
+        <p class="note">Next, we’ll check your model before opening welcome.</p>
       }
       @if (state() === 'ready') {
         <button class="approve" type="button" (click)="approve()">Approve this version</button>
@@ -30,14 +30,14 @@
         <p role="status">Save status unknown. Check the original command before continuing.</p>
         <button type="button" (click)="checkStatus()">Check status</button>
       } @else if (state() === 'approved') {
-        <a class="button-link approve" href="/welcome">Open welcome chat</a>
+        <a class="button-link approve" href="/welcome">Continue to welcome</a>
       }
       @if (state() === 'ready' || state() === 'approved') {
         <button id="edit-open" type="button" (click)="openEdit()">Edit</button>
         <button id="restart-open" type="button" (click)="openRestart()">Restart survey</button>
       }
       @if (approvedRevision() !== null && state() === 'ready') {
-        <a class="button-link" href="/welcome">Open welcome chat with approved revision</a>
+        <a class="button-link" href="/welcome">Continue with approved revision</a>
       }
     } @else {
       <h1 id="review-title">Review your assistant’s persona</h1>

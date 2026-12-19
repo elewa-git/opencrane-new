@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { promisify } from 'node:util';
@@ -72,7 +71,8 @@ exec "$@" 2>"$PROVIDER_JOURNEY_FIXTURE/models.stderr"
 
 const marker = 'synthetic-qualification-credential';
 
-async function checkDriverFailure(fixture: string, qualification: boolean, check: string) {
+async function checkDriverFailure(fixture: string, qualification: boolean, check: string,
+  budget: boolean) {
   const env = { DEV_STACK_ID: '1', PROVIDER_JOURNEY_FIXTURE: fixture,
     PATH: `${fixture}:${process.env['PATH']}`, PACKAGE_PROVIDER_MODE: '1',
     PACKAGE_PROVIDER_QUALIFICATION: qualification ? '1' : '0',
@@ -80,14 +80,16 @@ async function checkDriverFailure(fixture: string, qualification: boolean, check
   await writeFile(join(fixture, 'kubectl'), modelsFixture, { mode: 0o700 });
   const preload = join(import.meta.dirname, 'provider-journey-refusal.fixture.mjs');
   const driver = join(import.meta.dirname, 'provider-journey.test.mjs');
-  const args = ['--experimental-strip-types', '--import', preload, driver, '--budget'];
+  const args = ['--experimental-strip-types', '--import', preload, driver];
+  if (budget) args.push('--budget');
   function refused(error: unknown) {
     assert(error instanceof Error);
     assert(!error.message.includes(marker));
     return error.message.includes('FAIL packaged provider journey during ' + check);
   }
   await assert.rejects(execute(process.execPath, args, { env }), refused);
-  const saved = await readFile(join(fixture, 'package-budget-journey', 'result.json'), 'utf8');
+  const output = budget ? 'package-budget-journey' : 'package-provider-journey';
+  const saved = await readFile(join(fixture, output, 'result.json'), 'utf8');
   assert(!saved.includes(marker));
   const result = JSON.parse(saved) as { status: string; outcomes: { check: string }[] };
   assert.equal(result.status, 'FAIL');
@@ -95,10 +97,11 @@ async function checkDriverFailure(fixture: string, qualification: boolean, check
   assert.equal(result.outcomes[0]?.check, check);
 }
 
-async function refusesBeforeProviderSetup(): Promise<void> {
-  const fixture = await mkdtemp(join(tmpdir(), 'provider-journey-refusal-'));
+async function refusesBeforeProviderSetup(budget: boolean): Promise<void> {
+  // Keep even a failed run inside the fixture, where Git can still identify the source.
+  const fixture = await mkdtemp(join(import.meta.dirname, '.provider-journey-refusal-'));
   try {
-    await checkDriverFailure(fixture, false, 'verify qualification');
+    await checkDriverFailure(fixture, false, 'verify qualification', budget);
     const modelsError = await readFile(join(fixture, 'models.stderr'), 'utf8');
     assert.match(modelsError, /The running package has qualification disabled/u);
     const setupMarker = readFile(join(fixture, 'model-qualification-wrong-key'), 'utf8');
@@ -108,11 +111,19 @@ async function refusesBeforeProviderSetup(): Promise<void> {
   }
 }
 
-test('disabled qualification refuses before probing or setting up the provider',
-  refusesBeforeProviderSetup);
+async function refuseBudgetJourney(): Promise<void> {
+  await refusesBeforeProviderSetup(true);
+}
+
+async function refuseFirstReplyJourney(): Promise<void> {
+  await refusesBeforeProviderSetup(false);
+}
+
+test('the budget journey checks the stand-in before provider setup', refuseBudgetJourney);
+test('the first reply journey checks the stand-in before provider setup', refuseFirstReplyJourney);
 
 async function requiresLogsBeforeLogin(): Promise<void> {
-  const fixture = await mkdtemp(join(tmpdir(), 'provider-journey-logs-'));
+  const fixture = await mkdtemp(join(import.meta.dirname, '.provider-journey-logs-'));
   try {
     const passwordFile = join(fixture, 'test-password');
     await writeFile(passwordFile, 'synthetic-test-password', { mode: 0o600 });
@@ -120,7 +131,7 @@ async function requiresLogsBeforeLogin(): Promise<void> {
     const users = { owner: user, member: user, 'without-assistant': user };
     await writeFile(join(fixture, 'zitadel.json'), JSON.stringify({ users }));
     await writeFile(join(fixture, 'model-qualification-key'), marker, { mode: 0o600 });
-    await checkDriverFailure(fixture, true, 'check previous container logs');
+    await checkDriverFailure(fixture, true, 'check previous container logs', true);
     assert.equal(await readFile(join(fixture, 'pod-check'), 'utf8'), 'discovery failed');
   } finally {
     await rm(fixture, { recursive: true, force: true });

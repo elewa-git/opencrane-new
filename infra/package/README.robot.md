@@ -351,8 +351,6 @@ values. Stub mode does not install the provider key volume. Provider preparation
 writes no fallback key or local stub settings. The launcher starts managed routing
 before setup. Both server and models read `PACKAGE_PROVIDER_MODE` so the
 workspace can explain when a provider still needs to be switched on.
-The provider journey starts from the organisation overview because a new
-admin may still be at the welcome survey. The member finishes welcome first.
 The provider-mode server Deployment uses `Recreate`. Its one models process
 holds the budget lock for its lifetime. An update stops that Pod before starting
 its replacement, which takes the lock before reporting readiness. This includes
@@ -397,8 +395,31 @@ fleet marker to refuse ordinary provider mode before Helm and to mark the models
 container, even when preparation was unmarked. An unmarked installer refuses a
 fleet-prepared runtime Secret. `DEV_REAL_PROVIDER` stays unset during qualification.
 
-`provider-journey.test.mjs` follows the visible Settings setup. It scopes key entry
-and actions to the open, named dialog, waits for the named step and uses an enabled Check
+Both provider journeys check the running models process and the free stand-in before
+opening Settings. The runner keeps the screenshots and result in the claimed slot's
+`package-provider-journey` directory, or `package-budget-journey` for the budget checks.
+
+Invited test accounts start single sign-on from their invitation. Each person enters a
+display name and clicks **Accept invitation**. The runner checks the join receipt and
+lets the invitation page wait for membership before it follows the survey route.
+The browser checks replies from all signed-in accounts before navigation. An unfinished
+inspection fails after 30 seconds even if the page about to navigate is already idle.
+
+Without `--budget`, `provider-journey.test.mjs` leaves a new member on the welcome
+page after they approve their persona. At 1280 and 390 px, `first-reply-journey.ts`
+checks that **Personal chat needs a model** asks the member to contact an admin and
+offers **Check again** and **Message a colleague**. The notice replaces session
+navigation, the transcript and all welcome and chat controls, including file uploads.
+The separate admin's invitation omits a personal assistant. After skipping
+welcome, the admin follows **Message a colleague**, chooses the test member and
+checks that the direct message box is editable without sending anything.
+
+The owner approves their own persona and follows **Set up a model** from welcome to
+**Models & providers**. After enabling member chats, **Return to welcome** takes the
+owner back to finish welcome. With `--budget`, the owner opens **Models & providers**
+from the organisation overview and connects the provider before the member finishes welcome.
+The runner scopes key entry and actions to the open, named dialog, waits for the named
+step and uses an enabled Check
 status control while the original change is applying. A disabled control does not
 stop the runner from following automatic advancement to the next step. Closed replacement dialogs are not
 key-entry targets. Verification and model-selection status reads use that same
@@ -424,9 +445,33 @@ The runner waits for the model answer to appear before capturing either width. I
 waits for the background worker to save the first chat default, then clicks
 Select chat default in Settings once. It waits for the explicit choice to be
 recorded before starting the drain.
-The driver listens for API replies as Chromium delivers them to the page. It
-reads each body when the request finishes. Chromium keeps the bodies outside the
-page so that a page change does not discard them. The browser keeps up to
+
+In the journey without `--budget`, the member clicks **Check again** on the same page
+at 390 px after the owner switches on member chats. The member follows **Continue with
+your assistant**, finishes welcome, then follows **Start a new chat**. The runner counts
+the member's message requests from before provider setup until both reloads finish.
+Checking again and finishing welcome must leave the stand-in's request count unchanged
+and send no chat message. The member sends one message. The runner checks that the stand-in
+received a request and that the same conversation shows the prompt and finished reply exactly once.
+It checks both again after reloading at 1280 and 390 px. Extra sends fail the test.
+Before recreating the server Pod, the driver checks outstanding replies and navigates
+each signed-in page to `about:blank`. This stops approval polls during the deliberate
+outage. It checks replies received during navigation too. After the restart it uses
+the same member session and reply collector to check a new chat at each width.
+
+`provider-journey-coverage.ts` requires the owner's page to show the provider setup replies
+and both the owner's and the member's pages to show their persona approval and welcome saves.
+The invited admin and member must each supply inspected 2xx browser replies for
+`POST /members/join` and `GET /api/onboarding/entry`.
+The member's page must supply at least two inspected 2xx responses to `GET /api/chat`, three to
+`POST /api/conversations/:id/messages` and two to `GET /api/conversations/:id/messages`.
+The offline Chromium fixtures in `journey-first-reply.test.ts` also check that the helpers
+catch premature welcome, transcript or upload controls, an automatic or duplicate send,
+a changed conversation and missing or repeated messages.
+
+The driver listens for same-origin API and invitation replies as Chromium delivers
+them to the page. It reads each body when the request finishes. Chromium keeps the
+bodies outside the page so that a page change does not discard them. The browser keeps up to
 8 MiB per reply and 32 MiB per page for these reads. A missing or incomplete
 body fails the check. The driver never sends the request again.
 Before a driver navigation or reload, it waits for active API requests and their
@@ -438,8 +483,9 @@ and its listener have closed, a request with no reply may be left out. The
 driver still checks a reply reported during close. An unreadable reply fails
 the journey.
 `journey-provider-navigation.test.ts` covers an immediate page change, a late
-request before navigation, and shutdown with a finished reply, a new chat
-approval poll, or an unreadable reply that the page received.
+request before navigation, and shutdown with a finished reply, a new chat approval
+poll, or an unreadable reply. Its invitation fixture runs the website's entry check
+and requires inspection of all six temporary refusals before the journey continues.
 The event-disclosure command reads the saved events inside the server Pod and
 returns only the number checked. Its fixture runs the same command against a
 disposable event store and requires a matching event to be refused.
@@ -477,11 +523,11 @@ service-account token.
 
 `scanner.mjs` reuses the existing HTTPS service and release validation.
 `packaged.mjs` verifies the approved manifest hash, release/image binding, database
-file count and actual hashes before serving scans. It checks the complete upstream
-update time before and after scanning and stops serving after 24 hours.
-A copy, file date or restart cannot renew this time. Stale or uncertain scans keep
-the existing typed upload-unavailable response. Infected bytes keep the existing
-refusal; neither case stores a file or appends `file.uploaded`.
+file count and actual hashes before serving scans. A copy or restart cannot renew
+the original list date. From 24 hours after the last verified update check, a member
+can attach a file after a clean scan with `scanWarning: "outdated"`. Image parts,
+screenshots and assistant files still require a current list. Infected files and
+failed scans cannot enter storage or produce a `file.uploaded` event.
 
 The `scanner` value has one field, `approvedSha`. Preflight fetches the approved
 manifest hash and scanner image digest directly from a successful github.com
@@ -608,8 +654,8 @@ the next run checks those settings and finishes the rollout or restores the old
 scanner. When the old scanner is ready again, the command restores exactly the
 previous approval list and reports the failed refresh. If Kubernetes cannot confirm
 the restore, the report says so and leaves the saved settings for the next run. A
-newer approved release can still replace an expired scanner. Uploads refuse while
-the scanner is unavailable or its virus list has expired.
+newer approved release can still replace an overdue list. Uploads still require
+a verified scan result, even when a member can continue with an older list.
 
 The installer waits for the object store and scanner as well as the existing apps.
 

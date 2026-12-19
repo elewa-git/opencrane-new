@@ -6,8 +6,8 @@ The back end for OpenCrane sign-in, conversations and organisation settings.
 It runs as a Node.js service that answers requests from the website.
 It checks access, saves changes in the [event log](../../GLOSSARY.md#event-log-event-store)
 and passes assistant work to the right computer.
-Before the first personal message, the website can check welcome progress, the
-assigned assistant, the model and the smallest amount needed for a reply.
+Welcome checks for a usable model before opening assistant chat.
+Personal chat also requires a completed welcome, model permissions and a budget.
 A separate program here checks AI calls against spending limits and tool rules.
 A failed personal tool renewal leaves other chat tools available.
 Chat and My tools flag apps that need an admin to finish sign-in setup.
@@ -23,7 +23,7 @@ The server uses shared libraries to read events, check permissions and load read
 
 ```mermaid
 flowchart LR
-  web["apps/web<br/>the website"] <-->|requests, assignment and budget updates| server["apps/server<br/>the back end"]
+  web["apps/web<br/>the website"] <-->|account facts, chat readiness, assignment and budget| server["apps/server<br/>the back end"]
   server -->|reads tool updates and saves permitted events| nats["NATS<br/>the event log"]
   server -->|reads tables| postgres["PostgreSQL<br/>read tables"]
   server -->|searches public listings by name| registry["Official MCP Registry<br/>tool server directory"]
@@ -44,7 +44,7 @@ flowchart LR
   Save short computer failure reasons so the website can explain a model response limit.
 - Deliver the owner's approved onboarding persona to their personal assistant.
   Save replies and checked files from personal chats with Memory on.
-- Show each signed-in member their own budget and model use, tools and connection status.
+- Show each signed-in member their account, budget and model use, tools and connections.
 - Let a member link a personal ChatGPT subscription when the operator has enabled it.
 - Save their own Ask or Block choice for each tool and apply it to later chat calls.
 - Check and scan files before storing them or passing them to a computer.
@@ -97,7 +97,8 @@ Not built yet:
    memory facts, then checks current access before replying.
    Losing access prevents further private reads.
 7. **A person uploads a file.** The server checks its type and scans its contents.
-   A clean file is stored and can be sent with a message; a refused file stays unavailable.
+   If the scan finds no malware, the member can send the file even when an update
+   to the virus list is overdue. The chat shows a warning in that case.
 8. **A person views a desktop.** The server checks whether they can read the chat.
    Losing chat access ends the view within two seconds.
 

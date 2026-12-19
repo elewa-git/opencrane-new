@@ -14,7 +14,8 @@ const fields = z.object({
 
 export type MemberAccount = z.infer<typeof identityFields>;
 
-function sameAccount(identity: MemberAccount, account: MemberAccount) {
+/** Match the issuer and subject that together identify a sign-in account. */
+export function sameAccount(identity: MemberAccount, account: MemberAccount) {
   return identity.issuer === account.issuer && identity.sub === account.sub;
 }
 

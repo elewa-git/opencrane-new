@@ -834,7 +834,7 @@ opening any answer. The first survey save can create a key for an existing membe
 See [onboarding route contracts](src/onboarding/README.robot.md).
 
 `src/members/guard.ts` supplies `requireMember`, `MemberRefusal`, `idSchema` and
-`sameOrigin`. Chat, approval, file and personal tool-instance routes use it. Other member routes,
+`sameOrigin`. Account, chat, approval, file and personal tool-instance routes use it. Other member routes,
 screenshots, live view and integrations still use their existing checks; their
 migration is the remaining part of #121.
 
@@ -1888,8 +1888,12 @@ before opening their short access check.
 `GET /api/chat` returns the authenticated member id, display name, own role
 (`owner`, `admin` or `member`) and personal assistant id (null while provisioning
 or after an invitation without an assistant). `personalChatIssue` gives one reason
-to hold the composer. It checks restore mode, the invitation, welcome completion,
-the active provider and selected model, both use grants and the minimum reservation.
+to hold the composer. Restore mode takes precedence. An invitation without an
+assistant returns `unassigned`. For an assigned assistant, an unavailable chat
+model returns `provider` so the website can offer setup during welcome. A ready
+model still returns `welcome` until welcome is complete. While assignment is
+pending, the check reports an unfinished welcome without looking for a model.
+Once both the model and welcome are ready, it checks both use grants and spending.
 The server reads the same `PACKAGE_PROVIDER_MODE` as the model service in a package.
 A failed check returns `unavailable` while saved chats remain readable. This check
 cannot reserve money, test the provider or replace the checks when a turn starts.
@@ -2177,7 +2181,9 @@ avoids replaying old messages when checking an empty or already available list.
 Rejected uploads, delivery receipts and other chat activity do not hold up the list.
 A missing or invalid checkpoint stays applying. Until the files worker covers an
 upload, GET returns HTTP 425 with `{status: "applying"}` and `Cache-Control: no-store`.
-It returns no partial list. POST still confirms the saved event with HTTP 201.
+It returns no partial list. POST confirms the saved event with HTTP 201.
+When a member's scan found no malware using an overdue list, the receipt, Files
+and chat include the [saved warning](src/files/README.robot.md).
 The route uses the existing read access check once, without a write authority fence.
 The regressions in `test/file-upload-failures.test.ts` hold back the files worker
 and check the immediate read before and after running it. They also keep old
@@ -5976,8 +5982,12 @@ the WebSocket bridge and computer journal with a local recording execution drive
 It covers duplicate senders, lost replies, restart and a controlled fourteen-second
 wake followed by changed authority. It also holds the saved start reply while Stop,
 model grant loss, payer membership loss, worker ownership loss or routine pause occurs.
-Each must leave zero driver `turn/start` calls. Another thread's computer activity must
-allow exactly one execution; replacement and selected-thread activity must refuse it.
+Before waiting for the private session to close, these tests require one wake,
+one turn sent to the bridge and a completed change. A failed change cannot count
+as a refusal or trigger a second attempt. The sender must report `unknown`.
+The driver must receive zero `turn/start` calls and the shared socket must stay open.
+Another thread's computer activity must allow exactly one execution. Replacement
+and selected-thread activity must refuse it.
 No model service or dev stack is called. Fresh-install live qualification: NOT RUN.
 
 `prepareRoutineComputer` now starts the native thread before saving the private session,

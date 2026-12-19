@@ -384,6 +384,7 @@ export class SurveyScreen implements OnDestroy {
     await this.postSurvey(command);
   }
 
+  /** Send the choice once and keep its command id if the reply is lost. */
   private async postSurvey(command: SurveyCommand): Promise<void> {
     this.state.set('saving');
     const request = this.request;
@@ -395,7 +396,7 @@ export class SurveyScreen implements OnDestroy {
       });
       if (request.signal.aborted || request !== this.request) return;
       if (response.ok) {
-        await this.confirmSave();
+        await this.confirmSave(response, request);
         return;
       }
       if (response.status === 401 || response.status === 403) {
@@ -436,7 +437,14 @@ export class SurveyScreen implements OnDestroy {
     return 'choice';
   }
 
-  private async confirmSave(): Promise<void> {
+  /** Read the complete receipt before opening another step or leaving the page. */
+  private async confirmSave(response: Response, request: AbortController): Promise<void> {
+    const receipt = z.object({ status: z.string() }).parse(await response.json());
+    if (request.signal.aborted || request !== this.request) return;
+    if (receipt.status !== 'confirmed') {
+      this.state.set('unknown');
+      return;
+    }
     if (this.pendingCommand?.operation === 'skip') {
       this.navigate('/workspace');
       return;
@@ -456,6 +464,7 @@ export class SurveyScreen implements OnDestroy {
     this.state.set('conflict');
   }
 
+  /** Recover an uncertain result without repeating the save or skip command. */
   protected async checkStatus(): Promise<void> {
     const command = this.pendingCommand;
     if (this.state() !== 'unknown' || !command) {
@@ -474,12 +483,7 @@ export class SurveyScreen implements OnDestroy {
       }
       else if (response.status === 403) this.clearAccess();
       else if (!response.ok) this.state.set('unknown');
-      else {
-        const status = z.object({ status: z.string() }).parse(await response.json());
-        if (request.signal.aborted || request !== this.request) return;
-        if (status.status === 'confirmed') await this.confirmSave();
-        else this.state.set('unknown');
-      }
+      else await this.confirmSave(response, request);
     } catch {
       if (!request.signal.aborted) this.state.set('unknown');
     }
