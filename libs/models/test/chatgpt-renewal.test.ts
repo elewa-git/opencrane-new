@@ -11,6 +11,7 @@ import { envelope } from '../src/actor.ts';
 import { AuthorityRefused, ModelAccessRefused } from '../src/authority.ts';
 import { modelAdmission } from '../src/decision-context.ts';
 import { MemberAccessRefused } from '../src/member-authority.ts';
+import * as storage from '../src/provider-secrets.ts';
 import { CallRetryRefused } from '../src/root-budget.ts';
 import type { ModelCall } from '../src/state.ts';
 import { inspectTestConsent } from './support/chatgpt-grant.ts';
@@ -200,6 +201,36 @@ it('keeps a single-use rotation after the signed turn runs out of time', async (
   expect(await renew('bob')).toStrictEqual({ status: 'current', expiresAt: (issued + 3600) * 1000 });
   expect(refreshRequests).toBe(1);
 });
+
+it.each([2000, 2001])('blocks a final grant read ending at %i ms and keeps the rotation',
+  async elapsed => {
+    vi.spyOn(Date, 'now').mockReturnValue(issued * 1000);
+    const clock = vi.spyOn(performance, 'now').mockReturnValue(0);
+    const secrets = storage.providerSecrets(directory);
+    vi.spyOn(storage, 'providerSecrets').mockReturnValueOnce(secrets);
+    grants = await createChatGptGrantsFromFile(config, directory, responses);
+    await signIn('bob');
+    responses.mockResolvedValueOnce(streamedReply());
+    const read = secrets.read;
+    async function delayedRead(reference: string) {
+      const encrypted = await read(reference);
+      clock.mockReturnValue(elapsed);
+      return encrypted;
+    }
+    async function afterDispatch() {
+      vi.spyOn(secrets, 'read').mockImplementationOnce(delayedRead);
+    }
+    const signed = await signedModelRequest(path, JSON.stringify(modelRequest), { afterDispatch });
+    const before = totals(signed.actor.state, signed.actor.now());
+
+    await expectPersonalRefusal(signed, { status: 'refused' });
+    expect(clock()).toBe(elapsed);
+    await expectPaidRetryRefused(signed, before);
+    grants = await createChatGptGrantsFromFile(config, directory, responses);
+    expect(await renew('bob')).toStrictEqual({ status: 'current', expiresAt: (issued + 3600) * 1000 });
+    expect(refreshRequests).toBe(1);
+    expect(responses).not.toHaveBeenCalled();
+  });
 
 it('discards a late rotation after membership is removed', async () => {
   await signIn('bob');
