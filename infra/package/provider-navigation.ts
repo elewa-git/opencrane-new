@@ -307,6 +307,19 @@ export async function navigateWithReplies(page: Page, url: string,
   await page.goto(url);
 }
 
+/** Stop background polling during Pod recreation without closing the signed-in sessions. */
+export async function leavePagesForRestart(browser: Browser, replies: Promise<void>[]): Promise<void> {
+  const contexts = browser.contexts();
+  const pages = contexts.flatMap(browserContextPages);
+  for (const page of pages) {
+    await navigateWithReplies(page, 'about:blank', replies);
+  }
+  // Check any replies that arrived as a page was leaving before taking the server offline.
+  for (const page of pages) {
+    await waitForBrowserReplies(page, replies);
+  }
+}
+
 function requestFinished(request: ApiRequest): Promise<void> {
   return request.completion.promise;
 }

@@ -452,7 +452,10 @@ Checking again and finishing welcome must leave the stand-in's request count unc
 and send no chat message. The member sends one message. The runner checks that the stand-in
 received a request and that the same conversation shows the prompt and finished reply exactly once.
 It checks both again after reloading at 1280 and 390 px. Extra sends fail the test.
-It then recreates the server Pod and checks a new chat at each width.
+Before recreating the server Pod, the driver checks outstanding replies and navigates
+each signed-in page to `about:blank`. This stops approval polls during the deliberate
+outage. It checks replies received during navigation too. After the restart it uses
+the same member session and reply collector to check a new chat at each width.
 
 `provider-journey-coverage.ts` requires the owner's page to show the provider setup replies
 and both the owner's and the member's pages to show their persona approval and welcome saves.

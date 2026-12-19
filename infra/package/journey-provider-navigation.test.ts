@@ -11,8 +11,8 @@ import { postJourneyCommand, readJourneyApi } from '../dev-stack/browser-api.ts'
 import { assertNoBrowserDisclosure } from './provider-disclosure.ts';
 import { answer } from '../dev-stack/real-model-journey.ts';
 import { providerFailure } from './provider-failure.ts';
-import { acceptProviderInvitation, beginProviderSignIn, finishBrowserReplies, navigateWithReplies,
-  waitForBrowserReplies, watchBrowserReplies }
+import { acceptProviderInvitation, beginProviderSignIn, finishBrowserReplies,
+  leavePagesForRestart, navigateWithReplies, waitForBrowserReplies, watchBrowserReplies }
   from './provider-navigation.ts';
 import type { ExpectedReply } from './provider-reply-coverage.ts';
 
@@ -31,6 +31,22 @@ function serve(request: IncomingMessage, response: ServerResponse): void {
   if (request.url === '/join/person/invitation') {
     response.writeHead(200, { 'content-type': 'text/html' });
     response.end('<a href="/auth/login?returnTo=/join/person/invitation">Sign in to accept</a>');
+    return;
+  }
+  if (request.url === '/api/conversations/restarting/approvals') {
+    response.writeHead(502, { 'content-type': 'text/plain' });
+    response.end('Server restarting');
+    return;
+  }
+  if (request.url === '/polling-chat') {
+    response.writeHead(200, { 'content-type': 'text/html' });
+    response.end(`<script>
+      async function pollApprovals() {
+        const reply = await fetch('/api/conversations/restarting/approvals');
+        await reply.text();
+        return reply.status;
+      }
+    </script>`);
     return;
   }
   if (request.url === '/api/check' ||
@@ -314,6 +330,11 @@ async function drainsBeforeClosingWithAPoll(): Promise<void> {
 test('shutdown drains inspected replies before a new approval poll can reach the server',
   drainsBeforeClosingWithAPoll);
 
+async function readCheck(): Promise<string> {
+  const response = await fetch('/api/check');
+  return response.text();
+}
+
 async function closesWithReplyStillAtServer(): Promise<void> {
   const reachedServer = Promise.withResolvers<void>();
   const connectionClosed = Promise.withResolvers<boolean>();
@@ -349,11 +370,7 @@ async function closesWithReplyStillAtServer(): Promise<void> {
     await page.evaluate(startApprovalPoll, '/api/held');
     await reachedServer.promise;
 
-    async function receiveBody(): Promise<string> {
-      const response = await fetch('/api/check');
-      return response.text();
-    }
-    assert.equal(await page.evaluate(receiveBody), '{"result":"safe"}');
+    assert.equal(await page.evaluate(readCheck), '{"result":"safe"}');
     await finishBrowserReplies(browser, replies);
     assert.equal(browser.isConnected(), false);
     assert.equal(await connectionClosed.promise, false, 'The held reply sent no headers');
@@ -539,6 +556,45 @@ async function withMarkedReply(run: (fixture: ReplyFixture) => Promise<void>): P
   }
 }
 
+async function noPollDuringServerRestart(fixture: ReplyFixture): Promise<void> {
+  const { browser, page, origin, replies } = fixture;
+  const pages = [page, await browser.newPage(), await browser.newPage()];
+  const inspected: string[] = [];
+  function inspect(body: string): void {
+    inspected.push(body);
+  }
+  const expected = new Map<Page, ExpectedReply[]>();
+  const check: ExpectedReply = {
+    transport: 'page', method: 'GET', path: /^\/api\/check$/u, label: 'before and after restart',
+    minimum: 2,
+  };
+  for (const current of pages) {
+    await watchBrowserReplies(current, origin, replies, inspect);
+    expected.set(current, [check]);
+    await current.goto(origin + '/polling-chat');
+    assert.equal(await current.evaluate('typeof window.pollApprovals'), 'function');
+    await current.evaluate(readCheck);
+  }
+
+  await leavePagesForRestart(browser, replies);
+  // Trigger the next scheduled poll precisely when the server would be unavailable.
+  for (const current of pages) {
+    const status = await current.evaluate('window.pollApprovals?.()');
+    assert.equal(status, undefined, 'A chat page polled approvals during Pod recreation');
+  }
+  assert.equal(inspected.length, pages.length, 'Every pre-restart reply was checked');
+  for (const current of pages) {
+    await navigateWithReplies(current, origin + '/idle', replies);
+    await current.evaluate(readCheck);
+  }
+  await finishBrowserReplies(browser, replies, undefined, expected);
+  assert.equal(inspected.length, 2 * pages.length);
+}
+
+const checkRestartPolls = withMarkedReply.bind(undefined, noPollDuringServerRestart);
+test('all signed-in pages stop polling while the server restarts and keep reply coverage',
+  checkRestartPolls);
+
 function omitReplyNotification(page: Page, url: string, omitStart: boolean): void {
   const context = page.context();
   const newSession = context.newCDPSession.bind(context);
@@ -585,6 +641,9 @@ async function assertMarkedPageRefused(fixture: ReplyFixture, fault: ReplyFault)
   assert(body.includes(disclosureMarker), 'The page received the marked body');
   const expected = fault === 'marked' ? /API reply disclosed a key/u
     : /delivered API reply was not inspected/u;
+  if (fault === 'marked') {
+    await assert.rejects(leavePagesForRestart(browser, replies), expected);
+  }
   await assert.rejects(finishBrowserReplies(browser, replies), expected);
 }
 

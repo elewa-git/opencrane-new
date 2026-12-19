@@ -11,7 +11,8 @@ import { postJourneyCommand, readJourneyApi } from '../dev-stack/browser-api.ts'
 import { chargedBudgetJourney } from '../dev-stack/charged-budget-journey.ts';
 import { directory, root } from '../dev-stack/config.ts';
 import { stackId } from '../dev-stack/identity.ts';
-import { acceptProviderInvitation, beginProviderSignIn, finishBrowserReplies, navigateWithReplies,
+import { acceptProviderInvitation, beginProviderSignIn, finishBrowserReplies,
+  leavePagesForRestart, navigateWithReplies,
   runShutdownStep, waitForBrowserReplies, watchBrowserReplies } from './provider-navigation.ts';
 import { assertNoBrowserDisclosure, checkProviderArtifacts } from './provider-disclosure.ts';
 import { providerJourneyCoverage } from './provider-journey-coverage.ts';
@@ -408,6 +409,8 @@ async function runMemberJourney(ownerPage, admin, member) {
   const firstReply = { ...journey, owner: ownerPage, connectProvider };
   const results = await checkFirstReply(firstReply);
   outcomes.push(...results);
+  step('leave chat before restart', 'All pages must finish checking replies before the outage.');
+  await leavePagesForRestart(browser, responses);
   step('provider Pod recreation', 'Private custody must survive server Pod recreation.');
   await recreateProviderPod();
   step('member chat', 'Member chats must receive replies at both viewport widths.');

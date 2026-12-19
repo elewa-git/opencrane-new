@@ -95,8 +95,8 @@ Not built yet:
    Rollback can resume; fleet maintenance is refused.
 11. **A developer checks or removes an install.** Fresh checks verify chat, spending
    and unauthenticated refusal; cleanup checks ownership before removing a package.
-   Provider journeys accept invitations in the browser and follow the survey after
-   membership is ready. They report the failed step and keep reply contents private.
+   Provider checks follow an invitation and survey, leave chat before restarting the server
+   and check a new chat afterwards. Failures name the step and keep replies private.
 
 ## How to run or test it
 
