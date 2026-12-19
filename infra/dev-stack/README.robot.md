@@ -2397,6 +2397,11 @@ No ownership event is added directly by this fixture.
 The browser appoints the signed-in member. The former owner steps down to Admin,
 and the new owner changes that account to Member through the member detail page.
 The check reads member, admin and owner routes to verify the resulting access.
+It checks the former owner's member ID and role in the chat response. In the same
+browser, the former owner opens **Recent conversations** and follows the link to
+the direct chat from this run. Both saved messages must appear in the transcript
+and the message box must be editable. This works with or without a personal
+assistant. The receipt records the conversation ID without copying message text.
 It checks the sole owner's disabled step-down control and sends refused step-down
 and self-removal commands. Neither refusal may move the corresponding saved position.
 Finally, product commands restore the separate owner, browser Admin and browser Member

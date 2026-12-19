@@ -101,6 +101,7 @@ async function personalMemoryGrantsReady(requesterId: string, assistantId: strin
   }
   return true;
 }
+
 /** Run the signed-in journeys and preserve the evidence even on failure. */
 async function runPhase4Journey() {
   assert(browser, 'The Phase 4 journey needs real signed-in browser sessions');

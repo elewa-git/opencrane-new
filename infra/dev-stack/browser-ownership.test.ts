@@ -245,20 +245,20 @@ const earlierChat = {
   ownerMessage: 'Yes, after lunch.',
 };
 
-async function reopenAfterHandover() {
+async function reopenAfterHandover(workspace: string, attributes = '', exchange = earlierChat) {
   const browser = await chromium.launch({ headless: true, channel: 'chromium' });
   try {
     const page = await browser.newPage();
     const origin = 'http://fixture.invalid';
     page.setDefaultTimeout(2_000);
     const pages = new Map([
-      ['/workspace', '<a href="/welcome">Finish welcome</a>'
+      ['/workspace', workspace
         + '<a href="/workspace/conversations">Recent conversations</a>'],
       ['/workspace/conversations', '<a href="/workspace/direct?conversation=older">Direct chat</a>'
         + '<a href="/workspace/direct?conversation=new-direct">Direct chat</a>'],
       ['/workspace/direct?conversation=new-direct', '<section class="transcript">'
         + '<p>Are you free on Tuesday?</p><p>Yes, after lunch.</p></section>'
-        + '<label>Message<textarea></textarea></label>'],
+        + `<label>Message<textarea ${attributes}></textarea></label>`],
     ]);
     async function respond(route: Route) {
       const link = new URL(route.request().url());
@@ -267,7 +267,7 @@ async function reopenAfterHandover() {
       await route.fulfill({ contentType: 'text/html', body });
     }
     await page.route('**/*', respond);
-    await openFormerOwnerChat(page, origin, earlierChat);
+    await openFormerOwnerChat(page, origin, exchange);
     assert.equal(page.url(), origin + '/workspace/direct?conversation=new-direct');
     const composer = page.getByRole('textbox', { name: 'Message', exact: true });
     assert(await composer.isEditable());
@@ -277,4 +277,27 @@ async function reopenAfterHandover() {
   }
 }
 
-test('a former owner who skipped welcome can reopen the same direct exchange', reopenAfterHandover);
+async function reopensAfterSkipping() {
+  await reopenAfterHandover('<a href="/welcome">Finish welcome</a>');
+}
+
+const assistantComposer = '<label>Message your agent<textarea></textarea></label>';
+
+async function reopensAfterWelcome() {
+  await reopenAfterHandover(assistantComposer);
+}
+
+async function refusesAnEarlierReply() {
+  const current = { ...earlierChat, ownerMessage: 'A different reply from this run' };
+  await assert.rejects(reopenAfterHandover(assistantComposer, '', current),
+    /A different reply from this run/);
+}
+
+async function refusesReadOnlyChat() {
+  await assert.rejects(reopenAfterHandover(assistantComposer, 'readonly'), /editable direct chat/);
+}
+
+test('a former owner who skipped welcome can reopen the same direct exchange', reopensAfterSkipping);
+test('a personal composer cannot replace the earlier direct exchange', reopensAfterWelcome);
+test('an older reply cannot stand in for the current conversation', refusesAnEarlierReply);
+test('a read-only direct chat cannot prove the former owner can reply', refusesReadOnlyChat);

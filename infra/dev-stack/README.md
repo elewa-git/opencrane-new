@@ -5,8 +5,9 @@
 This package starts a local copy of OpenCrane and checks how people use it.
 Tests with a personal assistant finish welcome before the first message.
 In the nightly check, colleagues choose **Skip welcome setup** before
-opening direct and group chats. Developers can also check files, spending
-and organisation settings.
+opening direct and group chats. In the full check, the former owner
+reopens a conversation with a colleague after handing over ownership.
+Developers can also check files, spending and organisation settings.
 
 The approval test asks the free model to use a reviewed demo tool in a long
 chat over a local TLS connection. It adds earlier messages in batches and

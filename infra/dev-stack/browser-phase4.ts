@@ -11,6 +11,7 @@ import { grantStream } from '@opencrane/authz';
 import { models, ownershipSubject } from '@opencrane/models';
 import { modelForTask } from '@opencrane/models/routing';
 import { readEvents } from '@opencrane/projections';
+import { chatContextSchema } from '@opencrane/protocol';
 import { openFormerOwnerChat, type DirectExchange } from './browser-former-owner.ts';
 import { readConversations } from './browser-group-chat.ts';
 import { prepareColleagueWorkspace } from './browser-persona.ts';
@@ -1090,13 +1091,17 @@ async function qualifyOwnershipHandover(
     'The previous owner keeps member access and loses owner and admin access.',
     { ownershipRead: ownerRead.status(), adminRead: adminRead.status(),
       memberRead: memberRead.status() }, formerOwnerScreens);
+  const formerOwner = chatContextSchema.parse(await memberRead.json());
+  assert.equal(formerOwner.memberId, ownerId);
+  assert.equal(formerOwner.role, 'member');
   await openFormerOwnerChat(previousOwner, options.origin, exchange);
   const memberScreens = await captureAtBothWidths(previousOwner, output,
     'ownership-former-owner-workspace');
   await qualifyLastOwnerRefusal(options, successor, output);
   record(options.assertions, 'ownership.transfer', true,
-    'The browser handover leaves the successor as sole owner and the former owner as a Member.',
-    { previousOwnerId: ownerId, successorId: memberId, previousOwnerRole: 'member' },
+    'The successor is sole owner. The former owner can still reply to their direct chat as a Member.',
+    { previousOwnerId: formerOwner.memberId, successorId: memberId,
+      previousOwnerRole: formerOwner.role, conversationId: exchange.conversationId },
     [...successorScreens, ...formerOwnerScreens, ...memberScreens]);
 }
 
