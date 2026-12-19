@@ -116,6 +116,11 @@ export function welcomeRequiredStep(history: History, assistantAssigned: boolean
   return null;
 }
 
+/**
+ * Require all four saved survey steps and no current welcome. A survey edit can
+ * clear an unfinished welcome. Require the approved revision number and id for
+ * the assistant variant. Leave both out of a start without an assistant.
+ */
 function checkStart(input: z.infer<typeof start>, history: History) {
   if (welcomeRequiredStep(history, input.variant === 'assistant') || history.welcome) {
     throw new SurveyConflict();
@@ -129,6 +134,10 @@ function checkStart(input: z.infer<typeof start>, history: History) {
   }
 }
 
+/**
+ * Accept the first answer only for the saved welcome and its scripted question.
+ * Limit it to 4,096 UTF-8 bytes. Require the scripted acknowledgement without an assistant.
+ */
 function checkAnswer(input: z.infer<typeof answer>, history: History) {
   const current = history.welcome;
   if (!current || current.answers.length || current.start.event.id !== input.welcomeId) {
@@ -145,6 +154,10 @@ function checkAnswer(input: z.infer<typeof answer>, history: History) {
   }
 }
 
+/**
+ * Require the current survey generation and survey position for a new command.
+ * The survey position advances when the member's history records an onboarding event.
+ */
 function checkInput(input: Input, history: History) {
   if (input.generation !== history.generation || input.expectedPosition !== history.position) {
     throw new SurveyConflict();
@@ -153,6 +166,7 @@ function checkInput(input: Input, history: History) {
   else checkAnswer(input, history);
 }
 
+/** Use the member's personal key and return a digest of the encrypted bytes for verification. */
 function encryptedAnswer(options: OnboardingOptions, memberId: string, value: string) {
   const encrypted = options.keys.encrypt(options.silo, onboardingKeyIdentity(memberId), value);
   const bytes = Buffer.from(encrypted.ciphertext, 'base64');
@@ -188,6 +202,10 @@ function buildEvent(options: OnboardingOptions, memberId: string, input: Input,
   return event;
 }
 
+/**
+ * Return the welcome id for a saved start. Report a saved answer as pending
+ * because a separate worker confirms completion.
+ */
 function receipt(row: NonNullable<Awaited<ReturnType<typeof savedCommand>>>['row']) {
   const base = surveyReceipt(row);
   if (row.event.type === 'onboarding.welcome_started') {
@@ -196,10 +214,15 @@ function receipt(row: NonNullable<Awaited<ReturnType<typeof savedCommand>>>['row
   return { ...base, status: 'completion_pending' as const };
 }
 
+/**
+ * Report the result of the original start or answer. Pass a checked welcome
+ * event. An answer keeps its original pending status even after completion.
+ */
 export function welcomeReceipt(row: NonNullable<Awaited<ReturnType<typeof savedCommand>>>['row']) {
   return receipt(row);
 }
 
+/** Match the original start even after the assignment or persona changes. */
 function matchesStart(input: z.infer<typeof start>, saved: Saved) {
   const event = saved.row.event;
   const data = welcomeStartedDataSchema.safeParse(event.data);
@@ -209,6 +232,10 @@ function matchesStart(input: z.infer<typeof start>, saved: Saved) {
     data.data.revisionId === (input.revisionId ?? null);
 }
 
+/**
+ * Compare the answer text and question with the saved event to detect a changed retry.
+ * Check current membership before calling because this opens the saved answer.
+ */
 function matchesAnswer(options: OnboardingOptions, memberId: string,
   input: z.infer<typeof answer>, saved: Saved) {
   const event = saved.row.event;
@@ -224,6 +251,10 @@ function matchesAnswer(options: OnboardingOptions, memberId: string,
   return savedAnswer === input.answer;
 }
 
+/**
+ * Return a receipt only if the member still has access and the command
+ * matches the saved event and its original survey position and generation.
+ */
 async function checkedReceipt(options: OnboardingOptions, memberId: string, input: Input,
   saved: Saved) {
   // Check membership after the point read, before opening a saved answer.
@@ -236,6 +267,10 @@ async function checkedReceipt(options: OnboardingOptions, memberId: string, inpu
   return receipt(saved.row);
 }
 
+/**
+ * Use the caller's checked write deadline and the loaded personal sequence
+ * for one conditional append. Read back the saved event before confirming the result.
+ */
 async function appendWelcome(options: OnboardingOptions, memberId: string, input: Input,
   history: History, event: EventEnvelope, deadline: number) {
   try {
