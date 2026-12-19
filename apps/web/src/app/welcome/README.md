@@ -14,7 +14,7 @@ persona versions and approval results.
 ```mermaid
 flowchart LR
   web["apps/web<br/>sign-in, invitations and workspace links"] -->|opens next step| welcome["welcome<br/>survey, persona edit and chat"]
-  welcome -->|checks chat access, reads and saves| server["apps/server<br/>private onboarding"]
+  welcome -->|checks chat access, saves and checks receipts| server["apps/server<br/>private onboarding"]
   chat["chat<br/>Recent and Archived"] -->|opens saved welcome| welcome
   welcome -.->|uses| state["shared-state<br/>status messages"]
 ```
@@ -42,9 +42,9 @@ flowchart LR
 
 ## Processes it handles
 
-1. **Survey.** A person saves each answer. The screen reads progress again before
-   moving on. The completed survey links to persona review. Skip welcome setup
-   saves that choice so workspace links open the page the person asked for.
+1. **Survey.** A person saves each answer. The screen checks the save receipt and
+   reads progress again before moving on. The completed survey links to persona review.
+   Skip welcome setup opens the workspace after the server confirms the choice.
 2. **Persona review.** The screen reads progress, the current version list and that
    version's text. If there is no version yet, it asks the server to create one
    from the saved answers. It checks an uncertain creation without sending it again.

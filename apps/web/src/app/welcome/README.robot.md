@@ -10,9 +10,11 @@ the next check, which also waits at least 300 ms. The original request signal
 cancels body reads at the ten-second limit or when the page closes.
 
 `/welcome/survey` reads `/api/onboarding` and saves each step with
-`POST /api/onboarding/survey`. Skip welcome setup uses the same endpoint and
-checks the original command status after an uncertain reply. A confirmed skip
-opens `/workspace`. The completed survey links to `/welcome/persona`.
+`POST /api/onboarding/survey`. Skip welcome setup uses the same endpoint.
+Both actions read the full receipt and require `status: confirmed` before moving
+on. A missing or incomplete reply keeps the original command id for a status
+check without another submission. A confirmed skip opens `/workspace`.
+The completed survey links to `/welcome/persona`.
 The survey accepts `welcome_active`, `completion_pending` and `completed` progress
 as well as the earlier survey states. Reopening those saved answers reads progress
 without sending a command. A recovery installation still refuses writes at the server.

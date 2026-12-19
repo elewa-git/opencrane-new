@@ -171,7 +171,8 @@ direct workspace visits.
 If the session expires, sign-in is offered again. If membership is refused, the page
 explains the lost access. `/welcome/survey` is a separate page without a chat composer. It reads
 `/api/onboarding` and opens the first unsaved step. The name and optional pronouns
-form sends one checked `save_step` command. A confirmed save reads progress again.
+form sends one checked `save_step` command. Saving and skipping both wait for the full
+confirmation before the page reads progress again or opens the workspace.
 Step 2 reads `GET /api/chat/groups?limit=16` every time it opens. It uses the
 returned group ids as read-only context and never follows `next`. A failed group
 read blocks Continue; Try again only repeats that GET. Work text is trimmed and
