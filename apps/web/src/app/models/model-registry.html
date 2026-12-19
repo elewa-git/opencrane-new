@@ -7,9 +7,17 @@
   <header class="page-heading">
     <div>
       <h1 tabindex="-1">Models &amp; providers</h1>
-      <p>Choose who can use each model. Then select a default and switch on member chats.</p>
+      @if (fromWelcome) {
+        <p>Test a model, choose who can use it and set it as the default.
+          Switch on member chats, then return to welcome to check your setup.</p>
+      } @else {
+        <p>Choose who can use each model. Then select a default and switch on member chats.</p>
+      }
     </div>
     <div class="page-actions">
+      @if (fromWelcome) {
+        <a class="button secondary" href="/welcome">Return to welcome</a>
+      }
       <button class="button secondary" type="button"
         [disabled]="!canRefresh() || loadState() === 'loading'"
         (click)="load()">{{ retryLabel() }}</button>

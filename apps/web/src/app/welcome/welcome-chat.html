@@ -1,3 +1,35 @@
+@let chat = chatReadiness();
+@let canStartChat = chat !== null && chat.kind === 'ready' && chat.firstChatReady;
+@if (state() === 'loading' || state() === 'checking_chat' || state() === 'chat_setup'
+    || state() === 'signed_out' || state() === 'refused' || state() === 'unavailable') {
+  <main class="setup-page" aria-label="Welcome to OpenCrane" #setupPage tabindex="-1">
+    <header class="brand setup-brand">
+      <oc-brand-mark /> <strong>Open<span>Crane</span></strong>
+    </header>
+    <div class="setup-content">
+      @if (chat !== null && chat.kind === 'blocked') {
+        <oc-chat-setup [issue]="chat.issue" [role]="chat.role" [onboarding]="true"
+          (retry)="refreshSetup()" />
+      } @else {
+        <section class="setup-notice">
+          @if (state() === 'loading' || state() === 'checking_chat') {
+            <h1>Welcome to OpenCrane</h1>
+            <p role="status">{{ state() === 'checking_chat' ? 'Checking personal chat…'
+              : 'Loading your saved welcome…' }}</p>
+          } @else if (state() === 'signed_out' || state() === 'refused') {
+            <h1>Welcome unavailable</h1>
+            <p role="alert">Your access has changed. Private welcome words were cleared.</p>
+            <a href="/">Sign in again</a>
+          } @else {
+            <h1>Welcome unavailable</h1>
+            <p role="alert">We could not check your saved welcome.</p>
+            <button type="button" (click)="refreshSetup()">Try again</button>
+          }
+        </section>
+      }
+    </div>
+  </main>
+} @else {
 <div class="welcome-shell">
   <nav class="rail" aria-label="Sessions">
     <div class="brand"><oc-brand-mark /> <strong>Open<span>Crane</span></strong></div>
@@ -27,9 +59,7 @@
       <span class="header-status">▲ Onboarding</span>
     }
   </header>
-  @if (state() === 'loading') {
-    <p class="notice" role="status">Loading your saved welcome…</p>
-  } @else if (state() === 'survey') {
+  @if (state() === 'survey') {
     <section class="notice">
       <h1>Finish your survey</h1>
       <p>Save all four steps before starting your welcome.</p>
@@ -51,18 +81,6 @@
         <p>No assistant is assigned yet. You can still finish your welcome.</p>
         <button type="button" (click)="start('no_assistant')">Continue without an assistant</button>
       }
-    </section>
-  } @else if (state() === 'signed_out' || state() === 'refused') {
-    <section class="notice" role="alert">
-      <h1>Welcome unavailable</h1>
-      <p>Your access has changed. Private welcome words were cleared.</p>
-      <a href="/">Sign in again</a>
-    </section>
-  } @else if (state() === 'unavailable') {
-    <section class="notice" role="alert">
-      <h1>Welcome unavailable</h1>
-      <p>We could not check your saved welcome.</p>
-      <button type="button" (click)="refresh()">Try again</button>
     </section>
   } @else if (state() === 'changed') {
     <section class="notice" role="status">
@@ -110,19 +128,14 @@
           <div class="assistant-row">
             <span class="avatar" aria-hidden="true">▲</span>
             <div class="message">
-              <strong>{{ welcome.variant === 'assistant' ? 'Your assistant' : 'OpenCrane' }}</strong>
+              <strong>Your assistant</strong>
               <time [attr.datetime]="welcome.completedAt">
                 {{ welcome.completedAt | date:'HH:mm':'UTC' }}
               </time>
-              <p>{{ welcome.variant === 'assistant'
-                ? 'Thanks. Your preferences are saved. Your first chat starts with a new message.'
-                : 'Your welcome is saved. You can start a direct or group chat when you are ready.' }}</p>
+              <p>Thanks. Your preferences are saved.{{ canStartChat
+                ? ' Your first chat starts with a new message.' : '' }}</p>
             </div>
           </div>
-          @if (chatIssue(); as issue) {
-            <oc-chat-setup [issue]="issue" [role]="chatRole()" [checking]="checkingChat()"
-              (retry)="checkChat()" />
-          }
           <p class="crease" role="status">✓ Preferences saved ·
             <time [attr.datetime]="welcome.completedAt">
               {{ welcome.completedAt | date:'d MMM y, HH:mm':'UTC' }}
@@ -181,12 +194,10 @@
               : 'Loading list choice…' }}</span>
           }
           @if (welcome.variant === 'assistant') {
-            @if (checkingChat()) {
-              <p role="status">Checking personal chat…</p>
-            } @else if (!chatIssue() && chatAssigned()) {
+            @if (canStartChat) {
               <a class="primary" href="/workspace?new=1">Start a new chat</a>
             } @else {
-              <a class="secondary" href="/workspace">Open workspace</a>
+              <button type="button" class="secondary" (click)="refresh()">Check again</button>
             }
           } @else {
             <a class="primary" href="/workspace/direct">Message a colleague</a>
@@ -206,3 +217,4 @@
   <a href="/workspace/conversations?section=archived">Archived</a>
   <a href="/workspace/direct">New colleague or group chat</a>
 </oc-navigation-menu>
+}

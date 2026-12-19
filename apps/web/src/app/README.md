@@ -5,6 +5,7 @@ This folder brings together the pages people see in OpenCrane. It chooses the pa
 ## What it is responsible for
 
 - Opens sign-in, first-owner setup and the welcome survey.
+- Keeps colleague messages available while a member waits for a model after approval.
 - Chooses assistant chat, colleague chat and conversation lists.
 - Places admin pages inside the organisation menu.
 - Shows a clear message for missing or unfinished pages.

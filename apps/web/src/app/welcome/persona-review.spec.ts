@@ -399,7 +399,7 @@ describe('saved persona review', () => {
       await show(screen, 'Approved revision r2');
       expect(confirmed).toBe(true);
       expect(screen.root.querySelector('a[href="/welcome"]')?.textContent)
-        .toContain('Open welcome chat');
+        .toContain('Continue to welcome');
       expect(screen.root.querySelector('time')?.dateTime).toBe('2026-10-14T09:35:00.000Z');
       expect(screen.root.textContent).toContain('14 Oct 2026, 09:35 UTC');
       expect(screen.fetchSpy.mock.calls.filter(([url]) => url === '/api/onboarding/persona'))
@@ -546,6 +546,6 @@ describe('saved persona review', () => {
     expect(screen.root.querySelector('time')?.dateTime).toBe(approved.approval.time);
     expect(screen.root.textContent).toContain('14 Oct 2026, 09:35 UTC');
     expect(screen.root.querySelector('a[href="/welcome"]')?.textContent)
-      .toContain('Open welcome chat');
+      .toContain('Continue to welcome');
   });
 });
