@@ -1,6 +1,6 @@
 import { sha256HexOfJson } from '@opencrane/events/digest';
 import { chatGptCommandSchema, type ChatGptCommand, type ChatGptPlanRefusal,
-  type ChatGptResult } from '@opencrane/protocol';
+  type ChatGptResult, type ChatGptUsage } from '@opencrane/protocol';
 import { reportFailure, requireFresh } from './diagnostics.ts';
 import { MemberAccessRefused } from '../member-authority.ts';
 import { credentialStore } from './credentials.ts';
@@ -35,7 +35,8 @@ export interface ChatGptGrants {
   link: ChatGptLink;
   renew: ChatGptRenew;
   planAvailability: (silo: string, memberId: string, model: string) =>
-    Promise<{ offerId: string; tested: boolean; email?: string; refusal?: ChatGptPlanRefusal } | null>;
+    Promise<{ offerId: string; tested: boolean; email?: string; refusal?: ChatGptPlanRefusal;
+      usage?: ChatGptUsage } | null>;
   confirmPlan: (plan: ChatGptPlanSelection, fresh: Fresh) => Promise<string>;
   confirmSavedPlan: (plan: ChatGptPlanConfirmation, fresh: Fresh) => Promise<string>;
   reply: (silo: string, memberId: string, request: unknown, fresh: Fresh,
@@ -101,9 +102,11 @@ async function confirmSelection(config: Client, replies: ReturnType<typeof creat
 }
 
 /** Check the signed-in member's plan without exposing the consent id. */
-function planAvailabilityFor(config: Client, replies: ReturnType<typeof createReply>,
-  silo: string, memberId: string, model: string) {
-  return replies.planAvailability(ownerOf(config, silo, memberId), model);
+function planReader(config: Client, replies: ReturnType<typeof createReply>, readUsage?: UsageReader) {
+  /** Match the reading and offer to the same stored grant. */
+  return function planAvailability(silo: string, memberId: string, model: string) {
+    return replies.planAvailability(ownerOf(config, silo, memberId), model, { silo, memberId }, readUsage);
+  };
 }
 
 /**
@@ -123,7 +126,7 @@ export async function createChatGptGrantsFromFile(filename: string,
   const renewOwner = createRenewal(config, store);
   const replies = createReply(renewOwner, store, responses);
 
-  const planAvailability = planAvailabilityFor.bind(undefined, config, replies);
+  const planAvailability = planReader(config, replies, readUsage);
   const confirmPlan = confirmSelection.bind(undefined, config, replies);
 
   /** Return only the renewal status and expiry. Keep the checked grant inside models. */

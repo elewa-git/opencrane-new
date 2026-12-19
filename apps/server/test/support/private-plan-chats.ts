@@ -30,8 +30,9 @@ function completedMessage(body: string) {
 }
 
 /** Issue the normal bridge pass for a message saved by the server, without opening a socket. */
-export async function privatePlanChats(linkOnly = false, managedModel?: string) {
-  const fixture = await privateChatFixture(personalPlanOptions, linkOnly, managedModel);
+export async function privatePlanChats(linkOnly = false, managedModel?: string,
+  configure = personalPlanOptions) {
+  const fixture = await privateChatFixture(configure, linkOnly, managedModel);
   const { actor, binding, tokens } = fixture;
   // The computer numbers reports across turns. A new message does not restart the sequence.
   const reportPositions = new Map<string, number>();
@@ -108,9 +109,9 @@ export async function privatePlanChats(linkOnly = false, managedModel?: string) 
 const receipt = z.strictObject({ status: z.literal('appended'), sequence: z.int().positive() });
 
 /** Exercise the installed message route with separate signed-in members and one models store. */
-export async function privatePlanMessages({ managedOnly = false, linkOnly = false, managedModel }:
-  { managedOnly?: boolean; linkOnly?: boolean; managedModel?: string } = {}) {
-  const fixture = await privatePlanChats(linkOnly, managedModel);
+export async function privatePlanMessages({ managedOnly = false, linkOnly = false, managedModel, configure }:
+  { managedOnly?: boolean; linkOnly?: boolean; managedModel?: string; configure?: typeof personalPlanOptions } = {}) {
+  const fixture = await privatePlanChats(linkOnly, managedModel, configure);
   const { actor, binding, tokens, alice, bob, confirm } = fixture;
   const { store, silo } = actor;
   await completeWelcome(store, { silo, memberId: alice.requesterId });

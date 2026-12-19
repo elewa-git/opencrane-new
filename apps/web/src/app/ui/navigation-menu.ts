@@ -17,12 +17,17 @@ export class NavigationMenu {
   readonly closed = output<void>();
   private readonly element = inject<ElementRef<HTMLElement>>(ElementRef);
 
+  /** Keep arrow navigation in the menu when a control opens its own dialog. */
   protected move(event: KeyboardEvent): void {
-    const links = this.element.nativeElement.querySelectorAll<HTMLElement>('nav button, nav a');
     const active = document.activeElement;
     if (!(active instanceof HTMLElement)) return;
-    const destinations = Array.from(links);
-    const current = destinations.indexOf(active);
+    const dialog = active.closest('dialog');
+    const controls = this.element.nativeElement.querySelectorAll<HTMLElement>('nav button, nav a');
+    const links: HTMLElement[] = [];
+    for (const control of controls) {
+      if (control.closest('dialog') === dialog) links.push(control);
+    }
+    const current = links.indexOf(active);
     let next: number;
     switch (event.key) {
       case 'ArrowDown':

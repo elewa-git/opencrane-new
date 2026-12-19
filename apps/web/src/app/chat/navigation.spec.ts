@@ -222,7 +222,15 @@ async function checkGuardedNavigation(condition: 'queued' | 'upload'): Promise<v
   await fixture.whenStable();
   const menu = root.querySelector('oc-navigation-menu');
   if (!(menu instanceof HTMLElement)) throw new Error('Missing menu');
-  expect(menu.querySelectorAll('a')).toHaveLength(5);
+  const links = menu.querySelectorAll('a');
+  expect(links).toHaveLength(6);
+  const settings = menu.querySelector('oc-usage-toggle dialog a[href="/account"]');
+  expect(settings?.textContent).toContain('Account settings');
+  const usage = button(menu, 'oc-usage-toggle button[aria-haspopup="dialog"]');
+  expect(usage.getAttribute('aria-label')).toContain('Organisation budget');
+  usage.focus();
+  usage.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
+  expect(document.activeElement).toBe(button(menu, 'oc-sign-out button'));
   const apps = menu.querySelector('a[href="/account/tools"]');
   expect(apps?.textContent).toContain('Browse apps');
   expect(apps?.getAttribute('target')).toBe('_blank');

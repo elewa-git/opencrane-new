@@ -59,7 +59,8 @@ Each result shows its own permissions. A missing app opens an editable request.
 - Let people browse their organisation’s apps, open permissions, connect and return to chat.
 - Let admins search the official MCP Registry by name, check an address and review the tools.
 - Let admins manage groups, assistants, model providers and tool servers.
-- Let people link their own ChatGPT plan, see confirmed limits and check who pays for chat.
+- Let people link their own ChatGPT plan in Account and choose a model in private chat.
+  The usage button beside their name shows plan limits or organisation spending.
   With a simulated provider they can test one private message. The website checks
   the result after the reply and lets them choose the plan if the server confirms it.
   If ChatGPT refuses a request or the reply is lost, check chat access and recover

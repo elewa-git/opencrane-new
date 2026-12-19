@@ -1,6 +1,6 @@
 import { computed, effect, signal, type Signal, type WritableSignal } from '@angular/core';
 import { isChatAccessFailure, readChatTail, requestChat } from './chat-session-http';
-import { chatContextSchema, type ChatContext, type ChatConversation,
+import { chatContextSchema, currentChatGptUsage, type ChatContext, type ChatConversation,
   type MemoryAdmission, type ServerMessage } from '@opencrane/protocol';
 import type { SessionDrafts } from './session-drafts';
 import type { Turn } from './chat-state';
@@ -230,7 +230,7 @@ export class PersonalAssignment {
         await readChatTail(conversation, 1);
         if (revision !== this.revision || session !== this.state.currentRevision()) return;
       }
-      this.apply(context);
+      this.applyRecheck(context);
       if (refused) this.recoverPlanMessage();
       if (!this.state.selected()) this.watch();
     } catch (error) {
@@ -238,6 +238,20 @@ export class PersonalAssignment {
     } finally {
       if (revision === this.revision) this.checking.set(false);
     }
+  }
+
+  /** A previous refusal describes the failed message. A newer reading can restore allowance. */
+  private applyRecheck(context: ChatContext): void {
+    const previous = this.plan()?.usage?.checkedAt;
+    this.apply(context);
+    // Leave a new failure alone until its matching draft has been recovered.
+    if (this.planRefusal() !== 'usage_limit') return;
+    const usage = currentChatGptUsage(this.plan()?.usage, Math.floor(Date.now() / 1000));
+    if (!usage?.windows.length || usage.checkedAt <= (previous ?? 0)) return;
+    for (const window of usage.windows) {
+      if (window.usedPercent >= 100) return;
+    }
+    this.state.drafts.planTurn.set(undefined);
   }
 
   /** Apply one server response to the member’s assistant, access and memory settings together. */

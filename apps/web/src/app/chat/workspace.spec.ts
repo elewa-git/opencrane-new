@@ -3166,8 +3166,7 @@ async function showsInstallationName(name: string, expected: string): Promise<vo
   document.head.append(meta);
   try {
     const { root } = await createCaptureWorkspace();
-    expect(root.querySelector('.current-user small')?.textContent)
-      .toBe(`${expected} · Personal`);
+    expect(root.querySelector('.current-user small')?.textContent).toBe(expected);
   } finally {
     meta.remove();
   }

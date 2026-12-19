@@ -34,7 +34,7 @@ async function modelAccess(use: ModelUse, memberId: string, assistantId: string,
   if (issue) return { issue };
   const personal = modelForTask('chat_turn');
   const planAllowed = model === personal || !await modelIssue(use, memberId, assistantId, personal);
-  return { planAllowed };
+  return { planAllowed, organisationModel: model };
 }
 
 /** Check the saved assistant's current model access before confirming the member's choice. */
@@ -48,16 +48,16 @@ export async function canChoosePersonalPlan(options: ChatOptions, memberId: stri
 
 /** Only a completed test makes a linked account a payer. An administrative stop blocks both. */
 async function payerChoices(options: SetupOptions, memberId: string, assistantId: string,
-  planAllowed: boolean, deadline: number): Promise<Setup> {
+  access: { planAllowed: boolean; organisationModel: string }, deadline: number): Promise<Setup> {
   const { store, silo } = options;
   const status = await personalBudgetStatus(store, silo, assistantId, deadline);
   if (status === 'stopped') return { personalChatIssue: 'spending' };
   const organisationLimitReached = status === 'limit_reached';
-  const service = planAllowed ? options.planVerification : undefined;
+  const service = access.planAllowed ? options.planVerification : undefined;
   const plan = await availableChatGptPlan(service, { silo, memberId });
   if (plan) {
     const { tested, ...account } = plan;
-    const offer = { ...account, organisationLimitReached };
+    const offer = { ...account, organisationLimitReached, organisationModel: access.organisationModel };
     return tested ? { chatGptPlan: offer } : { chatGptTrial: offer };
   }
   if (organisationLimitReached) return { personalChatIssue: 'spending' };
@@ -80,7 +80,7 @@ export async function personalChatSetup(options: SetupOptions, context: ChatCont
   if (!assistantId || !model) return {};
   const access = await modelAccess(use, memberId, assistantId, model);
   if (access.issue) return { personalChatIssue: access.issue };
-  return payerChoices(options, memberId, assistantId, access.planAllowed, deadline);
+  return payerChoices(options, memberId, assistantId, access, deadline);
 }
 
 /** Keep other chats usable when the personal readiness check cannot complete. */

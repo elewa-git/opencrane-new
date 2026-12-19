@@ -1,6 +1,6 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import { memberAuthorisation } from '@opencrane/authz';
-import { modelForTask, totals } from '@opencrane/models';
+import { createChatGptGrantsFromFile, modelForTask, totals, type ChatGptResponses } from '@opencrane/models';
 import { readModelEvents } from '@opencrane/models/testing/private-chat';
 import { ChatConflict } from '../src/chat/commands.ts';
 import { BudgetAdmissionRejected } from '../src/chat/turns.ts';
@@ -399,11 +399,39 @@ it('rejects a client reference and checks chat access before confirming a plan',
   expect(await actor.store.head()).toBe(before);
 });
 
+it('shows fresh private usage on either offer and keeps the choice when usage is unavailable', async () => {
+  const now = Math.floor(Date.now() / 1000);
+  const window = { windowDurationMins: 300, usedPercent: 100, resetsAt: now + 100 };
+  const usage = { checkedAt: now, windows: [window] };
+  async function configure(environment: NodeJS.ProcessEnv, responses?: ChatGptResponses) {
+    const file = environment['CHATGPT_LINK_CONFIG_FILE']!;
+    const limits = { rateLimits: { primary: window } };
+    const chatGptGrants = await createChatGptGrantsFromFile(file, undefined, responses,
+      account => ({ ...account, checkedAt: now, limits }));
+    return { chatGptGrants };
+  }
+  const { bob, alice, context, exchange, testPlan } = await privatePlanMessages({ configure });
+  expect((await context(bob)).chatGptTrial?.usage).toEqual(usage);
+  await testPlan();
+  expect((await context(bob)).chatGptPlan?.usage).toEqual(usage);
+  const plan = { offerId: '1'.repeat(64), tested: false };
+  for (const snapshot of [undefined, { ...usage, checkedAt: now - 300 }, { ...usage, subject: 'private' }]) {
+    exchange.mockResolvedValueOnce(Response.json({ plan: { ...plan, usage: snapshot } }));
+    const result = await context(bob);
+    expect(result.chatGptTrial?.offerId).toBe(plan.offerId);
+    expect(result.chatGptTrial).not.toHaveProperty('usage');
+  }
+  const other = await context(alice);
+  expect(other.chatGptTrial).toBeUndefined();
+  expect(other.chatGptPlan).toBeUndefined();
+});
+
 it('keeps the tested personal choice separate from a different managed chat model', async () => {
   const managedModel = 'gpt-6-luna';
   const { actor, bob, context, send, testPlan, refresh, responses, choosePlan } =
     await privatePlanMessages({ managedOnly: true, managedModel });
-  const account = { email: 'fixture@example.com', organisationLimitReached: false };
+  const account = { email: 'fixture@example.com', organisationLimitReached: false,
+    personalModel: modelForTask('chat_turn'), organisationModel: managedModel };
   const linked = await context(bob);
   expect(linked['personalChatIssue']).toBeUndefined();
   expect(linked['chatGptTrial']).toMatchObject(account);

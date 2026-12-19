@@ -8,7 +8,7 @@
       @if (isOwnerOrAdmin(chat.role())) {
         <a href="/org/integrations"><oc-icon name="settings" /> Settings</a>
       }
-      <ng-container [ngTemplateOutlet]="accountEntry" />
+      @if (!rail()) { <ng-container [ngTemplateOutlet]="accountEntry" /> }
       <oc-sign-out />
     </footer>
   </nav>
@@ -362,8 +362,13 @@
         <div class="personal-payer">
           @let locked = chat.busy() || chat.queued() || chat.assignment.checking();
           @let trialResult = payment === 'test_sent' || (payment === 'refused' && chat.drafts.planTurn()?.trial);
-          <span role="status">
-            @if (payment === 'test') { Your next message will test your ChatGPT plan. }
+          @let normal = payment === 'organisation' || payment === 'plan';
+          <span role="status" [class.sr-only]="normal && !chat.assignment.paymentIssue()
+            && !chat.assignment.planRefusal() && !usage.exhausted()">
+            @if (usage.exhausted() && !chat.assignment.planRefusal()) {
+              You reached a ChatGPT plan limit.
+            }
+            @else if (payment === 'test') { Your next message will test your ChatGPT plan. }
             @else if (payment === 'plan' || (trialResult && chat.assignment.plan()?.trial)) {
               @if (trialResult) { Test sent. Plan access is unconfirmed. }
               @switch (chat.assignment.planRefusal()) {
@@ -387,39 +392,45 @@
                 (click)="checkSetup()">Check again</button>
             }
           }
-          @if (payment === 'refused' && !refusedAtLimit && !chat.assignment.plan()?.organisationLimitReached) {
+          @if (payment === 'refused' && !refusedAtLimit && !usage.exhausted()
+            && !chat.assignment.plan()?.organisationLimitReached) {
             <button type="button" [disabled]="locked"
               (click)="chat.drafts.choosePayment({ payment: 'organisation' })">Use organisation budget</button>
           }
           @if (chat.assignment.plan(); as plan) {
-            @if (plan.trial) {
-              @if (plan.email) { <span>{{ plan.email }}</span> }
-              @if (trialResult) {
-                <button type="button" id="check-chatgpt-plan" [disabled]="locked"
-                  (click)="checkSetup()">Check test result</button>
-              }
-              @if (payment === 'test') {
-                <button type="button" [disabled]="locked"
-                  (click)="chat.drafts.choosePayment({ payment: 'organisation' })">Cancel test</button>
-              } @else {
-                <button type="button" id="test-chatgpt-plan"
-                  [disabled]="locked || !!chat.active() || isClosedConversation()"
-                  (click)="chat.drafts.choosePayment({ payment: 'test', offerId: plan.offerId })">
+            <select id="chat-model-choice" aria-label="Model and payment source"
+              [disabled]="usage.locked() || isClosedConversation()" #model
+              (change)="usage.choose(model.value)">
+              <option disabled hidden value=""
+                [selected]="payment === 'refused' || (payment === 'test_sent' && plan.trial)">
+                Choose a model
+              </option>
+              <option value="organisation" [selected]="usage.mode() === 'organisation'"
+                [disabled]="plan.organisationLimitReached">
+                {{ plan.organisationModel || 'Default model' }} · Organisation
+              </option>
+              @if (plan.trial) {
+                <option id="test-chatgpt-plan" value="test" [selected]="payment === 'test'">
+                  @if (plan.personalModel) { {{ plan.personalModel }} · }
                   {{ trialResult ? 'Test another message' : 'Test my ChatGPT plan' }}
-                </button>
+                </option>
+              } @else {
+                <option id="use-chatgpt-plan" value="plan" [selected]="payment === 'plan'">
+                  {{ plan.personalModel || 'Personal model' }} · ChatGPT
+                </option>
               }
-            } @else {
-              <label>
-                <input type="checkbox" id="use-chatgpt-plan" #planChoice
-                  [checked]="payment === 'plan'" [disabled]="locked || !!chat.active()"
-                  (change)="chat.drafts.choosePayment(planChoice.checked
-                    ? { payment: 'plan', offerId: plan.offerId } : { payment: 'organisation' })" />
-                Use my ChatGPT plan @if (plan.email) { ({{ plan.email }}) }
-              </label>
+            </select>
+            @if (plan.trial && trialResult) {
+              <button type="button" id="check-chatgpt-plan" [disabled]="locked"
+                (click)="checkSetup()">Check test result</button>
             }
-            <a href="https://chatgpt.com/settings/usage" target="_blank" rel="noopener noreferrer">
-              Manage usage
-            </a>
+            @if (payment === 'test' && plan.organisationLimitReached) {
+              <button type="button" [disabled]="locked"
+                (click)="chat.drafts.choosePayment({ payment: 'organisation' })">Cancel test</button>
+            }
+            @if (usage.exhausted() || chat.assignment.planRefusal()) {
+              <oc-usage-recovery [closed]="isClosedConversation()" />
+            }
           }
         </div>
       }
@@ -512,15 +523,20 @@
     }
   }
   <ng-template #accountEntry>
+    <div class="account-row">
     <a class="current-user" href="/account" target="_blank" rel="noopener">
       <span class="avatar user" aria-hidden="true">{{ initials() }}</span>
       <span>
         <strong>{{ chat.displayName() }}</strong>
-        <small>{{ organisation }} · Personal</small>
+        <small>{{ organisation }}</small>
         <span class="account-link">Account &amp; budget</span>
         <span class="sr-only">(opens in a new tab)</span>
       </span>
     </a>
+    @if (chat.memberId() && !chat.denied() && !teamSession() && !chat.loading()) {
+      <oc-usage-toggle [closed]="isClosedConversation()" />
+    }
+    </div>
   </ng-template>
   <ng-template #sessionNavigation>
     <div class="rail-content" [attr.aria-busy]="chat.railLoading()">

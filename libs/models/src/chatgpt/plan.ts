@@ -7,6 +7,7 @@ import { modelForTask } from '../routing.ts';
 import { chatGptPlan } from '../state.ts';
 import type { credentialStore } from './credentials.ts';
 import { reportFailure, requireFresh } from './diagnostics.ts';
+import { accountUsage, type UsageAccount, type UsageReader } from './usage.ts';
 import type { Credential } from './provider.ts';
 
 // The signed command supplies the message details. Its pass identifies the member and silo.
@@ -51,7 +52,8 @@ type PlanResultReader = (owner: string, model: string, consentId: string) =>
 export function createPlanOffers(store: ReturnType<typeof credentialStore>, available: boolean,
   currentResult: PlanResultReader) {
   /** Reading a trial or tested offer never renews the grant. */
-  async function planAvailability(owner: string, model: string) {
+  async function planAvailability(owner: string, model: string,
+    member: Pick<UsageAccount, 'silo' | 'memberId'>, readUsage?: UsageReader) {
     if (!available) return null;
     const grant = await store.read(owner);
     if (!grant || grant.revoked) return null;
@@ -59,8 +61,11 @@ export function createPlanOffers(store: ReturnType<typeof credentialStore>, avai
     const tested = result?.tested ?? false;
     const offerId = planOfferId(owner, grant.consentId, model, tested);
     const account = grant.email ? { offerId, tested, email: grant.email } : { offerId, tested };
-    if (result?.refusal) return { ...account, refusal: result.refusal };
-    return account;
+    const offer = result?.refusal ? { ...account, refusal: result.refusal } : account;
+    if (!readUsage || grant.expiresAt <= Date.now()) return offer;
+    const identity = { ...member, subject: grant.subject, consentId: grant.consentId };
+    const usage = accountUsage(identity, readUsage);
+    return usage ? { ...offer, usage } : offer;
   }
 
   /** Compare the offer and build the message reference using the same grant snapshot. */

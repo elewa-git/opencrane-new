@@ -6,6 +6,7 @@ export interface UsageAccount {
   silo: string;
   memberId: string;
   subject: string;
+  consentId?: string;
 }
 
 /** Read an existing account snapshot inside models. This cannot renew or spend a grant. */
@@ -69,6 +70,7 @@ export function accountUsage(account: UsageAccount, read: UsageReader) {
   }
   if (snapshot?.silo !== account.silo || snapshot.memberId !== account.memberId ||
     snapshot.subject !== account.subject) return;
+  if (account.consentId !== undefined && snapshot.consentId !== account.consentId) return;
   const result = limits.safeParse(snapshot.limits);
   if (!result.success) return;
   const data = result.data;

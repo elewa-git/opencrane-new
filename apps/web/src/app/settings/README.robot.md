@@ -36,6 +36,12 @@ out on the open page without another request. Missing windows show “Limits una
 in OpenCrane” and explain that the local Codex app is separate. The only source of
 these limits is the status response. Disconnecting removes the link.
 
+Account and private chat share `plan-usage.*` and `current-plan-usage.ts` to show
+the same limits and retire them at the same deadlines. The private chat budget
+card accepts updates only for the member who opened the workspace. In this view,
+the meter shows what that member has spent against the monthly limit. Other
+members can exhaust a shared limit before this person reaches it.
+
 `account-budget.*` subscribes to the existing `chat-context` socket with `budget: true`.
 It shows the assigned monthly limit, the member’s own used and remaining cents,
 per-model amounts and the UTC reset date. The remaining budget meter uses the

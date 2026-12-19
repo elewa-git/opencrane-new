@@ -12,7 +12,8 @@ Memory pass. Missing destination or generation refuses startup when either is se
 
 The server signs a member-specific command for the models process after the
 [session and origin checks](src/providers/README.robot.md#personal-chatgpt-link).
-Only a private status read can return current plan windows and manual reset counts.
+Both a private status read and an eligible member’s chat offer can return current
+plan windows and manual reset counts.
 Only the models process reads `CHATGPT_LINK_CONFIG_FILE` and the private credential
 directory. See [setup](../../libs/models/README.robot.md#chatgpt-account-linking).
 

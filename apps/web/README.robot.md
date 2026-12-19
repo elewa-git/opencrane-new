@@ -18,11 +18,24 @@ session at `/workspace?new=1`. Chat keeps draft text and confirmed file referenc
 per session in page memory. Delivery evidence must load again before sending.
 A confirmed send keeps later edits. Access loss clears all those drafts.
 
-The private composer shows who pays. The organisation remains the default.
+The private composer pairs each offered model with the source that pays for it.
+The organisation remains the default. Each offer names one configured model per
+source. Keep the account email and connection controls in Account.
+The usage button beside the member's name follows the choice for this draft.
+For personal use, show the smallest remaining percentage across fresh windows.
+Use the same expiry rules as Account. At a limit, link to the provider's Usage
+settings to redeem a reset only when the provider confirms one is available.
+Offer an explicit switch when the organisation can pay. Neither action sends
+the draft. For organisation use, open the member's live budget card with its
+per-model amounts. Show the percentage they have used, since shared limits can
+stop them even when they have spent nothing. A newer positive plan reading on
+**Check again** retires a previous limit warning without submitting the draft.
+A shared conversation has no personal usage control.
+
 With a simulated provider, `GET /api/chat` can offer `chatGptTrial`. **Test my
 ChatGPT plan** prepares one draft. Only Send posts it. After the matching assistant
 turn reaches Done, the same open chat checks setup once. Only `chatGptPlan` in
-the server response reveals the unchecked choice. If still unconfirmed, use
+the server response offers the tested model for a new choice. If still unconfirmed, use
 **Check test result** or explicitly test another message after the turn ends.
 At the organisation limit ordinary sends stay blocked. The trial or selected
 plan includes `useChatGptPlan: true` and `chatGptPlanOfferId` in the message and

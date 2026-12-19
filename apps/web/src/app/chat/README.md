@@ -4,7 +4,11 @@ This folder contains the workspace where people talk to their assistant, exchang
 
 ## What it is responsible for
 
-- Shows the payer before sending a personal message. With a simulated provider,
+- Shows each model with its payment source. Open AI usage beside your name to see
+  your ChatGPT limits or your organisation budget and spending by model. At a
+  plan limit you can use an available reset in ChatGPT or switch to the organisation
+  model if allowed. The draft waits for you to press Send.
+- With a simulated provider,
   the open chat checks the result once after a test reply. The member can then
   choose a confirmed ChatGPT plan or check again if unsure. The chosen offer
   stays with the draft and its retries. After a refusal or lost reply, even on the first test,
