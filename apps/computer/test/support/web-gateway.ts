@@ -136,6 +136,11 @@ function websitePage(requests: string[], headerNames: string[]) {
       response.write('partial reply');
       return;
     }
+    if (request.url === '/approved-redirect') {
+      response.writeHead(302, { location: '/page' });
+      response.end();
+      return;
+    }
     if (request.url === '/redirect') {
       response.writeHead(302, { location: 'https://blocked.example.org/page' });
       response.end();

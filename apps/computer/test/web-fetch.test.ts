@@ -57,6 +57,22 @@ async function fetchesAndChecksRedirects() {
 }
 it('fetches HTTPS through CONNECT and rechecks a redirect destination', fetchesAndChecksRedirects);
 
+async function followsApprovedRedirect() {
+  const { webGateway } = await import('./support/web-gateway.ts');
+  const gateway = await webGateway();
+  try {
+    const result = await gateway.run('https://example.com/approved-redirect');
+    expect(result).toMatchObject({ status: 200 });
+    expect(gateway.requests).toEqual(['/approved-redirect', '/page']);
+    const approved = '{"host":"example.com","port":443}';
+    expect(gateway.destinations).toEqual([approved, approved]);
+  } finally {
+    await gateway.close();
+  }
+}
+it('opens a fresh authorised HTTPS tunnel for each hop of an allowed redirect',
+  followsApprovedRedirect);
+
 async function abortsAnUnfinishedPage() {
   const { webGateway } = await import('./support/web-gateway.ts');
   const gateway = await webGateway();
