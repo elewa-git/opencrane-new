@@ -156,6 +156,23 @@ of other libraries. Review the meaning of repeated code before sharing it.
 Keep a common rule in the smallest owner that all its callers can use. Similar
 code with different access rules or failure behaviour needs separate tests.
 
+## Release planning
+
+Owner decision, 15 December 2026. Plan the next small release whenever the board order
+changes. Group reviewed PRs around a user outcome and release a ready group promptly.
+Keep each change in its own PR. Involve the owner in planning and approving medium
+and major releases, and before accepting major dependency upgrades.
+
+- Develop and coordinate on the VPS. Use GitHub Actions for CI and delivery.
+  Check the merged revision on main before landing more. Identify the exact revision,
+  package approvals and release notes for the group. Record what was tested on a fresh
+  installation, what remains unverified and how to recover from a failed update.
+- The lead can merge routine changes after review, licensing checks and green CI.
+  Rehearse Renovate on the VPS in dry-run mode. Use one updater and keep Dependabot
+  for alerts only. Wait seven days for routine versions. Flag security fixes immediately.
+  Use a narrowly scoped GitHub App with short-lived access if enabled. A rehearsal
+  grants no permission to write to repositories or deploy to customers.
+
 ## Tests and evidence
 
 Run `lint`, `typecheck`, `test` and `check:events` before landing, then on `main`. Retain the separate Angular `apps/web` build/test steps while the root commands do not cover them. No red baseline exemptions. If combined-main checks fail, repair or revert that change before landing more work. The four commands must cover their promised workspace scope; a skipped package is not a passing package.
@@ -167,6 +184,12 @@ Use real, disposable dependencies for service guarantees. Mocks prove local deci
 Separate **source ready** from **capability done**. Source may land with green checks and an explicit remaining live-qualification issue. The capability is done only after its acceptance journey passes live on a fresh install, as required by `plan.md`. Run fresh-install journeys weekly and when a capability is claimed complete. A readiness probe or rendered chart alone does not qualify a user journey.
 
 Each evidence receipt records: date, source SHA/image digest, environment and whether fresh, command/journey, expected result, observed result, safe log/artifact link, and `PASS`, `FAIL`, `PARTIAL` or `NOT RUN`. Name the untested condition. Update the capability row under [orchestration step 8](orchestration.md#one-change-start-to-finish) and link detailed run artefacts; never embed secrets. A successful workflow whose relevant jobs were skipped is `NOT RUN` for that claim.
+
+For new visual evidence, keep masked phone and desktop captures in private VPS storage.
+Keep raw logs there too. Commit a short result with the revision, a private evidence
+reference and a SHA-256 digest for each capture. Give authorised reviewers a masked
+copy when needed. Retain evidence until the ticket closes and review retention then.
+Older committed evidence remains accessible through its original commit.
 
 ## Documentation: a usable contract
 
