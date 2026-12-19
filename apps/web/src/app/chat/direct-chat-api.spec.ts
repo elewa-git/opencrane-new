@@ -138,3 +138,45 @@ async function timesOutRunningFetch(): Promise<void> {
 }
 
 it('aborts a stalled history fetch after ten seconds', timesOutRunningFetch, 15_000);
+
+function messageAt(position: number) {
+  return { ...row, id: 'event-' + position, position };
+}
+
+function firstPage() {
+  const rows = [];
+  for (let position = 1; position <= 100; position++) rows.push(messageAt(position));
+  return { ...feed, rows, position: 101 };
+}
+
+type HistoryPage = ReturnType<typeof firstPage>;
+
+async function loadPages(...pages: HistoryPage[]) {
+  const cursors: string[] = [];
+  function nextPage(input: RequestInfo | URL): Promise<Response> {
+    const url = new URL(String(input), 'https://opencrane.invalid');
+    cursors.push(url.searchParams.get('since') ?? '');
+    const page = pages.shift();
+    // Bound a broken reader without a timer or a real network.
+    if (!page) return Promise.resolve(reply(503, {}));
+    return Promise.resolve(reply(200, page));
+  }
+  vi.stubGlobal('fetch', nextPage);
+  const result = await fetchDirectHistory('group', new AbortController().signal);
+  return { result, cursors };
+}
+
+it('drops earlier history pages if a new join has no visible rows yet', async () => {
+  const empty = { ...feed, rows: [], position: 101 };
+  const { result, cursors } = await loadPages(firstPage(), empty);
+  expect(result).toMatchObject({ kind: 'ok', value: { rows: [], position: 0 } });
+  expect(cursors).toHaveLength(2);
+});
+
+it('uses only the new join when later history pages start beyond the old target', async () => {
+  const allowed = messageAt(104);
+  const rejoined = { ...feed, rows: [allowed], position: 104 };
+  const { result, cursors } = await loadPages(firstPage(), rejoined);
+  expect(cursors).toHaveLength(2);
+  expect(result).toMatchObject({ kind: 'ok', value: { rows: [allowed], position: 104 } });
+});
