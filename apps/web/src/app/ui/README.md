@@ -8,6 +8,7 @@ This folder supplies the menus, dialogs and visual details used across the websi
 - Opens dialogs, keeps keyboard focus inside them and returns focus when they close.
 - Provides side drawers, modal sheets and phone navigation menus. Arrow keys skip the controls
   inside a separate dialog, such as the usage details in a session menu.
+- Explains what personal chat needs and offers actions based on the person’s role.
 - Draws the brand mark, paper backgrounds, folded corners and completion effects.
 - Shows loading animations and honours the browser's reduced-motion setting.
 
@@ -17,6 +18,7 @@ This folder supplies the menus, dialogs and visual details used across the websi
 | --- | --- |
 | `addon-requests.*` | Show a member’s requests or the admin queue, and save requests and decisions. |
 | `controls.css` | Sets the shared button touch target for dialogs and chat attachments. |
+| `chat-setup.*` | Shows personal chat setup in the workspace and as a welcome step. |
 | `overlay.ts`, `overlay.css`, `overlay-panel.html` | Manage shared dialog behaviour and layout. |
 | `hinge-drawer.*`, `modal-sheet.*`, `navigation-menu.*` | Provide review drawers, sheets and menus. |
 | `brand-mark.ts`, `paper.ts`, `shell.css` | Draw the brand and shared paper and page styles. |
@@ -25,7 +27,8 @@ This folder supplies the menus, dialogs and visual details used across the websi
 
 ## How it connects
 
-[Chat](../chat/README.md), [organisation navigation](../organisation/README.md),
+[Chat](../chat/README.md), [Welcome](../welcome/README.md),
+[organisation navigation](../organisation/README.md),
 [personal settings](../settings/README.md) and admin pages reuse these controls.
 [Status messages](../shared-state/README.md) provide the words that explain progress.
 The add-on request panel reads and saves requests for personal settings and

@@ -1907,8 +1907,12 @@ before opening their short access check.
 `GET /api/chat` returns the authenticated member id, display name, own role
 (`owner`, `admin` or `member`) and personal assistant id (null while provisioning
 or after an invitation without an assistant). `personalChatIssue` gives one reason
-to hold the composer. It checks restore mode, the invitation, welcome completion,
-the active provider and selected model, both use grants and spending stops.
+to hold the composer. Restore mode takes precedence. An invitation without an
+assistant returns `unassigned`. For an assigned assistant, an unavailable chat
+model returns `provider` so the website can offer setup during welcome. A ready
+model still returns `welcome` until welcome is complete. While assignment is
+pending, the check reports an unfinished welcome without looking for a model.
+Once both the model and welcome are ready, it checks both use grants and spending.
 The [private plan check](src/chat/README.robot.md) can offer a tested plan at
 the organisation limit without enabling a paid send in the composer.
 The server reads the same `PACKAGE_PROVIDER_MODE` as the model service in a package.

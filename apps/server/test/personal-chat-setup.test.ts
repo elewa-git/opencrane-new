@@ -62,20 +62,50 @@ async function bind(state = 'active', model = 'gpt-6-luna', revision = enabled.r
 }
 
 async function setupOrder() {
-  expect(await check()).toBe('welcome');
+  const use = vi.fn(grant);
+  const tokens = { providerVerification: vi.fn(), chatGptLink: vi.fn() };
+  const planVerification = { decisionUrl: 'https://models.invalid', tokens };
+  const options = { store: nats.store, silo: 'test', managedOnly: true, planVerification };
+  const context = { memberId: 'alice', assistantId: 'agent' };
+  expect(await personalChatSetup(options, context, use)).toEqual({ personalChatIssue: 'provider' });
   await appendWelcomeExample(nats.store, 'onboarding.survey_skipped');
-  expect(await check()).toBe('welcome');
-  await completeWelcome(nats.store);
-  expect(await check()).toBe('provider');
+  expect(await check(true, use)).toBe('provider');
   await save('budget-test', 'budget.ceiling_set', limit);
   await selectModels();
   await bind();
-  expect(await check()).toBe('provider');
-  expect(await check(false)).toBeUndefined();
+  expect(await check(true, use)).toBe('provider');
+  expect(await check(false, use)).toBe('welcome');
   await save('budget-test', 'provider.managed_calls_enabled', enabled);
-  expect(await check()).toBeUndefined();
+  expect(await personalChatSetup(options, context, use)).toEqual({ personalChatIssue: 'welcome' });
   await bind('paused');
-  expect(await check()).toBe('provider');
+  expect(await personalChatSetup(options, context, use)).toEqual({ personalChatIssue: 'provider' });
+  await bind();
+  expect(tokens.chatGptLink).not.toHaveBeenCalled();
+  expect(use).not.toHaveBeenCalled();
+  await completeWelcome(nats.store);
+  expect(await check(true, use)).toBeUndefined();
+  await bind('paused');
+  expect(await check(true, use)).toBe('provider');
+}
+
+async function pendingAssistant() {
+  const joined = event('member-joined');
+  await nats.seed([joined]);
+  const context = { memberId: 'alice', assistantId: null };
+  const options = { store: nats.store, silo: 'test', managedOnly: true };
+  const use = vi.fn(grant);
+  expect(await personalChatSetup(options, context, use)).toEqual({ personalChatIssue: 'welcome' });
+  await completeWelcome(nats.store);
+  expect(await personalChatSetup(options, context, use)).toEqual({});
+  expect(use).not.toHaveBeenCalled();
+}
+
+async function readOnly() {
+  const options = { store: nats.store, silo: 'test', managedOnly: true, readOnly: true };
+  const context = { memberId: 'alice', assistantId: 'agent' };
+  const use = vi.fn(grant);
+  expect(await personalChatSetup(options, context, use)).toEqual({ personalChatIssue: 'read_only' });
+  expect(use).not.toHaveBeenCalled();
 }
 
 async function modelPermissions() {
@@ -167,6 +197,8 @@ it('recognises an invitation without a personal assistant', unassigned);
 it('blocks a still active chat binding after the model is removed', removedModel);
 it('rejects a saved chat model that no longer has an active tariff', retiredModel);
 it('keeps chat ready with one cent left and blocks after an actual overrun', postEventLimit);
-it('keeps a skipped or saved welcome separate from switching on managed chat', setupOrder);
+it('asks for a usable model before welcome and holds chat until welcome is saved', setupOrder);
+it('does not require a provider for a member still awaiting their assistant', pendingAssistant);
+it('reports read-only restore mode before other obstacles', readOnly);
 it('checks the actual chat model for both the person and the assistant', modelPermissions);
 it('respects current spending stops without blocking other assistants', budgetStops);
