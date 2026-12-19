@@ -872,8 +872,10 @@ exchange works with a read-only root filesystem.
 The root entrypoint creates the folders; the bridge owns replies and keeps credentials
 out of the tool user. Atomic renames prevent partial requests or replies being read.
 The bridge selects a live Memory-free conversation grant, obtains a destination-bound pass at
-`/egress/capability`, then makes CONNECT through the configured gateway. HTTPS checks
-the website certificate. Each redirect obtains a new pass and gateway decision.
+`/egress/capability`, then makes CONNECT through the configured gateway. The bridge completes the TLS
+handshake and verifies the website certificate before handing the connection to the HTTPS
+client. This keeps incoming handshake data separate from page responses. Cancelling during
+the handshake closes the tunnel. Each redirect obtains a new pass and gateway decision.
 Requests allow at most five redirects, 4 MiB of reply bytes and 30 seconds, bounded
 also by the turn grant. Stop, expiry and proxy shutdown cancel pending requests.
 Four file requests may run together. When one finishes, the bridge checks for waiting

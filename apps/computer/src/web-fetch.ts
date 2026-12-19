@@ -24,6 +24,7 @@ export interface WebFetchResult {
   bytes: string;
 }
 
+/** Reject web addresses that lack HTTPS or include account details. */
 function destination(value: string) {
   const url = new URL(value);
   if (url.protocol !== 'https:' || url.username || url.password) {
@@ -32,6 +33,7 @@ function destination(value: string) {
   return url;
 }
 
+/** Ask the gateway for permission to reach one host and port for this turn. */
 async function capability(input: WebFetchInput, url: URL) {
   const headers = { authorization: `Bearer ${input.grant.computer}`,
     'x-turn-token': input.grant.token, 'session-id': input.thread,
@@ -48,6 +50,7 @@ async function capability(input: WebFetchInput, url: URL) {
   return passSchema.parse(await response.json()).value;
 }
 
+/** Authorise this destination and verify its certificate through the gateway. */
 async function openTunnel(input: WebFetchInput, url: URL) {
   const bearer = await capability(input, url);
   const gateway = new URL(input.gateway);
@@ -74,12 +77,23 @@ async function openTunnel(input: WebFetchInput, url: URL) {
   if (initialData.length) {
     socket.unshift(initialData);
   }
-  return connect({ socket, servername: url.hostname, rejectUnauthorized: true });
+  // Finish TLS before giving the socket to the HTTPS agent. Its pending data check
+  // can otherwise mistake an incoming handshake for an unread HTTP response.
+  const tunnel = connect({ socket, servername: url.hostname, rejectUnauthorized: true });
+  try {
+    await once(tunnel, 'secureConnect', { signal: input.signal });
+    return tunnel;
+  } catch (error) {
+    tunnel.destroy();
+    throw error;
+  }
 }
 
+/** Read one response over the approved tunnel and close it even on failure. */
 async function readPage(input: WebFetchInput, url: URL) {
   const tunnel = await openTunnel(input, url);
   const agent = new Agent({ keepAlive: false });
+  /** Keep the HTTPS client on the verified connection to the gateway. */
   function useTunnel() {
     return tunnel;
   }
@@ -121,6 +135,7 @@ async function readPage(input: WebFetchInput, url: URL) {
   }
 }
 
+/** Fetch a page through the gateway and ask for fresh permission on every redirect. */
 export async function fetchThroughGateway(input: WebFetchInput): Promise<WebFetchResult> {
   let url = destination(input.url);
   for (let redirect = 0; redirect <= 5; redirect++) {
