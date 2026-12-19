@@ -9,6 +9,8 @@ before sending. With a simulated provider, members can test one private message.
 The open chat checks the result after the reply. Members can choose their tested
 plan alongside a managed company model, even at the organisation limit.
 The assistant uses the same gateway and permissions for tools and Memory.
+In new chats, it checks the tools available for each turn without saving an
+outdated list in the chat instructions.
 An administrator can still pause chat. A slow account or Memory check stops a late send
 while keeping a valid renewal for next time. If the linked account changes before sending, members
 who still have chat access can reconnect and choose how to pay without losing their
