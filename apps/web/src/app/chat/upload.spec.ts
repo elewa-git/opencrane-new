@@ -59,7 +59,7 @@ async function waitsForFileList() {
   await vi.waitFor(expectRetry);
   expect(ready).toBe(false);
   makeAvailable(new Response(JSON.stringify({ rows: [{ fileId: 'file' }] })));
-  await expect(upload.completed).resolves.toBe('file');
+  await expect(upload.completed).resolves.toEqual({ fileId: 'file' });
   const lastRead = fetcher.mock.calls.at(-1);
   expect(lastRead?.[0]).toBe('/api/conversations/conversation/files');
   expect(lastRead?.[1]?.signal).toBeInstanceOf(AbortSignal);

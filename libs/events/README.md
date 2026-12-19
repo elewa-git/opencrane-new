@@ -34,6 +34,7 @@ flowchart LR
 - Share the same text checks for approved personas and saved memories.
 - Share SHA-256 hex digests through a separate Node entrypoint.
 - Reject unknown event types and badly formed records.
+- Record when the virus list was overdue for a member's attachment.
 - Keep older records readable during [replay](../../GLOSSARY.md#replay).
 - Name the background jobs that follow each kind of saved change.
 - Share the built-in Memory tool definitions used by installation and the server.

@@ -18,6 +18,7 @@ export class ConversationFileCard {
   readonly createdAt = input.required<string>();
   readonly createdBy = input.required<'you' | 'participant' | 'assistant'>();
   readonly downloadAllowed = input(false);
+  readonly scanWarning = input('');
   readonly thumbnailUrl = input('');
   readonly screenshot = input<ScreenshotFacts | undefined>();
   readonly opened = output<string>();

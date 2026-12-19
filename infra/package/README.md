@@ -19,7 +19,7 @@ flowchart LR
   ci["GitHub packaging job<br/>approved images"] --> package
   package -->|installs apps and workers with bounded database pools| apps["Apps and assistant computers<br/>sign-in, chat, web requests and spending"]
   tailnet["Pilot users<br/>Tailscale Serve"] -->|through the loopback forwarder| apps
-  package -->|starts services and Memory policy, warms sign-in and refreshes the scanner| services["Private databases, event log,<br/>keys, file store and scanner"]
+  package -->|starts services and Memory policy, warms sign-in and refreshes the virus list| services["Private databases, event log,<br/>keys, file store and scanner"]
   apps --> models["Model gateway<br/>model and personal Memory calls"]
   package -->|backup and current Memory deletions| recovery["Empty recovery install"]
 ```
@@ -71,11 +71,11 @@ Not built yet:
 5. **A developer opens the website.** A local port forward connects their browser
    to the private website. Closing a desktop connection leaves other requests available.
    A missing or changed cluster target stops forwarding.
-6. **A person uploads a file.** The server scans it before saving and sending it
-   to the assistant. Infected files and files without a verified scan stay unavailable.
-7. **A host timer refreshes the scanner each day.** It starts the latest approved
-   scanner beside the running one, then switches when the replacement is ready.
-   It reports the serving image or why the refresh stopped. The 24-hour limit still applies.
+6. **A person uploads a file.** The server refuses infected files and incomplete scans.
+   A member can attach a scanned file with a warning if the virus list is overdue.
+7. **A host timer checks for updates twice a day.** It switches to an approved
+   replacement only when it is ready. If a refresh fails, scans continue with the
+   installed list. Image checks, assistant files and screenshots need a current list.
 8. **A backup runs.** It stops writes and saves matching events, databases, files and
    encrypted member keys. It checks that every saved object has an event reference.
    The backup becomes available only after services restart successfully.
