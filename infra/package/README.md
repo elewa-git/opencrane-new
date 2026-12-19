@@ -15,7 +15,7 @@ in the recorded Kubernetes cluster.
 
 ```mermaid
 flowchart LR
-  stack["infra/dev-stack<br/>slot ownership and host timer"] --> package["infra/package<br/>Helm install, runtime defaults, update and rollback"]
+  stack["infra/dev-stack<br/>slot ownership and host timer"] --> package["infra/package<br/>Helm install, runtime defaults, log checks, update and rollback"]
   ci["GitHub packaging job<br/>approved images"] --> package
   package -->|installs apps and workers with bounded database pools| apps["Apps and assistant computers<br/>sign-in, chat, web requests and spending"]
   tailnet["Pilot users<br/>Tailscale Serve"] -->|through the loopback forwarder| apps
@@ -93,10 +93,10 @@ Not built yet:
    recovery from a verified backup into a fresh installation. Failed health checks restore
    the previous release while its scanner approval is valid. Every computer must become ready.
    Rollback can resume; fleet maintenance is refused.
-11. **A developer checks or removes an install.** Fresh checks verify chat, spending
-   and unauthenticated refusal; cleanup checks ownership before removing a package.
-   Provider checks follow an invitation and survey, leave chat before restarting the server
-   and check a new chat afterwards. Failures name the step and keep replies private.
+11. **Check or remove an install.** Test chat, charges and refusal without sign-in.
+    Follow the invite and survey. Leave chat, restart the server and try a new chat.
+    Checks flag leaked keys, unreadable replies and gaps in restart logs. Errors name
+    the step and keep replies private. Cleanup checks ownership before removal.
 
 ## How to run or test it
 

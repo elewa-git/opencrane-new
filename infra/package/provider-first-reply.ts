@@ -10,6 +10,7 @@ export type FirstReplyJourney = Required<Pick<ChargedBudgetJourney,
   'owner' | 'member' | 'admin' | 'origin' | 'readRequestCount' | 'capture' | 'step' |
   'beforeNavigate'>> & {
   connectProvider: (owner: Page) => Promise<void>;
+  checkWelcomeLogs: () => Promise<void>;
 };
 
 const widths = [1280, 390];
@@ -168,6 +169,7 @@ export async function checkFirstReply(journey: FirstReplyJourney) {
     const ownerWelcome = await connectFromWelcome(journey);
     outcomes.push(ownerWelcome);
     const before = await openFirstChat(journey, posts);
+    await journey.checkWelcomeLogs();
     const unlockOutcome = { check: 'first chat unlocked without auto-send', result: 'PASS' };
     outcomes.push(unlockOutcome);
     step('single first reply', 'One message must get the free provider’s reply.');
