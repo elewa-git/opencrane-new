@@ -175,13 +175,6 @@ export function decisionHistoryDeadline(managedRoute: boolean, decisionDeadline:
   return decisionDeadline;
 }
 
-export function decisionAccessStarted(managedRoute: boolean, loadedMemory: boolean, started: number) {
-  if (managedRoute || loadedMemory) {
-    return performance.now();
-  }
-  return started;
-}
-
 /** Find the original message in the history already loaded for this turn. */
 export function queuedMessage(conversation: StoredEvent[], turn: StoredEvent) {
   const turnId = data(turn.event)['turnId'];
