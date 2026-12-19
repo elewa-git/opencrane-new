@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { promisify } from 'node:util';
@@ -60,8 +59,9 @@ shift 8
 exec "$@" 2>"$PROVIDER_JOURNEY_FIXTURE/models.stderr"
 `;
 
-async function refusesBeforeProviderSetup(): Promise<void> {
-  const fixture = await mkdtemp(join(tmpdir(), 'provider-journey-refusal-'));
+async function refusesBeforeProviderSetup(budget: boolean): Promise<void> {
+  // Keep even a failed run inside the fixture, where Git can still identify the source.
+  const fixture = await mkdtemp(join(import.meta.dirname, '.provider-journey-refusal-'));
   const env = { ...process.env, DEV_STACK_ID: '1', PROVIDER_JOURNEY_FIXTURE: fixture,
     PATH: `${fixture}:${process.env['PATH']}`, PACKAGE_PROVIDER_MODE: '1',
     PACKAGE_PROVIDER_QUALIFICATION: '0', MODEL_UPSTREAM: 'model-qualification:43003' };
@@ -69,11 +69,14 @@ async function refusesBeforeProviderSetup(): Promise<void> {
     await writeFile(join(fixture, 'kubectl'), modelsFixture, { mode: 0o700 });
     const preload = join(import.meta.dirname, 'provider-journey-refusal.fixture.mjs');
     const driver = join(import.meta.dirname, 'provider-journey.test.mjs');
-    const args = ['--experimental-strip-types', '--import', preload, driver, '--budget'];
-    const run = execute(process.execPath, args, { env });
+    const args = ['--experimental-strip-types', '--import', preload, driver];
+    if (budget) args.push('--budget');
+    const options = { env };
+    const run = execute(process.execPath, args, options);
     const expected = /FAIL packaged provider journey during verify qualification/u;
     await assert.rejects(run, expected);
-    const saved = await readFile(join(fixture, 'package-budget-journey', 'result.json'), 'utf8');
+    const output = budget ? 'package-budget-journey' : 'package-provider-journey';
+    const saved = await readFile(join(fixture, output, 'result.json'), 'utf8');
     const result = JSON.parse(saved) as { status: string; outcomes: { check: string }[] };
     assert.equal(result.status, 'FAIL');
     assert.equal(result.outcomes.length, 1);
@@ -87,5 +90,13 @@ async function refusesBeforeProviderSetup(): Promise<void> {
   }
 }
 
-test('disabled qualification refuses before probing or setting up the provider',
-  refusesBeforeProviderSetup);
+async function refuseBudgetJourney(): Promise<void> {
+  await refusesBeforeProviderSetup(true);
+}
+
+async function refuseFirstReplyJourney(): Promise<void> {
+  await refusesBeforeProviderSetup(false);
+}
+
+test('the budget journey checks the stand-in before provider setup', refuseBudgetJourney);
+test('the first reply journey checks the stand-in before provider setup', refuseFirstReplyJourney);

@@ -2,18 +2,53 @@
 import assert from 'node:assert/strict';
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import { once } from 'node:events';
-import { test } from 'node:test';
+import { readFileSync } from 'node:fs';
+import { stripTypeScriptTypes } from 'node:module';
+import { test, type TestContext } from 'node:test';
 import { setTimeout as delay } from 'node:timers/promises';
 import { chromium, type CDPSession, type Page } from 'playwright';
 import { postJourneyCommand, readJourneyApi } from '../dev-stack/browser-api.ts';
 import { assertNoBrowserDisclosure } from './provider-disclosure.ts';
 import { answer } from '../dev-stack/real-model-journey.ts';
 import { providerFailure } from './provider-failure.ts';
-import { finishBrowserReplies, navigateWithReplies, waitForBrowserReplies, watchBrowserReplies }
+import { acceptProviderInvitation, beginProviderSignIn, finishBrowserReplies,
+  leavePagesForRestart, navigateWithReplies, waitForBrowserReplies, watchBrowserReplies }
   from './provider-navigation.ts';
 import type { ExpectedReply } from './provider-reply-coverage.ts';
 
 function serve(request: IncomingMessage, response: ServerResponse): void {
+  if (request.method === 'POST' && request.url === '/members/join') {
+    request.resume();
+    response.writeHead(200, { 'content-type': 'application/json' });
+    response.end('{"status":"joined","memberId":"person"}');
+    return;
+  }
+  if (request.url === '/api/onboarding/entry') {
+    response.writeHead(200, { 'content-type': 'application/json' });
+    response.end('{"next":"survey"}');
+    return;
+  }
+  if (request.url === '/join/person/invitation') {
+    response.writeHead(200, { 'content-type': 'text/html' });
+    response.end('<a href="/auth/login?returnTo=/join/person/invitation">Sign in to accept</a>');
+    return;
+  }
+  if (request.url === '/api/conversations/restarting/approvals') {
+    response.writeHead(502, { 'content-type': 'text/plain' });
+    response.end('Server restarting');
+    return;
+  }
+  if (request.url === '/polling-chat') {
+    response.writeHead(200, { 'content-type': 'text/html' });
+    response.end(`<script>
+      async function pollApprovals() {
+        const reply = await fetch('/api/conversations/restarting/approvals');
+        await reply.text();
+        return reply.status;
+      }
+    </script>`);
+    return;
+  }
   if (request.url === '/api/check' ||
       request.url === '/api/conversations/fixture/approvals?key=private-query') {
     response.writeHead(200, { 'content-type': 'application/json' });
@@ -32,6 +67,25 @@ function serve(request: IncomingMessage, response: ServerResponse): void {
       }
       go();
     </script>`);
+  } else if (request.url === '/invitation-accept') {
+    response.end(`<form>
+      <label for="display-name">Display name</label>
+      <input id="display-name" name="displayName" required>
+      <button>Accept invitation</button>
+      </form><script type="importmap">{"imports":{"zod":"/fixture-zod/index.js"}}</script>
+      <script type="module">
+        import { onboardingEntry } from '/fixture-welcome-entry.js';
+        async function acceptInvitation(event) {
+          event.preventDefault();
+          const displayName = new FormData(event.currentTarget).get('displayName');
+          const joined = await fetch('/members/join', { method: 'POST', body: displayName });
+          const receipt = await joined.json();
+          if (!joined.ok || receipt.status !== 'joined') return;
+          const entry = await onboardingEntry(new AbortController().signal, true);
+          if (entry.kind === 'destination') location.assign(entry.path);
+        }
+        document.querySelector('form').addEventListener('submit', acceptInvitation);
+      </script>`);
   } else if (request.url === '/charged-reply') {
     response.end(`<section class="transcript" aria-busy="false"></section>
       <textarea aria-label="Message your agent"></textarea>
@@ -276,6 +330,11 @@ async function drainsBeforeClosingWithAPoll(): Promise<void> {
 test('shutdown drains inspected replies before a new approval poll can reach the server',
   drainsBeforeClosingWithAPoll);
 
+async function readCheck(): Promise<string> {
+  const response = await fetch('/api/check');
+  return response.text();
+}
+
 async function closesWithReplyStillAtServer(): Promise<void> {
   const reachedServer = Promise.withResolvers<void>();
   const connectionClosed = Promise.withResolvers<boolean>();
@@ -311,11 +370,7 @@ async function closesWithReplyStillAtServer(): Promise<void> {
     await page.evaluate(startApprovalPoll, '/api/held');
     await reachedServer.promise;
 
-    async function receiveBody(): Promise<string> {
-      const response = await fetch('/api/check');
-      return response.text();
-    }
-    assert.equal(await page.evaluate(receiveBody), '{"result":"safe"}');
+    assert.equal(await page.evaluate(readCheck), '{"result":"safe"}');
     await finishBrowserReplies(browser, replies);
     assert.equal(browser.isConnected(), false);
     assert.equal(await connectionClosed.promise, false, 'The held reply sent no headers');
@@ -445,11 +500,39 @@ type ReplyFixture = {
   replies: Promise<void>[];
 };
 
+const membershipRefusals = 6;
+const membershipRefusal = '{"status":"refused"}';
+const welcomeEntrySource = new URL('../../apps/web/src/app/welcome/entry.ts', import.meta.url);
+const zodRoot = new URL('./', import.meta.resolve('zod'));
+
+function welcomeEntryModule(path: string | undefined): string | Buffer | undefined {
+  if (path === '/fixture-welcome-entry.js') {
+    return stripTypeScriptTypes(readFileSync(welcomeEntrySource, 'utf8'));
+  }
+  const relativePath = /^\/fixture-zod\/((?:[\w-]+\/)*[\w.-]+\.js)$/u.exec(path ?? '')?.[1];
+  if (relativePath) {
+    return readFileSync(new URL(relativePath, zodRoot));
+  }
+  return undefined;
+}
+
 async function withMarkedReply(run: (fixture: ReplyFixture) => Promise<void>): Promise<void> {
+  let entryChecks = 0;
   function respond(request: IncomingMessage, response: ServerResponse): void {
     if (request.url === '/api/marked') {
       request.resume();
       response.end(JSON.stringify({ value: disclosureMarker }));
+      return;
+    }
+    if (request.url === '/api/onboarding/entry' && entryChecks++ < membershipRefusals) {
+      response.writeHead(403, { 'content-type': 'application/json', 'cache-control': 'no-store' });
+      response.end(membershipRefusal);
+      return;
+    }
+    const entryModule = welcomeEntryModule(request.url);
+    if (entryModule !== undefined) {
+      response.writeHead(200, { 'content-type': 'text/javascript' });
+      response.end(entryModule);
       return;
     }
     serve(request, response);
@@ -472,6 +555,45 @@ async function withMarkedReply(run: (fixture: ReplyFixture) => Promise<void>): P
     await once(server, 'close');
   }
 }
+
+async function noPollDuringServerRestart(fixture: ReplyFixture): Promise<void> {
+  const { browser, page, origin, replies } = fixture;
+  const pages = [page, await browser.newPage(), await browser.newPage()];
+  const inspected: string[] = [];
+  function inspect(body: string): void {
+    inspected.push(body);
+  }
+  const expected = new Map<Page, ExpectedReply[]>();
+  const check: ExpectedReply = {
+    transport: 'page', method: 'GET', path: /^\/api\/check$/u, label: 'before and after restart',
+    minimum: 2,
+  };
+  for (const current of pages) {
+    await watchBrowserReplies(current, origin, replies, inspect);
+    expected.set(current, [check]);
+    await current.goto(origin + '/polling-chat');
+    assert.equal(await current.evaluate('typeof window.pollApprovals'), 'function');
+    await current.evaluate(readCheck);
+  }
+
+  await leavePagesForRestart(browser, replies);
+  // Trigger the next scheduled poll precisely when the server would be unavailable.
+  for (const current of pages) {
+    const status = await current.evaluate('window.pollApprovals?.()');
+    assert.equal(status, undefined, 'A chat page polled approvals during Pod recreation');
+  }
+  assert.equal(inspected.length, pages.length, 'Every pre-restart reply was checked');
+  for (const current of pages) {
+    await navigateWithReplies(current, origin + '/idle', replies);
+    await current.evaluate(readCheck);
+  }
+  await finishBrowserReplies(browser, replies, undefined, expected);
+  assert.equal(inspected.length, 2 * pages.length);
+}
+
+const checkRestartPolls = withMarkedReply.bind(undefined, noPollDuringServerRestart);
+test('all signed-in pages stop polling while the server restarts and keep reply coverage',
+  checkRestartPolls);
 
 function omitReplyNotification(page: Page, url: string, omitStart: boolean): void {
   const context = page.context();
@@ -519,6 +641,9 @@ async function assertMarkedPageRefused(fixture: ReplyFixture, fault: ReplyFault)
   assert(body.includes(disclosureMarker), 'The page received the marked body');
   const expected = fault === 'marked' ? /API reply disclosed a key/u
     : /delivered API reply was not inspected/u;
+  if (fault === 'marked') {
+    await assert.rejects(leavePagesForRestart(browser, replies), expected);
+  }
   await assert.rejects(finishBrowserReplies(browser, replies), expected);
 }
 
@@ -617,3 +742,68 @@ async function coversPageAndDirectReplies(fixture: ReplyFixture): Promise<void> 
 const testCoveredOperations = withMarkedReply.bind(undefined, coversPageAndDirectReplies);
 test('shutdown accepts the expected page and direct replies after both inspections',
   testCoveredOperations);
+
+async function invitationRepliesAreInspected({ page, browser, origin, replies }: ReplyFixture) {
+  const bodies: string[] = [];
+  function inspect(body: string) { bodies.push(body); }
+  page.setDefaultTimeout(5_000);
+  await watchBrowserReplies(page, origin, replies, inspect);
+  await page.goto(`${origin}/invitation-accept`);
+  await acceptProviderInvitation(page, origin, 'Fixture member', 'person', replies);
+  assert.equal(new URL(page.url()).pathname, '/welcome/survey');
+  await page.evaluate(async function submitUnrelatedRequest() {
+    const unrelated = await fetch('/members/join/other', { method: 'POST' });
+    await unrelated.text();
+  });
+  const acceptance: ExpectedReply = { transport: 'page', method: 'POST',
+    path: /^\/members\/join$/u, label: 'invitation acceptance' };
+  const entry: ExpectedReply = { transport: 'page', method: 'GET',
+    path: /^\/api\/onboarding\/entry$/u, label: 'onboarding entry' };
+  const coverage = new Map([[page, [acceptance, entry]]]);
+  await finishBrowserReplies(browser, replies, undefined, coverage);
+  const expectedBodies = ['{"next":"survey"}', '{"status":"joined","memberId":"person"}'];
+  for (let reply = 0; reply < membershipRefusals; reply++) expectedBodies.push(membershipRefusal);
+  assert.deepEqual(bodies.toSorted(), expectedBodies.toSorted());
+}
+
+const testInvitationReplies = withMarkedReply.bind(undefined, invitationRepliesAreInspected);
+test('inspects the invitation acceptance and entry replies from the browser', testInvitationReplies);
+
+
+async function keepsInvitationDuringSignIn(fixture: ReplyFixture) {
+  const { page, origin, replies } = fixture;
+  await watchBrowserReplies(page, origin, replies, inspectMarkedBody);
+  const invitation = { memberId: 'person', invitationId: 'invitation' };
+  await beginProviderSignIn(page, origin, replies, invitation);
+  const destination = new URL(page.url());
+  assert.equal(destination.pathname, '/auth/login');
+  assert.equal(destination.searchParams.get('returnTo'), '/join/person/invitation');
+  assert.equal(replies.length, 0, 'An invited person never opens member APIs before joining');
+}
+
+async function startsWithInvitation() {
+  await withMarkedReply(keepsInvitationDuringSignIn);
+}
+
+test('sign in on the invitation before accessing a workspace', startsWithInvitation);
+
+async function boundsOtherPageInspections(context: TestContext) {
+  const browser = await chromium.launch({ headless: true });
+  try {
+    const page = await browser.newPage();
+    await page.waitForLoadState('networkidle');
+    const pending = Promise.withResolvers<void>();
+    context.mock.timers.enable({ apis: ['setTimeout'] });
+    const navigation = waitForBrowserReplies(page, [pending.promise]);
+    const check = assert.rejects(navigation, /reply inspection did not finish before navigation/u);
+    await delay(0);
+    context.mock.timers.tick(30_001);
+    pending.resolve();
+    await check;
+  } finally {
+    context.mock.timers.reset();
+    await browser.close();
+  }
+}
+
+test('an unread response in another browser session cannot stall sign-in', boundsOtherPageInspections);

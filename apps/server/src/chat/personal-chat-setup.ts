@@ -21,11 +21,15 @@ async function modelIssue(use: ModelUse, memberId: string, assistantId: string, 
   return undefined;
 }
 
-/** Keep a working company option when only the personal model is unavailable. */
-async function modelAccess(options: SetupOptions, memberId: string, assistantId: string,
-  use: ModelUse, deadline: number) {
+/** Check model readiness during welcome without looking up the member's plan. */
+async function chatModel(options: SetupOptions, assistantId: string, deadline: number) {
   const { enabled, model } = await chatModelPolicy(options.store, options.silo, assistantId, deadline);
-  if (!model || (options.managedOnly && !enabled)) return { issue: 'provider' as const };
+  if (options.managedOnly && !enabled) return undefined;
+  return model;
+}
+
+/** Keep a working company option when only the personal model is unavailable. */
+async function modelAccess(use: ModelUse, memberId: string, assistantId: string, model: string) {
   const issue = await modelIssue(use, memberId, assistantId, model);
   if (issue) return { issue };
   const personal = modelForTask('chat_turn');
@@ -35,9 +39,10 @@ async function modelAccess(options: SetupOptions, memberId: string, assistantId:
 
 /** Check the saved assistant's current model access before confirming the member's choice. */
 export async function canChoosePersonalPlan(options: ChatOptions, memberId: string, assistantId: string) {
+  const model = await chatModel(options, assistantId, performance.now() + 10_000);
+  if (!model) return false;
   const auth = memberAuthorisation(options.binding);
-  const use = auth.use.bind(auth);
-  const access = await modelAccess(options, memberId, assistantId, use, performance.now() + 10_000);
+  const access = await modelAccess(auth.use.bind(auth), memberId, assistantId, model);
   return access.planAllowed === true;
 }
 
@@ -68,10 +73,12 @@ export async function personalChatSetup(options: SetupOptions, context: ChatCont
   if (!assistantId && await admissionChoice(options, memberId, deadline) === 'none') {
     return { personalChatIssue: 'unassigned' };
   }
+  const model = assistantId ? await chatModel(options, assistantId, deadline) : undefined;
+  if (assistantId && !model) return { personalChatIssue: 'provider' };
   const history = await surveyHistory(options, memberId);
   if (!history.welcome?.completion) return { personalChatIssue: 'welcome' };
-  if (!assistantId) return {};
-  const access = await modelAccess(options, memberId, assistantId, use, deadline);
+  if (!assistantId || !model) return {};
+  const access = await modelAccess(use, memberId, assistantId, model);
   if (access.issue) return { personalChatIssue: access.issue };
   return payerChoices(options, memberId, assistantId, access.planAllowed, deadline);
 }

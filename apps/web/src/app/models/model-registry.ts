@@ -25,6 +25,9 @@ function commandId(): string {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ModelsScreen extends ProviderChecks {
+  protected readonly fromWelcome = new URLSearchParams(globalThis.location.search)
+    .get('from') === 'welcome';
+
   protected async checkModelsStatus(providerIdValue: string): Promise<void> {
     const pending = this.pendingModels()[providerIdValue];
     if (!pending || this.busy()) {

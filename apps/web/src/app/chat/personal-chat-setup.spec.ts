@@ -716,6 +716,42 @@ async function personalSetup() {
 
 it('explains skipped setup before Send or upload, then rechecks without posting', personalSetup);
 
+async function retainsUnsentDraft() {
+  const context: { personalChatIssue?: string } = {};
+  const screen = await mountWelcomeWorkspace(context);
+  try {
+    const chat = screen.fixture.debugElement.injector.get(ChatSession);
+    function ready() {
+      expect(chat.loading()).toBe(false);
+      screen.fixture.detectChanges();
+    }
+    await vi.waitFor(ready);
+    chat.newSession();
+    screen.fixture.detectChanges();
+    const message = 'Help me prepare for Monday';
+    typeWorkspaceMessage(screen, message);
+
+    context.personalChatIssue = 'provider';
+    await chat.assignment.recheck();
+    screen.fixture.detectChanges();
+    expect(screen.root.querySelector('#message')).toBeNull();
+    const retry = screen.root.querySelector<HTMLButtonElement>('oc-chat-setup button');
+    if (!retry) throw new Error('Missing chat setup check');
+
+    delete context.personalChatIssue;
+    retry.click();
+    await screen.fixture.whenStable();
+    screen.fixture.detectChanges();
+    const restored = screen.root.querySelector<HTMLTextAreaElement>('#message');
+    expect(restored?.value).toBe(message);
+    expect(screen.sent).toHaveLength(0);
+  } finally {
+    screen.fixture.destroy();
+    vi.restoreAllMocks();
+  }
+}
+it('keeps a draft without sending it while an admin restores the model', retainsUnsentDraft);
+
 async function teamOnly() {
   const screen = await mountWelcomeWorkspace({ personalChatIssue: 'unassigned', assistantId: null });
   try {
@@ -730,6 +766,8 @@ async function teamOnly() {
     expect(screen.root.textContent).toContain('set up for team conversations');
     expect(screen.root.textContent).not.toContain('Setting up your assistant');
     expect(screen.root.querySelector('a[href="/workspace/shared"]')).toBeTruthy();
+    const colleague = screen.root.querySelector('oc-chat-setup a[href="/workspace/direct"]');
+    expect(colleague?.textContent).toContain('Message a colleague');
     expect(chat.canSend('Hello')).toBe(false);
   } finally {
     screen.fixture.destroy();

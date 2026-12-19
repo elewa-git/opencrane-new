@@ -59,10 +59,10 @@ Not built yet:
    Survey, persona and Memory keys survive restarts on private storage.
    Installation publishes the built-in Memory tools. Completing onboarding gives only
    the member and their own personal assistant permission to read and change their Memory.
-3. **An owner connects a model provider.** With `models.mode: provider`, they save
-   its key in Spending, agree to one paid test and finish setup in Models & providers.
-   Members can then get real replies. The default install keeps the stand-in.
-   The free provider test takes a new member through welcome before chat.
+3. **An owner connects a model provider.** In provider mode, welcome guides the owner
+   to save a key, approve one paid test and switch on member chats. The default install
+   uses a stand-in. In the free test, a member checks again, finishes welcome and
+   sends one message. The reply survives a reload.
 4. **An admin sets a monthly ceiling.** In Spending, they choose the paying group
    and enter the limit in euros. A member's reply uses that group's budget.
    Change history shows that turn's actual charge. Spending shows the total.
@@ -95,8 +95,8 @@ Not built yet:
    Rollback can resume; fleet maintenance is refused.
 11. **A developer checks or removes an install.** Fresh checks verify chat, spending
    and unauthenticated refusal; cleanup checks ownership before removing a package.
-   Provider journeys name failed steps and expected conditions, and refuse unreadable
-   replies or leaked keys without exposing failure details.
+   Provider checks follow an invitation and survey, leave chat before restarting the server
+   and check a new chat afterwards. Failures name the step and keep replies private.
 
 ## How to run or test it
 
