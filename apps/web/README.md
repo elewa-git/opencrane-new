@@ -34,6 +34,7 @@ Each result shows its own permissions. A missing app opens an editable request.
 - Show the installation's name and provide sign-out from desktop and phone menus.
 - Offer Settings to owners and admins, including the organisation’s web domain list.
 - Support assistant sessions and direct or group chats with colleagues.
+  Keep new colleague messages on screen when an earlier history request finishes.
   Explain when model access was removed and suggest asking an admin.
 - Let people open a draft after their identity and session list first load successfully.
   Show their personal assistant as soon as it is assigned, along with live and saved replies.

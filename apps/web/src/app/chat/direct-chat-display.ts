@@ -1,4 +1,4 @@
-import { chatMessageSchema, chatRowSchema, type ChatConversation, type ChatRow }
+import { type chatFeedSchema, chatMessageSchema, chatRowSchema, type ChatConversation, type ChatRow }
   from '@opencrane/protocol';
 import type { Colleague, ReviewedSnapshot } from './recipient-picker';
 
@@ -15,6 +15,16 @@ export function directSubscription(conversationId: string, position: number,
     type: 'subscribe' as const, topic: 'conversation' as const, conversationId,
     since: position, generation,
   };
+}
+
+/** Keep live rows only when they advanced beyond a snapshot of the same visible history. */
+export function hasNewerLiveMessages(feed: ReturnType<typeof chatFeedSchema.parse>,
+  rows: ChatRow[], generation: number, previousPosition: number): boolean {
+  if (feed.generation !== generation || feed.position < previousPosition) return false;
+  // A new join can hide earlier messages even without rebuilding the projection.
+  if (previousPosition > 0 && rows[0]?.id !== feed.rows[0]?.id) return false;
+  const latest = rows.at(-1);
+  return latest !== undefined && latest.position > feed.position;
 }
 
 export function readDirectUpdate(

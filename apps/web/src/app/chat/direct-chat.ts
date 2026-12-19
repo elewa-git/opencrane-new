@@ -31,7 +31,7 @@ import {
   directConversations, directInitials,
   directConversationHeaderTitle, directConversationMode, directDraftKey, directMessageText,
   directPendingNavigationTitle,
-  directSubscription,
+  directSubscription, hasNewerLiveMessages,
   formatDirectTime,
   exceedsDirectRecipientLimit, focusDirectComposer, hasDirectMessage,
   directConversationsAfterParticipantEvent, isDirectTranscriptNearNewest,
@@ -398,12 +398,14 @@ export class DirectChat implements OnInit, OnDestroy {
     await this.people.load(this.colleagueQuery());
   }
 
+  /** Check access and the selected chat again before displaying a history response. */
   private async loadHistory(conversationId: string): Promise<void> {
     this.historyRequest?.abort();
     const request = new AbortController();
     this.historyRequest = request;
     this.historyState.set('loading');
     if (!this.recordedMessage()) this.announceRead('Loading messages…');
+    const previousPosition = this.position;
     const result = await fetchDirectHistory(conversationId, request.signal);
     if (request.signal.aborted || !this.canReadPage()
       || conversationId !== this.selectedConversationId()) return;
@@ -415,7 +417,7 @@ export class DirectChat implements OnInit, OnDestroy {
       }
       return;
     }
-    this.applyHistory(conversationId, result.value);
+    this.applyHistory(conversationId, previousPosition, result.value);
     this.announceRead('Messages loaded.');
   }
 
@@ -432,12 +434,14 @@ export class DirectChat implements OnInit, OnDestroy {
     await Promise.all(refreshes);
   }
 
-  private applyHistory(conversationId: string,
+  /** Finish the read without undoing a live update received while waiting. */
+  private applyHistory(conversationId: string, previousPosition: number,
     feed: Extract<Awaited<ReturnType<typeof fetchDirectHistory>>, { kind: 'ok' }>['value']): void {
+    this.historyState.set('ready');
+    if (hasNewerLiveMessages(feed, this.messages(), this.generation, previousPosition)) return;
     this.messages.set(feed.rows);
     this.position = feed.position;
     this.generation = feed.generation;
-    this.historyState.set('ready');
     this.scrollToNewest = this.followNewest;
     if (hasDirectMessage(this.messages(), this.recordedMessage())) this.recordedMessage.set('');
     // Read the saved history before subscribing so reconnect can resume from its position.

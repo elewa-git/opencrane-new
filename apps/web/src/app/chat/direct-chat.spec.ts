@@ -2497,7 +2497,7 @@ function deliverChatRow(socket: SocketLike, conversationId: string,
   socket.onmessage?.(new MessageEvent('message', { data: JSON.stringify(update) }));
 }
 
-async function keepsLiveGroupMessage(): Promise<void> {
+async function liveMessageDuringGroupRead() {
   const api = createFetchFixture();
   api.addGroupConversation();
   const fixture = await mountWithoutReady(api, 'group-chat');
@@ -2507,36 +2507,77 @@ async function keepsLiveGroupMessage(): Promise<void> {
   if (!socket?.onmessage) throw new Error('Expected a group socket');
 
   const held = deferredReply();
-  let reads = 0;
+  const reads: RequestRecord[] = [];
   function holdHistory(request: RequestRecord): Promise<Response> | undefined {
     if (request.method !== 'GET' || !request.url.includes('/messages')) return undefined;
-    reads += 1;
+    reads.push(request);
     return held.promise;
   }
   api.override(holdHistory);
   const message = 'Confirm the delivery';
   enterMessage(fixture, message);
   await settle(fixture);
-  expect(reads).toBe(1);
+  expect(reads).toHaveLength(1);
   const live = eventRow(3, 'alice', message);
   live.id = String(messagePosts(api)[0]?.body?.['id']);
   deliverChatRow(socket, 'group-chat', live);
   await waitForText(fixture, message);
   const rows = [eventRow(1, 'bob', 'Hello everyone'), eventRow(2, 'carol', '@agent is just text')];
-  held.release(reply({ rows, position: 2, generation: 1, computerState: 'not_applicable' }));
+  const earlier = { rows, position: 2, generation: 1, computerState: 'not_applicable' };
+  return { api, fixture, socket, reads, message, held, earlier };
+}
+
+async function keepsLiveGroupMessage(): Promise<void> {
+  const { api, fixture, socket, reads, message, held, earlier } = await liveMessageDuringGroupRead();
+  held.release(reply(earlier));
   await settle(fixture);
   const transcript = root(fixture).querySelector('.transcript');
   expect(transcript?.textContent).toContain(message);
+  expect(transcript?.querySelectorAll('article.own')).toHaveLength(1);
   deliverChatRow(socket, 'group-chat', eventRow(4, 'bob', 'All set'));
   await settle(fixture);
   expect(transcript?.textContent).toContain('All set');
-  expect(reads).toBe(1);
+  expect(reads).toHaveLength(1);
   expect(messagePosts(api)).toHaveLength(1);
   fixture.destroy();
 }
 
 it('keeps the sender’s live group message when an older history read finishes',
   keepsLiveGroupMessage);
+
+async function replacesGroupHistory(): Promise<void> {
+  const { fixture, held, earlier, message } = await liveMessageDuringGroupRead();
+  held.release(reply({ ...earlier, generation: 2 }));
+  await settle(fixture);
+  expect(root(fixture).textContent).toContain('Hello everyone');
+  expect(root(fixture).textContent).not.toContain(message);
+  fixture.destroy();
+}
+
+it('accepts a new generation even if a live message appeared first', replacesGroupHistory);
+
+async function narrowsGroupHistory(): Promise<void> {
+  const { fixture, held, earlier } = await liveMessageDuringGroupRead();
+  held.release(reply({ ...earlier, rows: earlier.rows.slice(1) }));
+  await settle(fixture);
+  expect(root(fixture).textContent).not.toContain('Hello everyone');
+  expect(root(fixture).textContent).toContain('@agent is just text');
+  fixture.destroy();
+}
+
+it('hides messages from before a changed join position', narrowsGroupHistory);
+
+async function refusesGroupHistory(): Promise<void> {
+  const { fixture, held, message } = await liveMessageDuringGroupRead();
+  held.release(reply({}, 403));
+  await settle(fixture);
+  expect(root(fixture).textContent).toContain('You no longer have access');
+  expect(root(fixture).textContent).not.toContain(message);
+  expect(root(fixture).querySelectorAll('article.message, textarea')).toHaveLength(0);
+  fixture.destroy();
+}
+
+it('clears live messages when the history read refuses access', refusesGroupHistory);
 
 async function retainsRateLimitedChat(mode: string, viewportWidth: number): Promise<void> {
   vi.stubGlobal('innerWidth', viewportWidth);
