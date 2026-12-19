@@ -11,6 +11,7 @@ progress. Other cases exercise the server's connection to a computer.
 
 ## Main files
 
+- [`recall-references.test.ts`](recall-references.test.ts) compares Recall with saved history.
 - [auth-flow.test.ts](auth-flow.test.ts) follows sign-in.
 - [account-http.test.ts](account-http.test.ts) checks the current member’s Account read.
 - [chat-http.test.ts](chat-http.test.ts) checks conversation requests.

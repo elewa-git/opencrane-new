@@ -11,7 +11,7 @@ import { memorySnapshot, type listFacts } from './reads.ts';
 
 type Rights = Awaited<ReturnType<typeof memoryRights>>;
 type Snapshot = Awaited<ReturnType<typeof memorySnapshot>>;
-type Page = Awaited<ReturnType<typeof listFacts>>;
+type Page = Awaited<ReturnType<typeof listFacts>>['page'];
 export async function readRecallContext(options: MemoryOptions, context: MemoryContext,
   isolate = false) {
   // Read history before starting the final short access checks.

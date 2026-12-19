@@ -10,6 +10,7 @@ the keys needed to read a conversation.
 
 ## Main files
 
+- [`memory.test.ts`](memory.test.ts) checks search and retained links after replay.
 - [`database.ts`](database.ts) sets up the test database.
 - [`decision-index-lookup.test.ts`](decision-index-lookup.test.ts) checks which facts a call reads in a
   long chat and how much of the index PostgreSQL visits.

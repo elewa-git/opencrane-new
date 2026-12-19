@@ -44,7 +44,8 @@ flowchart LR
   the requested model. Offline tests can read the same reply without starting a server.
 - Preserve private survey and Memory keys across restarts.
 - Publish the built-in personal Memory tool policy before the apps accept personal chats.
-- Drive the Recall and Remember examples through real tool calls with the free model.
+- Use the free model to recall a walking destination, look up an invoice number
+  or remember a personal fact through real tool calls.
 - Apply safe background subscription changes while services are stopped.
 - Run browser journeys for chat links, files and viewing, and keep screenshots and measurements.
   The free file-sharing example creates a slide deck and checks sharing a file on request.

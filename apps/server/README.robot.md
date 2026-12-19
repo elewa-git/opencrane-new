@@ -1077,14 +1077,25 @@ and group checks are reused within one request and are checked again on the next
 Reads check permission once, without a write fence or conversation history.
 
 Queries allow 256 UTF-8 bytes after NFC normalisation and eight Unicode words.
-Words contain Unicode letters, combining marks and numbers. Stored search text uses NFC too. TypeScript builds
-literal full-text terms and prefixes. PostgreSQL ranks pins, exact matches, prefix rank,
-then memory id. Pages contain up to 20 whole facts and 16 KiB, with no totals or sources.
-A fact that cannot fit alone is replaced by `{memoryId, revision, reason: "page_limit"}`.
-Destroyed and quarantined content is excluded. Expiry is compared using `Date` instants.
+The index and query use the same lower-case Unicode letters, combining marks and numbers.
+For example, `INV-12` supplies the words `inv` and `12`. Each word must match as a prefix.
+Facts with every query term present in full come first. A hyphenated term matches in full
+when it is the entire hyphenated identifier in the fact. Both `INV-12-001` and
+`INV-120 covers 12 boxes` are prefix matches for `INV-12`. Searching for `inv 12`
+with a space accepts the two whole words anywhere in the fact. Within each group PostgreSQL
+orders by pin, text rank and memory id. Blank browsing orders by pin and memory id.
+
+The query checks the silo, scope, available status, projection generation and expiry before
+paging. PostgreSQL keeps one extra matching id to check whether another page exists.
+Only the selected ids supply text. Pages contain up to 20 whole facts and 16 KiB,
+with no totals or sources. Recall shares this query and reserves space for its proof
+and reply. A fact that cannot fit alone with its cursor is replaced by
+`{memoryId, revision, reason: "page_limit"}`.
+
 Signed cursors use the existing cookie secret with a separate signing prefix. They bind
 requester, silo, scope, normalised query, order, scope position and projection generation.
-The signed cursor also keeps the first page time, so expiry cannot shift later pages.
+Cursors from the previous ordering return 409. Expiry uses the first page time at
+millisecond precision, so later pages keep the same offsets.
 Changes reset paging with 409. Memory or setup-table lag and a concurrent rebuild return 503.
 Scope lookup uses the same setup-table path with or without stored facts and skips old id formats.
 Unknown, foreign and forbidden scopes return the same 404. Invalid input returns 422.
@@ -5674,8 +5685,10 @@ The throwaway PostgreSQL container and its volume were removed after the third r
 
 `POST /mcp/memory/server/prepare` accepts a signed memory credential with
 `preparing: true`. This credential can load data but cannot execute a tool.
-The route returns only `preparationId` and `inputGeneration`. It loads chat history,
-IAM receipt facts, scope history and the bounded fact page within ten seconds.
+The route returns only `preparationId` and `inputGeneration`. Recall loads chat history, IAM receipts, a bounded fact page and the metadata
+behind its results within ten seconds. It checks the same scope position and
+projection generation before and after loading. Commands still use saved scope history.
+See [Recall delivery checks](src/memory/README.robot.md#recall-delivery-checks).
 At most 128 preparations live in this server process. Each has a random id,
 expires after 30 seconds and is removed before any attempt to use it.
 

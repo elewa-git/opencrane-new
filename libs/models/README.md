@@ -14,18 +14,17 @@ This library belongs to the back-end layer. [apps/server](../../apps/server/READ
 uses it for requests from the website, and [apps/ops](../../apps/ops/README.md)
 uses it in background workers. [apps/computer](../../apps/computer/README.md)
 uses its model choices and private caller checks.
-The models process runs beside [agentgateway](../../GLOSSARY.md#agentgateway-ai-gateway),
-which forwards AI calls. Saved events decide access and spending;
-read tables locate the saved records needed for each tool decision without replaying earlier chat messages.
-A missing record or history still catching up prevents a new send.
+[AgentGateway](../../GLOSSARY.md#agentgateway-ai-gateway) forwards requests to Models.
+Saved events decide access and spending. Read tables find the records for each tool
+without replaying the chat. Missing or outdated records prevent a new send.
+In development, a local model can simulate replies and plan limits.
 
 ```mermaid
 flowchart LR
-  server["apps/server<br/>back end"] -.->|membership, signed offer checks, private plan limits and approvals| models["libs/models<br/>AI access and spending"]
+  server["apps/server<br/>back end"] -.->|membership, signed offer checks, private plan limits, approvals and Memory checks| models["libs/models<br/>AI access and spending"]
   ops["apps/ops<br/>background workers"] -.-> models
   computer["apps/computer<br/>assistant computers"] -.-> models
   models -->|checks personal sign-in when enabled| chatgpt["OpenAI<br/>ChatGPT sign-in"]
-  models -.->|test replies and plan limits offline| standin["Development model and simulated usage"]
   models <-->|AI, tool and web checks for both payers| gateway["agentgateway<br/>AI gateway"]
   models -.->|checks personal sign-in and passes| auth["libs/auth and libs/authz<br/>passes and permissions"]
   models -.->|reads and saves spending, access choices and Memory grants| store["libs/event-store<br/>saved event log"]
@@ -107,7 +106,8 @@ decline with a reason. These commands save events without granting tool access.
    A correction, expiry or loss of access prevents a later call using those facts.
    Initial Memory reads allow busy services to finish every check. Saving a change
    and using a signed tool pass keep their short limits.
-   Memory keeps saved access and fact events and reads later changes on its next check.
+   Recall checks each returned fact and the earlier facts it relies on.
+   Changes to Memory use the same rules with saved events.
    Each access check selects events at its own original position.
    Remember keeps the policy it has already checked. Each confirmation
    still checks live permissions, later access changes and the original time limit.

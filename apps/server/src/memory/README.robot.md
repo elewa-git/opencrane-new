@@ -33,6 +33,8 @@ scope result was not. It uses the saved root even after the window or binding ch
 An unresolved earlier night blocks another night's preparation. No step starts a turn,
 model call, tool call or computer.
 
+The [search contract](../../README.robot.md#memory-scope-and-search-reads) covers exact
+and prefix ranking, byte limits and signed paging for the panel and Recall.
 The [server contract](../../README.robot.md) describes the existing memory commands.
 The [initial personal load contract](../../../../docs/process/p4-15-pr5d/README.robot.md)
 records the two evidence commands and their checks. The
@@ -94,6 +96,16 @@ browser once and keep tracking until the computer confirms clearance.
 
 ## Recall delivery checks
 
+`listFacts` returns the page and its original scope position and generation.
+The panel returns only the page. During Recall preparation, `recall-references.ts`
+starts with the whole facts that fit on that page. It reads metadata for up to 64
+identifiers at once, then up to 256 links per query in primary key order, including
+links from older revisions. The reads use the original ten-second deadline.
+No supporting text or ciphertext is selected. A missing count, mismatched count,
+wrong owner, missing fact, later scope position or changed generation refuses delivery.
+The signed pass checks the loaded graph with live keys and a single timestamp per
+confirmation. It reads no scope events for this page.
+
 The joined [backend fixture](../../test/recall-backend-delivery.test.ts) uses the same
 MCP handlers and signed gateway contexts as production. Its response observer reads the
 saved conversation evidence before the first result bytes leave the backend. Holding,
@@ -134,7 +146,10 @@ wrapped by the generic Memory refusal. The log contains no exception text.
 
 Renewal is settled at its final access check's read. Correct or Forget saved after that
 read is ordered after renewal and enforced at the next confirmation. Renewal releases
-no memory text. The existing `memory-dispatch.test.ts` boundary assertions remain unchanged.
+no memory text. The dispatch and renewal tests prepare the event-history cache before
+checking incremental read positions. A separate cold dispatch test checks that its first
+scope history read uses the longer preparation deadline and that final access still
+checks the later rows before releasing a call.
 
 The [Remember contract](../../../../docs/process/p4-15-pr4n/README.robot.md) records native
 write qualification checks and original agent-command status without resubmission.

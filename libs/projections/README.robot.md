@@ -503,18 +503,33 @@ memory's `apply` directly is refused because it would skip preparation.
 
 `memory_facts` has a `(silo, scope_id, memory_id)` primary key. It stores current
 metadata, ciphertext, key reference, event position and time. `search_text` and
-`search_vector` are deletable derivatives. Search text is normalised to NFC. Older projected rows need the offline memory rebuild
-to apply the new text checks and normalisation before these reads are enabled.
-The TypeScript projection passes text
-as a parameter to explicit `to_tsvector('simple', $14)` calls; there are no triggers,
-views, generated columns or stored procedures. The order index is
+`search_vector` are deletable derivatives. Search text is normalised to NFC. Older projected
+rows need the offline Memory rebuild to apply the text checks and update the word index
+before these reads are enabled. The TypeScript helper `memorySearchTerms` normalises
+to NFC, lowercases with locale `und` and takes runs of Unicode letters, marks and numbers.
+It keeps words linked by hyphens together. The projection passes the separated words to
+`to_tsvector` for prefix matching and text rank. It adds each whole hyphenated identifier
+up to PostgreSQL's 2,046-byte lexeme limit with `array_to_tsvector` for exact matching.
+These entries have no word positions. The original normalised text stays available for display.
+Store `expires_at` unchanged for callers. Derive `expires_at_ms` using JavaScript
+`Date.parse` during projection so search and delivery use the same millisecond
+when checking expiry. This also covers year zero, which SQL timestamps reject. The order index is
 `(silo, scope_id, position, memory_id)`; a GIN index supports full-text queries.
 `memory_dependencies` retains same-scope links from every saved revision. Its primary key
-includes the revision of the fact that used the source. Rebuild memory offline to recover
-previously discarded links.
+includes the revision of the fact that used the source. Stop Memory readers and workers
+before enabling the new reader on an existing installation. Rebuild Memory offline from
+its saved events, then start the readers and workers. One replay adds whole identifier
+entries to older word-only search vectors, restores discarded links and fills the counts
+and expiry milliseconds. Full ranking of those identifiers starts after replay.
+`memory_facts.dependency_count` counts distinct stored links, including links added
+by repeated or older writes. Count new rows returned by the insert, in the same
+transaction as the fact and checkpoint. Existing rows without a count keep NULL
+until replay. A missing count cannot prove that there were no dependencies.
+`forgotten` identifies a direct tombstone. An erased copy without this flag is
+unusable because a supporting fact changed or was forgotten.
 `shouldReplaceMemoryRevision` checks the existing revision before replacing a fact;
 older links remain. The scanner and reference checker share this TypeScript rule.
-A stale or repeated write keeps the current row and still records the saved event.
+A stale or repeated write preserves the current value and still records the event.
 `memory_changes` stores only command, principal, fact, revision, outcome, position
 and time. Its outcome is `written`, `corrected`, `quarantined` or `forgotten`, independent of key availability.
 It never stores plaintext, ciphertext, keys or source payloads.

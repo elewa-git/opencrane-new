@@ -381,11 +381,6 @@
       "count": 1
     }
   },
-  "apps/server/src/memory/reads.ts": {
-    "max-params": {
-      "count": 1
-    }
-  },
   "apps/server/src/memory/recall-delivery.ts": {
     "max-params": {
       "count": 2
@@ -843,11 +838,6 @@
     }
   },
   "libs/projections/src/inventory-inputs.ts": {
-    "max-params": {
-      "count": 1
-    }
-  },
-  "libs/projections/src/memory.ts": {
     "max-params": {
       "count": 1
     }

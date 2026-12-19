@@ -24,8 +24,8 @@ export async function privatePlanMemory(fixture: Fixture) {
     event.source = 'opencrane-server';
     event.principal = { kind: 'human', id: 'admin' };
     const result = await store.append({ event, expectedSequence: await store.head(subject) });
-    expect(result.status).toBe('appended');
-    return event;
+    if (result.status !== 'appended') throw new Error('Could not save the Memory fixture');
+    return { time: event.time, position: result.sequence };
   }
   await installMemoryPolicy(store, silo);
   const resources = [['mcp_server', 'memory'], ['memory_read', scopeId]] as const;
@@ -50,14 +50,25 @@ export async function privatePlanMemory(fixture: Fixture) {
     expiresAt: null, sources: [], dependsOn: [] };
   const { silo: _silo, ...data } = fact;
   const saved = await save('scope-' + scopeId, 'memory.written', data);
-  // Project the one saved fact. Initial Memory selects pinned facts, while Recall can find it.
+  // Signed Recall checks the saved fact and its sources separately from the search text.
+  const metadata = { memory_id: identity.memoryId, revision: identity.revision,
+    owner_id: identity.ownerId, scope_kind: identity.scopeKind, position: saved.position,
+    forgotten: false, dependency_count: fact.dependsOn.length, expires_at: fact.expiresAt,
+    content_status: 'available' };
   async function query(sql: string, parameters?: unknown[]) {
+    if (sql.includes('FROM memory_dependencies')) {
+      expect(parameters?.slice(0, 3)).toEqual([silo, scopeId, [identity.memoryId]]);
+      return { rows: [] };
+    }
     if (sql.includes('FROM memory_facts')) {
       expect(parameters?.slice(0, 2)).toEqual([silo, scopeId]);
+      if (sql.includes('dependency_count')) {
+        expect(parameters?.[2]).toEqual([identity.memoryId]);
+        return { rows: [metadata] };
+      }
       if (sql.includes('pinned=true')) return { rows: [] };
-      const row = { memory_id: identity.memoryId, revision: identity.revision,
-        search_text: keys.decrypt(identity, encrypted), kind: fact.kind, pinned: fact.pinned,
-        expires_at: null, content_status: 'available', saved_at: saved.time };
+      const row = { ...metadata, search_text: keys.decrypt(identity, encrypted),
+        kind: fact.kind, pinned: fact.pinned, saved_at: saved.time };
       return { rows: [row] };
     }
     if (sql.includes('FROM projection_checkpoints') && sql.includes("name='memory'")) {

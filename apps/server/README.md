@@ -25,7 +25,7 @@ The server uses shared libraries to read events, check permissions and load read
 flowchart LR
   web["apps/web<br/>the website"] <-->|account details, chat readiness, assistant assignments,<br/>model choices, private plan offers and limits,<br/>replies, failures and budgets| server["apps/server<br/>the back end"]
   server -->|reads tool updates and saves permitted events| nats["NATS<br/>the event log"]
-  server -->|reads tables| postgres["PostgreSQL<br/>read tables"]
+  server -->|reads tables, including Memory pages and links| postgres["PostgreSQL<br/>read tables"]
   server -->|searches public listings by name| registry["Official MCP Registry<br/>tool server directory"]
   server -->|signs people in| zitadel["Zitadel<br/>sign-in service"]
   server -->|signs in and renews each personal tool separately| oauth["Tool provider<br/>personal account sign-in"]
@@ -92,7 +92,9 @@ Not built yet:
    the existing broker checks and records each release to a tool.
    In a personal chat, the assistant can recall, save, correct or forget that member’s
    facts. A checked empty Recall lets the assistant save its first fact.
-   The Memory screen shows those changes.
+   The Memory screen shows those changes. Searching for `INV-12` brings that
+   invoice ahead of a pinned `INV-12-001`.
+   Recall checks just those results and the saved facts they rely on.
 5. **An admin changes settings.** The server checks their rights and saves the change.
    Web access uses the latest saved domain list immediately; other changes also update
    read tables. The website can check a lost reply without repeating the change.
