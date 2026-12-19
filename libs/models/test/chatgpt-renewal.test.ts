@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os';
 import { registration, rotatedReply, scope, session, testIssuer } from './support/chatgpt-issuer.ts';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { FirstEventRefused } from '@opencrane/event-store';
+import { manualClock } from '@opencrane/event-store/testing';
 import type { ChatGptCommand } from '@opencrane/protocol';
 import { linkLogger } from '../src/chatgpt/diagnostics.ts';
 import { BudgetActor, createChatGptGrantsFromFile, memberBudgetSummary, totals,
@@ -264,14 +265,25 @@ it.each([2000, 2001])('blocks a final grant read ending at %i ms and keeps the r
     expect(responses).not.toHaveBeenCalled();
   });
 
-it.each([2000, 2001])('refuses a handoff at %i ms after the last access check', async elapsed => {
+it.each([
+  { elapsed: 2000, offset: 0, loaded: false },
+  { elapsed: 2001, offset: 0, loaded: false },
+  { elapsed: 1999, offset: -500, loaded: false },
+  { elapsed: 2000, offset: 500, loaded: false },
+  { elapsed: 1999, offset: -500, loaded: true },
+  { elapsed: 2001, offset: 500, loaded: true },
+])('checks send at $elapsed ms with a $offset ms offset and loaded Memory $loaded', async timing => {
+  const { elapsed, offset, loaded } = timing;
   const started = 5000;
-  const clock = vi.spyOn(performance, 'now').mockReturnValue(started);
+  const processClock = vi.spyOn(performance, 'now').mockReturnValue(started);
+  const clock = manualClock(started + offset);
+  let deadline: number | undefined;
   let finalRead = false;
   function startFinalCheck() {
     finalRead = true;
   }
   const signed = await signedWithFinalRead(startFinalCheck);
+  vi.spyOn(signed.actor.store.clock, 'now').mockImplementation(clock.now.bind(clock));
   const before = totals(signed.actor.state, signed.actor.now());
   const prepare = loadedMemory.prepareLoadedMemory;
   async function withSlowReferences(...parameters: Parameters<typeof prepare>) {
@@ -279,17 +291,27 @@ it.each([2000, 2001])('refuses a handoff at %i ms after the last access check', 
     // Simulate the time spent walking Memory references after the last permission check.
     async function confirm(...checks: Parameters<typeof memory.confirm>) {
       await memory.confirm(...checks);
-      if (finalRead) clock.mockReturnValue(started + elapsed);
+      if (!finalRead) return;
+      deadline = checks[0].deadline;
+      clock.advance(elapsed);
+      processClock.mockReturnValue(started + elapsed);
     }
-    return { ...memory, confirm };
+    return { loaded, confirm };
   }
   vi.spyOn(loadedMemory, 'prepareLoadedMemory').mockImplementationOnce(withSlowReferences);
   responses.mockResolvedValueOnce(streamedReply());
 
-  await expectPersonalRefusal(signed, { status: 'refused' });
-  expect(clock()).toBe(started + elapsed);
-  expect(responses).not.toHaveBeenCalled();
-  await expectPaidRetryRefused(signed, before);
+  if (elapsed < 2000) {
+    const result = await signed.post({ grants, confirmation: bobPlan });
+    expect(result.status).toBe(200);
+    expect(responses).toHaveBeenCalledTimes(1);
+  } else {
+    await expectPersonalRefusal(signed, { status: 'refused' });
+    expect(responses).not.toHaveBeenCalled();
+    await expectPaidRetryRefused(signed, before);
+  }
+  expect(deadline).toBe(started + offset + 2000);
+  expect(clock.now()).toBe(started + offset + elapsed);
 });
 
 async function removeMember(actor: BudgetActor) {
