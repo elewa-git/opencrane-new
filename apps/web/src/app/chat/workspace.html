@@ -355,6 +355,74 @@
             detail="Memory-free turns use local tools and write to the shared computer disk. This mode applies to your next turn."
             [showAction]="false" />
         }
+      @let payment = chat.assignment.payment();
+      @let refusedAtLimit = payment === 'refused' && chat.setupIssue() === 'spending';
+      @if (!chat.denied() && !teamSession() && !chat.loading() && chat.assistantId()
+        && (!chat.setupIssue() || refusedAtLimit)) {
+        <div class="personal-payer">
+          @let locked = chat.busy() || chat.queued() || chat.assignment.checking();
+          @let trialResult = payment === 'test_sent' || (payment === 'refused' && chat.drafts.planTurn()?.trial);
+          <span role="status">
+            @if (payment === 'test') { Your next message will test your ChatGPT plan. }
+            @else if (payment === 'plan' || (trialResult && chat.assignment.plan()?.trial)) {
+              @if (trialResult) { Test sent. Plan access is unconfirmed. }
+              @switch (chat.assignment.planRefusal()) {
+                @case ('usage_limit') { You reached a ChatGPT plan limit. }
+                @case ('rate_limited') { ChatGPT is temporarily limiting requests. Try again later. }
+                @case ('usage_unavailable') { ChatGPT could not check your plan usage. Try again later. }
+                @case ('uncertain') {
+                  We couldn’t confirm a reply. ChatGPT may have processed your message.
+                }
+                @default { @if (payment === 'plan') { Using ChatGPT plan } }
+              }
+            }
+            @else if (payment === 'refused') { We couldn’t use your ChatGPT plan. Your draft is still here. }
+            @else if (chat.assignment.paymentIssue()) { Organisation limit reached }
+            @else { Your organisation pays }
+          </span>
+          @if (payment === 'refused' && !chat.assignment.plan()) {
+            <a href="/account" target="_blank" rel="noopener">Reconnect ChatGPT in Account</a>
+            @if (!refusedAtLimit) {
+              <button type="button" id="check-chatgpt-plan" [disabled]="locked"
+                (click)="checkSetup()">Check again</button>
+            }
+          }
+          @if (payment === 'refused' && !refusedAtLimit && !chat.assignment.plan()?.organisationLimitReached) {
+            <button type="button" [disabled]="locked"
+              (click)="chat.drafts.choosePayment({ payment: 'organisation' })">Use organisation budget</button>
+          }
+          @if (chat.assignment.plan(); as plan) {
+            @if (plan.trial) {
+              @if (plan.email) { <span>{{ plan.email }}</span> }
+              @if (trialResult) {
+                <button type="button" id="check-chatgpt-plan" [disabled]="locked"
+                  (click)="checkSetup()">Check test result</button>
+              }
+              @if (payment === 'test') {
+                <button type="button" [disabled]="locked"
+                  (click)="chat.drafts.choosePayment({ payment: 'organisation' })">Cancel test</button>
+              } @else {
+                <button type="button" id="test-chatgpt-plan"
+                  [disabled]="locked || !!chat.active() || isClosedConversation()"
+                  (click)="chat.drafts.choosePayment({ payment: 'test', offerId: plan.offerId })">
+                  {{ trialResult ? 'Test another message' : 'Test my ChatGPT plan' }}
+                </button>
+              }
+            } @else {
+              <label>
+                <input type="checkbox" id="use-chatgpt-plan" #planChoice
+                  [checked]="payment === 'plan'" [disabled]="locked || !!chat.active()"
+                  (change)="chat.drafts.choosePayment(planChoice.checked
+                    ? { payment: 'plan', offerId: plan.offerId } : { payment: 'organisation' })" />
+                Use my ChatGPT plan @if (plan.email) { ({{ plan.email }}) }
+              </label>
+            }
+            <a href="https://chatgpt.com/settings/usage" target="_blank" rel="noopener noreferrer">
+              Manage usage
+            </a>
+          }
+        </div>
+      }
       @if (!chat.denied() && (!chat.setupIssue() || chat.active())) {
       <oc-chat-composer [draft]="chat.queued() ? chat.drafts.submitted() : draft()"
         [placeholder]="composerPlaceholder()"
@@ -368,6 +436,8 @@
         (attachmentRemoved)="chat.uploadBatch.remove($event)"
         (attachmentRetried)="chat.retryUpload($event)"
         [reason]="reason()" [queued]="chat.queued()"
+        [showLockedDraft]="payment === 'refused' && !!chat.assignment.planRefusal()
+          && reason() === chat.assignment.paymentIssue()"
         [teamSession]="teamSession()" [memoryFree]="chat.executionMode() === 'memory_free'"
         (memoryFreeSelected)="selectMemoryFree()" (privateSelected)="chat.choosePrivate()"
         (draftChange)="draft.set($event)" (submitted)="send($event)"

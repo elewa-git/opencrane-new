@@ -222,3 +222,23 @@ it('holds both kinds of write during restore and handles unavailable configurati
   expect(response.json()).toEqual({ status: 'unavailable' });
   expect(exchange).not.toHaveBeenCalled();
 });
+
+it('returns only current limits with a private status read and retires stale readings', async () => {
+  const { app, exchange } = fixture();
+  const checkedAt = Math.floor(Date.now() / 1000);
+  const window = { usedPercent: 60, resetsAt: checkedAt + 600, windowDurationMins: 300 };
+  const usage = { checkedAt, windows: [window], manualResets: { availableCount: 0, expiresAt: [] } };
+  const linked = { status: 'connected', email: 'alice@example.test' };
+  const current = { ...linked, usage };
+  exchange.mockResolvedValueOnce(Response.json({ ...current, returnTo: 'spending' }));
+  const response = await app.inject({ url, headers: { cookie } });
+  expect(response.json()).toEqual(current);
+  expect(response.headers['cache-control']).toBe('no-store');
+  const stale = { ...usage, checkedAt: checkedAt - 300 };
+  exchange.mockResolvedValueOnce(Response.json({ ...linked, usage: stale }));
+  const second = await app.inject({ url, headers: { cookie } });
+  expect(second.json()).toEqual(linked);
+  exchange.mockResolvedValueOnce(Response.json(current));
+  const third = await app.inject({ method: 'POST', url, headers, payload: { action: 'disconnect' } });
+  expect(third.json()).toEqual(linked);
+});

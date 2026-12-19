@@ -10,10 +10,12 @@ import { GroupRefused } from '../members/groups.ts';
 import type { EventStore } from '@opencrane/event-store';
 import type { Query, connectMemberFeed } from '@opencrane/projections';
 import type { RetainedCall } from '@opencrane/models';
+import type { ProviderOptions } from '../providers/routes.ts';
 import type { createRoutineWake } from './routine-wake.ts';
 
 export interface ChatOptions {
   managedOnly?: boolean;
+  planVerification?: ProviderOptions['verification'];
   readOnly?: boolean;
   readApprovedPersona?: (memberId: string, assistantId: string) => Promise<string | undefined>;
   silo: string;

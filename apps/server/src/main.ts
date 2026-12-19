@@ -127,6 +127,7 @@ const budget = budgetDecisionUrl && process.env['TOKEN_SIGNING_KEY_FILE'] && pro
   decisionUrl: budgetDecisionUrl,
   tokens: await tokenIssuer({ privateKeyPath: process.env['TOKEN_SIGNING_KEY_FILE'], issuer: process.env['TOKEN_ISSUER'] }),
 } : undefined;
+if (chat && budget) chat.planVerification = budget;
 const membership = events && silo ? {
   silo,
   store: events.store,

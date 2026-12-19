@@ -93,6 +93,7 @@ export async function prepareLoadedMemory(store: EventStore, binding: Binding | 
         scopes.keys(), [], deadline);
     }
     let rightsChecked = false;
+    /** Validate the loaded facts and access again within the original turn deadline. */
     async function confirm(fresh: Awaited<ReturnType<typeof authorityFence>>,
       recheckRights = false) {
       if (references.length === 0) {
@@ -121,7 +122,7 @@ export async function prepareLoadedMemory(store: EventStore, binding: Binding | 
         // Catch access revoked during the last scope read, within the original deadline.
         // Leave memory saved during this final access read for the next confirmation.
         await fresh();
-        if (performance.now() >= fresh.deadline) throw new LoadedMemoryRefused();
+        if (store.clock.now() >= fresh.deadline) throw new LoadedMemoryRefused();
         confirmReferences(scopes.values(), references, claims.silo);
       } catch (error) {
         if (error instanceof MemberAccessRefused) throw error;

@@ -22,6 +22,55 @@ button:hover { background: #eff6f6; }
 button:disabled { opacity: .6; cursor: default; }
 p { margin: 12px 0 0; padding: 12px; background: #f2f8f8; border-radius: 10px; }
 
+.usage {
+  margin-top: 12px;
+  color: #536c77;
+  font-size: 13px;
+}
+.usage-windows {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: 8px;
+}
+.usage-window, .usage-manual {
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--oc-border-subtle);
+  border-radius: 10px;
+  background: #f2f8f8;
+  overflow-wrap: anywhere;
+}
+.usage-line {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 2px 10px;
+  color: #193947;
+}
+.usage-line span { font-variant-numeric: tabular-nums; }
+meter {
+  display: block;
+  width: 100%;
+  height: 8px;
+  margin: 6px 0;
+  appearance: none;
+  overflow: hidden;
+  border: 0;
+  border-radius: 8px;
+  background: #d3e2e5;
+}
+meter::-webkit-meter-bar { border: 0; background: #d3e2e5; }
+meter::-webkit-meter-optimum-value { background: var(--oc-accent-dark); }
+meter::-moz-meter-bar { background: var(--oc-accent-dark); }
+@media (forced-colors: active) {
+  meter { appearance: auto; }
+}
+.usage-windows + .usage-manual { margin-top: 8px; }
+.usage-expiry { margin-top: 6px; }
+.usage-expiry ul { margin: 2px 0 0; padding-inline-start: 16px; }
+.usage-checked { margin-top: 6px; }
+
 .manage { display: flex; flex-wrap: wrap; gap: 8px; justify-content: end; }
 .manage p { flex-basis: 100%; }
 .remove { font-size: 14px; }

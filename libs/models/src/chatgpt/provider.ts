@@ -12,6 +12,7 @@ const authorization = issuer + '/api/accounts/authorize';
 const tokenEndpoint = issuer + '/api/accounts/oauth/token';
 const jwksUri = issuer + '/.well-known/jwks.json';
 const resource = 'https://api.openai.com/v1';
+export const responsesEndpoint = resource + '/responses';
 const required = ['openid', 'offline_access', 'resource.invoke', 'chatgpt.tokens.use.direct'];
 const metadata = z.object({ issuer: z.literal(issuer), authorization_endpoint: z.literal(authorization),
   token_endpoint: z.literal(tokenEndpoint), jwks_uri: z.literal(jwksUri) });
@@ -106,19 +107,30 @@ const grant = z.object({
   id_token: z.string().min(1), scope: z.string(),
 });
 export const credential = z.strictObject({
+  consentId: z.hex().length(64),
   scopes: z.array(z.string()).refine(values => required.every(scope => values.includes(scope))),
   subject: z.string().min(1), email: z.email().max(320).optional(),
   accessToken: z.string().min(1), refreshToken: z.string().min(1), expiresAt: z.int(),
+  revoked: z.literal(true).optional(),
 });
 export type Credential = z.infer<typeof credential>;
 
-/** Return undefined for missing consent so the UI can distinguish it from invalid tokens. */
-export async function exchange(config: Client, code: string, attempt: { nonce: string; verifier: string }) {
+/** Build the token request headers, adding Basic auth only for confidential clients. */
+function tokenHeaders(config: Client) {
   const headers = new Headers({ 'content-type': 'application/x-www-form-urlencoded' });
   if (config.tokenEndpointAuthMethod === 'client_secret_basic') {
     const basic = formValue(config.clientId) + ':' + formValue(config.clientSecret);
     headers.set('authorization', 'Basic ' + Buffer.from(basic).toString('base64'));
   }
+  return headers;
+}
+
+/**
+ * Return undefined for missing consent. Give each verified consent a private id even
+ * when the issuer reuses both tokens.
+ */
+export async function exchange(config: Client, code: string, attempt: { nonce: string; verifier: string }) {
+  const headers = tokenHeaders(config);
   const body = new URLSearchParams({
     client_id: config.clientId, grant_type: 'authorization_code', redirect_uri: config.redirectUri,
     code, code_verifier: attempt.verifier, resource,
@@ -129,6 +141,106 @@ export async function exchange(config: Client, code: string, attempt: { nonce: s
   if (!required.every(scope => scopes.has(scope))) return undefined;
   const tokens = grant.parse(response);
   const identity = await identify(tokens.id_token, config.clientId, attempt.nonce);
-  return { ...identity, scopes: [...scopes], accessToken: tokens.access_token, refreshToken: tokens.refresh_token,
-    expiresAt: now + tokens.expires_in * 1000 };
+  const consentId = randomBytes(32).toString('hex');
+  return { ...identity, consentId, scopes: [...scopes], accessToken: tokens.access_token,
+    refreshToken: tokens.refresh_token, expiresAt: now + tokens.expires_in * 1000 };
+}
+
+const renewalReply = z.object({
+  access_token: z.string().min(1), refresh_token: z.string().min(1).optional(),
+  expires_in: z.int().positive().max(31536000), token_type: z.string().regex(/^Bearer$/iu),
+  id_token: z.string().min(1).optional(), scope: z.string().optional(),
+});
+const revokedReply = z.object({ error: z.literal('invalid_grant') });
+const revocationStatuses = new Set([400, 401]);
+
+export type Renewal =
+  | { outcome: 'renewed'; credential: Credential }
+  | { outcome: 'revoked' }
+  | { outcome: 'unavailable' };
+
+/** Read a refused token reply. Only `invalid_grant` means the member must sign in again. */
+async function refusedOutcome(response: Response): Promise<Renewal> {
+  if (!revocationStatuses.has(response.status)) {
+    await response.body?.cancel();
+    return { outcome: 'unavailable' };
+  }
+  try {
+    const body = await readResponse(response, 65536);
+    if (revokedReply.safeParse(body).success) return { outcome: 'revoked' };
+  } catch {
+    // An unreadable refusal is treated as temporary, so the grant is kept for a retry.
+  }
+  return { outcome: 'unavailable' };
+}
+
+/** Send the refresh token to OpenAI. A network error or timeout is a temporary failure. */
+async function requestRenewal(config: Client, refreshToken: string) {
+  const body = new URLSearchParams({
+    client_id: config.clientId, grant_type: 'refresh_token', refresh_token: refreshToken, resource,
+  });
+  const options: RequestInit = { method: 'POST', headers: tokenHeaders(config), body,
+    redirect: 'error', signal: AbortSignal.timeout(5000) };
+  try {
+    return await fetch(tokenEndpoint, options);
+  } catch {
+    return undefined;
+  }
+}
+
+/** Check that a renewed ID token, when sent, still names the account that was linked. */
+async function sameAccount(idToken: string, audience: string, subject: string) {
+  const keys = createLocalJWKSet(jwks.parse(await request(jwksUri)));
+  const verifyOptions = { algorithms: ['RS256'], issuer, audience, maxTokenAge: '10 minutes',
+    requiredClaims: ['sub', 'exp', 'iat'] };
+  const { payload } = await jwtVerify(idToken, keys, verifyOptions);
+  return payload.sub === subject;
+}
+
+/** Keep the stored scopes unless the reply lists new ones. Missing permissions mean revoked. */
+function renewedScopes(current: Credential, scope: string | undefined) {
+  if (scope === undefined) return current.scopes;
+  const scopes = scope.split(' ');
+  /** Check one required permission is still in the renewed reply. */
+  function isGranted(name: string) {
+    return scopes.includes(name);
+  }
+  const complete = required.every(isGranted);
+  return complete ? scopes : undefined;
+}
+
+/** Turn a successful token reply into the next stored grant, or explain why it cannot be one. */
+async function renewedCredential(config: Client, current: Credential, response: Response,
+  requestedAt: number): Promise<Renewal> {
+  const parsed = renewalReply.safeParse(await readResponse(response, 65536));
+  if (!parsed.success) return { outcome: 'unavailable' };
+  const tokens = parsed.data;
+  const scopes = renewedScopes(current, tokens.scope);
+  if (!scopes) return { outcome: 'revoked' };
+  if (tokens.id_token) {
+    const matches = await sameAccount(tokens.id_token, config.clientId, current.subject);
+    if (!matches) return { outcome: 'revoked' };
+  }
+  const next: Credential = { ...current, scopes, accessToken: tokens.access_token,
+    refreshToken: tokens.refresh_token ?? current.refreshToken,
+    expiresAt: requestedAt + tokens.expires_in * 1000 };
+  return { outcome: 'renewed', credential: next };
+}
+
+/**
+ * Exchange the stored refresh token for a new grant. Separates a revoked grant, which needs a
+ * fresh sign-in, from a temporary failure, which leaves the stored grant untouched for a retry.
+ * The result holds tokens and must stay inside the models process.
+ */
+export async function renewGrant(config: Client, current: Credential): Promise<Renewal> {
+  const requestedAt = Date.now();
+  const response = await requestRenewal(config, current.refreshToken);
+  if (!response) return { outcome: 'unavailable' };
+  if (!response.ok) return refusedOutcome(response);
+  try {
+    return await renewedCredential(config, current, response, requestedAt);
+  } catch {
+    // Reading the reply or checking its identity failed; keep the old grant and retry later.
+    return { outcome: 'unavailable' };
+  }
 }

@@ -102,6 +102,17 @@ against the [event catalogue package](../events/README.md) before accepting it.
 
 `chatContextSchema` includes the authorised member’s optional display name and
 role (`owner`, `admin` or `member`), and personal assistant id.
+For a linked account with a test provider, `chatGptTrial` offers a first test.
+Only after success does `chatGptPlan` replace it. Both carry an opaque `offerId`,
+`organisationLimitReached` and an optional verified email. The browser includes
+the selected ID in `chatGptPlanOfferId` on a personal message. Without either offer
+only the organisation can pay. The private grant ID and saved payer reference stay
+on the server side.
+Either offer can include `refusal`. A failed trial still offers only another test.
+The refusal carries the private `conversationId`,
+`turnId` and one reason, `usage_limit`, `rate_limited`, `usage_unavailable` or
+`uncertain`. The last means the provider may have processed the request but
+Models could not confirm the reply. No reason grants permission to retry or supplies a reset time.
 Optional `personalChatIssue` names a current obstacle. Values are `welcome`, `provider`,
 `model_access`, `spending`, `unassigned`, `read_only` and `unavailable`. A missing id
 without an issue may still mean that assignment is pending. A restore marked
@@ -470,6 +481,14 @@ stage, reason, attempt 1–3 and failureEventId. The server checks access before
 command to a session digest and site origin. `chatGptResultSchema` permits only
 OpenAI's registered authorisation endpoint as a redirect. The browser reads
 account status independently of the return URL.
+
+Only `connected` accepts `usage`. Times are Unix seconds. `currentChatGptUsage`
+discards future readings and those at least five minutes old. It removes each
+window at its own reset time. The provider may send up to two windows with
+`windowDurationMins`, `usedPercent` and `resetsAt`. The independent
+`manualResets.availableCount` can be zero. Its `expiresAt` list may be incomplete.
+When any listed date passes, hide the count until a new reading arrives.
+Never infer entitlement to send a message from this display.
 
 The budget summary sends `monthlyLimitReached` and `dailyLimitReached` for the
 organisation and `monthlyLimitReached` for each group or assistant. These flags

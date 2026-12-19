@@ -56,6 +56,15 @@ stdout while it keeps running. These are fixture checks, not a live process qual
 
 For people, read [README.md](README.md) first.
 
+Codex posts only to `/v1/responses`. After checking the caller and live thread again,
+the proxy reads the `useChatGptPlan` hint from the installed turn pass. Only literal
+`true` selects `/personal/v1/responses` on the configured gateway. Other turns keep
+`/v1/responses`. Both requests carry the same 2,000-token bound and only the proxy's
+JSON content type, computer pass, turn pass and thread id. Models verifies the passes
+and saved choice. Client headers and message fields cannot choose the route.
+[The offline proxy test](test/personal-model.test.ts) replaces the sockets and checks
+that a lost connection sends no second request.
+
 Codex 0.159.2 reports an incomplete response caused by `max_output_tokens`
 in the failed turn’s `error.message`. The runner recognises that exact message
 and reports `model_output_limit`. It records a structured log with the turn id
@@ -495,8 +504,10 @@ The owner authorised reloading only the conversation whose tool list changed.
 Codex 0.159.2 ignores changed config on a loaded thread, as the
 [earlier capture](test/fixtures/codex-0.159.2-loaded-resume.json) shows.
 The [expanded probe](test/codex-mcp-resume.mjs) checks unload, reload, removal,
-other busy threads, shared server keys and discovery timing. The
-[saved capture](test/fixtures/codex-0.159.2-thread-reload.json) records the results,
+other busy threads, shared server keys and discovery timing. After replacement
+and removal it checks that earlier text remains and withdrawn tool names do not
+appear in the model input. These test messages never name or call a tool.
+The [saved capture](test/fixtures/codex-0.159.2-thread-reload.json) records the results,
 HTTP requests and the full model input after reload.
 
 Rebase base: `origin/main` at `1da32468`. Rebase completed and the base is an ancestor
@@ -853,8 +864,12 @@ Its normal Memory-free thread history may retain those identity instructions.
 The soul includes adapted Apache-2.0 Codex guidance and its notice and licence.
 
 `computerSessionInstructions` chooses `developer_instructions` from the admitted
-assistant kind, sharing class and routine sender attempt. It lists admitted tool
-names and derives local-tool availability from the existing session settings.
+assistant kind, sharing class and routine sender attempt. It derives local tool
+availability from the session settings. Codex can replay earlier instructions
+after a reload, so the bridge supplies external tools separately through MCP.
+It keeps the tool list in the comparison that decides whether to reload.
+Older chats can retain names in their history. Only the tools admitted for the
+current turn are callable.
 `personality` is `none`; `project_doc_max_bytes` stays zero. AGENTS.md is not used.
 An identity or tool-list change uses the existing unload and resume path, because
 Codex ignores changed configuration on an already loaded thread. Other chats stay loaded.

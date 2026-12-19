@@ -17,9 +17,8 @@ import { isActiveTurn, lastConfirmedTurnAt, shouldShowMaintenance,
 import { shortTime } from './file-presentation';
 import { ChatSessionStop, type StopScreen } from './chat-session-stop';
 import { sessionWaitingReason, updateComputerStatus, applyComputerMessage } from './chat-session-status';
-import { isChatAccessFailure, readChatIdentity, ReadFailure, WelcomeRequired,
-  failedChatSend, chatFailureMessage,
-  requestChat, savedChatChange, sendChatMessage } from './chat-session-http';
+import { isChatAccessFailure, readChatIdentity, readChatTail, ReadFailure, MessageRefused,
+  failedChatSend, chatFailureMessage, requestChat, savedChatChange, sendChatMessage } from './chat-session-http';
 import { ReadMarker } from './read-marker';
 import { displayAgentSessions, includeRequestedConversation, isTeamConversation, type PendingChatMessage,
   resumeAgentSession, selectedSessionPayingGroupId,
@@ -294,22 +293,24 @@ export class ChatSession implements OnDestroy {
       await this.deliver(revision);
       if (revision !== this.revision) return false;
       this.sendFailure.set(undefined);
-      this.drafts.confirmed();
       this.uploadBatch.sent();
       this.executionMode.set('restricted');
       return true;
     } catch (error) {
-      if (revision === this.revision) this.sendFailed(error);
+      if (revision === this.revision) await this.sendFailed(error);
       return false;
     }
     finally { if (revision === this.revision) this.busy.set(false); }
   }
-  private sendFailed(error: unknown): void {
-    const failure = failedChatSend(error, this.sendFailure());
-    this.sendFailure.set(failure);
-    if (error instanceof WelcomeRequired) {
+  /** Release a refused command so the member can correct the draft without replaying it. */
+  private async sendFailed(error: unknown): Promise<void> {
+    this.sendFailure.set(failedChatSend(error, this.sendFailure()));
+    if (error instanceof MessageRefused) {
       this.pending = undefined;
       this.socket.connect();
+      if (error.reason === 'personal_plan_refused') {
+        return this.assignment.planRefused();
+      }
     }
     this.fail(error);
   }
@@ -319,8 +320,8 @@ export class ChatSession implements OnDestroy {
    */
   canSend(text: string): boolean {
     const hasContent = Boolean(text.trim() || this.uploadBatch.readyIds().length);
-    const waitingForFiles = this.uploadWaitReason();
-    return Boolean(hasContent && !this.setupIssue() && !this.busy() && !this.active() && !waitingForFiles
+    return Boolean(hasContent && !this.setupIssue() && !this.assignment.paymentIssue()
+      && !this.busy() && !this.active() && !this.uploadWaitReason()
       && !this.denied() && this.computer() !== 'recovering'
       && this.selectedAssistantId()
       && !hasSavedClose(this.selectedConversation(), this.rows()));
@@ -343,6 +344,7 @@ export class ChatSession implements OnDestroy {
     if (this.selected()) await this.refresh();
     else await this.load();
   }
+  /** Prepend earlier rows only while the member still has access to the same history. */
   async loadOlder(): Promise<boolean> {
     const before = this.olderBefore();
     if (!before || this.olderLoading() || this.denied() || !this.selected()) return false;
@@ -365,7 +367,7 @@ export class ChatSession implements OnDestroy {
       return true;
     } catch (error) {
       if (revision === this.revision) {
-        if (error instanceof ReadFailure && [401, 403].includes(error.status)) {
+        if (isChatAccessFailure(error)) {
           this.clearDenied();
         } else {
           this.olderFailure.set(true);
@@ -418,7 +420,8 @@ export class ChatSession implements OnDestroy {
       recorded: savedChatChange, fail: this.fail.bind(this),
     };
   }
-  private currentRevision(): number { return this.revision; }
+  /** Identify the open session even if the member leaves and returns to the same chat. */
+  currentRevision(): number { return this.revision; }
 
   private async list(revision = this.revision, attempt?: number): Promise<void> {
     const previous = this.selectedConversation();
@@ -493,6 +496,7 @@ export class ChatSession implements OnDestroy {
       generation: this.generation,
     });
   }
+  /** Match the saved message to its draft before reconnecting for the reply. */
   private async deliver(revision: number): Promise<void> {
     const command = this.pending!;
     await this.ensureConversation(command.conversationId);
@@ -509,6 +513,7 @@ export class ChatSession implements OnDestroy {
       data: { text: command.text, authorId: this.memberId(),
         attachmentIds: command.attachmentIds },
     }]);
+    this.drafts.confirmed(command.id);
     this.pending = undefined;
     this.socket.connect();
   }
@@ -617,9 +622,9 @@ export class ChatSession implements OnDestroy {
   private isCurrentHistoryRun(revision: number, run: number): boolean {
     return revision === this.revision && run === this.historyRun;
   }
+  /** Replace the transcript only if this is still the active history read. */
   private async readTail(id: string, revision: number, run: number): Promise<void> {
-    const feed = chatFeedSchema.parse(await requestChat(
-      `/api/conversations/${id}/messages?tail=50`));
+    const feed = await readChatTail(id, 50);
     if (!this.isCurrentHistoryRun(revision, run)) return;
     this.privateState.checkProjection(feed.generation);
     this.rows.set(feed.rows);

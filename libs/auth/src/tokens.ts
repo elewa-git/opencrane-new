@@ -8,6 +8,7 @@ import { createPublicKey, randomUUID } from 'node:crypto';
 import { createLocalJWKSet, exportJWK, importPKCS8, importSPKI, jwtVerify, SignJWT, type JSONWebKeySet, type JWTPayload } from 'jose';
 
 const turnClaimsSchema = optionalProviderTurnBindingSchema.safeExtend({
+  useChatGptPlan: z.literal(true).optional(),
   sharingClass: z.literal('shared_only').optional(),
   personalSelections: z.array(z.object({ serverId: recordIdSchema,
     profileId: recordIdSchema,
@@ -243,15 +244,18 @@ export async function tokenIssuer(options: TokenOptions) {
       return issue({ typ: 'computer', silo: input.silo, computer: input.computerId,
         assistant: input.assistantId, generation: input.generation }, computerTokenAudience, options.computerTtlSeconds ?? 600, input.tokenId);
     },
+    /** Sign the route hint with the turn. Models still checks the saved payer before dispatch. */
     async turn(input: {
       silo: string; conversationId: string; turnId: string; requesterId: string;
       threadId: string; task: string; model: string; assistantId: string;
       computerTokenId?: string; delegation?: string[];
       sharingClass?: 'shared_only' | undefined;
       providerId?: string | undefined; bindingSequence?: number | undefined;
+      useChatGptPlan?: true | undefined;
       personalSelections?: PersonalTurnSelection[] | undefined;
     }) {
       const claims = { providerId: input.providerId, bindingSequence: input.bindingSequence,
+        useChatGptPlan: input.useChatGptPlan,
         sharingClass: input.sharingClass, personalSelections: input.personalSelections };
       const checkedClaims = turnClaimsSchema.parse(claims);
       const configuration = sessionConfiguration({ conversation: {},

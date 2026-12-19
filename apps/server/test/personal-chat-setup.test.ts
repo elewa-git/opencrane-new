@@ -2,7 +2,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { event, natsFixture } from '@opencrane/event-store/testing';
 import { priceTableId, providerSecretRef } from '@opencrane/models';
 import { completeWelcome, appendWelcomeExample } from './support/completed-welcome.ts';
-import { personalChatIssue } from '../src/chat/personal-chat-setup.ts';
+import { personalChatSetup } from '../src/chat/personal-chat-setup.ts';
 
 let nats: Awaited<ReturnType<typeof natsFixture>>;
 let counter = 0;
@@ -30,10 +30,11 @@ function grant() {
   return Promise.resolve(allowed);
 }
 
-function check(managedOnly = true, use: Parameters<typeof personalChatIssue>[2] = grant) {
+async function check(managedOnly = true, use: Parameters<typeof personalChatSetup>[2] = grant) {
   const options = { store: nats.store, silo: 'test', managedOnly };
   const context = { memberId: 'alice', assistantId: 'agent' };
-  return personalChatIssue(options, context, use);
+  const setup = await personalChatSetup(options, context, use);
+  return setup.personalChatIssue;
 }
 
 async function selectModels() {
@@ -62,7 +63,11 @@ async function bind(state = 'active', model = 'gpt-6-luna', revision = enabled.r
 
 async function setupOrder() {
   const use = vi.fn(grant);
-  expect(await check(true, use)).toBe('provider');
+  const tokens = { providerVerification: vi.fn(), chatGptLink: vi.fn() };
+  const planVerification = { decisionUrl: 'https://models.invalid', tokens };
+  const options = { store: nats.store, silo: 'test', managedOnly: true, planVerification };
+  const context = { memberId: 'alice', assistantId: 'agent' };
+  expect(await personalChatSetup(options, context, use)).toEqual({ personalChatIssue: 'provider' });
   await appendWelcomeExample(nats.store, 'onboarding.survey_skipped');
   expect(await check(true, use)).toBe('provider');
   await save('budget-test', 'budget.ceiling_set', limit);
@@ -71,7 +76,11 @@ async function setupOrder() {
   expect(await check(true, use)).toBe('provider');
   expect(await check(false, use)).toBe('welcome');
   await save('budget-test', 'provider.managed_calls_enabled', enabled);
-  expect(await check(true, use)).toBe('welcome');
+  expect(await personalChatSetup(options, context, use)).toEqual({ personalChatIssue: 'welcome' });
+  await bind('paused');
+  expect(await personalChatSetup(options, context, use)).toEqual({ personalChatIssue: 'provider' });
+  await bind();
+  expect(tokens.chatGptLink).not.toHaveBeenCalled();
   expect(use).not.toHaveBeenCalled();
   await completeWelcome(nats.store);
   expect(await check(true, use)).toBeUndefined();
@@ -85,9 +94,9 @@ async function pendingAssistant() {
   const context = { memberId: 'alice', assistantId: null };
   const options = { store: nats.store, silo: 'test', managedOnly: true };
   const use = vi.fn(grant);
-  expect(await personalChatIssue(options, context, use)).toBe('welcome');
+  expect(await personalChatSetup(options, context, use)).toEqual({ personalChatIssue: 'welcome' });
   await completeWelcome(nats.store);
-  expect(await personalChatIssue(options, context, use)).toBeUndefined();
+  expect(await personalChatSetup(options, context, use)).toEqual({});
   expect(use).not.toHaveBeenCalled();
 }
 
@@ -95,7 +104,7 @@ async function readOnly() {
   const options = { store: nats.store, silo: 'test', managedOnly: true, readOnly: true };
   const context = { memberId: 'alice', assistantId: 'agent' };
   const use = vi.fn(grant);
-  expect(await personalChatIssue(options, context, use)).toBe('read_only');
+  expect(await personalChatSetup(options, context, use)).toEqual({ personalChatIssue: 'read_only' });
   expect(use).not.toHaveBeenCalled();
 }
 
@@ -134,7 +143,7 @@ async function unassigned() {
   await nats.seed([{ ...join, data }]);
   const context = { memberId: 'alice', assistantId: null };
   const options = { store: nats.store, silo: 'test', managedOnly: true };
-  expect(await personalChatIssue(options, context, grant)).toBe('unassigned');
+  expect(await personalChatSetup(options, context, grant)).toEqual({ personalChatIssue: 'unassigned' });
 }
 
 async function removedModel() {

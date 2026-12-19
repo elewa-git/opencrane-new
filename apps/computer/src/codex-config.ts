@@ -8,11 +8,10 @@ export type ComputerSessionFacts = {
   sharingClass?: Turn['sharingClass'] | undefined;
   senderAttemptId?: string | undefined;
   assistantKind?: 'personal' | 'team' | undefined;
-  tools?: Turn['tools'] | undefined;
 };
 
+/** Derive settings from admitted turn facts. Ignore any supplied configuration. */
 export function computerSessionConfiguration(turn: ComputerSessionFacts) {
-  // Derive settings from admitted turn facts, never a supplied configuration.
   // Keep shared-input refusals even when a frame also carries routine identifiers.
   const routine = turn.senderAttemptId && !turn.sharingClass;
   const conversation = routine ? { routinePreparation: {} } : {};
@@ -22,6 +21,7 @@ export function computerSessionConfiguration(turn: ComputerSessionFacts) {
   return sessionConfiguration(input);
 }
 
+/** Keep external tool names out of instructions that Codex can replay after access changes. */
 export function computerSessionInstructions(turn: ComputerSessionFacts,
   soulFile = defaultSoulFile) {
   const configuration = computerSessionConfiguration(turn);
@@ -35,20 +35,15 @@ export function computerSessionInstructions(turn: ComputerSessionFacts,
     variant = 'shared';
   }
   const environment = configuration.localTools ? 'environment-tools' : 'environment-private';
-  const tools: string[] = [];
-  for (const server of turn.tools ?? []) {
-    tools.push(...Object.keys(server.modes));
-  }
-  const toolNames = tools.join(', ') || 'none';
   const environmentTemplate = briefTemplate(environment);
-  const withTools = environmentTemplate.replace('{{tools}}', toolNames);
-  const environmentInstructions = withTools.replace('{{conversation}}',
+  const environmentInstructions = environmentTemplate.replace('{{conversation}}',
     turn.conversationId ?? '<session-id>');
   const instructions = [briefTemplate(`agent-${variant}`), environmentInstructions];
   return { model_instructions_file: soulFile, developer_instructions: instructions.join('\n\n'),
     personality: 'none', project_doc_max_bytes: 0 };
 }
 
+/** Encode the initial instructions for the Codex settings file. */
 function instructionsToml(turn: ComputerSessionFacts) {
   const configuration = computerSessionInstructions(turn);
   const lines: string[] = [];
@@ -58,6 +53,7 @@ function instructionsToml(turn: ComputerSessionFacts) {
   return lines.join('\n');
 }
 
+/** Run local tools through the computer bridge in the assistant’s workspace. */
 export function memoryFreeEnvironments() {
   return `default = "tools"
 include_local = false
@@ -72,6 +68,7 @@ cwd = "/workspace"
 `;
 }
 
+/** Configure a session with local tools and the authenticated model proxy. */
 export function memoryFreeConfig(model: string) {
   const facts = { executionMode: 'memory_free' as const };
   const configuration = computerSessionConfiguration(facts);
@@ -109,6 +106,7 @@ include_instructions = false
 `;
 }
 
+/** Configure a restricted session without local tools or saved command history. */
 export function privateConfig(model: string) {
   const configuration = computerSessionConfiguration({ executionMode: 'restricted' });
   return `model = ${JSON.stringify(model)}
@@ -146,6 +144,7 @@ shell_snapshot = false
 `;
 }
 
+/** Exclude the local computer from restricted sessions. */
 export function privateEnvironments() {
   return 'include_local = false\n';
 }

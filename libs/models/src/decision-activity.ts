@@ -5,12 +5,12 @@ import { closesDecisionTurn, invalidatesApproval } from './approvals.ts';
 import { outputReportTypes, type decisionAuthorityFence } from './authority.ts';
 import { data } from './state.ts';
 import { managedProviderCallsEnabled } from './provider-turns.ts';
-import { decisionProvider } from './decision-provider.ts';
+import { chatModelPolicy, decisionProvider } from './decision-provider.ts';
 import type { DecisionConversationReader } from './decision-conversation.ts';
 import { decisionChatSummary } from './decision-summary.ts';
 
-export type ActivityReadOptions = { deadline: number; conversationHistory?:
-  DecisionConversationReader | undefined };
+export type ActivityReadOptions = { deadline: number; personalReply?: boolean;
+  conversationHistory?: DecisionConversationReader | undefined };
 
 export type TurnActivityRequest = { assistantId: string; conversationId: string; turnId: string;
   head: number; options: ActivityReadOptions };
@@ -40,19 +40,28 @@ export async function confirmDecisionAccess(
   }
 }
 
+/** Load turn history before checking for changes during the decision. */
 export async function decisionActivity(store: EventStore, silo: string, assistantId: string,
   conversationId: string, turnId: string, value: number | ActivityReadOptions,
   choice?: { providerId: string; model: string }) {
   const options = activityReadOptions(value);
   const deadline = options.deadline;
   const head = await store.head(undefined, deadline);
-  const managedCallsEnabled = await managedProviderCallsEnabled(store, silo, deadline);
+  /** A personal turn has no managed provider binding, but a pause must still stop it. */
+  async function currentMode(deadline: number) {
+    if (!options.personalReply) return managedProviderCallsEnabled(store, silo, deadline);
+    const policy = await chatModelPolicy(store, silo, assistantId, deadline);
+    if (!policy.model) throw new Error('Chat model unavailable');
+    return policy.enabled;
+  }
+  const managedCallsEnabled = await currentMode(deadline);
   const request = { assistantId, conversationId, turnId, head, options };
   const activity = await readTurnActivity(store, silo, request);
   const provider = choice === undefined ? undefined
     : await decisionProvider(store, silo, choice, deadline, head);
+  /** Check for a pause or a change of provider mode before releasing permission to send. */
   async function confirm(deadline: number, needsApproval: boolean, refuseMemoryLoads = false) {
-    const enabledNow = await managedProviderCallsEnabled(store, silo, deadline);
+    const enabledNow = await currentMode(deadline);
     if (enabledNow !== managedCallsEnabled) {
       throw new Error('Provider setup changed');
     }
@@ -166,11 +175,20 @@ export function decisionHistoryDeadline(managedRoute: boolean, decisionDeadline:
   return decisionDeadline;
 }
 
-export function decisionAccessStarted(managedRoute: boolean, loadedMemory: boolean, started: number) {
-  if (managedRoute || loadedMemory) {
-    return performance.now();
+/** Find the original message in the history already loaded for this turn. */
+export function queuedMessage(conversation: StoredEvent[], turn: StoredEvent) {
+  const turnId = data(turn.event)['turnId'];
+  /** Match this turn in the conversation already read before checking access. */
+  function requestedTurn(row: StoredEvent) {
+    return row.event.type === 'message.posted' && row.event.id === turnId;
   }
-  return started;
+  return conversation.find(requestedTurn);
+}
+
+/** Use the original message position for spending stops. Older turns may have no message. */
+export function queuedPosition(conversation: StoredEvent[], turn: StoredEvent) {
+  const queued = queuedMessage(conversation, turn);
+  return queued?.sequence ?? turn.sequence;
 }
 
 export function requireActiveConversationTurn(conversation: StoredEvent[], turnId: string) {

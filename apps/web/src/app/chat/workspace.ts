@@ -40,7 +40,7 @@ import {
   toolKind as getToolKind, turnContent, turnOutcome, turnStatusIcon,
   type ChatAttachment, type ToolActivityRecord, type Turn,
 } from './chat-state';
-import { ChatComposer } from './composer';
+import { ChatComposer, composerReason } from './composer';
 import { ChatSetup } from '../ui/chat-setup';
 import { DraftWelcome } from './draft-welcome';
 import { CloseReview } from './close-review';
@@ -134,7 +134,8 @@ export class Workspace implements OnInit {
     this.chat.clearAfterAccessChange.bind(this.chat));
   protected readonly teamConversations = computed(teamSessions.bind(null, this.chat.conversations));
   protected readonly personalConversations = computed(personalSessions.bind(null, this.chat.conversations));
-  protected readonly reason = computed(this.composerReason.bind(this));
+  protected readonly reason = computed(() =>
+    composerReason(this.chat, this.isClosedConversation(), this.recipient()));
   protected readonly lastConfirmedTurnAt = this.chat.lastConfirmedTurnAt;
   protected readonly teamSession = this.chat.teamSession;
   protected readonly composerPlaceholder = computed(this.messagePlaceholder.bind(this));
@@ -583,19 +584,6 @@ export class Workspace implements OnInit {
   protected isClosedConversation(): boolean {
     return this.closeReview.isClosed(this.chat.selectedConversation(), this.chat.rows());
   }
-  /** Explain the first condition preventing the member from typing in the selected session. */
-  private composerReason(): string {
-    if (this.isClosedConversation()) return 'This session is closed. Start a new session to continue.';
-    if (this.chat.setupIssue() && !this.chat.active()) return 'Personal chat needs attention.';
-    if (this.chat.computer() === 'recovering') return 'Your computer is recovering. Sending is paused until it is ready.';
-    if (this.chat.denied()) return 'Sign in to send messages.';
-    if (this.chat.loading()) return 'Loading your workspace…';
-    if (this.chat.railUnavailable()) return 'Reconnect to your computer to start a session.';
-    if (!this.chat.selected() && !this.recipient()) return 'Choose your agent to start a session.';
-    if (!this.chat.selectedAssistantId()) return 'Your personal agent is being prepared.';
-    return '';
-  }
-
   protected readonly fileCreator = fileCreator;
   protected readonly fileUrl = fileUrl;
   protected readonly imageThumbnailUrl = imageThumbnailUrl;

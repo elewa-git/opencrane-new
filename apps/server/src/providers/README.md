@@ -4,7 +4,9 @@ This folder lets owners and admins connect OpenCrane to AI model providers. It h
 
 Members can also link their own ChatGPT subscription on installations approved
 for hosted access. The models process stores the grant separately from shared keys.
-Linking leaves the chat provider, permissions and payer unchanged.
+A member can see their own plan limits when available. Linking leaves the chat
+provider, permissions and payer unchanged. In offline tests the server signs each
+private message's plan choice separately. The member can check why a later reply failed.
 
 ## What it is responsible for
 

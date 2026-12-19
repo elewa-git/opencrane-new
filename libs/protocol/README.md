@@ -2,7 +2,7 @@
 
 ## What this is
 
-Shared message shapes for the OpenCrane browser app and back end. Both sides use the same schemas, written rules for what each message must contain, to check messages before using them. The package also defines the shapes for chat, computers, integrations, add-on requests, budgets, charges under review, personal ChatGPT links, approvals, model access, organisation web domains and receipts for saved changes.
+Shared message shapes for the OpenCrane browser app and back end. Both sides use the same schemas, written rules for what each message must contain, to check messages before using them. The package also defines the shapes for chat, computers, integrations, add-on requests, budgets, charges under review, personal ChatGPT links and limits, approvals, model access, organisation web domains and receipts for saved changes.
 
 ## Where it fits
 
@@ -11,9 +11,9 @@ This shared library is used by the browser app (`apps/web`), the back end (`apps
 ```mermaid
 flowchart LR
   web["apps/web<br/>browser app"] -.->|chat replies and default modes, masked views, file ids, service readiness and private clearances| protocol["libs/protocol<br/>shared reply shapes"]
-  server["apps/server<br/>back end"] -.->|account details, chat context, personal budgets, calls and reconnect status| protocol
+  server["apps/server<br/>back end"] -.->|account details, chat context, plan offers, choices, failed replies, budgets, calls and reconnect status| protocol
   projections["libs/projections<br/>read tables"] -.->|safe history, family filters and personal tool choices| protocol
-  models["libs/models<br/>AI rules and spending"] -.->|approval cards and tool choices| protocol
+  models["libs/models<br/>AI rules and spending"] -.->|approval cards, trial results, plan limits and tool choices| protocol
   protocol -.-> zod["Zod<br/>data checks"]
   protocol -.->|record ID checks| events["libs/events<br/>event definitions"]
 ```
@@ -22,6 +22,7 @@ flowchart LR
 
 - Define shared reply shapes and share the record ID checks used by the browser.
 - Name why a chat default choice was refused so the browser can show what to do.
+- Distinguish a trial from a tested plan, and include the ID the browser sends when choosing either offer.
 - Choose the default chat mode from whether its assistant is personal or shared.
 - Check the optional close permission in authorised conversation list rows.
 - Check the safe assistant service readiness field on chat history and live updates.

@@ -16,6 +16,13 @@ use that exchange.
 This folder handles conversations between people and with assistants. It saves messages, sends assistant work to the right computer and returns replies and live updates while checking who may read each chat.
 Personal messages require a completed welcome. An unfinished member gets a plain
 refusal before any assistant work starts.
+With a simulated provider a member can test a linked ChatGPT account in private chat,
+even at the organisation limit. After a successful test, they can choose the plan
+alongside the organisation's managed model. The organisation pays for ordinary sends.
+If Models cannot confirm a personal choice, the server leaves the message unsent.
+If the personal model becomes unavailable or the member signs in again before
+sending, the browser checks chat access before offering a new choice for the draft.
+Members can check why a saved trial or follow-up failed, including a lost reply.
 One message can name its author's scanned attachments. The command checks each file
 before saving the message. Keep the virus list warning visible on the saved file.
 Older messages still open without file references.
@@ -158,7 +165,7 @@ If the native turn completes before Stop reaches it, the routine still finishes 
 | [access.ts](access.ts), [participation.ts](participation.ts), [participants.ts](participants.ts), [private-session.ts](private-session.ts) | Check current access, latest joins and participant changes. |
 | [history.ts](history.ts), [display.ts](display.ts), [public-id.ts](public-id.ts), [realtime.ts](realtime.ts), [list-summary.ts](list-summary.ts), [list-cursor.ts](list-cursor.ts), [state.ts](state.ts) | Return visible messages, live updates, lists and personal choices. |
 | [bridge.ts](bridge.ts), [bridge-poll.ts](bridge-poll.ts), [bridge-conversation.ts](bridge-conversation.ts), [start.ts](start.ts) | Connect computers and deliver pending work with the message's files. |
-| [reports.ts](reports.ts), [chat-summary.ts](chat-summary.ts), [turns.ts](turns.ts), [turn-threads.ts](turn-threads.ts), [write-priority.ts](write-priority.ts) | Check and save reports and turns, with priority for stop requests. |
+| [reports.ts](reports.ts), [chat-summary.ts](chat-summary.ts), [turns.ts](turns.ts), [turn-threads.ts](turn-threads.ts), [write-priority.ts](write-priority.ts) | Check and save reports and turns, with priority for stop requests. Keep the payer selected for a private message in offline tests. |
 | [turn-tools.ts](turn-tools.ts), [turn-credentials.ts](turn-credentials.ts), [private-context.ts](private-context.ts), [shared-context.ts](shared-context.ts), [memory-admission.ts](memory-admission.ts) | Prepare tools, passes, permitted earlier messages. |
 | [approvals.ts](approvals.ts), [bridge-approvals.ts](bridge-approvals.ts), [budget-stops.ts](budget-stops.ts), [budget-refusal.ts](budget-refusal.ts), [bridge-budget-stops.ts](bridge-budget-stops.ts) | Handle approval waits, spending notices and stop delivery. |
 | [child-routes.ts](child-routes.ts), [child-requests.ts](child-requests.ts), [child-recovery.ts](child-recovery.ts), [child-failure.ts](child-failure.ts), [child-hold.ts](child-hold.ts), [child-access.ts](child-access.ts), [origin.ts](origin.ts), [publications.ts](publications.ts) | Prepare side conversations, recover their requests and share reviewed text. |

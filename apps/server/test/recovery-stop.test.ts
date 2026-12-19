@@ -143,8 +143,9 @@ async function keepsTerminalOutcome(testCase: StopOrderCase) {
     expect(reloadedTranscript).toEqual(live);
     const expectedTurn = { state: testCase.state,
       text: 'Partial reply before Stop', reason: testCase.reason };
+    const label = testCase.reason === 'model_error' ? 'Reply incomplete' : 'Reply failed';
     const failedTools = [
-      { label: 'Reply failed', detail: 'Run interrupted', failed: true },
+      { label, detail: 'Run interrupted', failed: true },
     ];
     for (const turns of [live, reloadedTranscript]) {
       expect.soft(turns.at(-1)).toMatchObject(expectedTurn);

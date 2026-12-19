@@ -15,6 +15,7 @@ flowchart LR
   server[Server] -->|approved persona| computer[Assistant computer]
   templates[Instruction files] --> computer
   computer -->|soul and session instructions| codex[Codex]
+  computer -->|current tools| codex
 ```
 
 ## What it is responsible for
@@ -27,7 +28,7 @@ flowchart LR
 ## Processes it handles
 
 1. **A session starts.** The computer chooses the role and environment from the
-   admitted turn. It adds the actual external tool names.
+   admitted turn. It supplies the current external tools separately to Codex.
 2. **A personal identity is available.** The computer adds the approved persona to
    the soul and saves the generated file outside the assistant's writable workspace.
 3. **The wording changes.** The next built package contains the edited files.

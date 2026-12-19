@@ -18,6 +18,39 @@ session at `/workspace?new=1`. Chat keeps draft text and confirmed file referenc
 per session in page memory. Delivery evidence must load again before sending.
 A confirmed send keeps later edits. Access loss clears all those drafts.
 
+The private composer shows who pays. The organisation remains the default.
+With a simulated provider, `GET /api/chat` can offer `chatGptTrial`. **Test my
+ChatGPT plan** prepares one draft. Only Send posts it. After the matching assistant
+turn reaches Done, the same open chat checks setup once. Only `chatGptPlan` in
+the server response reveals the unchecked choice. If still unconfirmed, use
+**Check test result** or explicitly test another message after the turn ends.
+At the organisation limit ordinary sends stay blocked. The trial or selected
+plan includes `useChatGptPlan: true` and `chatGptPlanOfferId` in the message and
+any manual retry. Store the offer ID shown when the member makes their choice
+with that private draft. Shared sessions show no personal
+account or payment control.
+
+After a trial ends with `model_error` or a tested plan turn fails, the open chat
+checks the member and conversation access once. Match `chatGptTrial.refusal` or
+`chatGptPlan.refusal` to the conversation and the submitted turn.
+Distinguish a confirmed limit, a temporary throttle, an unavailable usage check
+and an uncertain reply. For `uncertain`, warn that ChatGPT may have processed the
+message. Keep a tested plan selected. A failed trial requires a new payment choice
+even if a separate test succeeds. While payment is the only block, show the
+disabled draft for the matching refusal. Keep Send hidden. Restore the member's
+text from the transcript only if the
+draft is still empty. Files stay on the original message. A later send needs a
+new command. An unavailable check leaves recovery pending for **Check again**.
+Changing sessions discards the pending check. New consent requires a new choice.
+
+When a plan send returns HTTP 403 with `personal_plan_refused`, the workspace drops
+the unsaved command and checks `GET /api/chat` and the conversation’s latest history
+page (`tail=1`). A different member or a refused read clears private state. A temporary
+read failure blocks sending and offers **Check again**. Once access is confirmed,
+the member can choose the current offer or reconnect in Account in another tab,
+even at the spending limit. Checking again never posts the draft. A replacement
+sign-in requires a new payer choice, even when the email is the same.
+
 The personal draft has three prompts. Selecting one edits the composer without sending.
 Browse apps opens My tools in a new tab. Account & budget opens the read-only account and live monthly
 euro balance. Account reads the signed-in identity, membership and welcome step from
@@ -137,9 +170,10 @@ as the turn outcome, live and after reload. It shows no generic “Reply failed�
 `model_output_limit` shows a plain explanation of the model response length limit.
 The page suggests asking for a smaller reply. It does not show raw provider errors.
 `model_error`, `model_output_limit`, `restricted_tool_refused` and `bridge_restarted` keep their failure
-activity even after Stop.
-The derived `stopped` state keeps partial text and suppresses the synthetic
-“Reply failed” activity, live and after reload.
+activity even after Stop. Show “Reply incomplete” for `model_error`. The lack of
+a complete reply does not prove that the provider rejected the request.
+The derived `stopped` state keeps partial text and shows no failure activity,
+live and after reload.
 Only a derived `failed` turn gets that activity. Old feed rows need no migration
 or replay change. `agent.output_lost` without text keeps “Didn't complete · nothing
 was repeated”. Human group chats use the separate direct-chat view and start no
@@ -852,8 +886,9 @@ specs and captures intercept requests; none uses a paid upstream.
 The AI connections panel in Spending reuses the provider command flow for the
 organisation key. A model test needs fresh consent. The personal control uses
 the [member routes](../server/src/providers/README.robot.md#personal-chatgpt-link).
-The Account page exposes only the personal control. Refresh checks both idle
-connections and updates usage. A denied provider read clears the admin screen.
+Account shows just the personal control. Both pages name the current chat payer
+and display the [same plan usage](src/app/settings/README.robot.md). Refresh checks both
+idle connections and updates usage. A denied provider read clears the admin screen.
 
 `/org/spending` shows global daily and monthly limits, configured paying-group and
 assistant limits, reported charges and the amount left. Totals round up to whole
@@ -905,7 +940,7 @@ the append outcome is not known. Check status sends one GET only.
 
 Transcript tool records come from `agent.command_ran` and `agent.turn_failed`.
 Restricted turns do not report commands. Team turns sent from the workspace run
-restricted, so they show at most the “Reply failed” line. Tool details show the
+restricted, so they show at most one line explaining a reply failure. Tool details show the
 recorded result, UTC time and event reference, then say that the location, account
 and attempt history are not available. The transcript does not show raw arguments,
 tokens or full tool output. Live tool start and finish rows update one polite status
@@ -1403,7 +1438,8 @@ assistant check open rather than guessing an answer.
   the Assistant page, which shows when persona review becomes available.
 - Lets people start conversations, send messages and stop a reply.
   A stopped reply keeps its partial text and shows only its stopped outcome,
-  both live and after a reload. Failed replies still show “Reply failed”.
+  both live and after a reload. A model error shows “Reply incomplete”.
+  Other failures show “Reply failed” unless the member lost model access.
   Closing a session clears its approval cards and any open approval details.
   An approval awaiting another use still shows its earlier saved uses.
 - Shows why a spending limit stopped work, including its reset time when available.

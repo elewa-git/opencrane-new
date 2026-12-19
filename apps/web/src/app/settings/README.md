@@ -8,7 +8,11 @@ and find out whether they have a personal assistant. Account shows their monthly
 model use and the next available welcome step.
 
 When the operator has enabled sign-in, people can link or disconnect their own
-ChatGPT subscription here. Linking leaves the organisation’s chat billing in place.
+ChatGPT subscription here. The organisation pays by default. When their plan is
+available in chat, people can choose it before sending. They can see how much of
+each reported plan limit remains, when it resets in their time zone and whether
+manual resets are available. OpenCrane does not read the local Codex
+app. People can open ChatGPT to check their usage if a reading is missing.
 
 ## Where it fits
 
@@ -20,7 +24,8 @@ or Block for a tool, read an Allow saved in chat, and request an add-on.
 ```mermaid
 flowchart LR
   web["apps/web<br/>personal screens"] -->|opens| settings["settings<br/>account and menu"]
-  settings -->|reads account and budget and manages tool choices| server["apps/server<br/>account and tools"]
+  settings -->|reads account, budget and plan limits and manages tool choices and consent| server["apps/server<br/>account and tools"]
+  settings -->|opens usage for a linked account| chatgpt["ChatGPT"]
   settings -->|links to| welcome["welcome<br/>survey and persona"]
   settings -.->|uses| ui["ui<br/>shared controls"]
 ```

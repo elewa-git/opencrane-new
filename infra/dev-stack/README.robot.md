@@ -17,6 +17,13 @@ PDF text. This lets the native long-document test check that the assistant recei
 the whole text while the desktop hides its very long line. The terminal filter
 checks the display copy; it does not change the assistant’s tool results.
 
+Running [model-stub.ts](model-stub.ts) directly or calling `startModelStub()` from
+the secondary launcher checks the approval revision and generation before listening.
+Importing `respondToModel` alone starts no server. The [offline personal reply
+test](../../libs/models/README.robot.md#offline-personal-plan-admission) supplies
+only the request body, with no headers or capture file. The completion event
+names the requested model. Requests without a model still report `gpt-6-luna`.
+
 `model-stub.ts` accepts `MODEL_STUB_PROXY_HOLD=1` only in a disposable computer
 fixture. A synthetic `PROXY_PROOF` prompt makes the native agent call the offered
 recall tool. The stub leaves that tool response open until the fixture stops.

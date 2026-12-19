@@ -1,7 +1,7 @@
 import { sha256Hex } from '@opencrane/events/digest';
 import { recordIdPattern } from '@opencrane/events';
 import { gatewayConfigurationSchema } from '@opencrane/events';
-import { gatewayConfig, mcpRoute, type GatewayModelRoute } from './gateway.ts';
+import { gatewayConfig, loopbackListener, mcpRoute, type GatewayModelRoute } from './gateway.ts';
 import { publicationDigest } from './publication.ts';
 
 type Configuration = ReturnType<typeof gatewayConfigurationSchema.parse>;
@@ -31,27 +31,13 @@ function refused(): never {
   throw new Error('Gateway configuration refused');
 }
 
-function loopbackListener(value: string) {
-  let endpoint: URL;
-  try {
-    endpoint = new URL(value);
-  } catch {
-    return refused();
-  }
-  if (endpoint.protocol !== 'http:' || endpoint.hostname !== '127.0.0.1' ||
-      endpoint.port === '' || endpoint.username !== '' || endpoint.password !== '' ||
-      endpoint.pathname !== '/' || endpoint.search !== '' || endpoint.hash !== '') {
-    refused();
-  }
-}
-
+/** Check the publication ports and optional relay before building the shared model routes. */
 function validSettings(settings: GatewayRenderSettings) {
   for (const port of [settings.port, settings.readinessPort]) {
     if (!Number.isInteger(port) || port < 1 || port > 65535) {
       refused();
     }
   }
-  loopbackListener(settings.decisionUrl);
   if (settings.egressDecisionUrl !== undefined) {
     loopbackListener(settings.egressDecisionUrl);
   }

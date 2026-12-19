@@ -12,8 +12,26 @@ Memory pass. Missing destination or generation refuses startup when either is se
 
 The server signs a member-specific command for the models process after the
 [session and origin checks](src/providers/README.robot.md#personal-chatgpt-link).
+Only a private status read can return current plan windows and manual reset counts.
 Only the models process reads `CHATGPT_LINK_CONFIG_FILE` and the private credential
 directory. See [setup](../../libs/models/README.robot.md#chatgpt-account-linking).
+
+The [models process](src/models-main.ts) calls [personalPlanOptions](src/models-route.ts)
+with the environment alone. A configured account can link, but the process has no
+Responses provider for personal calls. In packaged mode the configured directory
+must be `/var/lib/opencrane/chatgpt-secrets/keys`. Only offline tests pass a provider
+to the same function. No environment setting selects the test provider.
+
+The [offline turn test](test/personal-plan-turn.test.ts) sends a signed-in member's
+[private message](src/chat/README.robot.md) with `useChatGptPlan: true` and the selected
+offer ID. Models confirms that offer before the server saves the message. Only the private creator using their
+own assistant can start this turn. With managed calls enabled, the personal choice
+keeps its own model and carries no company provider binding. The browser cannot supply
+`chatGptPlanRef` or read it in the receipt or displayed message. A provider that
+only supports account linking never offers a trial or a personal payer. The composer
+uses the same message route for an explicit trial and a later plan selection.
+The signed availability read can identify a refused or unconfirmed reply on a
+trial or a tested plan. It returns no provider message or suggested retry time.
 
 ## Personal tool choices
 
@@ -1894,6 +1912,8 @@ model returns `provider` so the website can offer setup during welcome. A ready
 model still returns `welcome` until welcome is complete. While assignment is
 pending, the check reports an unfinished welcome without looking for a model.
 Once both the model and welcome are ready, it checks both use grants and spending.
+The [private plan check](src/chat/README.robot.md) can offer a tested plan at
+the organisation limit without enabling a paid send in the composer.
 The server reads the same `PACKAGE_PROVIDER_MODE` as the model service in a package.
 A failed check returns `unavailable` while saved chats remain readable. This check
 cannot reserve money, test the provider or replace the checks when a turn starts.

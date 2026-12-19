@@ -8,6 +8,7 @@ import { approvalHolds } from './approval-holds.ts';
 import { mcpProxy, type ProxyGrant } from './mcp-proxy.ts';
 import { proxyRequests } from './proxy-requests.ts';
 import { privateCallers } from '@opencrane/models/private-callers';
+import { modelGatewayRequest, responsesPath } from '@opencrane/models/routing';
 
 // Let Codex use the computer for ten minutes before it needs a new turn grant.
 const CALLER_CREDENTIAL_LIFETIME_MS = 600_000;
@@ -38,6 +39,7 @@ function startWebAccess(directory: string | undefined, gateway: string,
   return webAccess(directory, gateway, turns, permitsWeb);
 }
 
+/** Check the caller and live turn before forwarding any request to the configured gateway. */
 export async function proxy(gateway: string, options = DEFAULT_PROXY_OPTIONS,
   caller = randomBytes(32).toString('hex'),
   approvalDriver: Parameters<typeof approvalHolds>[0] = UNAVAILABLE_APPROVALS, controlKey?: string) {
@@ -144,7 +146,10 @@ export async function proxy(gateway: string, options = DEFAULT_PROXY_OPTIONS,
         json(res, { error: 'no live turn' }, 403);
         return;
       }
-      if (req.url !== '/v1/responses' || req.method !== 'POST') { json(res, { error: 'route' }, 404); return; }
+      if (req.url !== responsesPath || req.method !== 'POST') {
+        json(res, { error: 'route' }, 404);
+        return;
+      }
       const payload = record(await body(req));
       // Recheck after reading the body: Stop may have removed this pass while it arrived.
       if (turns.get(String(thread)) !== grant || Date.now() >= grant.expires
@@ -152,14 +157,9 @@ export async function proxy(gateway: string, options = DEFAULT_PROXY_OPTIONS,
         json(res, { error: 'no live turn' }, 403);
         return;
       }
-      // Reasoning and tool-call syntax share this bound with the visible answer.
-      payload['max_output_tokens'] = 2000;
-      const raw = JSON.stringify(payload);
+      const { path, headers, raw } = modelGatewayRequest(grant, String(thread), payload);
       const receiveModelResponse = requests.forward.bind(undefined, grant.turnId, res);
-      const outgoing = request(`${gateway}/v1/responses`, { method: 'POST', headers: {
-        'content-type': 'application/json', authorization: `Bearer ${grant.computer}`,
-        'x-turn-token': grant.token, 'session-id': String(thread),
-      } }, receiveModelResponse);
+      const outgoing = request(gateway + path, { method: 'POST', headers }, receiveModelResponse);
       outgoing.setTimeout(UPSTREAM_REQUEST_TIMEOUT_MS, () => outgoing.destroy());
       outgoing.on('error', () => { if (!res.headersSent) res.writeHead(502); res.end(); });
       requests.track(grant.turnId, outgoing, res);

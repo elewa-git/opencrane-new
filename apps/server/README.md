@@ -7,7 +7,7 @@ It runs as a Node.js service that answers requests from the website.
 It checks access, saves changes in the [event log](../../GLOSSARY.md#event-log-event-store)
 and passes assistant work to the right computer.
 Welcome checks for a usable model before opening assistant chat.
-Personal chat also requires a completed welcome, model permissions and a budget.
+After welcome, the server checks model permissions and available payment options.
 A separate program here checks AI calls against spending limits and tool rules.
 A failed personal tool renewal leaves other chat tools available.
 Chat and My tools flag apps that need an admin to finish sign-in setup.
@@ -23,14 +23,14 @@ The server uses shared libraries to read events, check permissions and load read
 
 ```mermaid
 flowchart LR
-  web["apps/web<br/>the website"] <-->|account facts, chat readiness, assignment and budget| server["apps/server<br/>the back end"]
+  web["apps/web<br/>the website"] <-->|account details, chat readiness, assignment, plan offers, replies and budgets| server["apps/server<br/>the back end"]
   server -->|reads tool updates and saves permitted events| nats["NATS<br/>the event log"]
   server -->|reads tables| postgres["PostgreSQL<br/>read tables"]
   server -->|searches public listings by name| registry["Official MCP Registry<br/>tool server directory"]
   server -->|signs people in| zitadel["Zitadel<br/>sign-in service"]
   server -->|signs in and renews each personal tool separately| oauth["Tool provider<br/>personal account sign-in"]
   server -->|checks chat and other permissions| openfga["OpenFGA<br/>permissions service"]
-  server -.->|checks calls, personal links and approvals| models["libs/models<br/>AI access rules"]
+  server -.->|checks calls, plan access and approvals| models["libs/models<br/>AI access rules"]
 ```
 
 ## What it is responsible for
@@ -46,6 +46,10 @@ flowchart LR
   Save replies and checked files from personal chats with Memory on.
 - Show each signed-in member their account, budget and model use, tools and connections.
 - Let a member link a personal ChatGPT subscription when the operator has enabled it.
+  Show current limits when available. In offline tests, let the member test one private
+  message and offer the plan as a payer only after the model replies.
+  Confirm the choice for the same sign-in before saving the message.
+  Explain refusals and lost replies from the first test onwards.
 - Save their own Ask or Block choice for each tool and apply it to later chat calls.
 - Check and scan files before storing them or passing them to a computer.
 - Check chat access before opening a desktop view or saving a screenshot.

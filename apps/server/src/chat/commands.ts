@@ -1,5 +1,6 @@
 import { createLogger } from '@opencrane/observability';
 import { storageSafeTextSchema } from '@opencrane/events';
+import { chatGptPlanOfferIdSchema } from '@opencrane/protocol';
 import { isDeepStrictEqual } from 'node:util';
 import { serverEvent } from '@opencrane/event-store';
 import { z } from 'zod';
@@ -38,8 +39,39 @@ export const chatInput = z.union([
   z.object({ id, conversationId, stopTurnId: id }).strict(),
 ]);
 type Input = z.infer<typeof chatInput>;
-type Context = { silo: string; memberId: string };
+type Context = { silo: string; memberId: string; chatGptPlanRef?: string | undefined };
 export class ChatConflict extends Error {}
+export class InvalidChatRequest extends Error {}
+
+/** Accept an explicit plan choice only on messages. Private references never come from the client. */
+export function readChatCommand(value: unknown, memberId: string, conversationId?: string) {
+  const { useChatGptPlan, chatGptPlanOfferId, ...body } = z.record(z.string(), z.unknown()).parse(value);
+  if (conversationId && 'conversationId' in body) {
+    throw new InvalidChatRequest('Conversation id belongs in the path');
+  }
+  let command = body;
+  if (conversationId) {
+    command = { ...body, conversationId };
+  }
+  const input = chatInput.parse(command);
+  if ('mode' in input && conversationId) {
+    throw new InvalidChatRequest('Creation belongs on the conversation route');
+  }
+  if ('colleagueId' in input && input.colleagueId === memberId) {
+    throw new InvalidChatRequest('A direct chat needs another person');
+  }
+  if (!('mode' in input) && !conversationId) {
+    throw new InvalidChatRequest('Conversation required');
+  }
+  if (useChatGptPlan !== undefined && (useChatGptPlan !== true || !('text' in input))) {
+    throw new InvalidChatRequest('Invalid personal plan choice');
+  }
+  if (chatGptPlanOfferId !== undefined && !useChatGptPlan) {
+    throw new InvalidChatRequest('Personal plan offer requires an explicit choice');
+  }
+  const offerId = chatGptPlanOfferIdSchema.optional().parse(chatGptPlanOfferId);
+  return { input, useChatGptPlan, offerId };
+}
 
 type Store = Pick<EventStore, 'readStream' | 'append' | 'clock'>;
 
@@ -49,6 +81,7 @@ function commandType(input: Input) {
   return 'message.posted';
 }
 
+/** Reject a reused command id unless the sender and requested change match the saved event. */
 function verifyRetry(
   previous: StoredEvent, input: Input, context: Context,
 ) {
@@ -68,19 +101,22 @@ function verifyRetry(
   } else if ('stopTurnId' in input) {
     matches = data['turnId'] === input.stopTurnId;
   } else {
-    matches = sameMessageRetry(data, input);
+    matches = sameMessageRetry(data, input, context);
   }
   if (!matches) throw new ChatConflict('Id reused');
 }
 
+/** Check that a repeated send keeps the original content, execution mode and payer. */
 function sameMessageRetry(
   data: Record<string, unknown>,
   input: Extract<Input, { text: string }>,
+  context: Context,
 ): boolean {
   const saved = messagePostedDataSchema.parse(data);
   const savedIds = saved.attachmentIds ?? [];
   const requestedIds = input.attachmentIds ?? [];
-  return saved.utterance === input.text && saved.executionMode === input.executionMode
+  return saved.chatGptPlanRef === context.chatGptPlanRef
+    && saved.utterance === input.text && saved.executionMode === input.executionMode
     && isDeepStrictEqual(savedIds, requestedIds);
 }
 
@@ -150,6 +186,7 @@ function stoppedTurnId(input: Input) {
   return undefined;
 }
 
+/** Check access before saving and verify the result in case another request saved the id first. */
 async function saveChatCommand(
   store: Store, context: Context,
   input: Input, fresh?: (operation: 'retry' | 'append') => Promise<number>,
@@ -167,7 +204,7 @@ async function saveChatCommand(
   }
   const closed = await participationClosed(store, context.silo, input.conversationId);
   if (closed) throw new ChatConflict('Conversation state conflict');
-  validateConversation(facts, input, context.memberId);
+  validateConversation(facts, input, context);
   await verifyInputAttachments(store, context, input);
   if ('stopTurnId' in input) {
     const turn = await readEventAt(store, subject, facts.turnPosition ?? 0,
@@ -204,6 +241,7 @@ function reportUnavailableAppend(result: AppendResult) {
     'Chat append unavailable');
 }
 
+/** Build the event with the sender and any confirmed plan supplied by the server. */
 function commandData(input: Input, context: Context) {
   const conversationId = input.conversationId;
   if ('assistantId' in input) {
@@ -230,6 +268,7 @@ function commandData(input: Input, context: Context) {
   const data = {
     conversationId, authorId: context.memberId, authorKind: 'human', contentType: 'text', utterance: input.text,
     attachmentIds: input.attachmentIds ?? [],
+    ...(context.chatGptPlanRef === undefined ? {} : { chatGptPlanRef: context.chatGptPlanRef }),
   };
   if (input.executionMode) return { ...data, executionMode: input.executionMode };
   return data;
@@ -256,14 +295,20 @@ async function verifyInputAttachments(store: Store, context: Context, input: Inp
   await verifyAttachments(store, context, input.conversationId, input.attachmentIds);
 }
 
+/** Refuse incompatible commands and keep personal plans in the creator's private chat. */
 function validateConversation(facts: { created: StoredEvent | undefined; closed: boolean;
-  position: number | undefined; sequence: number }, input: Input, memberId: string) {
+  position: number | undefined; sequence: number }, input: Input, context: Context) {
   if ('mode' in input) {
     if (facts.sequence) throw new ChatConflict('Conversation state conflict');
     return;
   }
   if (!facts.created || facts.closed) throw new ChatConflict('Conversation state conflict');
   const created = conversationCreatedDataSchema.parse(facts.created.event.data);
+  const { memberId, chatGptPlanRef } = context;
+  if (chatGptPlanRef !== undefined && (created.mode !== 'agent_session' ||
+      created.createdBy !== memberId || created.payingGroupId || 'routinePreparation' in created)) {
+    throw new ChatConflict('Personal plan requires your own assistant chat');
+  }
   if (created.mode !== 'agent_session') {
     if ('stopTurnId' in input || input.executionMode !== undefined) {
       throw new ChatConflict('Human conversation refused');

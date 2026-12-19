@@ -52,6 +52,10 @@ an optional redacted `view.preview` of at most 32,768 characters. It refuses an 
 Old events without a label remain valid. The event still keeps only the command
 digest and exit code; raw command text and output are rejected.
 
+`message.posted` and the chat forms of `computer.turn_started` and `computer.turn_closed`
+accept `chatGptPlanRef`, a SHA-256 digest for a single personal model choice.
+The [event catalogue](../../docs/architecture/events.md) describes how Models checks it.
+
 `message.posted` has optional `attachmentIds` with at most 100 file ids. New human
 commands include the field, even when empty. Older events without it still parse.
 The ids carry no file bytes. All newly readable text uses `storageSafeTextSchema`: reject NUL and unpaired UTF-16
@@ -173,6 +177,13 @@ They are separate from browser event schemas, so browser builds do not load Node
 `validateMcpCatalogue` checks the complete accepted tool count, distinct names, definition
 names, schemas, annotation flags, tool revisions and the catalogue digest.
 The event parser binds every MCP event's server id to its exact subject.
+
+## A personal model asks for tools
+
+`model.personal_tools_requested` follows the original `decision.recorded` on its decision
+stream. Only a completed, checked response can supply this record. Save the request id,
+decision id, number of calls and SHA-256 digest of the ordered requests. Keep the arguments
+and results out of the event. The record grants no tool access.
 
 ## Final dispatch admission
 

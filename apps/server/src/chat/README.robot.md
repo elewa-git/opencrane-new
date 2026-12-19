@@ -32,13 +32,43 @@ An unfinished or skipped welcome returns HTTP 409 with
 human chats and routine delivery retain their existing rules. The check reads history
 before the final short write access check and changes no Memory permissions.
 
+The chat context read and initial assignment update check the member's and assistant's
+grants for the current chat model. If the personal model differs, both also need access
+to that model before the server asks Models about a plan. Losing only that access leaves
+company chat available. No plan is offered during a drain or pause, without a paying
+group or during an administrative stop. With a simulated provider,
+a linked account returns `chatGptTrial` until its model completes a reply. Then it
+returns `chatGptPlan`. Each contains an opaque `offerId`,
+`organisationLimitReached` and an optional verified email. Both can identify a refused or unconfirmed reply
+and its safe reason. At the organisation limit, a member without either offer gets
+`personalChatIssue: spending`. Reads never request a message reference, renew a grant
+or run a provider test.
+
+With a test provider, a private message can include `useChatGptPlan: true` and
+`chatGptPlanOfferId` set to the ID shown at selection. Omit both for organisation
+payment. Only the chat creator using their own personal assistant can choose the plan. Managed-only installations require an active chat model after switch-on.
+The server checks the session, origin, posting permission, welcome and model grants
+before asking Models to confirm the choice. An explicit personal turn keeps its own
+model and skips the company provider binding. An ordinary turn keeps that binding.
+It rechecks write access after confirmation. Return HTTP 403 with
+`personal_plan_refused` when the offer is missing or stale, the personal model is
+no longer allowed, or Models refuses the plan. A new sign-in invalidates the
+earlier offer even if the verified email is the same. The browser checks membership
+and conversation access again before recovering the draft and asking for a new choice. Keep a generic refusal for a conversation outside the member's own
+personal session. Missing configuration, transport errors and invalid results
+return HTTP 503 with `personal_plan_unavailable`. Neither saves a message or retries.
+
 Message commands accept up to 100 file ids with text, or files alone. Each id must
 name a scanned upload by the sender in that conversation. Chat history and live updates
 carry the optional `scanWarning` from `file.uploaded`. The server reads these file
 events before its short write access check and saves one `message.posted` event.
 The event stores the message as bounded plaintext `utterance`; no conversation key is needed.
 The bridge uses only that message's files. Older messages without file ids keep
-their earlier delivery behaviour. A retry compares the ids as well as the text.
+their earlier delivery behaviour. A retry compares the ids, text, execution mode
+and any personal plan reference. Only the server command context can supply
+that reference. Changing payer or submitting a replacement offer under a saved message
+ID conflicts with the saved message (HTTP 409).
+The computer cannot add it or replace it during turn admission.
 The change status route checks access and the caller's earliest visible position.
 Before the feed catches up, it reads the sender's original saved message by its
 command id and returns its position with `projection.content: applying`.

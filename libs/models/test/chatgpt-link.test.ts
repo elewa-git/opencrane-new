@@ -5,7 +5,7 @@ import { exportJWK, generateKeyPair, SignJWT } from 'jose';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import type { ChatGptCommand } from '@opencrane/protocol';
 import { linkLogger } from '../src/chatgpt/diagnostics.ts';
-import { createChatGptLinkFromFile, MemberAccessRefused, type ChatGptLink } from '../src/index.ts';
+import { createChatGptGrantsFromFile, createChatGptLinkFromFile, MemberAccessRefused, type ChatGptLink } from '../src/index.ts';
 
 const issuer = 'https://auth.openai.com';
 const discovery = { issuer, authorization_endpoint: issuer + '/api/accounts/authorize',
@@ -279,4 +279,66 @@ it('logs only fixed operational categories and skips ordinary access denials', s
 it('keeps packaged grants on their dedicated volume', async () => {
   await expect(createChatGptLinkFromFile(config, directory)).resolves.toBeTypeOf('function');
   await expect(createChatGptLinkFromFile(config, '/another/store')).rejects.toThrow('dedicated grant directory');
+});
+
+it('shows only the connected account’s current Codex limits without consuming a reset or renewing', async () => {
+  const primary = { windowDurationMins: 300, resetsAt: issued + 500, usedPercent: 55 };
+  const secondary = { windowDurationMins: 10080, resetsAt: issued + 950, usedPercent: 2 };
+  const credits = [{ id: 'private', resetType: 'codexRateLimits', status: 'available',
+    expiresAt: issued + 600, title: 'private detail' }];
+  const summary = { availableCount: 3, credits };
+  const limits = { rateLimits: { primary: { ...primary, usedPercent: 99 } },
+    rateLimitsByLimitId: { codex: { primary, secondary }, other: { primary } },
+    rateLimitResetCredits: summary };
+  const account = { silo: 'one', memberId: 'alice', subject: 'account-1' };
+  const reading = { ...account, checkedAt: issued, limits };
+  const read = vi.fn().mockReturnValue(reading);
+  const grants = await createChatGptGrantsFromFile(config, directory, undefined, read);
+  link = grants.link;
+  expect(await invoke(status)).toEqual({ status: 'ready' });
+  await invoke(await begin());
+  expect(read).not.toHaveBeenCalled();
+  const connected = { status: 'connected', email };
+  const usage = { checkedAt: issued, windows: [primary, secondary],
+    manualResets: { availableCount: 3, expiresAt: [issued + 600] } };
+  expect(await invoke(status)).toEqual({ ...connected, usage });
+  expect(read).toHaveBeenCalledWith(account);
+  expect(await invoke(status, 'one', 'bob')).toEqual({ status: 'ready' });
+  expect(read).toHaveBeenCalledTimes(1);
+  for (const other of [{ memberId: 'bob' }, { silo: 'two' }, { subject: 'other' },
+    { checkedAt: issued - 300 }, { checkedAt: issued * 1000 }]) {
+    read.mockReturnValueOnce({ ...reading, ...other });
+    expect(await invoke(status)).toEqual(connected);
+  }
+  const unknown = { rateLimits: { primary, secondary: { usedPercent: 7 } } };
+  read.mockReturnValueOnce({ ...reading, limits: unknown });
+  expect(await invoke(status)).toEqual({ ...connected, usage: { checkedAt: issued, windows: [primary] } });
+  const empty = { rateLimits: { limitId: 'other', primary },
+    rateLimitResetCredits: { availableCount: 0, credits: null } };
+  read.mockReturnValueOnce({ ...reading, limits: empty });
+  expect(await invoke(status)).toEqual({ ...connected, usage: { checkedAt: issued,
+    windows: [], manualResets: { availableCount: 0, expiresAt: [] } } });
+  expect(await invoke(disconnect)).toEqual({ status: 'ready' });
+  expect(await invoke(status)).toEqual({ status: 'ready' });
+  expect(exchanges).toBe(1);
+});
+
+it('keeps the link and valid windows when reset details are invalid or the usage source fails', async () => {
+  const warn = vi.spyOn(linkLogger, 'warn').mockImplementation(() => undefined);
+  const primary = { windowDurationMins: 300, resetsAt: issued + 500, usedPercent: 50 };
+  const credits = [{ status: 'available', resetType: 'codexRateLimits', expiresAt: issued + 200 }];
+  const limits = { rateLimits: { primary }, rateLimitResetCredits: { availableCount: 0, credits } };
+  const reading = { silo: 'one', memberId: 'alice', subject: 'account-1', checkedAt: issued, limits };
+  const read = vi.fn().mockReturnValue(reading);
+  const grants = await createChatGptGrantsFromFile(config, directory, undefined, read);
+  link = grants.link;
+  await invoke(await begin());
+  const connected = { status: 'connected', email };
+  expect(await invoke(status)).toEqual({ ...connected, usage: { checkedAt: issued, windows: [primary] } });
+  read.mockImplementationOnce(() => { throw new Error('hidden account detail'); });
+  expect(await invoke(status)).toEqual(connected);
+  expect(warn.mock.calls).toEqual([
+    [{ operation: 'usage', category: 'unavailable' }, 'ChatGPT link failed'],
+  ]);
+  expect(exchanges).toBe(1);
 });

@@ -5,11 +5,21 @@ For people, read [README.md](README.md) first.
 ## Personal ChatGPT link
 
 `GET /api/me/chatgpt` returns only the current member's connection state and
-verified email if available. `POST` accepts `action` set to `start` with `returnTo`
+verified email if available. A connected member can also receive a current
+[usage reading](../../../../libs/protocol/README.robot.md#account-links-and-spending).
+The server never includes account IDs, credit IDs or tokens. It omits usage
+from writes and callbacks. `POST` accepts `action` set to `start` with `returnTo`
 set to `account` or `spending`, or `action` set to `disconnect` alone. A write
 needs the session's origin. Both routes require an authenticated session.
 The server resolves the member from the session and checks current membership.
 Disabled installations report `unavailable`. A transport failure is retryable.
+
+The [message route](../chat/README.robot.md) uses the same signer to request a private
+plan reference from Models, signing the offer ID with the message details. The chat
+context signs a separate `availability` read for the chat model. A trial or tested
+plan carries its offer ID and can include a refusal checked against the shared chat
+schema. The account routes accept neither action. The message route accepts only the
+reference in the reply and keeps it out of the browser response.
 
 The browser follows the returned OpenAI authorisation link. The registered
 `GET /api/me/chatgpt/callback` accepts a code or an error with single-use state.
