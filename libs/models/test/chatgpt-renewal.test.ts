@@ -10,6 +10,7 @@ import { BudgetActor, createChatGptGrantsFromFile, memberBudgetSummary, totals,
 import { envelope } from '../src/actor.ts';
 import { AuthorityRefused, ModelAccessRefused } from '../src/authority.ts';
 import { modelAdmission } from '../src/decision-context.ts';
+import * as loadedMemory from '../src/loaded-memory.ts';
 import { MemberAccessRefused } from '../src/member-authority.ts';
 import * as storage from '../src/provider-secrets.ts';
 import { CallRetryRefused } from '../src/root-budget.ts';
@@ -262,6 +263,34 @@ it.each([2000, 2001])('blocks a final grant read ending at %i ms and keeps the r
     expect(refreshRequests).toBe(1);
     expect(responses).not.toHaveBeenCalled();
   });
+
+it.each([2000, 2001])('refuses a handoff at %i ms after the last access check', async elapsed => {
+  const started = 5000;
+  const clock = vi.spyOn(performance, 'now').mockReturnValue(started);
+  let finalRead = false;
+  function startFinalCheck() {
+    finalRead = true;
+  }
+  const signed = await signedWithFinalRead(startFinalCheck);
+  const before = totals(signed.actor.state, signed.actor.now());
+  const prepare = loadedMemory.prepareLoadedMemory;
+  async function withSlowReferences(...parameters: Parameters<typeof prepare>) {
+    const memory = await prepare(...parameters);
+    // Simulate the time spent walking Memory references after the last permission check.
+    async function confirm(...checks: Parameters<typeof memory.confirm>) {
+      await memory.confirm(...checks);
+      if (finalRead) clock.mockReturnValue(started + elapsed);
+    }
+    return { ...memory, confirm };
+  }
+  vi.spyOn(loadedMemory, 'prepareLoadedMemory').mockImplementationOnce(withSlowReferences);
+  responses.mockResolvedValueOnce(streamedReply());
+
+  await expectPersonalRefusal(signed, { status: 'refused' });
+  expect(clock()).toBe(started + elapsed);
+  expect(responses).not.toHaveBeenCalled();
+  await expectPaidRetryRefused(signed, before);
+});
 
 async function removeMember(actor: BudgetActor) {
   const subject = 'member-bob';
