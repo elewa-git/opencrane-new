@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { chromium, type Page } from 'playwright';
+import { chromium, type Page, type Route } from 'playwright';
 import { qualifyOwnershipTransfer, type Phase4Assertion } from './browser-phase4.ts';
+import { openFormerOwnerChat } from './browser-former-owner.ts';
 import { phase4JourneyScope } from './journey-guard.ts';
 
 function preservesNightlyScope() {
@@ -30,7 +31,7 @@ async function refusesAnAdminFixture() {
   const page = { request: { get }, url } as unknown as Page;
   const options = { assertions } as Parameters<typeof qualifyOwnershipTransfer>[0];
   async function runJourney() {
-    await qualifyOwnershipTransfer(options, page, '/unused');
+    await qualifyOwnershipTransfer(options, page, '/unused', page, earlierChat);
   }
   await assert.rejects(runJourney, /requires a current Owner/);
   assert.equal(assertions.some(isUnprovedOwnership), false);
@@ -237,3 +238,43 @@ function installStepDownStatus() {
 
 test('a saved step-down is read through Check status before expecting the confirmed screen',
   readsTheSavedStepDownThroughItsStatusButton);
+
+const earlierChat = {
+  conversationId: 'new-direct',
+  memberMessage: 'Are you free on Tuesday?',
+  ownerMessage: 'Yes, after lunch.',
+};
+
+async function reopenAfterHandover() {
+  const browser = await chromium.launch({ headless: true, channel: 'chromium' });
+  try {
+    const page = await browser.newPage();
+    const origin = 'http://fixture.invalid';
+    page.setDefaultTimeout(2_000);
+    const pages = new Map([
+      ['/workspace', '<a href="/welcome">Finish welcome</a>'
+        + '<a href="/workspace/conversations">Recent conversations</a>'],
+      ['/workspace/conversations', '<a href="/workspace/direct?conversation=older">Direct chat</a>'
+        + '<a href="/workspace/direct?conversation=new-direct">Direct chat</a>'],
+      ['/workspace/direct?conversation=new-direct', '<section class="transcript">'
+        + '<p>Are you free on Tuesday?</p><p>Yes, after lunch.</p></section>'
+        + '<label>Message<textarea></textarea></label>'],
+    ]);
+    async function respond(route: Route) {
+      const link = new URL(route.request().url());
+      const body = pages.get(link.pathname + link.search);
+      if (!body) return route.abort();
+      await route.fulfill({ contentType: 'text/html', body });
+    }
+    await page.route('**/*', respond);
+    await openFormerOwnerChat(page, origin, earlierChat);
+    assert.equal(page.url(), origin + '/workspace/direct?conversation=new-direct');
+    const composer = page.getByRole('textbox', { name: 'Message', exact: true });
+    assert(await composer.isEditable());
+    assert.equal(await composer.inputValue(), '');
+  } finally {
+    await browser.close();
+  }
+}
+
+test('a former owner who skipped welcome can reopen the same direct exchange', reopenAfterHandover);
