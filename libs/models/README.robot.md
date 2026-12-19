@@ -89,8 +89,10 @@ The personal JSON body sets `store` to `false` and omits `max_output_tokens`. Th
 request keeps its output bound for organisation spending checks. Reject a personal body
 over 1 MiB before renewal. After renewal, check the caller again before joining the member’s
 write queue. In that queue, read and compare the whole grant, then recheck the original turn
-and the token expiry immediately before sending. A read that reaches the two-second deadline
-blocks the send. A recorded dispatch still prevents a retry or a switch to company payment.
+and the token expiry. Compare the monotonic clock with the original turn deadline just
+before handing the request to the provider. That two-second limit includes the final grant
+read and checks of loaded Memory references. A recorded dispatch still prevents a retry
+or a switch to company payment.
 Release the queue at the start of the request so the member can disconnect while waiting
 for a reply. Only the stand-in receives the authenticated POST to `/v1/responses`.
 

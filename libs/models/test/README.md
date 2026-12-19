@@ -20,8 +20,9 @@ concurrent calls can finish and that the next paid call stops at the limit.
   The new link survives a restart and the organisation cannot pay for that turn.
   A single-use rotation can outlast the turn's access check. The expired check blocks the
   send and a fresh operation finds the renewed grant. Removing the member blocks the save.
-  Tests change membership or advance the clock during the final grant read. A send can
-  start just before the deadline, and a disconnect can finish while the reply is pending.
+  Tests change membership or advance the clock during the final grant read. They also
+  simulate time spent checking Memory references after the final permission check. A send
+  can start just before the deadline, and a disconnect can finish while the reply is pending.
   Older encrypted grants still work after a restart and keep their consent across renewals.
   After a lost reply and a restart, the same turn cannot switch to organisation payment or
   send again. A signed request returns the development model's answer and identifies the

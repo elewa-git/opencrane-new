@@ -203,7 +203,8 @@ function privateReply(actor: BudgetActor, binding: Binding, call: ModelCall,
 
   /** Only the models process supplies the store with a simulated provider. */
   return function reply(grants: ChatGptGrants) {
-    const dispatch = { admit, confirmRotation, conversationId, turnId, reference: plan.reference };
+    const dispatch = { admit, confirmRotation, conversationId, turnId,
+      reference: plan.reference, deadline: fresh.deadline };
     return grants.reply(actor.silo, requesterId, body, fresh, dispatch);
   };
 }

@@ -19,6 +19,7 @@ const usageError = z.object({ error: z.object({ code: z.string() }) });
 /** Only the trusted provider inside models receives the authenticated request. */
 export type ChatGptResponses = (request: Request) => Promise<Response>;
 export type AdmitReply = {
+  deadline: number;
   confirmRotation: () => Promise<void>;
   admit: (bodyDigest: string) => Promise<(calls: LocalCall[]) => Promise<void>>;
   conversationId: string;
@@ -292,6 +293,10 @@ export function createReply(renew: ReturnType<typeof createRenewal>,
       const request = personalRequest(body, grant);
       await requireFresh(fresh);
       if (grant.expiresAt <= Date.now()) return;
+      // Checking loaded Memory can use the last of the turn's time after access is confirmed.
+      if (dispatch && performance.now() >= dispatch.deadline) {
+        throw new MemberAccessRefused('ChatGPT turn access expired');
+      }
       pending = send(request, model, grant);
     }
 
