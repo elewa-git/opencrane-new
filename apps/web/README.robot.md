@@ -1274,6 +1274,14 @@ confirms the message. Only that submitted text clears; a later edit stays in the
 The screen keeps separate in-memory drafts for each conversation or new recipient.
 Reload discards them. No message is called recorded without a 200 receipt.
 
+[Direct chat requests](src/app/chat/direct-chat-api.ts) check the HTTP status
+before reading a response body. A 401 or 403 means access changed. Other
+failures keep the original status. Successful reads use each operation's
+Protocol schema. Creation, messaging, closing, archiving, marking a message
+as read and changing participants all need a checked `appended` receipt with
+a positive sequence. A network error, invalid JSON or a failed schema check
+returns `unavailable`. The request helper never retries a command.
+
 HTTP 425 `access_applying` means a recorded participant is waiting for the creation
 permissions. History and first-page list reads retry 425 and 409 at 100 ms intervals,
 with at most 50 attempts and a ten-second request limit. The same history reader handles

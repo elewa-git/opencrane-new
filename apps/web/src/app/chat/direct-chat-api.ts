@@ -1,66 +1,96 @@
-import { retryRead } from '../core/read-retry';
 import {
-  chatChangeSchema, chatColleaguesSchema, chatContextSchema, chatFeedSchema,
-  chatListSchema, chatParticipantCommandSchema, chatParticipantsSchema, chatStateCommandSchema,
+  chatAppendReceiptSchema, chatChangeSchema, chatColleaguesSchema, chatContextSchema, chatFeedSchema,
+  chatListSchema, chatParticipantsSchema, type ChatConversation, type ChatRow,
 } from '@opencrane/protocol';
-import type { ChatRow } from '@opencrane/protocol';
-import { z } from 'zod';
-import { chatAppendReceiptSchema as appendReceiptSchema } from '@opencrane/protocol';
+import type { z } from 'zod';
+import { retryRead } from '../core/read-retry';
 import { findConversation } from './conversations-data';
-import type {
-  CloseConversation, CreateConversation, DirectCommand, DirectHistory, DirectOutcome, HistoryPage, SendMessage,
+import {
+  ConversationLookup, DirectResult, HistoryAction, type ArchiveCommand, type CloseConversation,
+  type ConversationPage,
+  type CreateConversation, type DirectCommand, type DirectHistory, type DirectOutcome, type DirectWrite,
+  type HistoryPage, type ParticipantCommand, type ReadCommand, type SendMessage,
 } from './direct-chat-api.types';
 
 export type { DirectFailure, DirectHistory, DirectOutcome } from './direct-chat-api.types';
 
-export async function fetchChatContext(signal: AbortSignal) {
-  return read('/api/chat', signal, chatContextSchema);
+/** Read the signed-in identity and the assistant available to this member. */
+export async function fetchChatContext(signal: AbortSignal)
+{
+  return _request('/api/chat', signal, chatContextSchema);
 }
 
-export async function fetchDirectConversations(signal: AbortSignal) {
-  return read('/api/conversations', signal, chatListSchema, fetchConversationRead);
+/** Load the first authorised page while saved permissions may still be applying. */
+export async function fetchDirectConversations(signal: AbortSignal)
+{
+  return _request('/api/conversations', signal, chatListSchema, fetchConversationRead);
 }
 
-export async function fetchDirectPageAndRequested(requestedId: string, signal: AbortSignal) {
+/** Check a saved link separately when its conversation is missing from the first page. */
+export async function fetchDirectPageAndRequested(
+  requestedId: string, signal: AbortSignal,
+): Promise<DirectOutcome<ConversationPage>>
+{
+  /** Match only the requested conversation, regardless of its page position. */
+  function _matchesRequest(row: ChatConversation): boolean
+  {
+    return row.conversationId === requestedId;
+  }
+
   const page = await fetchDirectConversations(signal);
-  if (page.kind !== 'ok') return page;
-  let requested = page.value.rows.find(row => row.conversationId === requestedId);
-  if (requestedId && !requested) {
-    try {
+  if (page.kind !== DirectResult.Ok)
+    return page;
+  let requested = page.value.rows.find(_matchesRequest);
+  if (requestedId && !requested)
+  {
+    try
+    {
       requested = await findConversation(requestedId, fetch, signal) ?? undefined;
-    } catch (error) {
-      if (error instanceof Error && error.message === 'access_changed') {
-        return { kind: 'access_changed' as const };
+    }
+    catch (error)
+    {
+      if (error instanceof Error && error.message === DirectResult.AccessChanged)
+      {
+        return { kind: DirectResult.AccessChanged };
       }
-      const lookupFailure = error instanceof Error && error.message === 'list_changed'
-        ? 'changed' as const : 'unavailable' as const;
-      return { kind: 'ok' as const, value: {
+      const changed = error instanceof Error && error.message === ConversationLookup.ListChanged;
+      const lookupFailure = changed ? ConversationLookup.Changed : DirectResult.Unavailable;
+      return { kind: DirectResult.Ok, value: {
         ...page.value, requested: undefined, lookupFailure,
       } };
     }
   }
-  return { kind: 'ok' as const, value: { ...page.value, requested, lookupFailure: false } };
+  return { kind: DirectResult.Ok, value: { ...page.value, requested, lookupFailure: false } };
 }
 
-export async function searchColleagues(query: string, signal: AbortSignal, after = '') {
+/** Read at most one page of colleagues for the current query. */
+export async function searchColleagues(query: string, signal: AbortSignal, after = '')
+{
   const params = new URLSearchParams({ q: query, limit: '20' });
-  if (after) params.set('after', after);
-  return read(`/api/chat/colleagues?${params.toString()}`, signal, chatColleaguesSchema);
+  if (after)
+    params.set('after', after);
+  return _request(`/api/chat/colleagues?${params.toString()}`, signal, chatColleaguesSchema);
 }
 
 /** Compare the authorised overlap before combining pages from separate reads. */
-function historyPageAction(page: HistoryPage, generation?: number, boundary?: ChatRow) {
-  if (generation !== undefined && generation !== page.generation) return 'rebuild';
-  if (!boundary) return 'append';
+function historyPageAction(page: HistoryPage, generation?: number, boundary?: ChatRow)
+{
+  if (generation !== undefined && generation !== page.generation)
+    return HistoryAction.Rebuild;
+  if (!boundary)
+    return HistoryAction.Append;
   const first = page.rows[0];
-  if (!first || first.position > boundary.position) return 'replace';
-  if (first.position === boundary.position && first.id === boundary.id) return 'append';
-  return 'refuse';
+  if (!first || first.position > boundary.position)
+    return HistoryAction.Replace;
+  if (first.position === boundary.position && first.id === boundary.id)
+    return HistoryAction.Append;
+  return HistoryAction.Refuse;
 }
 
 /** Keep a fixed end for the read so a busy group cannot keep it open forever. */
 export async function fetchDirectHistory(conversationId: string, signal: AbortSignal)
-  : Promise<DirectOutcome<DirectHistory>> {
+  : Promise<DirectOutcome<DirectHistory>>
+{
   const id = encodeURIComponent(conversationId);
   const rows: ChatRow[] = [];
   let target: number | undefined;
@@ -68,22 +98,29 @@ export async function fetchDirectHistory(conversationId: string, signal: AbortSi
   let rebuilt = false;
   let visibilityChanged = false;
 
-  while (true) {
+  while (true)
+  {
     // Ask for the last visible row again. The server limits each page to the current join.
     const boundary = rows.at(-1);
     const since = boundary ? boundary.position - 1 : 0;
     const url = `/api/conversations/${id}/messages?since=${since}`;
-    const result = await read(url, signal, chatFeedSchema, fetchConversationRead);
-    if (result.kind !== 'ok') {
-      if (visibilityChanged) return { kind: 'access_changed' };
+    const result = await _request(url, signal, chatFeedSchema, fetchConversationRead);
+    if (result.kind !== DirectResult.Ok)
+    {
+      if (visibilityChanged)
+        return { kind: DirectResult.AccessChanged };
       return result;
     }
     const page = result.value;
     const action = historyPageAction(page, generation, boundary);
-    if (action === 'refuse') return { kind: 'access_changed' };
-    if (action === 'rebuild') {
-      if (visibilityChanged) return { kind: 'access_changed' };
-      if (rebuilt) return { kind: 'unavailable' };
+    if (action === HistoryAction.Refuse)
+      return { kind: DirectResult.AccessChanged };
+    if (action === HistoryAction.Rebuild)
+    {
+      if (visibilityChanged)
+        return { kind: DirectResult.AccessChanged };
+      if (rebuilt)
+        return { kind: DirectResult.Unavailable };
       rebuilt = true;
       rows.length = 0;
       generation = page.generation;
@@ -91,9 +128,11 @@ export async function fetchDirectHistory(conversationId: string, signal: AbortSi
       continue;
     }
     generation = page.generation;
-    if (action === 'replace') {
+    if (action === HistoryAction.Replace)
+    {
       // The previous join no longer covers this page. Drop the prefix, including live rows.
-      if (visibilityChanged) return { kind: 'access_changed' };
+      if (visibilityChanged)
+        return { kind: DirectResult.AccessChanged };
       visibilityChanged = true;
       rows.length = 0;
       target = undefined;
@@ -102,136 +141,179 @@ export async function fetchDirectHistory(conversationId: string, signal: AbortSi
     target ??= page.position;
     const before = rows.length;
     const position = appendHistoryPage(rows, page.rows, target);
-    if (position >= target || rows.length === before) {
-      return { kind: 'ok', value: { ...page, rows, position, visibilityChanged } };
+    if (position >= target || rows.length === before)
+    {
+      return { kind: DirectResult.Ok, value: { ...page, rows, position, visibilityChanged } };
     }
   }
 }
 
 /** Skip the repeated boundary and leave later appends to the live subscription. */
-function appendHistoryPage(rows: ChatRow[], page: ChatRow[], target: number) {
+function appendHistoryPage(rows: ChatRow[], page: ChatRow[], target: number)
+{
   let position = rows.at(-1)?.position ?? 0;
-  for (const row of page) {
-    if (row.position <= position || row.position > target) continue;
+  for (const row of page)
+  {
+    if (row.position <= position || row.position > target)
+      continue;
     rows.push(row);
     position = row.position;
   }
   return position;
 }
 
+/** Start a chat with the exact people the sender reviewed. */
 export async function createDirectChat(
   body: CreateConversation,
   signal: AbortSignal,
-) {
-  return write('/api/conversations', body, signal, appendReceiptSchema);
+)
+{
+  return _append('/api/conversations', body, signal);
 }
 
+/** Send the text once under the original message id. */
 export async function sendDirectMessage(
   conversationId: string, body: SendMessage, signal: AbortSignal,
-) {
+)
+{
   const id = encodeURIComponent(conversationId);
-  return write(`/api/conversations/${id}/messages`, body, signal, appendReceiptSchema);
+  return _append(`/api/conversations/${id}/messages`, body, signal);
 }
 
+/** Check the original command without reissuing the change. */
 export async function checkDirectChange(
   conversationId: string, commandId: string, signal: AbortSignal,
   fetcher: typeof fetch = fetch,
-) {
+)
+{
   const conversation = encodeURIComponent(conversationId);
   const command = encodeURIComponent(commandId);
-  return read(`/api/conversations/${conversation}/changes/${command}`, signal,
+  return _request(`/api/conversations/${conversation}/changes/${command}`, signal,
     chatChangeSchema, fetcher);
 }
 
+/** Archive or restore only the conversation join the person reviewed. */
 export async function changeArchive(conversationId: string,
-  body: Extract<z.infer<typeof chatStateCommandSchema>, { action: 'archive' }>,
-  signal: AbortSignal, fetcher: typeof fetch = fetch) {
+  body: ArchiveCommand,
+  signal: AbortSignal, fetcher: typeof fetch = fetch)
+{
   const id = encodeURIComponent(conversationId);
-  return write(`/api/conversations/${id}/state`, body, signal, appendReceiptSchema, fetcher);
+  return _append(`/api/conversations/${id}/state`, body, signal, fetcher);
 }
 
+/** Close the selected conversation using its original command id. */
 export async function closeConversation(conversationId: string, body: CloseConversation,
-  signal: AbortSignal, fetcher: typeof fetch = fetch) {
+  signal: AbortSignal, fetcher: typeof fetch = fetch)
+{
   const id = encodeURIComponent(conversationId);
-  return write(`/api/conversations/${id}/close`, body, signal, appendReceiptSchema, fetcher);
+  return _append(`/api/conversations/${id}/close`, body, signal, fetcher);
 }
 
+/** Record the last row the current member actually saw. */
 export async function changeRead(conversationId: string,
-  body: Extract<z.infer<typeof chatStateCommandSchema>, { action: 'read' }>,
-  signal: AbortSignal, fetcher: typeof fetch = fetch) {
+  body: ReadCommand,
+  signal: AbortSignal, fetcher: typeof fetch = fetch)
+{
   const id = encodeURIComponent(conversationId);
-  return write(`/api/conversations/${id}/state`, body, signal, appendReceiptSchema, fetcher);
+  return _append(`/api/conversations/${id}/state`, body, signal, fetcher);
 }
 
-export async function fetchParticipants(conversationId: string, signal: AbortSignal) {
+/** Load names and the revision needed for a later participant change. */
+export async function fetchParticipants(conversationId: string, signal: AbortSignal)
+{
   const id = encodeURIComponent(conversationId);
-  return read(`/api/conversations/${id}/participants`, signal, chatParticipantsSchema);
+  return _request(`/api/conversations/${id}/participants`, signal, chatParticipantsSchema);
 }
 
+/** Apply the membership change with its original access position. */
 export async function changeParticipant(conversationId: string,
-  body: z.infer<typeof chatParticipantCommandSchema>, signal: AbortSignal) {
+  body: ParticipantCommand, signal: AbortSignal)
+{
   const id = encodeURIComponent(conversationId);
-  return write(`/api/conversations/${id}/participants`, body, signal, appendReceiptSchema);
+  return _append(`/api/conversations/${id}/participants`, body, signal);
 }
 
-// Retry only conversation reads whose saved rows or permissions are still being applied.
-// Keep POSTs and access refusals outside this retry loop.
-export function fetchConversationRead(url: RequestInfo | URL, init?: RequestInit) {
-  function readAttempt(signal: AbortSignal) {
+/** Retry only conversation reads whose saved rows or permissions are still being applied. */
+export function fetchConversationRead(url: RequestInfo | URL, init?: RequestInit)
+{
+  /** Pass the same cancelled state and deadline through every attempt. */
+  function readAttempt(signal: AbortSignal)
+  {
     const request = { ...init, signal };
     return fetch(url, request);
   }
   return retryRead(readAttempt, init?.signal, conversationReadRetry);
 }
 
-function conversationStillApplying(response: Response) {
+/** Recheck saved reads only while the list or permissions are still changing. */
+function conversationStillApplying(response: Response)
+{
   return response.status === 425 || response.status === 409;
 }
 
-const conversationReadRetry = { attempts: 50, delayMs: 100,
-  shouldRetry: conversationStillApplying };
+/** Bound read attempts independently of the ten-second cancellation deadline. */
+const conversationReadRetry = {
+  attempts: 50,
+  delayMs: 100,
+  shouldRetry: conversationStillApplying,
+};
 
-async function read<T>(url: string, signal: AbortSignal, schema: z.ZodType<T>,
-  fetcher: typeof fetch = fetch)
-  : Promise<DirectOutcome<T>> {
-  try {
-    const response = await fetcher(url, { headers: { accept: 'application/json' }, signal });
-    if (!response.ok) return failure(response.status);
-    const raw: unknown = await response.json();
-    const parsed = schema.safeParse(raw);
-    if (!parsed.success) return { kind: 'unavailable' };
-    return { kind: 'ok', value: parsed.data };
-  } catch {
-    return { kind: 'unavailable' };
+/** Confirm creation, messages and membership changes with the same saved sequence receipt. */
+function _append(
+  url: string, body: DirectCommand, signal: AbortSignal, fetcher: typeof fetch = fetch,
+)
+{
+  const write = { body };
+  return _request(url, signal, chatAppendReceiptSchema, fetcher, write);
+}
+
+/** Submit once and check the status before parsing the operation's expected response. */
+async function _request<T>(
+  url: string, signal: AbortSignal, schema: z.ZodType<T>, fetcher: typeof fetch = fetch,
+  write?: DirectWrite,
+): Promise<DirectOutcome<T>>
+{
+  try
+  {
+    const request: RequestInit = { signal };
+    if (write)
+    {
+      request.method = 'POST';
+      request.headers = { 'content-type': 'application/json' };
+      request.body = JSON.stringify(write.body);
+    }
+    else
+    {
+      request.headers = { accept: 'application/json' };
+    }
+    const response = await fetcher(url, request);
+    if (!response.ok)
+      return _failure(response.status);
+
+    const parsed = schema.safeParse(await response.json());
+    if (!parsed.success)
+      return { kind: DirectResult.Unavailable };
+    return { kind: DirectResult.Ok, value: parsed.data };
+  }
+  catch
+  {
+    // Preserve a pending write for its original status check after a lost or malformed reply.
+    return { kind: DirectResult.Unavailable };
   }
 }
 
-async function write<T>(
-  url: string, body: DirectCommand, signal: AbortSignal, schema: z.ZodType<T>,
-  fetcher: typeof fetch = fetch,
-): Promise<DirectOutcome<T>> {
-  try {
-    const response = await fetcher(url, {
-      method: 'POST', headers: { 'content-type': 'application/json' },
-      body: JSON.stringify(body), signal,
-    });
-    if (!response.ok) return failure(response.status);
-    const raw: unknown = await response.json();
-    const parsed = schema.safeParse(raw);
-    if (!parsed.success) return { kind: 'unavailable' };
-    return { kind: 'ok', value: parsed.data };
-  } catch {
-    return { kind: 'unavailable' };
-  }
-}
-
-function failure(status: number): DirectOutcome<never> {
-  if (status === 425) return { kind: 'access_applying', status };
-  if (status === 404) return { kind: 'not_found', status };
-  if (status === 401 || status === 403) {
-    return { kind: 'access_changed', status };
-  }
-  if (status === 400) return { kind: 'invalid', status };
-  if (status === 409) return { kind: 'conflict', status };
-  return { kind: 'unavailable', status };
+/** Separate access loss from a pending permission and preserve the original status. */
+function _failure(status: number): DirectOutcome<never>
+{
+  if (status === 425)
+    return { kind: DirectResult.Applying, status };
+  if (status === 404)
+    return { kind: DirectResult.NotFound, status };
+  if (status === 401 || status === 403)
+    return { kind: DirectResult.AccessChanged, status };
+  if (status === 400)
+    return { kind: DirectResult.Invalid, status };
+  if (status === 409)
+    return { kind: DirectResult.Conflict, status };
+  return { kind: DirectResult.Unavailable, status };
 }

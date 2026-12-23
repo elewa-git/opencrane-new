@@ -1,5 +1,6 @@
 import { afterEach, expect, it, vi } from 'vitest';
-import { fetchDirectConversations, fetchDirectHistory } from './direct-chat-api';
+import { appendedChatResponse } from '../../../test/support/workspace-message';
+import { closeConversation, fetchDirectConversations, fetchDirectHistory } from './direct-chat-api';
 
 const row = {
   id: 'saved-group-row', position: 2, type: 'message.posted',
@@ -241,3 +242,68 @@ it('clears old history if loading the replacement fails', async () => {
   expect(cursors).toEqual(['0', '99', '107']);
   expect(result.kind).toBe('access_changed');
 });
+
+async function refusesUnusableResponse()
+{
+  const signal = new AbortController().signal;
+  const payloads = ['{', '{"status":"appended","sequence":0}', '{"rows":false}'];
+  for (const body of payloads)
+  {
+    function malformedReply(): Promise<Response>
+    {
+      return Promise.resolve(new Response(body));
+    }
+
+    vi.stubGlobal('fetch', malformedReply);
+    expect(await fetchDirectConversations(signal)).toEqual({ kind: 'unavailable' });
+    expect(await closeConversation('group', { id: 'close' }, signal)).toEqual({ kind: 'unavailable' });
+  }
+}
+
+it('refuses invalid JSON, receipts and lists before the screen can use them',
+  refusesUnusableResponse);
+
+async function checksStatusBeforeContent(status: number, kind: string)
+{
+  const signal = new AbortController().signal;
+  const response = new Response('{', { status });
+  function refusedRequest(): Promise<Response>
+  {
+    return Promise.resolve(response);
+  }
+
+  const fetcher = vi.fn(refusedRequest);
+  const outcome = await closeConversation('group', { id: 'close' }, signal, fetcher);
+  expect(outcome).toEqual({ kind, status });
+  expect(response.bodyUsed).toBe(false);
+  expect(fetcher).toHaveBeenCalledTimes(1);
+}
+
+it.each<[number, string]>([
+  [400, 'invalid'],
+  [401, 'access_changed'],
+  [403, 'access_changed'],
+  [404, 'not_found'],
+  [409, 'conflict'],
+  [425, 'access_applying'],
+  [503, 'unavailable'],
+])('handles HTTP %i as %s without parsing or repeating a command', checksStatusBeforeContent);
+
+async function keepsTheCloseRequest()
+{
+  const signal = new AbortController().signal;
+  function confirmRequest(): Promise<Response>
+  {
+    return Promise.resolve(appendedChatResponse(17));
+  }
+
+  const fetcher = vi.fn(confirmRequest);
+  const result = await closeConversation('group/1', { id: 'close' }, signal, fetcher);
+  expect(fetcher).toHaveBeenCalledWith('/api/conversations/group%2F1/close', {
+    method: 'POST', headers: { 'content-type': 'application/json' },
+    body: '{"id":"close"}', signal,
+  });
+  expect(result).toEqual({ kind: 'ok', value: { status: 'appended', sequence: 17 } });
+}
+
+it('sends the command once with its original id and reads the checked receipt', keepsTheCloseRequest);
