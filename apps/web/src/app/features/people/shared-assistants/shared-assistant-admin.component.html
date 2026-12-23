@@ -6,8 +6,8 @@
   <div><h1 #heading tabindex="-1">Create a shared assistant</h1>
     <p>Choose what the assistant can use and which group pays for its work.</p></div>
   <button class="button secondary" type="button" (click)="store.refresh()"
-    [disabled]="store.loading() || store.pending()?.stage === 'sending' ||
-      store.pending()?.stage === 'checking' || store.accessChanged()"
+    [disabled]="store.loading() || store.pending()?.stage === stages.Sending ||
+      store.pending()?.stage === stages.Checking || store.accessChanged()"
     [attr.aria-disabled]="store.refreshing()">{{ store.refreshing() ? 'Refreshing…' : 'Refresh' }}</button>
 </header>
 <div class="status-line" role="status" aria-live="polite">
@@ -27,10 +27,10 @@
     @if (store.pending()) {
       <p>Reference: <code>{{ store.pending()!.commandId }}</code></p>
       <button type="button" class="button secondary" (click)="store.checkStatus()"
-        #statusButton [disabled]="store.pending()?.stage === 'sending' ||
-          store.pending()?.stage === 'checking'">
-        {{ store.pending()?.stage === 'checking' ? 'Checking…' : 'Check status' }}</button>
-      @if (store.pending()?.stage === 'unknown') {
+        #statusButton [disabled]="store.pending()?.stage === stages.Sending ||
+          store.pending()?.stage === stages.Checking">
+        {{ store.pending()?.stage === stages.Checking ? 'Checking…' : 'Check status' }}</button>
+      @if (store.pending()?.stage === stages.Uncertain) {
         <button type="button" class="button secondary" (click)="store.resendPending()">
           Send the same request again</button>
       }
@@ -103,8 +103,8 @@
   </section>
 }
 <oc-modal-sheet [open]="store.reviewOpen()" title="Review shared assistant"
-  [backLabel]="store.pending()?.stage === 'sending' ? 'Sending…' : 'Cancel'"
-  [dismissDisabled]="store.pending()?.stage === 'sending'"
+  [backLabel]="store.pending()?.stage === stages.Sending ? 'Sending…' : 'Cancel'"
+  [dismissDisabled]="store.pending()?.stage === stages.Sending"
   [returnFocusTo]="reviewButton()?.nativeElement" (closed)="store.cancelReview()">
   @if (store.group()) {
     <h2>{{ store.name().trim() }}</h2>
@@ -125,9 +125,9 @@
   }
   <div overlayFooter class="overlay-actions">
     <button class="button primary" type="button" [disabled]="store.pending() !== undefined"
-      (click)="store.create()">{{ store.pending()?.stage === 'sending' ? 'Creating…' : 'Create assistant' }}</button>
-    <p>@if (store.pending()?.stage === 'sending') { Sending… this cannot be cancelled once sent. }</p>
+      (click)="store.create()">{{ store.pending()?.stage === stages.Sending ? 'Creating…' : 'Create assistant' }}</button>
+    <p>@if (store.pending()?.stage === stages.Sending) { Sending… this cannot be cancelled once sent. }</p>
     <button class="button secondary" type="button" (click)="store.cancelReview()"
-      [disabled]="store.pending()?.stage === 'sending'">Cancel</button>
+      [disabled]="store.pending()?.stage === stages.Sending">Cancel</button>
   </div>
 </oc-modal-sheet>

@@ -31,6 +31,8 @@ Closing search cancels delayed queries without losing the group command.
 | File | Purpose |
 | --- | --- |
 | [ownership.store.ts](ownership.store.ts) | Review an appointment or step-down and check the pending command against the owner list. |
+| [shared-assistant-admin.types.ts](shared-assistant-admin.types.ts) | Keep the draft separate from the saved result. |
+| [shared-assistant-choices.ts](shared-assistant-choices.ts) | Check all four reads for lost access before showing assistant choices. |
 | [shared-assistant-admin.store.ts](shared-assistant-admin.store.ts) | Check choices, hold a group assistant draft and recover the original creation result. |
 | [people.store.ts](people.store.ts) | Select a tab, filter groups and follow a new group request. |
 | [members.store.ts](members.store.ts) | Keep the latest search and the invitation permission returned with it. |
@@ -43,6 +45,7 @@ Closing search cancels delayed queries without losing the group command.
 | [group-detail.store.ts](group-detail.store.ts) | Follow one membership change through confirmation and a fresh read. |
 | [group-search.store.ts](group-search.store.ts) | Wait for typing to pause and combine pages of distinct results. |
 | [group-wording.ts](group-wording.ts) | Check group names, choose group IDs and format labels for the directory and detail pages. |
+| [groups.types.ts](groups.types.ts) | Match each membership action to its Protocol request and receipt. |
 | [groups-api.ts](groups-api.ts) | Read groups, submit local changes and wait for membership and permissions to catch up. |
 
 [Ownership requests](ownership-api.ts) read the current owner list and check
@@ -55,7 +58,9 @@ the public replies. [Server](../../../server/src/members/README.md) decides
 what the caller may see or change. When the page closes, its cancellation
 signal stops any [wait for another read](../connection/read-retry.ts).
 The [shared assistant page](../../src/app/features/people/shared-assistants/README.md) also uses the group
-lookup to identify the owner and paying group.
+lookup to identify the owner and paying group. A failed refresh keeps a draft.
+A refusal from any read clears the group and assistant choices, even if
+another list returned malformed rows.
 
 ## How to run or test it
 

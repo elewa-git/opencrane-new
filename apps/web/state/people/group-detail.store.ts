@@ -1,7 +1,9 @@
 import { computed, signal, type Signal } from '@angular/core';
 import type { GroupRow, SharedStateKind } from '@opencrane/protocol';
-import { fetchGroup, followChange, sendAddMember, sendRemoveMember,
-  type Outcome } from './groups-api';
+import { fetchGroup, followChange, sendAddMember, sendRemoveMember } from './groups-api';
+import {
+  GroupReply, MembershipAction, type MembershipChange, type Outcome, type PendingChange,
+} from './groups.types';
 import type { MemberDirectory } from './member-search-api';
 import { checkTimeLabel } from './group-wording';
 
@@ -9,8 +11,6 @@ type GroupNotice = SharedStateKind | 'applying' | 'confirmed' | 'refused' | 'rem
 type ScreenState = 'loading' | 'ready' | 'missing' | 'failed' | 'access';
 type ActionState = 'idle' | 'applying' | 'unknown' | 'conflict' | 'refused' | 'confirmed';
 type Member = GroupRow['members'][number];
-type PendingChange = { action: 'add' | 'remove'; commandId: string;
-  memberId: string; displayName: string };
 const ACCEPTED_REMOVAL_DETAIL = 'The server accepted the change. Its records are not current yet.';
 const UNKNOWN_REMOVAL_DETAIL =
   'We could not tell whether the server recorded it. Check its status before retrying.';
@@ -121,7 +121,7 @@ export class GroupDetailStore {
     const group = this.group();
     if (!group || group.membershipSource !== 'local' || this.changesBlocked()) return;
     const displayName = member.displayName || member.email;
-    this.pendingChangeValue.set({ action: 'add', commandId: crypto.randomUUID(),
+    this.pendingChangeValue.set({ action: MembershipAction.Add, commandId: crypto.randomUUID(),
       memberId: member.memberId, displayName });
     this.receiptSeen = false;
     this.changeReferenceValue.set(this.pendingChange()?.commandId);
@@ -146,7 +146,7 @@ export class GroupDetailStore {
     const command = this.draftCommand;
     if (!group || !member || !command || this.pendingChange()) return;
     this.reviewOpenValue.set(false);
-    this.pendingChangeValue.set({ action: 'remove', commandId: command.commandId,
+    this.pendingChangeValue.set({ action: MembershipAction.Remove, commandId: command.commandId,
       memberId: member.memberId, displayName: member.displayName });
     this.receiptSeen = false;
     this.changeReferenceValue.set(command.commandId);
@@ -179,7 +179,8 @@ export class GroupDetailStore {
     this.actionStateValue.set(this.receiptSeen ? 'applying' : 'unknown');
     this.statusKindValue.set(this.receiptSeen ? 'applying' : 'unknown');
     const groupName = this.group()?.name ?? 'the group';
-    if (pendingChange.action === 'remove') {
+    if (pendingChange.action === MembershipAction.Remove)
+    {
       this.statusMessageValue.set(checkingRemovalMessage(pendingChange.displayName, groupName));
     } else {
       this.statusMessageValue.set(`Checking the addition for ${pendingChange.displayName}…`);
@@ -193,7 +194,8 @@ export class GroupDetailStore {
     if (!pendingChange || this.pollInFlight() || this.postInFlight()) return;
     this.actionStateValue.set('applying');
     this.statusKindValue.set('applying');
-    if (pendingChange.action === 'remove') {
+    if (pendingChange.action === MembershipAction.Remove)
+    {
       this.statusMessageValue.set(`Sending the same removal request for ${pendingChange.displayName}…`);
     } else {
       this.statusMessageValue.set(`Adding ${pendingChange.displayName} to ${this.groupName()}…`);
@@ -221,20 +223,22 @@ export class GroupDetailStore {
     if (!pendingChange || this.request.signal.aborted || this.postInFlight()
         || this.pollInFlight()) return;
     this.postInFlightValue.set(true);
-    const body = { action: pendingChange.action, commandId: pendingChange.commandId,
+    const body: MembershipChange = { action: pendingChange.action, commandId: pendingChange.commandId,
       memberId: pendingChange.memberId };
-    const result = pendingChange.action === 'add'
+    const result = body.action === MembershipAction.Add
       ? await sendAddMember(this.groupId(), body, this.request.signal)
       : await sendRemoveMember(this.groupId(), body, this.request.signal);
     this.postInFlightValue.set(false);
     if (this.request.signal.aborted) return;
-    if (result.kind === 'ok') {
+    if (result.kind === GroupReply.Ok)
+    {
       this.receiptSeen = true;
       const pendingChange = this.pendingChange();
       if (pendingChange) {
         this.actionStateValue.set('applying');
         this.statusKindValue.set('applying');
-        if (pendingChange.action === 'remove') {
+        if (pendingChange.action === MembershipAction.Remove)
+        {
           this.statusMessageValue.set(`Still applying the removal for ${pendingChange.displayName}`);
         } else {
           this.statusMessageValue.set(`Adding ${pendingChange.displayName} to ${this.groupName()}…`);
@@ -257,11 +261,13 @@ export class GroupDetailStore {
     );
     this.pollInFlightValue.set(false);
     if (this.request.signal.aborted) return;
-    if (result.kind === 'access_changed') {
+    if (result.kind === GroupReply.AccessChanged)
+    {
       this.clearForAccessChange(result.status);
       return;
     }
-    if (result.kind === 'not_found') {
+    if (result.kind === GroupReply.NotFound)
+    {
       this.retryAfterNotFoundValue.set(true);
       this.actionStateValue.set('unknown');
       this.statusKindValue.set('unknown');
@@ -269,11 +275,13 @@ export class GroupDetailStore {
       this.detailValue.set('');
       return;
     }
-    if (result.kind !== 'current') {
+    if (result.kind !== GroupReply.Current)
+    {
       if (this.receiptSeen) {
         this.actionStateValue.set('applying');
         this.statusKindValue.set('applying');
-        if (pendingChange.action === 'remove') {
+        if (pendingChange.action === MembershipAction.Remove)
+        {
           this.statusMessageValue.set(`Still applying the removal for ${pendingChange.displayName}`);
         } else {
           this.statusMessageValue.set(`Adding ${pendingChange.displayName} to ${this.groupName()}…`);
@@ -282,7 +290,7 @@ export class GroupDetailStore {
       } else {
         this.actionStateValue.set('unknown');
         this.statusKindValue.set('unknown');
-        this.statusMessageValue.set(pendingChange.action === 'remove'
+        this.statusMessageValue.set(pendingChange.action === MembershipAction.Remove
           ? "Couldn't confirm the removal" : "Couldn't confirm the addition");
         this.detailValue.set(UNKNOWN_REMOVAL_DETAIL);
       }
@@ -291,7 +299,8 @@ export class GroupDetailStore {
     this.retryAfterNotFoundValue.set(false);
     this.actionStateValue.set('confirmed');
     this.statusKindValue.set('confirmed');
-    if (pendingChange.action === 'remove') {
+    if (pendingChange.action === MembershipAction.Remove)
+    {
       this.statusMessageValue.set(`Removed ${pendingChange.displayName} from ${this.groupName()}`);
     } else {
       this.statusMessageValue.set(`Added ${pendingChange.displayName} to ${this.groupName()}`);
@@ -308,11 +317,13 @@ export class GroupDetailStore {
   private async handleChangeFailure(
     result: Exclude<Awaited<ReturnType<typeof sendRemoveMember>>, { kind: 'ok' }>,
   ): Promise<void> {
-    if (result.kind === 'access_changed') {
+    if (result.kind === GroupReply.AccessChanged)
+    {
       this.clearForAccessChange(result.status);
       return;
     }
-    if (result.kind === 'conflict') {
+    if (result.kind === GroupReply.Conflict)
+    {
       this.clearPendingChange();
       this.actionStateValue.set('conflict');
       this.statusKindValue.set('failed');
@@ -320,17 +331,19 @@ export class GroupDetailStore {
       this.detailValue.set("Refresh to see the current list. Your change wasn't applied.");
       return;
     }
-    if (result.kind === 'refused') {
+    if (result.kind === GroupReply.Refused)
+    {
       await this.readForRefusal();
       return;
     }
-    if (result.kind === 'invalid') {
+    if (result.kind === GroupReply.Invalid)
+    {
       this.showRefusedRemoval('');
       return;
     }
     this.actionStateValue.set('unknown');
     this.statusKindValue.set('unknown');
-    this.statusMessageValue.set(this.pendingChange()?.action === 'remove'
+    this.statusMessageValue.set(this.pendingChange()?.action === MembershipAction.Remove
       ? "Couldn't confirm the removal" : "Couldn't confirm the addition");
     this.detailValue.set(UNKNOWN_REMOVAL_DETAIL);
   }
@@ -339,11 +352,13 @@ export class GroupDetailStore {
   private async readForRefusal(): Promise<void> {
     const result = await this.readGroupOnce();
     if (this.request.signal.aborted) return;
-    if (result.kind === 'access_changed') {
+    if (result.kind === GroupReply.AccessChanged)
+    {
       this.clearForAccessChange(result.status);
       return;
     }
-    if (result.kind === 'ok') {
+    if (result.kind === GroupReply.Ok)
+    {
       if (!result.value) {
         this.acceptRead(result);
         this.clearPendingChange();
@@ -352,7 +367,8 @@ export class GroupDetailStore {
       this.acceptGroup(result.value);
     }
     let refusalDetail = '';
-    if (result.kind === 'ok') refusalDetail = MEMBERSHIP_CHANGED_DETAIL;
+    if (result.kind === GroupReply.Ok)
+      refusalDetail = MEMBERSHIP_CHANGED_DETAIL;
     this.showRefusedRemoval(refusalDetail);
     this.clearPendingChange();
   }
@@ -361,7 +377,7 @@ export class GroupDetailStore {
   private showRefusedRemoval(detail: string): void {
     this.actionStateValue.set('refused');
     this.statusKindValue.set('refused');
-    this.statusMessageValue.set(this.pendingChange()?.action === 'add'
+    this.statusMessageValue.set(this.pendingChange()?.action === MembershipAction.Add
       ? 'This addition was refused. Nothing changed.'
       : 'This removal was refused. Nothing changed.');
     this.detailValue.set(detail);
@@ -375,7 +391,8 @@ export class GroupDetailStore {
     this.actionStateValue.set('idle');
     this.changeReferenceValue.set(undefined);
     this.retryAfterNotFoundValue.set(false);
-    if (result.kind === 'access_changed') {
+    if (result.kind === GroupReply.AccessChanged)
+    {
       this.clearForAccessChange(result.status);
       return;
     }
@@ -387,11 +404,13 @@ export class GroupDetailStore {
   private async readAfterConfirmedChange(): Promise<void> {
     const result = await this.readGroupOnce();
     if (this.request.signal.aborted) return;
-    if (result.kind === 'access_changed') {
+    if (result.kind === GroupReply.AccessChanged)
+    {
       this.clearForAccessChange(result.status);
       return;
     }
-    if (result.kind !== 'ok' || !result.value) {
+    if (result.kind !== GroupReply.Ok || !result.value)
+    {
       this.membersUnavailableValue.set(true);
       this.pendingChangeValue.set(undefined);
       this.reviewMemberValue.set(undefined);
@@ -417,7 +436,8 @@ export class GroupDetailStore {
 
   /** Distinguish a missing group from a failed read or a loss of access. */
   private acceptRead(result: Outcome<GroupRow | undefined>): void {
-    if (result.kind === 'ok') {
+    if (result.kind === GroupReply.Ok)
+    {
       if (!result.value) {
         this.groupValue.set(undefined);
         this.stateValue.set('missing');
@@ -429,7 +449,8 @@ export class GroupDetailStore {
       this.statusMessageValue.set('Group loaded');
       return;
     }
-    if (result.kind === 'access_changed') {
+    if (result.kind === GroupReply.AccessChanged)
+    {
       this.clearForAccessChange(result.status);
       return;
     }

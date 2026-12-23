@@ -3,13 +3,16 @@ import { ChangeDetectionStrategy, Component, ElementRef, input, viewChild,
 import type { SharedAssistantGrant, SharedAssistantRow } from '@opencrane/protocol';
 import { SharedState } from '../../../shared-state/shared-state';
 import { ModalSheet } from '../../../ui/modal-sheet';
-import { SharedAssistantAdminStore, type SharedAssistantView }
+import { PendingStage, type SharedAssistantView }
+  from '../../../../../state/people/shared-assistant-admin.types';
+import { SharedAssistantAdminStore }
   from '../../../../../state/people/shared-assistant-admin.store';
 
 @Component({ selector: 'oc-shared-assistant-admin', imports: [SharedState, ModalSheet],
   templateUrl: './shared-assistant-admin.component.html', styleUrl: './shared-assistant-admin.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush })
 export class SharedAssistantAdminComponent implements OnInit, OnDestroy {
+  protected readonly stages = PendingStage;
   readonly groupId = input.required<string>();
   protected readonly heading = viewChild<ElementRef<HTMLElement>>('heading');
   protected readonly nameField = viewChild<ElementRef<HTMLInputElement>>('nameField');
@@ -24,67 +27,88 @@ export class SharedAssistantAdminComponent implements OnInit, OnDestroy {
   protected readonly store = new SharedAssistantAdminStore(this.groupId, this.view);
 
   /** Read available choices before presenting the review. */
-  ngOnInit(): void {
+  ngOnInit(): void
+  {
     void this.store.load();
   }
 
   /** Cancel requests when the person leaves assistant administration. */
-  ngOnDestroy(): void {
+  ngOnDestroy(): void
+  {
     this.store.close();
   }
 
   /** Pass the typed name to the draft for this group. */
-  protected setName(event: Event): void {
+  protected setName(event: Event): void
+  {
     this.store.setName(readInputValue(event));
   }
 
   /** Pass the paying group only when a selection changes. */
-  protected setPayer(event: Event): void {
+  protected setPayer(event: Event): void
+  {
     const select = event.target;
-    if (!(select instanceof HTMLSelectElement)) return;
+    if (!(select instanceof HTMLSelectElement))
+      return;
     this.store.setPayer(select.value);
   }
 
   /** Pass the selected permission and checkbox value together. */
-  protected toggleGrant(event: Event, grant: SharedAssistantGrant): void {
+  protected toggleGrant(event: Event, grant: SharedAssistantGrant): void
+  {
     const checkbox = event.target;
-    if (!(checkbox instanceof HTMLInputElement)) return;
+    if (!(checkbox instanceof HTMLInputElement))
+      return;
     this.store.toggleGrant(checkbox.checked, grant);
   }
 
   /** Clear the original input after the server confirms the change. */
-  private clearNameField(): void {
+  private clearNameField(): void
+  {
     const nameField = this.nameField()?.nativeElement;
-    if (nameField) nameField.value = '';
+    if (nameField)
+      nameField.value = '';
   }
 
   /** Show the lifecycle state returned for the assistant. */
-  protected stateLabel(row: SharedAssistantRow): string {
-    if (row.status === 'ready') return 'Ready';
-    if (row.status === 'claiming' || row.status === 'starting') return 'Setting up';
-    if (row.status === 'lost') return 'Computer lost';
-    if (row.status === 'retired') return 'Removed';
+  protected stateLabel(row: SharedAssistantRow): string
+  {
+    if (row.status === 'ready')
+      return 'Ready';
+    if (row.status === 'claiming' || row.status === 'starting')
+      return 'Setting up';
+    if (row.status === 'lost')
+      return 'Computer lost';
+    if (row.status === 'retired')
+      return 'Removed';
     return 'Paused';
   }
 
   /** Explain the assistant’s current availability without guessing a queue position. */
-  protected stateDetail(row: SharedAssistantRow): string {
-    if (row.status === 'lost') {
+  protected stateDetail(row: SharedAssistantRow): string
+  {
+    if (row.status === 'lost')
+    {
       return 'The computer was lost. This page cannot report a failed setup or offer a retry.';
     }
-    if (row.status === 'retired') return 'The assistant was removed.';
-    if (row.busy) return 'One computer serves one run at a time.';
+    if (row.status === 'retired')
+      return 'The assistant was removed.';
+    if (row.busy)
+      return 'One computer serves one run at a time.';
     return '';
   }
 
   /** Focus the available status action after an uncertain reply. */
-  private focusPendingStatus(): void {
-    if (this.store.error()) {
+  private focusPendingStatus(): void
+  {
+    if (this.store.error())
+    {
       this.focusNameField();
       return;
     }
     const button = this.statusButton()?.nativeElement;
-    if (button) {
+    if (button)
+    {
       button.focus();
       return;
     }
@@ -92,19 +116,23 @@ export class SharedAssistantAdminComponent implements OnInit, OnDestroy {
   }
 
   /** Return keyboard focus to the page when a control disappears. */
-  private focusHeading(): void {
+  private focusHeading(): void
+  {
     this.heading()?.nativeElement.focus();
   }
 
   /** Place the cursor in the name field for the next draft. */
-  private focusNameField(): void {
+  private focusNameField(): void
+  {
     this.nameField()?.nativeElement.focus();
   }
 }
 
 /** Use the value of the form control that sent the event. */
-function readInputValue(event: Event): string {
+function readInputValue(event: Event): string
+{
   const target = event.target;
-  if (!(target instanceof HTMLInputElement)) return '';
+  if (!(target instanceof HTMLInputElement))
+    return '';
   return target.value;
 }

@@ -11,18 +11,18 @@ it('classifies read and write statuses separately', () => {
 });
 
 it('sends an add command to the group with exactly the supplied body', async () => {
-  const fetcher = vi.fn().mockResolvedValue(new Response(JSON.stringify({
+  const fetcher = vi.fn<typeof fetch>().mockResolvedValue(new Response(JSON.stringify({
     status: 'appended', groupId: 'sales', sequence: 2, changeId: 'change',
   })));
   vi.stubGlobal('fetch', fetcher);
-  const body = { action: 'add', commandId: 'new-command', memberId: 'alex' };
+  const body = { action: 'add' as const, commandId: 'new-command', memberId: 'alex' };
   const result = await sendAddMember('sales', body, new AbortController().signal);
   expect(result.kind).toBe('ok');
   expect(fetcher).toHaveBeenCalledOnce();
   expect(fetcher.mock.calls[0]?.[0]).toBe('/api/groups/sales');
-  const options: unknown = fetcher.mock.calls[0]?.[1];
-  if (!options || typeof options !== 'object' || !('body' in options)
-      || typeof options.body !== 'string') throw new Error('Expected a JSON request body');
+  const options = fetcher.mock.calls[0]?.[1];
+  if (typeof options?.body !== 'string')
+    throw new Error('Expected a JSON request body');
   expect(JSON.parse(options.body)).toEqual(body);
   vi.unstubAllGlobals();
 });
@@ -127,3 +127,17 @@ function requestUrl(input: RequestInfo | URL): string {
 function isReadMethod(method: string | undefined): boolean {
   return method !== 'POST';
 }
+
+async function rejectPartialReceipt()
+{
+  const fetcher = vi.fn<typeof fetch>();
+  const partial = { status: 'appended', groupId: 'sales', sequence: 2 };
+  fetcher.mockResolvedValue(Response.json(partial));
+  vi.stubGlobal('fetch', fetcher);
+  const body = { action: 'add' as const, commandId: 'new-command', memberId: 'alex' };
+  const result = await sendAddMember('sales', body, new AbortController().signal);
+  vi.unstubAllGlobals();
+  expect(result).toEqual({ kind: 'unavailable' });
+  expect(fetcher).toHaveBeenCalledOnce();
+}
+it('leaves the add command unconfirmed when its receipt omits the change id', rejectPartialReceipt);

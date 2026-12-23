@@ -1,10 +1,12 @@
 import { TestBed } from '@angular/core/testing';
 import type { MockInstance } from 'vitest';
 import { z } from 'zod';
+import { fixtureElement } from '../../../../../test/support/fixture-element';
+import type { GroupRow } from '@opencrane/protocol';
 import { dialogFixture } from '../../../../../test/support/dialog-fixture';
 import { SharedAssistantAdminComponent } from './shared-assistant-admin.component';
 
-const group = {
+const group: GroupRow = {
   groupId: 'sales', name: 'Sales team', membershipSource: 'local', position: 1,
   payingGroupId: 'sales', members: [],
   access: { source: 'group_membership', conversationAccess: false,
@@ -22,17 +24,6 @@ let statusReadCount = 0;
 const dialog = dialogFixture();
 beforeEach(dialog.install);
 afterEach(dialog.restore);
-
-function response(body: unknown, status = 200): Response {
-  return new Response(JSON.stringify(body), {
-    status, headers: { 'content-type': 'application/json' },
-  });
-}
-
-function fixtureRoot(value: unknown): HTMLElement {
-  if (!(value instanceof HTMLElement)) throw new Error('Expected a component root element');
-  return value;
-}
 
 const createBodySchema = z.object({
   commandId: z.string(),
@@ -52,15 +43,15 @@ function readCreateBody(init: RequestInit | undefined): z.infer<typeof createBod
 }
 
 function rows() {
-  return response({ rows: [] });
+  return Response.json({ rows: [] });
 }
 
 function models() {
-  return response({ models: [{ id: 'gpt-6-luna', retired: false }] });
+  return Response.json({ models: [{ id: 'gpt-6-luna', retired: false }] });
 }
 
 function currentChange(assistantId: string, commandId: string) {
-  return response({ status: 'appended', assistantId, sequence: 1, changeId: commandId,
+  return Response.json({ status: 'appended', assistantId, sequence: 1, changeId: commandId,
     projection: { content: 'current', iam: 'current' } });
 }
 
@@ -71,7 +62,7 @@ async function mount(): Promise<HTMLElement> {
   fixture.detectChanges();
   await fixture.whenStable();
   fixture.detectChanges();
-  const root = fixtureRoot(fixture.nativeElement);
+  const root = fixtureElement(fixture);
   await vi.waitFor(() => {
     const input = root.querySelector('#assistant-name');
     if (input) return;
@@ -82,8 +73,8 @@ async function mount(): Promise<HTMLElement> {
 
 function fetchAdminRequest(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
   const url = urlOf(input);
-  if (url === '/api/groups/sales') return Promise.resolve(response({ rows: [group] }));
-  if (url === '/api/groups') return Promise.resolve(response({ rows: [group, otherGroup] }));
+  if (url === '/api/groups/sales') return Promise.resolve(Response.json({ rows: [group] }));
+  if (url === '/api/groups') return Promise.resolve(Response.json({ rows: [group, otherGroup] }));
   if (url === '/api/assistants' && init?.method !== 'POST') return Promise.resolve(rows());
   if (url === '/api/org/models') return Promise.resolve(models());
   if (url.includes('/changes/')) {
@@ -94,7 +85,7 @@ function fetchAdminRequest(input: RequestInfo | URL, init?: RequestInit): Promis
   }
   if (url === '/api/assistants' && init?.method === 'POST') {
     const body = readCreateBody(init);
-    return Promise.resolve(response({ status: 'appended', assistantId: body.assistantId,
+    return Promise.resolve(Response.json({ status: 'appended', assistantId: body.assistantId,
       sequence: 1, changeId: body.commandId }));
   }
   throw new Error(`Unexpected request: ${url}`);
@@ -157,7 +148,7 @@ it('keeps typed values after a refused create', async () => {
   fetchMock.mockImplementation((input: RequestInfo | URL, init?: RequestInit) => {
     const url = urlOf(input);
     if (url === '/api/assistants' && init?.method === 'POST') {
-      return Promise.resolve(response({ status: 'refused' }, 400));
+      return Promise.resolve(Response.json({ status: 'refused' }, { status: 400 }));
     }
     return fetchAdminRequest(input, init);
   });
@@ -196,7 +187,7 @@ it('clears a failed load message after a successful retry', async () => {
   fixture.detectChanges();
   await fixture.whenStable();
   fixture.detectChanges();
-  const root = fixtureRoot(fixture.nativeElement);
+  const root = fixtureElement(fixture);
   await vi.waitFor(() => expect(rootText(root)).toContain('Could not load the group assistant choices.'));
   buttonNamed(root, 'Try again').click();
   await vi.waitFor(() => expect(root.querySelector('#assistant-name')).not.toBeNull());
@@ -263,7 +254,7 @@ it('blocks another create while the first reply is still pending', async () => {
   fixture.detectChanges();
   await fixture.whenStable();
   fixture.detectChanges();
-  const root = fixtureRoot(fixture.nativeElement);
+  const root = fixtureElement(fixture);
   await vi.waitFor(() => {
     if (root.querySelector('#assistant-name')) return;
     throw new Error(`Assistant choices did not load: ${root.textContent}`);
@@ -283,7 +274,7 @@ it('blocks another create while the first reply is still pending', async () => {
   buttonNamed(root, 'Cancel').click();
   expect(rootText(root)).toContain('Sending… this cannot be cancelled once sent');
   expect(rootText(root)).toContain('Review shared assistant');
-  finishPost(response({ status: 'appended', assistantId: 'team-one', sequence: 1,
+  finishPost(Response.json({ status: 'appended', assistantId: 'team-one', sequence: 1,
     changeId: 'command-one' }));
   await fixture.whenStable();
   fixture.destroy();
@@ -297,7 +288,7 @@ it('clears a confirmed create so the next create gets a new command id', async (
     if (url === '/api/assistants' && init?.method === 'POST') {
       const body = readCreateBody(init);
       commandIds.push(body.commandId);
-      return Promise.resolve(response({ status: 'appended', assistantId: body.assistantId,
+      return Promise.resolve(Response.json({ status: 'appended', assistantId: body.assistantId,
         sequence: 1, changeId: body.commandId }));
     }
     return fetchAdminRequest(input, init);
@@ -322,7 +313,7 @@ it('clears a confirmed create so the next create gets a new command id', async (
 function fetchWithCreateRefused(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
   const requestUrl = urlOf(input);
   if (requestUrl === '/api/assistants' && init?.method === 'POST') {
-    return Promise.resolve(response({ error: 'Model unavailable' }, 403));
+    return Promise.resolve(Response.json({ error: 'Model unavailable' }, { status: 403 }));
   }
   return fetchAdminRequest(input, init);
 }
@@ -337,12 +328,12 @@ function fetchLostCreateThenMissing(
       firstLostCreateBody = requestBody;
       return Promise.reject(new Error('reply lost'));
     }
-    return Promise.resolve(response({ status: 'appended', assistantId: requestBody.assistantId,
+    return Promise.resolve(Response.json({ status: 'appended', assistantId: requestBody.assistantId,
       sequence: 1, changeId: requestBody.commandId }));
   }
   if (requestUrl.includes('/changes/')) {
     statusReadCount += 1;
-    if (statusReadCount === 1) return Promise.resolve(response({}, 404));
+    if (statusReadCount === 1) return Promise.resolve(Response.json({}, { status: 404 }));
     const path = requestUrl.split('/');
     const commandId = path.at(-1) ?? '';
     const assistantId = path.at(-3) ?? '';
@@ -369,7 +360,7 @@ function failFirstGroupRead(input: RequestInfo | URL, init?: RequestInit): Promi
   const requestUrl = urlOf(input);
   if (requestUrl === '/api/groups/sales') {
     groupReadCount += 1;
-    if (groupReadCount === 1) return Promise.resolve(response({}, 503));
+    if (groupReadCount === 1) return Promise.resolve(Response.json({}, { status: 503 }));
   }
   return fetchAdminRequest(input, init);
 }
@@ -379,3 +370,65 @@ function urlOf(input: RequestInfo | URL): string {
   if (input instanceof URL) return input.href;
   return input.url;
 }
+
+async function keepCheckedChoices(path: string, body: string)
+{
+  const root = await mount();
+  const name = nameField(root);
+  name.value = 'Remember my draft';
+  name.dispatchEvent(new Event('input', { bubbles: true }));
+  fetchMock.mockImplementation(incompleteList);
+  buttonNamed(root, 'Refresh').click();
+  await vi.waitFor(checkFailedRead);
+  expect(nameField(root).value).toBe('Remember my draft');
+  expect(rootText(root)).toContain('Sales team');
+
+  function incompleteList(input: RequestInfo | URL, init?: RequestInit): Promise<Response>
+  {
+    if (urlOf(input) === path)
+      return Promise.resolve(new Response(body));
+    return fetchAdminRequest(input, init);
+  }
+
+  function checkFailedRead()
+  {
+    expect(rootText(root)).toContain('Could not load the group assistant choices.');
+  }
+}
+
+it.each([
+  ['/api/assistants', '{"rows":[{"assistantId":"only-id"}]}'],
+  ['/api/org/models', '{"models":[{"id":"gpt-6-luna","retired":"no"}]}'],
+  ['/api/org/models', '{"models":[],"httpStatus":"403"}'],
+])('keeps the draft and checked choices when %s is malformed', keepCheckedChoices);
+
+async function loseAccessDuringRefresh(status: number, body: string)
+{
+  const root = await mount();
+  fetchMock.mockImplementation(deniedModels);
+  buttonNamed(root, 'Refresh').click();
+  await vi.waitFor(checkLostAccess);
+  expect(root.querySelector('#assistant-name')).toBeNull();
+  expect(rootText(root)).not.toContain('Sales team');
+  expect(rootText(root)).not.toContain('Support team');
+
+  function deniedModels(input: RequestInfo | URL, init?: RequestInit): Promise<Response>
+  {
+    if (urlOf(input) === '/api/assistants')
+      return Promise.resolve(Response.json({ rows: [{}] }));
+    if (urlOf(input) === '/api/org/models')
+      return Promise.resolve(new Response(body, { status }));
+    return fetchAdminRequest(input, init);
+  }
+
+  function checkLostAccess()
+  {
+    expect(rootText(root)).toContain('Your access changed');
+  }
+}
+
+it.each<[number, string]>([
+  [401, 'no JSON'],
+  [403, 'no JSON'],
+  [200, '{"models":[],"httpStatus":403}'],
+])('clears access despite malformed assistant rows when models return %i', loseAccessDuringRefresh);
