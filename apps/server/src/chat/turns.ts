@@ -12,9 +12,9 @@ import {
   PayingGroupRefused,
   MemberAccessRefused,
   activeMember,
-  currentMembership,
   providerTurnAdmission,
 } from '@opencrane/models';
+import { currentMembership } from '@opencrane/people';
 import { z } from 'zod';
 import { readStreamSummary, readEventAt, WrongSiloError, type AppendCommand, type EventStore,
   type StoredEvent, type AppendResult } from '@opencrane/event-store';

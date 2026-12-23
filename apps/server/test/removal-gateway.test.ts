@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { fixture } from '@opencrane/models/testing';
-import { seedOwnership } from '@opencrane/models';
+import { seedOwnership } from '@opencrane/people';
 import { computers, conversations, members, readEvents } from '@opencrane/projections';
 import { buildServer } from '../src/server.ts';
 import { testAuthConfig } from './support/test-auth-config.ts';

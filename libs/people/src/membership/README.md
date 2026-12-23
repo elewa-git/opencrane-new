@@ -10,6 +10,7 @@ of refused requests separate from the events that change membership.
 
 ## Main files
 
+- [Ownership](ownership/README.md) checks owner appointments and confirmations.
 - [admission.ts](admission.ts) finds current accounts and selects fresh member IDs.
 - [refusals.ts](refusals.ts) records refused invitations and joins.
 - [membership-progress.ts](membership-progress.ts) checks the receipts for a change.

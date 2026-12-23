@@ -5,7 +5,7 @@ import { Pool } from 'pg';
 import { connectEventStore, type StoredEvent } from '@opencrane/event-store';
 import { getEventDefinition, memberInvitedDataSchema, memberJoinedDataSchema, parseEventByType } from '@opencrane/events';
 import { memberAuthorisation } from '@opencrane/authz';
-import { currentMembership, seedDevelopmentOwnership } from '@opencrane/models';
+import { currentMembership, seedDevelopmentOwnership } from '@opencrane/people';
 import { readEnv, readOwnerEmail, root } from './config.ts';
 
 // Create the development owner when a fresh local stack has no owner yet.

@@ -7,7 +7,7 @@ import type { EventStore } from '@opencrane/event-store';
 import { auditFilterSchema, auditDetailFilterSchema, type AuditDetailFilter,
   type AuditRow, type AuditRecord } from '@opencrane/protocol';
 import { readAudit, readAuditDetail, type Query, type connectMemberFeed } from '@opencrane/projections';
-import { currentMembership } from '@opencrane/models';
+import { currentMembership } from '@opencrane/people';
 import { readAccountingProgress } from './accounting-progress.ts';
 import { readMembershipProgress } from '@opencrane/people';
 import { sessionFor } from '../members/routes.ts';

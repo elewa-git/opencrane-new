@@ -15,6 +15,8 @@ because changes can take time to appear in the member table.
 ```mermaid
 flowchart LR
   server["apps/server<br/>member and audit requests"] -.-> people["libs/people<br/>membership checks"]
+  workers["Ops and Models"] -.->|check membership and ownership| people
+  people -.-> handlers["libs/handlers<br/>ownership updates"]
   people -.-> store["libs/event-store<br/>membership and refusal events"]
   people -.-> tables["libs/projections<br/>member and audit tables"]
   people -.-> authz["libs/authz<br/>permission updates"]
@@ -22,6 +24,7 @@ flowchart LR
 
 ## What it is responsible for
 
+- Read ownership changes and confirm appointments against the member record.
 - Check whether a signed-in account has one active membership.
 - Find an existing invitation or choose a fresh member ID after someone leaves.
 - Record refused invitations and joins without copying private request details.

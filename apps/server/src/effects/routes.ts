@@ -4,8 +4,9 @@ import { z } from 'zod';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { isOrganisationSession, type AuthConfig } from '@opencrane/auth';
 import { memberAuthorisation, authorityFence } from '@opencrane/authz';
-import { currentMembership, listEffects, MemberAccessRefused,
+import { listEffects, MemberAccessRefused,
   readActiveMember, readEffect, readEffectChange, resolveEffect } from '@opencrane/models';
+import { currentMembership } from '@opencrane/people';
 import type { EventStore } from '@opencrane/event-store';
 import type { IntegrationOptions } from '../integrations/routes.ts';
 import { sessionFor } from '../members/routes.ts';

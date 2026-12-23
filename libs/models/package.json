@@ -19,6 +19,7 @@
     "measure:summaries:memory": "node --experimental-strip-types --expose-gc --max-old-space-size=256 test/summary-memory.ts"
   },
   "dependencies": {
+    "@opencrane/people": "0.1.0",
     "@opencrane/events": "0.1.0",
     "@opencrane/event-store": "0.1.0",
     "@opencrane/projections": "0.1.0",

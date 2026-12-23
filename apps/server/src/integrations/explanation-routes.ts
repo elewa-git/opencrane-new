@@ -1,6 +1,7 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import type { AuthConfig } from '@opencrane/auth';
-import { currentMembership, readActiveMember, MemberAccessRefused } from '@opencrane/models';
+import { readActiveMember, MemberAccessRefused } from '@opencrane/models';
+import { currentMembership } from '@opencrane/people';
 import { toolAccessExplanationSchema } from '@opencrane/protocol';
 import { z } from 'zod';
 import { idSchema, MemberRefusal, requireMember, sameOrigin } from '../members/guard.ts';

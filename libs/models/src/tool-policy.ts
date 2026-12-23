@@ -2,7 +2,7 @@ import { serverEvent } from '@opencrane/event-store';
 import { recordIdSchema } from '@opencrane/events';
 import { readCataloguePolicy, authorityFence } from '@opencrane/authz';
 import { publicationEntry, publicationDigest } from './publication.ts';
-import { currentMembership } from './ownership.ts';
+import { currentMembership } from '@opencrane/people';
 import { readActiveMember } from './member-authority.ts';
 import { z } from 'zod';
 import type { EventStore, StoredEvent } from '@opencrane/event-store';

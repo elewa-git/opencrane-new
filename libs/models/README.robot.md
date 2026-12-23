@@ -1,5 +1,7 @@
 # Models and silo spending
 
+Use `@opencrane/people` for saved membership and ownership checks.
+
 ## ChatGPT account linking
 
 Leave `CHATGPT_LINK_CONFIG_FILE` unset to disable linking. For hosted use,

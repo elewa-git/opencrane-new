@@ -28,9 +28,6 @@ export { losslessJson } from '@opencrane/events/lossless-json';
 export { readEffect, readEffectChange, listEffects, resolveEffect, resolutionCommandSchema } from './reconciliation.ts';
 
 export { ownershipConfirmationHandler } from './ownership-confirmation.ts';
-export { seedOwnership, seedDevelopmentOwnership, ownershipSeedHandler,
-  ownershipSubject, ownershipState, currentMembership, currentAdmission,
-  currentOwnershipMembership } from './ownership.ts';
 export { providerCommand, providerCommandSchema, providerAuthority, providerReceipt,
   ProviderChoiceRefused, ProviderRefused, ProviderUnpriced, ProviderConflict,
   providerSecretRef, providerHistory,

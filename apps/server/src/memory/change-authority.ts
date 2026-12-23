@@ -1,5 +1,6 @@
-import { currentMembership, MemberAccessRefused }
+import { MemberAccessRefused }
   from '@opencrane/models';
+import { currentMembership } from '@opencrane/people';
 import { isAuthorityChanged, AuthorityRefused } from '@opencrane/authz';
 import type { StoredEvent } from '@opencrane/event-store';
 import { MemoryRefused, type MemoryOptions } from './access.ts';

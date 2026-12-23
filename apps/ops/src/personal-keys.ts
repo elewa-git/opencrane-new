@@ -2,7 +2,7 @@ import type { EventStore } from '@opencrane/event-store';
 import { memberJoinedDataSchema, siloOwnerBootstrappedDataSchema, parseEventByType,
   type EventEnvelope } from '@opencrane/events';
 import { registerHandler } from '@opencrane/handlers';
-import { currentMembership } from '@opencrane/models';
+import { currentMembership } from '@opencrane/people';
 import type { conversationKeys } from '@opencrane/projections';
 
 const membershipData = memberJoinedDataSchema.or(siloOwnerBootstrappedDataSchema);

@@ -8,11 +8,14 @@ import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';
 import { data } from '@opencrane/events';
 
+/** Keep appointments and changes of owner in one stream per silo. */
 export function ownershipSubject(silo: string) {
   return `ownership-${silo}`;
 }
+/** Apply appointments and confirmations in the order the log accepted them. */
 export function ownershipState(rows: StoredEvent[], confirmations: StoredEvent[] = []) {
   const ordered = [...rows, ...confirmations];
+  /** Order records from different streams by their saved position. */
   function byPosition(left: StoredEvent, right: StoredEvent) {
     return left.sequence - right.sequence;
   }
@@ -60,6 +63,7 @@ export function ownershipState(rows: StoredEvent[], confirmations: StoredEvent[]
   return owners;
 }
 
+/** Keep appointments awaiting confirmation out of the active owner set. */
 function recordAppointment(transfer: ReturnType<typeof ownershipTransferredSchema.parse>,
   appointmentId: string, owners: Set<string>, pending: Map<string, string>) {
   if (transfer.awaitingConfirmation) {
@@ -69,6 +73,7 @@ function recordAppointment(transfer: ReturnType<typeof ownershipTransferredSchem
   }
 }
 
+/** Require the exact pending appointment on the appointed member’s own stream. */
 function confirmOwner(event: StoredEvent['event'], pending: Map<string, string>,
   owners: Set<string>) {
   const confirmed = ownershipConfirmedSchema.parse(event.data);
@@ -82,6 +87,7 @@ function confirmOwner(event: StoredEvent['event'], pending: Map<string, string>,
 
 const ownershipSeedMs = 10_000;
 
+/** Record the initial owner list before processing further changes. */
 export async function seedOwnership(store: EventStore, silo: string) {
   for (let attempt = 0; attempt < 5; attempt++) {
     const deadline = store.clock.now() + ownershipSeedMs;
@@ -92,6 +98,7 @@ export async function seedOwnership(store: EventStore, silo: string) {
   throw new Error('Ownership migration conflicted after five attempts');
 }
 
+/** Keep development startup within one deadline across conflicts. */
 export async function seedDevelopmentOwnership(store: EventStore, silo: string) {
   const deadline = store.clock.now() + ownershipSeedMs;
   while (store.clock.now() < deadline) {
@@ -107,6 +114,7 @@ export async function seedDevelopmentOwnership(store: EventStore, silo: string) 
   }
   throw new Error('Timed out waiting for ownership migration conflicts to settle');
 }
+/** Save the initial list only if no event changed the installation during the read. */
 async function seedAttempt(store: EventStore, silo: string, readDeadline: number,
   appendDeadline?: number) {
   const subject = ownershipSubject(silo);
@@ -161,15 +169,18 @@ async function seedAttempt(store: EventStore, silo: string, readDeadline: number
   return result.status === 'appended';
 }
 
+/** Select a membership change that can affect the recorded role. */
 function isMemberState(row: StoredEvent) {
   return memberStateTypes.includes(row.event.type);
 }
+/** Include the initial list and changes concerning this member. */
 function relevantOwnership(row: StoredEvent, memberId: string) {
   if (row.event.type === 'ownership.seeded') {
     return true;
   }
   return data(row.event)['memberId'] === memberId;
 }
+/** Keep confirmed ownership consistent with the current membership. */
 function roleWithOwnership(state: StoredEvent | undefined, changes: StoredEvent[],
   owners: Set<string>, memberId: string) {
   const memberRole = state ? legacyMemberRole(state.event) : undefined;
@@ -190,6 +201,7 @@ function roleWithOwnership(state: StoredEvent | undefined, changes: StoredEvent[
   return memberRole ?? '';
 }
 /** Check one member without reading other members’ appointment histories. */
+/** Read the saved role and positions needed to check it again before a write. */
 export async function currentMembership(store: Pick<EventStore, 'readStream'>,
   silo: string, memberId: string,
   fresh?: { include: (...subjects: string[]) => void; deadline: number },
@@ -214,10 +226,12 @@ function membershipRole(latest: StoredEvent | undefined, ownership: StoredEvent[
   confirmations: StoredEvent[], memberId: string) {
   const owners = memberOwnership(ownership, confirmations, memberId);
   /** Include the initial owners and changes for this member. */
+  /** Select only records about this member. */
   function concernsMember(row: StoredEvent) {
     return relevantOwnership(row, memberId);
   }
   /** Ignore pending transfers until the appointed member confirms them. */
+  /** Check whether the appointment gave this member ownership. */
   function grantsOwnership(row: StoredEvent) {
     if (row.event.type !== 'ownership.transferred') return concernsMember(row);
     const transfer = ownershipTransferredSchema.parse(row.event.data);
@@ -228,16 +242,20 @@ function membershipRole(latest: StoredEvent | undefined, ownership: StoredEvent[
   return { role, ownershipFacts };
 }
 
+/** Select confirmation events from the member stream. */
 function isConfirmation(row: StoredEvent) {
   return row.event.type === 'member.ownership_confirmed';
 }
 
+/** Combine the member’s appointments and confirmations in log order. */
 function memberOwnership(rows: StoredEvent[], confirmations: StoredEvent[], memberId: string) {
+  /** Select only records about this member. */
   function concernsMember(row: StoredEvent) {
     return relevantOwnership(row, memberId);
   }
   const relevant = rows.filter(concernsMember);
   const ordered = [...relevant, ...confirmations];
+  /** Order records from different streams by their saved position. */
   function byPosition(left: StoredEvent, right: StoredEvent) {
     return left.sequence - right.sequence;
   }
@@ -339,6 +357,7 @@ export async function currentAdmission(store: Pick<EventStore, 'clock' | 'readSt
   const member = await readStreamSummary(store, silo, `member-${memberId}`, admissions,
     deadline, copyAdmission);
   /** Read ownership second so every confirmation has its earlier appointment available. */
+  /** Copy the ownership changes needed for this member’s admission. */
   function select(state: OwnershipChanges) {
     const changes = state.byMember.get(memberId) ?? [];
     const ownership = state.seed ? [state.seed, ...changes] : changes;
@@ -359,6 +378,7 @@ export async function currentOwnershipMembership(store: Pick<EventStore, 'readSt
   for (const row of membership.ownership) {
     if (row.event.type === 'ownership.transferred') appointmentIds.add(row.event.id);
   }
+  /** Match the confirmation to a saved appointment. */
   function confirmsSavedRequest(row: StoredEvent) {
     if (!isConfirmation(row)) return false;
     const confirmed = ownershipConfirmedSchema.parse(row.event.data);
@@ -381,6 +401,7 @@ export async function currentOwnershipMembership(store: Pick<EventStore, 'readSt
 
 /** Fresh installation claim seeds ownership through a durable, independently retried reaction. */
 export function ownershipSeedHandler(store: EventStore) {
+  /** Use the installation event to start the existing ownership check. */
   async function seed(event: Parameters<ReturnType<typeof registerHandler>['handle']>[0]) {
     await seedOwnership(store, event.silo);
   }

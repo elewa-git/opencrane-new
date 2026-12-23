@@ -14,7 +14,7 @@ import type { connectionCustody, ConnectionStage } from '@opencrane/secrets';
 import { connectionServer } from './connection-server.ts';
 import { withConnectionStage } from '@opencrane/secrets';
 import { activeMember } from './member-authority.ts';
-import { currentMembership } from './ownership.ts';
+import { currentMembership } from '@opencrane/people';
 import { oauthConfigurationDigest, oauthConfigurationSchema } from './oauth-attempt.ts';
 import { inputSchema, sessionSchema } from './oauth-start.ts';
 import { toolPolicyFromRows } from './tool-policy.ts';

@@ -10,7 +10,7 @@ import { foldConnection } from './bearer-connections.ts';
 import { foldConnectionSelection, requirePersonalConnectionAccess }
   from './connection-selection.ts';
 import { withConnectionStage } from '@opencrane/secrets';
-import { currentMembership } from './ownership.ts';
+import { currentMembership } from '@opencrane/people';
 import { startPersonalOAuthRefresh, claimPersonalOAuthRefresh } from './oauth-refresh.ts';
 import { savePersonalOAuthRefresh } from './oauth-refresh-save.ts';
 import type { OAuthConfigurationLoader } from './oauth-selection.ts';

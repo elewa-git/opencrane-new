@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import { systemClock, type StoredEvent } from '@opencrane/event-store';
 import { event } from '@opencrane/event-store/testing';
-import { currentAdmission, currentMembership, ownershipSubject } from '../src/index.ts';
+import { currentAdmission, currentMembership, ownershipSubject } from '@opencrane/people';
 
 const member = 'member-bob';
 const ownership = ownershipSubject('test');

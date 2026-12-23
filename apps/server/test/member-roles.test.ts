@@ -3,7 +3,7 @@ import { encodeSession } from '@opencrane/auth';
 import { createStore, memberAuthorisation, rebuildMembers } from '@opencrane/authz';
 import { databases, openfga } from '@opencrane/authz/testing';
 import { appendEvent, event, natsFixture } from '@opencrane/event-store/testing';
-import { seedOwnership } from '@opencrane/models';
+import { seedOwnership } from '@opencrane/people';
 import { history } from '@opencrane/event-store';
 import { createLogger } from '@opencrane/observability';
 import { members, pgDb, ProjectionRunner,

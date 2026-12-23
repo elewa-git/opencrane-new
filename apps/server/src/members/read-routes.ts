@@ -3,8 +3,9 @@ import type { FastifyBaseLogger, FastifyInstance, FastifyRequest, FastifyReply }
 import { z } from 'zod';
 import { isOrganisationSession, type AuthConfig } from '@opencrane/auth';
 import { memberAuthorisation } from '@opencrane/authz';
-import { currentMembership, readActiveMember,
+import { readActiveMember,
   MemberAccessRefused } from '@opencrane/models';
+import { currentMembership } from '@opencrane/people';
 import { memberHeaderSchema, memberPageQuerySchema, memberDetailSchema,
   memberDirectorySchema, memberGroupLimit } from '@opencrane/protocol';
 import { registerToolExplanation } from '../integrations/explanation-routes.ts';

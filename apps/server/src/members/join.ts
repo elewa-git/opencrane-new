@@ -3,7 +3,7 @@ import { recordMemberRefusal, refusalDigest } from '@opencrane/people';
 import { randomUUID } from 'node:crypto';
 import { readActiveIdentity } from '@opencrane/people';
 import { z } from 'zod';
-import { currentMembership } from '@opencrane/models';
+import { currentMembership } from '@opencrane/people';
 import { isAuthorityChanged, authorityFence } from '@opencrane/authz';
 import { memberInvitedDataSchema, memberJoinedDataSchema } from '@opencrane/events';
 import type { EventStore, StoredEvent } from '@opencrane/event-store';

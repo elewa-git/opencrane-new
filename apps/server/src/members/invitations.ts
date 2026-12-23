@@ -5,8 +5,8 @@ import { getEventDefinition, legacyMemberRole, memberInvitedDataSchema,
   memberCommandRefusedSchema } from '@opencrane/events';
 import type { EventStore, StoredEvent } from '@opencrane/event-store';
 import { type Binding, isAuthorityChanged, authorityFence } from '@opencrane/authz';
-import { activeMember, readActiveMember,
-  currentMembership } from '@opencrane/models';
+import { activeMember, readActiveMember } from '@opencrane/models';
+import { currentMembership } from '@opencrane/people';
 import { invitationCommandSchema, invitationChangeSchema } from '@opencrane/protocol';
 import { refusalDigest, refusalHistory } from '@opencrane/people';
 import type { Query } from '@opencrane/projections';

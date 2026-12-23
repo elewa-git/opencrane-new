@@ -5,7 +5,7 @@ import { z } from 'zod';
 import { memberAuthorisation, type Binding, ownershipWriteAccess } from '@opencrane/authz';
 import type { EventStore, StoredEvent } from '@opencrane/event-store';
 import { currentMembership, currentOwnershipMembership,
-  ownershipSubject } from '@opencrane/models';
+  ownershipSubject } from '@opencrane/people';
 import { history } from '@opencrane/event-store';
 
 const identifier = recordIdSchema;

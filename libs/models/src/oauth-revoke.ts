@@ -12,7 +12,7 @@ import { connectionOperationId, foldConnection } from './bearer-connections.ts';
 import { withConnectionStage } from '@opencrane/secrets';
 import { activeMember, MemberAccessRefused } from './member-authority.ts';
 import { refreshInput } from './oauth-refresh.ts';
-import { currentMembership } from './ownership.ts';
+import { currentMembership } from '@opencrane/people';
 
 type Input = z.infer<typeof refreshInput>;
 const actorSchema = recordIdSchema;

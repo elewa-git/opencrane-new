@@ -9,7 +9,7 @@ import { createStore, memberAuthorisation } from '@opencrane/authz';
 import { databases, openfga } from '@opencrane/authz/testing';
 import { createEventStore, type EventStore } from '@opencrane/event-store';
 import { appendEvent, manualClock, natsFixture } from '@opencrane/event-store/testing';
-import { ownershipSeedHandler } from '@opencrane/models';
+import { ownershipSeedHandler } from '@opencrane/people';
 import { history } from '@opencrane/event-store';
 import { createLogger } from '@opencrane/observability';
 import { connectMemberFeed, members, pgDb, ProjectionRunner } from '@opencrane/projections';

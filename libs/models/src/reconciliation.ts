@@ -1,7 +1,7 @@
 import { serverEvent } from '@opencrane/event-store';
 import { recordIdSchema } from '@opencrane/events';
 import { currentEffectState, reportedCharge } from './current-effects.ts';
-import { currentMembership } from './ownership.ts';
+import { currentMembership } from '@opencrane/people';
 import { z } from 'zod';
 import { effectResolvedDataSchema, effectObservedDataSchema, effectUncertainDataSchema } from '@opencrane/events';
 import type { EventStore, StoredEvent } from '@opencrane/event-store';

@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { foldRoutineHistory, memberAuthorisation, type Binding } from '@opencrane/authz';
 import type { AppendCommand, EventStore, StoredEvent } from '@opencrane/event-store';
 import { parseEventByType, type RoutineState } from '@opencrane/events';
-import { currentMembership } from '@opencrane/models';
+import { currentMembership } from '@opencrane/people';
 import { currentAuthority } from '@opencrane/authz';
 import { ownershipWriteAccess } from '@opencrane/authz';
 import { history } from '@opencrane/event-store';

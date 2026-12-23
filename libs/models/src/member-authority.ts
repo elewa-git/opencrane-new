@@ -1,7 +1,7 @@
 import type { EventStore } from '@opencrane/event-store';
 import { memberAuthorisation, type Binding, authorityFence } from '@opencrane/authz';
 import { AuthorityApplying } from './paying-group.ts';
-import { currentMembership } from './ownership.ts';
+import { currentMembership } from '@opencrane/people';
 
 export class MemberAccessRefused extends Error {}
 

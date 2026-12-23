@@ -7,7 +7,8 @@ import { createStore, memberAuthorisation, rebuildMembers } from '@opencrane/aut
 import { databases, openfga } from '@opencrane/authz/testing';
 import { appendEvent, event, natsFixture } from '@opencrane/event-store/testing';
 import { createLogger } from '@opencrane/observability';
-import { currentMembership, currentOwnershipMembership, modelGrantHandler, personalAssistantId, ownershipConfirmationHandler, seedOwnership } from '@opencrane/models';
+import { modelGrantHandler, personalAssistantId, ownershipConfirmationHandler } from '@opencrane/models';
+import { currentMembership, currentOwnershipMembership, seedOwnership } from '@opencrane/people';
 import { history } from '@opencrane/event-store';
 import { computers, conversations, members, routines, pgDb, ProjectionRunner,
   readEvents, memoryScopeId } from '@opencrane/projections';

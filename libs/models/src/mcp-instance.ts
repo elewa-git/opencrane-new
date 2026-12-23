@@ -8,7 +8,7 @@ import { mcpInstanceStartSchema, mcpInstanceStopSchema,
 import { applyMcpInstance, type McpInstanceState } from '@opencrane/projections';
 import { history } from '@opencrane/event-store';
 import { activeMember, readActiveMember } from './member-authority.ts';
-import { currentMembership, ownershipSubject } from './ownership.ts';
+import { currentMembership, ownershipSubject } from '@opencrane/people';
 
 const id = recordIdSchema;
 const referenceSchema = z.strictObject({ instanceId: z.string().regex(/^[a-f0-9]{64}$/u),

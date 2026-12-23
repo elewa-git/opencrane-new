@@ -1,8 +1,9 @@
 import { serverEvent } from '@opencrane/event-store';
 import { egressDomainsCommandSchema, egressDomainsDataSchema, egressDomainsStateSchema, egressPolicySubject }
   from '@opencrane/events';
-import { activeMember, currentMembership, readActiveMember,
+import { activeMember, readActiveMember,
   readEgressDomains, ProviderConflict } from '@opencrane/models';
+import { currentMembership } from '@opencrane/people';
 import { ownershipWriteAccess, type Binding } from '@opencrane/authz';
 import type { FastifyRequest, FastifyReply } from 'fastify';
 import type { EventStore } from '@opencrane/event-store';

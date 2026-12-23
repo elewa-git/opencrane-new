@@ -16,7 +16,7 @@ import type { connectionCustody, CompanyConnectionStage } from '@opencrane/secre
 import { connectionServer } from './connection-server.ts';
 import { withConnectionStage } from '@opencrane/secrets';
 import { activeMember, MemberAccessRefused } from './member-authority.ts';
-import { currentMembership } from './ownership.ts';
+import { currentMembership } from '@opencrane/people';
 
 const id = recordIdSchema;
 const createSchema = z.strictObject({

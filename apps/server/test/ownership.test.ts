@@ -4,7 +4,8 @@ import { encodeSession } from '@opencrane/auth';
 import { createStore, memberAuthorisation, rebuildMembers } from '@opencrane/authz';
 import { databases, openfga } from '@opencrane/authz/testing';
 import { appendEvent, natsFixture } from '@opencrane/event-store/testing';
-import { currentMembership, seedOwnership, ownershipConfirmationHandler } from '@opencrane/models';
+import { ownershipConfirmationHandler } from '@opencrane/models';
+import { currentMembership, seedOwnership } from '@opencrane/people';
 import { createLogger } from '@opencrane/observability';
 import { auditTrail, connectMemberFeed, members, pgDb, ProjectionRunner,
   readEvents, rebuildMemberProjection } from '@opencrane/projections';

@@ -26,7 +26,7 @@ flowchart LR
   models -->|checks personal sign-in when enabled| chatgpt["OpenAI<br/>ChatGPT sign-in"]
   models <-->|AI, tool and web checks for both payers| gateway["agentgateway<br/>AI gateway"]
   models -.->|checks web destinations| isolation["libs/isolation<br/>network checks"]
-  models -.-> access["libs/auth, libs/authz and libs/secrets<br/>passes, permissions and credentials"]
+  models -.-> access["libs/auth, libs/authz, libs/people and libs/secrets<br/>passes, permissions, membership and credentials"]
   models -.->|checks spending, decisions and routines| records["libs/event-store and libs/projections<br/>events and read tables"]
 ```
 
@@ -55,7 +55,7 @@ flowchart LR
   Remember reuses the policy checked for that call while still checking current
   permissions, changed tool rules and expiry.
 - Prepare gateway settings during unchanged tool checks and confirm the gateway accepted them.
-- Record ownership, model grants and personal Memory read and write grants, and provide safe account records.
+- Record model grants and personal Memory read and write grants, and provide safe account records.
   Ownership setup rereads the owners if another event arrives before the first
   ownership record is saved. This covers both development startup and token claims.
 - Check private image scans and ask Secrets to remove stored credentials.

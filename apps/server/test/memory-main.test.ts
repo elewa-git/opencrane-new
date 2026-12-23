@@ -9,7 +9,7 @@ import { createStore, grantStream, memberAuthorisation } from '@opencrane/authz'
 import { databases, openfga, until } from '@opencrane/authz/testing';
 import { appendEvent, event, natsFixture } from '@opencrane/event-store/testing';
 import { createLogger } from '@opencrane/observability';
-import { seedOwnership } from '@opencrane/models';
+import { seedOwnership } from '@opencrane/people';
 import { members, memoryScopeId, pgDb, ProjectionRunner, groups, computers, conversations } from '@opencrane/projections';
 import { objectId, TupleClient } from '../../../libs/authz/src/client.ts';
 import { grantPackageReads } from '../../../infra/package/package-database.ts';

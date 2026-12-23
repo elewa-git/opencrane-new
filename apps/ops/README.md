@@ -25,7 +25,7 @@ flowchart LR
   ops -->|checks and updates permissions| fga["OpenFGA<br/>access checks"]
   ops -->|starts, checks and pauses| computer["apps/computer<br/>assistant computers"]
   ops -.->|selects jobs and checks interrupted reads| processing["libs/handlers and libs/projections<br/>reactions and read tables"]
-  ops -.-> models["libs/models and libs/tools<br/>AI and gateway settings"]
+  ops -.-> models["libs/models, libs/people and libs/tools<br/>AI, membership and gateway settings"]
   ops -.-> computers["libs/computers<br/>claims, idle checks and wake requests"]
   ops -.-> clients["libs/secrets and libs/isolation<br/>credentials and Kubernetes clients"]
 ```

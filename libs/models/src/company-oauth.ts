@@ -7,7 +7,7 @@ import { history } from '@opencrane/event-store';
 import { foldCompanyOptIn } from './company-opt-in.ts';
 import { connectionServer } from './connection-server.ts';
 import { activeMember, MemberAccessRefused } from './member-authority.ts';
-import { currentMembership } from './ownership.ts';
+import { currentMembership } from '@opencrane/people';
 import { toolPolicyFromRows } from './tool-policy.ts';
 import { oauthConfigurationDigest, oauthConfigurationSchema, prepareOAuthAttempt }
   from './oauth-attempt.ts';

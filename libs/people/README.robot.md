@@ -3,6 +3,13 @@
 Import the public operations and `MemberAccount` from `@opencrane/people`.
 The server owns session selection, HTTP status codes and the final access check.
 
+## Ownership
+
+Use `currentMembership` for the saved role and its positions. Keep the check
+that a confirmed owner is an active member. `currentAdmission` reuses the
+member summary. `currentOwnershipMembership` also reads the complete owner set.
+The seed handler checks the global position before appending the initial list.
+
 ## Identity and invitations
 
 `sameAccount` compares the issuer and subject. `deriveAdmission` checks up to

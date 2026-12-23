@@ -7,7 +7,7 @@ import { assistantCreatedDataSchema, onboardingCompletedDataSchema,
 import { registerHandler } from '@opencrane/handlers';
 import { authorityFence } from '@opencrane/authz';
 import { personalAssistantId } from './personal-assistant-id.ts';
-import { currentMembership } from './ownership.ts';
+import { currentMembership } from '@opencrane/people';
 
 type Store = Pick<EventStore, 'readStream' | 'head' | 'append' | 'clock'>;
 

@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { readFirstEvent, readStreamSummary, type EventStore, type StoredEvent,
   type SummaryKind } from '@opencrane/event-store';
 import { memoryScopeId, readEvents } from '@opencrane/projections';
-import { currentMembership } from './ownership.ts';
+import { currentMembership } from '@opencrane/people';
 import { personalAssistantId } from './personal-assistant-id.ts';
 import { assistantCreatedDataSchema, onboardingCompletedDataSchema, parseEventByType,
   type EventEnvelope } from '@opencrane/events';

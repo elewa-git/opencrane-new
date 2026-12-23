@@ -3,7 +3,7 @@ import { ownershipConfirmedSchema, ownershipTransferredSchema } from '@opencrane
 import { registerHandler } from '@opencrane/handlers';
 import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';
-import { currentMembership } from './ownership.ts';
+import { currentMembership } from '@opencrane/people';
 import { ownershipWriteAccess } from '@opencrane/authz';
 
 export function ownershipConfirmationHandler(store: EventStore) {

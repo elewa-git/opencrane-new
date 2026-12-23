@@ -5,7 +5,7 @@ import { event, natsFixture } from '@opencrane/event-store/testing';
 import type { EventEnvelope } from '@opencrane/events';
 import { dispatch, HandlerRuntime, provisionDispatcher, registerHandler } from '@opencrane/handlers';
 import { createLogger } from '@opencrane/observability';
-import { seedOwnership } from '@opencrane/models';
+import { seedOwnership } from '@opencrane/people';
 import { pgDb, type Query } from '@opencrane/projections';
 
 async function retriesDelayedOwnerSeed() {

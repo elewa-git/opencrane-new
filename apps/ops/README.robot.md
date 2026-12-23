@@ -1,5 +1,7 @@
 # Operator replay
 
+Use `@opencrane/people` for saved membership and ownership checks.
+
 For people, read [README.md](README.md) first.
 
 `@opencrane/ops` rebuilds the `members`, `groups`, `providers`, `model-access`,

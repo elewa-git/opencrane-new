@@ -4,7 +4,7 @@ import { readEventAt, type EventStore, type StoredEvent } from '@opencrane/event
 import { parseEventByType, routineActivationSchema, routineControlSchema, routineStopSchema,
   type EventEnvelope, type RoutineState } from '@opencrane/events';
 import { readRoutineApproval } from './routine-approval-evidence.ts';
-import { currentMembership } from './ownership.ts';
+import { currentMembership } from '@opencrane/people';
 import { type BudgetState } from './state.ts';
 import { data } from '@opencrane/events';
 import { withinBudgetDeadline } from './budgets/budget-writer.ts';

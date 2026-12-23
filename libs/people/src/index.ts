@@ -6,3 +6,6 @@ export {
 } from './membership/admission.ts';
 export { readMembershipProgress } from './membership/membership-progress.ts';
 export { recordMemberRefusal, refusalDigest, refusalHistory } from './membership/refusals.ts';
+export { seedOwnership, seedDevelopmentOwnership, ownershipSeedHandler,
+  ownershipSubject, ownershipState, currentMembership, currentAdmission,
+  currentOwnershipMembership } from './membership/ownership/ownership.ts';
