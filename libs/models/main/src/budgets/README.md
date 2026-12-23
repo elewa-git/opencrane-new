@@ -12,6 +12,7 @@ paid call from starting.
 
 - [state.ts](state.ts) rebuilds holds, spending limits and charges from saved events.
 - [actor.ts](actor.ts) handles holds, charges and releases in the order they arrive.
+- [budget-migration.ts](budget-migration.ts) sets the missing default payer on older installations.
 - [budget-writer.ts](budget-writer.ts) orders spending changes for the active writer.
 - [budget-config.ts](budget-config.ts) checks who can change a spending limit.
 - [budget-scope.ts](budget-scope.ts) checks which payer or assistant the limit covers.

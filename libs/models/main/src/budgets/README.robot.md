@@ -843,6 +843,16 @@ This reader never loads an event history, budget JSON or conversation. It does n
 events, settle, release or call an upstream service. Missing or unusable projections stay
 unavailable. Fresh-install qualification: NOT RUN.
 
+## Restoring a missing default payer
+
+[Default payer migration](budget-migration.ts) runs with writers stopped or with the
+writer lease held. A new silo has no budget events yet. The actor sets its initial
+limits. An existing silo keeps its default payer when one is already saved.
+
+For an older silo with no default payer, replay its budget first. Preserve both
+spending limits and append one `budget.ceiling_set` at the last observed sequence.
+Refuse a conflicting append so a newer change cannot be overwritten.
+
 ## Budget writer recovery
 
 `budget-writer.ts` retains the exact pending event, expected position and publication
