@@ -1,7 +1,7 @@
 import { WrongSiloError } from '@opencrane/event-store';
 import type { ChatOptions } from '@opencrane/conversations';
 
-type FileListOptions = Pick<ChatOptions, 'store' | 'db' | 'silo'>;
+export type FileListOptions = Pick<ChatOptions, 'store' | 'db' | 'silo'>;
 type UploadProgress = {
   applied: string;
   projected: string;

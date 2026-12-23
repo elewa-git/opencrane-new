@@ -24,7 +24,7 @@ import {
   parseFileInput,
 } from '@opencrane/files';
 import type { SubmissionOptions } from '@opencrane/files-submission';
-import { fileListApplying } from '@opencrane/files/delivery';
+import { fileListApplying, type FileListOptions } from '@opencrane/files/delivery';
 
 export interface FileOptions extends Omit<ChatOptions, 'keys'>, SubmissionOptions {
   objects: Client;
@@ -146,7 +146,7 @@ async function handleFileView(
   }
 }
 
-async function findFileAtPath(options: FileOptions, conversationId: string, path: string,
+async function findFileAtPath(options: FileListOptions, conversationId: string, path: string,
   joinPosition: number) {
   const result = await options.db.query<{ position: string; data: unknown }>(
     `SELECT position, data FROM conversation_files WHERE silo = $1 AND conversation_id = $2
@@ -205,7 +205,7 @@ async function handleFileRequest(
   }
 }
 
-async function visibleFiles(options: FileOptions, conversationId: string, memberId: string,
+async function visibleFiles(options: FileListOptions, conversationId: string, memberId: string,
   joinPosition: number, createdBy: string) {
   const rows = await listFiles(options.db, options.silo, conversationId, joinPosition);
   if (createdBy === memberId) return rows;
