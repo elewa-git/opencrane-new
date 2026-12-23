@@ -21,7 +21,10 @@ list or a fixed fallback. They never display an unfamiliar server code.
 When a change affects both saved content and access, the
 [progress check](projections.ts) requires both [status fields](projections.types.ts)
 to say `current`. The [tests](projections.spec.ts) cover a missing receipt
-status and an unfamiliar answer from either read.
+status and an unfamiliar answer from either read. The same check applies
+to provider setup, model and tool access, group changes, membership,
+ownership, shared assistants and opening a private assistant session.
+Each store still checks its own request reference and decides when to refresh.
 
 [Account](account/README.md) checks membership, monthly budgets and the member’s personal plan.
 

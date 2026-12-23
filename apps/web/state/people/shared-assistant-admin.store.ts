@@ -1,3 +1,4 @@
+import { bothProjectionsCurrent } from '../projections';
 import { signal, type Signal } from '@angular/core';
 import {
   sharedAssistantListSchema, sharedAssistantModelsSchema,
@@ -329,7 +330,7 @@ export class SharedAssistantAdminStore {
         this.noticeValue.set('We could not confirm this assistant. Check its status again.');
         return;
       }
-      if (change.projection.content !== 'current' || change.projection.iam !== 'current') {
+      if (!bothProjectionsCurrent(change.projection)) {
         this.pendingValue.set({ ...pendingCreate, stage: 'applying' });
         this.noticeValue.set('The assistant is still being applied. Check its status again shortly.');
         return;

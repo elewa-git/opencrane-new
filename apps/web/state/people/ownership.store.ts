@@ -1,3 +1,4 @@
+import { bothProjectionsCurrent } from '../projections';
 import { signal } from '@angular/core';
 import {
   recordIdPattern, type OwnershipChange, type OwnershipOwner, type OwnershipResponse,
@@ -204,7 +205,7 @@ export class OwnershipStore {
     pendingChange.receiptSeen = true;
     this.recordedChangeValue.set(result.value);
     const projection = result.value.projection;
-    if (projection?.content !== 'current' || projection.iam !== 'current') {
+    if (!bothProjectionsCurrent(projection)) {
       this.statusKindValue.set('applying');
       this.statusMessageValue.set('The change was recorded. Waiting for ownership records to update.');
       this.statusDetailValue.set('Check status again to see when both records are current.');

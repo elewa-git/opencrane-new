@@ -1,3 +1,4 @@
+import { bothProjectionsCurrent } from '../projections';
 import { computed, signal, type Signal } from '@angular/core';
 import type { MemberRemovalReceipt } from '@opencrane/protocol';
 import { fetchDeparture, fetchMember, fetchMemberAccess, fetchRemovalStatus,
@@ -199,7 +200,7 @@ export class MemberDetailStore {
       void this.refresh();
       return;
     }
-    if (status.projection.content !== 'current' || status.projection.iam !== 'current') {
+    if (!bothProjectionsCurrent(status.projection)) {
       this.roleStateValue.set('applying');
       this.roleNoticeValue.set('Role change saved. Access is still updating.');
       return;

@@ -1,3 +1,4 @@
+import { bothProjectionsCurrent } from '../projections';
 import { computed, signal } from '@angular/core';
 
 import {
@@ -13,7 +14,6 @@ import { SessionStage, type PendingSession, type SharedSessionControls } from '.
 const conversationPath = '/api/conversations';
 const sessionMode = 'agent_session';
 const createdEvent = 'conversation.created';
-const currentProjection = chatChangeSchema.shape.projection.shape.content.enum.current;
 
 /** Keep the selected payer and both ids through a lost reply or delayed access. */
 export class SharedSessionStore
@@ -274,7 +274,7 @@ export class SharedSessionStore
       return;
     }
     const projection = change.projection;
-    if (projection.content !== currentProjection || projection.iam !== currentProjection)
+    if (!bothProjectionsCurrent(projection))
     {
       this.active.set({ ...pending, stage: SessionStage.Applying });
       this.message.set('Your session is still being applied. Check its status again shortly.');

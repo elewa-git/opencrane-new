@@ -1,3 +1,4 @@
+import { bothProjectionsCurrent } from '../projections';
 import { computed, signal, type Signal } from '@angular/core';
 import type { z } from 'zod';
 import {
@@ -107,7 +108,7 @@ export class ToolAudienceStore {
     this.clearExplanation();
     this.listValue.set(list);
     if (!list.complete || list.expectedSequence < sequence
-      || list.projection.content !== 'current' || list.projection.iam !== 'current') {
+      || !bothProjectionsCurrent(list.projection)) {
       this.show('applying', 'Access is still updating or the list is incomplete.');
       return false;
     }
@@ -206,7 +207,7 @@ export class ToolAudienceStore {
     if (reply.code === 200 && reply.data !== undefined && reply.data.serverId === this.serverId()
       && reply.data.commandId === pending.commandId && reply.data.operation === operation) {
       this.show('applying', 'Applying');
-      if (reply.data.projection.content === 'current' && reply.data.projection.iam === 'current'
+      if (bothProjectionsCurrent(reply.data.projection)
         && await this.readAccess(reply.data.sequence)) {
         this.pendingValue.set(undefined);
         this.store();

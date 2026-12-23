@@ -1,3 +1,4 @@
+import { bothProjectionsCurrent } from '../projections';
 import { waitForRead } from '../connection/read-retry';
 import {
   addMemberCommandSchema, createGroupCommandSchema, groupChangeSchema, groupReceiptSchema,
@@ -152,7 +153,7 @@ export async function followChange(
       return { kind: 'unavailable' };
     }
     const change = result.value;
-    if (change.projection.content === 'current' && change.projection.iam === 'current') {
+    if (bothProjectionsCurrent(change.projection)) {
       return { kind: 'current', checkedAt: new Date().toISOString() };
     }
     if (attempt < 19) {
