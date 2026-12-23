@@ -16,6 +16,10 @@ can advance the budget version while the person is typing. The store replaces an
 amount only if that saved limit changed. It cancels the previous group or assistant
 lookup before starting another and clears choices if access ends.
 
+The [review draft](effect-resolution.store.ts) holds the amount, evidence
+reference and fingerprint for one drawer. It can ask the drawer to focus
+the first problem. Closing the drawer leaves a submitted decision with the page.
+
 The [page store](spending.store.ts) follows pending decisions by call ID.
 The page sees the call ID and reminder text. Its copy contains no submitted
 evidence or request controller. The store keeps the original command until
@@ -41,6 +45,8 @@ amount in a review message.
 
 ## How to run or test it
 
+The [review tests](effect-resolution.store.spec.ts) check that a reported cost
+prevents release, that a zero charge is valid and that a pending save cannot repeat.
 The [page tests](spending.store.spec.ts) hold a request open while access changes.
 They also check that the store can follow an uncertain change without posting twice.
 The [draft tests](budget-limit.store.spec.ts) cover updates while typing, cancellation,

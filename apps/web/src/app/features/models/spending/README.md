@@ -20,7 +20,7 @@ This folder shows the Spending page for owners and admins. They can see reported
 | `spending.component.*`, [spending reads](../../../../../state/models/spending/spending-reads.ts), [page status](../../../../../state/models/spending/spending-view.ts) | Load budgets and calls and coordinate page status. |
 | `budget-limit-editor.component.*`, `money-card.component.*`, [money formatter](../../../elements/spending-money.ts) | Display amounts and edit a [budget draft](../../../../../state/models/spending/budget-limit.store.ts). |
 | `held-effects-list.component.*`, `effect-evidence-list.component.*` | List unresolved calls and their recorded evidence. |
-| `effect-resolution-drawer.component.*`, [call review](../../../../../state/models/spending/effect-rules.ts) | Review a final charge or proof of non-dispatch and check the submitted evidence. |
+| `effect-resolution-drawer.component.*`, [call review](../../../../../state/models/spending/effect-rules.ts) | Review a final charge or proof a call was not sent using a [private draft](../../../../../state/models/spending/effect-resolution.store.ts). |
 
 ## How it connects
 
