@@ -12,7 +12,7 @@ flowchart LR
   computer["apps/computer"] -.-> computerLibs["events, isolation, models"]
   demo-mcp["apps/demo-mcp"] -.-> demo-mcpLibs["events"]
   ops["apps/ops"] -.-> opsLibs["agents, auth, authz<br/>computers, event-store, events<br/>handlers, isolation, models<br/>observability, people, projections<br/>secrets, tools"]
-  server["apps/server"] -.-> serverLibs["agents, auth, authz<br/>computers, computers-lifecycle, computers-viewing<br/>conversations, event-store, events<br/>files, files-submission, isolation<br/>models, observability, people<br/>projections, protocol, secrets<br/>tools"]
+  server["apps/server"] -.-> serverLibs["agents, agents-shared, auth<br/>authz, computers, computers-lifecycle<br/>computers-viewing, conversations, event-store<br/>events, files, files-submission<br/>isolation, models, observability<br/>people, projections, protocol<br/>secrets, tools"]
   web["apps/web"] -.-> webLibs["protocol"]
 ```
 
@@ -26,11 +26,11 @@ for the rules that apply when adding a dependency.
 | [`apps/computer`](../../apps/computer/README.md) | `computer` | `events`, `isolation`, `models` |
 | [`apps/demo-mcp`](../../apps/demo-mcp/README.md) | `demo-mcp` | `events` |
 | [`apps/ops`](../../apps/ops/README.md) | `ops` | `agents`, `auth`, `authz`, `computers`, `event-store`, `events`, `handlers`, `isolation`, `models`, `observability`, `people`, `projections`, `secrets`, `tools` |
-| [`apps/server`](../../apps/server/README.md) | `server` | `agents`, `auth`, `authz`, `computers`, `computers-lifecycle`, `computers-viewing`, `conversations`, `event-store`, `events`, `files`, `files-submission`, `isolation`, `models`, `observability`, `people`, `projections`, `protocol`, `secrets`, `tools` |
+| [`apps/server`](../../apps/server/README.md) | `server` | `agents`, `agents-shared`, `auth`, `authz`, `computers`, `computers-lifecycle`, `computers-viewing`, `conversations`, `event-store`, `events`, `files`, `files-submission`, `isolation`, `models`, `observability`, `people`, `projections`, `protocol`, `secrets`, `tools` |
 | [`apps/web`](../../apps/web/README.md) | `web` | `protocol` |
 | [`libs/agents/main`](../../libs/agents/main/README.md) | `agents` | `agents-personal-onboarding`, `agents-shared` |
 | [`libs/agents/personal/onboarding`](../../libs/agents/personal/onboarding/README.md) | `agents-personal-onboarding` | `authz`, `conversations`, `event-store`, `events`, `handlers`, `people`, `projections` |
-| [`libs/agents/shared`](../../libs/agents/shared/README.md) | `agents-shared` | `authz`, `event-store`, `events`, `models`, `people` |
+| [`libs/agents/shared`](../../libs/agents/shared/README.md) | `agents-shared` | `authz`, `conversations`, `event-store`, `events`, `models`, `people`, `projections` |
 | [`libs/auth/main`](../../libs/auth/main/README.md) | `auth` | `event-store`, `events` |
 | [`libs/authz/main`](../../libs/authz/main/README.md) | `authz` | `event-store`, `events`, `handlers`, `observability`, `projections`, `protocol` |
 | [`libs/computers/lifecycle`](../../libs/computers/lifecycle/README.md) | `computers-lifecycle` | `auth`, `authz`, `conversations`, `event-store`, `events`, `handlers`, `isolation`, `models`, `observability`, `people`, `projections` |

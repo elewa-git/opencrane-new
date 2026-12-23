@@ -1,4 +1,4 @@
-# Shared assistant creation
+# Shared assistant creation and visibility
 
 Import `createSharedAssistant` from `@opencrane/agents-shared`.
 See [the package guide](README.md) for the administrator’s journey.
@@ -9,6 +9,21 @@ See [the package guide](README.md) for the administrator’s journey.
 before one conditional append of `assistant.created`. A retry returns the original
 sequence and change ID only for the same actor and choices. Ops handles the
 computer claim separately.
+
+## Lists and receipts
+
+The [HTTP routes](../../../apps/server/src/assistants/routes.ts) check the
+active member and their admin permission before calling
+[`@opencrane/agents-shared/reads`](src/assistant-reads.ts). For a list or a
+single assistant, `visibleAssistant` checks the recorded creation. A member
+without admin permission needs `sharedAssistantRead`. Both groups must allow
+the member to start a new session. The computer is busy when a turn remains
+open since its last claim, loss or retirement.
+
+For an admin checking a creation request, `change` finds the original command
+in the assistant stream. The `computers` checkpoint must reach the saved
+sequence before content is current. Check permissions with `applied` using
+the saved event ID. The two checks can finish at different times.
 
 ## Inputs and tests
 

@@ -7,7 +7,7 @@ This folder lets admins set up an assistant that a group can share. It also show
 - Passes the admin's choice of name, groups and model or tool access to Agents.
 - Returns the saved result or explains why the request was refused.
 - Lists shared assistants visible to the person asking, with their computer status.
-- Checks membership of both the owning group and the paying group before offering a new session.
+- Asks Agents to check both the owning group and the paying group before offering a new session.
 - Returns the original saved result after a repeated request, with separate progress for the read tables and permissions.
 
 A paying group is the group charged for the assistant's work. Each assistant has one [computer](../../../../GLOSSARY.md#computer), including a shared assistant. Creating the assistant records the choice; background workers arrange its computer. Reading or stopping an existing private chat has its own access checks in the chat folder.
@@ -17,6 +17,7 @@ A paying group is the group charged for the assistant's work. Each assistant has
 | File | What it does |
 | --- | --- |
 | [Agents](../../../../libs/agents/README.md) | Checks an admin's choices and saves one assistant creation record. |
+| [Shared assistants](../../../../libs/agents/shared/README.md) | Checks visibility, activity and progress after creation. |
 | [routes.ts](routes.ts) | Handles creation, lists, detail and saved change results. |
 
 ## How it connects

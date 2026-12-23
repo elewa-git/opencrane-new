@@ -13,6 +13,7 @@
   },
   "dependencies": {
     "@opencrane/agents": "0.1.0",
+    "@opencrane/agents-shared": "0.1.0",
     "@opencrane/auth": "0.1.0",
     "@opencrane/authz": "0.1.0",
     "@opencrane/computers": "0.1.0",

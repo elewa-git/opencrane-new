@@ -33,6 +33,7 @@ flowchart LR
   main -.-> welcome["Personal onboarding"]
   main -.-> shared["Shared assistants"]
   welcome -.->|checks membership and assistant ID| people["People"]
+  server -.->|lists assistants| shared
   shared -.->|checks access| people
   welcome -.->|confirms answers| store["Event Store"]
   shared -.->|records creation| store
@@ -40,6 +41,7 @@ flowchart LR
 
 ## What it is responsible for
 
+- Check which assistants a member can see and use.
 - Record the group, payer and access choices for a new shared assistant.
 - Record survey answers and the version of a persona a member approves.
 - Keep a member’s first conversation consistent with their original welcome.
