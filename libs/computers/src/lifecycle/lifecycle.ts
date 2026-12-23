@@ -5,7 +5,7 @@ import type { IssuedToken, tokenIssuer } from '@opencrane/auth';
 import { readBeforeDeadline, type EventStore, type StoredEvent } from '@opencrane/event-store';
 import { memberJoinedDataSchema, type EventEnvelope } from '@opencrane/events';
 import { personalAssistantId } from '@opencrane/models';
-import { computerActivity } from '@opencrane/computers';
+import { computerActivity } from './computer-activity.ts';
 import { readEvents } from '@opencrane/projections';
 import { isEventInputUnavailable } from '@opencrane/handlers';
 import { recoverJetStreamOperation, registerHandler,
@@ -18,17 +18,21 @@ type Tokens = Awaited<ReturnType<typeof tokenIssuer>>;
 type IdleCheck = () => Promise<boolean>;
 export type CredentialSink = (computerId: string, token: IssuedToken) => Promise<void>;
 
+/** Reject missing or non-text fields before using a saved identity. */
 export function field(data: unknown, name: string): string {
   if (typeof data !== 'object' || data === null) throw new Error('Invalid lifecycle event');
   const result: unknown = Reflect.get(data, name);
   if (typeof result !== 'string') throw new Error(`Missing lifecycle ${name}`);
   return result;
 }
+/** Derive the same computer ID whenever a claim is replayed. */
 function stable(prefix: string, ...parts: string[]) {
   return `${prefix}-${sha256Hex(parts.join('\0')).slice(0, 32)}`;
 }
+/** Read the complete stream, applying the caller’s deadline when supplied. */
 export async function history(store: Pick<EventStore, 'readStream'>, subject: string,
   deadline = Infinity, signal?: AbortSignal) {
+  /** Keep events in stream order for checks that compare the most recent changes. */
   async function collect() {
     const result: StoredEvent[] = [];
     for await (const item of store.readStream(subject, 1, deadline)) result.push(item);
@@ -37,25 +41,31 @@ export async function history(store: Pick<EventStore, 'readStream'>, subject: st
   if (deadline === Infinity) return collect();
   return readBeforeDeadline(collect, deadline, signal);
 }
+/** Identify membership changes that can prevent a late assistant creation. */
 function changesMembership(row: StoredEvent): boolean {
   return ['member.joined', 'silo.owner_bootstrapped', 'member.role_changed',
     'member.removed'].includes(row.event.type);
 }
+/** Keep chat and viewing activity separate from computer state changes. */
 function isLifecycleEvent(event: EventEnvelope): boolean {
   return ['computer.claimed', 'computer.ready', 'computer.suspended', 'computer.resumed', 'computer.lost', 'computer.retired'].includes(event.type);
 }
+/** Find the latest saved state change even when other events followed it. */
 function containsLifecycleEvent(row: StoredEvent): boolean {
   return isLifecycleEvent(row.event);
 }
+/** Count each saved claim as a separate computer generation. */
 function containsClaim(row: StoredEvent): boolean {
   return row.event.type === 'computer.claimed';
 }
+/** Use the generation from the most recent claim and reject incomplete claims. */
 function generation(events: StoredEvent[]): number {
   const data = events.findLast(({ event }) => event.type === 'computer.claimed')?.event.data;
   const value: unknown = typeof data === 'object' && data !== null ? Reflect.get(data, 'generation') : undefined;
   if (typeof value !== 'number' || !Number.isSafeInteger(value) || value < 1) throw new Error('Missing computer generation');
   return value;
 }
+/** Append at the checked position and confirm the actual saved outcome. */
 async function append(store: Store, trigger: EventEnvelope, events: StoredEvent[],
   type: string, subject: string, data: Record<string, unknown>,
   control?: { deadline: number; signal: AbortSignal }) {
@@ -71,7 +81,9 @@ async function append(store: Store, trigger: EventEnvelope, events: StoredEvent[
   return (await history(store, subject, control?.deadline, control?.signal)).at(-1)!.event;
 }
 
+/** Register the reactions that create assistants and claim their computers. */
 export function lifecycleHandlers(store: Store) {
+  /** Respect the member’s choice and avoid creating a second personal assistant. */
   async function createPersonalAssistant(event: EventEnvelope) {
     const memberId = field(event.data, 'memberId');
     if (event.type === 'member.joined') {
@@ -95,6 +107,7 @@ export function lifecycleHandlers(store: Store) {
       { assistantId, ownerId: memberId, kind: 'personal' });
   }
   const createAssistant = registerHandler('create-assistant', createPersonalAssistant);
+  /** Claim a computer only for a current assistant or the latest recorded loss. */
   async function claimAssistantComputer(event: EventEnvelope) {
     const assistantId = field(event.data, 'assistantId');
     const subject = `computer-${assistantId}`;
@@ -107,6 +120,7 @@ export function lifecycleHandlers(store: Store) {
     if (event.type === 'computer.lost') {
       // Read the saved assistant because a loss event carries no owner.
       const assistantEvents = await history(store, `assistant-${assistantId}`);
+      /** Recover the owner from the original creation after a computer loss. */
       function created(row: StoredEvent) {
         return row.event.type === 'assistant.created';
       }
@@ -119,6 +133,7 @@ export function lifecycleHandlers(store: Store) {
     if (field(assistant.data, 'kind') === 'personal') {
       const ownerId = field(assistant.data, 'ownerId');
       const memberEvents = await history(store, `member-${ownerId}`);
+      /** Refuse a claim for a personal assistant whose owner has left. */
       function removed(row: StoredEvent) {
         return row.event.type === 'member.removed';
       }
@@ -140,6 +155,7 @@ export function lifecycleHandlers(store: Store) {
 export interface ComputerState {
   assistantId: string; computerId: string; latest: EventEnvelope; ready?: EventEnvelope;
 }
+/** Use the last saved Pod identity to detect a replacement. */
 function readyPodUid(state: ComputerState): string | undefined {
   const data = state.ready?.data;
   return typeof data === 'object' && data !== null && 'podUid' in data && typeof data.podUid === 'string'
@@ -154,6 +170,7 @@ interface ComputerWatchState {
 const IDLE_CHECK_INTERVAL_MS = 30_000;
 const SUSPENDED_CHECK_INTERVAL_MS = 60_000;
 
+/** Process new events in order and retain completed work across read failures. */
 async function updateComputers(store: EventStore, kube: SandboxClient,
   silo: string, snapshot: ComputerWatchState, signal: AbortSignal) {
   const head = await store.head();
@@ -183,6 +200,7 @@ async function updateComputers(store: EventStore, kube: SandboxClient,
   }
 }
 
+/** Check for unfinished turns in this generation before pausing or upgrading. */
 function hasOpenComputerTurns(events: StoredEvent[]): boolean {
   const openTurns = new Set<string>();
   for (const { event } of events) {
@@ -197,6 +215,7 @@ function hasOpenComputerTurns(events: StoredEvent[]): boolean {
   return openTurns.size > 0;
 }
 
+/** Pause only the same ready computer after confirming all turns are closed. */
 export async function suspendComputer(store: Store, state: ComputerState): Promise<EventEnvelope> {
   const subject = `computer-${state.assistantId}`;
   const events = await history(store, subject);
@@ -210,14 +229,17 @@ export async function suspendComputer(store: Store, state: ComputerState): Promi
 type ResumeControl = { deadline: number; signal: AbortSignal };
 type ExpectedComputer = { computerId: string; generation: number };
 
+/** Stop a wake request as soon as it is cancelled or its deadline passes. */
 function requireResumeLive(control?: ResumeControl) {
   if (control?.signal.aborted || performance.now() >= (control?.deadline ?? Infinity)) {
     throw new Error('Computer wake cancelled');
   }
 }
 
+/** Keep credential issuance within the time left for this wake request. */
 async function issueResumePass(tokens: Tokens,
   details: Parameters<Tokens['computer']>[0], control?: ResumeControl) {
+  /** Issue a pass for the computer and generation that were checked. */
   function issuePass() {
     return tokens.computer(details);
   }
@@ -227,6 +249,7 @@ async function issueResumePass(tokens: Tokens,
   return pass;
 }
 
+/** Reject a replacement computer before recording the requested resume. */
 function requireExpectedResume(current: EventEnvelope, events: StoredEvent[],
   expected?: ExpectedComputer) {
   if (expected && (field(current.data, 'computerId') !== expected.computerId ||
@@ -235,6 +258,7 @@ function requireExpectedResume(current: EventEnvelope, events: StoredEvent[],
   }
 }
 
+/** Recheck the saved grant and current computer before issuing the pass. */
 function requireExpectedPass(latest: EventEnvelope, computerId: string, generation: number,
   expected?: ExpectedComputer) {
   if (expected && (computerId !== expected.computerId ||
@@ -244,6 +268,7 @@ function requireExpectedPass(latest: EventEnvelope, computerId: string, generati
   }
 }
 
+/** Resume a suspended computer and issue a pass for the saved generation. */
 export async function resumeComputer(store: Store, tokens: Tokens,
   silo: string, assistantId: string,
   expected?: ExpectedComputer,
@@ -276,6 +301,7 @@ export async function resumeComputer(store: Store, tokens: Tokens,
   return issueResumePass(tokens, details, control);
 }
 
+/** Pause the workload and wait for its Pod to disappear before upgrading it. */
 async function suspendSandbox(kube: SandboxClient, state: ComputerState,
   allowUpgrade: boolean, checkDrift: boolean) {
   const sandbox = await kube.state(state.computerId);
@@ -289,6 +315,7 @@ async function suspendSandbox(kube: SandboxClient, state: ComputerState,
   return sandbox?.suspended === true;
 }
 
+/** Apply the latest saved state and leave a new change for the next check. */
 async function reconcileComputer(store: EventStore, kube: SandboxClient,
   state: ComputerState, events: StoredEvent[], tokens: Tokens, sink: CredentialSink,
   checkIdle: IdleCheck, checkSuspended: boolean) {
@@ -320,6 +347,7 @@ async function reconcileReadyComputer(store: EventStore, kube: SandboxClient,
   await observeReady(store, state, events, sandbox, tokens, sink, checkIdle);
 }
 
+/** Wait for a new ready Pod and deliver its pass before recording readiness. */
 async function reconcileStartingComputer(store: EventStore, kube: SandboxClient,
   state: ComputerState, events: StoredEvent[], tokens: Tokens, sink: CredentialSink,
   checkIdle: IdleCheck, allowUpgrade: boolean) {
@@ -359,6 +387,7 @@ async function reconcileStartingComputer(store: EventStore, kube: SandboxClient,
   }
 }
 
+/** Record a lost Pod, pause an idle computer or renew a matching Pod’s pass. */
 async function observeReady(store: EventStore, state: ComputerState, events: StoredEvent[],
   sandbox: SandboxState | undefined, tokens: Tokens, sink: CredentialSink, checkIdle: IdleCheck) {
   const subject = `computer-${state.assistantId}`;
@@ -377,6 +406,7 @@ async function observeReady(store: EventStore, state: ComputerState, events: Sto
   }
 }
 
+/** Limit repeated checks of unchanged computers according to their state. */
 function skipComputerCheck(state: ComputerState, stable: boolean, eventsMoved: boolean,
   lastCheckAt: number, checkedAt: number): boolean {
   if (!stable) return false;
@@ -403,9 +433,11 @@ function computerEventUpdates(store: EventStore, kube: SandboxClient,
   const recovery = { operation: 'Computer watcher read' as const, signal, logger,
     isUnavailable: isEventInputUnavailable, report: reportRecovery };
   let refresh: Promise<void> | undefined;
+  /** Resume the read after the last event that was applied successfully. */
   function readNewEvents() {
     return updateComputers(store, kube, silo, snapshot, signal);
   }
+  /** Wait for a shared read and let the next caller start a new one when it ends. */
   return async function refreshComputers() {
     if (!refresh) {
       refresh = recoverJetStreamOperation(readNewEvents, recovery);
@@ -421,6 +453,7 @@ function computerEventUpdates(store: EventStore, kube: SandboxClient,
   };
 }
 
+/** Follow saved changes and keep each assistant’s computer in the requested state. */
 export function watchComputers(store: EventStore, kube: SandboxClient,
   tokens: Tokens, sink: CredentialSink, options: ComputerWatchOptions) {
   const { idleMs, signal } = options;
@@ -434,8 +467,10 @@ export function watchComputers(store: EventStore, kube: SandboxClient,
   const retries = new Map<string, { eventId: string; delayMs: number; nextAttemptAt: number }>();
   const inFlight = new Map<string, Promise<void>>();
   const refreshComputers = computerEventUpdates(store, kube, snapshot, options, logger);
+  /** Track failures separately so one slow computer cannot delay another. */
   async function checkComputer(state: ComputerState, stable: boolean, checkedAt: number) {
     const retry = retries.get(state.computerId);
+    /** Check for new messages before treating a ready computer as idle. */
     async function checkIdleness() {
       const checkedAt = Date.now();
       const lastCheckAt = idleChecks.get(state.computerId) ?? -Infinity;
@@ -467,6 +502,7 @@ export function watchComputers(store: EventStore, kube: SandboxClient,
       inFlight.delete(state.computerId);
     }
   }
+  /** Poll changes, schedule each computer once and finish pending checks on shutdown. */
   async function pollComputers() {
     try {
       while (!signal.aborted) {
@@ -501,6 +537,7 @@ export function watchComputers(store: EventStore, kube: SandboxClient,
   return pollComputers();
 }
 
+/** Double the delay after each failed check for up to one minute. */
 function computerRetry(eventId: string, previousDelayMs = 500) {
   const delayMs = Math.min(previousDelayMs * 2, 60_000);
   const nextAttemptAt = Date.now() + delayMs;

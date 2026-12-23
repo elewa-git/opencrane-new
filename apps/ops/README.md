@@ -26,7 +26,7 @@ flowchart LR
   ops -->|starts, checks and pauses| computer["apps/computer<br/>assistant computers"]
   ops -.->|selects jobs and checks interrupted reads| processing["libs/handlers and libs/projections<br/>reactions and read tables"]
   ops -.-> models["libs/models and libs/tools<br/>AI and gateway settings"]
-  ops -.-> computers["libs/computers<br/>idle checks"]
+  ops -.-> computers["libs/computers<br/>claims, idle checks and wake requests"]
   ops -.-> clients["libs/secrets and libs/isolation<br/>credentials and Kubernetes clients"]
 ```
 
@@ -36,7 +36,8 @@ flowchart LR
 - Keep add-on requests and spending tables current.
 - Apply saved permission and outside-network rules.
 - Share the database with the server through small, separately bounded pools.
-- Set up assistants and claim one computer for each assistant.
+- Run the [Computers](../../libs/computers/README.md) jobs to create personal assistants
+  and claim a computer for each assistant.
 - Start and pause computers while keeping their files.
 - Record confirmed model costs and stop affected work at a spending limit.
 - Use [Tools](../../libs/tools/README.md) to prepare reviewed gateway settings in saved order.
@@ -62,8 +63,7 @@ Not built yet:
 3. **A member leaves.** The dispatcher removes groups and personal grants, disables
    their assistant and waits for busy work to finish. It records completion only
    after checking saved outcomes and applied permissions.
-4. **A computer sits idle.** The worker asks [Computers](../../libs/computers/README.md)
-   whether the computer has been idle long enough to pause. A new
+4. **A computer sits idle.** The watcher checks activity before pausing it. A new
    member's computer stays awake while they set up, for up to an hour after joining.
    Their first chat message ends that extra time, wherever they send it.
    A later message wakes the same computer with its saved files. The worker checks

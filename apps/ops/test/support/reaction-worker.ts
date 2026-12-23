@@ -100,7 +100,7 @@ export async function reactionWorker(pauseHandlers = false) {
       ordering.push('runtime-stopped');
     }
   }
-  async function watch(...args: Parameters<typeof import('../../src/lifecycle.ts').watchComputers>) {
+  async function watch(...args: Parameters<typeof import('@opencrane/computers').watchComputers>) {
     const { signal } = args[4];
     await new Promise<void>(wait);
     function wait(resolve: () => void) {
@@ -135,8 +135,8 @@ export async function reactionWorker(pauseHandlers = false) {
     return { scanNightlyMemory: timedScan };
   }
   async function lifecycleModule() {
-    const original = await vi.importActual<typeof import('../../src/lifecycle.ts')>(
-      '../../src/lifecycle.ts');
+    const original = await vi.importActual<typeof import('@opencrane/computers')>(
+      '@opencrane/computers');
     return { ...original, watchComputers: watch };
   }
   async function authModule() {
@@ -147,7 +147,7 @@ export async function reactionWorker(pauseHandlers = false) {
   vi.doMock('@opencrane/handlers', handlerModule);
   vi.doMock('@opencrane/secrets', modelModule);
   vi.doMock('../../src/nightly-memory.ts', nightlyModule);
-  vi.doMock('../../src/lifecycle.ts', lifecycleModule);
+  vi.doMock('@opencrane/computers', lifecycleModule);
   vi.doMock('@opencrane/auth', authModule);
   for (const [name, value] of Object.entries(nats.env('dispatcher'))) {
     vi.stubEnv(name, value);
@@ -199,7 +199,7 @@ export async function reactionWorker(pauseHandlers = false) {
     vi.doUnmock('@opencrane/handlers');
     vi.doUnmock('@opencrane/secrets');
     vi.doUnmock('../../src/nightly-memory.ts');
-    vi.doUnmock('../../src/lifecycle.ts');
+    vi.doUnmock('@opencrane/computers');
     vi.doUnmock('@opencrane/auth');
     vi.unstubAllEnvs();
     vi.restoreAllMocks();

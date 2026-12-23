@@ -11,7 +11,7 @@ import { departureCleanupCompletedSchema, grantGivenDataSchema,
   type EventEnvelope } from '@opencrane/events';
 import { modelGrantHandler, personalAssistantId } from '@opencrane/models';
 import { database } from '../../../libs/projections/test/database.ts';
-import { field, history, lifecycleHandlers } from '../src/lifecycle.ts';
+import { field, history, lifecycleHandlers } from '@opencrane/computers';
 import { dispatcherHandlerNames } from '@opencrane/handlers';
 
 let nats: Awaited<ReturnType<typeof natsFixture>>;

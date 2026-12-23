@@ -3,7 +3,7 @@ import { sha256Hex } from '@opencrane/events/digest';
 import { z } from 'zod';
 import type { WebSocket } from 'ws';
 import type { EventStore, StoredEvent } from '@opencrane/event-store';
-import { history } from '../../../ops/src/lifecycle.ts';
+import { history } from '@opencrane/computers';
 import { chatHistory } from '@opencrane/conversations/commands';
 import { turnCommand } from './turns.ts';
 

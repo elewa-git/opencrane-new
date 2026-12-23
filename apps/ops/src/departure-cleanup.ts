@@ -8,7 +8,7 @@ import type { EventStore, StoredEvent } from '@opencrane/event-store';
 import { registerHandler } from '@opencrane/handlers';
 import { inventoryCategoryPositions, inventoryIndexState, readInventoryReferences,
   type Query } from '@opencrane/projections';
-import { field, suspendComputer } from './lifecycle.ts';
+import { field, suspendComputer } from '@opencrane/computers';
 
 const categories = ['team', 'assistant', 'grant'];
 const actor = 'opencrane-worker';

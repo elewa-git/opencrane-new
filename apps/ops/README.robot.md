@@ -299,8 +299,9 @@ and the saved position with a full rebuild and to check rollback on a failed wri
 dispatcher NATS credentials for delivery and `COMMAND_NATS_*` credentials for the
 single conditional appends made by reactions. `KUBECONFIG`, `KUBE_NAMESPACE`,
 `TOKEN_SIGNING_KEY_FILE` and `TOKEN_ISSUER` are required; the signing key is read by
-path and token values never enter events. The worker passes events in order to
-`computerActivity()` from `@opencrane/computers` to check when a computer can pause.
+path and token values never enter events. The worker registers `lifecycleHandlers`
+and starts `watchComputers` from `@opencrane/computers`. The watcher reads events
+in order and checks activity before pausing a computer.
 `COMPUTER_IDLE_MS` defaults to 15 minutes.
 A new member's personal computer stays awake for up to an hour from joining.
 Survey and persona saves do not move that deadline. The member's first ordinary chat message

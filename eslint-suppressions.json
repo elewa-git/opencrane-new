@@ -60,11 +60,6 @@
       "count": 2
     }
   },
-  "apps/ops/src/lifecycle.ts": {
-    "max-params": {
-      "count": 6
-    }
-  },
   "apps/ops/src/memory-cleanup.ts": {
     "max-params": {
       "count": 1
@@ -488,6 +483,11 @@
   "libs/authz/src/routines.ts": {
     "max-params": {
       "count": 2
+    }
+  },
+  "libs/computers/src/lifecycle/lifecycle.ts": {
+    "max-params": {
+      "count": 6
     }
   },
   "libs/computers/src/viewing/control/writer-lease.ts": {

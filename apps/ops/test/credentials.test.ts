@@ -10,7 +10,7 @@ import { tokenIssuer } from '@opencrane/auth';
 import { event, natsFixture } from '@opencrane/event-store/testing';
 import type { EventEnvelope } from '@opencrane/events';
 import { computerCredentials } from '@opencrane/auth';
-import { field, history, lifecycleHandlers, resumeComputer, suspendComputer } from '../src/lifecycle.ts';
+import { field, history, lifecycleHandlers, resumeComputer, suspendComputer } from '@opencrane/computers';
 
 const execFile = promisify(execFileCallback);
 async function listen(server: Server) {

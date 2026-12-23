@@ -9,3 +9,14 @@ export {
   WriterSlot,
   writerProxyInstanceId,
 } from './viewing/control/writer-lease.ts';
+export {
+  field,
+  history,
+  lifecycleHandlers,
+  resumeComputer,
+  suspendComputer,
+  watchComputers,
+  type ComputerState,
+  type ComputerWatchOptions,
+  type CredentialSink,
+} from './lifecycle/lifecycle.ts';

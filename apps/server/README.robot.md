@@ -2409,6 +2409,11 @@ and computer history when that position is unchanged and the last pass found no
 pending message or file. The conversation table must have processed that event
 position before idle skipping starts. A failed read or pending work keeps retries enabled.
 
+The bridge and chat closure read computer history through `history` from
+`@opencrane/computers`. Chat and routine wake requests use `resumeComputer` from
+the same library. A routine supplies the expected computer ID, generation,
+deadline and cancellation signal.
+
 During a pass, sessions share their assistant's computer history. The watcher checks
 that stream's latest position first and reuses the saved history when it has not
 changed. The assistant's kind is saved after its first successful read because it

@@ -12,7 +12,7 @@ import { conversations, ProjectionRunner } from '@opencrane/projections';
 import { createLogger } from '@opencrane/observability';
 import { database } from '../../libs/projections/test/database.ts';
 import { SandboxClient } from '@opencrane/isolation';
-import { history, field, lifecycleHandlers, suspendComputer, watchComputers } from '../../apps/ops/src/lifecycle.ts';
+import { history, field, lifecycleHandlers, suspendComputer, watchComputers } from '@opencrane/computers';
 import { chatCommand, chatHistory } from '@opencrane/conversations/commands';
 import { watchBridges } from '../../apps/server/src/chat/bridge.ts';
 import { catalogueDigest } from '@opencrane/events/mcp-catalogue';

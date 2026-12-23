@@ -15,8 +15,8 @@ verify a code change without starting a replay.
 - [worker.ts](worker.ts) starts workers with the [enabled reactions](../../../libs/handlers/src/dispatcher/README.md).
 - [Table workers and computer watchers share a read failure check](../../../libs/handlers/src/recovery/README.md).
 - [projection-reader.ts](projection-reader.ts) resumes a live read without repeating a table update.
-- [lifecycle.ts](lifecycle.ts) coordinates the state of assistant computers.
-  It uses the [activity check](../../../libs/computers/src/lifecycle/README.md) to decide when to pause one.
+- [Computer lifecycle](../../../libs/computers/src/lifecycle/README.md) provides the
+  reactions and watcher that the worker runs for assistant computers.
 - [mcp-stop.ts](mcp-stop.ts) checks a saved stop request before asking Isolation to stop a tool server.
 - [routine-leadership.ts](routine-leadership.ts) coordinates workers that scan for due routines.
 - [ops.ts](ops.ts) selects a job or upgrade command.

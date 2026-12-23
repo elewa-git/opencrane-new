@@ -39,7 +39,7 @@ import { browserSessions } from './browser-signin.ts';
 import { namespace, secondary, stackId } from './identity.ts';
 import { base, directory, readEnv, root, authEnv } from './config.ts';
 import { SandboxClient } from '@opencrane/isolation';
-import { suspendComputer, type ComputerState } from '../../apps/ops/src/lifecycle.ts';
+import { suspendComputer, type ComputerState } from '@opencrane/computers';
 
 const settings = await readEnv('settings');
 requireJourneyProviderMode(settings);

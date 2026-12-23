@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import { event, natsFixture } from '@opencrane/event-store/testing';
 import type { EventEnvelope } from '@opencrane/events';
-import { history, lifecycleHandlers } from '../src/lifecycle.ts';
+import { history, lifecycleHandlers } from '@opencrane/computers';
 
 const noSql = { query: () => Promise.reject(new Error('Unexpected SQL')) };
 async function oldLossKeepsNewClaim() {

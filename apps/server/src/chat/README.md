@@ -150,6 +150,7 @@ The server renews computer passes through authenticated Kubernetes management ac
 Saved routine Stop cancels the exact turn's waiting start acknowledgement. A restarted
 bridge recovers accepted starts once when it connects, only to stop them. It never
 repeats their input or rereads the computer history for each finished chat.
+Chat and routine wake requests use [Computers](../../../../libs/computers/README.md).
 Routine preparation can wake the recorded sleeping computer through this same bridge.
 It waits for the same computer generation to become ready and checks again after
 connecting. Other turns on the shared computer keep running.

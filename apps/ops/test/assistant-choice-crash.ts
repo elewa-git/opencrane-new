@@ -2,7 +2,7 @@ import { once } from 'node:events';
 import { connectEventStore } from '@opencrane/event-store';
 import { event } from '@opencrane/event-store/testing';
 import type { EventEnvelope } from '@opencrane/events';
-import { lifecycleHandlers } from '../src/lifecycle.ts';
+import { lifecycleHandlers } from '@opencrane/computers';
 
 const connected = await connectEventStore();
 const joined: EventEnvelope = event('join-choice', 'member-alice', 'member.joined');

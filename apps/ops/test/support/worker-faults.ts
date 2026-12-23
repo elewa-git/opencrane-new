@@ -1,7 +1,7 @@
 import { eventEnvelopeSchema, gatewayConfigurationSchema } from '@opencrane/events';
 import { once } from 'node:events';
 import { mock } from 'node:test';
-import * as lifecycle from '../../src/lifecycle.ts';
+import * as lifecycle from '@opencrane/computers';
 import * as handlers from '@opencrane/handlers';
 import * as models from '@opencrane/models';
 import * as eventStore from '@opencrane/event-store';
@@ -14,7 +14,7 @@ async function failedWatcher(): Promise<void> {
 
 if (process.env['WORKER_TEST_FAULT'] === 'watcher') {
   const lifecycleExports = { ...lifecycle, watchComputers: failedWatcher };
-  mock.module('../../src/lifecycle.ts', { namedExports: lifecycleExports });
+  mock.module('@opencrane/computers', { namedExports: lifecycleExports });
 }
 
 async function failedScan(): Promise<void> {

@@ -3,7 +3,7 @@ import type { StoredEvent } from '@opencrane/event-store';
 import { envelope } from '@opencrane/event-store';
 import { expect, it, vi } from 'vitest';
 import { SandboxClient } from '@opencrane/isolation';
-import { watchComputers } from '../src/lifecycle.ts';
+import { watchComputers } from '@opencrane/computers';
 import { computerFixture } from './computer-fixture.ts';
 
 function lostComputer(sequence: number, computerId: string): StoredEvent {

@@ -14,12 +14,12 @@ Renewal releases its database connection while the tool provider replies.
 
 ## Where it fits
 
-[apps/web](../web/README.md) sends browser requests;
+The back end receives browser requests from [apps/web](../web/README.md).
 [apps/computer](../computer/README.md) runs the assistants' computers.
 The server uses [People](../../libs/people/README.md) to match accounts to members.
 [Conversations](../../libs/conversations/README.md) saves messages and reads chat history.
-[apps/ops](../ops/README.md) updates those tables from saved events.
-Both use [Isolation](../../libs/isolation/README.md) for short-lived computer access.
+[apps/ops](../ops/README.md) updates the server’s read tables from saved events.
+Both use [Isolation](../../libs/isolation/README.md) to give computers short-lived access.
 Isolation also protects Server from process memory dumps.
 
 ```mermaid
@@ -32,7 +32,7 @@ flowchart LR
   server -.-> checks["libs/models, libs/tools and libs/isolation<br/>AI, tools, networking and process protection"]
   server -.-> shared["libs/projections, libs/files and libs/secrets<br/>tables, files and credentials"]
   server -.-> chats["libs/conversations and libs/people<br/>messages, participation and membership"]
-  server -.-> computers["libs/computers<br/>desktop views and control checks"]
+  server -.-> computers["libs/computers<br/>wake requests, desktop views and control checks"]
 ```
 
 ## What it is responsible for
@@ -58,7 +58,7 @@ flowchart LR
 - Save their own Ask or Block choice for each tool and apply it to later chat calls.
 - Use [Files](../../libs/files/README.md) to inspect and scan uploads before storing them.
 - Check chat access before opening a desktop view or saving a screenshot.
-  [Computers](../../libs/computers/README.md) checks desktop messages and captures the picture.
+  [Computers](../../libs/computers/README.md) handles wake requests, views and screenshots.
   Refuse signed-out view requests without adding events, and audit signed-in refusals.
 - Let admins search the public MCP Registry by name. An admin chooses a remote
   address before the usual registration, review and publication checks.

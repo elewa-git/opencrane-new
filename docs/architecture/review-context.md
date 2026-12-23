@@ -11,7 +11,7 @@ before moving a file. The counts describe the original proposal.
 | [Root architecture](../../ARCHITECTURE.md) | Target folders, responsibilities, Web rules and prerequisite graph |
 | [Domains](areas.md) and [ownership data](area-map.json) | OpenCrane structure v2, 14 domains, 36 subdomains and one owner for each of 180 events |
 | [Graphs](dependencies.md) and [decision examples](domain-dependencies.csv) | 14 workspace manifests, 45 declared internal dependencies and 44 examples covering 36 directed domain pairs |
-| [Backend inventory](backend-moves.csv) | One row for each of 493 source files under Server, Ops and Models, excluding Markdown |
+| [Backend inventory](backend-moves.csv) | 493 original files under Server, Ops and Models, excluding Markdown, plus one active path for the pending lifecycle split |
 
 Use the [pinned source tree](https://github.com/elewa-git/opencrane-new/tree/d26d2f6ddf37b72f0e0c975d12c7f490cb772ffc)
 for code and line references. The planning checkout had a different `HEAD`
@@ -104,7 +104,10 @@ The simulation cannot prove split files, intra-step moves, builds or deployment.
   signals. Include the helper in `settings/account-screen.ts:41`. Three screens
   make four onboarding reads at `survey.ts:122`, `persona-review.ts:136` and
   `welcome-chat.ts:182,288`. See `angular.json:16,105–106` and both tsconfigs.
-- The [infrastructure list](dependencies.md#infrastructure) supplements the 493 rows.
+- The [infrastructure list](dependencies.md#infrastructure) supplements the 493 original rows.
+  One further row tracks `lifecycle.ts` in Computers. Its ten reads moved intact from Ops
+  and count once. The [migration plan](../../ARCHITECTURE.md#backend-migration) explains
+  why the same file still has several responsibilities.
 
 ## Scope
 

@@ -5,7 +5,7 @@ import type { EventEnvelope } from '@opencrane/events';
 import { event, natsFixture } from '@opencrane/event-store/testing';
 import type { EventStore } from '@opencrane/event-store';
 import { database } from '../../../libs/projections/test/database.ts';
-import { history, lifecycleHandlers } from '../src/lifecycle.ts';
+import { history, lifecycleHandlers } from '@opencrane/computers';
 
 let nats: Awaited<ReturnType<typeof natsFixture>>;
 let storage: Awaited<ReturnType<typeof database>>;

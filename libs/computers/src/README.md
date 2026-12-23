@@ -1,21 +1,21 @@
-# Computer activity and desktop views
+# Computer lifecycle and desktop views
 
-These operations decide when a computer can pause and which desktop messages can pass.
+These operations manage assistant computers and check desktop messages.
 
 ## What it is responsible for
 
-Keep activity and desktop operations independent of worker startup and HTTP routes.
+Keep computer and desktop operations independent of worker startup and HTTP routes.
 
 ## Main files
 
 - [index.ts](index.ts) lists the public operations.
-- [Lifecycle](lifecycle/README.md) checks whether a computer is idle.
+- [Lifecycle](lifecycle/README.md) claims, monitors, pauses and resumes computers.
 - [Viewing](viewing/README.md) checks desktop traffic and captures pictures.
 
 ## How it connects
 
-[Server](../../../apps/server/README.md) opens the desktop connection.
-[Ops](../../../apps/ops/README.md) supplies the stream of computer and chat events.
+[Server](../../../apps/server/README.md) can wake a computer and open a desktop connection.
+[Ops](../../../apps/ops/README.md) starts the watcher and supplies the Kubernetes client.
 
 ## How to run or test it
 

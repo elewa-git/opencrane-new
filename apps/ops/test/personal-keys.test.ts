@@ -5,7 +5,7 @@ import { event, natsFixture } from '@opencrane/event-store/testing';
 import { conversationKeys } from '@opencrane/projections';
 import { personalKeyHandler } from '../src/personal-keys.ts';
 import { dispatcherHandlerNames } from '@opencrane/handlers';
-import { lifecycleHandlers } from '../src/lifecycle.ts';
+import { lifecycleHandlers } from '@opencrane/computers';
 import { database } from '../../../libs/projections/test/database.ts';
 
 async function preparesOnce() {
