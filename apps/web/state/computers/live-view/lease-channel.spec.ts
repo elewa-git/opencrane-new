@@ -1,10 +1,12 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import { LeaseChannel, parseLeaseNotice } from './lease-channel';
 
-class FakeSocket extends EventTarget {
+class FakeSocket extends EventTarget
+{
   static readonly CLOSED = WebSocket.CLOSED;
   static last: FakeSocket;
-  constructor() {
+  constructor()
+  {
     super();
     FakeSocket.last = this;
   }
@@ -12,11 +14,13 @@ class FakeSocket extends EventTarget {
   readyState = 1;
   protocol = 'binary';
   send = vi.fn();
-  message(data: string | ArrayBuffer) {
-    this.dispatchEvent(new MessageEvent('message', { data }));
+  message(data: string | ArrayBuffer | Blob)
+  {
+    this.dispatchEvent(new MessageEvent<string | ArrayBuffer | Blob>('message', { data }));
   }
 }
-function channelFixture() {
+function channelFixture()
+{
   vi.stubGlobal('WebSocket', FakeSocket);
   const transport = new WebSocket('ws://test');
   const socket = FakeSocket.last;
@@ -26,13 +30,15 @@ function channelFixture() {
   const channel = new LeaseChannel(transport, events);
   return { socket, notice, invalid, channel };
 }
-function restoreTime() {
+function restoreTime()
+{
   vi.restoreAllMocks();
   vi.useRealTimers();
   vi.unstubAllGlobals();
 }
 afterEach(restoreTime);
-function parse() {
+function parse()
+{
   expect(parseLeaseNotice('{"lease":"paused"}')).toEqual({ lease: 'paused' });
   expect(parseLeaseNotice('{"lease":"valid","at":0,"until":1500}'))
     .toEqual({ lease: 'valid', at: 0, until: 1500 });
@@ -48,7 +54,8 @@ it(
   'accepts only the two exact lease notice shapes',
   parse,
 );
-function frames() {
+function frames()
+{
   const fixture = channelFixture();
   const port = fixture.channel.attachViewer();
   port.onmessage = vi.fn();
@@ -64,7 +71,8 @@ it(
   'consumes text notices and passes binary frames byte for byte',
   frames,
 );
-function clock() {
+function clock()
+{
   vi.useFakeTimers({ toFake: ['performance'] });
   const fixture = channelFixture();
   const now = vi.spyOn(performance, 'now').mockReturnValue(100);
@@ -76,7 +84,8 @@ it(
   'uses the smallest clock offset so queued notices cannot extend permission',
   clock,
 );
-function replay() {
+function replay()
+{
   const fixture = channelFixture();
   const port = fixture.channel.attachViewer();
   port.onclose = vi.fn();
@@ -91,8 +100,10 @@ function replay() {
   expect(port.onmessage).toHaveBeenCalledTimes(4);
   const resumed = fixture.channel.attachViewer();
   const received: ArrayBuffer[] = [];
-  resumed.onmessage = function message(event: MessageEvent<unknown>) {
-    if (!(event.data instanceof ArrayBuffer)) throw new Error('Expected binary frame');
+  resumed.onmessage = function message(event: MessageEvent<ArrayBuffer>)
+  {
+    if (!(event.data instanceof ArrayBuffer))
+      throw new Error('Expected binary frame');
     received.push(event.data);
   };
   fixture.channel.replayHandshake();
@@ -109,7 +120,8 @@ it(
   'closes the detached port, drops frames and replays the four recorded handshake frames',
   replay,
 );
-function mismatch() {
+function mismatch()
+{
   const fixture = channelFixture();
   fixture.channel.attachViewer();
   for (let index = 0; index < 4; index++) fixture.socket.message(new ArrayBuffer(1));
@@ -122,3 +134,17 @@ it(
   'rejects a changed replay handshake',
   mismatch,
 );
+
+/** Reject an unexpected socket format before it can enter the replay buffer. */
+function rejectsBlob(): void
+{
+  const fixture = channelFixture();
+  const port = fixture.channel.attachViewer();
+  const received = vi.fn<(event: MessageEvent<ArrayBuffer>) => void>();
+  port.onmessage = received;
+  fixture.socket.message(new Blob());
+  expect(fixture.invalid).toHaveBeenCalledOnce();
+  expect(received).not.toHaveBeenCalled();
+}
+
+it('refuses a blob on a socket set to arraybuffer', rejectsBlob);

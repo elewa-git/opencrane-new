@@ -1,57 +1,79 @@
 // @vitest-environment jsdom
-/* eslint-disable @typescript-eslint/no-unsafe-type-assertion -- Browser shims need test-only types. */
-import { expect, it, vi } from 'vitest';
+import { afterEach, expect, it, vi } from 'vitest';
 import RFB from './viewer';
 import { LeaseChannel } from '../../../../../state/computers/live-view/lease-channel';
 
-function fakeContext() {
-  const context: Record<string, unknown> = {
-    createImageData: function createImageData(width: number, height: number) {
-      return imageData(width, height);
-    },
-    getImageData: function getImageData(_x: number, _y: number, width: number, height: number) {
-      return imageData(width, height);
-    },
-  };
-  function get(target: Record<string, unknown>, key: string | symbol) {
-    if (key in target) return target[key as string];
-    return function ignoreCanvasOperation() {};
+/** Simulate image allocation while leaving drawing to the real noVNC client. */
+function fakeContext()
+{
+  /** Read the requested rectangle without relying on a browser graphics driver. */
+  function getImageData(_x: number, _y: number, width: number, height: number)
+  {
+    return imageData(width, height);
   }
-  function set() { return true; }
-  return new Proxy(context, { get, set });
+
+  const context = { createImageData: imageData, getImageData };
+
+  /** Drawing operations do not affect the connection transcript under test. */
+  function ignoreCanvasOperation(): void
+  {}
+
+  /** Only image reads need a meaningful result for this handshake. */
+  function get(target: typeof context, key: string | symbol)
+  {
+    if (key === 'createImageData' || key === 'getImageData')
+      return target[key];
+    return ignoreCanvasOperation;
+  }
+
+  /** The drawing library can set styles without touching a real canvas. */
+  function set(): boolean
+  {
+    return true;
+  }
+
+  const handlers = { get, set };
+  return new Proxy(context, handlers);
 }
 
-function imageData(width: number, height: number) {
+function imageData(width: number, height: number)
+{
   const data = new Uint8ClampedArray(width * height * 4);
   return { width, height, data };
 }
 
-class FakeSocket extends EventTarget {
-  binaryType = 'blob';
+class FakeSocket extends EventTarget
+{
+  binaryType: BinaryType = 'blob';
   readyState = 0;
   protocol = 'binary';
   sent: Uint8Array[] = [];
 
-  send(data: ArrayBuffer | ArrayBufferView) {
+  send(data: ArrayBuffer | ArrayBufferView)
+  {
     let bytes: Uint8Array;
     if (data instanceof ArrayBuffer) bytes = new Uint8Array(data);
     else bytes = new Uint8Array(data.buffer, data.byteOffset, data.byteLength);
     this.sent.push(Uint8Array.from(bytes));
   }
 
-  close() {}
+  close()
+  {}
 
-  binary(bytes: number[] | Uint8Array) {
+  binary(bytes: number[] | Uint8Array)
+  {
     const data = Uint8Array.from(bytes).buffer;
     this.dispatchEvent(new MessageEvent('message', { data }));
   }
 
-  text(value: string) {
+  text(value: string)
+  {
     this.dispatchEvent(new MessageEvent('message', { data: value }));
   }
 }
 
-function serverInit() {
+function serverInit()
+{
   const bytes = new Uint8Array(24);
   const view = new DataView(bytes.buffer);
   view.setUint16(0, 800);
@@ -67,7 +89,8 @@ function serverInit() {
   return bytes;
 }
 
-function framebufferUpdate() {
+function framebufferUpdate()
+{
   const bytes = new Uint8Array(20);
   const view = new DataView(bytes.buffer);
   view.setUint16(2, 1);
@@ -77,53 +100,77 @@ function framebufferUpdate() {
   return bytes;
 }
 
-function installCanvasShims() {
-  const canvasPrototype = HTMLCanvasElement.prototype as unknown as { getContext: unknown };
-  canvasPrototype.getContext = function getContext() {
-    return fakeContext() as unknown as CanvasRenderingContext2D;
-  };
+const canvas = HTMLCanvasElement.prototype;
+const originalContext = Object.getOwnPropertyDescriptor(canvas, 'getContext');
+
+/** Restore the browser API even when an assertion interrupts the handshake. */
+function restoreCanvas()
+{
+  if (originalContext)
+    Object.defineProperty(canvas, 'getContext', originalContext);
+  vi.unstubAllGlobals();
+}
+
+afterEach(restoreCanvas);
+
+/** Supply only the browser features needed to exercise noVNC in jsdom. */
+function installCanvasShims()
+{
+  const descriptor = { configurable: true, value: fakeContext };
+  Object.defineProperty(canvas, 'getContext', descriptor);
   vi.stubGlobal('ImageData', class ImageDataShim {
     data: Uint8ClampedArray;
     width: number;
     height: number;
 
-    constructor(data: Uint8ClampedArray, width: number, height: number) {
+    constructor(data: Uint8ClampedArray, width: number, height: number)
+    {
       this.data = data;
       this.width = width;
       this.height = height;
     }
   });
   vi.stubGlobal('ResizeObserver', class ResizeObserverShim {
-    observe() {}
-    disconnect() {}
-    unobserve() {}
+    observe()
+    {}
+    disconnect()
+    {}
+    unobserve()
+    {}
   });
 }
 
-function recordDisconnect(events: string[]) {
-  return function disconnected(event: Event) {
-    const detail = (event as CustomEvent<unknown>).detail;
-    events.push(`disconnect:${JSON.stringify(detail)}`);
+function recordDisconnect(events: string[])
+{
+  return function disconnected(event: Event)
+  {
+    events.push(event.type);
   };
 }
 
-function recordConnect(events: string[], name: string) {
-  return function connected() { events.push(name); };
+function recordConnect(events: string[], name: string)
+{
+  return function connected()
+  { events.push(name); };
 }
 
-function messageTypes(messages: Uint8Array[]) {
-  return messages.map(function messageType(bytes) {
+function messageTypes(messages: Uint8Array[])
+{
+  return messages.map(function messageType(bytes)
+  {
     return [bytes[0], bytes.length];
   });
 }
 
-function realNoVncPauseAndResume() {
+function realNoVncPauseAndResume()
+{
   installCanvasShims();
   const socket = new FakeSocket();
   const invalid = vi.fn();
   const notice = vi.fn();
   const events: string[] = [];
-  const channel = new LeaseChannel(socket as unknown as WebSocket, { notice, invalid });
+  const listeners = { notice, invalid };
+  const channel = new LeaseChannel(socket, listeners);
   const target = document.createElement('div');
   document.body.append(target);
 
@@ -145,9 +192,7 @@ function realNoVncPauseAndResume() {
   first.disconnect();
   channel.detachViewer();
   target.replaceChildren();
-  expect(events.some(function disconnected(entry) {
-    return entry.startsWith('disconnect:');
-  })).toBe(true);
+  expect(events).toContain('disconnect');
   expect(target.querySelectorAll('canvas')).toHaveLength(0);
 
   socket.binary(framebufferUpdate());

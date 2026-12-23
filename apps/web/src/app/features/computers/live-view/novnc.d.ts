@@ -6,7 +6,7 @@ declare module '@novnc/novnc/lib/rfb.js' {
     readonly protocol: string;
     readonly readyState: number;
     onopen: ((event: Event) => void) | null;
-    onmessage: ((event: MessageEvent) => void) | null;
+    onmessage: ((event: MessageEvent<ArrayBuffer>) => void) | null;
     onerror: ((event: Event) => void) | null;
     onclose: ((event: CloseEvent) => void) | null;
   }
