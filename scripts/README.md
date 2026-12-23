@@ -64,5 +64,10 @@ before use. An `evolving` variable starts without a precise type. Check its
 assignments and the type at the point of use. The audit reports locations for
 review. It fails on compiler errors or an empty selection.
 
+A `construction` means a constructor inferred `any` even though the receiving
+variable, function or field may already have a type. Give the constructor the
+same key and value types as its destination. A direct binding with the same
+problem appears once under `binding`.
+
 The audit checks single values, tuples, promises and common collections. Use
 typed ESLint too. It checks uses such as calls and assignments inside expressions.

@@ -73,6 +73,19 @@ function _isBinding(node)
     ts.isParameter(node) || ts.isPropertyDeclaration(node) || ts.isPropertyAssignment(node);
 }
 
+/** A typed destination can hide an untyped collection created inside an assignment. */
+function _uncheckedConstruction(node, checker)
+{
+  const parent = node.parent;
+  if (_isBinding(parent) && ts.isIdentifier(parent.name))
+  {
+    const binding = checker.getTypeAtLocation(parent.name);
+    if (_containsAny(binding, checker))
+      return false;
+  }
+  return _containsAny(checker.getTypeAtLocation(node), checker);
+}
+
 /** Report locations and names only. Source expressions may contain private fixture data. */
 function _inspect(file, checker)
 {
@@ -93,6 +106,11 @@ function _inspect(file, checker)
       const type = checker.getTypeAtLocation(node.name);
       if (_containsAny(type, checker))
         _report(node.name, _evolves(node) ? 'evolving' : 'binding', node.name.text);
+    }
+    if (ts.isNewExpression(node) && _uncheckedConstruction(node, checker))
+    {
+      const name = ts.isIdentifier(node.expression) ? node.expression.text : '<constructor>';
+      _report(node, 'construction', name);
     }
     if (ts.isFunctionLike(node) && node.body)
     {

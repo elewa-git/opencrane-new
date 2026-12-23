@@ -67,6 +67,12 @@ function _recogniseLeaks()
     'const ids = []; ids.push(123); const id = ids[0];',
     'const narrowed: unknown = JSON.parse("{}") as unknown;',
     'const typed = new Map<string, unknown>();',
+    'function empty(): Map<string, string> { return new Map(); }',
+    'const cache: Map<string, string> = new Map();',
+    'cache.set("hello", "world");',
+    'let selected = new Map<string, string>(); selected = new Map();',
+    'const direct = new Map();',
+    'const copy = new Map(typed);',
   ]);
   expect(result.status, result.stderr).toBe(0);
   expect(result.stdout).toContain('source.ts:2 binding receipt');
@@ -79,6 +85,11 @@ function _recogniseLeaks()
   expect(result.stdout).toContain('source.ts:13 evolving assigned');
   expect(result.stdout).toContain('source.ts:14 evolving ids');
   expect(result.stdout).not.toMatch(/source\.ts:(9|10|11|12|15|16)\b/u);
+  expect(result.stdout).toContain('source.ts:17 construction Map');
+  expect(result.stdout).toContain('source.ts:18 construction Map');
+  expect(result.stdout).toContain('source.ts:20 construction Map');
+  expect(result.stdout).toContain('source.ts:21 binding direct');
+  expect(result.stdout).not.toMatch(/source\.ts:21 construction|source\.ts:22\b/u);
 }
 
 function _rejectMissingTypes()
