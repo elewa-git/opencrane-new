@@ -4,7 +4,7 @@ import {
   type OnDestroy,
 } from '@angular/core';
 import { accountResponseSchema, type AccountResponse } from '@opencrane/protocol';
-import { BrowserSession } from '../core/browser-session';
+import { BrowserSession } from '../../../state/identity/browser-session';
 import { organisationName } from '../core/organisation-name';
 import { SharedState } from '../shared-state/shared-state';
 import { AccountBudget } from './account-budget';

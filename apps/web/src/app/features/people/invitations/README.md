@@ -15,7 +15,7 @@ signed-in account. The person who sent the link cannot accept it for them.
 - [Invitation screen](invitation-join.component.ts) checks the link and forwards the submitted name.
 - [Invitation store](../../../../../state/people/invitation-join.store.ts) checks sign-in and follows the original acceptance request.
 - [Form](invitation-join.component.html) shows the display name and sign-in choices.
-- [Sign-in styles](../../../sign-in/entry-form.css) keep the form consistent with sign-in.
+- [Shared styles](../../../elements/entry-form.css) keep the form consistent with first-owner setup.
 
 ## How it connects
 

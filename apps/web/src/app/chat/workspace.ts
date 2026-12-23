@@ -2,7 +2,7 @@ import { PersonalConnectionNotice } from './personal-connection-notice';
 // Workspace grid and messages follow OpenCrane 1, commit 10abd0ef6 (AGPL-3.0-or-later).
 // The bridge supplies all state; the screen follows the owner's Workspace Live design.
 /* eslint max-lines: ["error", { max: 600, skipBlankLines: true, skipComments: true }] */
-import { SignOut } from '../sign-in/sign-out';
+import { SignOut } from '../elements/sign-out.component';
 import { isOwnerOrAdmin } from '../organisation/pages';
 import { HingeDrawer } from '../ui/hinge-drawer';
 import { NavigationMenu } from '../ui/navigation-menu';

@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
-import { BrowserSession } from '../core/browser-session';
+import { BrowserSession } from '../../../state/identity/browser-session';
 
 @Component({
   selector: 'oc-sign-out',
@@ -18,6 +18,7 @@ import { BrowserSession } from '../core/browser-session';
 export class SignOut {
   private readonly session = inject(BrowserSession);
 
+  /** Stop protected replies in each tab before the browser submits the sign-out form. */
   protected signOut(): void {
     this.session.signOut();
   }

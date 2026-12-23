@@ -17,21 +17,22 @@ Successful sign-in returns to the start page, where the person can open the work
 
 | File | What it does |
 | --- | --- |
-| `sign-in.ts` | Read the session, manage the handoff timer and select rejection messages. |
-| `sign-in.html`, `sign-in.css` | Draw the card, actions and sign-in states. |
+| `sign-in.component.ts` | Read the session, manage the handoff timer and select rejection messages. |
+| `sign-in.component.html`, `sign-in.component.css` | Draw the card, actions and sign-in states. |
 
 ## How it connects
 
-[Page selection](../README.md) opens these views at `/`, `/signin/handoff` and
-`/signin/rejected`. [Core](../core/README.md) supplies browser navigation.
-[The server](../../../../server/README.md) handles session checks and sign-out, and redirects
-to [Zitadel, the sign-in service](../../../../../GLOSSARY.md#zitadel-sign-in-service).
-Passwords are entered there, rather than in this website.
+[Page selection](../../../README.md) opens these views at `/`, `/signin/handoff` and
+`/signin/rejected`. [Core](../../../core/README.md) supplies browser navigation.
+[The server](../../../../../../server/README.md) handles session checks and sign-out, and redirects
+to [Zitadel, the sign-in service](../../../../../../../GLOSSARY.md#zitadel-sign-in-service).
+People enter their passwords there. The [sign-out form](../../../elements/README.md)
+uses the [browser session](../../../../../state/identity/README.md) shared by all open pages.
 
 ## How to run or test it
 
 From the repository root, run
 
 ```sh
-nice -n 10 npm run test -w apps/web -- --watch=false --include='src/app/sign-in/*.spec.ts'
+nice -n 10 npm run test -w apps/web -- --watch=false --include='src/app/features/identity/sign-in/*.spec.ts'
 ```

@@ -1,5 +1,5 @@
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
-import { BrowserSession } from '../core/browser-session';
+import { BrowserSession } from '../../../state/identity/browser-session';
 import { ChatSession } from './chat-session';
 import { Workspace } from './workspace';
 import { SOCKET_FACTORY, type SocketLike } from '../core/socket-factory';

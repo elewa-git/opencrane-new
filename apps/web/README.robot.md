@@ -1783,7 +1783,7 @@ Stop, failure, closure, access loss, projection replacement, socket loss/replace
 navigation and destruction discard it. HTTP completions cannot restore it.
 `oc-sign-out` shares one native `POST /auth/logout` form with `text/plain` encoding
 between the sign-in screen, workspace rail footer and phone menu. It calls
-`BrowserSession.signOut()` before navigation, which broadcasts sign-out.
+[`BrowserSession.signOut()`](state/identity/browser-session.ts) before navigation, which broadcasts sign-out.
 `ChatSession` keeps the optional role from `chatContextSchema` in a signal and
 clears it on access refusal. Settings links use `isOwnerOrAdmin`, shared with
 organisation navigation; a missing role hides them. Server access checks still
@@ -1887,6 +1887,7 @@ widths under `docs/process/evidence/chat-tail-window/` using browser fixtures.
 | [src/app](src/app/README.md) | Selects pages and puts them inside shared menus. |
 | [audit](src/app/audit/README.md) | Organisation changes and conversation action history. |
 | [chat](src/app/chat/README.md) | Assistant sessions, colleague chats, files and conversation lists. |
+| [elements](src/app/elements/README.md) | Sign-out button and shared form styles. |
 | [claim](src/app/features/identity/claim/README.md) | First-owner setup for a new installation. |
 | [core](src/app/core/README.md) | Browser navigation and the live server connection. |
 | [features/agents/welcome](src/app/features/agents/welcome/README.md) | Survey steps, saved answers, private persona review and welcome chat. |
@@ -1899,7 +1900,7 @@ widths under `docs/process/evidence/chat-tail-window/` using browser fixtures.
 | [organisation](src/app/organisation/README.md) | Shared navigation for organisation settings. |
 | [settings](src/app/settings/README.md) | Account identity, personal connections and settings navigation. |
 | [shared-state](src/app/shared-state/README.md) | Reusable progress, result and access messages. |
-| [sign-in](src/app/sign-in/README.md) | Company sign-in and its waiting and rejection pages. |
+| [sign-in](src/app/features/identity/sign-in/README.md) | Company sign-in and its waiting and rejection pages. |
 | [spending](src/app/spending/README.md) | Budgets, charges and review of unresolved calls. |
 | [tool-policy](src/app/tool-policy/README.md) | Tool rules and initial person and assistant access. |
 | [ui](src/app/ui/README.md) | Shared dialogs, menus and paper effects. |

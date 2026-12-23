@@ -4,7 +4,7 @@ import { exampleAccount } from '../../../test/support/account-fixture';
 import { deferredReply } from '../../../test/support/deferred-reply';
 import { AccountBudget } from './account-budget';
 import { AccountScreen } from './account-screen';
-import { BrowserSession } from '../core/browser-session';
+import { BrowserSession } from '../../../state/identity/browser-session';
 import { SOCKET_FACTORY, type SocketLike } from '../core/socket-factory';
 
 let socket: SocketLike | undefined;

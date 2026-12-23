@@ -2,12 +2,12 @@ import {
   ChangeDetectionStrategy, Component, ElementRef, inject, signal, viewChild,
   type AfterViewInit, type OnDestroy,
 } from '@angular/core';
-import { NAVIGATE } from '../core/navigate';
-import { organisationName } from '../core/organisation-name';
-import { SignOut } from './sign-out';
-import { onboardingEntry, reportEntryFailure } from '../../../state/onboarding/entry';
-import { DogEar, PaperSurface } from '../ui/paper';
-import { SharedState } from '../shared-state/shared-state';
+import { NAVIGATE } from '../../../core/navigate';
+import { organisationName } from '../../../core/organisation-name';
+import { SignOut } from '../../../elements/sign-out.component';
+import { onboardingEntry, reportEntryFailure } from '../../../../../state/onboarding/entry';
+import { DogEar, PaperSurface } from '../../../ui/paper';
+import { SharedState } from '../../../shared-state/shared-state';
 
 const REJECTION_COPY = {
   unavailable: {
@@ -23,8 +23,8 @@ const REJECTION_COPY = {
 @Component({
   selector: 'oc-sign-in',
   imports: [SharedState, PaperSurface, DogEar, SignOut],
-  templateUrl: './sign-in.html',
-  styleUrl: './sign-in.css',
+  templateUrl: './sign-in.component.html',
+  styleUrl: './sign-in.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SignIn implements AfterViewInit, OnDestroy {
@@ -47,6 +47,7 @@ export class SignIn implements AfterViewInit, OnDestroy {
   protected readonly authenticatedAt = signal<string | undefined>(undefined);
   protected readonly error = signal('');
 
+  /** Focus the right control before waiting for sign-in or checking the session. */
   ngAfterViewInit(): void {
     if (this.handoff) {
       this.cancelButton()?.nativeElement.focus();
@@ -60,20 +61,24 @@ export class SignIn implements AfterViewInit, OnDestroy {
     void this.checkSession();
   }
 
+  /** Prevent a late reply or timer from navigating after the card closes. */
   ngOnDestroy(): void {
     clearTimeout(this.timer);
     this.sessionRequest.abort();
   }
 
+  /** Stop the pending redirect and return to the start page. */
   protected cancel(): void {
     clearTimeout(this.timer);
     this.navigate('/');
   }
 
+  /** Open the cancellable handoff before sending the browser to single sign-on. */
   protected signIn(): void {
     this.navigate('/signin/handoff');
   }
 
+  /** Choose fixed wording so the card never echoes an untrusted rejection reason. */
   private rejectionCopy(): { message: string; detail: string } {
     const reason = new URLSearchParams(globalThis.location.search).get('reason');
     const copy = {
@@ -88,6 +93,7 @@ export class SignIn implements AfterViewInit, OnDestroy {
     return copy.rejected;
   }
 
+  /** Look up the next page only for a confirmed session. */
   private async checkSession(): Promise<void> {
     try {
       const response = await fetch('/auth/me');
@@ -111,6 +117,7 @@ export class SignIn implements AfterViewInit, OnDestroy {
     }
   }
 
+  /** Check saved progress once before opening a workspace or showing the disabled fallback. */
   protected async openEntry(): Promise<void> {
     if (this.checkingEntry()) {
       return;

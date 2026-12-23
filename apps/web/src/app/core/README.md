@@ -7,7 +7,7 @@ This folder keeps the website's live connection to the server running. It lets c
 - Checks incoming messages against the shared message rules before passing them to pages.
 - Sends private replies and their clearance straight to current listeners, outside the recent-message cache.
 - Reconnects after a dropped connection, with varied waits so browsers do not all retry together.
-- Shares sign-out between tabs and checks the session when a tab returns. Blocks new private replies during that check.
+- Blocks new private replies while the browser checks a returning tab's session.
 - Stops reconnecting after an access-related closure and tells open chats to clear their content.
 - Reads the public organisation name supplied by the installation.
 - Supplies replaceable browser navigation and connection helpers for checks.
@@ -18,7 +18,6 @@ This folder keeps the website's live connection to the server running. It lets c
 
 | File | What it does |
 | --- | --- |
-| `browser-session.ts` | Shares sign-out and checks whether a returning tab still has a session. |
 | `websocket.service.ts` | Manages the live connection, recent messages and connection status. |
 | `socket-factory.ts` | Supplies browser connections, page addresses and random retry timing. |
 | `organisation-name.ts` | Reads and trims the public organisation name. |
@@ -27,10 +26,11 @@ This folder keeps the website's live connection to the server running. It lets c
 
 ## How it connects
 
-[Chat](../chat/README.md) uses the live connection; [sign-in](../sign-in/README.md)
+[Chat](../chat/README.md) uses the live connection; [sign-in](../features/identity/sign-in/README.md)
 uses navigation. The connection reaches [the server](../../../../server/README.md)
 at `/ws` and uses [shared message rules](../../../../../libs/protocol/README.md).
-There is no saved queue of outgoing messages here.
+The [browser session](../../../state/identity/README.md) tells the connection
+when to end private delivery. There is no saved queue of outgoing messages here.
 
 Browse [all website pages and shared controls](../README.md).
 

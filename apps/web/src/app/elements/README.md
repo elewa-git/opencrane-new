@@ -1,0 +1,31 @@
+# Shared controls
+
+Use these controls and styles when more than one part of the website needs
+the same action or form layout.
+
+## What it is responsible for
+
+- Let a signed-in person end the session using the same form throughout the website.
+- Give first-owner setup and invitation acceptance the same form layout.
+
+## Main files
+
+[Sign-out button](sign-out.component.ts) submits a native browser form.
+[Entry form styles](entry-form.css) apply to both pages that let people join.
+
+## How it connects
+
+[Sign-in](../features/identity/sign-in/README.md),
+[invitation acceptance](../features/people/invitations/README.md) and
+[Chat](../chat/README.md) all use the button. It tells the
+[browser session](../../../state/identity/README.md) to stop private updates
+before the browser posts to [Server](../../../../server/README.md).
+
+## How to run or test it
+
+The [sign-in tests](../features/identity/sign-in/sign-in.component.spec.ts)
+check that the form posts to the sign-out address. Run them from the repository root.
+
+```sh
+nice -n 10 npm test -w apps/web -- --watch=false --include='**/sign-in.component.spec.ts'
+```

@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
-import { SignIn } from './sign-in';
-import { NAVIGATE } from '../core/navigate';
+import { SignIn } from './sign-in.component';
+import { NAVIGATE } from '../../../core/navigate';
 
 describe('sign-in handoff', () => {
   const navigate = vi.fn();

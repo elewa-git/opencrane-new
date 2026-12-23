@@ -3,7 +3,7 @@
 // at once after a server restart.
 import { Injectable, type OnDestroy, computed, inject, signal } from '@angular/core';
 import { Subject } from 'rxjs';
-import { BrowserSession } from './browser-session';
+import { BrowserSession } from '../../../state/identity/browser-session';
 import { serverMessageSchema, type ClientMessage, type ServerMessage } from '@opencrane/protocol';
 import {
   PAGE_LOCATION,

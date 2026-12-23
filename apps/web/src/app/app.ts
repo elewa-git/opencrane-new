@@ -12,7 +12,7 @@ import { ToolPolicyScreen } from './tool-policy/tool-policy';
 import { Workspace } from './chat/workspace';
 import { DirectChat } from './chat/direct-chat';
 import { Conversations } from './chat/conversations';
-import { SignIn } from './sign-in/sign-in';
+import { SignIn } from './features/identity/sign-in/sign-in.component';
 import { SharedState } from './shared-state/shared-state';
 import { StateSpecimen } from './shared-state/state-specimen';
 import { OrganisationShell } from './organisation/organisation-shell';

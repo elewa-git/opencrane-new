@@ -9,6 +9,9 @@ Server checks that account before it records any change.
 
 ## Main files
 
+[Sign-in](sign-in/README.md) offers company sign-in and checks whether a
+signed-in member needs to finish setting up their assistant.
+
 [First-owner setup](claim/README.md) checks sign-in before accepting the installer's
 one-time code. A successful claim offers model setup and the workspace.
 

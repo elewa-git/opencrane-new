@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, type OnInit } from '@angular/core';
 import { ClaimStore } from '../../../../../state/identity/claim.store';
 
 @Component({
-  selector: 'oc-claim', templateUrl: './claim.component.html', styleUrl: '../../../sign-in/entry-form.css',
+  selector: 'oc-claim', templateUrl: './claim.component.html', styleUrl: '../../../elements/entry-form.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ClaimComponent implements OnInit {

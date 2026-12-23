@@ -56,7 +56,7 @@ See [website state](../README.md) for the boundary between stores and screens.
 
 ### Entry after sign-in
 
-[Sign-in](../../src/app/sign-in/README.md), [invitation acceptance](../../src/app/features/people/invitations/README.md)
+[Sign-in](../../src/app/features/identity/sign-in/README.md), [invitation acceptance](../../src/app/features/people/invitations/README.md)
 and [workspace navigation](../../src/app/README.md) all use the same request.
 [Server](../../../server/src/onboarding/README.md) supplies a page name.
 [Protocol](../../../../libs/protocol/agents/onboarding/README.robot.md#entry)

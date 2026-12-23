@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { exampleAccount as account, idleAccountSocket } from '../../../test/support/account-fixture';
 import { deferredReply } from '../../../test/support/deferred-reply';
 import { AccountScreen } from './account-screen';
-import { BrowserSession } from '../core/browser-session';
+import { BrowserSession } from '../../../state/identity/browser-session';
 import { SOCKET_FACTORY } from '../core/socket-factory';
 
 function serveAccount(body: unknown, status = 200) {
