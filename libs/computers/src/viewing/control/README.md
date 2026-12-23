@@ -1,0 +1,25 @@
+# Temporary desktop control
+
+A short lease allows one session to send input while assistant work is paused.
+
+## What it is responsible for
+
+Check the lease and stop input when access or the lease expires. Keep work paused
+when the computer cannot confirm that all pending input has finished.
+
+## Main files
+
+- [writer-lease.ts](writer-lease.ts) saves lease changes and checks each writer session.
+
+## How it connects
+
+[Server](../../../../../apps/server/src/computers/README.md) supplies the access check.
+The production switch for taking control remains off.
+
+## How to run or test it
+
+Run from the repository root with the NATS test server available.
+
+```sh
+nice -n 10 npm test -- apps/server/test/writer-lease.test.ts
+```

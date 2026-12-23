@@ -6,13 +6,16 @@ const frameLimit = 4 * 1024 * 1024;
 /** Read one complete framebuffer from the existing authenticated, read-only desktop transport. */
 export async function captureDesktop(stream: Duplex) {
   let buffer: Buffer = Buffer.alloc(0), failure: Error | undefined, wake: (() => void) | undefined;
+  /** Wake a waiting read when the desktop connection fails. */
   const fail = () => { failure = new Error('Desktop capture unavailable'); wake?.(); };
+  /** Buffer partial frames and stop reading if the desktop exceeds the size limit. */
   const data = (bytes: Buffer) => {
     if (buffer.length + bytes.length > frameLimit + 65536) { fail(); stream.destroy(); return; }
     buffer = Buffer.concat([buffer, bytes]); wake?.();
   };
   stream.on('data', data); stream.on('error', fail); stream.on('close', fail); stream.on('end', fail);
   const timer = setTimeout(() => { fail(); stream.destroy(); }, 10_000);
+  /** Wait for one complete field or fail when the connection ends early. */
   const take = async (count: number) => {
     if (count > frameLimit || count < 0) throw new Error('Desktop capture limit');
     while (buffer.length < count) {
@@ -43,6 +46,7 @@ export async function captureDesktop(stream: Duplex) {
   }
 }
 
+/** Combine the raw rectangles and reject any frame that leaves pixels missing. */
 async function framebuffer(take: (count: number) => Promise<Buffer>, width: number, height: number) {
   let type = (await take(1))[0]!;
   for (let extensions = 0; type !== 0; extensions++) {
@@ -70,15 +74,18 @@ async function framebuffer(take: (count: number) => Promise<Buffer>, width: numb
   if (covered.includes(0)) throw new Error('Incomplete desktop capture');
   return pixels;
 }
+/** Reject unsupported encodings or rectangles outside the permitted frame. */
 function checkRectangle(rectangle: Buffer, width: number, height: number, total: number) {
   const w = rectangle.readUInt16BE(4), h = rectangle.readUInt16BE(6);
   if (!w || !h || rectangle.readUInt16BE() + w > width || rectangle.readUInt16BE(2) + h > height || rectangle.readInt32BE(8) !== 0 || total > frameLimit) throw new Error('Desktop capture limit');
 }
+/** Include the length and checksum required for each PNG block. */
 function chunk(type: string, bytes: Buffer) {
   const name = Buffer.from(type), size = Buffer.alloc(4), checksum = Buffer.alloc(4);
   size.writeUInt32BE(bytes.length); checksum.writeUInt32BE(crc32(Buffer.concat([name, bytes])));
   return Buffer.concat([size, name, bytes, checksum]);
 }
+/** Encode the checked pixels as a true-colour PNG for the upload checks. */
 function png(width: number, height: number, pixels: Buffer) {
   const header = Buffer.alloc(13); header.writeUInt32BE(width); header.writeUInt32BE(height, 4); header[8] = 8; header[9] = 2;
   const rows = Buffer.alloc(height * (width * 3 + 1));

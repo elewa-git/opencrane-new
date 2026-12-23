@@ -14,7 +14,7 @@ import { controlDesktopAccess } from './takeover-desktop-access.ts';
 import { viewAccess } from './view-access.ts';
 import { RequesterOnly, ControlConflict, savedControlRefusal, recordControlRefusal,
   throwControlRefusal, type ControlWriteCheck } from './takeover-refusals.ts';
-import { grantWriter, renewWriter, returnWriter, WriterSlot } from './writer-lease.ts';
+import { grantWriter, renewWriter, returnWriter, WriterSlot } from '@opencrane/computers';
 
 export { RequesterOnly, ControlConflict } from './takeover-refusals.ts';
 class ControlUnavailable extends Error {}

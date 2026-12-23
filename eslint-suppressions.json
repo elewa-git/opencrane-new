@@ -243,11 +243,6 @@
       "count": 1
     }
   },
-  "apps/server/src/computers/writer-lease.ts": {
-    "max-params": {
-      "count": 1
-    }
-  },
   "apps/server/src/effects/routes.ts": {
     "max-params": {
       "count": 1
@@ -498,6 +493,11 @@
   "libs/authz/src/routines.ts": {
     "max-params": {
       "count": 2
+    }
+  },
+  "libs/computers/src/viewing/control/writer-lease.ts": {
+    "max-params": {
+      "count": 1
     }
   },
   "libs/event-store/src/jetstream.ts": {

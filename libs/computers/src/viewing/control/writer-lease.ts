@@ -33,19 +33,23 @@ const CLOSURE_WAIT_MS = 2_000;
 // A new server process cannot reopen a writer lease issued by its predecessor.
 export const writerProxyInstanceId = randomUUID();
 
+/** Keep a stable copy of the control state and its event position for this check. */
 function take(summary: ComputerSummary, sequence: number) {
   return { control: structuredClone(summary.control), lifecycle: summary.lifecycle, sequence };
 }
+/** Read the computer summary within a bounded time before acting on its lease. */
 async function current(store: EventStore, silo: string, assistantId: string) {
   const deadline = performance.now() + 10_000;
   return readStreamSummary(store, silo, `computer-${assistantId}`,
     computerSummary, deadline, take);
 }
+/** Refuse control when the saved lease state cannot be verified. */
 function checkedControl(control: ComputerControl | undefined):
   Exclude<ComputerControl, { phase: 'unverified' }> {
   if (!control || control.phase === 'unverified') throw new Error('Control conflict');
   return control;
 }
+/** Bind each command to the same requester, chat, computer and lease. */
 function sameOwner(control: Pick<Return, 'assistantId' | 'computerId' | 'generation' |
   'podUid' | 'conversationId' | 'requesterId' | 'requesterEventId' | 'takeoverId' |
   'leaseId'>, input: Return) {
@@ -56,9 +60,11 @@ function sameOwner(control: Pick<Return, 'assistantId' | 'computerId' | 'generat
     && control.requesterEventId === input.requesterEventId
     && control.takeoverId === input.takeoverId && control.leaseId === input.leaseId;
 }
+/** Give a repeated command the same event identity on this computer stream. */
 function commandId(eventId: string, subject: string) {
   return sha256HexOfJson([subject, eventId]);
 }
+/** Append once at the checked position and verify the saved event before returning. */
 async function append(store: EventStore, silo: string, subject: string,
   type: string, data: Record<string, unknown>, input: Return,
   sequence: number, checkAccess: AccessCheck, system = false) {
@@ -81,6 +87,7 @@ async function append(store: EventStore, silo: string, subject: string,
   if (!isDeepStrictEqual(saved.event, expected)) throw new Error('Control conflict');
   return current(store, silo, input.assistantId);
 }
+/** Recognise a retry only when its session, owner and any expiry details match. */
 function repeated(control: ComputerControl | undefined, input: Return | Grant, phase: string) {
   if (!control || control.phase === 'unverified' || control.phase !== phase
     || control.commandId !== input.commandId || !sameOwner(control, input)
@@ -90,6 +97,7 @@ function repeated(control: ComputerControl | undefined, input: Return | Grant, p
     || control.proxyInstanceId !== input.proxyInstanceId)) return undefined;
   return control;
 }
+/** Recover a previous closure result only for the same reason and writer. */
 function repeatedEnd(control: ComputerControl, input: End) {
   if (control.phase !== 'ended' && control.phase !== 'closure_unknown') return undefined;
   const retry = repeated(control, input, control.phase);
@@ -97,6 +105,7 @@ function repeatedEnd(control: ComputerControl, input: End) {
   if (retry && savedReason === input.reason) return retry;
   return undefined;
 }
+/** Require the same ready computer generation and Pod that the requester saw. */
 function validReady(facts: Awaited<ReturnType<typeof current>>, input: Return) {
   const ready = facts.lifecycle;
   if (ready?.event.type !== 'computer.ready') throw new Error('Computer unavailable');
@@ -106,6 +115,7 @@ function validReady(facts: Awaited<ReturnType<typeof current>>, input: Return) {
     throw new Error('Computer conflict');
   }
 }
+/** Grant one short lease after the computer has confirmed that work is paused. */
 export async function grantWriter(store: EventStore, silo: string, raw: unknown,
   checkAccess: AccessCheck) {
   const input: Grant = grantSchema.parse(raw);
@@ -136,6 +146,7 @@ export async function grantWriter(store: EventStore, silo: string, raw: unknown,
     'takeover.started', data, input, facts.sequence, checkAccess);
   return checkedControl(saved.control);
 }
+/** Renew a live writer session without extending the original deadline. */
 export async function renewWriter(store: EventStore, silo: string, raw: unknown,
   checkAccess: AccessCheck) {
   const input: Renew = renewSchema.parse(raw);
@@ -164,6 +175,7 @@ export async function renewWriter(store: EventStore, silo: string, raw: unknown,
     'takeover.renewed', data, input, facts.sequence, checkAccess);
   return checkedControl(saved.control);
 }
+/** Stop local input even if saving the request to return control fails. */
 export async function returnWriter(store: EventStore, silo: string, raw: unknown,
   checkAccess: AccessCheck) {
   const input: Return = returnSchema.parse(raw);
@@ -182,6 +194,7 @@ export async function returnWriter(store: EventStore, silo: string, raw: unknown
   return checkedControl(saved.control);
 }
 
+/** Record whether input drained and keep work paused when proof is missing. */
 export async function endWriter(store: EventStore, silo: string, raw: unknown,
   proveInputDrained: () => Promise<string | undefined>, checkAccess: AccessCheck) {
   const input: End = endSchema.parse(raw);
@@ -225,6 +238,7 @@ export async function endWriter(store: EventStore, silo: string, raw: unknown,
     data, input, facts.sequence, closureAccess, system);
   return checkedControl(saved.control);
 }
+/** Allow the system to close a writer even when the requester has lost access. */
 function accessNotRequired() { return Promise.resolve(); }
 
 export class WriterSlot {
@@ -250,6 +264,7 @@ export class WriterSlot {
   private inputFailed = false;
   private readonly inputAbort = new AbortController();
 
+  /** Validate the grant and bind this writer to one assistant in one silo. */
   constructor(store: EventStore, silo: string, raw: unknown, checkAccess: AccessCheck) {
     this.input = grantSchema.parse(raw);
     this.store = store;
@@ -258,6 +273,7 @@ export class WriterSlot {
     this.key = JSON.stringify([silo, this.input.assistantId]);
   }
 
+  /** Recheck access after reading the computer and reject changes during verification. */
   private async verify() {
     const first = await current(this.store, this.silo, this.input.assistantId);
     await this.checkAccess();
@@ -273,6 +289,7 @@ export class WriterSlot {
     this.scheduleDeadline();
   }
 
+  /** Require a live lease belonging to this session, server process and computer. */
   private savedControl(facts: Awaited<ReturnType<typeof current>>) {
     validReady(facts, this.input);
     const control = checkedControl(facts.control);
@@ -288,6 +305,7 @@ export class WriterSlot {
     return { expiresAt: control.expiresAt, originalExpiresAt: control.originalExpiresAt };
   }
 
+  /** Prevent clock changes and late renewals from reviving an expired writer. */
   private updateDeadlines(expiresAt: string, originalExpiresAt: string) {
     const monotonicNow = performance.now();
     if (this.leaseUntil && monotonicNow >= this.leaseUntil) {
@@ -308,6 +326,7 @@ export class WriterSlot {
     }
   }
 
+  /** Abort queued input at the first deadline even if an access check is delayed. */
   private scheduleDeadline() {
     if (this.closed) return;
     if (this.deadlineTimer) clearTimeout(this.deadlineTimer);
@@ -318,6 +337,7 @@ export class WriterSlot {
     this.deadlineTimer.unref();
   }
 
+  /** Reserve one slot and consume the lease only after verifying access. */
   async claim() {
     if (this.input.proxyInstanceId !== writerProxyInstanceId) return false;
     if (this.closed || this.owner || this.checking || WriterSlot.active.has(this.key)) return false;
@@ -347,6 +367,7 @@ export class WriterSlot {
     this.refreshTimer.unref();
     return true;
   }
+  /** Close the slot if a fresh access or lease check fails. */
   private async refresh() {
     if (this.closed || this.checking) return;
     this.checking = true;
@@ -358,21 +379,26 @@ export class WriterSlot {
       this.checking = false;
     }
   }
+  /** Run the periodic check without making the timer wait for the event store. */
   private scheduleRefresh() {
     void this.refresh();
   }
+  /** Admit only the current session while its permission and lease remain valid. */
   allows(leaseId: string, writerSessionId: string) {
     const now = performance.now();
     return !this.closed && this.owner && now < this.permissionUntil
       && now < this.leaseUntil && leaseId === this.input.leaseId
       && writerSessionId === this.input.writerSessionId;
   }
+  /** Track pending input and close the slot if forwarding fails. */
   send(bytes: Buffer, forward: (bytes: Buffer, signal: AbortSignal) => void | Promise<void>) {
     if (!this.allows(this.input.leaseId, this.input.writerSessionId)) return false;
     try {
       const delivery = Promise.resolve(forward(bytes, this.inputAbort.signal));
       this.pendingSends.add(delivery);
+      /** Remove a settled delivery from the list that closure must wait for. */
       const complete = () => { this.pendingSends.delete(delivery); };
+      /** Retain the failure so closure cannot report a clean delivery. */
       const failed = () => { this.inputFailed = true; this.close(); complete(); };
       void delivery.then(complete, failed);
       return true;
@@ -382,11 +408,13 @@ export class WriterSlot {
       return false;
     }
   }
+  /** Check whether every accepted input finished without a delivery failure. */
   async drain() {
     const pending = [...this.pendingSends];
     await Promise.allSettled(pending);
     return !this.inputFailed && this.pendingSends.size === 0;
   }
+  /** Stop new and pending input and retain the claimed slot for closure checks. */
   close() {
     this.closed = true;
     this.owner = false;
@@ -402,6 +430,7 @@ export class WriterSlot {
     }
     closed.set(this.key, this);
   }
+  /** Close only the matching session or recover its closed slot for a repeated request. */
   static closeCurrent(store: EventStore, silo: string, input: Return) {
     const key = JSON.stringify([silo, input.assistantId]);
     const active = WriterSlot.active.get(key);
@@ -415,6 +444,7 @@ export class WriterSlot {
       && sameOwner(closed.input, input)) return closed;
     return undefined;
   }
+  /** Allow renewal only while this process still has a live writer for the session. */
   static hasCurrent(silo: string, assistantId: string, writerSessionId: string) {
     const key = JSON.stringify([silo, assistantId]);
     const active = WriterSlot.active.get(key);

@@ -34,6 +34,7 @@ flowchart LR
   server -.->|checks calls, plans, approvals and destinations| checks["libs/models and libs/isolation<br/>AI and network checks"]
   server -.-> shared["libs/projections, libs/files and libs/secrets<br/>tables, files and credentials"]
   server -.-> people["libs/people<br/>membership and audit progress"]
+  server -.-> computers["libs/computers<br/>desktop views and control checks"]
 ```
 
 ## What it is responsible for
@@ -58,6 +59,7 @@ flowchart LR
 - Save their own Ask or Block choice for each tool and apply it to later chat calls.
 - Use [Files](../../libs/files/README.md) to inspect and scan uploads before storing them.
 - Check chat access before opening a desktop view or saving a screenshot.
+  [Computers](../../libs/computers/README.md) checks desktop messages and captures the picture.
   Refuse signed-out view requests without adding events, and audit signed-in refusals.
 - Let admins search the public MCP Registry by name. An admin chooses a remote
   address before the usual registration, review and publication checks.

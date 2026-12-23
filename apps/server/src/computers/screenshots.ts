@@ -12,7 +12,7 @@ import {
 } from '../files/routes.ts';
 import { sameViewComputer, viewAccess, ViewAccessRefused } from './view-access.ts';
 import type { LiveViewOptions } from './view.ts';
-import { captureDesktop } from './capture.ts';
+import { captureDesktop } from '@opencrane/computers';
 
 type Result = { status: 'appended' | 'infected' | 'conflict'; fileId: string;
   sequence?: number; error?: string };

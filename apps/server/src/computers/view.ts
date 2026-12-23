@@ -6,7 +6,7 @@ import {
   checkFailureDetails, checkOutcome, timeStage, viewTiming,
   leaseCheckDetails, type DesktopTiming,
 } from './view-timing.ts';
-import { viewerStream, desktopStream } from './rfb.ts';
+import { viewerStream, desktopStream } from '@opencrane/computers';
 import { confirmAccess, deadline, monotonicClock, ViewAccessUnconfirmed } from './view-lease.ts';
 import type { IncomingHttpHeaders, IncomingMessage } from 'node:http';
 import { randomUUID } from 'node:crypto';

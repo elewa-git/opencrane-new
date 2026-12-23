@@ -1,32 +1,40 @@
 // Let the read-only viewer send only display messages. WebSocket messages can
 // split or combine RFB messages, so this code checks the byte stream instead.
+/** Keep desktop viewers read-only even when a message spans several packets. */
 export function viewerStream(forward: (bytes: Buffer) => void, refuse: () => void) {
   return clientStream(forward, refuse, false);
 }
+/** Forward input only while the same session holds the writer lease. */
 export function writerStream(slot: { allows(leaseId: string, writerSessionId: string): boolean;
   close(): void;
   send(bytes: Buffer, forward: (bytes: Buffer, signal: AbortSignal) => void | Promise<void>): boolean },
 leaseId: string, writerSessionId: string,
 forward: (bytes: Buffer, signal: AbortSignal) => void | Promise<void>,
 refuse: () => void = noAction) {
+  /** Recheck the lease before accepting each complete message. */
   function allowed() {
     return slot.allows(leaseId, writerSessionId);
   }
+  /** Stop input before reporting a refused message to the caller. */
   function closeWriter() {
     slot.close();
     refuse();
   }
+  /** Close the writer when its slot can no longer accept input. */
   function send(bytes: Buffer) {
     if (!slot.send(bytes, forward)) closeWriter();
   }
   return clientStream(send, closeWriter, true, allowed);
 }
+/** Let callers omit a notification when closing the slot is enough. */
 function noAction() {}
+/** Wait for a valid complete message before forwarding any of its bytes. */
 function clientStream(forward: (bytes: Buffer) => void, refuse: () => void,
   writer: boolean, allowed: () => boolean = alwaysAllowed) {
   let pending: Buffer = Buffer.alloc(0), stage = 0, refused = false;
   return (bytes: Buffer) => {
     if (refused) return;
+    /** Discard pending client data and stop forwarding after the first refusal. */
     const reject = () => { refused = true; pending = Buffer.alloc(0); refuse(); };
     if (pending.length + bytes.length > 8192) return reject();
     pending = Buffer.concat([pending, bytes]);
@@ -45,7 +53,9 @@ function clientStream(forward: (bytes: Buffer) => void, refuse: () => void,
     }
   };
 }
+/** Allow display requests without requiring a writer lease. */
 function alwaysAllowed() { return true; }
+/** Check the handshake and restrict keyboard and pointer input to the writer. */
 function validClientMessage(stage: number, message: Buffer, writer: boolean) {
   if (stage < 3) {
     const expected = stage === 0 ? Buffer.from('RFB 003.008\n') : Buffer.from([1]);
@@ -58,6 +68,7 @@ function validClientMessage(stage: number, message: Buffer, writer: boolean) {
   return true;
 }
 
+/** Distinguish incomplete requests from forbidden message types and excessive lengths. */
 function messageSize(bytes: Buffer, stage: number, writer: boolean): number {
   if (stage < 3) return stage === 0 ? 12 : 1;
   if (bytes[0] === 0) return 20;
@@ -79,6 +90,7 @@ export function desktopStream(
   let pending: Buffer = Buffer.alloc(0), stage = 0, refused = false, width = 0, height = 0;
   return (bytes: Buffer) => {
     if (refused) return;
+    /** Discard the desktop buffer and stop forwarding after the first refusal. */
     const reject = () => { refused = true; pending = Buffer.alloc(0); refuse(); };
     if (pending.length + bytes.length > frameLimit) return reject();
     pending = Buffer.concat([pending, bytes]);
@@ -96,6 +108,7 @@ export function desktopStream(
     }
   };
 }
+/** Bound the desktop handshake and identify messages that can be skipped safely. */
 function serverMessageSize(bytes: Buffer, stage: number, width: number, height: number): number {
   if (stage === 0) return 12;
   if (stage === 1) return 1 + bytes[0]!;
@@ -112,6 +125,7 @@ function serverMessageSize(bytes: Buffer, stage: number, width: number, height: 
   if (bytes[0] !== 0) return -1; // Never release server clipboard or unknown extensions.
   return framebufferSize(bytes, width, height);
 }
+/** Accept only raw rectangles inside the display and the frame size limit. */
 function framebufferSize(bytes: Buffer, width: number, height: number): number {
   if (bytes.length < 4) return 0;
   const count = bytes.readUInt16BE(2); if (count > 1024) return -1;
@@ -125,12 +139,14 @@ function framebufferSize(bytes: Buffer, width: number, height: number): number {
   return size;
 }
 
+/** Require the supported colour depth, channel order and byte order for raw display. */
 function validPixelFormat(bytes: Buffer): boolean {
   return bytes[4] === 32 && bytes[5] === 24 && bytes[6] === 0 && bytes[7] === 1 &&
     bytes.readUInt16BE(8) === 255 && bytes.readUInt16BE(10) === 255 && bytes.readUInt16BE(12) === 255 &&
     [...bytes.subarray(14, 17)].sort((a, b) => a - b).join(',') === '0,8,16';
 }
 
+/** Check the pixel format whenever a client changes it after setup. */
 function validDisplayMessage(stage: number, message: Buffer): boolean {
   return stage !== 3 || message[0] !== 0 || validPixelFormat(message);
 }
