@@ -2,13 +2,13 @@ import { ChangeDetectionStrategy, Component, inject,
   type OnDestroy, type OnInit } from '@angular/core';
 import { ClaimComponent } from './features/identity/claim/claim.component';
 import { AuditScreen } from './audit/audit';
-import { McpInstall } from './mcp-install/mcp-install';
+import { McpInstall } from './features/tools/installation/mcp-install.component';
 import { ModelsScreen } from './models/model-registry';
 import { SpendingScreen } from './spending/spending';
-import { IntegrationRegister } from './integrations/integration-register';
-import { IntegrationDetail } from './integrations/integration-detail';
-import { ToolAccessExplanation } from './integrations/tool-access-explanation';
-import { ToolPolicyScreen } from './tool-policy/tool-policy';
+import { IntegrationRegister } from './features/tools/integrations/integration-register.component';
+import { IntegrationDetail } from './features/tools/integrations/integration-detail.component';
+import { ToolAccessExplanation } from './features/tools/integrations/tool-access-explanation.component';
+import { ToolPolicyScreen } from './features/tools/policy/tool-policy.component';
 import { Workspace } from './chat/workspace';
 import { DirectChat } from './chat/direct-chat';
 import { Conversations } from './chat/conversations';

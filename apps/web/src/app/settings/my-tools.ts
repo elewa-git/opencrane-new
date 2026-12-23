@@ -1,7 +1,7 @@
 import { AppLogo } from './app-logo';
 import { appMatches, featuredApps } from './featured-apps';
 import { ToolPermissions } from './tool-permissions';
-import { AddonRequests } from '../ui/addon-requests';
+import { AddonRequests } from '../features/tools/elements/addon-requests.component';
 import { KeyAssistants } from './key-assistants';
 import { PersonalKey } from './personal-key';
 import { myToolsSchema, personalProfileMetadataSchema, recordIdSchema, type MyTool,

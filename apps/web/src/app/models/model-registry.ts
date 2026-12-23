@@ -1,7 +1,7 @@
 import { ProviderChat } from './provider-chat';
 import { ChangeDetectionStrategy, Component } from '@angular/core';
-import { IntegrationFacts } from '../integrations/integration-facts';
-import type { IntegrationFact } from '../integrations/integration-facts-map';
+import { IntegrationFacts } from '../elements/integration-facts.component';
+import type { IntegrationFact } from '../features/tools/integrations/integration-facts-map';
 import { ModelAccessEditor } from './model-access-editor';
 import { ProviderSetupAccess } from './provider-setup-access';
 import { ModelTable } from './model-table';

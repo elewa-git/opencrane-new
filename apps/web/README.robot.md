@@ -2,7 +2,7 @@
 
 For people, read [README.md](README.md) first.
 
-Organisation settings → Integrations includes Web access. `web-domains.ts` uses the
+Organisation settings → Integrations includes Web access. `web-domains.component.ts` uses the
 shared protocol schemas and the [server’s domain setting contract](../server/README.robot.md#organisation-web-domains).
 The blank list allows every domain; entries name exact domains. An uncertain save
 requires reloading the saved list before another edit. Refused admin access clears
@@ -1359,7 +1359,7 @@ The tools page stages initial modes in memory and reuses the detail page for ste
 After a review is saved, mode Save controls and exact review stay available
 until publication.
 The fresh policy must match the staged sequence, catalogue, connection and saved account mode.
-At review, `account-review.*` offers Needs no key or Needs a personal key. The latter
+At review, `account-review.component.*` offers Needs no key or Needs a personal key. The latter
 requires an explicitly chosen read-only identity tool. `review-command.ts` includes
 that choice in the saved review. The publication confirmation names the chosen mode.
 Definitions and declarations are escaped text. Allow and Ask require declared zero cost
@@ -1899,14 +1899,15 @@ widths under `docs/process/evidence/chat-tail-window/` using browser fixtures.
 | [src/app](src/app/README.md) | Selects pages and puts them inside shared menus. |
 | [audit](src/app/audit/README.md) | Organisation changes and conversation action history. |
 | [chat](src/app/chat/README.md) | Assistant sessions, colleague chats, files and conversation lists. |
-| [elements](src/app/elements/README.md) | Sign-out button and shared form styles. |
+| [elements](src/app/elements/README.md) | Fact cards, sign-out button and shared form styles. |
 | [claim](src/app/features/identity/claim/README.md) | First-owner setup for a new installation. |
 | [core](src/app/core/README.md) | Browser navigation and the live server connection. |
 | [features/agents/welcome](src/app/features/agents/welcome/README.md) | Survey steps, saved answers, private persona review and welcome chat. |
 | [features/people](src/app/features/people/README.md) | Directory, membership changes, invitations, shared assistants and ownership. |
-| [integrations](src/app/integrations/README.md) | Tool-server lists, details, changed tools and publication. |
+| [features/tools/elements](src/app/features/tools/elements/README.md) | Requests, progress steps and access messages. |
+| [features/tools/integrations](src/app/features/tools/integrations/README.md) | Tool-server lists, details, changed tools and publication. |
 | [live-view](src/app/live-view/README.md) | Read-only viewing of an assistant's computer. |
-| [mcp-install](src/app/mcp-install/README.md) | Registry search, remote tool-server registration and package safety checks. |
+| [features/tools/installation](src/app/features/tools/installation/README.md) | Registry search, remote tool-server registration and package safety checks. |
 | [memory](src/app/memory/README.md) | Search, saving and forgetting of permitted memory facts. |
 | [models](src/app/models/README.md) | Provider setup, model choices and model permissions. |
 | [organisation](src/app/organisation/README.md) | Shared navigation for organisation settings. |
@@ -1914,7 +1915,7 @@ widths under `docs/process/evidence/chat-tail-window/` using browser fixtures.
 | [shared-state](src/app/shared-state/README.md) | Reusable progress, result and access messages. |
 | [sign-in](src/app/features/identity/sign-in/README.md) | Company sign-in and its waiting and rejection pages. |
 | [spending](src/app/spending/README.md) | Budgets, charges and review of unresolved calls. |
-| [tool-policy](src/app/tool-policy/README.md) | Tool rules and initial person and assistant access. |
+| [features/tools/policy](src/app/features/tools/policy/README.md) | Tool rules and initial person and assistant access. |
 | [ui](src/app/ui/README.md) | Shared dialogs, menus and paper effects. |
 | [ui/fold-loader](src/app/ui/fold-loader/README.md) | Folding-paper activity animation. |
 | [public](public/README.md) | Files the browser loads directly. |

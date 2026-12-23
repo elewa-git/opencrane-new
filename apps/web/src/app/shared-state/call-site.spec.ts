@@ -1,5 +1,5 @@
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
-import { McpInstall } from '../mcp-install/mcp-install';
+import { McpInstall } from '../features/tools/installation/mcp-install.component';
 import { FilePreview } from '../chat/file-preview';
 
 function rootOf<T>(fixture: ComponentFixture<T>): HTMLElement {

@@ -6,9 +6,14 @@ the same action or form layout.
 ## What it is responsible for
 
 - Let a signed-in person end the session using the same form throughout the website.
+- Show separate facts about installation, connection, permission and availability.
 - Give first-owner setup and invitation acceptance the same form layout.
 
 ## Main files
+
+[Fact cards](integration-facts.component.ts) display the facts supplied by the
+[register](../features/tools/integrations/README.md) and [Models](../models/README.md).
+They make no requests of their own.
 
 [Sign-out button](sign-out.component.ts) submits a native browser form.
 [Entry form styles](entry-form.css) apply to both pages that let people join.

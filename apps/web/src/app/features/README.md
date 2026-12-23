@@ -16,6 +16,9 @@ welcome chat people see when they set up their personal assistant.
 [People](people/README.md) contains the directory, member and group details
 and the controls for invitations, membership, shared assistants and ownership.
 
+[Tools](tools/README.md) covers registration, discovery, review and publication
+of tool servers. It also shows who may use the tools.
+
 ## How it connects
 
 [The website](../README.md) chooses which screen to open. Its page list also

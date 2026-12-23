@@ -10,7 +10,7 @@ function readCss(path: string): string {
 
 const globalCss = readCss('../src/styles.css');
 const shellCss = readCss('../src/app/organisation/organisation-shell.css');
-const registerCss = readCss('../src/app/integrations/integration-register.css');
+const registerCss = readCss('../src/app/features/tools/integrations/integration-register.component.css');
 
 const tokens = new Map<string, string>();
 for (const [, name, value] of globalCss.matchAll(/(--[\w-]+)\s*:\s*([^;]+);/g)) {

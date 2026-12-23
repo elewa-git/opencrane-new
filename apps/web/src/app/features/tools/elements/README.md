@@ -1,0 +1,33 @@
+# Shared tool controls
+
+These controls help people follow setup, recognise a loss of access and
+request a tool their organisation does not offer yet.
+
+## What it is responsible for
+
+- Display the current setup step without promising that other steps succeeded.
+- Show a refusal after a screen discards protected details.
+- Keep a request draft open when an app shortcut fills in the name.
+
+## Main files
+
+[Setup steps](add-flow-steps.component.ts) show where the administrator is
+in the process. [Access message](integrations-access-lost.component.ts)
+explains when access ends. [Add-on requests](addon-requests.component.ts)
+shows a member's own list or the administrator's queue.
+
+## How it connects
+
+The [register](../integrations/README.md) and
+[personal settings](../../../settings/README.md) share the request form.
+[Server](../../../../../../server/src/integrations/README.md) checks the
+person's access before returning or saving a request.
+
+## How to run or test it
+
+Run the [request tests](addon-requests.component.spec.ts) and
+[step tests](add-flow-steps.component.spec.ts) from the repository root.
+
+```sh
+nice -n 10 npm test -w apps/web -- --watch=false --include='src/app/features/tools/elements/*.spec.ts'
+```

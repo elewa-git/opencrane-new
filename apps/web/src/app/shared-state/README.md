@@ -20,7 +20,7 @@ This folder provides the status messages used across the website. People see wor
 ## How it connects
 
 [Page selection](../README.md) opens the example page, which is absent from normal navigation.
-[Integrations](../integrations/README.md), [Spending](../spending/README.md) and other screens
+[Integrations](../features/tools/integrations/README.md), [Spending](../spending/README.md) and other screens
 supply real status and action handling. [UI controls](../ui/README.md) supply example animations.
 These components display results; they make no server requests themselves.
 

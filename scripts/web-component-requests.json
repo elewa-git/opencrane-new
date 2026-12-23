@@ -22,10 +22,26 @@
     "SharedAssistantPicker.readStatus fetch(url)",
     "SharedAssistantPicker.sendPendingSession fetch('/api/conversations')"
   ],
-  "apps/web/src/app/integrations/initial-review-confirmation.ts": [
+  "apps/web/src/app/features/tools/elements/addon-requests.component.ts": [
+    "AddonRequests.load fetch(this.url())",
+    "AddonRequests.save fetch(path)"
+  ],
+  "apps/web/src/app/features/tools/installation/hosted-install.component.ts": [
+    "HostedInstall.readAdmission fetch(`/api/org/integrations/${encodeURIComponent(this.serverId)}/admission`)",
+    "HostedInstall.readOriginalChange fetch(`/api/org/integrations/changes/${encodeURIComponent(this.commandId)}`)",
+    "HostedInstall.submit fetch('/api/org/integrations')"
+  ],
+  "apps/web/src/app/features/tools/installation/mcp-install.component.ts": [
+    "McpInstall.check fetch(this.discoveryUrl())",
+    "McpInstall.submit fetch('/api/org/integrations')"
+  ],
+  "apps/web/src/app/features/tools/installation/registry-search.component.ts": [
+    "RegistrySearch.search fetch('/api/org/integrations/registry?search=' + query)"
+  ],
+  "apps/web/src/app/features/tools/integrations/initial-review-confirmation.component.ts": [
     "InitialReviewConfirmation.read fetch(url)"
   ],
-  "apps/web/src/app/integrations/integration-detail.ts": [
+  "apps/web/src/app/features/tools/integrations/integration-detail.component.ts": [
     "IntegrationDetail.checkPublicationChange fetch(url)",
     "IntegrationDetail.load fetch('/api/org/integrations')",
     "IntegrationDetail.loadToolPolicy fetch(this.toolsUrl())",
@@ -33,30 +49,26 @@
     "IntegrationDetail.readPublicationStatus fetch(url)",
     "IntegrationDetail.sendChange fetch(url)"
   ],
-  "apps/web/src/app/integrations/integration-register.ts": [
+  "apps/web/src/app/features/tools/integrations/integration-register.component.ts": [
     "IntegrationRegister.load fetch('/api/org/integrations')"
   ],
-  "apps/web/src/app/integrations/tool-access-explanation.ts": [
+  "apps/web/src/app/features/tools/integrations/tool-access-explanation.component.ts": [
     "ToolAccessExplanation.read fetch(url)"
   ],
-  "apps/web/src/app/integrations/web-domains.ts": [
+  "apps/web/src/app/features/tools/integrations/web-domains.component.ts": [
     "WebDomains.load fetch('/api/org/egress/domains')",
     "WebDomains.save fetch('/api/org/egress/domains')"
   ],
+  "apps/web/src/app/features/tools/policy/tool-audience.component.ts": [
+    "ToolAudience.fetchReply fetch(path)"
+  ],
+  "apps/web/src/app/features/tools/policy/tool-policy.component.ts": [
+    "ToolPolicyScreen.loadPolicy fetch(this.toolsUrl())",
+    "ToolPolicyScreen.readPendingCommand fetch(this.toolsUrl())",
+    "ToolPolicyScreen.save fetch(this.toolsUrl())"
+  ],
   "apps/web/src/app/live-view/live-view.ts": [
     "LiveView.open fetch(url)"
-  ],
-  "apps/web/src/app/mcp-install/hosted-install.ts": [
-    "HostedInstall.readAdmission fetch(`/api/org/integrations/${encodeURIComponent(this.serverId)}/admission`)",
-    "HostedInstall.readOriginalChange fetch(`/api/org/integrations/changes/${encodeURIComponent(this.commandId)}`)",
-    "HostedInstall.submit fetch('/api/org/integrations')"
-  ],
-  "apps/web/src/app/mcp-install/mcp-install.ts": [
-    "McpInstall.check fetch(this.discoveryUrl())",
-    "McpInstall.submit fetch('/api/org/integrations')"
-  ],
-  "apps/web/src/app/mcp-install/registry-search.ts": [
-    "RegistrySearch.search fetch('/api/org/integrations/registry?search=' + query)"
   ],
   "apps/web/src/app/memory/memory-edit.ts": [
     "MemoryEdit.send fetch(url)"
@@ -113,17 +125,5 @@
   "apps/web/src/app/spending/spending.ts": [
     "SpendingScreen.saveBudget fetch('/api/org/models')",
     "SpendingScreen.sendResolution fetch(`/api/org/effects/${encodeURIComponent(permitId)}/resolve`)"
-  ],
-  "apps/web/src/app/tool-policy/tool-audience.ts": [
-    "ToolAudience.fetchReply fetch(path)"
-  ],
-  "apps/web/src/app/tool-policy/tool-policy.ts": [
-    "ToolPolicyScreen.loadPolicy fetch(this.toolsUrl())",
-    "ToolPolicyScreen.readPendingCommand fetch(this.toolsUrl())",
-    "ToolPolicyScreen.save fetch(this.toolsUrl())"
-  ],
-  "apps/web/src/app/ui/addon-requests.ts": [
-    "AddonRequests.load fetch(this.url())",
-    "AddonRequests.save fetch(path)"
   ]
 }
