@@ -23,7 +23,7 @@ Admins can revoke a departed person's grant. Revoking access that is already abs
 | [current-effects.ts](current-effects.ts) | Reads current effect pages and checks finance access. |
 | [spending-effects.ts](spending-effects.ts) | Reads saved effect records and checks current finance access. |
 | [spending.ts](spending.ts) | Reads call spending and checks current finance access. |
-| [access-changes.ts](access-changes.ts) | Saves model grants and recovers their original results. |
+| [access-changes.ts](access-changes.ts) | Saves model grants and reports uncertain outcomes with [Models](../../../../libs/models/main/src/admission/access-change-errors.ts). |
 
 ## How it connects
 

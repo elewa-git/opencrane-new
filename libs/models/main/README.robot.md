@@ -3,6 +3,13 @@
 For people, read [README.md](README.md) first.
 Use `@opencrane/people` for saved membership and ownership checks.
 
+## Checking grant results
+
+Use the [shared errors](src/admission/access-change-errors.ts) through
+`@opencrane/models`. The [grant routes](../../../apps/server/src/models/access-routes.ts)
+match the same classes for both models and tools, so an uncertain write
+does not look like a refused change. See the [error contract](src/admission/README.robot.md#grant-changes).
+
 ## Find a contract
 
 Start with [test setup](#run-and-test) to run the checks from the repository root.

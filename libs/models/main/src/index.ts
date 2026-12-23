@@ -30,6 +30,7 @@ export { losslessJson } from '@opencrane/events/lossless-json';
 
 export { readEffect, readEffectChange, listEffects, resolveEffect, resolutionCommandSchema } from './budgets/settlement/reconciliation.ts';
 
+export { ChangeUnknown, TargetConflict } from './admission/access-change-errors.ts';
 export { providerCommand, providerCommandSchema, providerAuthority, providerReceipt,
   ProviderChoiceRefused, ProviderRefused, ProviderUnpriced, ProviderConflict,
   providerSecretRef, providerHistory,

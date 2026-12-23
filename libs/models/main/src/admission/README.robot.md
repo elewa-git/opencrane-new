@@ -12,6 +12,15 @@ See the [Models contracts](../../README.robot.md) for related topics and [test s
 - For background work, check [routine removal](#routine-removal-evidence)
   or [side conversations](#saved-child-start-admission).
 
+## Grant changes
+
+[Server](../../../../../apps/server/src/models/access-routes.ts) handles both
+model and tool grants. Its error checks use the same
+[classes](access-change-errors.ts) as the operations that save them.
+A `TargetConflict` gives a reason for refusal. `ChangeUnknown` means the
+server cannot confirm the outcome, so the administrator needs the original
+command reference to check the result.
+
 ## Private request bodies
 
 [Request checks](decision-request-body.ts) reject a body above 1,048,576 bytes

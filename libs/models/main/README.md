@@ -46,6 +46,8 @@ flowchart LR
 - Keep earlier [prices](src/selection/pricing.ts) for calls made before a model was retired.
 - Hold money before paid work, count reported usage once and show spending in euro cents.
 - Show the [latest accounting information](src/budgets/accounting/README.md) beside a saved decision.
+- Tell [Server](../../../apps/server/src/models/access-routes.ts) when a grant
+  failed or the saved result needs checking.
 - Check reviewed tools, one-use approvals and personal accounts before a call.
 - Supply [Tools](../../tools/approvals/README.md) with the saved approval and turn activity
   when the member asks what happened to a call.

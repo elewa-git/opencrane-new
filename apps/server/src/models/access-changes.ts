@@ -7,6 +7,7 @@ import { assistantCreatedDataSchema, legacyMemberRole, providerModelIdSchema,
   type EventEnvelope } from '@opencrane/events';
 import { models, providerAuthority, ProviderConflict, ProviderRefused }
   from '@opencrane/models';
+import { ChangeUnknown, TargetConflict } from '@opencrane/models';
 import { readActiveMember } from '@opencrane/people';
 import { history } from '@opencrane/event-store';
 import { modelAccessCommandSchema, modelAccessReceiptSchema,
@@ -16,16 +17,6 @@ import type { GroupOptions as ModelAccessOptions } from '@opencrane/people';
 
 const parameters = z.object({ modelId: providerModelIdSchema }).strict();
 const changeParameters = parameters.extend({ commandId: recordIdSchema });
-export class ChangeUnknown extends Error {}
-type TargetReason = 'model_unavailable' | 'target_unavailable' | 'target_changed';
-export class TargetConflict extends Error {
-  readonly reason: TargetReason;
-
-  constructor(reason: TargetReason) {
-    super(reason);
-    this.reason = reason;
-  }
-}
 type AccessCommand = z.infer<typeof modelAccessCommandSchema>;
 type AccessCheck = Awaited<ReturnType<typeof providerAuthority>>;
 

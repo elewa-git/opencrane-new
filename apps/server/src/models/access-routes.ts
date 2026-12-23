@@ -13,7 +13,8 @@ import { modelAccessCandidatesQuerySchema,
 import { readModelAccessCandidates, readModelGrantRows, type Query,
   type ModelGrantState } from '@opencrane/projections';
 import { z } from 'zod';
-import { writeAccess, readChange, ChangeUnknown, TargetConflict } from './access-changes.ts';
+import { writeAccess, readChange } from './access-changes.ts';
+import { ChangeUnknown, TargetConflict } from '@opencrane/models';
 import { sessionFor } from '../members/routes.ts';
 
 const parameters = z.object({ modelId: providerModelIdSchema }).strict();
