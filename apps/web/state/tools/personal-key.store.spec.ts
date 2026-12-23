@@ -1,6 +1,7 @@
 import { signal } from '@angular/core';
 import { afterEach, expect, it, vi } from 'vitest';
-import { PersonalKeyStore } from './personal-key.store';
+import type { PersonalProfileMetadata } from '@opencrane/protocol';
+import { PersonalKeyStore, type PersonalKeyControls } from './personal-key.store';
 import { PersonalOAuthStore } from './personal-oauth.store';
 
 const settings = {
@@ -9,16 +10,22 @@ const settings = {
 
 function restore() {
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
   sessionStorage.clear();
 }
 afterEach(restore);
 
-function keyForm() {
+function keyForm(profile: PersonalProfileMetadata | null = null)
+{
   const controls = {
-    readInput: vi.fn(), clearInput: vi.fn(), focusInput: vi.fn(), focusStatus: vi.fn(),
-    profileSaved: vi.fn(), changed: vi.fn(),
+    readInput: vi.fn<PersonalKeyControls['readInput']>(),
+    clearInput: vi.fn<PersonalKeyControls['clearInput']>(),
+    focusInput: vi.fn<PersonalKeyControls['focusInput']>(),
+    focusStatus: vi.fn<PersonalKeyControls['focusStatus']>(),
+    profileSaved: vi.fn<PersonalKeyControls['profileSaved']>(),
+    changed: vi.fn<PersonalKeyControls['changed']>(),
   };
-  const store = new PersonalKeyStore(signal('fixture'), signal(null), controls);
+  const store = new PersonalKeyStore(signal('fixture'), signal(profile), controls);
   store.start();
   return { controls, store };
 }
@@ -96,7 +103,7 @@ async function refusedSignIn() {
   const request = vi.fn<typeof fetch>();
   request.mockResolvedValueOnce(new Response(null, { status: 401 }));
   vi.stubGlobal('fetch', request);
-  const changed = vi.fn();
+  const changed = vi.fn<() => void>();
   const store = new PersonalOAuthStore(signal('fixture'), changed);
   store.start();
   function cleared() {
@@ -120,3 +127,70 @@ async function refusedSignIn() {
 it('checks a lost key save by its original reference after reload', lostKeyReply);
 it('clears the input before validation and drops protected details on refusal', rejectedKey);
 it('checks the original sign-in on return and clears it on refusal', refusedSignIn);
+
+async function malformedSave()
+{
+  const profileId = crypto.randomUUID();
+  const changeRef = crypto.randomUUID();
+  const generateId = vi.spyOn(crypto, 'randomUUID');
+  generateId.mockReturnValueOnce(profileId);
+  generateId.mockReturnValueOnce(changeRef);
+  const request = vi.fn<typeof fetch>();
+  request.mockResolvedValueOnce(Response.json(settings));
+  request.mockResolvedValueOnce(Response.json({ status: 'verified', changeRef, sequence: 0 }));
+  request.mockResolvedValueOnce(Response.json({ status: 'selected', changeRef }));
+  request.mockResolvedValueOnce(Response.json({ status: 'confirmed', changeRef }));
+  const invalidProfile = {
+    serverId: 'fixture', profileId, profileRevision: 1, status: 'verified',
+    generation: 1, adminBlocked: false, serverAvailable: true, callsAvailable: true,
+  };
+  request.mockResolvedValueOnce(Response.json(invalidProfile));
+  vi.stubGlobal('fetch', request);
+  const { store, controls } = keyForm();
+  function ready()
+  {
+    expect(store.settings()).toEqual(settings);
+  }
+  await vi.waitFor(ready);
+  controls.readInput.mockReturnValue('synthetic-only');
+  await store.save();
+  const pending = { kind: 'key', changeRef, profileId };
+  expect(store.pending()).toEqual(pending);
+  expect(request).toHaveBeenCalledTimes(2);
+  await store.checkStatus();
+  expect(store.pending()).toEqual(pending);
+  expect(request).toHaveBeenCalledTimes(3);
+  await store.checkStatus();
+  expect(request).toHaveBeenCalledTimes(5);
+  expect(store.pending()).toEqual(pending);
+  expect(controls.profileSaved).not.toHaveBeenCalled();
+  store.close();
+}
+
+async function malformedSelection()
+{
+  const changeRef = crypto.randomUUID();
+  vi.spyOn(crypto, 'randomUUID').mockReturnValueOnce(changeRef);
+  const request = vi.fn<typeof fetch>();
+  request.mockResolvedValueOnce(Response.json(settings));
+  request.mockResolvedValueOnce(Response.json({ status: 'confirmed', changeRef }));
+  vi.stubGlobal('fetch', request);
+  const { store, controls } = keyForm({
+    serverId: 'fixture', profileId: 'account', profileRevision: 1, status: 'verified',
+    generation: 1, adminBlocked: false, serverAvailable: true, callsAvailable: false,
+  });
+  function ready()
+  {
+    expect(store.settings()).toEqual(settings);
+  }
+  await vi.waitFor(ready);
+  await store.use();
+  expect(store.pending()).toEqual({ kind: 'selection', changeRef, profileId: 'account' });
+  expect(store.returnTo()).toBe('');
+  expect(controls.changed).not.toHaveBeenCalled();
+  expect(request).toHaveBeenCalledTimes(2);
+  store.close();
+}
+
+it('accepts only a positive sequence, confirmed change and valid profile', malformedSave);
+it('keeps a selection pending when given a change status in place of a receipt', malformedSelection);

@@ -1,5 +1,5 @@
 import { signal } from '@angular/core';
-import { afterEach, expect, it, vi, type MockInstance } from 'vitest';
+import { afterEach, expect, it, vi } from 'vitest';
 import { KeyAssistantsStore } from './key-assistants.store';
 import { ToolPermissionsStore } from './tool-permissions.store';
 
@@ -21,7 +21,7 @@ afterEach(restore);
 async function open()
 {
   const store = new KeyAssistantsStore(
-    signal('fixture'), signal('account'), signal(3), signal(true), vi.fn(),
+    signal('fixture'), signal('account'), signal(3), signal(true), vi.fn<() => void>(),
   );
   store.start();
   function ready()
@@ -40,14 +40,14 @@ async function lostReply()
   request.mockResolvedValueOnce(Response.json(shared));
   request.mockResolvedValueOnce(new Response(null, { status: 503 }));
   vi.stubGlobal('fetch', request);
-  const warning: MockInstance<(...messages: unknown[]) => void> = vi.spyOn(console, 'warn').mockReturnValue(undefined);
+  vi.spyOn(console, 'warn').mockReturnValue(undefined);
   const store = await open();
-  const reset = vi.fn();
+  const reset = vi.fn<(saved: boolean) => void>();
   await store.toggle('team', true, reset);
   expect(reset).toHaveBeenCalledWith(false);
   expect(store.allowed()).toEqual(['own']);
   const changeRef = store.pending();
-  expect(warning).toHaveBeenCalledOnce();
+  expect(console.warn).toHaveBeenCalledOnce();
   expect(changeRef).toBeTruthy();
   const change = { changeRef };
   expect(sessionStorage.getItem('key-assistants:fixture')).toBe(JSON.stringify(change));
@@ -90,7 +90,7 @@ async function refusedChange()
   request.mockResolvedValueOnce(new Response(null, { status: 403 }));
   vi.stubGlobal('fetch', request);
   const store = await open();
-  await store.toggle('team', true, vi.fn());
+  await store.toggle('team', true, vi.fn<(saved: boolean) => void>());
   expect(store.assistants()).toEqual([]);
   expect(store.allowed()).toEqual([]);
   expect(store.settings()).toBeNull();
@@ -106,7 +106,7 @@ async function unknownMode()
   request.mockResolvedValueOnce(Response.json({ rows: [row] }));
   request.mockResolvedValueOnce(new Response(null, { status: 503 }));
   vi.stubGlobal('fetch', request);
-  const warning: MockInstance<(...messages: unknown[]) => void> = vi.spyOn(console, 'warn').mockReturnValue(undefined);
+  vi.spyOn(console, 'warn').mockReturnValue(undefined);
   const store = new ToolPermissionsStore(signal('fixture'));
   store.start();
   function ready()
@@ -117,10 +117,83 @@ async function unknownMode()
   await store.save(row, 'block');
   expect(store.rows()).toEqual([]);
   expect(store.message()).toContain('Reload');
-  expect(warning).toHaveBeenCalledOnce();
+  expect(console.warn).toHaveBeenCalledOnce();
   expect(request).toHaveBeenCalledTimes(2);
 }
 
 it('checks a lost assistant change after reload without a second save', lostReply);
 it('drops private assistant choices on a refused selection', refusedChange);
 it('asks for a reload after an uncertain tool permission save', unknownMode);
+
+async function malformedReceipts()
+{
+  const changeRef = crypto.randomUUID();
+  vi.spyOn(crypto, 'randomUUID').mockReturnValueOnce(changeRef);
+  const request = vi.fn<typeof fetch>();
+  request.mockResolvedValueOnce(Response.json(settings));
+  request.mockResolvedValueOnce(Response.json(member));
+  request.mockResolvedValueOnce(Response.json(shared));
+  request.mockResolvedValueOnce(Response.json({ changeRef, sequence: 0 }));
+  request.mockResolvedValueOnce(Response.json({ changeRef, sequence: '6' }));
+  vi.stubGlobal('fetch', request);
+  vi.spyOn(console, 'warn').mockReturnValue(undefined);
+  const store = await open();
+  await store.toggle('team', true, vi.fn<(saved: boolean) => void>());
+  expect(store.pending()).toBe(changeRef);
+  expect(store.allowed()).toEqual(['own']);
+  await store.checkStatus();
+  expect(store.pending()).toBe(changeRef);
+  expect(store.allowed()).toEqual(['own']);
+  expect(store.settings()).toEqual(settings);
+  expect(request).toHaveBeenCalledTimes(5);
+  expect(console.warn).toHaveBeenLastCalledWith('Personal key assistant choices failed', {
+    component: 'key-assistants', operation: 'status', category: 'validation',
+  });
+  store.close();
+}
+
+async function closedDuringLoad()
+{
+  const request = vi.fn<typeof fetch>();
+  request.mockResolvedValueOnce(Response.json(settings));
+  request.mockResolvedValueOnce(Response.json(member));
+  request.mockResolvedValueOnce(Response.json({ rows: [{ assistantId: 'team' }] }));
+  vi.stubGlobal('fetch', request);
+  vi.spyOn(console, 'warn').mockReturnValue(undefined);
+  const store = new KeyAssistantsStore(
+    signal('fixture'), signal('account'), signal(3), signal(true), vi.fn<() => void>(),
+  );
+  const loading = store.load();
+  expect(request).toHaveBeenCalledTimes(3);
+  store.close();
+  await loading;
+  expect(store.settings()).toBeNull();
+  expect(store.assistants()).toEqual([]);
+  expect(console.warn).not.toHaveBeenCalled();
+}
+
+it('keeps the last selection after invalid save and status receipts', malformedReceipts);
+it('ignores invalid assistant rows if the panel closed during its reads', closedDuringLoad);
+
+async function malformedSharedAssistant()
+{
+  const request = vi.fn<typeof fetch>();
+  request.mockResolvedValueOnce(Response.json(settings));
+  request.mockResolvedValueOnce(Response.json(member));
+  request.mockResolvedValueOnce(Response.json({ rows: [{ assistantId: 'team' }] }));
+  vi.stubGlobal('fetch', request);
+  vi.spyOn(console, 'warn').mockReturnValue(undefined);
+  const store = new KeyAssistantsStore(
+    signal('fixture'), signal('account'), signal(3), signal(true), vi.fn<() => void>(),
+  );
+  await store.load();
+  expect(store.settings()).toBeNull();
+  expect(store.assistants()).toEqual([]);
+  expect(store.allowed()).toEqual([]);
+  expect(console.warn).toHaveBeenCalledWith('Personal key assistant choices failed', {
+    component: 'key-assistants', operation: 'load', category: 'validation',
+  });
+  store.close();
+}
+
+it('discards every choice when a shared row omits permission to start', malformedSharedAssistant);
