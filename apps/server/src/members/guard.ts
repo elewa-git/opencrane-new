@@ -3,16 +3,10 @@ import { isOrganisationSession, type AuthConfig, type SessionData } from '@openc
 import { MemberRefusal } from '@opencrane/people';
 import { chatAccess, ChatAccessApplying, isChatRefused }
   from '@opencrane/conversations/access';
-import type { ChatOptions } from '../chat/options.ts';
+import type { MemberOptions, MemberChecks } from '@opencrane/conversations/member-session';
 import { sessionFor } from './routes.ts';
 
 export { idSchema, MemberRefusal } from '@opencrane/people';
-type MemberOptions = Omit<ChatOptions, 'keys'>;
-interface MemberChecks {
-  write: boolean;
-  conversationId?: string | undefined;
-  allowApplying?: boolean;
-}
 
 export function sameOrigin(request: Pick<FastifyRequest, 'headers'>, config: AuthConfig) {
   const expectedOrigin = new URL(config.redirectUri).origin;

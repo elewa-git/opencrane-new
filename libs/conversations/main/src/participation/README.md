@@ -12,6 +12,9 @@ ends the old period of access, even if the same person joins again.
 
 ## Main files
 
+[member-session.ts](member-session.ts) lists the information needed to find
+the signed-in member and check access for a read or write.
+
 [access.ts](access.ts) checks reads, writes and live subscriptions.
 
 [groups.ts](groups.ts) checks saved group membership for Account, chat invitations

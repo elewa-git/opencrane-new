@@ -34,6 +34,11 @@ processing a report. Checking the session type loads no upload route.
 
 ## Conversation access
 
+`MemberOptions` in `@opencrane/conversations/member-session` adds the member
+lookup from People to `ParticipationOptions`. Server supplies the feed.
+`MemberChecks` says whether a request writes, names an optional conversation
+and states whether the caller can handle a permission update in progress.
+
 The public types `ParticipationOptions` and `ChatOptions` name the same four
 inputs. Supply the silo ID, event store, database query and permission binding.
 Server adds its provider settings and member feed only for routes that need them.
