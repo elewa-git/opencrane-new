@@ -8,7 +8,9 @@
   },
   "workspaces": [
     "apps/*",
-    "libs/*"
+    "libs/*",
+    "libs/*/*",
+    "libs/*/*/*"
   ],
   "scripts": {
     "lint": "npm run lint:code && npm run lint:debt && npm run lint:deps && npm run lint:unused && npm run lint:docs && npm run lint:reads && npm run lint:web-requests && npm run lint:event-writers && npm run lint:readmes && npm run lint:jsdoc && npm run lint:links && npm run lint:fixtures && npm run check:package-licences && npm run lint:changelog",
@@ -35,7 +37,7 @@
     "lint:jsdoc": "node scripts/check-jsdoc.mjs",
     "audit:functions": "node scripts/check-jsdoc.mjs --audit",
     "lint:readmes": "node scripts/check-folder-readmes.mjs",
-    "lint:links": "sh scripts/fetch-lychee.sh && .tools/lychee --offline --include-fragments '*.md' 'docs/**/*.md' 'spikes/README.md' 'spikes/*/README.md' 'apps/*/README*.md' 'libs/*/README*.md' 'infra/*/README*.md' 'tools/*/README*.md'",
+    "lint:links": "sh scripts/fetch-lychee.sh && .tools/lychee --offline --include-fragments '*.md' 'docs/**/*.md' 'spikes/README.md' 'spikes/*/README.md' 'apps/*/README*.md' 'libs/**/README*.md' 'infra/*/README*.md' 'tools/*/README*.md'",
     "provision": "node --experimental-strip-types libs/handlers/src/provision.ts",
     "visual:fold-loader": "node scripts/check-fold-loader.mjs --capture",
     "visual:screen-p4-19-signin": "nice -n 10 npm run build -w apps/web && node scripts/capture-screen-p4-19-signin.mjs",

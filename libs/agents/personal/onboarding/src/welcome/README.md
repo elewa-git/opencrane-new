@@ -21,4 +21,4 @@ The [server](../../../../../../apps/server/src/onboarding/README.md) reads the s
 
 ## How to run or test it
 
-Run the [package tests](../../../../README.md#how-to-run-or-test-it) with PostgreSQL and NATS.
+Run the [package tests](../../README.md#how-to-run-or-test-it) with PostgreSQL and NATS.

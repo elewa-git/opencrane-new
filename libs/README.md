@@ -5,12 +5,15 @@ saved changes and messages.
 
 ## What it is responsible for
 
+Open a domain guide for its package map. Use `main` for the domain’s public operations
+and a named package for a particular job. See [the Agents example](agents/README.md).
+
 Keep each decision in the library that owns its rules. Start with the message contract when a
 response changes, then follow the caller to the library that decides which values it may return.
 
 ## Main files
 
-- [agents](agents/README.md) supplies welcome questions and confirms saved answers.
+- [agents](agents/README.md) defines who an assistant belongs to and how it is set up.
 - [auth](auth/README.md) checks identities and issues short-lived credentials.
 - [authz](authz/README.md) checks relationships and permissions through OpenFGA.
 - [computers](computers/README.md) manages assistant computers and handles desktop views and screenshots.

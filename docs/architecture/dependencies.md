@@ -1,5 +1,7 @@
 # Dependency graphs
 
+For current imports, see the [workspace graph](workspaces.md).
+
 These graphs describe the [starting revision](https://github.com/elewa-git/opencrane-new/tree/d26d2f6ddf37b72f0e0c975d12c7f490cb772ffc).
 See the [domain guide](areas.md) for the owners, the [backend plan](../../ARCHITECTURE.md#backend-migration)
 for the proposed split and the [file map](backend-moves.csv) for individual files.

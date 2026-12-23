@@ -616,7 +616,7 @@ key once an answer has used it. Offline survey replay uses ProjectionRunner with
 reactions off.
 
 Ops imports `welcomeCompletionHandler` and `recoverWelcomeCompletion` from
-[`@opencrane/agents`](../../libs/agents/README.robot.md).
+[`@opencrane/agents`](../../libs/agents/personal/onboarding/README.robot.md).
 `complete-welcome` subscribes to `onboarding.welcome_answer_recorded`. It reads
 personal history with a ten-second limit before the two-second access check.
 That check watches the member stream and the exact assigned assistant stream.

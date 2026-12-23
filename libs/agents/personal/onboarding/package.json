@@ -1,9 +1,9 @@
 {
-  "name": "@opencrane/agents",
+  "name": "@opencrane/agents-personal-onboarding",
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Define who an assistant belongs to and how it is set up.",
+  "description": "Choose a welcome question and confirm the member\u2019s saved answer.",
   "license": "AGPL-3.0-or-later",
   "main": "./src/index.ts",
   "types": "./src/index.ts",
@@ -20,7 +20,6 @@
     "@opencrane/handlers": "0.1.0",
     "@opencrane/models": "0.1.0",
     "@opencrane/people": "0.1.0",
-    "@opencrane/projections": "0.1.0",
-    "zod": "4.6.6"
+    "@opencrane/projections": "0.1.0"
   }
 }

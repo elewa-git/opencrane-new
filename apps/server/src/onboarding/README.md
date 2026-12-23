@@ -56,7 +56,7 @@ until a worker confirms the saved answer. Completion keeps the original words.
 | [approved-persona.ts](approved-persona.ts) | Loads the approved identity for a personal chat. |
 | [welcome.ts](welcome.ts) | Checks the assignment, start and next answer. |
 | [archive.ts](archive.ts) | Saves and checks the completed welcome's archive choice. |
-| [script.ts](../../../../libs/agents/src/personal/onboarding/welcome/script.ts) | Keeps the ordered questions for each saved script version. |
+| [script.ts](../../../../libs/agents/personal/onboarding/src/welcome/script.ts) | Keeps the ordered questions for each saved script version. |
 
 ## How it connects
 

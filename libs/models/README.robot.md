@@ -308,7 +308,7 @@ between setup and dispatch.
 
 ## Saved welcome completion
 
-[Agents](../agents/README.robot.md#completion) records `onboarding.completed`.
+[Agents](../agents/personal/onboarding/README.robot.md#completion) records `onboarding.completed`.
 It calls `currentMembership` and `personalAssistantId` from Models to check
 who may complete the saved welcome.
 

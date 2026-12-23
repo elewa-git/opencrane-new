@@ -1,21 +1,14 @@
-# Agents
+# Personal onboarding
 
-For people, read [README.md](README.md) first.
-Import the following operations from `@opencrane/agents`.
-
-## Shared creation
-
-`createSharedAssistant` accepts the caller’s existing deadline. Check access
-before one conditional append of `assistant.created`. A retry returns the original
-sequence and change ID only for the same actor and choices. Ops handles the
-computer claim separately.
+Import the operations in [index.ts](src/index.ts) from `@opencrane/agents-personal-onboarding`.
+See [the package guide](README.md) for the journey through Server and Ops.
 
 ## Script selection
 
 Server reads `welcomeScripts[scriptVersion][variant]` when returning a question
 and checking an answer. For `welcome-v1`, the `assistant` variant uses
 `weekly_help`. The `no_assistant` variant uses `continue_to_workspace`.
-[Server](../../apps/server/src/onboarding/README.robot.md) checks the current
+[Server](../../../../apps/server/src/onboarding/README.robot.md) checks the current
 assignment at the start and saves the variant. The script contains no private answers.
 
 ## Completion
@@ -44,7 +37,7 @@ does not run these operations.
 
 ## Tests
 
-The [HTTP tests](../../apps/server/test/survey-http.test.ts) cover duplicate
+The [HTTP tests](../../../../apps/server/test/survey-http.test.ts) cover duplicate
 answers, assignment changes, restarts, membership removal and lost replies.
-The [worker tests](../../apps/ops/test/welcome-recovery.test.ts) use real
+The [worker tests](../../../../apps/ops/test/welcome-recovery.test.ts) use real
 PostgreSQL and NATS to cover missing jobs, exhausted retries and worker restart.

@@ -1,0 +1,49 @@
+# Current workspace dependencies
+
+Start with an application to see which packages it loads. Follow the links to
+each package for its callers, tests and the work it owns. Each row lists direct
+OpenCrane dependencies from the workspace manifest. An import runs in the caller’s
+process. The [runtime diagram](../../ARCHITECTURE.md) shows network connections.
+
+## Application imports
+
+```mermaid
+flowchart LR
+  computer["apps/computer"] -.-> computerLibs["events, isolation, models"]
+  demo-mcp["apps/demo-mcp"] -.-> demo-mcpLibs["events"]
+  ops["apps/ops"] -.-> opsLibs["agents, auth, authz<br/>computers, event-store, events<br/>handlers, isolation, models<br/>observability, people, projections<br/>secrets, tools"]
+  server["apps/server"] -.-> serverLibs["agents, auth, authz<br/>computers, conversations, event-store<br/>events, files, isolation<br/>models, observability, people<br/>projections, protocol, secrets<br/>tools"]
+  web["apps/web"] -.-> webLibs["protocol"]
+```
+
+## Packages
+
+Names below use the `@opencrane/` scope. See the [allowed import order](dependencies.md#allowed-library-imports)
+for the rules that apply when adding a dependency.
+
+| Workspace | Import name | Direct dependencies |
+| --- | --- | --- |
+| [`apps/computer`](../../apps/computer/README.md) | `computer` | `events`, `isolation`, `models` |
+| [`apps/demo-mcp`](../../apps/demo-mcp/README.md) | `demo-mcp` | `events` |
+| [`apps/ops`](../../apps/ops/README.md) | `ops` | `agents`, `auth`, `authz`, `computers`, `event-store`, `events`, `handlers`, `isolation`, `models`, `observability`, `people`, `projections`, `secrets`, `tools` |
+| [`apps/server`](../../apps/server/README.md) | `server` | `agents`, `auth`, `authz`, `computers`, `conversations`, `event-store`, `events`, `files`, `isolation`, `models`, `observability`, `people`, `projections`, `protocol`, `secrets`, `tools` |
+| [`apps/web`](../../apps/web/README.md) | `web` | `protocol` |
+| [`libs/agents/main`](../../libs/agents/main/README.md) | `agents` | `agents-personal-onboarding`, `agents-shared` |
+| [`libs/agents/personal/onboarding`](../../libs/agents/personal/onboarding/README.md) | `agents-personal-onboarding` | `authz`, `event-store`, `events`, `handlers`, `models`, `people`, `projections` |
+| [`libs/agents/shared`](../../libs/agents/shared/README.md) | `agents-shared` | `authz`, `event-store`, `events`, `models`, `people` |
+| [`libs/auth`](../../libs/auth/README.md) | `auth` | `event-store`, `events` |
+| [`libs/authz`](../../libs/authz/README.md) | `authz` | `event-store`, `events`, `handlers`, `observability`, `projections`, `protocol` |
+| [`libs/computers`](../../libs/computers/README.md) | `computers` | `auth`, `event-store`, `events`, `handlers`, `isolation`, `models`, `observability`, `projections` |
+| [`libs/conversations`](../../libs/conversations/README.md) | `conversations` | `auth`, `event-store`, `events`, `models`, `observability`, `projections`, `protocol` |
+| [`libs/event-store`](../../libs/event-store/README.md) | `event-store` | `events` |
+| [`libs/events`](../../libs/events/README.md) | `events` | None |
+| [`libs/files`](../../libs/files/README.md) | `files` | `auth`, `events` |
+| [`libs/handlers`](../../libs/handlers/README.md) | `handlers` | `event-store`, `events`, `observability`, `projections` |
+| [`libs/isolation`](../../libs/isolation/README.md) | `isolation` | `auth`, `events`, `projections` |
+| [`libs/models`](../../libs/models/README.md) | `models` | `auth`, `authz`, `event-store`, `events`, `handlers`, `isolation`, `observability`, `people`, `projections`, `protocol`, `secrets` |
+| [`libs/observability`](../../libs/observability/README.md) | `observability` | None |
+| [`libs/people`](../../libs/people/README.md) | `people` | `authz`, `event-store`, `events`, `handlers`, `projections`, `protocol` |
+| [`libs/projections`](../../libs/projections/README.md) | `projections` | `event-store`, `events`, `observability`, `protocol` |
+| [`libs/protocol`](../../libs/protocol/README.md) | `protocol` | `events` |
+| [`libs/secrets`](../../libs/secrets/README.md) | `secrets` | `events`, `projections`, `protocol` |
+| [`libs/tools`](../../libs/tools/README.md) | `tools` | `event-store`, `events`, `handlers`, `models`, `observability`, `projections` |

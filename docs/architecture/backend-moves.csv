@@ -10,7 +10,7 @@ apps/ops/src/hosted-image-inputs.ts,Split,apps/dispatcher/src/ + libs/tools/src/
 apps/ops/src/jobs.ts,Split,apps/ops/src/ + libs/handlers/src/jobs/,Record / Projection and replay,0,Keep operator flags and output in Ops. Move failed job queries and cancellation to Handlers.
 apps/ops/src/kubernetes-field.ts,Move,libs/isolation/src/workloads/kubernetes/,Isolation / Workload boundary,0,Share Kubernetes workload operations with the backend and installation checks.
 apps/ops/src/kubernetes.ts,Move,libs/isolation/src/workloads/kubernetes/,Isolation / Workload boundary,0,Share Kubernetes workload operations with the backend and installation checks.
-apps/ops/src/lifecycle.ts,Split,libs/agents/src/personal/provisioning/ + libs/computers/src/lifecycle/ + libs/event-store/src/,Agents / Personal Agent + Computers / Lifecycle + Record / Append outcome,10,Separate agent creation from computer claims and lifecycle. Use bounded reads and retire the old shared history function.
+apps/ops/src/lifecycle.ts,Split,libs/agents/personal/provisioning/src/ + libs/computers/src/lifecycle/ + libs/event-store/src/,Agents / Personal Agent + Computers / Lifecycle + Record / Append outcome,10,Separate agent creation from computer claims and lifecycle. Use bounded reads and retire the old shared history function.
 apps/ops/src/mcp-kubernetes.ts,Move,libs/isolation/src/workloads/kubernetes/,Isolation / Workload boundary,0,Share Kubernetes workload operations with the backend and installation checks.
 apps/ops/src/mcp-stop.ts,Move,libs/tools/src/catalogue/instances/,Tools and accounts / Tool catalogue,1,Decide when to stop a tool instance. Supply the workload operation from Isolation.
 apps/ops/src/memory-cleanup.ts,Move,libs/memory/src/changes/cleanup/,Memory / Changes,1,Recover cleanup in the original order. Keep failed jobs distinct from missing jobs.
@@ -28,10 +28,10 @@ apps/ops/src/routine-production.ts,Move,apps/dispatcher/src/routines/,App wiring
 apps/ops/src/routine-scan.ts,Move,libs/routines/src/schedule/,Routines / Schedule,1,"Keep the due, missed and skipped outcomes separate. Share occurrence timing and slot calculation."
 apps/ops/src/routine-skip.ts,Move,libs/routines/src/schedule/,Routines / Schedule,1,"Keep the due, missed and skipped outcomes separate. Share occurrence timing and slot calculation."
 apps/ops/src/upgrade-handlers.ts,Keep,apps/ops/src/,App wiring,0,Keep operator commands and the existing replay entry point. Reuse each owner's rebuild and migration functions.
-apps/ops/src/welcome-recovery.ts,Split,libs/agents/src/personal/onboarding/welcome/ + libs/handlers/src/recovery/,Agents / Personal Agent + Record / Projection and replay,0,Recognise unfinished welcomes in Agents. Restore missing jobs through Handlers.
+apps/ops/src/welcome-recovery.ts,Split,libs/agents/personal/onboarding/src/welcome/ + libs/handlers/src/recovery/,Agents / Personal Agent + Record / Projection and replay,0,Recognise unfinished welcomes in Agents. Restore missing jobs through Handlers.
 apps/ops/src/worker.ts,Split,apps/projector/src/ + apps/dispatcher/src/,App wiring,0,Separate live table updates from dispatch and recovery. Each process owns its own readiness and shutdown.
-apps/server/src/assistants/commands.ts,Move,libs/agents/src/shared/,Agents / Shared Agent,4,Create and configure shared agents. Replace dependencies on server types with checked group facts before moving the command.
-apps/server/src/assistants/routes.ts,Split,apps/server/src/assistants/ + libs/agents/src/shared/ + libs/projections/src/checkpoints/,Agents / Shared Agent + Record / Projection and replay,2,Keep HTTP handling in Server. Agents supplies shared agent facts. Projections checks whether a content change is applied.
+apps/server/src/assistants/commands.ts,Move,libs/agents/shared/src/,Agents / Shared Agent,4,Create and configure shared agents. Replace dependencies on server types with checked group facts before moving the command.
+apps/server/src/assistants/routes.ts,Split,apps/server/src/assistants/ + libs/agents/shared/src/ + libs/projections/src/checkpoints/,Agents / Shared Agent + Record / Projection and replay,2,Keep HTTP handling in Server. Agents supplies shared agent facts. Projections checks whether a content change is applied.
 apps/server/src/audit/accounting-progress.ts,Move,libs/models/src/budgets/accounting/,Models and spending / Budget and settlement,0,Report the accounting position used by change history.
 apps/server/src/audit/membership-progress.ts,Move,libs/people/src/membership/,People and access / Membership,0,Preserve behaviour. Review the access checks separately.
 apps/server/src/audit/routes.ts,Keep,apps/server/src/audit/,App wiring,0,"Keep the HTTP query, response and coordination of the separate progress checks."
@@ -80,7 +80,7 @@ apps/server/src/chat/groups.ts,Move,libs/conversations/src/turns/,Conversations 
 apps/server/src/chat/history.ts,Split,apps/server/src/chat/ + libs/conversations/src/turns/history/,Conversations / Turns,0,Keep HTTP response construction and socket subscriptions in Server. Use shared conversation history operations.
 apps/server/src/chat/list-cursor.ts,Move,libs/conversations/src/turns/history/,Conversations / Turns,0,"Read bounded summaries, message facts and saved preferences."
 apps/server/src/chat/list-summary.ts,Move,libs/conversations/src/turns/history/,Conversations / Turns,0,"Read bounded summaries, message facts and saved preferences."
-apps/server/src/chat/list-welcome.ts,Split,libs/conversations/src/turns/history/ + libs/agents/src/personal/onboarding/welcome/,Conversations / Turns + Agents / Personal Agent,0,Use the welcome archive choice when composing conversation history.
+apps/server/src/chat/list-welcome.ts,Split,libs/conversations/src/turns/history/ + libs/agents/personal/onboarding/src/welcome/,Conversations / Turns + Agents / Personal Agent,0,Use the welcome archive choice when composing conversation history.
 apps/server/src/chat/memory-admission.ts,Move,libs/memory/src/recall/,Memory / Recall,0,Keep decisions about loading and reporting recalled facts together.
 apps/server/src/chat/origin.ts,Move,libs/conversations/src/turns/children/,Conversations / Turns,1,"Keep child request, activation, recovery and origin decisions together."
 apps/server/src/chat/participants.ts,Move,libs/conversations/src/participation/,Conversations / Participation,0,"Manage participation, participant lists and closing a conversation."
@@ -105,7 +105,7 @@ apps/server/src/chat/routine-start.ts,Keep,apps/server/src/chat/,App wiring,0,Tr
 apps/server/src/chat/routine-thread.ts,Keep,apps/server/src/chat/,App wiring,0,Send preparation and cancellation messages on the existing computer socket.
 apps/server/src/chat/routine-wake.ts,Split,apps/server/src/chat/ + libs/routines/src/schedule/execution/ + libs/computers/src/lifecycle/,Routines / Schedule + Computers / Lifecycle,0,Coordinate the existing wake request using the occurrence and the Computers resume operation.
 apps/server/src/chat/session-auth.ts,Move,libs/conversations/src/turns/,Conversations / Turns,0,Preserve behaviour. Review the access checks separately.
-apps/server/src/chat/session-creation.ts,Split,libs/conversations/src/sessions/ + libs/agents/src/shared/,Conversations / Session capabilities + Agents / Shared Agent,0,Use the agent creation facts from Agents. Keep session configuration in Conversations.
+apps/server/src/chat/session-creation.ts,Split,libs/conversations/src/sessions/ + libs/agents/shared/src/,Conversations / Session capabilities + Agents / Shared Agent,0,Use the agent creation facts from Agents. Keep session configuration in Conversations.
 apps/server/src/chat/shared-context.ts,Move,libs/conversations/src/sessions/,Conversations / Session capabilities,0,Build session context from checked agent and model facts.
 apps/server/src/chat/start.ts,Keep,apps/server/src/chat/,App wiring,0,Start the computer connections using the workload client from Isolation.
 apps/server/src/chat/state.ts,Split,libs/conversations/src/turns/history/ + libs/projections/src/checkpoints/,Conversations / Turns + Record / Projection and replay,0,Handle conversation preferences and use one applied content check for receipts.
@@ -115,7 +115,7 @@ apps/server/src/chat/turn-threads.ts,Move,libs/conversations/src/turns/,Conversa
 apps/server/src/chat/turn-tool-readers.ts,Split,libs/conversations/src/turns/ + libs/tools/src/catalogue/,Conversations / Turns + Tools and accounts / Tool catalogue,0,Supply the turn with checked tool and account facts.
 apps/server/src/chat/turn-tools.ts,Split,libs/conversations/src/turns/ + libs/tools/src/catalogue/,Conversations / Turns + Tools and accounts / Tool catalogue,0,Build the turn offer from reviewed tool facts. Keep account and tool selection with Tools.
 apps/server/src/chat/turns.ts,Split,libs/conversations/src/turns/ + libs/computers/src/lifecycle/,Conversations / Turns + Computers / Lifecycle,0,Conversations decides turn eligibility. Computers owns the matching computer start and close facts.
-apps/server/src/chat/welcome-required.ts,Move,libs/agents/src/personal/onboarding/welcome/,Agents / Personal Agent,0,Determine whether the saved welcome allows the personal chat journey.
+apps/server/src/chat/welcome-required.ts,Move,libs/agents/personal/onboarding/src/welcome/,Agents / Personal Agent,0,Determine whether the saved welcome allows the personal chat journey.
 apps/server/src/chat/write-priority.ts,Move,libs/conversations/src/turns/messages/,Conversations / Turns,0,Order competing writes for a conversation.
 apps/server/src/computers/capture.ts,Move,libs/computers/src/viewing/,Computers / Viewing and control,0,"Own the desktop connection, frame capture and viewing protocol."
 apps/server/src/computers/desktop.ts,Move,libs/computers/src/viewing/,Computers / Viewing and control,0,"Own the desktop connection, frame capture and viewing protocol."
@@ -252,16 +252,16 @@ apps/server/src/models/current-effects.ts,Split,apps/server/src/models/ + libs/m
 apps/server/src/models/spending-effects.ts,Split,apps/server/src/models/ + libs/models/src/budgets/accounting/,Models and spending / Budget and settlement,0,Keep response mapping. Share page positions and filters where equivalent. Preserve distinct results during a rebuild.
 apps/server/src/models/spending.ts,Split,apps/server/src/models/ + libs/models/src/budgets/accounting/,Models and spending / Budget and settlement,0,Keep response mapping. Share page positions and filters where equivalent. Preserve distinct results during a rebuild.
 apps/server/src/onboarding/account.ts,Keep,apps/server/src/onboarding/,App wiring,0,"Compose the account response from People, Agents, Tools and Models. Keep request wiring here."
-apps/server/src/onboarding/approved-persona.ts,Move,libs/agents/src/personal/onboarding/persona/,Agents / Personal Agent,0,Read the approved persona for a personal agent turn.
-apps/server/src/onboarding/archive.ts,Move,libs/agents/src/personal/onboarding/welcome/,Agents / Personal Agent,0,"Own the script, saved answers, confirmation and archive choice."
-apps/server/src/onboarding/commands.ts,Split,libs/agents/src/personal/onboarding/survey/ + libs/agents/src/personal/onboarding/persona/,Agents / Personal Agent,0,Separate survey changes from persona revision and approval commands.
-apps/server/src/onboarding/entry.ts,Move,libs/agents/src/personal/onboarding/,Agents / Personal Agent,0,Interpret saved progress and decide the next destination.
-apps/server/src/onboarding/history.ts,Move,libs/agents/src/personal/onboarding/,Agents / Personal Agent,0,Interpret saved progress and decide the next destination.
-apps/server/src/onboarding/options.ts,Move,libs/agents/src/personal/,Agents / Personal Agent,0,Extract OnboardingOptions. Leave HTTP handling in the app.
-apps/server/src/onboarding/persona.ts,Move,libs/agents/src/personal/onboarding/persona/,Agents / Personal Agent,0,Prepare the reviewed persona and read the approved revision for a turn.
-apps/server/src/onboarding/routes.ts,Split,apps/server/src/onboarding/ + libs/agents/src/personal/onboarding/ + libs/protocol/src/agents/onboarding/,Agents / Personal Agent + Protocol,0,Keep HTTP routes. Share the response contract and move progress and required step decisions to Agents.
-apps/server/src/onboarding/script.ts,Move,libs/agents/src/personal/onboarding/welcome/,Agents / Personal Agent,0,"Own the script, saved answers, confirmation and archive choice."
-apps/server/src/onboarding/welcome.ts,Move,libs/agents/src/personal/onboarding/welcome/,Agents / Personal Agent,1,"Own the script, saved answers, confirmation and archive choice."
+apps/server/src/onboarding/approved-persona.ts,Move,libs/agents/personal/onboarding/src/persona/,Agents / Personal Agent,0,Read the approved persona for a personal agent turn.
+apps/server/src/onboarding/archive.ts,Move,libs/agents/personal/onboarding/src/welcome/,Agents / Personal Agent,0,"Own the script, saved answers, confirmation and archive choice."
+apps/server/src/onboarding/commands.ts,Split,libs/agents/personal/onboarding/src/survey/ + libs/agents/personal/onboarding/src/persona/,Agents / Personal Agent,0,Separate survey changes from persona revision and approval commands.
+apps/server/src/onboarding/entry.ts,Move,libs/agents/personal/onboarding/src/,Agents / Personal Agent,0,Interpret saved progress and decide the next destination.
+apps/server/src/onboarding/history.ts,Move,libs/agents/personal/onboarding/src/,Agents / Personal Agent,0,Interpret saved progress and decide the next destination.
+apps/server/src/onboarding/options.ts,Move,libs/agents/personal/,Agents / Personal Agent,0,Extract OnboardingOptions. Leave HTTP handling in the app.
+apps/server/src/onboarding/persona.ts,Move,libs/agents/personal/onboarding/src/persona/,Agents / Personal Agent,0,Prepare the reviewed persona and read the approved revision for a turn.
+apps/server/src/onboarding/routes.ts,Split,apps/server/src/onboarding/ + libs/agents/personal/onboarding/src/ + libs/protocol/src/agents/onboarding/,Agents / Personal Agent + Protocol,0,Keep HTTP routes. Share the response contract and move progress and required step decisions to Agents.
+apps/server/src/onboarding/script.ts,Move,libs/agents/personal/onboarding/src/welcome/,Agents / Personal Agent,0,"Own the script, saved answers, confirmation and archive choice."
+apps/server/src/onboarding/welcome.ts,Move,libs/agents/personal/onboarding/src/welcome/,Agents / Personal Agent,1,"Own the script, saved answers, confirmation and archive choice."
 apps/server/src/overview/routes.ts,Keep,apps/server/src/overview/,App wiring,0,Compose an organisation overview from the answers of its contributors.
 apps/server/src/overview/rows.ts,Keep,apps/server/src/overview/,App wiring,0,Compose an organisation overview from the answers of its contributors.
 apps/server/src/providers/personal-plan.ts,Split,apps/server/src/providers/ + libs/models/src/admission/chatgpt/,Models and spending / Call admission,0,Keep the browser callback and HTTP endpoints. Let Models handle the personal plan offer and confirmation.
@@ -291,14 +291,14 @@ apps/server/src/routine-root.ts,Split,libs/routines/src/schedule/execution/ + li
 apps/server/src/routine-routes.ts,Keep,apps/server/src/,App wiring,0,Keep public routine read routes on the HTTP server.
 apps/server/src/routine-runs.ts,Move,libs/routines/src/run-history/,Routines / Run history,0,"Own the list, metadata and past runs a caller may see."
 apps/server/src/routine-sender.ts,Split,apps/server/src/chat/ + libs/routines/src/schedule/execution/,Routines / Schedule,0,Keep socket delivery in Server and interpret saved activation evidence in Routines. Preserve the current disabled setting.
-apps/server/src/routine-session.ts,Split,libs/routines/src/routine-agent/ + libs/agents/src/shared/,Routines / Routine Agent + Agents / Shared Agent,2,Have Agents supply agent settings. Routines decides whether the run still qualifies.
+apps/server/src/routine-session.ts,Split,libs/routines/src/routine-agent/ + libs/agents/shared/src/,Routines / Routine Agent + Agents / Shared Agent,2,Have Agents supply agent settings. Routines decides whether the run still qualifies.
 apps/server/src/routine-stop-budget.ts,Split,libs/routines/src/schedule/execution/ + libs/models/src/budgets/,Routines / Schedule + Models and spending / Budget and settlement,0,Separate run facts from budget allocation and the effect of stopping spend.
 apps/server/src/routine-stop.ts,Move,libs/routines/src/schedule/management/,Routines / Schedule,0,Keep per-action rules and share revision comparisons. Do not activate disabled paths.
 apps/server/src/routine-success.ts,Move,libs/routines/src/run-history/,Routines / Run history,1,Check the saved evidence for a completed run.
 apps/server/src/server.ts,Keep,apps/server/src/,App wiring,0,"Keep the Fastify entry point, route registration, request logging and shutdown in Server."
 apps/server/src/shutdown.ts,Keep,apps/server/src/,App wiring,0,"Keep the Fastify entry point, route registration, request logging and shutdown in Server."
 apps/server/src/websocket.ts,Keep,apps/server/src/,App wiring,0,Keep browser socket registration and subscription wiring in Server.
-libs/computers/src/lifecycle/lifecycle.ts,Split,libs/agents/src/personal/provisioning/ + libs/computers/src/lifecycle/ + libs/event-store/src/,Agents / Personal Agent + Computers / Lifecycle + Record / Append outcome,10,The whole file moved from apps/ops/src/lifecycle.ts. The same ten reads moved with it. Separate personal assistant creation and the shared history reader from computer lifecycle work.
+libs/computers/src/lifecycle/lifecycle.ts,Split,libs/agents/personal/provisioning/src/ + libs/computers/src/lifecycle/ + libs/event-store/src/,Agents / Personal Agent + Computers / Lifecycle + Record / Append outcome,10,The whole file moved from apps/ops/src/lifecycle.ts. The same ten reads moved with it. Separate personal assistant creation and the shared history reader from computer lifecycle work.
 libs/models/src/accounting.ts,Split,libs/models/src/budgets/accounting/ + libs/projections/src/budgets/,Models and spending / Budget and settlement + Record / Projection and replay,0,Keep the accounting rules with Models. Separate table IO and rebuild mechanics from how costs are calculated.
 libs/models/src/actor.ts,Group,libs/models/src/budgets/,Models and spending / Budget and settlement,9,Keep the single budget writer in Models. Retire the unrelated envelope and history exports as their callers move.
 libs/models/src/addon-requests.ts,Move,libs/tools/src/catalogue/,Tools and accounts / Tool catalogue,0,"Handle add-on requests, publication checks and catalogue observation."
@@ -316,7 +316,7 @@ libs/models/src/budget-config.ts,Split,apps/budget/src/ + libs/models/src/budget
 libs/models/src/budget-migration.ts,Split,libs/models/src/budgets/ + libs/event-store/src/,Models and spending / Budget and settlement + Record / Append outcome,1,"Keep the budget migration. Give event construction a Record owner and preserve source, principal and command identity."
 libs/models/src/budget-read.ts,Group,libs/models/src/budgets/,Models and spending / Budget and settlement,0,"Keep limits, allowance changes, receipts, totals and the single budget writer together."
 libs/models/src/budget-refusal.ts,Group,libs/models/src/budgets/,Models and spending / Budget and settlement,0,"Keep limits, allowance changes, receipts, totals and the single budget writer together."
-libs/models/src/budget-resource.ts,Split,libs/models/src/budgets/ + libs/agents/src/shared/,Models and spending / Budget and settlement + Agents / Shared Agent,0,Keep the budget resource decision in Models and obtain the agent settings from Agents.
+libs/models/src/budget-resource.ts,Split,libs/models/src/budgets/ + libs/agents/shared/src/,Models and spending / Budget and settlement + Agents / Shared Agent,0,Keep the budget resource decision in Models and obtain the agent settings from Agents.
 libs/models/src/budget-scope.ts,Split,apps/budget/src/ + libs/models/src/budgets/,Models and spending / Budget and settlement,1,Keep internal HTTP parsing and replies in Decisions. Check the budget choice in Models.
 libs/models/src/budget-stop-handler.ts,Group,libs/models/src/budgets/,Models and spending / Budget and settlement,4,"Keep limits, allowance changes, receipts, totals and the single budget writer together."
 libs/models/src/budget-turn.ts,Group,libs/models/src/budgets/,Models and spending / Budget and settlement,0,"Keep limits, allowance changes, receipts, totals and the single budget writer together."
@@ -457,7 +457,7 @@ libs/models/src/ownership-confirmation.ts,Move,libs/people/src/membership/owners
 libs/models/src/ownership.ts,Split,libs/people/src/membership/ownership/ + libs/authz/src/checks/,People and access / Membership + Permission / Checks at use,5,Move memberStateTypes to Authz.
 libs/models/src/paying-group.ts,Move,libs/people/src/membership/,People and access / Membership,2,Keep both membership checks together. The budget still belongs to Models.
 libs/models/src/personal-account.ts,Move,libs/tools/src/accounts/personal/,Tools and accounts / Account selection,0,"Keep personal tool account identity, selection, consent and saved changes together."
-libs/models/src/personal-assistant-id.ts,Move,libs/agents/src/personal/,Agents / Personal Agent,0,Derive the same personal agent identity for assignment and provisioning.
+libs/models/src/personal-assistant-id.ts,Move,libs/agents/personal/,Agents / Personal Agent,0,Derive the same personal agent identity for assignment and provisioning.
 libs/models/src/personal-key-consent.ts,Move,libs/tools/src/accounts/personal/,Tools and accounts / Account selection,0,"Keep personal tool account identity, selection, consent and saved changes together."
 libs/models/src/personal-key-save.ts,Move,libs/tools/src/accounts/personal/,Tools and accounts / Account selection,0,"Keep personal tool account identity, selection, consent and saved changes together."
 libs/models/src/personal-mcp-dispatch.ts,Split,libs/tools/src/accounts/personal/ + libs/tools/src/accounts/release/,Tools and accounts / Account selection + Secrets / Credential release,0,Preserve behaviour. Review the access checks separately.
@@ -492,4 +492,4 @@ libs/models/src/tool-dispatch.ts,Move,libs/tools/src/catalogue/dispatch/,Tools a
 libs/models/src/tool-permissions.ts,Move,libs/tools/src/catalogue/policy/,Tools and accounts / Tool catalogue,0,Own published tool choices and the per-tool rules.
 libs/models/src/tool-policy.ts,Move,libs/tools/src/catalogue/policy/,Tools and accounts / Tool catalogue,4,Own published tool choices and the per-tool rules.
 libs/models/src/turn-binding-check.ts,Move,libs/conversations/src/turns/,Conversations / Turns,0,Preserve behaviour. Review the access checks separately.
-libs/models/src/welcome-completion.ts,Move,libs/agents/src/personal/onboarding/welcome/,Agents / Personal Agent,2,Complete the saved answer using the same script and step identity as the server.
+libs/models/src/welcome-completion.ts,Move,libs/agents/personal/onboarding/src/welcome/,Agents / Personal Agent,2,Complete the saved answer using the same script and step identity as the server.

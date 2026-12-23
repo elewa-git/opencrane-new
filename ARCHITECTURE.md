@@ -8,6 +8,7 @@ shows the saved outcome.
 | What do you want to find? | Start here |
 | --- | --- |
 | Who owns a decision? | [The 14 domains and 36 subdomains](docs/architecture/areas.md) and [event owners](docs/architecture/area-map.json) |
+| Which packages exist today? | [Current workspaces and direct dependencies](docs/architecture/workspaces.md) |
 | Where will a backend file go? | [Server](#server), [Ops](#ops), [Models](#models) or the [file-by-file plan](docs/architecture/backend-moves.csv) |
 | Which other areas does a feature need? | [Dependency graphs](docs/architecture/dependencies.md) and [44 examples](docs/architecture/domain-dependencies.csv) |
 | Where do screens, stores and contracts go? | [Web application](#web-application) |
@@ -391,7 +392,7 @@ flowchart TB
 ```
 
 ```text
-libs/agents/src/personal/onboarding/
+libs/agents/personal/onboarding/src/
   survey/                     Progress and saved answers from Server
   persona/                    Revision and approval rules from Server
   welcome/

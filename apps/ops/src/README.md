@@ -13,7 +13,7 @@ verify a code change without starting a replay.
 ## Main files
 
 - [worker.ts](worker.ts) starts workers with the [enabled reactions](../../../libs/handlers/src/dispatcher/README.md).
-- [Agents](../../../libs/agents/src/personal/onboarding/welcome/README.md) checks and recovers welcome answers.
+- [Agents](../../../libs/agents/personal/onboarding/src/welcome/README.md) checks and recovers welcome answers.
 - [Table workers and computer watchers share a read failure check](../../../libs/handlers/src/recovery/README.md).
 - [projection-reader.ts](projection-reader.ts) resumes a live read without repeating a table update.
 - [Computer lifecycle](../../../libs/computers/src/lifecycle/README.md) provides the

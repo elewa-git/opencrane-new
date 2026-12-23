@@ -19,15 +19,22 @@ to read the silo’s log in NATS JetStream.
 claims and starts an assistant’s runtime. [Models](../models/README.md) checks
 individual calls and spending. Creating an assistant does not call a model.
 
+| Package | When to use it |
+| --- | --- |
+| [Main](main/README.md) | Import assistant operations in Server or Ops. |
+| [Personal onboarding](personal/onboarding/README.md) | Choose the welcome question, confirm an answer or recover unfinished work. |
+| [Shared assistants](shared/README.md) | Check a group’s choices and create its assistant. |
+
 ```mermaid
 flowchart LR
-  server["apps/server<br/>assistant routes"] -.->|checks setup requests| agents["libs/agents<br/>personal and shared assistants"]
-  ops["apps/ops<br/>background workers"] -.->|confirms and recovers answers| agents
-  agents -.-> access["libs/models, libs/people and libs/authz<br/>membership and access checks"]
-  agents -.-> events["libs/events<br/>saved record formats"]
-  agents -.->|reads and saves events| store["libs/event-store<br/>event log"]
-  agents -.->|reads saved changes| reads["libs/projections<br/>event readers"]
-  agents -.->|queues missing work| handlers["libs/handlers<br/>background jobs"]
+  server["Server"] -.->|uses setup operations| main["Agents · main"]
+  ops["Ops"] -.->|registers workers| main
+  main -.-> welcome["Personal onboarding"]
+  main -.-> shared["Shared assistants"]
+  welcome -.->|checks membership| people["People"]
+  shared -.->|checks access| people
+  welcome -.->|confirms answers| store["Event Store"]
+  shared -.->|records creation| store
 ```
 
 ## What it is responsible for
@@ -49,7 +56,7 @@ flowchart LR
 Run from the repository root. The tests need local NATS, Docker and PostgreSQL.
 
 ```sh
-nice -n 10 npm run typecheck -w libs/agents
+nice -n 10 npm run typecheck -w @opencrane/agents
 nice -n 10 npx vitest run apps/server/test/survey-http.test.ts apps/ops/test/welcome-recovery.test.ts
 ```
 
@@ -63,7 +70,6 @@ const question = welcomeScripts['welcome-v1'].assistant.question;
 
 ## Where to read more
 
-- [Personal onboarding](src/personal/onboarding/README.md) explains what happens after an answer.
-- [Shared assistants](src/shared/README.md) explains the choices an administrator can make.
-- [Route contracts](../../apps/server/src/onboarding/README.robot.md) describe the saved answers.
-- [Worker rules](README.robot.md) cover retries, time limits and access checks.
+- [Personal assistants](personal/README.md) explains the role of a member's assignment.
+- [Route contracts](../../apps/server/src/onboarding/README.robot.md) describe saved answers.
+- [Application imports](main/README.robot.md) lists each operation and its owner.

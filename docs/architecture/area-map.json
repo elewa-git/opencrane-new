@@ -111,13 +111,13 @@
         {
           "name": "Personal Agent",
           "paths": [
-            "libs/agents/src/personal/"
+            "libs/agents/personal/"
           ]
         },
         {
           "name": "Shared Agent",
           "paths": [
-            "libs/agents/src/shared/"
+            "libs/agents/shared/src/"
           ]
         }
       ],

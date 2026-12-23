@@ -13,9 +13,9 @@ a computer later.
 
 ## How it connects
 
-[Models](../../../models/README.md) supplies current membership and the
-expected personal assistant id for the member.
+[People](../../people/README.md) checks membership. [Models](../../models/README.md)
+supplies the expected personal assistant id.
 
 ## How to run or test it
 
-Run the [HTTP and recovery tests](../../README.md#how-to-run-or-test-it).
+Run the [HTTP and recovery tests](onboarding/README.md#how-to-run-or-test-it).
