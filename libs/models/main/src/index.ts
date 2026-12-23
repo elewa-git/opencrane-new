@@ -88,8 +88,7 @@ export { prepareMemoryReads, prepareMemoryReceipts } from './memory-preparation.
 export { changeConnectionSelection, SelectionInputInvalid, SelectionConflict }
   from './connection-selection.ts';
 
-export { changeCompanyOptIn, foldCompanyOptIn, CompanyOptInConflict,
-  CompanyOptInInputInvalid } from './company-opt-in.ts';
+export { foldCompanyOptIn } from './company-opt-in-fold.ts';
 
 export { saveCompanyBearerConnection, foldCompanyConnection } from './company-bearer.ts';
 export { companySelectionFacts, type CompanyProfileReader } from './company-selection.ts';

@@ -43,6 +43,7 @@ flowchart LR
 - Confirm that a publication job matches the complete saved event.
 - Explain tool permissions without making a tool call.
 - Renew a selected account before use and disconnect it when its owner asks.
+- Record an admin’s choice about company accounts for this installation.
 - Record a sign-in request before returning its link.
 - Check a sign-in reply before exchanging its code and saving the verified account.
 - Check access before saving a member’s personal tool key.

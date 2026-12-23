@@ -24,7 +24,7 @@ For company accounts, check that the verified profile still has its saved creden
 - [personal-connection-setup.ts](personal-connection-setup.ts) checks which sign-in method to offer.
 - [options.ts](options.ts) describes the account services Server can supply.
 - [prepare-oauth-tool-servers.ts](prepare-oauth-tool-servers.ts) builds the remaining list.
-- [Company profile reader](company/README.md) checks a verified account against its stored credential.
+- [Company accounts](company/README.md) records admin choices and checks the stored credential.
 - [Private storage](release/README.md) keeps sign-in settings and tokens out of replies.
 
 ## How it connects

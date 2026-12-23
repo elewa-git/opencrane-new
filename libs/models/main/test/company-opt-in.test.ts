@@ -14,7 +14,8 @@ import { changeConnectionSelection, readConnectionSelection } from '../src/conne
 import { mcpPolicy, parseMcpCall } from '../src/mcp.ts';
 import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';
-import { changeCompanyOptIn, foldCompanyOptIn } from '../src/company-opt-in.ts';
+import { changeCompanyOptIn } from '@opencrane/tools';
+import { foldCompanyOptIn } from '../src/company-opt-in-fold.ts';
 
 let nats: Awaited<ReturnType<typeof natsFixture>>;
 let fga: Awaited<ReturnType<typeof openfga>>;

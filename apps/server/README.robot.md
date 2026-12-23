@@ -6607,7 +6607,8 @@ load failures separately from these checks. Fresh-install qualification is NOT R
 ## Company opt-in write (Part of #49; P3-8 PR 4c)
 
 `integrations/company-opt-in-write.ts` validates the exact Origin, path, empty query
-and strict body, then calls the unchanged `changeCompanyOptIn`. The shared route
+and strict body, then calls [changeCompanyOptIn](../../libs/tools/accounts/src/company/company-opt-in.ts).
+The shared route
 supplies the signed session member and configured silo. Its 4096-byte body limit,
 no-store hook and fixed parser errors cover both methods. The command loads history
 before its two-second write access check. No additional access deadline wraps preparation.

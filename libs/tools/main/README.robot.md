@@ -29,6 +29,9 @@ the image decision.
 
 ## Accounts
 
+[Company account choice](../accounts/README.robot.md#company-account-choice)
+supplies `changeCompanyOptIn`, `CompanyOptInConflict` and `CompanyOptInInputInvalid`.
+Server uses these exact error classes to report a conflict or invalid request.
 [Ops](../../../apps/ops/src/worker.ts) registers `connectionCleanupHandler` for
 [saved changes](../accounts/README.robot.md#automatic-connection-cleanup).
 It starts [scanConnections](../accounts/README.robot.md#scheduled-connection-scans)

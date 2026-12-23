@@ -134,6 +134,33 @@ The remaining entries still require the normal access checks. Renewal takes
 place outside the one-second tool read limit in the server.
 See the [bridge tests](../../../apps/server/test/bridge-turn-tools.test.ts).
 
+## Company account choice
+
+The [Server route](../../../apps/server/src/integrations/company-opt-in-write.ts)
+checks the origin, path, query and body before calling the
+[command](src/company/company-opt-in.ts). [Models](../../models/main/src/company-opt-in-fold.ts)
+supplies the same identity and subject checks used when replaying saved choices.
+
+`changeCompanyOptIn(store, binding, memberId, input)` takes the member from authenticated
+context. Strict input names serverId, connectionId, registrationRevision, enabled,
+expectedSequence and changeRef. Current owner/admin membership supplies authority.
+History loads with a ten-second limit before the two-second write check. Membership
+refusal takes precedence over failed history and conflicting retries. Only the small
+membership and ownership streams enter the access check. The server position is checked
+inside the conditional append, which also guards the global event position.
+
+One event is saved on `connection-company-<serverId>`. The silo, subject and changeRef
+produce its deterministic id. Exact retries return the original receipt, including
+after disable, re-registration or broker deduplication expiry. Changed inputs or actors
+under that reference conflict. Unknown append results remain unavailable until retried.
+The receipt records `enabled`, `sequence` and `changeRef`. It confirms a saved choice.
+It grants no permission to use the account or release credentials.
+
+The [command tests](../../models/main/test/company-opt-in.test.ts) and
+[route tests](../../../apps/server/test/company-opt-in-write.test.ts) cover changed
+admin access, conflicting retries and a new installation of the server.
+Use the [Models test services](../../models/main/README.robot.md#run-and-test).
+
 ## Company profiles
 
 [readCurrentCompanyProfile](src/company/company-profile-reader.ts) uses the

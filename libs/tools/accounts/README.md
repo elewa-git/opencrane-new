@@ -39,7 +39,7 @@ copies of credentials on startup and every 15 minutes. It also uses
 ```mermaid
 flowchart LR
   bridge["Server · accounts, routines and chat"] -.->|supplies member and services| accounts["Tool accounts"]
-  accounts -.->|checks saved accounts and policy| models["Models"]
+  accounts -.->|checks accounts, company choices and policy| models["Models"]
   ops["Ops · worker"] -.->|checks for unused credentials| accounts
   accounts -.->|stores and removes credentials| secrets["Secrets"]
   accounts -->|looks up profile references| db["PostgreSQL"]
@@ -59,6 +59,7 @@ flowchart LR
 - Recover an original save, selection or admin block without repeating the change.
 - Check whether a service supports sign-in with an account or a key.
 - Read the current sign-in settings for each service.
+- Record an admin’s decision to allow or stop company accounts for a service.
 - Verify a saved company profile before a routine uses it.
 - Renew a personal account when due and record a member’s request to disconnect it.
 - Keep the current key safe when removing an earlier one.
@@ -95,6 +96,10 @@ replace the original reply or give the caller permission to repeat the request.
 **A member sends a message.** Server prepares the candidate services before
 the time limit for reading tool permissions begins. A successful renewal
 leaves the service available for that check.
+
+**An admin allows company accounts.** The [Server route](../../../apps/server/src/integrations/company-opt-in-write.ts)
+sends the choice for one installation. Tools checks that the member is still an
+admin before saving it. Reinstalling the service requires a fresh choice.
 
 **A company credential is missing.** The routine check refuses the saved profile
 when it no longer matches the credential. It makes no request to the provider.

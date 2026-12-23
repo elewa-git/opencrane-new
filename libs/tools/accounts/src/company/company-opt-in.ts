@@ -1,55 +1,21 @@
 import { serverEvent } from '@opencrane/event-store';
 import { sha256HexOfJson as digest } from '@opencrane/events/digest';
-import { recordIdSchema } from '@opencrane/events';
-import { z } from 'zod';
 import { type Binding, authorityFence } from '@opencrane/authz';
 import type { EventStore, StoredEvent } from '@opencrane/event-store';
 import { companyOptInSetDataSchema, type EventEnvelope } from '@opencrane/events';
 import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';
 import { activeMember, MemberAccessRefused } from '@opencrane/people';
-import { toolPolicyFromRows } from './tool-policy.ts';
+import { toolPolicyFromRows } from '@opencrane/models';
+import { id, type Choice, subjectFor, validIdentity } from '@opencrane/models/company-opt-in';
 
+/** Refuse an attempt to replace a choice that has already changed. */
 export class CompanyOptInConflict extends Error {}
+/** Refuse malformed input before preparing a change. */
 export class CompanyOptInInputInvalid extends Error {}
-const id = recordIdSchema;
 const inputFields = companyOptInSetDataSchema.omit({ changedBy: true });
 const inputSchema = inputFields.extend({ changeRef: id });
-type Choice = z.infer<typeof companyOptInSetDataSchema>;
-type Installation = Pick<Choice, 'serverId' | 'connectionId' | 'registrationRevision'> & {
-  silo: string;
-};
-function subjectFor(serverId: string) {
-  return `connection-company-${serverId}`;
-}
-function validIdentity(event: EventEnvelope, choice: Choice) {
-  return event.type === 'connection.company_opt_in_set' &&
-    event.subject === subjectFor(choice.serverId) && event.source === 'opencrane-server' &&
-    event.principal?.kind === 'human' && event.principal.id === choice.changedBy &&
-    id.safeParse(event.commandId).success &&
-    event.id === digest([event.silo, event.subject, event.commandId]);
-}
-
-/** Rebuild the choice for the current installation without starting any work. */
-export function foldCompanyOptIn(rows: StoredEvent[], installation: Installation) {
-  let sequence = 0;
-  let enabled = false;
-  const seen = new Set<string>();
-  for (const row of rows) {
-    if (row.sequence <= sequence) {
-      continue;
-    }
-    const parsed = companyOptInSetDataSchema.safeParse(row.event.data);
-    enabled = parsed.success && validIdentity(row.event, parsed.data) &&
-      row.event.silo === installation.silo && parsed.data.serverId === installation.serverId &&
-      parsed.data.connectionId === installation.connectionId &&
-      parsed.data.registrationRevision === installation.registrationRevision &&
-      parsed.data.expectedSequence === sequence && !seen.has(row.event.id) && parsed.data.enabled;
-    seen.add(row.event.id);
-    sequence = row.sequence;
-  }
-  return { enabled, sequence };
-}
+/** Require the saved choice and actor to match before returning a previous result. */
 function sameReceipt(row: StoredEvent, attempted: EventEnvelope) {
   const parsed = companyOptInSetDataSchema.safeParse(row.event.data);
   if (!parsed.success || !validIdentity(row.event, parsed.data) ||
@@ -60,7 +26,9 @@ function sameReceipt(row: StoredEvent, attempted: EventEnvelope) {
   }
   return { enabled: parsed.data.enabled, sequence: row.sequence, changeRef: row.event.commandId };
 }
+/** Refuse a choice for an earlier registration or a different connection. */
 function currentInstallation(rows: StoredEvent[], choice: Choice) {
+  /** Find the latest registration before comparing the connection. */
   function registered(row: StoredEvent) {
     return row.event.type === 'mcp.server_registered';
   }
@@ -85,6 +53,7 @@ export async function changeCompanyOptIn(store: EventStore, binding: Binding,
     throw new Error('Company opt-in unavailable');
   }
 }
+/** Read the choice and its server before starting the short admin check. */
 async function saveCompanyOptIn(store: EventStore, binding: Binding,
   memberId: string, raw: unknown) {
   const parsed = inputSchema.safeParse(raw);
@@ -100,9 +69,11 @@ async function saveCompanyOptIn(store: EventStore, binding: Binding,
   const event = serverEvent({ ...envelope(binding.silo, subject, 'connection.company_opt_in_set',
     choice, operationId), commandId: changeRef,
     principal: { kind: 'human' as const, id: memberId } });
+  /** Find a previous attempt even when the operation id or command id conflicts. */
   function matches(row: StoredEvent) {
     return row.event.id === operationId || row.event.commandId === changeRef;
   }
+  /** Share the history deadline across both reads and check membership even if one fails. */
   async function prepare() {
     try {
       const deadline = performance.now() + 10_000;
@@ -132,6 +103,7 @@ async function saveCompanyOptIn(store: EventStore, binding: Binding,
     throw new CompanyOptInConflict('Company opt-in conflict');
   }
   const serverSequence = serverRows.at(-1)?.sequence ?? 0;
+  /** Check the original server version again before appending the choice. */
   async function checkAccess() {
     await fresh();
     if (await store.head(serverSubject, fresh.deadline) !== serverSequence) {

@@ -11,7 +11,7 @@ import type { Db } from '@opencrane/projections';
 import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';
 import { connectionOperationId } from './bearer-connections.ts';
-import { foldCompanyOptIn } from './company-opt-in.ts';
+import { foldCompanyOptIn } from './company-opt-in-fold.ts';
 import type { connectionCustody, CompanyConnectionStage } from '@opencrane/secrets';
 import { connectionServer } from './connection-server.ts';
 import { withConnectionStage } from '@opencrane/secrets';

@@ -451,26 +451,16 @@ clear-after-replacement behaviour are unchanged.
 
 ## Company account opt-in (P3-8 PR 4b; Part of #49)
 
-`changeCompanyOptIn(store, binding, memberId, input)` takes the member from authenticated
-context. Strict input names serverId, connectionId, registrationRevision, enabled,
-expectedSequence and changeRef. Current owner/admin membership supplies authority.
-History loads with a ten-second limit before the two-second write check. Membership
-refusal takes precedence over failed history and conflicting retries. Only the small
-membership and ownership streams enter the access check. The server position is checked
-inside the conditional append, which also guards the global event position.
-
-One event is saved on `connection-company-<serverId>`. The silo, subject and changeRef
-produce its deterministic id. Exact retries return the original receipt, including
-after disable, re-registration or broker deduplication expiry. Changed inputs or actors
-under that reference conflict. Unknown append results remain unavailable until retried.
-The receipt has enabled, sequence and changeRef; it confirms a saved choice, not current use.
+[Tools](../../../tools/accounts/README.robot.md#company-account-choice) records the
+admin’s choice. The `@opencrane/models/company-opt-in` entry point supplies the
+[shared checks](company-opt-in-fold.ts) for `id`, `Choice`, `subjectFor` and `validIdentity`.
+[Company key creation](company-bearer.ts) and [selection](company-selection.ts)
+use the saved choice before considering a profile.
 
 `foldCompanyOptIn(rows, installation)` requires the current silo, serverId, connectionId
 and registrationRevision. Absence means disabled. Re-registration invalidates old opt-in,
 even if discovery reuses the connection id. Old duplicate rows cannot restore removal.
-Replay starts no work. The command grants nothing and touches no custody or provider.
-Personal `connectionServer` eligibility is unchanged. Company profiles, selection,
-release, dispatch, HTTP, UI and OAuth remain later work. Fresh-company qualification: NOT RUN.
+Replay starts no work. Personal `connectionServer` eligibility is unchanged.
 
 ## Company bearer creation (P3-8 PR 4d; Part of #49)
 

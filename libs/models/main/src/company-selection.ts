@@ -3,7 +3,7 @@ import { z } from 'zod';
 import type { EventStore, StoredEvent } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';
 import { foldCompanyConnection } from './company-bearer.ts';
-import { foldCompanyOptIn } from './company-opt-in.ts';
+import { foldCompanyOptIn } from './company-opt-in-fold.ts';
 import { connectionServer } from './connection-server.ts';
 import { oauthConfigurationDigest, oauthConfigurationSchema } from './oauth-configuration.ts';
 import type { OAuthConfigurationLoader } from './oauth-selection.ts';

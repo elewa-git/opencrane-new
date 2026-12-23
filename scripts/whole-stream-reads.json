@@ -92,7 +92,7 @@
     "libs/models/main/src/call-retry.ts": 1,
     "libs/models/main/src/company-bearer.ts": 4,
     "libs/tools/accounts/src/company/company-oauth.ts": 4,
-    "libs/models/main/src/company-opt-in.ts": 3,
+    "libs/tools/accounts/src/company/company-opt-in.ts": 3,
     "libs/models/main/src/company-selection.ts": 3,
     "libs/tools/accounts/src/connection-admin-disable-change-read.ts": 2,
     "libs/tools/accounts/src/connection-change-read.ts": 1,

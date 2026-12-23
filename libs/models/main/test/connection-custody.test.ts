@@ -1,7 +1,7 @@
 /* eslint max-lines: ["error", { max: 6104, skipBlankLines: true, skipComments: true }] */
 import { saveCompanyBearerConnection, foldCompanyConnection } from '../src/company-bearer.ts';
 import { prepareCompanyOAuthAttempt } from '@opencrane/tools-accounts/testing/company';
-import { changeCompanyOptIn } from '../src/company-opt-in.ts';
+import { changeCompanyOptIn } from '@opencrane/tools';
 import { exportSPKI, generateKeyPair, SignJWT } from 'jose';
 import { OpenFgaClient } from '@openfga/sdk';
 import { MemberAccessRefused } from '@opencrane/people';

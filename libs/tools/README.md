@@ -43,6 +43,7 @@ flowchart LR
 - Ask Secrets to remove an old personal key only when the saved profile proves it is safe.
 - Explain why a member or assistant can or cannot use a particular tool.
 - Confirm a personal account after checking the identity returned by the service.
+- Record whether an admin allows company accounts for the installed service.
 - Check a member’s personal tool key before saving it.
 - Record when sign-in settings change so a routine can check that the edit finished.
 - List a member’s saved profiles and check which sign-in method is available.
