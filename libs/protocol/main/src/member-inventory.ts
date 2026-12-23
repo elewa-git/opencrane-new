@@ -30,6 +30,7 @@ const missingGrantExplanation = z.object({
 export const toolAccessExplanationSchema = z.union([
   detailedToolAccessExplanation, missingGrantExplanation,
 ]);
+export type ToolAccessExplanation = z.infer<typeof toolAccessExplanationSchema>;
 export type ToolExplanation = z.infer<typeof toolExplanationSchema>;
 
 const accessRow = z.object({

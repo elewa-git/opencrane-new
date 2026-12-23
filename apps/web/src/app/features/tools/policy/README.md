@@ -29,6 +29,8 @@ waits for both its saved result and permission updates before it is shown as com
 [Add an integration](../installation/README.md) leads here after remote discovery.
 [Integrations](../integrations/README.md) supplies comparison, final review and publication.
 [The server](../../../../../../server/README.md) saves settings and applies permission checks.
+The [audience store](../../../../../state/tools/tool-audience.store.ts) keeps
+the original permission reference until it has checked the resulting audience.
 Group audience choices are unavailable in this editor.
 
 Browse [all website pages and shared controls](../../../README.md).

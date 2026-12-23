@@ -43,7 +43,11 @@ when the result is uncertain.
 The [register store](../../../../../state/tools/integration-register.store.ts)
 keeps search text and filters with the current list. The
 [web access store](../../../../../state/tools/web-domains.store.ts) checks the
-saved revision before another edit.
+saved revision before another edit. The
+[explanation store](../../../../../state/tools/tool-access-explanation.store.ts)
+checks the person, assistant and tool against the reply. The
+[confirmation store](../../../../../state/tools/initial-review-confirmation.store.ts)
+requires a fresh acknowledgement each time the first review opens.
 [Add an integration](../installation/README.md) registers servers; [Tools & access](../policy/README.md)
 sets tool rules and initial permissions. [Models](../../../models/README.md) uses the same
 [fact cards](../../../elements/integration-facts.component.ts).

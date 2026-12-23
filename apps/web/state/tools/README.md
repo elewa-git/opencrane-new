@@ -21,11 +21,15 @@ looks for tools and checks who can use them.
 | [Register](integration-register.store.ts) | [Filters](integration-filters.ts) the saved list and keeps dated results on a failed refresh. |
 | [Web access](web-domains.store.ts) | Saves the exact domain list against the revision the administrator read. |
 | [Add-on requests](addon-requests.store.ts) | Keeps a member's draft and separates personal requests from the admin queue. |
+| [Audience](tool-audience.store.ts) | Checks membership and follows the original permission change. |
+| [First review](initial-review-confirmation.store.ts) | Requires current permissions and an acknowledgement before publication. |
+| [Explanation](tool-access-explanation.store.ts) | Checks a person and assistant together for a named tool. |
 
 ## How it connects
 
 The [installation screens](../../src/app/features/tools/installation/README.md),
-[register](../../src/app/features/tools/integrations/README.md) and
+[register](../../src/app/features/tools/integrations/README.md),
+[tool rules](../../src/app/features/tools/policy/README.md) and
 [request panel](../../src/app/features/tools/elements/README.md)
 create these stores for each visit. They forward form values and manage
 keyboard focus. [Protocol](../../../../libs/protocol/main/README.robot.md#tool-installation)
@@ -35,8 +39,9 @@ a person or assistant permission to use the tools.
 
 ## How to run or test it
 
-Run the [installation tests](installation.store.spec.ts) and
-[register tests](register.store.spec.ts) from the repository root.
+Run the [installation](installation.store.spec.ts),
+[register](register.store.spec.ts) and [access tests](access.store.spec.ts)
+from the repository root.
 
 ```sh
 nice -n 10 npm test -w apps/web -- --watch=false --include='../state/tools/*.spec.ts'

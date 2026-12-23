@@ -360,6 +360,24 @@ list by leaving out the corresponding object or list. Missing definitions
 are labelled for rediscovery. The [contract tests](test/tool-installation.test.ts)
 cover these defaults and registration differences.
 
+## Tool audience and first review
+
+[Tool access](src/tool-access.ts) defines separate checks for audience
+editing and confirmation. The editor can show up to 100 grants, including
+permission changes still applying. A saved reference holds only the original
+command ID and action. A receipt identifies the server, command and operation.
+
+First publication needs current content and permissions. Each grant carries
+a current permission result and a recognised membership status or null.
+This check has no limit of 100 grants. The
+[confirmation store](../../../apps/web/state/tools/initial-review-confirmation.store.ts)
+also requires a complete reply for this server before accepting confirmation.
+
+A tool name in an explanation link contains 1 to 100 ASCII letters, digits,
+underscores, full stops or hyphens. The [reply](src/member-inventory.ts)
+can omit private details after a missing grant. The [tests](test/tool-access.test.ts)
+check these name limits and the different audience rules.
+
 ## Hosted tool policy
 
 `toolPolicySchema.hostedRun` names the image and workload generation that supplied

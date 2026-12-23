@@ -12,6 +12,7 @@ optional fields appear.
 - [`account.test.ts`](account.test.ts) checks the details Account can show.
 - [`identity.test.ts`](identity.test.ts) checks sign-in, name suggestions and ownership results.
 - [`tool-installation.test.ts`](tool-installation.test.ts) checks registration and missing tool details.
+- [`tool-access.test.ts`](tool-access.test.ts) checks audience limits and permission receipts.
 - [`members.test.ts`](members.test.ts) checks pending access, conflicts and removal receipts.
 - [`onboarding-entry.test.ts`](onboarding-entry.test.ts) checks which setup page to open.
 - [`invitation-join.test.ts`](invitation-join.test.ts) checks session and acceptance replies.

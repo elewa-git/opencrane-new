@@ -275,7 +275,8 @@ transcript and any open details. `npm run visual:screen-p3-5-facts` captures des
 screens with example server replies.
 `/org/integrations/:serverId/access/explanation?requester=&assistant=&tool=` sends
 the strict API query names `requesterId`, `assistantId` and `toolName` after checking
-the address. It parses the server reply with `toolAccessExplanationSchema`. A missing
+the address. The [explanation store](state/tools/tool-access-explanation.store.ts)
+parses the server reply with `toolAccessExplanationSchema`. A missing
 grant reply has no sources, profile or policy details. A failed refresh keeps dated
 rows dimmed. Any 401 or 403 clears them and cancels other reads. Name lookups are
 left for a later part; the page uses generic person and assistant names.
@@ -350,7 +351,15 @@ content. Assistant-session read markers remain for the next part.
 `npm run visual:screen-p4-6-read` captures the two lock screens and an open
 group chat with a checked read body at two widths using intercepted API replies. The
 phone check measures each header action's full box and the lock notice after rendering.
-The Integrations register searches and filters that read. Its detail page reads the
+The [audience store](state/tools/tool-audience.store.ts) checks the original
+permission change by ID after a lost reply. The
+[confirmation store](state/tools/initial-review-confirmation.store.ts)
+checks the complete audience separately. Both use the
+[Protocol checks](../../libs/protocol/main/README.robot.md#tool-audience-and-first-review).
+Closing an editor cancels its own reads. A refusal clears protected details
+before notifying the containing page.
+
+The Integrations register searches and filters its saved rows. Its detail page reads the
 register first, then reads the matching server's tool policy. It shows a server row as soon
 as the register read succeeds. A failed list refresh keeps the row, says that availability
 was not checked, and hides that message while another refresh is running. A 401 or 403

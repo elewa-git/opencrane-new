@@ -1,15 +1,12 @@
-import { recordIdPattern } from '@opencrane/protocol';
-import { ChangeDetectionStrategy, Component, input, signal, type OnDestroy, type OnInit }
-  from '@angular/core';
-import { toolAccessExplanationSchema } from '@opencrane/protocol';
-import type { z } from 'zod';
+import {
+  ChangeDetectionStrategy, Component, input, type OnDestroy, type OnInit,
+} from '@angular/core';
+import type { ToolAccessExplanation } from '@opencrane/protocol';
+import { ToolAccessExplanationStore } from '../../../../../state/tools/tool-access-explanation.store';
 
-type Explanation = z.infer<typeof toolAccessExplanationSchema>;
-type PageState = 'loading' | 'ready' | 'failed' | 'incomplete' | 'refused' | 'sign-in';
-type Grant = Explanation['person'];
-type Source = Extract<Explanation, { sources: unknown }>['sources'][number];
+type Grant = ToolAccessExplanation['person'];
+type Source = Extract<ToolAccessExplanation, { sources: unknown }>['sources'][number];
 
-const toolPattern = /^[A-Za-z0-9_.-]{1,100}$/u;
 const reasonText: Record<string, string> = {
   missing_requester_grant: 'This person needs access to this integration.',
   missing_assistant_grant: 'This assistant needs access to this integration.',
@@ -32,59 +29,23 @@ const reasonText: Record<string, string> = {
   styleUrl: './tool-access-explanation.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class ToolAccessExplanation implements OnInit, OnDestroy {
+export class ToolAccessExplanationComponent implements OnInit, OnDestroy {
   readonly serverId = input.required<string>();
-  protected readonly state = signal<PageState>('loading');
-  protected readonly explanation = signal<Explanation | undefined>(undefined);
-  protected readonly refreshing = signal(false);
-  protected readonly failedRefresh = signal(false);
-  protected readonly toolName = signal('');
-  protected readonly requesterName = signal('This person');
-  protected readonly assistantName = signal('Personal assistant');
-  private readonly requests = new Set<AbortController>();
-  private generation = 0;
-  private accessLost = false;
-  private destroyed = false;
-  private requesterId = '';
-  private assistantId = '';
+  protected readonly store = new ToolAccessExplanationStore(this.serverId, scheduleFocus);
 
-  /** Check all values in the address before requesting an access explanation. */
+  /** Pass this visit’s query parameters to the explanation check. */
   ngOnInit(): void {
-    const query = new URLSearchParams(globalThis.location.search);
-    const requesterId = query.get('requester');
-    const assistantId = query.get('assistant');
-    const toolName = query.get('tool');
-    if (!requesterId || !assistantId || !toolName ||
-        !recordIdPattern.test(this.serverId()) || !recordIdPattern.test(requesterId) ||
-        !recordIdPattern.test(assistantId) || !toolPattern.test(toolName) ||
-        query.getAll('requester').length !== 1 ||
-        query.getAll('assistant').length !== 1 || query.getAll('tool').length !== 1) {
-      this.state.set('incomplete');
-      return;
-    }
-    this.requesterId = requesterId;
-    this.assistantId = assistantId;
-    this.toolName.set(toolName);
-    void this.read();
+    this.store.start(globalThis.location.search);
   }
 
-  /** Invalidate pending reads so this page cannot show results after closing. */
+  /** Stop pending explanation reads when this page closes. */
   ngOnDestroy(): void {
-    this.destroyed = true;
-    this.abortReads();
-  }
-
-  /** Check access again without overlapping another refresh. */
-  protected retry(): void {
-    if (this.refreshing() || this.accessLost) return;
-    this.refreshing.set(true);
-    this.failedRefresh.set(false);
-    void this.read();
+    this.store.close();
   }
 
   /** Date the displayed explanation using the time supplied by the server. */
   protected checkedTime(): string {
-    const checkedAt = this.explanation()?.checkedAt;
+    const checkedAt = this.store.explanation()?.checkedAt;
     if (!checkedAt) return '';
     const date = new Date(checkedAt);
     const day = date.getUTCDate();
@@ -118,7 +79,7 @@ export class ToolAccessExplanation implements OnInit, OnDestroy {
 
   /** Identify how the person received access. */
   protected requesterSource(): string {
-    const reply = this.explanation();
+    const reply = this.store.explanation();
     if (!reply || !('sources' in reply)) return '—';
     const sources = reply.sources.filter(isRequesterSource);
     return sources.map(sourceLabel).join(', ') || '—';
@@ -126,7 +87,7 @@ export class ToolAccessExplanation implements OnInit, OnDestroy {
 
   /** Identify the permission granted to the assistant. */
   protected assistantSource(): string {
-    const reply = this.explanation();
+    const reply = this.store.explanation();
     if (!reply || !('sources' in reply)) return '—';
     const sources = reply.sources.filter(isAssistantSource);
     return sources.map(sourceLabel).join(', ') || '—';
@@ -134,7 +95,7 @@ export class ToolAccessExplanation implements OnInit, OnDestroy {
 
   /** Describe the account check only when the server returned it. */
   protected accountStatus(): string {
-    const reply = this.explanation();
+    const reply = this.store.explanation();
     if (!reply || !('profile' in reply)) return 'Not checked';
     if (reply.profile === 'not_required') return 'No account needed';
     if (reply.profile === 'absent_on_version') return 'Not connected';
@@ -143,7 +104,7 @@ export class ToolAccessExplanation implements OnInit, OnDestroy {
 
   /** Explain which account applies to this access check. */
   protected accountSource(): string {
-    const reply = this.explanation();
+    const reply = this.store.explanation();
     if (!reply || !('profile' in reply)) return '—';
     if (reply.profile === 'absent_on_version') return 'Settings → My tools';
     return '—';
@@ -151,103 +112,31 @@ export class ToolAccessExplanation implements OnInit, OnDestroy {
 
   /** Explain the next step for an account that still needs attention. */
   protected accountHint(): string {
-    const reply = this.explanation();
+    const reply = this.store.explanation();
     if (reply && 'profile' in reply && reply.profile === 'absent_on_version') {
-      if (this.requesterName() === 'This person') return 'Only this person can connect it';
-      return `Only ${this.requesterName()} can connect it`;
+      if (this.store.requesterName() === 'This person') return 'Only this person can connect it';
+      return `Only ${this.store.requesterName()} can connect it`;
     }
     return '';
   }
 
   /** Translate the saved reasons into explanations a person can use. */
   protected reasons(): string[] {
-    const reply = this.explanation();
+    const reply = this.store.explanation();
     if (!reply) return [];
     return reply.reasons.map(plainReason);
   }
 
   /** Show permission details only when the server supplied their sources. */
   protected hasDetail(): boolean {
-    const reply = this.explanation();
+    const reply = this.store.explanation();
     return !!reply && 'sources' in reply;
   }
+}
 
-  /** Use the latest explanation for this request and keep its check time. */
-  private async read(): Promise<void> {
-    const generation = ++this.generation;
-    const request = new AbortController();
-    this.requests.add(request);
-    const parameters = new URLSearchParams({
-      requesterId: this.requesterId, assistantId: this.assistantId, toolName: this.toolName(),
-    });
-    const url = `/api/org/integrations/${encodeURIComponent(this.serverId())}` +
-      `/access/explanation?${parameters.toString()}`;
-    try {
-      const response = await fetch(url, {
-        headers: { accept: 'application/json' }, signal: request.signal,
-      });
-      // Process every refusal before dropping an older reply. An older read can revoke this page.
-      if (response.status === 401 || response.status === 403) {
-        this.loseAccess(response.status);
-        return;
-      }
-      if (this.ignore(generation)) return;
-      if (response.status === 400) {
-        this.explanation.set(undefined);
-        this.toolName.set('');
-        this.state.set('incomplete');
-        return;
-      }
-      if (!response.ok) throw new Error('Explanation read failed');
-      const body: unknown = await response.json();
-      if (this.ignore(generation)) return;
-      const parsed = toolAccessExplanationSchema.parse(body);
-      if (parsed.serverId !== this.serverId() || parsed.requesterId !== this.requesterId ||
-          parsed.assistantId !== this.assistantId || parsed.toolName !== this.toolName()) {
-        throw new Error('Explanation context changed');
-      }
-      this.explanation.set(parsed);
-      this.failedRefresh.set(false);
-      this.state.set('ready');
-    } catch {
-      if (this.ignore(generation)) return;
-      if (this.explanation()) {
-        this.failedRefresh.set(true);
-      } else {
-        this.state.set('failed');
-      }
-    } finally {
-      this.requests.delete(request);
-      if (!this.ignore(generation)) this.refreshing.set(false);
-    }
-  }
-
-  /** Discard replies after navigation, a refusal or a more recent request. */
-  private ignore(generation: number): boolean {
-    return this.destroyed || this.accessLost || generation !== this.generation;
-  }
-
-  /** Remove the protected explanation and prevent pending reads from restoring it. */
-  private loseAccess(status: number): void {
-    if (this.accessLost || this.destroyed) return;
-    this.accessLost = true;
-    this.generation += 1;
-    this.abortReads();
-    this.explanation.set(undefined);
-    this.toolName.set('');
-    this.requesterName.set('');
-    this.assistantName.set('');
-    this.failedRefresh.set(false);
-    this.refreshing.set(false);
-    this.state.set(status === 401 ? 'sign-in' : 'refused');
-    requestAnimationFrame(focusRefusal);
-  }
-
-  /** Stop each outstanding request when the explanation closes. */
-  private abortReads(): void {
-    for (const request of this.requests) request.abort();
-    this.requests.clear();
-  }
+/** Wait for the refusal to replace the explanation before moving focus. */
+function scheduleFocus(): void {
+  requestAnimationFrame(focusRefusal);
 }
 
 /** Accept a direct or group permission as a source for the person. */

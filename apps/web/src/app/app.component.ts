@@ -7,7 +7,7 @@ import { ModelsScreen } from './models/model-registry';
 import { SpendingScreen } from './spending/spending';
 import { IntegrationRegisterComponent } from './features/tools/integrations/integration-register.component';
 import { IntegrationDetail } from './features/tools/integrations/integration-detail.component';
-import { ToolAccessExplanation } from './features/tools/integrations/tool-access-explanation.component';
+import { ToolAccessExplanationComponent } from './features/tools/integrations/tool-access-explanation.component';
 import { ToolPolicyScreen } from './features/tools/policy/tool-policy.component';
 import { Workspace } from './chat/workspace';
 import { DirectChat } from './chat/direct-chat';
@@ -43,7 +43,7 @@ import { organisationName } from './core/organisation-name';
   selector: 'oc-app-page',
   imports: [
     ClaimComponent, StateSpecimen, McpInstallComponent, SharedState, SignInComponent, Workspace, DirectChat, Conversations,
-    ToolPolicyScreen, ToolAccessExplanation,
+    ToolPolicyScreen, ToolAccessExplanationComponent,
     ModelsScreen, SpendingScreen, AuditScreen, IntegrationRegisterComponent, IntegrationDetail,
     OrganisationShell, OverviewScreen,
     AccountScreen, MyTools, PersonalSettingsShell, PeopleScreenComponent,

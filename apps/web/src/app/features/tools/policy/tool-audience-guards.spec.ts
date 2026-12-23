@@ -63,12 +63,12 @@ function button(element: HTMLElement, label: string) {
 
 async function settled(fixture: ComponentFixture<ToolAudience>) {
   function readsFinished() {
-    if (fixture.componentInstance['state']() === 'access_changed') {
+    if (fixture.componentInstance['store'].state() === 'access_changed') {
       fixture.detectChanges();
       return;
     }
-    expect(fixture.componentInstance['busy']()).toBe(false);
-    expect(fixture.componentInstance['picking']()).toBe(false);
+    expect(fixture.componentInstance['store'].busy()).toBe(false);
+    expect(fixture.componentInstance['store'].picking()).toBe(false);
     fixture.detectChanges();
   }
   await vi.waitFor(readsFinished);
