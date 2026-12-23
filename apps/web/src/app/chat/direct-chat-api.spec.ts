@@ -144,7 +144,7 @@ function messageAt(position: number) {
 }
 
 function firstPage() {
-  const rows = [];
+  const rows: ReturnType<typeof messageAt>[] = [];
   for (let position = 1; position <= 100; position++) rows.push(messageAt(position));
   return { ...feed, rows, position: 101 };
 }

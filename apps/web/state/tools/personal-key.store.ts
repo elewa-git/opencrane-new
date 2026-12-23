@@ -174,7 +174,7 @@ export class PersonalKeyStore {
       this.messageValue.set('Identity not verified. Check your key and try again.');
     }
     this.requireSuccess(response);
-    return response.json() as Promise<unknown>;
+    return response.json();
   }
 
   /** Clear the input before checking the key and sending it once for this profile. */

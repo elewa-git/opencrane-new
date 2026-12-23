@@ -243,7 +243,7 @@ export class DirectChatSending {
 
   private async sendPending(pending: PendingChange): Promise<void> {
     this.screen.status.set(this.applyingMessage());
-    let result;
+    let result: Awaited<ReturnType<typeof createDirectChat>>;
     if (pending.phase === 'creating') {
       const body = this.creationBody(pending);
       result = await createDirectChat(body, this.screen.signal);

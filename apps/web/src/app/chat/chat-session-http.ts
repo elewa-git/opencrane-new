@@ -79,7 +79,7 @@ function chatReply(response: Response): Promise<unknown> {
   if (response.status !== 200) {
     throw new ReadFailure(response.status);
   }
-  return response.json() as Promise<unknown>;
+  return response.json();
 }
 
 /** Check refusals before retrying a competing append with its original command id. */
@@ -144,7 +144,7 @@ export async function sendChatMessage(command: PendingChatMessage): Promise<void
     if (sendError instanceof ReadFailure && [400, 401, 403, 409, 425].includes(sendError.status)) {
       throw sendError;
     }
-    let recorded;
+    let recorded: boolean;
     try {
       // A proxy can lose the reply while the original request is still finishing.
       recorded = await savedChatChange(command, AbortSignal.timeout(2_500));

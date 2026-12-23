@@ -32,7 +32,7 @@ export class HeldEffectsList {
   /** Show a recorded decision awaiting application separately from a call needing review. */
   protected summary(effect: EffectStatus): string {
     if (isRecordedNotApplied(effect)) return 'Recorded, waiting for the budget to update';
-    const labels = [];
+    const labels: string[] = [];
     for (const label of reasons(effect)) labels.push(label.replace(/^[?⚠✓] /u, ''));
     return labels.join(' · ');
   }

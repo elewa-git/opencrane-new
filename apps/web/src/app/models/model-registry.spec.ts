@@ -662,7 +662,7 @@ it.each(['reachability', 'skip', 'test'] as const)(
       await fixture.componentInstance['runReachability']();
     }
     expect(state.posts).toHaveLength(1);
-    const expected: Record<string, unknown> = { action, commandId: expect.any(String),
+    const expected: Record<string, unknown> = { action, commandId: expect.any(String) as unknown,
       expectedRevision: state.row.revision };
     if (action === 'test') {
       expected['model'] = 'gpt-6.1-sol';

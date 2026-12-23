@@ -28,7 +28,7 @@ export class ModelTable implements OnDestroy {
   readonly editorOpened = input(false);
   readonly access = output<{ model: string; opener: HTMLElement }>();
   readonly lostAccess = output<Denial>();
-  protected readonly details = signal<Details>({ access: new Map() });
+  protected readonly details = signal<Details>({ access: new Map<string, ModelAccessResponse>() });
   private request = new AbortController();
   private generation = 0;
   private lastOpenedModel = '';
@@ -188,7 +188,7 @@ export class ModelTable implements OnDestroy {
       if (response.status === 401 || response.status === 403) {
         this.request.abort();
         this.generation++;
-        this.details.set({ access: new Map() });
+        this.details.set({ access: new Map<string, ModelAccessResponse>() });
         this.lostAccess.emit(response.status === 401 ? 'access' : 'forbidden');
         return undefined;
       }
