@@ -13,6 +13,7 @@ Check permission again before making the connection and while it stays open.
 
 ## Main files
 
+- [Provider checks](providers/README.md) check readiness and the payer for each turn.
 - [Personal ChatGPT plans](chatgpt/README.md) check the account, offer and provider reply.
 - [decision-conversation.ts](decision-conversation.ts) checks indexed positions against the log.
 - [decision-conversation-catchup.ts](decision-conversation-catchup.ts) shares a pending read.

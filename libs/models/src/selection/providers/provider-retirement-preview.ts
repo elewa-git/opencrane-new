@@ -5,11 +5,11 @@ import { providerIdSchema, providerModelIdSchema,
 import { readStreamSummary, type EventStore, type StoredEvent,
   type SummaryKind } from '@opencrane/event-store';
 import type { ProviderState, Query } from '@opencrane/projections';
-import { readActiveMember } from './member-authority.ts';
-import { MemberAccessRefused } from './member-authority.ts';
+import { readActiveMember } from '../../member-authority.ts';
+import { MemberAccessRefused } from '../../member-authority.ts';
 import { history } from '@opencrane/event-store';
 import { providerRoutinePresence } from '@opencrane/projections';
-import { isActiveModel } from './state.ts';
+import { isActiveModel } from '../../state.ts';
 import { ProviderConflict, ProviderRefused, providerPermission,
   providerSecretRef } from './providers.ts';
 import { choiceKey, checkedHistory, inventory, providerCreation, type Choice } from './provider-bindings.ts';
@@ -21,10 +21,12 @@ type BudgetStatus = { configured: boolean; defaultPayer: string | undefined;
   dailyCents: number; monthlyCents: number };
 type BudgetConfiguration = { defaultPayer?: string; dailyCents: number; monthlyCents: number };
 
+/** Start with no configured payer or spending limits. */
 function emptyBudgetConfiguration(): BudgetConfiguration {
   return { dailyCents: 0, monthlyCents: 0 };
 }
 
+/** Update only the budget settings that affect replacement choices. */
 function addBudgetConfiguration(summary: BudgetConfiguration, row: StoredEvent) {
   // Keep spending activity out of the review; only changed settings can alter eligibility.
   if (row.event.type !== 'budget.ceiling_set') return;
@@ -41,6 +43,7 @@ const previewBudget: SummaryKind<BudgetConfiguration> = {
   name: 'provider-retirement-budget', keep: 4,
   empty: emptyBudgetConfiguration, add: addBudgetConfiguration,
 };
+/** Recognise the creation record that identifies each assistant's owner. */
 function isAssistantCreation(row: StoredEvent) {
   return row.event.type === 'assistant.created';
 }
@@ -58,6 +61,7 @@ const previewInputSchema = z.object({ expectedProviderSequence: sequence,
   choices: z.array(previewChoiceSchema).max(200) }).strict();
 type PreviewChoice = z.infer<typeof previewChoiceSchema>;
 
+/** Find the owners affected by retiring the connection. */
 function assistantOwners(rows: StoredEvent[]) {
   const owners = new Map<string, { ownerId: string; kind: string; name: string | undefined }>();
   for (const row of rows) {
@@ -69,6 +73,7 @@ function assistantOwners(rows: StoredEvent[]) {
   return owners;
 }
 
+/** List the choices that still depend on the retiring connection. */
 function retirementRows(current: Inventory, assistants: StoredEvent[], providerId: string) {
   const owners = assistantOwners(assistants);
   const rows: Array<Choice & { assistantCount: number; name: string }> = [];
@@ -85,6 +90,7 @@ function retirementRows(current: Inventory, assistants: StoredEvent[], providerI
       ? owners.get(choice.dependantId)?.name ?? choice.dependantId : 'Installation default';
     rows.push({ ...choice, assistantCount, name });
   }
+  /** Give each preview a consistent order for its affected choices. */
   function compareChoices(left: (typeof rows)[number], right: (typeof rows)[number]) {
     return choiceKey(left).localeCompare(choiceKey(right));
   }
@@ -92,6 +98,7 @@ function retirementRows(current: Inventory, assistants: StoredEvent[], providerI
   return { rows, owners };
 }
 
+/** Bound the checks for replacement models by count and elapsed time. */
 function takeWork(limit: WorkLimit) {
   if (limit.remaining === 0 || performance.now() >= limit.deadline) {
     limit.incomplete = true;
@@ -101,9 +108,11 @@ function takeWork(limit: WorkLimit) {
   return true;
 }
 
+/** Read the payer and limits that determine whether replacements are usable. */
 async function readBudgetStatus(store: EventStore, silo: string): Promise<BudgetStatus> {
   const subject = `budget-${silo}`;
   const deadline = performance.now() + 10_000;
+  /** Copy only the budget settings needed for this review. */
   function take(summary: BudgetConfiguration) {
     const configured = Boolean(summary.defaultPayer) &&
       summary.dailyCents > 0 && summary.monthlyCents > 0;
@@ -113,11 +122,13 @@ async function readBudgetStatus(store: EventStore, silo: string): Promise<Budget
   return readStreamSummary(store, silo, subject, previewBudget, deadline, take);
 }
 
+/** Detect changes to the reviewed payer or spending limits. */
 function sameBudget(left: BudgetStatus, right: BudgetStatus) {
   return left.defaultPayer === right.defaultPayer &&
     left.dailyCents === right.dailyCents && left.monthlyCents === right.monthlyCents;
 }
 
+/** Check the proposed model for the owners affected by this choice. */
 async function usableForOwners(binding: Binding, modelId: string,
   choice: Choice, owners: Map<string, { ownerId: string; kind: string }>,
   allBindings: Map<string, Choice>, store: EventStore, limit: WorkLimit) {
@@ -132,6 +143,7 @@ async function usableForOwners(binding: Binding, modelId: string,
   return true;
 }
 
+/** Avoid inferring permissions for the audience of a shared assistant. */
 async function usableOwner(store: EventStore, binding: Binding,
   owners: Map<string, { ownerId: string; kind: string }>, assistantId: string,
   modelId: string, limit: WorkLimit) {
@@ -142,6 +154,7 @@ async function usableOwner(store: EventStore, binding: Binding,
   return ownerCanUse(store, binding, owner.ownerId, assistantId, modelId, limit.deadline);
 }
 
+/** Check the owner's rights to use the proposed model with this assistant. */
 async function ownerCanUse(store: EventStore, binding: Binding, ownerId: string,
   assistantId: string, modelId: string, deadline: number) {
   try {
@@ -166,6 +179,7 @@ async function ownerCanUse(store: EventStore, binding: Binding, ownerId: string,
   return true;
 }
 
+/** Apply explicit grants and removals for one subject in order. */
 function directGrant(rows: StoredEvent[], kind: string, id: string) {
   let allowed = false;
   for (const row of rows) {
@@ -206,17 +220,21 @@ async function replacements(store: EventStore, current: Inventory, binding: Bind
   return available;
 }
 
+/** Exclude retired or unverified connections from the replacement list. */
 function readyTarget(state: ProviderState) {
   return Boolean(!state.retired && state.secretRef && state.saved &&
     state.provider === 'openai' &&
     state.reachable?.outcome === 'pass' && state.reachable.revision === state.revision);
 }
 
+/** Confirm the target's saved key and the reviewer's access to that connection. */
 async function eligibleTarget(current: Inventory, binding: Binding,
   memberId: string, providerId: string) {
+  /** Select events from the proposed replacement connection. */
   function belongs(row: StoredEvent) {
     return row.event.subject === `provider-${providerId}`;
   }
+  /** Recognise the saved key record needed for this replacement. */
   function isSavedKey(row: StoredEvent) {
     return row.event.type === 'provider.key_saved';
   }
@@ -234,9 +252,11 @@ async function eligibleTarget(current: Inventory, binding: Binding,
   return true;
 }
 
+/** Check that the proposed replacement is among the available choices. */
 function matchesReplacement(input: PreviewChoice, pairs: Awaited<ReturnType<typeof replacements>>) {
   if (input.action === 'pause') return true;
   const target = input;
+  /** Compare the provider and model against one eligible pair. */
   function matches(pair: (typeof pairs)[number]) {
     return pair.providerId === target.targetProviderId &&
       pair.revision === target.targetRevision && pair.model === target.model;
@@ -244,6 +264,7 @@ function matchesReplacement(input: PreviewChoice, pairs: Awaited<ReturnType<type
   return pairs.some(matches);
 }
 
+/** Require the proposal to cover the reviewed choices. */
 function validateChoices(choices: PreviewChoice[], rows: ReturnType<typeof retirementRows>['rows'],
   pairs: Map<string, Awaited<ReturnType<typeof replacements>>>) {
   if (choices.length !== rows.length) throw new ProviderConflict();
@@ -252,6 +273,7 @@ function validateChoices(choices: PreviewChoice[], rows: ReturnType<typeof retir
     const key = choiceKey(choice);
     if (seen.has(key)) throw new ProviderConflict();
     seen.add(key);
+    /** Find the affected task and dependant named in the proposal. */
     function matches(row: (typeof rows)[number]) {
       return choiceKey(row) === key;
     }
@@ -264,6 +286,7 @@ function validateChoices(choices: PreviewChoice[], rows: ReturnType<typeof retir
 type RoutinePresence = Awaited<ReturnType<typeof providerRoutinePresence>>;
 type PreviewSource = { assistants: string; routines: string };
 
+/** Report which sources prevent a complete retirement review. */
 function sourceStatus(providerReady: boolean, assistantReady: boolean,
   routine?: RoutinePresence) {
   const source: PreviewSource = { assistants: 'complete', routines: 'complete' };
@@ -282,6 +305,7 @@ function sourceStatus(providerReady: boolean, assistantReady: boolean,
   return { source, blockers };
 }
 
+/** Gather the sources and check current rights before disclosing the results. */
 async function loadSources(store: EventStore, binding: Binding, memberId: string,
   providerId: string, db: Query) {
   const prepared = await Promise.allSettled([
@@ -309,6 +333,7 @@ async function loadSources(store: EventStore, binding: Binding, memberId: string
   return { current, assistants, routine, source, blockers };
 }
 
+/** Read one page of routines whose dependencies still need review. */
 async function readUnresolvedRoutines(db: Query, silo: string, after: number,
   routine: RoutinePresence) {
   const result = await db.query<{ routine_id: string; name: string | null;
@@ -317,6 +342,7 @@ async function readUnresolvedRoutines(db: Query, silo: string, after: number,
       WHERE silo = $1 ORDER BY routine_id LIMIT 51 OFFSET $2`,
   [silo, after], { deadline: performance.now() + 10_000 });
   const page = result.rows.slice(0, 50);
+  /** Select the routine details needed for the review page. */
   function routineRow(row: (typeof page)[number]) {
     return { routineId: row.routine_id, name: row.name,
       position: Number(row.position) };
@@ -329,6 +355,7 @@ async function readUnresolvedRoutines(db: Query, silo: string, after: number,
   return { rows, nextCursor };
 }
 
+/** Collect eligible replacements separately for each affected choice. */
 async function collectPairs(store: EventStore, current: Inventory, binding: Binding,
   memberId: string, providerId: string,
   rows: ReturnType<typeof retirementRows>['rows'],
@@ -341,6 +368,7 @@ async function collectPairs(store: EventStore, current: Inventory, binding: Bind
   return pairs;
 }
 
+/** Limit the work spent checking replacements and flag an incomplete review. */
 async function preparePairs(store: EventStore, current: Inventory, binding: Binding,
   memberId: string, providerId: string, rows: ReturnType<typeof retirementRows>['rows'],
   owners: ReturnType<typeof assistantOwners>, budget: BudgetStatus,
@@ -359,6 +387,7 @@ async function preparePairs(store: EventStore, current: Inventory, binding: Bind
   return pairs;
 }
 
+/** Check the proposal against the current dependencies and available choices. */
 function checkProposal(proposal: unknown, current: Inventory, source: PreviewSource,
   rows: ReturnType<typeof retirementRows>['rows'],
   pairs: Awaited<ReturnType<typeof collectPairs>>) {
@@ -370,6 +399,7 @@ function checkProposal(proposal: unknown, current: Inventory, source: PreviewSou
   validateChoices(input.choices, rows, pairs);
 }
 
+/** Refuse a continuation when the reviewed positions have changed. */
 function checkPage(after: number, current: Inventory, routinePosition: number | null,
   expectedPositions?: { provider: number; routine: number }) {
   if (!Number.isSafeInteger(after) || after < 0) throw new ProviderConflict();
@@ -378,6 +408,7 @@ function checkPage(after: number, current: Inventory, routinePosition: number | 
     expectedPositions.routine !== routinePosition) throw new ProviderConflict();
 }
 
+/** Include unresolved routines when the review cannot determine their providers. */
 async function unresolvedRoutinePage(db: Query, silo: string, after: number,
   source: PreviewSource, blockers: string[], routine?: RoutinePresence) {
   const empty = { rows: [], nextCursor: null };
@@ -391,6 +422,7 @@ async function unresolvedRoutinePage(db: Query, silo: string, after: number,
   }
 }
 
+/** Show the effects of retirement without recording a provider change. */
 export async function providerRetirementPreview(store: EventStore, binding: Binding,
   memberId: string, providerId: string, db: Query, after = 0, proposal?: unknown,
   expectedPositions?: { provider: number; routine: number }) {
@@ -420,6 +452,7 @@ export async function providerRetirementPreview(store: EventStore, binding: Bind
     blockers.push('Could not load routine dependencies');
   }
   if (proposal !== undefined) checkProposal(proposal, current, source, rows, pairs);
+  /** Pair each affected choice with its possible replacements. */
   function dependency(row: (typeof page)[number]) {
     return { ...row, replacements: pairs.get(choiceKey(row)) ?? [],
       pauseAvailable: true };

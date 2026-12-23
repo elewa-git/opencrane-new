@@ -8,11 +8,11 @@ import { budgetCallDispatchAdmittedDataSchema, computerTurnStartedDataSchema, co
 import { readEventAt, readStreamSummary, type EventStore, type StoredEvent,
   type SummaryKind } from '@opencrane/event-store';
 import { applyProvider, retirementBinding, type ProviderState } from '@opencrane/projections';
-import { models } from './state.ts';
+import { models } from '../../state.ts';
 import { data } from '@opencrane/events';
 import { appendCheckedState } from '@opencrane/event-store';
 import { ProviderConflict, ProviderRefused, providerAuthority, providerPermission,
-  providerReceipt, reconcileProvider } from './providers.ts';
+  providerReceipt, reconcileProvider } from '../../selection/providers/providers.ts';
 
 const inputSchema = z.object({
   commandId: providerIdSchema, expectedRevision: z.int().positive(),
@@ -23,10 +23,12 @@ type Configuration = {
   providers: Map<string, ProviderState>; creations: Map<string, StoredEvent>; ids: Set<string>;
   choices: Map<string, Choice>; draining: boolean; drainSequence: number;
 };
+/** Keep separate initial settings for each provider summary. */
 function emptyConfiguration(): Configuration {
   return { providers: new Map(), creations: new Map(), ids: new Set(), choices: new Map(),
     draining: false, drainSequence: 0 };
 }
+/** Track the provider choices that switch-on would activate. */
 function addConfiguration(summary: Configuration, row: StoredEvent) {
   const event = row.event;
   const changeIdentity = JSON.stringify([event.subject, event.commandId]);
@@ -60,9 +62,11 @@ const configuration: SummaryKind<Configuration> = {
   name: 'provider-switch-configuration', keep: 4, empty: emptyConfiguration, add: addConfiguration,
 };
 type Legacy = Map<string, Map<string, boolean>>;
+/** Begin with no known work on the previous route. */
 function emptyLegacy(): Legacy {
   return new Map();
 }
+/** Track active work without reopening a turn that has already ended. */
 function addLegacy(summary: Legacy, row: StoredEvent) {
   const event = row.event;
   let turns = summary.get(event.subject);
@@ -86,6 +90,7 @@ function addLegacy(summary: Legacy, row: StoredEvent) {
     }
   }
 }
+/** Detect unfinished turns that still rely on the previous route. */
 function hasLegacy(summary: Legacy) {
   for (const turns of summary.values()) {
     for (const active of turns.values()) {
@@ -102,9 +107,11 @@ const legacy: SummaryKind<Legacy> = {
 type Budget = {
   marker?: StoredEvent; ids: Set<string>; reservations: Set<string>; dispatches: Set<string>;
 };
+/** Start the spending check without assuming any reservation is settled. */
 function emptyBudget(): Budget {
   return { ids: new Set(), reservations: new Set(), dispatches: new Set() };
 }
+/** Track switch-on, outstanding reservations and dispatches through settlement. */
 function addBudget(summary: Budget, row: StoredEvent) {
   if (row.event.commandId) {
     summary.ids.add(row.event.commandId);
@@ -144,14 +151,17 @@ function addBudget(summary: Budget, row: StoredEvent) {
 const budget: SummaryKind<Budget> = {
   name: 'provider-switch-budget', keep: 4, empty: emptyBudget, add: addBudget,
 };
+/** Refuse switch-on while a charge could still arrive. */
 function requireSettledSpending(openSpending: boolean) {
   if (openSpending) {
     throw new ProviderRefused();
   }
 }
+/** Select the saved switch-on marker for a status read. */
 function takeMarker(summary: Budget) {
   return structuredClone(summary.marker);
 }
+/** Look up the recorded result of a switch-on request. */
 export async function providerSwitchOnChange(store: EventStore, silo: string,
   providerId: string, commandId: string, deadline: number) {
   const marker = await readStreamSummary(store, silo, `budget-${silo}`, budget, deadline, takeMarker);
@@ -160,9 +170,11 @@ export async function providerSwitchOnChange(store: EventStore, silo: string,
   }
   return undefined;
 }
+/** Copy the configuration facts used to validate the active choices. */
 function takeConfiguration(summary: Configuration, sequence: number) {
   return { ...structuredClone(summary), sequence };
 }
+/** Check that active bindings can still use their selected provider and model. */
 function validChoices(current: Configuration, silo: string, providerId: string) {
   const fallback = current.choices.get(JSON.stringify(['silo_default', silo]));
   if (!fallback || fallback.state !== 'active' || fallback.providerId !== providerId ||
@@ -174,6 +186,7 @@ function validChoices(current: Configuration, silo: string, providerId: string) 
       continue;
     }
     const connection = current.providers.get(choice.providerId);
+    /** Match a model that the connection still supports. */
     function supported(model: (typeof models)[number]) {
       return model.id === choice.model && !model.retired;
     }
@@ -186,6 +199,7 @@ function validChoices(current: Configuration, silo: string, providerId: string) 
   }
   return true;
 }
+/** Require the reviewed provider and spending positions. */
 function requirePositions(current: Configuration & { sequence: number },
   input: z.infer<typeof inputSchema>, providerId: string) {
   if (current.sequence !== input.expectedProviderSequence ||
@@ -195,6 +209,7 @@ function requirePositions(current: Configuration & { sequence: number },
   }
 }
 
+/** Check later events for changes that would make switch-on unsafe. */
 async function switchStateUnchanged(store: EventStore, silo: string,
   globalSequence: number, deadline: number) {
   const providerSequence = await store.head('provider-*', deadline);
@@ -216,6 +231,7 @@ async function switchStateUnchanged(store: EventStore, silo: string,
   return true;
 }
 
+/** Enable managed calls only after confirming current access and outstanding work. */
 export async function providerSwitchOn(store: EventStore, binding: Binding,
   memberId: string, providerId: string, raw: unknown) {
   providerIdSchema.parse(providerId);
@@ -225,6 +241,7 @@ export async function providerSwitchOn(store: EventStore, binding: Binding,
   const globalSequence = await store.head(undefined, deadline);
   const current = await readStreamSummary(store, binding.silo, 'provider-*',
     configuration, deadline, takeConfiguration);
+  /** Capture spending facts and their position in the same read. */
   function takeBudget(summary: Budget, sequence: number) {
     return { marker: structuredClone(summary.marker), sequence,
       duplicate: summary.ids.has(input.commandId),
@@ -247,6 +264,7 @@ export async function providerSwitchOn(store: EventStore, binding: Binding,
     silo: binding.silo, type: 'provider.managed_calls_enabled', data,
     principal: { kind: 'human', id: memberId },
   });
+  /** Recheck the reviewed settings before retrying a conflicting append. */
   async function unchanged() {
     const current = await switchStateUnchanged(store, binding.silo, globalSequence, fresh.deadline);
     await fresh();

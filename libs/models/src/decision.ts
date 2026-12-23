@@ -14,13 +14,13 @@ import { prepareMemoryDecision, memoryAccessStarted } from './memory-prepare-req
 import type { EgressRelayRegistry } from './admission/egress-relay.ts';
 import { refuseCallRetry, grantModelCall } from './call-retry.ts';
 import { turnRootBinding } from './budgets/root-budget.ts';
-import { modelPermission } from './decision-provider.ts';
+import { modelPermission } from './admission/providers/decision-provider.ts';
 import { LoadedMemoryRefused, prepareLoadedMemory } from './loaded-memory.ts';
 import { checkNativeCall } from './native-call-check.ts';
 import { mcpDispatch, type McpDispatchOptions } from './mcp-dispatch.ts';
 import { admitProviderVerification, runProviderVerification, verifyProviderCapability,
-  type ProviderVerificationOptions } from './provider-verification.ts';
-import { ProviderConflict, ProviderRefused, ProviderUnpriced } from './providers.ts';
+  type ProviderVerificationOptions } from './admission/providers/provider-verification.ts';
+import { ProviderConflict, ProviderRefused, ProviderUnpriced } from './selection/providers/providers.ts';
 import { configureBudget } from './budget-config.ts';
 import { respondBudgetRefusal } from './budget-scope.ts';
 import { approvalDecision } from './approvals.ts';

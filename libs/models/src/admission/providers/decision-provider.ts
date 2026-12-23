@@ -1,28 +1,31 @@
 import type { z } from 'zod';
-import type { ModelCall } from './state.ts';
-import type { legacyTurnSchema } from './admission/decision-turn-token.ts';
+import type { ModelCall } from '../../state.ts';
+import type { legacyTurnSchema } from '../decision-turn-token.ts';
 import type { ProviderVerificationOptions } from './provider-verification.ts';
 import { setTimeout as wait } from 'node:timers/promises';
 import { readStreamSummary, type EventStore, type StoredEvent,
   type SummaryKind } from '@opencrane/event-store';
 import { applyProvider, type ProviderState } from '@opencrane/projections';
-import { providerSecretRef } from './providers.ts';
+import { providerSecretRef } from '../../selection/providers/providers.ts';
 import { chatRouting, managedProviderCallsEnabled } from './provider-turns.ts';
-import { modelForTask } from './routing.ts';
+import { modelForTask } from '../../routing.ts';
 import type { ProviderSecrets } from '@opencrane/secrets';
-import { isActiveModel } from './state.ts';
+import { isActiveModel } from '../../state.ts';
 import { data } from '@opencrane/events';
 
 type ProviderSummary = { state?: ProviderState; savedCommandId?: string | undefined };
+/** Start each provider summary without assuming a saved connection. */
 function emptyProvider(): ProviderSummary {
   return {};
 }
+/** Apply the next provider change in its recorded order. */
 function addProvider(summary: ProviderSummary, row: StoredEvent) {
   summary.state = applyProvider(summary.state, row.event, row.sequence);
   if (row.event.type === 'provider.key_saved') {
     summary.savedCommandId = row.event.commandId;
   }
 }
+/** Return the provider facts needed to decide this request. */
 function takeProvider(summary: ProviderSummary, sequence: number) {
   return { ...structuredClone(summary), sequence };
 }
@@ -109,6 +112,7 @@ export async function decisionProvider(store: EventStore, silo: string,
     position = latest;
     return true;
   }
+  /** Read the credential only for the provider selected for this call. */
   async function credential(secrets: ProviderSecrets | undefined, deadline: number) {
     if (!secrets) throw new Error('Provider custody unavailable');
     const value = await readCredential(secrets, reference, deadline);
@@ -121,10 +125,12 @@ export async function decisionProvider(store: EventStore, silo: string,
   return { confirm, credential };
 }
 
+/** Bound the secret read by the original decision deadline. */
 async function readCredential(secrets: ProviderSecrets, reference: string, deadline: number) {
   const remaining = deadline - performance.now();
   if (remaining <= 0) throw new Error('Provider custody unavailable');
   const cancelled = new AbortController();
+  /** Refuse the call if the provider secret is unavailable in time. */
   function expired(): never {
     throw new Error('Provider custody unavailable');
   }
@@ -137,6 +143,7 @@ async function readCredential(secrets: ProviderSecrets, reference: string, deadl
   }
 }
 
+/** Bind model access to the request before permitting a call. */
 export async function modelPermission(call: ModelCall, requestId: string,
   turnToken: z.infer<typeof legacyTurnSchema>,
   activity: { provider?: Awaited<ReturnType<typeof decisionProvider>> }, deadline: number,

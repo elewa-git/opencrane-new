@@ -2404,7 +2404,7 @@ owners. Removed members get no grants from older creation events. Existing grant
 and revocations remain unchanged. Tests are `actor.test.ts`, `loss-backfill.test.ts`
 and `grants-backfill.test.ts`; settlement history remains covered by `reconcile.test.ts`.
 
-Provider bindings read history before the two-second authority check and make one category-conditional append with `historyChecked`. Moves require both creation receipts, manage permissions and reviewed revisions. The default reaction never replaces a recorded choice or pause. Ordinary-call activation remains unavailable.
+[Provider bindings](src/selection/providers/provider-bindings.ts) read history before the two-second authority check and make one category-conditional append with `historyChecked`. Moves require both creation receipts, manage permissions and reviewed revisions. The default reaction never replaces a recorded choice or pause. Ordinary-call activation remains unavailable.
 
 `providerDependencies` receives the read database from the provider route.
 It shares [the routine presence check](../projections/README.robot.md#routine-presence-for-member-and-provider-reviews)
@@ -3240,7 +3240,7 @@ The personal-payer summary and both authority test limits remain unchanged.
 
 ## Safe provider switch-on (P4-22 PR 4e; Part of #104)
 
-`providerSwitchOn` is the only production writer of `provider.managed_calls_enabled`.
+`providerSwitchOn` in [provider admission](src/admission/providers/README.md) is the only production writer of `provider.managed_calls_enabled`.
 It captures the global position, then reads incremental provider, budget and computer
 summaries before starting the short authority check. It validates all active bindings
 outside that check. One conditional budget append uses `historyChecked` and

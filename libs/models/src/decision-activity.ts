@@ -4,8 +4,8 @@ import { computerSummary, type ComputerSummary } from '@opencrane/auth';
 import { closesDecisionTurn, invalidatesApproval } from './approvals.ts';
 import { outputReportTypes, type decisionAuthorityFence } from '@opencrane/authz';
 import { data } from '@opencrane/events';
-import { managedProviderCallsEnabled } from './provider-turns.ts';
-import { chatModelPolicy, decisionProvider } from './decision-provider.ts';
+import { managedProviderCallsEnabled } from './admission/providers/provider-turns.ts';
+import { chatModelPolicy, decisionProvider } from './admission/providers/decision-provider.ts';
 import type { DecisionConversationReader } from './admission/decision-conversation.ts';
 import { decisionChatSummary } from './admission/decision-summary.ts';
 

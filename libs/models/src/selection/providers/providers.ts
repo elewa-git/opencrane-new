@@ -1,6 +1,6 @@
 import { serverEvent } from '@opencrane/event-store';
 import { sha256Hex } from '@opencrane/events/digest';
-import { activeMember, MemberAccessRefused } from './member-authority.ts';
+import { activeMember, MemberAccessRefused } from '../../member-authority.ts';
 import { parseEventByType, providerIdSchema, providerModelIdSchema,
   type EventEnvelope } from '@opencrane/events';
 import { z } from 'zod';
@@ -9,12 +9,13 @@ import type { ProviderChoiceRefusal } from '@opencrane/protocol';
 import { readEventAt, type EventStore, type StoredEvent } from '@opencrane/event-store';
 import { applyProvider, type ProviderState } from '@opencrane/projections';
 import { history } from '@opencrane/event-store';
-import { models } from './state.ts';
+import { models } from '../../state.ts';
 
 const id = providerIdSchema;
 const modelId = providerModelIdSchema;
 const providerReceiptData = z.object({ providerId: id, revision: z.int().positive() });
 const providerIdentity = z.object({ providerId: id });
+/** Keep null characters out of provider configuration values. */
 function noNul(value: string) {
   return !value.includes('\0');
 }
@@ -30,6 +31,7 @@ export const providerCommandSchema = z.discriminatedUnion('action', [
 export class ProviderRefused extends Error {}
 export class ProviderChoiceRefused extends ProviderRefused {
   readonly reason: ProviderChoiceRefusal;
+  /** Keep the specific reason a provider choice could not be accepted. */
   constructor(reason: ProviderChoiceRefusal) {
     super(reason);
     this.reason = reason;
@@ -38,6 +40,7 @@ export class ProviderChoiceRefused extends ProviderRefused {
 export class ProviderUnpriced extends ProviderRefused {}
 export class ProviderConflict extends Error {}
 
+/** Establish the current member checks needed for a provider write. */
 export async function providerAuthority(store: EventStore, binding: Binding, memberId: string) {
   const fresh = await authorityFence(store, performance.now(), [`member-${memberId}`]);
   const authority = { requiredRole: 'admin' as const, fresh };
@@ -52,16 +55,19 @@ export async function providerAuthority(store: EventStore, binding: Binding, mem
   await fresh();
   return fresh;
 }
+/** Return the saved provider change with its original position. */
 export function providerReceipt(row: StoredEvent) {
   const data = providerReceiptData.parse(row.event.data);
   return { status: 'appended' as const, ...data, operation: row.event.type,
     sequence: row.sequence, changeId: row.event.id };
 }
+/** Derive a reference that keeps the provider key out of events. */
 export function providerSecretRef(silo: string, providerId: string, commandId: string) {
   const identity = JSON.stringify([silo, providerId, commandId]);
   const digest = sha256Hex(identity);
   return `secret:provider-${digest}`;
 }
+/** Load one connection's saved events and its resulting state. */
 export async function providerHistory(store: EventStore, silo: string,
   providerId: string, deadline = Infinity) {
   const rows = await history(store, `provider-${providerId}`, silo, deadline);
@@ -71,6 +77,7 @@ export async function providerHistory(store: EventStore, silo: string,
   }
   return { rows, state };
 }
+/** Check access to the provider before acting on the connection. */
 export async function providerPermission(binding: Binding, memberId: string,
   rows: StoredEvent[]) {
   const created = rows[0];
@@ -90,6 +97,7 @@ export async function providerPermission(binding: Binding, memberId: string,
     throw new ProviderRefused();
   }
 }
+/** Include only the fields required by the requested provider change. */
 function commandPayload(input: z.infer<typeof providerCommandSchema>, memberId: string) {
   const base = { providerId: input.providerId, revision: input.expectedRevision + 1,
     changedBy: memberId };
@@ -102,6 +110,7 @@ function commandPayload(input: z.infer<typeof providerCommandSchema>, memberId: 
   }
   return { ...base, models: input.models };
 }
+/** Check the selected model and key against the saved connection. */
 function checkConfiguration(input: z.infer<typeof providerCommandSchema>,
   state: ProviderState | undefined, silo: string) {
   if ((state?.revision ?? 0) !== input.expectedRevision) {
@@ -134,6 +143,7 @@ function checkConfiguration(input: z.infer<typeof providerCommandSchema>,
     throw new ProviderRefused();
   }
   for (const modelId of input.models) {
+    /** Match an available model that has not been retired. */
     function matches(model: (typeof models)[number]) {
       return model.id === modelId && !model.retired;
     }
@@ -142,6 +152,7 @@ function checkConfiguration(input: z.infer<typeof providerCommandSchema>,
     }
   }
 }
+/** Save a provider change and verify the result before returning its receipt. */
 export async function appendProvider(store: EventStore, silo: string, providerId: string,
   memberId: string, commandId: string, type: string, payload: unknown,
   expectedSequence: number, fresh: () => Promise<void>) {
@@ -165,6 +176,7 @@ export async function appendProvider(store: EventStore, silo: string, providerId
   }
   throw new Error('Provider append unavailable');
 }
+/** Refuse a command ID already used for a different change. */
 export function reconcileProvider(saved: StoredEvent, attempted: EventEnvelope) {
   // Compare both payloads in schema order, as the event store does when saving them.
   const parsed = parseEventByType(attempted);
@@ -189,6 +201,7 @@ export async function providerCommand(store: EventStore, binding: Binding,
   fresh.include(`provider-${input.providerId}`);
   const { rows, state } = await providerHistory(store, binding.silo,
     input.providerId, fresh.deadline);
+  /** Find a saved request before deciding whether another append is needed. */
   function matchesCommand(row: StoredEvent) {
     return row.event.commandId === input.commandId;
   }
@@ -213,6 +226,7 @@ export async function providerCommand(store: EventStore, binding: Binding,
     type, payload, rows.at(-1)?.sequence ?? 0, fresh);
 }
 
+/** Report readiness from the saved connection checks. */
 export function providerStatus(state: ProviderState): string {
   if (state.retired) {
     return 'retired';

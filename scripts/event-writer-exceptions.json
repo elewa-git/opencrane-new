@@ -33,6 +33,6 @@
   "libs/models/src/gateway-generation.ts#prepareGatewayConfiguration gateway.configuration_requested": 1,
   "libs/models/src/gateway.ts#recordUsageLine gateway.observation_recorded": 1,
   "libs/models/src/memory-policy.ts#appendMemoryPolicy unresolved type": 1,
-  "libs/models/src/providers.ts#appendProvider unresolved type": 1,
+  "libs/models/src/selection/providers/providers.ts#appendProvider unresolved type": 1,
   "libs/models/src/tool-policy.ts#saveToolCommand unresolved type": 1
 }

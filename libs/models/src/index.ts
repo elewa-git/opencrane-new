@@ -34,14 +34,14 @@ export { seedOwnership, seedDevelopmentOwnership, ownershipSeedHandler,
 export { providerCommand, providerCommandSchema, providerAuthority, providerReceipt,
   ProviderChoiceRefused, ProviderRefused, ProviderUnpriced, ProviderConflict,
   providerSecretRef, providerHistory,
-  providerPermission, providerStatus } from './providers.ts';
+  providerPermission, providerStatus } from './selection/providers/providers.ts';
 export { providerVerificationSchema, requestProviderVerification,
-  type ProviderVerificationOptions } from './provider-verification.ts';
+  type ProviderVerificationOptions } from './admission/providers/provider-verification.ts';
 
 export { activeMember, readActiveMember, MemberAccessRefused } from './member-authority.ts';
 export { providerBindingCommand, providerDependencies, providerDefaultHandler }
-  from './provider-bindings.ts';
-export { providerRetirementPreview } from './provider-retirement-preview.ts';
+  from './selection/providers/provider-bindings.ts';
+export { providerRetirementPreview } from './selection/providers/provider-retirement-preview.ts';
 
 export { parseMemoryRequest } from './mcp.ts';
 export { MemoryToolRefused, memoryRights, loadedMemoryRights, verifyMemoryContext, type MemoryContext } from './memory-context.ts';
@@ -49,10 +49,10 @@ export { MemoryToolRefused, memoryRights, loadedMemoryRights, verifyMemoryContex
 export { conversationParticipation, conversationHistoryPosition } from './conversation.ts';
 export { memoryReferences, checkMemoryReferences, type MemoryReferenceFact }
   from './memory-lineage.ts';
-export { providerTurnAdmission, personalBudgetStatus, managedProviderCallsEnabled } from './provider-turns.ts';
-export { decisionProvider, providerModelAvailable, chatModelPolicy } from './decision-provider.ts';
+export { providerTurnAdmission, personalBudgetStatus, managedProviderCallsEnabled } from './admission/providers/provider-turns.ts';
+export { decisionProvider, providerModelAvailable, chatModelPolicy } from './admission/providers/decision-provider.ts';
 
-export { providerDrainCommand, providerDrainStatus } from './provider-drain.ts';
+export { providerDrainCommand, providerDrainStatus } from './admission/providers/provider-drain.ts';
 
 export { approvalActivity, changesDecisionActivity, confirmDecisionAccess,
   requireActiveConversationTurn } from './decision-activity.ts';
@@ -76,7 +76,7 @@ export { saveBearerConnection, foldConnection, changePersonalConnection }
   from './bearer-connections.ts';
 
 export { mcpCatalogueWatch } from './mcp-catalogue-watch.ts';
-export { providerSwitchOn, providerSwitchOnChange } from './provider-switch-on.ts';
+export { providerSwitchOn, providerSwitchOnChange } from './admission/providers/provider-switch-on.ts';
 export { publishToolPolicy } from './tool-policy.ts';
 export { publicationEntry } from './publication.ts';
 export { prepareGatewayConfiguration, gatewayConfigurationCurrent, PublicationUnavailable }

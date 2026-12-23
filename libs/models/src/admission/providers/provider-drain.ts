@@ -5,14 +5,14 @@ import { providerIdSchema, providerDrainSchema, parseEventByType,
 import type { Binding } from '@opencrane/authz';
 import { readEventAt, type EventStore, type StoredEvent } from '@opencrane/event-store';
 import { applyProvider, type ProviderState } from '@opencrane/projections';
-import { readActiveMember } from './member-authority.ts';
+import { readActiveMember } from '../../member-authority.ts';
 import { history } from '@opencrane/event-store';
 import { appendCheckedState } from '@opencrane/event-store';
 import { managedProviderCallsEnabled } from './provider-turns.ts';
 import {
   ProviderChoiceRefused, ProviderConflict, ProviderRefused, providerAuthority, providerPermission,
   providerReceipt, providerStatus, reconcileProvider,
-} from './providers.ts';
+} from '../../selection/providers/providers.ts';
 
 const commandSchema = z.object({
   commandId: providerIdSchema, action: z.enum(['start', 'cancel']),
@@ -20,6 +20,7 @@ const commandSchema = z.object({
   expectedDrainSequence: z.int().nonnegative(),
 }).strict();
 
+/** Collect the saved checks needed to pause new work on this connection. */
 async function readDrain(store: EventStore, silo: string, providerId: string) {
   providerIdSchema.parse(providerId);
   const deadline = performance.now() + 10_000;
@@ -51,6 +52,7 @@ async function readDrain(store: EventStore, silo: string, providerId: string) {
     position: rows.at(-1)?.sequence ?? 0, globalSequence };
 }
 
+/** Check permission before returning the current pause status. */
 export async function providerDrainStatus(store: EventStore, binding: Binding,
   memberId: string, providerId: string) {
   const current = await readDrain(store, binding.silo, providerId);
@@ -60,10 +62,12 @@ export async function providerDrainStatus(store: EventStore, binding: Binding,
     expectedProviderSequence: current.position, revision: current.state?.revision };
 }
 
+/** Determine whether this connection is ready to stop taking new work. */
 function canStartDrain(state: ProviderState): boolean {
   return providerStatus(state) === 'ready' && state.enabledModels.length > 0;
 }
 
+/** Check a pause or cancellation against the saved connection settings. */
 export async function providerDrainCommand(store: EventStore, binding: Binding,
   memberId: string, providerId: string, raw: unknown) {
   const input = commandSchema.parse(raw);
@@ -71,6 +75,7 @@ export async function providerDrainCommand(store: EventStore, binding: Binding,
   const current = await readDrain(store, binding.silo, providerId);
   const fresh = await providerAuthority(store, binding, memberId);
   await providerPermission(binding, memberId, current.connection);
+  /** Find an earlier attempt with the same command ID. */
   function matchesCommand(row: StoredEvent) {
     return row.event.commandId === input.commandId;
   }
@@ -112,6 +117,7 @@ export async function providerDrainCommand(store: EventStore, binding: Binding,
     expectedGlobalSequence: current.globalSequence,
     historyChecked: true as const, deadline: fresh.deadline,
   };
+  /** Refuse a stale change if switch-on or access changed before the append. */
   async function unchanged() {
     const position = await store.head('provider-*', fresh.deadline);
     const enabled = await managedProviderCallsEnabled(store, binding.silo, fresh.deadline);

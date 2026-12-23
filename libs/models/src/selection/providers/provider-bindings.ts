@@ -9,9 +9,9 @@ import type { Binding } from '@opencrane/authz';
 import { readEventAt, type EventStore, type StoredEvent } from '@opencrane/event-store';
 import { applyProvider, retirementBinding, type ProviderState, type Query } from '@opencrane/projections';
 import { history } from '@opencrane/event-store';
-import { readActiveMember } from './member-authority.ts';
-import { modelForTask } from './routing.ts';
-import { models } from './state.ts';
+import { readActiveMember } from '../../member-authority.ts';
+import { modelForTask } from '../../routing.ts';
+import { models } from '../../state.ts';
 import { providerRoutinePresence } from '@opencrane/projections';
 import {
   ProviderChoiceRefused, ProviderConflict, ProviderRefused, providerAuthority, providerPermission,
@@ -46,18 +46,22 @@ export type Choice = BindingPayload & { position: number };
 type BindingIdentity = Pick<Choice, 'kind' | 'dependantId' | 'task'>;
 type BindingInput = z.infer<typeof commandSchema> & BindingIdentity;
 
+/** Identify a choice by who depends on it and which task it serves. */
 export function choiceKey(choice: BindingIdentity) {
   return JSON.stringify([choice.kind, choice.dependantId, choice.task]);
 }
 
+/** Find the saved choice for one task and dependant. */
 function bindingChoice(current: Inventory, choice: BindingIdentity) {
   return current.bindings.get(choiceKey(choice));
 }
 
+/** Identify the default chat choice for this installation. */
 function chatDefaultIdentity(silo: string) {
   return { kind: 'silo_default' as const, dependantId: silo, task: 'chat_turn' as const };
 }
 
+/** Rebuild current connections and choices from the saved provider events. */
 export async function inventory(store: EventStore, silo: string) {
   const rows = await history(store, 'provider-*', silo, performance.now() + 10_000);
   const providers = new Map<string, ProviderState>();
@@ -85,14 +89,18 @@ export async function inventory(store: EventStore, silo: string) {
   return { rows, providers, bindings, firstVerified, position: rows.at(-1)?.sequence ?? 0 };
 }
 
+/** Select the events for the connection under review. */
 function connectionRows(rows: StoredEvent[], providerId: string) {
+  /** Match the full subject for the requested provider. */
   function belongs(row: StoredEvent) {
     return row.event.subject === `provider-${providerId}`;
   }
   return rows.filter(belongs);
 }
 
+/** Require a supported model and the verification needed for this choice. */
 function requireSelectable(target: ProviderState, model: string, needsAnswer: boolean) {
+  /** Exclude models the provider has retired. */
   function supported(candidate: (typeof models)[number]) {
     return candidate.id === model && !candidate.retired;
   }
@@ -109,6 +117,7 @@ function requireSelectable(target: ProviderState, model: string, needsAnswer: bo
   }
 }
 
+/** Bind a requested model change to the current installation. */
 export async function providerBindingCommand(store: EventStore, binding: Binding,
   memberId: string, providerId: string, raw: unknown) {
   providerIdSchema.parse(providerId);
@@ -120,6 +129,7 @@ export async function providerBindingCommand(store: EventStore, binding: Binding
   return recordBinding(store, binding, memberId, providerId, input);
 }
 
+/** Check the saved choice and current permission before recording a binding. */
 async function recordBinding(store: EventStore, binding: Binding, memberId: string,
   providerId: string, input: BindingInput) {
   // Read growing histories before starting the short access check.
@@ -139,6 +149,7 @@ async function recordBinding(store: EventStore, binding: Binding, memberId: stri
   }
   const fresh = await providerAuthority(store, binding, memberId);
   await providerPermission(binding, memberId, connectionRows(current.rows, providerId));
+  /** Locate a previous request so a retry can return its original result. */
   function matches(row: StoredEvent) {
     return row.event.subject === `provider-${providerId}` &&
       row.event.commandId === input.commandId;
@@ -182,6 +193,7 @@ async function recordBinding(store: EventStore, binding: Binding, memberId: stri
   return providerReceipt(saved);
 }
 
+/** Validate the fields of a saved binding before comparing choices. */
 function parseBinding(row: StoredEvent): BindingPayload {
   if (row.event.type !== 'provider.model_binding_set') {
     throw new ProviderConflict();
@@ -193,6 +205,7 @@ function parseBinding(row: StoredEvent): BindingPayload {
   return parsed.data;
 }
 
+/** Compare the choices recorded for the same binding request. */
 function sameBinding(left: BindingPayload, right: BindingPayload): boolean {
   return left.providerId === right.providerId && left.revision === right.revision &&
     left.kind === right.kind &&
@@ -203,6 +216,7 @@ function sameBinding(left: BindingPayload, right: BindingPayload): boolean {
     left.model === right.model && left.reason === right.reason;
 }
 
+/** Confirm that the saved event matches the requested change. */
 function reconcileBinding(saved: StoredEvent, silo: string, commandId: string,
   recorded: BindingPayload, payload: BindingPayload) {
   const event = saved.event;
@@ -214,6 +228,7 @@ function reconcileBinding(saved: StoredEvent, silo: string, commandId: string,
   }
 }
 
+/** Keep the previous model when pausing a binding. */
 function bindingPayload(input: BindingInput, providerId: string, memberId: string,
   previous: BindingPayload | undefined, hasSourceRevision: boolean) {
   const model = input.action === 'pause' ? previous?.model : input.model;
@@ -229,6 +244,7 @@ function bindingPayload(input: BindingInput, providerId: string, memberId: strin
   return providerBindingSchema.parse(payload);
 }
 
+/** Check the target and any connection that would lose its binding. */
 async function checkBinding(current: Inventory, input: BindingInput, providerId: string,
   binding: Binding, memberId: string) {
   const target = current.providers.get(providerId);
@@ -259,6 +275,7 @@ async function checkBinding(current: Inventory, input: BindingInput, providerId:
   return previous;
 }
 
+/** Check that the previous connection still matches the reviewed choice. */
 async function checkSource(current: Inventory, previous: Choice, revision: number | undefined,
   binding: Binding, memberId: string) {
   const rows = connectionRows(current.rows, previous.providerId);
@@ -269,7 +286,9 @@ async function checkSource(current: Inventory, previous: Choice, revision: numbe
   }
 }
 
+/** Require a saved key owned by this installation. */
 function requireOwnedKey(current: Inventory, providerId: string, silo: string) {
+  /** Select the saved provider key used to confirm ownership. */
   function isKey(row: StoredEvent) {
     return row.event.type === 'provider.key_saved';
   }
@@ -282,10 +301,12 @@ function requireOwnedKey(current: Inventory, providerId: string, silo: string) {
   }
 }
 
+/** Select creation records for assistants that might depend on the provider. */
 function isAssistantCreation(row: StoredEvent) {
   return row.event.type === 'assistant.created';
 }
 
+/** Check each history record belongs to the expected installation. */
 export async function checkedHistory(store: EventStore, silo: string, subject: string, deadline: number) {
   const position = await store.head(subject, deadline);
   const rows = await history(store, subject, silo, deadline);
@@ -296,6 +317,7 @@ export async function checkedHistory(store: EventStore, silo: string, subject: s
   return rows;
 }
 
+/** Read the creation record needed to check access when other reads fail. */
 export async function providerCreation(store: EventStore, silo: string, providerId: string) {
   const subject = `provider-${providerId}`;
   const deadline = performance.now() + 10_000;
@@ -310,6 +332,7 @@ export async function providerCreation(store: EventStore, silo: string, provider
   return [];
 }
 
+/** Gather provider dependencies before the final permission check. */
 async function prepareDependencies(store: EventStore, db: Query, silo: string) {
   const current = await inventory(store, silo);
   const deadline = performance.now() + 10_000;
@@ -321,6 +344,7 @@ async function prepareDependencies(store: EventStore, db: Query, silo: string) {
   return { current, assistants, routines };
 }
 
+/** Check current access before returning dependencies or a failed read. */
 export async function providerDependencies(store: EventStore, binding: Binding,
   memberId: string, providerId: string, db: Query) {
   const creation = providerCreation(store, binding.silo, providerId);
@@ -366,6 +390,7 @@ export async function providerDependencies(store: EventStore, binding: Binding,
   };
 }
 
+/** Include the previous connection revision when moving the default choice. */
 function chatDefaultPosition(current: Inventory, silo: string, providerId: string) {
   const identity = chatDefaultIdentity(silo);
   const choice = bindingChoice(current, identity);
@@ -379,13 +404,16 @@ function chatDefaultPosition(current: Inventory, silo: string, providerId: strin
   return { position: choice.position, sourceRevision: source?.revision };
 }
 
+/** Prepare the handler that sets up the first chat default. */
 export function providerDefaultHandler(store: EventStore, binding: Binding) {
+  /** Preserve an existing choice when setup is delivered again. */
   async function recordDefault(trigger: EventEnvelope) {
     if (trigger.silo !== binding.silo) {
       throw new ProviderRefused();
     }
     const current = await inventory(store, binding.silo);
     if (trigger.type === 'provider.models_selected') {
+      /** Find the saved event that triggered this setup attempt. */
       function isTrigger(row: StoredEvent) {
         return row.event.id === trigger.id;
       }

@@ -7,7 +7,7 @@ import { listOpenConversations, type Query } from '@opencrane/projections';
 import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';
 import { closesDecisionTurn } from '../approvals.ts';
-import { queuedPersonalPayer } from '../provider-turns.ts';
+import { queuedPersonalPayer } from '../admission/providers/provider-turns.ts';
 import { applyBudget, budgetStopId, emptyBudget, type BudgetState } from '../state.ts';
 import { data } from '@opencrane/events';
 

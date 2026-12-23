@@ -1,7 +1,7 @@
 import { expect, it, onTestFinished, vi } from 'vitest';
 import { getEventDefinition, parseEventByType } from '@opencrane/events';
 import { applyProvider } from '@opencrane/projections';
-import { decisionProvider } from '../src/decision-provider.ts';
+import { decisionProvider } from '../src/admission/providers/decision-provider.ts';
 import { envelope } from '@opencrane/event-store';
 import { managedFixture, provider, credential } from './managed-fixture.ts';
 import { data } from '@opencrane/events';

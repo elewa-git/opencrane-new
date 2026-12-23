@@ -6,12 +6,12 @@ import type { Binding } from '@opencrane/authz';
 import type { EventStore, StoredEvent } from '@opencrane/event-store';
 import { verifyCommand } from '@opencrane/auth';
 import type { JSONWebKeySet } from 'jose';
-import { BudgetActor, BudgetRefused } from './actor.ts';
+import { BudgetActor, BudgetRefused } from '../../actor.ts';
 import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';
 import { appendProvider, providerAuthority, providerHistory, providerReceipt,
-  ProviderConflict, ProviderRefused, ProviderUnpriced, providerPermission } from './providers.ts';
-import { costCents, isActiveModel, priceTableId } from './state.ts';
+  ProviderConflict, ProviderRefused, ProviderUnpriced, providerPermission } from '../../selection/providers/providers.ts';
+import { costCents, isActiveModel, priceTableId } from '../../state.ts';
 import { data as eventData } from '@opencrane/events';
 import type { ProviderSecrets } from '@opencrane/secrets';
 

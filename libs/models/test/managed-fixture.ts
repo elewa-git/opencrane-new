@@ -3,9 +3,9 @@ import { dirname } from 'node:path';
 import { onTestFinished } from 'vitest';
 import { fixture } from './fixture.ts';
 import { providerSecrets } from '@opencrane/secrets';
-import { providerSecretRef } from '../src/providers.ts';
+import { providerSecretRef } from '../src/selection/providers/providers.ts';
 import { startDecision } from '../src/decision.ts';
-import { providerSwitchOn } from '../src/provider-switch-on.ts';
+import { providerSwitchOn } from '../src/admission/providers/provider-switch-on.ts';
 import { envelope } from '@opencrane/event-store';
 
 export const choice = { providerId: 'primary', bindingSequence: 42 };

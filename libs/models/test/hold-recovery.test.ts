@@ -4,7 +4,7 @@ import { decisionRecordedDataSchema, parseEventByType } from '@opencrane/events'
 import { BudgetActor, priceTableId, providerCommand, providerHistory,
   providerSecretRef, ProviderRefused, requestProviderVerification, totals } from '../src/index.ts';
 import { history } from '@opencrane/event-store';
-import { admitProviderVerification, runProviderVerification } from '../src/provider-verification.ts';
+import { admitProviderVerification, runProviderVerification } from '../src/admission/providers/provider-verification.ts';
 import { fixture } from './fixture.ts';
 
 type Fixture = Awaited<ReturnType<typeof fixture>>;

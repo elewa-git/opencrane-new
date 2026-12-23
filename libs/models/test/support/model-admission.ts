@@ -10,8 +10,8 @@ import { grantModelCall } from '../../src/call-retry.ts';
 import { confirmDecisionAccess, decisionActivity, queuedPosition, requireActiveConversationTurn }
   from '../../src/decision-activity.ts';
 import { decisionIdentity, modelAdmission, type DecisionIdentity } from '../../src/decision-context.ts';
-import { modelPermission } from '../../src/decision-provider.ts';
-import { providerSecretRef } from '../../src/providers.ts';
+import { modelPermission } from '../../src/admission/providers/decision-provider.ts';
+import { providerSecretRef } from '../../src/selection/providers/providers.ts';
 import { requireCurrentComputer, requireRecordedActiveTurn } from '../../src/turn-binding-check.ts';
 
 const silo = 'one';

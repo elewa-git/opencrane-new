@@ -605,7 +605,7 @@
       "count": 1
     }
   },
-  "libs/models/src/decision-provider.ts": {
+  "libs/models/src/admission/providers/decision-provider.ts": {
     "max-params": {
       "count": 1
     }
@@ -757,17 +757,17 @@
       "count": 3
     }
   },
-  "libs/models/src/provider-retirement-preview.ts": {
+  "libs/models/src/selection/providers/provider-retirement-preview.ts": {
     "max-params": {
       "count": 8
     }
   },
-  "libs/models/src/provider-verification.ts": {
+  "libs/models/src/admission/providers/provider-verification.ts": {
     "max-params": {
       "count": 5
     }
   },
-  "libs/models/src/providers.ts": {
+  "libs/models/src/selection/providers/providers.ts": {
     "max-params": {
       "count": 1
     }

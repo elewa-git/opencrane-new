@@ -1,5 +1,5 @@
 import { applyBudget, budgetStopId, emptyBudget, exceededReasons, scopeStopId,
-  type BudgetState } from './state.ts';
+  type BudgetState } from '../../state.ts';
 import { providerBindingSchema, providerDrainSchema, providerRetiredSchema } from '@opencrane/events';
 import { readStreamSummary, type EventStore, type StoredEvent,
   type SummaryKind } from '@opencrane/event-store';
@@ -11,14 +11,17 @@ type Mode = { enabled: boolean; budget: BudgetState; personalPayers: PersonalPay
 type QueuedWork = { conversationId: string; turnId: string; position: number;
   payingGroupId?: string | undefined };
 
+/** Identify the task and dependant whose provider choice applies. */
 function choiceKey(kind: string, dependantId: string) {
   return JSON.stringify([kind, dependantId, 'chat_turn']);
 }
 
+/** Start the routing summary without assuming any configured connection. */
 function emptyRouting(): Routing {
   return { draining: false, choices: new Map() };
 }
 
+/** Track active provider choices and pauses in saved order. */
 function addRouting(summary: Routing, row: StoredEvent) {
   if (row.event.type === 'provider.managed_calls_drain_set') {
     const data = providerDrainSchema.parse(row.event.data);
@@ -50,18 +53,22 @@ const providerRouting: SummaryKind<Routing> = {
   name: 'provider-turn-routing', keep: 4, empty: emptyRouting, add: addRouting,
 };
 
+/** Keep the payer history and switch-on state for one installation. */
 function emptyMode(): Mode {
   return { enabled: false, budget: emptyBudget(), personalPayers: [] };
 }
 
+/** Assume managed calls are disabled until switch-on is recorded. */
 function emptyEnabled() {
   return { enabled: false };
 }
+/** Remember the event that enables managed calls. */
 function addEnabled(summary: { enabled: boolean }, row: StoredEvent) {
   if (row.event.type === 'provider.managed_calls_enabled') {
     summary.enabled = true;
   }
 }
+/** Follow the default payer and enabled state through budget changes. */
 function addMode(summary: Mode, row: StoredEvent) {
   addEnabled(summary, row);
   const previousPayer = summary.budget.defaultPayingGroupId;
@@ -80,16 +87,20 @@ const providerMode: SummaryKind<Mode> = {
   name: 'provider-call-mode', keep: 4, empty: emptyMode, add: addMode,
 };
 
+/** Return whether managed calls have been enabled. */
 function takeEnabled(summary: { enabled: boolean }) {
   return summary.enabled;
 }
 
+/** Check switch-on without loading all provider connections. */
 export function managedProviderCallsEnabled(store: EventStore, silo: string, deadline: number) {
   // Read the silo's spending stream so legacy calls never scan provider connections.
   return readStreamSummary(store, silo, `budget-${silo}`, providerEnabled, deadline, takeEnabled);
 }
 
+/** Find the payer that applied when the work was queued. */
 function personalPayerBefore(summary: Mode, position: number) {
+  /** Compare the payer change with the saved work position. */
   function precedesWork(payer: PersonalPayer) {
     return payer.position < position;
   }
@@ -99,8 +110,10 @@ function personalPayerBefore(summary: Mode, position: number) {
   return payer?.payingGroupId ?? summary.personalPayers[0]?.payingGroupId;
 }
 
+/** Keep queued work with its original payer across later changes. */
 export function queuedPersonalPayer(store: EventStore, silo: string,
   position: number, deadline: number) {
+  /** Select the payer for this message from the spending summary. */
   function takePayer(summary: Mode) {
     return personalPayerBefore(summary, position);
   }
@@ -142,6 +155,7 @@ export function chatRouting(store: EventStore, silo: string, assistantId: string
 /** Read provider routing and the paying group in force when the message was queued. */
 export async function providerTurnAdmission(store: EventStore, silo: string,
   assistantId: string, deadline: number, queued?: QueuedWork) {
+  /** Read the payer, spending stop and switch-on state together for this turn. */
   function takeBudgetAdmission(summary: Mode) {
     const defaultPayingGroupId = queued
       ? personalPayerBefore(summary, queued.position) : summary.budget.defaultPayingGroupId;

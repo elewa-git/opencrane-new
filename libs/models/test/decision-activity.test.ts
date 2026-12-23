@@ -5,7 +5,7 @@ import { readStreamSummary, type StoredEvent } from '@opencrane/event-store';
 import { decisionChatSummary } from '../src/admission/decision-summary.ts';
 import { outputReportTypes } from '@opencrane/authz';
 import { decisionActivity } from '../src/decision-activity.ts';
-import { providerSecretRef } from '../src/providers.ts';
+import { providerSecretRef } from '../src/selection/providers/providers.ts';
 import { envelope } from '@opencrane/event-store';
 
 function activityEvent(id: string, subject: string, type: string) {
