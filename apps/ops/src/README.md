@@ -17,6 +17,7 @@ verify a code change without starting a replay.
 - [projection-reader.ts](projection-reader.ts) resumes a live read without repeating a table update.
 - [lifecycle.ts](lifecycle.ts) coordinates the state of assistant computers.
   It uses the [activity check](../../../libs/computers/src/lifecycle/README.md) to decide when to pause one.
+- [mcp-stop.ts](mcp-stop.ts) checks a saved stop request before asking Isolation to stop a tool server.
 - [routine-leadership.ts](routine-leadership.ts) coordinates workers that scan for due routines.
 - [ops.ts](ops.ts) selects a job or upgrade command.
 - [replay.ts](replay.ts) rebuilds derived data from saved events.

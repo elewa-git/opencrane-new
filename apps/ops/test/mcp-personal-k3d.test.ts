@@ -16,7 +16,7 @@ import { history } from '@opencrane/event-store';
 import { mcpInstanceId, mcpInstances, ProjectionRunner } from '@opencrane/projections';
 import { createLogger } from '@opencrane/observability';
 import { database } from '../../../libs/projections/test/database.ts';
-import { McpKubernetes, kubectl } from '../src/mcp-kubernetes.ts';
+import { McpKubernetes, kubectl } from '@opencrane/isolation';
 import { stopMcpInstanceHandler } from '../src/mcp-stop.ts';
 import { dispatcherHandlerNames } from '@opencrane/handlers';
 

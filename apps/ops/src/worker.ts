@@ -27,7 +27,7 @@ import { personalKeyHandler } from './personal-keys.ts';
 import { departureCleanupHandler } from './departure-cleanup.ts';
 import { memoryCleanupHandler, recoverMemoryCleanup } from './memory-cleanup.ts';
 import { recoverWelcomeCompletion } from './welcome-recovery.ts';
-import { McpKubernetes } from './mcp-kubernetes.ts';
+import { McpKubernetes } from '@opencrane/isolation';
 import { prepareGatewayConfigurationHandler } from '@opencrane/tools';
 import { stopMcpInstanceHandler } from './mcp-stop.ts';
 import { dispatcherHandlerNames } from '@opencrane/handlers';

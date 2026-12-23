@@ -1,4 +1,4 @@
-import { kubernetesField } from '@opencrane/isolation';
+import { kubernetesField } from './kubernetes-field.ts';
 import { execFile as execFileCallback } from 'node:child_process';
 import { promisify } from 'node:util';
 import { setTimeout as delay } from 'node:timers/promises';

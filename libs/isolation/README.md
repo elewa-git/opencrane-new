@@ -2,7 +2,7 @@
 
 ## What this is
 
-Check network destinations and manage assistant computers for OpenCrane.
+Check network destinations, manage assistant computers and stop personal tool servers.
 Before sending a short-lived credential, check that the Pod belongs to the
 intended assistant.
 A tool can name a public website that points to a private network address.
@@ -13,16 +13,18 @@ It also checks that an assistant asks for the same site that was approved.
 
 This shared library serves [the server](../../apps/server/README.md) and
 [Models](../models/README.md), which decides whether a request may go ahead.
-[Ops](../../apps/ops/README.md) uses the Kubernetes client to manage computers.
-It uses the destination format from [Events](../events/README.md).
+[Ops](../../apps/ops/README.md) uses the Kubernetes clients to manage computers and stop
+[personal tool servers](../../GLOSSARY.md#mcp-server-tool-server).
+The tool client uses the instance type from [Projections](../projections/README.md).
+Network checks use the destination format from [Events](../events/README.md).
 
 ```mermaid
 flowchart LR
-  server["apps/server<br/>back end"] -.->|checks tool addresses| isolation["libs/isolation<br/>network and computer checks"]
+  server["apps/server<br/>back end"] -.->|checks tool addresses| isolation["libs/isolation<br/>network and workload checks"]
   models["libs/models<br/>request decisions"] -.->|checks outgoing connections| isolation
-  ops["apps/ops<br/>workers"] -.->|starts or pauses computers| isolation
-  isolation -->|manages computers| kube["Kubernetes<br/>computer workloads"]
-  isolation -.->|uses the destination format| events["libs/events<br/>saved changes"]
+  ops["apps/ops<br/>workers"] -.->|manages computers and stops tools| isolation
+  isolation -->|checks workloads| kube["Kubernetes<br/>computers and tool servers"]
+  isolation -.->|uses saved data types| events["libs/events and libs/projections<br/>destinations and tool instances"]
   isolation -->|looks up addresses| dns["DNS<br/>name service"]
   isolation -->|opens a checked connection| site["Remote site<br/>approved destination"]
 ```
@@ -30,6 +32,7 @@ flowchart LR
 ## What it is responsible for
 
 - Check Pod labels and home volume ownership before changing a computer.
+- Check that a personal tool server still matches the saved run before stopping it.
 - Check the format of a remote HTTPS address.
 - Check whether a network address is public.
 - Match the site named at the start of an encrypted connection to the approved site.
@@ -44,6 +47,8 @@ flowchart LR
    Models forwards the data and closes the connection when permission ends.
 3. **An assistant resumes work.** The worker chooses when to resume. The
    Kubernetes client checks the computer and its files before changing the Pod.
+4. **A person stops a tool server.** Ops checks the saved request. The client
+   stops only the matching run and waits until its Pod and controller are gone.
 
 ## How to run or test it
 
@@ -64,6 +69,7 @@ const endpoint = remoteEndpoint('https://tools.example.com/mcp');
 
 ## Where to read more
 
+- [Kubernetes clients](src/workloads/kubernetes/README.md) explain how the workers manage workloads.
 - [Network checks](src/network/README.md) explains where each check happens.
 - [Contracts and tests](README.robot.md) covers time limits and ownership of open connections.
 - [Models](../models/README.md) explains how permissions and spending limits apply.

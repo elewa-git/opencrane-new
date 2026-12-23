@@ -1,6 +1,6 @@
 # Isolation implementation
 
-Check network destinations and manage the computers where assistants run.
+Check network destinations, manage assistant computers and stop personal tool servers.
 
 ## What it is responsible for
 
@@ -9,7 +9,7 @@ Check computer and volume ownership. Keep network checks together. The caller de
 ## Main files
 
 - [index.ts](index.ts) lists the operations other packages may use.
-- [workloads](workloads/README.md) checks computer ownership and changes running state.
+- [workloads](workloads/README.md) checks ownership before changing computers or stopping tools.
 - [network](network/README.md) checks site names, addresses and connections.
 
 ## How it connects

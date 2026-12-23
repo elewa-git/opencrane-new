@@ -1,18 +1,21 @@
-# Kubernetes client
+# Kubernetes clients
 
-The client calls `kubectl` to manage assistant computers in a named Kubernetes
-namespace. It checks that a Pod belongs to the expected computer before sending
-a short-lived credential.
+The clients use `kubectl` to manage computers and stop personal tool servers in a
+named Kubernetes namespace. The computer client checks that the Pod belongs to the
+expected computer before sending a short-lived credential.
 
 ## What it is responsible for
 
 Claim a computer, check when it is ready and change its running mode.
 Before replacing a suspended computer's template, check that it owns its home
-volume so its files stay with it.
+volume so its files stay with it. Stop a personal tool server only after checking
+that its Pod belongs to the expected run.
 
 ## Main files
 
-- [kubernetes.ts](kubernetes.ts) contains the client and the ownership checks.
+- [kubernetes.ts](kubernetes.ts) contains the computer client and its ownership checks.
+- [mcp-kubernetes.ts](mcp-kubernetes.ts) stops a personal tool server and waits
+  until its workload and Pod have gone.
 - [kubernetes-field.ts](kubernetes-field.ts) reads nested fields in replies
   about computers and hosted tools.
 
@@ -20,7 +23,8 @@ volume so its files stay with it.
 
 The [workload callers](../README.md) import these operations through
 [Isolation](../../index.ts). The workers decide when a computer should run.
-The client carries out that decision in Kubernetes.
+For a tool server, the worker supplies the saved run and stop request. The client
+checks the workload identity before making a change.
 
 ## How to run or test it
 
@@ -29,3 +33,6 @@ Run the worker tests with a local stand-in for `kubectl` from the repository roo
 ```sh
 nice -n 10 npx vitest run apps/ops/test/kubernetes.test.ts
 ```
+
+See [personal tool server checks](../../../../../apps/ops/README.robot.md#personal-mcp-stop)
+for tests that need a Kubernetes cluster.

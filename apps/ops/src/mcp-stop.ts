@@ -6,7 +6,7 @@ import { registerHandler } from '@opencrane/handlers';
 import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';
 import { applyMcpInstance, type McpInstanceState } from '@opencrane/projections';
-import type { McpKubernetes } from './mcp-kubernetes.ts';
+import type { McpKubernetes } from '@opencrane/isolation';
 
 async function currentStop(store: EventStore, silo: string, trigger: EventEnvelope) {
   const parsed = mcpInstanceStopSchema.safeParse(trigger.data);

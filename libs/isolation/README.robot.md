@@ -10,6 +10,16 @@ calls `kubectl`. It checks labels before credential delivery and home volume
 ownership before replacing a suspended computer's template. The caller owns
 the decision to start or pause. See the [client](src/workloads/kubernetes/README.md).
 
+## Personal tool servers
+
+`McpKubernetes` accepts the namespace chosen by Ops and an optional command runner.
+The default `kubectl` runner limits each command to ten seconds and 2 MB of output.
+`stop` checks the saved `McpInstanceState` from `@opencrane/projections`. It checks
+the workload and Pod identity before scaling down and deleting that run.
+Ops chooses when to stop and saves the result. See the
+[stop contract](../../apps/ops/README.robot.md#personal-mcp-stop) for the required
+labels, conditions for retry and live Kubernetes tests.
+
 ## Address checks
 
 Import from `@opencrane/isolation`. The library has no environment settings.

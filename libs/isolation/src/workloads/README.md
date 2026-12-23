@@ -1,4 +1,4 @@
-# Assistant computer workloads
+# Computer and tool workloads
 
 The server and workers need to agree on which computer can run an assistant's
 work. The installation tools need to recognise that same computer during an update.
@@ -7,11 +7,12 @@ work. The installation tools need to recognise that same computer during an upda
 
 Check which Pod belongs to the computer and which volume holds its files.
 Give callers one way to start or pause the computer and deliver short-lived access.
+Stop a personal tool server only when its workload matches the saved run.
 
 ## Main files
 
-- [Kubernetes client](kubernetes/README.md) handles computer requests and checks
-  replies from the cluster.
+- [Kubernetes clients](kubernetes/README.md) manage computers, stop tool servers
+  and check replies from the cluster.
 
 ## How it connects
 
