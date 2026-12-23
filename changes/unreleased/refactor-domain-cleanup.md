@@ -4,3 +4,4 @@
 - Check event writers against the domain map and prevent new exceptions.
 - Read full event histories through Event Store. Preserve the original order,
   deadlines and checks that events belong to the same silo.
+- Use the Isolation library for network checks and Kubernetes computer operations.

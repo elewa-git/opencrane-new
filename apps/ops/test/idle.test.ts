@@ -7,7 +7,7 @@ import { envelope, personalAssistantId } from '@opencrane/models';
 import { event } from '@opencrane/event-store/testing';
 import { expect, it, vi } from 'vitest';
 import { fakeKubectl } from './fake-kubectl.ts';
-import { SandboxClient } from '../src/kubernetes.ts';
+import { SandboxClient } from '@opencrane/isolation';
 import { history, suspendComputer, watchComputers } from '../src/lifecycle.ts';
 
 async function leavesIdleComputerAlone() {

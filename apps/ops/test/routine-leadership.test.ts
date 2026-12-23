@@ -16,7 +16,7 @@ import { natsFixture, event } from '@opencrane/event-store/testing';
 import { openfga } from '../../../libs/authz/test/services.ts';
 import { routine, joinedMember } from '../../../libs/authz/test/routine-fixture.ts';
 import { claimRoutineDue } from '../src/routine-due.ts';
-import { SandboxClient } from '../src/kubernetes.ts';
+import { SandboxClient } from '@opencrane/isolation';
 
 const databaseUrl = process.env['PG_TEST_URL']!;
 type Leadership = Parameters<Parameters<typeof withRoutineLeadership>[1]>[0];

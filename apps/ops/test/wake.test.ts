@@ -5,7 +5,7 @@ import { expect, it, vi } from 'vitest';
 import { computerTokenAudience, tokenIssuer } from '@opencrane/auth';
 import { natsFixture } from '@opencrane/event-store/testing';
 import { until } from '@opencrane/authz/testing';
-import { SandboxClient } from '../src/kubernetes.ts';
+import { SandboxClient } from '@opencrane/isolation';
 import { envelope } from '@opencrane/models';
 import { getEventDefinition } from '@opencrane/events';
 import { history, resumeComputer, watchComputers } from '../src/lifecycle.ts';

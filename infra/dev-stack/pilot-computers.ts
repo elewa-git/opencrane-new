@@ -1,6 +1,6 @@
 import { setTimeout as delay } from 'node:timers/promises';
 import { assertComputerLabels, assertHomeOwnership, isFullySuspended } from
-  '../../apps/ops/src/kubernetes.ts';
+  '@opencrane/isolation';
 import { ownedKubectl, type PackageOwner } from './packaged.ts';
 
 type NamedVolume = { name: string; [field: string]: unknown };

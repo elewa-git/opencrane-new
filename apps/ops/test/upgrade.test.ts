@@ -4,7 +4,7 @@ import { expect, it, vi } from 'vitest';
 import { until } from '@opencrane/authz/testing';
 import { envelope } from '@opencrane/models';
 import * as observability from '@opencrane/observability';
-import { SandboxClient } from '../src/kubernetes.ts';
+import { SandboxClient } from '@opencrane/isolation';
 import { watchComputers } from '../src/lifecycle.ts';
 import { computerFixture } from './computer-fixture.ts';
 

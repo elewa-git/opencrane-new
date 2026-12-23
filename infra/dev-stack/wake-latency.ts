@@ -11,7 +11,7 @@ import { natsFixture } from '@opencrane/event-store/testing';
 import { conversations, ProjectionRunner } from '@opencrane/projections';
 import { createLogger } from '@opencrane/observability';
 import { database } from '../../libs/projections/test/database.ts';
-import { SandboxClient } from '../../apps/ops/src/kubernetes.ts';
+import { SandboxClient } from '@opencrane/isolation';
 import { history, field, lifecycleHandlers, suspendComputer, watchComputers } from '../../apps/ops/src/lifecycle.ts';
 import { chatCommand, chatHistory } from '../../apps/server/src/chat/commands.ts';
 import { watchBridges } from '../../apps/server/src/chat/bridge.ts';

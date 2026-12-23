@@ -8,8 +8,9 @@ projections or the `openfga` authorisation projection from the silo's complete
 `EVENTS` stream. The replay entrypoint never publishes events or runs reactions. Run it from the
 repository root on Node 22.
 
-The package backup inventory also reuses the Kubernetes client’s existing label,
-home-owner and suspension checks. These exported checks perform no writes.
+The worker and the server use `SandboxClient` from `@opencrane/isolation`.
+The package backup inventory uses the same library to check computer labels,
+ownership of the home volume and suspension. These checks perform no writes.
 
 ## Hosted image check jobs
 

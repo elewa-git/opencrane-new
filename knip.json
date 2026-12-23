@@ -75,9 +75,6 @@
       "project": [
         "src/**/*.ts",
         "test/**/*.ts"
-      ],
-      "ignoreBinaries": [
-        "kubectl"
       ]
     },
     "apps/web": {
@@ -140,6 +137,11 @@
       "project": [
         "src/**/*.ts",
         "test/**/*.ts"
+      ]
+    },
+    "libs/isolation": {
+      "ignoreBinaries": [
+        "kubectl"
       ]
     },
     "libs/projections": {

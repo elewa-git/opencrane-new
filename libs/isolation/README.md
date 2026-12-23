@@ -2,7 +2,9 @@
 
 ## What this is
 
-Check network destinations for OpenCrane.
+Check network destinations and manage assistant computers for OpenCrane.
+Before sending a short-lived credential, check that the Pod belongs to the
+intended assistant.
 A tool can name a public website that points to a private network address.
 This library checks the address before opening a connection.
 It also checks that an assistant asks for the same site that was approved.
@@ -11,12 +13,15 @@ It also checks that an assistant asks for the same site that was approved.
 
 This shared library serves [the server](../../apps/server/README.md) and
 [Models](../models/README.md), which decides whether a request may go ahead.
+[Ops](../../apps/ops/README.md) uses the Kubernetes client to manage computers.
 It uses the destination format from [Events](../events/README.md).
 
 ```mermaid
 flowchart LR
-  server["apps/server<br/>back end"] -.->|checks tool addresses| isolation["libs/isolation<br/>network checks"]
+  server["apps/server<br/>back end"] -.->|checks tool addresses| isolation["libs/isolation<br/>network and computer checks"]
   models["libs/models<br/>request decisions"] -.->|checks outgoing connections| isolation
+  ops["apps/ops<br/>workers"] -.->|starts or pauses computers| isolation
+  isolation -->|manages computers| kube["Kubernetes<br/>computer workloads"]
   isolation -.->|uses the destination format| events["libs/events<br/>saved changes"]
   isolation -->|looks up addresses| dns["DNS<br/>name service"]
   isolation -->|opens a checked connection| site["Remote site<br/>approved destination"]
@@ -24,6 +29,7 @@ flowchart LR
 
 ## What it is responsible for
 
+- Check Pod labels and home volume ownership before changing a computer.
 - Check the format of a remote HTTPS address.
 - Check whether a network address is public.
 - Match the site named at the start of an encrypted connection to the approved site.
@@ -36,6 +42,8 @@ flowchart LR
 2. **An assistant visits a website.** Models checks permission and supplies the approved site.
    Isolation checks the name and every network address, then opens a connection.
    Models forwards the data and closes the connection when permission ends.
+3. **An assistant resumes work.** The worker chooses when to resume. The
+   Kubernetes client checks the computer and its files before changing the Pod.
 
 ## How to run or test it
 

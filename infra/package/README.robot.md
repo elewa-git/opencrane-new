@@ -2143,7 +2143,7 @@ records without a generation or Sandbox UID. Lost and retired computers still
 require their retained home. Repeated claims must advance the generation by one;
 a computer cannot change assistant or name. Empty inventory requires no archived claims.
 
-The helper reuses the lifecycle client's label, home owner and suspension checks.
+The helper uses `@opencrane/isolation` to check labels, home ownership and suspension.
 It requires exactly one matching Sandbox and `home-<computerId>` PVC, with one
 controller owner reference to that exact Sandbox UID. The PVC must have phase
 `Bound` and a `spec.volumeName`. The helper reads that named PersistentVolume

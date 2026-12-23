@@ -1,19 +1,20 @@
 # Isolation implementation
 
-This library checks destinations before OpenCrane opens a network connection.
+Check network destinations and manage the computers where assistants run.
 
 ## What it is responsible for
 
-Keep network checks together. The caller decides which sites a person or assistant may use.
+Check computer and volume ownership. Keep network checks together. The caller decides which sites a person or assistant may use.
 
 ## Main files
 
 - [index.ts](index.ts) lists the operations other packages may use.
+- [workloads](workloads/README.md) checks computer ownership and changes running state.
 - [network](network/README.md) checks site names, addresses and connections.
 
 ## How it connects
 
-[Server](../../../apps/server/README.md) and [Models](../../models/README.md)
+[Server](../../../apps/server/README.md), [Ops](../../../apps/ops/README.md) and [Models](../../models/README.md)
 use the public exports from `@opencrane/isolation`.
 
 ## How to run or test it

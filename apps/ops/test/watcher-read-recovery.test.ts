@@ -2,7 +2,7 @@ import { rm } from 'node:fs/promises';
 import type { StoredEvent } from '@opencrane/event-store';
 import { envelope } from '@opencrane/models';
 import { expect, it, vi } from 'vitest';
-import { SandboxClient } from '../src/kubernetes.ts';
+import { SandboxClient } from '@opencrane/isolation';
 import { watchComputers } from '../src/lifecycle.ts';
 import { computerFixture } from './computer-fixture.ts';
 

@@ -13,7 +13,7 @@ import { dispatch, HandlerRuntime, provisionDispatcher } from '@opencrane/handle
 import { createLogger } from '@opencrane/observability';
 import { computers, ProjectionRunner, readEvents, rebuildComputersProjection } from '@opencrane/projections';
 import { database } from '../../../libs/projections/test/database.ts';
-import { SandboxClient } from '../src/kubernetes.ts';
+import { SandboxClient } from '@opencrane/isolation';
 import { field, history, lifecycleHandlers, resumeComputer, suspendComputer, watchComputers } from '../src/lifecycle.ts';
 
 const execFile = promisify(execFileCallback);

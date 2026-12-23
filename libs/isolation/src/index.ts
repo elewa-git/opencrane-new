@@ -4,3 +4,11 @@ export {
   systemTransport,
   type EgressTransport,
 } from './network/egress-guard.ts';
+export {
+  SandboxClient,
+  type SandboxState,
+  assertComputerLabels,
+  assertHomeOwnership,
+  isFullySuspended,
+} from './workloads/kubernetes/kubernetes.ts';
+export { kubernetesField } from './workloads/kubernetes/kubernetes-field.ts';

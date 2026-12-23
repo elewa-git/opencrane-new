@@ -14,6 +14,8 @@ This package belongs to the background workers layer.
 The workers read them and run the matching
 [reactions](../../GLOSSARY.md#reaction-handler), or background jobs.
 Assistant computers run in [Kubernetes](../../GLOSSARY.md#kubernetes).
+The workers and server share the [Isolation library](../../libs/isolation/README.md)
+to check each computer and give it short-lived access.
 
 ```mermaid
 flowchart LR
@@ -21,6 +23,7 @@ flowchart LR
   ops -->|stores jobs and read tables; reserves queue connections; limits other pools| pg["PostgreSQL<br/>jobs and content"]
   ops -->|checks and updates permissions| fga["OpenFGA<br/>access checks"]
   ops -->|starts, checks and pauses| computer["apps/computer<br/>assistant computers"]
+  ops -.-> isolation["libs/isolation<br/>Kubernetes client"]
   ops -.-> handlers["libs/handlers<br/>background reactions"]
   ops -.-> projections["libs/projections<br/>read tables"]
   ops -.-> models["libs/models<br/>AI access rules"]

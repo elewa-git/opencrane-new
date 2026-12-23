@@ -5,7 +5,7 @@ import { isDeepStrictEqual, promisify } from 'node:util';
 import type { EventEnvelope } from '@opencrane/events';
 import { z } from 'zod';
 import { assertComputerLabels, assertHomeOwnership, isFullySuspended }
-  from '../../apps/ops/src/kubernetes.ts';
+  from '@opencrane/isolation';
 import { captureBounds, descriptorSchema } from './event-backup.ts';
 import { checkHistory, readPrivateFile, restoreEventBackup } from './event-restore.ts';
 

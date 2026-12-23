@@ -19,6 +19,8 @@ the request body. The saved approval use identifies the gateway’s decision.
 This package belongs to infrastructure. Docker Compose runs the local services;
 [infra/devbox](../devbox/README.md) prepares Kubernetes for assistant computers.
 The launcher starts the apps with their service connections and private settings.
+Local tests use the [Isolation library](../../libs/isolation/README.md) to check
+assistant computers in Kubernetes.
 A private socket lets the models container call the host server’s Memory tools.
 [Zitadel](../../GLOSSARY.md#zitadel-sign-in-service) provides test sign-in.
 
@@ -30,6 +32,7 @@ flowchart LR
   stack -->|starts apps and connects personal Memory tools| apps["Server, website and workers<br/>OpenCrane apps"]
   stack -->|prepares test sign-in| zitadel["Zitadel<br/>sign-in service"]
   stack -->|checks tool calls and personal consent through TLS| demo["Demo tool server<br/>synthetic effects"]
+  stack -.-> isolation["libs/isolation<br/>computer checks"]
   stack -.->|reuses website proxy handling| package
   stack -->|installs, shares runtime defaults, checks rollback and restores releases| package["infra/package<br/>Helm install"]
 ```

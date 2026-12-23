@@ -105,7 +105,7 @@ import { EventStore } from '@opencrane/event-store';
 import * as eventStore from '@opencrane/event-store';
 import { writeFileSync } from 'node:fs';
 import { HandlerRuntime } from '@opencrane/handlers';
-import { SandboxClient } from '../../apps/ops/src/kubernetes.ts';
+import { SandboxClient } from '@opencrane/isolation';
 import * as auth from '@opencrane/auth';
 import * as projections from '@opencrane/projections';
 let effects = 0;

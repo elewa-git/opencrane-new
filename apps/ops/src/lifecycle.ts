@@ -11,7 +11,7 @@ import { isEventInputUnavailable } from './event-input.ts';
 import { recoverJetStreamOperation, registerHandler,
   type JetStreamRecoveryReporter } from '@opencrane/handlers';
 import { createLogger, type Logger } from '@opencrane/observability';
-import type { SandboxClient, SandboxState } from './kubernetes.ts';
+import type { SandboxClient, SandboxState } from '@opencrane/isolation';
 
 type Store = Pick<EventStore, 'readStream' | 'append'>;
 type Tokens = Awaited<ReturnType<typeof tokenIssuer>>;

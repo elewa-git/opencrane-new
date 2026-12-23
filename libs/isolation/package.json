@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Check network destinations for OpenCrane.",
+  "description": "Check network destinations and manage assistant computers for OpenCrane.",
   "license": "AGPL-3.0-or-later",
   "exports": {
     ".": "./src/index.ts"
@@ -12,6 +12,7 @@
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "dependencies": {
+    "@opencrane/auth": "0.1.0",
     "@opencrane/events": "0.1.0"
   }
 }

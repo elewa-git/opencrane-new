@@ -401,8 +401,8 @@ the existing CI Typecheck step also checks this folder.
 
 The MCP journey loads the local TLS fixture through
 `@opencrane/models/testing/remote-mcp`. Its import stays after the secondary-stack
-guard. The wake measurement forwards the optional verifier and the force flag in
-the same argument positions as `SandboxClient.credentials`.
+guard. The wake measurement uses `SandboxClient` from `@opencrane/isolation`.
+It keeps the optional verifier and force flag in the order used by `SandboxClient.credentials`.
 
 The rehearsal refusal test keeps its 100 ms assertion timeout. The nested-main test
 keeps its one-second assertion timeout. Both use a separate 30-second timeout for HTML

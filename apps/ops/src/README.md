@@ -16,8 +16,6 @@ verify a code change without starting a replay.
 - [event-input.ts](event-input.ts) identifies read failures shared by table workers and the
   computer watcher.
 - [projection-reader.ts](projection-reader.ts) resumes a live read without repeating a table update.
-- [kubernetes.ts](kubernetes.ts) checks the computer's Pod and delivers its short-lived credential.
-- [kubernetes-field.ts](kubernetes-field.ts) reads nested fields for both computer and MCP workloads.
 - [lifecycle.ts](lifecycle.ts) coordinates the state of assistant computers.
 - [routine-leadership.ts](routine-leadership.ts) coordinates workers that scan for due routines.
 - [ops.ts](ops.ts) selects a job or upgrade command.
@@ -26,6 +24,8 @@ verify a code change without starting a replay.
 ## How it connects
 
 The [server](../../server/README.md) handles requests from members.
+Both use the [Kubernetes client](../../../libs/isolation/src/workloads/kubernetes/README.md)
+to check the computer's Pod and deliver its short-lived credential.
 The [operations package](../README.md) explains which background process to
 run, and the [tests](../test/README.md) check recovery and repetition.
 

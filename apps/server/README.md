@@ -20,6 +20,8 @@ This package belongs to the back-end layer.
 [apps/computer](../computer/README.md) runs the assistants' computers.
 The server uses shared libraries to read events, check permissions and load read tables.
 [apps/ops](../ops/README.md) updates those tables from saved events.
+Both apps use the [Isolation library](../../libs/isolation/README.md) to give
+assistant computers short-lived access.
 
 ```mermaid
 flowchart LR

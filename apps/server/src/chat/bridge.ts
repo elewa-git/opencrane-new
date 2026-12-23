@@ -24,7 +24,7 @@ import { assistantProcessor, groupSessions } from './bridge-poll.ts';
 import { listOpenConversations } from '@opencrane/projections';
 import { createLogger, type Logger } from '@opencrane/observability';
 import { z } from 'zod';
-import { SandboxClient } from '../../../ops/src/kubernetes.ts';
+import { SandboxClient } from '@opencrane/isolation';
 import { bridgeControl } from './bridge-control.ts';
 import { turnCommand } from './turns.ts';
 import { chatHistory } from './commands.ts';

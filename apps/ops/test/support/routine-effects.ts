@@ -1,7 +1,7 @@
 import { mock } from 'node:test';
 import { EventStore } from '@opencrane/event-store';
 import { HandlerRuntime } from '@opencrane/handlers';
-import { SandboxClient } from '../../src/kubernetes.ts';
+import { SandboxClient } from '@opencrane/isolation';
 import * as auth from '@opencrane/auth';
 
 function forbiddenEffect(): never {

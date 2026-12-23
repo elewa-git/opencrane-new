@@ -2,6 +2,14 @@
 
 For people, read [README.md](README.md) first.
 
+## Computer lifecycle
+
+Import `SandboxClient` from `@opencrane/isolation`. Pass the kubeconfig path and
+namespace. The pool defaults to `computer` and storage to `10Gi`. The client
+calls `kubectl`. It checks labels before credential delivery and home volume
+ownership before replacing a suspended computer's template. The caller owns
+the decision to start or pause. See the [client](src/workloads/kubernetes/README.md).
+
 ## Address checks
 
 Import from `@opencrane/isolation`. The library has no environment settings.

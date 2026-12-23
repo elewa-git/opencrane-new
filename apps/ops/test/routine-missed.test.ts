@@ -1,5 +1,5 @@
 import { HandlerRuntime } from '@opencrane/handlers';
-import { SandboxClient } from '../src/kubernetes.ts';
+import { SandboxClient } from '@opencrane/isolation';
 import { calculateRoutineOccurrence } from '@opencrane/events/routine-schedule';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { routineMissedSchema, foldRoutine, type EventEnvelope, type RoutineState } from '@opencrane/events';

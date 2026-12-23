@@ -7,11 +7,10 @@ It uses [Helm](../../GLOSSARY.md#helm) to install the apps and services together
 
 ## Where it fits
 
-This package belongs to infrastructure, beside
-[infra/dev-stack](../dev-stack/README.md) and [infra/devbox](../devbox/README.md).
-It runs only in a claimed [spare stack](../../GLOSSARY.md#slot-spare-dev-stack).
-The development stack manages ownership; this package installs and checks the product
-in the recorded Kubernetes cluster.
+[Devbox](../devbox/README.md) prepares local Kubernetes. The [development stack](../dev-stack/README.md)
+manages ownership. Install and check OpenCrane only on the cluster recorded for a claimed
+[spare stack](../../GLOSSARY.md#slot-spare-dev-stack). The backup inventory uses
+[Isolation](../../libs/isolation/README.md) to check each computer and its home volume.
 
 ```mermaid
 flowchart LR
@@ -21,6 +20,7 @@ flowchart LR
   tailnet["Pilot users<br/>Tailscale Serve"] -->|through the loopback forwarder| apps
   package -->|starts services and Memory policy, warms sign-in and refreshes the virus list| services["Private databases, event log,<br/>keys, file store and scanner"]
   apps --> models["Model gateway<br/>model and personal Memory calls"]
+  package -.-> isolation["libs/isolation<br/>computer and volume checks"]
   package -->|backup and current Memory deletions| recovery["Empty recovery install"]
 ```
 

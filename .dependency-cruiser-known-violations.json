@@ -15,37 +15,9 @@
   },
   {
     "type": "dependency",
-    "from": "apps/server/src/chat/bridge-opening.ts",
-    "to": "apps/ops/src/kubernetes.ts",
-    "unresolvedTo": "../../../ops/src/kubernetes.ts",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "apps-do-not-import-other-apps"
-    }
-  },
-  {
-    "type": "dependency",
     "from": "apps/server/src/chat/bridge-poll.ts",
     "to": "apps/ops/src/lifecycle.ts",
     "unresolvedTo": "../../../ops/src/lifecycle.ts",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "apps-do-not-import-other-apps"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "apps/server/src/chat/bridge.ts",
-    "to": "apps/ops/src/kubernetes.ts",
-    "unresolvedTo": "../../../ops/src/kubernetes.ts",
     "dependencyTypes": [
       "local",
       "import"
@@ -74,20 +46,6 @@
     "from": "apps/server/src/chat/routine-wake.ts",
     "to": "apps/ops/src/lifecycle.ts",
     "unresolvedTo": "../../../ops/src/lifecycle.ts",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "apps-do-not-import-other-apps"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "apps/server/src/chat/start.ts",
-    "to": "apps/ops/src/kubernetes.ts",
-    "unresolvedTo": "../../../ops/src/kubernetes.ts",
     "dependencyTypes": [
       "local",
       "import"
