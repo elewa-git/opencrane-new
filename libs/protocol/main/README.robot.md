@@ -648,7 +648,12 @@ published entry fields before decrypting text for HTTP and sockets.
 `childReviewInputSchema`, `childStartInputSchema`, `childRetryInputSchema` and
 `childRequestStatusSchema` check
 the [child request API](../../../docs/api/group-chats.md#reviewed-child-requests).
-Status and retry inputs are strict. Retry accepts only retryId and failureEventId.
+The input defaults a missing allowance to 1,000 cents. The reply must include
+the reviewed amount. `childReviewResponseSchema` checks that amount, the
+source and assistant, audience, payer, signed review and expiry in milliseconds.
+On a 409, `staleChildReviewSchema` distinguishes changed access from other
+conflicts. Status and retry inputs are strict. Retry accepts only retryId and
+failureEventId.
 
 ## Child origin replies
 

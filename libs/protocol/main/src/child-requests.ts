@@ -9,6 +9,18 @@ export const childReviewInputSchema = z.strictObject({
 export const childStartInputSchema = z.strictObject({
   requestId: chatIdSchema, sourceMessageId: chatIdSchema, review: z.string().max(128_000),
 });
+
+/** Confirm the payer, explicit allowance and signed review returned for this audience. */
+export const childReviewResponseSchema = childReviewInputSchema.extend({
+  allowanceBoundCents: childRequestedDataSchema.shape.allowanceBoundCents,
+  payingGroupId: childRequestedDataSchema.shape.payingGroupId,
+  review: childStartInputSchema.shape.review.min(1),
+  expiresAt: z.int().positive(),
+});
+
+/** Only this conflict tells the member to request a new review after an access change. */
+export const staleChildReviewSchema = z.object({ status: z.literal('review_stale') });
+
 export const childRequestStatusSchema = z.union([
   z.strictObject({ state: z.literal('unknown') }),
   z.strictObject({ state: z.literal('failed'), requestId: chatIdSchema,

@@ -165,7 +165,8 @@ export {
   type RegistryEntry, type DiscoveryStatus,
 } from './tool-installation.ts';
 export { hostedAdmissionSchema } from './integrations.ts';
-export { childReviewInputSchema, childStartInputSchema, childRequestStatusSchema,
+export { childReviewInputSchema, childReviewResponseSchema, staleChildReviewSchema,
+  childStartInputSchema, childRequestStatusSchema,
   childRetryInputSchema }
   from './child-requests.ts';
 export { spendingCallsQuerySchema, spendingCallsResponseSchema,
