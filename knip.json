@@ -94,7 +94,7 @@
         "@fontsource/dm-sans"
       ]
     },
-    "libs/auth": {
+    "libs/auth/main": {
       "entry": [
         "test/**/*.test.ts"
       ],

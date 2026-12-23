@@ -415,13 +415,13 @@
         {
           "name": "Member sessions",
           "paths": [
-            "libs/auth/src/sessions/"
+            "libs/auth/main/src/sessions/"
           ]
         },
         {
           "name": "Workload identity",
           "paths": [
-            "libs/auth/src/workloads/"
+            "libs/auth/main/src/workloads/"
           ]
         }
       ],

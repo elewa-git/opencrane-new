@@ -12,7 +12,7 @@ import { modelGatewayRequest, responsesPath } from '@opencrane/models/routing';
 
 // Let Codex use the computer for ten minutes before it needs a new turn grant.
 const CALLER_CREDENTIAL_LIFETIME_MS = 600_000;
-// Match the two-minute limit on turn tokens in libs/auth/src/tokens.ts.
+// Match the two-minute limit on turn tokens in libs/auth/main/src/tokens.ts.
 const MAX_TURN_GRANT_LIFETIME_MS = 120_000;
 // Close a model request after two minutes without activity on its connection.
 const UPSTREAM_REQUEST_TIMEOUT_MS = 120_000;

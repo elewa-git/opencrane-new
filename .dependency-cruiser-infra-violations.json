@@ -454,8 +454,8 @@
   {
     "type": "dependency",
     "from": "apps/server/test/support/test-auth-config.ts",
-    "to": "libs/auth/test/fixtures.ts",
-    "unresolvedTo": "../../../../libs/auth/test/fixtures.ts",
+    "to": "libs/auth/main/test/fixtures.ts",
+    "unresolvedTo": "../../../../libs/auth/main/test/fixtures.ts",
     "dependencyTypes": [
       "local",
       "export"
@@ -468,8 +468,8 @@
   {
     "type": "dependency",
     "from": "infra/dev-stack/workspace-journey.ts",
-    "to": "libs/auth/src/config.ts",
-    "unresolvedTo": "../../libs/auth/src/config.ts",
+    "to": "libs/auth/main/src/config.ts",
+    "unresolvedTo": "../../libs/auth/main/src/config.ts",
     "dependencyTypes": [
       "local",
       "import"
@@ -482,8 +482,8 @@
   {
     "type": "dependency",
     "from": "infra/dev-stack/workspace-journey.ts",
-    "to": "libs/auth/src/session.ts",
-    "unresolvedTo": "../../libs/auth/src/session.ts",
+    "to": "libs/auth/main/src/session.ts",
+    "unresolvedTo": "../../libs/auth/main/src/session.ts",
     "dependencyTypes": [
       "local",
       "import"
@@ -496,7 +496,7 @@
   {
     "type": "dependency",
     "from": "infra/package/object-lease-ready.mjs",
-    "to": "libs/auth/src/storage-lease.ts",
+    "to": "libs/auth/main/src/storage-lease.ts",
     "unresolvedTo": "@opencrane/auth/storage-lease",
     "dependencyTypes": [
       "aliased",

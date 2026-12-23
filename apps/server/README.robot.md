@@ -1329,7 +1329,7 @@ Production also requires `OIDC_EXPECTED_ORG_ID` and refuses `OIDC_EXTRA_IDENTITI
 whenever it is set, including empty values. Development and tests may use the latter
 to name exact issuer/subject exceptions; it is empty by default.
 The callback is `/auth/callback`.
-See [auth configuration and defaults](../../libs/auth/src/config.ts), including
+See [auth configuration and defaults](../../libs/auth/main/src/config.ts), including
 client-secret indirection, scopes, cookie settings and provider claim names.
 `HOST` defaults to `0.0.0.0`, `PORT` to `8080`, `LOG_LEVEL` to `info`.
 `WS_HEARTBEAT_INTERVAL_MS` sets the `/ws` heartbeat interval. The unchanged default

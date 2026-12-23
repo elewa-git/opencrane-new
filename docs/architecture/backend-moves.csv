@@ -37,7 +37,7 @@ apps/server/src/audit/membership-progress.ts,Move,libs/people/src/membership/,Pe
 apps/server/src/audit/routes.ts,Keep,apps/server/src/audit/,App wiring,0,"Keep the HTTP query, response and coordination of the separate progress checks."
 apps/server/src/auth/routes.ts,Keep,apps/server/src/auth/,App wiring,0,Preserve behaviour. Review the access checks separately.
 apps/server/src/auth/session-sockets.ts,Keep,apps/server/src/auth/,App wiring,0,Preserve behaviour. Review the access checks separately.
-apps/server/src/bootstrap-token.ts,Split,apps/ops/src/ + libs/auth/src/sessions/bootstrap/,Identity / Member sessions,0,Preserve behaviour. Review the access checks separately.
+apps/server/src/bootstrap-token.ts,Split,apps/ops/src/ + libs/auth/main/src/sessions/bootstrap/,Identity / Member sessions,0,Preserve behaviour. Review the access checks separately.
 apps/server/src/chat/access.ts,Move,libs/conversations/src/turns/,Conversations / Turns,0,Preserve behaviour. Review the access checks separately.
 apps/server/src/chat/approvals.ts,Split,apps/server/src/chat/ + libs/tools/src/approvals/,Tools and accounts / Approval,1,Keep the HTTP and computer messages. Tools supplies approval status and the original call outcome.
 apps/server/src/chat/bridge-approvals.ts,Split,apps/server/src/chat/ + libs/tools/src/approvals/,Tools and accounts / Approval,2,Keep the HTTP and computer messages. Tools supplies approval status and the original call outcome.

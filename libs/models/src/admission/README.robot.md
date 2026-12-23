@@ -802,7 +802,7 @@ Final checks use `nice -n 10`. The targeted tests run twice with
 `PG_TEST_URL=postgres://postgres:test@127.0.0.1:55432/postgres`:
 
 ```sh
-npx vitest run apps/server/test/memory-mcp.test.ts libs/models/test/memory-context.test.ts apps/server/test/memory.test.ts apps/server/test/turn-tools.test.ts libs/auth/test/tokens.test.ts --maxWorkers=1
+npx vitest run apps/server/test/memory-mcp.test.ts libs/models/test/memory-context.test.ts apps/server/test/memory.test.ts apps/server/test/turn-tools.test.ts libs/auth/main/test/tokens.test.ts --maxWorkers=1
 npx vitest run libs/models/test/codex-mcp.test.ts -t 'forwards captured Codex bytes' --maxWorkers=1
 ```
 

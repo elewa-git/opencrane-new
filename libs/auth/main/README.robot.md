@@ -3,7 +3,7 @@
 For people, read [README.md](README.md) first.
 
 Auth provides OIDC login/logout, encrypted session and login-flow cookies, and
-step-up freshness checks for the [server](../../apps/server/README.md). It also signs
+step-up freshness checks for the [server](../../../apps/server/README.md). It also signs
 and checks short-lived computer and chat-turn passes. It does not grant product
 permissions or store membership projections.
 
@@ -80,16 +80,16 @@ Insecure HTTP and non-secure cookies expose credentials and are only for local t
 
 ```sh
 npm test -- libs/auth
-npm run typecheck -w libs/auth
+npm run typecheck -w libs/auth/main
 ```
 
 Tests exercise cookies, expiry, malformed config, PKCE, exact issuer/subject exceptions
 and cross-organisation refusal
-against a disposable loopback provider. The [dev-stack journey](../../infra/dev-stack/README.md) also exercises real Zitadel,
+against a disposable loopback provider. The [dev-stack journey](../../../infra/dev-stack/README.md) also exercises real Zitadel,
 including logout, a mismatched organisation pin and a short-lived session.
 There is no database state to replay here; rotating the cookie key invalidates old cookies.
-Runtime dependencies are jose, openid-client, Zod and the event-store contract. See the [plan](../../plan.md) for
-identity boundaries and [server](../../apps/server/README.md) for the logout response contract.
+Runtime dependencies are jose, openid-client, Zod and the event-store contract. See the [plan](../../../plan.md) for
+identity boundaries and [server](../../../apps/server/README.md) for the logout response contract.
 
 ## Computer and turn credentials
 
@@ -224,7 +224,7 @@ so older cookies still decode. No request body supplies these claims.
 round trip. The server uses them for fresh bound-invitation acceptance.
 
 Invitation acceptance depends on the
-[Zitadel deployment requirements](../../docs/api/members.md#zitadel-deployment-requirements):
+[Zitadel deployment requirements](../../../docs/api/members.md#zitadel-deployment-requirements):
 self-registration off in the silo's organisation, no external identity providers
 that assert verified emails, only trusted admins setting verified emails, and
 `idTokenUserinfoAssertion=true` on the app. Emails are not unique in Zitadel.
@@ -316,7 +316,7 @@ Desktop admission remains closed until saved lease and control bindings can be c
 ## Scanner service passes
 
 P5-6a PR 1 implements only identity from the accepted
-[shared scanner contract](../../docs/specs/phase-5/spec.md#shared-scanner-contract).
+[shared scanner contract](../../../docs/specs/phase-5/spec.md#shared-scanner-contract).
 `tokenIssuer` accepts optional `scannerIdentity: { service, silo }` at construction.
 These values must come from trusted deployment settings. The constructor copies
 and validates them. `service` is exactly `server` or `image-worker`; `silo` is
@@ -353,7 +353,7 @@ event security tests and none match it.
 `test/scanner-tokens.test.ts` uses real ES256 keys and an injected clock. It checks
 both valid identities, independent altered claims, signature and trust failures,
 replacement keys, exact requests, forbidden overrides, expiry and fixed errors.
-Run it with `nice -n 10 npm test -- libs/auth/test/scanner-tokens.test.ts --maxWorkers=2`.
+Run it with `nice -n 10 npm test -- libs/auth/main/test/scanner-tokens.test.ts --maxWorkers=2`.
 
 Trusted process wiring, HTTPS wrapper/TLS, loaded-database freshness, consumer
 integration and real clean/EICAR qualification are **NOT RUN** and remain later
@@ -364,7 +364,7 @@ unchanged. This slice alone does not qualify the shared scanner on a fresh insta
 
 Fastify is pinned to 5.12.6 (MIT). The shared lockfile also updates fast-uri
 to 3.1.9 and 4.2.3 (BSD-3-Clause). Registry metadata and installed licence
-files were checked. The [audit notes](../../docs/process/npm-audit.md#29-october-2026-update)
+files were checked. The [audit notes](../../../docs/process/npm-audit.md#29-october-2026-update)
 record the affected paths and the decoder override.
 
 ## Saved writer lease
@@ -378,5 +378,5 @@ turn admission closed. Historical start and end shapes remain unverified.
 
 The server reuses exported `createEnvelopeCodec` with a separate purpose for personal
 tool consent. Its schema and exact session binding belong to the
-[personal OAuth API](../../docs/api/personal-oauth.md). The envelope format and AES-GCM
+[personal OAuth API](../../../docs/api/personal-oauth.md). The envelope format and AES-GCM
 checks are unchanged. It contains references and a session digest, never provider tokens.

@@ -347,7 +347,7 @@ The new computer image must precede the worker and server deployment. No token
 value enters an event, process argument, reply or PVC.
 
 P2-4 now uses the shared `computerCredentials(store, tokens, silo)` check in
-[libs/auth](../../libs/auth/src/credentials.ts), moved from this app so both workers
+[libs/auth](../../libs/auth/main/src/credentials.ts), moved from this app so both workers
 and model admission use one credential scheme. The decision process reads only
 public verification keys. It checks signature, strict expiry, assistant, current
 computer id/generation/token id and a matching Ready event before reservation.

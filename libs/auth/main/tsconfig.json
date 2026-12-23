@@ -1,5 +1,5 @@
 {
-  "extends": "../../tsconfig.base.json",
+  "extends": "../../../tsconfig.base.json",
   "compilerOptions": {
     // This package imports Node builtins (crypto, url) directly, unlike a
     // sibling package a `ws` or `fastify` import would pull Node's ambient

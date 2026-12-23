@@ -5,4 +5,4 @@ export {
   tamperCookie,
   testAuthConfig,
   truncateAuthTag,
-} from '../../../../libs/auth/test/fixtures.ts';
+} from '../../../../libs/auth/main/test/fixtures.ts';

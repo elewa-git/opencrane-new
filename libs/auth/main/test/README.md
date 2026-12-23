@@ -18,7 +18,7 @@ and credentials issued for a specific service.
 ## How it connects
 
 These checks exercise the [implementation](../src/README.md). Permission decisions belong in the
-[OpenFGA tests](../../authz/test/README.md).
+[OpenFGA tests](../../../authz/test/README.md).
 
 See the [auth guide](../README.md) for the wider context.
 
@@ -27,5 +27,5 @@ See the [auth guide](../README.md) for the wider context.
 Run this from the repository root.
 
 ```sh
-nice -n 10 npm test -- libs/auth/test/return-to.test.ts
+nice -n 10 npm test -- libs/auth/main/test/return-to.test.ts
 ```

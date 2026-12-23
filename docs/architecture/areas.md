@@ -144,8 +144,8 @@ Verify identity and session evidence. Return a verified principal or a clear fai
 
 | Subdomain | Question | Proposed home | Starting example |
 | --- | --- | --- | --- |
-| Member sessions | Is this a valid organisation session? | `libs/auth/src/sessions/` | [`isOrganisationSession`](https://github.com/elewa-git/opencrane-new/blob/d26d2f6ddf37b72f0e0c975d12c7f490cb772ffc/libs/auth/src/config.ts#L119) |
-| Workload identity | Which computer is making the request? | `libs/auth/src/workloads/` | [`computerCredentials`](https://github.com/elewa-git/opencrane-new/blob/d26d2f6ddf37b72f0e0c975d12c7f490cb772ffc/libs/auth/src/credentials.ts#L19) |
+| Member sessions | Is this a valid organisation session? | `libs/auth/main/src/sessions/` | [`isOrganisationSession`](https://github.com/elewa-git/opencrane-new/blob/d26d2f6ddf37b72f0e0c975d12c7f490cb772ffc/libs/auth/src/config.ts#L119) |
+| Workload identity | Which computer is making the request? | `libs/auth/main/src/workloads/` | [`computerCredentials`](https://github.com/elewa-git/opencrane-new/blob/d26d2f6ddf37b72f0e0c975d12c7f490cb772ffc/libs/auth/src/credentials.ts#L19) |
 
 ### Permission
 

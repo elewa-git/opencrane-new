@@ -20,8 +20,8 @@ lifetime of signed tokens.
 
 ## How it connects
 
-The [server](../../../apps/server/README.md) handles browser requests. The [permissions
-library](../../authz/README.md) decides whether the verified identity can act on a resource.
+The [server](../../../../apps/server/README.md) handles browser requests. The [permissions
+library](../../../authz/README.md) decides whether the verified identity can act on a resource.
 
 See the [auth guide](../README.md) for the wider context.
 
@@ -30,5 +30,5 @@ See the [auth guide](../README.md) for the wider context.
 Run this from the repository root.
 
 ```sh
-nice -n 10 npm run typecheck -w libs/auth
+nice -n 10 npm run typecheck -w libs/auth/main
 ```
