@@ -1,6 +1,6 @@
 import { recordIdSchema } from '@opencrane/events';
 import type { AuthConfig } from '@opencrane/auth';
-import type { personalConnectionNeedsSchema } from '@opencrane/protocol';
+import type { PersonalConnectionNeed as Hint } from '@opencrane/protocol';
 import type { GroupOptions } from './options.ts';
 import { connectionSetup, logConfigurationUnavailable, personalConnectionMethod,
   type ConnectionSetup } from './personal-connection-setup.ts';
@@ -11,7 +11,6 @@ import { buildTurnTools, type TurnToolServerState } from '@opencrane/tools-catal
 import { turnToolReaders } from '@opencrane/tools-catalogue/turn-readers';
 
 export type PersonalConnectionNeedsOptions = Omit<GroupOptions, 'feed'>;
-type Hint = z.infer<typeof personalConnectionNeedsSchema>['rows'][number];
 type Candidate = Pick<TurnToolServerState, 'serverId' | 'connectionId' | 'serverInfo'>;
 const serverFields = { server_id: recordIdSchema };
 const serverRow = z.object(serverFields);
