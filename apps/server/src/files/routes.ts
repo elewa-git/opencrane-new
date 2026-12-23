@@ -146,6 +146,7 @@ async function handleFileView(
   }
 }
 
+/** Match the requested path to an upload saved in this chat since the caller joined. */
 async function findFileAtPath(options: FileListOptions, conversationId: string, path: string,
   joinPosition: number) {
   const result = await options.db.query<{ position: string; data: unknown }>(
@@ -205,6 +206,7 @@ async function handleFileRequest(
   }
 }
 
+/** Show other participants only screenshots and refuse an empty selection for them. */
 async function visibleFiles(options: FileListOptions, conversationId: string, memberId: string,
   joinPosition: number, createdBy: string) {
   const rows = await listFiles(options.db, options.silo, conversationId, joinPosition);
