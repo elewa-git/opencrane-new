@@ -40,6 +40,7 @@ import {
   directConversationsAfterParticipantEvent, isDirectTranscriptNearNewest,
   directReceivedMessageNotice, readDirectUpdate, scrollDirectTranscript,
   directAuthorName, directIsOwnMessage, directRecipientName, groupAuthorName,
+  focusParticipantControl, phoneParticipantPicker,
   trapDirectDialogFocus,
 } from './direct-chat-display';
 import {
@@ -274,7 +275,7 @@ export class DirectChat implements OnInit, OnDestroy {
     this.returnParticipantFocus = false;
     this.focusComposerAfterRead = false;
     await this.participantManager.open();
-    requestAnimationFrame(this.focusParticipantControl.bind(this, this.participantHeading));
+    requestAnimationFrame(focusParticipantControl.bind(this, this.participantHeading));
   }
 
   protected closeParticipants(): void {
@@ -288,9 +289,7 @@ export class DirectChat implements OnInit, OnDestroy {
     if (input instanceof HTMLInputElement) this.participantManager.setQuery(input.value);
   }
 
-  protected phoneParticipantPicker(): boolean {
-    return window.innerWidth <= 700;
-  }
+  protected readonly phoneParticipantPicker = phoneParticipantPicker;
 
   protected readonly trapParticipantFocus = trapDirectDialogFocus;
 
@@ -370,6 +369,7 @@ export class DirectChat implements OnInit, OnDestroy {
     await this.sending.sendToRecipients(recipientSend);
   }
 
+  /** Require a fresh review whenever the proposed audience changes. */
   protected selectionChanged(selection: RecipientSelection): void {
     this.selectedPeople.set(selection.people);
     this.groupSnapshot.set(selection.snapshot);
@@ -716,7 +716,7 @@ export class DirectChat implements OnInit, OnDestroy {
     }
     if (this.returnParticipantFocus) {
       this.returnParticipantFocus = false;
-      requestAnimationFrame(this.focusParticipantControl.bind(this, this.participantOpener));
+      requestAnimationFrame(focusParticipantControl.bind(this, this.participantOpener));
     }
   }
 
@@ -731,10 +731,6 @@ export class DirectChat implements OnInit, OnDestroy {
   @HostListener('document:visibilitychange')
   protected visibilityChanged(): void {
     if (document.visibilityState === 'visible') void this.markReadAfterRender();
-  }
-
-  private focusParticipantControl(control: () => ElementRef<HTMLElement> | undefined): void {
-    control()?.nativeElement.focus();
   }
 
 }

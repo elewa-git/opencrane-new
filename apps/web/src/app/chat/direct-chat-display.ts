@@ -1,3 +1,4 @@
+import type { ElementRef } from '@angular/core';
 import { chatMessageSchema, chatRowSchema, type ChatConversation, type ChatRow }
   from '@opencrane/protocol';
 import type { DirectHistory } from './direct-chat-api';
@@ -207,6 +208,18 @@ export function mergeDirectColleagues(
 export function isDirectTranscriptNearNewest(transcript: HTMLElement): boolean {
   const remaining = transcript.scrollHeight - transcript.scrollTop - transcript.clientHeight;
   return remaining < 80;
+}
+
+/** Match the mobile participants panel when deciding whether to keep focus inside it. */
+export function phoneParticipantPicker(): boolean
+{
+  return window.innerWidth <= 700;
+}
+
+/** Focus the participant heading on entry and the opener on return after the next render. */
+export function focusParticipantControl(control: () => ElementRef<HTMLElement> | undefined): void
+{
+  control()?.nativeElement.focus();
 }
 
 export function focusDirectComposer(host: HTMLElement | undefined): void {
