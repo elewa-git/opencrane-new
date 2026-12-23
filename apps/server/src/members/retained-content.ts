@@ -1,7 +1,7 @@
 import { conversationCreatedDataSchema } from '@opencrane/events';
 import type { StoredEvent } from '@opencrane/event-store';
 import { inventoryHistoryInputs, inventoryIndexState } from '@opencrane/projections';
-import type { GroupOptions } from './group-routes.ts';
+import type { GroupOptions } from '@opencrane/people';
 
 type Inputs = { rows: StoredEvent[]; positions: Record<string, number> };
 type ContentPositions = {

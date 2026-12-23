@@ -8,7 +8,7 @@ import type { StoredEvent } from '@opencrane/event-store';
 import { activeMember, readActiveMember, MemberAccessRefused } from '@opencrane/people';
 import { currentMembership, currentOwnershipMembership, ownershipState } from '@opencrane/people';
 import { history } from '@opencrane/event-store';
-import type { GroupOptions } from './group-routes.ts';
+import type { GroupOptions } from '@opencrane/people';
 
 const identifier = recordIdSchema;
 export const roleParams = z.object({ memberId: identifier, commandId: identifier.optional() });

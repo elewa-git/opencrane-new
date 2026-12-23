@@ -4,7 +4,7 @@ import { memberAuthorisation } from '@opencrane/authz';
 import { siloOwnerBootstrappedDataSchema } from '@opencrane/events';
 import type { StoredEvent } from '@opencrane/event-store';
 import { currentMembership } from '@opencrane/people';
-import type { GroupOptions } from './group-routes.ts';
+import type { GroupOptions } from '@opencrane/people';
 
 const bootstrapOwner = siloOwnerBootstrappedDataSchema.shape.memberId.value;
 const claimWindowMs = 30_000;

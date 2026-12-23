@@ -4,10 +4,11 @@ import type { connectionCustody } from '@opencrane/secrets';
 import type { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';
 import { z } from 'zod';
 import { isOrganisationSession, type AuthConfig } from '@opencrane/auth';
-import type { EventStore, StoredEvent } from '@opencrane/event-store';
-import { memberAuthorisation, type Binding } from '@opencrane/authz';
+import type { StoredEvent } from '@opencrane/event-store';
+import { memberAuthorisation } from '@opencrane/authz';
 import { history } from '@opencrane/event-store';
-import { readGroups, type Query, type Db, type connectMemberFeed } from '@opencrane/projections';
+import { readGroups, type Db } from '@opencrane/projections';
+import type { GroupOptions as MembershipOptions } from '@opencrane/people';
 import { sessionFor } from './routes.ts';
 import { readActiveMember, groupCommand, GroupConflict, GroupRefused } from '@opencrane/people';
 
@@ -16,12 +17,7 @@ export interface PersonalOAuthDependencies {
   db: Pick<Db, 'lock'>;
   network?: RemoteNetwork;
 }
-export interface GroupOptions {
-  silo: string;
-  store: EventStore;
-  db: Query;
-  binding: Binding;
-  feed: Pick<Awaited<ReturnType<typeof connectMemberFeed>>, 'memberId'>;
+export interface GroupOptions extends MembershipOptions {
   personalOAuth?: PersonalOAuthDependencies;
   personalKeys?: PersonalKeyDependencies;
   loadOAuthConfiguration?: (serverId: string) => Promise<unknown>;

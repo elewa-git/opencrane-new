@@ -1,7 +1,7 @@
 import { memberInvitedDataSchema, memberJoinedDataSchema, legacyMemberRole } from '@opencrane/events';
 import { isEventStoreUnavailable } from '@opencrane/event-store';
 import type { FastifyBaseLogger } from 'fastify';
-import type { GroupOptions } from './group-routes.ts';
+import type { GroupOptions } from '@opencrane/people';
 
 function count(value: number | null, status: 'current' | 'applying' | 'unavailable' = 'current') {
   return { value, status };

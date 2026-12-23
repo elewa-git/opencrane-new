@@ -8,7 +8,7 @@ import { readInventoryReferences, inventoryCategoryPositions,
 import { providerRoutinePresence } from '@opencrane/projections';
 import { memberAuthorisation } from '@opencrane/authz';
 import type { MemberAccessRow } from '@opencrane/protocol';
-import type { GroupOptions } from './group-routes.ts';
+import type { GroupOptions } from '@opencrane/people';
 import { retainedContent } from './retained-content.ts';
 
 const grantCategories = new Set(['team', 'assistant', 'grant']);

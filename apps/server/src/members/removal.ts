@@ -7,7 +7,7 @@ import { activeMember, readActiveMember } from '@opencrane/people';
 import { currentMembership } from '@opencrane/people';
 import { ownershipWriteAccess } from '@opencrane/authz';
 import { history } from '@opencrane/event-store';
-import type { GroupOptions } from './group-routes.ts';
+import type { GroupOptions } from '@opencrane/people';
 import { memberInventory, reviewedRevision } from './inventory.ts';
 import { projectionProgress } from './roles.ts';
 
