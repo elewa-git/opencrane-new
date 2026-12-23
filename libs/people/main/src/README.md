@@ -10,7 +10,7 @@ and handles the HTTP request.
 ## Main files
 
 - [Effective access](effective-access/README.md) checks roles and permissions.
-- [index.ts](index.ts) lists the public functions and account type.
+- [index.ts](index.ts) lists the public operations, types and shared errors.
 - [Membership](membership/README.md) checks identities, refusals and progress.
 
 ## How it connects

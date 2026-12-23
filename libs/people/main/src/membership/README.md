@@ -14,6 +14,7 @@ of refused requests separate from the events that change membership.
 - [paying-group.ts](paying-group.ts) checks access to group spending.
 - [Ownership](ownership/README.md) checks owner appointments and confirmations.
 - [admission.ts](admission.ts) finds current accounts and selects fresh member IDs.
+- [guard.ts](guard.ts) shares the chat ID check and the error for refused member requests.
 - [refusals.ts](refusals.ts) records refused invitations and joins.
 - [membership-progress.ts](membership-progress.ts) checks the receipts for a change.
 

@@ -47,6 +47,12 @@ one joined account. Other outcomes are `none` and `ambiguous`.
 
 ## Refusals
 
+`idSchema` is the same object as `chatIdSchema` from `@opencrane/events`.
+The [server guard](../../../apps/server/src/members/guard.ts) re-exports it and
+`MemberRefusal` from People. Keep one constructor so callers can recognise
+the error with `instanceof`. Server chooses the status code and response.
+The error retains the original cause when supplied.
+
 `recordMemberRefusal` accepts `invite` and `join`. It appends
 `member.command_refused` to `memberaudit-<memberId>` with a two-second deadline.
 The command ID covers the silo, actor, operation, member ID, reason and UTC day.

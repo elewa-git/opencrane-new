@@ -17,6 +17,7 @@ flowchart LR
   server["apps/server<br/>member and audit requests"] -.-> people["libs/people<br/>membership checks"]
   workers["Ops and Models"] -.->|check membership and ownership| people
   people -.-> handlers["libs/handlers<br/>ownership updates"]
+  people -.-> events["libs/events<br/>chat ID rules"]
   people -.-> store["libs/event-store<br/>membership and refusal events"]
   people -.-> tables["libs/projections<br/>member and audit tables"]
   people -.-> authz["libs/authz<br/>permission updates"]
@@ -29,6 +30,7 @@ flowchart LR
 - Require the saved role and current permission for a member operation.
 - Check a group change before saving it and recognise a repeated command.
 - Check whether a signed-in account has one active membership.
+- Share the chat ID check and the error type for refused member requests.
 - Find an existing invitation or choose a fresh member ID after someone leaves.
 - Record refused invitations and joins without copying private request details.
 - Show whether the read tables and permission service have each applied a change.

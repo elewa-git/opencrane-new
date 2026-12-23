@@ -1,34 +1,16 @@
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import { isOrganisationSession, type AuthConfig, type SessionData } from '@opencrane/auth';
-import { chatIdSchema } from '@opencrane/events';
+import { MemberRefusal } from '@opencrane/people';
 import { chatAccess, ChatAccessApplying, isChatRefused, type ChatOptions }
   from '../chat/access.ts';
 import { sessionFor } from './routes.ts';
 
-export const idSchema = chatIdSchema;
+export { idSchema, MemberRefusal } from '@opencrane/people';
 type MemberOptions = Omit<ChatOptions, 'keys'>;
 interface MemberChecks {
   write: boolean;
   conversationId?: string | undefined;
   allowApplying?: boolean;
-}
-
-type MemberStatus = 'refused' | 'access_applying' | 'unavailable';
-
-export class MemberRefusal extends Error {
-  readonly statusCode: 401 | 403 | 425 | 503;
-  readonly status: MemberStatus;
-
-  constructor(
-    statusCode: 401 | 403 | 425 | 503,
-    status: MemberStatus,
-    options?: ErrorOptions,
-  ) {
-    super(status, options);
-    this.name = 'MemberRefusal';
-    this.statusCode = statusCode;
-    this.status = status;
-  }
 }
 
 export function sameOrigin(request: Pick<FastifyRequest, 'headers'>, config: AuthConfig) {

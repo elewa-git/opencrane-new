@@ -50,14 +50,15 @@ flowchart LR
   server --> chat["Chat"]
   auth -->|confirms the account| members
   members -->|checks membership| chat
-  members -.-> people["libs/people<br/>accounts and refusals"]
+  members -.-> people["libs/people<br/>accounts, IDs and refusals"]
   members -->|checks current permission| permissions["OpenFGA"]
 ```
 
 The [server](../../README.md) registers these requests. [Auth](../auth/README.md) checks identity; [permissions](../../../../libs/authz/README.md) checks what a member may do. [Background workers](../../../ops/README.md) apply saved membership changes to permissions and read tables. [Assistants](../assistants/README.md), [chat](../chat/README.md) and [onboarding](../onboarding/README.md) use membership and group checks. The server's [realtime helper](../realtime.ts) sends member updates to authorised live connections.
 
 The [People library](../../../../libs/people/README.md) matches accounts to members and records
-refused invitations and joins.
+refused invitations and joins. It also supplies the chat ID check and the error
+that routes recognise when a member request is refused.
 
 Browse [all server entry points and request handlers](../README.md).
 
