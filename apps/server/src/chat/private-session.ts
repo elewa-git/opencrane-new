@@ -2,7 +2,7 @@ import { sessionAssistantSchema, sessionConfiguration } from '@opencrane/events'
 import { z } from 'zod';
 import {
   AuthorityApplying, groupMembership,
-} from '@opencrane/models';
+} from '@opencrane/people';
 import { authorityFence, memberAuthorisation, type Binding } from '@opencrane/authz';
 import { readFirstEvent, type EventStore } from '@opencrane/event-store';
 import { readActiveMember, GroupRefused } from '../members/groups.ts';

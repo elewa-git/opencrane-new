@@ -6,7 +6,8 @@ import { chatHistoryReply } from './history.ts';
 import { isPublicChatId } from '@opencrane/conversations';
 import { chatDisplayData } from './display.ts';
 import { participantCommand, participantList } from './participants.ts';
-import { MemberAccessRefused, PayingGroupRefused } from '@opencrane/models';
+import { MemberAccessRefused } from '@opencrane/models';
+import { PayingGroupRefused } from '@opencrane/people';
 import { isAuthorityChanged, memberAuthorisation } from '@opencrane/authz';
 import { privateSessionReader, sharedAssistantAuthority,
   writePrivateSession } from './private-session.ts';

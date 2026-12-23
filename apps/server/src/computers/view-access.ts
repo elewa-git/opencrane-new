@@ -5,7 +5,7 @@ import { isPublicChatId } from '@opencrane/conversations';
 import { conversationClosed, participationChanges } from '@opencrane/conversations/participation';
 import { isComputerLifecycle } from '@opencrane/auth';
 import { AuthorisationUnavailable, type Binding } from '@opencrane/authz';
-import { AuthorityApplying } from '@opencrane/models';
+import { AuthorityApplying } from '@opencrane/people';
 import {
   isEventStoreUnavailable, WrongSiloError, type EventStore, type StoredEvent,
 } from '@opencrane/event-store';

@@ -1,7 +1,8 @@
 import { type Binding, AuthorityRefused, ownershipWriteAccess } from '@opencrane/authz';
 import type { EventStore, StoredEvent } from '@opencrane/event-store';
 import type { MemoryContextRecord } from '@opencrane/events';
-import { MemberAccessRefused, PayingGroupRefused, loadedMemoryRights, prepareMemoryReceipts, readActiveMember } from '@opencrane/models';
+import { MemberAccessRefused, loadedMemoryRights, prepareMemoryReceipts, readActiveMember } from '@opencrane/models';
+import { PayingGroupRefused } from '@opencrane/people';
 import { currentMembership } from '@opencrane/people';
 import { authorityFence } from '@opencrane/authz';
 import { history } from '@opencrane/event-store';

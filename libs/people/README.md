@@ -25,6 +25,7 @@ flowchart LR
 ## What it is responsible for
 
 - Read ownership changes and confirm appointments against the member record.
+- Check whether the member can spend from a paying group.
 - Check whether a signed-in account has one active membership.
 - Find an existing invitation or choose a fresh member ID after someone leaves.
 - Record refused invitations and joins without copying private request details.

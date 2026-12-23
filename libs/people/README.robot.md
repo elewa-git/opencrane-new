@@ -10,6 +10,12 @@ that a confirmed owner is an active member. `currentAdmission` reuses the
 member summary. `currentOwnershipMembership` also reads the complete owner set.
 The seed handler checks the global position before appending the initial list.
 
+## Paying groups
+
+`groupMembership` checks the requester and group creation. `payingGroupAuthority`
+also checks all changes to the group. Its final check uses the earlier caller
+deadline or two seconds from the start. A change to either position refuses use.
+
 ## Identity and invitations
 
 `sameAccount` compares the issuer and subject. `deriveAdmission` checks up to

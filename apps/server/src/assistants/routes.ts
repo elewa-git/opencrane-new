@@ -5,7 +5,7 @@ import { memberAuthorisation, authorityFence } from '@opencrane/authz';
 import { z } from 'zod';
 import { assistantCreatedDataSchema } from '@opencrane/events';
 import { creationEvent, sharedAssistantRead } from '../chat/private-session.ts';
-import { AuthorityApplying, PayingGroupRefused, groupMembership } from '@opencrane/models';
+import { AuthorityApplying, PayingGroupRefused, groupMembership } from '@opencrane/people';
 import { history } from '@opencrane/event-store';
 import { mapComputerRows, type ComputerDbRow } from '@opencrane/projections';
 import type { ChatOptions } from '../chat/routes.ts';

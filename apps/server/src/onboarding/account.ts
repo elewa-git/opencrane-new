@@ -1,5 +1,5 @@
 import type { AuthConfig, SessionData } from '@opencrane/auth';
-import { AuthorityApplying } from '@opencrane/models';
+import { AuthorityApplying } from '@opencrane/people';
 import { accountResponseSchema, type AccountResponse } from '@opencrane/protocol';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';

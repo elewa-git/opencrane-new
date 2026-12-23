@@ -19,7 +19,7 @@ import type { decisionActivity } from './decision-activity.ts';
 import { modelForTask } from './routing.ts';
 import { requestSchema } from './model-request.ts';
 import { activeMember } from './member-authority.ts';
-import { groupMembership } from './paying-group.ts';
+import { groupMembership } from '@opencrane/people';
 import { ModelRequestRefused as RequestRefused, chatGptPlan, priceTableId,
   type ModelCall } from './state.ts';
 import { data } from '@opencrane/events';

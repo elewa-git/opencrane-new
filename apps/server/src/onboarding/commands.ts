@@ -6,7 +6,7 @@ import type { AppendCommand } from '@opencrane/event-store';
 import { surveyAnswersSchema, parseEventByType, personaRevisedDataSchema,
   personaApprovedDataSchema,
   type EventEnvelope } from '@opencrane/events';
-import { groupMembership } from '@opencrane/models';
+import { groupMembership } from '@opencrane/people';
 import { isAuthorityChanged } from '@opencrane/authz';
 import { onboardingKeyIdentity } from '@opencrane/projections';
 import { chatAccess, isChatRefused, writeChatAccess }

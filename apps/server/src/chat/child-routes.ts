@@ -6,7 +6,7 @@ import type { AuthConfig } from '@opencrane/auth';
 import { chatIdSchema, childRequestedDataSchema, type ChildRequest } from '@opencrane/events';
 import { childReviewInputSchema, childStartInputSchema, childRequestStatusSchema }
   from '@opencrane/protocol';
-import { AuthorityApplying } from '@opencrane/models';
+import { AuthorityApplying } from '@opencrane/people';
 import { isAuthorityChanged } from '@opencrane/authz';
 import { requireMember, MemberRefusal } from '../members/guard.ts';
 import { chatAccess, ChatAccessApplying, isChatRefused, type ChatOptions } from './access.ts';

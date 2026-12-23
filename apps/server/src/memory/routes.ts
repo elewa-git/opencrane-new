@@ -2,8 +2,9 @@ import { recordIdSchema } from '@opencrane/events';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { isOrganisationSession, type AuthConfig } from '@opencrane/auth';
-import { AuthorityApplying, memoryReferences, readActiveMember,
-  MemberAccessRefused, PayingGroupRefused } from '@opencrane/models';
+import { memoryReferences, readActiveMember,
+  MemberAccessRefused } from '@opencrane/models';
+import { AuthorityApplying, PayingGroupRefused } from '@opencrane/people';
 import { history } from '@opencrane/event-store';
 import { memoryKeys } from '@opencrane/projections';
 import { sessionFor } from '../members/routes.ts';

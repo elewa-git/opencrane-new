@@ -9,3 +9,4 @@ export { recordMemberRefusal, refusalDigest, refusalHistory } from './membership
 export { seedOwnership, seedDevelopmentOwnership, ownershipSeedHandler,
   ownershipSubject, ownershipState, currentMembership, currentAdmission,
   currentOwnershipMembership } from './membership/ownership/ownership.ts';
+export { payingGroupAuthority, groupMembership, PayingGroupRefused, AuthorityApplying } from './membership/paying-group.ts';

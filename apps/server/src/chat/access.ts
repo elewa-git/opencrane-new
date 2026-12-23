@@ -3,7 +3,7 @@ import { legacyParticipation, participation, ParticipationRefused, Participation
   from '@opencrane/conversations/participation';
 import { memberAuthorisation, type Binding, conversationAccessFence } from '@opencrane/authz';
 import { PayingGroupRefused }
-  from '@opencrane/models';
+  from '@opencrane/people';
 import { readPrivateSession, privateSessionCreation, requirePrivateReader }
   from './private-session.ts';
 import { GroupRefused } from '../members/groups.ts';

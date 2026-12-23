@@ -4,7 +4,7 @@ import { z } from 'zod';
 import type { FastifyInstance, FastifyReply, FastifyRequest, FastifyError } from 'fastify';
 import type { AuthConfig } from '@opencrane/auth';
 import { surveyAnswersSchema } from '@opencrane/events';
-import { AuthorityApplying } from '@opencrane/models';
+import { AuthorityApplying } from '@opencrane/people';
 import { isAuthorityChanged } from '@opencrane/authz';
 import { onboardingKeyIdentity } from '@opencrane/projections';
 import { chatAccess, isChatRefused, ChatAccessApplying } from '../chat/access.ts';

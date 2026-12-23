@@ -455,7 +455,7 @@ libs/models/src/oauth-worker.ts,Move,libs/tools/src/accounts/oauth/,Tools and ac
 libs/models/src/original-call-status.ts,Move,libs/tools/src/approvals/,Tools and accounts / Approval,1,"Own approval decisions, cancellation, receipts and the original tool call status."
 libs/models/src/ownership-confirmation.ts,Move,libs/people/src/membership/ownership/,People and access / Membership,1,"Own the original organisation, succession and ownership confirmation. Leave membership checks for their separate review."
 libs/models/src/ownership.ts,Split,libs/people/src/membership/ownership/ + libs/authz/src/checks/,People and access / Membership + Permission / Checks at use,5,Move memberStateTypes to Authz.
-libs/models/src/paying-group.ts,Split,libs/people/src/membership/ + libs/models/src/budgets/,People and access / Membership + Models and spending / Budget and settlement,2,Preserve behaviour. Review the access checks separately.
+libs/models/src/paying-group.ts,Move,libs/people/src/membership/,People and access / Membership,2,Keep both membership checks together. The budget still belongs to Models.
 libs/models/src/personal-account.ts,Move,libs/tools/src/accounts/personal/,Tools and accounts / Account selection,0,"Keep personal tool account identity, selection, consent and saved changes together."
 libs/models/src/personal-assistant-id.ts,Move,libs/agents/src/personal/,Agents / Personal Agent,0,Derive the same personal agent identity for assignment and provisioning.
 libs/models/src/personal-key-consent.ts,Move,libs/tools/src/accounts/personal/,Tools and accounts / Account selection,0,"Keep personal tool account identity, selection, consent and saved changes together."

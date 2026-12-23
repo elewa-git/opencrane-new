@@ -1,7 +1,8 @@
 import { encodeSession } from '@opencrane/auth';
 import type { EventStore } from '@opencrane/event-store';
 import { sha256HexOfJson } from '@opencrane/events/digest';
-import { AuthorityApplying, MemberAccessRefused } from '@opencrane/models';
+import { MemberAccessRefused } from '@opencrane/models';
+import { AuthorityApplying } from '@opencrane/people';
 import { afterEach, expect, it, vi } from 'vitest';
 import type { ProviderOptions } from '../src/providers/routes.ts';
 import { buildServer } from '../src/server.ts';

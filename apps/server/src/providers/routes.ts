@@ -9,10 +9,10 @@ import { providerAuthority, providerCommand, providerReceipt,
   providerDrainCommand, providerDrainStatus, providerSwitchOn, providerSwitchOnChange,
   readActiveMember, MemberAccessRefused, providerBindingCommand, providerDependencies,
   providerRetirementPreview,
-  ProviderRefused, ProviderUnpriced, ProviderConflict, ProviderChoiceRefused, AuthorityApplying,
-  providerHistory, providerSecretRef,
+  ProviderRefused, ProviderUnpriced, ProviderConflict, ProviderChoiceRefused, providerHistory, providerSecretRef,
   requestProviderVerification,
   providerVerificationSchema, providerPermission, providerStatus } from '@opencrane/models';
+import { AuthorityApplying } from '@opencrane/people';
 import { type ProviderSecrets } from '@opencrane/secrets';
 import type { GroupOptions } from '../members/group-routes.ts';
 import { sessionFor } from '../members/routes.ts';

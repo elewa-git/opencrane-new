@@ -4,7 +4,7 @@ import { readStreamSummary, type EventStore, type StoredEvent, type SummaryKind 
   from '@opencrane/event-store';
 import {
   payingGroupAuthority, PayingGroupRefused, AuthorityApplying,
-} from '@opencrane/models';
+} from '@opencrane/people';
 import { ChatRefused } from '../chat/access.ts';
 import { hasSavedGroupMember } from '../chat/groups.ts';
 import { ViewCheckUnavailable, type ViewAccessOptions } from './view-access.ts';

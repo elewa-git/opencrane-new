@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, expect, it } from 'vitest';
-import { BudgetActor, groupMembership } from '@opencrane/models';
+import { BudgetActor } from '@opencrane/models';
+import { groupMembership } from '@opencrane/people';
 import { history } from '@opencrane/event-store';
 import { chatHistory } from '@opencrane/conversations/commands';
 import { turnCommand, type ExecutionMode } from '../src/chat/turns.ts';

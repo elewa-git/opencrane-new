@@ -8,7 +8,7 @@ import { ModelAccessRefused } from '@opencrane/authz';
 import { BudgetRefused } from './budgets/budget-refusal.ts';
 import { LoadedMemoryRefused } from './loaded-memory.ts';
 import { MemoryToolRefused } from './memory-context.ts';
-import { PayingGroupRefused, AuthorityApplying } from './paying-group.ts';
+import { PayingGroupRefused, AuthorityApplying } from '@opencrane/people';
 import { NativeDelegationDisabled } from './native-call-check.ts';
 import { RoutineDispatchRefused } from './routine-dispatch.ts';
 

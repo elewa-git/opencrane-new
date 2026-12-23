@@ -1,6 +1,6 @@
 import { AuthorisationUnavailable } from '@opencrane/authz';
 import { isEventStoreUnavailable } from '@opencrane/event-store';
-import { AuthorityApplying } from '@opencrane/models';
+import { AuthorityApplying } from '@opencrane/people';
 import { QueryDeadlineExceeded } from '@opencrane/projections';
 import { z } from 'zod';
 

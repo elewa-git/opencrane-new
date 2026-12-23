@@ -1,7 +1,8 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { isOrganisationSession, type AuthConfig } from '@opencrane/auth';
-import { readActiveMember, MemberAccessRefused, PayingGroupRefused } from '@opencrane/models';
+import { readActiveMember, MemberAccessRefused } from '@opencrane/models';
+import { PayingGroupRefused } from '@opencrane/people';
 import { sessionFor } from '../members/routes.ts';
 import { scopeAccess, resolveScope, memoryAccessChecks, MemoryRefused,
   type MemoryOptions } from './access.ts';

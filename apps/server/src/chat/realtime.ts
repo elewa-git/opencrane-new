@@ -3,7 +3,7 @@ import type { WebSocket } from 'ws';
 import type { AuthConfig, SessionData } from '@opencrane/auth';
 import { validChatSession } from './session-auth.ts';
 import { chatMessageSchema, type ChatRow } from '@opencrane/protocol';
-import { AuthorityApplying } from '@opencrane/models';
+import { AuthorityApplying } from '@opencrane/people';
 import { chatSubscriptionAccess, isChatRefused } from './access.ts';
 import { chatRows } from './history.ts';
 import { isPublicChatId } from '@opencrane/conversations';

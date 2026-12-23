@@ -17,7 +17,7 @@ import { closesDecisionTurn } from './approvals.ts';
 import { memoryHistoryAt } from './memory-history.ts';
 import { prepareCatalogueHistory } from './catalogue-authority.ts';
 import { data } from '@opencrane/events';
-import { groupMembership } from './paying-group.ts';
+import { groupMembership } from '@opencrane/people';
 import type { IncomingHttpHeaders } from 'node:http';
 
 type PreparedMemoryReads = {

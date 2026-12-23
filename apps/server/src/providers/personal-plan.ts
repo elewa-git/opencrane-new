@@ -1,8 +1,9 @@
 import { isOrganisationSession, readSessionCookie, type AuthConfig } from '@opencrane/auth';
 import { messagePostedDataSchema } from '@opencrane/events';
 import { sha256HexOfJson } from '@opencrane/events/digest';
-import { AuthorityApplying, MemberAccessRefused, modelForTask, readActiveMember,
+import { MemberAccessRefused, modelForTask, readActiveMember,
   type ChatGptPlanCommand } from '@opencrane/models';
+import { AuthorityApplying } from '@opencrane/people';
 import { chatGptAccountSchema, chatGptCommandSchema, chatGptResultSchema, chatGptUsageSchema,
   currentChatGptUsage, chatGptPlanOfferIdSchema, chatGptPlanRefusalSchema,
   type ChatGptCommand, type ChatGptResult } from '@opencrane/protocol';

@@ -125,7 +125,7 @@
     "libs/models/src/original-call-status.ts": 1,
     "libs/models/src/ownership-confirmation.ts": 1,
     "libs/people/src/membership/ownership/ownership.ts": 5,
-    "libs/models/src/paying-group.ts": 2,
+    "libs/people/src/membership/paying-group.ts": 2,
     "libs/models/src/personal-tool-context.ts": 2,
     "libs/models/src/reconciliation.ts": 5,
     "libs/models/src/root-stop-evidence.ts": 2,

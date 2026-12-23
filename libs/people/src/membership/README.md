@@ -10,6 +10,7 @@ of refused requests separate from the events that change membership.
 
 ## Main files
 
+- [paying-group.ts](paying-group.ts) checks access to group spending.
 - [Ownership](ownership/README.md) checks owner appointments and confirmations.
 - [admission.ts](admission.ts) finds current accounts and selects fresh member IDs.
 - [refusals.ts](refusals.ts) records refused invitations and joins.

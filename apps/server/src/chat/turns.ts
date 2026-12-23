@@ -8,12 +8,11 @@ import { messagePostedDataSchema, optionalProviderTurnBindingSchema, sessionAssi
   sessionConfiguration, type SessionAssistant, type EventEnvelope } from '@opencrane/events';
 import {
   turnBudgetStop,
-  groupMembership,
-  PayingGroupRefused,
   MemberAccessRefused,
   activeMember,
   providerTurnAdmission,
 } from '@opencrane/models';
+import { groupMembership, PayingGroupRefused } from '@opencrane/people';
 import { currentMembership } from '@opencrane/people';
 import { z } from 'zod';
 import { readStreamSummary, readEventAt, WrongSiloError, type AppendCommand, type EventStore,

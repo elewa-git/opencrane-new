@@ -752,7 +752,7 @@
       "count": 2
     }
   },
-  "libs/models/src/paying-group.ts": {
+  "libs/people/src/membership/paying-group.ts": {
     "max-params": {
       "count": 3
     }
