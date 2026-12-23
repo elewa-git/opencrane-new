@@ -13,9 +13,9 @@ import { history } from '@opencrane/event-store';
 import { ownershipWriteAccess } from './authority.ts';
 import { connectionOperationId } from './bearer-connections.ts';
 import { foldCompanyOptIn } from './company-opt-in.ts';
-import type { connectionCustody, CompanyConnectionStage } from './connection-custody.ts';
+import type { connectionCustody, CompanyConnectionStage } from '@opencrane/secrets';
 import { connectionServer } from './connection-server.ts';
-import { withConnectionStage } from './connection-stage-lock.ts';
+import { withConnectionStage } from '@opencrane/secrets';
 import { activeMember, MemberAccessRefused } from './member-authority.ts';
 import { currentMembership } from './ownership.ts';
 

@@ -1,4 +1,4 @@
-import { credentialPatterns, containsCredentialText } from './credential-patterns.ts';
+import { credentialPatterns, containsCredentialText } from '@opencrane/secrets';
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import type { StoredEvent } from '@opencrane/event-store';

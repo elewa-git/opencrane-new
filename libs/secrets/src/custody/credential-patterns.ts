@@ -1,3 +1,4 @@
+/** Include common encodings and copied fragments when checking for private text. */
 export function credentialPatterns(material: string | undefined): string[] {
   if (material === undefined) {
     return [];
@@ -18,6 +19,7 @@ export function credentialPatterns(material: string | undefined): string[] {
   return [...patterns];
 }
 
+/** Detect a credential or fragment embedded in a longer value. */
 function containsCredentialPattern(value: string, patterns: string[]): boolean {
   for (const pattern of patterns) {
     if (value.includes(pattern)) {
@@ -27,6 +29,7 @@ function containsCredentialPattern(value: string, patterns: string[]): boolean {
   return false;
 }
 
+/** Preserve malformed text when an escape cannot be decoded. */
 function decodeUrlEscape(match: string): string {
   try {
     return decodeURIComponent(match);
@@ -35,11 +38,13 @@ function decodeUrlEscape(match: string): string {
   }
 }
 
+/** Decode valid parts of a reply even when other escapes are invalid. */
 function decodeUrlEscapes(value: string): string {
   // Decode valid runs even when another part of the reply has a bad percent escape.
   return value.replace(/(?:%[0-9a-f]{2})+/giu, decodeUrlEscape);
 }
 
+/** Check encoded portions of a reply for private text. */
 function containsEncodedCredential(value: string, patterns: string[]): boolean {
   const encodedRuns = value.match(/[A-Za-z0-9+/_-]{8,}={0,2}/gu);
   if (encodedRuns === null) {
@@ -55,6 +60,7 @@ function containsEncodedCredential(value: string, patterns: string[]): boolean {
   return false;
 }
 
+/** Check each layer of URL encoding for copied credential text. */
 export function containsCredentialText(value: string, patterns: string[]): boolean {
   let candidate = value;
   while (true) {

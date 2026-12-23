@@ -3,7 +3,7 @@ import type { EventStore } from '@opencrane/event-store';
 import type { Db } from '@opencrane/projections';
 import type { toolCredentialReleaseSchema } from '@opencrane/events';
 import type { z } from 'zod';
-import type { connectionCustody } from './connection-custody.ts';
+import type { connectionCustody } from '@opencrane/secrets';
 import type { OAuthConfigurationLoader } from './oauth-selection.ts';
 import { credentialBroker, credentialBrokerContext } from './credential-broker.ts';
 

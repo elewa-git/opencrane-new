@@ -2,7 +2,7 @@ import { z } from 'zod';
 import type { StoredEvent } from '@opencrane/event-store';
 import { connectionOAuthExchangeClaimedDataSchema } from '@opencrane/events';
 import { connectionOperationId, foldConnection } from './bearer-connections.ts';
-import type { connectionCustody, ConnectionStage } from './connection-custody.ts';
+import type { connectionCustody, ConnectionStage } from '@opencrane/secrets';
 import type { oauthConfigurationSchema } from './oauth-attempt.ts';
 import { verifyRefreshResult } from './oauth-refresh-worker.ts';
 import { readRetainedAccess } from './oauth-retained-access.ts';

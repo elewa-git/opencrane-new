@@ -1,5 +1,6 @@
 import { recordIdSchema } from '@opencrane/events';
-import type { PersonalKeyDependencies, connectionCustody, RemoteNetwork } from '@opencrane/models';
+import type { PersonalKeyDependencies, RemoteNetwork } from '@opencrane/models';
+import type { connectionCustody } from '@opencrane/secrets';
 import type { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';
 import { z } from 'zod';
 import { isOrganisationSession, type AuthConfig } from '@opencrane/auth';

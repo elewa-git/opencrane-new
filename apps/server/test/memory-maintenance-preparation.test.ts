@@ -10,7 +10,8 @@ import { budgetRootAllowanceSetDataSchema, memoryMaintenanceRecordedDataSchema,
   type EventEnvelope } from '@opencrane/events';
 import { createLogger } from '@opencrane/observability';
 import { memoryPrepareHandler } from '@opencrane/handlers';
-import { BudgetActor, providerSecretRef, providerSecrets, readToolPolicy,
+import { providerSecrets } from '@opencrane/secrets';
+import { BudgetActor, providerSecretRef, readToolPolicy,
   losslessJson } from '@opencrane/models';
 import { history } from '@opencrane/event-store';
 import { catalogueDigest, toolReviewDigest } from '@opencrane/events/mcp-catalogue';

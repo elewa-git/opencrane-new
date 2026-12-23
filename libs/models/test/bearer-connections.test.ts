@@ -11,9 +11,9 @@ import { envelope } from '../src/actor.ts';
 import { history } from '@opencrane/event-store';
 import { saveBearerConnection, foldConnection, changePersonalConnection }
   from '../src/bearer-connections.ts';
-import { withConnectionStage } from '../src/connection-stage-lock.ts';
+import { withConnectionStage } from '@opencrane/secrets';
 import { reconcileConnectionStage } from '../src/connection-reconciliation.ts';
-import type { ConnectionStage, connectionCustody } from '../src/connection-custody.ts';
+import type { ConnectionStage, connectionCustody } from '@opencrane/secrets';
 
 let nats: Awaited<ReturnType<typeof natsFixture>>;
 let fga: Awaited<ReturnType<typeof openfga>>;

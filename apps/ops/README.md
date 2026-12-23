@@ -24,9 +24,9 @@ flowchart LR
   ops -->|checks and updates permissions| fga["OpenFGA<br/>access checks"]
   ops -->|starts, checks and pauses| computer["apps/computer<br/>assistant computers"]
   ops -.-> isolation["libs/isolation<br/>Kubernetes client"]
-  ops -.-> handlers["libs/handlers<br/>background reactions"]
-  ops -.-> projections["libs/projections<br/>read tables"]
+  ops -.-> processing["libs/handlers and libs/projections<br/>reactions and read tables"]
   ops -.-> models["libs/models<br/>AI access rules"]
+  ops -.->|loads private connection settings| secrets["libs/secrets<br/>private credentials"]
 ```
 
 ## What it is responsible for
@@ -69,7 +69,8 @@ Not built yet:
    still running and ready, the worker can skip a restart simulation. Image changes
    take effect when a paused computer starts again.
 5. **Private data needs cleanup.** Saved corrections, forgetting and connection
-   changes trigger cleanup jobs. Failed cleanup remains recoverable after restart;
+   changes trigger cleanup jobs. The worker loads private connection settings through
+   [Secrets](../../libs/secrets/README.md). Failed cleanup remains recoverable after restart;
    hidden memory stays hidden while physical key removal is pending.
 6. **An operator rebuilds data.** Replay restores tables or permissions from events.
    It does not repeat outside actions; some rebuilds require readers and workers to stop.

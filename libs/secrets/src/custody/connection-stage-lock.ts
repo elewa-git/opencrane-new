@@ -18,6 +18,7 @@ export async function withConnectionStage<Result>(db: Pick<Db, 'lock'>,
   const coordinates = [profile.siloId, owner, profile.serverId, profile.profileId];
   const name = `connection-stage:${sha256HexOfJson(coordinates)}`;
   let refusal: { error: unknown } | undefined;
+  /** Keep the original refusal if the database also fails to release the lock. */
   async function execute(locked: Db) {
     try {
       return { ok: true as const, result: await work(locked) };

@@ -4,7 +4,7 @@ import type { BudgetBinding, McpAccessCheck, MemorySend, Permit, Route }
 import { consumePermit, dispatchRemoteTarget, dispatchDigest as digest,
   type PersonalDispatchRequest, type RemoteTarget }
   from './mcp-dispatch-request.ts';
-import { credentialPatterns, containsCredentialText } from './credential-patterns.ts';
+import { credentialPatterns, containsCredentialText } from '@opencrane/secrets';
 /* eslint max-lines: ["error", { max: 672, skipBlankLines: true, skipComments: true }] */
 import { createLogger } from '@opencrane/observability';
 import { privateDecisionReason } from './decision-refusal.ts';

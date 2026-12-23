@@ -11,8 +11,9 @@ import { providerAuthority, providerCommand, providerReceipt,
   providerRetirementPreview,
   ProviderRefused, ProviderUnpriced, ProviderConflict, ProviderChoiceRefused, AuthorityApplying,
   providerHistory, providerSecretRef,
-  type ProviderSecrets, requestProviderVerification,
+  requestProviderVerification,
   providerVerificationSchema, providerPermission, providerStatus } from '@opencrane/models';
+import { type ProviderSecrets } from '@opencrane/secrets';
 import type { GroupOptions } from '../members/group-routes.ts';
 import { sessionFor } from '../members/routes.ts';
 

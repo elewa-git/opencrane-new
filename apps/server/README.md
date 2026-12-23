@@ -28,17 +28,17 @@ flowchart LR
   web["apps/web<br/>the website"] <-->|account details, chat readiness, assistant assignments,<br/>model choices, private plan offers and limits,<br/>replies, failures and budgets| server["apps/server<br/>the back end"]
   server -->|saves events and reads tables, including Memory pages and links| data["NATS and PostgreSQL<br/>events and read tables"]
   server -->|searches public listings by name| registry["Official MCP Registry<br/>tool server directory"]
-  server -->|signs people in| zitadel["Zitadel<br/>sign-in service"]
-  server -->|signs in and renews each personal tool separately| oauth["Tool provider<br/>personal account sign-in"]
+  server -->|signs people in and renews personal access| login["Zitadel and tool providers<br/>account sign-in"]
   server -->|checks chat and other permissions| openfga["OpenFGA<br/>permissions service"]
   server -.->|checks calls, plans, approvals and destinations| checks["libs/models and libs/isolation<br/>AI and network checks"]
-  server -.->|checks for routines before member removal| projections["libs/projections<br/>read tables"]
+  server -.-> data["libs/projections and libs/secrets<br/>read tables and credentials"]
 ```
 
 ## What it is responsible for
 
 - Sign people in and keep their browser sessions.
 - Connect personal tool accounts through browser consent, refresh access and offer reconnect.
+  Use [Secrets](../../libs/secrets/README.md) to store credentials privately.
   Record safe failure categories so operators can find which sign-in step failed.
 - Check access before returning private information or saving changes.
 - Serve verified pilot restores with writes and assistant work held.

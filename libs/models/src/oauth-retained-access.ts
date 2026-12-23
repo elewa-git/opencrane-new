@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { isDeepStrictEqual } from 'node:util';
 import type { StoredEvent } from '@opencrane/event-store';
 import { connectionOperationId, foldConnection } from './bearer-connections.ts';
-import type { connectionCustody, ConnectionStage } from './connection-custody.ts';
+import type { connectionCustody, ConnectionStage } from '@opencrane/secrets';
 
 type Custody = ReturnType<typeof connectionCustody>;
 type Identity = Parameters<Custody['retire']>[1];

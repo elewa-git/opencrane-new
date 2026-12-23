@@ -13,7 +13,7 @@ import { AuthorityRefused, ModelAccessRefused } from '../src/authority.ts';
 import { modelAdmission } from '../src/decision-context.ts';
 import * as loadedMemory from '../src/loaded-memory.ts';
 import { MemberAccessRefused } from '../src/member-authority.ts';
-import * as storage from '../src/provider-secrets.ts';
+import * as storage from '@opencrane/secrets';
 import { CallRetryRefused } from '../src/root-budget.ts';
 import type { ModelCall } from '../src/state.ts';
 import { inspectTestConsent } from './support/chatgpt-grant.ts';

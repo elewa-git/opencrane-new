@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { dirname } from 'node:path';
 import { onTestFinished } from 'vitest';
 import { fixture } from './fixture.ts';
-import { providerSecrets } from '../src/provider-secrets.ts';
+import { providerSecrets } from '@opencrane/secrets';
 import { providerSecretRef } from '../src/providers.ts';
 import { startDecision } from '../src/decision.ts';
 import { providerSwitchOn } from '../src/provider-switch-on.ts';

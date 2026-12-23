@@ -965,7 +965,9 @@ Fresh-install HTTP correction qualification: NOT RUN.
 ## Personal connection cleanup
 
 The dispatcher enables `cleanup-connection` only when `CONNECTION_CUSTODY_FILE` names
-its private mounted JSON configuration. Invalid configuration stops startup with fixed text.
+its private mounted JSON configuration. It loads the file through
+`connectionCustodyFromFile` from `@opencrane/secrets`.
+Invalid configuration stops startup with fixed text.
 The file contains `apiUrl` (loopback HTTP proxy), `namespace`, `journalDirectory`,
 `currentKeyId` and `keys` (a map of ids to base64 HMAC values, each 32–128 bytes).
 The file belongs in private secret-store mounts, never in events, logs or source control.

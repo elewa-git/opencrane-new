@@ -1,8 +1,8 @@
 import type { EventStore } from '@opencrane/event-store';
 import type { Db } from '@opencrane/projections';
 import { foldConnection } from './bearer-connections.ts';
-import type { connectionCustody, ConnectionStage } from './connection-custody.ts';
-import { withConnectionStage } from './connection-stage-lock.ts';
+import type { connectionCustody, ConnectionStage } from '@opencrane/secrets';
+import { withConnectionStage } from '@opencrane/secrets';
 import { oauthConfigurationDigest, oauthConfigurationSchema } from './oauth-attempt.ts';
 import { oauthProviderTransport } from './oauth-exchange.ts';
 import { refreshInput } from './oauth-refresh.ts';

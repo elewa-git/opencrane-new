@@ -1,7 +1,7 @@
 import type { EventStore } from '@opencrane/event-store';
 import type { Logger } from '@opencrane/observability';
 import type { Db } from '@opencrane/projections';
-import type { connectionCustody } from './connection-custody.ts';
+import type { connectionCustody } from '@opencrane/secrets';
 import { reconcileConnectionPage } from './connection-reconciliation.ts';
 
 const scanIntervalMs = 15 * 60 * 1000;

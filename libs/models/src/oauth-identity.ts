@@ -1,4 +1,4 @@
-import { credentialPatterns, containsCredentialText } from './credential-patterns.ts';
+import { credentialPatterns, containsCredentialText } from '@opencrane/secrets';
 import { importSPKI, jwtVerify } from 'jose';
 import { z } from 'zod';
 import type { oauthConfigurationSchema } from './oauth-attempt.ts';

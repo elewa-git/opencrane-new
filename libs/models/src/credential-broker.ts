@@ -3,8 +3,8 @@ import type { EventStore } from '@opencrane/event-store';
 import type { Db } from '@opencrane/projections';
 import { decisionRecordedDataSchema, toolCredentialReleaseSchema } from '@opencrane/events';
 import { history } from '@opencrane/event-store';
-import type { connectionCustody, ConnectionStage } from './connection-custody.ts';
-import { withConnectionStage } from './connection-stage-lock.ts';
+import type { connectionCustody, ConnectionStage } from '@opencrane/secrets';
+import { withConnectionStage } from '@opencrane/secrets';
 import { confirmCredentialRelease, confirmPreparedCredentialRelease, credentialReleaseEvidence,
   type PreparedCredentialRelease } from './credential-release.ts';
 import { MemberAccessRefused } from './member-authority.ts';

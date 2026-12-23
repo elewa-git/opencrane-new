@@ -1,4 +1,4 @@
-import { withConnectionStage } from '../../../libs/models/src/connection-stage-lock.ts';
+import { withConnectionStage } from '@opencrane/secrets';
 import { event as fixtureEvent } from '@opencrane/event-store/testing';
 import { createHash } from 'node:crypto';
 import { expect, it, vi } from 'vitest';

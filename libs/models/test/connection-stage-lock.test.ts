@@ -2,7 +2,7 @@ import { afterAll, beforeAll, expect, it, vi } from 'vitest';
 import { EventEmitter } from 'node:events';
 import { databases } from '@opencrane/authz/testing';
 import { pgDb, type Db } from '@opencrane/projections';
-import { withConnectionStage } from '../src/connection-stage-lock.ts';
+import { withConnectionStage } from '@opencrane/secrets';
 import { MemberAccessRefused } from '../src/member-authority.ts';
 
 const profile = { siloId: 'test', userId: 'person', serverId: 'server', profileId: 'personal' };

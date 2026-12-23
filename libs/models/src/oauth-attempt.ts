@@ -5,7 +5,7 @@ import { createHash, randomBytes } from 'node:crypto';
 import { z } from 'zod';
 import type { StoredEvent } from '@opencrane/event-store';
 import type { connectionCustody, ConnectionStage, CompanyConnectionStage, CustodyStage }
-  from './connection-custody.ts';
+  from '@opencrane/secrets';
 import { connectionOperationId } from './bearer-connections.ts';
 import { connectionEndpointDigest, connectionServer } from './connection-server.ts';
 import { remoteEndpoint } from '@opencrane/isolation';

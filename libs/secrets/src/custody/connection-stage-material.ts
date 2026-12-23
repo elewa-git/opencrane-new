@@ -1,6 +1,7 @@
 import type { connectionCustody, ConnectionStage } from './connection-custody.ts';
 type Custody = Pick<ReturnType<typeof connectionCustody>, 'stage'>;
 
+/** Return only a confirmed identity and keep storage errors out of the response. */
 export async function stageMaterial(custody: Custody, stage: ConnectionStage, material: string) {
   try {
     const result = await custody.stage(stage, material);

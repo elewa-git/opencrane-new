@@ -10,7 +10,7 @@ import { envelope } from './actor.ts';
 import { history } from '@opencrane/event-store';
 import { authorityFence } from './authority.ts';
 import { connectionOperationId, foldConnection } from './bearer-connections.ts';
-import { withConnectionStage } from './connection-stage-lock.ts';
+import { withConnectionStage } from '@opencrane/secrets';
 import { activeMember, MemberAccessRefused } from './member-authority.ts';
 import { refreshInput } from './oauth-refresh.ts';
 import { currentMembership } from './ownership.ts';

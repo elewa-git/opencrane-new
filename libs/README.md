@@ -18,6 +18,7 @@ response changes, then follow the caller to the library that decides which value
 - [handlers](handlers/README.md) queues background work and retries interrupted jobs.
 - [isolation](isolation/README.md) checks network destinations and manages assistant computers.
 - [models](models/README.md) decides which AI calls and tools can run and accounts for their use.
+- [secrets](secrets/README.md) stores provider keys and credentials for connected accounts.
 - [protocol](protocol/README.md) defines messages the browser and server exchange.
 - [observability](observability/README.md) provides shared logging and tracing.
 

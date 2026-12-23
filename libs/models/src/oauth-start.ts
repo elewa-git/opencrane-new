@@ -7,14 +7,14 @@ import type { Binding } from '@opencrane/authz';
 import { readEventAt, type EventStore, type StoredEvent } from '@opencrane/event-store';
 import { connectionOAuthStartedDataSchema, type EventEnvelope } from '@opencrane/events';
 import type { Db } from '@opencrane/projections';
-import type { connectionCustody } from './connection-custody.ts';
+import type { connectionCustody } from '@opencrane/secrets';
 import { envelope } from './actor.ts';
 import { history } from '@opencrane/event-store';
 import { authorityFence } from './authority.ts';
 import { activeMember } from './member-authority.ts';
 import { currentMembership } from './ownership.ts';
 import { connectionServer } from './connection-server.ts';
-import { withConnectionStage } from './connection-stage-lock.ts';
+import { withConnectionStage } from '@opencrane/secrets';
 import { oauthConfigurationSchema, oauthConsentUrl, prepareOAuthAttempt } from './oauth-attempt.ts';
 
 const id = recordIdSchema;

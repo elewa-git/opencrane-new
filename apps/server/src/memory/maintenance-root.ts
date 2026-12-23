@@ -9,8 +9,8 @@ import { memoryMaintenanceBoundDataSchema, memoryMaintenanceRecordedDataSchema }
 import { authorityFence, groupMembership, isActiveModel, modelForTask,
   priceTableId, providerTurnAdmission, readActiveMember,
   readToolPolicy, decisionProvider, RootBudgetRefused,
-  MemberAccessRefused, PayingGroupRefused, type BudgetActor,
-  type ProviderSecrets } from '@opencrane/models';
+  MemberAccessRefused, PayingGroupRefused, type BudgetActor } from '@opencrane/models';
+import { type ProviderSecrets } from '@opencrane/secrets';
 import { history } from '@opencrane/event-store';
 import type { MemoryOptions } from './access.ts';
 import { readAssistant, MemoryRefused } from './access.ts';

@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { randomUUID } from 'node:crypto';
 import { expect, it, onTestFinished } from 'vitest';
 import { credentialPatterns, containsCredentialText }
-  from '../../../libs/models/src/credential-patterns.ts';
+  from '@opencrane/secrets';
 import { addLocalOAuthProvider, localOAuthCredentials } from '../../../infra/dev-stack/test/oauth-demo.ts';
 
 async function refusesUnsafeFixture() {

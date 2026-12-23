@@ -6,7 +6,7 @@ import { sha256Hex } from '@opencrane/events/digest';
 import { EncryptJWT, jwtDecrypt } from 'jose';
 import { z } from 'zod';
 import { credential, type Client, type Credential } from './provider.ts';
-import { providerSecrets } from '../provider-secrets.ts';
+import { providerSecrets } from '@opencrane/secrets';
 
 const missing = z.object({ code: z.literal('ENOENT') });
 const prefix = 'secret:provider-';

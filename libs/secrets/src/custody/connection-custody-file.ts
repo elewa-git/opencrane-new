@@ -7,6 +7,7 @@ const configurationSchema = z.strictObject({
   currentKeyId: z.string(), keys: z.record(z.string(), z.base64()),
 });
 
+/** Distinguish an absent optional mount from a broken configuration. */
 function isMissingFile(error: unknown): boolean {
   if (typeof error !== 'object' || error === null || !('code' in error)) {
     return false;
@@ -14,6 +15,7 @@ function isMissingFile(error: unknown): boolean {
   return error.code === 'ENOENT';
 }
 
+/** Check the mounted settings without exposing private file contents in errors. */
 async function readConfiguration(filename: string) {
   let contents: string;
   try {
@@ -39,6 +41,7 @@ async function readConfiguration(filename: string) {
   return { kind: 'configured' as const, config: parsed.data };
 }
 
+/** Decode the keyring and keep configuration failures private. */
 function buildCustody(config: z.infer<typeof configurationSchema>) {
   try {
     const keys: Record<string, Buffer> = {};

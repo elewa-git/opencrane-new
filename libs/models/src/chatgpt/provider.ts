@@ -5,7 +5,7 @@ import { isAbsolute } from 'node:path';
 import { createLocalJWKSet, jwtVerify } from 'jose';
 import { z } from 'zod';
 import { remoteEndpoint } from '@opencrane/isolation';
-import { decodeToken, readResponse } from '../connection-custody-response.ts';
+import { decodeToken, readResponse } from '@opencrane/secrets';
 
 const issuer = 'https://auth.openai.com';
 const authorization = issuer + '/api/accounts/authorize';

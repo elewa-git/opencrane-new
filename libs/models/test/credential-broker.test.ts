@@ -12,7 +12,7 @@ import { envelope } from '../src/actor.ts';
 import { history } from '@opencrane/event-store';
 import { foldConnection } from '../src/bearer-connections.ts';
 import { authorityFence } from '../src/authority.ts';
-import { connectionCustody, type ConnectionStage } from '../src/connection-custody.ts';
+import { connectionCustody, type ConnectionStage } from '@opencrane/secrets';
 import { credentialBroker } from '../src/credential-broker.ts';
 import { MemberAccessRefused } from '../src/member-authority.ts';
 import { oauthSelectionFixture, selectPersonalFixture } from './support/oauth-selection.ts';
@@ -308,7 +308,7 @@ async function heldRead(kind: string) {
     'connection.disabled', { userId: test.userId, serverId: test.release.serverId,
       profile: 'oauth', disabledBy: 'admin', expectedSequence: 0, reason: 'admin_disabled' });
   await nats.seed([blocked]);
-  const { withConnectionStage } = await import('../src/connection-stage-lock.ts');
+  const { withConnectionStage } = await import('@opencrane/secrets');
   let retiring = false;
   async function retire() {
     retiring = true;

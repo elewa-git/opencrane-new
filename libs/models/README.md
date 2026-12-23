@@ -25,9 +25,9 @@ flowchart LR
   computer["apps/computer<br/>assistant computers"] -.-> models
   models -->|checks personal sign-in when enabled| chatgpt["OpenAI<br/>ChatGPT sign-in"]
   models <-->|AI, tool and web checks for both payers| gateway["agentgateway<br/>AI gateway"]
-  models -.->|checks personal sign-in and passes| auth["libs/auth and libs/authz<br/>passes and permissions"]
   models -.->|checks web destinations| isolation["libs/isolation<br/>network checks"]
-  models -.->|records decisions and checks for routines| data["libs/event-store and libs/projections<br/>events and read tables"]
+  models -.-> access["libs/auth, libs/authz and libs/secrets<br/>passes, permissions and credentials"]
+  models -.->|checks spending, decisions and routines| records["libs/event-store and libs/projections<br/>events and read tables"]
 ```
 
 ## What it is responsible for
@@ -54,12 +54,11 @@ flowchart LR
 - Check the member’s Recall, Remember, Correct and Forget calls in personal chats.
   Remember reuses the policy checked for that call while still checking current
   permissions, changed tool rules and expiry.
-- Prepare gateway settings while unchanged tool checks run, and check that the running
-  gateway has accepted them.
+- Prepare gateway settings during unchanged tool checks and confirm the gateway accepted them.
 - Record ownership, model grants and personal Memory read and write grants, and provide safe account records.
   Ownership setup rereads the owners if another event arrives before the first
   ownership record is saved. This covers both development startup and token claims.
-- Check private image scan results and support cleanup of stored credentials.
+- Check private image scans and ask Secrets to remove stored credentials.
 
 Not built yet:
 

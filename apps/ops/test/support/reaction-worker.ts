@@ -1,10 +1,10 @@
-import { connectionCustody } from '../../../../libs/models/src/connection-custody.ts';
+import { connectionCustody } from '@opencrane/secrets';
 import { randomUUID } from 'node:crypto';
 import { databases } from '@opencrane/authz/testing';
 import { natsFixture } from '@opencrane/event-store/testing';
 import * as projections from '@opencrane/projections';
 import * as handlers from '@opencrane/handlers';
-import * as models from '@opencrane/models';
+import * as models from '@opencrane/secrets';
 import { createLogger } from '@opencrane/observability';
 import { PgBoss, TestClock } from 'pg-boss';
 import { onTestFinished, vi } from 'vitest';
@@ -145,7 +145,7 @@ export async function reactionWorker(pauseHandlers = false) {
   }
   vi.doMock('@opencrane/projections', projectionModule);
   vi.doMock('@opencrane/handlers', handlerModule);
-  vi.doMock('@opencrane/models', modelModule);
+  vi.doMock('@opencrane/secrets', modelModule);
   vi.doMock('../../src/nightly-memory.ts', nightlyModule);
   vi.doMock('../../src/lifecycle.ts', lifecycleModule);
   vi.doMock('@opencrane/auth', authModule);
@@ -197,7 +197,7 @@ export async function reactionWorker(pauseHandlers = false) {
     await stop();
     vi.doUnmock('@opencrane/projections');
     vi.doUnmock('@opencrane/handlers');
-    vi.doUnmock('@opencrane/models');
+    vi.doUnmock('@opencrane/secrets');
     vi.doUnmock('../../src/nightly-memory.ts');
     vi.doUnmock('../../src/lifecycle.ts');
     vi.doUnmock('@opencrane/auth');

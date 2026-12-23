@@ -2,7 +2,7 @@ import { recordIdSchema } from '@opencrane/events';
 import { z } from 'zod';
 import type { Binding } from '@opencrane/authz';
 import type { EventStore } from '@opencrane/event-store';
-import type { connectionCustody } from './connection-custody.ts';
+import type { connectionCustody } from '@opencrane/secrets';
 import { history } from '@opencrane/event-store';
 import { ownershipWriteAccess } from './authority.ts';
 import { foldCompanyOptIn } from './company-opt-in.ts';

@@ -2,21 +2,21 @@ import { serverEvent } from '@opencrane/event-store';
 import { recordIdSchema } from '@opencrane/events';
 import { appendConnection, requireSameConnectionEvent as requireSameEvent,
   requireConnectionEnabled, type ConnectionAccessCheck } from './connection-append.ts';
-import { stageMaterial } from './connection-stage-material.ts';
+import { stageMaterial } from '@opencrane/secrets';
 import type { verifyBearerIdentity } from './bearer-identity.ts';
 import { sameSavedAccount } from './connection-account.ts';
 import { isDeepStrictEqual } from 'node:util';
 import { refreshedOAuth, connectionOperationId } from './oauth-refresh-fold.ts';
 import { z } from 'zod';
 import type { Db } from '@opencrane/projections';
-import { withConnectionStage } from './connection-stage-lock.ts';
+import { withConnectionStage } from '@opencrane/secrets';
 import type { Binding } from '@opencrane/authz';
 import { readEventAt, type EventStore, type StoredEvent } from '@opencrane/event-store';
 import { connectionCreatedDataSchema, connectionOperationClosedDataSchema,
   connectionOAuthStartedDataSchema, connectionOAuthExchangeClaimedDataSchema,
   connectionRefreshStartedDataSchema,
   type EventEnvelope } from '@opencrane/events';
-import type { connectionCustody, ConnectionStage } from './connection-custody.ts';
+import type { connectionCustody, ConnectionStage } from '@opencrane/secrets';
 import { envelope } from './actor.ts';
 import { history } from '@opencrane/event-store';
 import { authorityFence } from './authority.ts';

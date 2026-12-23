@@ -22,6 +22,7 @@
     "@opencrane/models": "0.1.0",
     "@opencrane/observability": "0.1.0",
     "@opencrane/projections": "0.1.0",
+    "@opencrane/secrets": "0.1.0",
     "zod": "4.6.6"
   },
   "devDependencies": {

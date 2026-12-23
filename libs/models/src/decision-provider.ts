@@ -9,7 +9,7 @@ import { applyProvider, type ProviderState } from '@opencrane/projections';
 import { providerSecretRef } from './providers.ts';
 import { chatRouting, managedProviderCallsEnabled } from './provider-turns.ts';
 import { modelForTask } from './routing.ts';
-import type { ProviderSecrets } from './provider-secrets.ts';
+import type { ProviderSecrets } from '@opencrane/secrets';
 import { data, isActiveModel } from './state.ts';
 
 type ProviderSummary = { state?: ProviderState; savedCommandId?: string | undefined };

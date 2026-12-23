@@ -14,11 +14,12 @@ import { readFile, mkdir } from 'node:fs/promises';
 import { setTimeout as delay } from 'node:timers/promises';
 import { connectEventStore, isEventStoreUnavailable } from '@opencrane/event-store';
 import { connectProjectionDb } from '@opencrane/projections';
-import { providerSecrets, BudgetActor, startDecision, startGateway, startEgress,
+import { BudgetActor, startDecision, startGateway, startEgress,
   ingestUsage, managedProviderCallsEnabled,
-  gatewayConfigurationWorker, connectionCustodyFromFile, oauthConfigurationFromFile,
+  gatewayConfigurationWorker, oauthConfigurationFromFile,
   decisionConversationReader, personalOAuthRefresh,
 } from '@opencrane/models';
+import { providerSecrets, connectionCustodyFromFile } from '@opencrane/secrets';
 import { createLogger } from '@opencrane/observability';
 import { z } from 'zod';
 import type { JSONWebKeySet } from 'jose';

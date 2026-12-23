@@ -1,7 +1,8 @@
-import { scanConnections, connectionCleanupHandler, connectionCustodyFromFile,
+import { scanConnections, connectionCleanupHandler,
   budgets, ownershipSeedHandler, ownershipConfirmationHandler, settlementHandler, modelGrantHandler,
   providerDefaultHandler, initialiseBudgetProjection, budgetStopHandler,
   welcomeCompletionHandler } from '@opencrane/models';
+import { connectionCustodyFromFile } from '@opencrane/secrets';
 import { setTimeout as delay } from 'node:timers/promises';
 import { renameSync, writeFileSync } from 'node:fs';
 import { rm, writeFile } from 'node:fs/promises';

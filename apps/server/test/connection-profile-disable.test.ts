@@ -1,6 +1,6 @@
 import { OpenFgaClient } from '@openfga/sdk';
 import { setTimeout as delay } from 'node:timers/promises';
-import * as custody from '../../../libs/models/src/connection-custody.ts';
+import * as custody from '@opencrane/secrets';
 import { createHash } from 'node:crypto';
 import { afterAll, afterEach, beforeAll, expect, it, vi } from 'vitest';
 import { encodeSession } from '@opencrane/auth';

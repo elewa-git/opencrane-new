@@ -5,3 +5,4 @@
 - Read full event histories through Event Store. Preserve the original order,
   deadlines and checks that events belong to the same silo.
 - Use the Isolation library for network checks and Kubernetes computer operations.
+- Keep existing provider key and credential storage together in the Secrets library.

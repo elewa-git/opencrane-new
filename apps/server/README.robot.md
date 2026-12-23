@@ -6476,7 +6476,9 @@ reads, writes, broker and screens remain later work. Fresh-install qualification
 The [personal-key API](../../docs/api/personal-keys.md) owns the review, save, selection,
 recovery and notice contracts. `personal-key-routes.ts` composes identity checks with the existing bearer save;
 `personal-needs-route.ts` uses the same readers and builder as turn admission.
-The server process loads `CONNECTION_CUSTODY_FILE`, as models and dispatcher do.
+The server, Models and dispatcher use `connectionCustodyFromFile` from
+`@opencrane/secrets` to load `CONNECTION_CUSTODY_FILE`.
+The server and Models also use `providerSecrets` from the same library for provider keys.
 Bearer choices need no OAuth configuration. Keys never enter replies or request logs.
 The [personal OAuth API](../../docs/api/personal-oauth.md) defines consent, callback
 and completion routes. The server supplies its existing custody and lock to those

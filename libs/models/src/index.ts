@@ -41,7 +41,6 @@ export { providerCommand, providerCommandSchema, providerAuthority, providerRece
   ProviderChoiceRefused, ProviderRefused, ProviderUnpriced, ProviderConflict,
   providerSecretRef, providerHistory,
   providerPermission, providerStatus } from './providers.ts';
-export { providerSecrets, type ProviderSecrets } from './provider-secrets.ts';
 export { providerVerificationSchema, requestProviderVerification,
   type ProviderVerificationOptions } from './provider-verification.ts';
 
@@ -105,7 +104,6 @@ export { gatewayConfigurationWorker } from './gateway-configuration-worker.ts';
 export { foldMemoryContext, type MemoryContextState } from './memory-context-fold.ts';
 export { LoadedMemoryRefused, prepareLoadedMemory } from './loaded-memory.ts';
 export { connectionCleanupHandler } from './connection-cleanup.ts';
-export { connectionCustodyFromFile } from './connection-custody-file.ts';
 export { scanConnections } from './connection-scan.ts';
 
 export { prepareRemote, exchangeRemote, type RemoteNetwork } from './remote-https.ts';
@@ -133,7 +131,6 @@ export { startOAuthConfigurationChange,
 export { readRoutineApproval } from './routine-approval-evidence.ts';
 
 export { requirePersonalConnectionAccess } from './connection-selection.ts';
-export { connectionCustody } from './connection-custody.ts';
 export { BearerIdentityRefused } from './bearer-identity.ts';
 export { savePersonalKey, type PersonalKeyDependencies, type PersonalKeySaveInput }
   from './personal-key-save.ts';

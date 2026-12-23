@@ -5,11 +5,11 @@ import { readStreamSummary, type EventStore, type StoredEvent, type SummaryKind 
   from '@opencrane/event-store';
 import type { Binding } from '@opencrane/authz';
 import type { Db } from '@opencrane/projections';
-import type { connectionCustody } from './connection-custody.ts';
+import type { connectionCustody } from '@opencrane/secrets';
 import { foldConnection } from './bearer-connections.ts';
 import { foldConnectionSelection, requirePersonalConnectionAccess }
   from './connection-selection.ts';
-import { withConnectionStage } from './connection-stage-lock.ts';
+import { withConnectionStage } from '@opencrane/secrets';
 import { currentMembership } from './ownership.ts';
 import { startPersonalOAuthRefresh, claimPersonalOAuthRefresh } from './oauth-refresh.ts';
 import { savePersonalOAuthRefresh } from './oauth-refresh-save.ts';

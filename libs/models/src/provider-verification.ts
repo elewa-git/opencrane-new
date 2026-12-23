@@ -11,7 +11,7 @@ import { history } from '@opencrane/event-store';
 import { appendProvider, providerAuthority, providerHistory, providerReceipt,
   ProviderConflict, ProviderRefused, ProviderUnpriced, providerPermission } from './providers.ts';
 import { costCents, data as eventData, isActiveModel, priceTableId } from './state.ts';
-import type { ProviderSecrets } from './provider-secrets.ts';
+import type { ProviderSecrets } from '@opencrane/secrets';
 
 const providerContentSchema = z.object({
   type: z.string(),

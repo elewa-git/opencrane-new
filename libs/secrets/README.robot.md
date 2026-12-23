@@ -1,0 +1,60 @@
+# Secrets contracts
+
+## Public entry point
+
+Use `@opencrane/secrets` through [src/index.ts](src/index.ts). The server and
+background workers load private settings with `connectionCustodyFromFile`.
+Models checks access and chooses a credential. The storage library neither
+authorises the caller nor writes business events. The database dependency
+supplies the lock type used by `withConnectionStage`.
+
+## Private files
+
+`providerSecrets(directory)` accepts a reference of the form
+`secret:provider-` followed by 64 lower-case hexadecimal characters. Create
+the directory with mode `0700` and temporary files with mode `0600`.
+Link the completed file to its final name. If the destination already exists,
+preserve it without comparing the stored key. The caller supplies a directory
+on a filesystem that supports hard links.
+
+## Connection credentials
+
+`connectionCustodyFromFile` returns `undefined` when the file is missing.
+Invalid configuration raises `Connection custody configuration unavailable`.
+The private JSON file supplies `apiUrl`, `namespace`, `journalDirectory`,
+`currentKeyId` and `keys`. Use a loopback HTTP proxy. Keep earlier key ids
+while their credential generations exist. Each key is a base64 value that
+decodes to 32–128 bytes.
+
+[connection-custody.ts](src/custody/connection-custody.ts) stages immutable
+Kubernetes Secrets. The name identifies the connection and generation.
+A keyed check binds the private material to the operation and its deadline.
+The [original licence notice](src/custody/connection-custody.NOTICE) accompanies
+the checks adapted from OC1 commit `10abd0ef6` in
+`kubernetes-mcp-connection-secret-store.ts` and `mcp-connection-material-verifier.ts`.
+
+## Recovery and deletion
+
+The [private journal](src/custody/connection-stage-journal.ts) flushes each
+record and its directory. It stores the operation id, reference, expected
+sequence, deadline and first UID and resource version. It contains no credential
+or verifier. It cannot activate a connection.
+
+Only the first worker that records a create claim sends the request. After a
+lost reply, recovery needs the original UID and version from the journal or
+from independent evidence of the create reply. Matching content alone cannot
+establish that identity. A retry never sends another create.
+
+Record the identity before deletion and send both UID and version as preconditions.
+Only a later GET returning 404 confirms deletion. If a finaliser keeps the object
+readable, the result remains `unknown`. After a restart, check for absence first.
+Retry deletion only when the original identity and bindings still match.
+The caller must separately rule out late activation before cleaning up a stage.
+
+## Checks
+
+Run `nice -n 10 npx vitest run libs/secrets/test` for local file publication.
+The [connection tests](../models/test/connection-custody.test.ts) and
+[lock tests](../models/test/connection-stage-lock.test.ts) also exercise Models
+and use disposable services. See the [Models guide](../models/README.robot.md)
+for their setup.
