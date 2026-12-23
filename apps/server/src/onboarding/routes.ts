@@ -14,7 +14,7 @@ import { surveyHistory, savedCommand, decryptAnswers, decryptPersona,
   personaEvent, personaReceipt, surveyReceipt, canSkipSurvey } from './history.ts';
 import { welcomeAssistantAssigned, welcomeCommand, welcomeReceipt,
   welcomeRequiredStep } from './welcome.ts';
-import { welcomeScripts } from './script.ts';
+import { welcomeScripts } from '@opencrane/agents';
 import { welcomeArchiveCommand, WelcomeNotFound } from './archive.ts';
 import { welcomeStartedDataSchema, welcomeAnswerRecordedDataSchema } from '@opencrane/events';
 

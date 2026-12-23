@@ -817,7 +817,7 @@
       "count": 2
     }
   },
-  "libs/models/src/welcome-completion.ts": {
+  "libs/agents/src/personal/onboarding/welcome/welcome-completion.ts": {
     "max-params": {
       "count": 1
     }

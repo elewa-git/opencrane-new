@@ -6,17 +6,19 @@ import { assistantCreatedDataSchema, onboardingCompletedDataSchema,
   type EventEnvelope } from '@opencrane/events';
 import { registerHandler } from '@opencrane/handlers';
 import { authorityFence } from '@opencrane/authz';
-import { personalAssistantId } from './personal-assistant-id.ts';
+import { personalAssistantId } from '@opencrane/models';
 import { currentMembership } from '@opencrane/people';
 
 type Store = Pick<EventStore, 'readStream' | 'head' | 'append' | 'clock'>;
 
+/** Give retries of the same saved answer one completion command identity. */
 function completionId(silo: string, memberId: string, answerId: string): string {
   const digest = sha256Hex([silo, memberId, answerId].join('\0'));
   const suffix = digest.slice(0, 32);
   return `welcome-complete-${suffix}`;
 }
 
+/** Load personal history with its own deadline outside the short access check. */
 async function personalHistory(store: Store, subject: string): Promise<StoredEvent[]> {
   const rows: StoredEvent[] = [];
   const deadline = performance.now() + 10_000;
@@ -24,6 +26,7 @@ async function personalHistory(store: Store, subject: string): Promise<StoredEve
   return rows;
 }
 
+/** Track the current start and answer while preserving any saved completion. */
 function currentWelcome(rows: StoredEvent[]) {
   let start: StoredEvent | undefined;
   let answer: StoredEvent | undefined;
@@ -45,6 +48,7 @@ function currentWelcome(rows: StoredEvent[]) {
   return { start, answer, completed };
 }
 
+/** Verify the assigned personal assistant and remember its position for the final check. */
 async function checkAssistant(store: Store, silo: string, memberId: string,
   assistantId: string) {
   const expectedId = personalAssistantId(silo, memberId);
@@ -67,6 +71,7 @@ async function checkAssistant(store: Store, silo: string, memberId: string,
   throw new Error('Welcome assistant unavailable');
 }
 
+/** Record the original welcome references without copying the private answer. */
 function completionEvent(answer: EventEnvelope, start: EventEnvelope): EventEnvelope {
   const savedStart = welcomeStartedDataSchema.parse(start.data);
   const id = completionId(answer.silo, savedStart.memberId, answer.id);
@@ -84,6 +89,7 @@ function completionEvent(answer: EventEnvelope, start: EventEnvelope): EventEnve
   return event;
 }
 
+/** Require the saved script, step and generation in their original order. */
 function matchesFrozenAnswer(startRow: StoredEvent, answerRow: StoredEvent,
   trigger: EventEnvelope): boolean {
   const start = welcomeStartedDataSchema.parse(startRow.event.data);
@@ -97,6 +103,7 @@ function matchesFrozenAnswer(startRow: StoredEvent, answerRow: StoredEvent,
     answerRow.sequence > startRow.sequence;
 }
 
+/** Refuse changed delivery data and distinguish completed, stale and pending answers. */
 function checkedIntent(trigger: EventEnvelope, rows: StoredEvent[]) {
   const welcome = currentWelcome(rows);
   if (welcome.answer?.event.id === trigger.id &&
@@ -123,6 +130,7 @@ function checkedIntent(trigger: EventEnvelope, rows: StoredEvent[]) {
   return { status: 'pending' as const, start: welcome.start.event, position: rows.at(-1)!.sequence };
 }
 
+/** Find the original confirmation for this exact answer after a retry. */
 async function savedCompletion(store: Store, subject: string, answerId: string) {
   const welcome = currentWelcome(await personalHistory(store, subject));
   const completed = welcome.completed;
@@ -134,6 +142,7 @@ async function savedCompletion(store: Store, subject: string, answerId: string) 
     position: completed.sequence };
 }
 
+/** Use the assignment saved at the start even if provisioning has since finished. */
 async function checkedAssistantSubject(store: Store, trigger: EventEnvelope,
   memberId: string, startEvent: EventEnvelope) {
   const start = welcomeStartedDataSchema.parse(startEvent.data);
@@ -147,6 +156,7 @@ async function checkedAssistantSubject(store: Store, trigger: EventEnvelope,
   return undefined;
 }
 
+/** Recover a matching completion if a concurrent append succeeds or its reply is lost. */
 async function appendCompletion(store: Store, trigger: EventEnvelope,
   event: EventEnvelope, position: number, deadline: number,
   checkAccess: () => Promise<void>) {
@@ -171,6 +181,7 @@ async function appendCompletion(store: Store, trigger: EventEnvelope,
   throw new Error('Welcome completion conflict');
 }
 
+/** Recheck membership and the saved assignment before confirming a pending answer. */
 async function completeWelcome(store: Store, trigger: EventEnvelope) {
   if (trigger.type !== 'onboarding.welcome_answer_recorded' ||
       !parseEventByType(trigger).success) throw new Error('Invalid welcome intent');
@@ -198,7 +209,9 @@ async function completeWelcome(store: Store, trigger: EventEnvelope) {
   return appendCompletion(store, trigger, event, intent.position, fresh.deadline, fresh);
 }
 
+/** Register the reaction that confirms a saved welcome answer. */
 export function welcomeCompletionHandler(store: Store) {
+  /** Wait for completion checks to finish before the queue records delivery. */
   async function handle(event: EventEnvelope): Promise<void> {
     await completeWelcome(store, event);
   }

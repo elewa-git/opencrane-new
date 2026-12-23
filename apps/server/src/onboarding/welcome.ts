@@ -18,7 +18,7 @@ import { idSchema, MemberRefusal } from '../members/guard.ts';
 import { sameAccount, type MemberAccount } from '@opencrane/people';
 import { surveyHistory, savedCommand, surveyReceipt } from './history.ts';
 import { SurveyConflict, SurveyUnknown } from './commands.ts';
-import { welcomeScripts } from './script.ts';
+import { welcomeScripts } from '@opencrane/agents';
 
 const common = { commandId: idSchema, generation: z.int().positive(),
   expectedPosition: z.int().nonnegative(), scriptVersion: z.literal('welcome-v1') };

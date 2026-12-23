@@ -56,7 +56,7 @@ until a worker confirms the saved answer. Completion keeps the original words.
 | [approved-persona.ts](approved-persona.ts) | Loads the approved identity for a personal chat. |
 | [welcome.ts](welcome.ts) | Checks the assignment, start and next answer. |
 | [archive.ts](archive.ts) | Saves and checks the completed welcome's archive choice. |
-| [script.ts](script.ts) | Keeps the ordered questions for each saved script version. |
+| [script.ts](../../../../libs/agents/src/personal/onboarding/welcome/script.ts) | Keeps the ordered questions for each saved script version. |
 
 ## How it connects
 
@@ -66,8 +66,8 @@ membership and saves each change in the member's personal event history.
 ```mermaid
 flowchart LR
   web[Website] --> onboarding[Account and welcome routes]
-  onboarding --> access[Current session and membership]
-  onboarding --> groups[Group candidates and saved facts]
+  onboarding --> access[Session, membership and group checks]
+  onboarding -.-> agents[Agents welcome questions]
   onboarding --> events[Personal events]
   workers[Background workers] -->|confirm saved answer| events
   events --> tables[Read tables]

@@ -137,7 +137,7 @@
     "libs/models/src/shared-admission-access.ts": 1,
     "libs/models/src/tool-dispatch.ts": 2,
     "libs/models/src/tool-policy.ts": 4,
-    "libs/models/src/welcome-completion.ts": 2,
+    "libs/agents/src/personal/onboarding/welcome/welcome-completion.ts": 2,
     "libs/people/src/membership/admission.ts": 3,
     "libs/people/src/membership/refusals.ts": 1,
     "libs/tools/src/catalogue/gateway-configuration.ts": 1

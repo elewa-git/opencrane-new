@@ -10,6 +10,7 @@ response changes, then follow the caller to the library that decides which value
 
 ## Main files
 
+- [agents](agents/README.md) supplies welcome questions and confirms saved answers.
 - [auth](auth/README.md) checks identities and issues short-lived credentials.
 - [authz](authz/README.md) checks relationships and permissions through OpenFGA.
 - [computers](computers/README.md) manages assistant computers and handles desktop views and screenshots.

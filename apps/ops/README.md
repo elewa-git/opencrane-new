@@ -20,13 +20,12 @@ library to stop a [personal tool server](../../GLOSSARY.md#mcp-server-tool-serve
 
 ```mermaid
 flowchart LR
-  nats["NATS<br/>event log"] -->|supplies events from the position the worker requests| ops["apps/ops<br/>background workers"]
-  ops -->|stores jobs and read tables; reserves queue connections; limits other pools| pg["PostgreSQL<br/>jobs and content"]
+  ops["apps/ops<br/>background workers"] -->|reads events and saves jobs| data["NATS and PostgreSQL<br/>events, jobs and content"]
   ops -->|checks and updates permissions| fga["OpenFGA<br/>access checks"]
   ops -->|starts, checks and pauses| computer["apps/computer<br/>assistant computers"]
   ops -.->|selects jobs and checks interrupted reads| processing["libs/handlers and libs/projections<br/>reactions and read tables"]
   ops -.-> models["libs/models, libs/people and libs/tools<br/>AI, membership and gateway settings"]
-  ops -.-> computers["libs/computers<br/>claims, idle checks and wake requests"]
+  ops -.-> agents["libs/agents and libs/computers<br/>welcome, computer claims and wake requests"]
   ops -.-> clients["libs/secrets and libs/isolation<br/>credentials and Kubernetes clients"]
 ```
 
@@ -42,7 +41,8 @@ flowchart LR
 - Record confirmed model costs and stop affected work at a spending limit.
 - Use [Tools](../../libs/tools/README.md) to prepare reviewed gateway settings in saved order.
 - Check hosted images and record admission or refusal when the evidence is complete.
-- Prepare private answer keys and confirm completed welcome answers.
+- Prepare private answer keys. Use [Agents](../../libs/agents/README.md)
+  to confirm welcome answers and recover unfinished work.
 - Remove forgotten memory keys and old personal connection copies when configured.
 - Record nightly memory preparation without sending a task to a computer.
 - Provide replay, failed-job inspection and handler upgrade commands.

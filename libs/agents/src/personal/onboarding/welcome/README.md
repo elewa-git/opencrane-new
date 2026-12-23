@@ -1,0 +1,24 @@
+# Welcome questions and completion
+
+A saved answer can still be waiting for confirmation.
+
+## What it is responsible for
+
+Choose the question for the saved script. Check which answer is current and
+keep normal delivery and recovery from completing it twice.
+
+## Main files
+
+- [script.ts](script.ts) lists the question and step for each variant.
+- [welcome-completion.ts](welcome-completion.ts) checks the answer and saves completion.
+- [welcome-recovery.ts](welcome-recovery.ts) restores missing jobs and retries failed jobs.
+
+## How it connects
+
+The [server](../../../../../../apps/server/src/onboarding/README.md) reads the script.
+[Ops](../../../../../../apps/ops/README.md) registers the handler and starts recovery.
+[Handlers](../../../../../handlers/README.md) supplies the queue and delivery receipts.
+
+## How to run or test it
+
+Run the [package tests](../../../../README.md#how-to-run-or-test-it) with PostgreSQL and NATS.

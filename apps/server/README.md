@@ -18,21 +18,20 @@ The back end receives browser requests from [apps/web](../web/README.md).
 [apps/computer](../computer/README.md) runs the assistants' computers.
 The server uses [People](../../libs/people/README.md) to match accounts to members.
 [Conversations](../../libs/conversations/README.md) saves messages and reads chat history.
-[apps/ops](../ops/README.md) updates the server’s read tables from saved events.
-Both use [Isolation](../../libs/isolation/README.md) to give computers short-lived access.
+[Agents](../../libs/agents/README.md) supplies the welcome questions.
+[apps/ops](../ops/README.md) updates the read tables from saved events.
+Both use [Isolation](../../libs/isolation/README.md) for short-lived computer access.
 Isolation also protects Server from process memory dumps.
 
 ```mermaid
 flowchart LR
   web["apps/web<br/>the website"] <-->|account details, chat readiness, assistant assignments,<br/>model choices, private plan offers and limits,<br/>replies, failures and budgets| server["apps/server<br/>the back end"]
   server -->|saves events and reads tables, including Memory pages and links| data["NATS and PostgreSQL<br/>events and read tables"]
-  server -->|searches public listings by name| registry["Official MCP Registry<br/>tool server directory"]
-  server -->|signs people in and renews personal access| login["Zitadel and tool providers<br/>account sign-in"]
-  server -->|checks chat and other permissions| openfga["OpenFGA<br/>permissions service"]
+  server -->|finds tools and renews access| registry["Official MCP Registry and providers<br/>tool search and access"]
+  server -->|signs people in and checks permissions| access["Zitadel and OpenFGA<br/>identity and permissions"]
   server -.-> checks["libs/models, libs/tools and libs/isolation<br/>AI, tools, networking and process protection"]
   server -.-> shared["libs/projections, libs/files and libs/secrets<br/>tables, files and credentials"]
-  server -.-> chats["libs/conversations and libs/people<br/>messages, participation and membership"]
-  server -.-> computers["libs/computers<br/>wake requests, desktop views and control checks"]
+  server -.-> chats["libs/conversations, libs/agents, libs/people and libs/computers<br/>chat, welcome, members and desktops"]
 ```
 
 ## What it is responsible for

@@ -1,9 +1,8 @@
 import { scanConnections, connectionCleanupHandler,
   budgets, settlementHandler, modelGrantHandler,
-  providerDefaultHandler, initialiseBudgetProjection, budgetStopHandler,
-  welcomeCompletionHandler } from '@opencrane/models';
-import { ownershipConfirmationHandler } from '@opencrane/people';
-import { ownershipSeedHandler } from '@opencrane/people';
+  providerDefaultHandler, initialiseBudgetProjection, budgetStopHandler } from '@opencrane/models';
+import { ownershipSeedHandler, ownershipConfirmationHandler } from '@opencrane/people';
+import { welcomeCompletionHandler } from '@opencrane/agents';
 import { connectionCustodyFromFile } from '@opencrane/secrets';
 import { setTimeout as delay } from 'node:timers/promises';
 import { renameSync, writeFileSync } from 'node:fs';
@@ -28,7 +27,7 @@ import { lifecycleHandlers, watchComputers } from '@opencrane/computers';
 import { personalKeyHandler } from './personal-keys.ts';
 import { departureCleanupHandler } from './departure-cleanup.ts';
 import { memoryCleanupHandler, recoverMemoryCleanup } from './memory-cleanup.ts';
-import { recoverWelcomeCompletion } from './welcome-recovery.ts';
+import { recoverWelcomeCompletion } from '@opencrane/agents';
 import { McpKubernetes } from '@opencrane/isolation';
 import { prepareGatewayConfigurationHandler } from '@opencrane/tools';
 import { stopMcpInstanceHandler } from './mcp-stop.ts';

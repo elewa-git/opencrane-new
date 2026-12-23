@@ -22,7 +22,7 @@ In development, a local model can simulate replies and plan limits.
 ```mermaid
 flowchart LR
   callers["apps/server and apps/ops<br/>back end and workers"] -.->|checks access, plans, approvals and Memory| models["libs/models<br/>AI access and spending"]
-  computer["apps/computer<br/>assistant computers"] -.-> models
+  assistants["apps/computer and libs/agents<br/>assistant computers and welcome"] -.-> models
   models -->|checks personal sign-in when enabled| chatgpt["OpenAI<br/>ChatGPT sign-in"]
   models <-->|AI, tool and web checks for both payers| gateway["agentgateway<br/>AI gateway"]
   models -.->|checks web destinations| isolation["libs/isolation<br/>network checks"]

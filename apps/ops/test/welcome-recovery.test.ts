@@ -1,12 +1,12 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { event, natsFixture } from '@opencrane/event-store/testing';
-import { welcomeCompletionHandler } from '@opencrane/models';
+import { welcomeCompletionHandler } from '@opencrane/agents';
 import { HandlerRuntime } from '@opencrane/handlers';
 import type { EventEnvelope } from '@opencrane/events';
 import { createLogger } from '@opencrane/observability';
 import { database } from '../../../libs/projections/test/database.ts';
 import { until } from '../../../libs/handlers/test/helpers.ts';
-import { recoverWelcomeCompletion } from '../src/welcome-recovery.ts';
+import { recoverWelcomeCompletion } from '@opencrane/agents';
 import { reactionWorker } from './support/reaction-worker.ts';
 
 let nats: Awaited<ReturnType<typeof natsFixture>>;

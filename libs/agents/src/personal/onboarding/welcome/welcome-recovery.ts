@@ -3,10 +3,12 @@ import { parseEventByType, type EventEnvelope } from '@opencrane/events';
 import type { Handler, HandlerRuntime } from '@opencrane/handlers';
 import { readEvents, type EventSource, type Query } from '@opencrane/projections';
 
+/** Skip recovery when the dispatcher has no welcome handler. */
 function isWelcomeHandler(handler: HandlerRuntime['options']['handlers'][number]) {
   return handler.name === 'complete-welcome';
 }
 
+/** Keep only an answer that still needs a completion check. */
 function updatePending(pending: Map<string, EventEnvelope>, event: EventEnvelope) {
   if (event.type === 'onboarding.welcome_answer_recorded') {
     if (!parseEventByType(event).success) throw new Error('Invalid saved welcome answer');
@@ -21,11 +23,13 @@ function updatePending(pending: Map<string, EventEnvelope>, event: EventEnvelope
   }
 }
 
+/** Requeue missing work in bounded batches while respecting saved receipts. */
 async function restorePending(runtime: HandlerRuntime, handler: Handler,
   pending: EventEnvelope[]) {
   let restored = 0;
   for (let start = 0; start < pending.length; start += 256) {
     const batch = pending.slice(start, start + 256);
+    /** Check each job and its receipt in the same transaction that queues missing work. */
     async function restoreBatch(transaction: Query) {
       for (const answer of batch) {
         const jobs = await transaction.query<{ data: unknown }>(

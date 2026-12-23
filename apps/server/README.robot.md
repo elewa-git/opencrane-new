@@ -853,7 +853,8 @@ current candidate, not history. Turn use is separate later work.
 
 ## Shared member guard
 
-The welcome routes use the same member guard. They save a frozen `welcome-v1`
+The welcome routes read `welcomeScripts` from `@opencrane/agents`.
+They use the same member guard and save a frozen `welcome-v1`
 start only after checking the assistant assignment and, when assigned, the exact
 approved persona. The next answer uses one conditional personal-stream append.
 The last answer remains `completion_pending`; these routes start no turn, wake

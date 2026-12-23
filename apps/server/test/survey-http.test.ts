@@ -15,7 +15,7 @@ import { conversationKeys, pgDb, personalSettings, readSurvey, conversations, co
 import { createLogger } from '@opencrane/observability';
 import { chatListWithWelcomeSchema } from '@opencrane/protocol';
 import { buildServer } from '../src/server.ts';
-import { welcomeCompletionHandler } from '@opencrane/models';
+import { welcomeCompletionHandler } from '@opencrane/agents';
 import { DEFAULT_MOCK_USER, startMockOidcProvider } from './support/mock-oidc-provider.ts';
 import { loginWithReturnPath } from './support/onboarding-login.ts';
 

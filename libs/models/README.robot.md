@@ -308,16 +308,11 @@ between setup and dispatch.
 
 ## Saved welcome completion
 
-`welcomeCompletionHandler` lives here so the ops worker and its HTTP fixture
-share one typed completion rule. It reads the personal stream before the
-two-second access check, verifies the frozen script and exact saved answer,
-then checks current membership and the assigned assistant stream. A stable
-system command id makes one conditional append of `onboarding.completed`.
-Retries read the original outcome. The no-assistant variant uses its verified
-saved start; later provisioning does not change its completion. Projection
-replay never calls this handler.
+[Agents](../agents/README.robot.md#completion) records `onboarding.completed`.
+It calls `currentMembership` and `personalAssistantId` from Models to check
+who may complete the saved welcome.
 
-`seed-model-grants` also handles `onboarding.completed`. It uses the existing
+`seed-model-grants` handles `onboarding.completed`. It uses the existing
 conditional grant writer to save `mcp_server/memory` and the member’s personal
 `memory_read` and `memory_write` grants for that member and their own personal assistant. It checks
 saved membership and onboarding completion. A personal assistant created later

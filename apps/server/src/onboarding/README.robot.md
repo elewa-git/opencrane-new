@@ -85,7 +85,8 @@ the offered start is ready. It
 checks the same `assistant.created` event as the start command, so a delayed
 computer projection cannot change the offered choice. Once started, it returns
 the saved variant, frozen references, next question, answer count and pending
-status. It checks membership after loading
+status. The routes use `welcomeScripts` from `@opencrane/agents` for that question
+and the expected answer step. The server checks membership after loading
 history and before opening an answer. `POST /api/onboarding/welcome` accepts
 `start` or `answer`. Start requires four survey steps. An assigned assistant
 also requires the exact approved persona revision. The server checks the

@@ -1,0 +1,43 @@
+# Agents
+
+For people, read [README.md](README.md) first.
+Import the following operations from `@opencrane/agents`.
+
+## Script selection
+
+Server reads `welcomeScripts[scriptVersion][variant]` when returning a question
+and checking an answer. For `welcome-v1`, the `assistant` variant uses
+`weekly_help`. The `no_assistant` variant uses `continue_to_workspace`.
+[Server](../../apps/server/src/onboarding/README.robot.md) checks the current
+assignment at the start and saves the variant. The script contains no private answers.
+
+## Completion
+
+`welcomeCompletionHandler(store)` registers `complete-welcome` for
+`onboarding.welcome_answer_recorded`. The worker reads personal history with
+a ten-second deadline. It checks the saved answer, script version, generation,
+step and order. A changed delivery for the same answer id fails. A stale answer
+cannot complete a restarted welcome.
+
+For an assigned assistant the worker checks the original creation record and
+the expected personal assistant id. It checks membership through People and the relevant
+stream positions within the two-second write limit. The system command uses
+a stable id derived from the silo, member and answer. It conditionally appends
+`onboarding.completed` once. A retry after a lost reply reads the original
+completion. A member removed before completion leaves the answer pending.
+
+## Recovery
+
+Ops calls `recoverWelcomeCompletion(runtime, source)` before starting queue
+workers. The operation reads up to a fixed event position in batches of 256.
+For each outstanding answer it checks the job and receipt before enqueuing
+missing work. A job with different data fails recovery. Failed jobs keep
+their original ids and receive a fresh retry allowance. Projection replay
+does not run these operations.
+
+## Tests
+
+The [HTTP tests](../../apps/server/test/survey-http.test.ts) cover duplicate
+answers, assignment changes, restarts, membership removal and lost replies.
+The [worker tests](../../apps/ops/test/welcome-recovery.test.ts) use real
+PostgreSQL and NATS to cover missing jobs, exhausted retries and worker restart.
