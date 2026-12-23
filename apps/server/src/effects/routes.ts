@@ -3,11 +3,10 @@ import { createHmac } from 'node:crypto';
 import { z } from 'zod';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { isOrganisationSession, type AuthConfig } from '@opencrane/auth';
-import { memberAuthorisation, authorityFence } from '@opencrane/authz';
+import { authoriseEffect as authorise, authoriseEffectRead as authoriseRead } from '@opencrane/models';
 import { listEffects, readEffect, readEffectChange, resolveEffect } from '@opencrane/models';
-import { MemberAccessRefused, readActiveMember } from '@opencrane/people';
-import { currentMembership } from '@opencrane/people';
-import type { EffectAccessOptions as EffectOptions } from './effect-access.types.ts';
+import { MemberAccessRefused } from '@opencrane/people';
+import type { EffectAccessOptions as EffectOptions } from '@opencrane/models';
 import type { IntegrationOptions } from '../integrations/routes.ts';
 import { sessionFor } from '../members/routes.ts';
 
@@ -44,29 +43,6 @@ function registerRoutes(app: FastifyInstance, config: AuthConfig, options?: Inte
   }
 }
 
-async function authorise(options: EffectOptions, issuer: string, sub: string, write = true) {
-  const memberId = await options.feed.memberId(options.silo, issuer, sub);
-  if (!memberId) throw new Error('Access changed');
-  let fresh: Awaited<ReturnType<typeof authorityFence>> | undefined;
-  if (write) {
-    fresh = await authorityFence(options.store, performance.now(), [`member-${memberId}`]);
-  }
-  const auth = memberAuthorisation(options.binding);
-  const membership = await currentMembership(options.store, options.silo, memberId, fresh);
-  if (!['owner', 'admin'].includes(membership.role)) {
-    throw new Error('Access changed');
-  }
-  for (const row of membership.facts) {
-    if (!await auth.applied(row.event.id)) {
-      throw new Error('IAM behind');
-    }
-  }
-  const permission = await auth.check(memberId, 'admin');
-  if (permission.status === 'unavailable') throw new Error('IAM unavailable');
-  if (!permission.allowed) throw new Error('Access changed');
-  return { memberId, fresh };
-}
-
 async function handleEffectRead(url: string, request: FastifyRequest, reply: FastifyReply,
   config: AuthConfig, options: EffectOptions, sub: string) {
   if (url.endsWith('/changes/:commandId')) {
@@ -101,12 +77,6 @@ async function handleEffectChange(request: FastifyRequest, reply: FastifyReply,
   if (loaded.status === 'rejected') return reply.code(503).send({ status: 'unavailable' });
   if (!loaded.value) return reply.code(404).send({ status: 'not_found' });
   return reply.send({ status: 'recorded', receipt: loaded.value });
-}
-
-async function authoriseRead(options: EffectOptions, issuer: string, sub: string) {
-  const memberId = await options.feed.memberId(options.silo, issuer, sub);
-  if (!memberId) throw new MemberAccessRefused();
-  await readActiveMember(options.store, options.binding, memberId, 'admin');
 }
 
 function requestPermitId(request: FastifyRequest) {

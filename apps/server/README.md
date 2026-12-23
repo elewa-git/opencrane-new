@@ -145,6 +145,6 @@ The server and models process need the services and settings described there.
 - [Members](src/members/README.md): invitations, groups and ownership.
 - [apps/web](../web/README.md): the website that sends requests.
 - [apps/ops](../ops/README.md): workers that apply saved changes.
-- [Models](../../libs/models/README.md) checks AI access, tool rules and spending choices.
+- [Models](../../libs/models/README.md) checks AI access, tool rules, limits and charge reviews.
 - [Why NATS holds the event log](../../docs/adr/0001-event-store-nats-jetstream.md).
 - [Glossary](../../GLOSSARY.md): shared words used in these guides.

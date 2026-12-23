@@ -2292,7 +2292,10 @@ After the web build, `SCREENSHOT_BROWSER=1` with the same database runs
 `apps/server/test/screenshot-browser.test.ts` against disposable real Kasm, scan
 and storage fixtures. It requires the existing `ocn-upload-computer:test` image.
 See the [P3-18 evidence](../../docs/process/p3-18-screenshots.md) for remaining qualification.
-Owners and Admins can list and inspect monetary uncertainty with
+[Models](../../libs/models/main/src/budgets/settlement/effect-access.ts) checks
+current membership and permission when an administrator reviews an uncertain charge.
+[Server](src/effects/routes.ts) handles the session, origin and request token.
+Owners and admins can list and inspect uncertain charges with
 `GET /api/org/effects` and `GET /api/org/effects/:permitId`, then submit attested
 receipt evidence with `POST /api/org/effects/:permitId/resolve`.
 Both GET routes read the saved spending records with their own ten-second limit,

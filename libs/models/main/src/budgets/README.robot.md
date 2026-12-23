@@ -324,6 +324,15 @@ carry `costCents: 0` in discovery. Free checks and tools still require access.
 
 ## Resolution history and access
 
+[Server](../../../../../apps/server/src/effects/routes.ts) owns the session,
+origin check and request token. [Models](settlement/effect-access.ts) resolves
+the member for the same silo, issuer and subject. Use `authoriseEffectRead`
+for detail and receipt requests after the read settles, even on a failure.
+Use `authoriseEffect` for the list with `write` set to false. For a resolution,
+watch only the member stream after history has loaded. Verify the caller's
+role, every membership receipt and current admin permission. Server also
+checks that the member id still matches before saving.
+
 `readEffectChange(store, silo, permitId, changeRef)` reads only `effect-<permitId>`
 under its own ten-second deadline. It returns the exact saved `effect.resolved`
 receipt, or undefined when that change reference is absent. Invalid or ambiguous
