@@ -6,6 +6,8 @@ import {
   type ToolReviewInput,
 } from '@opencrane/protocol';
 
+import { sameToolValue } from './tool-review-value';
+
 type Catalogue = NonNullable<ToolPolicy['catalogue']>;
 type SavedTool = NonNullable<Catalogue['tools']>[number];
 
@@ -106,8 +108,8 @@ function compareTool(
   else if (schemasDiffer(beforeDefinition, afterDefinition)) {
     kind = 'Schema changed';
     fields.push(...inputFieldChanges(beforeDefinition?.inputSchema, afterDefinition?.inputSchema));
-    if (JSON.stringify(beforeDefinition?.outputSchema) !==
-        JSON.stringify(afterDefinition?.outputSchema)) fields.push('Output schema changed');
+    if (!sameToolValue(beforeDefinition?.outputSchema, afterDefinition?.outputSchema))
+      fields.push('Output schema changed');
   } else kind = 'Details changed';
 
   if (oldTool && currentTool && oldTool.revision !== currentTool.revision) {
@@ -134,11 +136,11 @@ function detailChanges(before: Definition | null, after: Definition | null): str
   const changes: string[] = [];
   if (before.title !== after.title) changes.push('Title changed');
   if (before.description !== after.description) changes.push('Description changed');
-  if (JSON.stringify(before.annotations) !== JSON.stringify(after.annotations)) {
+  if (!sameToolValue(before.annotations, after.annotations)) {
     changes.push('Annotations changed');
   }
-  if (JSON.stringify(before.metadata) !== JSON.stringify(after.metadata) ||
-      JSON.stringify(before._meta) !== JSON.stringify(after._meta)) {
+  if (!sameToolValue(before.metadata, after.metadata) ||
+      !sameToolValue(before._meta, after._meta)) {
     changes.push('Metadata changed');
   }
   return changes;
@@ -165,8 +167,8 @@ function readDefinition(value: string | undefined, name: string): Definition | n
 /** Check whether the saved input or output contract has changed. */
 function schemasDiffer(before: Definition | null, after: Definition | null): boolean {
   if (!before || !after) return false;
-  return JSON.stringify(before.inputSchema) !== JSON.stringify(after.inputSchema) ||
-    JSON.stringify(before.outputSchema) !== JSON.stringify(after.outputSchema);
+  return !sameToolValue(before.inputSchema, after.inputSchema) ||
+    !sameToolValue(before.outputSchema, after.outputSchema);
 }
 
 /** Describe added, removed and changed fields within the display limits. */
@@ -181,7 +183,7 @@ function inputFieldChanges(
   const changed: string[] = [];
   for (const [name, schema] of currentFields) {
     if (!oldFields.has(name)) added.push(name);
-    else if (JSON.stringify(schema) !== JSON.stringify(oldFields.get(name))) changed.push(name);
+    else if (!sameToolValue(schema, oldFields.get(name))) changed.push(name);
   }
   for (const name of oldFields.keys()) if (!currentFields.has(name)) removed.push(name);
   const all = [...added, ...removed, ...changed];
@@ -242,7 +244,7 @@ function appendOutputSchema(
   lines: string[], schema: Definition['outputSchema'], otherSchema: Definition['outputSchema'],
 ): void
 {
-  if (JSON.stringify(schema) === JSON.stringify(otherSchema)) return;
+  if (sameToolValue(schema, otherSchema)) return;
   appendSavedValue(lines, 'Output schema', schema, otherSchema);
 }
 
@@ -268,7 +270,7 @@ function appendInputFields(
   const otherFields = topLevelFields(otherSchema?.properties);
   let shown = 0;
   for (const [name, value] of fields) {
-    if (otherFields.has(name) && JSON.stringify(value) === JSON.stringify(otherFields.get(name))) {
+    if (otherFields.has(name) && sameToolValue(value, otherFields.get(name))) {
       continue;
     }
     if (shown === 10) {
@@ -279,7 +281,7 @@ function appendInputFields(
     lines.push(`Input ${name.slice(0, 100)}: ${detail}`);
     shown += 1;
   }
-  if (shown === 0 && JSON.stringify(schema) !== JSON.stringify(otherSchema)) {
+  if (shown === 0 && !sameToolValue(schema, otherSchema)) {
     appendSavedValue(lines, 'Input schema', schema, otherSchema);
   }
 }

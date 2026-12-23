@@ -382,7 +382,10 @@ added, removed, schema-changed and details-changed rows. Missing or equal snapsh
 no counts and block review because the page cannot show a complete comparison. A hold
 alone does not mean tools changed: the banner and facts say so only when the saved
 snapshots have different catalogue digests. An unavailable check stays labelled as paused. A missing
-or invalid saved definition also blocks review. Each available full definition is shown
+or invalid saved definition also blocks review. The [field comparison](state/tools/tool-review-value.ts)
+ignores object key order and checks array order, including nested fields. A boolean
+schema and a missing field are distinct. The original catalogue digest and tool
+revision still decide whether a review is required. Each available full definition is shown
 in an expandable, escaped view beside the short comparison. Descriptions
 are limited to 300 characters; changed input fields show their types and limits, with at
 most ten fields and 180 characters of detail per field. Titles, annotations and metadata

@@ -1,9 +1,18 @@
-import { toolPolicySchema, type ToolReviewField } from '@opencrane/protocol';
+import { toolPolicySchema, type ToolReviewDefinition, type ToolReviewField } from '@opencrane/protocol';
 import { describe, expect, it } from 'vitest';
 import { compareToolCatalogues } from './tool-changes';
 
 const checkedAt = '2026-10-15T09:00:00.000Z';
 const expiresAt = '2026-10-15T09:05:00.000Z';
+
+type SchemaObject = NonNullable<ToolReviewDefinition['outputSchema']>;
+interface SavedTool
+{
+  name: string;
+  revision: string;
+  reviewed: boolean;
+  definition?: string;
+}
 
 function digest(value: string): string {
   let number = 0;
@@ -11,18 +20,20 @@ function digest(value: string): string {
   return number.toString(16).padStart(64, '0');
 }
 
-function tool(name: string, description: string, inputSchema: object, outputSchema?: object) {
+function tool(
+  name: string, description: string, inputSchema: SchemaObject, outputSchema?: SchemaObject,
+): SavedTool {
   const definition = JSON.stringify({ name, description, inputSchema, outputSchema });
   return { name, revision: digest(definition), reviewed: false, definition };
 }
 
-function catalogue(tools: ReturnType<typeof tool>[]) {
+function catalogue(tools: SavedTool[]) {
   return { serverId: 'fixture-server', toolCount: tools.length,
     schemaDigest: digest(JSON.stringify(tools.map(({ name, revision }) => ({ name, revision })))),
     checkedAt, expiresAt, tools };
 }
 
-function policy(before: ReturnType<typeof tool>[] | null, after: ReturnType<typeof tool>[] | null) {
+function policy(before: SavedTool[] | null, after: SavedTool[] | null) {
   const previousCatalogue = before === null ? null : catalogue(before);
   const currentCatalogue = after === null ? null : catalogue(after);
   return toolPolicySchema.parse({ connectionId: 'fixture-connection', accountMode: 'none',
@@ -65,6 +76,41 @@ function _showBooleanFields(): void
 
 it('withholds review for an invalid properties object or field', _refuseBrokenProperties);
 it('keeps boolean and nested field schemas in the comparison', _showBooleanFields);
+
+/** A different property order does not change the contract of a saved tool. */
+function _compareReorderedFields(): void
+{
+  const original = { type: 'string', maxLength: 40, enum: ['new', 'old'] };
+  const reordered = { enum: ['new', 'old'], maxLength: 40, type: 'string' };
+  const before = { type: 'object', properties: { category: original, active: true } };
+  const after = { type: 'object', properties: { active: true, category: reordered } };
+  const previous = tool('list', 'Before', before, before);
+  const current = tool('list', 'After', after, after);
+  const comparison = compareToolCatalogues(policy([previous], [current]));
+  const row = comparison?.rows[0];
+  expect(row?.kind).toBe('Details changed');
+  expect(row?.fields).toEqual(['Description changed']);
+  expect(row?.after).not.toContain('Input category');
+  expect(row?.after).not.toContain('Output schema');
+}
+
+/** Array order, a false schema and an absent field remain distinguishable. */
+function _compareChangedFields(): void
+{
+  const oldFields = { category: { enum: ['new', 'old'] }, hidden: false };
+  const newFields = { category: { enum: ['old', 'new'] }, enabled: false };
+  const previous = tool('list', 'Items', { properties: oldFields });
+  const current = tool('list', 'Items', { properties: newFields });
+  const comparison = compareToolCatalogues(policy([previous], [current]));
+  expect(comparison?.rows[0]?.fields).toEqual([
+    'Input fields added: enabled',
+    'Input fields removed: hidden',
+    'Input fields changed: category',
+  ]);
+}
+
+it('ignores property order when comparing saved inputs and outputs', _compareReorderedFields);
+it('compares arrays in order and distinguishes missing and false fields', _compareChangedFields);
 
 describe('changed tool comparison', () => {
   const input = { type: 'object', properties: { account: { type: 'string' } } };
@@ -144,7 +190,7 @@ describe('changed tool comparison', () => {
   it('shows a safe placeholder for a missing or invalid definition', () => {
     const before = tool('missing', 'Before', input);
     const after = tool('missing', 'After', input);
-    delete (before as { definition?: string }).definition;
+    delete before.definition;
     after.definition = '{invalid';
     const result = compareToolCatalogues(policy([before], [after]));
     expect(result?.rows[0]?.before).toBe('Details not saved');

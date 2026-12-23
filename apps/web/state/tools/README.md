@@ -35,6 +35,8 @@ looks for tools and checks who can use them.
 | [Tool permissions](tool-permissions.store.ts) | Saves one mode against its last revision and hides uncertain choices until reload. |
 
 The [comparison](tool-changes.ts) checks what changed between tool lists.
+It compares [saved values](tool-review-value.ts) by field name and keeps the
+order of items in arrays. Reordering fields alone does not change a schema.
 [Policy choices](tool-policy-choices.ts) keep each mode with its tool revision.
 The [review command](review-command.ts) records the exact definitions reviewed.
 A saved review does not by itself publish the tools. The page checks the
