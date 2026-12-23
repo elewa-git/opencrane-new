@@ -12,8 +12,13 @@ particular action on their behalf.
 [Tools and accounts](../../docs/architecture/areas.md#tools-and-accounts)
 connects the organisation's catalogue to the tools available in each chat.
 The [server](../../apps/server/src/integrations/install-worker.ts) asks
-what a remote service offers. The [main package](main/README.md) handles
-that exchange, prepares gateway settings and renews personal access.
+what a remote service offers. Server and Ops import the operations through the
+[main package](main/README.md).
+
+| Package | When to use it |
+| --- | --- |
+| [Catalogue](catalogue/README.md) | Check what a service offers and prepare gateway settings after publication. |
+| [Accounts](accounts/README.md) | Renew the signed-in member’s connection for the next chat turn. |
 
 The package runs inside Server and [Ops](../../apps/ops/src/worker.ts).
 A publication is an event in NATS JetStream. A PostgreSQL lock keeps the
@@ -72,5 +77,5 @@ function discover(address: string, network: RemoteNetwork, signal: AbortSignal) 
 ## Where to read more
 
 - [Why calls pass through a gateway](../../docs/adr/0002-gateway-agentgateway.md) explains routing.
-- [Discovery and renewal rules](main/README.robot.md) cover response checks and failures.
+- [Public imports](main/README.robot.md) link each operation to its contract.
 - [Secrets](../secrets/README.md) explains where private account details live.

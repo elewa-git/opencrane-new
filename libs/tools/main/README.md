@@ -9,7 +9,8 @@ attention, the assistant can still use tools from other servers.
 
 ## Where it fits
 
-This library runs inside two back-end processes. The [server](../../../apps/server/src/integrations/install-worker.ts)
+This package exports the operations of [Catalogue](../catalogue/README.md)
+and [Accounts](../accounts/README.md) under one name for the two applications. The [server](../../../apps/server/src/integrations/install-worker.ts)
 requests descriptions from remote tool servers. The [Ops worker](../../../apps/ops/src/worker.ts)
 prepares gateway settings after an admin publishes a reviewed list.
 The [AI gateway](../../../GLOSSARY.md#agentgateway-ai-gateway) routes the assistant's calls.
@@ -51,7 +52,7 @@ flowchart LR
 ## How to run or test it
 
 Run these commands from the repository root. The gateway test needs
-[local NATS and a disposable PostgreSQL database](README.robot.md#gateway-preparation).
+[local NATS and a disposable PostgreSQL database](../catalogue/README.robot.md#gateway-preparation).
 
 ```sh
 nice -n 10 npm run typecheck -w libs/tools/main
@@ -70,8 +71,8 @@ const page = await remoteRequest(locator, 'tools/list', undefined, network, sign
 
 ## Where to read more
 
-- [Tools and accounts](../../../docs/architecture/areas.md#tools-and-accounts) describes the domain.
+- [Tools and accounts](../README.md) describes the domain and its packages.
 - [Application responsibilities](../../../ARCHITECTURE.md#application-responsibilities) explains where requests and jobs run.
 - [Why the gateway routes calls](../../../docs/adr/0002-gateway-agentgateway.md) explains the gateway choice.
 - [Operations and limits](README.robot.md) cover discovery, publication and renewal.
-- [Catalogue code](src/catalogue/README.md) and [account code](src/accounts/README.md) show the callers.
+- [Catalogue code](../catalogue/src/README.md) and [account code](../accounts/src/README.md) show the callers.

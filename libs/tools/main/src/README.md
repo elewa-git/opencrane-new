@@ -10,8 +10,8 @@ checks the member's permission when the assistant actually calls the tool.
 ## Main files
 
 - [index.ts](index.ts) lists the operations in `@opencrane/tools`.
-- [Catalogue](catalogue/README.md) covers discovery and publication.
-- [Accounts](accounts/README.md) explains why a tool may disappear from one turn.
+- [Catalogue](../../catalogue/README.md) covers discovery and publication.
+- [Accounts](../../accounts/README.md) explains why a tool may disappear from one turn.
 
 ## How it connects
 

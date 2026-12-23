@@ -13,13 +13,13 @@ turn's list and report the failure without sending the old token.
 
 ## How it connects
 
-The [server](../../../../../apps/server/src/main.ts) supplies the
-[renewal operation](../../../../models/main/src/oauth-refresh-runtime.ts).
-The [chat bridge](../../../../../apps/server/src/chat/bridge-conversation.ts) calls
+The [server](../../../../apps/server/src/main.ts) supplies the
+[renewal operation](../../../models/main/src/oauth-refresh-runtime.ts).
+The [chat bridge](../../../../apps/server/src/chat/bridge-conversation.ts) calls
 it through Tools before checking the remaining tools. Renewing a sign-in
 does not grant permission to use a tool.
 
 ## How to run or test it
 
 Run `nice -n 10 npx vitest run apps/server/test/bridge-turn-tools.test.ts`
-from the repository root. See [renewal behaviour](../../README.robot.md#personal-renewal).
+from the repository root. See [renewal behaviour](../README.robot.md#personal-renewal).

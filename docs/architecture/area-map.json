@@ -194,13 +194,13 @@
         {
           "name": "Tool catalogue",
           "paths": [
-            "libs/tools/main/src/catalogue/"
+            "libs/tools/catalogue/src/"
           ]
         },
         {
           "name": "Account selection",
           "paths": [
-            "libs/tools/main/src/accounts/"
+            "libs/tools/accounts/src/"
           ]
         },
         {
@@ -504,7 +504,7 @@
         {
           "name": "Credential release",
           "paths": [
-            "libs/tools/main/src/accounts/release/"
+            "libs/tools/accounts/src/release/"
           ]
         }
       ],
