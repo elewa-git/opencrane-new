@@ -11,3 +11,4 @@ export { seedOwnership, seedDevelopmentOwnership, ownershipSeedHandler,
   currentOwnershipMembership } from './membership/ownership/ownership.ts';
 export { payingGroupAuthority, groupMembership, PayingGroupRefused, AuthorityApplying } from './membership/paying-group.ts';
 export { activeMember, readActiveMember, MemberAccessRefused } from './effective-access/member-authority.ts';
+export { ownershipConfirmationHandler } from './membership/ownership/ownership-confirmation.ts';

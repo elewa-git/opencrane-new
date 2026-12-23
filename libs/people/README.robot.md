@@ -8,7 +8,8 @@ The server owns session selection, HTTP status codes and the final access check.
 Use `currentMembership` for the saved role and its positions. Keep the check
 that a confirmed owner is an active member. `currentAdmission` reuses the
 member summary. `currentOwnershipMembership` also reads the complete owner set.
-The seed handler checks the global position before appending the initial list.
+`ownershipConfirmationHandler` confirms a saved request once and checks the
+member is still active. The seed handler checks the global position before appending the initial list.
 
 ## Paying groups
 

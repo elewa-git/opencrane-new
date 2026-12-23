@@ -3,10 +3,12 @@ import { ownershipConfirmedSchema, ownershipTransferredSchema } from '@opencrane
 import { registerHandler } from '@opencrane/handlers';
 import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';
-import { currentMembership } from '@opencrane/people';
+import { currentMembership } from './ownership.ts';
 import { ownershipWriteAccess } from '@opencrane/authz';
 
+/** Confirm saved appointments only while the appointed member remains active. */
 export function ownershipConfirmationHandler(store: EventStore) {
+  /** Check the original request and reuse an existing confirmation after a retry. */
   async function confirm(event: Parameters<ReturnType<typeof registerHandler>['handle']>[0]) {
     const transfer = ownershipTransferredSchema.parse(event.data);
     if (!transfer.awaitingConfirmation) return;
@@ -21,6 +23,7 @@ export function ownershipConfirmationHandler(store: EventStore) {
     const membership = await currentMembership(store, event.silo, transfer.memberId,
       undefined, deadline);
     const recorded = membership.ownership.find(isRequest);
+    /** Select the saved appointment with the same event identifier. */
     function isRequest(row: (typeof rows)[number]) {
       return row.event.id === event.id;
     }

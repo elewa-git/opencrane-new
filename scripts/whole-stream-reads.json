@@ -123,7 +123,7 @@
     "libs/models/src/oauth-start.ts": 2,
     "libs/models/src/oauth-worker.ts": 1,
     "libs/models/src/original-call-status.ts": 1,
-    "libs/models/src/ownership-confirmation.ts": 1,
+    "libs/people/src/membership/ownership/ownership-confirmation.ts": 1,
     "libs/people/src/membership/ownership/ownership.ts": 5,
     "libs/people/src/membership/paying-group.ts": 2,
     "libs/models/src/personal-tool-context.ts": 2,

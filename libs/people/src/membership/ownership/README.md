@@ -8,6 +8,7 @@ Read appointments in order and keep unconfirmed changes out of the owner list.
 
 ## Main files
 
+- [ownership-confirmation.ts](ownership-confirmation.ts) confirms a saved appointment once.
 - [ownership.ts](ownership.ts) checks the saved owner list and member records.
 
 ## How it connects

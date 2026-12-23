@@ -5,7 +5,7 @@ import { Pool } from 'pg';
 import { dispatch, HandlerRuntime, provisionDispatcher } from '@opencrane/handlers';
 import { createLogger } from '@opencrane/observability';
 import { until } from '@opencrane/authz/testing';
-import * as models from '@opencrane/models';
+import * as models from '@opencrane/people';
 import { ownershipCommand } from '../../src/members/ownership.ts';
 import { parseEventByType } from '@opencrane/events';
 import { z } from 'zod';
