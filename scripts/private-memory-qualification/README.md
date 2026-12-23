@@ -20,7 +20,7 @@ It uses Docker on the deployment host and reads the deployment's event store.
 ```mermaid
 flowchart LR
   scripts["scripts<br/>developer tools"] -.-> collector["private-memory-qualification<br/>builds checked images and checks results"]
-  scripts -.-> sibling["check-local-qualification<br/>checks local results"]
+  collector -.-> isolation["libs/isolation<br/>supervised process checks"]
   server["apps/server<br/>memory preparation"] -->|reads and rechecks results| collector
   collector -.->|checks memory, Stop and reply loss| server
   config["/etc/opencrane<br/>permitted deployment"] -->|sets target| collector
@@ -76,7 +76,8 @@ the same committed source as the images. A failed or cancelled build saves no re
 
 The deployment owner records the permitted container and silo in a protected file.
 The collector reads that file, Docker and the event store, then starts each check with a new random
-challenge. It checks the deployment again around every run. Each child must complete
+challenge. [Isolation](../../libs/isolation/src/protection/README.md)
+runs the check through Docker. The collector checks the deployment again around every run. Each child must complete
 within two minutes. A supervisor inside the container stops the journey and its
 children on timeout, excessive output or collector exit. A retry cannot start until
 the previous journey has stopped. Only complete, matching results can pass.

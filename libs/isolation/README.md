@@ -19,23 +19,26 @@ This shared library serves [the server](../../apps/server/README.md) and
 [personal tool servers](../../GLOSSARY.md#mcp-server-tool-server).
 The tool client uses the instance type from [Projections](../projections/README.md).
 Network checks use the destination format from [Events](../events/README.md).
+The [private memory collector](../../scripts/private-memory-qualification/README.md)
+uses Isolation to run checks in a container and stop them safely.
 
 ```mermaid
 flowchart LR
-  server["apps/server<br/>back end"] -.->|checks tools and process protection| isolation["libs/isolation<br/>network and computer checks"]
-  computer["apps/computer<br/>assistant computer"] -.->|protects running processes| isolation
+  services["apps/server and apps/computer<br/>back end and computers"] -.->|protect running processes| isolation["libs/isolation<br/>network and computer checks"]
+  collector["private-memory-qualification<br/>memory checks"] -.->|runs supervised checks| isolation
   models["libs/models<br/>request decisions"] -.->|checks outgoing connections| isolation
   ops["apps/ops<br/>workers"] -.->|manages computers and stops tools| isolation
   isolation -->|checks workloads| kube["Kubernetes<br/>computers and tool servers"]
   isolation -.->|uses saved data types| events["libs/events and libs/projections<br/>destinations and tool instances"]
-  isolation -->|looks up addresses| dns["DNS<br/>name service"]
-  isolation -->|opens a checked connection| site["Remote site<br/>approved destination"]
+  isolation -->|starts a supervised check| docker["Docker<br/>local container service"]
+  isolation -->|looks up and checks addresses| site["DNS and remote sites<br/>network destinations"]
 ```
 
 ## What it is responsible for
 
 - Name the checks needed for the private Memory deployment to qualify.
 - Disable process dumps and answer local checks while a service is ready.
+- Stop a container check and its children before another check can start.
 - Check Pod labels and home volume ownership before changing a computer.
 - Check that a personal tool server still matches the saved run before stopping it.
 - Check the format of a remote HTTPS address.
@@ -54,6 +57,9 @@ flowchart LR
    Kubernetes client checks the computer and its files before changing the Pod.
 4. **A person stops a tool server.** Ops checks the saved request. The client
    stops only the matching run and waits until its Pod and controller are gone.
+5. **A developer checks a deployment.** The collector supplies a fixed command.
+   Isolation supervises the check in the container. It stops any children left
+   behind before returning the result.
 
 ## How to run or test it
 

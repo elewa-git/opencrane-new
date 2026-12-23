@@ -44,6 +44,22 @@ next to the TypeScript loader as `runner-protection.node`. The probes link to
 the same file. The [collector tests](../../scripts/private-memory-qualification/README.md)
 include local socket tests and restricted Docker tests of the native helper.
 
+## Container checks
+
+Import `runInContainer` from `@opencrane/isolation/protection/container-process`.
+Callers must choose the container and command from trusted deployment settings.
+The collector runs Docker locally and passes [supervisor.mjs](src/protection/supervisor.mjs)
+as source. Keep this file next to [container-process.ts](src/protection/container-process.ts).
+
+The supervisor starts one process group under `/run/opencrane-memory-qualification.lock`.
+It cancels on input closure, a 120-second deadline or more than 64 KiB of combined
+output. The Docker client allows 130 seconds for the check and cleanup. Only a
+successful result or a recognised host refusal may return after cleanup. If cleanup
+fails, the supervisor keeps the lock to prevent a second check from overlapping.
+
+Run the [container tests](../../scripts/private-memory-qualification/container-process.test.ts)
+with the collector's Vitest configuration on a machine with local Docker access.
+
 ## Address checks
 
 Import from `@opencrane/isolation`. The library has no environment settings.

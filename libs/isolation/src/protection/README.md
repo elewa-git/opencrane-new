@@ -7,11 +7,14 @@ a running service whether it still has protection.
 
 Ask Linux to disable dumps for the current process. Check the result and
 process identity again for each request. A failed check has a fixed message
-so it cannot reveal private data.
+so it cannot reveal private data. Keep each container check and its children
+under supervision until they stop.
 
 ## Main files
 
 - [qualification-checks.ts](qualification-checks.ts) lists all required checks.
+- [container-process.ts](container-process.ts) starts a supervised check through local Docker.
+- [supervisor.mjs](supervisor.mjs) stops the check and its children inside the container.
 - [service-protection.ts](service-protection.ts) answers local checks while the service is ready.
 - [runner-protection.ts](runner-protection.ts) loads the [native helper](runner-protection.c).
 - [protection-failure.ts](protection-failure.ts) lists safe failure messages.

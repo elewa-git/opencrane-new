@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { computerInstallation, containerIdentity, sameContainer } from './bridge-proof.ts';
-import { runInContainer } from './container-process.ts';
+import { runInContainer } from '@opencrane/isolation/protection/container-process';
 import { isProtectionFailure, type ProtectionFailure } from '@opencrane/isolation/protection/failure';
 
 function isRecord(value: unknown): value is Record<string, unknown> {

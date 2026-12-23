@@ -2,7 +2,7 @@ import { execFileSync, spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { setTimeout as delay } from 'node:timers/promises';
 import { afterEach, beforeEach, expect, it } from 'vitest';
-import { runInContainer } from './container-process.ts';
+import { runInContainer } from '@opencrane/isolation/protection/container-process';
 
 let containerId: string;
 const image = 'node:22.23.1-bookworm-slim';
@@ -96,7 +96,7 @@ it.each(['stdout', 'stderr'])(
 );
 
 async function cancelsCollectorExit(signal: NodeJS.Signals): Promise<void> {
-  const moduleUrl = new URL('./container-process.ts', import.meta.url).href;
+  const moduleUrl = new URL('../../libs/isolation/src/protection/container-process.ts', import.meta.url).href;
   const source = `
     import { runInContainer } from ${JSON.stringify(moduleUrl)};
     await runInContainer(${JSON.stringify(containerId)},

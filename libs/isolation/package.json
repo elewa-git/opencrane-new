@@ -10,7 +10,8 @@
     "./protection/qualification-checks": "./src/protection/qualification-checks.ts",
     "./protection": "./src/protection/service-protection.ts",
     "./protection/runner": "./src/protection/runner-protection.ts",
-    "./protection/failure": "./src/protection/protection-failure.ts"
+    "./protection/failure": "./src/protection/protection-failure.ts",
+    "./protection/container-process": "./src/protection/container-process.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"

@@ -21,6 +21,7 @@ let journeyChallenge;
 let journeyRequest;
 const deadline = setTimeout(cancel, 120_000);
 
+/** Stop the check and its descendants together, even after the parent exits. */
 function killGroup() {
   if (!child?.pid) {
     return;
@@ -34,6 +35,7 @@ function killGroup() {
   }
 }
 
+/** Delay a retry until all live members of this process group have stopped. */
 function groupIsRunning() {
   for (const entry of readdirSync('/proc')) {
     if (!/^\d+$/u.test(entry)) {
@@ -58,6 +60,7 @@ function groupIsRunning() {
   return false;
 }
 
+/** Read the Linux start time so a reused process ID cannot identify this check. */
 function processStart(pid) {
   const stat = readFileSync(`/proc/${pid}/stat`, 'utf8');
   const end = stat.lastIndexOf(') ');
@@ -74,6 +77,7 @@ function processStart(pid) {
   return start;
 }
 
+/** Bind the helper and supervisor to the same challenge and installation. */
 function saveHelperIdentity() {
   if (!journeyRequest?.imageDigest || !journeyRequest?.installationId) {
     return;
@@ -89,6 +93,7 @@ function saveHelperIdentity() {
   writeFileSync(helperRecord, contents, { flag: 'wx', mode: 0o600 });
 }
 
+/** Forward only a recognised host refusal when the check fails. */
 function isHostRefusal() {
   try {
     const buffer = Buffer.concat(output);
@@ -113,6 +118,7 @@ function isHostRefusal() {
   }
 }
 
+/** Take a snapshot only in a root-owned directory held in memory. */
 function names(directory) {
   if (!existsSync(directory)) {
     return new Set();
@@ -125,6 +131,7 @@ function names(directory) {
   return new Set(readdirSync(directory));
 }
 
+/** Remove temporary homes only for new records belonging to this challenge. */
 function clearTransientFiles() {
   const recordName = /^opencrane-native-[0-9a-f-]{36}\.identity$/u;
   const currentHomes = names('/home/private');
@@ -153,6 +160,7 @@ function clearTransientFiles() {
   }
 }
 
+/** Release the lock and return the result only after the process group is gone. */
 async function finish(code) {
   if (stopping) {
     return;
@@ -183,15 +191,19 @@ async function finish(code) {
   }
   process.exit(1);
 }
+/** Wait for the response to flush before closing the Docker connection. */
 function exitSuccessfully() {
   process.exit(0);
 }
+/** Start cleanup without accepting a result after cancellation. */
 function cancel() {
   void finish(null);
 }
+/** Check the exit code and clean up the group before returning a result. */
 function closed(code) {
   void finish(code);
 }
+/** Stop the check if either output stream pushes their combined size over the limit. */
 function collect(buffer, keep) {
   size += buffer.length;
   if (size > 65_536) {
@@ -202,12 +214,15 @@ function collect(buffer, keep) {
     output.push(buffer);
   }
 }
+/** Keep the bounded result until cleanup succeeds. */
 function stdout(buffer) {
   collect(buffer, true);
 }
+/** Count diagnostic bytes without forwarding them to the collector. */
 function stderr(buffer) {
   collect(buffer, false);
 }
+/** Start one check under the lock after receiving a complete request. */
 function receive(buffer) {
   if (child || stopping) {
     cancel();
@@ -240,6 +255,7 @@ function receive(buffer) {
     const childOptions = { detached: true, stdio: 'pipe' };
     child = spawn(args[0], args.slice(1), childOptions);
     saveHelperIdentity();
+    /** Wait for all child streams to close before releasing the lock. */
     function waitForClose(resolve) {
       child.on('close', resolve);
     }

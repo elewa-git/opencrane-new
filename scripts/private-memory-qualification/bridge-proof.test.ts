@@ -1,11 +1,11 @@
 import { execFileSync } from 'node:child_process';
 import { beforeEach, expect, it, vi } from 'vitest';
 import { z } from 'zod';
-import { runInContainer } from './container-process.ts';
+import { runInContainer } from '@opencrane/isolation/protection/container-process';
 import { proveComputerBridge } from './bridge-proof.ts';
 
 vi.mock('node:child_process', { spy: true });
-vi.mock('./container-process.ts', { spy: true });
+vi.mock('@opencrane/isolation/protection/container-process', { spy: true });
 
 const containerId = 'a'.repeat(64);
 const otherContainerId = 'b'.repeat(64);

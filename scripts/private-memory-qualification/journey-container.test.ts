@@ -3,7 +3,7 @@ import { cpSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, expect, it } from 'vitest';
-import { runInContainer } from './container-process.ts';
+import { runInContainer } from '@opencrane/isolation/protection/container-process';
 
 let containerId: string;
 let imageId: string;
