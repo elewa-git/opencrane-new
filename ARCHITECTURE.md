@@ -22,34 +22,53 @@ still sets the order of work. The [cluster design](docs/architecture/target.md) 
 ## Business and platform libraries
 
 Use the OpenCrane structure v2 hierarchy to find the owning domain, then the subdomain.
-Each row below the `libs/` heading is a package. The directories after `src/` group
-decisions within that package. Create a directory when a real operation moves into it.
-Use a package's public exports to reach another library.
+Every library domain has a README that maps its packages and explains how they
+fit together. The domain has no source root. Its `main` workspace holds the
+domain-wide API. Other packages have their own dependencies, entry points,
+guides and tests. A grouping directory such as `personal` can contain further
+packages. Create packages only for real responsibilities.
 
 ```text
-libs/
-  people/src/          membership/    effective-access/  grants/
-  conversations/src/   participation/ sessions/          turns/
-  agents/src/          personal/      shared/
-  computers/src/       lifecycle/     viewing/           destinations/
-  tools/src/           catalogue/     accounts/          approvals/
-  models/src/          selection/     admission/         budgets/
-  memory/src/          recall/        changes/           history/
-  files/src/           submission/    storage/           delivery/
-  routines/src/        Deferred until scheduling reopens
-
-  auth/src/            sessions/      workloads/
-  authz/src/           applied/       checks/
-  isolation/src/       workloads/     network/
-  secrets/src/         custody/
-  events/src/          Event names, payloads and shared event rules
-  event-store/src/     Conditional append, bounded reads and outcome checks
-  projections/src/     Read tables, checkpoints and replay
-  handlers/src/        Dispatcher plumbing, job receipts and recovery
-
-  protocol/src/        Browser contracts grouped by domain
-  observability/src/   Logs, traces and measurements
+libs/agents/
+  README.md                         Domain map and related domains
+  main/                             Domain-wide API
+    README.md
+    README.robot.md
+    package.json
+    src/index.ts
+  personal/
+    README.md                       Personal assistant packages
+    onboarding/
+      README.md
+      README.robot.md
+      package.json
+      src/
+  shared/
+    README.md
+    README.robot.md
+    package.json
+    src/
 ```
+
+A package imports another package through its public name. A folder's location
+does not give it permission to import its parent. Keep the graph acyclic.
+
+```mermaid
+flowchart LR
+  server["Server"] -.-> agents["Agents · main"]
+  ops["Ops"] -.-> agents
+  agents -.-> personal["Personal · onboarding"]
+  agents -.-> shared["Shared assistants"]
+  personal -.-> people["People"]
+  shared -.-> people
+  personal -.-> log["Event Store"]
+  shared -.-> log
+```
+
+The [domain map](docs/architecture/areas.md) names all domains and subdomains.
+Use the [same package structure](docs/process/standards.md#library-packages)
+for business and platform libraries. Memory and Routines keep their existing
+delivery conditions.
 
 Record spans `events`, `event-store`, `projections` and `handlers`. Identity uses
 `auth` and Permission uses `authz`. Protocol and observability

@@ -195,6 +195,26 @@ Older committed evidence remains accessible through its original commit.
 
 Update the affected README, event catalogue, API documentation or ADR in the same change as its contract. One document owns each fact; others link to it. Implementers own routine documentation. A documentation agent is optional for substantial writing.
 
+### Library packages
+
+Give each library domain a directory in `libs/`. Put domain-wide code in the
+`main` package. Give a subdomain with its own operations a separate npm workspace
+beside it. Use further grouping folders where they help a reader find the package.
+
+For example, `libs/agents/main/src`, `libs/agents/shared/src` and
+`libs/agents/personal/onboarding/src` belong to three packages. Never mix a
+domain-level `src` with a subdomain package. A directory that groups packages has
+a README and no package manifest or source root. Each package has a manifest,
+source, tests where needed and its own guides. Keep one public API per package.
+The main package may assemble the domain's public operations. A child package
+must not import a parent that depends on it.
+
+The domain README introduces the problem, the people involved and the boundaries
+with other domains. Link to each package and say when to use it. In each package
+README, briefly locate the domain, then describe the code, callers, infrastructure
+and tests specific to that package. Give a nested grouping directory its own map.
+Avoid copying the same introduction into every guide.
+
 ### README standard
 
 Owner decision (5 October 2026): each package README carries one small diagram.
@@ -202,6 +222,36 @@ Owner decision (5 October 2026): each package README carries one small diagram.
 Each package gets a README.md for people. When it needs one, it also gets a README.robot.md for agents.
 
 #### README.md, for people
+
+Write for someone who landed in this directory from a search result. Start at the
+scope of the directory they opened. A domain guide describes the decisions that
+belong together and helps the reader choose a subdomain. A module guide explains
+how one part works. For example, Agents explains which assistant belongs to a
+person or group. Personal onboarding explains how a member finishes welcome.
+
+A reader should be able to follow one real action through the repository.
+
+- **Purpose.** Who needs this part, what can they do, and which decision does it own?
+  Name a neighbouring domain and the decision that stays there.
+- **Architecture.** Link to the [domain map](../architecture/areas.md) and the
+  relevant caller or entry point. Explain where control passes to another module.
+  Encourage subfolders when a distinct responsibility has a name and real code.
+  Give each child a guide and a link back to the parent.
+- **Runtime and infrastructure.** Say which process runs the code. Distinguish an
+  imported library from a deployed service. Explain which record is authoritative,
+  what is rebuilt, and which adapter talks to an outside service. Say when a module
+  only transforms input in memory. Keep planned deployment in the architecture plan.
+- **Behaviour.** Follow one success and one meaningful failure. Explain the effect
+  the person sees, including whether a retry can repeat a change. Link to the
+  relevant test, with a command a reader can run from the repository root.
+
+Keep the detail at the level that owns it. Link to settings and precise contracts
+in README.robot.md. The [GitHub README guide](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-readmes)
+and [Google's package guide](https://google.github.io/styleguide/docguide/READMEs.html)
+cover purpose, entry points and examples. The [arc42 architecture views](https://arc42.org/overview)
+distinguish source structure, runtime behaviour and deployment. The
+[C4 component guide](https://c4model.com/diagrams/component) describes how to
+show the components inside a running application and their direct neighbours.
 
 It is written for a new engineer, or for a manager who is not an engineer. It uses these fixed headings, in this order:
 
@@ -250,7 +300,8 @@ sentences. Explain a technical word the first time, or link it to
 
 ## Where it fits
 
-Which layer it belongs to, who talks to it and what it talks to.
+Link to the parent domain and entry point. Explain who calls this code, which
+process runs it and how it reaches any data or external services it needs.
 
 ```mermaid
 flowchart LR
@@ -265,7 +316,8 @@ flowchart LR
 
 ## Processes it handles
 
-1. **A person signs in.** Two or three sentences, from what starts it to the result.
+1. **A person signs in.** Follow the request from the caller to the decision and result.
+   Explain what the person sees if access is refused.
 
 ## How to run or test it
 

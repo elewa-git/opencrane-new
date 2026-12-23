@@ -37,8 +37,9 @@ Keep the Routines paths as a design until the owner reopens that work.
 - Use the same reasoning for event names. Agents owns `assistant.*` and `onboarding.*`.
   Conversations owns the `agent.*` turn activity. Tools and accounts owns
   `permission.tool_mode_set`. Preserve the event names when moving code.
-- Keep a subdomain inside its parent library. Smaller folders such as `personal/onboarding/`
-  describe work within that subdomain. They do not create new domains or packages.
+- Use a map at the domain root and separate packages below it. The main library lives
+  in `main/`. A nested operation such as `personal/onboarding/` has its own package
+  alongside it. See the [library rules](../process/standards.md#library-packages).
 - Keep transport, process lifetime and coordination in the apps. Protocol describes
   browser contracts. Configuration and observability support all the domains.
 - A dependency means the caller needs an answer. Check the [dependency graphs](dependencies.md)

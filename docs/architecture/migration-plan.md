@@ -8,6 +8,25 @@ This is clean-up work on the clean-code map (#1031). Keep the product working at
 each commit. A recovered archive reply or persona approval is a regression test.
 Neither is a new feature. The steps describe dependencies, not a stack of eight PRs.
 
+## Package layout across the repository
+
+Use the [library standard](../process/standards.md#library-packages) across
+`libs/`. Keep a README at the domain root, a main package and peer subdomain
+packages. Group further by responsibility, as in
+`libs/agents/personal/onboarding/src`. Never have both `libs/agents/src` and
+`libs/agents/shared/src`.
+
+1. Teach npm, TypeScript, test discovery, dependency checks, read and event
+   checks, documentation checks and image builds to recognise nested workspaces.
+2. Start with Agents. Keep the public entry point in `main` and give personal
+   onboarding and shared assistants separate packages. Verify both callers.
+3. Move remaining packages in dependency order, from Events and the platform
+   libraries through People and Models to their consumers. Move relative paths,
+   entry points and build inputs together. Keep links to historical revisions fixed.
+4. Split distinct subdomains into peer packages as their dependencies close.
+   Keep the public import path stable where possible. Update the live package
+   graph and verify each move in an isolated checkout.
+
 ## How to move a file
 
 1. Trace imports, type exports, scripts and runtime callers from the pinned revision
