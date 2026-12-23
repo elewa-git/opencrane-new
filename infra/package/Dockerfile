@@ -48,8 +48,8 @@ RUN ln -s /app/libs/isolation/main/src/protection/runner-protection.node \
 # Leave build tools and unrelated packages out of the running image.
 RUN rm -rf /app/apps/computer /app/node_modules/@opencrane/computer \
       /app/node_modules/secure-json-parse/benchmarks /app/node_modules/pino/test \
-      /app/apps/server/node_modules/fast-uri/test \
-      /app/apps/server/node_modules/json-schema-traverse/spec \
+      /app/libs/tools/catalogue/node_modules/fast-uri/test \
+      /app/libs/tools/catalogue/node_modules/json-schema-traverse/spec \
       /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx
 COPY --from=native-codex /native/node_modules/@openai/codex/bin/codex.js \
   /opt/native/node_modules/@openai/codex/bin/codex.js

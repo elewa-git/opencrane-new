@@ -46,7 +46,7 @@ flowchart LR
 2. **A computer wakes up.** The worker checks the running computer against
    the saved identity before sending a temporary pass. A mismatch prevents
    delivery to the wrong computer.
-3. **A member stops a tool.** The [stop worker](../../apps/ops/src/mcp-stop.ts)
+3. **A member stops a tool.** The [stop worker](../tools/catalogue/src/instances/mcp-stop.ts)
    asks the client to stop the saved run. A newly started replacement cannot
    be stopped by repeating that old request.
 

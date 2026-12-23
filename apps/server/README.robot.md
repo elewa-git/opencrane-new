@@ -70,7 +70,7 @@ select their assistant fields from `sessionAssistantSchema`, keeping their earli
 
 ## Hosted catalogue capture
 
-`integrations/hosted-capture.ts` takes an admitted pinned image and exact observed
+[Tools](../../libs/tools/catalogue/src/hosted/hosted-capture.ts) takes an admitted pinned image and exact observed
 Pod run from a trusted checked discovery transport. It records the start before
 requesting `server/discover` and every `tools/list` page. It rechecks the workload
 and admission before saving the bounded snapshot. A lost append reply is recovered

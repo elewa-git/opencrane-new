@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Check a remote tool catalogue and prepare settings for a published version.",
+  "description": "Check a tool catalogue, prepare settings for a published version and stop a tool run.",
   "license": "AGPL-3.0-or-later",
   "main": "./src/index.ts",
   "types": "./src/index.ts",
@@ -17,8 +17,10 @@
     "@opencrane/event-store": "0.1.0",
     "@opencrane/events": "0.1.0",
     "@opencrane/handlers": "0.1.0",
+    "@opencrane/isolation": "0.1.0",
     "@opencrane/models": "0.1.0",
     "@opencrane/projections": "0.1.0",
+    "ajv": "8.20.0",
     "zod": "4.6.6"
   }
 }

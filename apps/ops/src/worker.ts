@@ -29,8 +29,7 @@ import { departureCleanupHandler } from './departure-cleanup.ts';
 import { memoryCleanupHandler, recoverMemoryCleanup } from './memory-cleanup.ts';
 import { recoverWelcomeCompletion } from '@opencrane/agents';
 import { McpKubernetes } from '@opencrane/isolation';
-import { prepareGatewayConfigurationHandler } from '@opencrane/tools';
-import { stopMcpInstanceHandler } from './mcp-stop.ts';
+import { prepareGatewayConfigurationHandler, stopMcpInstanceHandler } from '@opencrane/tools';
 import { dispatcherHandlerNames } from '@opencrane/handlers';
 import { connectDispatcherDb } from './dispatcher-database.ts';
 import { hostedImageCheckHandler, recoverHostedImageChecks }

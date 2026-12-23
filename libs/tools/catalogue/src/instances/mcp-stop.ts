@@ -8,6 +8,7 @@ import { history } from '@opencrane/event-store';
 import { applyMcpInstance, type McpInstanceState } from '@opencrane/projections';
 import type { McpKubernetes } from '@opencrane/isolation';
 
+/** Check that the saved stop request still belongs to this run. */
 async function currentStop(store: EventStore, silo: string, trigger: EventEnvelope) {
   const parsed = mcpInstanceStopSchema.safeParse(trigger.data);
   if (!parsed.success || trigger.silo !== silo || trigger.type !== 'mcp.instance_stop_requested' ||
@@ -30,7 +31,9 @@ async function currentStop(store: EventStore, silo: string, trigger: EventEnvelo
     throw new Error('MCP instance history unavailable');
   }
 }
+/** Stop the saved run and record its absence only while the request still applies. */
 export function stopMcpInstanceHandler(store: EventStore, silo: string, kube: McpKubernetes) {
+  /** Recheck the run after Kubernetes responds and after each conflicting write. */
   async function handle(trigger: EventEnvelope) {
     const state = await currentStop(store, silo, trigger);
     if (!state) return;

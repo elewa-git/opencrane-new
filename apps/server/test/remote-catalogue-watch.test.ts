@@ -8,7 +8,7 @@ import { history } from '@opencrane/event-store';
 import { remoteFixture } from '@opencrane/models/testing/remote-mcp';
 import { mcpCatalogue, pgDb } from '@opencrane/projections';
 import { expect, it, onTestFinished, vi } from 'vitest';
-import { discoverInventory } from '../src/integrations/inventory.ts';
+import { discoverInventory } from '@opencrane/tools';
 import { remoteCatalogueWatch } from '../src/integrations/remote-catalogue-watch.ts';
 
 async function fixture(ttlMs = 600_000) {

@@ -1,5 +1,4 @@
 import { startupContractRejection } from './startup-credentials.ts';
-import { discoverInventory } from './inventory.ts';
 import { randomBytes } from 'node:crypto';
 import { z } from 'zod';
 import type { FastifyInstance } from 'fastify';
@@ -8,7 +7,7 @@ import { isEventStoreUnavailable, type EventStore, type StoredEvent }
 import { losslessJson } from '@opencrane/models';
 import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';
-import { remoteRequest, type RemoteNetwork } from '@opencrane/tools';
+import { discoverInventory, remoteRequest, type RemoteNetwork } from '@opencrane/tools';
 
 const input = z.object({ method: z.enum(['server/discover', 'tools/list']), cursor: z.string().min(1).max(4096).optional() }).strict().refine(c => c.method === 'tools/list' || c.cursor === undefined);
 const reasons = new Set([

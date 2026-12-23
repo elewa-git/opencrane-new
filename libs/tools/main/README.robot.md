@@ -7,7 +7,9 @@ connections. This package starts no service.
 ## Catalogue
 
 [Discovery and gateway preparation](../catalogue/README.robot.md) cover
-`remoteRequest`, `version`, `RemoteNetwork` and `prepareGatewayConfigurationHandler`.
+`remoteRequest`, `version`, `RemoteNetwork`, `discoverInventory` and `prepareGatewayConfigurationHandler`.
+`captureHostedStart` requires a trusted `HostedCaptureTransport`. Ops supplies the
+workload client to `stopMcpInstanceHandler`.
 
 ## Accounts
 

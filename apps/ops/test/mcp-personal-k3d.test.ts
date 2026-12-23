@@ -17,7 +17,7 @@ import { mcpInstanceId, mcpInstances, ProjectionRunner } from '@opencrane/projec
 import { createLogger } from '@opencrane/observability';
 import { database } from '../../../libs/projections/main/test/database.ts';
 import { McpKubernetes, kubectl } from '@opencrane/isolation';
-import { stopMcpInstanceHandler } from '../src/mcp-stop.ts';
+import { stopMcpInstanceHandler } from '@opencrane/tools';
 import { dispatcherHandlerNames } from '@opencrane/handlers';
 
 const live = process.env['MCP_PERSONAL_K3D'] === '1';

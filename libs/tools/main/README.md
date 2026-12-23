@@ -24,6 +24,7 @@ flowchart LR
   server["apps/server<br/>catalogue and chat"] -.-> tools["libs/tools<br/>tools and accounts"]
   ops["apps/ops<br/>publication worker"] -.-> tools
   tools -.-> models["libs/models<br/>connections and gateway"]
+  tools -.-> isolation["libs/isolation<br/>tool workloads"]
   tools -.-> events["libs/event-store<br/>saved publication events"]
   tools -.-> jobs["libs/handlers<br/>background jobs"]
   tools -->|locks gateway updates| db["PostgreSQL<br/>shared database"]
@@ -33,7 +34,8 @@ flowchart LR
 ## What it is responsible for
 
 - Request tool descriptions without forwarding a member’s credentials.
-- Check that the reply belongs to the request and can be read safely.
+- Validate the reply and list unsuitable tools separately for review.
+- Stop only the saved run that matches the stop request.
 - Confirm that a publication job matches the complete saved event.
 - Prepare each personal account separately before a chat turn starts.
 

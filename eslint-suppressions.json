@@ -253,7 +253,7 @@
       "count": 1
     }
   },
-  "apps/server/src/integrations/hosted-capture.ts": {
+  "libs/tools/catalogue/src/hosted/hosted-capture.ts": {
     "max-params": {
       "count": 2
     }

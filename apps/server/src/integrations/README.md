@@ -71,9 +71,9 @@ only their own requests and outcomes. Requests and decisions grant no access.
 | --- | --- |
 | [addon-requests.ts](addon-requests.ts) | Check membership, list requests and save requests or admin decisions. |
 | [routes.ts](routes.ts), [facts.ts](facts.ts), [registration.ts](registration.ts) | Serve registration, tool policy, publication, image checks and spending settings. |
-| [Remote discovery](../../../../libs/tools/catalogue/src/remote.ts), [inventory.ts](inventory.ts), [install-worker.ts](install-worker.ts) | Check remote addresses and collect exact tool definitions. |
+| [Remote discovery](../../../../libs/tools/catalogue/src/remote.ts), [inventory.ts](../../../../libs/tools/catalogue/src/inventory.ts), [install-worker.ts](install-worker.ts) | Check remote addresses and collect exact tool definitions. |
 | [remote-catalogue-watch.ts](remote-catalogue-watch.ts) | Keeps the models process's remote checks current. |
-| [hosted-capture.ts](hosted-capture.ts) | Checks an admitted workload and saves its actual tool definitions for review. |
+| [hosted-capture.ts](../../../../libs/tools/catalogue/src/hosted/hosted-capture.ts) | Checks an admitted workload and saves its actual tool definitions for review. |
 | [access-reads.ts](access-reads.ts), [access-changes.ts](access-changes.ts) | List tool grants and suitable recipients, and save access changes. |
 | [access-explanation.ts](access-explanation.ts), [explanation-routes.ts](explanation-routes.ts) | Explain saved tool rights without starting calls. |
 | [profile-request.ts](profile-request.ts) | Rejects unexpected request bodies for both individual and list reads. |

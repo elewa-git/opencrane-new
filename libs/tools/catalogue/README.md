@@ -2,7 +2,7 @@
 
 ## What this is
 
-Check a remote tool catalogue and prepare settings for a published version.
+Check a tool catalogue, prepare settings for a published version and stop a tool run.
 An administrator needs to know what a service offers before deciding which
 tools an assistant may use. The published list must match what the administrator
 reviewed, even if several workers receive the same notification.
@@ -14,6 +14,8 @@ and publication. [Server](../../../apps/server/src/integrations/install-worker.t
 asks for descriptions using the network client from [Models](../../models/README.md).
 [Ops](../../../apps/ops/src/worker.ts) checks publications against the event log in
 NATS JetStream. Its PostgreSQL lock keeps preparation in order with delivery.
+When a member stops a tool, Ops supplies the [Isolation client](../../isolation/README.md)
+that stops that particular run in Kubernetes.
 
 ```mermaid
 flowchart LR
@@ -21,19 +23,27 @@ flowchart LR
   ops["Ops"] -.->|checks a publication| catalogue
   catalogue -.->|reads the saved event| store["Event Store"]
   catalogue -.->|prepares gateway settings| models["Models"]
+  catalogue -.->|stops the saved run| isolation["Isolation"]
+  isolation -->|checks the workload| kube["Kubernetes"]
   catalogue -->|holds the delivery lock| db["PostgreSQL"]
 ```
 
 ## What it is responsible for
 
 - Request descriptions without forwarding a member’s credentials.
-- Match the reply to its request and enforce size limits.
+- Check tool descriptions and show why a declaration was refused.
+- Match a hosted tool list to the exact workload under review.
+- Confirm that a stop request still applies before reporting the tool absent.
 - Verify the saved publication before preparing a gateway update.
 
 ## Processes it handles
 
 **An administrator adds a service.** Server asks what it offers. A reply with
 the wrong request identifier cannot supply tools for the review.
+
+**A member stops a tool.** The worker checks the saved request, asks Isolation
+to stop the workload and reads the run again. A delayed reply cannot mark a
+replacement run as absent.
 
 **The administrator publishes a list.** Ops checks the complete event before
 acquiring the same lock that delivery uses. If the publication was withdrawn,

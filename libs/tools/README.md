@@ -17,7 +17,7 @@ what a remote service offers. Server and Ops import the operations through the
 
 | Package | When to use it |
 | --- | --- |
-| [Catalogue](catalogue/README.md) | Check what a service offers and prepare gateway settings after publication. |
+| [Catalogue](catalogue/README.md) | Check the tools a service offers, prepare gateway settings and stop a saved run. |
 | [Accounts](accounts/README.md) | Renew the signed-in member’s connection for the next chat turn. |
 
 The package runs inside Server and [Ops](../../apps/ops/src/worker.ts).
@@ -29,6 +29,7 @@ worker preparing new settings and the worker delivering them in order.
 flowchart LR
   server["apps/server<br/>setup and chat"] -.-> tools["libs/tools<br/>catalogue and accounts"]
   ops["apps/ops<br/>publication worker"] -.-> tools
+  tools -.-> isolation["libs/isolation<br/>stop the matching tool instance"]
   tools -.-> store["libs/event-store<br/>published tool lists"]
   tools -.-> models["libs/models<br/>connections and permissions"]
   models -->|requests tool details| remote["Remote tool server<br/>available actions"]
@@ -38,7 +39,7 @@ flowchart LR
 ## What it is responsible for
 
 - Request tool descriptions without sending a member's credentials.
-- Match a reply to the request before the server reviews its contents.
+- Match a reply to the request and check each tool definition before review.
 - Prepare gateway settings for the exact list an administrator published.
 - Renew each personal account independently when a chat needs tools.
 
