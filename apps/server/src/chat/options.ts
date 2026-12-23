@@ -2,7 +2,7 @@ import type { ReadApprovedPersona } from '@opencrane/agents';
 import type { MemberOptions } from '@opencrane/conversations/member-session';
 import type { Query } from '@opencrane/projections';
 import type { RetainedCall } from '@opencrane/tools';
-import type { ProviderVerificationOptions } from '../providers/verification-options.ts';
+import type { ProviderVerificationOptions } from '../providers/verification-options.types.ts';
 import type { createRoutineWake } from './routine-wake.ts';
 
 export interface ChatOptions extends MemberOptions {

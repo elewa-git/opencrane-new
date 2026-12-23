@@ -11,6 +11,7 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { MemberRefusal, sameOrigin } from '../members/guard.ts';
 import type { ProviderOptions } from './routes.ts';
+import type { PersonalPlanClientOptions } from './verification-options.types.ts';
 
 const path = '/api/me/chatgpt';
 export const chatGptCallbackPath = path + '/callback';
@@ -45,7 +46,7 @@ const confirmation = z.strictObject({
 });
 
 /** Sign the exact command for the authenticated member, without sending a browser cookie. */
-async function postCommand(service: ProviderOptions['verification'], member: Member,
+async function postCommand(service: PersonalPlanClientOptions['verification'], member: Member,
   command: ChatGptCommand | ChatGptPlanCommand): Promise<unknown> {
   if (!service?.tokens.chatGptLink) {
     return { status: 'unavailable' };
@@ -73,7 +74,7 @@ const account = chatGptAccountSchema.extend({
 const availability = z.strictObject({ plan: account.nullable() });
 
 /** Ask Models whether the current account needs a test or has already completed one. */
-export async function availableChatGptPlan(service: ProviderOptions['verification'], member: Member) {
+export async function availableChatGptPlan(service: PersonalPlanClientOptions['verification'], member: Member) {
   if (!service?.tokens.chatGptLink) return null;
   const command: ChatGptPlanCommand = { action: 'availability', model: modelForTask('chat_turn') };
   const result = await postCommand(service, member, command);
@@ -99,7 +100,7 @@ export class PersonalPlanFailure extends Error {
 }
 
 /** Request a reference for this one message. An account status cannot authorise a send. */
-export async function confirmChatGptPlan(service: ProviderOptions['verification'], member: Member,
+export async function confirmChatGptPlan(service: PersonalPlanClientOptions['verification'], member: Member,
   message: { conversationId: string; id: string }, offerId: string) {
   const command: ChatGptPlanCommand = { action: 'confirm', conversationId: message.conversationId,
     turnId: message.id, model: modelForTask('chat_turn'), offerId };
@@ -112,7 +113,7 @@ export async function confirmChatGptPlan(service: ProviderOptions['verification'
 }
 
 /** Accept a redirect only when starting sign-in. */
-async function sendCommand(options: ProviderOptions, memberId: string,
+async function sendCommand(options: PersonalPlanClientOptions, memberId: string,
   command: ChatGptCommand): Promise<ChatGptResult> {
   const member = { silo: options.silo, memberId };
   const response = await postCommand(options.verification, member, command);

@@ -46,7 +46,7 @@ take a new key, model selection or check. Confirming retirement is still unavail
 | File | What it does |
 | --- | --- |
 | [routes.ts](routes.ts) | Handles provider lists, keys, verification, model choices, pauses and switch-on. |
-| [verification-options.ts](verification-options.ts) | Gives chat the private Decisions address and token functions used to verify a plan. |
+| [verification-options.types.ts](verification-options.types.ts) | Gives chat the private Decisions address and token functions used to verify a plan. |
 | [README.robot.md](README.robot.md) | Describes chat defaults, pauses and retirement previews. |
 
 ## How it connects

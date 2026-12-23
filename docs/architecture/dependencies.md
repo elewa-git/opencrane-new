@@ -83,7 +83,7 @@ flowchart TB
 The [file submission operation](../../libs/files/submission/src/upload.ts) now
 serves all three callers. They share the checks for a repeated upload. Only the
 HTTP handler registers a route. Chat also takes the private provider settings
-from [a separate type](../../apps/server/src/providers/verification-options.ts).
+from [a separate type](../../apps/server/src/providers/verification-options.types.ts).
 
 ```mermaid
 flowchart LR
