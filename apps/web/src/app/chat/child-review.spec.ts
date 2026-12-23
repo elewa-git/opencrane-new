@@ -35,9 +35,10 @@ function _fixture()
   const request = vi.fn<typeof fetch>();
   vi.stubGlobal('fetch', request);
   const denied = vi.fn<() => void>();
-  const review = new ChildReview(denied);
-  const button = document.createElement('button');
-  return { request, review, denied, button };
+  const clearOpener = vi.fn<() => void>();
+  const rememberOpener = vi.fn<() => void>();
+  const review = new ChildReview(denied, clearOpener);
+  return { request, review, denied, rememberOpener, clearOpener };
 }
 
 async function _rejectsPartialAssistant()
@@ -112,7 +113,7 @@ async function _checksReview(allowanceBoundCents: number)
 
   groupReply.json = _partialGroup;
   test.request.mockResolvedValueOnce(groupReply);
-  await test.review.open(source, conversation, [source], test.button);
+  await test.review.open(source, conversation, [source], test.rememberOpener);
   await groupBody;
   return test;
 }
@@ -146,3 +147,58 @@ async function _deniesBeforeReading()
   expect(refusal.bodyUsed).toBe(false);
 }
 it('reports current access loss without reading the response body', _deniesBeforeReading);
+
+async function _keepsFocusInHost()
+{
+  const { review, rememberOpener, clearOpener } = await _checksReview(740);
+  expect(rememberOpener).toHaveBeenCalledOnce();
+  expect(clearOpener).not.toHaveBeenCalled();
+  expect(review.source()).toEqual(source);
+  review.close();
+  expect(clearOpener).toHaveBeenCalledOnce();
+  expect(review.source()).toBeUndefined();
+  review.clearAccess();
+  expect(clearOpener).toHaveBeenCalledTimes(2);
+}
+it('leaves the opener with the host until the review closes or access ends', _keepsFocusInHost);
+
+async function _changesAssistant()
+{
+  const { review, request } = await _checksReview(740);
+  const held = deferredReply();
+  request.mockReturnValueOnce(held.promise);
+  const next = review.selectAssistant('another', conversation);
+  expect(review.selectedAssistant()).toBe('another');
+  expect(review.review()).toBeUndefined();
+  expect(review.busy()).toBe(true);
+  const body = request.mock.calls[3]?.[1]?.body;
+  if (typeof body !== 'string')
+    throw new Error('Missing second review');
+  const command = childReviewInputSchema.parse(JSON.parse(body));
+  expect(command.assistantId).toBe('another');
+  expect(command.sourceMessageId).toBe('source');
+  review.close();
+  held.release(Response.json({
+    ...command, payingGroupId: 'payer', review: 'late', expiresAt: Date.now() + 600_000,
+  }));
+  await next;
+  expect(review.review()).toBeUndefined();
+  expect(review.source()).toBeUndefined();
+}
+it('changes assistant and checks the same message without accepting a late review', _changesAssistant);
+
+function _readOnlyReview()
+{
+  const { review } = _fixture();
+  expect(review.selectedAssistant).not.toHaveProperty('set');
+  expect(review.review).not.toHaveProperty('set');
+  expect(review.assistants).not.toHaveProperty('set');
+  expect(review.pending).not.toHaveProperty('set');
+  expect(review.source).not.toHaveProperty('set');
+  expect(review.audience).not.toHaveProperty('set');
+  expect(review.payingGroupName).not.toHaveProperty('set');
+  expect(review.assistantState).not.toHaveProperty('set');
+  expect(review.busy).not.toHaveProperty('set');
+  expect(review.notice).not.toHaveProperty('set');
+}
+it('exposes only checked selections and review progress to the template', _readOnlyReview);

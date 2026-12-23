@@ -30,11 +30,11 @@
             <button class="conversation-row" type="button"
               [attr.aria-disabled]="pendingNavigationBlocked()"
               [attr.title]="pendingNavigationTitle(
-                archive.commandId(), !!participantManager.commandId(), composerBusy())"
+                archive.commandId(), !!participantManager.commandId(), sending.busy())"
               [class.selected]="selectedConversationId() === conversation.conversationId"
               [attr.aria-current]="selectedConversationId() === conversation.conversationId ? 'page' : null"
               (click)="selectConversation(conversation.conversationId)">
-              {{ conversationTitle(conversation, currentMemberId, knownColleagues()) }}
+              {{ conversationTitle(conversation, currentMemberId, people.known()) }}
             </button>
           }
         }
@@ -49,17 +49,17 @@
     <header class="workspace-header">
       <button #navigationOpener class="navigation-toggle" type="button"
         aria-label="Open direct conversations" [attr.aria-expanded]="navigationOpen()"
-        [disabled]="composerBusy()" (click)="navigationOpen.set(true)">☰</button>
+        [disabled]="sending.busy()" (click)="navigationOpen.set(true)">☰</button>
       <a class="back-link" href="/workspace" aria-label="Back to workspace"
         [attr.aria-disabled]="pendingNavigationBlocked()"
         (click)="protectPendingNavigation($event)">‹</a>
       <h1 tabindex="-1" #accessHeading
         [attr.title]="selectedConversationId()
-          ? headerTitle(selectedConversation(), currentMemberId, knownColleagues(), colleague())
+          ? headerTitle(selectedConversation(), currentMemberId, people.known(), colleague())
           : null">
         @if (pageState() === 'access_changed' || pageState() === 'not_found') { Unavailable }
         @else if (selectedConversationId()) {
-          {{ headerTitle(selectedConversation(), currentMemberId, knownColleagues(), colleague()) }}
+          {{ headerTitle(selectedConversation(), currentMemberId, people.known(), colleague()) }}
         }
         @else { New conversation }
       </h1>
@@ -77,7 +77,7 @@
         }
         <oc-close-review-dialog [row]="selectedConversation()"
           [closed]="closeReview.isClosed(selectedConversation(), messages())"
-          [title]="headerTitle(selectedConversation(), currentMemberId, knownColleagues(), colleague())"
+          [title]="headerTitle(selectedConversation(), currentMemberId, people.known(), colleague())"
           [review]="closeReview" />
         @if (selectedConversation()?.mode === 'group') {
           <button #participantOpener class="participant-open" type="button"
@@ -85,7 +85,7 @@
         }
         @if (participantManager.state() === 'closed') {
           <button class="refresh-button" type="button"
-            [attr.aria-disabled]="composerBusy() || refreshing()" (click)="refresh()">Refresh</button>
+            [attr.aria-disabled]="sending.busy() || refreshing()" (click)="refresh()">Refresh</button>
         }
       }
     </header>
@@ -242,10 +242,10 @@
             [attr.aria-disabled]="refreshing()" (click)="load()">Try again</button>
         } @else {
           @if (selectedConversation()?.mode !== 'group') {
-          <oc-recipient-picker [colleagues]="colleagues()" [query]="colleagueQuery()"
-            [searchState]="colleagueState()"
+          <oc-recipient-picker [colleagues]="people.rows()" [query]="colleagueQuery()"
+            [searchState]="people.state()"
             [selected]="colleague()" [draft]="!selectedConversationId()"
-            [disabled]="composerBusy()"
+            [disabled]="sending.busy()"
             [requireAudienceReview]="selectedPeople().length > 3 && !audienceReviewed()"
             (audienceReviewOpened)="audienceReviewed.set(true)"
             (queryEdited)="colleagueQueryChanged($event)"
@@ -263,7 +263,7 @@
             <p class="closed-chat-notice" role="status">🔒 Closed · Read only.
               @if (closeReview.firstClose(messages()); as close) {
                 Closed by {{ closeReview.closedByName(close.data.closedBy, currentMemberId,
-                  knownColleagues()) }} on {{ closeReview.closedAt(close.time) }}.
+                  people.known()) }} on {{ closeReview.closedAt(close.time) }}.
               }
               Saved messages remain available to people with access.
             </p>
@@ -281,7 +281,7 @@
                 @if (!ownMessage(row, currentMemberId)) {
                   <span class="avatar" aria-hidden="true">
                     {{ directAvatar(selectedConversation()?.mode === 'group'
-                      ? groupAuthor(row, currentMemberId, knownColleagues())
+                      ? groupAuthor(row, currentMemberId, people.known())
                       : recipientDisplayName(colleague())) }}
                   </span>
                 }
@@ -289,7 +289,7 @@
                   @if (!ownMessage(row, currentMemberId) || selectedConversation()?.mode === 'group') {
                     <header><strong>
                       @if (selectedConversation()?.mode === 'group') {
-                        {{ groupAuthor(row, currentMemberId, knownColleagues()) }}
+                        {{ groupAuthor(row, currentMemberId, people.known()) }}
                       }
                       @else { {{ messageAuthor(row, currentMemberId,
                         recipientDisplayName(colleague())) }} }
@@ -300,8 +300,7 @@
                   @if (!closeReview.isClosed(selectedConversation(), messages())
                     && childReview.canOpen(row, selectedConversation(), currentMemberId)) {
                     <button class="child-review-action" type="button"
-                      (click)="childReview.open(row, selectedConversation()!, messages(),
-                        $event.currentTarget)">
+                      (click)="openChild(row, $event.currentTarget)">
                       Ask {{ childReview.assistantName(childReview.selectedAssistant()) }} to work on this
                     </button>
                   }
@@ -331,7 +330,7 @@
     <oc-modal-sheet [open]="!!childReview.source()" backLabel="Cancel"
       [title]="'Ask ' + childReview.assistantName(childReview.selectedAssistant()) +
         ' to work on this?'"
-      [returnFocusTo]="childReview.opener()"
+      [returnFocusTo]="childOpener"
       [dismissDisabled]="childReview.busy() && !!childReview.pending()"
       (closed)="childReview.close()">
       @if (childReview.source(); as source) {
@@ -342,16 +341,16 @@
               <dl class="child-review-facts">
                 <div><dt>Assistant</dt><dd>{{ childReview.assistantName(review.assistantId) }}</dd></div>
                 <div><dt>Child audience</dt><dd>{{ childReview.audienceNames(
-                  review.participantIds, currentMemberId, knownColleagues()) }}</dd></div>
+                  review.participantIds, currentMemberId, people.known()) }}</dd></div>
                 <div><dt>Paying group</dt><dd>{{ childReview.payingGroupName() ||
                   'Group name unavailable' }} · fixed for this work</dd></div>
                 <div><dt>Allowance</dt><dd>€{{ (review.allowanceBoundCents / 100).toFixed(2) }} for this work</dd></div>
               </dl>
             }
             <label class="child-review-select">Assistant
-              <select [value]="childReview.selectedAssistant()" [disabled]="childReview.busy()"
-                (change)="childReview.selectedAssistant.set($any($event.target).value);
-                  childReview.requestReview(selectedConversation()!)">
+              <select #assistantChoice [value]="childReview.selectedAssistant()"
+                [disabled]="childReview.busy()"
+                (change)="childReview.selectAssistant(assistantChoice.value, selectedConversation()!)">
                 @for (assistant of childReview.assistants(); track assistant.assistantId) {
                   <option [value]="assistant.assistantId">{{ childReview.assistantName(
                     assistant.assistantId) }}</option>
@@ -364,7 +363,7 @@
                 [checked]="childReview.audience().length > 1"
                 (change)="childReview.chooseAudience(selectedConversation()!, currentMemberId, false)">
                 {{ childReview.audienceNames(childReview.review()?.participantIds ||
-                  childReview.audience(), currentMemberId, knownColleagues()) }}
+                  childReview.audience(), currentMemberId, people.known()) }}
               </label>
               <label><input type="radio" name="child-audience" value="only-me"
                 [checked]="childReview.audience().length === 1"
@@ -392,37 +391,37 @@
     @if (pageState() === 'ready' && participantManager.state() === 'closed'
       && (colleague() || selectedConversation()?.mode === 'group'
       || selectedPeople().length > 1
-      || groupSnapshot() || pending())
+      || groupSnapshot() || sending.pending())
       && !closeReview.isClosed(selectedConversation(), messages())) {
       <footer class="composer-dock">
         <div class="send-feedback">
-          @if (sendState() === 'applying') {
-            <oc-shared-state kind="applying" [message]="applyingMessage()"
+          @if (sending.state() === 'applying') {
+            <oc-shared-state kind="applying" [message]="sending.applyingMessage()"
               detail="Wait until this message is confirmed before changing chats."
               [showAction]="false" />
-          } @else if (sendState() === 'unknown') {
-            <oc-shared-state kind="unknown" [message]="unknownMessage()"
+          } @else if (sending.state() === 'unknown') {
+            <oc-shared-state kind="unknown" [message]="sending.unknownMessage()"
               detail="Check or finish this message before changing chats. Keep this page open."
-              [changeReference]="pending()?.commandId"
+              [changeReference]="sending.pending()?.commandId"
               [hideReferenceFromAnnouncement]="true" [showAction]="false" />
             <button type="button" class="button secondary"
-              [attr.aria-disabled]="statusChecking()" (click)="checkStatus()">
-              {{ statusChecking() ? 'Checking status…' : 'Check status' }}</button>
-            @if (pending()?.state === 'not_found') {
-              <button type="button" class="button secondary" (click)="retryPending()">
-                {{ pending()?.phase === 'creating' ? 'Try again' : 'Send again' }}
+              [attr.aria-disabled]="sending.checking()" (click)="sending.checkStatus()">
+              {{ sending.checking() ? 'Checking status…' : 'Check status' }}</button>
+            @if (sending.pending()?.state === 'not_found') {
+              <button type="button" class="button secondary" (click)="sending.retryPending()">
+                {{ sending.pending()?.phase === 'creating' ? 'Try again' : 'Send again' }}
               </button>
             }
-          } @else if (failure()) {
-            <oc-shared-state kind="failed" [message]="failure()" [showAction]="false" />
+          } @else if (sending.failure()) {
+            <oc-shared-state kind="failed" [message]="sending.failure()" [showAction]="false" />
           }
-          @if (recordedMessage()) {
+          @if (sending.recordedMessage()) {
             <p class="recorded-receipt">Saved. Refresh to read it in the transcript.</p>
           }
         </div>
         <div #composer class="composer-wrap">
           <oc-chat-composer [directMode]="true" [draft]="draft()"
-            [placeholder]="'Message'" [busy]="composerBusy() || exceedsDirectRecipientLimit(
+            [placeholder]="'Message'" [busy]="sending.busy() || exceedsDirectRecipientLimit(
               selectedPeople(), groupSnapshot())"
             (draftChange)="changeDraft($event)" (submitted)="submitMessage($event)" />
         </div>
@@ -469,10 +468,10 @@
       <button class="conversation-row" type="button"
               [attr.aria-disabled]="pendingNavigationBlocked()"
               [attr.title]="pendingNavigationTitle(
-                archive.commandId(), !!participantManager.commandId(), composerBusy())"
+                archive.commandId(), !!participantManager.commandId(), sending.busy())"
         [class.selected]="selectedConversationId() === conversation.conversationId"
         (click)="selectConversation(conversation.conversationId)">
-        {{ conversationTitle(conversation, currentMemberId, knownColleagues()) }}
+        {{ conversationTitle(conversation, currentMemberId, people.known()) }}
       </button>
     }
   }

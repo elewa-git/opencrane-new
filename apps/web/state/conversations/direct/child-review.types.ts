@@ -27,3 +27,16 @@ export const ChildRequestState = {
   /** The server recorded that the request failed. */
   Failed: 'failed',
 } as const satisfies Record<string, z.output<typeof childRequestStatusSchema>['state']>;
+
+/** Tell the composer why a member cannot choose an assistant yet. */
+export const ChildAssistantState = {
+  /** The group has just opened or the member asked for another check. */
+  Loading: 'loading',
+  /** The current list may be empty. */
+  Ready: 'ready',
+  /** Offer a retry without showing an earlier list. */
+  Failed: 'failed',
+} as const;
+
+/** Use the displayed state of the assistant list independently of a pending child request. */
+export type ChildAssistantState = typeof ChildAssistantState[keyof typeof ChildAssistantState];

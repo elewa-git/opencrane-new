@@ -76,16 +76,13 @@ export class DirectChat implements OnInit, OnDestroy {
   protected readonly exceedsDirectRecipientLimit = exceedsDirectRecipientLimit;
   protected readonly pageState = signal<PageState>('loading');
   protected readonly refreshing = signal(false);
-  private readonly people = new DirectChatColleagues(
+  protected readonly people = new DirectChatColleagues(
     this.canReadPage.bind(this), this.clearAfterAccessChange.bind(this));
-  protected readonly colleagueState = this.people.state;
   protected readonly historyState = signal<ReadState>('idle');
   protected readonly listState = signal<ReadState>('loading');
   protected readonly listHasMore = signal(false);
-  protected readonly knownColleagues = this.people.known;
   protected readonly navigationOpen = signal(false);
   protected readonly colleagueQuery = signal('');
-  protected readonly colleagues = this.people.rows;
   protected readonly colleague = signal<Colleague | undefined>(undefined);
   protected readonly selectedPeople = signal<Colleague[]>([]);
   protected readonly audienceReviewed = signal(false);
@@ -97,10 +94,12 @@ export class DirectChat implements OnInit, OnDestroy {
   protected readonly statusText = signal('Loading direct conversations…');
   protected readonly pageError = signal('');
   private readonly lifetime = new AbortController();
-  private readonly sending = new DirectChatSending(this.sendScreen());
-  protected readonly childReview = new ChildReview(this.clearAfterAccessChange.bind(this));
+  protected readonly sending = new DirectChatSending(this.sendScreen());
+  protected childOpener: HTMLButtonElement | undefined;
+  protected readonly childReview = new ChildReview(
+    this.clearAfterAccessChange.bind(this), this.setChildOpener.bind(this));
   protected readonly participantManager = new DirectChatParticipants(
-    this.selectedConversationId.bind(this), this.colleagues.bind(this),
+    this.selectedConversationId.bind(this), this.people.rows.bind(this),
     this.canReadPage.bind(this), this.refreshParticipantColleagues.bind(this),
     this.clearAfterAccessChange.bind(this));
   protected readonly archive = new DirectChatArchive(
@@ -111,16 +110,6 @@ export class DirectChat implements OnInit, OnDestroy {
   private readonly readMarker = new ReadMarker(
     this.selectedConversationId.bind(this), this.canReadPage.bind(this),
     this.reloadArchiveRow.bind(this), this.clearAfterAccessChange.bind(this));
-  protected readonly sendState = this.sending.state;
-  protected readonly statusChecking = this.sending.checking;
-  protected readonly composerBusy = this.sending.busy;
-  protected readonly pending = this.sending.pending;
-  protected readonly failure = this.sending.failure;
-  protected readonly checkStatus = this.sending.checkStatus.bind(this.sending);
-  protected readonly retryPending = this.sending.retryPending.bind(this.sending);
-  protected readonly unknownMessage = this.sending.unknownMessage.bind(this.sending);
-  protected readonly applyingMessage = this.sending.applyingMessage.bind(this.sending);
-  protected readonly recordedMessage = this.sending.recordedMessage;
   private readonly socket = inject(WebSocketService);
   readonly connectionState = this.socket.state;
   /** Use the same connection states when showing a retry. */
@@ -176,6 +165,21 @@ export class DirectChat implements OnInit, OnDestroy {
     this.accessLossSubscription.unsubscribe();
     this.socketCloseSubscription.unsubscribe();
     this.socket.disconnect();
+  }
+
+  /** Capture the actual opener only when the selected message can enter review. */
+  protected openChild(row: ChatRow, action: EventTarget | null): void
+  {
+    if (!(action instanceof HTMLButtonElement))
+      return;
+    const remember = this.setChildOpener.bind(this, action);
+    void this.childReview.open(row, this.selectedConversation()!, this.messages(), remember);
+  }
+
+  /** Return focus to the same button and forget it when the session changes. */
+  private setChildOpener(button?: HTMLButtonElement): void
+  {
+    this.childOpener = button;
   }
 
   protected async load(): Promise<void> {
@@ -269,8 +273,9 @@ export class DirectChat implements OnInit, OnDestroy {
     void this.people.load(query);
   }
 
+  /** Refresh the current page only while the composer is free. */
   protected async refresh(): Promise<void> {
-    if (this.refreshing() || this.composerBusy()) return;
+    if (this.refreshing() || this.sending.busy()) return;
     await this.load();
   }
 
@@ -313,6 +318,7 @@ export class DirectChat implements OnInit, OnDestroy {
     this.focusComposerAfterRead = true;
   }
 
+  /** Leave a recipient choice and its error behind before choosing again. */
   protected clearColleague(): void {
     if (this.pendingNavigationBlocked()) return;
     this.rememberDraft();
@@ -321,7 +327,7 @@ export class DirectChat implements OnInit, OnDestroy {
     this.selectedPeople.set([]);
     this.groupSnapshot.set(undefined);
     this.draft.set('');
-    this.failure.set('');
+    this.sending.failure.set('');
     this.selectedConversationId.set('');
     updateDirectConversationAddress('');
   }
@@ -354,17 +360,19 @@ export class DirectChat implements OnInit, OnDestroy {
     if (changed) this.focusComposerAfterRead = true;
   }
 
+  /** Keep edits with this recipient and remove the earlier send failure. */
   protected changeDraft(value: string): void {
     this.draft.set(value);
-    this.failure.set('');
+    this.sending.failure.set('');
   }
 
+  /** Require an open conversation and reviewed recipients before sending. */
   protected async submitMessage(text: string): Promise<void> {
     if (this.closeReview.isClosed(this.selectedConversation(), this.messages())) return;
     const conversationId = this.selectedConversationId() || newDirectCommandId('direct');
     const existingMode = directConversationMode(this.selectedConversation());
     const recipientSend = {
-      busy: this.composerBusy(), ready: this.pageState() === 'ready',
+      busy: this.sending.busy(), ready: this.pageState() === 'ready',
       recipient: this.colleague(), people: this.selectedPeople(),
       audienceReviewed: this.audienceReviewed(),
       snapshot: this.groupSnapshot(), memberId: this.currentMemberId,
@@ -397,8 +405,9 @@ export class DirectChat implements OnInit, OnDestroy {
     if (this.pendingNavigationBlocked()) event.preventDefault();
   }
 
+  /** Keep the current conversation visible until its pending change settles. */
   protected pendingNavigationBlocked(): boolean {
-    return this.composerBusy() || Boolean(this.participantManager.commandId())
+    return this.sending.busy() || Boolean(this.participantManager.commandId())
       || Boolean(this.archive.commandId()) || this.closeReview.sending();
   }
 
@@ -412,7 +421,7 @@ export class DirectChat implements OnInit, OnDestroy {
     const request = new AbortController();
     this.historyRequest = request;
     this.historyState.set('loading');
-    if (!this.recordedMessage()) this.announceRead('Loading messages…');
+    if (!this.sending.recordedMessage()) this.announceRead('Loading messages…');
     const previousPosition = this.position;
     const result = await fetchDirectHistory(conversationId, request.signal);
     if (request.signal.aborted || !this.canReadPage()
@@ -420,7 +429,7 @@ export class DirectChat implements OnInit, OnDestroy {
     if (result.kind !== 'ok') {
       this.historyState.set('failed');
       if (result.kind === 'access_changed') this.clearAfterAccessChange();
-      else if (!this.recordedMessage()) {
+      else if (!this.sending.recordedMessage()) {
         this.announceRead('Messages could not be loaded. Try Refresh.');
       }
       return;
@@ -451,7 +460,7 @@ export class DirectChat implements OnInit, OnDestroy {
     this.position = feed.position;
     this.generation = feed.generation;
     this.scrollToNewest = this.followNewest;
-    if (hasDirectMessage(this.messages(), this.recordedMessage())) this.recordedMessage.set('');
+    if (hasDirectMessage(this.messages(), this.sending.recordedMessage())) this.sending.recordedMessage.set('');
     // Read the saved history before subscribing so reconnect can resume from its position.
     if (this.socketConversationId !== conversationId) {
       this.socketConversationId = conversationId;
@@ -460,11 +469,13 @@ export class DirectChat implements OnInit, OnDestroy {
     }
   }
 
+  /** Keep a pending message or confirmed save visible during a refresh. */
   private announceRead(message: string): void {
-    if (this.statusText() === 'Message recorded.' || this.pending()) return;
+    if (this.statusText() === 'Message recorded.' || this.sending.pending()) return;
     this.statusText.set(message);
   }
 
+  /** Clear the previous messages and requests before opening another chat. */
   private clearConversationView(): void {
     this.historyRequest?.abort();
     this.historyNeedsCatchUp = false;
@@ -479,7 +490,7 @@ export class DirectChat implements OnInit, OnDestroy {
     this.socketConversationId = '';
     this.socket.disconnect();
     this.followNewest = true;
-    this.recordedMessage.set('');
+    this.sending.recordedMessage.set('');
   }
 
   private sendScreen() {
@@ -581,9 +592,10 @@ export class DirectChat implements OnInit, OnDestroy {
     this.drafts.set(this.draftKey(), this.draft());
   }
 
+  /** Restore only the text that belongs to this conversation or recipient. */
   private restoreDraft(): void {
     this.draft.set(this.drafts.get(this.draftKey()) ?? '');
-    this.failure.set('');
+    this.sending.failure.set('');
   }
 
   private async loadConversationRows(): Promise<void> {
@@ -681,9 +693,9 @@ export class DirectChat implements OnInit, OnDestroy {
     this.messages.set(appendDirectMessage(this.messages(), update.row));
     this.position = update.row.position;
     this.scrollToNewest = this.followNewest;
-    if (hasDirectMessage(this.messages(), this.recordedMessage())) this.recordedMessage.set('');
+    if (hasDirectMessage(this.messages(), this.sending.recordedMessage())) this.sending.recordedMessage.set('');
     const notice = directReceivedMessageNotice(update.row, this.currentMemberId,
-      this.selectedConversation(), this.colleague(), this.knownColleagues());
+      this.selectedConversation(), this.colleague(), this.people.known());
     if (notice) this.statusText.set(notice);
   }
 
