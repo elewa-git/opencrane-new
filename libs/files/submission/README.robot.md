@@ -71,6 +71,23 @@ assistant publications require a current virus list. Store clean bytes
 before requesting a conditional append. Record a rejection without storing
 infected bytes.
 
+## Assistant files
+
+Use [`@opencrane/files-submission/assistant-file`](src/assistant-file.ts)
+for one file in a completed turn report. [Server](../../../apps/server/src/files/artifacts.ts)
+records the original list and supplies the remaining byte allowance, turn ID,
+upload key and a function that reads the bytes from the computer.
+
+`publishArtifact` returns a reported refusal or `too_large` without reading
+the file. A size or SHA-256 mismatch returns `invalid_file`. Otherwise the
+operation calls `uploadFile` with the turn ID. An infection or a known refusal
+returns the fixed reason. Other failures reach Server so the publication can
+resume. Server records the result in the conversation.
+
+Run [assistant publication](../../../apps/server/test/assistant-files.test.ts)
+and [receipt checks](../../../apps/server/test/file-upload-failures.test.ts)
+with Docker, the test NATS binary and a disposable PostgreSQL database in `PG_TEST_URL`.
+
 ## Conversation records
 
 Import `ownConversation`, `verifySavedUpload` and `fileCommand` from

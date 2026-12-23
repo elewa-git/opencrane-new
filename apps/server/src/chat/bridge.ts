@@ -4,7 +4,8 @@ import { openBridge, openBridgeSocket, requireWakeLive,
   type BridgeInput, type WakeControl } from './bridge-opening.ts';
 import { recallBridge } from './recall-bridge.ts';
 import { privateOutput } from './private-output.ts';
-import { pullArtifact, type ArtifactPublication } from '../files/artifacts.ts';
+import { pullArtifact } from '../files/artifacts.ts';
+import type { ArtifactPublication } from '@opencrane/files-submission/assistant-file';
 import { routineBridge } from '../routine-bridge.ts';
 import { memoryBridge } from '../memory/bridge.ts';
 import { releaseTurnCredentials, sendAcknowledgement } from './turn-credentials.ts';

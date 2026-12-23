@@ -7509,8 +7509,10 @@ The server's runtime behaviour and authority checks are unchanged.
 ## Assistant file publication
 
 Part of #850. Completed turn reports can include bounded artifact metadata. The server
-checks the report's requested conversation and author before pulling bytes. Publication
-uses the upload type checks, scanner, storage and current access rules. Stable request ids
+checks the report's requested conversation and author before pulling bytes.
+[Server](src/files/artifacts.ts) supplies the WebSocket reader.
+[File submission](../../libs/files/submission/src/assistant-file.ts) verifies the
+size and digest before applying the usual upload and access checks. Stable request ids
 keep retries from creating extra cards. File records carry an optional `turnId`; these files
 are not delivered back to the computer. `agent.file_changed` names the downloadable upload
 or carries a fixed refusal reason. No workspace path or file bytes enter the event log.

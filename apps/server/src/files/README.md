@@ -44,6 +44,11 @@ including one waiting for headers. Every reply except an expected file download 
 limit before the storage library reads it, including unexpected success replies,
 so a broken endpoint cannot keep filling memory. Refused requests close their connections.
 
+For files an assistant creates, Server records the list for the turn before
+requesting any bytes from the computer. [File submission](../../../../libs/files/submission/src/assistant-file.ts)
+checks each file against the list. Server records the download link or a
+reason the file could not be shared.
+
 ## Main files
 
 | File | What it does |
@@ -51,6 +56,7 @@ so a broken endpoint cannot keep filling memory. Refused requests close their co
 | [routes.ts](routes.ts), [commands.ts](../../../../libs/files/submission/src/commands.ts) | Handle uploads, file access and saved records. |
 | [Submission](../../../../libs/files/submission/src/upload.ts) | Checks retries, scans the bytes and saves a clean upload. |
 | [Storage](../../../../libs/files/storage/src/README.md) | Connects to file storage with short-lived credentials. |
+| [artifacts.ts](artifacts.ts) | Retrieves assistant files and records the list and each result in the chat. |
 | [delivery.ts](delivery.ts) | Sends file bytes and their details to the computer. |
 
 ## How it connects

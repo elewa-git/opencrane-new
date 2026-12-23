@@ -16,6 +16,14 @@ The [shared upload operation](../../../../libs/files/submission/src/upload.ts)
 also handles screenshots and assistant publications. Server chooses the
 request identity and supplies the storage client and scan function.
 
+[Assistant publication](artifacts.ts) records the ordered list before reading bytes.
+Server reads from the WebSocket and enforces the 20 MiB limit across the list.
+It writes `agent.file_publication_started` and `agent.file_changed` to the
+conversation. Every retry counts the files already saved.
+[File submission](../../../../libs/files/submission/src/assistant-file.ts)
+checks one file against its declared size and digest before uploading it.
+See the [publication contract](../../README.robot.md#assistant-file-publication).
+
 `POST /api/conversations/:conversationId/files` still refuses a closed chat.
 The file command reads the chat history, checks for a saved close, then uses one
 conditional append to the conversation stream. A close or competing upload

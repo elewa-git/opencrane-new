@@ -1,18 +1,13 @@
-import { sha256Hex, sha256HexOfJson } from '@opencrane/events/digest';
-import { artifactListSchema } from '@opencrane/events';
+import { sha256HexOfJson } from '@opencrane/events/digest';
+import {
+  publishArtifact, type Artifact, type Artifacts, type ArtifactPublication,
+} from '@opencrane/files-submission/assistant-file';
 import type { WebSocket, RawData } from 'ws';
 import { z } from 'zod';
 import { fileCommand, ownConversation, verifySavedUpload } from '@opencrane/files-submission/commands';
 import { FileRefusal } from '@opencrane/files';
-import { findPreviousUpload, uploadFile, uploadIdentity } from '@opencrane/files-submission/upload';
+import { findPreviousUpload, uploadIdentity } from '@opencrane/files-submission/upload';
 import type { SubmissionOptions as FileOptions } from '@opencrane/files-submission';
-
-type Artifacts = ReturnType<typeof artifactListSchema.parse>;
-type Artifact = Extract<Artifacts[number], { name: string }>;
-export type ArtifactPublication = {
-  files?: FileOptions;
-  readArtifact?: (artifact: Artifact) => Promise<Buffer>;
-};
 
 /** Resume only the files saved for this turn and this exact publication. */
 export async function publishArtifacts(context: ArtifactPublication, memberId: string,
@@ -24,6 +19,7 @@ export async function publishArtifacts(context: ArtifactPublication, memberId: s
   let remaining = 20 * 1024 * 1024;
   for (const artifact of artifacts) {
     const key = `artifact-${sha256HexOfJson([conversationId, turnId, artifact.id])}`;
+    /** Skip the card if a previous attempt already saved it. */
     function alreadyPublished(row: typeof rows[number]) { return row.event.id === key; }
     // Count saved files too, so replay keeps the original turn allowance.
     if ('size' in artifact) remaining -= artifact.size;
@@ -52,6 +48,7 @@ export async function publishArtifacts(context: ArtifactPublication, memberId: s
   }
 }
 
+/** Keep the original file list and byte allowance fixed across retries. */
 async function bindPublication(files: FileOptions, memberId: string,
   conversationId: string, turnId: string, artifacts: Artifacts) {
   const key = `artifact-set-${sha256HexOfJson([conversationId, turnId])}`;
@@ -63,30 +60,9 @@ async function bindPublication(files: FileOptions, memberId: string,
   if (result.status !== 'appended') throw new Error('Artifact set unavailable');
 }
 
-async function publishArtifact(files: FileOptions, readArtifact: NonNullable<ArtifactPublication['readArtifact']>,
-  memberId: string, conversationId: string, turnId: string, key: string,
-  artifact: Artifacts[number], remaining: number) {
-  const refused = { path: 'unavailable' };
-  if ('reason' in artifact) return { ...refused, reason: artifact.reason };
-  if (remaining < 0) return { ...refused, reason: 'too_large' };
-  try {
-    const bytes = await readArtifact(artifact);
-    if (bytes.length !== artifact.size || sha256Hex(bytes) !== artifact.sha256) {
-      return { ...refused, reason: 'invalid_file' };
-    }
-    const input = { key, name: artifact.name, bytes, turnId };
-    const result = await uploadFile(files, memberId, conversationId, input);
-    if (result.status === 'infected') return { ...refused, reason: 'infected' };
-    if (result.status !== 'appended') throw new Error('Artifact upload unavailable');
-    return { path: `uploads/${conversationId}/${result.fileId}/${artifact.name}`, reason: undefined };
-  } catch (error) {
-    if (!(error instanceof FileRefusal) || !error.reason) throw error;
-    return { ...refused, reason: error.reason };
-  }
-}
-
 const chunkSchema = z.object({ type: z.literal('artifact_chunk'), id: z.string(),
   offset: z.int().nonnegative(), chunk: z.string().max(44_000) }).strict();
+/** Stop requesting chunks from the connected computer after one minute. */
 export async function pullArtifact(socket: WebSocket, artifact: Artifact) {
   const chunks: Buffer[] = [];
   const deadline = performance.now() + 60_000;
@@ -102,15 +78,20 @@ export async function pullArtifact(socket: WebSocket, artifact: Artifact) {
   return Buffer.concat(chunks);
 }
 
+/** Request the next part of this file over the existing WebSocket. */
 function pullChunk(socket: WebSocket, id: string, offset: number): Promise<Buffer> {
+  /** Listen for a matching reply and stop if the computer disconnects or takes too long. */
   function wait(resolve: (bytes: Buffer) => void, reject: (error: Error) => void) {
     const timeout = setTimeout(failed, 10_000);
+    /** Remove the listeners and timeout before resolving or refusing this request. */
     function cleanup() {
       clearTimeout(timeout);
       socket.off('message', received);
       socket.off('close', failed);
     }
+    /** Refuse a partial transfer when the next chunk cannot be retrieved. */
     function failed() { cleanup(); reject(new Error('Artifact read unavailable')); }
+    /** Ignore replies for other files or offsets on the same socket. */
     function received(raw: RawData) {
       let bytes: Buffer;
       if (Buffer.isBuffer(raw)) bytes = raw;

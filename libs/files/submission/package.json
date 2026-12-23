@@ -9,6 +9,7 @@
   "types": "./src/index.ts",
   "exports": {
     ".": "./src/index.ts",
+    "./assistant-file": "./src/assistant-file.ts",
     "./commands": "./src/commands.ts",
     "./upload": "./src/upload.ts"
   },

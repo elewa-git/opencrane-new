@@ -238,7 +238,7 @@
       "count": 1
     }
   },
-  "apps/server/src/files/artifacts.ts": {
+  "libs/files/submission/src/assistant-file.ts": {
     "max-params": {
       "count": 1
     }
