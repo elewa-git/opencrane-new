@@ -1,3 +1,5 @@
+import { z } from 'zod';
+
 /** Read a nested Kubernetes field, returning undefined when an optional path is absent. */
 export function kubernetesField(object: unknown, ...path: string[]): unknown {
   let current = object;
@@ -8,8 +10,18 @@ export function kubernetesField(object: unknown, ...path: string[]): unknown {
   return current;
 }
 
-/** Check the field is an array. The caller still needs to verify each owner's identity. */
-export function _IsArrayField(value: unknown): value is readonly unknown[]
-{
-  return Array.isArray(value);
-}
+// Treat an unusable field as missing. A bad UID must not hide a matching controller.
+const ownerText = z.string().optional().catch(undefined);
+const ownerReference = z.object({
+  uid: ownerText,
+  kind: ownerText,
+  apiVersion: ownerText,
+  name: ownerText,
+  controller: z.boolean().optional().catch(undefined),
+}).catch({});
+
+/**
+ * Read only the owner fields that can prove a Pod's identity. Keep malformed entries
+ * in place with no matching fields. A missing list cannot prove ownership.
+ */
+export const _PodOwnerReferences = z.array(ownerReference).catch([]);

@@ -19,6 +19,21 @@ const controller = {
 
 const examples = [
   { label: 'a matching controller after an empty entry', owners: [null, controller], patch: true },
+  {
+    label: 'a malformed flag before the real controller',
+    owners: [{ ...controller, controller: 'true', uid: 'new' }, controller],
+    patch: true,
+  },
+  {
+    label: 'a malformed UID on the first matching controller',
+    owners: [{ ...controller, uid: 1 }, controller],
+    patch: false,
+  },
+  {
+    label: 'a missing UID on the first matching controller',
+    owners: [{ ...controller, uid: undefined }, controller],
+    patch: false,
+  },
   { label: 'a controller outside an array', owners: controller, patch: false },
   { label: 'a replacement with the same name', owners: [{ ...controller, uid: 'new' }], patch: false },
   { label: 'a different controller flag', owners: [{ ...controller, controller: false }], patch: false },

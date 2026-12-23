@@ -17,8 +17,9 @@ that its Pod belongs to the expected run.
 - [mcp-kubernetes.ts](mcp-kubernetes.ts) stops a personal tool server and waits
   until its workload and Pod have gone.
 - [kubernetes-field.ts](kubernetes-field.ts) reads nested fields in replies
-  about computers and hosted tools. It checks that owner references form an
-  array. Each client still checks the owner identity before acting.
+  about computers and hosted tools. It checks Pod owner references before use.
+  A computer needs the expected Sandbox ID. A personal tool server needs
+  the first matching controller to have the original StatefulSet ID.
 
 ## How it connects
 

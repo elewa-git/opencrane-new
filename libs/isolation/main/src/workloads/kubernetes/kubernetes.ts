@@ -1,8 +1,10 @@
-import { _IsArrayField, kubernetesField } from './kubernetes-field.ts';
 import { spawn, execFile as execFileCallback } from 'node:child_process';
-import type { IssuedToken } from '@opencrane/auth';
 import { promisify } from 'node:util';
 import { setTimeout as delay } from 'node:timers/promises';
+
+import type { IssuedToken } from '@opencrane/auth';
+
+import { _PodOwnerReferences, kubernetesField } from './kubernetes-field.ts';
 
 const execFile = promisify(execFileCallback);
 type Resource = object;
@@ -248,12 +250,10 @@ function computerPod(items: unknown[], name: string, sandboxUid: string): unknow
       continue;
     if (kubernetesField(item, 'metadata', 'name') !== name)
       continue;
-    const owners = kubernetesField(item, 'metadata', 'ownerReferences');
-    if (!_IsArrayField(owners))
-      continue;
+    const owners = _PodOwnerReferences.parse(kubernetesField(item, 'metadata', 'ownerReferences'));
     for (const owner of owners)
     {
-      if (kubernetesField(owner, 'uid') === sandboxUid)
+      if (owner.uid === sandboxUid)
         return item;
     }
   }

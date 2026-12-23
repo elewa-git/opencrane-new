@@ -1,8 +1,11 @@
-import { _IsArrayField, kubernetesField } from './kubernetes-field.ts';
 import { execFile as execFileCallback } from 'node:child_process';
 import { promisify } from 'node:util';
 import { setTimeout as delay } from 'node:timers/promises';
+import type { z } from 'zod';
+
 import type { McpInstanceState } from '@opencrane/projections';
+
+import { _PodOwnerReferences, kubernetesField } from './kubernetes-field.ts';
 
 const execFile = promisify(execFileCallback);
 /** Bound Kubernetes requests and withhold raw command errors from MCP callers. */
@@ -84,19 +87,16 @@ export class McpKubernetes {
     }
   }
   /** Identify the expected StatefulSet controller by UID to detect replacements. */
-  private controller(pod: unknown, name: string): unknown
+  private controller(owners: z.infer<typeof _PodOwnerReferences>, name: string): string | undefined
   {
-    const owners = kubernetesField(pod, 'metadata', 'ownerReferences');
-    if (!_IsArrayField(owners))
-      return undefined;
     for (const owner of owners)
     {
-      if (kubernetesField(owner, 'controller') === true &&
-          kubernetesField(owner, 'kind') === 'StatefulSet' &&
-          kubernetesField(owner, 'apiVersion') === 'apps/v1' &&
-          kubernetesField(owner, 'name') === name)
+      if (owner.controller === true &&
+          owner.kind === 'StatefulSet' &&
+          owner.apiVersion === 'apps/v1' &&
+          owner.name === name)
       {
-        return kubernetesField(owner, 'uid');
+        return owner.uid;
       }
     }
     return undefined;
@@ -133,7 +133,8 @@ export class McpKubernetes {
     const marker = JSON.stringify([stopId, uid]);
     const marked = kubernetesField(workload, 'metadata', 'annotations', stopKey) === marker;
     // Require the saved Pod's controller, or our earlier atomic stop patch after a lost reply.
-    if ((pod && this.controller(pod, name) !== uid) || (!pod && !marked)) {
+    const owners = _PodOwnerReferences.parse(kubernetesField(pod, 'metadata', 'ownerReferences'));
+    if ((pod && this.controller(owners, name) !== uid) || (!pod && !marked)) {
       throw new Error('MCP workload identity mismatch');
     }
     if (!marked || kubernetesField(workload, 'spec', 'replicas') !== 0) {
