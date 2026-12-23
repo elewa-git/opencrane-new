@@ -1784,7 +1784,7 @@ this cause. This adds no desktop control screen or action.
 
 `chatContextSchema.personalConnections` advertises the personal connection routes.
 [The chat notice](src/app/features/tools/personal/personal-connection-notice.component.ts)
-reads the current requester's missing connections for
+asks the [notice store](state/tools/personal-connection-notice.store.ts) to read the current requester's missing connections for
 their personal assistant. Each notice links directly to My tools with the server id
 and a validated conversation id. A draft, attachment or queued message keeps chat open in
 its original tab. Only identifiers travel in the link.

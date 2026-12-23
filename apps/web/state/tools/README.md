@@ -26,6 +26,7 @@ looks for tools and checks who can use them.
 | [Explanation](tool-access-explanation.store.ts) | Checks a person and assistant together for a named tool. |
 | [Details and changes](integration-detail.store.ts) | Loads a server before its tools and checks review before publication. |
 | [Tool rules](tool-policy.store.ts) | Keeps each edit with its revision and checks uncertain saves without resending them. |
+| [Chat notice](personal-connection-notice.store.ts) | Clears old connection names on an assistant change and checks again when the tab regains focus. |
 | [My tools](my-tools.store.ts) | Keeps the chosen app, name search and open permissions panels for this visit. |
 | [Saved connections](tool-connections.store.ts) | Checks a profile and follows an uncertain revocation by its original reference. |
 | [Key](personal-key.store.ts) | Checks the saved profile before offering an explicit selection. |

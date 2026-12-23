@@ -1,4 +1,4 @@
-import { PersonalConnectionNotice } from '../features/tools/personal/personal-connection-notice.component';
+import { PersonalConnectionNoticeComponent } from '../features/tools/personal/personal-connection-notice.component';
 // Workspace grid and messages follow OpenCrane 1, commit 10abd0ef6 (AGPL-3.0-or-later).
 // The bridge supplies all state; the screen follows the owner's Workspace Live design.
 /* eslint max-lines: ["error", { max: 600, skipBlankLines: true, skipComments: true }] */
@@ -65,7 +65,7 @@ import {
 @Component({
   selector: 'oc-workspace',
   imports: [
-    PersonalConnectionNotice, HingeDrawer, NavigationMenu, PaperSurface, DogEar, GrainLoader, FlutterLoader,
+    PersonalConnectionNoticeComponent, HingeDrawer, NavigationMenu, PaperSurface, DogEar, GrainLoader, FlutterLoader,
     SharedState, ApprovalCards, BudgetStopNotice, ConversationFileCard, CaptureStatus,
     ToolActivityLine, RecoveryNotice, MemoryFreeNotice, MemoryPanel, AssistantMarkdown,
     FoldLoader, ChatComposer, DraftWelcome, ChatSetup, FileDrop, FilePreview, LiveView, CloseReviewDialog,

@@ -15,9 +15,6 @@
   "apps/web/src/app/features/files/preview/file-preview.component.ts": [
     "FilePreview.load fetch(`${this.originalUrl()}&preview=true`)"
   ],
-  "apps/web/src/app/features/tools/personal/personal-connection-notice.component.ts": [
-    "PersonalConnectionNotice.load fetch(url)"
-  ],
   "apps/web/src/app/live-view/live-view.ts": [
     "LiveView.open fetch(url)"
   ],

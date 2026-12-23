@@ -1,5 +1,6 @@
+import { fixtureElement } from '../../../../../test/support/fixture-element';
 import { TestBed } from '@angular/core/testing';
-import { PersonalConnectionNotice } from './personal-connection-notice.component';
+import { PersonalConnectionNoticeComponent } from './personal-connection-notice.component';
 
 async function explainsConsentRefusal() {
   function readNeeds() {
@@ -8,12 +9,10 @@ async function explainsConsentRefusal() {
     }] })));
   }
   vi.spyOn(globalThis, 'fetch').mockImplementation(readNeeds);
-  const fixture = TestBed.createComponent(PersonalConnectionNotice);
+  const fixture = TestBed.createComponent(PersonalConnectionNoticeComponent);
   fixture.componentRef.setInput('assistantId', 'own');
   fixture.detectChanges();
-  const rendered: unknown = fixture.nativeElement;
-  if (!(rendered instanceof HTMLElement)) throw new Error('Missing connection notice');
-  const element = rendered;
+  const element = fixtureElement(fixture);
   function refusalShown() {
     fixture.detectChanges();
     expect(element.textContent).toContain('This assistant can’t use your connection');
@@ -32,13 +31,11 @@ it('explains a refused assistant without naming an account and links to My tools
 async function linksToApp() {
   const rows = [{ serverId: 'fixture', name: 'Demo server', reason: 'connection_required' }];
   vi.spyOn(globalThis, 'fetch').mockResolvedValue(Response.json({ rows }));
-  const fixture = TestBed.createComponent(PersonalConnectionNotice);
+  const fixture = TestBed.createComponent(PersonalConnectionNoticeComponent);
   try {
     fixture.componentRef.setInput('assistantId', 'own');
     fixture.componentRef.setInput('conversationId', 'thread-7');
-    const element: unknown = fixture.nativeElement;
-    if (!(element instanceof HTMLElement)) throw new Error('Missing connection notice');
-    const root = element;
+    const root = fixtureElement(fixture);
     function loaded() {
       fixture.detectChanges();
       expect(root.textContent).toContain('Demo server');
@@ -66,12 +63,10 @@ it('links to the named app without assuming a key or forwarding arbitrary text',
 async function pendingSetup() {
   const rows = [{ serverId: 'outlook', name: 'Outlook', reason: 'setup_required' }];
   const request = vi.spyOn(globalThis, 'fetch').mockResolvedValue(Response.json({ rows }));
-  const fixture = TestBed.createComponent(PersonalConnectionNotice);
+  const fixture = TestBed.createComponent(PersonalConnectionNoticeComponent);
   try {
     fixture.componentRef.setInput('assistantId', 'own');
-    const element: unknown = fixture.nativeElement;
-    if (!(element instanceof HTMLElement)) throw new Error('Missing connection notice');
-    const root = element;
+    const root = fixtureElement(fixture);
     function loaded() {
       fixture.detectChanges();
       expect(root.textContent).toContain('Outlook');

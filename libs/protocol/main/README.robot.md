@@ -143,6 +143,10 @@ for the command. A saved sign-in has a profile UUID alone or with consent detail
 and an optional return conversation. [The tests](test/personal-key.test.ts)
 distinguish a verified or unverified save, a selection and a status confirmation.
 
+The chat notice uses `PersonalConnectionReason` from the needs validator.
+An absent reason offers a connection. A refusal hides the app name and setup
+requests direct the member to My tools without asking them to sign in.
+
 The [profile types](src/personal-connections.types.ts) distinguish a list row
 from the details used for revocation. A row must describe personal ownership
 and say whether the member selected it. The detail reader keeps only safe

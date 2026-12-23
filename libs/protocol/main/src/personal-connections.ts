@@ -50,6 +50,10 @@ export const personalConnectionNeedsSchema = z.object({ rows: z.array(z.object({
   reason: z.enum(['connection_required', 'assistant_not_allowed', 'setup_required']).optional(),
 }).strict()) }).strict();
 
+/** Name the reasons that change the action offered by a personal connection notice. */
+export const PersonalConnectionReason =
+  personalConnectionNeedsSchema.shape.rows.element.shape.reason.unwrap().enum;
+
 const selectionFields = { connectionId: identifier, changeRef: identifier,
   expectedSequence: z.int().nonnegative() };
 const personalSelection = z.strictObject({ ...selectionFields, action: z.literal('select'),

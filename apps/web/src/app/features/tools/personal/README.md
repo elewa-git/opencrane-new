@@ -32,6 +32,9 @@ A successful account check alone gives an assistant no new permission.
 `/account/tools`. The [catalogue store](../../../../../state/tools/my-tools.store.ts)
 filters the apps for that member. The [connection store](../../../../../state/tools/tool-connections.store.ts)
 loads the chosen profile and follows one revocation attempt by its reference.
+The [notice store](../../../../../state/tools/personal-connection-notice.store.ts)
+checks which connections the selected assistant needs. Leaving chat cancels
+the request and clears private names.
 The page closes the review dialog on a refusal and restores focus after cancellation.
 [Protocol](../../../../../../../libs/protocol/main/README.md) defines the
 connection settings and saved replies. The [key store](../../../../../state/tools/personal-key.store.ts)

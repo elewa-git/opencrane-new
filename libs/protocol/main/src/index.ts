@@ -157,7 +157,8 @@ export { currentEffectsQuerySchema, currentEffectsResponseSchema,
   type CurrentEffectsQuery, type CurrentEffectsResponse } from './current-effects.ts';
 
 export { personalProfileMetadataSchema, personalConnectionSettingsSchema,
-  personalKeyCommandSchema, personalConnectionNeedsSchema, myToolsSchema, type MyTool,
+  personalKeyCommandSchema, personalConnectionNeedsSchema, PersonalConnectionReason,
+  myToolsSchema, type MyTool,
   connectionSelectionBodySchema, connectionSelectionCommandSchema, type PersonalProfileMetadata } from './personal-connections.ts';
 
 export {
