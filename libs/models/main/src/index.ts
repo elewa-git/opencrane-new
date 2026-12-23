@@ -120,6 +120,9 @@ export { memoryHistory } from './memory-history.ts';
 export { createChatGptGrantsFromFile, createChatGptLinkFromFile, type ChatGptGrants,
   type ChatGptLink, type ChatGptRenew } from './admission/chatgpt/link.ts';
 export type { ChatGptRenewal } from './admission/chatgpt/renewal.ts';
-export type { ChatGptPlanCommand } from './admission/chatgpt/plan.ts';
+export { availableChatGptPlan, confirmChatGptPlan, PersonalPlanFailure,
+  sendCommand as requestChatGptAccount } from './admission/chatgpt/plan-client.ts';
+export type { ProviderVerificationOptions as PersonalPlanVerificationOptions }
+  from './admission/chatgpt/verification-options.types.ts';
 export type { ChatGptResponses } from './admission/chatgpt/responses.ts';
 export type { PersonalPlanOptions } from './chatgpt/route.ts';

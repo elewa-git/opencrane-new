@@ -5,6 +5,16 @@ See the [Models contracts](../../README.robot.md) for related topics and [test s
 
 ## ChatGPT account linking
 
+The [plan client](../admission/chatgpt/plan-client.ts) runs inside Server.
+Bind the command digest to the member and silo. Refuse redirects on the
+private request and apply the same 15-second timeout to each attempt.
+Cancel unsuccessful replies before reporting lost access or unavailability.
+Only a sign-in start can return a redirect to the browser.
+Offer lookup and confirmation are separate commands. Bind confirmation to
+the selected offer, conversation, turn and chat model.
+The [message route](../../../../../apps/server/src/chat/routes.ts) uses the
+original refusal type to distinguish lost permission from an unavailable plan.
+
 `@opencrane/secrets/chatgpt-schema` supplies the required permissions for
 sign-in and renewal and the schema for a saved grant. The [grant store](../../../../secrets/main/src/custody/chatgpt/credentials.ts)
 is exported by `@opencrane/secrets/chatgpt`. Models checks the

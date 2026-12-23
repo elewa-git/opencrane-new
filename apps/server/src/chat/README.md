@@ -16,7 +16,8 @@ use that exchange.
 This folder handles conversations between people and with assistants. It saves messages, sends assistant work to the right computer and returns replies and live updates while checking who may read each chat.
 Personal messages require a completed welcome. An unfinished member gets a plain
 refusal before any assistant work starts.
-With a simulated provider a member can test a linked ChatGPT account in private chat,
+With a simulated provider a member can test a
+[linked ChatGPT account](../../../../libs/models/main/src/admission/chatgpt/plan-client.ts) in private chat,
 even at the organisation limit. After a successful test, they can choose the plan
 alongside the organisation's managed model. Each offer names both models and can
 include the member's current plan limits. The organisation pays for ordinary sends.

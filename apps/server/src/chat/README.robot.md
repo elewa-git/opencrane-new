@@ -52,7 +52,8 @@ With a test provider, a private message can include `useChatGptPlan: true` and
 `chatGptPlanOfferId` set to the ID shown at selection. Omit both for organisation
 payment. Only the chat creator using their own personal assistant can choose the plan. Managed-only installations require an active chat model after switch-on.
 The server checks the session, origin, posting permission, welcome and model grants
-before asking Models to confirm the choice. An explicit personal turn keeps its own
+before asking [Models](../../../../libs/models/main/src/admission/chatgpt/plan-client.ts)
+to confirm the choice. An explicit personal turn keeps its own
 model and skips the company provider binding. An ordinary turn keeps that binding.
 It rechecks write access after confirmation. Return HTTP 403 with
 `personal_plan_refused` when the offer is missing or stale, the personal model is

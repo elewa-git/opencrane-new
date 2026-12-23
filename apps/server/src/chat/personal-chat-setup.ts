@@ -4,7 +4,7 @@ import { chatModelPolicy, modelForTask, personalBudgetStatus } from '@opencrane/
 import type { ChatContext } from '@opencrane/protocol';
 import { surveyHistory } from '@opencrane/agents';
 import { admissionChoice } from '@opencrane/agents';
-import { availableChatGptPlan } from '../providers/personal-plan.ts';
+import { availableChatGptPlan } from '@opencrane/models';
 import type { ChatOptions } from './options.ts';
 
 type SetupOptions = Pick<ChatOptions, 'store' | 'silo' | 'managedOnly' | 'readOnly' | 'planVerification'>;

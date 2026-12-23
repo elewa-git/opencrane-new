@@ -15,7 +15,7 @@ import { providerAuthority, providerCommand, providerReceipt,
 import { readActiveMember, MemberAccessRefused } from '@opencrane/people';
 import { AuthorityApplying } from '@opencrane/people';
 import { type ProviderSecrets } from '@opencrane/secrets';
-import type { ProviderVerificationOptions } from './verification-options.types.ts';
+import type { PersonalPlanVerificationOptions as ProviderVerificationOptions } from '@opencrane/models';
 import type { GroupOptions } from '@opencrane/tools';
 import { sessionFor } from '../members/routes.ts';
 

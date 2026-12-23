@@ -1,6 +1,6 @@
 import { canAdminCloseGroup } from '@opencrane/conversations';
 import { requirePersonalWelcome, WelcomeRequired } from '@opencrane/agents';
-import { confirmChatGptPlan, PersonalPlanFailure } from '../providers/personal-plan.ts';
+import { confirmChatGptPlan, PersonalPlanFailure } from '@opencrane/models';
 import { assistantCreationDetails } from '@opencrane/conversations/session-creation';
 import { chatHistoryReply } from './history.ts';
 import { isPublicChatId } from '@opencrane/conversations';

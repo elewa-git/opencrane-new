@@ -5,8 +5,8 @@ This folder lets owners and admins connect OpenCrane to AI model providers. It h
 Members can also link their own ChatGPT subscription on installations approved
 for hosted access. The models process stores the grant separately from shared keys.
 A member can see their own plan limits when available. Linking leaves the chat
-provider, permissions and payer unchanged. In offline tests the server signs each
-private message's plan choice separately. The member can check why a later reply failed.
+provider, permissions and payer unchanged. In offline tests the server uses Models
+to sign each private message's plan choice separately. The member can check why a later reply failed.
 
 ## What it is responsible for
 
@@ -46,7 +46,7 @@ take a new key, model selection or check. Confirming retirement is still unavail
 | File | What it does |
 | --- | --- |
 | [routes.ts](routes.ts) | Handles provider lists, keys, verification, model choices, pauses and switch-on. |
-| [verification-options.types.ts](verification-options.types.ts) | Gives chat the private Decisions address and token functions used to verify a plan. |
+| [personal-plan.ts](personal-plan.ts) | Handles sign-in, membership and redirects. Ask [Models](../../../../libs/models/main/src/admission/chatgpt/plan-client.ts) for the account result. |
 | [README.robot.md](README.robot.md) | Describes chat defaults, pauses and retirement previews. |
 
 ## How it connects
@@ -56,7 +56,7 @@ The [server](../../README.md) registers these requests for the [website](../../.
 ```mermaid
 flowchart LR
   web["apps/web<br/>provider pages"] -->|requests including chat default choice| routes["providers<br/>server routes"]
-  routes -.-> models["libs/models<br/>provider and retirement rules"]
+  routes -.-> models["libs/models<br/>providers, personal plans and retirement"]
   models -->|reads provider, payer and spending changes| store["event log<br/>saved changes"]
   routes -->|reads progress| tables["read tables<br/>routine view"]
 ```

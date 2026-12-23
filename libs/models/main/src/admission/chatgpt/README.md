@@ -26,6 +26,8 @@ the models process.
 | File | Start here when |
 | --- | --- |
 | [link.ts](link.ts) | A callback expires, is repeated or races with a disconnect. |
+| [plan-client.ts](plan-client.ts) | Follow a request from Server for account details, a plan offer or confirmation for one message. |
+| [verification-options.types.ts](verification-options.types.ts) | Check which address and signing functions Server supplies. |
 | [plan.ts](plan.ts) | Check how a private message stays tied to the chosen trial or tested offer. |
 | [usage.ts](usage.ts) | Check which current usage windows and manual reset details reach the member. |
 | [renewal.ts](renewal.ts) | A grant is not renewed, renews twice or comes back after a disconnect. |
@@ -36,6 +38,9 @@ the models process.
 
 ## How it connects
 
+[Server](../../../../../../apps/server/src/providers/personal-plan.ts) handles
+the browser session and redirects. The client in this folder runs inside Server
+and sends a signed request for one member. It leaves the browser cookie in Server.
 The [models process](../../../../../../apps/server/src/models-main.ts) loads the private
 [plan settings](../../../../../../apps/server/src/models-route.ts).
 The [account route](../../chatgpt/route.ts) verifies signed commands.
@@ -55,4 +60,6 @@ nice -n 10 npx vitest run libs/models/main/test/chatgpt-link.test.ts \
 ```
 
 See the [account guide](../../chatgpt/README.md#how-to-run-or-test-it) for the
-services needed by the route tests.
+services needed by the route tests. To check the browser callback and private
+message confirmation together, run
+`nice -n 10 npx vitest run apps/server/test/personal-plan.test.ts apps/server/test/personal-plan-turn.test.ts`.

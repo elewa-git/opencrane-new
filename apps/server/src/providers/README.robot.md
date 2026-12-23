@@ -14,11 +14,14 @@ needs the session's origin. Both routes require an authenticated session.
 The server resolves the member from the session and checks current membership.
 Disabled installations report `unavailable`. A transport failure is retryable.
 
-The [message route](../chat/README.robot.md) uses the same signer to request a private
-plan reference from Models, signing the offer ID with the message details. The chat
+[Models](../../../../libs/models/main/src/admission/chatgpt/plan-client.ts) sends
+the signed request to the private models process. The browser cookie stays in Server.
+The [message route](../chat/README.robot.md) uses this same client to request a
+private plan reference, signing the offer ID with the message details. The chat
 context signs a separate `availability` read for the chat model. A trial or tested
 plan carries its offer ID and can include a refusal checked against the shared chat
-schema. The server validates optional usage and removes expired windows before replying. The account routes accept neither action. The message route accepts only the
+schema. The Models client validates optional usage and removes expired windows
+before returning an offer. The account routes accept neither action. The message route accepts only the
 reference in the reply and keeps it out of the browser response.
 
 The browser follows the returned OpenAI authorisation link. The registered

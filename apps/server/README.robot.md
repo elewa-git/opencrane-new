@@ -16,8 +16,9 @@ Memory pass. Missing destination or generation refuses startup when either is se
 
 ## Personal ChatGPT sign-in
 
-The server signs a member-specific command for the models process after the
-[session and origin checks](src/providers/README.robot.md#personal-chatgpt-link).
+After the [session and origin checks](src/providers/README.robot.md#personal-chatgpt-link),
+Server uses [Models](../../libs/models/main/src/admission/chatgpt/plan-client.ts)
+to sign a member-specific command for the private models process.
 Both a private status read and an eligible member’s chat offer can return current
 plan windows and manual reset counts.
 Only the models process reads `CHATGPT_LINK_CONFIG_FILE` and the private credential

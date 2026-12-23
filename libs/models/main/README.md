@@ -30,7 +30,7 @@ checks membership and access to shared side chats.
 
 ```mermaid
 flowchart LR
-  callers["apps/server and apps/ops<br/>server and workers"] -.-> models["libs/models<br/>access, spending and limits"]
+  callers["apps/server and apps/ops<br/>server and workers"] -.-> models["libs/models<br/>access, personal plans and spending"]
   assistants["apps/computer and libs/agents<br/>routing and welcome"] -.-> models
   gateway["AgentGateway<br/>request forwarding"] -->|asks permission for calls| models
   models -->|checks optional personal sign-in| chatgpt["OpenAI<br/>ChatGPT sign-in"]
@@ -61,7 +61,8 @@ flowchart LR
   sign-in settings and saved account events.
 - Refuse a call that relies on a memory the assistant can no longer use.
 - Check permitted web destinations and record the outcome of each connection.
-- Keep personal ChatGPT offers and usage tied to the verified sign-in.
+- Send [signed plan requests](src/admission/chatgpt/plan-client.ts) from Server to the
+  models process. Keep offers and usage tied to the verified sign-in.
 - Check the saved tool list before [Tools](../../tools/catalogue/src/gateway/README.md)
   delivers it. Check the running gateway’s confirmation again before a call.
 

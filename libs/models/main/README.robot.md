@@ -1021,6 +1021,9 @@ has one final decision. Neither command changes grants or tool settings.
 ### ChatGPT account linking
 
 [Client registration and renewal](src/chatgpt/README.robot.md#chatgpt-account-linking).
+The [plan client](src/admission/chatgpt/plan-client.ts) runs in Server.
+Use it for account commands, checking offers and confirming one private message.
+Only the private [models process](src/chatgpt/route.ts) handles stored grants.
 
 ### Offline personal plan admission
 
