@@ -1,4 +1,7 @@
+import type { z } from 'zod';
+
 import { mountWorkspaceFixture } from '../../../test/support/workspace-fixture';
+import { appendedChatResponse, messageCommand } from '../../../test/support/workspace-message';
 
 const time = '2026-11-28T05:00:00Z';
 const conversation = {
@@ -20,42 +23,49 @@ const question = {
 };
 
 async function mountWorkspace() {
-  const posted: unknown[] = [];
+  const posted: z.infer<typeof messageCommand>[] = [];
   let responseStatus = 200;
-  function readRequest(input: RequestInfo | URL, init?: RequestInit) {
+
+  /** Keep the same command in the retry assertion and return a receipt only on success. */
+  function saveMessage(init: RequestInit): Response
+  {
+    if (typeof init.body !== 'string')
+      throw new Error('Expected a JSON message');
+    const message = messageCommand.parse(JSON.parse(init.body));
+    posted.push(message);
+    if (responseStatus === 200)
+      return appendedChatResponse(completed.position + 1);
+    return new Response('{}', { status: responseStatus });
+  }
+
+  /** Serve the completed turn that offers the member a fresh copy. */
+  function workspaceReply(input: RequestInfo | URL, init?: RequestInit): Response {
     const url = input instanceof Request ? input.url : String(input);
     const path = new URL(url, location.origin).pathname;
-    let body: object = {};
-    if (path === '/auth/me') {
-      body = { authenticated: true, user: { name: 'Sam' } };
-    }
-    if (path === '/api/chat') {
-      body = { memberId: 'me', assistantId: 'assistant' };
-    }
-    if (path === '/api/conversations') {
-      body = { rows: [conversation] };
-    }
-    if (path.includes('/changes/')) {
-      const options = { status: 404 };
-      const missing = new Response('{}', options);
-      return Promise.resolve(missing);
-    }
+    if (path === '/auth/me')
+      return Response.json({ authenticated: true, user: { name: 'Sam' } });
+    if (path === '/api/chat')
+      return Response.json({ memberId: 'me', assistantId: 'assistant' });
+    if (path === '/api/conversations')
+      return Response.json({ rows: [conversation] });
+    if (path.includes('/changes/'))
+      return new Response('{}', { status: 404 });
     if (path.includes('/messages')) {
-      if (init?.method === 'POST') {
-        if (typeof init.body !== 'string') {
-          throw new Error('Expected a JSON message');
-        }
-        posted.push(JSON.parse(init.body) as unknown);
-        const options = { status: responseStatus };
-        const response = new Response('{}', options);
-        return Promise.resolve(response);
-      }
-      body = { rows: [question, reply, completed], position: 3,
+      if (init?.method === 'POST')
+        return saveMessage(init);
+      const feed = { rows: [question, reply, completed], position: 3,
         generation: 1, computerState: 'ready' };
+      return Response.json(feed);
     }
-    const response = new Response(JSON.stringify(body));
-    return Promise.resolve(response);
+    return Response.json({});
   }
+
+  /** Supply the asynchronous fetch interface expected by the workspace fixture. */
+  function readRequest(input: RequestInfo | URL, init?: RequestInit): Promise<Response>
+  {
+    return Promise.resolve(workspaceReply(input, init));
+  }
+
   function setResponseStatus(status: number) {
     responseStatus = status;
   }
