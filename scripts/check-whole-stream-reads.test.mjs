@@ -334,3 +334,168 @@ function refusesChangedReadWithList() {
   expect(result.stderr).toContain('new baseline entry');
 }
 test('a verbatim list move cannot carry a changed read', refusesChangedReadWithList);
+
+/** Check both package layouts even before each new workspace gets its manifest. */
+function scansNestedSources() {
+  const main = 'libs/files/main/src/submission/files.ts';
+  const personal = 'libs/agents/personal/onboarding/src/welcome.ts';
+  const shared = 'libs/agents/shared/src/commands.ts';
+  for (const file of [main, personal, shared]) writeFile(file, original);
+  writeFile('libs/files/main/test/src/fixture.ts', original);
+  writeFile('libs/agents/shared/src/example.spec.ts', original);
+  writeFile('libs/agents/personal/onboarding/src/example.test.ts', original);
+  const result = runCheck();
+  expect(result.status).toBe(1);
+  for (const file of [main, personal, shared]) expect(result.stderr).toContain(file);
+  expect(result.stderr).not.toContain('fixture.ts');
+  expect(result.stderr).not.toContain('example.');
+}
+
+test('counts main and nested library reads while excluding their tests', scansNestedSources);
+
+/** Follow a renamed reader across both layouts and a package with its own public name. */
+function detectsWorkspaceReaders() {
+  const reader = 'libs/event-store/main/src/event-history.ts';
+  writeFile(reader, 'export function load(store) { return store.readStream(subject); }');
+  writeFile('libs/event-store/main/src/index.ts', "export { load } from './event-history.ts';");
+  writeFile('libs/agents/shared/src/index.ts',
+    "export { load as shared } from '@opencrane/event-store';");
+  writeFile('libs/agents/personal/onboarding/src/index.ts',
+    "export { shared as welcome } from '@opencrane/agents-shared';");
+  writeFile('libs/agents/main/src/index.ts',
+    "export { welcome as start } from '@opencrane/agents-personal-onboarding';");
+  writeFile('libs/legacy/src/index.ts', "export { start } from '@opencrane/agents';");
+  const manifest = {
+    name: '@opencrane/admission',
+    exports: { '.': './src/access.ts', './history': './src/public.ts' },
+  };
+  writeFile('libs/people/grants/package.json', JSON.stringify(manifest));
+  writeFile('libs/people/grants/src/access.ts', "export { start as all } from '@opencrane/legacy';");
+  writeFile('libs/people/grants/src/public.ts', "export { all as rows } from './access.ts';");
+  writeFile(sourceFile, [
+    "import * as personal from '@opencrane/agents-personal-onboarding';",
+    "import { all as entries } from '@opencrane/admission';",
+    "import { rows } from '@opencrane/admission/history';",
+    'personal.welcome(store);',
+    'entries(store);',
+    'rows(store);',
+  ].join('\n'));
+  writeBaseline({ [reader]: 1 });
+  const result = runCheck();
+  expect(result.status).toBe(1);
+  for (const line of [4, 5, 6]) expect(result.stderr).toContain(`${sourceFile}:${line}`);
+}
+
+test('resolves workspace names and aliases across legacy, main and subdomain packages',
+  detectsWorkspaceReaders);
+
+/** Move a recorded operation between two real product roots without increasing its count. */
+function movesKnownIntoSubdomain() {
+  const base = recordedFile();
+  const nested = 'libs/agents/personal/onboarding/src/answers.ts';
+  rmSync(join(repository, sourceFile));
+  writeFile(nested, original);
+  writeBaseline({ [nested]: 1 });
+  const result = runCheck(base);
+  expect(result.status, result.stderr).toBe(0);
+  expect(result.stdout).toContain('known: 1; rebuild: 0');
+}
+
+test('keeps an existing known count at a nested package path', movesKnownIntoSubdomain);
+
+const runner = 'libs/projections/src/runner.ts';
+const access = 'libs/authz/src/rebuild.ts';
+const mainRunner = 'libs/projections/main/src/runner.ts';
+const mainAccess = 'libs/authz/main/src/rebuild.ts';
+
+/** Set up the real two library roles without changing the operator replay role. */
+function recordedRebuilds() {
+  const entries = structuredClone(rebuild);
+  for (const file of [runner, access]) {
+    entries[file].count = 1;
+    writeFile(file, original);
+  }
+  writeBaseline({}, entries);
+  return entries;
+}
+
+/** A rebuild may change its package root once without changing its operation. */
+function moveRebuild(entries, previous, next, source = original) {
+  rmSync(join(repository, previous));
+  writeFile(next, source);
+  entries[next] = entries[previous];
+  delete entries[previous];
+}
+
+function permitsRebuildMove(moveBoth) {
+  const entries = recordedRebuilds();
+  const base = commitBase(repository);
+  moveRebuild(entries, runner, mainRunner);
+  if (moveBoth) moveRebuild(entries, access, mainAccess);
+  writeBaseline({}, entries);
+  const result = runCheck(base);
+  expect(result.status, result.stderr).toBe(0);
+  expect(result.stdout).toContain('known: 0; rebuild: 2');
+}
+
+test.each([false, true])('accepts unchanged library rebuilds during rollout (both %s)',
+  permitsRebuildMove);
+
+function refusesInvalidRebuildMove(change) {
+  const entries = recordedRebuilds();
+  if (change === 'existing destination') writeFile(mainRunner, 'export const previous = true;');
+  const base = commitBase(repository);
+  moveRebuild(entries, runner, mainRunner);
+  if (change === 'retained original') writeFile(runner, original);
+  if (change === 'edited operation') writeFile(mainRunner, "history(store, 'other');\n");
+  if (change === 'larger count') {
+    writeFile(mainRunner, original + original);
+    entries[mainRunner].count = 2;
+  }
+  writeBaseline({}, entries);
+  const result = runCheck(base);
+  expect(result.status).toBe(1);
+  expect(result.stderr).toContain(mainRunner);
+}
+
+test.each(['retained original', 'existing destination', 'edited operation', 'larger count'])(
+  'refuses an invalid rebuild move with %s', refusesInvalidRebuildMove);
+
+function refusesRebuildTransfer() {
+  const entries = recordedRebuilds();
+  const base = commitBase(repository);
+  moveRebuild(entries, runner, mainRunner);
+  writeFile(runner, original);
+  writeBaseline({ [runner]: 1 }, entries);
+  const result = runCheck(base);
+  expect(result.status).toBe(1);
+  expect(result.stderr).toContain('Invalid whole-stream baseline');
+}
+
+test('never turns the former rebuild path into a second known allowance', refusesRebuildTransfer);
+
+function refusesOtherRebuildPath() {
+  const entries = recordedRebuilds();
+  const base = commitBase(repository);
+  moveRebuild(entries, access, 'libs/authz/groups/src/rebuild.ts');
+  writeBaseline({}, entries);
+  const result = runCheck(base);
+  expect(result.status).toBe(1);
+  expect(result.stderr).toContain('Invalid whole-stream baseline');
+}
+
+test('never lends a rebuild allowance to another package', refusesOtherRebuildPath);
+
+function refusesRebuildMoveBack() {
+  const entries = recordedRebuilds();
+  moveRebuild(entries, runner, mainRunner);
+  writeBaseline({}, entries);
+  const base = commitBase(repository);
+  moveRebuild(entries, mainRunner, runner);
+  writeBaseline({}, entries);
+  const result = runCheck(base);
+  expect(result.status).toBe(1);
+  expect(result.stderr).toContain(runner);
+}
+
+test('prevents returning an allowance to its former path', refusesRebuildMoveBack);

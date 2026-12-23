@@ -6,10 +6,23 @@ import { baseCommit, readAtBase, mustNotRise } from './ci/baseline.mjs';
 
 const baselinePath = 'scripts/whole-stream-reads.json';
 const rebuildFiles = [
-  'libs/projections/src/runner.ts',
-  'apps/ops/src/replay.ts',
-  'libs/authz/src/rebuild.ts',
+  ['libs/projections/src/runner.ts', 'libs/projections/main/src/runner.ts'],
+  ['apps/ops/src/replay.ts'],
+  ['libs/authz/src/rebuild.ts', 'libs/authz/main/src/rebuild.ts'],
 ];
+
+/** Find the workspace above src, even while a library is gaining nested packages. */
+function libraryRoot(file) {
+  if (!file.startsWith('libs/')) return;
+  const parts = file.split('/');
+  const source = parts.indexOf('src', 2);
+  if (source < 2) return;
+  const parents = parts.slice(2, source);
+  if (parents.includes('test') || parents.includes('tests') || parents.includes('node_modules')) {
+    return;
+  }
+  return parts.slice(0, source).join('/');
+}
 
 /** Include future apps automatically and leave test fixtures outside the count. */
 function isProductFile(file) {
@@ -17,7 +30,7 @@ function isProductFile(file) {
     return false;
   }
   const parts = file.split('/');
-  return ['apps', 'libs'].includes(parts[0]) && parts[2] === 'src';
+  return (parts[0] === 'apps' && parts[2] === 'src') || libraryRoot(file) !== undefined;
 }
 
 /** Identify a literal starting position of one. */
@@ -115,13 +128,48 @@ function productFiles() {
   return files;
 }
 
+/** Keep resolving new sources before the workspace manifest is in place. */
+function inferredName(root) {
+  const parts = root.split('/').slice(1);
+  if (parts.length > 1 && parts.at(-1) === 'main') parts.pop();
+  return `@opencrane/${parts.join('-')}`;
+}
+
+/** Bind public exports to the scanned sources and leave test helpers out. */
+function addWorkspacePaths(paths, root) {
+  const file = `${root}/package.json`;
+  const manifest = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : {};
+  const name = manifest.name ?? inferredName(root);
+  const exports = typeof manifest.exports === 'string'
+    ? { '.': manifest.exports }
+    : { '.': './src/index.ts', ...manifest.exports };
+  for (const [key, target] of Object.entries(exports)) {
+    if (typeof target !== 'string' || !target.startsWith('./src/')) continue;
+    const specifier = name + key.slice(1);
+    paths[specifier] ??= [];
+    paths[specifier].push(`./${root}/${target.slice(2)}`);
+  }
+}
+
+/** Read each workspace manifest once, including those of nested packages. */
+function workspacePaths(files) {
+  const roots = new Set();
+  for (const file of files) {
+    const root = libraryRoot(file);
+    if (root) roots.add(root);
+  }
+  const paths = {};
+  for (const root of roots) addWorkspacePaths(paths, root);
+  return paths;
+}
+
 /** Bind workspace imports without following dependencies outside the product files. */
 function scanReads() {
   const files = productFiles();
   const program = ts.createProgram(files, {
     noLib: true, types: [], noResolve: true,
     moduleResolution: ts.ModuleResolutionKind.Bundler,
-    paths: { '@opencrane/*': ['./libs/*/src/index.ts'] },
+    paths: workspacePaths(files),
   });
   const checker = program.getTypeChecker();
   const reads = new Map();
@@ -148,19 +196,28 @@ function isOneLineReason(reason) {
     !reason.includes('\n') && !reason.includes('\r');
 }
 
-/** Reserve replay allowances for the three named recovery paths. */
+/** Select the single path recorded for this operation in the specified revision. */
+function rebuildPath(entries, paths) {
+  for (const path of paths) {
+    if (Object.hasOwn(entries, path)) return path;
+  }
+  invalidBaseline(`missing rebuild file: ${paths[0]}`);
+}
+
+/** Reserve replay allowances for the three named recovery operations. */
 function validateRebuild(entries, known) {
   const files = Object.keys(entries);
   if (files.length !== rebuildFiles.length) {
     invalidBaseline('expected exactly three rebuild files');
   }
-  for (const file of rebuildFiles) {
+  for (const paths of rebuildFiles) {
+    for (const path of paths) {
+      if (Object.hasOwn(known, path)) invalidBaseline(`file in both lists: ${path}`);
+    }
+    const file = rebuildPath(entries, paths);
     const entry = entries[file];
     if (!isRecord(entry)) {
       invalidBaseline(`missing rebuild file: ${file}`);
-    }
-    if (Object.hasOwn(known, file)) {
-      invalidBaseline(`file in both lists: ${file}`);
     }
     if (!Number.isSafeInteger(entry.count) || entry.count < 0) {
       invalidBaseline(file);
@@ -236,6 +293,22 @@ function consumesMove(file, count, removed, program) {
   return false;
 }
 
+/** Permit only a one-way move of the same rebuild to its own main package. */
+function compareRebuild(paths, before, after) {
+  const previous = rebuildPath(before, paths);
+  const file = rebuildPath(after, paths);
+  const count = before[previous].count;
+  if (previous === file) return mustNotRise(file, count, after[file].count);
+
+  const problem = `${file}: expected the unchanged rebuild and count from ${previous}`;
+  if (file !== paths[1] || count !== after[file].count) return problem;
+  if (existsSync(previous) || !existsSync(file) || readAtBase(file) !== undefined) return problem;
+  const original = readAtBase(previous);
+  if (original === undefined || !sameImplementation(original, readFileSync(file, 'utf8'))) {
+    return problem;
+  }
+}
+
 /** Forbid increases per path and require one deleted source for each new entry. */
 function compareWithBase(baseline, program) {
   if (!baseCommit()) return [];
@@ -244,17 +317,19 @@ function compareWithBase(baseline, program) {
   const before = JSON.parse(previous);
   validateBaseline(before);
   const removed = removedFiles(before);
-  const prior = recordedCounts(before);
   const problems = [];
-  // Rebuild paths are fixed by validateBaseline. Never lend their counts to product code.
-  for (const [file, count] of recordedCounts(baseline)) {
-    if (!prior.has(file)) {
+  for (const paths of rebuildFiles) {
+    const problem = compareRebuild(paths, before.rebuild, baseline.rebuild);
+    if (problem) problems.push(problem);
+  }
+  for (const [file, count] of Object.entries(baseline.known)) {
+    if (!Object.hasOwn(before.known, file)) {
       if (!consumesMove(file, count, removed, program)) {
         problems.push(`${file}: new baseline entry in known`);
       }
       continue;
     }
-    const problem = mustNotRise(file, prior.get(file), count);
+    const problem = mustNotRise(file, before.known[file], count);
     if (problem) problems.push(problem);
   }
   return problems;
