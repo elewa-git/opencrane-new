@@ -2,55 +2,92 @@
 
 ## What this is
 
-Read saved conversations and choose which messages an assistant can use.
-When someone sends a message, the assistant needs the right earlier exchanges.
-A shared computer can run several sessions, each with its own history.
+Save chat messages and decide which history a person or assistant can use.
+People can talk to each other or ask an assistant to help.
+A person who leaves a group chat and rejoins starts a new period of access.
+Two people can also use the same assistant without sharing their private messages.
 
 ## Where it fits
 
-The [server](../../apps/server/README.md) handles requests and talks to the
-assistant's computer. It asks this library for facts about saved conversations.
+This back-end library runs inside [Server](../../apps/server/src/main.ts).
+The [chat routes](../../apps/server/src/chat/routes.ts) check the signed-in
+member and call Conversations to save a message. If a reply needs an assistant,
+Server prepares its history and talks to the [computer](../../apps/computer/README.md).
+Server still handles [turn starts](../../apps/server/src/chat/turns.ts),
+[reports](../../apps/server/src/chat/reports.ts) and live connections.
+
+[Event Store](../event-store/README.md) reads and writes the chat events in
+NATS JetStream. [Ops](../../apps/ops/src/worker.ts) can rebuild the PostgreSQL
+read tables from those events.
+Conversations uses the database connection supplied by Server to find older joins,
+removals and closures. It checks the original events before using those results. [Models](../models/README.md)
+checks spending limits when an assistant asks to use a model.
 
 ```mermaid
 flowchart LR
-  server["apps/server<br/>chat requests"] -.-> chat["libs/conversations<br/>history and turns"]
-  chat -.-> store["libs/event-store<br/>saved messages and reports"]
-  chat -.-> views["libs/projections<br/>older joins and closes"]
-  chat -.-> events["libs/events<br/>command and message records"]
-  chat -.-> models["libs/models<br/>Memory checks"]
+  server["apps/server<br/>chat requests and replies"] -.-> chat["libs/conversations<br/>participants, messages and turns"]
+  server -->|sends work and receives reports| computer["apps/computer<br/>assistant computer"]
+  chat -.-> store["libs/event-store<br/>ordered chat events"]
+  store -->|reads and saves events| nats["NATS JetStream<br/>event log"]
+  chat -->|looks up older changes| db["PostgreSQL<br/>conversation read tables"]
+  ops["apps/ops<br/>background workers"] -->|updates read tables| db
+  chat -.-> models["libs/models<br/>joins and Memory checks"]
   chat -.-> auth["libs/auth<br/>saved computer activity"]
 ```
 
 ## What it is responsible for
 
-- Create conversations, save messages and check repeated requests.
-- Find current participants and check which earlier messages they may read.
-- Check whether someone still has access through the parent of a side conversation.
-- Choose earlier exchanges for private and shared sessions.
-- Keep positions of saved messages and reports so retries can check the original result.
-- Check whether a side conversation is ready to start.
-- Give a Stop request priority over reports still waiting to be saved.
-- Record a spending refusal and recover it after a computer restarts.
+- Check current participation and find the earliest history each person may see.
+- Save a conversation, a message or a Stop request once, including after a lost reply.
+- Select earlier exchanges for a private or shared assistant session.
+- Check whether a side conversation may start and whether inherited access still holds.
+- Find saved messages and reports for retries and keep each list page tied to the same search.
+- Recover a missing record when a spending limit prevented a turn from starting.
 
 ## Processes it handles
 
-1. **Someone opens a list.** Check that the next page still belongs to the same list.
-2. **An assistant starts a reply.** Select earlier exchanges that fit. Keep replies
-   from turns that used Memory out of the private history passed to a later turn.
-3. **A computer reconnects.** Check saved turn endings and restore any missing
-   spending refusal without charging for the refused work.
+1. **Someone sends a message and loses the reply.** They send the same request again.
+   Conversations checks the sender, text and attachments before returning the original
+   result. Changing the message under the same request ID causes a conflict.
+2. **A member asks an assistant a follow-up question.** Server selects the type of
+   session. In a private session, Conversations selects that member's earlier
+   messages and excludes assistant replies from turns that used Memory.
+3. **The member presses Stop while a reply is arriving.** The current write finishes.
+   Stop goes ahead of waiting reports in that conversation. Other chats can carry on.
+4. **A computer reconnects after a budget refusal.** Server checks the saved turn ending.
+   Conversations restores a missing refusal without reserving money or running the turn.
 
 ## How to run or test it
 
-From the repository root, run
+Run from the repository root. The first two commands need only the installed
+workspace. The [chat summary test](../../apps/server/test/chat-summary.test.ts)
+starts a local NATS server. Install its binary with
+[`sh scripts/fetch-nats.sh`](../../scripts/fetch-nats.sh) first.
 
 ```sh
 nice -n 10 npm run typecheck -w libs/conversations
-nice -n 10 npx vitest run apps/server/test/private-context.test.ts
+nice -n 10 npx vitest run apps/server/test/private-context.test.ts apps/server/test/write-priority.test.ts
+nice -n 10 npx vitest run apps/server/test/chat-summary.test.ts
 ```
+
+Check a request to list the first ten archived conversations.
+
+```ts
+import { conversationListQuery } from '@opencrane/conversations';
+
+const page = conversationListQuery.parse({ section: 'archived', limit: 10 });
+```
+
+## Folders
+
+- [Participation](src/participation/README.md) checks access when someone opens a chat.
+- [Sessions](src/sessions/README.md) selects earlier exchanges for the assistant.
+- [Turns](src/turns/README.md) connects a message to the work that follows.
 
 ## Where to read more
 
-- [Source guide](src/README.md) lists the public operations.
-- [Conversation contracts](README.robot.md) explain limits and failure cases.
-- [Server chat](../../apps/server/src/chat/README.md) explains requests and live updates.
+- [Source guide](src/README.md) traces a message through participation, sessions and turns.
+- [Server chat](../../apps/server/src/chat/README.md) explains the requests and live updates.
+- [Conversation contracts](README.robot.md) give the entry points, limits and failure cases.
+- [Why NATS holds the event log](../../docs/adr/0001-event-store-nats-jetstream.md) explains storage.
+- [The domain plan](../../docs/architecture/areas.md#conversations) describes the intended split.

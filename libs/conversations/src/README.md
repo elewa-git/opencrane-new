@@ -1,23 +1,36 @@
 # Conversation source
 
-These operations use saved events to prepare a conversation for its next turn.
+Follow a message from the person who sent it to the people or assistant who can read it.
+
+See [Conversations](../README.md) for the surrounding code.
 
 ## What it is responsible for
 
-Keep private and shared history separate when choosing what an assistant can see.
+Check who can participate, save the message and choose earlier exchanges
+for the next assistant reply. Keep enough information to recognise a retry.
 
 ## Main files
 
-- [index.ts](index.ts) lists the operations available from the package root.
-- [Participation](participation/README.md) checks current access and earlier joins.
-- [Sessions](sessions/README.md) selects earlier exchanges.
-- [Turns](turns/README.md) saves messages and orders competing writes.
+- [index.ts](index.ts) exports the operations available from `@opencrane/conversations`.
+- [Participation](participation/README.md) finds a member's current join and visible history.
+- [Sessions](sessions/README.md) selects the text an assistant may receive.
+- [Turns](turns/README.md) saves messages, orders Stop requests and checks side conversations.
 
 ## How it connects
 
-The server imports `@opencrane/conversations` and its
-[public entry points](../README.robot.md).
+[Server](../../../apps/server/src/chat/routes.ts) handles HTTP requests and supplies
+the final access check for writes. The [message command](turns/messages/commands.ts)
+loads saved facts before that check and writes through Event Store. If the caller
+changes the message on a retry, Server returns a conflict.
+
+The [public imports](../package.json) include separate entry points for commands,
+participation and summaries. [The contracts](../README.robot.md) list their names.
 
 ## How to run or test it
 
-Follow the [package checks](../README.md#how-to-run-or-test-it).
+Run [the chat summary test](../../../apps/server/test/chat-summary.test.ts)
+from the repository root with the local NATS test server installed.
+
+```sh
+nice -n 10 npx vitest run apps/server/test/chat-summary.test.ts
+```

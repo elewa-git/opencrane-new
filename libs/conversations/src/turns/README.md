@@ -1,24 +1,36 @@
 # Conversation turns
 
-A turn starts with a message and includes the assistant's work on that message.
+A turn is the work an assistant does in response to a message.
+
+See [Conversation source](../README.md) for the surrounding code.
 
 ## What it is responsible for
 
-Check what happened to a turn and recover a spending refusal after a restart.
+Match replies, Stops and spending refusals to the original request.
+A person may ask an assistant to work in a side conversation. Keep that
+conversation waiting until its saved start conditions match.
 
 ## Main files
 
-- [budget-refusal.ts](budget-refusal.ts) saves the refusal and checks retries.
-- [child-access.ts](child-access.ts) checks access inherited from a parent conversation.
-- [Children](children/README.md) checks when a side conversation can start.
-- [History](history/README.md) reads saved facts and checks list pages.
-- [Messages](messages/README.md) saves messages and gives Stop priority over waiting reports.
+- [Messages](messages/README.md) saves requests and gives Stop priority over waiting reports.
+- [History](history/README.md) locates the original message or report after a retry.
+- [Side conversations](children/README.md) checks when an assistant can begin.
+- [child-access.ts](child-access.ts) verifies access inherited from the parent conversation.
+- [budget-refusal.ts](budget-refusal.ts) records that a spending limit prevented a turn.
 
 ## How it connects
 
-The [server](../../../../apps/server/src/chat/README.md) supplies the event store
-and the identity of the turn or computer.
+[Server](../../../../apps/server/src/chat/bridge-turn-admission.ts) checks whether
+a turn can start. If the decision cannot be saved after a budget refusal,
+[reconnection](../../../../apps/server/src/chat/bridge-resume.ts) asks this library
+to verify the computer's saved turn ending. It uses Event Store to recover the
+missing refusal. A conflicting record stops recovery.
 
 ## How to run or test it
 
-Follow the [package checks](../../README.md#how-to-run-or-test-it).
+Run [the budget refusal restart test](../../../../apps/server/test/budget-refusal-restart.test.ts)
+from the repository root with the [test services](../../README.robot.md#tests).
+
+```sh
+nice -n 10 npx vitest run apps/server/test/budget-refusal-restart.test.ts
+```

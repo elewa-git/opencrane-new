@@ -1,22 +1,37 @@
 # Participation
 
-A participant may read messages from the start of their current time in a conversation.
+When a person rejoins a chat, their new join determines how much history they can see.
+
+See [Conversation source](../README.md) for the surrounding code.
 
 ## What it is responsible for
 
-Check the latest join, removal and close events. Keep earlier periods of access
-separate when someone leaves and rejoins.
+Check whether the person still belongs to this installation and this conversation.
+Find their current join and check whether the conversation has closed. A removal
+ends the old period of access, even if the same person joins again.
 
 ## Main files
 
-- [participation.ts](participation.ts) checks membership and reads changes to the audience.
+[participation.ts](participation.ts) reads membership, joins, removals and closures.
+[Child access](../turns/child-access.ts) checks that a side conversation still
+has the original joins it inherited from its parent.
 
 ## How it connects
 
-The server imports `@opencrane/conversations/participation`. Read tables point
-to older events. The reader checks each event in the event store before using it.
+[Server](../../../../apps/server/src/chat/access.ts) supplies the member and chat IDs.
+The reader looks up older changes in PostgreSQL and verifies each against the
+[event log](../../../event-store/README.md). Newer changes have their own
+participation stream. Missing access prevents the reader from returning the chat.
+
+At [startup](../../../../apps/server/src/main.ts), a server with chat enabled
+checks that the worker has indexed older closures. If it has fallen behind,
+startup stops until the worker catches up.
 
 ## How to run or test it
 
-Run the [chat membership tests](../../../../apps/server/test/chat-membership.test.ts)
-and [child access tests](../../../../apps/server/test/child-participants.test.ts).
+Run [the chat membership test](../../../../apps/server/test/chat-membership.test.ts)
+from the repository root. This test supplies membership events in memory.
+
+```sh
+nice -n 10 npx vitest run apps/server/test/chat-membership.test.ts
+```

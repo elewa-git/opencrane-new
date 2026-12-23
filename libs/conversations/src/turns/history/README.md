@@ -1,21 +1,32 @@
 # Chat history
 
-Find saved events without reloading all earlier messages on each request.
+A member can ask whether a message was saved after losing the server's reply.
+
+See [Conversation turns](../README.md) for the surrounding code.
 
 ## What it is responsible for
 
-Keep the first position of a saved command and the facts needed for its retry.
+Keep the first position of each command and track which messages, replies
+and Stops belong to each turn. Check that a request for the next page of chats
+uses the same list and search.
 
 ## Main files
 
-- [chat-summary.ts](chat-summary.ts) tracks messages, reports, stops and Memory use.
-- [list-cursor.ts](list-cursor.ts) signs and verifies the position for a list page.
+- [chat-summary.ts](chat-summary.ts) reads the saved facts needed to start, resume or stop a turn.
+- [list-cursor.ts](list-cursor.ts) signs the position for the next page and checks it on return.
 
 ## How it connects
 
-The server reads summaries through `@opencrane/conversations/chat-summary`.
-[Spending refusal recovery](../budget-refusal.ts) uses the same message facts.
+[Server](../../../../../apps/server/src/chat/reads.ts) uses the summary to find
+the original command. Event Store reads the earlier events on the first request
+and can reuse the summary as new events arrive. A changed page token makes
+[the route](../../../../../apps/server/src/chat/routes.ts) return a conflict.
 
 ## How to run or test it
 
-Follow the [package checks](../../../README.md#how-to-run-or-test-it).
+Run [the chat summary test](../../../../../apps/server/test/chat-summary.test.ts)
+from the repository root with the local NATS test server installed.
+
+```sh
+nice -n 10 npx vitest run apps/server/test/chat-summary.test.ts
+```
