@@ -7,7 +7,7 @@ import { readEventAt, type EventStore, type StoredEvent } from '@opencrane/event
 import { applyProvider, type ProviderState } from '@opencrane/projections';
 import { readActiveMember } from './member-authority.ts';
 import { history } from '@opencrane/event-store';
-import { appendCheckedState } from './append-checked-state.ts';
+import { appendCheckedState } from '@opencrane/event-store';
 import { managedProviderCallsEnabled } from './provider-turns.ts';
 import {
   ProviderChoiceRefused, ProviderConflict, ProviderRefused, providerAuthority, providerPermission,

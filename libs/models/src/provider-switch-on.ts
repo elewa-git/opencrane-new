@@ -9,7 +9,7 @@ import { readEventAt, readStreamSummary, type EventStore, type StoredEvent,
   type SummaryKind } from '@opencrane/event-store';
 import { applyProvider, retirementBinding, type ProviderState } from '@opencrane/projections';
 import { data, models } from './state.ts';
-import { appendCheckedState } from './append-checked-state.ts';
+import { appendCheckedState } from '@opencrane/event-store';
 import { ProviderConflict, ProviderRefused, providerAuthority, providerPermission,
   providerReceipt, reconcileProvider } from './providers.ts';
 

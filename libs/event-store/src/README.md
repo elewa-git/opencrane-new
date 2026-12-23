@@ -12,6 +12,7 @@ records by position.
 
 - [`contract.ts`](contract.ts) sets out the operations available to callers.
 - [`jetstream.ts`](jetstream.ts) implements storage using JetStream.
+- [`append-checked-state.ts`](append-checked-state.ts) rechecks state before a retry.
 - [`append-result.ts`](append-result.ts) describes outcomes callers can handle after a write.
 - [`event-history.ts`](event-history.ts) reads existing streams and includes conversation closure.
 - [`read-event-at.ts`](read-event-at.ts) retrieves an event at a known position.

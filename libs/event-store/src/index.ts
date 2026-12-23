@@ -17,3 +17,4 @@ export { readFirstEvent, FirstEventRefused, type FirstEventRead } from './read-f
 export { snapshotPositions } from './snapshot-positions.ts';
 export { readStreamSummary, peekStreamSummary, WrongSiloError, type SummaryKind } from './stream-summary.ts';
 export { history } from './event-history.ts';
+export { appendCheckedState } from './append-checked-state.ts';

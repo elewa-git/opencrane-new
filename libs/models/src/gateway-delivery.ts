@@ -8,7 +8,7 @@ import type { EventStore, StoredEvent } from '@opencrane/event-store';
 import { z } from 'zod';
 import { envelope } from './actor.ts';
 import { history } from '@opencrane/event-store';
-import { appendCheckedState } from './append-checked-state.ts';
+import { appendCheckedState } from '@opencrane/event-store';
 import { publicationDigest } from './publication.ts';
 import { toolPolicyFromRows } from './tool-policy.ts';
 import { gatewayConfigurationCurrent, gatewayMemberCurrent } from './gateway-generation.ts';

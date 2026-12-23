@@ -1,7 +1,9 @@
-import type { AppendCommand, AppendResult, EventStore } from '@opencrane/event-store';
+import type { AppendCommand, AppendResult } from './contract.ts';
+import type { EventStore } from './jetstream.ts';
 
 // Keep the global condition for atomic checks across streams. Retry a definite conflict
 // only after checking the original state and access again, within the original deadline.
+/** Recheck access after a conflict only if the global position advanced within the deadline. */
 export async function appendCheckedState(
   store: Pick<EventStore, 'append' | 'head'>,
   command: AppendCommand & { expectedGlobalSequence: number; deadline: number },

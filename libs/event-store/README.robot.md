@@ -6,6 +6,11 @@ from the matching participation stream, using the same deadline and sorting by
 log position. Keep new operations on bounded reads. The whole-stream check
 counts both these reads and each call to this helper.
 
+`appendCheckedState` checks the caller's state before each attempt. Only a
+definite conflict followed by a new global position can lead to a retry. Keep
+the event, stream position and original deadline across attempts. Return the
+conflict when the caller's state changes or the global position stays the same.
+
 `Clock` supplies monotonic milliseconds through `now()` and cancellable waits through
 `sleep(milliseconds, signal?)`. `systemClock` keeps the existing real clock and timers.
 `EventStore(client, manager, provisioningManager?, clock?)` exposes the selected clock
