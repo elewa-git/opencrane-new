@@ -4,7 +4,7 @@ import { recordIdSchema } from '@opencrane/events';
 import { createHmac } from 'node:crypto';
 import { z } from 'zod';
 import { memberAuthorisation, authorityFence } from '@opencrane/authz';
-import { readActiveMember } from '@opencrane/models';
+import { readActiveMember } from '@opencrane/people';
 import { history } from '@opencrane/event-store';
 import { memoryMaintenanceBoundDataSchema, memoryMaintenanceRecordedDataSchema,
   parseEventByType } from '@opencrane/events';

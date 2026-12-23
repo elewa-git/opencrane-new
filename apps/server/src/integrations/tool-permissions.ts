@@ -1,6 +1,7 @@
 import type { AuthConfig } from '@opencrane/auth';
-import { MemberAccessRefused, requirePersonalConnectionAccess, setPersonalToolChoice }
+import { requirePersonalConnectionAccess, setPersonalToolChoice }
   from '@opencrane/models';
+import { MemberAccessRefused } from '@opencrane/people';
 import { readPersonalToolPermissions } from '@opencrane/projections';
 import { personalToolPermissionsSchema, recordIdSchema }
   from '@opencrane/protocol';

@@ -1,7 +1,7 @@
 import { encodeSession } from '@opencrane/auth';
 import type { EventStore } from '@opencrane/event-store';
 import { sha256HexOfJson } from '@opencrane/events/digest';
-import { MemberAccessRefused } from '@opencrane/models';
+import { MemberAccessRefused } from '@opencrane/people';
 import { AuthorityApplying } from '@opencrane/people';
 import { afterEach, expect, it, vi } from 'vitest';
 import type { ProviderOptions } from '../src/providers/routes.ts';
@@ -9,8 +9,8 @@ import { buildServer } from '../src/server.ts';
 import { testAuthConfig } from './support/test-auth-config.ts';
 
 const readActiveMember = vi.hoisted(() => vi.fn());
-vi.mock('@opencrane/models', async (importOriginal) => {
-  const models = await importOriginal<typeof import('@opencrane/models')>();
+vi.mock('@opencrane/people', async (importOriginal) => {
+  const models = await importOriginal<typeof import('@opencrane/people')>();
   return { ...models, readActiveMember };
 });
 

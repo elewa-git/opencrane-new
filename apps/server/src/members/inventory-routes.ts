@@ -2,7 +2,7 @@ import { recordIdSchema } from '@opencrane/events';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { isOrganisationSession, type AuthConfig } from '@opencrane/auth';
-import { readActiveMember, MemberAccessRefused } from '@opencrane/models';
+import { readActiveMember, MemberAccessRefused } from '@opencrane/people';
 import { currentMembership } from '@opencrane/people';
 import { memberAccessSchema, memberDepartureSchema } from '@opencrane/protocol';
 import type { GroupOptions } from './group-routes.ts';

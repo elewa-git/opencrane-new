@@ -6,8 +6,8 @@ import { personalConnectionRefusal, logPersonalConnectionFailure }
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { isOrganisationSession, type AuthConfig } from '@opencrane/auth';
 import { personalKeyCommandSchema } from '@opencrane/protocol';
-import { BearerIdentityRefused, foldConnectionSelection, MemberAccessRefused,
-  requirePersonalConnectionAccess, savePersonalKey } from '@opencrane/models';
+import { BearerIdentityRefused, foldConnectionSelection, requirePersonalConnectionAccess, savePersonalKey } from '@opencrane/models';
+import { MemberAccessRefused } from '@opencrane/people';
 import { history } from '@opencrane/event-store';
 import { z } from 'zod';
 import type { GroupOptions } from '../members/group-routes.ts';

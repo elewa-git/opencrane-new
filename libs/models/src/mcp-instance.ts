@@ -7,7 +7,7 @@ import { mcpInstanceStartSchema, mcpInstanceStopSchema,
   type EventEnvelope } from '@opencrane/events';
 import { applyMcpInstance, type McpInstanceState } from '@opencrane/projections';
 import { history } from '@opencrane/event-store';
-import { activeMember, readActiveMember } from './member-authority.ts';
+import { activeMember, readActiveMember } from '@opencrane/people';
 import { currentMembership, ownershipSubject } from '@opencrane/people';
 
 const id = recordIdSchema;

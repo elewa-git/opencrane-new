@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { memberAuthorisation } from '@opencrane/authz';
 import type { StoredEvent } from '@opencrane/event-store';
 import { routineControlSchema, routineMissedSchema } from '@opencrane/events';
-import { MemberAccessRefused } from '@opencrane/models';
+import { MemberAccessRefused } from '@opencrane/people';
 import type { GroupOptions } from './members/group-routes.ts';
 import { conversationListCursor, ConversationListChanged } from '@opencrane/conversations';
 

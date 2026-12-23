@@ -2,8 +2,9 @@ import { recordIdSchema } from '@opencrane/events';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import type { EventStore, StoredEvent } from '@opencrane/event-store';
 import type { Binding } from '@opencrane/authz';
-import { foldCompanyOptIn, readActiveMember, toolPolicyFromRows }
+import { foldCompanyOptIn, toolPolicyFromRows }
   from '@opencrane/models';
+import { readActiveMember } from '@opencrane/people';
 import { history } from '@opencrane/event-store';
 import { z } from 'zod';
 

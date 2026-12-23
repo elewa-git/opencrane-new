@@ -2,7 +2,7 @@ import { chatIdSchema } from '@opencrane/events';
 import { sha256HexOfJson } from '@opencrane/events/digest';
 import { chatGptPlanOfferIdSchema, type ChatGptPlanRefusal } from '@opencrane/protocol';
 import { z } from 'zod';
-import { MemberAccessRefused } from '../../member-authority.ts';
+import { MemberAccessRefused } from '@opencrane/people';
 import { modelForTask } from '../../routing.ts';
 import { chatGptPlan } from '../../state.ts';
 import type { credentialStore } from '../../chatgpt/credentials.ts';

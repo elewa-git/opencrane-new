@@ -13,7 +13,8 @@ const wiring = vi.hoisted(() => {
 });
 
 vi.mock('@opencrane/auth', () => ({ loadAuthConfig: () => ({ expectedOrgId: 'org' }) }));
-vi.mock('@opencrane/models', () => ({ seedOwnership: vi.fn(), providerSecrets: vi.fn() }));
+vi.mock('@opencrane/people', () => ({ seedOwnership: vi.fn() }));
+vi.mock('@opencrane/models', () => ({ providerSecrets: vi.fn() }));
 vi.mock('@opencrane/observability', () => ({
   startTelemetry: vi.fn(), createLogger: () => ({ info: vi.fn() }),
 }));

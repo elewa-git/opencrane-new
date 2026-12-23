@@ -13,7 +13,6 @@ total.
 
 - [`memory-lineage.ts`](memory-lineage.ts) checks whether a fact and its sources are still usable.
 - [People](../../people/README.md) reads current membership, appointment and admission details.
-- [`member-authority.ts`](member-authority.ts) checks whether a member is active.
 - [`mcp.ts`](mcp.ts) checks policy for calls to tools using the Model Context Protocol (MCP).
 - [ChatGPT requests](chatgpt/README.md) handle signed commands and encrypted grants.
 - [Personal plans](admission/chatgpt/README.md) link the account and check which offers apply.

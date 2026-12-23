@@ -1,8 +1,9 @@
 import { recordIdSchema } from '@opencrane/events';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { isOrganisationSession, type AuthConfig } from '@opencrane/auth';
-import { changeConnectionSelection, MemberAccessRefused, SelectionInputInvalid,
+import { changeConnectionSelection, SelectionInputInvalid,
   SelectionConflict } from '@opencrane/models';
+import { MemberAccessRefused } from '@opencrane/people';
 import { z } from 'zod';
 import { connectionSelectionBodySchema as bodySchema } from '@opencrane/protocol';
 import type { GroupOptions } from '../members/group-routes.ts';

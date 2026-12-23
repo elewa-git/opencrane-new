@@ -3,9 +3,10 @@ import type { PersonalConnectionReason } from './personal-connection-failure.ts'
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import type { AuthConfig } from '@opencrane/auth';
 import { z } from 'zod';
-import { MemberAccessRefused, McpInstanceRefused,
+import { McpInstanceRefused,
   mcpInstanceStatus, mcpInstanceChange, mcpInstanceCommand,
   mcpAdminInstanceStop, mcpAdminInstanceChange } from '@opencrane/models';
+import { MemberAccessRefused } from '@opencrane/people';
 import { requireMember, MemberRefusal, idSchema } from '../members/guard.ts';
 import type { ChatOptions } from '../chat/access.ts';
 

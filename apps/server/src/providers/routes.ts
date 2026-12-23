@@ -7,11 +7,12 @@ import { isOrganisationSession, type AuthConfig, type tokenIssuer } from '@openc
 import { readProviders } from '@opencrane/projections';
 import { providerAuthority, providerCommand, providerReceipt,
   providerDrainCommand, providerDrainStatus, providerSwitchOn, providerSwitchOnChange,
-  readActiveMember, MemberAccessRefused, providerBindingCommand, providerDependencies,
+  providerBindingCommand, providerDependencies,
   providerRetirementPreview,
   ProviderRefused, ProviderUnpriced, ProviderConflict, ProviderChoiceRefused, providerHistory, providerSecretRef,
   requestProviderVerification,
   providerVerificationSchema, providerPermission, providerStatus } from '@opencrane/models';
+import { readActiveMember, MemberAccessRefused } from '@opencrane/people';
 import { AuthorityApplying } from '@opencrane/people';
 import { type ProviderSecrets } from '@opencrane/secrets';
 import type { GroupOptions } from '../members/group-routes.ts';

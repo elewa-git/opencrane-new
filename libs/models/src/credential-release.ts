@@ -9,7 +9,7 @@ import { history } from '@opencrane/event-store';
 import { foldConnection } from './bearer-connections.ts';
 import { foldConnectionSelection } from './connection-selection.ts';
 import { connectionServer } from './connection-server.ts';
-import { MemberAccessRefused } from './member-authority.ts';
+import { MemberAccessRefused } from '@opencrane/people';
 import { selectedPersonalAccount } from './personal-account.ts';
 import { assistantMayUsePersonalKey } from './personal-key-consent.ts';
 import { connectionAccount } from './connection-account.ts';

@@ -3,7 +3,7 @@ import { readStreamSummary, wireSubject, WrongSiloError,
 import { assistantCreatedDataSchema, assistantSettingsChangedDataSchema,
   teamCreatedDataSchema } from '@opencrane/events';
 import type { z } from 'zod';
-import { MemberAccessRefused } from './member-authority.ts';
+import { MemberAccessRefused } from '@opencrane/people';
 
 type ResourceFacts = {
   group?: z.infer<typeof teamCreatedDataSchema>;

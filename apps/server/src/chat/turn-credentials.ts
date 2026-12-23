@@ -7,8 +7,9 @@ import type { WebSocket } from 'ws';
 import { prepareInitialMemory } from '../memory/initial-delivery.ts';
 import { logInitialMemoryRefusal } from '../memory/initial-refusal.ts';
 import { computerCredentials, type tokenIssuer } from '@opencrane/auth';
-import { approvalActivity, confirmDecisionAccess, LoadedMemoryRefused, MemberAccessRefused, prepareLoadedMemory,
+import { approvalActivity, confirmDecisionAccess, LoadedMemoryRefused, prepareLoadedMemory,
   requireActiveConversationTurn } from '@opencrane/models';
+import { MemberAccessRefused } from '@opencrane/people';
 import { decisionAuthorityFence } from '@opencrane/authz';
 import type { connectMcpCatalogue } from '@opencrane/projections';
 import { modelForTask } from '@opencrane/models/routing';

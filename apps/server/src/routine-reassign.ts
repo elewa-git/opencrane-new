@@ -6,7 +6,7 @@ import { foldRoutineHistory, memberAuthorisation, type Binding } from '@opencran
 import type { EventStore, StoredEvent } from '@opencrane/event-store';
 import { legacyMemberRole, getEventDefinition, type EventEnvelope,
   type RoutineState } from '@opencrane/events';
-import { readActiveMember } from '@opencrane/models';
+import { readActiveMember } from '@opencrane/people';
 import { ownershipWriteAccess } from '@opencrane/authz';
 import { history } from '@opencrane/event-store';
 import { sharedAssistantAuthority } from './chat/private-session.ts';

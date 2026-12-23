@@ -1,5 +1,5 @@
 import { MemberAccessRefused }
-  from '@opencrane/models';
+  from '@opencrane/people';
 import { currentMembership } from '@opencrane/people';
 import { isAuthorityChanged, AuthorityRefused } from '@opencrane/authz';
 import type { StoredEvent } from '@opencrane/event-store';

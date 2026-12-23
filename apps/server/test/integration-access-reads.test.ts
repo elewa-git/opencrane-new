@@ -5,7 +5,7 @@ import { createStore, grantStream, memberAuthorisation } from '@opencrane/authz'
 import { databases, openfga } from '@opencrane/authz/testing';
 import { grantRevokedDataSchema, type EventEnvelope } from '@opencrane/events';
 import { appendEvent, natsFixture } from '@opencrane/event-store/testing';
-import { MemberAccessRefused, readActiveMember } from '@opencrane/models';
+import { MemberAccessRefused, readActiveMember } from '@opencrane/people';
 import { createLogger } from '@opencrane/observability';
 import { groups, members, modelAccess, pgDb, ProjectionRunner,
   rebuildModelAccessProjection, rebuildMemberProjection } from '@opencrane/projections';

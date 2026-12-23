@@ -6,7 +6,7 @@ import { budgetCeilingSetDataSchema } from '@opencrane/events';
 import { budgetCommandSchema } from '@opencrane/protocol';
 import { history } from '@opencrane/event-store';
 import { readBudgetResource } from './budget-resource.ts';
-import { MemberAccessRefused } from './member-authority.ts';
+import { MemberAccessRefused } from '@opencrane/people';
 
 export class BudgetChoiceRefused extends Error {}
 

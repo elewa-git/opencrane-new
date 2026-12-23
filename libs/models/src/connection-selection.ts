@@ -9,7 +9,7 @@ import { connectionSelectedDataSchema, type EventEnvelope } from '@opencrane/eve
 import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';
 import { foldConnection } from './bearer-connections.ts';
-import { activeMember, readActiveMember, MemberAccessRefused } from './member-authority.ts';
+import { activeMember, readActiveMember, MemberAccessRefused } from '@opencrane/people';
 import { connectionServer } from './connection-server.ts';
 import { toolPolicyFromRows } from './tool-policy.ts';
 import { companySelectionFacts, type CompanyProfileReader } from './company-selection.ts';

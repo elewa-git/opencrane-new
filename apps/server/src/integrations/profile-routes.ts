@@ -7,9 +7,10 @@ import { registerPersonalConnectionNeeds } from './personal-needs-route.ts';
 import { registerPersonalKeyRoutes } from './personal-key-routes.ts';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { isOrganisationSession, type AuthConfig } from '@opencrane/auth';
-import { MemberAccessRefused, readOwnConnectionProfile, readOwnConnectionChange,
+import { readOwnConnectionProfile, readOwnConnectionChange,
   readOwnSelectionChange, readAdminConnectionProfile, readAdminDisableChange }
   from '@opencrane/models';
+import { MemberAccessRefused } from '@opencrane/people';
 import { z } from 'zod';
 import type { GroupOptions } from '../members/group-routes.ts';
 import { sessionFor } from '../members/routes.ts';

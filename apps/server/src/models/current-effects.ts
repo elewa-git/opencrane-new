@@ -3,7 +3,8 @@ import { createHmac, timingSafeEqual } from 'node:crypto';
 import { z } from 'zod';
 import { isOrganisationSession, type AuthConfig } from '@opencrane/auth';
 import type { EventStore } from '@opencrane/event-store';
-import { MemberAccessRefused, readActiveMember, readCurrentEffects } from '@opencrane/models';
+import { readCurrentEffects } from '@opencrane/models';
+import { MemberAccessRefused, readActiveMember } from '@opencrane/people';
 import { currentEffectsQuerySchema, currentEffectsResponseSchema,
   type CurrentEffectsQuery, type CurrentEffectsResponse } from '@opencrane/protocol';
 import type { Query } from '@opencrane/projections';

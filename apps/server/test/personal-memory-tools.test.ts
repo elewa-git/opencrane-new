@@ -6,8 +6,9 @@ import { createStore, grantStream, memberAuthorisation } from '@opencrane/authz'
 import { openfga } from '@opencrane/authz/testing';
 import { natsFixture } from '@opencrane/event-store/testing';
 import { losslessJson } from '@opencrane/events/lossless-json';
-import { MemberAccessRefused, privateCallers, readToolPolicy }
+import { privateCallers, readToolPolicy }
   from '@opencrane/models';
+import { MemberAccessRefused } from '@opencrane/people';
 import { envelope } from '@opencrane/event-store';
 import { memoryScopeId } from '@opencrane/projections';
 import { memoryJourney } from '../../../scripts/private-memory-qualification/memory-journey.ts';

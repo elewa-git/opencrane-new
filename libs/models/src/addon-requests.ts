@@ -4,7 +4,7 @@ import { readEventAt, serverEvent, type EventStore, type ServerEventFields }
 import { addonRequestInputSchema, addonDecisionInputSchema, addonRequestedDataSchema,
   type EventEnvelope } from '@opencrane/events';
 import { isToolReviewCurrent } from '@opencrane/projections';
-import { activeMember } from './member-authority.ts';
+import { activeMember } from '@opencrane/people';
 import { readToolPolicy } from './tool-policy.ts';
 
 export async function requestAddon(store: EventStore, binding: Binding,

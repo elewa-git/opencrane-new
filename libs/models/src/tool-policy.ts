@@ -3,7 +3,7 @@ import { recordIdSchema } from '@opencrane/events';
 import { readCataloguePolicy, authorityFence } from '@opencrane/authz';
 import { publicationEntry, publicationDigest } from './publication.ts';
 import { currentMembership } from '@opencrane/people';
-import { readActiveMember } from './member-authority.ts';
+import { readActiveMember } from '@opencrane/people';
 import { z } from 'zod';
 import type { EventStore, StoredEvent } from '@opencrane/event-store';
 import { losslessJson } from '@opencrane/events/lossless-json';

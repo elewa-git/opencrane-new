@@ -10,7 +10,7 @@ import { history } from '@opencrane/event-store';
 import { foldConnection } from '../src/bearer-connections.ts';
 import { readOwnSelectionChange } from '../src/connection-selection-change-read.ts';
 import { changeConnectionSelection, readConnectionSelection } from '../src/connection-selection.ts';
-import { MemberAccessRefused } from '../src/member-authority.ts';
+import { MemberAccessRefused } from '@opencrane/people';
 import { toolPolicyFromRows } from '../src/tool-policy.ts';
 import { oauthSelectionFixture, refreshPersonalFixture as refresh } from './support/oauth-selection.ts';
 

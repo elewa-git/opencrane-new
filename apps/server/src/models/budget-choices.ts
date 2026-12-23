@@ -1,6 +1,7 @@
 import { isOrganisationSession, type AuthConfig } from '@opencrane/auth';
 import type { EventStore } from '@opencrane/event-store';
-import { MemberAccessRefused, readActiveMember, readBudget, readBudgetResource } from '@opencrane/models';
+import { readBudget, readBudgetResource } from '@opencrane/models';
+import { MemberAccessRefused, readActiveMember } from '@opencrane/people';
 import { budgetChoicesQuerySchema, budgetChoicesResponseSchema } from '@opencrane/protocol';
 import { readModelAccessCandidates, QueryDeadlineExceeded, type Query } from '@opencrane/projections';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';

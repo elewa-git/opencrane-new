@@ -1,6 +1,6 @@
 import { serverEvent } from '@opencrane/event-store';
 import { sha256Hex } from '@opencrane/events/digest';
-import { activeMember, MemberAccessRefused } from '../../member-authority.ts';
+import { activeMember, MemberAccessRefused } from '@opencrane/people';
 import { parseEventByType, providerIdSchema, providerModelIdSchema,
   type EventEnvelope } from '@opencrane/events';
 import { z } from 'zod';

@@ -10,7 +10,7 @@ import { history } from '@opencrane/event-store';
 import { connectionOperationId, foldConnection } from './bearer-connections.ts';
 import type { connectionCustody, ConnectionStage } from '@opencrane/secrets';
 import { withConnectionStage } from '@opencrane/secrets';
-import { readActiveMember } from './member-authority.ts';
+import { readActiveMember } from '@opencrane/people';
 import { exchangePersonalOAuthRefresh, refreshSaveEvidence } from './oauth-refresh-worker.ts';
 import { refreshAccess, refreshInput } from './oauth-refresh.ts';
 import { sessionSchema } from './oauth-start.ts';

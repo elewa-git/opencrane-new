@@ -6,7 +6,7 @@ import type { AuthorityPermissions, authorityFence } from '@opencrane/authz';
 import { foldMemoryContext, type MemoryContextState } from './memory-context-fold.ts';
 import { loadedMemoryRights, type MemoryContext } from './memory-context.ts';
 import { prepareMemoryReceipts } from './memory-preparation.ts';
-import { MemberAccessRefused } from './member-authority.ts';
+import { MemberAccessRefused } from '@opencrane/people';
 import { memoryHistory } from './memory-history.ts';
 import { memoryReferences } from './memory-lineage.ts';
 

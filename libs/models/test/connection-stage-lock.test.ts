@@ -3,7 +3,7 @@ import { EventEmitter } from 'node:events';
 import { databases } from '@opencrane/authz/testing';
 import { pgDb, type Db } from '@opencrane/projections';
 import { withConnectionStage } from '@opencrane/secrets';
-import { MemberAccessRefused } from '../src/member-authority.ts';
+import { MemberAccessRefused } from '@opencrane/people';
 
 const profile = { siloId: 'test', userId: 'person', serverId: 'server', profileId: 'personal' };
 let storage: Awaited<ReturnType<typeof databases>>;

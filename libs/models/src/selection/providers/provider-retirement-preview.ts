@@ -5,8 +5,8 @@ import { providerIdSchema, providerModelIdSchema,
 import { readStreamSummary, type EventStore, type StoredEvent,
   type SummaryKind } from '@opencrane/event-store';
 import type { ProviderState, Query } from '@opencrane/projections';
-import { readActiveMember } from '../../member-authority.ts';
-import { MemberAccessRefused } from '../../member-authority.ts';
+import { readActiveMember } from '@opencrane/people';
+import { MemberAccessRefused } from '@opencrane/people';
 import { history } from '@opencrane/event-store';
 import { providerRoutinePresence } from '@opencrane/projections';
 import { isActiveModel } from '../../state.ts';

@@ -1,7 +1,7 @@
 import type { EventStore } from '@opencrane/event-store';
 import { memberAuthorisation, type Binding, authorityFence } from '@opencrane/authz';
-import { AuthorityApplying } from '@opencrane/people';
-import { currentMembership } from '@opencrane/people';
+import { AuthorityApplying } from '../membership/paying-group.ts';
+import { currentMembership } from '../membership/ownership/ownership.ts';
 
 export class MemberAccessRefused extends Error {}
 
@@ -34,6 +34,7 @@ export async function activeMember(
   await fresh();
 }
 
+/** Check the saved membership and current permission for a read. */
 export async function readActiveMember(store: EventStore, binding: Binding, memberId: string,
   requiredRole: 'member' | 'admin' = 'member',
   applied?: AppliedMembershipFact,
@@ -45,6 +46,7 @@ export async function readActiveMember(store: EventStore, binding: Binding, memb
   return membership.role;
 }
 
+/** Require a saved role before checking permissions or accepting an admin. */
 function requireSavedRole(role: string, admin: boolean) {
   if (!role) {
     throw new MemberAccessRefused('Active silo membership required');
@@ -54,6 +56,7 @@ function requireSavedRole(role: string, admin: boolean) {
   }
 }
 
+/** Confirm that the permission service has applied the relevant changes. */
 async function requireMember(
   binding: Binding, memberId: string, admin: boolean,
   membership: Awaited<ReturnType<typeof currentMembership>>,

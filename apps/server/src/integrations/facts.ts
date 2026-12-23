@@ -1,7 +1,8 @@
 import { recordIdSchema } from '@opencrane/events';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
-import { readActiveMember, readToolPolicy } from '@opencrane/models';
+import { readToolPolicy } from '@opencrane/models';
+import { readActiveMember } from '@opencrane/people';
 import { isToolPolicyAvailable, isToolReviewCurrent, readPublication } from '@opencrane/projections';
 import { integrationFactsSchema, type ToolPolicy } from '@opencrane/protocol';
 import type { GroupOptions } from '../members/group-routes.ts';

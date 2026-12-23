@@ -7,9 +7,9 @@ import { readStreamSummary, type StoredEvent } from '@opencrane/event-store';
 import { memoryMaintenanceBoundDataSchema, memoryMaintenanceRecordedDataSchema }
   from '@opencrane/events';
 import { isActiveModel, modelForTask,
-  priceTableId, providerTurnAdmission, readActiveMember,
-  readToolPolicy, decisionProvider, RootBudgetRefused,
-  MemberAccessRefused, type BudgetActor } from '@opencrane/models';
+  priceTableId, providerTurnAdmission, readToolPolicy, decisionProvider, RootBudgetRefused,
+  type BudgetActor } from '@opencrane/models';
+import { readActiveMember, MemberAccessRefused } from '@opencrane/people';
 import { groupMembership, PayingGroupRefused } from '@opencrane/people';
 import { type ProviderSecrets } from '@opencrane/secrets';
 import { history } from '@opencrane/event-store';

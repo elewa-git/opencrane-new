@@ -1,6 +1,6 @@
 import type { FastifyError, FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { isOrganisationSession, type AuthConfig } from '@opencrane/auth';
-import { MemberAccessRefused } from '@opencrane/models';
+import { MemberAccessRefused } from '@opencrane/people';
 import { invitationCommandSchema, invitationStatusParamsSchema } from '@opencrane/protocol';
 import type { InvitationEmailOptions } from './invitation-email.ts';
 import { invitationActor, InvitationAccessUnavailable,

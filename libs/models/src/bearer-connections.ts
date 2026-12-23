@@ -19,7 +19,7 @@ import { connectionCreatedDataSchema, connectionOperationClosedDataSchema,
 import type { connectionCustody, ConnectionStage } from '@opencrane/secrets';
 import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';
-import { activeMember, readActiveMember } from './member-authority.ts';
+import { activeMember, readActiveMember } from '@opencrane/people';
 import { connectionServer } from './connection-server.ts';
 
 export { connectionOperationId } from './oauth-refresh-fold.ts';

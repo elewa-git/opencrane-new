@@ -6,7 +6,7 @@ import type { connectionCustody } from '@opencrane/secrets';
 import { history } from '@opencrane/event-store';
 import { foldCompanyOptIn } from './company-opt-in.ts';
 import { connectionServer } from './connection-server.ts';
-import { activeMember, MemberAccessRefused } from './member-authority.ts';
+import { activeMember, MemberAccessRefused } from '@opencrane/people';
 import { currentMembership } from '@opencrane/people';
 import { toolPolicyFromRows } from './tool-policy.ts';
 import { oauthConfigurationDigest, oauthConfigurationSchema, prepareOAuthAttempt }

@@ -2,7 +2,7 @@ import type { FastifyInstance } from 'fastify';
 import { isOrganisationSession, type AuthConfig } from '@opencrane/auth';
 import type { Binding } from '@opencrane/authz';
 import type { EventStore } from '@opencrane/event-store';
-import { readActiveMember, MemberAccessRefused } from '@opencrane/models';
+import { readActiveMember, MemberAccessRefused } from '@opencrane/people';
 import type { connectComputers, connectMemberFeed } from '@opencrane/projections';
 import type { ComputersResponse } from '@opencrane/protocol';
 import { sessionFor } from '../members/routes.ts';

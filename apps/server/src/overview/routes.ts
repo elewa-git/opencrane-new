@@ -3,7 +3,7 @@ import { toolPolicySchema } from '@opencrane/protocol';
 import { isToolPolicyAvailable } from '@opencrane/projections';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { isOrganisationSession, type AuthConfig } from '@opencrane/auth';
-import { MemberAccessRefused, readActiveMember } from '@opencrane/models';
+import { MemberAccessRefused, readActiveMember } from '@opencrane/people';
 import type { Query } from '@opencrane/projections';
 import type { GroupOptions } from '../members/group-routes.ts';
 import type { IntegrationOptions } from '../integrations/routes.ts';

@@ -7,7 +7,7 @@ import type { connectionCustody, ConnectionStage } from '@opencrane/secrets';
 import { withConnectionStage } from '@opencrane/secrets';
 import { confirmCredentialRelease, confirmPreparedCredentialRelease, credentialReleaseEvidence,
   type PreparedCredentialRelease } from './credential-release.ts';
-import { MemberAccessRefused } from './member-authority.ts';
+import { MemberAccessRefused } from '@opencrane/people';
 import type { OAuthConfigurationLoader } from './oauth-selection.ts';
 import { requireTrackedPosition } from './mcp-position.ts';
 

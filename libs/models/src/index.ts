@@ -34,7 +34,6 @@ export { providerCommand, providerCommandSchema, providerAuthority, providerRece
 export { providerVerificationSchema, requestProviderVerification,
   type ProviderVerificationOptions } from './admission/providers/provider-verification.ts';
 
-export { activeMember, readActiveMember, MemberAccessRefused } from './member-authority.ts';
 export { providerBindingCommand, providerDependencies, providerDefaultHandler }
   from './selection/providers/provider-bindings.ts';
 export { providerRetirementPreview } from './selection/providers/provider-retirement-preview.ts';

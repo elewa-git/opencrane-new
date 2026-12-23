@@ -1,8 +1,9 @@
 import { personalOAuthConsentCommandSchema as startSchema } from '@opencrane/protocol';
 import { isOrganisationSession, type AuthConfig } from '@opencrane/auth';
 import { recordIdSchema } from '@opencrane/events';
-import { MemberAccessRefused, readActiveMember, readConnectionSelection, requirePersonalConnectionAccess }
+import { readConnectionSelection, requirePersonalConnectionAccess }
   from '@opencrane/models';
+import { MemberAccessRefused, readActiveMember } from '@opencrane/people';
 import type { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';
 import { z } from 'zod';
 import type { GroupOptions } from '../members/group-routes.ts';

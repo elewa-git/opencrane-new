@@ -1,6 +1,7 @@
 import { isOrganisationSession, type AuthConfig } from '@opencrane/auth';
-import { MemberAccessRefused, readActiveMember, requestAddon, decideAddon }
+import { requestAddon, decideAddon }
   from '@opencrane/models';
+import { MemberAccessRefused, readActiveMember } from '@opencrane/people';
 import { isToolReviewCurrent, readAddonRequests } from '@opencrane/projections';
 import { addonRequestsSchema } from '@opencrane/protocol';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';

@@ -6,7 +6,7 @@ import { connectionDisabledDataSchema } from '@opencrane/events';
 import { connectionOperationId, foldConnection } from './bearer-connections.ts';
 import { isPersonalProfile } from './connection-profile-admin-read.ts';
 import { history } from '@opencrane/event-store';
-import { readActiveMember } from './member-authority.ts';
+import { readActiveMember } from '@opencrane/people';
 
 const id = recordIdSchema;
 const referenceSchema = z.strictObject({ userId: id, serverId: id, profileId: id,

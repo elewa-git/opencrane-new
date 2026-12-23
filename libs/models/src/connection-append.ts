@@ -2,7 +2,7 @@ import { isDeepStrictEqual } from 'node:util';
 import { type Binding, authorityFence } from '@opencrane/authz';
 import { readEventAt, type EventStore, type StoredEvent } from '@opencrane/event-store';
 import { connectionCreatedDataSchema, type EventEnvelope } from '@opencrane/events';
-import { activeMember } from './member-authority.ts';
+import { activeMember } from '@opencrane/people';
 import { connectionAccount } from './connection-account.ts';
 
 export type ConnectionAccessCheck = () => Promise<Awaited<ReturnType<typeof authorityFence>>>;

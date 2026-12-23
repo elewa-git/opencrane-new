@@ -11,7 +11,7 @@ import { history } from '@opencrane/event-store';
 import { connectionOperationId, foldConnection } from './bearer-connections.ts';
 import type { connectionCustody, ConnectionStage } from '@opencrane/secrets';
 import { withConnectionStage } from '@opencrane/secrets';
-import { readActiveMember } from './member-authority.ts';
+import { readActiveMember } from '@opencrane/people';
 import { verifyOAuthIdentity } from './oauth-identity.ts';
 import { oauthProviderReplySchema } from './oauth-exchange.ts';
 import { oauthConfigurationDigest } from './oauth-attempt.ts';

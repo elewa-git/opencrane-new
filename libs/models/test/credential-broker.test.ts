@@ -14,7 +14,7 @@ import { foldConnection } from '../src/bearer-connections.ts';
 import { authorityFence } from '@opencrane/authz';
 import { connectionCustody, type ConnectionStage } from '@opencrane/secrets';
 import { credentialBroker } from '../src/credential-broker.ts';
-import { MemberAccessRefused } from '../src/member-authority.ts';
+import { MemberAccessRefused } from '@opencrane/people';
 import { oauthSelectionFixture, selectPersonalFixture } from './support/oauth-selection.ts';
 
 let nats: Awaited<ReturnType<typeof natsFixture>>;

@@ -1,6 +1,7 @@
 import { isOrganisationSession, type AuthConfig } from '@opencrane/auth';
-import { MemberAccessRefused, readActiveMember, readConnectionSelection, SelectionConfigurationUnavailable,
+import { readConnectionSelection, SelectionConfigurationUnavailable,
   requirePersonalConnectionAccess } from '@opencrane/models';
+import { MemberAccessRefused, readActiveMember } from '@opencrane/people';
 import { isToolPolicyAvailable } from '@opencrane/projections';
 import { myToolsSchema, type MyTool, type IntegrationRow } from '@opencrane/protocol';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';

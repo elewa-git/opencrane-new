@@ -1,4 +1,4 @@
-import { activeMember, MemberAccessRefused } from './member-authority.ts';
+import { activeMember, MemberAccessRefused } from '@opencrane/people';
 import { type Binding, authorityFence } from '@opencrane/authz';
 import { CommandAccessRefused, verifyCommand } from '@opencrane/auth';
 import type { JSONWebKeySet } from 'jose';

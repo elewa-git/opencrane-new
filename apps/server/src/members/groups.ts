@@ -4,7 +4,7 @@ import { z } from 'zod';
 import type { EventStore, StoredEvent } from '@opencrane/event-store';
 import { type Binding, authorityFence } from '@opencrane/authz';
 import { activeMember, readActiveMember,
-  MemberAccessRefused as GroupRefused } from '@opencrane/models';
+  MemberAccessRefused as GroupRefused } from '@opencrane/people';
 import { history } from '@opencrane/event-store';
 
 const id = recordIdSchema;

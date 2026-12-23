@@ -2,7 +2,7 @@ import { expect, it, vi } from 'vitest';
 import { createStore, memberAuthorisation, authorityFence } from '@opencrane/authz';
 import { databases, openfga } from '@opencrane/authz/testing';
 import { event, natsFixture } from '@opencrane/event-store/testing';
-import { activeMember } from '@opencrane/models';
+import { activeMember } from '@opencrane/people';
 import { history } from '@opencrane/event-store';
 import { pgDb, readEvents } from '@opencrane/projections';
 import { roleCommand } from '../src/members/roles.ts';

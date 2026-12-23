@@ -12,8 +12,8 @@ import { TEST_OIDC_ENV } from './support/process.ts';
 
 const access = vi.hoisted(() => ({ readActiveMember: vi.fn() }));
 
-vi.mock('@opencrane/models', async (importOriginal) => {
-  const models = await importOriginal<typeof import('@opencrane/models')>();
+vi.mock('@opencrane/people', async (importOriginal) => {
+  const models = await importOriginal<typeof import('@opencrane/people')>();
   return { ...models, readActiveMember: access.readActiveMember };
 });
 

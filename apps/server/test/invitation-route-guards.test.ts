@@ -35,13 +35,13 @@ async function routesModule(importOriginal: ImportOriginal) {
   return { ...routes, sessionFor };
 }
 async function modelsModule(importOriginal: ImportOriginal) {
-  const models = await importOriginal<typeof import('@opencrane/models')>();
+  const models = await importOriginal<typeof import('@opencrane/people')>();
   return { ...models, readActiveMember: routeMocks.readActiveMember };
 }
 vi.mock('../src/members/invitation-access.ts', accessModule);
 vi.mock('../src/members/invitations.ts', invitationsModule);
 vi.mock('../src/members/routes.ts', routesModule);
-vi.mock('@opencrane/models', modelsModule);
+vi.mock('@opencrane/people', modelsModule);
 
 const config = testAuthConfig({ expectedOrgId: 'org-acme' });
 let app: FastifyInstance | undefined;

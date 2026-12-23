@@ -5,8 +5,8 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { isOrganisationSession, type AuthConfig } from '@opencrane/auth';
 import type { EventStore } from '@opencrane/event-store';
 import { grantStream } from '@opencrane/authz';
-import { models, readActiveMember, ProviderRefused, ProviderConflict,
-  MemberAccessRefused } from '@opencrane/models';
+import { models, ProviderRefused, ProviderConflict } from '@opencrane/models';
+import { readActiveMember, MemberAccessRefused } from '@opencrane/people';
 import { providerModelIdSchema } from '@opencrane/events';
 import { modelAccessCandidatesQuerySchema,
   modelAccessCandidatesResponseSchema, modelAccessResponseSchema } from '@opencrane/protocol';

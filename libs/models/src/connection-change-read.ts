@@ -6,7 +6,7 @@ import type { EventStore, StoredEvent } from '@opencrane/event-store';
 import { connectionCreatedDataSchema, connectionRevokedDataSchema } from '@opencrane/events';
 import { connectionOperationId, foldConnection } from './bearer-connections.ts';
 import { history } from '@opencrane/event-store';
-import { readActiveMember } from './member-authority.ts';
+import { readActiveMember } from '@opencrane/people';
 
 const id = recordIdSchema;
 const referenceSchema = z.strictObject({ serverId: id, profileId: id, changeRef: id });

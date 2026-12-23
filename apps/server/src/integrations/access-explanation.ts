@@ -1,6 +1,6 @@
 import { sha256HexOfJson } from '@opencrane/events/digest';
 import { memberAuthorisation } from '@opencrane/authz';
-import { MemberAccessRefused } from '@opencrane/models';
+import { MemberAccessRefused } from '@opencrane/people';
 import { applyToolPolicy, emptyToolPolicy, isToolPolicyAvailable } from '@opencrane/projections';
 import type { MemberAccessRow, ToolExplanation, ToolPolicy } from '@opencrane/protocol';
 import type { GroupOptions } from '../members/group-routes.ts';

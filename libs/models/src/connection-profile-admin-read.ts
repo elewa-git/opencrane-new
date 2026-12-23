@@ -9,7 +9,7 @@ import { foldConnection } from './bearer-connections.ts';
 import { metadataSchema } from './connection-profile-read.ts';
 import { connectionServer } from './connection-server.ts';
 import { history } from '@opencrane/event-store';
-import { readActiveMember } from './member-authority.ts';
+import { readActiveMember } from '@opencrane/people';
 
 const id = recordIdSchema;
 const referenceSchema = z.strictObject({ userId: id, serverId: id, profileId: id });

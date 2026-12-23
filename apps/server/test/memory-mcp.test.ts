@@ -17,7 +17,8 @@ import { grantStream } from '@opencrane/authz';
 import { catalogueEvidence, fixture, reviewCatalogue,
   toolEvidence } from '@opencrane/models/testing';
 import { memoryRights, parseMemoryRequest, readToolPolicy, startDecision,
-  verifyMemoryContext, readActiveMember, MemberAccessRefused } from '@opencrane/models';
+  verifyMemoryContext } from '@opencrane/models';
+import { readActiveMember, MemberAccessRefused } from '@opencrane/people';
 import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';
 import { memoryKeys, memoryProjection, memoryScopeId } from '@opencrane/projections';

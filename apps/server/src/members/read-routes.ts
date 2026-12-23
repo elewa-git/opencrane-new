@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { isOrganisationSession, type AuthConfig } from '@opencrane/auth';
 import { memberAuthorisation } from '@opencrane/authz';
 import { readActiveMember,
-  MemberAccessRefused } from '@opencrane/models';
+  MemberAccessRefused } from '@opencrane/people';
 import { currentMembership } from '@opencrane/people';
 import { memberHeaderSchema, memberPageQuerySchema, memberDetailSchema,
   memberDirectorySchema, memberGroupLimit } from '@opencrane/protocol';

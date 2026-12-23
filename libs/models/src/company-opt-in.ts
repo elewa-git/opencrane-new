@@ -7,7 +7,7 @@ import type { EventStore, StoredEvent } from '@opencrane/event-store';
 import { companyOptInSetDataSchema, type EventEnvelope } from '@opencrane/events';
 import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';
-import { activeMember, MemberAccessRefused } from './member-authority.ts';
+import { activeMember, MemberAccessRefused } from '@opencrane/people';
 import { toolPolicyFromRows } from './tool-policy.ts';
 
 export class CompanyOptInConflict extends Error {}

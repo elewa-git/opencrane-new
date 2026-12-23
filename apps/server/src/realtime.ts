@@ -4,7 +4,7 @@ import type { FastifyBaseLogger } from 'fastify';
 import { isOrganisationSession, type AuthConfig, type SessionData } from '@opencrane/auth';
 import type { Binding } from '@opencrane/authz';
 import type { EventStore } from '@opencrane/event-store';
-import { readActiveMember, MemberAccessRefused } from '@opencrane/models';
+import { readActiveMember, MemberAccessRefused } from '@opencrane/people';
 import type { connectMemberFeed } from '@opencrane/projections';
 import type { RealtimeMessage } from '@opencrane/protocol';
 

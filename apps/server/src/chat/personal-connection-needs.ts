@@ -4,7 +4,8 @@ import type { personalConnectionNeedsSchema } from '@opencrane/protocol';
 import type { GroupOptions } from '../members/group-routes.ts';
 import { connectionSetup, logConfigurationUnavailable, personalConnectionMethod,
   type ConnectionSetup } from '../integrations/personal-connection-setup.ts';
-import { readActiveMember, SelectionConfigurationUnavailable } from '@opencrane/models';
+import { SelectionConfigurationUnavailable } from '@opencrane/models';
+import { readActiveMember } from '@opencrane/people';
 import { z } from 'zod';
 import { buildTurnTools, type TurnToolServerState } from './turn-tools.ts';
 import { turnToolReaders } from './turn-tool-readers.ts';

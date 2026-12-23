@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { grantStream, memberAuthorisation } from '@opencrane/authz';
 import { grantGivenDataSchema, grantRevokedDataSchema } from '@opencrane/events';
 import { readEventAt } from '@opencrane/event-store';
-import { readActiveMember } from '@opencrane/models';
+import { readActiveMember } from '@opencrane/people';
 import { inventoryIndexState, readModelAccessCandidates, readToolGrantReferences }
   from '@opencrane/projections';
 import { modelAccessCandidatesQuerySchema, modelAccessCandidatesResponseSchema,

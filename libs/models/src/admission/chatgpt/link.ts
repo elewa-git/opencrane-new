@@ -2,7 +2,7 @@ import { sha256HexOfJson } from '@opencrane/events/digest';
 import { chatGptCommandSchema, type ChatGptCommand, type ChatGptPlanRefusal,
   type ChatGptResult, type ChatGptUsage } from '@opencrane/protocol';
 import { reportFailure, requireFresh } from './diagnostics.ts';
-import { MemberAccessRefused } from '../../member-authority.ts';
+import { MemberAccessRefused } from '@opencrane/people';
 import { credentialStore } from '../../chatgpt/credentials.ts';
 import { authorize, exchange, loadClient, verifyDiscovery, type Client, type Credential } from './provider.ts';
 import { accountUsage, type UsageReader } from './usage.ts';

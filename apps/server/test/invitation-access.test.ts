@@ -10,7 +10,7 @@ const access = vi.hoisted(accessMocks);
 
 type ImportOriginal = <T>() => Promise<T>;
 async function modelsModule(importOriginal: ImportOriginal) {
-  const models = await importOriginal<typeof import('@opencrane/models')>();
+  const models = await importOriginal<typeof import('@opencrane/people')>();
   return { ...models, currentMembership: access.currentMembership };
 }
 function authorisation() {
@@ -24,7 +24,7 @@ async function timersModule(importOriginal: ImportOriginal) {
   const timers = await importOriginal<typeof import('node:timers/promises')>();
   return { ...timers, setTimeout: access.delay };
 }
-vi.mock('@opencrane/models', modelsModule);
+vi.mock('@opencrane/people', modelsModule);
 vi.mock('@opencrane/authz', authzModule);
 vi.mock('node:timers/promises', timersModule);
 

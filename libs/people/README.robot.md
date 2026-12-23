@@ -16,6 +16,12 @@ The seed handler checks the global position before appending the initial list.
 also checks all changes to the group. Its final check uses the earlier caller
 deadline or two seconds from the start. A change to either position refuses use.
 
+## Effective access
+
+`activeMember` preserves an existing write deadline and rechecks membership positions.
+`readActiveMember` checks the role and applied permissions once for a read.
+Keep the original `MemberAccessRefused` class for access failures.
+
 ## Identity and invitations
 
 `sameAccount` compares the issuer and subject. `deriveAdmission` checks up to

@@ -10,7 +10,7 @@ import type { Db } from '@opencrane/projections';
 import type { connectionCustody } from '@opencrane/secrets';
 import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';
-import { activeMember } from './member-authority.ts';
+import { activeMember } from '@opencrane/people';
 import { currentMembership } from '@opencrane/people';
 import { connectionServer } from './connection-server.ts';
 import { withConnectionStage } from '@opencrane/secrets';

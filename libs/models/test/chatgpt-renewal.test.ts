@@ -12,7 +12,7 @@ import { envelope } from '@opencrane/event-store';
 import { AuthorityRefused, ModelAccessRefused } from '@opencrane/authz';
 import { modelAdmission } from '../src/decision-context.ts';
 import * as loadedMemory from '../src/loaded-memory.ts';
-import { MemberAccessRefused } from '../src/member-authority.ts';
+import { MemberAccessRefused } from '@opencrane/people';
 import * as storage from '@opencrane/secrets';
 import { CallRetryRefused } from '../src/budgets/root-budget.ts';
 import type { ModelCall } from '../src/state.ts';

@@ -8,7 +8,7 @@ import { natsFixture } from '@opencrane/event-store/testing';
 import { companyOptInSetDataSchema } from '@opencrane/events';
 import { catalogueDigest } from '@opencrane/events/mcp-catalogue';
 import { pgDb } from '@opencrane/projections';
-import { MemberAccessRefused } from '../src/member-authority.ts';
+import { MemberAccessRefused } from '@opencrane/people';
 import { connectionServer } from '../src/connection-server.ts';
 import { changeConnectionSelection, readConnectionSelection } from '../src/connection-selection.ts';
 import { mcpPolicy, parseMcpCall } from '../src/mcp.ts';

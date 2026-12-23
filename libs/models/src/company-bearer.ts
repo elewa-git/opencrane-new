@@ -15,7 +15,7 @@ import { foldCompanyOptIn } from './company-opt-in.ts';
 import type { connectionCustody, CompanyConnectionStage } from '@opencrane/secrets';
 import { connectionServer } from './connection-server.ts';
 import { withConnectionStage } from '@opencrane/secrets';
-import { activeMember, MemberAccessRefused } from './member-authority.ts';
+import { activeMember, MemberAccessRefused } from '@opencrane/people';
 import { currentMembership } from '@opencrane/people';
 
 const id = recordIdSchema;

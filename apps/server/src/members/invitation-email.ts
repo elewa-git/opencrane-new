@@ -1,6 +1,6 @@
 import type { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';
 import { isOrganisationSession, type AuthConfig } from '@opencrane/auth';
-import { readActiveMember, MemberAccessRefused } from '@opencrane/models';
+import { readActiveMember, MemberAccessRefused } from '@opencrane/people';
 import { invitationEmailInputSchema, invitationEmailSchema } from '@opencrane/protocol';
 import type { GroupOptions } from './group-routes.ts';
 import type { Query } from '@opencrane/projections';
