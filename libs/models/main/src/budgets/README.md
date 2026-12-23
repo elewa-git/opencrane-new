@@ -16,6 +16,7 @@ paid call from starting.
 - [budget-writer.ts](budget-writer.ts) orders spending changes for the active writer.
 - [budget-config.ts](budget-config.ts) checks who can change a spending limit.
 - [budget-scope.ts](budget-scope.ts) checks which payer or assistant the limit covers.
+- [budget-choices.ts](budget-choices.ts) lists available groups or assistants and their limits.
 - [budget-resource.ts](budget-resource.ts) checks that the chosen group or assistant is available.
 - [ceiling-command.ts](ceiling-command.ts) checks for a previous limit change on a retry.
 - [root-budget.ts](root-budget.ts) checks which payer belongs to the work.
@@ -32,8 +33,8 @@ The [models process](../../../../../apps/server/src/models-main.ts) starts the
 The [decision service](../decision.ts) asks it to reserve money. The
 [event store](../../../../event-store/README.md) keeps the saved changes for replay.
 
-The [Server](../../../../../apps/server/src/models/budget-choices.ts) lists the
-groups and assistants an administrator can choose. A signed request may arrive
+[Server](../../../../../apps/server/src/models/budget-choices.ts) asks for one page of
+choices and checks administrator access before showing it. A signed request may arrive
 after a change to the group or assistant. Check the choice again before saving it.
 
 See the [detailed guide](README.robot.md) for reservations, limits, accounting and recovery.
@@ -42,3 +43,5 @@ See the [detailed guide](README.robot.md) for reservations, limits, accounting a
 
 After [setting up the test services](../../README.robot.md#run-and-test), run
 `nice -n 10 npx vitest run libs/models/main/test/budget-recovery.test.ts` from the repository root.
+Run `nice -n 10 npx vitest run apps/server/test/budget-choices.test.ts` for
+page boundaries, unavailable limits and loss of access during a read.

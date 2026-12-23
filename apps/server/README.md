@@ -29,7 +29,7 @@ flowchart LR
   server -->|saves events and reads tables, including Memory pages and links| data["NATS and PostgreSQL<br/>events and read tables"]
   server -->|finds tools and renews access| registry["Official MCP Registry and providers<br/>tool search and access"]
   server -->|signs people in and checks permissions| access["Zitadel and OpenFGA<br/>identity and permissions"]
-  server -.-> checks["libs/models, libs/tools and libs/isolation<br/>AI, tools, networking and process protection"]
+  server -.-> checks["libs/models, libs/tools and libs/isolation<br/>spending, AI, tools, networking and process protection"]
   server -.-> shared["libs/projections, libs/files and libs/secrets<br/>tables, files and credentials"]
   server -.-> chats["libs/conversations, libs/agents, libs/people and libs/computers<br/>chat, assistants, members and desktops"]
 ```
@@ -145,6 +145,6 @@ The server and models process need the services and settings described there.
 - [Members](src/members/README.md): invitations, groups and ownership.
 - [apps/web](../web/README.md): the website that sends requests.
 - [apps/ops](../ops/README.md): workers that apply saved changes.
-- [libs/models](../../libs/models/README.md): AI access, tool rules and spending.
+- [Models](../../libs/models/README.md) checks AI access, tool rules and spending choices.
 - [Why NATS holds the event log](../../docs/adr/0001-event-store-nats-jetstream.md).
 - [Glossary](../../GLOSSARY.md): shared words used in these guides.

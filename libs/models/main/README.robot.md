@@ -22,6 +22,8 @@ and [hosted tools](#hosted-image-admission-receipts).
 - [Accounting](src/budgets/accounting/README.md) describes the current charge shown in change history.
 - [Model pricing](src/selection/pricing.ts) supplies active models and the prices for saved receipts.
 - [Spending](src/budgets/README.robot.md) covers limits, reservations and recovery.
+  Server calls [readBudgetChoices](src/budgets/budget-choices.ts) before it checks
+  current administrator access. The reader does not grant permission to save a limit.
   [Budget state](src/budgets/state.ts) applies saved events in order.
 - [ChatGPT sign-in](src/chatgpt/README.robot.md) covers linking, renewal and personal plans.
 - [Tool account management](src/README.robot.md) covers OAuth, personal and company credentials and cleanup.

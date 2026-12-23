@@ -20,6 +20,7 @@ Admins can revoke a departed person's grant. Revoking access that is already abs
 | File | What it does |
 | --- | --- |
 | [access-routes.ts](access-routes.ts) | Registers model, tool-access and destination requests and checks organisation access. |
+| [budget-choices.ts](budget-choices.ts) | Ask [Models](../../../../libs/models/main/src/budgets/budget-choices.ts) which groups and assistants an administrator can give a spending limit. Check access before returning a page. |
 | [current-effects.ts](current-effects.ts) | Reads current effect pages and checks finance access. |
 | [spending-effects.ts](spending-effects.ts) | Reads saved effect records and checks current finance access. |
 | [spending.ts](spending.ts) | Reads call spending and checks current finance access. |

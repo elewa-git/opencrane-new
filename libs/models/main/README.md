@@ -30,7 +30,7 @@ checks membership and access to shared side chats.
 
 ```mermaid
 flowchart LR
-  callers["apps/server and apps/ops<br/>server and workers"] -.-> models["libs/models<br/>access and spending"]
+  callers["apps/server and apps/ops<br/>server and workers"] -.-> models["libs/models<br/>access, spending and limits"]
   assistants["apps/computer and libs/agents<br/>routing and welcome"] -.-> models
   gateway["AgentGateway<br/>request forwarding"] -->|asks permission for calls| models
   models -->|checks optional personal sign-in| chatgpt["OpenAI<br/>ChatGPT sign-in"]
@@ -45,6 +45,8 @@ flowchart LR
 - Check current membership, model grants, permissions and the payer for the turn.
 - Keep earlier [prices](src/selection/pricing.ts) for calls made before a model was retired.
 - Hold money before paid work, count reported usage once and show spending in euro cents.
+- List [groups and assistants](src/budgets/budget-choices.ts) an administrator
+  can give a spending limit. A missing limit and a failed lookup lead to different answers.
 - Show the [latest accounting information](src/budgets/accounting/README.md) beside a saved decision.
 - Tell [Server](../../../apps/server/src/models/access-routes.ts) when a grant
   failed or the saved result needs checking.

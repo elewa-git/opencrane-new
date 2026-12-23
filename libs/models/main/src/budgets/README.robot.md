@@ -639,7 +639,14 @@ deactivation, retirement and demotion after loading and during access checking.
 It checks refusal positions, exact retries, no substitution and identical replay.
 The existing server budget tests now use real groups and a shared assistant.
 
-The scope-choices GET uses the same eligibility reader. Personal choices remain unavailable.
+The [scope choices route](../../../../../apps/server/src/models/budget-choices.ts)
+calls [readBudgetChoices](budget-choices.ts) with a silo, store and database.
+Read group and model access checkpoints as needed, candidate ids, limits and
+resource summaries within one ten-second deadline. A missing checkpoint means
+the page may still change. Advance from the last examined id even when a page
+has no eligible choices. When the budget table is behind, report the limit as
+unavailable. Preserve a recorded limit of zero cents. A database timeout ends
+the read. Personal choices remain unavailable.
 Fresh-install qualification: NOT RUN. No dependency or event type was added.
 
 Spending saves also read saved budget history within the separate ten-second limit.

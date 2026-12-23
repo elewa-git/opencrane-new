@@ -4759,7 +4759,10 @@ refusal and retained ceiling, corrects the payer and saves the same typed ceilin
 ### Named spending choices
 
 `GET /api/org/models/scope-choices?kind=paying_group|assistant&after=…&limit=…`
-uses the existing integration options. It reads 20 candidates by default, at most 50,
+passes the validated query to [Models](../../libs/models/main/src/budgets/budget-choices.ts).
+Server checks the session and silo before loading. It checks current administrator
+access after the read settles, including a failed or expired read.
+Models reads 20 candidates by default, at most 50,
 plus one candidate to decide whether another page exists. `next` is the last examined
 opaque id; pass it as `after`. Filtering can leave a short or empty page with a continuation.
 No total is returned. Only existing groups and active, non-retired shared assistants appear.
@@ -4769,7 +4772,7 @@ Each row has `id`, `displayName`, the resource stream's `sequence`, and `cap`.
 A cap is `set` with safe integer `ceilingCents`, `not_configured`, or `unavailable`.
 Zero remains a set cap. Budget failures or stale budget state yield unavailable caps.
 Missing or lagging directory checkpoints return `status: applying`, never a complete empty list.
-The route uses the same resource eligibility reader as spending saves. It reads compact
+Models uses the same resource eligibility reader as spending saves. It reads compact
 summaries of the group, assistant and computer streams within a ten-second deadline.
 Cold reads catch up incrementally; later reads start after the last saved position.
 Each summary kind retains at most 64 streams and 2 MiB. A partial cold read keeps its
