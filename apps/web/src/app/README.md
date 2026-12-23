@@ -14,9 +14,9 @@ This folder brings together the pages people see in OpenCrane. It chooses the pa
 
 | File | What it does |
 | --- | --- |
-| `app.ts`, `app.html` | Match the browser address to a page and its surrounding menu. |
+| `app.component.ts`, `app.component.html` | Match the browser address to a page and its surrounding menu. |
 | `app.config.ts` | Sets up Angular, the framework that draws and updates the website. |
-| `app.css` | Sets the outer page layout. |
+| `app.component.css` | Sets the outer page layout. |
 
 ## How it connects
 

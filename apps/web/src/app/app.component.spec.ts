@@ -4,7 +4,7 @@ import type { IntegrationRow, IntegrationsResponse } from '@opencrane/protocol';
 import type { MockInstance } from 'vitest';
 import { exampleAccount, idleAccountSocket } from '../../test/support/account-fixture';
 import { deferredReply } from '../../test/support/deferred-reply';
-import { App } from './app';
+import { App } from './app.component';
 import { NAVIGATE } from './core/navigate';
 import { SOCKET_FACTORY } from './core/socket-factory';
 import { WebSocketService } from './core/websocket.service';

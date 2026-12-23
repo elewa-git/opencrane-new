@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { App } from '../../../app';
+import { App } from '../../../app.component';
 import { NAVIGATE } from '../../../core/navigate';
 
 const path = '/join/a-member/an-invitation';

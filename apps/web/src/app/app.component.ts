@@ -52,8 +52,8 @@ import { organisationName } from './core/organisation-name';
     PersonaReviewComponent,
     WelcomeChatComponent, InvitationJoinComponent,
   ],
-  templateUrl: './app.html',
-  styleUrl: './app.css',
+  templateUrl: './app.component.html',
+  styleUrl: './app.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     '[class.workspace-root]': 'workspacePage || directChatPage || conversationsPage',
@@ -104,12 +104,14 @@ class AppPage implements OnInit, OnDestroy {
   protected readonly organisation = organisationName() || 'Your organisation';
   protected readonly personalSettingsPageLabel = personalSettingsPageLabel;
 
+  /** Check welcome progress before opening a workspace address. */
   ngOnInit(): void {
     if (this.workspacePath) {
       void this.checkWorkspaceEntry();
     }
   }
 
+  /** Stop checking progress when navigation replaces this page. */
   ngOnDestroy(): void {
     this.entryRequest.abort();
   }
@@ -141,6 +143,7 @@ class AppPage implements OnInit, OnDestroy {
     }
   }
 
+  /** Keep the requested page name visible when the page has no content. */
   protected unavailableTitle(): string {
     return organisationPageLabel(this.activePage) ?? 'Page not found';
   }
@@ -157,6 +160,7 @@ class AppPage implements OnInit, OnDestroy {
 export class App {
   protected readonly pages = signal([0]);
 
+  /** Replace the current page to discard its private state when the address changes. */
   protected changePage(): void {
     // Recreate the page so its reads, live connections and private replies end on navigation.
     const nextPage = (this.pages()[0] ?? 0) + 1;

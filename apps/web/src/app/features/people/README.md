@@ -66,5 +66,5 @@ From the repository root, run the screens, request helpers and page selection to
 nice -n 10 npm test -w apps/web -- --watch=false \
   --include='src/app/features/people/**/*.spec.ts' \
   --include='../state/people/*.spec.ts' \
-  --include='src/app/app.spec.ts'
+  --include='src/app/app.component.spec.ts'
 ```

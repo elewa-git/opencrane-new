@@ -214,7 +214,7 @@ retry or queue. The saved chat's live connection still opens for reading.
 A later send uses a new command id.
 A 204 also keeps the page when welcome setup is off. On a 401 or 403, each page
 handles sign-in or access from its own requests. If the check fails, the app
-offers to check again before opening the workspace page. `app.spec.ts` covers
+offers to check again before opening the workspace page. `app.component.spec.ts` covers
 direct workspace visits.
 If the session expires, sign-in is offered again. If membership is refused, the page
 explains the lost access. `/welcome/survey` is a separate page without a chat composer. It reads
