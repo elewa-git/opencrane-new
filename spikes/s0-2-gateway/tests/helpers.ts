@@ -114,13 +114,24 @@ export async function stopOpenFga(): Promise<void> {
   await killProcess("openfga");
 }
 
-export async function startTokenIssuer(): Promise<void> {
-  spawnLogged("token-issuer", "npx", ["tsx", "src/token-issuer/server.ts"]);
+/** Keep the listening process as the child so stopping a service closes its port. */
+function _startService(name: string): void
+{
+  const entry = `src/${name}/server.ts`;
+  spawnLogged(name, process.execPath, ["--import", "tsx", entry]);
+}
+
+/** Start the issuer before the tests ask it for short-lived credentials. */
+export async function startTokenIssuer(): Promise<void>
+{
+  _startService("token-issuer");
   await waitForHealth(`${URLS.tokenIssuer}/healthz`);
 }
 
-export async function startDecisionService(): Promise<void> {
-  spawnLogged("decision-service", "npx", ["tsx", "src/decision-service/server.ts"]);
+/** Wait for a fresh decision service after each deliberate outage. */
+export async function startDecisionService(): Promise<void>
+{
+  _startService("decision-service");
   await waitForHealth(`${URLS.decisionService}/healthz`);
 }
 
@@ -128,13 +139,17 @@ export async function stopDecisionService(): Promise<void> {
   await killProcess("decision-service");
 }
 
-export async function startMcpStub(): Promise<void> {
-  spawnLogged("mcp-stub", "npx", ["tsx", "src/mcp-stub/server.ts"]);
+/** Capture which tool requests the gateway forwards. */
+export async function startMcpStub(): Promise<void>
+{
+  _startService("mcp-stub");
   await waitForHealth(`${URLS.mcpStub}/healthz`);
 }
 
-export async function startModelStub(): Promise<void> {
-  spawnLogged("model-stub", "npx", ["tsx", "src/model-stub/server.ts"]);
+/** Provide usage records for the model budget tests. */
+export async function startModelStub(): Promise<void>
+{
+  _startService("model-stub");
   await waitForHealth(`${URLS.modelStub}/healthz`);
 }
 
