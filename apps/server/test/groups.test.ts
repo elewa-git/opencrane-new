@@ -238,7 +238,8 @@ const refusesUnavailableOrForeignAuthority = async () => {
 };
 it('fails closed when IAM is unavailable and when the same group id belongs to a foreign silo', refusesUnavailableOrForeignAuthority);
 const usesExistingPayingGroupCeiling = async () => {
-  const { BudgetActor, payingGroupAuthority, priceTableId } = await import('@opencrane/models');
+  const { BudgetActor, priceTableId } = await import('@opencrane/models');
+  const { payingGroupAuthority } = await import('@opencrane/people');
   expect((await request('POST', '/api/groups', { commandId: 'create-finance', groupId: 'finance', name: 'Finance' })).statusCode).toBe(200);
   expect((await request('POST', '/api/groups/finance', { action: 'add', commandId: 'join-finance', memberId: 'owner' })).statusCode).toBe(200);
   for await (const row of nats.store.readStream('team-finance')) await auth.handler.handle(row.event, pgDb(dbs.queue));
