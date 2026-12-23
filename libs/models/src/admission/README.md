@@ -36,6 +36,8 @@ and [private listener](../decision.ts). PostgreSQL [read tables](../../../projec
 point to events. The [event store](../../../event-store/README.md) supplies
 the records to check. If permission ends, an open web connection closes too.
 
+See the [detailed guide](README.robot.md) for turn access, Memory, child requests and web connections.
+
 ## How to run or test it
 
 Run `nice -n 10 npx vitest run libs/models/test/decision-conversation-catchup.test.ts`

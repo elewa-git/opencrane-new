@@ -44,7 +44,7 @@ read or change each fact. A completed request for tools lets the computer send t
 results back to the same plan once. The provider cannot run a tool itself. A lost call
 never repeats or switches payer. Live chats still use the organisation’s provider.
 
-See [registration and storage settings](../../README.robot.md#chatgpt-account-linking)
+See [registration and storage settings](README.robot.md#chatgpt-account-linking)
 before enabling sign-in.
 
 ## How to run or test it

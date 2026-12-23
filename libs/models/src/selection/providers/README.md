@@ -21,6 +21,8 @@ the admin's request. Models checks the saved settings in the
 [event store](../../../../event-store/README.md), then confirms access before
 saving a change. A competing update can invalidate an earlier review.
 
+See the [detailed guide](README.robot.md) for the effect of retiring a provider.
+
 ## How to run or test it
 
 Start the [Models test services](../../../README.robot.md#run-and-test) and run

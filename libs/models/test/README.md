@@ -49,6 +49,8 @@ integration service requirements.
 
 See the [models guide](../README.md) for the wider context.
 
+See the [detailed guide](README.robot.md) for test dependencies, timing and verification records.
+
 ## How to run or test it
 
 Run this from the repository root.

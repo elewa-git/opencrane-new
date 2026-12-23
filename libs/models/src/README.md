@@ -26,6 +26,8 @@ The [models process](../../../apps/server/src/models-main.ts) runs the checks
 and starts the gateway. [Ops](../../../apps/ops/src/worker.ts) sends saved
 reports for settlement. A missing report leaves the charge open for review.
 
+See the [detailed guide](README.robot.md) for personal accounts, company accounts and credential handling.
+
 ## How to run or test it
 
 Run `nice -n 10 npm run typecheck -w libs/models` from the repository root.

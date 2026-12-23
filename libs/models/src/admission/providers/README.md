@@ -23,6 +23,8 @@ uses the saved [provider choices](../../selection/providers/README.md) to prepar
 each turn. The [decision service](../../decision.ts) checks the call before using
 a provider key from [Secrets](../../../../secrets/README.md).
 
+See the [detailed guide](README.robot.md) for provider readiness, draining and activation.
+
 ## How to run or test it
 
 Start the [Models test services](../../../README.robot.md#run-and-test) and run

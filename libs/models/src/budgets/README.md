@@ -22,6 +22,8 @@ The [models process](../../../../apps/server/src/models-main.ts) starts the
 The [decision service](../decision.ts) asks it to reserve money. The
 [event store](../../../event-store/README.md) keeps the saved changes for replay.
 
+See the [detailed guide](README.robot.md) for reservations, limits, accounting and recovery.
+
 ## How to run or test it
 
 After [setting up the test services](../../README.robot.md#run-and-test), run
