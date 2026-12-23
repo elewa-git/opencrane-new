@@ -146,3 +146,21 @@ async function _catalogueRefresh()
 it('checks a missing revocation by its reference until confirmed', _lostRevoke);
 it('clears profile details on refusal and ignores a late reply', _lateDetail);
 it('ignores a cancelled catalogue response after a newer refresh', _catalogueRefresh);
+
+
+async function malformedDetail()
+{
+  const request = vi.fn<typeof fetch>();
+  request.mockResolvedValueOnce(Response.json(page));
+  request.mockResolvedValueOnce(Response.json({ ...row, callsAvailable: true }));
+  vi.stubGlobal('fetch', request);
+  const { store, changed } = await _openConnections();
+  await store.openDetail(row);
+  expect(store.detail()).toBeNull();
+  await store.revoke();
+  expect(changed).not.toHaveBeenCalled();
+  expect(request).toHaveBeenCalledTimes(2);
+  store.close();
+}
+
+it('never offers a revocation for a malformed personal profile', malformedDetail);

@@ -162,8 +162,7 @@ export class HostedInstallStore {
         this.unknownOutcome();
         return;
       }
-      const raw: unknown = await response.json();
-      const result = hostedRegistrationReplySchema.parse(raw);
+      const result = hostedRegistrationReplySchema.parse(await response.json());
       if (generation !== this.accessGeneration) return;
       this.serverId = result.serverId;
       this.changeRefValue.set(result.changeRef);
@@ -214,8 +213,7 @@ export class HostedInstallStore {
     const response = await fetch(`/api/org/integrations/changes/${encodeURIComponent(this.commandId)}`);
     if (generation !== this.accessGeneration || this.lostAccess(response)) return;
     if (!response.ok) throw new Error('Change status unavailable');
-    const raw: unknown = await response.json();
-    const result = hostedChangeReplySchema.parse(raw);
+    const result = hostedChangeReplySchema.parse(await response.json());
     if (generation !== this.accessGeneration) return;
     if (result.status !== 'applied' || !result.serverId) {
       this.unknownOutcome();
@@ -231,8 +229,7 @@ export class HostedInstallStore {
     const response = await fetch(`/api/org/integrations/${encodeURIComponent(this.serverId)}/admission`);
     if (generation !== this.accessGeneration || this.lostAccess(response)) return;
     if (!response.ok) throw new Error('Admission unavailable');
-    const raw: unknown = await response.json();
-    const result = hostedAdmissionSchema.parse(raw);
+    const result = hostedAdmissionSchema.parse(await response.json());
     if (generation !== this.accessGeneration) return;
     this.setAdmission(result);
     this.phaseValue.set('queued');

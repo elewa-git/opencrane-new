@@ -180,12 +180,11 @@ export class ToolConnectionsStore
       {
         throw new Error('List unavailable');
       }
-      const body: unknown = await reply.json();
+      const page = personalProfileListSchema.parse(await reply.json());
       if (current !== this.generation)
       {
         return;
       }
-      const page = personalProfileListSchema.parse(body);
       if (more)
       {
         this.rowsValue.set([...this.rows(), ...page.rows]);
@@ -250,12 +249,11 @@ export class ToolConnectionsStore
       {
         throw new Error('Detail unavailable');
       }
-      const body: unknown = await reply.json();
+      const profile = personalProfileDetailSchema.parse(await reply.json());
       if (current !== this.generation || selection !== this.detailSelection)
       {
         return;
       }
-      const profile = personalProfileDetailSchema.parse(body);
       if (profile.serverId !== this.serverId() || profile.profileId !== row.profileId)
       {
         throw new Error('Wrong profile');
@@ -289,8 +287,7 @@ export class ToolConnectionsStore
       return;
     }
     try {
-      const raw: unknown = JSON.parse(saved);
-      const change = pendingPersonalRevokeSchema.parse(raw);
+      const change = pendingPersonalRevokeSchema.parse(JSON.parse(saved));
       this.pendingProfileId = change.profileId;
       this.pendingReferenceValue.set(change.changeRef);
       this.outcomeValue.set('Check the original change before any new action.');
@@ -348,12 +345,11 @@ export class ToolConnectionsStore
       {
         throw new Error('Revoke outcome unknown');
       }
-      const body: unknown = await reply.json();
+      const receipt = personalRevokeReceiptSchema.parse(await reply.json());
       if (current !== this.generation)
       {
         return;
       }
-      const receipt = personalRevokeReceiptSchema.parse(body);
       if (receipt.changeRef !== changeRef)
       {
         throw new Error('Wrong change');
@@ -416,12 +412,11 @@ export class ToolConnectionsStore
       {
         throw new Error('Status unavailable');
       }
-      const body: unknown = await reply.json();
+      const change = personalRevokeChangeSchema.parse(await reply.json());
       if (current !== this.generation)
       {
         return;
       }
-      const change = personalRevokeChangeSchema.parse(body);
       if (change.changeRef !== changeRef)
       {
         throw new Error('Wrong change');

@@ -161,12 +161,11 @@ export class MyToolsStore
       {
         throw new Error('Tool list unavailable');
       }
-      const body: unknown = await reply.json();
+      const { rows } = myToolsSchema.parse(await reply.json());
       if (signal.aborted)
       {
         return;
       }
-      const { rows } = myToolsSchema.parse(body);
       this.toolsValue.set(rows);
       this.loadStateValue.set(ToolListState.Ready);
     } catch (error) {

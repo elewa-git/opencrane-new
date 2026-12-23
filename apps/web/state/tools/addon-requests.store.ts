@@ -1,4 +1,5 @@
 import { signal, type Signal } from '@angular/core';
+import type { z } from 'zod';
 import { addonRequestInputSchema, addonDecisionInputSchema, addonRequestsSchema,
   type AddonRequestRow } from '@opencrane/protocol';
 
@@ -134,11 +135,10 @@ export class AddonRequestsStore {
       if (!reply.ok) {
         throw new Error('Request list unavailable');
       }
-      const raw: unknown = await reply.json();
+      const result = addonRequestsSchema.parse(await reply.json());
       if (this.request.signal.aborted) {
         return;
       }
-      const result = addonRequestsSchema.parse(raw);
       const rows: AddonRequestRow[] = [];
       for (const row of result.rows) {
         if (!this.admin() || row.decision === null) {
@@ -148,7 +148,8 @@ export class AddonRequestsStore {
       this.rowsValue.set(rows);
       this.toolsValue.set(result.tools);
     } catch (error) {
-      this.failed(error, "We couldn't load add-on requests. Try Refresh requests.");
+      const failure = error instanceof Error ? error : undefined;
+      this.failed(failure, "We couldn't load add-on requests. Try Refresh requests.");
     }
   }
 
@@ -170,7 +171,11 @@ export class AddonRequestsStore {
   }
 
   /** Keep one change in flight and check its result before refreshing. */
-  private async save(path: string, data: unknown): Promise<boolean> {
+  private async save(
+    path: string,
+    data: z.output<typeof addonRequestInputSchema> | z.output<typeof addonDecisionInputSchema>,
+  ): Promise<boolean>
+  {
     if (this.busy()) {
       return false;
     }
@@ -195,7 +200,8 @@ export class AddonRequestsStore {
       this.messageValue.set('Saved. Refresh requests to see the latest outcome.');
       return true;
     } catch (error) {
-      this.failed(error, 'Save unconfirmed. Refresh requests to check before sending again.');
+      const failure = error instanceof Error ? error : undefined;
+      this.failed(failure, 'Save unconfirmed. Refresh requests to check before sending again.');
       return false;
     } finally {
       this.busyValue.set(false);
@@ -203,11 +209,12 @@ export class AddonRequestsStore {
   }
 
   /** Ignore cancellation and report the failure without exposing private details. */
-  private failed(error: unknown, message: string): void {
+  private failed(error: Error | undefined, message: string): void
+  {
     if (this.request.signal.aborted) {
       return;
     }
-    const cause = error instanceof Error ? error.name : 'Unknown';
+    const cause = error ? error.name : 'Unknown';
     console.warn('Add-on request operation failed', { cause });
     this.messageValue.set(message);
   }

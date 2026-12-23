@@ -37,11 +37,12 @@ export class ToolPermissionsStore
       if (!reply.ok) {
         throw new Error('Tool choices unavailable');
       }
-      const body: unknown = await reply.json();
-      this.rowsValue.set(personalToolPermissionsSchema.parse(body).rows);
+      const permissions = personalToolPermissionsSchema.parse(await reply.json());
+      this.rowsValue.set(permissions.rows);
       this.messageValue.set('');
     } catch (error) {
-      this.failed(error, "We couldn't load your tool choices. Reload to try again.");
+      const failure = error instanceof Error ? error : undefined;
+      this.failed(failure, "We couldn't load your tool choices. Reload to try again.");
     }
   }
 
@@ -61,8 +62,7 @@ export class ToolPermissionsStore
       if (!reply.ok) {
         throw new Error('Tool choice not confirmed');
       }
-      const body: unknown = await reply.json();
-      const receipt = personalToolChoiceReceiptSchema.parse(body);
+      const receipt = personalToolChoiceReceiptSchema.parse(await reply.json());
       /** Keep every other tool at its saved mode and revision. */
       function updateChoice(choice: PersonalToolPermission) {
         if (choice.toolName !== row.toolName) {
@@ -75,15 +75,17 @@ export class ToolPermissionsStore
       this.rowsValue.set(updatedRows);
       this.messageValue.set(`${row.toolName}: ${mode === 'block' ? 'Block' : 'Ask'} saved.`);
     } catch (error) {
-      this.failed(error, "We couldn't confirm the change. Reload to check your saved choice.");
+      const failure = error instanceof Error ? error : undefined;
+      this.failed(failure, "We couldn't confirm the change. Reload to check your saved choice.");
     } finally {
       this.savingValue.set(false);
     }
   }
 
   /** Hide the choices until a reload confirms what was saved. */
-  private failed(error: unknown, message: string): void {
-    const cause = error instanceof Error ? error.name : 'Unknown';
+  private failed(error: Error | undefined, message: string): void
+  {
+    const cause = error ? error.name : 'Unknown';
     console.warn('Tool choices unavailable', { cause });
     // Prevent another edit until a reload confirms whether the save succeeded.
     this.rowsValue.set([]);

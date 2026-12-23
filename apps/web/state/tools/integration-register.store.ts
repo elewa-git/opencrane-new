@@ -139,9 +139,8 @@ export class IntegrationRegisterStore {
         return;
       }
       if (!response.ok) throw new Error('read failed');
-      const raw: unknown = await response.json();
+      const result = integrationsResponseSchema.parse(await response.json());
       if (this.request.signal.aborted) return;
-      const result = integrationsResponseSchema.parse(raw);
       this.rowsValue.set(result.rows);
       this.loadedAtValue.set(result.loadedAt);
       this.loadStateValue.set('ready');

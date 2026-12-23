@@ -13,7 +13,8 @@ class WebSettingsFailure extends Error {
 }
 
 /** Record only the operation and a safe cause or status. */
-function reportFailure(error: unknown, operation: 'load' | 'save'): void {
+function reportFailure(error: Error | undefined, operation: 'load' | 'save'): void
+{
   let cause: string | number = 'unexpected';
   if (error instanceof WebSettingsFailure) {
     cause = error.status;
@@ -62,14 +63,14 @@ export class WebDomainsStore {
       const response = await fetch('/api/org/egress/domains',
         { signal: this.request.signal, cache: 'no-store' });
       this.requireSuccess(response);
-      const value: unknown = await response.json();
+      const saved = egressDomainsStateSchema.parse(await response.json());
       if (this.request.signal.aborted) {
         return;
       }
-      this.showSaved(value);
+      this.showSaved(saved);
     } catch (error) {
       if (!this.request.signal.aborted) {
-        reportFailure(error, 'load');
+        reportFailure(error instanceof Error ? error : undefined, 'load');
         this.messageValue.set('Could not load web access settings. Reload the saved list to try again.');
       }
     } finally {
@@ -102,14 +103,14 @@ export class WebDomainsStore {
     try {
       const response = await fetch('/api/org/egress/domains', options);
       this.requireSuccess(response);
-      const value: unknown = await response.json();
+      const saved = egressDomainsStateSchema.parse(await response.json());
       if (this.request.signal.aborted) {
         return;
       }
-      this.showSaved(value);
+      this.showSaved(saved);
     } catch (error) {
       if (!this.request.signal.aborted) {
-        reportFailure(error, 'save');
+        reportFailure(error instanceof Error ? error : undefined, 'save');
         this.loadedValue.set(false);
         this.messageValue.set('Save outcome unknown. Reload the saved list before trying again.');
       }
@@ -119,8 +120,8 @@ export class WebDomainsStore {
   }
 
   /** Replace the draft and its revision with the confirmed domain settings. */
-  private showSaved(value: unknown): void {
-    const saved = egressDomainsStateSchema.parse(value);
+  private showSaved(saved: z.infer<typeof egressDomainsStateSchema>): void
+  {
     this.sequence = saved.sequence;
     this.textValue.set(saved.domains.join('\n'));
     this.loadedValue.set(true);

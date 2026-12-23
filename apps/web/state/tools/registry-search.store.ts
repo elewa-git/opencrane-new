@@ -58,9 +58,8 @@ export class RegistrySearchStore {
         return;
       }
       if (!response.ok) throw new Error('Registry unavailable');
-      const raw: unknown = await response.json();
+      const result = registrySearchReplySchema.parse(await response.json());
       if (request.signal.aborted) return;
-      const result = registrySearchReplySchema.parse(raw);
       this.rowsValue.set(exactNamesFirst(result.rows, term));
       this.messageValue.set(searchSummary(result.rows.length));
     } catch (error) {

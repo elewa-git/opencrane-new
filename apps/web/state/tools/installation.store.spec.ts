@@ -1,5 +1,6 @@
 import { isSignal } from '@angular/core';
 import { afterEach, expect, it, vi } from 'vitest';
+import { z } from 'zod';
 import { deferredReply } from '../../test/support/deferred-reply';
 import { HostedInstallStore } from './hosted-install.store';
 import { McpInstallStore } from './mcp-install.store';
@@ -85,9 +86,8 @@ async function checkOriginalPackage() {
   expect(store.phase()).toBe('unknown');
   const sent = request.mock.calls[0]?.[1]?.body;
   if (typeof sent !== 'string') throw new Error('Expected a package registration');
-  const data: unknown = JSON.parse(sent);
-  if (!data || typeof data !== 'object' || !('commandId' in data)
-    || typeof data.commandId !== 'string') throw new Error('Missing command ID');
+  const command = z.object({ commandId: z.uuid() });
+  const data = command.parse(JSON.parse(sent));
   await store.checkStatus();
   expect(request.mock.calls[1]).toEqual(['/api/org/integrations/changes/' + data.commandId]);
   expect(store.phase()).toBe('queued');

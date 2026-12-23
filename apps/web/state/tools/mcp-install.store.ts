@@ -164,8 +164,7 @@ export class McpInstallStore {
       if (!response.ok) {
         throw new Error('Discovery status is unavailable');
       }
-      const rawReply: unknown = await response.json();
-      const status = mcpDiscoveryStatusSchema.parse(rawReply);
+      const status = mcpDiscoveryStatusSchema.parse(await response.json());
       this.applyDiscoveryStatus(status);
     } catch {
       this.setUnknown();
@@ -265,8 +264,7 @@ export class McpInstallStore {
 
   /** Accept only a response containing the expected change reference. */
   private async readRegistrationReply(response: Response): Promise<{ changeRef: string }> {
-    const rawReply: unknown = await response.json();
-    return remoteRegistrationReplySchema.parse(rawReply);
+    return remoteRegistrationReplySchema.parse(await response.json());
   }
 
   /** Check discovery by server ID when known or by the submitted address. */
