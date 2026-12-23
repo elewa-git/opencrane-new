@@ -27,7 +27,10 @@ When an answer fails its own check, retain only the step number so the
 survey can offer a fresh draft. A missing or invalid step number fails the read.
 
 `SurveyAction` distinguishes `skip` from `save_step` with an answer.
+The [command types](src/commands.types.ts) come from the validators.
 `SurveyCommand` adds the command ID, generation and expected position.
+`PersonaCommand` covers revision, approval and restart. `WelcomeCommand`
+distinguishes starting a welcome from answering the saved question.
 These types describe what [Web](../../../../apps/web/state/onboarding/README.md)
 sends. The [command validator](src/survey-commands.ts) also accepts
 `restart`, `revise` and `approve`. It rejects extra fields. It checks each

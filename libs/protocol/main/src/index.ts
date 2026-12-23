@@ -253,7 +253,8 @@ export { chatGptAccountSchema, chatGptCommandSchema, chatGptResultSchema, chatGp
   from './chatgpt.ts';
 
 export {
-  onboardingEntrySchema, progressSchema, type Progress, type SurveyAction, type SurveyCommand,
+  onboardingEntrySchema, progressSchema, type Progress, type SurveyAction,
+  type SurveyCommand, type PersonaCommand, type WelcomeCommand,
   surveyCommandSchema, surveyReceiptSchema, unknownSurveyStatusSchema,
   savedName, savedWork, savedStyle, savedTasks,
   type NameAnswers, type WorkAnswers, type StyleAnswers, type TaskAnswers,

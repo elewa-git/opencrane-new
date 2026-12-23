@@ -33,12 +33,6 @@ const archiveInput = z.strictObject({
 
 export { archiveInput as welcomeArchiveCommandSchema };
 
-type WelcomeArchiveCommand = {
-  commandId: string;
-  welcomeId: string;
-  archived: boolean;
-  expectedArchivePosition: number;
-};
 const welcomeArchiveReceiptSchema = z.object({
   status: z.literal('confirmed'), commandId: z.string(),
   operation: z.literal('onboarding.welcome_archive_set'),
@@ -47,5 +41,5 @@ const welcomeArchiveReceiptSchema = z.object({
 
 export {
   savedWelcomeSchema, welcomeProgressSchema, welcomeReceiptSchema, type SavedWelcome,
-  welcomeArchiveReceiptSchema, type WelcomeArchiveCommand,
+  welcomeArchiveReceiptSchema,
 };
