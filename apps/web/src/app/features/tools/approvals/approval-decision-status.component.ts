@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
-import { SharedState } from '../shared-state/shared-state';
+import { SharedState } from '../../../shared-state/shared-state';
 
 @Component({
   selector: 'oc-approval-decision-status',

@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { ApprovalCards } from './approvals';
+import { ApprovalCards } from './approvals.component';
 import { personalToolChoiceSchema } from '@opencrane/protocol';
 import { z } from 'zod';
 

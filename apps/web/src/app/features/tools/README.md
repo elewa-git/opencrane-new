@@ -18,6 +18,8 @@ changes to a tool list. [Installation](installation/README.md) starts a
 registration. [Policy](policy/README.md) lets an administrator choose rules and
 review access. [Personal connections](personal/README.md) let a member
 find an app, choose an account and decide which assistants may use it.
+[Approval cards](approvals/README.md) let the requester review a particular
+action in chat and check the outcome if the reply is lost.
 [Shared controls](elements/README.md) show the steps,
 a loss of access and requests for additional tools.
 

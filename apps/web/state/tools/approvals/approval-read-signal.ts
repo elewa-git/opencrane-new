@@ -1,5 +1,6 @@
 export type ApprovalReadPurpose = 'poll' | 'decision' | 'check';
 
+/** Limit each status read and cancel polling when its conversation closes. */
 export function approvalReadSignal(
   abortSignal: AbortSignal | undefined,
   purpose: ApprovalReadPurpose,

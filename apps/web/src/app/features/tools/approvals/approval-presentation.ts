@@ -1,6 +1,6 @@
 import type { ApprovalCard } from '@opencrane/protocol';
-import { utcDateTime } from './file-presentation';
-import type { LocalState } from './approval-state';
+import { utcDateTime } from '../../../chat/file-presentation';
+import type { LocalState } from '../../../../../state/tools/approvals/approval-state';
 import {
   approvalTimeRows, terminalDetail, terminalUseWords, terminalWords, type ApprovalTimeRow,
 } from './approval-terminal-words';
@@ -11,6 +11,7 @@ export class ApprovalPresentation {
   private readonly localState: (card: ApprovalCard) => LocalState | undefined;
   private readonly cards: () => ApprovalCard[];
 
+  /** Read the current member, conversation and cards when formatting each message. */
   constructor(
     viewerId: () => string,
     conversationId: () => string,
@@ -23,6 +24,7 @@ export class ApprovalPresentation {
     this.cards = cards;
   }
 
+  /** Explain whether a decision is still pending or can safely be made again. */
   statusMessage(card: ApprovalCard): string {
     const state = this.localState(card);
     if (!state) return '';
@@ -54,6 +56,7 @@ export class ApprovalPresentation {
     return '';
   }
 
+  /** Keep the compact heading up to date while a decision is being sent. */
   headerMessage(card: ApprovalCard): string {
     const state = this.localState(card);
     if (state?.kind === 'submitting') return this.statusMessage(card);
@@ -61,16 +64,19 @@ export class ApprovalPresentation {
     return 'Approval needed';
   }
 
+  /** Bring the requester back to this approval after signing in again. */
   signIn(card: ApprovalCard): string {
     const returnTo = `/workspace?conversation=${this.conversationId()}`;
     return `/auth/login?approval=${card.approvalId}&returnTo=${encodeURIComponent(returnTo)}`;
   }
 
+  /** Identify whose request the person is reviewing. */
   drawerDescription(card: ApprovalCard): string {
     const requester = card.requesterId === this.viewerId() ? 'you' : 'another participant';
     return `Requested by ${requester} · expires ${utcDateTime(card.expiresAt)}`;
   }
 
+  /** Describe the server's recorded state in everyday language. */
   stateWords(card: ApprovalCard): string {
     if (card.state === 'approved') return this.actorWords(card, 'Approved');
     if (card.state === 'outcome_unknown') {
@@ -82,35 +88,42 @@ export class ApprovalPresentation {
     return 'Approval needed';
   }
 
+  /** Report a tool reply only when the saved result confirms it. */
   resultMessage(card: ApprovalCard): string {
     if (card.toolReplied) return 'Done: the tool replied';
     return 'Result not confirmed';
   }
 
+  /** Reuse the same result explanation on the card and in its details. */
   terminalDetail(card: ApprovalCard): string {
     return terminalDetail(card);
   }
 
+  /** Show only the times supplied by the approval record. */
   times(card: ApprovalCard): ApprovalTimeRow[] {
     return approvalTimeRows(card);
   }
 
+  /** Identify the newest expiry in the displayed order. */
   lastExpired(card: ApprovalCard): boolean {
     const expiredCards = this.cards().filter(item => item.state === 'expired');
     const lastExpiredCard = expiredCards.at(-1);
     return lastExpiredCard?.approvalId === card.approvalId;
   }
 
+  /** Use the approval id to identify the decision when its reply is lost. */
   reference(card: ApprovalCard): string {
     return card.approvalId;
   }
 
+  /** Announce only a decision that the refreshed card confirms. */
   decisionAnnouncement(card: ApprovalCard | undefined): string {
     if (card?.state === 'approved') return 'Approved';
     if (card?.state === 'denied') return 'Denied';
     return '';
   }
 
+  /** Tell the requester apart from other people in this conversation. */
   private actorWords(card: ApprovalCard, verb: string): string {
     if (card.requesterId === this.viewerId()) return `${verb} by you`;
     return `${verb} by the requester`;

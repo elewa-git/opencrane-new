@@ -1,6 +1,6 @@
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import type { ApprovalCard } from '@opencrane/protocol';
-import { ApprovalCards } from './approvals';
+import { ApprovalCards } from './approvals.component';
 
 const approvalId = 'a'.repeat(64);
 

@@ -1,21 +1,23 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import type { ApprovalCard } from '@opencrane/protocol';
-import { utcDateTime } from './file-presentation';
+import { utcDateTime } from '../../../chat/file-presentation';
 
 @Component({
   selector: 'oc-approval-ledger',
-  templateUrl: './approval-ledger.html',
-  styleUrl: './approval-ledger.css',
+  templateUrl: './approval-ledger.component.html',
+  styleUrl: './approval-ledger.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ApprovalLedger {
   readonly card = input.required<ApprovalCard>();
   readonly viewerId = input.required<string>();
 
+  /** Present saved times in the same time zone as the transcript. */
   protected utcDateTime(value: string): string {
     return utcDateTime(value);
   }
 
+  /** Distinguish the viewer from another member who requested the action. */
   protected requester(): string {
     if (this.card().requesterId === this.viewerId()) {
       return 'You';

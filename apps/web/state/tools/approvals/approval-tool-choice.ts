@@ -1,10 +1,12 @@
 import { personalToolChoiceReceiptSchema, type ApprovalCard } from '@opencrane/protocol';
 
+/** Require an eligible personal connection for a lasting tool choice. */
 export function canSaveApprovalToolChoice(card: ApprovalCard, mode: 'allow' | 'block') {
   const choice = card.personalChoice;
   return choice !== undefined && (mode === 'block' || choice.canAllowAlways);
 }
 
+/** Save the reviewed choice against its original sequence and check the receipt. */
 export async function saveApprovalToolChoice(card: ApprovalCard, mode: 'allow' | 'block') {
   const choice = card.personalChoice;
   if (!choice || !canSaveApprovalToolChoice(card, mode)) {

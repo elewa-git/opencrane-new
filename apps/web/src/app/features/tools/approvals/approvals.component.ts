@@ -4,22 +4,22 @@ import {
 } from '@angular/core';
 import { z } from 'zod';
 import { approvalCardsSchema, type ApprovalCard } from '@opencrane/protocol';
-import { HingeDrawer } from '../ui/hinge-drawer';
-import { SharedState } from '../shared-state/shared-state';
-import { ApprovalLedger } from './approval-ledger';
-import { ApprovalTerminalLine } from './approval-terminal-line';
+import { HingeDrawer } from '../../../ui/hinge-drawer';
+import { SharedState } from '../../../shared-state/shared-state';
+import { ApprovalLedger } from './approval-ledger.component';
+import { ApprovalTerminalLine } from './approval-terminal-line.component';
 import { ApprovalPresentation } from './approval-presentation';
-import { ApprovalDecisionStatus } from './approval-decision-status';
+import { ApprovalDecisionStatus } from './approval-decision-status.component';
 import { ApprovalFocus, type ApprovalDrawerState } from './approval-focus';
-import { approvalReadSignal, type ApprovalReadPurpose } from './approval-read-signal';
-import { canSaveApprovalToolChoice, saveApprovalToolChoice } from './approval-tool-choice';
+import { approvalReadSignal, type ApprovalReadPurpose } from '../../../../../state/tools/approvals/approval-read-signal';
+import { canSaveApprovalToolChoice, saveApprovalToolChoice } from '../../../../../state/tools/approvals/approval-tool-choice';
 
 import {
   canDenyCard, checkedState, findApprovalCard, hasApprovalWaitingOnViewer, isCurrentConversation,
   isCurrentRead, localStatesAfterRead, missingFieldReason, newRequestAnnouncement,
   orderedApprovalCards, statesDuringAccessCheck,
   type Decision, type LocalState,
-} from './approval-state';
+} from '../../../../../state/tools/approvals/approval-state';
 
 const responseSchema = z.object({ cards: approvalCardsSchema, csrf: z.string() });
 
@@ -29,8 +29,8 @@ const responseSchema = z.object({ cards: approvalCardsSchema, csrf: z.string() }
     HingeDrawer, SharedState, ApprovalLedger, ApprovalTerminalLine,
     ApprovalDecisionStatus,
   ],
-  templateUrl: './approvals.html',
-  styleUrl: './approvals.css',
+  templateUrl: './approvals.component.html',
+  styleUrl: './approvals.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '[attr.aria-busy]': 'loading()' },
 })
@@ -68,6 +68,7 @@ export class ApprovalCards implements OnDestroy {
   private readonly activeReadCounts = new Map<string, number>();
   private readonly announcedApprovalIds = new Set<string>();
 
+  /** Restart polling on a conversation change and restore focus after rendering. */
   constructor() {
     effect(onCleanup => {
       const conversationId = this.conversationId();
@@ -101,18 +102,22 @@ export class ApprovalCards implements OnDestroy {
     afterEveryRender(() => this.focus.restoreFocus(this.drawer(), this.drawer));
   }
 
+  /** Remove the pending decision indicator when the cards leave the screen. */
   ngOnDestroy(): void {
     this.clearWaitingOnViewer();
   }
 
+  /** Match the latest card to the decision the viewer made on this page. */
   protected localState(card: ApprovalCard): LocalState | undefined {
     return this.states()[card.approvalId];
   }
 
+  /** Keep the decision controls locked while the request is in flight. */
   protected isSubmitting(card: ApprovalCard): boolean {
     return this.localState(card)?.kind === 'submitting';
   }
 
+  /** Prevent a second decision during a stop, access check or uncertain result. */
   protected isBlocked(card: ApprovalCard): boolean {
     const state = this.localState(card);
     return this.isStopped(card) || this.readFailed() || this.checkingAccess()
@@ -121,25 +126,30 @@ export class ApprovalCards implements OnDestroy {
       || state?.kind === 'conflict';
   }
 
+  /** Require the requester, complete review fields and current permission. */
   protected canApprove(card: ApprovalCard): boolean {
     return card.requesterId === this.viewerId()
       && !card.missingFields?.length && (card.canApprove ?? card.canDecide);
   }
 
+  /** Apply the same denial rules on the card and in its details. */
   protected canDeny(card: ApprovalCard): boolean {
     return canDenyCard(card, this.viewerId());
   }
 
+  /** Combine approval permission with the current request state. */
   protected approveBlocked(card: ApprovalCard): boolean {
     return !this.canApprove(card) || this.isBlocked(card);
   }
 
+  /** Combine denial permission with the current request state. */
   protected denyBlocked(card: ApprovalCard): boolean {
     return !this.canDeny(card) || this.isBlocked(card);
   }
 
   protected readonly missingFieldReason = missingFieldReason;
 
+  /** Recheck the latest card before sending the choice once. */
   protected async decide(heldCard: ApprovalCard, decision: Decision, fromDrawer = false,
     mode?: 'allow' | 'block'): Promise<void> {
     // A poll may have replaced the card after its click handler was created.
@@ -184,6 +194,7 @@ export class ApprovalCards implements OnDestroy {
     }
   }
 
+  /** Reject a stale click or an unavailable personal tool choice. */
   private canStartDecision(card: ApprovalCard, decision: Decision, mode?: 'allow' | 'block'): boolean {
     if (mode && !canSaveApprovalToolChoice(card, mode)) {
       return false;
@@ -208,6 +219,7 @@ export class ApprovalCards implements OnDestroy {
       || state.kind === 'still_open' || state.kind === 'conflict_still_open';
   }
 
+  /** Separate confirmed saves from conflicts, refusals and lost replies. */
   private async applyDecisionResponse(
     response: Response,
     card: ApprovalCard,
@@ -236,11 +248,13 @@ export class ApprovalCards implements OnDestroy {
     this.focus.focusIfTerminal(card.approvalId, fromDrawer, this.drawer(), this.drawer);
   }
 
+  /** Keep the intended choice while the requester signs in again. */
   private applyStepUp(card: ApprovalCard, decision: Decision): void {
     this.setState(card.approvalId, { kind: 'step_up', decision });
     this.announced.set('Your sign-in is older than this approval allows.');
   }
 
+  /** Read the card after a conflict before offering another decision. */
   private async applyConflict(
     card: ApprovalCard,
     decision: Decision,
@@ -257,6 +271,7 @@ export class ApprovalCards implements OnDestroy {
     this.focus.focusIfTerminal(card.approvalId, fromDrawer, this.drawer(), this.drawer);
   }
 
+  /** Refresh the card before allowing a new choice after a refusal. */
   private async applyKnownRefusal(
     card: ApprovalCard,
     decision: Decision,
@@ -274,6 +289,7 @@ export class ApprovalCards implements OnDestroy {
     this.setState(card.approvalId, { kind: 'not_decidable', decision });
   }
 
+  /** Keep an unconfirmed choice locked until its status is checked. */
   private applyUnknownDecision(card: ApprovalCard, decision: Decision): void {
     if (this.findCard(card.approvalId)?.state !== 'requested') return;
     // Keep the decision locked until someone checks whether the server saved it.
@@ -281,6 +297,7 @@ export class ApprovalCards implements OnDestroy {
     this.announced.set('Decision not confirmed');
   }
 
+  /** Ignore a lost reply when the viewer has already left the conversation. */
   private applyUnknownDecisionReply(
     card: ApprovalCard,
     decision: Decision,
@@ -292,6 +309,7 @@ export class ApprovalCards implements OnDestroy {
     this.applyUnknownDecision(card, decision);
   }
 
+  /** Read the same approval without repeating its decision. */
   protected async checkStatus(card: ApprovalCard): Promise<void> {
     const conversationId = this.conversationId();
     const conversationVersion = this.conversationVersion;
@@ -316,21 +334,25 @@ export class ApprovalCards implements OnDestroy {
     }
   }
 
+  /** Remember the control that opened the approval details. */
   protected openDrawer(card: ApprovalCard, opener: HTMLElement): void {
     this.drawer.set({ approvalId: card.approvalId, opener, open: true });
   }
 
+  /** Use the actual button as the return target for keyboard focus. */
   protected openDrawerFromEvent(card: ApprovalCard, event: MouseEvent): void {
     if (!(event.currentTarget instanceof HTMLElement)) return;
     this.openDrawer(card, event.currentTarget);
   }
 
+  /** Show details from the most recent version of the selected approval. */
   protected drawerCard(): ApprovalCard | undefined {
     const drawer = this.drawer();
     if (!drawer) return undefined;
     return this.findCard(drawer.approvalId);
   }
 
+  /** Discard the previous selection when the drawer closes. */
   protected drawerClosed(): void {
     const drawer = this.drawer();
     this.drawer.set(undefined);
@@ -350,14 +372,17 @@ export class ApprovalCards implements OnDestroy {
     this.focus.requestTranscriptFocus();
   }
 
+  /** Check the selected request before offering any further action. */
   protected checkDecisionStatus(card: ApprovalCard): void {
     void this.checkStatus(card);
   }
 
+  /** Prevent a second check of the same request. */
   protected checkBusy(card: ApprovalCard): boolean {
     return this.busyChecks()[card.approvalId] ?? false;
   }
 
+  /** Allow the member to request a new read after a failure. */
   protected async checkReadFailure(): Promise<void> {
     if (this.checkingReadFailure()) return;
     this.checkingReadFailure.set(true);
@@ -368,10 +393,12 @@ export class ApprovalCards implements OnDestroy {
     }
   }
 
+  /** Restore focus to the folded result when deciding in the drawer. */
   protected async decideFromDrawer(card: ApprovalCard, decision: Decision): Promise<void> {
     await this.decide(card, decision, true);
   }
 
+  /** Refresh the cards without letting an older reply replace a newer decision. */
   private async read(
     conversationId: string,
     abortSignal?: AbortSignal,
@@ -404,10 +431,12 @@ export class ApprovalCards implements OnDestroy {
     }
   }
 
+  /** Keep background reads from interrupting a status check. */
   private shouldSkipPoll(purpose: ApprovalReadPurpose, activeCount: number): boolean {
     return purpose === 'poll' && activeCount > 0;
   }
 
+  /** Handle a refusal before exposing any card details. */
   private async applyReadResponse(
     response: Response,
     conversationId: string,
@@ -427,6 +456,7 @@ export class ApprovalCards implements OnDestroy {
     this.applyReadResult(result, purpose, checkingApprovalId);
   }
 
+  /** Update the cards, pending choices and focus together after a checked read. */
   private applyReadResult(
     result: z.infer<typeof responseSchema>,
     purpose: ApprovalReadPurpose,
@@ -451,12 +481,14 @@ export class ApprovalCards implements OnDestroy {
     if (checkingApprovalId) this.finishCheckStatus(checkingApprovalId);
   }
 
+  /** Release the control once the requested status check has finished. */
   private finishCheckStatus(approvalId: string): void {
     const current = this.localStateById(approvalId);
     const checked = checkedState(current, this.findCard(approvalId));
     if (checked) this.setState(approvalId, checked);
   }
 
+  /** Clear private details without unlocking an uncertain decision. */
   private applyAccessChange(): void {
     const showNotice = this.hadCards();
     const focusedPendingCard = this.focus.focusedPendingCard();
@@ -472,6 +504,7 @@ export class ApprovalCards implements OnDestroy {
     this.readVersion += 1;
   }
 
+  /** Keep the open details tied to the latest card or close them if it disappeared. */
   private followDrawer(cards: ApprovalCard[]): void {
     const drawer = this.drawer();
     if (!drawer) return;
@@ -480,11 +513,13 @@ export class ApprovalCards implements OnDestroy {
     this.focus.requestTranscriptFocus();
   }
 
+  /** Track a status check independently for each approval. */
   private setCheckBusy(approvalId: string, busy: boolean): void {
     const nextChecks = { ...this.busyChecks(), [approvalId]: busy };
     this.busyChecks.set(nextChecks);
   }
 
+  /** Notify the workspace only when the viewer's need to act changes. */
   private emitWaitingOnViewer(): void {
     const waiting = hasApprovalWaitingOnViewer(
       this.cards(), this.states(), this.viewerId(), this.stoppedTurnIds(),
@@ -494,34 +529,41 @@ export class ApprovalCards implements OnDestroy {
     this.waitingOnViewer.emit(waiting);
   }
 
+  /** Disable decisions for an approval whose turn has stopped. */
   protected isStopped(card: ApprovalCard): boolean {
     return Boolean(card.turnId && this.stoppedTurnIds().includes(card.turnId));
   }
 
+  /** Clear the workspace indicator when the current conversation is no longer active. */
   private clearWaitingOnViewer(): void {
     if (!this.lastWaitingOnViewer) return;
     this.lastWaitingOnViewer = false;
     this.waitingOnViewer.emit(false);
   }
 
+  /** Resolve a saved id against the current list before performing an action. */
   private findCard(approvalId: string): ApprovalCard | undefined {
     return findApprovalCard(this.cards(), approvalId);
   }
 
+  /** Look up a pending choice when the card itself may have been replaced. */
   private localStateById(approvalId: string): LocalState | undefined {
     return this.states()[approvalId];
   }
 
+  /** Update the choice for this approval while preserving other open requests. */
   private setState(approvalId: string, state: LocalState): void {
     const nextStates = { ...this.states(), [approvalId]: state };
     this.states.set(nextStates);
   }
 
+  /** Tell screen readers when a saved choice is confirmed. */
   private announceDecision(card: ApprovalCard | undefined): void {
     const message = this.presentation.decisionAnnouncement(card);
     if (message) this.announced.set(message);
   }
 
+  /** Ignore replies that no longer belong to the active conversation and read. */
   private readIsCurrent(
     conversationId: string,
     version: number,

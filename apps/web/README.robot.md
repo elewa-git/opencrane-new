@@ -1043,8 +1043,10 @@ A 401 or 403 still clears budget and effect data. The spending component tests
 cover correction and access loss; the server Chromium test uses the real HTTP
 route and models process for refusal and a corrected save.
 
-The chat restores approval cards from the authenticated approval endpoint above
-the composer. Cards with a turn id lose both decision actions when that turn has a
+The chat shows [approval cards](src/app/features/tools/approvals/README.md)
+above the composer. [Approval state](state/tools/approvals/README.md)
+matches the saved cards to the viewer's pending choices.
+Cards with a turn id lose both decision actions when that turn has a
 budget stop. A card cancelled by that stop still shows its review and why it cannot
 continue. A separately recorded approval outcome stays visible as its own result.
 Enter cannot send a decision. Every participant sees the reviewed fields and

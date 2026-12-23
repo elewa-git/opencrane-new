@@ -55,7 +55,7 @@ This folder contains the workspace where people talk to their assistant, exchang
 | `direct-chat*.ts`, `direct-chat.html`, [recipient picker](../features/conversations/recipients/README.md) | Handle colleague chats, recipients, participant changes, archives and drafts. |
 | `close-review*` | Review closing and check a saved close with its original request id. |
 | `conversations.*`, `conversations-data.ts`, `read-marker.ts` | Load conversation lists, find saved links and save the read place. |
-| `approvals.*`, `approval-*.ts`, `tool-activity-line.*` | Show tool reviews, personal choices, decisions, saved times and safe activity details. |
+| [Approval cards](../features/tools/approvals/README.md), `tool-activity-line.*` | Show tool reviews, personal choices, decisions, saved times and safe activity details. |
 | `upload.ts`, `upload-batch.ts`, `file-*.ts`, `conversation-file-card.*`, `screenshot-capture.ts`, `capture-status.*` | Upload attached and dropped files, retry failures, preview and download files, and track screenshot saves. |
 | [Shared assistant picker](../features/conversations/shared/README.md), `recovery-notice.*`, `memory-free-notice.*`, `budget-stop-notice.*` | Explain shared sessions, recovery, privacy choices and spending stops. |
 

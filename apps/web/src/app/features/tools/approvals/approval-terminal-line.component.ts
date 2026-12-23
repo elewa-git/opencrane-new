@@ -1,13 +1,13 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import type { ApprovalCard } from '@opencrane/protocol';
-import { ChatIcon } from './icon';
+import { ChatIcon } from '../../../chat/icon';
 import { terminalGlyph } from './approval-terminal-words';
 
 @Component({
   selector: 'oc-approval-terminal-line',
   imports: [ChatIcon],
-  templateUrl: './approval-terminal-line.html',
-  styleUrl: './approval-terminal-line.css',
+  templateUrl: './approval-terminal-line.component.html',
+  styleUrl: './approval-terminal-line.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ApprovalTerminalLine {
@@ -16,14 +16,17 @@ export class ApprovalTerminalLine {
   readonly detail = input.required<string>();
   readonly opened = output<HTMLElement>();
 
+  /** Use a separate symbol for outcomes that need attention. */
   protected glyph(): string {
     return terminalGlyph(this.card());
   }
 
+  /** Show the action from the saved review on the compact card. */
   protected action(): string {
     return this.card().review.action;
   }
 
+  /** Keep the opening control for focus restoration when the drawer closes. */
   protected openDetails(event: MouseEvent): void {
     if (event.currentTarget instanceof HTMLElement) {
       this.opened.emit(event.currentTarget);

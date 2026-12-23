@@ -455,7 +455,7 @@
       "count": 1
     }
   },
-  "apps/web/src/app/chat/approvals.ts": {
+  "apps/web/src/app/features/tools/approvals/approvals.component.ts": {
     "max-params": {
       "count": 1
     }

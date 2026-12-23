@@ -10,7 +10,7 @@ import { PaperSurface, DogEar } from '../ui/paper';
 import { GrainLoader } from '../ui/grain-loader';
 import { FlutterLoader } from '../ui/flutter-loader';
 import { SharedState } from '../shared-state/shared-state';
-import { ApprovalCards } from './approvals';
+import { ApprovalCards } from '../features/tools/approvals/approvals.component';
 import { AssistantMarkdown } from './assistant-markdown';
 import { BudgetStopNotice } from './budget-stop-notice';
 import { ConversationFileCard } from './conversation-file-card';

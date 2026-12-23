@@ -14,10 +14,12 @@ export class ApprovalFocus {
   private closeDrawerForApprovalId = '';
   private focusTranscriptAfterRender = false;
 
+  /** Scope focus changes to the cards in this conversation. */
   constructor(root: HTMLElement) {
     this.root = root;
   }
 
+  /** Check whether the focused control belongs to an open request. */
   focusedPendingCard(): boolean {
     const active = document.activeElement;
     if (!(active instanceof HTMLElement)) return false;
@@ -28,14 +30,17 @@ export class ApprovalFocus {
     return false;
   }
 
+  /** Wait for the transcript to render before returning keyboard focus. */
   requestTranscriptFocus(): void {
     this.focusTranscriptAfterRender = true;
   }
 
+  /** Drop saved focus requests when the conversation changes. */
   clearApprovalFocus(): void {
     this.focusApprovalId = '';
   }
 
+  /** Return focus after a decision replaces the controls with a result. */
   focusIfTerminal(
     approvalId: string,
     fromDrawer: boolean,
@@ -56,6 +61,7 @@ export class ApprovalFocus {
     this.focusApprovalId = approvalId;
   }
 
+  /** Keep focus on the same request when a poll folds it. */
   focusFoldedFocusedCard(oldCards: ApprovalCard[], newCards: ApprovalCard[]): void {
     const active = document.activeElement;
     if (!(active instanceof HTMLElement)) return;
@@ -82,6 +88,7 @@ export class ApprovalFocus {
     this.focusApprovalId = focusedCard.approvalId;
   }
 
+  /** Wait for Angular to render the new controls before moving focus. */
   restoreFocus(
     drawer: ApprovalDrawerState | undefined,
     drawerSignal: WritableSignal<ApprovalDrawerState | undefined>,
@@ -100,12 +107,14 @@ export class ApprovalFocus {
     this.focusApprovalId = '';
   }
 
+  /** Locate the saved result by its approval id. */
   terminalButton(approvalId: string): HTMLElement | null {
     return this.root.querySelector<HTMLElement>(
       `oc-approval-terminal-line [data-approval="${approvalId}"]`,
     );
   }
 
+  /** Keep the drawer until the result is ready to receive focus. */
   private closeDrawerAfterDecisionRender(
     drawer: ApprovalDrawerState | undefined,
     drawerSignal: WritableSignal<ApprovalDrawerState | undefined>,
@@ -121,6 +130,7 @@ export class ApprovalFocus {
     drawerSignal.set({ ...drawer, open: false, returnFocusTo });
   }
 
+  /** Return to the conversation when there is no remaining approval control. */
   private focusTranscript(): void {
     const transcript = this.root.closest<HTMLElement>('.transcript');
     transcript?.focus();

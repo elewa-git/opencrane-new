@@ -1,5 +1,5 @@
 {
-  "apps/web/src/app/chat/approvals.ts": [
+  "apps/web/src/app/features/tools/approvals/approvals.component.ts": [
     "ApprovalCards.decide fetch(`/api/conversations/${conversationId}/approvals`)",
     "ApprovalCards.read fetch(`/api/conversations/${conversationId}/approvals`)"
   ],
