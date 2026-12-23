@@ -25,8 +25,8 @@ Both close when the sidebar becomes visible above 700 pixels. Only the
 [organisation menu](../organisation/organisation-shell.store.ts) needs to
 check whether an administrator may still see the links.
 
-[Personal pages](personal-pages.ts) match settings addresses and check the
-return link from My tools before sending someone back to a conversation.
+[Personal pages](personal-pages.ts) match settings addresses to
+[menu choices](personal-pages.types.ts) and check the return link from My tools before sending someone back to a conversation.
 
 [Organisation pages](organisation-pages.ts) match nested addresses to menu
 items. [Page names](organisation-pages.types.ts) keep the selected page and the

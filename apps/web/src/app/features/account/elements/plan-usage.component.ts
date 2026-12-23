@@ -14,30 +14,37 @@ const percentageFormat = new Intl.NumberFormat('en-GB', { maximumFractionDigits:
   styleUrl: './plan-usage.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class PlanUsage {
+export class PlanUsage
+{
   readonly usage = input<ChatGptUsage>();
 
   /** Shorten whole days and hours while preserving the provider's exact window length. */
-  protected windowLabel(minutes: number): string {
+  protected windowLabel(minutes: number): string
+  {
     const minutesInHour = 60;
     const minutesInDay = 24 * minutesInHour;
-    if (minutes % minutesInDay === 0) return `${minutes / minutesInDay}-day limit`;
-    if (minutes % minutesInHour === 0) return `${minutes / minutesInHour}-hour limit`;
+    if (minutes % minutesInDay === 0)
+      return `${minutes / minutesInDay}-day limit`;
+    if (minutes % minutesInHour === 0)
+      return `${minutes / minutesInHour}-hour limit`;
     return `${minutes}-minute limit`;
   }
 
   /** Show the same remaining percentage beside the meter and to assistive technology. */
-  protected remainingLabel(percentage: number): string {
+  protected remainingLabel(percentage: number): string
+  {
     return `${percentageFormat.format(percentage)}% remaining`;
   }
 
   /** Show the provider's timestamp in the browser's timezone. */
-  protected localTime(seconds: number): string {
+  protected localTime(seconds: number): string
+  {
     return localDateTime.format(seconds * 1000);
   }
 
   /** Preserve the provider's instant in the machine-readable part of a time element. */
-  protected dateTime(seconds: number): string {
+  protected dateTime(seconds: number): string
+  {
     return new Date(seconds * 1000).toISOString();
   }
 }

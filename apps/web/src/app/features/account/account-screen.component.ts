@@ -3,6 +3,9 @@ import {
   type OnDestroy,
 } from '@angular/core';
 import type { AccountResponse } from '@opencrane/protocol';
+import {
+  AccountStage, Assignment, MembershipSource, NextStep,
+} from '../../../../state/account/account.types';
 import { AccountStore } from '../../../../state/account/account.store';
 import { organisationName } from '../../core/organisation-name';
 import { SharedState } from '../../shared-state/shared-state';
@@ -17,7 +20,8 @@ const roleLabels = {
 } satisfies Record<AccountResponse['role'], string>;
 
 /** Use a neutral label when a sign-in claim or the configured organisation name is absent. */
-function displayValue(value: string | null): string {
+function displayValue(value: string | null): string
+{
   return value?.trim() || 'Not provided';
 }
 
@@ -40,6 +44,10 @@ export class AccountScreen implements OnDestroy
   protected readonly store = new AccountStore(
     this.changeDetector.detectChanges.bind(this.changeDetector),
   );
+  protected readonly stages = AccountStage;
+  protected readonly assignment = Assignment;
+  protected readonly membershipSource = MembershipSource;
+  protected readonly nextStep = NextStep;
   protected readonly orgName = displayValue(organisationName());
   protected readonly roleLabels = roleLabels;
   protected readonly displayValue = displayValue;

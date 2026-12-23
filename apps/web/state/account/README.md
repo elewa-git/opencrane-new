@@ -14,6 +14,9 @@ account has loaded can see the page’s budget and personal plan controls.
 
 The [account store](account.store.ts) opens one visit. Its [read states](account.types.ts)
 distinguish an expired session, refused access and an unavailable check.
+The screen reads the next welcome step, assistant status and membership source
+from the same [reply contract](../../../../libs/protocol/main/src/members.ts).
+
 A [budget store](account-budget.store.ts) and a [plan store](chatgpt-connection.store.ts)
 each handle one card. A plan [action](chatgpt-connection.types.ts) can start
 consent, disconnect a link or request current status.

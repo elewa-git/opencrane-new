@@ -32,16 +32,16 @@
       <h1>Page not found</h1>
       <p>This address does not match a personal settings page.</p>
     } @else {
-      @if (settingsPage === 'account') {
+      @if (settingsPage === personalPage.Account) {
         <oc-account-screen />
-      } @else if (settingsPage === 'tools') {
+      } @else if (settingsPage === personalPage.Tools) {
         <oc-my-tools [serverId]="personalToolsServerId" />
       } @else {
         <h1>{{ personalSettingsPageLabel(settingsPage) }}</h1>
-        @if (settingsPage === 'preferences') {
+        @if (settingsPage === personalPage.Preferences) {
           <oc-shared-state kind="not_configured" message="Not available yet"
             detail="Personal preferences are not available yet." [showAction]="false" />
-        } @else if (settingsPage === 'assistant') {
+        } @else if (settingsPage === personalPage.Assistant) {
           <oc-shared-state kind="not_configured" message="Not available yet"
             detail="Assistant settings are not available yet."
             [showAction]="false" />

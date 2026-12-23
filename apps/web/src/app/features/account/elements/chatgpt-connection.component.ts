@@ -2,13 +2,26 @@ import {
   ChangeDetectionStrategy, Component, inject, InjectionToken, input, output, type OnDestroy, type OnInit,
 } from '@angular/core';
 import { ChatGptConnectionStore } from '../../../../../state/account/chatgpt-connection.store';
-import type { ReturnPage } from '../../../../../state/account/chatgpt-connection.types';
+import {
+  Action, PlanStatus, ReturnPage,
+} from '../../../../../state/account/chatgpt-connection.types';
 import { PlanUsage } from './plan-usage.component';
+
+/** Let the browser open the address checked by Protocol. */
+function navigate(url: string): void
+{
+  window.location.assign(url);
+}
+
+/** Provide the browser action separately so tests can observe the checked address. */
+function provideNavigation(): typeof navigate
+{
+  return navigate;
+}
 
 export const openChatGpt = new InjectionToken<(url: string) => void>('ChatGPT sign-in', {
   providedIn: 'root',
-  /** Provide browser navigation separately so a sign-in test can observe the destination. */
-  factory: () => (url: string) => window.location.assign(url),
+  factory: provideNavigation,
 });
 
 @Component({
@@ -20,7 +33,9 @@ export const openChatGpt = new InjectionToken<(url: string) => void>('ChatGPT si
 })
 export class ChatGptConnection implements OnInit, OnDestroy
 {
-  readonly returnTo = input<ReturnPage>('account');
+  protected readonly actions = Action;
+  protected readonly statuses = PlanStatus;
+  readonly returnTo = input<ReturnPage>(ReturnPage.Account);
   readonly accessRefused = output<401 | 403>();
   protected readonly store = new ChatGptConnectionStore(
     this.returnTo, inject(openChatGpt), this.accessRefused.emit.bind(this.accessRefused),

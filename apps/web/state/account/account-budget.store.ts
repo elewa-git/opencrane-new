@@ -1,8 +1,16 @@
 import { afterNextRender, effect, inject, signal, type Signal } from '@angular/core';
-import type { MemberBudget, ServerMessage } from '@opencrane/protocol';
+import { chatContextSubscribeSchema, type MemberBudget, type ServerMessage } from '@opencrane/protocol';
 import { ConnectionState, WebSocketService } from '../connection/websocket.service';
 
-const budgetSubscription = { type: 'subscribe', topic: 'chat-context', budget: true } as const;
+/** Request amounts only for a view that displays the member’s own budget. */
+const budgetSubscription = {
+  type: chatContextSubscribeSchema.shape.type.value,
+  topic: chatContextSubscribeSchema.shape.topic.value,
+  budget: true,
+} as const;
+
+/** Only the member’s chat context can carry their budget. */
+const budgetMessage = 'context' satisfies ServerMessage['type'];
 
 /** Keep amounts and refusal state private to the member who opened this budget card. */
 export class AccountBudgetStore
@@ -29,7 +37,8 @@ export class AccountBudgetStore
   }
 
   /** Release the account subscriptions so private updates stop when the card closes. */
-  close(): void {
+  close(): void
+  {
     this.messages.unsubscribe();
     this.refused.unsubscribe();
     this.closed.unsubscribe();
@@ -37,8 +46,10 @@ export class AccountBudgetStore
   }
 
   /** Allow reconnection only while the member still has access. */
-  connect(): void {
-    if (this.accessLost()) {
+  connect(): void
+  {
+    if (this.accessLost())
+    {
       return;
     }
     this.socket.connect();
@@ -52,12 +63,15 @@ export class AccountBudgetStore
   }
 
   /** Take the member’s budget only from an authorised context update. */
-  private receive(message: ServerMessage): void {
-    if (this.accessLost() || message.type !== 'context') {
+  private receive(message: ServerMessage): void
+  {
+    if (this.accessLost() || message.type !== budgetMessage)
+    {
       return;
     }
     const memberId = this.memberId();
-    if (memberId && message.data.memberId !== memberId) {
+    if (memberId && message.data.memberId !== memberId)
+    {
       this.clearAccess();
       return;
     }
@@ -65,12 +79,14 @@ export class AccountBudgetStore
   }
 
   /** Remove stale amounts when the live feed can no longer confirm them. */
-  clearBudget(): void {
+  clearBudget(): void
+  {
     this.budgetValue.set(undefined);
   }
 
   /** Ignore late updates after a refusal until the member opens the card again. */
-  private clearAccess(): void {
+  private clearAccess(): void
+  {
     // Keep refusal final until the card is reopened so late updates cannot restore amounts.
     this.accessLostValue.set(true);
     this.clearBudget();

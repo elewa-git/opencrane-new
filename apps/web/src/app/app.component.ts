@@ -30,7 +30,9 @@ import { SharedAssistantAdminComponent } from './features/people/shared-assistan
 import { OwnershipScreenComponent } from './features/people/ownership/ownership-screen.component';
 import { InvitationJoinComponent, invitationLink } from './features/people/invitations/invitation-join.component';
 import { SharedAssistantPickerComponent } from './features/conversations/shared/shared-assistant-picker.component';
-import { personalSettingsPage, personalSettingsPageLabel } from '../../state/navigation/personal-pages';
+import {
+  accountAddress, personalSettingsPage, PersonalSettingsPage, personalSettingsPageLabel,
+} from '../../state/navigation/personal-pages';
 import { SurveyComponent } from './features/agents/welcome/survey.component';
 import { PersonaReviewComponent } from './features/agents/welcome/persona-review.component';
 import { WelcomeChatComponent } from './features/agents/welcome/welcome-chat.component';
@@ -71,11 +73,13 @@ class AppPageComponent implements OnInit, OnDestroy {
   protected readonly conversationsPage = this.pathname === '/workspace/conversations';
   protected readonly sharedAssistantPickerPage = this.pathname === '/workspace/shared';
   protected readonly orgPage = this.pathname === '/org' || this.pathname.startsWith('/org/');
+  /** Use the page selected by the personal menu to open the corresponding screen. */
+  protected readonly personalPage = PersonalSettingsPage;
   protected readonly settingsPage = personalSettingsPage(this.pathname);
-  protected readonly personalToolsServerId = this.pathname === '/account/tools'
+  protected readonly personalToolsServerId = this.settingsPage === PersonalSettingsPage.Tools
     ? new URLSearchParams(globalThis.location.search).get('serverId') ?? '' : '';
-  protected readonly accountPath = this.pathname === '/account'
-    || this.pathname.startsWith('/account/');
+  protected readonly accountPath = this.pathname === accountAddress
+    || this.pathname.startsWith(accountAddress + '/');
   protected readonly surveyPage = this.pathname === '/welcome/survey';
   protected readonly personaReviewPage = this.pathname === '/welcome/persona';
   protected readonly welcomeChatPage = this.pathname === '/welcome';

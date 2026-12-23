@@ -1,14 +1,18 @@
 import { signal, type Signal } from '@angular/core';
 import { chatGptResultSchema, type ChatGptUsage } from '@opencrane/protocol';
 import { currentPlanUsage } from './current-plan-usage';
-import type { Action, ReturnPage, Status } from './chatgpt-connection.types';
+import { Action, PlanStatus, type ReturnPage, type Status } from './chatgpt-connection.types';
 
 /** Explain a cancelled or incomplete return while leaving account status to the server. */
-function returnMessage() {
+function returnMessage()
+{
   const outcome = new URLSearchParams(window.location.search).get('chatgpt');
-  if (outcome === 'cancelled') return 'You cancelled sign-in. You can try again any time.';
-  if (outcome === 'needs_consent') return 'Allow access to your plan in ChatGPT to finish linking.';
-  if (outcome === 'failed') return 'We couldn’t finish signing in. Please try again.';
+  if (outcome === PlanStatus.Cancelled)
+    return 'You cancelled sign-in. You can try again any time.';
+  if (outcome === PlanStatus.NeedsConsent)
+    return 'Allow access to your plan in ChatGPT to finish linking.';
+  if (outcome === PlanStatus.Failed)
+    return 'We couldn’t finish signing in. Please try again.';
   return '';
 }
 
@@ -59,62 +63,83 @@ export class ChatGptConnectionStore
   }
 
   /** Preserve an open disconnect confirmation while the surrounding page refreshes. */
-  refresh(): void {
-    if (!this.confirming()) void this.request('status');
+  refresh(): void
+  {
+    if (!this.confirming())
+      void this.request(Action.Status);
   }
 
   /** Stop showing usage and cancel account requests when the member leaves this view. */
-  close(): void {
+  close(): void
+  {
     this.controller.abort();
   }
 
   /** Use only the connected account's most recent reading. */
-  private accountUsage(): ChatGptUsage | undefined {
+  private accountUsage(): ChatGptUsage | undefined
+  {
     const account = this.account();
-    if (account?.status === 'connected') return account.usage;
+    if (account?.status === PlanStatus.Connected)
+      return account.usage;
     return undefined;
   }
 
   /** Allow only one personal plan action at a time and follow a redirect only to start sign-in. */
-  async request(action: Action): Promise<void> {
-    if (this.pending()) return;
+  async request(action: Action): Promise<void>
+  {
+    if (this.pending())
+      return;
     this.pendingValue.set(action);
     this.confirmingValue.set(false);
     const signal = AbortSignal.any([this.controller.signal, AbortSignal.timeout(20_000)]);
-    try {
-      const response = await fetch('/api/me/chatgpt', {
-        cache: 'no-store', signal, redirect: 'error',
-        ...(action === 'status' ? {} : {
-          method: 'POST', headers: { 'content-type': 'application/json' },
-          body: JSON.stringify(action === 'start' ? { action, returnTo: this.returnTo() } : { action }),
-        }),
-      });
+    try
+    {
+      const options: RequestInit = { cache: 'no-store', signal, redirect: 'error' };
+      if (action !== Action.Status)
+      {
+        const body = action === Action.Start ? { action, returnTo: this.returnTo() } : { action };
+        options.method = 'POST';
+        options.headers = { 'content-type': 'application/json' };
+        options.body = JSON.stringify(body);
+      }
+      const response = await fetch('/api/me/chatgpt', options);
       signal.throwIfAborted();
-      if (!response.ok) {
-        if (response.status === 401 || response.status === 403) {
+      if (!response.ok)
+      {
+        if (response.status === 401 || response.status === 403)
+        {
           this.accessRefused(response.status);
         }
         throw new Error('Account unavailable');
       }
       const result = chatGptResultSchema.parse(await response.json());
       signal.throwIfAborted();
-      if (result.status === 'redirect') {
-        if (action !== 'start') throw new Error('Unexpected redirect');
+      if (result.status === PlanStatus.Redirect)
+      {
+        if (action !== Action.Start)
+          throw new Error('Unexpected redirect');
         this.navigate(result.url);
         return;
       }
-      this.recoverableValue.set(result.status === 'failed' && action === 'status');
+      this.recoverableValue.set(result.status === PlanStatus.Failed && action === Action.Status);
       this.accountValue.set(result);
-      if (action !== 'status') this.messageValue.set('');
-      if (action === 'disconnect' && result.status === 'ready') {
+      if (action !== Action.Status)
+        this.messageValue.set('');
+      if (action === Action.Disconnect && result.status === PlanStatus.Ready)
+      {
         this.messageValue.set('ChatGPT disconnected from OpenCrane.');
       }
-    } catch {
-      if (this.controller.signal.aborted) return;
+    }
+    catch
+    {
+      if (this.controller.signal.aborted)
+        return;
       this.recoverableValue.set(false);
-      this.accountValue.set({ status: 'failed' });
+      this.accountValue.set({ status: PlanStatus.Failed });
       this.messageValue.set('');
-    } finally {
+    }
+    finally
+    {
       this.pendingValue.set(undefined);
     }
   }

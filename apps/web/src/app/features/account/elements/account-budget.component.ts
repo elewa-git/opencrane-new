@@ -45,7 +45,8 @@ export class AccountBudget implements OnChanges, OnDestroy
   }
 
   /** Show the reset instant in the same format as other dates on the account card. */
-  protected resetDate(resetAt: string): string {
+  protected resetDate(resetAt: string): string
+  {
     return dateFormat.format(new Date(resetAt));
   }
 }

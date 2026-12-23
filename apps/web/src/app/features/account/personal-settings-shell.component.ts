@@ -24,8 +24,10 @@ export class PersonalSettingsShell
   protected readonly menu = new PhoneMenuStore();
 
   /** Use the settings title when no personal page matches this address. */
-  protected pageLabel(): string {
-    if (!this.activePage()) {
+  protected pageLabel(): string
+  {
+    if (!this.activePage())
+    {
       return 'Settings';
     }
     return personalSettingsPageLabel(this.activePage());
