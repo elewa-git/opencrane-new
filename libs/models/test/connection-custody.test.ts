@@ -15,7 +15,7 @@ import { connectionRevokedDataSchema, companyConnectionRefreshedDataSchema,
 import { HandlerRuntime } from '@opencrane/handlers';
 import { createLogger } from '@opencrane/observability';
 import { connectionCustodyFromFile } from '@opencrane/secrets';
-import { createEventStore } from '@opencrane/event-store';
+import { createEventStore, envelope, history } from '@opencrane/event-store';
 import { connectionCleanupHandler } from '../src/connection-cleanup.ts';
 import { setTimeout as delay } from 'node:timers/promises';
 import { createHash } from 'node:crypto';
@@ -30,8 +30,6 @@ import { jetstreamManager } from '@nats-io/jetstream';
 import { databases, openfga, until } from '@opencrane/authz/testing';
 import { createStore, memberAuthorisation } from '@opencrane/authz';
 import { type Db, type Query, pgDb } from '@opencrane/projections';
-import { envelope } from '@opencrane/event-store';
-import { history } from '@opencrane/event-store';
 import { foldConnection, saveBearerConnection } from '../src/bearer-connections.ts';
 import { reconcileConnectionPage, reconcileConnectionStage } from '../src/connection-reconciliation.ts';
 import { withConnectionStage } from '@opencrane/secrets';
