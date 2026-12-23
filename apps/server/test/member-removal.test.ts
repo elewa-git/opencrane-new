@@ -16,7 +16,7 @@ import { computers, conversations, members, routines, pgDb, ProjectionRunner,
 import { memberDepartureSchema } from '@opencrane/protocol';
 import { buildServer } from '../src/server.ts';
 import type { GroupOptions } from '../src/members/group-routes.ts';
-import { removalStatus } from '../src/members/removal.ts';
+import { removalStatus } from '@opencrane/people/removal';
 import { invitationChange } from '@opencrane/people/invitations';
 import { recordMemberRefusal } from '@opencrane/people';
 

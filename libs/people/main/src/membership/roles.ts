@@ -5,10 +5,10 @@ import { memberRoleChangedDataSchema, ownershipTransferredSchema,
   ownershipConfirmedSchema } from '@opencrane/events';
 import { memberAuthorisation, authorityFence } from '@opencrane/authz';
 import type { StoredEvent } from '@opencrane/event-store';
-import { activeMember, readActiveMember, MemberAccessRefused } from '@opencrane/people';
-import { currentMembership, currentOwnershipMembership, ownershipState } from '@opencrane/people';
+import { activeMember, readActiveMember, MemberAccessRefused } from '../effective-access/member-authority.ts';
+import { currentMembership, currentOwnershipMembership, ownershipState } from './ownership/ownership.ts';
 import { history } from '@opencrane/event-store';
-import type { GroupOptions } from '@opencrane/people';
+import type { GroupOptions } from './groups/options.ts';
 
 const identifier = recordIdSchema;
 export const roleParams = z.object({ memberId: identifier, commandId: identifier.optional() });
@@ -17,13 +17,16 @@ const roleBody = z.object({ commandId: identifier, newRole: z.enum(['member', 'a
 type Input = z.infer<typeof roleBody>;
 export class RoleConflict extends Error {}
 
+/** Show the saved role change and its original command ID. */
 function receipt(row: StoredEvent) {
   const data = memberRoleChangedDataSchema.parse(row.event.data);
   return { status: 'recorded' as const, commandId: row.event.commandId,
     changeId: row.event.id, type: row.event.type, sequence: row.sequence,
     recordedAt: row.event.time, memberId: data.memberId, newRole: data.newRole };
 }
+/** Recover only a matching role change from the same actor. */
 function previous(rows: StoredEvent[], actor: string, input: Input) {
+  /** Find the earlier use of this command ID. */
   function matches(row: StoredEvent) {
     return row.event.commandId === input.commandId;
   }
@@ -40,6 +43,7 @@ function previous(rows: StoredEvent[], actor: string, input: Input) {
   }
   return receipt(row);
 }
+/** Check the target and administrator before saving one role change. */
 export async function roleCommand(options: GroupOptions, actor: string, memberId: string,
   raw: unknown) {
   const input = roleBody.parse(raw);
@@ -85,10 +89,12 @@ export async function roleCommand(options: GroupOptions, actor: string, memberId
   if (completed) return completed;
   throw new RoleConflict('concurrent_change');
 }
+/** Include later ownership appointments when reporting the effect of a role change. */
 export async function roleStatus(options: GroupOptions, actor: string, memberId: string,
   commandId: string) {
   const { store, binding, silo } = options;
   const rows = await history(store, `member-${memberId}`, silo, performance.now() + 10_000);
+  /** Find the earlier use of this command ID. */
   function matches(row: StoredEvent) {
     return row.event.type === 'member.role_changed' && row.event.commandId === commandId;
   }
@@ -102,6 +108,7 @@ export async function roleStatus(options: GroupOptions, actor: string, memberId:
     }
     // Allow the original actor's receipt while this demotion is still being applied.
     const demotionId = row?.event.id;
+    /** Allow the actor’s own demotion receipt while that change is still being applied. */
     async function applied(eventId: string) {
       if (eventId === demotionId) return true;
       return auth.applied(eventId);
@@ -113,6 +120,7 @@ export async function roleStatus(options: GroupOptions, actor: string, memberId:
   if (!row) return { status: 'not_found', commandId };
   const ownership = await history(store, `ownership-${silo}`, silo, performance.now() + 10_000);
   const changeSequence = row.sequence;
+  /** Reconstruct the owner list as it stood before the role change. */
   function beforeChange(change: StoredEvent) {
     return change.sequence < changeSequence;
   }
@@ -123,6 +131,7 @@ export async function roleStatus(options: GroupOptions, actor: string, memberId:
   const currentOwners = target.owners;
   const effect = ownersAtChange.has(memberId) || currentOwners.has(memberId)
     ? 'none_target_became_owner' : 'role_changed';
+  /** Find the latest appointment for the member whose role changed. */
   function targetsMember(change: StoredEvent) {
     return change.event.type === 'ownership.transferred'
       && ownershipTransferredSchema.parse(change.event.data).memberId === memberId;
@@ -130,6 +139,7 @@ export async function roleStatus(options: GroupOptions, actor: string, memberId:
   let appointment = ownership.findLast(targetsMember);
   if (appointment && ownershipTransferredSchema.parse(appointment.event.data).awaitingConfirmation) {
     const requestId = appointment.event.id;
+    /** Use the confirmation for this particular appointment. */
     function confirmsRequest(change: StoredEvent) {
       return ownershipConfirmedSchema.parse(change.event.data).appointmentId === requestId;
     }
@@ -139,6 +149,7 @@ export async function roleStatus(options: GroupOptions, actor: string, memberId:
   return { ...receipt(row), effect, projection };
 }
 
+/** Limit a former administrator to their own saved demotion. */
 function ownsDemotion(row: StoredEvent | undefined, actor: string, memberId: string) {
   if (!row || memberId !== actor || row.event.principal?.kind !== 'human'
     || row.event.principal.id !== actor) return false;
@@ -146,6 +157,7 @@ function ownsDemotion(row: StoredEvent | undefined, actor: string, memberId: str
   return data.newRole === 'member';
 }
 
+/** Require the role change and any later appointment to have taken effect. */
 export async function projectionProgress(options: GroupOptions, row: StoredEvent,
   appointment: StoredEvent | undefined) {
   const auth = memberAuthorisation(options.binding);

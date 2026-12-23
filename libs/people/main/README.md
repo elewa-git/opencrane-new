@@ -2,7 +2,7 @@
 
 ## What this is
 
-Match signed-in accounts to members and check the progress of membership changes.
+Manage invitations, group access, roles and departures for people in OpenCrane.
 People can leave and rejoin. A new invitation must never bring back access from
 a membership that has ended.
 
@@ -16,8 +16,8 @@ The [Ops worker](../../../apps/ops/src/worker.ts) runs the ownership checks
 registered with [Handlers](../../handlers/README.md). [Models](../../models/README.md)
 uses People to check access before spending. These checks run inside each caller.
 
-[Event Store](../../event-store/README.md) reads
-and saves events in NATS JetStream. [Authz](../../authz/README.md) checks
+[Event Store](../../event-store/README.md) reads and saves events in
+NATS JetStream. [Authz](../../authz/README.md) checks
 permissions in OpenFGA. People uses the caller's PostgreSQL connection for
 member counts and access reviews. [Projections](../../projections/README.md)
 supplies the index of changes for each review.
@@ -39,6 +39,7 @@ flowchart LR
 - Check whether the member can spend from a paying group.
 - Require the saved role and current permission for a member operation.
 - Review grants, group access and retained history before a member leaves.
+- Save a role change or removal and recover the same result after a lost reply.
 - Report directory totals only when the records for each count are current.
 - Check a group change before saving it and recognise a repeated command.
 - Check whether a signed-in account has one active membership.
@@ -62,14 +63,20 @@ flowchart LR
 4. **An owner wants to step down.** People checks the other owners against
    their current membership. The last active owner must wait until someone
    else has become an owner.
+5. **An administrator removes someone.** If the person's access has changed
+   since the review, the administrator must review it again. After a saved
+   removal, access ends even while [Ops](../../../apps/ops/src/departure-cleanup.ts)
+   is still clearing permissions and computer access.
 
 ## How to run or test it
 
-From the repository root, run
+Run from the repository root. The [removal tests](../../../apps/server/test/member-removal.test.ts)
+use [local NATS, PostgreSQL and OpenFGA](README.robot.md#checks).
 
 ```sh
 nice -n 10 npm run typecheck -w @opencrane/people
 nice -n 10 npx vitest run apps/server/test/email-admission.test.ts
+nice -n 10 npx vitest run apps/server/test/member-removal.test.ts
 ```
 
 Find the event stream that records who owns the installation called `acme`.

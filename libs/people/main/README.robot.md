@@ -124,6 +124,26 @@ unavailable. A missing checkpoint means the corresponding counts are still
 applying. Server supplies the logger for these reads and invitation access.
 Fastify supplies only the logger type at development time.
 
+## Roles and removal
+
+[`@opencrane/people/roles`](src/membership/roles.ts) checks the administrator,
+target and ownership history before a two-second check on those streams.
+Owners must use an ownership command. After a self-demotion, the original
+actor can still read their own receipt. Use the later of the role and
+appointment positions to check the members projection. Check the permission
+receipts for both events when an appointment applies.
+
+[`@opencrane/people/removal`](src/membership/removal.ts) checks the saved
+request and target before loading the inventory. Require a complete review
+with the same revision. After loading membership history, check the saved
+access positions, verify the inventory again, then recheck access before
+one conditional append. An exact retry recovers the saved removal.
+
+Cleanup status reads at most 10,000 audit events within two seconds. Require
+a matching `member.departure_cleanup_completed` for the removal. A missing
+completion stays `applying` for up to 15 minutes, then becomes `unknown`.
+An unreadable audit stream also gives `unknown`. Neither state restores access.
+
 ## Audit progress
 
 `readMembershipProgress` checks the exact event IDs applied by the members

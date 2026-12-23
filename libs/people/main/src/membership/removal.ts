@@ -3,12 +3,12 @@ import { recordIdSchema } from '@opencrane/events';
 import { z } from 'zod';
 import { departureCleanupCompletedSchema, memberRemovedDataSchema } from '@opencrane/events';
 import type { StoredEvent } from '@opencrane/event-store';
-import { activeMember, readActiveMember } from '@opencrane/people';
-import { currentMembership } from '@opencrane/people';
+import { activeMember, readActiveMember } from '../effective-access/member-authority.ts';
+import { currentMembership } from './ownership/ownership.ts';
 import { ownershipWriteAccess } from '@opencrane/authz';
 import { history } from '@opencrane/event-store';
-import type { GroupOptions } from '@opencrane/people';
-import { memberInventory, reviewedRevision } from '@opencrane/people/inventory';
+import type { GroupOptions } from './groups/options.ts';
+import { memberInventory, reviewedRevision } from './inventory/inventory.ts';
 import { projectionProgress } from './roles.ts';
 
 const removalBody = z.object({
@@ -28,6 +28,7 @@ type Cleanup = { state: 'applying' | 'unknown' }
   | { state: 'complete'; completedAt: string;
     sections: z.infer<typeof departureCleanupCompletedSchema>['sections'] };
 
+/** Return the saved removal and the review on which it was based. */
 function receipt(row: StoredEvent) {
   const data = memberRemovedDataSchema.parse(row.event.data);
   return { status: 'recorded' as const, commandId: row.event.commandId,
@@ -35,7 +36,9 @@ function receipt(row: StoredEvent) {
     recordedAt: row.event.time, removedAt: row.event.time, memberId: data.memberId,
     reviewRevision: data.reviewRevision, access: 'revoked' as const };
 }
+/** Recover a retry only for the same actor, review and expected position. */
 function previous(rows: StoredEvent[], actor: string, input: Input) {
+  /** Identify the saved change requested by the caller. */
   function matches(row: StoredEvent) {
     return row.event.commandId === input.commandId;
   }
@@ -51,6 +54,7 @@ function previous(rows: StoredEvent[], actor: string, input: Input) {
   }
   return receipt(row);
 }
+/** Check that the reviewed access is still current before removing the member. */
 export async function removalCommand(options: GroupOptions, actor: string,
   memberId: string, raw: unknown) {
   const input = removalBody.parse(raw);
@@ -100,6 +104,7 @@ export async function removalCommand(options: GroupOptions, actor: string,
   if (completed) return completed;
   throw new RemovalConflict('concurrent_change');
 }
+/** Recheck the review without reading pending chat history during the write. */
 async function requireCurrentInventory(inventory: Awaited<ReturnType<typeof memberInventory>>,
   deadline: number) {
   if (!await inventory.checkCurrent(deadline, false)) {
@@ -107,10 +112,12 @@ async function requireCurrentInventory(inventory: Awaited<ReturnType<typeof memb
   }
 }
 
+/** Report revocation and cleanup separately after checking the administrator. */
 export async function removalStatus(options: GroupOptions, actor: string,
   memberId: string, commandId: string, now = new Date()) {
   const rows = await history(options.store, `member-${memberId}`, options.silo,
     performance.now() + 10_000);
+  /** Identify the saved change requested by the caller. */
   function matches(row: StoredEvent) {
     return row.event.type === 'member.removed' && row.event.commandId === commandId;
   }
@@ -122,6 +129,7 @@ export async function removalStatus(options: GroupOptions, actor: string,
   return { ...receipt(row), projection, cleanup };
 }
 
+/** Require a matching completion before reporting that departure cleanup finished. */
 async function cleanupStatus(options: GroupOptions, memberId: string,
   removal: StoredEvent, now: Date): Promise<Cleanup> {
   const removed = memberRemovedDataSchema.parse(removal.event.data);

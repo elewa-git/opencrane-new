@@ -37,6 +37,7 @@ flowchart LR
 - Invite a colleague and check the account accepting the invitation.
 - Check roles and group membership before a person acts for someone else.
 - Show an administrator what someone can access before they leave.
+- Record changes to a person's role or membership after checking the request.
 - Check that another active owner can take responsibility when someone steps down.
 - Show administrators which parts of a membership change have taken effect.
 

@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Match signed-in accounts to members and check the progress of membership changes.",
+  "description": "Manage invitations, group access, roles and departures for people in OpenCrane.",
   "license": "AGPL-3.0-or-later",
   "main": "./src/index.ts",
   "types": "./src/index.ts",
@@ -14,7 +14,9 @@
     "./invitations": "./src/membership/invitations/invitations.ts",
     "./join": "./src/membership/invitations/join.ts",
     "./inventory": "./src/membership/inventory/inventory.ts",
-    "./read-counts": "./src/membership/inventory/read-counts.ts"
+    "./read-counts": "./src/membership/inventory/read-counts.ts",
+    "./roles": "./src/membership/roles.ts",
+    "./removal": "./src/membership/removal.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"

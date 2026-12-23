@@ -5,8 +5,8 @@ import { MemberAccessRefused } from '@opencrane/people';
 import { isAuthorityChanged } from '@opencrane/authz';
 import type { GroupOptions } from './group-routes.ts';
 import { sessionFor } from './routes.ts';
-import { removalCommand, removalStatus, RemovalConflict } from './removal.ts';
-import { roleCommand, roleStatus, roleParams, RoleConflict } from './roles.ts';
+import { removalCommand, removalStatus, RemovalConflict } from '@opencrane/people/removal';
+import { roleCommand, roleStatus, roleParams, RoleConflict } from '@opencrane/people/roles';
 
 export function registerRoleRoutes(app: FastifyInstance, config: AuthConfig,
   options?: GroupOptions) {

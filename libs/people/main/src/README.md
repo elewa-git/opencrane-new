@@ -11,7 +11,7 @@ and handles the HTTP request.
 
 - [Effective access](effective-access/README.md) checks roles and permissions.
 - [index.ts](index.ts) lists the public operations, types and shared errors.
-- [Membership](membership/README.md) checks identities, refusals and progress.
+- [Membership](membership/README.md) handles invitations, access reviews, roles and departures.
 
 ## How it connects
 

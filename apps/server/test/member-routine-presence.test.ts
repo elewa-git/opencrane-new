@@ -10,7 +10,7 @@ import { openfga } from '../../../libs/authz/main/test/services.ts';
 import { joinedMember, routine } from '../../../libs/authz/main/test/routine-fixture.ts';
 import { database } from '../../../libs/projections/main/test/database.ts';
 import { memberInventory } from '@opencrane/people/inventory';
-import { removalCommand } from '../src/members/removal.ts';
+import { removalCommand } from '@opencrane/people/removal';
 import { memberDepartureSchema } from '@opencrane/protocol';
 import type { GroupOptions } from '../src/members/group-routes.ts';
 import { buildServer } from '../src/server.ts';

@@ -5,7 +5,7 @@ import { event, natsFixture } from '@opencrane/event-store/testing';
 import { activeMember } from '@opencrane/people';
 import { history } from '@opencrane/event-store';
 import { pgDb, readEvents } from '@opencrane/projections';
-import { roleCommand } from '../src/members/roles.ts';
+import { roleCommand } from '@opencrane/people/roles';
 import { turnCommand } from '../src/chat/turns.ts';
 
 async function fixture() {

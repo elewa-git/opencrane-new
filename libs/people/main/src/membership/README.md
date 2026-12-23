@@ -16,6 +16,8 @@ of refused requests separate from the events that change membership.
 - [admission.ts](admission.ts) finds current accounts and selects fresh member IDs.
 - [Invitations](invitations/README.md) checks the inviter and records invitations and joins.
 - [Inventory](inventory/README.md) checks access, retained history and directory totals.
+- [roles.ts](roles.ts) checks changes between member and administrator.
+- [removal.ts](removal.ts) verifies the review before removal and checks cleanup progress.
 - [guard.ts](guard.ts) shares the chat ID check and the error for refused member requests.
 - [refusals.ts](refusals.ts) records refused invitations and joins.
 - [membership-progress.ts](membership-progress.ts) checks the receipts for a change.
