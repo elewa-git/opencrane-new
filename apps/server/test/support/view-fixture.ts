@@ -8,7 +8,7 @@ import { envelope } from '@opencrane/event-store';
 import { pgDb, connectMemberFeed, members, conversations, computers, ProjectionRunner }
   from '@opencrane/projections';
 import { createLogger, type LogDestination } from '@opencrane/observability';
-import type { LiveViewOptions } from '../../src/computers/view.ts';
+import type { LiveViewOptions } from '@opencrane/computers';
 import { buildServer } from '../../src/server.ts';
 import { testAuthConfig } from './test-auth-config.ts';
 

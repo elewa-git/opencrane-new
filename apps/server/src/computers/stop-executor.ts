@@ -1,5 +1,5 @@
 import { spawn } from 'node:child_process';
-import type { StopExecution, StopInput } from '../chat/bridge-pausing.ts';
+import type { StopExecution, StopInput } from '@opencrane/computers';
 
 // Use authenticated root Pod exec. Ignore stderr and return only bounded JSON for checking.
 export function executorStop(kubeconfig: string, namespace: string): StopExecution {

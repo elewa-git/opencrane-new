@@ -8,6 +8,8 @@ Check the desktop messages and return only complete pictures for screenshots.
 
 ## Main files
 
+- [options.ts](options.ts) separates the access deadline from the member lookup
+  and the function that opens the desktop stream.
 - [capture.ts](capture.ts) reads a single frame and returns a PNG.
 - [rfb.ts](rfb.ts) checks messages in both directions and keeps viewers read-only.
 - [Control](control/README.md) checks which session, if any, can send input.

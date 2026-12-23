@@ -28,7 +28,8 @@ import { registerGroupRoutes, type GroupOptions } from './members/group-routes.t
 import { registerBootstrapRoutes } from './members/bootstrap.ts';
 import { registerBudgetStopRoutes } from './chat/budget-stops.ts';
 import { registerApprovalRoutes } from './chat/approvals.ts';
-import { registerLiveView, type LiveViewOptions } from './computers/view.ts';
+import type { LiveViewOptions } from '@opencrane/computers';
+import { registerLiveView } from './computers/view.ts';
 import { registerFileRoutes, type FileOptions } from './files/routes.ts';
 // Builds the Fastify instance. Kept separate from main.ts so tests can
 // build a server without binding a real port.

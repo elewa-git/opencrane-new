@@ -1,12 +1,6 @@
 import type { FastifyBaseLogger } from 'fastify';
 import { ViewCheckUnavailable, type ViewCheckBoundary } from './view-access.ts';
 
-export type DesktopTiming = (
-  stage: 'pod_lookup',
-  outcome: 'started' | 'ok' | 'error',
-  durationMs: number,
-) => void;
-
 export function relativeLeaseExpiry(
   validUntilAt: number | undefined,
   sessionStartedAt: number | undefined,

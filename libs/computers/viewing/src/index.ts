@@ -8,3 +8,5 @@ export {
   WriterSlot,
   writerProxyInstanceId,
 } from './control/writer-lease.ts';
+export type { LiveViewOptions, ViewAccessOptions, DesktopTiming } from './options.ts';
+export type { StopInput, StopExecution } from './control/options.ts';

@@ -22,3 +22,6 @@ export {
   WriterSlot,
   writerProxyInstanceId,
 } from '@opencrane/computers-viewing';
+export type {
+  LiveViewOptions, ViewAccessOptions, DesktopTiming, StopInput, StopExecution,
+} from '@opencrane/computers-viewing';

@@ -4,7 +4,7 @@ import { LiveViewSession } from './view-session.ts';
 import { hasRoom } from './view-delivery.ts';
 import {
   checkFailureDetails, checkOutcome, timeStage, viewTiming,
-  leaseCheckDetails, type DesktopTiming,
+  leaseCheckDetails,
 } from './view-timing.ts';
 import { viewerStream, desktopStream } from '@opencrane/computers';
 import { confirmAccess, deadline, monotonicClock, ViewAccessUnconfirmed } from './view-lease.ts';
@@ -14,17 +14,10 @@ import type { Duplex } from 'node:stream';
 import { WebSocketServer, type WebSocket, type RawData } from 'ws';
 import type { FastifyInstance } from 'fastify';
 import { isOrganisationSession, readSessionCookie, type AuthConfig } from '@opencrane/auth';
-import type { connectMemberFeed } from '@opencrane/projections';
+import type { LiveViewOptions } from '@opencrane/computers';
 import { envelope } from '@opencrane/event-store';
-import { viewAccess, ViewCheckUnavailable, type ViewAccessOptions } from './view-access.ts';
+import { viewAccess, ViewCheckUnavailable } from './view-access.ts';
 
-export interface LiveViewOptions extends ViewAccessOptions {
-  feed: Pick<Awaited<ReturnType<typeof connectMemberFeed>>, 'memberId'>;
-  open(
-    computer: { computerId: string; generation: number; podUid?: string | undefined },
-    observe?: DesktopTiming,
-  ): Promise<Duplex>;
-}
 const admissionPath = /^\/api\/conversations\/([\w-]{1,200})\/view$/u;
 export const liveViewPath = /^\/ws\/conversations\/([\w-]{1,200})\/view$/u;
 type Computer = Awaited<ReturnType<typeof viewAccess>>;

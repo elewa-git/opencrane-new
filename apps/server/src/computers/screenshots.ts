@@ -11,7 +11,7 @@ import {
   findPreviousUpload, uploadFile, uploadIdentity, type FileOptions,
 } from '../files/routes.ts';
 import { sameViewComputer, viewAccess, ViewAccessRefused } from './view-access.ts';
-import type { LiveViewOptions } from './view.ts';
+import type { LiveViewOptions } from '@opencrane/computers';
 import { captureDesktop } from '@opencrane/computers';
 
 type Result = { status: 'appended' | 'infected' | 'conflict'; fileId: string;

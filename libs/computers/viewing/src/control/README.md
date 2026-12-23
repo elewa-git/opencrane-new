@@ -9,6 +9,7 @@ when the computer cannot confirm that all pending input has finished.
 
 ## Main files
 
+- [options.ts](options.ts) identifies the exact computer, takeover and turns to stop.
 - [writer-lease.ts](writer-lease.ts) saves lease changes and checks each writer session.
 
 ## How it connects

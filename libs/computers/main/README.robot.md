@@ -13,6 +13,12 @@ configuration. Both implementation packages are peers. Neither imports this one.
 `history` and `field`. The types `ComputerState`, `ComputerWatchOptions` and
 `CredentialSink` come from the same package.
 
+## Viewing and control types
+
+Use `ViewAccessOptions` for access, `LiveViewOptions` and `DesktopTiming` for
+opening the stream, and `StopInput` and `StopExecution` when pausing work.
+See [Server inputs](../viewing/README.robot.md#server-inputs) for the fields.
+
 ## Desktop traffic
 
 [Viewing](../viewing/README.robot.md) supplies `captureDesktop`,

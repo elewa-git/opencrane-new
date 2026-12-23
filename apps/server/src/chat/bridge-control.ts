@@ -1,5 +1,6 @@
 import { recordIdSchema } from '@opencrane/events';
-import { savePausing, savePaused, saveFailed, type StopExecution } from './bridge-pausing.ts';
+import type { StopExecution } from '@opencrane/computers';
+import { savePausing, savePaused, saveFailed } from './bridge-pausing.ts';
 import { pauseTimeRemaining } from './bridge-pause-time.ts';
 import { z } from 'zod';
 import { setTimeout as delay } from 'node:timers/promises';

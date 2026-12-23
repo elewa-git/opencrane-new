@@ -14,9 +14,6 @@ const stopReceipt = z.object({ kind: z.literal('executor_stop'),
   executionQuiet: z.literal(true), executionInventory: z.array(z.never()).max(0),
   desktopInventory: z.union([z.array(z.never()).max(0), z.literal('unavailable')]),
   quietProof: z.enum(['unavailable', 'complete']), controlEnabled: z.literal(false) }).strict();
-export type StopInput = { computerId: string; generation: number; podUid: string;
-  takeoverId: string; affectedTurnIds: string[] };
-export type StopExecution = (input: StopInput) => Promise<unknown>;
 type Control = Exclude<ComputerControl, { phase: 'unverified' }>;
 
 function controlBinding(control: Control) {

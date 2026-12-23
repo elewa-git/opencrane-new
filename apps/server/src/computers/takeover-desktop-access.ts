@@ -7,7 +7,8 @@ import {
 } from '@opencrane/people';
 import { ChatRefused } from '@opencrane/conversations/access';
 import { hasSavedGroupMember } from '../chat/groups.ts';
-import { ViewCheckUnavailable, type ViewAccessOptions } from './view-access.ts';
+import type { ViewAccessOptions } from '@opencrane/computers';
+import { ViewCheckUnavailable } from './view-access.ts';
 
 // Refuse a removed member even if the permissions service still has its old record.
 const activeSiloMembershipRequiredMessage = 'Active silo membership required';

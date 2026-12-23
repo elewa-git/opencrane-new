@@ -4,6 +4,17 @@ For people, read [README.md](README.md) first.
 
 Import from `@opencrane/computers-viewing` or the public `@opencrane/computers` entry point.
 
+## Server inputs
+
+`ViewAccessOptions` adds a deadline to the same participation facts used by
+Conversations. `LiveViewOptions` also requires a member lookup and an `open`
+function. Its optional timing callback reports the outcome of the Pod lookup.
+Server still owns the WebSocket and handles disconnects.
+
+`StopExecution` accepts a `StopInput` with the computer ID, generation, Pod UID,
+takeover ID and affected turn IDs. The bridge checks the returned value before
+recording that work has paused.
+
 ## Desktop traffic
 
 Server checks access and supplies an authenticated stream. `viewerStream` and

@@ -4,21 +4,14 @@ import {
 import { isPublicChatId } from '@opencrane/conversations';
 import { conversationClosed, participationChanges } from '@opencrane/conversations/participation';
 import { isComputerLifecycle } from '@opencrane/auth';
-import { AuthorisationUnavailable, type Binding } from '@opencrane/authz';
+import { AuthorisationUnavailable } from '@opencrane/authz';
 import { AuthorityApplying } from '@opencrane/people';
 import {
   isEventStoreUnavailable, WrongSiloError, type EventStore, type StoredEvent,
 } from '@opencrane/event-store';
-import type { Query } from '@opencrane/projections';
+import type { ViewAccessOptions } from '@opencrane/computers';
 import { z } from 'zod';
 
-export interface ViewAccessOptions {
-  silo: string;
-  store: EventStore;
-  binding: Binding;
-  db: Query;
-  deadline?: number;
-}
 export type ViewCheckBoundary = 'event_store' | 'authorisation' | 'deadline';
 
 export class ViewCheckUnavailable extends Error {
