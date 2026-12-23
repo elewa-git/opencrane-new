@@ -10,9 +10,9 @@ import {
   type ChatContext,
 } from '@opencrane/protocol';
 
-import { retryRead } from '../../../state/connection/read-retry';
+import { retryRead } from '../connection/read-retry';
 import { ChatSendFailure, type ChatCommand, type SendFailure } from './chat-session-http.types';
-import type { PendingChatMessage } from '../../../state/conversations/pending-message.types';
+import type { PendingChatMessage } from './pending-message.types';
 
 type ChatIdentity = { context: ChatContext; displayName: string };
 
@@ -26,6 +26,7 @@ export async function readChatIdentity(): Promise<ChatIdentity> {
 
 export class ReadFailure extends Error {
   readonly status: number;
+  /** Keep the response status so each reader can recognise a loss of access. */
   constructor(status: number, options?: ErrorOptions) {
     super('Chat request failed', options);
     this.status = status;
@@ -156,6 +157,7 @@ export async function savedChatChange(
   }
 }
 
+/** Retry a status lookup only while the saved change might still appear. */
 function changeStatusPending(response: Response): boolean {
   return [404, 425, 503].includes(response.status);
 }

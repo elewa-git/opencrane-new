@@ -16,6 +16,11 @@ to send the same request again.
 
 ## Main files
 
+[Assistant chat requests](chat-session-http.ts) check each reply with Protocol.
+When a send might have succeeded, the workspace looks up the original message
+before offering to retry it. The [command types](chat-session-http.types.ts)
+keep the conversation and the saved request together.
+
 The [close review](close-review.store.ts) lets a member close a conversation
 when Server allows it. It keeps the [original command](close-review.types.ts)
 in the current browser tab. If the reply is lost, the member can check the

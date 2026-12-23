@@ -18,11 +18,11 @@ import { isActiveTurn, lastConfirmedTurnAt, shouldShowMaintenance,
   recoveredLostTurn, shouldAnnounceBudgetStop, transcript, uploadedFile, hasSavedClose }
   from './chat-state';
 import { shortTime } from './file-presentation';
-import { ChatSendFailure, type SendFailure } from './chat-session-http.types';
+import { ChatSendFailure, type SendFailure } from '../../../state/conversations/chat-session-http.types';
 import { ChatSessionStop, type StopScreen } from './chat-session-stop';
 import { sessionWaitingReason, updateComputerStatus, applyComputerMessage } from './chat-session-status';
 import { chatError, isChatAccessFailure, readChatIdentity, readChatTail, ReadFailure, MessageRefused,
-  failedChatSend, chatFailureMessage, postChat, requestChat, savedChatChange, sendChatMessage } from './chat-session-http';
+  failedChatSend, chatFailureMessage, postChat, requestChat, savedChatChange, sendChatMessage } from '../../../state/conversations/chat-session-http';
 import { ReadMarker } from '../../../state/conversations/read-marker.store';
 import type { PendingChatMessage } from '../../../state/conversations/pending-message.types';
 import { displayAgentSessions, includeRequestedConversation, isTeamConversation,

@@ -1,5 +1,5 @@
 import { computed, effect, signal, type Signal, type WritableSignal } from '@angular/core';
-import { chatError, isChatAccessFailure, readChatTail, requestChat } from './chat-session-http';
+import { chatError, isChatAccessFailure, readChatTail, requestChat } from '../../../state/conversations/chat-session-http';
 import { chatContextSchema, currentChatGptUsage, type ChatContext, type ChatConversation,
   type MemoryAdmission, type ServerMessage } from '@opencrane/protocol';
 import type { SessionDrafts } from './session-drafts';

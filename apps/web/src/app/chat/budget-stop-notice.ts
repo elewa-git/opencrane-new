@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, effect, input, signal } from '@angular/core';
 import { budgetStopStatusSchema, type BudgetStopStatus } from '@opencrane/protocol';
 import { money } from '../elements/spending-money';
-import { ReadFailure, requestChat } from './chat-session-http';
+import { ReadFailure, requestChat } from '../../../state/conversations/chat-session-http';
 
 type Stopped = Extract<BudgetStopStatus, { status: 'stopped' }>;
 type Reason = Stopped['reasons'][number];

@@ -1,4 +1,4 @@
-import type { PendingChatMessage } from '../../../state/conversations/pending-message.types';
+import type { PendingChatMessage } from './pending-message.types';
 
 /** Keep the command id and turn together when a member stops an answer. */
 export interface StopChatCommand
