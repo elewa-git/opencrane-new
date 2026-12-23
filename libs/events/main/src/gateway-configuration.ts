@@ -11,6 +11,12 @@ export const gatewayConfigurationSchema = z.strictObject({
     sourceSequence: z.int().positive(), fragmentDigest: digest })).max(1000),
   recordDigest: digest,
 });
+
+// Bind a running gateway to the exact entries and stream position it has acknowledged.
+type Configuration = ReturnType<typeof gatewayConfigurationSchema.parse>;
+export type GatewayAcknowledgement = Pick<Configuration, 'generation' | 'recordDigest' | 'members'> &
+  { position: number };
+
 export const gatewayConfigurationEvent = event(
   'gateway.configuration_requested', 'gateway',
   'A complete set of reviewed tool entries was saved for gateway preparation.',

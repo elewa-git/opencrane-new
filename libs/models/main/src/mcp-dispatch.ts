@@ -11,7 +11,7 @@ import { privateDecisionReason } from './decision-refusal.ts';
 import { exchangeRemote, remoteEvidence, type RemoteNetwork } from './remote-https.ts';
 import { recordAdapterObservation, recordToolObservation } from './tool-dispatch.ts';
 import { losslessJson, type JsonValue } from '@opencrane/events/lossless-json';
-import type { GatewayAcknowledgement } from './gateway-delivery.ts';
+import type { GatewayAcknowledgement } from '@opencrane/events';
 import { requireGatewayAcknowledgement, requireGatewayPosition } from './gateway-admission.ts';
 import { createHmac, randomBytes, randomUUID } from 'node:crypto';
 import { request, type IncomingMessage, type ServerResponse } from 'node:http';

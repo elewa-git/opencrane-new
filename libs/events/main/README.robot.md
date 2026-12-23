@@ -866,6 +866,11 @@ references and closed operations; it performs no custody, provider or release wo
 
 ## Gateway load observations
 
+[`GatewayAcknowledgement`](src/gateway-configuration.ts) carries the requested
+generation, digest and members together with the current stream position.
+The process keeps it in memory. A gateway restart clears that confirmation.
+The saved observation has a different shape and cannot authorise a call by itself.
+
 `gateway.configuration_observed` records generation, recordDigest, configDigest,
 processRef, outcome (`loaded`) and observedAt on `gateway-config-<silo>`.
 It is evidence from an exact live control response, not readiness or a file write.

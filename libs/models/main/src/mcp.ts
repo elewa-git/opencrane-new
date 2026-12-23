@@ -1,7 +1,7 @@
 import { effectiveToolMode, recordIdSchema } from '@opencrane/events';
 import { isToolPolicyAvailable } from '@opencrane/projections';
 import { gatewayAdmission } from './gateway-admission.ts';
-import type { GatewayAcknowledgement } from './gateway-delivery.ts';
+import type { GatewayAcknowledgement } from '@opencrane/events';
 import { z } from 'zod';
 import type { IncomingHttpHeaders } from 'node:http';
 import type { EventStore, StoredEvent } from '@opencrane/event-store';

@@ -21,7 +21,7 @@ flowchart LR
   projections["libs/projections<br/>read tables"] -.-> events
   handlers["libs/handlers<br/>background jobs"] -.-> events
   server["apps/server<br/>back end"] -.->|events, Memory definition and Node digests| events
-  models["libs/models<br/>AI access rules"] -.-> events
+  models["libs/models<br/>AI access rules"] -.->|checks the loaded tool list| events
   computer["apps/computer<br/>assistant computers"] -.->|session, persona and failure checks| events
   protocol["libs/protocol<br/>browser contracts"] -.->|IDs, add-on fields, personal choices and web domains| events
 ```
@@ -29,6 +29,7 @@ flowchart LR
 ## What it is responsible for
 
 - Define each event's type, data and shared details, such as its id and time.
+- Define which tool list a running gateway has confirmed it loaded.
 - Share record ID checks with the apps and libraries that accept the same format.
 - Share the short failure reasons that computers report to the server.
 - Share the same text checks for approved personas and saved memories.

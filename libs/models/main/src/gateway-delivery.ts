@@ -2,6 +2,7 @@ import type { ChildProcess } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { renameSync } from 'node:fs';
 import { rm, writeFile } from 'node:fs/promises';
+import type { GatewayAcknowledgement } from '@opencrane/events';
 import type { Db } from '@opencrane/projections';
 import { gatewayConfigurationSchema, gatewayObservationSchema } from '@opencrane/events';
 import type { EventStore, StoredEvent } from '@opencrane/event-store';
@@ -15,8 +16,6 @@ import { gatewayConfigurationCurrent, gatewayMemberCurrent } from './gateway-gen
 import { renderGatewayConfiguration, type GatewayRenderSettings } from './gateway-renderer.ts';
 
 type Configuration = ReturnType<typeof gatewayConfigurationSchema.parse>;
-export type GatewayAcknowledgement = Pick<Configuration, 'generation' | 'recordDigest' | 'members'> &
-  { position: number };
 const configuration = z.looseObject({
   gateways: z.record(z.string(), z.unknown()), routes: z.array(z.unknown()),
 });

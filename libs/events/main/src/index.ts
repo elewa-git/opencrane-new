@@ -124,6 +124,7 @@ export { memoryContextRecordedDataSchema, memoryContextRecordedEventSchema,
   type MemoryContextRecord } from './memory-context.ts';
 
 export { mcpPublicationIntentDataSchema } from './data.ts';
+export type { GatewayAcknowledgement } from './gateway-configuration.ts';
 export { gatewayEntrySchema, gatewayConfigurationSchema, gatewayObservationSchema,
   mcpConfigurationObservationSchema } from './gateway-configuration.ts';
 export { budgetRootAllowanceSetDataSchema, budgetRootStoppedDataSchema } from './budget-root.ts';
