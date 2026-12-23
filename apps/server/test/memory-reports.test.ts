@@ -15,7 +15,8 @@ import { buildServer } from '../src/server.ts';
 import { connectBridge } from '../src/chat/bridge.ts';
 import { readChatFacts } from '@opencrane/conversations/chat-summary';
 import { privateContext } from '@opencrane/conversations';
-import { recordReport, recordReports, ReportRejected } from '../src/chat/reports.ts';
+import { recordReport, recordReports } from '../src/chat/reports.ts';
+import { ReportRejected } from '@opencrane/conversations';
 import { testAuthConfig } from './support/test-auth-config.ts';
 
 async function cryptoModule() {

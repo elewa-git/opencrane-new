@@ -15,10 +15,8 @@ import { readEventAt, readStreamSummary, type AppendCommand, type EventStore, ty
 import { readEvents } from '@opencrane/projections';
 import { readChatFacts, type ChatFacts } from '@opencrane/conversations/chat-summary';
 import { mustRefuseMemoryReport } from './report-memory.ts';
-import { chatWrite } from '@opencrane/conversations';
+import { chatWrite, ReportRejected } from '@opencrane/conversations';
 
-// Permanent refusals need operator attention; reconnecting cannot repair them.
-export class ReportRejected extends Error {}
 class MemoryReportRejected extends ReportRejected {}
 
 const existingReportSchema = z.object({

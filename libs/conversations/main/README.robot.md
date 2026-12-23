@@ -45,6 +45,10 @@ checks access before returning any history to a caller.
 
 ## Turn delivery
 
+Import `ReportRejected` from `@opencrane/conversations`. The [server bridge](../../../apps/server/src/chat/bridge.ts)
+uses `instanceof` to distinguish a permanent refusal from a temporary failure to save a report.
+The report reader and turn checks must share this constructor.
+
 `childRequestHeld` keeps a new child waiting for activation and a start URL.
 Older records without a matching intent retain their legacy behaviour.
 `chatWrite` waits for active report writes before Stop. Later reports wait for

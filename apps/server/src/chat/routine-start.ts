@@ -1,6 +1,6 @@
 import type { WebSocket } from 'ws';
 import type { turnCommand } from './turns.ts';
-import { ReportRejected } from './reports.ts';
+import { ReportRejected } from '@opencrane/conversations';
 import { sendAcknowledgement } from './turn-credentials.ts';
 
 type Check = NonNullable<Parameters<typeof turnCommand>[1]['routineStart']>;

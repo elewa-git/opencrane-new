@@ -1,5 +1,5 @@
 import { sessionConfiguration } from '@opencrane/events';
-import { ReportRejected } from './reports.ts';
+import { ReportRejected } from '@opencrane/conversations';
 
 export type ChildStartAdmission = {
   rootId: string; requesterId: string; conversationId: string; turnId: string;

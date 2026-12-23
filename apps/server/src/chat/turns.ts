@@ -23,7 +23,8 @@ export { BudgetAdmissionRejected, requireTurnMember, TurnAdmissionRejected }
 import { readChatFacts, type ChatFacts } from '@opencrane/conversations/chat-summary';
 import { creationEvent } from './private-session.ts';
 import { requireThreadOwner, requireFreshPrivateThread } from './turn-threads.ts';
-import { agentSessionData, ReportRejected } from './reports.ts';
+import { agentSessionData } from './reports.ts';
+import { ReportRejected } from '@opencrane/conversations';
 import { admitChildTurn, type ChildStartAdmission } from './child-turn.ts';
 
 const bindingFields = optionalProviderTurnBindingSchema.safeExtend({
