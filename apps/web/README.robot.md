@@ -918,6 +918,13 @@ provider and includes streamed text, Stop and reload through the shipped UI.
 
 ## Tool policy
 
+[Policy state](state/tools/tool-policy.store.ts) keeps drafts and the
+pending command for one visit. The [screen](src/app/features/tools/policy/tool-policy.component.ts)
+reports input and restores focus. Each change needs a 200 reply and a
+[checked policy](../../libs/protocol/main/src/integrations.ts) before it
+can appear as saved. The [store tests](state/tools/tool-policy.store.spec.ts)
+cover a lost save and a refusal from an earlier read.
+
 Tools & access lives at `/org/integrations/:serverId/tools`. Native radio groups offer
 Allow automatically, Ask and Block. Saves need the validation connection returned by
 the policy read. A 409 offers a GET to review current modes or discard edits. A lost save

@@ -8,4 +8,4 @@ import { SharedState } from '../../../shared-state/shared-state';
   styleUrl: './integrations-access-lost.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class IntegrationsAccessLost {}
+export class IntegrationsAccessLostComponent {}

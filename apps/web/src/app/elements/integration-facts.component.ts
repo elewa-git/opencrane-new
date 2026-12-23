@@ -10,6 +10,6 @@ import type { IntegrationFact } from '../../../state/tools/integration-facts-map
   styleUrl: './integration-facts.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class IntegrationFacts {
+export class IntegrationFactsComponent {
   readonly facts = input.required<readonly IntegrationFact[]>();
 }

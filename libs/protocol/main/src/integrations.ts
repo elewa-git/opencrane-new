@@ -67,6 +67,24 @@ export const toolPolicySchema = z.object({
 });
 export type ToolPolicy = z.infer<typeof toolPolicySchema>;
 
+export type ToolModeCommand = {
+  commandId: string;
+  connectionId: string | null;
+  toolName: string;
+  toolRevision: string;
+  mode: ToolPolicy['tools'][number]['mode'];
+  expectedSequence: number;
+};
+
+/** Confirm only an appended change that includes its saved policy. */
+export function readSavedToolPolicy(rawReply: unknown): ToolPolicy {
+  if (typeof rawReply !== 'object' || rawReply === null || !('policy' in rawReply)
+    || !('status' in rawReply) || rawReply.status !== 'appended') {
+    throw new Error('The save reply did not include a policy');
+  }
+  return toolPolicySchema.parse(rawReply.policy);
+}
+
 export const hostedAdmissionSchema = z.strictObject({
   ...hostedImageCheckedSchema.shape,
   queuedAt: z.iso.datetime(),

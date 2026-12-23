@@ -1,6 +1,6 @@
 import { ProviderChat } from './provider-chat';
 import { ChangeDetectionStrategy, Component } from '@angular/core';
-import { IntegrationFacts } from '../elements/integration-facts.component';
+import { IntegrationFactsComponent } from '../elements/integration-facts.component';
 import type { IntegrationFact } from '../../../state/tools/integration-facts-map';
 import { ModelAccessEditor } from './model-access-editor';
 import { ProviderSetupAccess } from './provider-setup-access';
@@ -18,7 +18,7 @@ function commandId(): string {
 
 @Component({
   selector: 'oc-models',
-  imports: [SharedState, ModalSheet, IntegrationFacts, ModelAccessEditor, ModelTable,
+  imports: [SharedState, ModalSheet, IntegrationFactsComponent, ModelAccessEditor, ModelTable,
     ProviderSetupAccess, ProviderChat],
   templateUrl: './model-registry.html',
   styleUrls: ['./model-registry.css', './provider-setup.css'],

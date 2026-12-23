@@ -12,6 +12,7 @@ optional fields appear.
 - [`account.test.ts`](account.test.ts) checks the details Account can show.
 - [`identity.test.ts`](identity.test.ts) checks sign-in, name suggestions and ownership results.
 - [`tool-installation.test.ts`](tool-installation.test.ts) checks registration and missing tool details.
+- [`tool-policy-reply.test.ts`](tool-policy-reply.test.ts) checks saved tool modes.
 - [`tool-publication.test.ts`](tool-publication.test.ts) checks receipt fields and publication intent.
 - [`tool-access.test.ts`](tool-access.test.ts) checks audience limits and permission receipts.
 - [`members.test.ts`](members.test.ts) checks pending access, conflicts and removal receipts.

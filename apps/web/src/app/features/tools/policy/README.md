@@ -20,7 +20,7 @@ waits for both its saved result and permission updates before it is shown as com
 
 | File | What it does |
 | --- | --- |
-| `tool-policy.component.*` | Draw tool rules and coordinate saving and review. |
+| `tool-policy.component.*` | Show tool rules and forward changes to the [policy store](../../../../../state/tools/tool-policy.store.ts). |
 | [Policy choices](../../../../../state/tools/tool-policy-choices.ts) | Keep choices tied to the current tool list. |
 | `tool-audience.component.*` | Choose people and assistants, save access and link to explanations. |
 
@@ -29,7 +29,9 @@ waits for both its saved result and permission updates before it is shown as com
 [Add an integration](../installation/README.md) leads here after remote discovery.
 [Integrations](../integrations/README.md) supplies comparison, final review and publication.
 [The server](../../../../../../server/README.md) saves settings and applies permission checks.
-The [audience store](../../../../../state/tools/tool-audience.store.ts) keeps
+The [policy store](../../../../../state/tools/tool-policy.store.ts)
+keeps a draft with its current tool version. A saved mode needs a reply
+that includes the updated policy. The [audience store](../../../../../state/tools/tool-audience.store.ts) keeps
 the original permission reference until it has checked the resulting audience.
 Group audience choices are unavailable in this editor.
 

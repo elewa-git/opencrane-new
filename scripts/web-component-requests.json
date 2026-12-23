@@ -22,11 +22,6 @@
     "SharedAssistantPicker.readStatus fetch(url)",
     "SharedAssistantPicker.sendPendingSession fetch('/api/conversations')"
   ],
-  "apps/web/src/app/features/tools/policy/tool-policy.component.ts": [
-    "ToolPolicyScreen.loadPolicy fetch(this.toolsUrl())",
-    "ToolPolicyScreen.readPendingCommand fetch(this.toolsUrl())",
-    "ToolPolicyScreen.save fetch(this.toolsUrl())"
-  ],
   "apps/web/src/app/live-view/live-view.ts": [
     "LiveView.open fetch(url)"
   ],

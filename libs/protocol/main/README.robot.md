@@ -395,6 +395,13 @@ check command and revision matching and late replies.
 
 ## Hosted tool policy
 
+`ToolModeCommand` identifies the command, connection, selected tool and
+revision, requested mode and expected sequence.
+[`readSavedToolPolicy`](src/integrations.ts) requires an `appended` reply
+that contains the saved policy. Check that policy with `toolPolicySchema`
+before returning it. The [reply tests](test/tool-policy-reply.test.ts)
+check missing and invalid policies and uncertain outcomes.
+
 `toolPolicySchema.hostedRun` names the image and workload generation that supplied
 the current hosted definitions. A saved start invalidates the old review and
 publication until a matching capture, review and gateway acknowledgement exist.

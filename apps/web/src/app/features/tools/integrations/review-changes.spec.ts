@@ -2,7 +2,7 @@ import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import { toolPolicySchema, type ToolPolicy } from '@opencrane/protocol';
 import { z } from 'zod';
 import type { MockInstance } from 'vitest';
-import { IntegrationDetail } from './integration-detail.component';
+import { IntegrationDetailComponent } from './integration-detail.component';
 import { reviewCommand } from '../../../../../state/tools/review-command';
 
 const commandSchema = z.object({
@@ -70,21 +70,21 @@ const integration = { serverId: 'fixture-server', name: 'Fixture server',
   version: '1', accountModel: 'None', toolsAllowed: 0, toolsTotal: 2,
   status: { kind: 'needs_input', label: 'Needs input', detail: 'Tools changed' } };
 
-function page(): ComponentFixture<IntegrationDetail> {
-  const fixture = TestBed.createComponent(IntegrationDetail);
+function page(): ComponentFixture<IntegrationDetailComponent> {
+  const fixture = TestBed.createComponent(IntegrationDetailComponent);
   fixture.componentRef.setInput('serverId', 'fixture-server');
   fixture.componentRef.setInput('view', 'changes');
   fixture.detectChanges();
   return fixture;
 }
 
-function content(fixture: ComponentFixture<IntegrationDetail>): HTMLElement {
+function content(fixture: ComponentFixture<IntegrationDetailComponent>): HTMLElement {
   const element: unknown = fixture.nativeElement;
   if (!(element instanceof HTMLElement)) throw new Error('Expected detail root');
   return element;
 }
 
-function click(fixture: ComponentFixture<IntegrationDetail>, label: string): void {
+function click(fixture: ComponentFixture<IntegrationDetailComponent>, label: string): void {
   const buttons = [...content(fixture).querySelectorAll('button')];
   const button = buttons.find((item) => item.textContent?.includes(label));
   expect(button).toBeDefined();
@@ -92,7 +92,7 @@ function click(fixture: ComponentFixture<IntegrationDetail>, label: string): voi
 }
 
 describe('reviewed changed tools', () => {
-  beforeEach(() => TestBed.configureTestingModule({ imports: [IntegrationDetail] }));
+  beforeEach(() => TestBed.configureTestingModule({ imports: [IntegrationDetailComponent] }));
   afterEach(() => {
     vi.restoreAllMocks();
     sessionStorage.clear();

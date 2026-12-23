@@ -25,6 +25,7 @@ looks for tools and checks who can use them.
 | [First review](initial-review-confirmation.store.ts) | Requires current permissions and an acknowledgement before publication. |
 | [Explanation](tool-access-explanation.store.ts) | Checks a person and assistant together for a named tool. |
 | [Details and changes](integration-detail.store.ts) | Loads a server before its tools and checks review before publication. |
+| [Tool rules](tool-policy.store.ts) | Keeps each edit with its revision and checks uncertain saves without resending them. |
 
 The [comparison](tool-changes.ts) checks what changed between tool lists.
 [Policy choices](tool-policy-choices.ts) keep each mode with its tool revision.
@@ -52,8 +53,9 @@ a person or assistant permission to use the tools.
 ## How to run or test it
 
 Run the [installation](installation.store.spec.ts),
-[register](register.store.spec.ts), [access](access.store.spec.ts) and
-[detail tests](integration-detail.store.spec.ts)
+[register](register.store.spec.ts), [access](access.store.spec.ts),
+[detail](integration-detail.store.spec.ts)
+and [policy tests](tool-policy.store.spec.ts)
 from the repository root.
 
 ```sh

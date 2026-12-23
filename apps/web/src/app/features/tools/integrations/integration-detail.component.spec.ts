@@ -1,7 +1,7 @@
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import type { IntegrationRow, IntegrationsResponse, ToolPolicy } from '@opencrane/protocol';
 import type { MockInstance } from 'vitest';
-import { IntegrationDetail } from './integration-detail.component';
+import { IntegrationDetailComponent } from './integration-detail.component';
 
 const loadedAt = '2026-10-05T09:14:00.000Z';
 
@@ -51,17 +51,17 @@ let fetchSpy: MockInstance<typeof fetch>;
 function create(
   integration: IntegrationRow,
   policyReply: Response = response(policy(false)),
-): ComponentFixture<IntegrationDetail> {
+): ComponentFixture<IntegrationDetailComponent> {
   fetchSpy = vi.spyOn(globalThis, 'fetch')
     .mockResolvedValueOnce(response(listResponse(integration)))
     .mockResolvedValueOnce(policyReply);
-  const fixture = TestBed.createComponent(IntegrationDetail);
+  const fixture = TestBed.createComponent(IntegrationDetailComponent);
   fixture.componentRef.setInput('serverId', 'fixture-server');
   fixture.detectChanges();
   return fixture;
 }
 
-function root(fixture: ComponentFixture<IntegrationDetail>): HTMLElement {
+function root(fixture: ComponentFixture<IntegrationDetailComponent>): HTMLElement {
   const element: unknown = fixture.nativeElement;
   if (!(element instanceof HTMLElement)) throw new Error('Expected detail root');
   return element;
@@ -88,11 +88,11 @@ function driftPolicy(): ToolPolicy {
     readOnly: false, mode: 'block', suggestion: 'ask' }] };
 }
 
-function createChanges(policyReply: Response): ComponentFixture<IntegrationDetail> {
+function createChanges(policyReply: Response): ComponentFixture<IntegrationDetailComponent> {
   fetchSpy = vi.spyOn(globalThis, 'fetch')
     .mockResolvedValueOnce(response(listResponse(row('ready', 'Published'))))
     .mockResolvedValueOnce(policyReply);
-  const fixture = TestBed.createComponent(IntegrationDetail);
+  const fixture = TestBed.createComponent(IntegrationDetailComponent);
   fixture.componentRef.setInput('serverId', 'fixture-server');
   fixture.componentRef.setInput('view', 'changes');
   fixture.detectChanges();
@@ -100,7 +100,7 @@ function createChanges(policyReply: Response): ComponentFixture<IntegrationDetai
 }
 
 describe('integration detail', () => {
-  beforeEach(() => TestBed.configureTestingModule({ imports: [IntegrationDetail] }));
+  beforeEach(() => TestBed.configureTestingModule({ imports: [IntegrationDetailComponent] }));
   afterEach(() => fetchSpy?.mockRestore());
 
   it('shows drift, counts and expired evidence on the detail page', async () => {
@@ -119,7 +119,7 @@ describe('integration detail', () => {
   async function showsUnavailableCheck(view: 'detail' | 'changes') {
     const unavailable = { ...driftPolicy(), previousCatalogue: null };
     const reply = response(unavailable);
-    let fixture: ComponentFixture<IntegrationDetail>;
+    let fixture: ComponentFixture<IntegrationDetailComponent>;
     if (view === 'changes') {
       fixture = createChanges(reply);
     } else {
@@ -191,7 +191,7 @@ describe('integration detail', () => {
       .mockResolvedValueOnce(response({ status: 'disabled' }))
       .mockResolvedValueOnce(response(listResponse(row('ready', 'Published'))))
       .mockResolvedValueOnce(new Response(null, { status: 503 }));
-    const fixture = TestBed.createComponent(IntegrationDetail);
+    const fixture = TestBed.createComponent(IntegrationDetailComponent);
     fixture.componentRef.setInput('serverId', 'fixture-server');
     fixture.componentRef.setInput('view', 'changes');
     fixture.detectChanges();
@@ -209,7 +209,7 @@ describe('integration detail', () => {
   it('shows no comparison after a refused register read', async () => {
     fetchSpy = vi.spyOn(globalThis, 'fetch')
       .mockResolvedValueOnce(new Response(null, { status: 403 }));
-    const fixture = TestBed.createComponent(IntegrationDetail);
+    const fixture = TestBed.createComponent(IntegrationDetailComponent);
     fixture.componentRef.setInput('serverId', 'fixture-server');
     fixture.componentRef.setInput('view', 'changes');
     fixture.detectChanges();
@@ -226,7 +226,7 @@ describe('integration detail', () => {
       .mockResolvedValueOnce(response(listResponse(row('ready', 'Published'))))
       .mockResolvedValueOnce(response(driftPolicy()))
       .mockResolvedValueOnce(new Response(null, { status: 503 }));
-    const fixture = TestBed.createComponent(IntegrationDetail);
+    const fixture = TestBed.createComponent(IntegrationDetailComponent);
     fixture.componentRef.setInput('serverId', 'fixture-server');
     fixture.componentRef.setInput('view', 'changes');
     fixture.detectChanges();
@@ -248,7 +248,7 @@ describe('integration detail', () => {
       .mockImplementationOnce(() => new Promise<Response>((resolve) => {
         finishTools = resolve;
       }));
-    const fixture = TestBed.createComponent(IntegrationDetail);
+    const fixture = TestBed.createComponent(IntegrationDetailComponent);
     fixture.componentRef.setInput('serverId', 'fixture-server');
     fixture.componentRef.setInput('view', 'changes');
     fixture.detectChanges();
@@ -305,7 +305,7 @@ describe('integration detail', () => {
 
   it('does not read tools for a server missing from the register', async () => {
     fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(response({ rows: [], loadedAt }));
-    const fixture = TestBed.createComponent(IntegrationDetail);
+    const fixture = TestBed.createComponent(IntegrationDetailComponent);
     fixture.componentRef.setInput('serverId', 'missing');
     fixture.detectChanges();
     await vi.waitFor(() => expect(root(fixture).textContent).toContain('Integration not found'));
@@ -330,7 +330,7 @@ describe('integration detail', () => {
       .mockResolvedValueOnce(response(listResponse(row('disabled', 'Unpublished 5 Oct 2026, 09:14'))))
       .mockResolvedValueOnce(response({ status: 'unavailable' }, 503))
       .mockResolvedValueOnce(response({ status: 'unavailable' }, 503));
-    const fixture = TestBed.createComponent(IntegrationDetail);
+    const fixture = TestBed.createComponent(IntegrationDetailComponent);
     fixture.componentRef.setInput('serverId', 'fixture-server');
     fixture.detectChanges();
     await vi.waitFor(() => expect(root(fixture).textContent).toContain("Couldn't check"));
@@ -359,7 +359,7 @@ describe('integration detail', () => {
       .mockImplementationOnce(() => new Promise<Response>((resolve) => {
         finishPolicy = resolve;
       }));
-    const fixture = TestBed.createComponent(IntegrationDetail);
+    const fixture = TestBed.createComponent(IntegrationDetailComponent);
     fixture.componentRef.setInput('serverId', 'fixture-server');
     fixture.detectChanges();
     await vi.waitFor(() => expect(root(fixture).textContent)
@@ -386,7 +386,7 @@ describe('integration detail', () => {
       .mockImplementationOnce(() => new Promise<Response>((resolve) => {
         finishPolicy = resolve;
       }));
-    const fixture = TestBed.createComponent(IntegrationDetail);
+    const fixture = TestBed.createComponent(IntegrationDetailComponent);
     fixture.componentRef.setInput('serverId', 'fixture-server');
     fixture.detectChanges();
     await vi.waitFor(() => expect(root(fixture).textContent)
@@ -419,7 +419,7 @@ describe('integration detail', () => {
       }
       return Promise.resolve(response({ status: 'unavailable' }, 503));
     });
-    const fixture = TestBed.createComponent(IntegrationDetail);
+    const fixture = TestBed.createComponent(IntegrationDetailComponent);
     fixture.componentRef.setInput('serverId', 'fixture-server');
     fixture.detectChanges();
     await vi.waitFor(() => expect(root(fixture).textContent).toContain("Couldn't check"));
@@ -465,7 +465,7 @@ describe('integration detail', () => {
       )))
       .mockResolvedValueOnce(response({ status: 'unavailable' }, 503))
       .mockResolvedValueOnce(new Response(null, { status: 403 }));
-    const fixture = TestBed.createComponent(IntegrationDetail);
+    const fixture = TestBed.createComponent(IntegrationDetailComponent);
     fixture.componentRef.setInput('serverId', 'fixture-server');
     fixture.detectChanges();
     await vi.waitFor(() => expect(root(fixture).querySelectorAll('.fact')).toHaveLength(4));
@@ -492,7 +492,7 @@ describe('integration detail', () => {
       toolsSignal = options?.signal;
       return new Promise<Response>((resolve) => { finishTools = resolve; });
     });
-    const fixture = TestBed.createComponent(IntegrationDetail);
+    const fixture = TestBed.createComponent(IntegrationDetailComponent);
     fixture.componentRef.setInput('serverId', 'fixture-server');
     fixture.detectChanges();
     await vi.waitFor(() => expect(toolsSignal).toBeDefined());
@@ -520,7 +520,7 @@ describe('integration detail', () => {
       toolsSignal = options?.signal;
       return new Promise<Response>((resolve) => { finishTools = resolve; });
     });
-    const fixture = TestBed.createComponent(IntegrationDetail);
+    const fixture = TestBed.createComponent(IntegrationDetailComponent);
     fixture.componentRef.setInput('serverId', 'fixture-server');
     fixture.detectChanges();
     await vi.waitFor(() => expect(toolsSignal).toBeDefined());
@@ -543,7 +543,7 @@ function requestUrl(input: RequestInfo | URL): string {
   return input.url;
 }
 
-function refuseDetailAccess(fixture: ComponentFixture<IntegrationDetail>): void {
+function refuseDetailAccess(fixture: ComponentFixture<IntegrationDetailComponent>): void {
   const response = new Response(null, { status: 403 });
   if (!fixture.componentInstance.isAccessRefusal(response)) {
     throw new Error('Expected the detail read to refuse access');

@@ -22,6 +22,9 @@ a loss of access and requests for additional tools.
 ## How it connects
 
 [Page selection](../../README.md) opens these pages under `/org/integrations`.
+Each page uses [Web state](../../../../state/tools/README.md) for requests,
+drafts and confirmed results. A screen keeps keyboard focus and renders
+the current status.
 [Server](../../../../../server/src/integrations/README.md) checks access and
 records the change. [Protocol](../../../../../../libs/protocol/README.md)
 defines the replies. A [personal settings page](../../settings/README.md)
@@ -34,5 +37,6 @@ the register, access explanations and links to the other screens.
 
 ```sh
 nice -n 10 npm test -w apps/web -- --watch=false \
-  --include='src/app/features/tools/**/*.spec.ts' --include='src/app/app.component.spec.ts'
+  --include='src/app/features/tools/**/*.spec.ts' --include='src/app/app.component.spec.ts' \
+  --include='../state/tools/*.spec.ts'
 ```

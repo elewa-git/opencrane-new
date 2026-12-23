@@ -56,7 +56,9 @@ export {
   type WelcomeListRow,
 } from './chat.ts';
 
-export { toolPolicySchema, type ToolPolicy } from './integrations.ts';
+export {
+  readSavedToolPolicy, toolPolicySchema, type ToolPolicy, type ToolModeCommand,
+} from './integrations.ts';
 export { isReadyPublication } from './tool-publication.ts';
 
 export {

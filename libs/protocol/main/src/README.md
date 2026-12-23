@@ -16,6 +16,7 @@ reader may do now.
 - [`shared-assistants.ts`](shared-assistants.ts) checks the group assistant list, model choices and changes.
 - [`identity.ts`](identity.ts) checks session details and first-owner replies.
 - [`tool-installation.ts`](tool-installation.ts) checks registry, registration and discovery replies.
+- [`integrations.ts`](integrations.ts) checks the tool list, rules and saved policy.
 - [`tool-publication.ts`](tool-publication.ts) checks gateway publication evidence.
 - [`tool-access.ts`](tool-access.ts) checks tool audiences, changes and explanation links.
 - [`members.ts`](members.ts) describes Account, the directory, invitations and their acceptance,

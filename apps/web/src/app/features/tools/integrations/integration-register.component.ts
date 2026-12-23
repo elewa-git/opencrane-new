@@ -6,7 +6,7 @@ import {
 import type { IntegrationRow } from '@opencrane/protocol';
 import { SharedState } from '../../../shared-state/shared-state';
 import { GrainLoader } from '../../../ui/grain-loader';
-import { IntegrationsAccessLost } from '../elements/integrations-access-lost.component';
+import { IntegrationsAccessLostComponent } from '../elements/integrations-access-lost.component';
 import {
   IntegrationRegisterStore, type Tab,
 } from '../../../../../state/tools/integration-register.store';
@@ -14,7 +14,7 @@ import {
 @Component({
   selector: 'oc-integration-register',
   imports: [
-    SharedState, GrainLoader, IntegrationsAccessLost, AddonRequestsComponent, WebDomainsComponent,
+    SharedState, GrainLoader, IntegrationsAccessLostComponent, AddonRequestsComponent, WebDomainsComponent,
   ],
   templateUrl: './integration-register.component.html',
   styleUrl: './integration-register.component.css',

@@ -8,7 +8,7 @@ const steps = ['Find an app', 'Check tools', 'Tools & access', 'Publish'] as con
   styleUrl: './add-flow-steps.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class AddFlowSteps {
+export class AddFlowStepsComponent {
   readonly current = input.required<1 | 2 | 3 | 4>();
   protected readonly steps = steps;
 }

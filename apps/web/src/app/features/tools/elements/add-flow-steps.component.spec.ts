@@ -1,8 +1,8 @@
 import { TestBed } from '@angular/core/testing';
-import { AddFlowSteps } from './add-flow-steps.component';
+import { AddFlowStepsComponent } from './add-flow-steps.component';
 
 it('marks the current step without showing an unavailable connection step', () => {
-  const fixture = TestBed.createComponent(AddFlowSteps);
+  const fixture = TestBed.createComponent(AddFlowStepsComponent);
   fixture.componentRef.setInput('current', 3);
   fixture.detectChanges();
   const root: unknown = fixture.nativeElement;
@@ -17,7 +17,7 @@ it('marks the current step without showing an unavailable connection step', () =
 });
 
 it('shows the current step and four decorative bars on a phone', () => {
-  const fixture = TestBed.createComponent(AddFlowSteps);
+  const fixture = TestBed.createComponent(AddFlowStepsComponent);
   fixture.componentRef.setInput('current', 3);
   fixture.detectChanges();
   const root: unknown = fixture.nativeElement;

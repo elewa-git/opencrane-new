@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { ToolPolicyScreen } from './tool-policy.component';
+import { ToolPolicyComponent } from './tool-policy.component';
 
 type Mode = 'allow' | 'ask' | 'block';
 
@@ -80,7 +80,7 @@ afterEach(() => vi.restoreAllMocks());
 
 it('uses native mode radios, shows a live summary and disables saves without changes', async () => {
   vi.spyOn(globalThis, 'fetch').mockResolvedValue(reply(200, makePolicy()));
-  const fixture = TestBed.createComponent(ToolPolicyScreen);
+  const fixture = TestBed.createComponent(ToolPolicyComponent);
   fixture.componentRef.setInput('serverId', 'fixture');
   fixture.detectChanges();
   const root = screenRoot(fixture);
@@ -110,7 +110,7 @@ it('holds saves while pending, keeps an uncertain change read-only and clears ac
     .mockResolvedValueOnce(reply(200, makePolicy()))
     .mockImplementationOnce(() => new Promise((resolve) => { finishSave = resolve; }))
     .mockResolvedValueOnce(reply(403));
-  const fixture = TestBed.createComponent(ToolPolicyScreen);
+  const fixture = TestBed.createComponent(ToolPolicyComponent);
   fixture.componentRef.setInput('serverId', 'fixture');
   fixture.detectChanges();
   const root = screenRoot(fixture);
@@ -134,7 +134,7 @@ it('holds saves while pending, keeps an uncertain change read-only and clears ac
 
 it('gives people without admin access no enabled save or protected tool details', async () => {
   vi.spyOn(globalThis, 'fetch').mockResolvedValue(reply(403));
-  const fixture = TestBed.createComponent(ToolPolicyScreen);
+  const fixture = TestBed.createComponent(ToolPolicyComponent);
   fixture.componentRef.setInput('serverId', 'fixture');
   fixture.detectChanges();
   const root = screenRoot(fixture);
@@ -157,7 +157,7 @@ it('shows a neutral conflict and keeps only choices for unchanged reviewed tools
           mode: 'block', suggestion: 'ask' },
       ],
     })));
-  const fixture = TestBed.createComponent(ToolPolicyScreen);
+  const fixture = TestBed.createComponent(ToolPolicyComponent);
   fixture.componentRef.setInput('serverId', 'fixture');
   fixture.detectChanges();
   const root = screenRoot(fixture);
@@ -188,7 +188,7 @@ it('discards choices with a GET after the conflict', async () => {
     .mockResolvedValueOnce(reply(200, makePolicy()))
     .mockResolvedValueOnce(reply(409))
     .mockResolvedValueOnce(reply(200, makePolicy()));
-  const fixture = TestBed.createComponent(ToolPolicyScreen);
+  const fixture = TestBed.createComponent(ToolPolicyComponent);
   fixture.componentRef.setInput('serverId', 'fixture');
   fixture.detectChanges();
   const root = screenRoot(fixture);
@@ -211,7 +211,7 @@ it('keeps a lost save unknown, disables every fieldset and never posts while che
     .mockResolvedValueOnce(reply(200, makePolicy({ sequence: 13,
       tools: [{ ...makePolicy().tools[0], mode: 'ask' }] })));
   vi.spyOn(crypto, 'randomUUID').mockReturnValue(commandId);
-  const fixture = TestBed.createComponent(ToolPolicyScreen);
+  const fixture = TestBed.createComponent(ToolPolicyComponent);
   fixture.componentRef.setInput('serverId', 'fixture');
   fixture.detectChanges();
   const root = screenRoot(fixture);
@@ -242,7 +242,7 @@ it('offers Reload tools when a status read leaves the result unknown', async () 
     .mockResolvedValueOnce(reply(200, makePolicy()))
     .mockResolvedValueOnce(reply(200, makePolicy()))
     .mockResolvedValueOnce(reply(200, makePolicy()));
-  const fixture = TestBed.createComponent(ToolPolicyScreen);
+  const fixture = TestBed.createComponent(ToolPolicyComponent);
   fixture.componentRef.setInput('serverId', 'fixture');
   fixture.detectChanges();
   const root = screenRoot(fixture);
@@ -274,7 +274,7 @@ it('shows the conflict notice when a changed saved mode no longer matches', asyn
     .mockResolvedValueOnce(reply(200, makePolicy({ sequence: 13,
       tools: [{ ...makePolicy().tools[0], mode: 'block' }] })));
   vi.spyOn(crypto, 'randomUUID').mockReturnValue(commandId);
-  const fixture = TestBed.createComponent(ToolPolicyScreen);
+  const fixture = TestBed.createComponent(ToolPolicyComponent);
   fixture.componentRef.setInput('serverId', 'fixture');
   fixture.detectChanges();
   const root = screenRoot(fixture);
@@ -297,7 +297,7 @@ it('reports invalid saves without offering Try again', async () => {
     .mockResolvedValueOnce(reply(200, makePolicy()))
     .mockResolvedValueOnce(reply(400, { status: 'invalid_request' }))
     .mockResolvedValueOnce(reply(200, makePolicy()));
-  const fixture = TestBed.createComponent(ToolPolicyScreen);
+  const fixture = TestBed.createComponent(ToolPolicyComponent);
   fixture.componentRef.setInput('serverId', 'fixture');
   fixture.detectChanges();
   const root = screenRoot(fixture);
@@ -318,7 +318,7 @@ it('reports invalid saves without offering Try again', async () => {
 it('describes the disabled tool controls when there is no validation connection', async () => {
   vi.spyOn(globalThis, 'fetch').mockResolvedValue(reply(200,
     makePolicy({ connectionId: null })));
-  const fixture = TestBed.createComponent(ToolPolicyScreen);
+  const fixture = TestBed.createComponent(ToolPolicyComponent);
   fixture.componentRef.setInput('serverId', 'fixture');
   fixture.detectChanges();
   const root = screenRoot(fixture);
@@ -336,7 +336,7 @@ it('explains a tools record that is not ready yet and lets the admin check again
   const fetch = vi.spyOn(globalThis, 'fetch')
     .mockResolvedValueOnce(reply(400))
     .mockResolvedValueOnce(reply(200, makePolicy()));
-  const fixture = TestBed.createComponent(ToolPolicyScreen);
+  const fixture = TestBed.createComponent(ToolPolicyComponent);
   fixture.componentRef.setInput('serverId', 'fixture');
   fixture.detectChanges();
   const root = screenRoot(fixture);
@@ -355,7 +355,7 @@ it('disables and describes unreviewed tools', async () => {
       readOnly: false, mode: 'block', suggestion: 'ask' }],
   });
   vi.spyOn(globalThis, 'fetch').mockResolvedValue(reply(200, unreviewed));
-  const fixture = TestBed.createComponent(ToolPolicyScreen);
+  const fixture = TestBed.createComponent(ToolPolicyComponent);
   fixture.componentRef.setInput('serverId', 'fixture');
   fixture.detectChanges();
   const root = screenRoot(fixture);
@@ -370,7 +370,7 @@ it('disables and describes unreviewed tools', async () => {
 it('says a published policy still needs a current grant', async () => {
   vi.spyOn(globalThis, 'fetch').mockResolvedValue(reply(200,
     makePolicy({ published: true })));
-  const fixture = TestBed.createComponent(ToolPolicyScreen);
+  const fixture = TestBed.createComponent(ToolPolicyComponent);
   fixture.componentRef.setInput('serverId', 'fixture');
   fixture.detectChanges();
   const root = screenRoot(fixture);
@@ -384,7 +384,7 @@ it('clears protected tools and focuses the access-lost heading after a refused s
   vi.spyOn(globalThis, 'fetch')
     .mockResolvedValueOnce(reply(200, makePolicy()))
     .mockResolvedValueOnce(reply(403));
-  const fixture = TestBed.createComponent(ToolPolicyScreen);
+  const fixture = TestBed.createComponent(ToolPolicyComponent);
   fixture.componentRef.setInput('serverId', 'fixture');
   fixture.detectChanges();
   const root = screenRoot(fixture);
@@ -409,7 +409,7 @@ it('ignores a late save reply after the page is destroyed', async () => {
     .mockImplementationOnce(() => new Promise((resolve) => {
       finishSave = resolve;
     }));
-  const fixture = TestBed.createComponent(ToolPolicyScreen);
+  const fixture = TestBed.createComponent(ToolPolicyComponent);
   fixture.componentRef.setInput('serverId', 'fixture');
   fixture.detectChanges();
   const root = screenRoot(fixture);
@@ -437,7 +437,7 @@ it('keeps a second tool disabled while the first save is pending', async () => {
   vi.spyOn(globalThis, 'fetch')
     .mockResolvedValueOnce(reply(200, makePolicy()))
     .mockImplementationOnce(() => new Promise((resolve) => { finishSave = resolve; }));
-  const fixture = TestBed.createComponent(ToolPolicyScreen);
+  const fixture = TestBed.createComponent(ToolPolicyComponent);
   fixture.componentRef.setInput('serverId', 'fixture');
   fixture.detectChanges();
   const root = screenRoot(fixture);
@@ -459,7 +459,7 @@ it('keeps other choices after a refused save and a tools reload', async () => {
     .mockResolvedValueOnce(reply(200, makePolicy()))
     .mockResolvedValueOnce(reply(400))
     .mockImplementationOnce(() => new Promise((resolve) => { finishReload = resolve; }));
-  const fixture = TestBed.createComponent(ToolPolicyScreen);
+  const fixture = TestBed.createComponent(ToolPolicyComponent);
   fixture.componentRef.setInput('serverId', 'fixture');
   fixture.detectChanges();
   const root = screenRoot(fixture);
@@ -492,7 +492,7 @@ it('keeps other choices after a lost reply, an unknown check and reload', async 
     .mockResolvedValueOnce(reply(503))
     .mockResolvedValueOnce(reply(200, makePolicy()))
     .mockResolvedValueOnce(reply(200, makePolicy()));
-  const fixture = TestBed.createComponent(ToolPolicyScreen);
+  const fixture = TestBed.createComponent(ToolPolicyComponent);
   fixture.componentRef.setInput('serverId', 'fixture');
   fixture.detectChanges();
   const root = screenRoot(fixture);
@@ -527,7 +527,7 @@ it('removes an unsaved marker when a status read shows the saved mode', async ()
     .mockResolvedValueOnce(reply(200, makePolicy()))
     .mockResolvedValueOnce(reply(503))
     .mockResolvedValueOnce(reply(200, checkedPolicy));
-  const fixture = TestBed.createComponent(ToolPolicyScreen);
+  const fixture = TestBed.createComponent(ToolPolicyComponent);
   fixture.componentRef.setInput('serverId', 'fixture');
   fixture.detectChanges();
   const root = screenRoot(fixture);
@@ -552,7 +552,7 @@ it('keeps edits and offers both reads when a status check fails', async () => {
     .mockResolvedValueOnce(reply(200, makePolicy()))
     .mockResolvedValueOnce(reply(503))
     .mockResolvedValueOnce(reply(503));
-  const fixture = TestBed.createComponent(ToolPolicyScreen);
+  const fixture = TestBed.createComponent(ToolPolicyComponent);
   fixture.componentRef.setInput('serverId', 'fixture');
   fixture.detectChanges();
   const root = screenRoot(fixture);
@@ -585,7 +585,7 @@ it('saves twice with new command ids and the latest sequence', async () => {
   const uuid = vi.spyOn(crypto, 'randomUUID')
     .mockReturnValueOnce('00000000-0000-4000-8000-000000000001')
     .mockReturnValueOnce('00000000-0000-4000-8000-000000000002');
-  const fixture = TestBed.createComponent(ToolPolicyScreen);
+  const fixture = TestBed.createComponent(ToolPolicyComponent);
   fixture.componentRef.setInput('serverId', 'fixture');
   fixture.detectChanges();
   const root = screenRoot(fixture);
@@ -618,7 +618,7 @@ it('clears the saved choice and keeps another tool choice after a confirmed save
     .mockResolvedValueOnce(reply(200, { status: 'appended', policy: savedPolicy }));
   vi.spyOn(crypto, 'randomUUID')
     .mockReturnValue('00000000-0000-4000-8000-000000000003');
-  const fixture = TestBed.createComponent(ToolPolicyScreen);
+  const fixture = TestBed.createComponent(ToolPolicyComponent);
   fixture.componentRef.setInput('serverId', 'fixture');
   fixture.detectChanges();
   const root = screenRoot(fixture);
@@ -645,7 +645,7 @@ it('keeps focus on the status message when Review the current modes disappears',
     .mockResolvedValueOnce(reply(200, makePolicy()))
     .mockResolvedValueOnce(reply(409))
     .mockResolvedValueOnce(reply(200, makePolicy()));
-  const fixture = TestBed.createComponent(ToolPolicyScreen);
+  const fixture = TestBed.createComponent(ToolPolicyComponent);
   fixture.componentRef.setInput('serverId', 'fixture');
   fixture.detectChanges();
   const root = screenRoot(fixture);
@@ -666,7 +666,7 @@ it('keeps focus on the status message when Discard my edits disappears', async (
     .mockResolvedValueOnce(reply(200, makePolicy()))
     .mockResolvedValueOnce(reply(409))
     .mockResolvedValueOnce(reply(200, makePolicy()));
-  const fixture = TestBed.createComponent(ToolPolicyScreen);
+  const fixture = TestBed.createComponent(ToolPolicyComponent);
   fixture.componentRef.setInput('serverId', 'fixture');
   fixture.detectChanges();
   const root = screenRoot(fixture);
@@ -686,7 +686,7 @@ it('keeps focus on the status message when Reload tools disappears', async () =>
     .mockResolvedValueOnce(reply(200, makePolicy()))
     .mockResolvedValueOnce(reply(503))
     .mockResolvedValueOnce(reply(200, makePolicy()));
-  const fixture = TestBed.createComponent(ToolPolicyScreen);
+  const fixture = TestBed.createComponent(ToolPolicyComponent);
   fixture.componentRef.setInput('serverId', 'fixture');
   fixture.detectChanges();
   const root = screenRoot(fixture);
@@ -709,7 +709,7 @@ it('moves focus to the status region while Check status is reading', async () =>
     .mockResolvedValueOnce(reply(200, makePolicy()))
     .mockResolvedValueOnce(reply(503))
     .mockImplementationOnce(() => new Promise((resolve) => { finishCheck = resolve; }));
-  const fixture = TestBed.createComponent(ToolPolicyScreen);
+  const fixture = TestBed.createComponent(ToolPolicyComponent);
   fixture.componentRef.setInput('serverId', 'fixture');
   fixture.detectChanges();
   const root = screenRoot(fixture);
@@ -729,7 +729,7 @@ it('reloads a healthy list without announcing a failure or losing current choice
   const fetch = vi.spyOn(globalThis, 'fetch')
     .mockResolvedValueOnce(reply(503))
     .mockResolvedValueOnce(reply(200, makePolicy()));
-  const fixture = TestBed.createComponent(ToolPolicyScreen);
+  const fixture = TestBed.createComponent(ToolPolicyComponent);
   fixture.componentRef.setInput('serverId', 'fixture');
   fixture.detectChanges();
   const root = screenRoot(fixture);
@@ -747,7 +747,7 @@ it('focuses Check status after a check still cannot confirm the save', async () 
     .mockResolvedValueOnce(reply(200, makePolicy()))
     .mockResolvedValueOnce(reply(503))
     .mockResolvedValueOnce(reply(200, makePolicy()));
-  const fixture = TestBed.createComponent(ToolPolicyScreen);
+  const fixture = TestBed.createComponent(ToolPolicyComponent);
   fixture.componentRef.setInput('serverId', 'fixture');
   fixture.detectChanges();
   const root = screenRoot(fixture);
@@ -768,7 +768,7 @@ it('focuses the saved status after a successful save', async () => {
     .mockResolvedValueOnce(reply(200, {
       status: 'appended', policy: makePolicy({ sequence: 13 }),
     }));
-  const fixture = TestBed.createComponent(ToolPolicyScreen);
+  const fixture = TestBed.createComponent(ToolPolicyComponent);
   fixture.componentRef.setInput('serverId', 'fixture');
   fixture.detectChanges();
   const root = screenRoot(fixture);

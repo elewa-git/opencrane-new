@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { ToolPolicyScreen } from './tool-policy.component';
+import { ToolPolicyComponent } from './tool-policy.component';
 
 it.each([true, false])('reads the audience with publication set to %s', async published => {
   const checkedAt = new Date().toISOString();
@@ -16,7 +16,7 @@ it.each([true, false])('reads the audience with publication set to %s', async pu
     return Promise.resolve(new Response('{}', { status: 503 }));
   }
   vi.spyOn(globalThis, 'fetch').mockImplementation(read);
-  const fixture = TestBed.createComponent(ToolPolicyScreen);
+  const fixture = TestBed.createComponent(ToolPolicyComponent);
   fixture.componentRef.setInput('serverId', 'fixture');
   fixture.detectChanges();
   function audienceRead() {

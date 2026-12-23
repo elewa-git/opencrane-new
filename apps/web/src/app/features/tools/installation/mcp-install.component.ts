@@ -1,6 +1,6 @@
 import { SharedState } from '../../../shared-state/shared-state';
-import { IntegrationsAccessLost } from '../elements/integrations-access-lost.component';
-import { AddFlowSteps } from '../elements/add-flow-steps.component';
+import { IntegrationsAccessLostComponent } from '../elements/integrations-access-lost.component';
+import { AddFlowStepsComponent } from '../elements/add-flow-steps.component';
 import { RegistrySearchComponent } from './registry-search.component';
 import { HostedInstallComponent } from './hosted-install.component';
 import { DOCUMENT } from '@angular/common';
@@ -9,7 +9,10 @@ import { McpInstallStore } from '../../../../../state/tools/mcp-install.store';
 
 @Component({
   selector: 'oc-mcp-install',
-  imports: [SharedState, RegistrySearchComponent, IntegrationsAccessLost, AddFlowSteps, HostedInstallComponent],
+  imports: [
+    SharedState, RegistrySearchComponent, IntegrationsAccessLostComponent,
+    AddFlowStepsComponent, HostedInstallComponent,
+  ],
   templateUrl: './mcp-install.component.html',
   styleUrl: './mcp-install.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

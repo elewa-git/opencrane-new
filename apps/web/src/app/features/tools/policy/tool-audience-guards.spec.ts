@@ -1,5 +1,5 @@
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
-import { ToolAudience } from './tool-audience.component';
+import { ToolAudienceComponent } from './tool-audience.component';
 
 const checkedAt = '2026-10-22T10:00:00.000Z';
 const reference = { commandId: 'original-command', action: 'grant' };
@@ -37,14 +37,14 @@ function response(body: unknown, status = 200) {
 }
 
 function mount() {
-  const fixture = TestBed.createComponent(ToolAudience);
+  const fixture = TestBed.createComponent(ToolAudienceComponent);
   fixture.componentRef.setInput('serverId', 'fixture');
   fixture.componentRef.setInput('toolName', 'read_item');
   fixture.detectChanges();
   return fixture;
 }
 
-function root(fixture: ComponentFixture<ToolAudience>): HTMLElement {
+function root(fixture: ComponentFixture<ToolAudienceComponent>): HTMLElement {
   const element: unknown = fixture.nativeElement;
   if (!(element instanceof HTMLElement)) {
     throw new Error('Expected audience editor');
@@ -61,7 +61,7 @@ function button(element: HTMLElement, label: string) {
   throw new Error(`Missing button: ${label}`);
 }
 
-async function settled(fixture: ComponentFixture<ToolAudience>) {
+async function settled(fixture: ComponentFixture<ToolAudienceComponent>) {
   function readsFinished() {
     if (fixture.componentInstance['store'].state() === 'access_changed') {
       fixture.detectChanges();

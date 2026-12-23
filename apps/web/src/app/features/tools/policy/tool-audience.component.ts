@@ -20,7 +20,7 @@ import { SharedState } from '../../../shared-state/shared-state';
     }`],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class ToolAudience implements OnInit, OnDestroy {
+export class ToolAudienceComponent implements OnInit, OnDestroy {
   readonly serverId = input.required<string>();
   readonly toolName = input('');
   readonly disabled = input(false);

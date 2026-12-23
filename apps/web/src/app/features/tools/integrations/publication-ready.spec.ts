@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { isReadyPublication, toolPolicySchema, type ToolPolicy } from '@opencrane/protocol';
-import { IntegrationDetail } from './integration-detail.component';
+import { IntegrationDetailComponent } from './integration-detail.component';
 import { bindInitialToolModes } from '../../../../../state/tools/review-command';
 
 function readyStatus() {
@@ -150,7 +150,7 @@ describe('publication status request order', () => {
       return Promise.resolve(new Response(null, { status: 404 }));
     }
     const fetchMock = vi.spyOn(globalThis, 'fetch').mockImplementation(readReply);
-    const fixture = TestBed.createComponent(IntegrationDetail);
+    const fixture = TestBed.createComponent(IntegrationDetailComponent);
     fixture.componentRef.setInput('serverId', 'fixture');
     fixture.componentRef.setInput('view', 'changes');
     fixture.componentRef.setInput('initialPolicy', accepted);
@@ -200,7 +200,7 @@ describe('publication status request order', () => {
   });
 
   it('keeps the newer policy when a later check reads a lower saved sequence', async () => {
-    const fixture = TestBed.createComponent(IntegrationDetail);
+    const fixture = TestBed.createComponent(IntegrationDetailComponent);
     fixture.componentRef.setInput('serverId', 'fixture');
     const current = readyPolicy();
     current.sequence = 7;

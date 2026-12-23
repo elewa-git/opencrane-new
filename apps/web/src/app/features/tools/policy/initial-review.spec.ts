@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { toolPolicySchema } from '@opencrane/protocol';
 import { reviewCommand } from '../../../../../state/tools/review-command';
 import { initialModeDisabled, initialToolPolicy } from '../../../../../state/tools/tool-policy-choices';
-import { ToolPolicyScreen } from './tool-policy.component';
+import { ToolPolicyComponent } from './tool-policy.component';
 
 function initialPolicy() {
   const checkedAt = new Date().toISOString();
@@ -49,7 +49,7 @@ function servePolicy(policy: ReturnType<typeof initialPolicy>, unavailable = fal
 it('starts blocked and stages an initial mode without sending a command', async () => {
   const policy = initialPolicy();
   const fetchMock = servePolicy(policy);
-  const fixture = TestBed.createComponent(ToolPolicyScreen);
+  const fixture = TestBed.createComponent(ToolPolicyComponent);
   fixture.componentRef.setInput('serverId', 'fixture');
   fixture.detectChanges();
   const root: unknown = fixture.nativeElement;
@@ -73,7 +73,7 @@ it.each(['cost', 'details'])('keeps initial Allow and Ask blocked without %s', a
   if (missing === 'cost') delete declaration.costCents;
   else delete declaration.review;
   servePolicy(policy);
-  const fixture = TestBed.createComponent(ToolPolicyScreen);
+  const fixture = TestBed.createComponent(ToolPolicyComponent);
   fixture.componentRef.setInput('serverId', 'fixture');
   fixture.detectChanges();
   const root: unknown = fixture.nativeElement;
@@ -114,7 +114,7 @@ it('keeps reviewed mode editing available when the separate audience read is una
   expect(initialToolPolicy(policy)).toBe(false);
   expect(initialModeDisabled(policy, 'missing_declaration')).toBe(true);
   servePolicy(policy, true);
-  const fixture = TestBed.createComponent(ToolPolicyScreen);
+  const fixture = TestBed.createComponent(ToolPolicyComponent);
   fixture.componentRef.setInput('serverId', 'fixture');
   fixture.detectChanges();
   const root: unknown = fixture.nativeElement;

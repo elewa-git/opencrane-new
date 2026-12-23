@@ -3,24 +3,26 @@ import {
 } from '@angular/core';
 import type { ToolPolicy } from '@opencrane/protocol';
 import { IntegrationDetailStore } from '../../../../../state/tools/integration-detail.store';
-import { IntegrationFacts } from '../../../elements/integration-facts.component';
+import { IntegrationFactsComponent } from '../../../elements/integration-facts.component';
 import { SharedState } from '../../../shared-state/shared-state';
 import { GrainLoader } from '../../../ui/grain-loader';
-import { AddFlowSteps } from '../elements/add-flow-steps.component';
-import { IntegrationsAccessLost } from '../elements/integrations-access-lost.component';
+import { AddFlowStepsComponent } from '../elements/add-flow-steps.component';
+import { IntegrationsAccessLostComponent } from '../elements/integrations-access-lost.component';
 import { AccountReviewComponent } from './account-review.component';
 import { InitialReviewConfirmationComponent } from './initial-review-confirmation.component';
 import { focusAccessHeading, focusHeaderRefresh } from './integration-detail-view';
 
 @Component({
   selector: 'oc-integration-detail',
-  imports: [AccountReviewComponent, SharedState, GrainLoader, IntegrationsAccessLost, IntegrationFacts,
-    InitialReviewConfirmationComponent, AddFlowSteps],
+  imports: [
+    AccountReviewComponent, SharedState, GrainLoader, IntegrationsAccessLostComponent,
+    IntegrationFactsComponent, InitialReviewConfirmationComponent, AddFlowStepsComponent,
+  ],
   templateUrl: './integration-detail.component.html',
   styleUrl: './integration-detail.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class IntegrationDetail implements OnInit, OnDestroy {
+export class IntegrationDetailComponent implements OnInit, OnDestroy {
   readonly serverId = input.required<string>();
   readonly initialPolicy = input<ToolPolicy>();
   readonly accessEnded = output<Response>();

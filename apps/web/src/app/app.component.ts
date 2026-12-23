@@ -6,9 +6,9 @@ import { McpInstallComponent } from './features/tools/installation/mcp-install.c
 import { ModelsScreen } from './models/model-registry';
 import { SpendingScreen } from './spending/spending';
 import { IntegrationRegisterComponent } from './features/tools/integrations/integration-register.component';
-import { IntegrationDetail } from './features/tools/integrations/integration-detail.component';
+import { IntegrationDetailComponent } from './features/tools/integrations/integration-detail.component';
 import { ToolAccessExplanationComponent } from './features/tools/integrations/tool-access-explanation.component';
-import { ToolPolicyScreen } from './features/tools/policy/tool-policy.component';
+import { ToolPolicyComponent } from './features/tools/policy/tool-policy.component';
 import { Workspace } from './chat/workspace';
 import { DirectChat } from './chat/direct-chat';
 import { Conversations } from './chat/conversations';
@@ -43,8 +43,8 @@ import { organisationName } from './core/organisation-name';
   selector: 'oc-app-page',
   imports: [
     ClaimComponent, StateSpecimen, McpInstallComponent, SharedState, SignInComponent, Workspace, DirectChat, Conversations,
-    ToolPolicyScreen, ToolAccessExplanationComponent,
-    ModelsScreen, SpendingScreen, AuditScreen, IntegrationRegisterComponent, IntegrationDetail,
+    ToolPolicyComponent, ToolAccessExplanationComponent,
+    ModelsScreen, SpendingScreen, AuditScreen, IntegrationRegisterComponent, IntegrationDetailComponent,
     OrganisationShell, OverviewScreen,
     AccountScreen, MyTools, PersonalSettingsShell, PeopleScreenComponent,
     GroupDetailScreenComponent, MemberDetailScreenComponent,
