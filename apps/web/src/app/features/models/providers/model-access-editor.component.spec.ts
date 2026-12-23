@@ -361,3 +361,32 @@ async function checksOriginalReference()
 
 it('checks the original reference after a mismatched receipt without saving twice',
   checksOriginalReference);
+
+/** A server code must never select a property inherited from an ordinary object. */
+async function conflictReason(reason: string, message: string)
+{
+  function serve(_url: string, request?: RequestInit)
+  {
+    if (request?.method === 'POST')
+      return Response.json({ status: 'conflict', reason }, { status: 409 });
+    return Response.json(access);
+  }
+  const editor = await mount(serve);
+  const store = editor['store'];
+  store.choose('revoke', 'team', 'one');
+  await store.save();
+  fixture.detectChanges();
+  expect(store.phase()).toBe('conflict');
+  expect(store.detail()).toBe(message);
+  expect(fixtureElement(fixture).textContent).toContain(message);
+  expect(sessionStorage.getItem(key)).toBeNull();
+}
+
+const fallback = 'The grant list may have changed.';
+it.each([
+  ['__proto__', fallback],
+  ['constructor', fallback],
+  ['toString', fallback],
+  ['unrecognised', fallback],
+  ['target_changed', 'This person or assistant changed during the access check.'],
+])('uses only a known access refusal message for %s', conflictReason);

@@ -23,7 +23,11 @@ const reasons: Record<string, string> = {
 function conflictMessage(data: AccessWriteReply | undefined): string
 {
   const reason = data && 'reason' in data ? data.reason : undefined;
-  return reasons[reason ?? ''] ?? 'The grant list may have changed.';
+  // A server reason can name an inherited property. Only display our own messages.
+  const fallback = 'The grant list may have changed.';
+  if (!reason || !Object.hasOwn(reasons, reason))
+    return fallback;
+  return reasons[reason] ?? fallback;
 }
 
 /** Keep a single editor’s grants, pending decisions and paging requests together. */

@@ -14,6 +14,7 @@ assistant both need access before they can use a model together.
 
 The [access store](model-access.store.ts) keeps the selected person, group
 or assistant with the model and grant list that the admin reviewed.
+An unrecognised conflict uses the general message about changed grants.
 An uncertain save keeps its original reference. The [recovery code](model-access-recovery.ts)
 checks the [stored fields](model-access.types.ts) before the drawer looks
 up the result. It never saves names or a request body in browser storage.
