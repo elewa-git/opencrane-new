@@ -25,7 +25,7 @@ flowchart LR
   package["infra/package<br/>packaged installation"] -->|starts and refreshes the private service| clamav
   server["apps/server<br/>file uploads"] <-->|file bytes, verdict and list date over HTTPS| launcher
   worker["apps/ops<br/>image worker with a libs/handlers scan type"] -->|checks bounded files through HTTPS| launcher
-  worker -->|claims the scan, then sends proof and checks| models["libs/models<br/>image result writer"]
+  worker -->|claims the scan, then sends proof and checks| catalogue["Tool catalogue<br/>image result writer"]
   launcher["separate HTTPS service"] -->|limits requests and checks caller passes| clamav
 ```
 
@@ -75,7 +75,8 @@ flowchart LR
    worker reads that attempt before preparing bytes and checks it again after scanning.
 9. **The private worker saves a complete result.** It claims the saved attempt
    in the event log before preparing image bytes. It checks the saved attempt,
-   scanner list and every part again before asking the models library to save one
+   scanner list and every part again before asking the
+   [Tool catalogue](../../libs/tools/catalogue/README.md) to save one
    image result. The result also needs separate signature, vulnerability and licence
    checks. A second worker reads the saved claim and cannot scan that attempt.
    After a lost reply, a restarted worker reads the claim or saved result before

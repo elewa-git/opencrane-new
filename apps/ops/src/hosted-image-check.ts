@@ -3,7 +3,7 @@ import { getEventDefinition, hostedImageCheckRequestedSchema,
   type EventEnvelope } from '@opencrane/events';
 import type { EventStore } from '@opencrane/event-store';
 import { registerHandler, type Handler, type HandlerRuntime, type Scan } from '@opencrane/handlers';
-import { readHostedImageScanAttempt } from '@opencrane/models';
+import { readHostedImageScanAttempt } from '@opencrane/tools';
 import { readEvents, type EventSource, type Query } from '@opencrane/projections';
 import { z } from 'zod';
 

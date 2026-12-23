@@ -10,7 +10,7 @@ import { handlerSubscriptions, hostedImageCheckedSchema, type EventEnvelope }
   from '@opencrane/events';
 import { inspectHostedLicences, inspectHostedVulnerabilities, verifyHostedImage }
   from '@opencrane/tools';
-import { readHostedAdmission } from '@opencrane/models';
+import { readHostedAdmission } from '@opencrane/tools';
 import { databases, until } from '@opencrane/authz/testing';
 import { connectProjectionDb } from '@opencrane/projections';
 import { HandlerRuntime, dispatch, provisionDispatcher } from '@opencrane/handlers';

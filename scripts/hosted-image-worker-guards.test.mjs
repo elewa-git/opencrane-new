@@ -9,13 +9,13 @@ function mockWriter() {
 function mockWalk() {
   return { scanHostedImageAttempt: vi.fn() };
 }
-vi.mock('@opencrane/models', mockModels);
-vi.mock('@opencrane/models/image-admission-writer', mockWriter);
+vi.mock('@opencrane/tools-catalogue', mockModels);
+vi.mock('@opencrane/tools-catalogue/image-admission-writer', mockWriter);
 vi.mock('../infra/clamav/image-walk.mjs', mockWalk);
 
-import { readHostedAdmission, readHostedImageScanAttempt } from '@opencrane/models';
+import { readHostedAdmission, readHostedImageScanAttempt } from '@opencrane/tools-catalogue';
 import { claimHostedImageScan, writeHostedAdmission }
-  from '@opencrane/models/image-admission-writer';
+  from '@opencrane/tools-catalogue/image-admission-writer';
 import { scanHostedImageAttempt } from '../infra/clamav/image-walk.mjs';
 import { runAndWriteHostedImageCheck, runHostedImageScan }
   from '../infra/clamav/image-worker.mjs';

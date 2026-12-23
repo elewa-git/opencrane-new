@@ -7,7 +7,7 @@ import { egressDestinationSchema, getEventDefinition, hostedImageInstallationSch
   from '@opencrane/events';
 import { losslessJson } from '@opencrane/events/lossless-json';
 import { history } from '@opencrane/event-store';
-import { saveToolCommand } from './tool-policy.ts';
+import { saveToolCommand } from '@opencrane/models/hosted-tool-command';
 
 const commandIdSchema = recordIdSchema;
 const input = hostedImageInstallationSchema.omit({ attemptId: true }).extend({
@@ -15,10 +15,12 @@ const input = hostedImageInstallationSchema.omit({ attemptId: true }).extend({
   upstream: egressDestinationSchema, commandId: commandIdSchema,
 });
 
+/** Tie every retry of this registration to the same server and change. */
 function reference(silo: string, commandId: string) {
   return { serverId: sha256HexOfJson([silo, commandId]), changeRef: `chg_${commandId}` };
 }
 
+/** Require the recorded installation to match the request even after a simultaneous retry. */
 export async function registerHosted(store: EventStore, binding: Binding, memberId: string,
   raw: unknown) {
   const command = input.parse(raw);
@@ -44,6 +46,7 @@ export async function registerHosted(store: EventStore, binding: Binding, member
   return { status: 'appended', serverId, changeRef };
 }
 
+/** Report the saved registration without assuming that a missing command failed. */
 export async function hostedRegistrationChange(store: EventStore, silo: string, raw: unknown) {
   const commandId = commandIdSchema.parse(raw);
   const ref = reference(silo, commandId);
@@ -58,6 +61,7 @@ export async function hostedRegistrationChange(store: EventStore, silo: string, 
   return { ...ref, status: 'unknown' };
 }
 
+/** Check the command and its origin before returning a registration receipt. */
 function matchesRegistration(row: StoredEvent, silo: string, serverId: string, commandId: string) {
   const event = row.event;
   if (event.silo !== silo || event.subject !== `mcp-${serverId}` ||

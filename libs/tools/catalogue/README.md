@@ -20,18 +20,20 @@ preparation and delivery in order.
 the same message again. Only the assistant can ask the gateway to use a tool.
 When a member stops a tool, Ops supplies the [Isolation client](../../isolation/README.md)
 that stops that particular run in Kubernetes.
+For a hosted tool, [Server](../../../apps/server/src/integrations/routes.ts) also
+sends the administrator’s [registration](src/hosted/hosted-registration.ts).
+The [image worker](../../../infra/clamav/image-worker.mjs) checks the saved
+installation and claims a scan before preparing the image.
 
 ```mermaid
 flowchart LR
-  server["Server"] -.->|requests descriptions and checks chat access| catalogue["Tool catalogue"]
-  catalogue -.->|uses the delivery format| chat["Conversations"]
+  server["Server"] -.->|registers tools and checks access| catalogue["Tool catalogue"]
   ops["Ops"] -.->|checks a publication| catalogue
-  catalogue -.->|checks membership| people["People"]
-  catalogue -.->|reads the saved event| store["Event Store"]
-  catalogue -.->|checks the saved list| models["Models"]
+  worker["Image worker"] -.->|claims a scan and submits the result| catalogue
+  catalogue -.->|records changes and reads decisions| store["Event Store"]
+  catalogue -.->|checks permissions| models["Models"]
   catalogue -->|installs settings and checks the response| gateway["Agent Gateway"]
   catalogue -.->|stops the saved run| isolation["Isolation"]
-  isolation -->|checks the workload| kube["Kubernetes"]
   catalogue -->|holds the delivery lock| db["PostgreSQL"]
 ```
 
@@ -48,6 +50,7 @@ flowchart LR
 - Check that both the member and the assistant can use the service in this chat.
 - Explain a member’s saved grants and the current tool policy without running the tool.
 - Check the member, administrator or worker before accepting a change to a tool run.
+- Register a hosted image and record the result for the same installation and scan.
 - Verify a hosted image and check its licence review and vulnerability report.
 - Record add-on requests and preserve administrator choices during Memory setup.
 
@@ -62,7 +65,9 @@ the wrong request identifier cannot supply tools for the review.
 
 **An administrator submits a hosted image.** [Ops](../../../apps/ops/src/hosted-image-inputs.ts)
 asks Tools to check the publisher, licences and reported vulnerabilities.
-The worker refuses an image with a bad signature. An unavailable scanner leaves
+The worker refuses an image with a bad signature. A second worker checks
+for the [saved claim](src/hosted/hosted-admission.ts) before fetching image bytes.
+An unavailable scanner leaves
 the image without a decision. Passing these checks alone cannot start a tool.
 
 **A member asks why a tool is unavailable.** The [Server route](../../../apps/server/src/integrations/explanation-routes.ts)

@@ -38,6 +38,7 @@ flowchart LR
 - Ask Secrets to remove an old personal key only when the saved profile proves it is safe.
 - Request tool descriptions without forwarding a member’s credentials.
 - Validate the reply and list unsuitable tools separately for review.
+- Register a hosted tool and show the decision for its current image.
 - Check hosted images against the operator’s trust and package review.
 - Stop only the saved run that matches the stop request.
 - Confirm that a publication job matches the complete saved event.

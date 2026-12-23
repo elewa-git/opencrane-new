@@ -557,39 +557,12 @@ Fresh-install qualification: NOT RUN.
 
 ## Hosted image admission receipts
 
-`claimHostedImageScan` records one `mcp.image_scan_claimed` before the image worker
-prepares bytes. Its conditional append binds the saved silo, server, image digest,
-platform and attempt. A saved claim without a result prevents a second scan, even
-through another store wrapper or after restart. A lost claim reply also refuses
-another scan. Each caller puts a random claimant id in its event. Only a fresh
-append with that caller's saved id permits scanning. A duplicate saved reply
-does not. `writeHostedAdmission` records one `mcp.image_checked` per installation attempt.
-Its caller must supply a private proof issued after the authenticated image walk,
-plus a validation function that returns the current clean verdict and the exact
-malware receipt being saved. The writer refuses an absent or invented proof,
-a different receipt, a non-clean verdict and expired proof. It checks these after
-reading history and before its one conditional append. The proof also names the
-same silo, server, attempt, image digest and platform. Only the authenticated
-image walk adds objects to its private proof set. Its checker cannot add an
-object. The proof issuer is not
-a package export; the server cannot import it through `@opencrane/models`.
-It is absent from the main models export. The private image worker imports only
-`@opencrane/models/image-admission-writer`, which exposes this writer. Server code
-and server tests do not import it. Other private subpaths remain closed; the
-existing dependency check refuses relative imports into private model files.
-`hosted-admission-boundary.test.ts` checks public and private package imports.
-Append validation refuses any principal other than system/models. The fold keeps
-its existing source and principal checks. These are application checks, not separate
-NATS credentials; per-process NATS identities remain issue #432.
-It binds silo, server, attempt, digest and platform. The event id hashes JSON
-[silo, subject, event type, attemptId]. Identical retries recover the original result;
-changed retries conflict. Only the models source and system principal count.
-`foldHostedAdmission` ignores invalid and later results. Checks last at most 24 hours;
-scan databases must also be no older than 24 hours when the result is recorded.
-All-pass admission expires at the earliest check expiry or database age limit.
-Check requests are implemented below. Evidence storage and readers, scans and
-deployment remain separate work.
-Fresh-install qualification: NOT RUN.
+The [hosted registration and check commands](../../tools/catalogue/README.robot.md#hosted-image-admission-receipts)
+call `@opencrane/models/hosted-tool-command`. Only those two modules can import
+[saveToolCommand](src/hosted-tool-command.ts) through that entry point.
+It uses the [tool policy](src/tool-policy.ts) to check access and save the change.
+The image worker and Tools own the claim and result. They keep the original event
+identity `system/models`.
 
 ## Reviewed drift restoration (#48 PR 3c, first part)
 
@@ -634,7 +607,7 @@ and its two named regression files are unchanged.
 [Tools](../../tools/catalogue/README.robot.md#hosted-publisher-verification) checks the
 publisher, reviewed packages and vulnerability report for the
 [Ops worker](../../../apps/ops/src/hosted-image-inputs.ts).
-Models retains the image decision and reads the saved result on replay.
+Tools records the image decision and reads the saved result on replay.
 
 ## Acknowledged generation admission (P3-4 PR 4a; Part of #45)
 

@@ -8,9 +8,9 @@ import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';
 import { writeHostedAdmission as rawWriter, readHostedAdmission, readHostedImageScanAttempt,
   foldHostedAdmission, claimHostedImageScan }
-  from '../src/hosted-admission.ts';
+  from '../src/hosted/hosted-admission.ts';
 import { writeHostedAdmission as exportedWriter } from
-  '@opencrane/models/image-admission-writer';
+  '@opencrane/tools-catalogue/image-admission-writer';
 
 function mockScannerProof() {
   function hasTestProof(value: unknown) {
@@ -18,7 +18,7 @@ function mockScannerProof() {
   }
   return { hasAuthenticatedImageEvidence: hasTestProof };
 }
-vi.mock('../src/image-scan-evidence.ts', mockScannerProof);
+vi.mock('../src/hosted/image-scan-evidence.ts', mockScannerProof);
 
 function testProof<T>(value: T): T {
   return value;

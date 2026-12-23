@@ -7,7 +7,7 @@
     ".": "./src/index.ts",
     "./gateway-publication": "./src/admission/gateway-publication.ts",
     "./routing": "./src/selection/routing.ts",
-    "./image-admission-writer": "./src/image-admission-writer.ts",
+    "./hosted-tool-command": "./src/hosted-tool-command.ts",
     "./oauth-accounts": "./src/oauth-accounts.ts",
     "./company-opt-in": "./src/company-opt-in-fold.ts",
     "./private-callers": "./src/admission/private-callers.ts",

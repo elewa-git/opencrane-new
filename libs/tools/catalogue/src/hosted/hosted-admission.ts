@@ -10,7 +10,7 @@ import { hostedAdmissionSchema } from '@opencrane/protocol';
 import { z } from 'zod';
 import { envelope } from '@opencrane/event-store';
 import type { Binding } from '@opencrane/authz';
-import { saveToolCommand } from './tool-policy.ts';
+import { saveToolCommand } from '@opencrane/models/hosted-tool-command';
 import { hasAuthenticatedImageEvidence } from './image-scan-evidence.ts';
 
 type Result = z.infer<typeof hostedImageCheckedSchema>;
@@ -22,6 +22,7 @@ const imageScanClaimInput = hostedImageScanClaimedSchema.omit({ claimantId: true
 type ImageScanClaimInput = z.infer<typeof imageScanClaimInput>;
 const day = 86_400_000;
 
+/** Reject future checks and results based on an outdated scanner database. */
 function validDates(result: Result, at: number) {
   for (const check of Object.values(result.checks)) {
     if (check.verdict === 'not_run') continue;
@@ -36,6 +37,7 @@ function validDates(result: Result, at: number) {
   return true;
 }
 
+/** Report missing checks before a failed or expired result. */
 function resultStatus(result: Result, now: number): Admission['status'] {
   let unavailable = false;
   let expired = false;
@@ -55,6 +57,7 @@ function resultStatus(result: Result, now: number): Admission['status'] {
   return 'admitted';
 }
 
+/** Start the first check only for the recorded human registration in this silo. */
 function queuedAdmission(rows: StoredEvent[], silo: string, serverId: string): Admission | undefined {
   const first = rows[0]?.event;
   if (!first || first.type !== 'mcp.server_registered' || first.silo !== silo ||
@@ -71,6 +74,7 @@ function queuedAdmission(rows: StoredEvent[], silo: string, serverId: string): A
   return { serverId, ...installation, imageDigest, queuedAt: first.time, status: 'checking' };
 }
 
+/** Rebuild the current attempt from the matching registration and saved results. */
 export function foldHostedAdmission(rows: StoredEvent[], silo: string, serverId: string,
   now = new Date()): Admission | undefined {
   let state = queuedAdmission(rows, silo, serverId);
@@ -101,6 +105,7 @@ export function foldHostedAdmission(rows: StoredEvent[], silo: string, serverId:
   return state;
 }
 
+/** Keep the current state if the request refers to an earlier registration or position. */
 function requestedAdmission(state: Admission, event: EventEnvelope,
   registrationRevision: number, previousSequence: number): Admission {
   const request = hostedImageCheckRequestedSchema.safeParse(event.data);
@@ -115,6 +120,7 @@ function requestedAdmission(state: Admission, event: EventEnvelope,
     attemptId: request.data.attemptId, queuedAt: event.time, status: 'checking' };
 }
 
+/** Accept only the next attempt for a rejected or expired check on the same image. */
 function eligibleRequest(state: Admission,
   request: z.infer<typeof hostedImageCheckRequestedSchema>, at: number) {
   if (!state.checks || state.serverId !== request.serverId ||
@@ -126,15 +132,18 @@ function eligibleRequest(state: Admission,
   return status === 'rejected' || status === 'expired';
 }
 
+/** Require the original system identity and the exact silo and server. */
 function modelsResult(event: EventEnvelope, silo: string, serverId: string) {
   return event.type === 'mcp.image_checked' && event.silo === silo &&
     event.subject === `mcp-${serverId}` && event.source === 'models' &&
     event.principal?.kind === 'system' && event.principal.id === 'models';
 }
+/** Keep results and claims tied to a single image and platform. */
 function matches(state: Admission, result: ImageScanClaimInput) {
   return state.serverId === result.serverId && state.attemptId === result.attemptId &&
     state.imageDigest === result.imageDigest && state.platform === result.platform;
 }
+/** Use the same lossless digest for the stored and supplied values. */
 function same(first: unknown, second: unknown) {
   const firstJson = JSON.stringify(first);
   const secondJson = JSON.stringify(second);
@@ -142,6 +151,7 @@ function same(first: unknown, second: unknown) {
   const secondDigest = losslessJson(secondJson).digest;
   return firstDigest === secondDigest;
 }
+/** Read the registration and checks under one history deadline. */
 async function rowsFor(store: EventStore, serverId: string) {
   const rows: StoredEvent[] = [];
   for await (const row of store.readStream(`mcp-${serverId}`, 1, performance.now() + 10_000)) {
@@ -149,12 +159,14 @@ async function rowsFor(store: EventStore, serverId: string) {
   }
   return rows;
 }
+/** Return the decision that applies at the requested time. */
 export async function readHostedAdmission(store: EventStore, silo: string, serverId: string,
   now?: Date) {
   const rows = await rowsFor(store, serverId);
   return foldHostedAdmission(rows, silo, serverId, now ?? new Date());
 }
 
+/** Load the active request before fetching image bytes. */
 export async function readHostedImageScanAttempt(store: EventStore, silo: string,
   serverId: string) {
   const admission = await readHostedAdmission(store, silo, serverId);
@@ -165,6 +177,7 @@ export async function readHostedImageScanAttempt(store: EventStore, silo: string
     status: 'checking' as const };
 }
 
+/** Check the saved claim and the identity that made it. */
 function scanClaimMatches(event: EventEnvelope, silo: string, claim: ImageScanClaim) {
   if (event.type !== 'mcp.image_scan_claimed' || event.silo !== silo ||
       event.subject !== `mcp-${claim.serverId}` || event.source !== 'models' ||
@@ -173,6 +186,7 @@ function scanClaimMatches(event: EventEnvelope, silo: string, claim: ImageScanCl
   return parsed.success && same(parsed.data, claim);
 }
 
+/** Avoid starting another scan of the same attempt. */
 function claimAlreadySaved(event: EventEnvelope, silo: string, claim: ImageScanClaim) {
   if (event.type !== 'mcp.image_scan_claimed' || event.silo !== silo ||
       event.subject !== `mcp-${claim.serverId}`) return false;
@@ -180,6 +194,7 @@ function claimAlreadySaved(event: EventEnvelope, silo: string, claim: ImageScanC
   return parsed.success && parsed.data.attemptId === claim.attemptId;
 }
 
+/** Require a confirmed claim before a worker starts the scan. */
 export async function claimHostedImageScan(store: EventStore, silo: string,
   rawClaim: unknown) {
   const parsed = imageScanClaimInput.safeParse(rawClaim);
@@ -213,6 +228,7 @@ export async function claimHostedImageScan(store: EventStore, silo: string,
   }
 }
 
+/** Keep scanner evidence private and tied to the exact attempt and malware result. */
 function matchesScanEvidence(scanEvidence: unknown, result: Result, silo: string) {
   if (!hasAuthenticatedImageEvidence(scanEvidence)) return false;
   return scanEvidence.silo === silo && scanEvidence.serverId === result.serverId &&
@@ -222,6 +238,7 @@ function matchesScanEvidence(scanEvidence: unknown, result: Result, silo: string
     same(scanEvidence.malware, result.checks.malware);
 }
 
+/** Confirm the original clean result and its expiry after reading history. */
 async function currentMalwareEvidence(result: Result, silo: string, scanEvidence: unknown,
   validateEvidence: () => Promise<ValidatedMalwareEvidence>) {
   // Check the private scan after reading history, immediately before this append.
@@ -243,6 +260,7 @@ async function currentMalwareEvidence(result: Result, silo: string, scanEvidence
   return now;
 }
 
+/** Record an image decision only after matching the current attempt and evidence. */
 export async function writeHostedAdmission(store: EventStore, silo: string, raw: unknown,
   now: Date | undefined, scanEvidence: unknown,
   validateEvidence: () => Promise<ValidatedMalwareEvidence>) {
@@ -280,6 +298,7 @@ const requestInput = hostedImageCheckRequestedSchema.omit({ serverId: true }).ex
   commandId: recordIdSchema,
 });
 
+/** Read the installation before starting the short access check for another scan. */
 export async function requestHostedCheck(store: EventStore, binding: Binding, memberId: string,
   serverId: string, raw: unknown) {
   const command = requestInput.parse(raw);

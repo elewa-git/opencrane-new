@@ -24,8 +24,10 @@ combine the current member inventory with the selected server’s saved policy.
 [Ops](../../../apps/ops/src/hosted-image-inputs.ts) calls `verifyHostedImage`,
 `inspectHostedLicences` and `inspectHostedVulnerabilities` with the current
 image and operator settings. [Catalogue](../catalogue/README.robot.md#hosted-publisher-verification)
-returns the check results. [Models](../../models/main/README.robot.md) retains
-the image decision.
+returns the check results. [Hosted admission](../catalogue/README.robot.md#hosted-image-admission-receipts)
+provides `registerHosted`, `hostedRegistrationChange`, `requestHostedCheck`,
+`readHostedAdmission`, `readHostedImageScanAttempt` and `foldHostedAdmission`.
+The scanner’s private writer is separate.
 
 ## Accounts
 

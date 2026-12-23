@@ -11,7 +11,7 @@ import { event as fixtureEvent, natsFixture } from '@opencrane/event-store/testi
 import type { EventEnvelope } from '@opencrane/events';
 import { HandlerRuntime } from '@opencrane/handlers';
 import { inspectHostedLicences, verifyHostedImage } from '@opencrane/tools';
-import { readHostedAdmission } from '@opencrane/models';
+import { readHostedAdmission } from '@opencrane/tools';
 import { createLogger } from '@opencrane/observability';
 import { connectProjectionDb } from '@opencrane/projections';
 import { expect, it } from 'vitest';

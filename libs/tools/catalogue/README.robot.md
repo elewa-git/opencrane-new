@@ -254,6 +254,59 @@ change by its original reference. A reference to another member's instance
 does not grant access. [Worker reports](src/instances/mcp-instance-observation.ts)
 must match the saved run and the permission supplied by Server.
 
+## Hosted image admission receipts
+
+The [Server routes](../../../apps/server/src/integrations/routes.ts) supply the authenticated
+member for [registration](src/hosted/hosted-registration.ts) and requests for a new check.
+Each command reads history before asking [Models](../../models/main/src/hosted-tool-command.ts)
+to check access and conditionally append. Only a rejected or expired check can
+start a new attempt for the same image. An exact registration retry must match
+the member and the saved payload.
+
+The [image worker](../../../infra/clamav/image-worker.mjs) reads the active
+[attempt](src/hosted/hosted-admission.ts) through `@opencrane/tools-catalogue`.
+Only the scanner worker and its tests import
+`@opencrane/tools-catalogue/image-admission-writer`. Neither `@opencrane/tools`
+nor the catalogue’s main entry point exports the two writes. The
+[boundary tests](test/hosted-admission-boundary.test.ts) check the application imports.
+The [dependency rules](../../../.dependency-cruiser.cjs) restrict the writer,
+its implementation and the shared command entry point.
+
+`claimHostedImageScan` records one `mcp.image_scan_claimed` before the image worker
+prepares bytes. Its conditional append binds the saved silo, server, image digest,
+platform and attempt. A saved claim without a result prevents a second scan, even
+through another store wrapper or after restart. A lost claim reply also refuses
+another scan. Each caller puts a random claimant id in its event. Only a fresh
+append with that caller's saved id permits scanning. A duplicate saved reply
+does not. `writeHostedAdmission` records one `mcp.image_checked` per installation attempt.
+Its caller must supply a private proof issued after the authenticated image walk,
+plus a validation function that returns the current clean verdict and the exact
+malware receipt being saved. The writer refuses an absent or invented proof,
+a different receipt, a non-clean verdict and expired proof. It checks these after
+reading history and before its one conditional append. The proof also names the
+same silo, server, attempt, image digest and platform. Only the authenticated
+image walk adds objects to its private proof set. Its checker cannot add an
+object.
+
+[Image scan evidence](src/hosted/image-scan-evidence.ts) checks membership
+of the private set held by [the image walk](../../../infra/clamav/image-walk.mjs).
+The checker cannot add objects to that set.
+
+Append validation refuses any principal other than system/models. The fold keeps
+its existing source and principal checks. These are application checks, not separate
+NATS credentials; per-process NATS identities remain issue #432.
+It binds silo, server, attempt, digest and platform. The event id hashes JSON
+[silo, subject, event type, attemptId]. Identical retries recover the original result;
+changed retries conflict. Only the models source and system principal count.
+`foldHostedAdmission` ignores invalid and later results. Checks last at most 24 hours;
+scan databases must also be no older than 24 hours when the result is recorded.
+All-pass admission expires at the earliest check expiry or database age limit.
+
+Run the [scan tests](test/hosted-admission.test.ts) and
+[proof tests](test/hosted-admission-proof.test.ts) with the local NATS fixture.
+The [Ops guide](../../../apps/ops/README.robot.md#hosted-image-check-jobs)
+lists the private settings and local checking tools.
+
 ## Hosted publisher verification
 
 [Ops](../../../apps/ops/README.robot.md#hosted-image-check-jobs) reads the

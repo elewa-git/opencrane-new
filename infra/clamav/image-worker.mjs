@@ -1,6 +1,6 @@
-import { readHostedAdmission, readHostedImageScanAttempt } from '@opencrane/models';
+import { readHostedAdmission, readHostedImageScanAttempt } from '@opencrane/tools-catalogue';
 import { claimHostedImageScan, writeHostedAdmission }
-  from '@opencrane/models/image-admission-writer';
+  from '@opencrane/tools-catalogue/image-admission-writer';
 import { hostedImageCheckedSchema } from '@opencrane/events';
 import { scanHostedImageAttempt } from './image-walk.mjs';
 

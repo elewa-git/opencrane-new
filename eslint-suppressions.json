@@ -646,7 +646,7 @@
       "count": 1
     }
   },
-  "libs/models/main/src/hosted-admission.ts": {
+  "libs/tools/catalogue/src/hosted/hosted-admission.ts": {
     "max-params": {
       "count": 1
     }

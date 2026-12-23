@@ -11,7 +11,7 @@ import { test, vi } from 'vitest';
 import { scanHostedImage, scanHostedImageAttempt, checkImagePartCoverage, malwareReceipt }
   from '../infra/clamav/image-walk.mjs';
 import { hasAuthenticatedImageEvidence }
-  from '../libs/models/main/src/image-scan-evidence.ts';
+  from '../libs/tools/catalogue/src/hosted/image-scan-evidence.ts';
 
 function createCleanupState() {
   return { active: false };

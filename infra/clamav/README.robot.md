@@ -430,7 +430,8 @@ fixture does not authorise hosted execution. Production scanner release,
 fresh-install journey and live scanner qualification remain NOT RUN.
 
 `scanHostedImageAttempt` takes a saved checking attempt separately from the supplied
-image bytes. The attempt comes from `readHostedImageScanAttempt` in models, which
+image bytes. The attempt comes from
+[readHostedImageScanAttempt](../../libs/tools/catalogue/src/hosted/hosted-admission.ts), which
 reads the event history and returns the exact silo, server, attempt, platform and
 image digest only while that attempt is checking. The walk requires the image,
 scanner settings and saved attempt to agree before scanning. At use, its validation

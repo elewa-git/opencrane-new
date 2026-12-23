@@ -10,6 +10,10 @@ For catalogue discovery, recheck the approved run before saving its list.
 
 ## Main files
 
+- [Registration](hosted-registration.ts) checks retries against the recorded installation.
+- [Admission](hosted-admission.ts) checks whether the result still applies to this image.
+- [The worker entry point](image-admission-writer.ts) lets the scanner claim and finish a check.
+- [Scan evidence](image-scan-evidence.ts) checks that the image scanner issued the proof.
 - [hosted-verification.ts](hosted-verification.ts) checks the image and its platform.
 - [hosted-cosign.ts](hosted-cosign.ts) verifies the publisher’s signature.
 - [hosted-licences.ts](hosted-licences.ts) and [the Python checker](hosted-licences.py)
@@ -19,6 +23,10 @@ For catalogue discovery, recheck the approved run before saving its list.
 
 ## How it connects
 
+The [Server routes](../../../../../apps/server/src/integrations/routes.ts) take the
+registration and any request for a new check. The
+[private worker](../../../../../infra/clamav/image-worker.mjs) must supply the exact
+proof for the saved scan. A missing proof leaves the image without a decision.
 [Ops](../../../../../apps/ops/src/hosted-image-inputs.ts) supplies the image and
 operator settings. The checker uses the [Computer licence policy](../../../../../apps/computer/check-licences.py).
 These checks do not launch the image. The [capture tests](../../../../../apps/server/test/hosted-capture.test.ts)

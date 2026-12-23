@@ -6,7 +6,7 @@ import type { EventStore } from '@opencrane/event-store';
 import type { EventEnvelope } from '@opencrane/events';
 import { verifyHostedImage, inspectHostedLicences, inspectHostedVulnerabilities }
   from '@opencrane/tools';
-import { readHostedImageScanAttempt } from '@opencrane/models';
+import { readHostedImageScanAttempt } from '@opencrane/tools';
 import type { Inputs } from './hosted-image-check.ts';
 import { z } from 'zod';
 

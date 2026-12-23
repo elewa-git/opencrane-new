@@ -9,7 +9,7 @@ import { createStore, memberAuthorisation } from '@opencrane/authz';
 import { databases, openfga } from '@opencrane/authz/testing';
 import { natsFixture } from '@opencrane/event-store/testing';
 import { getEventDefinition, parseEventByType } from '@opencrane/events';
-import { hostedRegistrationChange } from '@opencrane/models';
+import { hostedRegistrationChange } from '@opencrane/tools';
 import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';
 import { emptyToolPolicy, mcpCatalogue, pgDb, ProjectionRunner } from '@opencrane/projections';

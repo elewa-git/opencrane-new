@@ -2,7 +2,8 @@ import { sha256Hex } from '@opencrane/events/digest';
 import type { EventStore, StoredEvent } from '@opencrane/event-store';
 import { hostedImageCheckedSchema, mcpHostedRunSchema, mcpHostedStartObservedSchema,
   mcpServerDiscoveredDataSchema } from '@opencrane/events';
-import { foldHostedAdmission, toolPolicyFromRows } from '@opencrane/models';
+import { foldHostedAdmission } from './hosted-admission.ts';
+import { toolPolicyFromRows } from '@opencrane/models';
 import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';
 import { z } from 'zod';

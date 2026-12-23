@@ -18,7 +18,9 @@ ownership of the home volume and suspension. These checks perform no writes.
 
 The dispatcher subscribes `check-hosted-image` to saved hosted registrations and
 `mcp.image_check_requested`. It reads the exact saved event and current attempt
-before using private inputs. Its checked writer claims one scan in the MCP stream,
+before using private inputs. The [image worker](../../infra/clamav/image-worker.mjs)
+uses the [private writer](../../libs/tools/catalogue/src/hosted/image-admission-writer.ts)
+to claim one scan in the MCP stream,
 then scans the image and saves the result in that same stream. A duplicate job or
 lost result reply reads the claim or original result; it cannot start a second
 scan. Replay only rebuilds missing jobs from event history and never scans.
