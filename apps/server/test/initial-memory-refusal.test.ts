@@ -156,3 +156,68 @@ function mcpUnavailable(wrapped: boolean) {
   expect(warning).toHaveBeenCalledExactlyOnceWith(expected, 'Initial personal Memory refused');
 }
 it.each([false, true])('names an unavailable MCP catalogue (wrapped: %s)', mcpUnavailable);
+
+/** Losing an inner cause must not turn arbitrary input into a recognised error. */
+function ignoresErrorShapedData()
+{
+  const cause = { message: 'Authority changed', text: 'private fact' };
+  const error = new Error('Private details', { cause });
+  logInitialMemoryRefusal(error, 'release');
+  const expected = { event: 'memory.initial_refused', stage: 'release', reason: 'unexpected_error' };
+  expect(warning).toHaveBeenCalledExactlyOnceWith(expected, 'Initial personal Memory refused');
+}
+
+/** A cycle can arise when a dependency passes the same failure back to its caller. */
+function boundsCycles()
+{
+  const error = new Error('Memory turn ended');
+  error.cause = error;
+  logMemoryToolRefusal(error, 'execute');
+  const expected = { event: 'memory.tool_refused', stage: 'execute', reason: 'turn_ended' };
+  expect(warning).toHaveBeenCalledExactlyOnceWith(expected, 'Memory tool refused');
+}
+
+/** A reason is trusted only within the existing eight levels of the cause chain. */
+function honoursCauseLimit(wrapperCount: number, expectedReason: string)
+{
+  let error = new Error('Authority changed');
+  for (let index = 0; index < wrapperCount; index++)
+    error = new Error('Unrecognised', { cause: error });
+
+  logMemoryToolRefusal(error, 'prepare');
+  const expected = { event: 'memory.tool_refused', stage: 'prepare', reason: expectedReason };
+  expect(warning).toHaveBeenCalledExactlyOnceWith(expected, 'Memory tool refused');
+}
+
+/** A non-Error rejection must reach the caller intact without appearing in a log. */
+async function protectsRejectedValue()
+{
+  const privateValue = { message: 'Authority changed', token: 'private value' };
+
+  const rejectWrite = vi.fn<() => Promise<never>>();
+  rejectWrite.mockRejectedValue(privateValue);
+
+  const clock = vi.spyOn(performance, 'now');
+  clock.mockReturnValueOnce(10).mockReturnValueOnce(30);
+  try
+  {
+    await expect(measureMemoryOperation('append', rejectWrite)).rejects.toBe(privateValue);
+    const expected = {
+      event: 'memory.operation', operation: 'append', durationMs: 20,
+      outcome: 'refused', reason: 'unexpected_error',
+    };
+    expect(warning).toHaveBeenCalledExactlyOnceWith(expected, 'Memory operation finished');
+  }
+  finally
+  {
+    clock.mockRestore();
+  }
+}
+
+it('ignores an error-shaped cause with private fields', ignoresErrorShapedData);
+it('stops at a circular cause without leaking data', boundsCycles);
+it.each([
+  [7, 'access_changed'],
+  [8, 'unexpected_error'],
+] as const)('bounds the cause chain after %i wrappers', honoursCauseLimit);
+it('preserves an arbitrary rejection without logging its contents', protectsRejectedValue);
