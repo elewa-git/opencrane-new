@@ -9,7 +9,7 @@ import type { ProviderChoiceRefusal } from '@opencrane/protocol';
 import { readEventAt, type EventStore, type StoredEvent } from '@opencrane/event-store';
 import { applyProvider, type ProviderState } from '@opencrane/projections';
 import { authorityFence } from './authority.ts';
-import { history } from './actor.ts';
+import { history } from '@opencrane/event-store';
 import { models } from './state.ts';
 
 const id = providerIdSchema;

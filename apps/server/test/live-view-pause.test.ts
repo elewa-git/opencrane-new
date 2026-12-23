@@ -3,7 +3,7 @@ import { Duplex, PassThrough } from 'node:stream';
 import { setTimeout as delay } from 'node:timers/promises';
 import { encodeSession } from '@opencrane/auth';
 import { until } from '@opencrane/authz/testing';
-import { history } from '@opencrane/models';
+import { history } from '@opencrane/event-store';
 import { afterEach, expect, it, vi } from 'vitest';
 import { WebSocket } from 'ws';
 import * as access from '../src/computers/view-access.ts';

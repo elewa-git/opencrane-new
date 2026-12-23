@@ -1,5 +1,5 @@
 import { gatewayConfigurationSchema } from '@opencrane/events';
-import { history } from './actor.ts';
+import { history } from '@opencrane/event-store';
 import { gatewayConfigurationCurrent } from './gateway-generation.ts';
 import { gatewayDelivery } from './gateway-delivery.ts';
 

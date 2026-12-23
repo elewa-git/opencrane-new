@@ -5,7 +5,7 @@ import type { EventStore, StoredEvent } from '@opencrane/event-store';
 import { connectionDisabledDataSchema } from '@opencrane/events';
 import { connectionOperationId, foldConnection } from './bearer-connections.ts';
 import { isPersonalProfile } from './connection-profile-admin-read.ts';
-import { history } from './event-history.ts';
+import { history } from '@opencrane/event-store';
 import { readActiveMember } from './member-authority.ts';
 
 const id = recordIdSchema;

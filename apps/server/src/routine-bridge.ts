@@ -2,7 +2,8 @@ import { computerSummary, type ComputerSummary } from '@opencrane/auth';
 import { readStreamSummary, type EventStore, type StoredEvent } from '@opencrane/event-store';
 import { budgetRootAllowanceSetDataSchema, computerTurnStartedDataSchema,
   conversationCreatedDataSchema, routineControlSchema, routineStopSchema } from '@opencrane/events';
-import { history, readRootStopEvidence } from '@opencrane/models';
+import { readRootStopEvidence } from '@opencrane/models';
+import { history } from '@opencrane/event-store';
 import { WebSocket } from 'ws';
 import { z } from 'zod';
 import { readChatFacts } from './chat/chat-summary.ts';

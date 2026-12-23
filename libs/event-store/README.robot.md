@@ -1,5 +1,11 @@
 # Event store
 
+The existing `history(store, subject, silo, deadline)` reader starts at sequence one
+and rejects events from other silos. For a conversation it adds only closure events
+from the matching participation stream, using the same deadline and sorting by
+log position. Keep new operations on bounded reads. The whole-stream check
+counts both these reads and each call to this helper.
+
 `Clock` supplies monotonic milliseconds through `now()` and cancellable waits through
 `sleep(milliseconds, signal?)`. `systemClock` keeps the existing real clock and timers.
 `EventStore(client, manager, provisioningManager?, clock?)` exposes the selected clock

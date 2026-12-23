@@ -1,6 +1,6 @@
 import { setTimeout as delay } from 'node:timers/promises';
 import { memoryContextRecordedEventSchema } from '@opencrane/events';
-import { history } from '@opencrane/models';
+import { history } from '@opencrane/event-store';
 import { z } from 'zod';
 import { expect, it, vi } from 'vitest';
 import { recallBackend, factText, scopeId, threadId } from './support/recall-backend.ts';

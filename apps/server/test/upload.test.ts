@@ -63,7 +63,8 @@ it('scans before storage, publishes only clean files and rebuilds its list from 
   const { databases, openfga, until: wait } = await import('@opencrane/authz/testing');
   const { createStore, memberAuthorisation } = await import('@opencrane/authz');
   const { pgDb, ProjectionRunner, members, conversations, files, connectMemberFeed } = await import('@opencrane/projections');
-  const { BudgetActor, envelope, history } = await import('@opencrane/models');
+  const { BudgetActor, envelope } = await import('@opencrane/models');
+  const { history } = await import('@opencrane/event-store');
   const { createLogger } = await import('@opencrane/observability');
   const { encodeSession } = await import('@opencrane/auth');
   const { buildServer } = await import('../src/server.ts');

@@ -2,7 +2,8 @@ import { constants } from 'node:os';
 import { z } from 'zod';
 import type { AppendCommand, StoredEvent } from '@opencrane/event-store';
 import { decisionRecordedDataSchema, toolDispatchRecordedDataSchema, type EventEnvelope } from '@opencrane/events';
-import { envelope, history, type BudgetActor } from './actor.ts';
+import { envelope, type BudgetActor } from './actor.ts';
+import { history } from '@opencrane/event-store';
 
 export const toolObservationSchema = z.object({
   id: z.uuid(), toolOutcome: z.enum(['not_dispatched', 'responded', 'outcome_unknown']),

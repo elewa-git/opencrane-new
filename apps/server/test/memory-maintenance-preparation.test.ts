@@ -11,7 +11,8 @@ import { budgetRootAllowanceSetDataSchema, memoryMaintenanceRecordedDataSchema,
 import { createLogger } from '@opencrane/observability';
 import { memoryPrepareHandler } from '@opencrane/handlers';
 import { BudgetActor, providerSecretRef, providerSecrets, readToolPolicy,
-  losslessJson, history } from '@opencrane/models';
+  losslessJson } from '@opencrane/models';
+import { history } from '@opencrane/event-store';
 import { catalogueDigest, toolReviewDigest } from '@opencrane/events/mcp-catalogue';
 import { maintenanceOrChildRoute } from '../../../libs/models/src/decision-maintenance.ts';
 import { memoryKeys, memoryProjection, memoryScopeId, pgDb, ProjectionRunner,

@@ -1,7 +1,7 @@
 import { isDeepStrictEqual } from 'node:util';
 import type { EventStore, StoredEvent } from '@opencrane/event-store';
 import { budgetCeilingSetDataSchema } from '@opencrane/events';
-import { history } from './event-history.ts';
+import { history } from '@opencrane/event-store';
 import { applyBudget, emptyBudget, type BudgetState } from './state.ts';
 
 export function ceilingReceipt(row: StoredEvent, state: BudgetState) {

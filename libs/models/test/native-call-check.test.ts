@@ -5,7 +5,8 @@ import { checkNativeCall } from '../src/native-call-check.ts';
 import { parseTurnToken } from '../src/decision-turn-token.ts';
 import { tokenVerifier } from '@opencrane/auth';
 import { createEventStore, type EventStore } from '@opencrane/event-store';
-import { admitDescendant, descendantId, history } from '../src/index.ts';
+import { admitDescendant, descendantId } from '../src/index.ts';
+import { history } from '@opencrane/event-store';
 import { fixture } from './fixture.ts';
 import { saveNativeAllowance } from './native-allowance.ts';
 

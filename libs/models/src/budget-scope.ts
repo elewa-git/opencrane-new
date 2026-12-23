@@ -4,7 +4,7 @@ import { CommandAccessRefused } from '@opencrane/auth';
 import type { EventStore } from '@opencrane/event-store';
 import { budgetCeilingSetDataSchema } from '@opencrane/events';
 import { budgetCommandSchema } from '@opencrane/protocol';
-import { history } from './event-history.ts';
+import { history } from '@opencrane/event-store';
 import { readBudgetResource } from './budget-resource.ts';
 import { MemberAccessRefused } from './member-authority.ts';
 

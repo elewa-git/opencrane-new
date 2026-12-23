@@ -15,7 +15,7 @@ import { data, emptyBudget, models, budgetStopId,
   exceededReasons, checkedManagedReservation, settledUnits, type ReportedUsage,
   type BudgetState, type ModelCall, type ModelUsage } from './state.ts';
 
-import { history } from './event-history.ts';
+import { history } from '@opencrane/event-store';
 import { hasCallEvidence, requireOrganisationTurn, retryReservation, type CallRetry,
   wasAdmitted, checkDispatchBinding,
   checkRootDispatch, checkRootGrant, checkRootReservation, setRootAllowance,
@@ -25,7 +25,6 @@ import { checkBudget as checkBudgetRefusal, recordRefusedWork, requireBudget } f
 import { envelope, migrateBudgetDefault } from './budget-migration.ts';
 export { BudgetRefused } from './budget-refusal.ts';
 export { envelope, migrateBudgetDefault } from './budget-migration.ts';
-export { history } from './event-history.ts';
 
 // Allow three minutes for usage reports before recording a missing result.
 const SETTLE_TIMEOUT_MS = 180_000;

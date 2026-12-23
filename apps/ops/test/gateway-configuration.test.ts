@@ -4,8 +4,9 @@ import { expect, it, onTestFinished, vi } from 'vitest';
 import { lostReplyStore, natsFixture } from '@opencrane/event-store/testing';
 import { catalogueDigest, toolReviewDigest } from '@opencrane/events/mcp-catalogue';
 import { losslessJson } from '@opencrane/events/lossless-json';
-import { envelope, history, publicationEntry, readToolPolicy }
+import { envelope, publicationEntry, readToolPolicy }
   from '@opencrane/models';
+import { history } from '@opencrane/event-store';
 import { prepareGatewayConfigurationHandler } from '../src/gateway-configuration.ts';
 
 async function preparationFixture() {

@@ -8,7 +8,8 @@ import { afterAll, afterEach, beforeAll, expect, it, onTestFinished, vi } from '
 import { manualClock, natsFixture } from '@opencrane/event-store/testing';
 import { databases, until } from '@opencrane/authz/testing';
 import { pgDb, type Db } from '@opencrane/projections';
-import { envelope, history } from '../src/actor.ts';
+import { envelope } from '../src/actor.ts';
+import { history } from '@opencrane/event-store';
 import { foldConnection } from '../src/bearer-connections.ts';
 import { authorityFence } from '../src/authority.ts';
 import { connectionCustody, type ConnectionStage } from '../src/connection-custody.ts';

@@ -5,7 +5,8 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { losslessJson } from '@opencrane/events/lossless-json';
 import { memoryForgottenEventSchema, memoryContextRecordedEventSchema,
   memoryCleanupRecordedEventSchema } from '@opencrane/events';
-import { history, authorityFence, prepareLoadedMemory, readToolPolicy } from '@opencrane/models';
+import { authorityFence, prepareLoadedMemory, readToolPolicy } from '@opencrane/models';
+import { history } from '@opencrane/event-store';
 import { expect, it, onTestFinished, vi } from 'vitest';
 import Fastify from 'fastify';
 import { encodeSession } from '@opencrane/auth';

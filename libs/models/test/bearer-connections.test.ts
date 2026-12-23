@@ -7,7 +7,8 @@ import type { AppendCommand, StoredEvent } from '@opencrane/event-store';
 import { natsFixture } from '@opencrane/event-store/testing';
 import { catalogueDigest } from '@opencrane/events/mcp-catalogue';
 import { type Db, pgDb } from '@opencrane/projections';
-import { envelope, history } from '../src/actor.ts';
+import { envelope } from '../src/actor.ts';
+import { history } from '@opencrane/event-store';
 import { saveBearerConnection, foldConnection, changePersonalConnection }
   from '../src/bearer-connections.ts';
 import { withConnectionStage } from '../src/connection-stage-lock.ts';

@@ -5,7 +5,7 @@ import type { legacyTurnSchema } from './decision-turn-token.ts';
 import { parseMcpCall } from './mcp.ts';
 import type { Binding } from '@opencrane/authz';
 import type { EventStore, StoredEvent } from '@opencrane/event-store';
-import { history } from './actor.ts';
+import { history } from '@opencrane/event-store';
 import { foldConnection } from './bearer-connections.ts';
 import { readConnectionSelection } from './connection-selection.ts';
 import { selectedPersonalAccount, type PersonalToolContext } from './personal-account.ts';

@@ -6,7 +6,7 @@ import type { Page, Response, WebSocket as BrowserWebSocket } from 'playwright';
 import { grantStream } from '@opencrane/authz';
 import { namespace, stackId } from './identity.ts';
 import type { EventStore } from '@opencrane/event-store';
-import { history } from '@opencrane/models';
+import { history } from '@opencrane/event-store';
 import { directory } from './config.ts';
 import {
   desktopViewer, openMobileSessionPanel, showDesktopMarker, waitForDesktopPixels,

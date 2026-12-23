@@ -1,6 +1,7 @@
 import { gatewayConfigurationSchema } from '@opencrane/events';
 import { wireSubject, type EventStore, type StoredEvent } from '@opencrane/event-store';
-import { envelope, history } from './actor.ts';
+import { envelope } from './actor.ts';
+import { history } from '@opencrane/event-store';
 import { toolPolicyFromRows } from './tool-policy.ts';
 import { publicationDigest, publicationEntry } from './publication.ts';
 

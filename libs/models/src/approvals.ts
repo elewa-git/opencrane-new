@@ -6,7 +6,8 @@ import { toolApprovalRequestedDataSchema, toolDispatchRecordedDataSchema,
   type EventEnvelope } from '@opencrane/events';
 import type { AppendCommand, EventStore, StoredEvent } from '@opencrane/event-store';
 import { approvalReviewSchema, type ApprovalCard } from '@opencrane/protocol';
-import { envelope, history } from './actor.ts';
+import { envelope } from './actor.ts';
+import { history } from '@opencrane/event-store';
 import { approvalInvalidation, invalidatesApproval, type ApprovalConversationSnapshot,
   type ApprovalInvalidationRead } from './approval-invalidation.ts';
 import { approvalPolicyChange } from './approval-cancellation.ts';

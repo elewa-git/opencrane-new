@@ -6,7 +6,7 @@ import { expect, it, vi } from 'vitest';
 import { encodeSession } from '@opencrane/auth';
 import { files, conversations } from '@opencrane/projections';
 import { Client } from 'minio/dist/esm/minio.mjs';
-import { history } from '@opencrane/models';
+import { history } from '@opencrane/event-store';
 import { buildServer } from '../src/server.ts';
 import { viewFixture } from './support/view-fixture.ts';
 import type { FileOptions } from '../src/files/routes.ts';

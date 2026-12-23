@@ -8,7 +8,7 @@ import {
 import type { Binding } from '@opencrane/authz';
 import { readEventAt, type EventStore, type StoredEvent } from '@opencrane/event-store';
 import { applyProvider, retirementBinding, type ProviderState, type Query } from '@opencrane/projections';
-import { history } from './actor.ts';
+import { history } from '@opencrane/event-store';
 import { readActiveMember } from './member-authority.ts';
 import { modelForTask } from './routing.ts';
 import { models } from './state.ts';

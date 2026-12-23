@@ -1,7 +1,7 @@
 import { memberAuthorisation, type Binding } from '@opencrane/authz';
 import type { EventStore, StoredEvent } from '@opencrane/event-store';
 import { budgetCeilingSetDataSchema } from '@opencrane/events';
-import { history } from './event-history.ts';
+import { history } from '@opencrane/event-store';
 import { readActiveMember, MemberAccessRefused } from './member-authority.ts';
 import { ceilingReceiptFromHistory } from './ceiling-command.ts';
 

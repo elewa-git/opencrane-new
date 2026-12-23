@@ -6,7 +6,7 @@ import { request as httpRequest } from 'node:http';
 import type { IncomingHttpHeaders, IncomingMessage } from 'node:http';
 
 import { encodeSession } from '@opencrane/auth';
-import { history } from '@opencrane/models';
+import { history } from '@opencrane/event-store';
 import { expect, it, vi } from 'vitest';
 
 import { viewFixture } from './support/view-fixture.ts';

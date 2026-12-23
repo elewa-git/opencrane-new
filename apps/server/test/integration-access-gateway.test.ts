@@ -5,8 +5,9 @@ import { grantStream } from '@opencrane/authz';
 import type { AppendCommand, StoredEvent } from '@opencrane/event-store';
 import { freePort } from '@opencrane/event-store/testing';
 import { toolReviewDigest } from '@opencrane/events/mcp-catalogue';
-import { gatewayConfigurationWorker, history, prepareGatewayConfiguration,
+import { gatewayConfigurationWorker, prepareGatewayConfiguration,
   publishToolPolicy, readToolPolicy, reviewToolPolicy, readApproval, decideApproval } from '@opencrane/models';
+import { history } from '@opencrane/event-store';
 import { fixture, fga } from '@opencrane/models/testing';
 import { remoteFixture } from '@opencrane/models/testing/remote-mcp';
 import { groups, members, mcpCatalogue } from '@opencrane/projections';

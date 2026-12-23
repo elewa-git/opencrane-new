@@ -14,7 +14,7 @@ import { decodeSession, loadAuthConfig } from '@opencrane/auth';
 import { memberAuthorisation } from '@opencrane/authz';
 import { connectEventStore } from '@opencrane/event-store';
 import { getEventDefinition, parseEventByType } from '@opencrane/events';
-import { history } from '@opencrane/models';
+import { history } from '@opencrane/event-store';
 import { completeProviderSignIn, testUsers } from './browser-signin.ts';
 import { browserChatJourney } from './browser-chat.ts';
 import { authEnv, directory, readEnv, root } from './config.ts';

@@ -2,7 +2,8 @@ import { z } from 'zod';
 import { afterEach, expect, it, onTestFinished, vi } from 'vitest';
 import { parseEventByType } from '@opencrane/events';
 import { natsFixture } from '@opencrane/event-store/testing';
-import { BudgetActor, history, priceTableId, totals } from '../src/index.ts';
+import { BudgetActor, priceTableId, totals } from '../src/index.ts';
+import { history } from '@opencrane/event-store';
 import { fixture } from './fixture.ts';
 
 const call = {

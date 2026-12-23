@@ -11,8 +11,9 @@ import { until } from '@opencrane/authz/testing';
 import { event } from '@opencrane/event-store/testing';
 import { isEventStoreUnavailable } from '@opencrane/event-store';
 import { foldRoutine, getEventDefinition, type EventEnvelope } from '@opencrane/events';
-import { BudgetActor, history, rootTotals, readRootStopEvidence }
+import { BudgetActor, rootTotals, readRootStopEvidence }
   from '@opencrane/models';
+import { history } from '@opencrane/event-store';
 import { ProjectionRunner, routines } from '@opencrane/projections';
 import { database } from '@opencrane/projections/testing';
 import { createLogger, type Logger } from '@opencrane/observability';

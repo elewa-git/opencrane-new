@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import type { StoredEvent } from '@opencrane/event-store';
 import { natsFixture } from '@opencrane/event-store/testing';
-import { envelope, history, toolPolicyFromRows } from '@opencrane/models';
+import { envelope, toolPolicyFromRows } from '@opencrane/models';
+import { history } from '@opencrane/event-store';
 import { applyToolPolicy, emptyToolPolicy, isToolPolicyAvailable } from '@opencrane/projections';
 import { toolReviewDigest } from '@opencrane/events/mcp-catalogue';
 import { discoverInventory } from '../src/integrations/inventory.ts';

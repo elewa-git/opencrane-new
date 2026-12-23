@@ -9,7 +9,8 @@ import { assistantCreatedDataSchema, onboardingCompletedDataSchema, parseEventBy
   type EventEnvelope } from '@opencrane/events';
 import { grantStream } from '@opencrane/authz';
 import { registerHandler } from '@opencrane/handlers';
-import { envelope, history } from './actor.ts';
+import { envelope } from './actor.ts';
+import { history } from '@opencrane/event-store';
 import { data, models } from './state.ts';
 
 function defaultGrantee(trigger: EventEnvelope) {

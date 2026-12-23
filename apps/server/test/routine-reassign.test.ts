@@ -5,7 +5,7 @@ import { event } from '@opencrane/event-store/testing';
 import { foldRoutine, getEventDefinition, type EventEnvelope } from '@opencrane/events';
 import { createLogger } from '@opencrane/observability';
 import { ProjectionRunner, rebuildRoutineProjection, routines } from '@opencrane/projections';
-import { history } from '@opencrane/models';
+import { history } from '@opencrane/event-store';
 import { openfga } from '../../../libs/authz/test/services.ts';
 import { joinedMember, routine } from '../../../libs/authz/test/routine-fixture.ts';
 import { database } from '../../../libs/projections/test/database.ts';

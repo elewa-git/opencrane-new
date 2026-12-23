@@ -12,7 +12,8 @@ import { event, natsFixture } from "@opencrane/event-store/testing";
 import { createLogger } from "@opencrane/observability";
 import { mcpCatalogue, pgDb, ProjectionRunner } from "@opencrane/projections";
 import { replay } from "../src/replay.ts";
-import { BudgetActor, budgets, envelope, history, readBudget, totals } from '@opencrane/models';
+import { BudgetActor, budgets, envelope, readBudget, totals } from '@opencrane/models';
+import { history } from '@opencrane/event-store';
 
 const exec = promisify(execFile);
 

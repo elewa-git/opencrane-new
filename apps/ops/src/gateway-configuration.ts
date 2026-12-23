@@ -3,7 +3,8 @@ import { isDeepStrictEqual } from 'node:util';
 import type { EventStore } from '@opencrane/event-store';
 import { mcpPublicationIntentDataSchema, type EventEnvelope } from '@opencrane/events';
 import { registerHandler, type HandlerAttempt } from '@opencrane/handlers';
-import { history, prepareGatewayConfiguration, PublicationUnavailable } from '@opencrane/models';
+import { prepareGatewayConfiguration, PublicationUnavailable } from '@opencrane/models';
+import { history } from '@opencrane/event-store';
 
 export function prepareGatewayConfigurationHandler(store: EventStore, silo: string, db: Db) {
   async function handle(trigger: EventEnvelope, _transaction: Query, attempt?: HandlerAttempt) {

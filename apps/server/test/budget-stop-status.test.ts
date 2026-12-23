@@ -8,7 +8,8 @@ import { encodeSession } from '@opencrane/auth';
 import { testAuthConfig } from '@opencrane/auth/testing';
 import { conversations } from '@opencrane/projections';
 import * as models from '@opencrane/models';
-import { budgetStopHandler, history, priceTableId } from '@opencrane/models';
+import { budgetStopHandler, priceTableId } from '@opencrane/models';
+import { history } from '@opencrane/event-store';
 import { fixture } from '@opencrane/models/testing';
 import { buildServer } from '../src/server.ts';
 

@@ -1,6 +1,6 @@
 import { sha256HexOfJson } from '@opencrane/events/digest';
 import type { EventStore, StoredEvent } from '@opencrane/event-store';
-import { history } from './event-history.ts';
+import { history } from '@opencrane/event-store';
 import { isDeepStrictEqual } from 'node:util';
 import { z } from 'zod';
 import { budgetRootAllowanceSetDataSchema, type budgetCallDispatchAdmittedDataSchema,

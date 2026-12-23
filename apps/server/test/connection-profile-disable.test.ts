@@ -10,7 +10,8 @@ import type { FastifyRequest } from 'fastify';
 import { shortDuplicateWindowFixture, waitForDuplicateWindow }
   from './support/duplicate-window.ts';
 import { catalogueDigest } from '@opencrane/events/mcp-catalogue';
-import { envelope, history, saveBearerConnection } from '@opencrane/models';
+import { envelope, saveBearerConnection } from '@opencrane/models';
+import { history } from '@opencrane/event-store';
 import { pgDb } from '@opencrane/projections';
 import { buildServer } from '../src/server.ts';
 import { testAuthConfig } from './support/test-auth-config.ts';

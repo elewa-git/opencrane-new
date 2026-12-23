@@ -14,7 +14,8 @@ import { databases, openfga } from '@opencrane/authz/testing';
 import { natsFixture } from '@opencrane/event-store/testing';
 import { catalogueDigest, toolReviewDigest } from '@opencrane/events/mcp-catalogue';
 import { pgDb } from '@opencrane/projections';
-import { envelope, history } from '../src/actor.ts';
+import { envelope } from '../src/actor.ts';
+import { history } from '@opencrane/event-store';
 import { saveBearerConnection, changePersonalConnection, foldConnection } from '../src/bearer-connections.ts';
 import { changeConnectionSelection, foldConnectionSelection, readConnectionSelection }
   from '../src/connection-selection.ts';

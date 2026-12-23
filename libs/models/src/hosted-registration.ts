@@ -6,7 +6,7 @@ import type { Binding } from '@opencrane/authz';
 import { egressDestinationSchema, getEventDefinition, hostedImageInstallationSchema }
   from '@opencrane/events';
 import { losslessJson } from '@opencrane/events/lossless-json';
-import { history } from './actor.ts';
+import { history } from '@opencrane/event-store';
 import { saveToolCommand } from './tool-policy.ts';
 
 const commandIdSchema = recordIdSchema;

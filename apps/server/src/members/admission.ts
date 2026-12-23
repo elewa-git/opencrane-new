@@ -2,7 +2,7 @@ import { sha256HexOfJson } from '@opencrane/events/digest';
 import { z } from 'zod';
 import type { EventStore, StoredEvent } from '@opencrane/event-store';
 import { legacyMemberRole } from '@opencrane/events';
-import { history } from '@opencrane/models';
+import { history } from '@opencrane/event-store';
 import type { Query } from '@opencrane/projections';
 
 const identityFields = z.object({ issuer: z.string(), sub: z.string() });

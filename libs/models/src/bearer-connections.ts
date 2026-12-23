@@ -17,7 +17,8 @@ import { connectionCreatedDataSchema, connectionOperationClosedDataSchema,
   connectionRefreshStartedDataSchema,
   type EventEnvelope } from '@opencrane/events';
 import type { connectionCustody, ConnectionStage } from './connection-custody.ts';
-import { envelope, history } from './actor.ts';
+import { envelope } from './actor.ts';
+import { history } from '@opencrane/event-store';
 import { authorityFence } from './authority.ts';
 import { activeMember, readActiveMember } from './member-authority.ts';
 import { connectionServer } from './connection-server.ts';

@@ -4,7 +4,7 @@ import { connectionRevokedDataSchema, connectionRefreshedDataSchema,
   type EventEnvelope } from '@opencrane/events';
 import { registerHandler } from '@opencrane/handlers';
 import type { Db } from '@opencrane/projections';
-import { history } from './actor.ts';
+import { history } from '@opencrane/event-store';
 import { foldConnection } from './bearer-connections.ts';
 import type { connectionCustody, ConnectionStage } from './connection-custody.ts';
 import { reconcileConnectionStage } from './connection-reconciliation.ts';

@@ -12,7 +12,8 @@ import { confirmCredentialRelease } from '../../../libs/models/src/credential-re
 import { connectionOperationId } from '../../../libs/models/src/bearer-connections.ts';
 import { oauthConfigurationDigest } from '../../../libs/models/src/oauth-attempt.ts';
 import { toolPolicyFromRows } from '../../../libs/models/src/tool-policy.ts';
-import { envelope, history } from '../../../libs/models/src/actor.ts';
+import { envelope } from '../../../libs/models/src/actor.ts';
+import { history } from '@opencrane/event-store';
 import { oauthSelectionFixture } from '../../../libs/models/test/support/oauth-selection.ts';
 import { event } from '@opencrane/event-store/testing';
 import { authorityFence } from '../../../libs/models/src/authority.ts';

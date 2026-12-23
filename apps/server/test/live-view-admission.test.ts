@@ -3,7 +3,7 @@ import { IncomingMessage } from 'node:http';
 import { once } from 'node:events';
 import { Duplex, PassThrough } from 'node:stream';
 import { encodeSession } from '@opencrane/auth';
-import { history } from '@opencrane/models';
+import { history } from '@opencrane/event-store';
 import { parseEventByType } from '@opencrane/events';
 import { afterEach, expect, it, vi } from 'vitest';
 import { WebSocket } from 'ws';

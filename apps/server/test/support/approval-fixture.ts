@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { expect } from 'vitest';
-import { envelope, history, type RetainedCall } from '@opencrane/models';
+import { envelope, type RetainedCall } from '@opencrane/models';
+import { history } from '@opencrane/event-store';
 import { encodeSession, type AuthConfig } from '@opencrane/auth';
 import { testAuthConfig } from '@opencrane/auth/testing';
 import { grantStream } from '@opencrane/authz';

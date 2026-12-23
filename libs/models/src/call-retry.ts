@@ -1,6 +1,6 @@
 import { sha256Hex, sha256HexOfJson } from '@opencrane/events/digest';
 import type { ServerResponse } from 'node:http';
-import { history } from './event-history.ts';
+import { history } from '@opencrane/event-store';
 import { data, type BudgetState } from './state.ts';
 import type { BudgetActor } from './actor.ts';
 import { CallRetryRefused, RootBudgetRefused, turnRootId } from './root-budget.ts';

@@ -6,8 +6,9 @@ import { memberRoleChangedDataSchema, ownershipTransferredSchema,
 import { memberAuthorisation } from '@opencrane/authz';
 import type { StoredEvent } from '@opencrane/event-store';
 import { activeMember, authorityFence, currentMembership, currentOwnershipMembership,
-  history, ownershipState,
+  ownershipState,
   readActiveMember, MemberAccessRefused } from '@opencrane/models';
+import { history } from '@opencrane/event-store';
 import type { GroupOptions } from './group-routes.ts';
 
 const identifier = recordIdSchema;

@@ -6,8 +6,9 @@ import { countReads, expectNoWholeReads, lostReplyStore, natsFixture } from '@op
 import { databases } from '@opencrane/authz/testing';
 import { createLogger } from '@opencrane/observability';
 import { pgDb, ProjectionRunner } from '@opencrane/projections';
-import { BudgetActor, budgets, budgetSummary, envelope, history, priceTableId,
+import { BudgetActor, budgets, budgetSummary, envelope, priceTableId,
   readBudget, totals } from '../src/index.ts';
+import { history } from '@opencrane/event-store';
 
 let nats: Awaited<ReturnType<typeof natsFixture>>;
 let actor: BudgetActor;

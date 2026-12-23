@@ -4,7 +4,7 @@ import type { z } from 'zod';
 import { computerCredentials, type tokenIssuer } from '@opencrane/auth';
 import type { EventStore } from '@opencrane/event-store';
 import { computerTurnStartedDataSchema } from '@opencrane/events';
-import { history } from '@opencrane/models';
+import { history } from '@opencrane/event-store';
 import { approvalToolBody, issueApprovalComputer, waitForApprovalSetup,
   type ApprovalJourneyIdentity, type ApprovalToolRequest } from './approval-tool.ts';
 import { approvedAndUnused, captureApprovalState, decideJourneyApproval, postedRequestField }

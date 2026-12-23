@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { z } from 'zod';
-import { history, providerTurnAdmission, turnBudgetStop } from '@opencrane/models';
+import { providerTurnAdmission, turnBudgetStop } from '@opencrane/models';
+import { history } from '@opencrane/event-store';
 import { fixture } from '@opencrane/models/testing';
 import { turnCommand } from '../src/chat/turns.ts';
 

@@ -4,8 +4,9 @@ import { setTimeout as pause } from 'node:timers/promises';
 import type { AppendCommand } from '@opencrane/event-store';
 import { grantStream } from '@opencrane/authz';
 import { toolReviewDigest } from '@opencrane/events/mcp-catalogue';
-import { decideApproval, gatewayDelivery, history, prepareGatewayConfiguration,
+import { decideApproval, gatewayDelivery, prepareGatewayConfiguration,
   publishToolPolicy, readApproval, readToolPolicy, reviewToolPolicy } from '@opencrane/models';
+import { history } from '@opencrane/event-store';
 import { fixture } from '@opencrane/models/testing';
 import { remoteFixture } from '@opencrane/models/testing/remote-mcp';
 import { mcpCatalogue } from '@opencrane/projections';

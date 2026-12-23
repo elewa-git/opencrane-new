@@ -4,7 +4,8 @@ import { z } from 'zod';
 import { foldRoutineHistory, memberAuthorisation, type Binding } from '@opencrane/authz';
 import type { AppendCommand, EventStore, StoredEvent } from '@opencrane/event-store';
 import { parseEventByType, type RoutineState } from '@opencrane/events';
-import { currentAuthority, currentMembership, history, ownershipWriteAccess } from '@opencrane/models';
+import { currentAuthority, currentMembership, ownershipWriteAccess } from '@opencrane/models';
+import { history } from '@opencrane/event-store';
 import { chatCommand } from './chat/commands.ts';
 import { sharedAssistantAuthority } from './chat/private-session.ts';
 

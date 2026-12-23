@@ -1,7 +1,8 @@
 import { recordIdSchema } from '@opencrane/events';
 import { z } from 'zod';
 import { memberAuthorisation, grantStream } from '@opencrane/authz';
-import { history, groupMembership, PayingGroupRefused, type authorityFence } from '@opencrane/models';
+import { groupMembership, PayingGroupRefused, type authorityFence } from '@opencrane/models';
+import { history } from '@opencrane/event-store';
 import { assistantCreatedDataSchema, assistantSettingsChangedDataSchema,
   type MemoryIdentity } from '@opencrane/events';
 import { memoryScopeId, type Db } from '@opencrane/projections';

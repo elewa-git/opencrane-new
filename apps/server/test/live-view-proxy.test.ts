@@ -11,7 +11,7 @@ import { WebSocket } from 'ws';
 import { z } from 'zod';
 import { encodeSession } from '@opencrane/auth';
 import { until } from '@opencrane/authz/testing';
-import { history } from '@opencrane/models';
+import { history } from '@opencrane/event-store';
 import { viewFixture } from './support/view-fixture.ts';
 import { attachWebSocketServer } from '../src/websocket.ts';
 

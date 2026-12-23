@@ -1,7 +1,8 @@
 import { expect, it, vi } from 'vitest';
 import type { AppendResult, EventStore } from '@opencrane/event-store';
 import { event, manualClock, natsFixture } from '@opencrane/event-store/testing';
-import { history, seedDevelopmentOwnership, ownershipSeedHandler } from '../src/index.ts';
+import { seedDevelopmentOwnership, ownershipSeedHandler } from '../src/index.ts';
+import { history } from '@opencrane/event-store';
 import { competeWithOwnershipSeed, joinOwners, watchOwnershipWaits } from './support/ownership-migration.ts';
 
 const silo = 'test';

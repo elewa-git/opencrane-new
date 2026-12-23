@@ -4,7 +4,8 @@ import { type AppendCommand, type AppendResult, type EventStore,
 import { parseEventByType, type EventEnvelope } from '@opencrane/events';
 import { catalogueDigest, toolReviewDigest } from '@opencrane/events/mcp-catalogue';
 import { losslessJson } from '@opencrane/events/lossless-json';
-import { envelope, history } from '../src/actor.ts';
+import { envelope } from '../src/actor.ts';
+import { history } from '@opencrane/event-store';
 import { prepareGatewayConfiguration, gatewayConfigurationCurrent } from '../src/gateway-generation.ts';
 import { publicationDigest, publicationEntry } from '../src/publication.ts';
 import { toolPolicyFromRows } from '../src/tool-policy.ts';

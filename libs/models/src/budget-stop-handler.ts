@@ -4,7 +4,8 @@ import { readStreamSummary, type EventStore, type StoredEvent } from '@opencrane
 import { computerTurnStartedDataSchema, type EventEnvelope } from '@opencrane/events';
 import { registerHandler } from '@opencrane/handlers';
 import { listOpenConversations, type Query } from '@opencrane/projections';
-import { history, envelope } from './actor.ts';
+import { envelope } from './actor.ts';
+import { history } from '@opencrane/event-store';
 import { closesDecisionTurn } from './approvals.ts';
 import { queuedPersonalPayer } from './provider-turns.ts';
 import { applyBudget, budgetStopId, data, emptyBudget, type BudgetState } from './state.ts';

@@ -3,8 +3,9 @@ import { recordIdSchema } from '@opencrane/events';
 import { z } from 'zod';
 import type { EventStore, StoredEvent } from '@opencrane/event-store';
 import type { Binding } from '@opencrane/authz';
-import { authorityFence, history, activeMember, readActiveMember,
+import { authorityFence, activeMember, readActiveMember,
   MemberAccessRefused as GroupRefused } from '@opencrane/models';
+import { history } from '@opencrane/event-store';
 
 const id = recordIdSchema;
 function hasNoNul(value: string) {

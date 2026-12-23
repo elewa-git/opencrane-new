@@ -4,8 +4,9 @@ import { createEventStore } from '@opencrane/event-store';
 import { encodeSession } from '@opencrane/auth';
 import { parseEventByType } from '@opencrane/events';
 import { event } from '@opencrane/event-store/testing';
-import { BudgetActor, budgets, history, ingestUsage, managedProviderCallsEnabled,
+import { BudgetActor, budgets, ingestUsage, managedProviderCallsEnabled,
   priceTableId, providerCommand, providerSecretRef, readBudget, readEffect, resolveEffect, totals } from '@opencrane/models';
+import { history } from '@opencrane/event-store';
 import { fixture } from '../../../libs/models/test/fixture.ts';
 import { buildServer } from '../src/server.ts';
 import { turnCommand } from '../src/chat/turns.ts';

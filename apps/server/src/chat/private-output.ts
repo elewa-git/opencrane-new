@@ -4,7 +4,8 @@ import type { RawData, WebSocket } from 'ws';
 import type { StoredEvent } from '@opencrane/event-store';
 import { memoryContextRecordedEventSchema } from '@opencrane/events';
 import { approvalActivity, authorityFence, decisionAuthorityFence, changesDecisionActivity,
-  history, memoryReferences, prepareLoadedMemory } from '@opencrane/models';
+  memoryReferences, prepareLoadedMemory } from '@opencrane/models';
+import { history } from '@opencrane/event-store';
 import { privateReplySchema, privateOutputClearedSchema } from '@opencrane/protocol';
 import type { ChatOptions } from './access.ts';
 import { readChatFacts } from './chat-summary.ts';

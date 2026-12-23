@@ -3,7 +3,7 @@ import { dirname } from 'node:path';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { memoryContextRecordedEventSchema, parseEventByType } from '@opencrane/events';
 import { natsFixture } from '@opencrane/event-store/testing';
-import { history } from '@opencrane/models';
+import { history } from '@opencrane/event-store';
 import { memoryScopeId } from '@opencrane/projections';
 import { fixture } from '../../computer/test/bridge-gate-fixture.ts';
 import { proxy, proxyControl, reportJournal } from '../../computer/test/server.ts';

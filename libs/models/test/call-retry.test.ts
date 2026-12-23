@@ -1,6 +1,7 @@
 import { parseEventByType } from '@opencrane/events';
 import { afterEach, expect, it, onTestFinished, vi } from 'vitest';
-import { readBudget, history } from '../src/index.ts';
+import { readBudget } from '../src/index.ts';
+import { history } from '@opencrane/event-store';
 import { rootTotals } from '../src/root-budget.ts';
 import { fixture } from './fixture.ts';
 import { managedFixture } from './managed-fixture.ts';

@@ -15,7 +15,7 @@ import { z } from 'zod';
 import { decodeJwt } from 'jose';
 import { verifyEgressCapability } from '@opencrane/auth';
 import { failingPublishStore } from '@opencrane/event-store/testing';
-import { history } from '../src/event-history.ts';
+import { history } from '@opencrane/event-store';
 import { serverEvent } from '@opencrane/event-store';
 import { BudgetActor } from '../src/actor.ts';
 import { fixture } from './fixture.ts';

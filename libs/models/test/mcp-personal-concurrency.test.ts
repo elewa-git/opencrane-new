@@ -2,7 +2,7 @@ import type { AppendCommand } from '@opencrane/event-store';
 import { grantStream, memberAuthorisation } from '@opencrane/authz';
 import { expect, it, onTestFinished, vi } from 'vitest';
 import { z } from 'zod';
-import { history } from '../src/actor.ts';
+import { history } from '@opencrane/event-store';
 import { body, permit, send, publishedFixture, selectedPersonalFixture, requestFromPermit }
   from './support/mcp-dispatch-fixture.ts';
 import { personalPair } from './support/personal-dispatch.ts';

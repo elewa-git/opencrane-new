@@ -7,7 +7,8 @@ import type { EventStore, StoredEvent } from '@opencrane/event-store';
 import { connectionRefreshStartedDataSchema,
   connectionOAuthExchangeClaimedDataSchema, type EventEnvelope } from '@opencrane/events';
 import type { Db } from '@opencrane/projections';
-import { envelope, history } from './actor.ts';
+import { envelope } from './actor.ts';
+import { history } from '@opencrane/event-store';
 import { authorityFence } from './authority.ts';
 import { connectionOperationId, foldConnection } from './bearer-connections.ts';
 import type { connectionCustody, ConnectionStage } from './connection-custody.ts';

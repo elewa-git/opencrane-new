@@ -3,7 +3,8 @@ import { it, onTestFinished } from 'vitest';
 import { databases } from '@opencrane/authz/testing';
 import { natsFixture } from '@opencrane/event-store/testing';
 import { catalogueDigest, toolReviewDigest } from '@opencrane/events/mcp-catalogue';
-import { envelope, history, readToolPolicy } from '@opencrane/models';
+import { envelope, readToolPolicy } from '@opencrane/models';
+import { history } from '@opencrane/event-store';
 import { mcpCatalogue, pgDb } from '@opencrane/projections';
 import { mapMcpCatalogueRows, type McpCatalogueRow }
   from '../../../libs/projections/src/mcp-catalogue.ts';

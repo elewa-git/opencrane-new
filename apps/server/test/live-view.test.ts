@@ -12,7 +12,7 @@ import { WebSocket } from 'ws';
 import { encodeSession } from '@opencrane/auth';
 import { until } from '@opencrane/authz/testing';
 import { conversations } from '@opencrane/projections';
-import { history } from '@opencrane/models';
+import { history } from '@opencrane/event-store';
 import { parseEventByType } from '@opencrane/events';
 import type { StoredEvent } from '@opencrane/event-store';
 import * as access from '../src/computers/view-access.ts';

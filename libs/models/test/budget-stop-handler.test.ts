@@ -2,7 +2,8 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { conversations, type Query } from '@opencrane/projections';
 import { z } from 'zod';
 import type { EventEnvelope } from '@opencrane/events';
-import { budgetStopHandler, history, priceTableId } from '../src/index.ts';
+import { budgetStopHandler, priceTableId } from '../src/index.ts';
+import { history } from '@opencrane/event-store';
 import { fixture } from './fixture.ts';
 
 let setup: Awaited<ReturnType<typeof fixture>>;

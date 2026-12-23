@@ -5,7 +5,8 @@ import { mcpServerDiscoveredDataSchema, mcpServerReviewedDataSchema } from '@ope
 import { memoryPolicyLocator, memoryRecallCatalogue } from '@opencrane/events/memory-recall';
 import { toolReviewDigest } from '@opencrane/events/mcp-catalogue';
 import { installMemoryPolicy } from '../src/memory-policy.ts';
-import { envelope, history } from '../src/actor.ts';
+import { envelope } from '../src/actor.ts';
+import { history } from '@opencrane/event-store';
 import { readToolPolicy, toolPolicyFromRows } from '../src/tool-policy.ts';
 
 async function publishesOnce() {

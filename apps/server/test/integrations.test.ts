@@ -9,7 +9,8 @@ import { catalogueDigest, toolReviewDigest } from '@opencrane/events/mcp-catalog
 import { losslessJson } from '@opencrane/events/lossless-json';
 import { installWorker } from '../src/integrations/install-worker.ts';
 import { remoteFixture } from '@opencrane/models/testing/remote-mcp';
-import { budgets, BudgetActor, readBudget, startDecision, settlementHandler, history, priceTableId } from '@opencrane/models';
+import { budgets, BudgetActor, readBudget, startDecision, settlementHandler, priceTableId } from '@opencrane/models';
+import { history } from '@opencrane/event-store';
 import { createHash, generateKeyPairSync } from 'node:crypto';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';

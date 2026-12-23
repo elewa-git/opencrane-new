@@ -1,7 +1,7 @@
 import { recordIdSchema } from '@opencrane/events';
 import { z } from 'zod';
 import type { EventStore, StoredEvent } from '@opencrane/event-store';
-import { history } from './actor.ts';
+import { history } from '@opencrane/event-store';
 import { foldCompanyConnection } from './company-bearer.ts';
 import { foldCompanyOptIn } from './company-opt-in.ts';
 import { connectionServer } from './connection-server.ts';

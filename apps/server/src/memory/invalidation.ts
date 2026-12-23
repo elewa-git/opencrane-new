@@ -7,7 +7,8 @@ import { z } from 'zod';
 import type { EventStore, StoredEvent } from '@opencrane/event-store';
 import { memoryContextRecordedEventSchema, memoryCorrectedEventSchema,
   memoryForgottenEventSchema, type MemoryContextRecord } from '@opencrane/events';
-import { foldMemoryContext, history, memoryReferences, type MemoryContextState } from '@opencrane/models';
+import { foldMemoryContext, memoryReferences, type MemoryContextState } from '@opencrane/models';
+import { history } from '@opencrane/event-store';
 import { memoryScopeId } from '@opencrane/projections';
 import { readChatFacts, type ChatFacts } from '../chat/chat-summary.ts';
 

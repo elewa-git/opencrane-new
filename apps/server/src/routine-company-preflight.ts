@@ -7,9 +7,10 @@ import { grantGivenDataSchema, grantRevokedDataSchema,
   mcpOAuthConfigurationDataSchema } from '@opencrane/events';
 import type { RoutineState } from '@opencrane/events';
 import { companySelectionFacts, foldCompanyConnection, foldConnectionSelection,
-  groupMembership, history, type CompanyProfileReader,
+  groupMembership, type CompanyProfileReader,
   readCurrentCompanyProfile, toolPolicyFromRows, type OAuthConfigurationLoader }
   from '@opencrane/models';
+import { history } from '@opencrane/event-store';
 
 type Run = NonNullable<RoutineState['activeRun']>;
 

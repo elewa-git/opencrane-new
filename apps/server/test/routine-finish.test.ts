@@ -5,7 +5,8 @@ import { event, lostReplyStore } from '@opencrane/event-store/testing';
 import { foldRoutineHistory } from '@opencrane/authz';
 import { getEventDefinition, foldRoutine, type EventEnvelope,
   type RoutineState } from '@opencrane/events';
-import { BudgetActor, budgets, history, readBudget, rebuildBudgetProjection, totals } from '@opencrane/models';
+import { BudgetActor, budgets, readBudget, rebuildBudgetProjection, totals } from '@opencrane/models';
+import { history } from '@opencrane/event-store';
 import { createLogger } from '@opencrane/observability';
 import { ProjectionRunner, rebuildRoutineProjection, routines } from '@opencrane/projections';
 import { database } from '../../../libs/projections/test/database.ts';

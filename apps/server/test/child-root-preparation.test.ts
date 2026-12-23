@@ -3,7 +3,8 @@ import { grantStream } from '@opencrane/authz';
 import { failingPublishStore } from '@opencrane/event-store/testing';
 import { budgetRootAllowanceSetDataSchema, childRequestedDataSchema,
   childStartFailedEventSchema } from '@opencrane/events';
-import { BudgetActor, history } from '@opencrane/models';
+import { BudgetActor } from '@opencrane/models';
+import { history } from '@opencrane/event-store';
 import { allocateChildRoot } from '../src/chat/child-root.ts';
 import { activateRequestedChild } from '../src/chat/child-activation.ts';
 import { addChildFirstInput, createRequestedChild, requestChild, retryChildRequest }

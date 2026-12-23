@@ -3,7 +3,7 @@ import { z } from 'zod';
 import type { Binding } from '@opencrane/authz';
 import type { EventStore } from '@opencrane/event-store';
 import type { connectionCustody } from './connection-custody.ts';
-import { history } from './actor.ts';
+import { history } from '@opencrane/event-store';
 import { ownershipWriteAccess } from './authority.ts';
 import { foldCompanyOptIn } from './company-opt-in.ts';
 import { connectionServer } from './connection-server.ts';

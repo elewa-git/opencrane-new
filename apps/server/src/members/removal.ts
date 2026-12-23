@@ -3,8 +3,9 @@ import { recordIdSchema } from '@opencrane/events';
 import { z } from 'zod';
 import { departureCleanupCompletedSchema, memberRemovedDataSchema } from '@opencrane/events';
 import type { StoredEvent } from '@opencrane/event-store';
-import { activeMember, currentMembership, history, ownershipWriteAccess,
+import { activeMember, currentMembership, ownershipWriteAccess,
   readActiveMember } from '@opencrane/models';
+import { history } from '@opencrane/event-store';
 import type { GroupOptions } from './group-routes.ts';
 import { memberInventory, reviewedRevision } from './inventory.ts';
 import { projectionProgress } from './roles.ts';

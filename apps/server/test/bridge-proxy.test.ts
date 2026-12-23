@@ -9,7 +9,8 @@ import { natsFixture } from '@opencrane/event-store/testing';
 import { tokenIssuer, computerCredentials } from '@opencrane/auth';
 import { createStore, memberAuthorisation, grantStream } from '@opencrane/authz';
 import { openfga } from '@opencrane/authz/testing';
-import { BudgetActor, startDecision, history, envelope } from '@opencrane/models';
+import { BudgetActor, startDecision, envelope } from '@opencrane/models';
+import { history } from '@opencrane/event-store';
 import { proxy } from '../../computer/test/server.ts';
 
 it('aborts the client when the model upstream cuts an SSE response short', async () => {

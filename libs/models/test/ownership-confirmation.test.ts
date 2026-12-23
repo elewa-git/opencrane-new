@@ -1,6 +1,7 @@
 import { expect, it, vi } from 'vitest';
 import { event, natsFixture } from '@opencrane/event-store/testing';
-import { history, ownershipConfirmationHandler } from '../src/index.ts';
+import { ownershipConfirmationHandler } from '../src/index.ts';
+import { history } from '@opencrane/event-store';
 
 async function fixture() {
   const nats = await natsFixture();

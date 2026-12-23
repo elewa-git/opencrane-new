@@ -9,7 +9,7 @@ import type { AppendResult, EventStore, StoredEvent } from '@opencrane/event-sto
 import { budgetRootAllowanceSetDataSchema, budgetRootStoppedDataSchema,
   computerTurnStartedDataSchema, computerTurnClosedDataSchema,
   type EventEnvelope, type RoutineState } from '@opencrane/events';
-import { history } from '@opencrane/models';
+import { history } from '@opencrane/event-store';
 import { proveRoutineSuccess, successEvidenceSchema } from './routine-success.ts';
 
 const id = recordIdSchema;

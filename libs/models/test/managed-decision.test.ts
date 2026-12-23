@@ -8,7 +8,8 @@ import { natsFixture } from '@opencrane/event-store/testing';
 import { decisionActivity } from '../src/decision-activity.ts';
 import { providerSecretRef } from '../src/providers.ts';
 import { startDecision } from '../src/decision.ts';
-import { BudgetActor, envelope, history } from '../src/actor.ts';
+import { BudgetActor, envelope } from '../src/actor.ts';
+import { history } from '@opencrane/event-store';
 import { ingestUsage } from '../src/gateway.ts';
 import { data, priceTableId, totals } from '../src/state.ts';
 

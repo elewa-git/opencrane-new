@@ -3,9 +3,10 @@ import { expect, it, onTestFinished, vi } from 'vitest';
 import { connectMcpCatalogue, connectionProfiles, type Db } from '@opencrane/projections';
 import { myToolsSchema } from '@opencrane/protocol';
 import { registerMyTools } from '../src/integrations/my-tools.ts';
-import { history, foldConnection, readConnectionSelection, personalOAuthRefresh,
+import { foldConnection, readConnectionSelection, personalOAuthRefresh,
   readOwnConnectionProfile, revokePersonalOAuth, changeConnectionSelection,
   readToolPolicy, envelope, setToolPolicy } from '@opencrane/models';
+import { history } from '@opencrane/event-store';
 import { startConsent, providerDecision } from './support/oauth-consent.ts';
 import { personalOAuthFixture } from './support/personal-oauth.ts';
 import { turnToolReaders } from '../src/chat/turn-tool-readers.ts';

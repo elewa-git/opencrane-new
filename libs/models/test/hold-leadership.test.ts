@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { natsFixture } from '@opencrane/event-store/testing';
-import { BudgetActor, envelope, history, priceTableId, totals } from '../src/index.ts';
+import { BudgetActor, envelope, priceTableId, totals } from '../src/index.ts';
+import { history } from '@opencrane/event-store';
 
 let nats: Awaited<ReturnType<typeof natsFixture>>;
 const baseTime = Date.parse('2026-10-05T12:00:00Z');

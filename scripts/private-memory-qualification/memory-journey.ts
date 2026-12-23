@@ -4,7 +4,7 @@ import { z } from 'zod';
 import type { EventStore } from '@opencrane/event-store';
 import { memoryContextRecordedEventSchema, memoryWrittenDataSchema, parseEventByType,
   type MemoryContextRecord, type MemoryIdentity } from '@opencrane/events';
-import { history } from '@opencrane/models';
+import { history } from '@opencrane/event-store';
 import { memoryScopeId } from '@opencrane/projections';
 import { readChatFacts } from '../../apps/server/src/chat/chat-summary.ts';
 import { invalidateMemoryContext } from '../../apps/server/src/memory/invalidation.ts';

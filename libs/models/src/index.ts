@@ -7,7 +7,7 @@ export { budgetStopHandler, queuedPayer } from './budget-stop-handler.ts';
 export { welcomeCompletionHandler } from './welcome-completion.ts';
 export { turnBudgetStop, turnBudgetStopDetails } from './budget-turn.ts';
 export { settlementHandler } from './settlement-handler.ts';
-export { BudgetActor, envelope, history, migrateBudgetDefault } from './actor.ts';
+export { BudgetActor, envelope, migrateBudgetDefault } from './actor.ts';
 export { startDecision } from './decision.ts';
 export { startGateway, ingestUsage, gatewayUsage } from './gateway.ts';
 export { readBudget } from './budget-read.ts';

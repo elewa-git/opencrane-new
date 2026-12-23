@@ -6,7 +6,7 @@ import { readEventAt, type EventStore, type StoredEvent } from '@opencrane/event
 import { mcpInstanceStartSchema, mcpInstanceStopSchema,
   type EventEnvelope } from '@opencrane/events';
 import { applyMcpInstance, type McpInstanceState } from '@opencrane/projections';
-import { history } from './actor.ts';
+import { history } from '@opencrane/event-store';
 import { authorityFence } from './authority.ts';
 import { activeMember, readActiveMember } from './member-authority.ts';
 import { currentMembership, ownershipSubject } from './ownership.ts';

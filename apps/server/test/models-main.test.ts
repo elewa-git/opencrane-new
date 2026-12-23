@@ -13,7 +13,8 @@ import { expect, it } from 'vitest';
 import { z } from 'zod';
 import { natsFixture } from '@opencrane/event-store/testing';
 import { databases } from '@opencrane/authz/testing';
-import { BudgetActor, envelope, history } from '@opencrane/models';
+import { BudgetActor, envelope } from '@opencrane/models';
+import { history } from '@opencrane/event-store';
 import { chatCommand } from '../src/chat/commands.ts';
 
 import { turnCommand } from '../src/chat/turns.ts';

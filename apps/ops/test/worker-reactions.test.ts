@@ -4,7 +4,8 @@ import { createHash } from 'node:crypto';
 import { expect, it, vi } from 'vitest';
 import { memoryWrittenExample } from '../../../libs/events/src/memory.ts';
 import { memoryProjection, memoryScopeId, ProjectionRunner } from '@opencrane/projections';
-import { envelope, history } from '@opencrane/models';
+import { envelope } from '@opencrane/models';
+import { history } from '@opencrane/event-store';
 import { until } from '@opencrane/authz/testing';
 import { reactionWorker } from './support/reaction-worker.ts';
 

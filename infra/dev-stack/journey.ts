@@ -18,7 +18,8 @@ import { memberAuthorisation } from '@opencrane/authz';
 import { connectEventStore } from '@opencrane/event-store';
 import { getEventDefinition, parseEventByType } from '@opencrane/events';
 import { connectProjectionDb, memoryScopeId, readEvents } from '@opencrane/projections';
-import { history as modelHistory, models } from '@opencrane/models';
+import { models } from '@opencrane/models';
+import { history as modelHistory } from '@opencrane/event-store';
 import { integrationsResponseSchema, realtimeMessageSchema, type IntegrationRow,
   type RealtimeMessage } from '@opencrane/protocol';
 import { journeyTool, reviewJourneyTools } from './journey-tool-policy.ts';

@@ -4,7 +4,7 @@ import type { Binding } from '@opencrane/authz';
 import type { EventStore, StoredEvent } from '@opencrane/event-store';
 import { connectionSelectedDataSchema } from '@opencrane/events';
 import { validSelectionIdentity } from './connection-selection.ts';
-import { history } from './event-history.ts';
+import { history } from '@opencrane/event-store';
 import { readActiveMember } from './member-authority.ts';
 
 const id = recordIdSchema;

@@ -1,6 +1,7 @@
 import { expect, it, onTestFinished, vi } from 'vitest';
 import { parseEventByType } from '@opencrane/events';
-import { BudgetActor, envelope, history, priceTableId } from '../src/index.ts';
+import { BudgetActor, envelope, priceTableId } from '../src/index.ts';
+import { history } from '@opencrane/event-store';
 import { rootTotals } from '../src/root-budget.ts';
 import { fixture } from './fixture.ts';
 

@@ -4,8 +4,9 @@ import { encodeSession } from '@opencrane/auth';
 import { grantStream } from '@opencrane/authz';
 import { freePort } from '@opencrane/event-store/testing';
 import { toolReviewDigest } from '@opencrane/events/mcp-catalogue';
-import { gatewayDelivery, history, prepareGatewayConfiguration, readToolPolicy }
+import { gatewayDelivery, prepareGatewayConfiguration, readToolPolicy }
   from '@opencrane/models';
+import { history } from '@opencrane/event-store';
 import { fixture } from '@opencrane/models/testing';
 import { connectMcpCatalogue, groups, members, mcpCatalogue } from '@opencrane/projections';
 import { expect, onTestFinished } from 'vitest';

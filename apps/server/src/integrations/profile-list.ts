@@ -1,8 +1,9 @@
 import { recordIdSchema } from '@opencrane/events';
 import { personalConnectionCreation } from '@opencrane/events';
 import { z } from 'zod';
-import { foldConnectionSelection, history, loadPersonalProfileMetadata,
+import { foldConnectionSelection, loadPersonalProfileMetadata,
   readActiveMember } from '@opencrane/models';
+import { history } from '@opencrane/event-store';
 import type { Query as ProjectionQuery } from '@opencrane/projections';
 import type { GroupOptions } from '../members/group-routes.ts';
 import { conversationListCursor, ConversationListChanged } from '../chat/list-cursor.ts';

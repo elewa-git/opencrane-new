@@ -9,8 +9,9 @@ import { openfga } from '@opencrane/authz/testing';
 import type { AppendCommand } from '@opencrane/event-store';
 import { natsFixture } from '@opencrane/event-store/testing';
 import { mcpInstanceObservedSchema, mcpInstanceStopSchema, type EventEnvelope } from '@opencrane/events';
-import { envelope, history, mcpInstanceCommand, mcpInstanceStatus,
+import { envelope, mcpInstanceCommand, mcpInstanceStatus,
   mcpAdminInstanceStop } from '@opencrane/models';
+import { history } from '@opencrane/event-store';
 import { mcpInstanceId, mcpInstances, ProjectionRunner } from '@opencrane/projections';
 import { createLogger } from '@opencrane/observability';
 import { database } from '../../../libs/projections/test/database.ts';

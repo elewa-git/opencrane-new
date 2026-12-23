@@ -6,7 +6,8 @@ import { computerTurnStartedDataSchema, parseEventByType } from '@opencrane/even
 import { tokenVerifier } from '@opencrane/auth';
 import { createEventStore, type EventStore, type StoredEvent } from '@opencrane/event-store';
 import { grantStream } from '@opencrane/authz';
-import { admitDescendant, descendantId, history, readDescendantAgreement } from '../src/index.ts';
+import { admitDescendant, descendantId, readDescendantAgreement } from '../src/index.ts';
+import { history } from '@opencrane/event-store';
 import { fixture } from './fixture.ts';
 import { saveNativeAllowance } from './native-allowance.ts';
 

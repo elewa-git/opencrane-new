@@ -5,7 +5,8 @@ import { isDeepStrictEqual } from 'node:util';
 import type { StoredEvent } from '@opencrane/event-store';
 import { budgetExhaustedDataSchema, budgetRootAllowanceSetDataSchema,
   budgetRootStoppedDataSchema, routineActivationSchema } from '@opencrane/events';
-import { history, rootStartBudget } from '@opencrane/models';
+import { rootStartBudget } from '@opencrane/models';
+import { history } from '@opencrane/event-store';
 import { verifySaved } from './chat/child-requests.ts';
 import { loadRoutineRootPreparation } from './routine-root.ts';
 

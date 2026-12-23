@@ -4,7 +4,7 @@ import { readStreamSummary, type AppendCommand, type EventStore, type StoredEven
 import { legacyMemberRole, ownershipSeededSchema, ownershipTransferredSchema,
   ownershipSteppedDownSchema, ownershipConfirmedSchema } from '@opencrane/events';
 import { envelope } from './budget-migration.ts';
-import { history } from './event-history.ts';
+import { history } from '@opencrane/event-store';
 import { data } from './state.ts';
 
 export function ownershipSubject(silo: string) {

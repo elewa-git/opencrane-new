@@ -4,7 +4,7 @@ import { computerTurnStartedDataSchema, decisionRecordedDataSchema,
 import { z } from 'zod';
 import type { EventStore, StoredEvent } from '@opencrane/event-store';
 import type { OriginalCallStatus } from '@opencrane/protocol';
-import { history } from './event-history.ts';
+import { history } from '@opencrane/event-store';
 import { invalidatesApproval, readApproval } from './approvals.ts';
 import { approvalActivity, activityReadOptions, type ActivityReadOptions } from './decision-activity.ts';
 import { utcInstant } from './approval-record.ts';

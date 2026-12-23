@@ -8,7 +8,8 @@ import { companyConnectionCreatedDataSchema, companyConnectionRefreshedDataSchem
   companyConnectionVerifiedDataSchema }
   from '@opencrane/events';
 import type { Db } from '@opencrane/projections';
-import { envelope, history } from './actor.ts';
+import { envelope } from './actor.ts';
+import { history } from '@opencrane/event-store';
 import { ownershipWriteAccess } from './authority.ts';
 import { connectionOperationId } from './bearer-connections.ts';
 import { foldCompanyOptIn } from './company-opt-in.ts';

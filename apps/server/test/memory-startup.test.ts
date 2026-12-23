@@ -3,7 +3,8 @@ import { dirname } from 'node:path';
 import { grantStream } from '@opencrane/authz';
 import { catalogueEvidence, fixture, reviewCatalogue,
   toolEvidence } from '@opencrane/models/testing';
-import { history, readToolPolicy } from '@opencrane/models';
+import { readToolPolicy } from '@opencrane/models';
+import { history } from '@opencrane/event-store';
 import { memoryKeys, memoryProjection, memoryScopeId } from '@opencrane/projections';
 import { buildServer } from '../src/server.ts';
 import { installWorker } from '../src/integrations/install-worker.ts';

@@ -4,7 +4,8 @@ import { agentTurnStopRequestedDataSchema,
   conversationCreatedDataSchema, computerTurnStartedDataSchema }
   from '@opencrane/events';
 import type { StoredEvent } from '@opencrane/event-store';
-import { history, queuedPayer, turnBudgetStopDetails } from '@opencrane/models';
+import { queuedPayer, turnBudgetStopDetails } from '@opencrane/models';
+import { history } from '@opencrane/event-store';
 import { budgetStopStatusSchema, type BudgetStopStatus } from '@opencrane/protocol';
 import { z } from 'zod';
 import { requireMember, MemberRefusal, idSchema } from '../members/guard.ts';

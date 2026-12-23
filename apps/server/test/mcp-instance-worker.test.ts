@@ -1,7 +1,8 @@
 import { setTimeout as delay } from 'node:timers/promises';
 import { afterAll, beforeAll, expect, it, vi } from 'vitest';
 import { failingPublishStore, natsFixture } from '@opencrane/event-store/testing';
-import { envelope, history } from '@opencrane/models';
+import { envelope } from '@opencrane/models';
+import { history } from '@opencrane/event-store';
 import { applyMcpInstance, mcpInstanceId } from '@opencrane/projections';
 import { buildServer } from '../src/server.ts';
 import { registerMcpInstanceWorkerRoutes } from '../src/integrations/instance-worker.ts';

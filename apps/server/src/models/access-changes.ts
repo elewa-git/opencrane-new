@@ -5,8 +5,9 @@ import { z } from 'zod';
 import { grantStream, memberAuthorisation } from '@opencrane/authz';
 import { assistantCreatedDataSchema, legacyMemberRole, providerModelIdSchema,
   type EventEnvelope } from '@opencrane/events';
-import { history, models, providerAuthority, readActiveMember, ProviderConflict, ProviderRefused }
+import { models, providerAuthority, readActiveMember, ProviderConflict, ProviderRefused }
   from '@opencrane/models';
+import { history } from '@opencrane/event-store';
 import { modelAccessCommandSchema, modelAccessReceiptSchema,
   modelAccessChangeSchema } from '@opencrane/protocol';
 import { readEventAt, type StoredEvent } from '@opencrane/event-store';

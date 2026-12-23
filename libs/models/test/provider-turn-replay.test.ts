@@ -1,6 +1,7 @@
 import { expect, it } from 'vitest';
 import { natsFixture } from '@opencrane/event-store/testing';
-import { BudgetActor, envelope, history } from '../src/actor.ts';
+import { BudgetActor, envelope } from '../src/actor.ts';
+import { history } from '@opencrane/event-store';
 import { applyBudget, costCents, emptyBudget, priceTableId, totals } from '../src/state.ts';
 
 const choice = { providerId: 'primary', bindingSequence: 42 };

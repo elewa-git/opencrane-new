@@ -1,5 +1,7 @@
-import type { EventStore, StoredEvent } from '@opencrane/event-store';
+import type { EventStore } from './jetstream.ts';
+import type { StoredEvent } from './contract.ts';
 
+/** Read one silo's stream. Include closure from participation under the same deadline. */
 export async function history(store: Pick<EventStore, 'readStream'>,
   subject: string, silo: string, deadline = Infinity) {
   const rows = [];
@@ -17,6 +19,7 @@ export async function history(store: Pick<EventStore, 'readStream'>,
   }
   return rows;
 }
+/** Restore log order after combining events from two streams. */
 function compareEventPosition(first: StoredEvent, second: StoredEvent) {
   return first.sequence - second.sequence;
 }

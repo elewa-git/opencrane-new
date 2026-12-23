@@ -8,7 +8,7 @@ import { connectionCreatedDataSchema, connectionRevokedDataSchema,
 import { foldConnection } from './bearer-connections.ts';
 import { metadataSchema } from './connection-profile-read.ts';
 import { connectionServer } from './connection-server.ts';
-import { history } from './event-history.ts';
+import { history } from '@opencrane/event-store';
 import { readActiveMember } from './member-authority.ts';
 
 const id = recordIdSchema;

@@ -2,7 +2,8 @@ import type { EventEnvelope } from '@opencrane/events';
 import { expect, it } from 'vitest';
 import { event, natsFixture } from '@opencrane/event-store/testing';
 import { memoryScopeId } from '@opencrane/projections';
-import { history, modelGrantHandler, personalAssistantId } from '../src/index.ts';
+import { modelGrantHandler, personalAssistantId } from '../src/index.ts';
+import { history } from '@opencrane/event-store';
 import { grantStream } from '@opencrane/authz';
 
 const noSql = { query: () => Promise.reject(new Error('Unexpected SQL')) };

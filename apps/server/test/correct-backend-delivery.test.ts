@@ -1,8 +1,9 @@
 import { chmodSync } from 'node:fs';
 import { losslessJson } from '@opencrane/events/lossless-json';
 import { memoryCorrectedEventSchema, memoryContextRecordedEventSchema } from '@opencrane/events';
-import { history, authorityFence, prepareLoadedMemory, readToolPolicy, envelope }
+import { authorityFence, prepareLoadedMemory, readToolPolicy, envelope }
   from '@opencrane/models';
+import { history } from '@opencrane/event-store';
 import { expect, it, vi } from 'vitest';
 import { z } from 'zod';
 import { Client } from 'pg';

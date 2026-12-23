@@ -6,7 +6,8 @@ import { foldRoutineHistory, memberAuthorisation, type Binding } from '@opencran
 import type { EventStore, StoredEvent } from '@opencrane/event-store';
 import { legacyMemberRole, getEventDefinition, type EventEnvelope,
   type RoutineState } from '@opencrane/events';
-import { history, ownershipWriteAccess, readActiveMember } from '@opencrane/models';
+import { ownershipWriteAccess, readActiveMember } from '@opencrane/models';
+import { history } from '@opencrane/event-store';
 import { sharedAssistantAuthority } from './chat/private-session.ts';
 
 const reassignmentSchema = getEventDefinition('routine.reassigned')!.dataSchema;

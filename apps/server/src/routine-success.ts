@@ -2,7 +2,7 @@ import { z } from 'zod';
 import type { EventStore, StoredEvent } from '@opencrane/event-store';
 import { agentToolCallFinishedDataSchema, companyCredentialReleaseSchema,
   decisionRecordedDataSchema, parseEventByType, toolDispatchRecordedDataSchema } from '@opencrane/events';
-import { history } from '@opencrane/models';
+import { history } from '@opencrane/event-store';
 
 const reference = z.strictObject({ eventId: z.string().min(1), position: z.int().positive() });
 export const successEvidenceSchema = z.strictObject({

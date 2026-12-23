@@ -1,7 +1,8 @@
 import { mkdtemp, rename, rm } from 'node:fs/promises';
 import { databases } from '@opencrane/authz/testing';
 import { event, natsFixture } from '@opencrane/event-store/testing';
-import { history, memoryReferences } from '@opencrane/models';
+import { memoryReferences } from '@opencrane/models';
+import { history } from '@opencrane/event-store';
 import { createLogger } from '@opencrane/observability';
 import { memoryKeys, memoryProjection, memoryScopeId, pgDb, ProjectionRunner }
   from '@opencrane/projections';

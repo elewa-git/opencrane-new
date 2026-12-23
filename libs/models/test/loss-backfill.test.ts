@@ -7,7 +7,8 @@ import { HandlerRuntime } from '@opencrane/handlers';
 import { createLogger } from '@opencrane/observability';
 import { pgDb } from '@opencrane/projections';
 import { databases } from '@opencrane/authz/testing';
-import { BudgetActor, envelope, history, priceTableId, settlementHandler } from '../src/index.ts';
+import { BudgetActor, envelope, priceTableId, settlementHandler } from '../src/index.ts';
+import { history } from '@opencrane/event-store';
 
 async function lossNoOpHasReceipt() {
   const nats = await natsFixture();

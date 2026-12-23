@@ -5,7 +5,8 @@ import { z } from 'zod';
 import { foldRoutineHistory } from '@opencrane/authz';
 import type { EventStore, StoredEvent } from '@opencrane/event-store';
 import { routineStopSchema, type EventEnvelope, type RoutineState } from '@opencrane/events';
-import { history, readRootStopEvidence, readRoutineApproval } from '@opencrane/models';
+import { readRootStopEvidence, readRoutineApproval } from '@opencrane/models';
+import { history } from '@opencrane/event-store';
 
 const id = recordIdSchema;
 const revision = z.int().positive();

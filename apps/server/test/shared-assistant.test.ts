@@ -23,7 +23,8 @@ import { sessionCookie } from '@opencrane/auth/testing';
 import { createStore, memberAuthorisation, rebuildMembers } from '@opencrane/authz';
 import { databases, openfga, until } from '@opencrane/authz/testing';
 import { natsFixture } from '@opencrane/event-store/testing';
-import { envelope, history, modelGrantHandler } from '@opencrane/models';
+import { envelope, modelGrantHandler } from '@opencrane/models';
+import { history } from '@opencrane/event-store';
 import {
   computers, conversations, groups, members, connectMemberFeed, pgDb,
   ProjectionRunner, readEvents, readGroups,

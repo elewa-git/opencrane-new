@@ -2,8 +2,9 @@ import type { Binding } from '@opencrane/authz';
 import type { EventStore, StoredEvent } from '@opencrane/event-store';
 import type { MemoryContextRecord } from '@opencrane/events';
 import { AuthorityRefused, MemberAccessRefused, PayingGroupRefused, authorityFence,
-  currentMembership, history, loadedMemoryRights, ownershipWriteAccess,
+  currentMembership, loadedMemoryRights, ownershipWriteAccess,
   prepareMemoryReceipts, readActiveMember } from '@opencrane/models';
+import { history } from '@opencrane/event-store';
 
 type Options = { silo: string; store: EventStore; binding?: Binding };
 

@@ -2,7 +2,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { memoryContextRecordedEventSchema } from '@opencrane/events';
 import { natsFixture } from '@opencrane/event-store/testing';
 import { createEventStore } from '@opencrane/event-store';
-import { history } from '@opencrane/models';
+import { history } from '@opencrane/event-store';
 import { memoryJourney } from '../../../scripts/private-memory-qualification/memory-journey.ts';
 import { invalidateMemoryContext } from '../src/memory/invalidation.ts';
 import { readChatFacts } from '../src/chat/chat-summary.ts';

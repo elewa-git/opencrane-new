@@ -3,7 +3,8 @@ import { JetStreamApiError, jetstream, jetstreamManager,
   type JetStreamClient } from '@nats-io/jetstream';
 import { EventStore } from '@opencrane/event-store';
 import { natsFixture } from '@opencrane/event-store/testing';
-import { BudgetActor, envelope, history } from '../src/index.ts';
+import { BudgetActor, envelope } from '../src/index.ts';
+import { history } from '@opencrane/event-store';
 import { authorityFence } from '../src/authority.ts';
 
 let nats: Awaited<ReturnType<typeof natsFixture>>;

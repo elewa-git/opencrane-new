@@ -4,7 +4,8 @@ import { foldRoutineHistory } from '@opencrane/authz';
 import { affectedRoutineOccurrence } from './routine-bridge.ts';
 import type { EventStore } from '@opencrane/event-store';
 import { routineActivationSchema, routineStopSchema, type RoutineState } from '@opencrane/events';
-import { history, readRootStopEvidence } from '@opencrane/models';
+import { readRootStopEvidence } from '@opencrane/models';
+import { history } from '@opencrane/event-store';
 
 type Admission = { routineId: string; eventId: string; position: number };
 

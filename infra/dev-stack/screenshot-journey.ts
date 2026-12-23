@@ -13,7 +13,7 @@ import { isComputerLifecycle, loadAuthConfig } from '@opencrane/auth';
 import { memberAuthorisation } from '@opencrane/authz';
 import { connectEventStore, type StoredEvent } from '@opencrane/event-store';
 import { fileUploadedDataSchema } from '@opencrane/events';
-import { history } from '@opencrane/models';
+import { history } from '@opencrane/event-store';
 import { browserSessions } from './browser-signin.ts';
 import { assertNoDesktopGrant } from './browser-live-view.ts';
 import { readJourneyApi, postJourneyCommand } from './browser-api.ts';

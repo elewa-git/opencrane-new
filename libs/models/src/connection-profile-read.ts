@@ -2,7 +2,7 @@ import { recordIdSchema } from '@opencrane/events';
 import { z } from 'zod';
 import type { Binding } from '@opencrane/authz';
 import type { EventStore } from '@opencrane/event-store';
-import { history } from './event-history.ts';
+import { history } from '@opencrane/event-store';
 import { foldConnection } from './bearer-connections.ts';
 import { connectionServer } from './connection-server.ts';
 import { readActiveMember } from './member-authority.ts';

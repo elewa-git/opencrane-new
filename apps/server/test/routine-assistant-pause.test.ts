@@ -4,7 +4,8 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { event } from '@opencrane/event-store/testing';
 import type { AppendCommand } from '@opencrane/event-store';
 import { foldRoutine, getEventDefinition } from '@opencrane/events';
-import { BudgetActor, envelope, history, readRootStopEvidence } from '@opencrane/models';
+import { BudgetActor, envelope, readRootStopEvidence } from '@opencrane/models';
+import { history } from '@opencrane/event-store';
 import { routine } from '../../../libs/authz/test/routine-fixture.ts';
 import { shortDuplicateWindowFixture, waitForDuplicateWindow }
   from './support/duplicate-window.ts';

@@ -1,7 +1,8 @@
 import { pendingBudgetStops, sendBudgetStops } from './bridge-budget-stops.ts';
 import type { EventStore } from '@opencrane/event-store';
 import { toolApprovalRequestedDataSchema } from '@opencrane/events';
-import { history, readApproval, readOriginalCallStatus } from '@opencrane/models';
+import { readApproval, readOriginalCallStatus } from '@opencrane/models';
+import { history } from '@opencrane/event-store';
 import { WebSocket } from 'ws';
 import { z } from 'zod';
 

@@ -1,7 +1,8 @@
 import { expect, it, vi } from 'vitest';
 import { z } from 'zod';
 import { grantStream } from '@opencrane/authz';
-import { history, modelGrantHandler } from '../src/index.ts';
+import { modelGrantHandler } from '../src/index.ts';
+import { history } from '@opencrane/event-store';
 import { fixture } from './fixture.ts';
 
 async function keepsConcurrentTokensSeparate() {

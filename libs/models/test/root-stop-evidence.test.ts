@@ -9,8 +9,9 @@ import { natsFixture } from '@opencrane/event-store/testing';
 import { databases } from '@opencrane/authz/testing';
 import { pgDb, ProjectionRunner } from '@opencrane/projections';
 import { createLogger } from '@opencrane/observability';
-import { BudgetActor, budgetSummary, budgets, envelope, history, priceTableId,
+import { BudgetActor, budgetSummary, budgets, envelope, priceTableId,
   readBudget } from '../src/index.ts';
+import { history } from '@opencrane/event-store';
 import { type BudgetState } from '../src/state.ts';
 import { rootTotals } from '../src/root-budget.ts';
 

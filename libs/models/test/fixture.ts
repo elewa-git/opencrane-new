@@ -22,7 +22,8 @@ import { databases, openfga, until } from '@opencrane/authz/testing';
 import { HandlerRuntime, dispatch, provisionDispatcher } from '@opencrane/handlers';
 import { conversations, pgDb, ProjectionRunner } from '@opencrane/projections';
 import { createLogger } from '@opencrane/observability';
-import { reviewToolPolicy, readToolPolicy, modelGrantHandler, BudgetActor, budgets, envelope, history, ingestUsage, models, settlementHandler, startDecision, startGateway } from '../src/index.ts';
+import { reviewToolPolicy, readToolPolicy, modelGrantHandler, BudgetActor, budgets, envelope, ingestUsage, models, settlementHandler, startDecision, startGateway } from '../src/index.ts';
+import { history } from '@opencrane/event-store';
 
 export let fga: Awaited<ReturnType<typeof openfga>>;
 beforeAll(async () => { fga = await openfga(); }, 120_000);

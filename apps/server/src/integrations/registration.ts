@@ -5,7 +5,8 @@ import { remoteEndpoint } from '@opencrane/models';
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import type { EventStore, StoredEvent } from '@opencrane/event-store';
-import { envelope, history } from '@opencrane/models';
+import { envelope } from '@opencrane/models';
+import { history } from '@opencrane/event-store';
 import { getEventDefinition, hostedCredentialContractSchema } from '@opencrane/events';
 
 export function remoteReference(silo: string, locator: string) {

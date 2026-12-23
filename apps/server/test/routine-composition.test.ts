@@ -9,7 +9,8 @@ import { createStore, grantStream, memberAuthorisation } from '@opencrane/authz'
 import { until } from '@opencrane/authz/testing';
 import { natsFixture, event } from '@opencrane/event-store/testing';
 import { foldRoutine, getEventDefinition, type EventEnvelope } from '@opencrane/events';
-import { BudgetActor, history, priceTableId, rootTotals } from '@opencrane/models';
+import { BudgetActor, priceTableId, rootTotals } from '@opencrane/models';
+import { history } from '@opencrane/event-store';
 
 import { openfga } from '../../../libs/authz/test/services.ts';
 import { joinedMember, routine } from '../../../libs/authz/test/routine-fixture.ts';

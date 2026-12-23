@@ -6,7 +6,7 @@ import type { Binding } from '@opencrane/authz';
 import { readEventAt, type EventStore, type StoredEvent } from '@opencrane/event-store';
 import { applyProvider, type ProviderState } from '@opencrane/projections';
 import { readActiveMember } from './member-authority.ts';
-import { history } from './actor.ts';
+import { history } from '@opencrane/event-store';
 import { appendCheckedState } from './append-checked-state.ts';
 import { managedProviderCallsEnabled } from './provider-turns.ts';
 import {

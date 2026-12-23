@@ -1,6 +1,7 @@
 import { sha256HexOfJson as digest } from '@opencrane/events/digest';
 import { randomBytes } from 'node:crypto';
-import { history, memoryReferences } from '@opencrane/models';
+import { memoryReferences } from '@opencrane/models';
+import { history } from '@opencrane/event-store';
 import { memoryErasureHistory, selectMaintenanceInputs,
   shouldReplaceMemoryRevision } from '@opencrane/projections';
 import type { MaintenanceFact } from '@opencrane/projections';

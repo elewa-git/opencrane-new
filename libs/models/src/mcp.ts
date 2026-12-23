@@ -8,7 +8,7 @@ import type { EventStore, StoredEvent } from '@opencrane/event-store';
 import { isToolCallText } from '@opencrane/events/tool-call';
 import { mcpServerDiscoveredDataSchema, memoryTextSchema,
   memoryWrittenDataSchema } from '@opencrane/events';
-import { history } from './actor.ts';
+import { history } from '@opencrane/event-store';
 import { losslessJson, type JsonValue } from '@opencrane/events/lossless-json';
 import { memoryHistory } from './memory-history.ts';
 import { readCatalogueState } from './catalogue-authority.ts';

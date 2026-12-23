@@ -13,8 +13,9 @@ import { exportJWK, generateKeyPair, jwtVerify, SignJWT } from 'jose';
 import { onTestFinished } from 'vitest';
 import { natsFixture } from '@opencrane/event-store/testing';
 import { egressGrantStream } from '@opencrane/projections';
-import { BudgetActor, authorityFence, envelope, history, priceTableId, startGateway, startDecision }
+import { BudgetActor, authorityFence, envelope, priceTableId, startGateway, startDecision }
   from '../src/index.ts';
+import { history } from '@opencrane/event-store';
 
 const destination = { host: 'registry.npmjs.org', port: 443 };
 const rule = { ...destination, scope: 'person' as const, subjectId: 'alice' };

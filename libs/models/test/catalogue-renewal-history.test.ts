@@ -1,7 +1,8 @@
 import { expect, it, onTestFinished } from 'vitest';
 import { countReads, natsFixture } from '@opencrane/event-store/testing';
 import { personalMemoryCatalogue } from '@opencrane/events/memory-recall';
-import { envelope, history } from '../src/actor.ts';
+import { envelope } from '../src/actor.ts';
+import { history } from '@opencrane/event-store';
 import { installMemoryPolicy } from '../src/memory-policy.ts';
 import { preparePersonalCall } from '../src/personal-tool-context.ts';
 import { mcpPolicy, parseMcpCall } from '../src/mcp.ts';

@@ -5,7 +5,7 @@ import { z } from 'zod';
 import { isOrganisationSession, type AuthConfig } from '@opencrane/auth';
 import type { EventStore, StoredEvent } from '@opencrane/event-store';
 import { memberAuthorisation, type Binding } from '@opencrane/authz';
-import { history } from '@opencrane/models';
+import { history } from '@opencrane/event-store';
 import { readGroups, type Query, type Db, type connectMemberFeed } from '@opencrane/projections';
 import { sessionFor } from './routes.ts';
 import { readActiveMember, groupCommand, GroupConflict, GroupRefused } from './groups.ts';

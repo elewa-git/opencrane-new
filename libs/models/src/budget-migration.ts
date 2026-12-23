@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { parseEventByType, type EventEnvelope } from '@opencrane/events';
 import type { EventStore } from '@opencrane/event-store';
 import { applyBudget, emptyBudget } from './state.ts';
-import { history } from './event-history.ts';
+import { history } from '@opencrane/event-store';
 import { z } from 'zod';
 
 /**

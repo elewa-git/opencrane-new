@@ -5,7 +5,7 @@ import type { Binding } from '@opencrane/authz';
 import type { EventStore, StoredEvent } from '@opencrane/event-store';
 import { connectionOAuthExchangeClaimedDataSchema } from '@opencrane/events';
 import type { Db } from '@opencrane/projections';
-import { history } from './actor.ts';
+import { history } from '@opencrane/event-store';
 import { connectionOperationId } from './bearer-connections.ts';
 import type { connectionCustody, ConnectionStage } from './connection-custody.ts';
 import { withConnectionStage } from './connection-stage-lock.ts';

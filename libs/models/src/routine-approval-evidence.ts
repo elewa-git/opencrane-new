@@ -4,7 +4,7 @@ import { approvalDecidedDataSchema, approvalUsedDataSchema, budgetRootAllowanceS
   conversationCreatedDataSchema, parseEventByType, toolApprovalRequestedDataSchema,
   toolDispatchRecordedDataSchema, type RoutineState } from '@opencrane/events';
 import { data } from './state.ts';
-import { history } from './event-history.ts';
+import { history } from '@opencrane/event-store';
 
 type Cause = { eventId: string; position: number };
 type Run = NonNullable<RoutineState['activeRun']>;

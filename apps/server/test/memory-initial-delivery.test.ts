@@ -9,8 +9,9 @@ import { memoryContextRecordedEventSchema } from '@opencrane/events';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { grantStream, memberAuthorisation } from '@opencrane/authz';
 import { createEventStore } from '@opencrane/event-store';
-import { authorityFence, history, MemberAccessRefused, memoryRights, parseMemoryRequest,
+import { authorityFence, MemberAccessRefused, memoryRights, parseMemoryRequest,
   prepareLoadedMemory, readToolPolicy } from '@opencrane/models';
+import { history } from '@opencrane/event-store';
 import { catalogueEvidence, fixture, reviewCatalogue, toolEvidence } from '@opencrane/models/testing';
 import { computers, groups, memoryKeys, memoryProjection, memoryScopeId } from '@opencrane/projections';
 import { readChatFacts } from '../src/chat/chat-summary.ts';

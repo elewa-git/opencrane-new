@@ -2,7 +2,7 @@ import { readConversationProse } from '@opencrane/events';
 import { z } from 'zod';
 import { randomUUID } from 'node:crypto';
 import { expect, it, vi } from 'vitest';
-import { history } from '@opencrane/models';
+import { history } from '@opencrane/event-store';
 import { memoryKeys, memoryScopeId } from '@opencrane/projections';
 import { readChatFacts } from '../../apps/server/src/chat/chat-summary.ts';
 import { recallBackend, factText, scopeId, threadId }

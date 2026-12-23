@@ -5,8 +5,9 @@ import { z } from 'zod';
 import { grantStream, memberAuthorisation } from '@opencrane/authz';
 import { legacyMemberRole, type EventEnvelope } from '@opencrane/events';
 import { readEventAt, type StoredEvent } from '@opencrane/event-store';
-import { history, providerAuthority, readActiveMember, ProviderConflict, ProviderRefused }
+import { providerAuthority, readActiveMember, ProviderConflict, ProviderRefused }
   from '@opencrane/models';
+import { history } from '@opencrane/event-store';
 import { modelAccessCommandSchema, modelAccessReceiptSchema, modelAccessChangeSchema }
   from '@opencrane/protocol';
 import type { GroupOptions as ModelAccessOptions } from '../members/group-routes.ts';

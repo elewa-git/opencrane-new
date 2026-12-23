@@ -6,7 +6,7 @@ import { applyToolPolicy, emptyToolPolicy, isToolPolicyAvailable } from '@opencr
 import type { ApprovalCard } from '@opencrane/protocol';
 import { z } from 'zod';
 import { readComputerControl } from '@opencrane/auth';
-import { history } from './event-history.ts';
+import { history } from '@opencrane/event-store';
 
 type Request = z.infer<typeof toolApprovalRequestedDataSchema>;
 type Reason = NonNullable<ApprovalCard['cancelReason']>;

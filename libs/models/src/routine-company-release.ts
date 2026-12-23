@@ -6,7 +6,7 @@ import type { RoutineState, companyCredentialReleaseSchema } from '@opencrane/ev
 import { approvalDecidedDataSchema, approvalUsedDataSchema,
   toolApprovalRequestedDataSchema } from '@opencrane/events';
 import { z } from 'zod';
-import { history } from './actor.ts';
+import { history } from '@opencrane/event-store';
 import { foldCompanyConnection } from './company-bearer.ts';
 import { companySelectionFacts, type CompanyProfileReader } from './company-selection.ts';
 import { foldConnectionSelection } from './connection-selection.ts';

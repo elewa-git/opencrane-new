@@ -7,7 +7,7 @@ import { expect, it, onTestFinished } from 'vitest';
 import { databases } from '@opencrane/authz/testing';
 import { auditTrail, pgDb, ProjectionRunner, readAudit } from '@opencrane/projections';
 import { createLogger } from '@opencrane/observability';
-import { history } from '../src/event-history.ts';
+import { history } from '@opencrane/event-store';
 import { egressFixture } from './egress-fixture.ts';
 import { clientHello } from './egress-hello-fixture.ts';
 

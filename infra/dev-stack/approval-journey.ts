@@ -9,7 +9,8 @@ import { grantStream, type memberAuthorisation } from '@opencrane/authz';
 import type { EventStore, StoredEvent } from '@opencrane/event-store';
 import { approvalUsedDataSchema, decisionRecordedDataSchema, type MessagePostedData }
   from '@opencrane/events';
-import { history, providerTurnAdmission } from '@opencrane/models';
+import { providerTurnAdmission } from '@opencrane/models';
+import { history } from '@opencrane/event-store';
 import { connectProjectionDb } from '@opencrane/projections';
 import { directory, readEnv } from './config.ts';
 import { approvalToolBody, issueApprovalComputer, prepareApprovalTool,

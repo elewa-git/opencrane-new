@@ -5,7 +5,7 @@ import { grantStream } from '@opencrane/authz';
 import { BudgetActor, budgets, envelope, rootTotals, startDecision } from '@opencrane/models';
 import { conversations } from '@opencrane/projections';
 import { childRequestedDataSchema } from '@opencrane/events';
-import { history } from '@opencrane/models';
+import { history } from '@opencrane/event-store';
 import { activateRequestedChild } from '../src/chat/child-activation.ts';
 import { allocateChildRoot } from '../src/chat/child-root.ts';
 import { addChildFirstInput, createRequestedChild, requestChild }

@@ -2,7 +2,8 @@ import { expect, it, onTestFinished, vi } from 'vitest';
 import { setTimeout as delay } from 'node:timers/promises';
 import type { AppendCommand } from '@opencrane/event-store';
 import { parseEventByType } from '@opencrane/events';
-import { history, foldConnection, envelope } from '@opencrane/models';
+import { foldConnection, envelope } from '@opencrane/models';
+import { history } from '@opencrane/event-store';
 import { startConsent, providerDecision } from './support/oauth-consent.ts';
 import { personalOAuthFixture } from './support/personal-oauth.ts';
 

@@ -4,7 +4,8 @@ import type { connectionCustody, ConnectionStage } from '../../src/connection-cu
 import type { natsFixture } from '@opencrane/event-store/testing';
 import { catalogueDigest, toolReviewDigest } from '@opencrane/events/mcp-catalogue';
 import { losslessJson } from '@opencrane/events/lossless-json';
-import { envelope, history } from '../../src/actor.ts';
+import { envelope } from '../../src/actor.ts';
+import { history } from '@opencrane/event-store';
 import { connectionOperationId } from '../../src/bearer-connections.ts';
 import { oauthConfigurationDigest } from '../../src/oauth-attempt.ts';
 import { toolPolicyFromRows } from '../../src/tool-policy.ts';

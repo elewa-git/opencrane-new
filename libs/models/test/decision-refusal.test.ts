@@ -6,7 +6,8 @@ import { grantStream } from '@opencrane/authz';
 import { z } from 'zod';
 import { createEventStore } from '@opencrane/event-store';
 import { createLogger } from '@opencrane/observability';
-import { BudgetActor, history } from '../src/actor.ts';
+import { BudgetActor } from '../src/actor.ts';
+import { history } from '@opencrane/event-store';
 import { startDecision } from '../src/decision.ts';
 import { fixture } from './fixture.ts';
 

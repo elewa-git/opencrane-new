@@ -45,7 +45,8 @@ flowchart LR
 - Distinguish a saved change, a definite refusal and an uncertain reply. Keep earlier
   uncertainty when a later attempt is refused.
 - Return the earlier result when the same request is repeated, rather than save it twice.
-- Read one record, one item's history or the whole log in order.
+- Read one record, one item's history or the whole log in order. Include a conversation's
+  closure from its participation stream when reading its full history.
 - Check several item histories against one point in the log. A caller can use
   that point to make its next saved change conditional.
 - Keep [stream summaries](../../GLOSSARY.md#stream-summary), small sets of facts

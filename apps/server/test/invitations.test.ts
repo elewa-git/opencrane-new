@@ -5,7 +5,7 @@ import { memberInvitedDataSchema, parseEventByType, type EventEnvelope } from '@
 import { createStore, memberAuthorisation } from '@opencrane/authz';
 import { databases, openfga } from '@opencrane/authz/testing';
 import { appendEvent, event, natsFixture } from '@opencrane/event-store/testing';
-import { history } from '@opencrane/models';
+import { history } from '@opencrane/event-store';
 import { createLogger } from '@opencrane/observability';
 import type { Query } from '@opencrane/projections';
 import { groups, members, pgDb, ProjectionRunner, auditTrail, rebuildAuditProjection } from '@opencrane/projections';

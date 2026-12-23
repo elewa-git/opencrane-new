@@ -5,7 +5,8 @@ import { z } from 'zod';
 import { memberAuthorisation, type Binding } from '@opencrane/authz';
 import type { EventStore, StoredEvent } from '@opencrane/event-store';
 import { ownershipWriteAccess, currentMembership, currentOwnershipMembership,
-  history, ownershipSubject } from '@opencrane/models';
+  ownershipSubject } from '@opencrane/models';
+import { history } from '@opencrane/event-store';
 
 const identifier = recordIdSchema;
 const common = { commandId: identifier, expectedSequence: z.int().nonnegative().safe() };

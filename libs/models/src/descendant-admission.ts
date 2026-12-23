@@ -15,7 +15,7 @@ import { decisionAuthorityFence, currentAuthority } from './authority.ts';
 import { readDecisionGrants } from './decision-grants.ts';
 import { groupMembership } from './paying-group.ts';
 import { sharedAdmissionAccess } from './shared-admission-access.ts';
-import { history } from './actor.ts';
+import { history } from '@opencrane/event-store';
 import { data } from './state.ts';
 import { requireDescendantAllowance } from './budget-turn.ts';
 

@@ -57,7 +57,8 @@ import { agentSession } from '../src/chat/reports.ts';
 import { prepareRoutineInput } from '../src/routine-input.ts';
 import { admitRoutineActivation } from '../src/routine-activation.ts';
 import { allocateRoutineRoot } from '../src/routine-root.ts';
-import { BudgetActor, budgets, history, priceTableId, readBudget, rootTotals } from '@opencrane/models';
+import { BudgetActor, budgets, priceTableId, readBudget, rootTotals } from '@opencrane/models';
+import { history } from '@opencrane/event-store';
 import { grantStream } from '@opencrane/authz';
 
 let nats: Awaited<ReturnType<typeof shortDuplicateWindowFixture>>;

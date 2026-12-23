@@ -12,7 +12,8 @@ import { once } from 'node:events';
 import { connect } from 'node:net';
 import { setTimeout as delay } from 'node:timers/promises';
 import { z } from 'zod';
-import { envelope, history, type BudgetActor } from './actor.ts';
+import { envelope, type BudgetActor } from './actor.ts';
+import { history } from '@opencrane/event-store';
 
 // These responses can arrive after an upstream request has already run.
 const MAYBE_DISPATCHED = new Set([408, 504]);

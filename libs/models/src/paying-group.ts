@@ -1,6 +1,6 @@
 import type { EventStore, StoredEvent } from '@opencrane/event-store';
 import { memberAuthorisation, type Binding } from '@opencrane/authz';
-import { history } from './actor.ts';
+import { history } from '@opencrane/event-store';
 import { data } from './state.ts';
 
 export class PayingGroupRefused extends Error {}

@@ -3,7 +3,8 @@ import { turnToolReaders } from '../src/chat/turn-tool-readers.ts';
 import { randomUUID } from 'node:crypto';
 import { expect, it, onTestFinished } from 'vitest';
 import { fixture } from '@opencrane/models/testing';
-import { history, savePersonalKey, changeConnectionSelection, oauthConfigurationFromFile } from '@opencrane/models';
+import { savePersonalKey, changeConnectionSelection, oauthConfigurationFromFile } from '@opencrane/models';
+import { history } from '@opencrane/event-store';
 import { personalKeyFixture } from './support/personal-key.ts';
 
 async function releaseOwnVerifiedKey() {

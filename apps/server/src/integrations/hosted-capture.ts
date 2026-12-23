@@ -2,7 +2,8 @@ import { sha256Hex } from '@opencrane/events/digest';
 import type { EventStore, StoredEvent } from '@opencrane/event-store';
 import { hostedImageCheckedSchema, mcpHostedRunSchema, mcpHostedStartObservedSchema,
   mcpServerDiscoveredDataSchema } from '@opencrane/events';
-import { envelope, foldHostedAdmission, history, toolPolicyFromRows } from '@opencrane/models';
+import { envelope, foldHostedAdmission, toolPolicyFromRows } from '@opencrane/models';
+import { history } from '@opencrane/event-store';
 import { z } from 'zod';
 import { discoverInventory } from './inventory.ts';
 

@@ -4,7 +4,8 @@ import { z } from 'zod';
 import type { EventStore, StoredEvent } from '@opencrane/event-store';
 import type { Binding } from '@opencrane/authz';
 import { assistantCreatedDataSchema, assistantGrantSchema } from '@opencrane/events';
-import { authorityFence, history, models } from '@opencrane/models';
+import { authorityFence, models } from '@opencrane/models';
+import { history } from '@opencrane/event-store';
 import { activeMember, GroupConflict, GroupRefused } from '../members/groups.ts';
 
 const id = recordIdSchema;

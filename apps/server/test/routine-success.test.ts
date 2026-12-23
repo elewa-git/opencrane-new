@@ -5,7 +5,8 @@ import { event, lostReplyStore } from '@opencrane/event-store/testing';
 import { foldRoutineHistory } from '@opencrane/authz';
 import { getEventDefinition, foldRoutine, type EventEnvelope,
   type RoutineState } from '@opencrane/events';
-import { BudgetActor, envelope, history, priceTableId } from '@opencrane/models';
+import { BudgetActor, envelope, priceTableId } from '@opencrane/models';
+import { history } from '@opencrane/event-store';
 import { shortDuplicateWindowFixture, waitForDuplicateWindow } from './support/duplicate-window.ts';
 import { finishRoutine } from '../src/routine-finish.ts';
 

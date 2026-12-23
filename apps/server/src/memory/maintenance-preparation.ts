@@ -4,7 +4,8 @@ import { z } from 'zod';
 import type { StoredEvent } from '@opencrane/event-store';
 import { memoryMaintenanceBoundDataSchema, memoryMaintenanceRecordedDataSchema,
   budgetRootAllowanceSetDataSchema, parseEventByType } from '@opencrane/events';
-import { history, providerTurnAdmission } from '@opencrane/models';
+import { providerTurnAdmission } from '@opencrane/models';
+import { history } from '@opencrane/event-store';
 import type { MemoryOptions } from './access.ts';
 import { admitMaintenanceRoot, MaintenanceRootRefused,
   type MaintenanceAdmission } from './maintenance-root.ts';
