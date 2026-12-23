@@ -156,8 +156,67 @@ function sameGatewayDelivery(before, file, after) {
   return sameImplementation(expected, after);
 }
 
+const memoryContract = 'libs/memory/main/src/access.types.ts';
+const previousAccessImports = `import { assistantCreatedDataSchema, assistantSettingsChangedDataSchema,
+  type MemoryIdentity } from '@opencrane/events';
+import { memoryScopeId, type Db } from '@opencrane/projections';
+import type { ModelAccessOptions } from '../models/access-routes.ts';`;
+const accessImports = `import { assistantCreatedDataSchema, assistantSettingsChangedDataSchema } from '@opencrane/events';
+import { memoryScopeId } from '@opencrane/projections';
+import type { MemoryOptions, Scope } from './access.types.ts';
+
+export type { MemoryOptions, Scope } from './access.types.ts';`;
+
+/** Follow the two type aliases into their own file without ignoring any function or read. */
+function sameMemoryAccess(before, after) {
+  const source = ts.createSourceFile('access.ts', before, ts.ScriptTarget.Latest);
+  const statements = source.statements;
+  for (let index = 3; index < statements.length - 1; index++) {
+    const options = statements[index];
+    const scope = statements[index + 1];
+    if (!ts.isTypeAliasDeclaration(options) || options.name.text !== 'MemoryOptions') continue;
+    if (!ts.isTypeAliasDeclaration(scope) || scope.name.text !== 'Scope') return false;
+    if (!sameMemoryOptions(options.getText(source), scope.getText(source))) return false;
+    const start = statements[index - 3].getStart(source);
+    const imports = before.slice(start, options.getStart(source)).trimEnd();
+    const alias = 'GroupOptions as ModelAccessOptions';
+    const grouped = previousAccessImports.replace('ModelAccessOptions', alias);
+    if (imports !== previousAccessImports && !sameImplementation(grouped, imports)) return false;
+    const expected = before.slice(0, start) + accessImports + '\n' + before.slice(scope.end);
+    return sameImplementation(expected, after);
+  }
+  return false;
+}
+
+/** Only the reviewed participation fields replace the Server chat settings. */
+function sameMemoryOptions(options, scope) {
+  if (!existsSync(memoryContract)) return false;
+  const text = readFileSync(memoryContract, 'utf8');
+  const source = ts.createSourceFile(memoryContract, text, ts.ScriptTarget.Latest);
+  if (source.parseDiagnostics.length) return false;
+  const group = options.replaceAll('ModelAccessOptions', 'GroupOptions');
+  const chat = group.replace("import('../chat/access.ts').ChatOptions", 'ParticipationOptions');
+  const moved = chat.replace("import('../chat/options.ts').ChatOptions", 'ParticipationOptions');
+  const expected = moved.replace("import('jose').JSONWebKeySet", 'JSONWebKeySet');
+  const contract = [
+    "import type { ParticipationOptions } from '@opencrane/conversations';",
+    "import type { MemoryIdentity } from '@opencrane/events';",
+    "import type { GroupOptions } from '@opencrane/people';",
+    "import type { Db } from '@opencrane/projections';",
+    "import type { JSONWebKeySet } from 'jose';",
+    expected,
+    scope,
+  ];
+  const actual = [];
+  for (const statement of source.statements) actual.push(statement.getText(source));
+  return isDeepStrictEqual(actual, contract);
+}
+
 /** Keep both actor exports pointed at the same files when the writer joins its budget helpers. */
 export function sameMovedModule(previous, before, file, after) {
+  if (previous === 'apps/server/src/memory/access.ts' && file === 'libs/memory/main/src/access.ts') {
+    return sameImplementation(before, after) || sameMemoryAccess(before, after);
+  }
   if ((previous === firstDelivery || previous === modelsDelivery) &&
       (file === modelsDelivery || file === toolsDelivery)) {
     return sameImplementation(before, after) || sameGatewayDelivery(before, file, after);

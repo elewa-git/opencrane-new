@@ -1347,3 +1347,106 @@ function _refusesGrantSplit(_reason, change)
   expect(result.stderr).toContain('new baseline entry in known');
 }
 test.each(grantChanges)('rejects a tool grant split with %s', _refusesGrantSplit);
+
+const formerMemory = 'apps/server/src/memory/access.ts';
+const memoryLibrary = 'libs/memory/main/src/access.ts';
+const memoryTypes = 'libs/memory/main/src/access.types.ts';
+const oldScopeTypes = `import { assistantCreatedDataSchema, assistantSettingsChangedDataSchema,
+  type MemoryIdentity } from '@opencrane/events';
+import { memoryScopeId, type Db } from '@opencrane/projections';
+import type { ModelAccessOptions } from '../models/access-routes.ts';
+
+export type MemoryOptions = ModelAccessOptions & {
+  keyDirectory?: string;
+  scopeDb?: ModelAccessOptions['db'];
+  dispatchGeneration?: string;
+  db: ModelAccessOptions['db'] & Partial<Pick<Db, 'lock'>>;
+  chat?: import('../chat/access.ts').ChatOptions;
+  identity?: { jwks: import('jose').JSONWebKeySet; issuer: string };
+};
+export type Scope = Pick<MemoryIdentity, 'scopeId' | 'scopeKind' | 'ownerId'>;`;
+const newScopeTypes = `import { assistantCreatedDataSchema, assistantSettingsChangedDataSchema } from '@opencrane/events';
+import { memoryScopeId } from '@opencrane/projections';
+import type { MemoryOptions, Scope } from './access.types.ts';
+
+export type { MemoryOptions, Scope } from './access.types.ts';
+`;
+const originalChecks = `
+function check(store, assistant, grants) {
+  history(store, assistant);
+  history(store, grants);
+}`;
+
+/** Keep two existing reads attached to a single Memory module after extracting options. */
+function moveMemoryAccess(change = {}) {
+  const before = (change.previous ?? oldScopeTypes) + originalChecks;
+  writeFile(formerMemory, before);
+  writeBaseline({ [formerMemory]: 2 });
+  const base = commitBase(repository);
+  if (!change.copy) rmSync(join(repository, formerMemory));
+  const target = change.path ?? memoryLibrary;
+  const types = change.types ?? newScopeTypes;
+  writeFile(target, types + (change.checks ?? originalChecks));
+  if (!change.missing) writeFile(memoryTypes, change.options ?? memoryOptions);
+  writeBaseline({ [target]: 2 });
+  return runCheck(base);
+}
+
+const memoryOptions = `import type { ParticipationOptions } from '@opencrane/conversations';
+import type { MemoryIdentity } from '@opencrane/events';
+import type { GroupOptions } from '@opencrane/people';
+import type { Db } from '@opencrane/projections';
+import type { JSONWebKeySet } from 'jose';
+
+/** Check the source conversation with the same saved membership used by chat. */
+export type MemoryOptions = GroupOptions & {
+  keyDirectory?: string;
+  scopeDb?: GroupOptions['db'];
+  dispatchGeneration?: string;
+  db: GroupOptions['db'] & Partial<Pick<Db, 'lock'>>;
+  chat?: ParticipationOptions;
+  identity?: { jwks: JSONWebKeySet; issuer: string };
+};
+
+/** A scope identifies whose facts are being read or changed. */
+export type Scope = Pick<MemoryIdentity, 'scopeId' | 'scopeKind' | 'ownerId'>;`;
+
+/** Verify that the old chat import disappears along with the Server reader. */
+function acceptsMemoryMove() {
+  const result = moveMemoryAccess();
+  expect(result.status, result.stderr).toBe(0);
+}
+
+test('accepts the Memory access move after extracting its participation type', acceptsMemoryMove);
+
+/** The grouped layout already uses People and a dedicated chat options file. */
+function acceptsGroupedAccess() {
+  const people = oldScopeTypes.replace("ModelAccessOptions } from '../models/access-routes.ts'",
+    "GroupOptions as ModelAccessOptions } from '@opencrane/people'");
+  const previous = people.replace('../chat/access.ts', '../chat/options.ts');
+  const result = moveMemoryAccess({ previous });
+  expect(result.status, result.stderr).toBe(0);
+}
+
+test('accepts the Memory access move from the grouped layout', acceptsGroupedAccess);
+
+const rejectedMemoryMoves = [
+  ['changed type import', { options: memoryOptions.replace('@opencrane/people', 'unrelated') }],
+  ['executable type module', { options: memoryOptions + '\nstart();' }],
+  ['invalid type module', { options: memoryOptions + '\n}' }],
+  ['missing types', { missing: true }],
+  ['changed options', { options: memoryOptions.replace('chat?:', 'draft?:') }],
+  ['copy', { copy: true }],
+  ['different module', { path: 'libs/memory/main/src/other.ts' }],
+  ['changed read', { checks: originalChecks.replace('store, grants', 'store, assistant') }],
+  ['additional work', { checks: originalChecks + '\nstart();' }],
+  ['value import', { types: newScopeTypes.replace('import type', 'import') }],
+];
+
+/** Keep the guard strict when a read, import or file differs from the reviewed transfer. */
+function refusesMemoryMove(_reason, change) {
+  const result = moveMemoryAccess(change);
+  expect(result.status).toBe(1);
+}
+
+test.each(rejectedMemoryMoves)('rejects a Memory access move with %s', refusesMemoryMove);
