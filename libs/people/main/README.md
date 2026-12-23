@@ -30,6 +30,8 @@ NATS JetStream. [Authz](../../authz/README.md) checks
 permissions in OpenFGA. People uses the caller's PostgreSQL connection for
 member counts and access reviews. [Projections](../../projections/README.md)
 supplies the index of changes for each review.
+[Protocol](../../protocol/main/README.md) checks the removal request before
+People verifies the administrator’s permission and the reviewed revision.
 
 ```mermaid
 flowchart LR
@@ -38,6 +40,7 @@ flowchart LR
   models["libs/models and libs/conversations<br/>spending and chat access"] -.-> people
   people -.-> store["libs/event-store<br/>membership and chat events"]
   people -.-> tables["libs/projections<br/>member and audit tables"]
+  people -.-> protocol["libs/protocol<br/>member requests"]
   people -.-> authz["libs/authz<br/>permission checks"]
   people -->|checks reviewed records| db["PostgreSQL<br/>member and group tables"]
 ```

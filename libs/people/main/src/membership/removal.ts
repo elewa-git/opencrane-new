@@ -1,5 +1,5 @@
 import { serverEvent } from '@opencrane/event-store';
-import { recordIdSchema } from '@opencrane/events';
+import { memberRemovalCommandSchema as removalBody } from '@opencrane/protocol';
 import { z } from 'zod';
 import { departureCleanupCompletedSchema, memberRemovedDataSchema } from '@opencrane/events';
 import type { StoredEvent } from '@opencrane/event-store';
@@ -11,11 +11,6 @@ import type { GroupOptions } from './groups/options.ts';
 import { memberInventory, reviewedRevision } from './inventory/inventory.ts';
 import { projectionProgress } from './roles.ts';
 
-const removalBody = z.object({
-  commandId: recordIdSchema,
-  expectedSequence: z.int().nonnegative().safe(),
-  reviewRevision: z.string().regex(/^[a-f0-9]{64}$/u),
-}).strict();
 type Input = z.infer<typeof removalBody>;
 export class RemovalConflict extends Error {}
 

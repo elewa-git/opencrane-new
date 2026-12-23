@@ -76,9 +76,14 @@ export const memberRoleStatusSchema = memberRoleReceiptSchema.extend({
 
 export const memberAccessApplyingSchema = z.strictObject({ status: z.literal('access_applying') });
 export const memberChangeConflictSchema = z.object({ reason: z.string().optional() });
-export type MemberRemovalCommand = {
-  commandId: string; expectedSequence: number; reviewRevision: string,
-};
+/** Accept only the command, membership position and revision from the reviewed departure. */
+const removalBody = z.object({
+  commandId: recordIdSchema,
+  expectedSequence: z.int().nonnegative().safe(),
+  reviewRevision: z.string().regex(/^[a-f0-9]{64}$/u),
+}).strict();
+export { removalBody as memberRemovalCommandSchema };
+
 export const memberRemovalReceiptSchema = z.object({
   status: z.literal('recorded'), removedAt: z.iso.datetime(), access: z.literal('revoked'),
   projection: z.object({ iam: z.enum(['applying', 'current']),

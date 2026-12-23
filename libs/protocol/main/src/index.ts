@@ -133,8 +133,9 @@ export { memberRoleCommandSchema, memberRoleReceiptSchema,
   memberRoleStatusSchema } from './members.ts';
 export {
   memberAccessApplyingSchema, memberChangeConflictSchema, memberRemovalReceiptSchema,
-  type MemberRemovalCommand, type MemberRemovalReceipt,
+  memberRemovalCommandSchema, type MemberRemovalReceipt,
 } from './members.ts';
+export type { MemberRemovalCommand } from './member-removal.types.ts';
 export {
   modelAccessCommandSchema,
   modelAccessReceiptSchema,

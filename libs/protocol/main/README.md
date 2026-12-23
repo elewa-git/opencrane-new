@@ -27,6 +27,7 @@ flowchart LR
   server["apps/server<br/>HTTP and live replies"] -.-> protocol
   projections["libs/projections<br/>read tables"] -.-> protocol
   models["libs/models<br/>model access and spending"] -.-> protocol
+  people["libs/people<br/>member removal"] -.-> protocol
   protocol -.-> answers["protocol/agents/onboarding<br/>welcome checks"]
   protocol -.-> zod["Zod<br/>field checks"]
   protocol -.-> events["libs/events<br/>record IDs and event data"]
@@ -37,6 +38,7 @@ flowchart LR
 - Define shared reply shapes and share the record ID checks used by the browser.
 - Check which details the website can use from a session, such as a suggested name.
 - Recognise first-owner results and the reply to an invitation before opening the next page.
+- Check the [removal command](src/member-removal.types.ts) against the fields from a departure review.
 - Check each [owner change](src/ownership.ts) against the event it records.
 - Name why a chat default choice was refused so the browser can show what to do.
 - Distinguish a trial from a tested plan. Include the chosen offer’s ID, the model for

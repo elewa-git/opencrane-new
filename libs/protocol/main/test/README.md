@@ -9,6 +9,8 @@ optional fields appear.
 
 ## Main files
 
+- [Member removal](member-removal.test.ts) checks the reviewed fields and the
+  public command type.
 - [Ownership](ownership.test.ts) checks both forms of appointment and the
   separate receipt for an owner who stepped down.
 - [Child review](child-review.test.ts) checks that the reply includes the
