@@ -485,12 +485,12 @@
       "count": 2
     }
   },
-  "libs/computers/src/lifecycle/lifecycle.ts": {
+  "libs/computers/main/src/lifecycle/lifecycle.ts": {
     "max-params": {
       "count": 6
     }
   },
-  "libs/computers/src/viewing/control/writer-lease.ts": {
+  "libs/computers/main/src/viewing/control/writer-lease.ts": {
     "max-params": {
       "count": 1
     }

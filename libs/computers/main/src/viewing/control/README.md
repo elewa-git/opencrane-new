@@ -13,7 +13,7 @@ when the computer cannot confirm that all pending input has finished.
 
 ## How it connects
 
-[Server](../../../../../apps/server/src/computers/README.md) supplies the access check.
+[Server](../../../../../../apps/server/src/computers/README.md) supplies the access check.
 The production switch for taking control remains off.
 
 ## How to run or test it

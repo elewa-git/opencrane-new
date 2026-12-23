@@ -1,5 +1,5 @@
 Current file,Plan,Proposed destinations,Responsibility,Recorded whole-stream reads,Migration note
-apps/ops/src/computer-activity.ts,Move,libs/computers/src/lifecycle/,Computers / Lifecycle,0,Decide whether computer activity allows a pause.
+apps/ops/src/computer-activity.ts,Move,libs/computers/main/src/lifecycle/,Computers / Lifecycle,0,Decide whether computer activity allows a pause.
 apps/ops/src/departure-cleanup.ts,Move,libs/people/main/src/membership/departure/,People and access / Membership,1,Coordinate departure and verify completion. Let the dispatcher supply the computer suspension operation.
 apps/ops/src/dispatcher-database.ts,Move,apps/dispatcher/src/,App wiring,0,Create and close the dispatcher pools. Keep separate limits for work in progress and short queries.
 apps/ops/src/dispatcher-handlers.ts,Move,libs/handlers/main/src/dispatcher/,Record / Projection and replay,0,Give live dispatch and handler upgrades the same list of enabled handlers.
@@ -10,7 +10,7 @@ apps/ops/src/hosted-image-inputs.ts,Split,apps/dispatcher/src/ + libs/tools/src/
 apps/ops/src/jobs.ts,Split,apps/ops/src/ + libs/handlers/main/src/jobs/,Record / Projection and replay,0,Keep operator flags and output in Ops. Move failed job queries and cancellation to Handlers.
 apps/ops/src/kubernetes-field.ts,Move,libs/isolation/main/src/workloads/kubernetes/,Isolation / Workload boundary,0,Share Kubernetes workload operations with the backend and installation checks.
 apps/ops/src/kubernetes.ts,Move,libs/isolation/main/src/workloads/kubernetes/,Isolation / Workload boundary,0,Share Kubernetes workload operations with the backend and installation checks.
-apps/ops/src/lifecycle.ts,Split,libs/agents/personal/provisioning/src/ + libs/computers/src/lifecycle/ + libs/event-store/main/src/,Agents / Personal Agent + Computers / Lifecycle + Record / Append outcome,10,Separate agent creation from computer claims and lifecycle. Use bounded reads and retire the old shared history function.
+apps/ops/src/lifecycle.ts,Split,libs/agents/personal/provisioning/src/ + libs/computers/main/src/lifecycle/ + libs/event-store/main/src/,Agents / Personal Agent + Computers / Lifecycle + Record / Append outcome,10,Separate agent creation from computer claims and lifecycle. Use bounded reads and retire the old shared history function.
 apps/ops/src/mcp-kubernetes.ts,Move,libs/isolation/main/src/workloads/kubernetes/,Isolation / Workload boundary,0,Share Kubernetes workload operations with the backend and installation checks.
 apps/ops/src/mcp-stop.ts,Move,libs/tools/src/catalogue/instances/,Tools and accounts / Tool catalogue,1,Decide when to stop a tool instance. Supply the workload operation from Isolation.
 apps/ops/src/memory-cleanup.ts,Move,libs/memory/src/changes/cleanup/,Memory / Changes,1,Recover cleanup in the original order. Keep failed jobs distinct from missing jobs.
@@ -43,12 +43,12 @@ apps/server/src/chat/approvals.ts,Split,apps/server/src/chat/ + libs/tools/src/a
 apps/server/src/chat/bridge-approvals.ts,Split,apps/server/src/chat/ + libs/tools/src/approvals/,Tools and accounts / Approval,2,Keep the HTTP and computer messages. Tools supplies approval status and the original call outcome.
 apps/server/src/chat/bridge-budget-stops.ts,Split,apps/server/src/chat/ + libs/models/main/src/budgets/,Models and spending / Budget and settlement,0,Keep HTTP and socket messages in Server. Models supplies saved budget stops.
 apps/server/src/chat/bridge-control.ts,Keep,apps/server/src/chat/,App wiring,0,"Keep the browser subscriptions, socket lifetime, process checks and computer transport in Server."
-apps/server/src/chat/bridge-conversation.ts,Split,apps/server/src/chat/ + libs/conversations/main/src/turns/ + libs/computers/src/lifecycle/,Conversations / Turns + Computers / Lifecycle,0,Keep transport in Server. Start turns through Conversations and resume the computer through Computers.
+apps/server/src/chat/bridge-conversation.ts,Split,apps/server/src/chat/ + libs/conversations/main/src/turns/ + libs/computers/main/src/lifecycle/,Conversations / Turns + Computers / Lifecycle,0,Keep transport in Server. Start turns through Conversations and resume the computer through Computers.
 apps/server/src/chat/bridge-deadline.ts,Keep,apps/server/src/chat/,App wiring,0,"Keep the browser subscriptions, socket lifetime, process checks and computer transport in Server."
 apps/server/src/chat/bridge-opening.ts,Keep,apps/server/src/chat/,App wiring,0,Open the computer connection using the workload client from Isolation.
 apps/server/src/chat/bridge-pause-time.ts,Keep,apps/server/src/chat/,App wiring,0,"Keep the browser subscriptions, socket lifetime, process checks and computer transport in Server."
-apps/server/src/chat/bridge-pausing.ts,Split,apps/server/src/chat/ + libs/computers/src/viewing/control/,Computers / Viewing and control,0,Keep control messages on the socket. Computers records the outcome of a pause request.
-apps/server/src/chat/bridge-poll.ts,Split,apps/server/src/chat/ + libs/conversations/main/src/turns/ + libs/computers/src/lifecycle/,Conversations / Turns + Computers / Lifecycle,1,Keep the polling loop in Server. Read turn and lifecycle facts through the owner of each.
+apps/server/src/chat/bridge-pausing.ts,Split,apps/server/src/chat/ + libs/computers/main/src/viewing/control/,Computers / Viewing and control,0,Keep control messages on the socket. Computers records the outcome of a pause request.
+apps/server/src/chat/bridge-poll.ts,Split,apps/server/src/chat/ + libs/conversations/main/src/turns/ + libs/computers/main/src/lifecycle/,Conversations / Turns + Computers / Lifecycle,1,Keep the polling loop in Server. Read turn and lifecycle facts through the owner of each.
 apps/server/src/chat/bridge-report-kind.ts,Move,libs/conversations/main/src/turns/,Conversations / Turns,0,Identify the kind of turn report and its saved facts.
 apps/server/src/chat/bridge-resume.ts,Keep,apps/server/src/chat/,App wiring,0,"Keep the browser subscriptions, socket lifetime, process checks and computer transport in Server."
 apps/server/src/chat/bridge-retained-call.ts,Keep,apps/server/src/chat/,App wiring,0,"Keep the browser subscriptions, socket lifetime, process checks and computer transport in Server."
@@ -68,7 +68,7 @@ apps/server/src/chat/child-routes.ts,Keep,apps/server/src/chat/,App wiring,3,Kee
 apps/server/src/chat/child-start-client.ts,Keep,apps/server/src/chat/,App wiring,0,"Keep the browser subscriptions, socket lifetime, process checks and computer transport in Server."
 apps/server/src/chat/child-start.ts,Move,libs/conversations/main/src/turns/children/,Conversations / Turns,0,Start a checked child turn from the decision process without importing the HTTP server.
 apps/server/src/chat/child-turn.ts,Move,libs/conversations/main/src/turns/children/,Conversations / Turns,0,"Keep child request, activation, recovery and origin decisions together."
-apps/server/src/chat/close-cleanup.ts,Split,libs/conversations/main/src/turns/ + libs/computers/src/lifecycle/,Conversations / Turns + Computers / Lifecycle,2,After closure use bounded computer and conversation facts to recover terminal turns.
+apps/server/src/chat/close-cleanup.ts,Split,libs/conversations/main/src/turns/ + libs/computers/main/src/lifecycle/,Conversations / Turns + Computers / Lifecycle,2,After closure use bounded computer and conversation facts to recover terminal turns.
 apps/server/src/chat/close.ts,Move,libs/conversations/main/src/participation/,Conversations / Participation,0,"Manage participation, participant lists and closing a conversation."
 apps/server/src/chat/commands.ts,Move,libs/conversations/main/src/turns/messages/,Conversations / Turns,2,"Handle creation, messages, saved changes and their ordering."
 apps/server/src/chat/context-live.ts,Keep,apps/server/src/chat/,App wiring,0,"Keep the browser subscriptions, socket lifetime, process checks and computer transport in Server."
@@ -103,7 +103,7 @@ apps/server/src/chat/reports.ts,Split,libs/conversations/main/src/turns/ + apps/
 apps/server/src/chat/routes.ts,Keep,apps/server/src/chat/,App wiring,0,Keep HTTP route registration and mapping to typed requests in Server.
 apps/server/src/chat/routine-start.ts,Keep,apps/server/src/chat/,App wiring,0,Track pending starts and acknowledge them on the active computer socket.
 apps/server/src/chat/routine-thread.ts,Keep,apps/server/src/chat/,App wiring,0,Send preparation and cancellation messages on the existing computer socket.
-apps/server/src/chat/routine-wake.ts,Split,apps/server/src/chat/ + libs/routines/src/schedule/execution/ + libs/computers/src/lifecycle/,Routines / Schedule + Computers / Lifecycle,0,Coordinate the existing wake request using the occurrence and the Computers resume operation.
+apps/server/src/chat/routine-wake.ts,Split,apps/server/src/chat/ + libs/routines/src/schedule/execution/ + libs/computers/main/src/lifecycle/,Routines / Schedule + Computers / Lifecycle,0,Coordinate the existing wake request using the occurrence and the Computers resume operation.
 apps/server/src/chat/session-auth.ts,Move,libs/conversations/main/src/turns/,Conversations / Turns,0,Preserve behaviour. Review the access checks separately.
 apps/server/src/chat/session-creation.ts,Split,libs/conversations/main/src/sessions/ + libs/agents/shared/src/,Conversations / Session capabilities + Agents / Shared Agent,0,Use the agent creation facts from Agents. Keep session configuration in Conversations.
 apps/server/src/chat/shared-context.ts,Move,libs/conversations/main/src/sessions/,Conversations / Session capabilities,0,Build session context from checked agent and model facts.
@@ -114,29 +114,29 @@ apps/server/src/chat/turn-credentials.ts,Move,libs/conversations/main/src/turns/
 apps/server/src/chat/turn-threads.ts,Move,libs/conversations/main/src/turns/,Conversations / Turns,0,"Own turn identity, execution mode and start outcomes. Receive checked facts from the calling app."
 apps/server/src/chat/turn-tool-readers.ts,Split,libs/conversations/main/src/turns/ + libs/tools/src/catalogue/,Conversations / Turns + Tools and accounts / Tool catalogue,0,Supply the turn with checked tool and account facts.
 apps/server/src/chat/turn-tools.ts,Split,libs/conversations/main/src/turns/ + libs/tools/src/catalogue/,Conversations / Turns + Tools and accounts / Tool catalogue,0,Build the turn offer from reviewed tool facts. Keep account and tool selection with Tools.
-apps/server/src/chat/turns.ts,Split,libs/conversations/main/src/turns/ + libs/computers/src/lifecycle/,Conversations / Turns + Computers / Lifecycle,0,Conversations decides turn eligibility. Computers owns the matching computer start and close facts.
+apps/server/src/chat/turns.ts,Split,libs/conversations/main/src/turns/ + libs/computers/main/src/lifecycle/,Conversations / Turns + Computers / Lifecycle,0,Conversations decides turn eligibility. Computers owns the matching computer start and close facts.
 apps/server/src/chat/welcome-required.ts,Move,libs/agents/personal/onboarding/src/welcome/,Agents / Personal Agent,0,Determine whether the saved welcome allows the personal chat journey.
 apps/server/src/chat/write-priority.ts,Move,libs/conversations/main/src/turns/messages/,Conversations / Turns,0,Order competing writes for a conversation.
-apps/server/src/computers/capture.ts,Move,libs/computers/src/viewing/,Computers / Viewing and control,0,"Own the desktop connection, frame capture and viewing protocol."
-apps/server/src/computers/desktop.ts,Move,libs/computers/src/viewing/,Computers / Viewing and control,0,"Own the desktop connection, frame capture and viewing protocol."
-apps/server/src/computers/rfb.ts,Move,libs/computers/src/viewing/,Computers / Viewing and control,0,"Own the desktop connection, frame capture and viewing protocol."
+apps/server/src/computers/capture.ts,Move,libs/computers/main/src/viewing/,Computers / Viewing and control,0,"Own the desktop connection, frame capture and viewing protocol."
+apps/server/src/computers/desktop.ts,Move,libs/computers/main/src/viewing/,Computers / Viewing and control,0,"Own the desktop connection, frame capture and viewing protocol."
+apps/server/src/computers/rfb.ts,Move,libs/computers/main/src/viewing/,Computers / Viewing and control,0,"Own the desktop connection, frame capture and viewing protocol."
 apps/server/src/computers/routes.ts,Keep,apps/server/src/computers/,App wiring,0,"Keep HTTP registration, WebSocket sessions and streaming back pressure in Server."
-apps/server/src/computers/screenshots.ts,Split,apps/server/src/computers/ + libs/computers/src/viewing/ + libs/files/src/submission/,Computers / Viewing and control + Files / Submission,0,Server coordinates capture and upload. Computers supplies the screenshot and Files records it.
-apps/server/src/computers/stop-executor.ts,Move,libs/computers/src/viewing/control/,Computers / Viewing and control,0,Manage requests for control and the lifecycle of the current writer.
-apps/server/src/computers/takeover-desktop-access.ts,Move,libs/computers/src/viewing/,Computers / Viewing and control,0,Preserve behaviour. Review the access checks separately.
-apps/server/src/computers/takeover-refusals.ts,Move,libs/computers/src/viewing/control/,Computers / Viewing and control,1,Manage requests for control and the lifecycle of the current writer.
+apps/server/src/computers/screenshots.ts,Split,apps/server/src/computers/ + libs/computers/main/src/viewing/ + libs/files/src/submission/,Computers / Viewing and control + Files / Submission,0,Server coordinates capture and upload. Computers supplies the screenshot and Files records it.
+apps/server/src/computers/stop-executor.ts,Move,libs/computers/main/src/viewing/control/,Computers / Viewing and control,0,Manage requests for control and the lifecycle of the current writer.
+apps/server/src/computers/takeover-desktop-access.ts,Move,libs/computers/main/src/viewing/,Computers / Viewing and control,0,Preserve behaviour. Review the access checks separately.
+apps/server/src/computers/takeover-refusals.ts,Move,libs/computers/main/src/viewing/control/,Computers / Viewing and control,1,Manage requests for control and the lifecycle of the current writer.
 apps/server/src/computers/takeover-routes.ts,Keep,apps/server/src/computers/,App wiring,0,"Keep HTTP registration, WebSocket sessions and streaming back pressure in Server."
-apps/server/src/computers/takeover.ts,Move,libs/computers/src/viewing/control/,Computers / Viewing and control,1,Manage requests for control and the lifecycle of the current writer.
-apps/server/src/computers/view-access.ts,Move,libs/computers/src/viewing/,Computers / Viewing and control,0,Preserve behaviour. Review the access checks separately.
+apps/server/src/computers/takeover.ts,Move,libs/computers/main/src/viewing/control/,Computers / Viewing and control,1,Manage requests for control and the lifecycle of the current writer.
+apps/server/src/computers/view-access.ts,Move,libs/computers/main/src/viewing/,Computers / Viewing and control,0,Preserve behaviour. Review the access checks separately.
 apps/server/src/computers/view-delivery.ts,Keep,apps/server/src/computers/,App wiring,0,"Keep HTTP registration, WebSocket sessions and streaming back pressure in Server."
-apps/server/src/computers/view-lease.ts,Move,libs/computers/src/viewing/,Computers / Viewing and control,0,Keep the viewer lease timing and observations with the computer view.
-apps/server/src/computers/view-session.ts,Split,apps/server/src/computers/ + libs/computers/src/viewing/,Computers / Viewing and control,0,Extract LiveViewOptions. Leave HTTP handling in the app.
+apps/server/src/computers/view-lease.ts,Move,libs/computers/main/src/viewing/,Computers / Viewing and control,0,Keep the viewer lease timing and observations with the computer view.
+apps/server/src/computers/view-session.ts,Split,apps/server/src/computers/ + libs/computers/main/src/viewing/,Computers / Viewing and control,0,Extract LiveViewOptions. Leave HTTP handling in the app.
 apps/server/src/computers/view-sessions.ts,Keep,apps/server/src/computers/,App wiring,0,"Keep HTTP registration, WebSocket sessions and streaming back pressure in Server."
-apps/server/src/computers/view-timing.ts,Split,apps/server/src/computers/ + libs/computers/src/viewing/,Computers / Viewing and control,0,Keep request logging with Fastify. Use viewer timing facts from Computers.
+apps/server/src/computers/view-timing.ts,Split,apps/server/src/computers/ + libs/computers/main/src/viewing/,Computers / Viewing and control,0,Keep request logging with Fastify. Use viewer timing facts from Computers.
 apps/server/src/computers/view.ts,Keep,apps/server/src/computers/,App wiring,0,"Keep HTTP registration, WebSocket sessions and streaming back pressure in Server."
-apps/server/src/computers/writer-lease.ts,Move,libs/computers/src/viewing/control/,Computers / Viewing and control,0,Manage requests for control and the lifecycle of the current writer.
+apps/server/src/computers/writer-lease.ts,Move,libs/computers/main/src/viewing/control/,Computers / Viewing and control,0,Manage requests for control and the lifecycle of the current writer.
 apps/server/src/effects/routes.ts,Split,apps/server/src/effects/ + libs/models/main/src/budgets/settlement/,Models and spending / Budget and settlement,0,Keep effect routes. Share settlement evidence and resolution operations with accounting.
-apps/server/src/egress/domains.ts,Split,apps/server/src/egress/ + libs/computers/src/destinations/,Computers / Network destinations,0,Preserve behaviour. Review the access checks separately.
+apps/server/src/egress/domains.ts,Split,apps/server/src/egress/ + libs/computers/main/src/destinations/,Computers / Network destinations,0,Preserve behaviour. Review the access checks separately.
 apps/server/src/files/artifacts.ts,Split,apps/server/src/files/ + libs/files/src/submission/,Files / Submission,0,Keep WebSocket retrieval in Server. Pass the bytes to the same submission operation as browser uploads.
 apps/server/src/files/commands.ts,Move,libs/files/src/submission/,Files / Submission,1,"Own upload identity, inspection, refusal and the conditional file command. Move the inspection worker with its launcher."
 apps/server/src/files/delivery.ts,Keep,apps/server/src/files/,App wiring,0,Keep socket transfer and acknowledgement in the process that owns the connection.
@@ -276,7 +276,7 @@ apps/server/src/routine-assistant-pause.ts,Move,libs/routines/src/schedule/manag
 apps/server/src/routine-bridge.ts,Split,apps/server/src/chat/ + libs/routines/src/schedule/execution/,Routines / Schedule,1,Keep socket delivery in Server. Extract affectedRoutineOccurrence for use by the lifecycle job.
 apps/server/src/routine-company-preflight.ts,Split,libs/routines/src/routine-agent/ + libs/tools/src/accounts/company/,Routines / Routine Agent + Tools and accounts / Account selection,4,Obtain the selected company account from Tools and check its suitability for this run.
 apps/server/src/routine-composition.ts,Move,libs/routines/src/schedule/execution/,Routines / Schedule,0,Keep budget binding in app wiring. Wait for Routines to reopen.
-apps/server/src/routine-computer.ts,Split,libs/routines/src/schedule/execution/ + libs/computers/src/lifecycle/,Routines / Schedule + Computers / Lifecycle,0,Routines selects the requested work and Computers prepares the assigned computer.
+apps/server/src/routine-computer.ts,Split,libs/routines/src/schedule/execution/ + libs/computers/main/src/lifecycle/,Routines / Schedule + Computers / Lifecycle,0,Routines selects the requested work and Computers prepares the assigned computer.
 apps/server/src/routine-delivery-owner.ts,Move,apps/budget/src/routines/,App wiring,0,Wire current leadership and stop recovery in the decisions process. Preserve disabled delivery.
 apps/server/src/routine-delivery-stop.ts,Move,libs/routines/src/schedule/execution/,Routines / Schedule,1,"Check the selected occurrence and apply its activation, completion or stop."
 apps/server/src/routine-finish.ts,Move,libs/routines/src/run-history/,Routines / Run history,1,Record the outcome of a finished run.
@@ -298,7 +298,7 @@ apps/server/src/routine-success.ts,Move,libs/routines/src/run-history/,Routines 
 apps/server/src/server.ts,Keep,apps/server/src/,App wiring,0,"Keep the Fastify entry point, route registration, request logging and shutdown in Server."
 apps/server/src/shutdown.ts,Keep,apps/server/src/,App wiring,0,"Keep the Fastify entry point, route registration, request logging and shutdown in Server."
 apps/server/src/websocket.ts,Keep,apps/server/src/,App wiring,0,Keep browser socket registration and subscription wiring in Server.
-libs/computers/src/lifecycle/lifecycle.ts,Split,libs/agents/personal/provisioning/src/ + libs/computers/src/lifecycle/ + libs/event-store/main/src/,Agents / Personal Agent + Computers / Lifecycle + Record / Append outcome,10,The whole file moved from apps/ops/src/lifecycle.ts. The same ten reads moved with it. Separate personal assistant creation and the shared history reader from computer lifecycle work.
+libs/computers/main/src/lifecycle/lifecycle.ts,Split,libs/agents/personal/provisioning/src/ + libs/computers/main/src/lifecycle/ + libs/event-store/main/src/,Agents / Personal Agent + Computers / Lifecycle + Record / Append outcome,10,The whole file moved from apps/ops/src/lifecycle.ts. The same ten reads moved with it. Separate personal assistant creation and the shared history reader from computer lifecycle work.
 libs/models/src/accounting.ts,Split,libs/models/main/src/budgets/accounting/ + libs/projections/main/src/budgets/,Models and spending / Budget and settlement + Record / Projection and replay,0,Keep the accounting rules with Models. Separate table IO and rebuild mechanics from how costs are calculated.
 libs/models/src/actor.ts,Group,libs/models/main/src/budgets/,Models and spending / Budget and settlement,9,Keep the single budget writer in Models. Retire the unrelated envelope and history exports as their callers move.
 libs/models/src/addon-requests.ts,Move,libs/tools/src/catalogue/,Tools and accounts / Tool catalogue,0,"Handle add-on requests, publication checks and catalogue observation."
@@ -384,7 +384,7 @@ libs/models/src/descendant-admission.ts,Move,libs/conversations/main/src/turns/c
 libs/models/src/egress-admission.ts,Group,libs/models/main/src/admission/,Models and spending / Call admission,0,Keep admission and its supporting facts independent of the calling app.
 libs/models/src/egress-capability.ts,Group,libs/models/main/src/admission/,Models and spending / Call admission,0,Keep admission and its supporting facts independent of the calling app.
 libs/models/src/egress-client-hello.ts,Move,libs/isolation/main/src/network/,Isolation / Network enforcement,0,Preserve behaviour. Review the access checks separately.
-libs/models/src/egress-domains.ts,Move,libs/computers/src/destinations/,Computers / Network destinations,0,Preserve behaviour. Review the access checks separately.
+libs/models/src/egress-domains.ts,Move,libs/computers/main/src/destinations/,Computers / Network destinations,0,Preserve behaviour. Review the access checks separately.
 libs/models/src/egress-gateway.ts,Group,libs/models/main/src/admission/,Models and spending / Call admission,0,Keep admission and its supporting facts independent of the calling app.
 libs/models/src/egress-guard.ts,Move,libs/isolation/main/src/network/,Isolation / Network enforcement,0,Preserve behaviour. Review the access checks separately.
 libs/models/src/egress-history.ts,Group,libs/models/main/src/admission/,Models and spending / Call admission,0,Keep admission and its supporting facts independent of the calling app.

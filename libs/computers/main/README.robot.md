@@ -11,7 +11,7 @@ claims a computer for an assistant or replaces its latest lost computer.
 
 `watchComputers` follows the event log and compares each saved computer state with
 Kubernetes. Ops supplies the client, token issuer, credential delivery function
-and time limits. See [the worker contract](../../apps/ops/README.robot.md#idle-polling)
+and time limits. See [the worker contract](../../../apps/ops/README.robot.md#idle-polling)
 for polling, retries and upgrades. `suspendComputer` requires the same ready state
 and no open turns. `resumeComputer` accepts an expected computer ID and generation
 and an optional deadline and cancellation signal. It checks the saved grant again
@@ -20,7 +20,7 @@ before returning a pass for the requested computer.
 `history` reads one complete stream from its first event. Server uses it for
 computer history in chat polling and closure. The existing read counts follow
 [the implementation](src/lifecycle/lifecycle.ts) in the
-[read inventory](../../scripts/whole-stream-reads.json).
+[read inventory](../../../scripts/whole-stream-reads.json).
 
 ## Activity
 
@@ -36,7 +36,7 @@ Server checks access and supplies an authenticated stream. `viewerStream` and
 `desktopStream` check Remote Framebuffer (RFB) messages in each direction.
 `captureDesktop` requests a raw frame with a ten-second deadline and a 4 MiB pixel
 limit. It closes the supplied stream on success or failure. Server owns the file
-scan, second access check and append. See [screenshots](../../apps/server/README.robot.md#authorised-screenshots).
+scan, second access check and append. See [screenshots](../../../apps/server/README.robot.md#authorised-screenshots).
 
 ## Internal control operations
 
@@ -47,7 +47,7 @@ Callers supply access checks. `WriterSlot` admits one session for a given silo a
 assistant in this process. A new process has its own `writerProxyInstanceId`.
 `writerStream` checks the slot before forwarding input. The original expiry limits
 renewals. Closure without proof leaves work paused. See the
-[server control contract](../../apps/server/README.robot.md#saved-requester-writer-lease-part-of-58).
+[server control contract](../../../apps/server/README.robot.md#saved-requester-writer-lease-part-of-58).
 
 ## Tests
 

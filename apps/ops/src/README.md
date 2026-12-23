@@ -16,7 +16,7 @@ verify a code change without starting a replay.
 - [Agents](../../../libs/agents/personal/onboarding/src/welcome/README.md) checks and recovers welcome answers.
 - [Table workers and computer watchers share a read failure check](../../../libs/handlers/main/src/recovery/README.md).
 - [projection-reader.ts](projection-reader.ts) resumes a live read without repeating a table update.
-- [Computer lifecycle](../../../libs/computers/src/lifecycle/README.md) provides the
+- [Computer lifecycle](../../../libs/computers/main/src/lifecycle/README.md) provides the
   reactions and watcher that the worker runs for assistant computers.
 - [mcp-stop.ts](mcp-stop.ts) checks a saved stop request before asking Isolation to stop a tool server.
 - [routine-leadership.ts](routine-leadership.ts) coordinates workers that scan for due routines.

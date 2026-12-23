@@ -14,7 +14,7 @@ Check the desktop messages and return only complete pictures for screenshots.
 
 ## How it connects
 
-[Server](../../../../apps/server/src/computers/README.md) checks chat access
+[Server](../../../../../apps/server/src/computers/README.md) checks chat access
 and opens the desktop connection before passing data to this code.
 
 ## How to run or test it

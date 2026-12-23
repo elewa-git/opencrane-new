@@ -142,19 +142,19 @@
         {
           "name": "Lifecycle",
           "paths": [
-            "libs/computers/src/lifecycle/"
+            "libs/computers/main/src/lifecycle/"
           ]
         },
         {
           "name": "Viewing and control",
           "paths": [
-            "libs/computers/src/viewing/"
+            "libs/computers/main/src/viewing/"
           ]
         },
         {
           "name": "Network destinations",
           "paths": [
-            "libs/computers/src/destinations/"
+            "libs/computers/main/src/destinations/"
           ]
         }
       ],
