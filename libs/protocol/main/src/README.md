@@ -13,6 +13,7 @@ reader may do now.
 - [Child requests](child-requests.ts) check the audience, payer, allowance and
   signed review before someone asks an assistant to work on a group message.
 - [Provider replies](providers/README.md) check model choices, access and saved changes.
+- [Memory](memory/README.md) checks scopes, fact lists, details and source references.
 - [Live view](live-view.ts) checks the admission reply and the permission notices on the socket.
 - [`index.ts`](index.ts) publishes the message definitions for callers, including
   the [welcome checks](../../agents/onboarding/src/README.md).

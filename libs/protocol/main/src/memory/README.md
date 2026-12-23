@@ -1,0 +1,31 @@
+# Memory replies
+
+The Memory panel checks the facts it receives before showing private text.
+A scope is the personal, group or assistant memory that the person has selected.
+
+## What it is responsible for
+
+Check each scope, page and detail. Keep a readable fact separate from its
+sources. A member can lose access to a source conversation while retaining
+access to the fact. In that case discard the reference to the conversation.
+
+## Main files
+
+[Read checks](reads.ts) distinguish readable content, removal notices and a
+temporary wait for permissions. [Types](reads.types.ts) describe the values
+available after the checks.
+
+## How it connects
+
+[Server](../../../../../apps/server/src/memory/README.md) checks access
+before replying. [Web](../../../../../apps/web/state/memory/README.md)
+checks the reply and matches it to the current request. These checks run
+in the caller and make no database or network requests.
+
+## How to run or test it
+
+Run the [reply tests](../../test/memory-reads.test.ts) from the repository root.
+
+```sh
+nice -n 10 node_modules/.bin/vitest run libs/protocol/main/test/memory-reads.test.ts
+```

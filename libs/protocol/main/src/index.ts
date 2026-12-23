@@ -260,5 +260,21 @@ export {
   savedWelcomeSchema, welcomeProgressSchema, welcomeReceiptSchema, type SavedWelcome,
   welcomeArchiveReceiptSchema, type WelcomeArchiveCommand,
 } from '@opencrane/protocol-agents-onboarding';
+export {
+  memoryDetailSchema,
+  memoryPageSchema,
+  memoryPermissionsApplyingSchema,
+  memoryScopesSchema,
+} from './memory/reads.ts';
+export type {
+  MemoryDetail,
+  MemoryFact,
+  MemoryPage,
+  MemoryPageFact,
+  MemoryScope,
+  MemorySource,
+  MemorySourceReference,
+  ReadableMemoryDetail,
+} from './memory/reads.types.ts';
 export { liveViewAdmissionSchema, viewLeaseMs, viewLeaseNoticeSchema } from './live-view.ts';
 export type { LeaseNotice, LiveViewAdmission } from './live-view.types.ts';

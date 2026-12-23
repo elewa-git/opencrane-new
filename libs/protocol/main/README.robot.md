@@ -883,3 +883,14 @@ A pause notice contains only `lease: 'paused'`. A valid notice has `lease: 'vali
 and two safe integer times, `at` and `until`. Both refer to Server's clock.
 The [lease checks](test/live-view.test.ts) require a non-negative start and
 one to 1,500 ms remaining. Extra fields invalidate either kind of notice.
+
+## Memory reads
+
+[Read checks](src/memory/reads.ts) require a non-empty scope id and a count
+matching the returned rows. A row with reason `page_limit` retains only its
+id and revision. A detail with status `unavailable` must carry a reason and
+cannot return text. Keep a source reference only for `available`. Refused
+and unavailable sources retain their status alone. Only an HTTP 503 with
+`status: unavailable` and `reason: permissions_applying` tells Web to wait
+for access to take effect. [Tests](test/memory-reads.test.ts) cover malformed
+scopes, pages, missing references, removal notices and the retry condition.
