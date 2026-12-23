@@ -2,15 +2,16 @@ import { z } from 'zod';
 import { sessionAssistantSchema, sessionConfiguration } from '@opencrane/events';
 import { memberAuthorisation } from '@opencrane/authz';
 import { PayingGroupRefused } from '@opencrane/people';
-import { ChatRefused } from '@opencrane/conversations/access';
-import type { ChatOptions } from '@opencrane/conversations';
-import { creationEvent } from '@opencrane/conversations/private-session';
+import { ChatRefused } from '../participation/access.ts';
+import type { ChatOptions } from '../participation/options.ts';
+import { creationEvent } from './private-session.ts';
 
 const assistantFields = { kind: true, payingGroupId: true } as const;
 const selectedAssistantFields = sessionAssistantSchema.pick(assistantFields);
 const kindField = { kind: z.string() };
 const assistantDetails = selectedAssistantFields.extend(kindField);
 
+/** Check permission before reading the assistant and refuse a different paying group. */
 export async function assistantCreationDetails(options: ChatOptions, memberId: string,
   input: { assistantId: string; payingGroupId?: string | undefined }, deadline?: number) {
   const authorisation = memberAuthorisation(options.binding);

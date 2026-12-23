@@ -77,7 +77,11 @@ command id and returns its position with `projection.content: applying`.
 [admission.ts](../../../../libs/conversations/main/src/turns/admission.ts),
 [child-turn.ts](../../../../libs/conversations/main/src/turns/children/child-turn.ts), `bridge-conversation.ts`, `turn-tools.ts` and
 `turn-credentials.ts` read `sessionConfiguration` from the events library.
-`@opencrane/conversations/private-session` shares its assistant schema and payer comparison.
+[Session creation](../../../../libs/conversations/main/src/sessions/session-creation.ts)
+and `@opencrane/conversations/private-session` share the assistant schema
+and payer comparison. Server checks permission to use the assistant before
+reading its creation event, then repeats the check within the original write
+deadline for both new requests and retries.
 `report-memory.ts` uses the same session settings before report text is hashed or saved.
 Personal Memory replies, command results and checked files use the ordinary saved report path.
 `bridge-conversation.ts` offers the fixed Recall, Remember, Correct and Forget definitions

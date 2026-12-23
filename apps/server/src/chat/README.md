@@ -44,6 +44,8 @@ connected yet.
 ## What it is responsible for
 
 - Creates direct, group and assistant conversations, and manages participants.
+- Asks [Conversations](../../../../libs/conversations/main/src/sessions/session-creation.ts)
+  to check the assistant and paying group on each creation request and retry.
 - Returns visible history, conversation lists and each person's archive and read choices.
 - Tells each authorised reader whether they may close a conversation.
 - Includes the assistant service's ready or waiting state in authorised chat history and live updates.

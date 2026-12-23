@@ -103,6 +103,22 @@ event positions for retries and account for Memory evidence within a 32 MiB
 allowance. The list query accepts 1 to 50 items and defaults to 20. A signed
 cursor bound to a different list raises `ConversationListChanged`.
 
+## Opening a chat with an assistant
+
+[Server](../../../apps/server/src/chat/routes.ts) calls `assistantCreationDetails`
+from [`@opencrane/conversations/session-creation`](src/sessions/session-creation.ts)
+before submitting the command. If `actsFor` denies permission, Conversations
+raises `ChatRefused` before reading the creation record. Otherwise it reads only
+the first event on the assistant stream, allowing ten seconds for the lookup.
+If the session requires the assistant’s payer, a mismatch raises `PayingGroupRefused`.
+
+For both new writes and retries, Server adds the assistant to the access check
+and repeats the lookup using the same two-second deadline as the write.
+For a group assistant,
+`sharedAssistantAuthority` also checks membership of the owning and paying
+groups. Server confirms access before returning a saved result or appending
+a new event.
+
 ## Private session access
 
 Use [`@opencrane/conversations/private-session`](src/sessions/private-session.ts)

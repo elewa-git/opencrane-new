@@ -32,8 +32,11 @@ When a member opens chat, [the context reader](src/sessions/context.ts)
 looks up their personal assistant in PostgreSQL and checks access in OpenFGA.
 A saved assignment alone cannot make the assistant appear.
 
-For a private session with a group assistant, Conversations checks who started
-the session. It asks [People](../../people/README.md) about membership and
+Before opening a [chat with an assistant](src/sessions/session-creation.ts),
+Conversations checks that the member can use it. A group assistant requires
+the saved paying group, even on a retry. When a member returns to a private
+chat with that group assistant, Conversations checks who started it.
+It asks [People](../../people/README.md) about membership and
 [Authz](../../authz/README.md) about permission to use the assistant.
 Authz checks those permissions in OpenFGA.
 

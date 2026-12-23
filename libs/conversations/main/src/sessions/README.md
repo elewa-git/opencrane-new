@@ -16,6 +16,8 @@ was lost appears as incomplete.
 
 - [context.ts](context.ts) looks up a member and checks their assigned assistant.
 - [memory-admission.ts](memory-admission.ts) explains why private Memory is disabled in chat.
+- [session-creation.ts](session-creation.ts) checks permission to use the assistant
+  and whether the requested payer matches its settings.
 - [private-session.ts](private-session.ts) checks the requester and their access to a group assistant.
 - [private-context.ts](private-context.ts) excludes other people's questions and
   assistant replies from turns that used Memory.
