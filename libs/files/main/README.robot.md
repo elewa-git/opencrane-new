@@ -26,6 +26,18 @@ upload is waiting. Check later events after the greater of the two positions.
 The event read has a ten-second deadline. Reject any event from another silo.
 Server returns the waiting response without sending a partial list.
 
+Use [`FileListOptions`](src/delivery/list.ts) for the silo, event store and
+database. Pass the caller's current join position and the original creator ID
+from [Server](../../../apps/server/src/files/routes.ts). `visibleFiles` uses
+the list from Projections. Return the whole list to the creator. For anyone
+else, return only screenshots or raise `FileRefusal` if there are none.
+
+`findFileAtPath` checks paths from the current join onwards. For a matching
+row, read the event at its saved position with a ten-second deadline. Require
+`file.uploaded`, the expected silo, stream, conversation ID and file ID.
+Return the saved file to Server. If no path matches, return `undefined`.
+Server must still check screenshot access before retrieving the object.
+
 ## Verification
 
 Run the [caller tests](README.md#how-to-run-or-test-it). The

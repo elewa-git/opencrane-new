@@ -9,9 +9,7 @@ import type {
 } from 'fastify';
 import type { Client } from 'minio/dist/esm/minio.mjs';
 import { z } from 'zod';
-import { fileUploadedDataSchema } from '@opencrane/events';
 import type { AuthConfig } from '@opencrane/auth';
-import { listFiles } from '@opencrane/projections';
 import type { ChatOptions } from '../chat/routes.ts';
 import { sessionFor } from '../members/routes.ts';
 import { requireMember, MemberRefusal } from '../members/guard.ts';
@@ -24,7 +22,7 @@ import {
   parseFileInput,
 } from '@opencrane/files';
 import type { SubmissionOptions } from '@opencrane/files-submission';
-import { fileListApplying, type FileListOptions } from '@opencrane/files/delivery';
+import { fileListApplying, findFileAtPath, visibleFiles } from '@opencrane/files/delivery';
 
 export interface FileOptions extends Omit<ChatOptions, 'keys'>, SubmissionOptions {
   objects: Client;
@@ -146,27 +144,6 @@ async function handleFileView(
   }
 }
 
-/** Match the requested path to an upload saved in this chat since the caller joined. */
-async function findFileAtPath(options: FileListOptions, conversationId: string, path: string,
-  joinPosition: number) {
-  const result = await options.db.query<{ position: string; data: unknown }>(
-    `SELECT position, data FROM conversation_files WHERE silo = $1 AND conversation_id = $2
-      AND position >= $3 ORDER BY position`, [options.silo, conversationId, joinPosition]);
-  for (const row of result.rows) {
-    const candidate = fileUploadedDataSchema.parse(row.data);
-    if (path !== `uploads/${conversationId}/${candidate.fileId}/${candidate.name}`) continue;
-    const saved = await options.store.readEvent(Number(row.position), performance.now() + 10_000);
-    const file = fileUploadedDataSchema.parse(saved.event.data);
-    if (saved.event.type !== 'file.uploaded' || saved.event.silo !== options.silo ||
-        saved.event.subject !== `conversation-${conversationId}` ||
-        file.conversationId !== conversationId || file.fileId !== candidate.fileId) {
-      throw new FileRefusal('conversation_refused');
-    }
-    return file;
-  }
-  return undefined;
-}
-
 async function handleFileRequest(
   options: FileOptions | undefined,
   config: AuthConfig,
@@ -204,19 +181,6 @@ async function handleFileRequest(
   } catch (error) {
     return refuse(reply, error);
   }
-}
-
-/** Show other participants only screenshots and refuse an empty selection for them. */
-async function visibleFiles(options: FileListOptions, conversationId: string, memberId: string,
-  joinPosition: number, createdBy: string) {
-  const rows = await listFiles(options.db, options.silo, conversationId, joinPosition);
-  if (createdBy === memberId) return rows;
-  function isScreenshot(file: (typeof rows)[number]) {
-    return Boolean(file.screenshot);
-  }
-  const visible = rows.filter(isScreenshot);
-  if (!visible.length) throw new FileRefusal('conversation_refused');
-  return visible;
 }
 
 async function authorise(options: FileOptions, config: AuthConfig,

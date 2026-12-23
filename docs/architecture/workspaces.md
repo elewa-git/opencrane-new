@@ -39,7 +39,7 @@ for the rules that apply when adding a dependency.
 | [`libs/conversations/main`](../../libs/conversations/main/README.md) | `conversations` | `auth`, `authz`, `event-store`, `events`, `isolation`, `models`, `observability`, `people`, `projections`, `protocol` |
 | [`libs/event-store/main`](../../libs/event-store/main/README.md) | `event-store` | `events` |
 | [`libs/events/main`](../../libs/events/main/README.md) | `events` | None |
-| [`libs/files/main`](../../libs/files/main/README.md) | `files` | `conversations`, `event-store`, `files-storage`, `files-submission` |
+| [`libs/files/main`](../../libs/files/main/README.md) | `files` | `conversations`, `event-store`, `events`, `files-storage`, `files-submission`, `projections` |
 | [`libs/files/storage`](../../libs/files/storage/README.md) | `files-storage` | `auth`, `files-submission` |
 | [`libs/files/submission`](../../libs/files/submission/README.md) | `files-submission` | `auth`, `conversations`, `event-store`, `events` |
 | [`libs/handlers/main`](../../libs/handlers/main/README.md) | `handlers` | `event-store`, `events`, `observability`, `projections` |

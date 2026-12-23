@@ -7,6 +7,12 @@ The owner may still read a saved session file. Other participants retain only
 their existing screenshot access. A removed or foreign member cannot list or
 download private files.
 
+After checking chat access, Server passes the join position to
+[Delivery](../../../../libs/files/main/README.robot.md#delivery). A missing
+path returns 404 only for the creator. For another participant, refuse both
+a missing path and a file that is not a screenshot. Only fetch the object
+after these checks.
+
 `@opencrane/files-submission/commands` reads upload permission from `sessionConfiguration` in the events
 library. Shared-assistant uploads keep their existing refusal, after the same
 creator and membership checks. A computer screenshot uses the chat reader's

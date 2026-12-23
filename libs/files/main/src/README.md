@@ -1,15 +1,18 @@
 # File operations
 
-This folder lists the file operations that callers can import.
+Give applications a shared set of file operations and help Server decide
+which saved files it can return.
 
 ## What it is responsible for
 
-Expose the same names and error classes to Server and the infrastructure tools.
+Keep the same error classes for Server and the infrastructure tools.
+Check the file list and the requested upload after Server checks chat access.
 
 ## Main files
 
 - [index.ts](index.ts) lists the public operations in `@opencrane/files`.
-- [Delivery](delivery/README.md) checks whether a list includes every saved upload.
+- [Delivery](delivery/README.md) checks file list progress, finds saved uploads
+  and limits the list for participants other than the creator.
 
 ## How it connects
 
