@@ -18,7 +18,7 @@ tracing.
 
 ## How it connects
 
-The [server](../../../apps/server/README.md) and [workers](../../../apps/ops/README.md) choose
+The [server](../../../../apps/server/README.md) and [workers](../../../../apps/ops/README.md) choose
 which operations to record. Keep application decisions and the handling of errors with those
 callers.
 
@@ -29,5 +29,5 @@ See the [observability guide](../README.md) for the wider context.
 Run this from the repository root.
 
 ```sh
-nice -n 10 npm run typecheck -w libs/observability
+nice -n 10 npm run typecheck -w libs/observability/main
 ```

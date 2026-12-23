@@ -24,7 +24,7 @@ registerHooks({
         }
       ` };
     }
-    if (!url.endsWith('/libs/event-store/src/jetstream.ts') && !url.endsWith('/libs/observability/src/telemetry.ts')) return loaded;
+    if (!url.endsWith('/libs/event-store/src/jetstream.ts') && !url.endsWith('/libs/observability/main/src/telemetry.ts')) return loaded;
     if (!loaded.source) throw new Error('Expected TypeScript source');
     const source = typeof loaded.source === 'string' ? loaded.source : new TextDecoder().decode(loaded.source);
     if (url.endsWith('/telemetry.ts')) {

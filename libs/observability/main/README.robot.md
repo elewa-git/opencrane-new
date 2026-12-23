@@ -42,7 +42,7 @@ The wrapper reports flush errors through that callback rather than rejecting shu
 
 ```sh
 npm test -- libs/observability
-npm run typecheck -w libs/observability
+npm run typecheck -w libs/observability/main
 ```
 
 Tests cover nested credential redaction and whole-query removal, context isolation, span identifiers,
@@ -51,4 +51,4 @@ Runtime dependencies are pino and OpenTelemetry API, Node SDK and OTLP exporter.
 Only the telemetry adapter imports the SDK/exporter; tests may inject disposable providers.
 This package owns process-local context only. Restart loses buffered diagnostics;
 event replay and business recovery belong elsewhere.
-See the [architecture and plan](../../plan.md) and [engineering standard](../../docs/process/standards.md).
+See the [architecture and plan](../../../plan.md) and [engineering standard](../../../docs/process/standards.md).

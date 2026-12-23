@@ -18,7 +18,7 @@ trace.
 ## How it connects
 
 These checks exercise the [implementation](../src/README.md). The [worker
-tests](../../handlers/test/README.md) cover the job itself.
+tests](../../../handlers/test/README.md) cover the job itself.
 
 See the [observability guide](../README.md) for the wider context.
 
@@ -27,5 +27,5 @@ See the [observability guide](../README.md) for the wider context.
 Run this from the repository root.
 
 ```sh
-nice -n 10 npm test -- libs/observability/test/sanitize.test.ts
+nice -n 10 npm test -- libs/observability/main/test/sanitize.test.ts
 ```

@@ -112,7 +112,7 @@
         "test/**/*.ts"
       ]
     },
-    "libs/observability": {
+    "libs/observability/main": {
       "entry": [
         "test/**/*.test.ts"
       ],
