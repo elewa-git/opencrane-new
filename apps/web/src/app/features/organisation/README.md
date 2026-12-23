@@ -26,8 +26,8 @@ People see an ordered list of tasks, links to admin pages and a way back to chat
 ## How it connects
 
 The [overview store](../../../../state/organisation/README.md) reads tasks from
-the server. The frame shows only the links permitted by the current page. Each task opens an existing
-admin page or an authorised evidence view.
+the server. The frame shows only the links permitted by the current page.
+Each task opens an existing admin page or an authorised evidence view.
 
 ```mermaid
 flowchart LR

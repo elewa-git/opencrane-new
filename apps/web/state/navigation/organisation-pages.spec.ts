@@ -1,6 +1,7 @@
+import { overviewReplySchema } from '@opencrane/protocol';
 import { expect, it } from 'vitest';
 import { assistantCreateGroupId, normalisePathname, organisationPage,
-  organisationPageLabel, peopleMemberId, toolExplanationServerId } from './organisation-pages';
+  organisationPageLabel, peopleMemberId, permittedOrganisationPages, toolExplanationServerId } from './organisation-pages';
 
 function checkTrailingSlash(pathname: string): void {
   expect(organisationPage(`${pathname}/`)).toBe(organisationPage(pathname));
@@ -59,3 +60,39 @@ function checkNonNavigationPages(): void {
 
 it('does not select an unrelated destination for the state specimen or unknown pages',
   checkNonNavigationPages);
+
+/** Check only listed capabilities, and use the read flag the destination requires. */
+function _checkMenuPermissions()
+{
+  const capabilities = {
+    providers: { read: true },
+    people: { read: 'true' },
+    spending: { read: true },
+    routines: { read: true, readOwn: false },
+    changeHistory: { read: true },
+  };
+  const page = { rows: [], sources: [], next: null, capabilities, viewer: null };
+  const checked = overviewReplySchema.parse(page);
+  const owner = { role: 'owner' } as const;
+  const admin = { role: 'admin' } as const;
+  const pages = ['overview', 'models', 'spending', 'history'];
+  expect(permittedOrganisationPages(owner, checked.capabilities)).toEqual(pages);
+  expect(permittedOrganisationPages(admin, checked.capabilities)).toEqual(pages);
+  expect(permittedOrganisationPages({ role: 'member' }, checked.capabilities)).toEqual([]);
+  expect(permittedOrganisationPages(null, checked.capabilities)).toEqual([]);
+  expect(permittedOrganisationPages(owner, null)).toEqual(['overview']);
+  const own = { routines: { readOwn: true } };
+  expect(permittedOrganisationPages(admin, own)).toEqual(['overview', 'routines']);
+  class InheritedPermissions
+  {
+    /** A server-supplied capability must be an own property of the current reply. */
+    get providers()
+    {
+      return capabilities.providers;
+    }
+  }
+  const inherited = new InheritedPermissions();
+  expect(permittedOrganisationPages(owner, inherited)).toEqual(['overview']);
+}
+
+it('requires the correct role and the named read flag for each menu link', _checkMenuPermissions);

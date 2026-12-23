@@ -7,21 +7,21 @@
         <small>Sources checked {{ store.readableTime(sourceTime) }}</small>
       }
     </div>
-    @if (store.state() !== 'access' && store.state() !== 'stale') {
+    @if (store.state() !== viewState.Access && store.state() !== viewState.Stale) {
       <button type="button" (click)="store.refresh()">Refresh list</button>
     }
   </header>
 
-  @if (store.state() === 'access') {
+  @if (store.state() === viewState.Access) {
     <div class="overview-notice" role="status">
       <strong>Access changed</strong>
       <p>Sign in or ask an Owner for access. Organisation tasks have been cleared.</p>
     </div>
   } @else {
-    @if (store.state() === 'loading') {
+    @if (store.state() === viewState.Loading) {
       <p role="status">Loading organisation tasks…</p>
     }
-    @if (store.state() === 'stale') {
+    @if (store.state() === viewState.Stale) {
       <div class="overview-notice stale" role="status">
         @if (store.loadedAt()) {
           <strong>Showing what we loaded at {{ store.readableTime(store.loadedAt()) }}</strong>
@@ -60,7 +60,7 @@
     }
 
     @if (store.taskRows().length) {
-      <div class="overview-list overview-tasks" [class.stale-rows]="store.state() === 'stale'">
+      <div class="overview-list overview-tasks" [class.stale-rows]="store.state() === viewState.Stale">
         <div class="overview-list-head" aria-hidden="true">
           <span>Task</span><span>Affects</span><span>Status</span><span>Action</span>
         </div>
@@ -77,9 +77,8 @@
             </div>
             <div class="overview-status">
               <span class="mobile-label">Status</span>
-              <span class="status-text" [class.ready]="row.priority === 'ready'">
-                <span aria-hidden="true">{{ row.priority === 'unknown' ? '?' :
-                  row.priority === 'ready' ? '✓' : '•' }}</span>
+              <span class="status-text" [class.ready]="row.priority === priority.Ready">
+                <span aria-hidden="true">{{ store.prioritySymbol(row) }}</span>
                 {{ store.priorityLabels[row.priority] }}
               </span>
               @if (row.eventAt) {
@@ -100,12 +99,12 @@
     @if (store.readyRows().length) {
       <section class="overview-ready" aria-label="Recent checks">
         <h2>Recent checks</h2>
-        <div class="overview-list" [class.stale-rows]="store.state() === 'stale'">
+        <div class="overview-list" [class.stale-rows]="store.state() === viewState.Stale">
           <div class="overview-list-head" aria-hidden="true">
             <span>Evidence</span><span>Affects</span><span>Status</span><span>Action</span>
           </div>
           @for (row of store.readyRows(); track row.source + ':' + row.id) {
-            @let status = row.source === 'providers' ? 'Checks passed' : 'Ready';
+            @let status = row.source === sourceName.Providers ? 'Checks passed' : 'Ready';
             <article class="overview-row" tabindex="0"
               [attr.aria-label]="store.rowTitle(row) + ', ' + status">
               <div class="overview-task">
@@ -125,7 +124,7 @@
               </div>
               <div class="overview-action">
                 @if (store.destination(row); as href) {
-                  <a [href]="href">{{ row.source === 'providers' ? 'Check chat setup' : store.actionLabels[row.action] }}</a>
+                  <a [href]="href">{{ row.source === sourceName.Providers ? 'Check chat setup' : store.actionLabels[row.action] }}</a>
                 } @else {
                   <span>Evidence unavailable</span>
                 }

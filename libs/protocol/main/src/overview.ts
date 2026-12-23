@@ -1,13 +1,51 @@
-import type { OverviewReply } from './overview.types.ts';
+import { z } from 'zod';
+import { memberHeaderSchema } from './members.ts';
+import {
+  OverviewAction, OverviewPriority, OverviewSourceName, OverviewSourceStatus,
+} from './overview-values.types.ts';
 
-/** Check the page lists, menu inputs and cursor before reading an overview. */
-export function isOverviewReply(value: unknown): value is OverviewReply {
-  if (value === null || typeof value !== 'object') return false;
-  if (!('rows' in value) || !Array.isArray(value.rows)) return false;
-  if (!('sources' in value) || !Array.isArray(value.sources)) return false;
-  if (!('viewer' in value) || !('capabilities' in value)) return false;
-  if (!('next' in value) || !(value.next === null || typeof value.next === 'string')) {
-    return false;
-  }
-  return true;
-}
+/** Validate the fields Web displays or uses to select a destination. */
+const taskSchema = z.object({
+  id: z.string(),
+  source: z.enum(OverviewSourceName),
+  priority: z.enum(OverviewPriority),
+  eventAt: z.string().nullable(),
+  action: z.enum(OverviewAction),
+  href: z.string(),
+  affectedPeople: z.string().optional(),
+});
+
+/** Leave date interpretation to the page so an invalid time cannot confirm a result. */
+const sourceSchema = z.object({
+  name: z.enum(OverviewSourceName),
+  status: z.enum(OverviewSourceStatus),
+  checkedAt: z.string(),
+});
+
+/** Treat a missing or malformed permission as unavailable without losing other valid flags. */
+const readFlag = z.boolean().optional().catch(false);
+const pageRead = z.object({ read: readFlag }).optional().catch(undefined);
+const routineRead = z.object({ readOwn: readFlag }).optional().catch(undefined);
+
+/** Check only the permissions used by the menu. Management rights never imply read access. */
+const menuPermissions = z.object({
+  people: pageRead,
+  providers: pageRead,
+  spending: pageRead,
+  integrations: pageRead,
+  routines: routineRead,
+  changeHistory: pageRead,
+});
+
+/** Keep an unrecognised viewer out of the administrator menu. */
+const viewer = z.object({ role: memberHeaderSchema.shape.role.optional().catch(undefined) });
+
+/** Require both menu fields, even when a reply carries no permitted destinations. */
+export const overviewReplySchema = z.object({
+  rows: z.array(taskSchema),
+  next: z.string().nullable(),
+  allClear: z.boolean().optional(),
+  sources: z.array(sourceSchema),
+  viewer: viewer.nullable(),
+  capabilities: menuPermissions.nullable(),
+});

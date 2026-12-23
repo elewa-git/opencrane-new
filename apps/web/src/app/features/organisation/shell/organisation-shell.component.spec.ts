@@ -53,9 +53,9 @@ function links(container: ParentNode): string[] {
 }
 
 function root(fixture: ComponentFixture<NavigationHost>): HTMLElement {
-  const element: unknown = fixture.nativeElement;
-  if (!(element instanceof HTMLElement)) throw new Error('Expected navigation host');
-  return element;
+  if (!(fixture.nativeElement instanceof HTMLElement))
+    throw new Error('Expected navigation host');
+  return fixture.nativeElement;
 }
 
 function showModal(this: HTMLDialogElement): void {
@@ -95,7 +95,7 @@ it.each([undefined, ...capabilityNames])('shows permitted desktop and phone link
 
 it('hides protected links while loading and keeps them hidden after a 503', async () => {
   let finish!: (value: Response) => void;
-  vi.spyOn(globalThis, 'fetch').mockImplementation(() => new Promise((resolve) => {
+  vi.spyOn(globalThis, 'fetch').mockImplementation(() => new Promise<Response>((resolve) => {
     finish = resolve;
   }));
   const fixture = await mount();

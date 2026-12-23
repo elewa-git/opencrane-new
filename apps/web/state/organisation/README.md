@@ -7,6 +7,8 @@ A refusal clears the list and removes the menu links.
 ## What it is responsible for
 
 - Keep the latest list and its source times while a refresh is in progress.
+- Treat an unsupported task, action or source as a failed read. Keep the last
+  authorised page and links until a complete reply replaces them.
 - Follow the cursor returned by the server. Restart once when it has expired.
 - Remove tasks and access to links together if the server refuses the read.
 - Ignore late replies after the page closes or access ends.
@@ -14,7 +16,7 @@ A refusal clears the list and removes the menu links.
 ## Main files
 
 - [Overview](overview.store.ts) checks replies and translates task links
-  into browser addresses. Its [controls](overview.types.ts) ask the page to
+  into browser addresses. Its [page state and controls](overview.types.ts) ask the page to
   restore keyboard focus or update the menu.
 - [Organisation menu](organisation-shell.store.ts) uses the active page to
   keep phone and desktop navigation in step.

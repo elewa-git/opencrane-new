@@ -17,7 +17,7 @@ import { SharedState } from './shared-state/shared-state';
 import { StateSpecimen } from './shared-state/state-specimen';
 import { OrganisationShellComponent } from './features/organisation/shell/organisation-shell.component';
 import { OverviewComponent } from './features/organisation/overview/overview.component';
-import { assistantCreateGroupId, normalisePathname, organisationPage,
+import { assistantCreateGroupId, normalisePathname, organisationPage, OrganisationPage,
   organisationPageLabel, peopleGroupId, peopleMemberId, toolExplanationServerId }
   from '../../state/navigation/organisation-pages';
 import { AccountScreen } from './settings/account-screen';
@@ -79,6 +79,8 @@ class AppPageComponent implements OnInit, OnDestroy {
   protected readonly surveyPage = this.pathname === '/welcome/survey';
   protected readonly personaReviewPage = this.pathname === '/welcome/persona';
   protected readonly welcomeChatPage = this.pathname === '/welcome';
+  /** Use the same page names when resolving an address and choosing what to display. */
+  protected readonly organisationPage = OrganisationPage;
   protected readonly activePage = organisationPage(this.pathname);
   protected readonly peopleGroupId = peopleGroupId(this.pathname);
   protected readonly peopleMemberId = peopleMemberId(this.pathname);

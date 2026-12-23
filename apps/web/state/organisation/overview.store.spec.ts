@@ -103,3 +103,26 @@ async function _cancelRead()
 it('keeps dated tasks on refresh failure and clears the page on a refusal', _loseAccess);
 it('only starts again once after a cursor fails', _restartOnce);
 it('stops old requests before the menu can receive a late result', _cancelRead);
+
+/** Follow the usual refresh failure path if a listed task cannot be displayed safely. */
+async function _malformedTask()
+{
+  const request = vi.fn<typeof fetch>();
+  const unreadable = {
+    ...page, rows: [{ ...task, source: 'unsupported' }], next: null, capabilities: {},
+  };
+  request.mockResolvedValueOnce(Response.json(page));
+  request.mockResolvedValueOnce(Response.json(unreadable));
+  vi.stubGlobal('fetch', request);
+  const { controls, store } = _visit();
+  await store.refresh();
+  await store.refresh();
+  expect(store.state()).toBe('stale');
+  expect(store.rows()).toEqual([task]);
+  expect(store.next()).toBe('old');
+  expect(controls.navigationReady).toHaveBeenCalledOnce();
+  expect(controls.accessLost).not.toHaveBeenCalled();
+  store.close();
+}
+
+it('keeps the last checked list and links on an unsupported task', _malformedTask);

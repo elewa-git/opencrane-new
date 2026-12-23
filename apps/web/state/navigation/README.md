@@ -21,7 +21,8 @@ organisation menu. Leaving that page cancels the check. A reply that arrives
 later cannot redirect the new page.
 
 [Organisation pages](organisation-pages.ts) match nested addresses to menu
-items. The viewer's role and the read flags returned by
+items. [Page names](organisation-pages.types.ts) keep the selected page and the
+menu in step. The viewer's role and the read flags returned by
 [Overview](../../src/app/features/organisation/overview/README.md) determine
 which destinations appear in the menu.
 

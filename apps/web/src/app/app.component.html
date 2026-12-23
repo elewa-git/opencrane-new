@@ -60,7 +60,7 @@
 } @else {
   <oc-organisation-shell [activePage]="activePage" [organisationName]="organisation"
     [accessLost]="store.overviewAccessLost()"
-    [permittedPages]="activePage === 'overview' ? store.overviewPages() : undefined">
+    [permittedPages]="activePage === organisationPage.Overview ? store.overviewPages() : undefined">
     @if (assistantCreateGroupId) {
       <oc-shared-assistant-admin [groupId]="assistantCreateGroupId" />
     } @else if (installPage) {
@@ -75,22 +75,22 @@
       <oc-integration-detail [serverId]="detailServer" />
     } @else if (statesPage) {
       <oc-state-specimen />
-    } @else if (activePage === 'overview') {
+    } @else if (activePage === organisationPage.Overview) {
       <oc-overview (accessLost)="store.lostOverviewAccess()"
         (navigationReady)="store.navigationReady($event)" />
-    } @else if (activePage === 'integrations') {
+    } @else if (activePage === organisationPage.Integrations) {
       <oc-integration-register />
-    } @else if (activePage === 'models') {
+    } @else if (activePage === organisationPage.Models) {
       <oc-models />
-    } @else if (activePage === 'spending') {
-      @defer (when activePage === 'spending') {
+    } @else if (activePage === organisationPage.Spending) {
+      @defer (when activePage === organisationPage.Spending) {
         <oc-spending />
       } @placeholder {
         <p>Loading spending…</p>
       }
-    } @else if (activePage === 'history') {
+    } @else if (activePage === organisationPage.History) {
       <oc-audit (accessLost)="store.lostHistoryAccess()" />
-    } @else if (activePage === 'people') {
+    } @else if (activePage === organisationPage.People) {
       @if (ownershipPage) {
         <oc-ownership-screen [organisationName]="organisation" />
       } @else if (peopleGroupId) {

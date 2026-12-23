@@ -10,7 +10,8 @@ optional fields appear.
 ## Main files
 
 - [`account.test.ts`](account.test.ts) checks the details Account can show.
-- [`overview.test.ts`](overview.test.ts) rejects incomplete organisation task replies.
+- [`overview.test.ts`](overview.test.ts) checks accepted actions and rejects incomplete or
+  unsupported organisation task replies.
 - [`identity.test.ts`](identity.test.ts) checks sign-in, name suggestions and ownership results.
 - [`tool-installation.test.ts`](tool-installation.test.ts) checks registration and missing tool details.
 - [`tool-policy-reply.test.ts`](tool-policy-reply.test.ts) checks saved tool modes.

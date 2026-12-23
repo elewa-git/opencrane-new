@@ -166,9 +166,11 @@ export {
 } from './personal-connections.ts';
 export type { PersonalProfileDetail, PersonalProfileRow } from './personal-connections.types.ts';
 
-export { isOverviewReply } from './overview.ts';
-export type { OverviewAction, OverviewPriority, OverviewReply, OverviewRow,
-  OverviewSource, OverviewSourceName } from './overview.types.ts';
+export { overviewReplySchema } from './overview.ts';
+export {
+  OverviewAction, OverviewPriority, OverviewSourceName, OverviewSourceStatus,
+} from './overview-values.types.ts';
+export type { OverviewReply, OverviewRow, OverviewSource } from './overview.types.ts';
 
 export { sessionDefaults } from './session-defaults.ts';
 

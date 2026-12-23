@@ -17,7 +17,7 @@ function row(id: string, priority: Row['priority'], source: Row['source'] = 'pro
   return { id, source, priority, eventAt: checkedAt, action: 'view_evidence', href };
 }
 
-function reply(rows: unknown[], next: string | null = null, status = 200,
+function reply(rows: Row[], next: string | null = null, status = 200,
   sourceList = sources, capabilities = { providers: { read: true, manage: true } }) {
   const body = { rows, next, allClear: rows.length === 0, sources: sourceList,
     viewer: { role: 'admin' }, capabilities };
@@ -25,9 +25,9 @@ function reply(rows: unknown[], next: string | null = null, status = 200,
 }
 
 function root(fixture: ComponentFixture<OverviewComponent>): HTMLElement {
-  const element: unknown = fixture.nativeElement;
-  if (!(element instanceof HTMLElement)) throw new Error('Expected overview element');
-  return element;
+  if (!(fixture.nativeElement instanceof HTMLElement))
+    throw new Error('Expected overview element');
+  return fixture.nativeElement;
 }
 
 async function mount() {
@@ -133,11 +133,17 @@ it('retains loaded rows after a refresh outage and clears them after access loss
 });
 
 it('ignores a response body that finishes after access is revoked', async () => {
-  let deliverPage: ((value: unknown) => void) | undefined;
-  function saveResolver(resolve: (value: unknown) => void): void {
+  const page = { rows: [row('private-id', 'unknown')], next: null, sources,
+    viewer: { role: 'admin' }, capabilities: { people: { read: true } } };
+  let deliverPage: ((value: typeof page) => void) | undefined;
+
+  /** Hold the body until the refusal has removed every private row. */
+  function saveResolver(resolve: (value: typeof page) => void): void
+  {
     deliverPage = resolve;
   }
-  const delayedPage = new Promise<unknown>(saveResolver);
+
+  const delayedPage = new Promise<typeof page>(saveResolver);
   const response = reply([row('private-id', 'unknown')]);
   vi.spyOn(response, 'json').mockReturnValue(delayedPage);
   vi.spyOn(globalThis, 'fetch').mockResolvedValue(response);
@@ -145,8 +151,7 @@ it('ignores a response body that finishes after access is revoked', async () => 
   const navigationReady = vi.fn();
   fixture.componentInstance.navigationReady.subscribe(navigationReady);
   fixture.componentInstance['store']['clearAccess']();
-  deliverPage?.({ rows: [row('private-id', 'unknown')], next: null, sources,
-    viewer: { role: 'admin' }, capabilities: { people: { read: true } } });
+  deliverPage?.(page);
   await vi.waitFor(() => {
     fixture.detectChanges();
     expect(root(fixture).textContent).toContain('Access changed');

@@ -1,6 +1,10 @@
-import { ChangeDetectionStrategy, Component, output, type OnInit, type OnDestroy } from '@angular/core';
+import {
+  ChangeDetectionStrategy, Component, output, type OnDestroy, type OnInit,
+} from '@angular/core';
+import { OverviewPriority, OverviewSourceName } from '@opencrane/protocol';
 import type { OrganisationPage } from '../../../../../state/navigation/organisation-pages';
 import { OverviewStore } from '../../../../../state/organisation/overview.store';
+import { OverviewState } from '../../../../../state/organisation/overview.types';
 
 /** Detect whether a failed refresh would leave the keyboard user without a focused button. */
 function _refreshHadFocus(): boolean
@@ -9,7 +13,8 @@ function _refreshHadFocus(): boolean
 }
 
 /** Restore focus when the stale notice replaces the original refresh button. */
-function focusStaleRefresh(): void {
+function _focusStaleRefresh(): void
+{
   document.querySelector<HTMLButtonElement>('.overview-notice.stale button')?.focus();
 }
 
@@ -22,17 +27,30 @@ function focusStaleRefresh(): void {
 })
 export class OverviewComponent implements OnInit, OnDestroy
 {
+
   /** Tell the parent to hide links immediately on a refusal. */
   readonly accessLost = output<void>();
+
   /** Replace the menu with the latest checked destinations. */
   readonly navigationReady = output<readonly OrganisationPage[]>();
+
+  /** Select the correct notice for this visit. */
+  protected readonly viewState = OverviewState;
+
+  /** Distinguish the status of one task from the state of the whole page. */
+  protected readonly priority = OverviewPriority;
+
+  /** Label a provider check without implying chat is available. */
+  protected readonly sourceName = OverviewSourceName;
+
   /** Keep keyboard and menu work on the current page. */
   private readonly controls = {
     refreshHadFocus: _refreshHadFocus,
-    focusStaleRefresh,
+    focusStaleRefresh: _focusStaleRefresh,
     accessLost: this.accessLost.emit.bind(this.accessLost),
     navigationReady: this.navigationReady.emit.bind(this.navigationReady),
   };
+
   /** Keep this visit independent of the next organisation read. */
   protected readonly store = new OverviewStore(this.controls);
 

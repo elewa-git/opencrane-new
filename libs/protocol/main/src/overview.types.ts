@@ -1,29 +1,11 @@
-export type OverviewPriority = 'unknown' | 'needs_input' | 'failure' | 'ready';
-export type OverviewSourceName = 'people' | 'providers' | 'integrations' | 'spending' |
-  'memory' | 'publication' | 'routines';
-export type OverviewAction = 'check_status' | 'review_tools' | 'view_invitation_links' | 'view_evidence';
+import type { z } from 'zod';
+import type { overviewReplySchema } from './overview.ts';
 
-export interface OverviewRow {
-  id: string;
-  source: OverviewSourceName;
-  priority: OverviewPriority;
-  eventAt: string | null;
-  action: OverviewAction;
-  href: string;
-  affectedPeople?: string;
-}
+/** Keep a single checked page, its next cursor and its navigation data together. */
+export type OverviewReply = z.infer<typeof overviewReplySchema>;
 
-export interface OverviewSource {
-  name: OverviewSourceName;
-  status: 'current' | 'applying' | 'unavailable';
-  checkedAt: string;
-}
+/** Supply the information needed for one task or a recent check. */
+export type OverviewRow = OverviewReply['rows'][number];
 
-export interface OverviewReply {
-  rows: OverviewRow[];
-  next: string | null;
-  allClear: boolean;
-  sources: OverviewSource[];
-  viewer: unknown;
-  capabilities: unknown;
-}
+/** Report how far a single source can support the list of tasks. */
+export type OverviewSource = OverviewReply['sources'][number];

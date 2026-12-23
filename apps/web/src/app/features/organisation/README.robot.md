@@ -5,6 +5,9 @@ For people, read [README.md](README.md) first.
 The [overview store](../../../../state/organisation/overview.store.ts) reads `GET /api/org/overview` and preserves server row order.
 [Protocol](../../../../../../libs/protocol/main/src/overview.ts) checks the response.
 The response has `rows`, `next`, `sources`, `viewer` and `capabilities`.
+An unrecognised task priority, source, action or status fails the read and
+leaves the previous list and menu in place. Dates must be valid before a
+result can count as a successful check.
 The page uses source names in place of people when the response has no authorised
 person name. Publication and routines stay unavailable until their reads exist.
 Ready rows appear in a separate evidence section only when their source is current

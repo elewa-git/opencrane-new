@@ -4,14 +4,19 @@ import { organisationPages, type OrganisationPage } from '../navigation/organisa
 /** Keep the phone menu and the desktop links in step as access changes. */
 export class OrganisationShellStore
 {
+
   /** Stop showing destinations as soon as the server refuses access. */
   private readonly accessLost: Signal<boolean>;
+
   /** Use the most recent list supplied by the active page. */
   private readonly permittedPages: Signal<readonly OrganisationPage[] | undefined>;
+
   /** Keep the open state local to this visit to organisation settings. */
   private readonly menuOpenValue = signal(false);
+
   /** Tell the menu and its button whether the phone menu is visible. */
   readonly menuOpen = this.menuOpenValue.asReadonly();
+
   /** Offer the same destinations in both layouts. */
   readonly pages = computed(this.availablePages.bind(this));
 
