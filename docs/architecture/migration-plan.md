@@ -198,12 +198,33 @@ Conversations would create a cycle. Computers owns that operation and
 calls [Conversations](../../libs/conversations/main/src/turns/admission.ts)
 for eligibility. The private listener supplies the operation to Models.
 
+### Checking a signed turn and its network access
+
+The [signed turn check](../../libs/authz/main/src/checks/turn-binding-check.ts)
+compares a token with the saved start and the current computer. Both Decisions
+and native model calls need this check. Putting it in Conversations as originally
+planned would make Models depend on a library that already uses Models.
+Authz checks the supplied facts without reading the conversation again.
+
+[Isolation](../../libs/isolation/main/src/network/egress-domains.ts) reads the
+saved destination list from the event store. This keeps the network rules together
+and avoids a dependency from Models back to Computers. The
+[admission check](../../libs/models/main/src/admission/egress-admission.ts)
+still decides whether this turn may use that destination.
+
 ## 6. Four Pods
 
 Run one public API Pod, one Agent Gateway Pod, one Decisions API Pod and one budget
 service Pod per silo.
 Keep Decisions a standalone private service. Verify the service boundaries before
 cutover. Retain one budget writer even during restart, upgrade and restore.
+
+The [budget writer](../../libs/models/main/src/budgets/README.md) owns holds,
+charges, limits and recovery of the default payer. [Projections](../../libs/projections/main/src/budgets/README.md)
+creates the spending tables and compares replayed rows. Rebuilding them cannot
+authorise a charge. The [request reader](../../libs/models/main/src/admission/decision-request-body.ts)
+stays in Models while the private listener and personal provider responses share
+its size limit. Neither library needs to import an app.
 
 An earlier packaging change after step 1 can separate the combined models
 container from Server with the existing image and launcher. First replace
