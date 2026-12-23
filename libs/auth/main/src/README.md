@@ -14,6 +14,8 @@ lifetime of signed tokens.
 - [`config.ts`](config.ts) checks sign-in settings, including the optional public provider name.
 - [credentials.ts](credentials.ts) checks the saved computer and model choice before signing a turn pass.
 - [`flow.ts`](flow.ts) coordinates sign-in with the identity provider.
+- [`oidc-client.ts`](oidc-client.ts) checks the provider reply against the
+  [details saved when sign-in began](oidc-client.types.ts).
 - [`return-to.ts`](return-to.ts) checks where the browser may go after signing in.
 - [`session.ts`](session.ts) reads and protects the signed-in session.
 - [`tokens.ts`](tokens.ts) issues and verifies short-lived access tokens.

@@ -19,7 +19,8 @@ export { serializeCookie, clearCookie, cookieValues, type CookieAttributes } fro
 
 export { sanitizeReturnTo } from './return-to.ts';
 
-export { buildLoginRedirect, completeLogin, buildLogoutUrl, OidcLoginError, type LoginRedirect } from './oidc-client.ts';
+export { buildLoginRedirect, completeLogin, buildLogoutUrl, OidcLoginError } from './oidc-client.ts';
+export type { LoginRedirect } from './oidc-client.types.ts';
 
 export { EnvelopeError, createEnvelopeCodec } from './codec.ts';
 

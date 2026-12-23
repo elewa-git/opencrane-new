@@ -2,6 +2,7 @@
 import { URL } from 'node:url';
 import * as client from 'openid-client';
 import { isIdentityAllowed, type AuthConfig } from './config.ts';
+import type { LoginRedirect, LoginVerification } from './oidc-client.types.ts';
 import type { SessionData } from './session.ts';
 
 /** Thrown when the identity provider rejects or cannot complete a login. */
@@ -31,14 +32,6 @@ async function discover(config: AuthConfig): Promise<client.Configuration> {
     discoveredByConfig.delete(config);
     throw err;
   }
-}
-
-export interface LoginRedirect {
-  /** Absolute provider URL to redirect the browser to. */
-  url: string;
-  state: string;
-  nonce: string;
-  codeVerifier: string;
 }
 
 /** Starts a login: picks PKCE/state/nonce values and builds the redirect URL. */
@@ -76,11 +69,11 @@ function readRoles(raw: unknown): string[] {
 export async function completeLogin(
   config: AuthConfig,
   currentUrl: URL,
-  flow: { state: string; nonce: string; codeVerifier: string },
+  flow: LoginVerification,
 ): Promise<{ session: SessionData }> {
   const discovered = await discover(config);
 
-  let tokens;
+  let tokens: Awaited<ReturnType<typeof client.authorizationCodeGrant>>;
   try {
     tokens = await client.authorizationCodeGrant(discovered, currentUrl, {
       pkceCodeVerifier: flow.codeVerifier,
