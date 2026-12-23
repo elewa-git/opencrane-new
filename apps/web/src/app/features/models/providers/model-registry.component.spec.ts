@@ -463,12 +463,12 @@ it.each([403, 404])('uses clear key-save wording for server response %s', async 
   const key = field(fixture, 'replace-provider-key');
   key.value = secret;
   key.dispatchEvent(new Event('input', { bubbles: true }));
-  await fixture.componentInstance['replaceKey']();
+  await fixture.componentInstance['store'].replaceKey();
   await settle(fixture);
   const message = status === 403 ? 'The server refused this key save'
     : 'The server could not find this provider';
   const statusMessage = status === 403 ? 'The server refused this change' : message;
-  expect(fixture.componentInstance['replaceKeyError']()).toContain(message);
+  expect(fixture.componentInstance['store'].replaceKeyError()).toContain(message);
   expect(screenElement(fixture).querySelector('dialog[open] [role="status"]')?.textContent)
     .toContain(statusMessage);
   expect(field(fixture, 'replace-provider-key').value).toBe(secret);
@@ -655,11 +655,11 @@ it.each(['reachability', 'skip', 'test'] as const)(
     if (action === 'test') {
       await settle(fixture);
       giveConsent(fixture);
-      await fixture.componentInstance['runModelTest']();
+      await fixture.componentInstance['store'].runModelTest();
     } else if (action === 'skip') {
-      await fixture.componentInstance['skipModelTest']();
+      await fixture.componentInstance['store'].skipModelTest();
     } else {
-      await fixture.componentInstance['runReachability']();
+      await fixture.componentInstance['store'].runReachability();
     }
     expect(state.posts).toHaveLength(1);
     const { commandId, ...command } = readRecord(state.posts[0]?.body ?? '');
@@ -685,19 +685,19 @@ it.each(['pass', 'fail', 'budget_refused'])(
     const fixture = await openScenario(state);
     await settle(fixture);
     giveConsent(fixture);
-    const first = fixture.componentInstance['runModelTest']();
-    const second = fixture.componentInstance['runModelTest']();
+    const first = fixture.componentInstance['store'].runModelTest();
+    const second = fixture.componentInstance['store'].runModelTest();
     await Promise.all([first, second]);
     await settle(fixture);
-    await fixture.componentInstance['runModelTest']();
+    await fixture.componentInstance['store'].runModelTest();
     expect(state.posts).toHaveLength(1);
-    expect(fixture.componentInstance['modelTestConsent']()).toBeUndefined();
+    expect(fixture.componentInstance['store'].modelTestConsent()).toBeUndefined();
     expect(runControl(fixture)).toBeNull();
     clickDialogButton(fixture, 'Test again');
     await settle(fixture);
     expect(runControl(fixture)?.disabled).toBe(true);
     giveConsent(fixture);
-    await fixture.componentInstance['runModelTest']();
+    await fixture.componentInstance['store'].runModelTest();
     expect(state.posts).toHaveLength(2);
   });
 
@@ -708,10 +708,10 @@ it('clears consent before a priced test refused because the price changed', asyn
   const fixture = await openScenario(state);
   await settle(fixture);
   giveConsent(fixture);
-  await fixture.componentInstance['runModelTest']();
+  await fixture.componentInstance['store'].runModelTest();
   await settle(fixture);
   expect(state.posts).toHaveLength(1);
-  expect(fixture.componentInstance['modelTestConsent']()).toBeUndefined();
+  expect(fixture.componentInstance['store'].modelTestConsent()).toBeUndefined();
   expect(runControl(fixture)?.disabled).toBe(true);
 });
 
@@ -722,15 +722,15 @@ it('clears consent when the tariff changes or a different provider opens', async
   await settle(fixture);
   giveConsent(fixture);
   state.priceTableId = 'price-two';
-  await fixture.componentInstance['load']();
+  await fixture.componentInstance['store'].load();
   await settle(fixture);
   expect(runControl(fixture)?.disabled).toBe(true);
-  expect(fixture.componentInstance['modelTestConsent']()).toBeUndefined();
+  expect(fixture.componentInstance['store'].modelTestConsent()).toBeUndefined();
   giveConsent(fixture);
-  fixture.componentInstance['closeSetup']();
+  fixture.componentInstance['store'].closeSetup();
   await settle(fixture);
   state.row = { ...state.row, providerId: 'two', name: 'Second' };
-  await fixture.componentInstance['load']();
+  await fixture.componentInstance['store'].load();
   await settle(fixture);
   const opener = screenElement(fixture).querySelector('.provider-row-main');
   if (!(opener instanceof HTMLButtonElement)) throw new Error('Missing opener');
@@ -748,16 +748,16 @@ it.each(['outcome_unknown', 'unknown'])(
     const fixture = await openScenario(state);
     await settle(fixture);
     giveConsent(fixture);
-    await fixture.componentInstance['runModelTest']();
-    await fixture.componentInstance['checkVerificationStatus']('one');
+    await fixture.componentInstance['store'].runModelTest();
+    await fixture.componentInstance['store'].checkVerificationStatus('one');
     await settle(fixture);
-    expect(fixture.componentInstance['resultKind']()).toBe('unknown');
+    expect(fixture.componentInstance['store'].resultKind()).toBe('unknown');
     expect(screenElement(fixture).querySelector('dialog[open]')?.textContent)
       .toContain('Usage is still unconfirmed');
-    expect(fixture.componentInstance['pendingChecks']()['one']?.commandId).toBeTruthy();
-    await fixture.componentInstance['runModelTest']();
-    await fixture.componentInstance['skipModelTest']();
-    await fixture.componentInstance['runReachability']();
+    expect(fixture.componentInstance['store'].pendingChecks()['one']?.commandId).toBeTruthy();
+    await fixture.componentInstance['store'].runModelTest();
+    await fixture.componentInstance['store'].skipModelTest();
+    await fixture.componentInstance['store'].runReachability();
     expect(state.posts).toHaveLength(1);
     expect(runControl(fixture)).toBeNull();
     const back = screenElement(fixture).querySelector<HTMLButtonElement>(
@@ -765,8 +765,8 @@ it.each(['outcome_unknown', 'unknown'])(
     expect(back?.disabled).toBe(true);
     expect(state.reads.at(-1)?.method).toBe('GET');
     state.statusOutcome = 'pass';
-    await fixture.componentInstance['checkVerificationStatus']('one');
-    expect(fixture.componentInstance['pendingChecks']()['one']).toBeUndefined();
+    await fixture.componentInstance['store'].checkVerificationStatus('one');
+    expect(fixture.componentInstance['store'].pendingChecks()['one']).toBeUndefined();
   });
 
 it('keeps the lock after a 200 receipt followed by an unknown provider fact', async () => {
@@ -776,12 +776,12 @@ it('keeps the lock after a 200 receipt followed by an unknown provider fact', as
   const fixture = await openScenario(state);
   await settle(fixture);
   giveConsent(fixture);
-  await fixture.componentInstance['runModelTest']();
+  await fixture.componentInstance['store'].runModelTest();
   await settle(fixture);
-  expect(fixture.componentInstance['resultKind']()).toBe('unknown');
-  expect(fixture.componentInstance['pendingChecks']()['one']).toBeDefined();
+  expect(fixture.componentInstance['store'].resultKind()).toBe('unknown');
+  expect(fixture.componentInstance['store'].pendingChecks()['one']).toBeDefined();
   expect(runControl(fixture)).toBeNull();
-  await fixture.componentInstance['runModelTest']();
+  await fixture.componentInstance['store'].runModelTest();
   expect(state.posts).toHaveLength(1);
 });
 
@@ -791,12 +791,12 @@ it.each(['anthropic', 'openai'] as const)(
     state.row.provider = kind;
     makeReachable(state);
     const fixture = await openScenario(state);
-    fixture.componentInstance['nextStep']();
+    fixture.componentInstance['store'].nextStep();
     await settle(fixture);
     clickDialogButton(fixture, 'Next');
     await settle(fixture);
     expect(state.posts).toHaveLength(0);
-    expect(fixture.componentInstance['step']()).toBe('access');
+    expect(fixture.componentInstance['store'].step()).toBe('access');
     expect(screenElement(fixture).querySelector('.provider-list')?.textContent).toContain('Primary');
   });
 
@@ -805,13 +805,13 @@ it.each([400, 409, 403])('announces command refusal %s inside the modal and keep
     const state = scenario();
     state.responseStatus = status;
     const fixture = await openScenario(state);
-    await fixture.componentInstance['runReachability']();
+    await fixture.componentInstance['store'].runReachability();
     await settle(fixture);
     expect(screenElement(fixture).querySelector('dialog[open] [role="status"]')?.textContent)
       .toContain(status === 403 ? 'The server refused this change' : status === 409
         ? 'Provider settings changed' : 'Provider check was refused');
     expect(screenElement(fixture).querySelector('.provider-list')?.textContent).toContain('Primary');
-    expect(fixture.componentInstance['loadState']()).toBe('ready');
+    expect(fixture.componentInstance['store'].loadState()).toBe('ready');
     if (status === 403) expect(state.reads.some(isProviderListRead)).toBe(true);
   });
 
@@ -840,23 +840,23 @@ it('shows an unavailable tariff and clears consent when the server refuses the t
   state.refusalReason = 'unknown_price';
   const fixture = await openScenario(state);
   giveConsent(fixture);
-  await fixture.componentInstance['runModelTest']();
+  await fixture.componentInstance['store'].runModelTest();
   await settle(fixture);
   expect(screenElement(fixture).querySelector('dialog[open] [role="status"]')?.textContent)
     .toContain('No price is available');
-  expect(fixture.componentInstance['modelTestConsent']()).toBeUndefined();
+  expect(fixture.componentInstance['store'].modelTestConsent()).toBeUndefined();
 });
 
 it('clears old action messages and references on the next step', async () => {
   const state = scenario();
   const fixture = await openScenario(state);
-  await fixture.componentInstance['runReachability']();
+  await fixture.componentInstance['store'].runReachability();
   await settle(fixture);
-  expect(fixture.componentInstance['commandReference']()).not.toBe('');
-  fixture.componentInstance['nextStep']();
+  expect(fixture.componentInstance['store'].commandReference()).not.toBe('');
+  fixture.componentInstance['store'].nextStep();
   await settle(fixture);
-  expect(fixture.componentInstance['commandReference']()).toBe('');
-  expect(fixture.componentInstance['resultText']()).toBe('');
+  expect(fixture.componentInstance['store'].commandReference()).toBe('');
+  expect(fixture.componentInstance['store'].resultText()).toBe('');
 });
 
 it('moves focus to the changed facts when reachability removes its button', async () => {
@@ -864,7 +864,7 @@ it('moves focus to the changed facts when reachability removes its button', asyn
   const fixture = await openScenario(state);
   const button = screenElement(fixture).querySelector<HTMLButtonElement>('.verify-step button');
   button?.focus();
-  await fixture.componentInstance['runReachability']();
+  await fixture.componentInstance['store'].runReachability();
   await settle(fixture);
   await vi.waitFor(() => expect(document.activeElement?.id).toBe('provider-step-title'));
 });
@@ -882,13 +882,13 @@ it('lets a lost create start over after Check status says it was not recorded', 
   });
   clickButton(fixture, 'Connect a provider');
   await submitNameWithEnter(fixture, 'First');
-  await fixture.componentInstance['checkCreateStatus'](fixture.componentInstance['providerIdDraft']());
+  await fixture.componentInstance['store'].checkCreateStatus(fixture.componentInstance['store'].providerIdDraft());
   await settle(fixture);
   expect(screenElement(fixture).querySelector('dialog[open]')?.textContent).toContain('not recorded');
   clickDialogButton(fixture, 'Start over');
   await settle(fixture);
-  expect(fixture.componentInstance['providerIdDraft']()).toBe('');
-  expect(fixture.componentInstance['commandReference']()).toBe('');
+  expect(fixture.componentInstance['store'].providerIdDraft()).toBe('');
+  expect(fixture.componentInstance['store'].commandReference()).toBe('');
   await submitNameWithEnter(fixture, 'Second');
   expect(posts).toBe(2);
 });
@@ -901,14 +901,14 @@ it('opens a fresh draft after an uncertain create without changing its pending r
   });
   clickButton(fixture, 'Connect a provider');
   await submitNameWithEnter(fixture, 'First');
-  const id = fixture.componentInstance['providerIdDraft']();
-  const pending = fixture.componentInstance['pendingCreates']()[id];
+  const id = fixture.componentInstance['store'].providerIdDraft();
+  const pending = fixture.componentInstance['store'].pendingCreates()[id];
   clickDialogButton(fixture, 'Cancel');
   await settle(fixture);
   clickButton(fixture, 'Connect a provider');
   await settle(fixture);
-  expect(fixture.componentInstance['providerIdDraft']()).toBe('');
-  expect(fixture.componentInstance['pendingCreates']()[id]).toEqual(pending);
+  expect(fixture.componentInstance['store'].providerIdDraft()).toBe('');
+  expect(fixture.componentInstance['store'].pendingCreates()[id]).toEqual(pending);
   expect(screenElement(fixture).querySelector('dialog[open]')?.textContent).not.toContain('First');
 });
 
@@ -918,22 +918,22 @@ it.each([401, 403])('clears all protected fields after a provider read returns %
   const fixture = await openScenario(state);
   await settle(fixture);
   giveConsent(fixture);
-  fixture.componentInstance['keyDraft'].set('fixture-value');
-  fixture.componentInstance['replaceKeyDraft'].set('fixture-value');
+  fixture.componentInstance['store'].keyChanged('fixture-value');
+  fixture.componentInstance['store'].replacementKeyChanged('fixture-value');
   const refusedRead = function refusedRead(): Promise<Response> {
     return Promise.resolve(reply({ status: 'refused' }, status));
   };
   vi.stubGlobal('fetch', refusedRead);
-  await fixture.componentInstance['load']();
+  await fixture.componentInstance['store'].load();
   await settle(fixture);
-  expect(fixture.componentInstance['providers']()).toEqual([]);
-  expect(fixture.componentInstance['registry']()).toEqual([]);
-  expect(fixture.componentInstance['routing']()).toEqual({});
-  expect(fixture.componentInstance['selectedProvider']()).toBeUndefined();
-  expect(fixture.componentInstance['priceTableId']()).toBe('');
-  expect(fixture.componentInstance['modelTestConsent']()).toBeUndefined();
-  expect(fixture.componentInstance['keyDraft']()).toBe('');
-  expect(fixture.componentInstance['replaceKeyDraft']()).toBe('');
+  expect(fixture.componentInstance['store'].providers()).toEqual([]);
+  expect(fixture.componentInstance['store'].registry()).toEqual([]);
+  expect(fixture.componentInstance['store'].routing()).toEqual({});
+  expect(fixture.componentInstance['store'].selectedProvider()).toBeUndefined();
+  expect(fixture.componentInstance['store'].priceTableId()).toBe('');
+  expect(fixture.componentInstance['store'].modelTestConsent()).toBeUndefined();
+  expect(fixture.componentInstance['store'].keyDraft()).toBe('');
+  expect(fixture.componentInstance['store'].replaceKeyDraft()).toBe('');
   expect(screenElement(fixture).querySelector('dialog[open]')).toBeNull();
 });
 
@@ -944,7 +944,7 @@ it('keeps stale rows after a failed refresh and announces the later successful r
     return Promise.resolve(reply({ status: 'unavailable' }, 503));
   };
   vi.stubGlobal('fetch', refuseRead);
-  await fixture.componentInstance['load']();
+  await fixture.componentInstance['store'].load();
   await settle(fixture);
   expect(screenElement(fixture).querySelector('.provider-list')?.textContent).toContain('Primary');
   expect(screenElement(fixture).querySelector('[role="status"]')?.textContent).toContain('Refresh failed');
@@ -952,7 +952,7 @@ it('keeps stale rows after a failed refresh and announces the later successful r
   vi.stubGlobal('fetch', function healthyRead(input: RequestInfo | URL): Promise<Response> {
     return Promise.resolve(serve({ url: requestUrl(input), method: 'GET', body: '' }));
   });
-  await fixture.componentInstance['load']();
+  await fixture.componentInstance['store'].load();
   await settle(fixture);
   expect(screenElement(fixture).querySelector('[role="status"]')?.textContent)
     .toContain('Providers and models loaded');
@@ -965,18 +965,18 @@ it('keeps model choices as typed after a lost save and blocks another selection 
   makeReachable(state);
   state.responseStatus = 503;
   const fixture = await openScenario(state);
-  fixture.componentInstance['nextStep']();
+  fixture.componentInstance['store'].nextStep();
   await settle(fixture);
   const checkbox = screenElement(fixture).querySelector('.model-choice input');
   if (!(checkbox instanceof HTMLInputElement)) throw new Error('Missing model choice');
   checkbox.checked = true;
   checkbox.dispatchEvent(new Event('change', { bubbles: true }));
-  await fixture.componentInstance['saveModels']();
-  await fixture.componentInstance['saveModels']();
+  await fixture.componentInstance['store'].saveModels();
+  await fixture.componentInstance['store'].saveModels();
   await settle(fixture);
   expect(checkbox.checked).toBe(true);
-  expect(fixture.componentInstance['selectedModels']()).toEqual(['gpt-6.1-sol']);
-  expect(fixture.componentInstance['pendingModels']()['one']).toBeDefined();
+  expect(fixture.componentInstance['store'].selectedModels()).toEqual(['gpt-6.1-sol']);
+  expect(fixture.componentInstance['store'].pendingModels()['one']).toBeDefined();
   expect(state.posts).toHaveLength(1);
 });
 
@@ -997,8 +997,11 @@ it('never shows an empty list before the first successful read', async () => {
 it('moves focus to the row action when a status receipt removes Check status', async () => {
   const state = scenario();
   const fixture = await mount(serveScenario(state));
-  const pending = { one: { commandId: 'check-one', expectedRevision: 2, operation: 'test' } };
-  fixture.componentInstance['pendingChecks'].set(pending);
+  const modelAnswer = {
+    changeId: 'check-one', revision: 2, outcome: 'unknown', time: '2026-10-07T09:00:00Z',
+  };
+  const pending = { ...state.row, modelAnswer };
+  fixture.componentInstance['store'].restoreUnfinishedChecks([pending]);
   fixture.detectChanges();
   const status = screenElement(fixture).querySelector<HTMLButtonElement>('.row-pending button');
   if (!status) throw new Error('Missing row status button');
@@ -1023,13 +1026,13 @@ it('lets an unrecorded key replacement start over only after the status read', a
   const key = field(fixture, 'replace-provider-key');
   key.value = 'fixture-value';
   key.dispatchEvent(new Event('input', { bubbles: true }));
-  await fixture.componentInstance['replaceKey']();
-  await fixture.componentInstance['checkKeyStatus']('one', true);
+  await fixture.componentInstance['store'].replaceKey();
+  await fixture.componentInstance['store'].checkKeyStatus('one', true);
   await settle(fixture);
-  expect(fixture.componentInstance['pendingKeys']()['one']?.notRecorded).toBe(true);
+  expect(fixture.componentInstance['store'].pendingKeys()['one']?.notRecorded).toBe(true);
   clickDialogButton(fixture, 'Start over');
   await settle(fixture);
-  expect(fixture.componentInstance['pendingKeys']()['one']).toBeUndefined();
+  expect(fixture.componentInstance['store'].pendingKeys()['one']).toBeUndefined();
   expect(field(fixture, 'replace-provider-key').value).toBe('');
   expect(state.posts).toHaveLength(1);
 });
@@ -1052,18 +1055,18 @@ it('lets a free check start over after its status was not found', async () => {
     }
     throw new Error(`Unexpected request: ${request.method} ${request.url}`);
   });
-  const row = fixture.componentInstance['providers']()[0];
+  const row = fixture.componentInstance['store'].providers()[0];
   if (!row) throw new Error('Missing provider');
   const opener = screenElement(fixture).querySelector('.provider-row-main');
   if (!(opener instanceof HTMLButtonElement)) throw new Error('Missing provider opener');
   await fixture.componentInstance['providerAction'](row, opener);
-  await fixture.componentInstance['runReachability']();
-  await fixture.componentInstance['checkVerificationStatus']('one');
+  await fixture.componentInstance['store'].runReachability();
+  await fixture.componentInstance['store'].checkVerificationStatus('one');
   await settle(fixture);
-  expect(fixture.componentInstance['pendingChecks']()['one']?.notRecorded).toBe(true);
+  expect(fixture.componentInstance['store'].pendingChecks()['one']?.notRecorded).toBe(true);
   clickDialogButton(fixture, 'Start over');
-  expect(fixture.componentInstance['pendingChecks']()['one']).toBeUndefined();
-  await fixture.componentInstance['runReachability']();
+  expect(fixture.componentInstance['store'].pendingChecks()['one']).toBeUndefined();
+  await fixture.componentInstance['store'].runReachability();
   expect(verificationRequests).toBe(2);
 });
 
@@ -1073,8 +1076,8 @@ it('saves a first key at the provider revision returned by the server', async ()
   state.row.revision = 8;
   state.responseStatus = 503;
   const fixture = await openScenario(state);
-  fixture.componentInstance['keyDraft'].set('fixture-value');
-  await fixture.componentInstance['saveKey']();
+  fixture.componentInstance['store'].keyChanged('fixture-value');
+  await fixture.componentInstance['store'].saveKey();
   expect(state.posts).toHaveLength(1);
   expect(readRecord(state.posts[0]?.body ?? '')['expectedRevision']).toBe(8);
 });
@@ -1094,20 +1097,20 @@ it('keeps a recorded model selection locked until its records are current', asyn
   const opener = screenElement(fixture).querySelector('.provider-row-main');
   if (!(opener instanceof HTMLButtonElement)) throw new Error('Missing opener');
   await fixture.componentInstance['providerAction'](state.row, opener);
-  fixture.componentInstance['nextStep']();
-  fixture.componentInstance['selectedModels'].set(['gpt-6.1-sol']);
-  await fixture.componentInstance['saveModels']();
+  fixture.componentInstance['store'].nextStep();
+  fixture.componentInstance['store'].toggleModel('gpt-6.1-sol', true);
+  await fixture.componentInstance['store'].saveModels();
   await settle(fixture);
-  expect(fixture.componentInstance['pendingModels']()['one']).toBeDefined();
-  expect(fixture.componentInstance['resultKind']()).toBe('applying');
-  fixture.componentInstance['previousStep']();
-  expect(fixture.componentInstance['step']()).toBe('models');
+  expect(fixture.componentInstance['store'].pendingModels()['one']).toBeDefined();
+  expect(fixture.componentInstance['store'].resultKind()).toBe('applying');
+  fixture.componentInstance['store'].previousStep();
+  expect(fixture.componentInstance['store'].step()).toBe('models');
   current = true;
-  await fixture.componentInstance['checkModelsStatus']('one');
+  await fixture.componentInstance['store'].checkModelsStatus('one');
   await settle(fixture);
-  expect(fixture.componentInstance['pendingModels']()['one']).toBeUndefined();
-  expect(fixture.componentInstance['step']()).toBe('access');
-  fixture.componentInstance['nextStep']();
+  expect(fixture.componentInstance['store'].pendingModels()['one']).toBeUndefined();
+  expect(fixture.componentInstance['store'].step()).toBe('access');
+  fixture.componentInstance['store'].nextStep();
   await settle(fixture);
   expect(screenElement(fixture).querySelector('.completion')?.textContent).toContain('Enabled models');
 });
@@ -1120,14 +1123,14 @@ it('restores an unknown test lock from the server row when this visit has no loc
     time: '2026-10-07T09:00:00Z', revision: state.row.revision, outcome: 'unknown' };
   state.row.status = 'model_test_unknown';
   const fixture = await mount(serveScenario(state));
-  expect(fixture.componentInstance['pendingChecks']()['one']?.commandId).toBe('original-test');
+  expect(fixture.componentInstance['store'].pendingChecks()['one']?.commandId).toBe('original-test');
   const status = screenElement(fixture).querySelector<HTMLButtonElement>('.row-pending button');
   if (!status) throw new Error('Missing status-only action');
   status.click();
   await settle(fixture);
   expect(state.posts).toHaveLength(0);
   expect(state.reads.at(-1)?.url).toContain('/changes/original-test');
-  expect(fixture.componentInstance['pendingChecks']()['one']).toBeDefined();
+  expect(fixture.componentInstance['store'].pendingChecks()['one']).toBeDefined();
 });
 
 it('keeps the same provider open while a confirmed key change reads its updated row', async () => {
@@ -1174,7 +1177,7 @@ it('keeps the same provider open while a confirmed key change reads its updated 
     const opener = screenElement(fixture).querySelector('.page-actions .button.primary');
     if (!(opener instanceof HTMLButtonElement)) throw new Error('Missing provider opener');
     fixture.componentInstance['startReplacement'](second, opener);
-    expect(fixture.componentInstance['replaceProviderId']()).toBe('one');
+    expect(fixture.componentInstance['store'].replaceProviderId()).toBe('one');
   } finally {
     releaseRead?.(reply({ rows: [first] }));
     await settle(fixture);
@@ -1195,21 +1198,20 @@ async function startPendingRequest(
   if (!(opener instanceof HTMLButtonElement)) throw new Error('Missing provider opener');
   if (action === 'create') {
     fixture.componentInstance['openSetup'](opener);
-    const draft = { provider: 'openai' as const, name: 'New provider' };
-    fixture.componentInstance['draft'].set(draft);
+    fixture.componentInstance['store'].nameChanged('New provider');
     fixture.detectChanges();
-    await fixture.componentInstance['createProvider']();
+    await fixture.componentInstance['store'].createProvider();
     return;
   }
   await fixture.componentInstance['providerAction'](row, opener);
   if (action === 'key') {
-    fixture.componentInstance['previousStep']();
-    fixture.componentInstance['keyDraft'].set('fixture-key');
-    await fixture.componentInstance['saveKey']();
+    fixture.componentInstance['store'].previousStep();
+    fixture.componentInstance['store'].keyChanged('fixture-key');
+    await fixture.componentInstance['store'].saveKey();
   } else if (action === 'models') {
-    fixture.componentInstance['nextStep']();
-    fixture.componentInstance['selectedModels'].set(['gpt-6.1-sol']);
-    await fixture.componentInstance['saveModels']();
+    fixture.componentInstance['store'].nextStep();
+    fixture.componentInstance['store'].toggleModel('gpt-6.1-sol', true);
+    await fixture.componentInstance['store'].saveModels();
   }
 }
 
@@ -1478,9 +1480,9 @@ async function closeBeforePricedReceipt()
   await settle(fixture);
   giveConsent(fixture);
   const view = fixture.componentInstance;
-  const run = view['runModelTest'].bind(view);
+  const run = view['store'].runModelTest.bind(view['store']);
   const lost = new Response(null, { status: 503 });
-  await expectSinglePaidCheck('one', run, view['modelTestConsent'], fixture.destroy.bind(fixture), lost);
+  await expectSinglePaidCheck('one', run, view['store'].modelTestConsent, fixture.destroy.bind(fixture), lost);
 }
 
 it('never resends a paid test after leaving Models without a receipt', closeBeforePricedReceipt);

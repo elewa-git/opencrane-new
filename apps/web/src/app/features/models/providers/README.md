@@ -41,8 +41,9 @@ changes keep setup open so the person can still check their original requests.
 | File | What it does |
 | --- | --- |
 | `model-registry.component.*`, `provider-setup.css` | Draw provider setup, checks, model choices and key replacement. |
-| `org-openai-connection.component.*`, `provider-checks.ts` | Show the OpenAI connection in Spending and share verification with Models & providers. |
-| `provider-page-state.ts`, `provider-key-changes.ts` | Keep pending commands and check the results of key changes. |
+| `org-openai-connection.component.*` | Show the organisation’s OpenAI connection in Spending. |
+| [Provider controls](provider-controls.ts) | Forward key and consent input, return keyboard focus and stop pending requests on exit. |
+| [Setup stores](../../../../../state/models/providers/README.md) | Check access, save keys and look up pending changes for Models and Spending. |
 | [Provider requests](../../../../../state/models/providers/provider-api.ts), [display rules](../../../../../state/models/providers/provider-display.ts) | Read checked provider replies and explain saved facts. |
 | `provider-chat.component.*` | Choose the chat default and switch on calls with the [chat store](../../../../../state/models/providers/provider-chat.store.ts). |
 | `model-access-editor.component.*` | Choose an audience, change one permission and check its result. |

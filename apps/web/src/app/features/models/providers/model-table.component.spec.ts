@@ -50,7 +50,7 @@ async function mount(handler: Handler): Promise<ComponentFixture<ModelsScreen>> 
   fixture.detectChanges();
   await vi.waitFor(() => {
     fixture.detectChanges();
-    expect(fixture.componentInstance['loadState']()).toBe('ready');
+    expect(fixture.componentInstance['store'].loadState()).toBe('ready');
   });
   return fixture;
 }
@@ -300,7 +300,7 @@ it('keeps a loaded row after a failed refresh and locks provider actions', async
   fixture.detectChanges();
   await vi.waitFor(() => {
     fixture.detectChanges();
-    expect(fixture.componentInstance['loadState']()).toBe('ready');
+    expect(fixture.componentInstance['store'].loadState()).toBe('ready');
   });
   fail = true;
   const page = fixtureElement(fixture);
@@ -346,7 +346,7 @@ it.each([401, 403])('clears every row on a %s while another new read is pending'
   fixture.detectChanges();
   expect(page.textContent).not.toContain('Sales');
   expect(page.textContent).not.toContain('Helper');
-  expect(fixture.componentInstance['loadState']()).toBe(code === 401 ? 'access' : 'forbidden');
+  expect(fixture.componentInstance['store'].loadState()).toBe(code === 401 ? 'access' : 'forbidden');
 });
 
 it('has one loading announcement, no sample rows and returns focus after Access closes',
@@ -461,7 +461,7 @@ async function ignoresLateGrants()
   function refused()
   {
     fixture.detectChanges();
-    expect(fixture.componentInstance['loadState']()).toBe('forbidden');
+    expect(fixture.componentInstance['store'].loadState()).toBe('forbidden');
   }
   await vi.waitFor(refused);
   grants.release(Response.json(access));

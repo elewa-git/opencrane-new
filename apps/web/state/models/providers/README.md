@@ -13,6 +13,15 @@ assistant both need access before they can use a model together.
 
 ## Main files
 
+The [Models screen](model-registry.store.ts) and the
+[OpenAI panel in Spending](org-openai-connection.store.ts) each own a store.
+Both use the [same setup steps](provider-setup.types.ts) and request code.
+The [page store](provider-page.store.ts) reads the list and clears protected
+details on access loss. The [key store](provider-key-changes.store.ts)
+distinguishes the first save from a replacement. The [checks](provider-checks.store.ts)
+use up consent before sending a paid test. A lost reply keeps the original
+command locked until the server confirms the outcome.
+
 [Provider requests](provider-api.ts) read the list and the current registry.
 They submit [provider commands](provider-command.types.ts) and check the
 original reference after an interrupted request. A [failed reply](provider-api.types.ts)
@@ -49,6 +58,10 @@ The editor and table use the [same checks](model-usage.ts) to count current
 grants and show tasks in registry order.
 
 ## How it connects
+
+[Provider controls](../../../src/app/features/models/providers/provider-controls.ts)
+keep the dialog’s focus and browser navigation on the page. The stores expose
+read-only signals for progress, consent and the saved facts.
 
 The [model table](../../../src/app/features/models/providers/model-table.component.ts) supplies the
 enabled connections and the registry for this visit.

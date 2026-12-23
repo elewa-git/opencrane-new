@@ -1020,9 +1020,16 @@ clears the page only if that read also refuses access. A 404 create or key statu
 read offers Start over; it never starts a new command by itself. The person types
 a key again after choosing Start over. An unknown paid attempt has no Start over.
 
-`provider-page-state.ts` keeps list reads, pending commands and access checks.
-`provider-key-changes.ts` handles creation and write-only key saves. The screen
-handles verification and model selection.
+[Models](state/models/providers/model-registry.store.ts) and
+[OpenAI in Spending](state/models/providers/org-openai-connection.store.ts)
+each create their own setup store. The [page store](state/models/providers/provider-page.store.ts)
+keeps list reads, pending commands and access checks together.
+[Key changes](state/models/providers/provider-key-changes.store.ts) handle
+creation and write-only key saves. Both screens use the same
+[verification code](state/models/providers/provider-checks.store.ts).
+[Controls](src/app/features/models/providers/provider-controls.ts) handle focus
+and cancellation. Closing the screen during a paid test aborts the request.
+Neither screen repeats the paid test when the reply is lost.
 [Provider requests](state/models/providers/provider-api.ts) check replies to reads,
 writes and status checks. The [request forms](state/models/providers/provider-command.types.ts)
 keep the reviewed revision with the command id. A 401 response needs no

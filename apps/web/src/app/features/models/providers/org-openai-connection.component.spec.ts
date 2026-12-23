@@ -236,7 +236,7 @@ it('clears an entered key when access expires during the save', async () => {
   expect(page.textContent).toContain('Sign in again');
   expect(page.textContent).not.toContain(key);
   expect(page.querySelector('input')).toBeNull();
-  expect(fixture.componentInstance['keyDraft']()).toBe('');
+  expect(fixture.componentInstance['store'].keyDraft()).toBe('');
   expect(server.commands).toHaveLength(2);
 });
 
@@ -263,9 +263,9 @@ async function closeDuringPaidCheck()
   const changed = vi.fn();
   fixture.componentInstance.spendingChanged.subscribe(changed);
   const view = fixture.componentInstance;
-  const run = view['runModelTest'].bind(view);
+  const run = view['store'].runModelTest.bind(view['store']);
   const receipt = Response.json({ status: 'appended', changeId: 'late' });
-  await expectSinglePaidCheck('team', run, view['modelTestConsent'], fixture.destroy.bind(fixture), receipt);
+  await expectSinglePaidCheck('team', run, view['store'].modelTestConsent, fixture.destroy.bind(fixture), receipt);
   expect(changed).not.toHaveBeenCalled();
 }
 

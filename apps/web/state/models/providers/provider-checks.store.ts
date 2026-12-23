@@ -1,19 +1,20 @@
 import {
   ProviderResult,
-} from '../../../../../state/models/providers/provider-api.types';
+} from './provider-api.types';
 import {
   CheckAction, type VerificationCommand,
-} from '../../../../../state/models/providers/provider-command.types';
-import { Directive } from '@angular/core';
-import { ProviderKeyChanges } from './provider-key-changes';
-import { sendProviderCommand, type ProviderRow } from '../../../../../state/models/providers/provider-api';
-import { without, type ModelTestConsent, type PendingChange } from './provider-page-state';
-import { isSettledOutcome, outcomeKind, outcomeText } from '../../../../../state/models/providers/provider-display';
+} from './provider-command.types';
+import { ProviderKeyChangesStore } from './provider-key-changes.store';
+import { sendProviderCommand, type ProviderRow } from './provider-api';
+import { without } from './provider-page.store';
+import type { ModelTestConsent, PendingChange } from './provider-setup.types';
+import { isSettledOutcome, outcomeKind, outcomeText } from './provider-display';
 
-@Directive()
-export class ProviderChecks extends ProviderKeyChanges {
+/** Require fresh consent for every paid test and keep its first reference after a lost reply. */
+export abstract class ProviderChecksStore extends ProviderKeyChangesStore
+{
   /** Check the original attempt before retrying, keeping uncertain paid requests pending. */
-  protected async checkVerificationStatus(providerIdValue: string): Promise<void> {
+  async checkVerificationStatus(providerIdValue: string): Promise<void> {
     const pending = this.pendingChecks()[providerIdValue];
     if (!pending || this.busy()) {
       return;
@@ -24,11 +25,11 @@ export class ProviderChecks extends ProviderKeyChanges {
     }
     if (result.kind === ProviderResult.NotFound && pending.operation !== CheckAction.Test) {
       const notRecorded = { ...pending, notRecorded: true };
-      this.pendingChecks.set({ ...this.pendingChecks(), [providerIdValue]: notRecorded });
-      this.commandReference.set(pending.commandId);
-      this.resultText.set('This free check was not recorded. Start over to try again.');
-      this.liveStatus.set(this.resultText());
-      this.resultKind.set('refused');
+      this.pendingChecksValue.set({ ...this.pendingChecks(), [providerIdValue]: notRecorded });
+      this.commandReferenceValue.set(pending.commandId);
+      this.resultTextValue.set('This free check was not recorded. Start over to try again.');
+      this.liveStatusValue.set(this.resultText());
+      this.resultKindValue.set('refused');
       return;
     }
     const outcome = result.kind === ProviderResult.Ok
@@ -40,14 +41,14 @@ export class ProviderChecks extends ProviderKeyChanges {
   }
 
   /** Let an admin check the saved key before consenting to a priced model request. */
-  protected async runReachability(): Promise<void> {
+  async runReachability(): Promise<void> {
     await this.runCheck(CheckAction.Reachability);
   }
 
   /**
    * Require consent for the current provider, model and price table before making a paid request.
    */
-  protected async runModelTest(): Promise<void> {
+  async runModelTest(): Promise<void> {
     if (!this.canRunModelTest()) {
       return;
     }
@@ -55,7 +56,7 @@ export class ProviderChecks extends ProviderKeyChanges {
   }
 
   /** Record the decision to skip testing separately from a successful model answer. */
-  protected async skipModelTest(): Promise<void> {
+  async skipModelTest(): Promise<void> {
     await this.runCheck(CheckAction.Skip);
   }
 
@@ -72,16 +73,16 @@ export class ProviderChecks extends ProviderKeyChanges {
       commandId: crypto.randomUUID(), expectedRevision: provider.revision, operation: action,
     };
     const pendingChanges = { ...this.pendingChecks(), [providerIdValue]: pending };
-    this.pendingChecks.set(pendingChanges);
+    this.pendingChecksValue.set(pendingChanges);
     const body = verificationBody(action, pending, consent);
     // Consume consent before sending so a quick second click cannot pay twice.
-    this.modelTestConsent.set(undefined);
-    this.testingAgain.set(false);
-    this.busy.set(true);
-    this.resultText.set('Sending provider check.');
+    this.modelTestConsentValue.set(undefined);
+    this.testingAgainValue.set(false);
+    this.busyValue.set(true);
+    this.resultTextValue.set('Sending provider check.');
     const url = `/api/org/providers/${encodeURIComponent(providerIdValue)}/verify`;
     const result = await sendProviderCommand(url, body, this.request.signal);
-    this.busy.set(false);
+    this.busyValue.set(false);
     if (this.request.signal.aborted) {
       return;
     }
@@ -89,14 +90,14 @@ export class ProviderChecks extends ProviderKeyChanges {
       await this.showCommandFailure(result.kind, pending.commandId, 'Provider check');
       if (result.kind !== ProviderResult.Failed && result.kind !== ProviderResult.Access) {
         const remainingChanges = without(this.pendingChecks(), providerIdValue);
-        this.pendingChecks.set(remainingChanges);
+        this.pendingChecksValue.set(remainingChanges);
       }
       return;
     }
-    this.commandReference.set(result.value.changeId ?? pending.commandId);
-    this.resultText.set(action === CheckAction.Skip ? 'Connected, not tested.' : 'Check requested.');
-    this.resultKind.set('applying');
-    this.liveStatus.set(action === CheckAction.Skip ? 'Connected, not tested.' : 'Provider check requested.');
+    this.commandReferenceValue.set(result.value.changeId ?? pending.commandId);
+    this.resultTextValue.set(action === CheckAction.Skip ? 'Connected, not tested.' : 'Check requested.');
+    this.resultKindValue.set('applying');
+    this.liveStatusValue.set(action === CheckAction.Skip ? 'Connected, not tested.' : 'Provider check requested.');
     await this.readCheckResult(providerIdValue, pending);
   }
 
@@ -117,7 +118,7 @@ export class ProviderChecks extends ProviderKeyChanges {
   }
 
   /** Invalidate permission to charge when the provider revision, model or price table changes. */
-  protected canRunModelTest(): boolean {
+  canRunModelTest(): boolean {
     const consent = this.modelTestConsent();
     const provider = this.activeProvider();
     if (!consent || !provider || this.busy() || this.hasPendingFor(provider.providerId)) {
@@ -128,32 +129,32 @@ export class ProviderChecks extends ProviderKeyChanges {
       && consent.priceTableId === this.priceTableId();
   }
   /** Capture exactly which connection, model and prices the admin agreed to test. */
-  protected modelConsentChanged(event: Event): void {
-    const target = event.target;
+  modelConsentChanged(checked: boolean): void
+  {
     const provider = this.activeProvider();
     const model = this.firstEnabledModel(provider);
-    if (!(target instanceof HTMLInputElement) || !target.checked || !provider || !model) {
-      this.modelTestConsent.set(undefined);
+    if (!checked || !provider || !model) {
+      this.modelTestConsentValue.set(undefined);
       return;
     }
     const consent = { providerId: provider.providerId, revision: provider.revision,
       model, priceTableId: this.priceTableId() };
-    this.modelTestConsent.set(consent);
+    this.modelTestConsentValue.set(consent);
   }
   /** Prefer the provider’s first enabled model and otherwise use the first registry entry. */
-  protected firstEnabledModel(provider: ProviderRow | undefined): string | undefined {
+  firstEnabledModel(provider: ProviderRow | undefined): string | undefined {
     return provider?.enabledModels[0] ?? this.registry()[0];
   }
   /** Consume the test consent and keep an unresolved attempt available for a status check. */
   private applyCheckOutcome(id: string, pending: PendingChange, outcome: string): void {
     if (isSettledOutcome(outcome, pending.operation)) {
-      this.pendingChecks.set(without(this.pendingChecks(), id));
+      this.pendingChecksValue.set(without(this.pendingChecks(), id));
     }
-    this.modelTestConsent.set(undefined);
-    this.commandReference.set(pending.commandId);
-    this.resultText.set(outcomeText(outcome, pending.operation));
-    this.resultKind.set(outcomeKind(outcome));
-    this.liveStatus.set(this.resultText());
+    this.modelTestConsentValue.set(undefined);
+    this.commandReferenceValue.set(pending.commandId);
+    this.resultTextValue.set(outcomeText(outcome, pending.operation));
+    this.resultKindValue.set(outcomeKind(outcome));
+    this.liveStatusValue.set(this.resultText());
   }
 }
 

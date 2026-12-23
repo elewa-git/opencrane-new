@@ -1,72 +1,102 @@
-import { Directive, signal, type OnDestroy, type OnInit } from '@angular/core';
+import { signal } from '@angular/core';
 import { readProvider, readProviderChange, readProviders, readRegistry,
-  type ApiResult, type ProviderRow, type TaskRouting } from '../../../../../state/models/providers/provider-api';
-import { formatTime, isSettledOutcome } from '../../../../../state/models/providers/provider-display';
+  type ApiResult, type ProviderRow, type TaskRouting } from './provider-api';
+import { formatTime, isSettledOutcome } from './provider-display';
 
-type SetupStep = 'provider' | 'key' | 'verify' | 'models' | 'access' | 'done';
-export type ModelTestConsent = {
-  providerId: string; revision: number; model: string; priceTableId: string;
-};
-export type PendingChange = {
-  commandId: string; expectedRevision: number; operation: string; notRecorded?: boolean;
-};
-type PendingChanges = Record<string, PendingChange>;
-export type ProviderDraft = { provider: 'openai' | 'anthropic'; name: string };
-type LoadState = 'loading' | 'ready' | 'failed' | 'retrying' | 'access' | 'forbidden';
+import type {
+  ProviderView, SetupStep, LoadState, PendingChange, PendingChanges, ProviderDraft, ModelTestConsent,
+} from './provider-setup.types';
 
 const steps: readonly SetupStep[] = ['provider', 'key', 'verify', 'models', 'access', 'done'];
 const stepLabels: Record<SetupStep, string> = { provider: 'Provider', key: 'Key', verify: 'Verify',
   models: 'Models', access: 'Access', done: 'Summary' };
 
-@Directive()
-export class ProviderPageState implements OnInit, OnDestroy {
+/** Keep one visit’s connection list, drafts and pending requests together. */
+export abstract class ProviderPageStore
+{
 
-  protected readonly providers = signal<ProviderRow[]>([]);
-  protected readonly registry = signal<string[]>([]);
-  protected readonly routing = signal<TaskRouting>({});
-  protected readonly loadState = signal<LoadState>('loading');
-  protected readonly loadedAt = signal<string | undefined>(undefined);
-  protected readonly refreshError = signal(false);
-  protected readonly liveStatus = signal('Loading providers and models.');
-  protected readonly setupOpen = signal(false);
-  protected readonly step = signal<SetupStep>('provider');
-  protected readonly draft = signal<ProviderDraft>({ provider: 'openai', name: '' });
-  protected readonly selectedModels = signal<string[]>([]);
-  protected readonly confirmedModels = signal<Record<string, number>>({});
-  protected readonly pendingAccessModels = signal<string[]>([]);
-  protected readonly providerIdDraft = signal('');
-  protected readonly keyDraft = signal('');
-  protected readonly keyError = signal('');
-  protected readonly busy = signal(false);
-  protected readonly priceTableId = signal('');
-  protected readonly modelTestConsent = signal<ModelTestConsent | undefined>(undefined);
-  protected readonly testingAgain = signal(false);
-  protected readonly replaceProviderId = signal<string | undefined>(undefined);
+  protected readonly providersValue = signal<ProviderRow[]>([]);
+  protected readonly registryValue = signal<string[]>([]);
+  protected readonly routingValue = signal<TaskRouting>({});
+  protected readonly loadStateValue = signal<LoadState>('loading');
+  protected readonly loadedAtValue = signal<string | undefined>(undefined);
+  protected readonly refreshErrorValue = signal(false);
+  protected readonly liveStatusValue = signal('Loading providers and models.');
+  protected readonly setupOpenValue = signal(false);
+  protected readonly stepValue = signal<SetupStep>('provider');
+  protected readonly draftValue = signal<ProviderDraft>({ provider: 'openai', name: '' });
+  protected readonly selectedModelsValue = signal<string[]>([]);
+  protected readonly confirmedModelsValue = signal<Record<string, number>>({});
+  protected readonly pendingAccessModelsValue = signal<string[]>([]);
+  protected readonly providerIdDraftValue = signal('');
+  protected readonly keyDraftValue = signal('');
+  protected readonly keyErrorValue = signal('');
+  protected readonly busyValue = signal(false);
+  protected readonly priceTableIdValue = signal('');
+  protected readonly modelTestConsentValue = signal<ModelTestConsent | undefined>(undefined);
+  protected readonly testingAgainValue = signal(false);
+  protected readonly replaceProviderIdValue = signal<string | undefined>(undefined);
   // Keep each original command with its provider while another provider is open.
-  protected readonly pendingCreates = signal<PendingChanges>({});
-  protected readonly pendingKeys = signal<PendingChanges>({});
-  protected readonly pendingModels = signal<PendingChanges>({});
-  protected readonly pendingChecks = signal<PendingChanges>({});
-  protected readonly resultText = signal('');
-  protected readonly resultKind = signal<'checking' | 'applying' | 'confirmed' | 'failed'
+  protected readonly pendingCreatesValue = signal<PendingChanges>({});
+  protected readonly pendingKeysValue = signal<PendingChanges>({});
+  protected readonly pendingModelsValue = signal<PendingChanges>({});
+  protected readonly pendingChecksValue = signal<PendingChanges>({});
+  protected readonly resultTextValue = signal('');
+  protected readonly resultKindValue = signal<'checking' | 'applying' | 'confirmed' | 'failed'
     | 'unknown' | 'blocked' | 'refused' | 'not_configured'>('checking');
-  protected readonly commandReference = signal('');
-  protected readonly selectedProvider = signal<ProviderRow | undefined>(undefined);
-  protected readonly replaceOpen = signal(false);
-  protected readonly replaceKeyDraft = signal('');
-  protected readonly replaceKeyError = signal('');
+  protected readonly commandReferenceValue = signal('');
+  protected readonly selectedProviderValue = signal<ProviderRow | undefined>(undefined);
+  protected readonly replaceOpenValue = signal(false);
+  protected readonly replaceKeyDraftValue = signal('');
+  protected readonly replaceKeyErrorValue = signal('');
 
+  readonly providers = this.providersValue.asReadonly();
+  readonly registry = this.registryValue.asReadonly();
+  readonly routing = this.routingValue.asReadonly();
+  readonly loadState = this.loadStateValue.asReadonly();
+  readonly loadedAt = this.loadedAtValue.asReadonly();
+  readonly refreshError = this.refreshErrorValue.asReadonly();
+  readonly liveStatus = this.liveStatusValue.asReadonly();
+  readonly setupOpen = this.setupOpenValue.asReadonly();
+  readonly step = this.stepValue.asReadonly();
+  readonly draft = this.draftValue.asReadonly();
+  readonly selectedModels = this.selectedModelsValue.asReadonly();
+  readonly confirmedModels = this.confirmedModelsValue.asReadonly();
+  readonly pendingAccessModels = this.pendingAccessModelsValue.asReadonly();
+  readonly providerIdDraft = this.providerIdDraftValue.asReadonly();
+  readonly keyDraft = this.keyDraftValue.asReadonly();
+  readonly keyError = this.keyErrorValue.asReadonly();
+  readonly busy = this.busyValue.asReadonly();
+  readonly priceTableId = this.priceTableIdValue.asReadonly();
+  readonly modelTestConsent = this.modelTestConsentValue.asReadonly();
+  readonly testingAgain = this.testingAgainValue.asReadonly();
+  readonly replaceProviderId = this.replaceProviderIdValue.asReadonly();
+  readonly pendingCreates = this.pendingCreatesValue.asReadonly();
+  readonly pendingKeys = this.pendingKeysValue.asReadonly();
+  readonly pendingModels = this.pendingModelsValue.asReadonly();
+  readonly pendingChecks = this.pendingChecksValue.asReadonly();
+  readonly resultText = this.resultTextValue.asReadonly();
+  readonly resultKind = this.resultKindValue.asReadonly();
+  readonly commandReference = this.commandReferenceValue.asReadonly();
+  readonly selectedProvider = this.selectedProviderValue.asReadonly();
+  readonly replaceOpen = this.replaceOpenValue.asReadonly();
+  readonly replaceKeyDraft = this.replaceKeyDraftValue.asReadonly();
+  readonly replaceKeyError = this.replaceKeyErrorValue.asReadonly();
+
+  protected readonly view: ProviderView;
+
+  /** Keep the screen’s focus and navigation actions separate from the setup state. */
+  constructor(view: ProviderView)
+  {
+    this.view = view;
+  }
 
   protected readonly request = new AbortController();
   private listReadInFlight = false;
-  protected focusedOpener: HTMLElement | undefined;
 
-  /** Load the provider list when the settings view first opens. */
-  ngOnInit(): void {
-    void this.load();
-  }
   /** Stop outstanding provider requests when the settings view closes. */
-  ngOnDestroy(): void {
+  close(): void
+  {
     // Stop late replies from changing a page that has been removed.
     this.request.abort();
   }
@@ -75,14 +105,14 @@ export class ProviderPageState implements OnInit, OnDestroy {
    * Refresh providers and model choices together while distinguishing a retry from the first
    * load.
    */
-  protected async load(): Promise<void> {
+  async load(): Promise<void> {
     if (this.listReadInFlight || this.request.signal.aborted) {
       return;
     }
     this.listReadInFlight = true;
-    this.liveStatus.set('Refreshing providers.');
+    this.liveStatusValue.set('Refreshing providers.');
     const hadRows = this.loadedAt() !== undefined;
-    this.loadState.set(hadRows ? 'retrying' : 'loading');
+    this.loadStateValue.set(hadRows ? 'retrying' : 'loading');
     const [providerResult, modelResult] = await Promise.all([
       this.checkReadAccess(readProviders(this.request.signal)),
       this.checkReadAccess(readRegistry(this.request.signal)),
@@ -92,23 +122,23 @@ export class ProviderPageState implements OnInit, OnDestroy {
       return;
     }
     if (providerResult.kind !== 'ok' || modelResult.kind !== 'ok') {
-      this.refreshError.set(hadRows);
-      this.loadState.set(hadRows ? 'ready' : 'failed');
-      this.liveStatus.set(hadRows
+      this.refreshErrorValue.set(hadRows);
+      this.loadStateValue.set(hadRows ? 'ready' : 'failed');
+      this.liveStatusValue.set(hadRows
         ? 'Refresh failed. The last loaded provider and model data is still shown.'
         : 'Providers or models could not be loaded. Refresh to try again.');
       return;
     }
-    this.providers.set(providerResult.value.rows);
+    this.providersValue.set(providerResult.value.rows);
     this.restoreUnfinishedChecks(providerResult.value.rows);
-    this.registry.set(modelResult.value.models);
-    this.priceTableId.set(modelResult.value.priceTableId);
-    this.modelTestConsent.set(undefined);
-    this.routing.set(modelResult.value.taskRouting);
-    this.loadedAt.set(providerResult.value.loadedAt);
-    this.refreshError.set(false);
-    this.loadState.set('ready');
-    this.liveStatus.set('Providers and models loaded.');
+    this.registryValue.set(modelResult.value.models);
+    this.priceTableIdValue.set(modelResult.value.priceTableId);
+    this.modelTestConsentValue.set(undefined);
+    this.routingValue.set(modelResult.value.taskRouting);
+    this.loadedAtValue.set(providerResult.value.loadedAt);
+    this.refreshErrorValue.set(false);
+    this.loadStateValue.set('ready');
+    this.liveStatusValue.set('Providers and models loaded.');
   }
 
   /** Handle an access refusal immediately even if another read is still running. */
@@ -127,20 +157,20 @@ export class ProviderPageState implements OnInit, OnDestroy {
   }
 
   /** Show when a refresh is already under way. */
-  protected retryLabel(): string {
+  retryLabel(): string {
     return this.loadState() === 'retrying' ? 'Refreshing…' : 'Refresh';
   }
   /** Prevent another refresh during a retry or after the view has closed. */
-  protected canRefresh(): boolean {
+  canRefresh(): boolean {
     return this.loadState() !== 'retrying' && !this.request.signal.aborted;
   }
   /** Require a completed read before displaying saved providers. */
-  protected showProviderList(): boolean {
+  showProviderList(): boolean {
     return this.loadedAt() !== undefined && this.providers().length > 0;
   }
   /** Focus on the connection named in the incoming link when it is available. */
-  protected visibleProviders(): ProviderRow[] {
-    const requestedId = new URLSearchParams(globalThis.location.search).get('provider');
+  visibleProviders(): ProviderRow[] {
+    const requestedId = this.view.requestedId();
     if (!requestedId) return this.providers();
     for (const provider of this.providers()) {
       if (provider.providerId === requestedId) return [provider];
@@ -148,15 +178,15 @@ export class ProviderPageState implements OnInit, OnDestroy {
     return this.providers();
   }
   /** Offer first-time setup only after a successful empty read. */
-  protected showEmptyProviders(): boolean {
+  showEmptyProviders(): boolean {
     return this.loadedAt() !== undefined && this.providers().length === 0;
   }
   /** Let editing controls recognise a stale provider list after a failed refresh. */
-  protected hasRefreshError(): boolean {
+  hasRefreshError(): boolean {
     return this.refreshError();
   }
   /** Keep loading, missing setup and permission problems visually distinct. */
-  protected statusKind(): 'checking' | 'failed' | 'access_changed' | 'not_configured' | 'refused' {
+  statusKind(): 'checking' | 'failed' | 'access_changed' | 'not_configured' | 'refused' {
     if (this.loadState() === 'loading') {
       return 'checking';
     }
@@ -172,7 +202,7 @@ export class ProviderPageState implements OnInit, OnDestroy {
     return 'not_configured';
   }
   /** Explain why the current provider list cannot be shown. */
-  protected statusMessage(): string {
+  statusMessage(): string {
     if (this.loadState() === 'loading') {
       return 'Loading providers and models…';
     }
@@ -185,7 +215,7 @@ export class ProviderPageState implements OnInit, OnDestroy {
     return 'Provider data is unavailable';
   }
   /** Give the viewer an appropriate recovery step for the current access state. */
-  protected statusDetail(): string {
+  statusDetail(): string {
     if (this.loadState() === 'access') {
       return 'Provider data was cleared. Ask an Owner or Admin.';
     }
@@ -195,47 +225,47 @@ export class ProviderPageState implements OnInit, OnDestroy {
     return 'Refresh to try loading the provider list again.';
   }
   /** Show when the displayed provider data was last obtained. */
-  protected checkedWhen(): string {
+  checkedWhen(): string {
     return this.loadedAt() ? formatTime(this.loadedAt()) : '';
   }
   /** Advance only after the current change finishes and discard previous test consent. */
-  protected nextStep(): void {
+  nextStep(): void {
     if (this.busy() || this.hasUnresolvedActiveChange()) {
       return;
     }
     this.clearActionMessage();
-    this.modelTestConsent.set(undefined);
+    this.modelTestConsentValue.set(undefined);
     const index = steps.indexOf(this.step());
     if (index < steps.length - 1) {
-      this.step.set(steps[index + 1] ?? 'done');
+      this.stepValue.set(steps[index + 1] ?? 'done');
       this.focusStepHeadingAfterRender();
     }
   }
 
   /** Keep unfinished changes on their current step when navigating backwards. */
-  protected previousStep(): void {
+  previousStep(): void {
     if (this.busy() || this.hasUnresolvedActiveChange()) {
       return;
     }
     this.clearActionMessage();
-    this.modelTestConsent.set(undefined);
+    this.modelTestConsentValue.set(undefined);
     const index = steps.indexOf(this.step());
     if (index > 0) {
-      this.step.set(steps[index - 1] ?? 'provider');
+      this.stepValue.set(steps[index - 1] ?? 'provider');
       this.focusStepHeadingAfterRender();
     }
   }
 
   /** Use a consistent title for the current setup step. */
-  protected stepLabel(): string {
+  stepLabel(): string {
     return stepLabels[this.step()];
   }
   /** Count setup steps from one for the progress indicator. */
-  protected stepNumber(): number {
+  stepNumber(): number {
     return steps.indexOf(this.step()) + 1;
   }
   /** Look up a saved connection by its stable identifier. */
-  protected providerFor(id: string | undefined): ProviderRow | undefined {
+  providerFor(id: string | undefined): ProviderRow | undefined {
     if (!id) {
       return undefined;
     }
@@ -243,27 +273,27 @@ export class ProviderPageState implements OnInit, OnDestroy {
   }
 
   /** Resolve the setup draft against the latest list of saved providers. */
-  protected activeProvider(): ProviderRow | undefined {
+  activeProvider(): ProviderRow | undefined {
     return this.providerFor(this.providerIdDraft());
   }
   /** Use the draft name until the provider is available in the saved list. */
-  protected activeProviderName(): string {
+  activeProviderName(): string {
     return this.activeProvider()?.name ?? this.draft().name;
   }
   /** Prevent competing actions on a provider with an outstanding command. */
-  protected hasPendingFor(id: string): boolean {
+  hasPendingFor(id: string): boolean {
     return Boolean(this.pendingCreates()[id] || this.pendingKeys()[id]
       || this.pendingModels()[id] || this.pendingChecks()[id]);
   }
   /** Keep setup on the current connection until its changes have a known outcome. */
-  protected hasUnresolvedActiveChange(): boolean {
+  hasUnresolvedActiveChange(): boolean {
     const id = this.providerIdDraft();
     return Boolean(this.pendingCreates()[id] || this.pendingKeys()[id]
       || this.pendingModels()[id] || this.pendingChecks()[id]);
   }
 
   /** Recover unresolved provider checks after a reload without replacing local attempts. */
-  protected restoreUnfinishedChecks(rows: ProviderRow[]): void {
+  restoreUnfinishedChecks(rows: ProviderRow[]): void {
     const pending = { ...this.pendingChecks() };
     for (const row of rows) {
       if (pending[row.providerId]) {
@@ -277,11 +307,11 @@ export class ProviderPageState implements OnInit, OnDestroy {
         pending[row.providerId] = original;
       }
     }
-    this.pendingChecks.set(pending);
+    this.pendingChecksValue.set(pending);
   }
 
   /** Choose a safe recovery action for refusals, conflicting edits and uncertain saves. */
-  protected async showCommandFailure(
+  async showCommandFailure(
     kind: 'access' | 'forbidden' | 'unpriced' | 'invalid' | 'conflict' | 'not_found' | 'failed',
     reference: string, label: string,
   ): Promise<void> {
@@ -291,9 +321,9 @@ export class ProviderPageState implements OnInit, OnDestroy {
     }
     if (kind === 'forbidden') {
       // A command can refuse a provider setting without removing the person's role.
-      this.busy.set(true);
+      this.busyValue.set(true);
       const access = await readProviders(this.request.signal);
-      this.busy.set(false);
+      this.busyValue.set(false);
       if (this.request.signal.aborted) {
         return;
       }
@@ -305,47 +335,47 @@ export class ProviderPageState implements OnInit, OnDestroy {
         this.clearForbiddenData();
         return;
       }
-      this.commandReference.set(reference);
+      this.commandReferenceValue.set(reference);
       const refusedMessage = label.endsWith('read')
         ? 'The server refused this read. Nothing was sent.'
         : 'The server refused this change. The provider list is still shown.';
-      this.resultText.set(refusedMessage);
-      this.resultKind.set('refused');
+      this.resultTextValue.set(refusedMessage);
+      this.resultKindValue.set('refused');
       return;
     }
     if (kind === 'unpriced') {
-      this.resultText.set('No price is available for this model, so it was not tested.');
-      this.resultKind.set('refused');
+      this.resultTextValue.set('No price is available for this model, so it was not tested.');
+      this.resultKindValue.set('refused');
       return;
     }
     if (kind === 'invalid' || kind === 'conflict') {
-      this.commandReference.set(reference);
-      this.resultText.set(kind === 'invalid' ? `${label} was refused. Check the entered values.`
+      this.commandReferenceValue.set(reference);
+      this.resultTextValue.set(kind === 'invalid' ? `${label} was refused. Check the entered values.`
         : 'Provider settings changed. Refresh the provider before continuing.');
-      this.resultKind.set('refused');
+      this.resultKindValue.set('refused');
       return;
     }
     if (kind === 'not_found') {
-      this.commandReference.set(reference);
-      this.resultText.set('The server could not find this provider. Refresh before trying again.');
-      this.resultKind.set('refused');
+      this.commandReferenceValue.set(reference);
+      this.resultTextValue.set('The server could not find this provider. Refresh before trying again.');
+      this.resultKindValue.set('refused');
       return;
     }
-    this.commandReference.set(reference);
+    this.commandReferenceValue.set(reference);
     const action = label.toLowerCase();
     const lostReply = `${label} reply was lost. We could not tell whether ${action} was recorded. `;
-    this.resultText.set(lostReply
+    this.resultTextValue.set(lostReply
       + 'Check its status before sending again.');
-    this.resultKind.set('unknown');
-    this.liveStatus.set(`${label} outcome is unknown. Check status before sending again.`);
+    this.resultKindValue.set('unknown');
+    this.liveStatusValue.set(`${label} outcome is unknown. Check status before sending again.`);
   }
 
   /** Ask about the original command without sending another change. */
-  protected async readChangeStatus(id: string, pending: PendingChange) {
-    this.busy.set(true);
-    this.resultText.set('Checking the original change. Nothing is being sent again.');
+  async readChangeStatus(id: string, pending: PendingChange) {
+    this.busyValue.set(true);
+    this.resultTextValue.set('Checking the original change. Nothing is being sent again.');
     const result = await readProviderChange(id, pending.commandId, this.request.signal);
-    this.busy.set(false);
+    this.busyValue.set(false);
     if (this.request.signal.aborted) {
       return undefined;
     }
@@ -361,74 +391,74 @@ export class ProviderPageState implements OnInit, OnDestroy {
   }
 
   /** Remove the preceding result and reference before showing another action. */
-  protected clearActionMessage(): void {
-    this.resultText.set('');
-    this.commandReference.set('');
+  clearActionMessage(): void {
+    this.resultTextValue.set('');
+    this.commandReferenceValue.set('');
   }
 
   /** Prevent a previous agreement to a paid test from carrying over to another attempt. */
-  protected resetTestConsent(): void {
-    this.modelTestConsent.set(undefined);
-    this.testingAgain.set(false);
+  resetTestConsent(): void {
+    this.modelTestConsentValue.set(undefined);
+    this.testingAgainValue.set(false);
   }
 
   /** Discard the secret once setup no longer needs the typed value. */
-  protected clearKeyDraft(): void {
-    this.keyDraft.set('');
+  clearKeyDraft(): void {
+    this.keyDraftValue.set('');
   }
 
   /** Wait for Angular to display the next step before moving focus to its title. */
-  protected focusStepHeadingAfterRender(): void {
-    globalThis.setTimeout(focusProviderStepHeading, 0);
+  focusStepHeadingAfterRender(): void {
+    this.view.focusStep();
   }
 
   /** Cancel pending reads and discard private provider state when the viewer loses access. */
-  protected clearProtectedData(): void {
+  clearProtectedData(): void {
     this.request.abort();
-    this.pendingCreates.set({});
-    this.pendingKeys.set({});
-    this.pendingModels.set({});
-    this.confirmedModels.set({});
-    this.pendingAccessModels.set([]);
-    this.pendingChecks.set({});
-    this.draft.set({ provider: 'openai', name: '' });
-    this.keyError.set('');
-    this.replaceKeyError.set('');
-    this.busy.set(false);
-    this.refreshError.set(false);
-    this.selectedProvider.set(undefined);
-    this.selectedModels.set([]);
-    this.providerIdDraft.set('');
-    this.replaceProviderId.set(undefined);
+    this.pendingCreatesValue.set({});
+    this.pendingKeysValue.set({});
+    this.pendingModelsValue.set({});
+    this.confirmedModelsValue.set({});
+    this.pendingAccessModelsValue.set([]);
+    this.pendingChecksValue.set({});
+    this.draftValue.set({ provider: 'openai', name: '' });
+    this.keyErrorValue.set('');
+    this.replaceKeyErrorValue.set('');
+    this.busyValue.set(false);
+    this.refreshErrorValue.set(false);
+    this.selectedProviderValue.set(undefined);
+    this.selectedModelsValue.set([]);
+    this.providerIdDraftValue.set('');
+    this.replaceProviderIdValue.set(undefined);
     this.resetTestConsent();
-    this.resultText.set('');
-    this.commandReference.set('');
-    this.providers.set([]);
-    this.registry.set([]);
-    this.priceTableId.set('');
-    this.routing.set({});
-    this.loadedAt.set(undefined);
-    this.loadState.set('access');
-    this.setupOpen.set(false);
-    this.replaceOpen.set(false);
+    this.resultTextValue.set('');
+    this.commandReferenceValue.set('');
+    this.providersValue.set([]);
+    this.registryValue.set([]);
+    this.priceTableIdValue.set('');
+    this.routingValue.set({});
+    this.loadedAtValue.set(undefined);
+    this.loadStateValue.set('access');
+    this.setupOpenValue.set(false);
+    this.replaceOpenValue.set(false);
     this.clearKeyDraft();
-    this.replaceKeyDraft.set('');
-    this.liveStatus.set('Access changed. Provider data was cleared. Ask an Owner or Admin.');
+    this.replaceKeyDraftValue.set('');
+    this.liveStatusValue.set('Access changed. Provider data was cleared. Ask an Owner or Admin.');
   }
 
   /** Remove protected data before explaining the role required to change provider settings. */
-  protected clearForbiddenData(): void {
+  clearForbiddenData(): void {
     this.clearProtectedData();
-    this.loadState.set('forbidden');
-    this.liveStatus.set('Provider settings need the Owner or Admin role.');
+    this.loadStateValue.set('forbidden');
+    this.liveStatusValue.set('Provider settings need the Owner or Admin role.');
   }
 
   /** Keep the current dialog in place until the changed provider has been read again. */
-  protected async refreshOne(providerIdValue: string): Promise<void> {
+  async refreshOne(providerIdValue: string): Promise<void> {
     // Keep the dialog in place until the updated provider has been read.
-    this.busy.set(true);
+    this.busyValue.set(true);
     const result = await readProvider(providerIdValue, this.request.signal);
-    this.busy.set(false);
+    this.busyValue.set(false);
     if (this.request.signal.aborted) {
       return;
     }
@@ -444,19 +474,13 @@ export class ProviderPageState implements OnInit, OnDestroy {
       return;
     }
     const updatedProviders = replaceProvider(this.providers(), result.value);
-    this.providers.set(updatedProviders);
+    this.providersValue.set(updatedProviders);
     this.restoreUnfinishedChecks(updatedProviders);
     if (this.providerIdDraft() === providerIdValue) {
-      this.selectedProvider.set(result.value);
+      this.selectedProviderValue.set(result.value);
     }
   }
 
-}
-
-/** Announce the new setup step to keyboard users through its heading. */
-function focusProviderStepHeading(): void {
-  const heading = document.getElementById('provider-step-title');
-  heading?.focus();
 }
 
 /** Remove a completed operation without mutating the previous signal value. */

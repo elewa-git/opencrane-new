@@ -1,22 +1,12 @@
 import {
   ProviderResult,
-} from '../../../../../state/models/providers/provider-api.types';
+} from './provider-api.types';
 import {
   ProviderAction, type ProviderCommand,
-} from '../../../../../state/models/providers/provider-command.types';
-import { Directive } from '@angular/core';
-import { sendProviderCommand, type ProviderRow } from '../../../../../state/models/providers/provider-api';
-import { ProviderPageState, without, type PendingChange, type ProviderDraft }
-  from './provider-page-state';
-
-/** Accept draft text only from a form input. */
-function inputValue(event: Event): string {
-  const target = event.target;
-  if (target instanceof HTMLInputElement) {
-    return target.value;
-  }
-  return '';
-}
+} from './provider-command.types';
+import { sendProviderCommand, type ProviderRow } from './provider-api';
+import { ProviderPageStore, without } from './provider-page.store';
+import type { PendingChange, ProviderDraft } from './provider-setup.types';
 
 /** Give each attempted change its own reference for recovery. */
 function commandId(): string {
@@ -27,119 +17,93 @@ function providerId(): string {
   return crypto.randomUUID();
 }
 
-@Directive()
-export class ProviderKeyChanges extends ProviderPageState {
+/** Save a new key or its replacement only once at the revision the admin saw. */
+export abstract class ProviderKeyChangesStore extends ProviderPageStore
+{
   /** Begin setup with an empty key and fresh consent, remembering where focus should return. */
-  protected openSetup(opener: HTMLElement): void {
+  openSetup(rememberOpener: () => void): void {
     if (this.loadState() !== 'ready' || this.busy()) {
       return;
     }
-    this.focusedOpener = opener;
+    rememberOpener();
     const newDraft: ProviderDraft = { provider: 'openai', name: '' };
-    this.draft.set(newDraft);
-    this.step.set('provider');
-    this.providerIdDraft.set('');
+    this.draftValue.set(newDraft);
+    this.stepValue.set('provider');
+    this.providerIdDraftValue.set('');
     this.resetTestConsent();
-    this.commandReference.set('');
-    this.selectedProvider.set(undefined);
-    this.selectedModels.set([]);
-    this.keyDraft.set('');
-    this.keyError.set('');
-    this.resultText.set('');
-    this.resultKind.set('checking');
-    this.setupOpen.set(true);
+    this.commandReferenceValue.set('');
+    this.selectedProviderValue.set(undefined);
+    this.selectedModelsValue.set([]);
+    this.keyDraftValue.set('');
+    this.keyErrorValue.set('');
+    this.resultTextValue.set('');
+    this.resultKindValue.set('checking');
+    this.setupOpenValue.set(true);
   }
 
   private chatSetupTarget: string | undefined;
 
   /** Keep the new connection visible when the admin arrived through a filtered overview link. */
-  protected goToModels(): void {
+  goToModels(): void {
     if (this.pendingAccessModels().length || this.busy()) return;
     const connection = this.activeProvider();
     if (connection) {
       // A new connection can be created while Overview filters the list to a different one.
-      const address = new URL(location.href);
-      if (address.searchParams.has('provider')) {
-        address.searchParams.set('provider', connection.providerId);
-        history.replaceState(history.state, '', address);
-      }
+      this.view.showProvider(connection.providerId);
       if (connection.provider === 'openai') this.chatSetupTarget = connection.providerId;
     }
     this.closeSetup();
   }
 
   /** Keep setup open during a save or unfinished access change and discard the key on close. */
-  protected closeSetup(): void {
+  closeSetup(): void {
     if (this.busy() || this.pendingAccessModels().length > 0) {
       return;
     }
-    this.setupOpen.set(false);
+    this.setupOpenValue.set(false);
     this.clearKeyDraft();
     this.resetTestConsent();
   }
 
   /** Clear sensitive draft state after dismissal and move focus to chat setup when requested. */
-  protected setupClosed(): void {
+  setupClosed(): void {
     if (this.pendingAccessModels().length > 0) {
       return;
     }
-    this.setupOpen.set(false);
+    this.setupOpenValue.set(false);
     this.clearKeyDraft();
-    this.focusedOpener = undefined;
+    this.view.clearOpener();
     this.resetTestConsent();
     const id = this.chatSetupTarget;
     this.chatSetupTarget = undefined;
-    if (id) document.getElementById('chat-setup-' + id)?.focus();
+    if (id)
+      this.view.focusChat(id);
   }
 
   /** Restrict the provider draft to supported options from the picker. */
-  protected providerChanged(event: Event): void {
-    const target = event.target;
-    if (!(target instanceof HTMLInputElement)) {
-      return;
-    }
-    const provider = target.value === 'anthropic' ? 'anthropic' : 'openai';
+  providerChanged(value: string): void
+  {
+    const provider = value === 'anthropic' ? 'anthropic' : 'openai';
     const updatedDraft: ProviderDraft = { ...this.draft(), provider };
-    this.draft.set(updatedDraft);
+    this.draftValue.set(updatedDraft);
   }
 
   /** Keep edits to the display name separate from the selected provider type. */
-  protected nameChanged(event: Event): void {
-    const name = inputValue(event);
+  nameChanged(name: string): void
+  {
     const updatedDraft: ProviderDraft = { ...this.draft(), name };
-    this.draft.set(updatedDraft);
-  }
-
-  /** Make Enter follow the same creation path as the setup button. */
-  protected enterProviderName(event: Event): void {
-    if (!(event instanceof KeyboardEvent) || event.key !== 'Enter') {
-      return;
-    }
-    event.preventDefault();
-    void this.createProvider();
+    this.draftValue.set(updatedDraft);
   }
 
   /** Clear the previous key error when the admin edits the draft. */
-  protected keyChanged(event: Event): void {
-    this.keyDraft.set(inputValue(event));
-    this.keyError.set('');
-  }
-
-  /** Route Enter to the correct action for an initial key or a replacement. */
-  protected enterKey(event: Event, replacing: boolean): void {
-    if (!(event instanceof KeyboardEvent) || event.key !== 'Enter') {
-      return;
-    }
-    event.preventDefault();
-    if (replacing) {
-      void this.replaceKey();
-    } else {
-      void this.saveKey();
-    }
+  keyChanged(value: string): void
+  {
+    this.keyDraftValue.set(value);
+    this.keyErrorValue.set('');
   }
 
   /** Record the connection before asking the admin to supply its first key. */
-  protected async createProvider(): Promise<void> {
+  async createProvider(): Promise<void> {
     if (this.step() !== 'provider') {
       return;
     }
@@ -155,38 +119,38 @@ export class ProviderKeyChanges extends ProviderPageState {
     const newId = providerId();
     const pending = { commandId: commandId(), expectedRevision: 0, operation: ProviderAction.Create };
     const pendingChanges = { ...this.pendingCreates(), [newId]: pending };
-    this.pendingCreates.set(pendingChanges);
+    this.pendingCreatesValue.set(pendingChanges);
     this.clearActionMessage();
-    this.resultText.set('Sending provider name.');
-    this.resultKind.set('applying');
+    this.resultTextValue.set('Sending provider name.');
+    this.resultKindValue.set('applying');
     const body: ProviderCommand = {
       action: ProviderAction.Create, provider: draft.provider, providerId: newId,
       commandId: pending.commandId, expectedRevision: 0, name };
-    this.busy.set(true);
+    this.busyValue.set(true);
     const result = await sendProviderCommand('/api/org/providers', body, this.request.signal);
-    this.busy.set(false);
+    this.busyValue.set(false);
     if (this.request.signal.aborted) {
       return;
     }
     if (result.kind !== ProviderResult.Ok) {
       if (result.kind !== ProviderResult.Failed && result.kind !== ProviderResult.Access) {
         const remainingChanges = without(this.pendingCreates(), newId);
-        this.pendingCreates.set(remainingChanges);
+        this.pendingCreatesValue.set(remainingChanges);
       }
-      this.providerIdDraft.set(newId);
+      this.providerIdDraftValue.set(newId);
       await this.showCommandFailure(result.kind, pending.commandId, 'Provider creation');
       return;
     }
-    this.providerIdDraft.set(newId);
-    this.commandReference.set(result.value.changeId ?? pending.commandId);
-    this.liveStatus.set('Provider name recorded. Checking its status.');
-    this.resultText.set('Provider name recorded. Checking its provider and access records.');
-    this.resultKind.set('applying');
+    this.providerIdDraftValue.set(newId);
+    this.commandReferenceValue.set(result.value.changeId ?? pending.commandId);
+    this.liveStatusValue.set('Provider name recorded. Checking its status.');
+    this.resultTextValue.set('Provider name recorded. Checking its provider and access records.');
+    this.resultKindValue.set('applying');
     await this.checkCreateStatus(newId);
   }
 
   /** Recover an unfinished creation without making a second connection. */
-  protected async checkCreateStatus(providerIdValue: string): Promise<void> {
+  async checkCreateStatus(providerIdValue: string): Promise<void> {
     const pending = this.pendingCreates()[providerIdValue];
     if (!pending || this.busy()) {
       return;
@@ -198,10 +162,10 @@ export class ProviderKeyChanges extends ProviderPageState {
     if (result.kind === ProviderResult.NotFound) {
       const notRecorded = { ...pending, notRecorded: true };
       const changes = { ...this.pendingCreates(), [providerIdValue]: notRecorded };
-      this.pendingCreates.set(changes);
-      this.resultText.set('This change was not recorded. Start over before sending a new change.');
-      this.resultKind.set('refused');
-      this.commandReference.set(pending.commandId);
+      this.pendingCreatesValue.set(changes);
+      this.resultTextValue.set('This change was not recorded. Start over before sending a new change.');
+      this.resultKindValue.set('refused');
+      this.commandReferenceValue.set(pending.commandId);
       return;
     }
     if (result.kind === ProviderResult.Ok && result.value.operation === 'provider.created') {
@@ -209,27 +173,27 @@ export class ProviderKeyChanges extends ProviderPageState {
       const current = projection?.content === 'current' && projection.iam === 'current';
       if (current) {
         const remainingChanges = without(this.pendingCreates(), providerIdValue);
-        this.pendingCreates.set(remainingChanges);
+        this.pendingCreatesValue.set(remainingChanges);
         await this.refreshOne(providerIdValue);
-        this.resultText.set('Provider name saved. Continue to enter its key.');
-        this.resultKind.set('confirmed');
+        this.resultTextValue.set('Provider name saved. Continue to enter its key.');
+        this.resultKindValue.set('confirmed');
         this.nextStep();
       } else {
         const applyingMessage = 'Provider name recorded. Its records are still applying. '
           + 'Check status.';
-        this.resultText.set(applyingMessage);
-        this.resultKind.set('applying');
+        this.resultTextValue.set(applyingMessage);
+        this.resultKindValue.set('applying');
       }
       return;
     }
-    this.resultText.set('We could not tell whether the provider was created. '
+    this.resultTextValue.set('We could not tell whether the provider was created. '
       + `Check its status before sending again. Reference: ${pending.commandId}`);
-    this.resultKind.set('unknown');
-    this.commandReference.set(pending.commandId);
+    this.resultKindValue.set('unknown');
+    this.commandReferenceValue.set(pending.commandId);
   }
 
   /** Associate the initial key save with the connection currently being configured. */
-  protected async saveKey(): Promise<void> {
+  async saveKey(): Promise<void> {
     const newProviderId = this.providerIdDraft();
     const key = this.keyDraft();
     const provider = this.activeProvider();
@@ -238,39 +202,39 @@ export class ProviderKeyChanges extends ProviderPageState {
     }
     // Keep the original save locked until its status is known.
     if (this.pendingKeys()[newProviderId]) {
-      this.keyError.set('Check this save before sending it again.');
+      this.keyErrorValue.set('Check this save before sending it again.');
       return;
     }
     if (!key) {
-      this.keyError.set('Enter a key before saving.');
+      this.keyErrorValue.set('Enter a key before saving.');
       return;
     }
     const pending = {
       commandId: commandId(), expectedRevision: provider.revision, operation: 'key',
     };
     const pendingChanges = { ...this.pendingKeys(), [newProviderId]: pending };
-    this.pendingKeys.set(pendingChanges);
+    this.pendingKeysValue.set(pendingChanges);
     await this.sendKey(newProviderId, pending, key, false);
   }
 
   /** Track the save by its command reference so recovery does not require resending the key. */
-  protected async sendKey(newProviderId: string, pending: PendingChange, key: string,
+  async sendKey(newProviderId: string, pending: PendingChange, key: string,
     replacing: boolean): Promise<void> {
-    this.busy.set(true);
+    this.busyValue.set(true);
     this.clearActionMessage();
-    this.resultText.set('Sending key save.');
-    this.resultKind.set('applying');
+    this.resultTextValue.set('Sending key save.');
+    this.resultKindValue.set('applying');
     const body = { commandId: pending.commandId, expectedRevision: pending.expectedRevision, key };
     const url = `/api/org/providers/${encodeURIComponent(newProviderId)}/key`;
     const result = await sendProviderCommand(url, body, this.request.signal);
-    this.busy.set(false);
+    this.busyValue.set(false);
     if (this.request.signal.aborted) {
       return;
     }
     if (result.kind !== ProviderResult.Ok) {
       if (result.kind !== ProviderResult.Failed && result.kind !== ProviderResult.Access) {
         const remainingChanges = without(this.pendingKeys(), newProviderId);
-        this.pendingKeys.set(remainingChanges);
+        this.pendingKeysValue.set(remainingChanges);
       }
       await this.showCommandFailure(result.kind, pending.commandId, 'Key save');
       if (result.kind !== ProviderResult.Failed) {
@@ -283,29 +247,29 @@ export class ProviderKeyChanges extends ProviderPageState {
           message = 'The server refused this key save. The provider list is still shown.';
         }
         if (replacing) {
-          this.replaceKeyError.set(message);
+          this.replaceKeyErrorValue.set(message);
         } else {
-          this.keyError.set(message);
+          this.keyErrorValue.set(message);
         }
       } else if (replacing) {
-        this.replaceKeyError.set('The key outcome is unknown. Check status before sending again.');
+        this.replaceKeyErrorValue.set('The key outcome is unknown. Check status before sending again.');
       } else {
-        this.keyError.set('The key outcome is unknown. Check status before sending again.');
+        this.keyErrorValue.set('The key outcome is unknown. Check status before sending again.');
       }
       return;
     }
-    this.commandReference.set(result.value.changeId ?? pending.commandId);
+    this.commandReferenceValue.set(result.value.changeId ?? pending.commandId);
     // Clear the write-only fields only after the server's 200 receipt.
     this.clearKeyDraft();
-    this.replaceKeyDraft.set('');
-    this.resultText.set('Key save received. Checking the provider record before continuing.');
-    this.resultKind.set('applying');
-    this.liveStatus.set('Key save received. Checking its status.');
+    this.replaceKeyDraftValue.set('');
+    this.resultTextValue.set('Key save received. Checking the provider record before continuing.');
+    this.resultKindValue.set('applying');
+    this.liveStatusValue.set('Key save received. Checking its status.');
     await this.checkKeyStatus(newProviderId, replacing);
   }
 
   /** Check whether the server recorded the original key save or replacement. */
-  protected async checkKeyStatus(providerIdValue: string, replacing: boolean): Promise<void> {
+  async checkKeyStatus(providerIdValue: string, replacing: boolean): Promise<void> {
     const pending = this.pendingKeys()[providerIdValue];
     if (!pending || this.busy()) {
       return;
@@ -317,10 +281,10 @@ export class ProviderKeyChanges extends ProviderPageState {
     if (result.kind === ProviderResult.NotFound) {
       const notRecorded = { ...pending, notRecorded: true };
       const changes = { ...this.pendingKeys(), [providerIdValue]: notRecorded };
-      this.pendingKeys.set(changes);
-      this.resultText.set('This change was not recorded. Start over before sending a new change.');
-      this.resultKind.set('refused');
-      this.commandReference.set(pending.commandId);
+      this.pendingKeysValue.set(changes);
+      this.resultTextValue.set('This change was not recorded. Start over before sending a new change.');
+      this.resultKindValue.set('refused');
+      this.commandReferenceValue.set(pending.commandId);
       return;
     }
     const projection = result.kind === ProviderResult.Ok ? result.value.projection : undefined;
@@ -328,66 +292,67 @@ export class ProviderKeyChanges extends ProviderPageState {
     if (result.kind === ProviderResult.Ok && result.value.operation === 'provider.key_saved'
       && changeIsCurrent) {
       const remainingChanges = without(this.pendingKeys(), providerIdValue);
-      this.pendingKeys.set(remainingChanges);
+      this.pendingKeysValue.set(remainingChanges);
       this.clearKeyDraft();
-      this.replaceKeyDraft.set('');
-      this.commandReference.set(pending.commandId);
-      this.resultText.set('Key save confirmed. The input has been cleared.');
-      this.resultKind.set('confirmed');
-      this.liveStatus.set('Key save confirmed. The input has been cleared.');
+      this.replaceKeyDraftValue.set('');
+      this.commandReferenceValue.set(pending.commandId);
+      this.resultTextValue.set('Key save confirmed. The input has been cleared.');
+      this.resultKindValue.set('confirmed');
+      this.liveStatusValue.set('Key save confirmed. The input has been cleared.');
       await this.refreshOne(providerIdValue);
       if (replacing) {
-        this.replaceOpen.set(false);
+        this.replaceOpenValue.set(false);
       } else if (this.setupOpen()) {
         this.nextStep();
       }
       return;
     }
     if (result.kind === ProviderResult.Ok && result.value.operation === 'provider.key_saved') {
-      this.resultText.set('Key saved. Its provider record is still applying. Check status again.');
-      this.resultKind.set('applying');
-      this.commandReference.set(pending.commandId);
+      this.resultTextValue.set('Key saved. Its provider record is still applying. Check status again.');
+      this.resultKindValue.set('applying');
+      this.commandReferenceValue.set(pending.commandId);
       return;
     }
     await this.showCommandFailure('failed', pending.commandId, 'Key save');
-    this.resultText.set('We could not tell whether the key was saved. Check its status before '
+    this.resultTextValue.set('We could not tell whether the key was saved. Check its status before '
       + 'sending it again.');
-    this.resultKind.set('unknown');
+    this.resultKindValue.set('unknown');
   }
 
   /** Start replacement only for a current connection with no outstanding changes. */
-  protected startReplacement(provider: ProviderRow, opener: HTMLElement): void {
+  startReplacement(provider: ProviderRow, rememberOpener: () => void): void {
     if (this.busy() || this.hasRefreshError() || this.hasPendingFor(provider.providerId)) {
       return;
     }
     this.clearActionMessage();
-    this.selectedProvider.set(provider);
-    this.replaceProviderId.set(provider.providerId);
-    this.replaceKeyDraft.set('');
-    this.replaceKeyError.set('');
-    this.focusedOpener = opener;
-    this.replaceOpen.set(true);
+    this.selectedProviderValue.set(provider);
+    this.replaceProviderIdValue.set(provider.providerId);
+    this.replaceKeyDraftValue.set('');
+    this.replaceKeyErrorValue.set('');
+    rememberOpener();
+    this.replaceOpenValue.set(true);
   }
 
   /** Keep replacement input and validation separate from the initial setup form. */
-  protected replacementKeyChanged(event: Event): void {
-    this.replaceKeyDraft.set(inputValue(event));
-    this.replaceKeyError.set('');
+  replacementKeyChanged(value: string): void
+  {
+    this.replaceKeyDraftValue.set(value);
+    this.replaceKeyErrorValue.set('');
   }
 
   /** Resolve any earlier key change before submitting a replacement. */
-  protected async replaceKey(): Promise<void> {
+  async replaceKey(): Promise<void> {
     if (this.hasRefreshError()) return;
     const providerIdValue = this.replaceProviderId();
     const provider = this.providerFor(providerIdValue);
     const key = this.replaceKeyDraft();
     if (providerIdValue && this.pendingKeys()[providerIdValue]) {
-      this.replaceKeyError.set('Check this save before sending it again.');
+      this.replaceKeyErrorValue.set('Check this save before sending it again.');
       return;
     }
     if (!provider || this.busy() || !key) {
       if (!key) {
-        this.replaceKeyError.set('Enter a key before saving.');
+        this.replaceKeyErrorValue.set('Enter a key before saving.');
       }
       return;
     }
@@ -395,32 +360,32 @@ export class ProviderKeyChanges extends ProviderPageState {
       commandId: commandId(), expectedRevision: provider.revision, operation: 'key',
     };
     const pendingChanges = { ...this.pendingKeys(), [provider.providerId]: pending };
-    this.pendingKeys.set(pendingChanges);
+    this.pendingKeysValue.set(pendingChanges);
     await this.sendKey(provider.providerId, pending, key, true);
   }
 
   /** Discard the replacement secret and the selected connection on dismissal. */
-  protected replaceClosed(): void {
-    this.replaceOpen.set(false);
-    this.replaceKeyDraft.set('');
-    this.replaceKeyError.set('');
-    this.replaceProviderId.set(undefined);
-    this.selectedProvider.set(undefined);
+  replaceClosed(): void {
+    this.replaceOpenValue.set(false);
+    this.replaceKeyDraftValue.set('');
+    this.replaceKeyErrorValue.set('');
+    this.replaceProviderIdValue.set(undefined);
+    this.selectedProviderValue.set(undefined);
   }
 
   /** Forget only the changes confirmed as unrecorded so a retry cannot duplicate a save. */
-  protected startOver(): void {
+  startOver(): void {
     const id = this.replaceProviderId() ?? this.providerIdDraft();
     const create = this.pendingCreates()[id];
     const key = this.pendingKeys()[id];
     if (create?.notRecorded) {
-      this.pendingCreates.set(without(this.pendingCreates(), id));
-      this.providerIdDraft.set('');
-      this.step.set('provider');
+      this.pendingCreatesValue.set(without(this.pendingCreates(), id));
+      this.providerIdDraftValue.set('');
+      this.stepValue.set('provider');
     } else if (key?.notRecorded) {
-      this.pendingKeys.set(without(this.pendingKeys(), id));
+      this.pendingKeysValue.set(without(this.pendingKeys(), id));
       this.clearKeyDraft();
-      this.replaceKeyDraft.set('');
+      this.replaceKeyDraftValue.set('');
     } else {
       return;
     }
