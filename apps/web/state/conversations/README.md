@@ -16,7 +16,8 @@ to send the same request again.
 
 ## Main files
 
-[Direct updates](direct-update.ts) keep messages for the selected conversation.
+[Direct updates](direct-update.ts) request messages from the last visible
+position. They keep messages for the selected conversation.
 Access refusals take priority. A gap or a different generation asks the page to
 load history again. The [live connection](../connection/README.md) checks
 incoming messages before the page decides where each row belongs.

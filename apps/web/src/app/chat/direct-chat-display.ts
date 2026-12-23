@@ -6,14 +6,6 @@ import {
 } from '../../../state/conversations/direct-update.types';
 import type { Colleague } from '../../../state/conversations/recipient-picker.types';
 
-export function directSubscription(conversationId: string, position: number,
-  generation: number) {
-  return {
-    type: 'subscribe' as const, topic: 'conversation' as const, conversationId,
-    since: position, generation,
-  };
-}
-
 /** Keep live rows only when they advanced beyond a snapshot of the same visible history. */
 export function hasNewerLiveMessages(feed: DirectHistory,
   rows: ChatRow[], generation: number, previousPosition: number): boolean {

@@ -25,7 +25,7 @@ import type {
 import {
   DirectUpdateKind, ParticipantEvent, type ParticipantChange,
 } from '../../../state/conversations/direct-update.types';
-import { readDirectUpdate } from '../../../state/conversations/direct-update';
+import { directSubscription, readDirectUpdate } from '../../../state/conversations/direct-update';
 import { exceedsDirectRecipientLimit } from '../../../state/conversations/recipient-picker.store';
 import { RecipientPickerComponent } from '../features/conversations/recipients/recipient-picker.component';
 import { WebSocketService } from '../../../state/connection/websocket.service';
@@ -39,7 +39,7 @@ import {
   directConversations, directInitials,
   directConversationHeaderTitle, directConversationMode, directDraftKey, directMessageText,
   directPendingNavigationTitle,
-  directSubscription, hasNewerLiveMessages,
+  hasNewerLiveMessages,
   formatDirectTime,
   focusDirectComposer, hasDirectMessage,
   directConversationsAfterParticipantEvent, isDirectTranscriptNearNewest,

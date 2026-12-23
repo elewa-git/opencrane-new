@@ -3,6 +3,15 @@ import {
   DirectUpdateKind, ParticipantEvent, type DirectUpdate, type ParticipantChange,
 } from './direct-update.types';
 
+/** Ask for updates since the last visible position in this generation of the conversation. */
+export function directSubscription(conversationId: string, position: number,
+  generation: number) {
+  return {
+    type: 'subscribe' as const, topic: 'conversation' as const, conversationId,
+    since: position, generation,
+  };
+}
+
 /** Decide whether to accept the next checked message or request missing history. */
 export function readDirectUpdate(
   message: ServerMessage, conversationId: string, generation: number, position: number,
