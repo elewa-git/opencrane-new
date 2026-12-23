@@ -1,4 +1,4 @@
-import { signal } from '@angular/core';
+import { signal, type Signal } from '@angular/core';
 import { chatChangeSchema, type ChatConversation, type ChatRow } from '@opencrane/protocol';
 import { z } from 'zod';
 import type { Colleague } from './recipient-picker.types';
@@ -253,5 +253,51 @@ export class CloseReview
     this.noticeValue.set('');
     this.checkingValue.set(false);
     this.sendingValue.set(false);
+  }
+}
+
+/** Keep the dialog open only for this view. A pending command belongs to the conversation. */
+export class CloseDialog
+{
+  private readonly review: Signal<CloseReview>;
+  private readonly row: Signal<ChatConversation | undefined>;
+  private readonly closed: Signal<boolean>;
+  private readonly openedValue = signal(false);
+
+  /** The host controls focus while the dialog is visible. */
+  readonly opened = this.openedValue.asReadonly();
+
+  /** Read the current inputs when the member acts or a reply arrives. */
+  constructor(
+    review: Signal<CloseReview>,
+    row: Signal<ChatConversation | undefined>,
+    closed: Signal<boolean>,
+  )
+  {
+    this.review = review;
+    this.row = row;
+    this.closed = closed;
+  }
+
+  /** Require both the current transcript and the server row to allow closing. */
+  open(): void
+  {
+    if (!this.closed() && this.review().open(this.row()))
+      this.openedValue.set(true);
+  }
+
+  /** Hide the dialog even if a submitted command still needs a status check. */
+  cancel(): void
+  {
+    this.review().cancel();
+    this.openedValue.set(false);
+  }
+
+  /** Keep the status check visible after an uncertain reply. */
+  async confirm(): Promise<void>
+  {
+    await this.review().confirm();
+    if (!this.review().pendingId())
+      this.openedValue.set(false);
   }
 }

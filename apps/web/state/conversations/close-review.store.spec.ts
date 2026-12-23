@@ -4,7 +4,8 @@ import { appendedChatResponse } from '../../test/support/workspace-message';
 import { failedChatChangeResponse, savedChatChangeResponse } from '../../test/support/conversation-change';
 import type { CloseConversation } from './direct/chat-api.types';
 import type { ChatConversation } from '@opencrane/protocol';
-import { CloseReview, closedByName } from './close-review.store';
+import { signal } from '@angular/core';
+import { CloseDialog, CloseReview, closedByName } from './close-review.store';
 
 const chat = {
   conversationId: 'parent', mode: 'group', participantIds: ['me', 'other'],
@@ -168,4 +169,51 @@ it('only lets the review change its notice and progress', () => {
   expect(review.notice).not.toHaveProperty('set');
   expect(review.sending).not.toHaveProperty('set');
   expect(review.checking).not.toHaveProperty('set');
+});
+
+it('opens only for an allowed row and closes on cancellation or a confirmed request', async () => {
+  const test = fixture();
+  const closed = signal(true);
+  const row = signal<ChatConversation | undefined>(chat);
+  const dialog = new CloseDialog(signal(test.review), row, closed);
+  dialog.open();
+  expect(dialog.opened()).toBe(false);
+  closed.set(false);
+  row.set({ ...chat, canClose: false });
+  dialog.open();
+  expect(dialog.opened()).toBe(false);
+  row.set(chat);
+  dialog.open();
+  expect(dialog.opened()).toBe(true);
+  dialog.cancel();
+  expect(dialog.opened()).toBe(false);
+  await dialog.confirm();
+  expect(test.requests).toHaveLength(0);
+  dialog.open();
+  await dialog.confirm();
+  expect(dialog.opened()).toBe(false);
+  expect(test.requests).toHaveLength(1);
+  expect(test.refresh).toHaveBeenCalledOnce();
+});
+
+it('keeps an uncertain request when a member dismisses the review', async () => {
+  const test = fixture();
+  test.setPost(failedChatChangeResponse(503));
+  const review = signal(test.review);
+  const row = signal(chat);
+  const closed = signal(false);
+  const dialog = new CloseDialog(review, row, closed);
+  dialog.open();
+  await dialog.confirm();
+  expect(dialog.opened()).toBe(true);
+  const pending = test.review.pendingId();
+  expect(pending).not.toBe('');
+  const second = new CloseDialog(review, row, closed);
+  expect(second.opened()).toBe(false);
+  dialog.cancel();
+  expect(dialog.opened()).toBe(false);
+  expect(test.review.pendingId()).toBe(pending);
+  second.open();
+  expect(second.opened()).toBe(false);
+  expect(test.requests).toHaveLength(1);
 });
