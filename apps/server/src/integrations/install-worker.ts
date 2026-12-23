@@ -1,8 +1,8 @@
-import { startupContractRejection } from '@opencrane/tools';
+import { reviewHostedRegistration } from '@opencrane/tools-catalogue/hosted-registration-review';
 import { randomBytes } from 'node:crypto';
 import { z } from 'zod';
 import type { FastifyInstance } from 'fastify';
-import { isEventStoreUnavailable, type EventStore, type StoredEvent }
+import { isEventStoreUnavailable, type EventStore }
   from '@opencrane/event-store';
 import { losslessJson } from '@opencrane/models';
 import { envelope } from '@opencrane/event-store';
@@ -128,24 +128,6 @@ function startReconciliation(app: FastifyInstance, store: EventStore, silo: stri
     await active;
   }
   app.addHook('onClose', close);
-}
-
-async function reviewHostedRegistration(store: EventStore, silo: string, serverId: string,
-  row: StoredEvent) {
-  const registration = z.object({ locator: z.string(),
-    credentialContract: z.unknown().optional(), installation: z.unknown().optional() })
-    .parse(row.event.data);
-  // Leave new credential-free requests checking until image admission is available.
-  if (registration.installation !== undefined && registration.credentialContract === undefined) return;
-  const reason = startupContractRejection(registration.locator, registration.credentialContract);
-  // Leave compatible contracts for review without scheduling or releasing material.
-  if (!reason) return;
-  const event = envelope(silo, `mcp-${serverId}`, 'mcp.server_rejected',
-    { serverId, reason }, `${row.event.id}-discovery`);
-  const result = await store.append({ event, expectedSequence: row.sequence });
-  if (result.status !== 'appended' && result.status !== 'conflict') {
-    throw new Error('Discovery append unavailable');
-  }
 }
 
 function reconciliationCauses(error: unknown): string[] {

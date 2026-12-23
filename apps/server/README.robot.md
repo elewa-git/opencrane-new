@@ -2111,8 +2111,9 @@ beside a slow computer read. Losing chat access closes a view within two seconds
 
 [Server](src/integrations/routes.ts) checks the administrator and the origin of
 a registration request before calling [Tools](../../libs/tools/catalogue/README.robot.md#registration).
-The [installation worker](src/integrations/install-worker.ts) uses the same
-startup credential check as the discovery status read.
+The [installation worker](src/integrations/install-worker.ts) asks
+[Tools](../../libs/tools/catalogue/src/hosted/hosted-registration-review.ts)
+to review hosted registrations before discovery.
 
 An owner or admin can use `GET /api/org/integrations/registry?search=...` with
 one name search (2 to 80 characters after trimming). It sends only that term
@@ -3422,8 +3423,9 @@ Fresh-install qualification and browser canvas clearing remain NOT RUN.
 
 ## Hosted startup credential review
 
-The install worker checks optional hosted registration `credentialContract` data
-before creating any discovery identity. It records `mcp.server_rejected` for lasting,
+Only the install worker calls `@opencrane/tools-catalogue/hosted-registration-review`.
+It supplies the single saved registration before creating any discovery identity.
+Tools checks the optional `credentialContract` and records `mcp.server_rejected` for lasting,
 environment-only or raw-bearer requirements (`lasting_startup_secret_required`),
 or missing or incompatible evidence (`startup_contract_unverified`). The status read
 makes the same check before offering Needs input. It never suggests Connect for

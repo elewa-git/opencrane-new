@@ -11,6 +11,7 @@
     ".": "./src/index.ts",
     "./access-reads": "./src/policy/access-reads.ts",
     "./integration-facts": "./src/facts.ts",
+    "./hosted-registration-review": "./src/hosted/hosted-registration-review.ts",
     "./hosted-image-check": "./src/hosted/hosted-image-check.ts",
     "./image-admission-writer": "./src/hosted/image-admission-writer.ts",
     "./registry-search": "./src/registry-search.ts",

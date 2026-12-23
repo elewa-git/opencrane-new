@@ -24,10 +24,17 @@ An append conflict returns that reference.
 
 `discoveryStatus` ignores results older than the latest registration.
 A saved startup refusal still applies after a later discovery result.
-The [worker](../../../apps/server/src/integrations/install-worker.ts) and the
-status read both use [startupContractRejection](src/startup-credentials.ts).
+Only the [installation worker](../../../apps/server/src/integrations/install-worker.ts)
+imports `@opencrane/tools-catalogue/hosted-registration-review`. It supplies
+one saved registration. The [review](src/hosted/hosted-registration-review.ts)
+leaves a new installation with no credential contract for the image check.
+Otherwise it uses the same [validator](src/startup-credentials.ts) as the status read.
 It leaves credentials supplied per call to their own checks. For startup it
 rejects a lasting secret, an unverified contract or a different image digest.
+
+Only a refusal can append `mcp.server_rejected`. Use the registration sequence
+as the expected position. An append conflict leaves the newer record untouched.
+An unavailable append fails the review without releasing any credential.
 
 Run `nice -n 10 npx vitest run apps/server/test/mcp-discovery.test.ts` and the
 [startup checks](../../../apps/server/test/startup-mcp.test.ts) with the test services.

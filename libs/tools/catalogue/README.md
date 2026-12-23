@@ -54,6 +54,7 @@ flowchart LR
 - Explain a member’s saved grants and the current tool policy without running the tool.
 - Show an administrator what was registered, which grants were saved and which list is live.
 - Check the member, administrator or worker before accepting a change to a tool run.
+- [Refuse a hosted tool](src/hosted/hosted-registration-review.ts) that needs a lasting startup secret.
 - Register a hosted image and record the result for the same installation and scan.
 - Verify a hosted image and check its licence review and vulnerability report.
 - Record add-on requests and preserve administrator choices during Memory setup.

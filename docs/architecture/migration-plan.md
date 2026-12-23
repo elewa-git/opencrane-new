@@ -264,10 +264,11 @@ in events. Keep the parked features off.
 The [source inventory](backend-moves.csv) marks `integrations/startup-credentials.ts`
 as **Keep** in Server. That file only checks the declared credential contract
 and the image digest. Both [registration](../../libs/tools/catalogue/src/registration.ts)
-and the [installation worker](../../apps/server/src/integrations/install-worker.ts)
+and the [startup review](../../libs/tools/catalogue/src/hosted/hosted-registration-review.ts)
 need the same answer. The [check](../../libs/tools/catalogue/src/startup-credentials.ts)
-therefore lives with registration in Tools. Server keeps the HTTP routes, worker
-lifetime and decision to record a refusal.
+therefore lives with registration in Tools. Server keeps the HTTP routes and
+[installation worker](../../apps/server/src/integrations/install-worker.ts).
+The worker reads the original registration. Tools records any refusal against it.
 
 The [hosted image handler](../../libs/tools/catalogue/src/hosted/hosted-image-check.ts)
 checks the saved attempt and restores jobs in Catalogue. Its recovery query
