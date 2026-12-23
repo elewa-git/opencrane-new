@@ -8,6 +8,7 @@
   "types": "./src/index.ts",
   "exports": {
     ".": "./src/index.ts",
+    "./budgets": "./src/budgets/index.ts",
     "./testing": "./test/database.ts"
   },
   "scripts": {

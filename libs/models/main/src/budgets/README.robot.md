@@ -816,6 +816,10 @@ The query-count regression retains early evidence and checks both the call and b
 It failed with five queries before this change. The 213-call paging/replay test keeps
 all its assertions, two-row pages and its original 30-second limit.
 
+[Projections](../../../../projections/main/src/budgets/README.md) sets up the spending
+indexes and reads the tables for comparison. Models applies the event and checks
+the cost in cents.
+
 Upgrade and shadow replay compare every 200-row batch and replace all four tables,
 receipts and checkpoint together, retaining table objects and reader grants. Failed
 replacement rolls back. Tests compare detail reads, two payers/assistants, old-month

@@ -10,6 +10,7 @@ change history.
 
 ## Main files
 
+- [Budgets](budgets/README.md) prepares spending tables and compares replayed rows.
 - [`memory.ts`](memory.ts) indexes words and records the facts behind each revision.
 - [`runner.ts`](runner.ts) reads events and advances each projection.
 - [`db.ts`](db.ts) defines the database operations available to projections.

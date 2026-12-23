@@ -58,12 +58,6 @@ export const currentEffectFields = `silo, permit_id AS "permitId", position,
   data->'settledCents' AS "settledCents", data->'state' AS state, data->'conflict' AS conflict,
   data->'budgetPosition' AS "budgetPosition", data->'effectPosition' AS "effectPosition"`;
 
-export async function createCurrentEffects(db: Query, table: string) {
-  await db.query(`CREATE TABLE IF NOT EXISTS ${table} (
-    silo TEXT NOT NULL, permit_id TEXT NOT NULL, position BIGINT NOT NULL,
-    data JSONB NOT NULL, PRIMARY KEY (silo, permit_id))`);
-  await db.query(`CREATE INDEX IF NOT EXISTS ${table}_position ON ${table} (silo, position)`);
-}
 async function loadCurrentEffect(db: Query, table: string, silo: string, permitId: string) {
   const result = await db.query<{ data: unknown }>(
     `SELECT data FROM ${table} WHERE silo = $1 AND permit_id = $2`, [silo, permitId]);

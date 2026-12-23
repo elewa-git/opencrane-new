@@ -1,5 +1,16 @@
 # Projections
 
+## Spending tables
+
+`@opencrane/projections/budgets` exposes [table setup](src/budgets/tables.ts) and
+[replay checks](src/budgets/compare.ts) to Models. Pass only the fixed table
+names chosen by the budget projection. They appear in the SQL itself.
+
+Read the live and replayed silo budgets in silo order. Compare calls, reports
+and current outcomes in pages of 200 by silo and reservation, event or permit
+identifier. Models owns the transaction that checks the tables and keeps reader
+grants when replacing their contents.
+
 ## Memory installation reviews
 
 The bundled four-tool Memory catalogue accepts an installation review only for the

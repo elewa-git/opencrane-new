@@ -1,34 +1,12 @@
 import type { Logger } from '@opencrane/observability';
 import { ProjectionRunner, type Db, type Query, type EventSource } from '@opencrane/projections';
+import { rows, sameRows, versions } from '@opencrane/projections/budgets';
 import { budgets, replayBudgets, budgetProjectionVersion } from './accounting.ts';
-async function versions(db: Query) {
-  await db.query('CREATE TABLE IF NOT EXISTS projection_versions (name TEXT PRIMARY KEY, version INTEGER NOT NULL)');
-}
 async function removeReplay(db: Query) {
   await replayBudgets.drop(db);
   await db.query('DELETE FROM projection_events WHERE projection = $1', [replayBudgets.name]);
   await db.query('DELETE FROM projection_checkpoints WHERE name = $1', [replayBudgets.name]);
   await db.query('DELETE FROM projection_generations WHERE name = $1', [replayBudgets.name]);
-}
-async function rows(db: Query, table: string) {
-  return (await db.query(`SELECT * FROM ${table} ORDER BY silo`)).rows;
-}
-async function indexedRows(db: Query, table: string, key: string, after: [string, string]) {
-  const result = await db.query<{ silo: string; row_id: string }>(
-    `SELECT *, ${key} AS row_id FROM ${table} WHERE (silo, ${key}) > ($1, $2)
-      ORDER BY silo, ${key} LIMIT 200`, after);
-  return result.rows;
-}
-async function sameRows(db: Query, table: string, key: 'reservation_id' | 'event_id' | 'permit_id') {
-  let after: [string, string] = ['', ''];
-  while (true) {
-    const live = await indexedRows(db, table, key, after);
-    const replayed = await indexedRows(db, `${table}_replay`, key, after);
-    if (JSON.stringify(live) !== JSON.stringify(replayed)) return false;
-    if (live.length < 200) return true;
-    const last = live.at(-1)!;
-    after = [last.silo, last.row_id];
-  }
 }
 async function rebuildLocked(db: Db, source: EventSource, logger: Logger, verify: boolean) {
   const runner = new ProjectionRunner(db, source, logger);

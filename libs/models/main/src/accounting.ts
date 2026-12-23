@@ -3,7 +3,9 @@ import { parseEventByType, type EventEnvelope } from '@opencrane/events';
 import type { Projection, Query } from '@opencrane/projections';
 import { applyBudget, emptyBudget, stateSchema, type BudgetState } from './budgets/state.ts';
 import { data } from '@opencrane/events';
-import { createCurrentEffects, currentEffectFields, currentEffectSchema,
+import { createBudgetCalls, createBudgetEffects, createCurrentEffects }
+  from '@opencrane/projections/budgets';
+import { currentEffectFields, currentEffectSchema,
   currentEffectBudget, reportedCharge, updateCurrentEffectEvidence } from './current-effects.ts';
 
 export const budgetProjectionVersion = 7;
@@ -37,16 +39,6 @@ const effectSchema = z.object({
   settledCents: z.coerce.number().int().nonnegative().nullable(),
   resolvedBy: z.string().nullable(), changeRef: z.string().nullable(),
 });
-async function createBudgetEffects(db: Query, table: string) {
-  await db.query(`CREATE TABLE IF NOT EXISTS ${table} (
-    silo TEXT NOT NULL, event_id TEXT NOT NULL, permit_id TEXT NOT NULL,
-    position BIGINT NOT NULL, time TEXT NOT NULL, type TEXT NOT NULL, outcome TEXT,
-    cost_cents BIGINT, settled_cents BIGINT, resolved_by TEXT, change_ref TEXT,
-    PRIMARY KEY (silo, event_id))`);
-  await db.query(`CREATE INDEX IF NOT EXISTS ${table}_position ON ${table} (silo, position)`);
-  await db.query(`CREATE INDEX IF NOT EXISTS ${table}_permit
-    ON ${table} (silo, permit_id, position)`);
-}
 async function saveBudgetEffect(db: Query, table: string, event: EventEnvelope, position: number) {
   if (!parseEventByType(event).success) throw new Error('Invalid effect event');
   const payload = data(event);
@@ -106,25 +98,6 @@ export async function readSpendingEffects(db: Query, silo: string,
   return { rows, next, sequence: Number(saved.sequence), generation: Number(saved.generation) };
 }
 
-async function createBudgetCalls(db: Query, table: string) {
-  await db.query(`CREATE TABLE IF NOT EXISTS ${table} (
-    silo TEXT NOT NULL, reservation_id TEXT NOT NULL, permit_id TEXT NOT NULL,
-    position BIGINT NOT NULL, paying_group_id TEXT, assistant_id TEXT,
-    reserved_at TEXT NOT NULL, held_cents BIGINT NOT NULL, settled_cents BIGINT,
-    evidence TEXT NOT NULL, PRIMARY KEY (silo, reservation_id))`);
-  for (const [suffix, columns] of [
-    ['position', 'silo, position'],
-    ['payer', 'silo, paying_group_id, position'],
-    ['assistant', 'silo, assistant_id, position'],
-    ['scopes', 'silo, paying_group_id, assistant_id, position'],
-    ['month', 'silo, left(reserved_at, 7), position'],
-    ['month_payer', 'silo, left(reserved_at, 7), paying_group_id, position'],
-    ['month_assistant', 'silo, left(reserved_at, 7), assistant_id, position'],
-    ['month_scopes', 'silo, left(reserved_at, 7), paying_group_id, assistant_id, position'],
-  ]) {
-    await db.query(`CREATE INDEX IF NOT EXISTS ${table}_${suffix} ON ${table} (${columns})`);
-  }
-}
 function evidenceFor(reservation: Reservation): SpendingCall['evidence'] {
   if (reservation.outcomeUnknown) return 'unknown';
   if (reservation.outcome === 'not_dispatched') return 'not_dispatched';
