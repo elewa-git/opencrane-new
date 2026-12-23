@@ -1,5 +1,5 @@
-import type { PageFact } from '../../../../state/memory/memory-panel-data';
-import type { ForgetReview } from '../../../../state/memory/memory-panel.types';
+import type { PageFact } from './memory-panel-data';
+import type { ForgetReview } from './memory-panel.types';
 
 /** Remove forgotten rows and clear any text that can no longer be shown. */
 export function withoutHiddenFactText(memoryId: string, facts: PageFact[],
@@ -48,11 +48,4 @@ function isDifferentTarget<Opener>(
 ): boolean
 {
   return candidate !== target;
-}
-
-/** Return focus to the following row or the panel heading. */
-export function focusAfterForget(index: number): void {
-  const rows = document.querySelectorAll<HTMLButtonElement>('.memory .fact');
-  const focusTarget = rows[index] ?? document.querySelector<HTMLElement>('#memory-title');
-  focusTarget?.focus();
 }

@@ -7,16 +7,16 @@ import { canReadScope,
   type Fact,
   type PageFact, type Scope, type Source } from '../../../../state/memory/memory-panel-data';
 import { isCurrentDetailRead, isCurrentListRead,
-  isCurrentScopeRead, readDetail, readPage, readScopes, savedDate, scopeAudience, scopeHasId, scopeKeydown, scopeName,
+  isCurrentScopeRead, readDetail, readPage, readScopes, savedDate, scopeAudience, scopeHasId, scopeName,
   scopeUrl, selectedScopeAudience, sourceLink }
   from '../../../../state/memory/memory-panel-reads';
 import { MemorySaveStore } from '../../../../state/memory/memory-save.store';
 import { SaveState } from '../../../../state/memory/memory-save.types';
-import { storeKindFromEvent } from '../../../../state/memory/memory-panel-store-input';
+import { focusAfterForget, scopeKeydown, storeKindFromEvent } from './memory-controls';
 import { MemoryForget } from './memory-forget.component';
 import type { ForgetTarget } from './memory-forget.types';
-import { factIndex, focusAfterForget, withoutForgetTarget, withoutHiddenFactText } from
-  './memory-panel-forget';
+import { factIndex, withoutForgetTarget, withoutHiddenFactText } from
+  '../../../../state/memory/memory-panel-forget';
 type ScreenState = 'applying' | 'loading' | 'ready' | 'unavailable' | 'access';
 
 @Component({

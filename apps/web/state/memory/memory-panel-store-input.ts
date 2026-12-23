@@ -2,13 +2,6 @@ import type { MemorySaveCommand, MemorySourceReference } from '@opencrane/protoc
 import { hasRefusedMemoryControl, type Scope, type Source } from './memory-panel-data';
 import { sourceMatchesReference } from './memory-panel-reads';
 
-/** Accept changes only from the kind selector. */
-export function storeKindFromEvent(event: Event): 'fact' | 'preference' | undefined {
-  const target = event.target;
-  if (!(target instanceof HTMLSelectElement)) return undefined;
-  return target.value === 'preference' ? 'preference' : 'fact';
-}
-
 /** Measure the request in UTF-8 bytes to match the server limit. */
 export function storeBytes(text: string): number {
   return new TextEncoder().encode(text).byteLength;

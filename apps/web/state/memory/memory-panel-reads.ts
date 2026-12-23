@@ -295,23 +295,3 @@ export function sourceLink(conversationId: string): string
 {
   return `/workspace?conversation=${encodeURIComponent(conversationId)}`;
 }
-
-/** Move keyboard focus and selection together between scopes. */
-export function scopeKeydown(event: KeyboardEvent): void
-{
-  if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight')
-    return;
-  const buttons = Array.from(document.querySelectorAll<HTMLButtonElement>('.scopes button'));
-  const target = event.target;
-  if (!(target instanceof HTMLButtonElement))
-    return;
-  const currentIndex = buttons.indexOf(target);
-  if (currentIndex < 0 || buttons.length === 0)
-    return;
-  event.preventDefault();
-  const direction = event.key === 'ArrowRight' ? 1 : -1;
-  const nextIndex = (currentIndex + direction + buttons.length) % buttons.length;
-  const nextButton = buttons[nextIndex];
-  nextButton?.focus();
-  nextButton?.click();
-}

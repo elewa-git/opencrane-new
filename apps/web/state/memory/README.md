@@ -18,6 +18,7 @@ check the original command without creating another fact.
 | File | What it does |
 | --- | --- |
 | [Reads](memory-panel-reads.ts) | Read scopes, lists and details and limit the time spent waiting for permissions. |
+| [Removed facts](memory-panel-forget.ts) | Drop hidden text and keep other reviews intact. |
 | [Read results](memory-panel-reads.types.ts) | Make the response body available only after its check passes. |
 | [Text and access checks](memory-panel-data.ts) | Check which scopes to show and which characters a draft may contain. |
 | [Save input](memory-panel-store-input.ts) | Check UTF-8 length, preferences and references to source messages. |
