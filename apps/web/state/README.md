@@ -17,9 +17,9 @@ Angular signals tell the screen when a value changes.
 and checks each save. The progress store owns confirmed answers. A separate
 survey store holds edits until the person submits them.
 
-[People](people/README.md) reads the directory, checks current access
-and follows changes to roles and group membership. Each member page has
-a separate store for details, role changes and departures.
+[People](people/README.md) keeps the directory, invitations and group creation
+separate from the shorter searches inside a tab or panel. The member and
+group pages each own their review and the outcome of any saved change.
 
 ## How it connects
 

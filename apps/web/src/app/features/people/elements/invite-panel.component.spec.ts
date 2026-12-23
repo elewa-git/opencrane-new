@@ -1,7 +1,7 @@
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import { afterEach, expect, it, vi } from 'vitest';
 import { invitationCommandSchema } from '@opencrane/protocol';
-import { InvitePanel } from './invite-panel.component';
+import { InvitePanelComponent } from './invite-panel.component';
 
 Object.defineProperty(HTMLDialogElement.prototype, 'showModal', {
   configurable: true, writable: true, value: function showModal(this: HTMLDialogElement): void {
@@ -72,10 +72,10 @@ function requestUrl(input: RequestInfo | URL): string {
   return input.toString();
 }
 
-function mount(): { root: HTMLElement; fixture: ComponentFixture<InvitePanel> } {
+function mount(): { root: HTMLElement; fixture: ComponentFixture<InvitePanelComponent> } {
   vi.stubGlobal('fetch', vi.fn(fetchReply));
-  TestBed.configureTestingModule({ imports: [InvitePanel] });
-  const fixture = TestBed.createComponent(InvitePanel);
+  TestBed.configureTestingModule({ imports: [InvitePanelComponent] });
+  const fixture = TestBed.createComponent(InvitePanelComponent);
   fixture.componentRef.setInput('allowed', true);
   fixture.componentRef.setInput('selectedTab', 'invitations');
   fixture.detectChanges();
@@ -85,7 +85,7 @@ function mount(): { root: HTMLElement; fixture: ComponentFixture<InvitePanel> } 
   return { root, fixture };
 }
 
-function open(fixture: ComponentFixture<InvitePanel>): void {
+function open(fixture: ComponentFixture<InvitePanelComponent>): void {
   const opener = document.createElement('button');
   opener.textContent = 'Invite people';
   opener.dataset['inviteTest'] = 'opener';
@@ -101,7 +101,7 @@ function button(root: HTMLElement, label: string): HTMLButtonElement {
   return found;
 }
 
-async function settle(fixture: ComponentFixture<InvitePanel>): Promise<void> {
+async function settle(fixture: ComponentFixture<InvitePanelComponent>): Promise<void> {
   for (let index = 0; index < 12; index += 1) {
     fixture.detectChanges();
     await fixture.whenStable();

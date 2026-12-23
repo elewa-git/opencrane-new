@@ -2,7 +2,7 @@ import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { controlledTimeout } from '../../../../../test/support/controlled-timeout';
 import { deferredReply } from '../../../../../test/support/deferred-reply';
-import { PeopleScreen } from './people-screen.component';
+import { PeopleScreenComponent } from './people-screen.component';
 
 const alice = { memberId: 'alice', displayName: 'Alice', email: 'alice@example.test',
   role: 'admin', status: 'joined', joinedAt: '2026-10-01T00:00:00Z', groups: [] };
@@ -18,18 +18,18 @@ function response(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), { status,
     headers: { 'content-type': 'application/json' } });
 }
-function root(fixture: ComponentFixture<PeopleScreen>): HTMLElement {
+function root(fixture: ComponentFixture<PeopleScreenComponent>): HTMLElement {
   const element: unknown = fixture.nativeElement;
   if (element instanceof HTMLElement) return element;
   throw new Error('Expected a screen element');
 }
-async function settle(fixture: ComponentFixture<PeopleScreen>): Promise<void> {
+async function settle(fixture: ComponentFixture<PeopleScreenComponent>): Promise<void> {
   for (let index = 0; index < 4; index += 1) {
     fixture.detectChanges();
     await fixture.whenStable();
   }
 }
-async function waitForText(fixture: ComponentFixture<PeopleScreen>, value: string): Promise<void> {
+async function waitForText(fixture: ComponentFixture<PeopleScreenComponent>, value: string): Promise<void> {
   await vi.waitFor(() => {
     fixture.detectChanges();
     expect(root(fixture).textContent).toContain(value);
@@ -37,8 +37,8 @@ async function waitForText(fixture: ComponentFixture<PeopleScreen>, value: strin
 }
 async function mount(handler: (url: string) => Promise<Response> | Response) {
   vi.stubGlobal('fetch', vi.fn((url: string) => Promise.resolve(handler(url))));
-  TestBed.configureTestingModule({ imports: [PeopleScreen] });
-  const fixture = TestBed.createComponent(PeopleScreen);
+  TestBed.configureTestingModule({ imports: [PeopleScreenComponent] });
+  const fixture = TestBed.createComponent(PeopleScreenComponent);
   fixture.componentRef.setInput('organisationName', 'Example organisation');
   fixture.detectChanges();
   await settle(fixture);
@@ -162,7 +162,7 @@ const applyingWaits = [
 it.each(applyingWaits)('keeps People pending for the first owner after $limit',
   keepsFirstOwnerAccessPending);
 
-function inviteButton(fixture: ComponentFixture<PeopleScreen>) {
+function inviteButton(fixture: ComponentFixture<PeopleScreenComponent>) {
   return root(fixture).querySelector<HTMLButtonElement>('.page-actions button.primary:not([hidden])');
 }
 
@@ -208,7 +208,7 @@ async function clearsDirectoryWhenNewSessionIsApplying(succeeds: boolean) {
   }
 }
 
-function expectEmptyDirectory(fixture: ComponentFixture<PeopleScreen>) {
+function expectEmptyDirectory(fixture: ComponentFixture<PeopleScreenComponent>) {
   const screen = root(fixture);
   expect(screen.querySelector('[data-member-row]')).toBeNull();
   expect(screen.querySelector('.member-count')).toBeNull();

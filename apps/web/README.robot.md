@@ -441,6 +441,9 @@ A 404 offers an exact same-body resend, with one POST at a time. A confirmed
 addition rereads the group after both content and IAM are current. A denied
 search clears the group and late results; a temporary
 search failure keeps the group on screen.
+[PeopleStore](state/people/people.store.ts) lives for the directory visit.
+It holds group creation and the selected tab. Each visit to Members creates
+a fresh [MembersStore](state/people/members.store.ts) for search and paging.
 The default Members tab reads `/api/members?q=&after=&limit=20`. Search starts a new
 page, and `next` loads more rows. Directory and member detail reads retry only
 HTTP 425 with `{ status: 'access_applying' }`. They retry up to ten times, 500 ms apart,
@@ -470,7 +473,9 @@ see [the receipt](../../docs/process/screen-p4-3-detail/receipt.md).
 The Members read also supplies `permissions.invite`. When true, People & groups shows
 Invite people. The drawer always requests `personalAssistant: provision`; it offers
 no assistant choice. Older saved invitations with `none` remain readable.
-The drawer checks the email with `/api/invitations/identity`, creates
+[InviteStore](state/people/invite.store.ts) owns the draft, the two IDs and
+status checks. The drawer passes in permission to invite and handles focus
+and copying. The store checks the email with `/api/invitations/identity`, creates
 one invitation command and reads `/api/invitations/:memberId/command-changes/:commandId`
 for the link and exact expiry. A lost create reply keeps both random ids in memory and
 offers GET-only Check status on the Invitations tab. The tab's list remains unavailable.
@@ -1862,7 +1867,7 @@ widths under `docs/process/evidence/chat-tail-window/` using browser fixtures.
 | [src](src/) | Browser startup in `main.ts`, `csp.ts` and `startup.ts`, the page in `index.html` and shared styles in `styles.css`. |
 | [test](test/) | `chat-browser.test.ts`, `chat-state.test.ts` and `theme.test.ts`; example pages in `live-view-main.ts` and `overlays-main.ts`; and the `chat-state.ts` transcript helper used by server recovery tests. |
 | [state/onboarding](state/onboarding/README.md) | Survey progress, drafts, group reads, saves and receipt checks. |
-| [state/people](state/people/README.md) | Member and group reads, changes and status checks. |
+| [state/people](state/people/README.md) | Directory, invitation, member and group stores, requests and status checks. |
 | [src/app](src/app/README.md) | Selects pages and puts them inside shared menus. |
 | [audit](src/app/audit/README.md) | Organisation changes and conversation action history. |
 | [chat](src/app/chat/README.md) | Assistant sessions, colleague chats, files and conversation lists. |

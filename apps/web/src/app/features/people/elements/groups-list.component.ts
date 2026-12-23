@@ -5,7 +5,7 @@ import { memberCountLabel, sharedAssistantIds, sourceLabel } from '../../../../.
 
 @Component({ selector: 'oc-groups-list', imports: [SharedState], templateUrl: './groups-list.component.html',
   styleUrls: ['./people.css'], changeDetection: ChangeDetectionStrategy.OnPush })
-export class GroupsList {
+export class GroupsListComponent {
   readonly rows = input.required<GroupRow[]>();
   readonly highlightedGroupId = input<string>();
   protected readonly memberCountLabel = memberCountLabel;

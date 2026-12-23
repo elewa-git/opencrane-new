@@ -24,7 +24,7 @@ import { assistantCreateGroupId, normalisePathname, organisationPage,
 import { AccountScreen } from './settings/account-screen';
 import { MyTools } from './settings/my-tools';
 import { PersonalSettingsShell } from './settings/personal-settings-shell';
-import { PeopleScreen } from './features/people/directory/people-screen.component';
+import { PeopleScreenComponent } from './features/people/directory/people-screen.component';
 import { GroupDetailScreenComponent } from './features/people/groups/group-detail-screen.component';
 import { MemberDetailScreenComponent } from './features/people/members/member-detail-screen.component';
 import { SharedAssistantAdmin } from './people/shared-assistant-admin';
@@ -46,7 +46,7 @@ import { organisationName } from './core/organisation-name';
     ToolPolicyScreen, ToolAccessExplanation,
     ModelsScreen, SpendingScreen, AuditScreen, IntegrationRegister, IntegrationDetail,
     OrganisationShell, OverviewScreen,
-    AccountScreen, MyTools, PersonalSettingsShell, PeopleScreen,
+    AccountScreen, MyTools, PersonalSettingsShell, PeopleScreenComponent,
     GroupDetailScreenComponent, MemberDetailScreenComponent,
     SharedAssistantAdmin, SharedAssistantPicker, OwnershipScreen, SurveyComponent, PersonaReview,
     WelcomeChat, InvitationJoin,

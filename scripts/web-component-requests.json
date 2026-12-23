@@ -26,9 +26,6 @@
     "Claim.claim fetch('/api/silo/claim')",
     "Claim.session fetch('/auth/me')"
   ],
-  "apps/web/src/app/features/people/elements/invite-panel.component.ts": [
-    "InvitePanel.request fetch(url)"
-  ],
   "apps/web/src/app/integrations/initial-review-confirmation.ts": [
     "InitialReviewConfirmation.read fetch(url)"
   ],

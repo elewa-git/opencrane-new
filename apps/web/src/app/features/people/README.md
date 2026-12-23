@@ -37,7 +37,9 @@ flowchart LR
   group --> server
 ```
 
-The [People request helpers](../../../../state/people/README.md) use the
+Screens and search panels each own their [state](../../../../state/people/README.md).
+They read signals and pass actions to a store that manages requests.
+The stores and request helpers use the
 [public contracts](../../../../../../libs/protocol/README.md) to check replies.
 [Server](../../../../../server/README.md) checks permission and records each change.
 If access ends, the screens clear protected names and ignore late replies.

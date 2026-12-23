@@ -1,7 +1,7 @@
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { createGroupCommandSchema } from '@opencrane/protocol';
-import { PeopleScreen } from './people-screen.component';
+import { PeopleScreenComponent } from './people-screen.component';
 
 const sampleGroup = {
   groupId: 'sales-team', name: 'Sales team', membershipSource: 'local', position: 0,
@@ -27,8 +27,8 @@ function reply(body: unknown, status = 200): Response {
 }
 async function mount(body: unknown): Promise<HTMLElement> {
   vi.stubGlobal('fetch', vi.fn().mockResolvedValue(reply(body)));
-  TestBed.configureTestingModule({ imports: [PeopleScreen] });
-  const fixture = TestBed.createComponent(PeopleScreen);
+  TestBed.configureTestingModule({ imports: [PeopleScreenComponent] });
+  const fixture = TestBed.createComponent(PeopleScreenComponent);
   fixture.componentRef.setInput('organisationName', 'Example organisation');
   fixture.detectChanges();
   await fixture.whenStable();
@@ -39,7 +39,7 @@ async function mount(body: unknown): Promise<HTMLElement> {
   });
   return rootElement(fixture);
 }
-function rootElement(fixture: ComponentFixture<PeopleScreen>): HTMLElement {
+function rootElement(fixture: ComponentFixture<PeopleScreenComponent>): HTMLElement {
   const element: unknown = fixture.nativeElement;
   if (!(element instanceof HTMLElement)) throw new Error('Expected a screen element');
   return element;
@@ -53,7 +53,7 @@ function makeResponse(body: unknown, status = 200): Response {
 }
 async function mountWithFetch(
   handler: RequestHandler,
-): Promise<ComponentFixture<PeopleScreen>> {
+): Promise<ComponentFixture<PeopleScreenComponent>> {
   vi.stubGlobal('fetch', (input: RequestInfo | URL, options?: RequestInit) => {
     const request: SeenRequest = {
       url: requestUrl(input),
@@ -63,8 +63,8 @@ async function mountWithFetch(
     };
     return Promise.resolve(handler(request));
   });
-  TestBed.configureTestingModule({ imports: [PeopleScreen] });
-  const fixture = TestBed.createComponent(PeopleScreen);
+  TestBed.configureTestingModule({ imports: [PeopleScreenComponent] });
+  const fixture = TestBed.createComponent(PeopleScreenComponent);
   fixture.componentRef.setInput('organisationName', 'Example organisation');
   fixture.detectChanges();
   await vi.waitFor(() => {
@@ -92,7 +92,7 @@ function button(root: HTMLElement, label: string): HTMLButtonElement {
   if (!found) throw new Error(`Expected the ${label} button`);
   return found;
 }
-async function settle(fixture: ComponentFixture<PeopleScreen>): Promise<void> {
+async function settle(fixture: ComponentFixture<PeopleScreenComponent>): Promise<void> {
   for (let attempt = 0; attempt < 4; attempt += 1) {
     fixture.detectChanges();
     await fixture.whenStable();
@@ -253,7 +253,7 @@ it('creates a new group with new ids after the first group is current', async ()
 });
 
 async function createGroup(
-  root: HTMLElement, fixture: ComponentFixture<PeopleScreen>, name: string,
+  root: HTMLElement, fixture: ComponentFixture<PeopleScreenComponent>, name: string,
 ): Promise<void> {
   button(root, 'New group').click();
   await settle(fixture);

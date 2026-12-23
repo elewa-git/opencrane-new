@@ -16,13 +16,17 @@ account is ready. A refusal clears both member and group lists.
 
 ## Main files
 
-- `people-screen.component.ts` selects tabs and follows a new group request.
-  Its template includes the directory lists and invitation drawer.
+- `people-screen.component.ts` handles keyboard focus and passes actions to
+  [PeopleStore](../../../../../state/people/people.store.ts). Its template includes
+  the directory lists and invitation drawer.
 - `people-screen.component.spec.ts` checks group creation and recovery.
 - `members-screen.spec.ts` checks searches, loading more members and access changes.
 
 ## How it connects
 
+Each screen opens one [directory store](../../../../../state/people/README.md).
+It holds the selected tab, group filter and pending creation until the person
+leaves. The Members tab creates its own store and stops reading on close.
 The [People elements](../elements/README.md) show member and group rows.
 A row opens [member details](../members/README.md) or
 [group details](../groups/README.md). The [Owners page](../../../people/README.md)
@@ -33,5 +37,7 @@ handles changes of ownership separately.
 From the repository root, run
 
 ```sh
-nice -n 10 npm test -w apps/web -- --watch=false --include='src/app/features/people/directory/*.spec.ts'
+nice -n 10 npm test -w apps/web -- --watch=false \
+  --include='src/app/features/people/directory/*.spec.ts' \
+  --include='../state/people/people.store.spec.ts'
 ```
