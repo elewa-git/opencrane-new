@@ -1,17 +1,17 @@
 import { ChangeDetectionStrategy, Component, input, signal } from '@angular/core';
-import { NavigationMenu } from '../ui/navigation-menu';
-import { PaperSurface } from '../ui/paper';
-import { BrandMark } from '../ui/brand-mark';
+import { NavigationMenu } from '../../ui/navigation-menu';
+import { PaperSurface } from '../../ui/paper';
+import { BrandMark } from '../../ui/brand-mark';
 import {
   personalSettingsPages, personalSettingsPageLabel, toolsConversation, workspaceLink,
   type PersonalSettingsPage,
-} from './pages';
+} from '../../../../state/navigation/personal-pages';
 
 @Component({
   selector: 'oc-personal-settings-shell',
   imports: [NavigationMenu, PaperSurface, BrandMark],
-  templateUrl: './personal-settings-shell.html',
-  styleUrls: ['../ui/shell.css', './personal-settings-shell.css'],
+  templateUrl: './personal-settings-shell.component.html',
+  styleUrls: ['../../ui/shell.css', './personal-settings-shell.component.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '(window:resize)': 'resized()' },
 })
@@ -21,6 +21,7 @@ export class PersonalSettingsShell {
   protected readonly workspace = workspaceLink(toolsConversation());
   protected readonly menuOpen = signal(false);
 
+  /** Use the settings title when no personal page matches this address. */
   protected pageLabel(): string {
     if (!this.activePage()) {
       return 'Settings';
@@ -28,6 +29,7 @@ export class PersonalSettingsShell {
     return personalSettingsPageLabel(this.activePage());
   }
 
+  /** Close the phone menu when the full navigation becomes visible. */
   protected resized(): void {
     if (globalThis.innerWidth > 700) {
       this.menuOpen.set(false);

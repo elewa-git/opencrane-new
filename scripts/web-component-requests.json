@@ -1,4 +1,10 @@
 {
+  "apps/web/src/app/features/account/account-screen.component.ts": [
+    "readAccount fetch('/api/account')"
+  ],
+  "apps/web/src/app/features/account/elements/chatgpt-connection.component.ts": [
+    "ChatGptConnection.request fetch('/api/me/chatgpt')"
+  ],
   "apps/web/src/app/features/computers/live-view/live-view.component.ts": [
     "LiveView.open fetch(url)"
   ],
@@ -13,11 +19,5 @@
     "MemoryPanel.checkStoreStatus fetch(`/api/memory/${encodeURIComponent(command.scopeId)}` +\n        `/changes/${encodeURIComponent(command.commandId)}`)",
     "MemoryPanel.saveFact fetch(`/api/memory/${encodeURIComponent(command.scopeId)}/facts`)",
     "MemoryPanel.sendSameCommand fetch(`/api/memory/${encodeURIComponent(command.scopeId)}/facts`)"
-  ],
-  "apps/web/src/app/settings/account-screen.ts": [
-    "readAccount fetch('/api/account')"
-  ],
-  "apps/web/src/app/settings/chatgpt-connection.ts": [
-    "ChatGptConnection.request fetch('/api/me/chatgpt')"
   ]
 }

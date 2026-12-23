@@ -13,6 +13,8 @@ Angular signals tell the screen when a value changes.
 
 ## Main files
 
+[Account](account/README.md) checks when personal plan readings expire.
+
 [Computers](computers/README.md) checks viewing permission while a person
 watches the assistant's desktop.
 

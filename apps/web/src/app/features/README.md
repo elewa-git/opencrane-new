@@ -8,6 +8,8 @@ Keep each feature’s screens, local helpers and Angular tests together.
 
 ## Main files
 
+[Account](account/README.md) covers personal settings, live budgets and personal plans.
+
 [Agents](agents/README.md) contains the survey, private persona review and
 welcome chat people see when they set up their personal assistant.
 

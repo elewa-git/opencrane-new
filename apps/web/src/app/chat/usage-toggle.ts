@@ -1,8 +1,8 @@
 import {
   ChangeDetectionStrategy, Component, computed, inject, input, signal, viewChild,
 } from '@angular/core';
-import { AccountBudget } from '../settings/account-budget';
-import { PlanUsage } from '../settings/plan-usage';
+import { AccountBudget } from '../features/account/elements/account-budget.component';
+import { PlanUsage } from '../features/account/elements/plan-usage.component';
 import { Overlay } from '../ui/overlay';
 import { AiUsage } from './ai-usage';
 import { UsageRecovery } from './usage-recovery';

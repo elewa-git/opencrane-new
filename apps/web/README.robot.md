@@ -69,7 +69,7 @@ The personal draft has three prompts. Selecting one edits the composer without s
 Browse apps opens My tools in a new tab. Account & budget opens the read-only account and live monthly
 euro balance. Account reads the signed-in identity, membership and welcome step from
 `GET /api/account` and displays the configured organisation name. See the
-[personal settings contracts](src/app/settings/README.robot.md).
+[personal settings contracts](src/app/features/account/README.robot.md).
 The meter only appears for a known positive limit and known balance. It measures the
 organisation’s monthly budget. A provider may enforce separate usage limits.
 
@@ -82,7 +82,7 @@ and Block as a saved choice. Allow always is offered only when the admin rule is
 Allow and the person's own choice requires Ask. The browser saves the personal
 choice before sending the ordinary approval or denial command. An unconfirmed
 save stops that second command. Both commands check access separately.
-It uses the [personal settings contracts](src/app/settings/README.robot.md)
+It uses the [personal settings contracts](src/app/features/account/README.robot.md)
 for assistant consent. A [store for each panel](state/tools/key-assistants.store.ts)
 checks any outstanding selection before another save. [Tool permissions](state/tools/tool-permissions.store.ts)
 keep the last saved revision for each personal mode.
@@ -109,7 +109,7 @@ A refused start lets the person review permissions and start again. The
 `?serverId=<id>` can open its connections directly. The [connection store](state/tools/tool-connections.store.ts)
 reads the person's bounded profiles for that tool and its safe profile detail before a local revoke.
 Unknown revoke replies retain their original change reference in session storage
-for read-only status checks after navigation. See `src/app/settings/README.robot.md` and the intercepted display receipt
+for read-only status checks after navigation. See `src/app/features/account/README.robot.md` and the intercepted display receipt
 under `docs/process/screen-p3-8-bearer/`.
 
 The organisation History screen reads paged records and a selected record's
@@ -887,7 +887,7 @@ from another chat at 1280 and 390 pixels.
 Account also uses `chat-context` with `budget: true`. Its read-only monthly card
 receives only the signed-in member’s totals and per-model use. It clears amounts
 when the connection closes or access is refused. See the
-[settings contract](src/app/settings/README.robot.md).
+[settings contract](src/app/features/account/README.robot.md).
 
 After sign-in, choose **Open workspace** (`/workspace`). While the personal assistant
 id is absent, `PersonalAssignment` subscribes to `chat-context` on the authenticated
@@ -1019,7 +1019,7 @@ The AI connections panel in Spending reuses the provider command flow for the
 organisation key. A model test needs fresh consent. The personal control uses
 the [member routes](../server/src/providers/README.robot.md#personal-chatgpt-link).
 Account shows just the personal control. Both pages name the current chat payer
-and display the [same plan usage](src/app/settings/README.robot.md). Refresh checks both
+and display the [same plan usage](src/app/features/account/README.robot.md). Refresh checks both
 idle connections and updates usage. A denied provider read clears the admin screen.
 
 The [Spending page](src/app/features/models/spending/README.md) creates a
@@ -2028,7 +2028,7 @@ widths under `docs/process/evidence/chat-tail-window/` using browser fixtures.
 | [Models and providers](src/app/features/models/providers/README.md) | Provider setup, model choices and model permissions. |
 | [organisation](src/app/features/organisation/README.md) | Shared navigation for organisation settings. |
 | [My tools](src/app/features/tools/personal/README.md) | The app catalogue, accounts and permissions. |
-| [settings](src/app/settings/README.md) | Account identity and settings navigation. |
+| [account](src/app/features/account/README.md) | Account identity and settings navigation. |
 | [shared-state](src/app/shared-state/README.md) | Reusable progress, result and access messages. |
 | [sign-in](src/app/features/identity/sign-in/README.md) | Company sign-in and its waiting and rejection pages. |
 | [spending](src/app/features/models/spending/README.md) | Budgets, charges and review of unresolved calls. |

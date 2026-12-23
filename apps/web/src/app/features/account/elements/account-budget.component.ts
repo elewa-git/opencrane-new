@@ -3,9 +3,9 @@ import {
   type OnChanges, type OnDestroy,
 } from '@angular/core';
 import type { MemberBudget, ServerMessage } from '@opencrane/protocol';
-import { ConnectionState, WebSocketService } from '../../../state/connection/websocket.service';
-import { SharedState } from '../shared-state/shared-state';
-import { money } from '../elements/spending-money';
+import { ConnectionState, WebSocketService } from '../../../../../state/connection/websocket.service';
+import { SharedState } from '../../../shared-state/shared-state';
+import { money } from '../../../elements/spending-money';
 
 const budgetSubscription = { type: 'subscribe', topic: 'chat-context', budget: true } as const;
 const dateFormat = new Intl.DateTimeFormat('en-GB', {
@@ -16,8 +16,8 @@ const dateFormat = new Intl.DateTimeFormat('en-GB', {
   selector: 'oc-account-budget',
   imports: [SharedState],
   providers: [WebSocketService],
-  templateUrl: './account-budget.html',
-  styleUrl: './account-budget.css',
+  templateUrl: './account-budget.component.html',
+  styleUrl: './account-budget.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AccountBudget implements OnChanges, OnDestroy {

@@ -20,6 +20,9 @@ destroy the previous page and create a new one.
 organisation menu. Leaving that page cancels the check. A reply that arrives
 later cannot redirect the new page.
 
+[Personal pages](personal-pages.ts) match settings addresses and check the
+return link from My tools before sending someone back to a conversation.
+
 [Organisation pages](organisation-pages.ts) match nested addresses to menu
 items. [Page names](organisation-pages.types.ts) keep the selected page and the
 menu in step. The viewer's role and the read flags returned by

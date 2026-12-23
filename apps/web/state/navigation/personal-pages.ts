@@ -1,5 +1,5 @@
 import { recordIdSchema } from '@opencrane/protocol';
-import { normalisePathname } from '../../../state/navigation/organisation-pages';
+import { normalisePathname } from './organisation-pages';
 
 export const personalSettingsPages = [
   { id: 'account', label: 'Account', href: '/account' },
@@ -10,6 +10,7 @@ export const personalSettingsPages = [
 
 export type PersonalSettingsPage = typeof personalSettingsPages[number]['id'];
 
+/** Match the current address to the personal menu after removing a trailing slash. */
 export function personalSettingsPage(pathname: string): PersonalSettingsPage | undefined {
   const normalisedPathname = normalisePathname(pathname);
   for (const page of personalSettingsPages) {
@@ -20,6 +21,7 @@ export function personalSettingsPage(pathname: string): PersonalSettingsPage | u
   return undefined;
 }
 
+/** Keep the page title in step with the label shown in the menu. */
 export function personalSettingsPageLabel(pageId: PersonalSettingsPage | undefined): string {
   for (const page of personalSettingsPages) {
     if (page.id === pageId) {

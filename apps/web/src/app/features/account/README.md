@@ -17,11 +17,11 @@ app. People can open ChatGPT to check their usage if a reading is missing.
 
 ## Where it fits
 
-These pages are part of the website. They read the current account and receive budget updates
-from the server. The menu links to the apps the organisation has added.
+The [Account page](account-screen.component.ts) checks the signed-in identity.
+Its [shared controls](elements/README.md) show the budget and personal ChatGPT plan. The menu links to the apps the organisation has added.
 People can search by name, connect an account, choose which assistants may use it, save Ask
 or Block for a tool, read an Allow saved in chat, and request an add-on.
-[Personal connections](../features/tools/personal/README.md) provide the
+[Personal connections](../tools/personal/README.md) provide the
 forms for sign-in, keys, assistant choices and tool permissions.
 
 ```mermaid
@@ -55,18 +55,18 @@ flowchart LR
    the member’s limit and use in euros and updates as charges arrive. Providers set separate limits.
 2. **Navigation.** The shell keeps Account, Preferences, Assistant and My tools
    in one menu. Assistant offers a link to the separate persona review screen.
-3. **My tools.** The menu opens the [personal tools page](../features/tools/personal/README.md).
+3. **My tools.** The menu opens the [personal tools page](../tools/personal/README.md).
    A member can find an app, ask for one or check a saved connection. A link from chat
    opens the matching app first.
 
 ## How to run or test it
 
-From the repository root, run `nice -n 10 npm test -w apps/web -- --watch=false --include='**/account-screen.spec.ts'`
+From the repository root, run `nice -n 10 npm test -w apps/web -- --watch=false --include='**/account-screen.component.spec.ts'`
 for the account screen test.
 
 ## Where to read more
 
-- [Website pages](../README.md)
-- [README.robot.md](README.robot.md) names the page files and current limits.
-- [Welcome survey](../features/agents/welcome/README.md) explains how to resume setup.
-- [Persona review](../features/agents/welcome/README.md) explains how to check and approve the saved text.
+- [Website pages](../../README.md)
+- [Page and connection contracts](README.robot.md) name the page files and current limits.
+- [Welcome survey](../agents/welcome/README.md) explains how to resume setup.
+- [Persona review](../agents/welcome/README.md) explains how to check and approve the saved text.

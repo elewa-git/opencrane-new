@@ -43,7 +43,7 @@ The service connects to `/ws` on the page's host. HTTPS pages use a secure socke
 The [browser session](../identity/README.md) blocks new private replies while it checks
 a returning tab. A notice to clear earlier output still gets through.
 [Direct chat](../../src/app/chat/direct-chat.ts) subscribes from the last position it
-has seen. The [account card](../../src/app/settings/account-budget.ts) accepts a budget
+has seen. The [account card](../../src/app/features/account/elements/account-budget.component.ts) accepts a budget
 only for the expected member.
 
 ## How to run or test it

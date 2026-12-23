@@ -4,12 +4,12 @@ import {
   type OnDestroy,
 } from '@angular/core';
 import { accountResponseSchema, type AccountResponse } from '@opencrane/protocol';
-import { BrowserSession } from '../../../state/identity/browser-session';
-import { organisationName } from '../core/organisation-name';
-import { SharedState } from '../shared-state/shared-state';
-import { AccountBudget } from './account-budget';
-import { ChatGptConnection } from './chatgpt-connection';
-import { workspaceLink } from './pages';
+import { BrowserSession } from '../../../../state/identity/browser-session';
+import { organisationName } from '../../core/organisation-name';
+import { SharedState } from '../../shared-state/shared-state';
+import { AccountBudget } from './elements/account-budget.component';
+import { ChatGptConnection } from './elements/chatgpt-connection.component';
+import { workspaceLink } from '../../../../state/navigation/personal-pages';
 
 type AccountState =
   | { kind: 'loading' | 'signed-out' | 'refused' | 'failed' }
@@ -66,8 +66,8 @@ function readFailure(error: unknown): string {
 @Component({
   selector: 'oc-account-screen',
   imports: [SharedState, AccountBudget, ChatGptConnection],
-  templateUrl: './account-screen.html',
-  styleUrl: './account-screen.css',
+  templateUrl: './account-screen.component.html',
+  styleUrl: './account-screen.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     '(document:visibilitychange)': 'updatePageVisibility()',

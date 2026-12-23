@@ -28,7 +28,7 @@ This folder supplies the menus, dialogs and visual details used across the websi
 
 [Chat](../chat/README.md), [Welcome](../features/agents/welcome/README.md),
 [organisation navigation](../features/organisation/README.md),
-[personal settings](../settings/README.md) and admin pages reuse these controls.
+[personal settings](../features/account/README.md) and admin pages reuse these controls.
 [Status messages](../shared-state/README.md) provide the words that explain progress.
 [Tool controls](../features/tools/elements/README.md) include the
 add-on request panel used in personal settings and organisation integrations.

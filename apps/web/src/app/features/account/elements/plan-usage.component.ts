@@ -10,8 +10,8 @@ const percentageFormat = new Intl.NumberFormat('en-GB', { maximumFractionDigits:
 
 @Component({
   selector: 'oc-plan-usage',
-  templateUrl: './plan-usage.html',
-  styleUrl: './plan-usage.css',
+  templateUrl: './plan-usage.component.html',
+  styleUrl: './plan-usage.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PlanUsage {

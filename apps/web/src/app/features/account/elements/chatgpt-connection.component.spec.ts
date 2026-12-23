@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { ChatGptConnection, openChatGpt } from './chatgpt-connection';
+import { ChatGptConnection, openChatGpt } from './chatgpt-connection.component';
 
 afterEach(() => {
   vi.restoreAllMocks();

@@ -1,9 +1,9 @@
 import { TestBed } from '@angular/core/testing';
-import { exampleAccount as account, idleAccountSocket } from '../../../test/support/account-fixture';
-import { deferredReply } from '../../../test/support/deferred-reply';
-import { AccountScreen } from './account-screen';
-import { BrowserSession } from '../../../state/identity/browser-session';
-import { SOCKET_FACTORY } from '../../../state/connection/socket-factory';
+import { exampleAccount as account, idleAccountSocket } from '../../../../test/support/account-fixture';
+import { deferredReply } from '../../../../test/support/deferred-reply';
+import { AccountScreen } from './account-screen.component';
+import { BrowserSession } from '../../../../state/identity/browser-session';
+import { SOCKET_FACTORY } from '../../../../state/connection/socket-factory';
 
 function serveAccount(body: unknown, status = 200) {
   function serve(path: RequestInfo | URL): Promise<Response> {

@@ -1,5 +1,5 @@
-import { PlanUsage } from './plan-usage';
-import { currentPlanUsage } from './current-plan-usage';
+import { PlanUsage } from './plan-usage.component';
+import { currentPlanUsage } from '../../../../../state/account/current-plan-usage';
 import { ChangeDetectionStrategy, Component, inject, InjectionToken, input, output, signal,
   type OnDestroy, type OnInit } from '@angular/core';
 import {
@@ -28,8 +28,8 @@ function returnMessage() {
 @Component({
   selector: 'oc-chatgpt-connection',
   imports: [PlanUsage],
-  templateUrl: './chatgpt-connection.html',
-  styleUrl: './chatgpt-connection.css',
+  templateUrl: './chatgpt-connection.component.html',
+  styleUrl: './chatgpt-connection.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ChatGptConnection implements OnInit, OnDestroy {

@@ -2,7 +2,7 @@
 
 For people, read [README.md](README.md) first.
 
-`account-screen.*` reads `GET /api/account` with no-store, refuses redirects and validates the
+`account-screen.component.*` reads `GET /api/account` with no-store, refuses redirects and validates the
 reply against `accountResponseSchema`. It shows verified sign-in claims, the configured provider
 and organisation label, the member's role and the source of each group membership. A null
 group list shows Group memberships are updating and leaves the other details visible. Missing
@@ -15,10 +15,10 @@ An expired session or membership refusal hides all private details and panels. A
 read offers a fresh GET. The page aborts old reads on navigation and sign-out. It discards private
 details when the tab is hidden or the browser caches the page for Back navigation. On return it
 reads the account again before opening new budget and ChatGPT connections.
-`personal-settings-shell.*` renders desktop navigation and the phone menu.
-`pages.ts` names Account, Preferences, Assistant and My tools routes.
+`personal-settings-shell.component.*` renders desktop navigation and the phone menu.
+[Personal pages](../../../../state/navigation/personal-pages.ts) name Account, Preferences, Assistant and My tools routes.
 
-`chatgpt-connection.*` reads `/api/me/chatgpt` only after the Account read succeeds.
+`elements/chatgpt-connection.component.*` reads `/api/me/chatgpt` only after the Account read succeeds.
 It also appears on Spending after the admin read succeeds. On Account an expired ChatGPT session
 clears the page. A ChatGPT access refusal rechecks membership and preserves the failed connection
 when membership is still valid.
@@ -36,13 +36,13 @@ out on the open page without another request. Missing windows show “Limits una
 in OpenCrane” and explain that the local Codex app is separate. The only source of
 these limits is the status response. Disconnecting removes the link.
 
-Account and private chat share `plan-usage.*` and `current-plan-usage.ts` to show
+Account and private chat share `elements/plan-usage.component.*` and [the expiry check](../../../../state/account/current-plan-usage.ts) to show
 the same limits and retire them at the same deadlines. The private chat budget
 card accepts updates only for the member who opened the workspace. In this view,
 the meter shows what that member has spent against the monthly limit. Other
 members can exhaust a shared limit before this person reaches it.
 
-`account-budget.*` subscribes to the existing `chat-context` socket with `budget: true`.
+`elements/account-budget.component.*` subscribes to the existing `chat-context` socket with `budget: true`.
 It shows the assigned monthly limit, the member’s own used and remaining cents,
 per-model amounts and the UTC reset date. The remaining budget meter uses the
 server’s `leftCents` and `limitCents`. It appears only for a known remaining amount
@@ -51,15 +51,15 @@ its own usage limits. Null limits show “No limit set” and ask an owner. One 
 clears amounts. A budget policy refusal clears private details and panels immediately, then
 one Account read distinguishes an expired session from a membership refusal. If the read still
 confirms membership, the person can retry without automatically reopening the refused socket.
-Normal socket reconnects subscribe again. `account-budget.spec.ts` covers display, live replacement,
+Normal socket reconnects subscribe again. `elements/account-budget.component.spec.ts` covers display, live replacement,
 refusal and switching between signed-in accounts.
 
-[My tools](../features/tools/personal/my-tools.component.ts) creates a
-[store](../../../state/tools/my-tools.store.ts) for each visit. It reads `GET /api/my/tools` to show each registered server by name
-and the member's status. Search and popular shortcuts use [the app catalogue](../../../state/tools/featured-apps.ts)
+[My tools](../tools/personal/my-tools.component.ts) creates a
+[store](../../../../state/tools/my-tools.store.ts) for each visit. It reads `GET /api/my/tools` to show each registered server by name
+and the member's status. Search and popular shortcuts use [the app catalogue](../../../../state/tools/featured-apps.ts)
 for local matches. Office 365 aliases also find individual Microsoft services.
 The Odoo shortcut matches names such as Odoo Sales and Odoo Accounting.
-[The logo](../features/tools/elements/app-logo.component.ts) shows a local mark beside the visible name in both shortcuts and
+[The logo](../tools/elements/app-logo.component.ts) shows a local mark beside the visible name in both shortcuts and
 results. Only known names select a file in `public/app-logos`. Unknown names use
 their initial. The decorative mark conveys no information about approval or access.
 A missing app moves focus to the task description after prefilling the name.
@@ -69,9 +69,9 @@ puts its app first. Tool permissions load when the member opens that app's choic
 When `setupRequired` is true, the page shows Waiting for setup. A saved account
 can still be revoked. When setup is available, an unavailable previous OAuth
 account shows Needs your attention and Reconnect, which opens consent again. Connect opens the personal account form for that server. OAuth servers use
-[the sign-in form](../features/tools/personal/personal-oauth.component.ts), a [store for this visit](../../../state/tools/personal-oauth.store.ts),
+[the sign-in form](../tools/personal/personal-oauth.component.ts), a [store for this visit](../../../../state/tools/personal-oauth.store.ts),
 the shared protocol schemas and the
-[personal OAuth API](../../../../../docs/api/personal-oauth.md). [The scope list](../../../state/tools/oauth-scopes.ts)
+[personal OAuth API](../../../../../../docs/api/personal-oauth.md). [The scope list](../../../../state/tools/oauth-scopes.ts)
 explains known scopes beside their exact names and shows the sign-in host.
 The tab stores a
 random profile id and, after review, the consent link and scopes. Reload restores
@@ -92,27 +92,27 @@ to `/workspace`. The workspace checks chat access. The return link never carries
 message text or sends a message. Completion and cancellation clear the saved
 consent.
 
-The [key store](../../../state/tools/personal-key.store.ts) reads and clears the
+The [key store](../../../../state/tools/personal-key.store.ts) reads and clears the
 password field before validating the input. It saves only the kind of change,
 profile ID and original reference in the tab. Checking the status of a lost
 save reads that change and its profile without sending the key again.
 
 Manage connection opens the member's saved profiles, including after a grant is
 removed. Saving a choice or revoking a key refreshes the tool statuses.
-[Assistant choices](../../../state/tools/key-assistants.store.ts) keep an uncertain
+[Assistant choices](../../../../state/tools/key-assistants.store.ts) keep an uncertain
 selection with its original reference. The status check reads the result before
-refreshing the list. [Tool permissions](../features/tools/personal/tool-permissions.component.ts)
-show saved Allow, Ask or Block. The [store](../../../state/tools/tool-permissions.store.ts)
+refreshing the list. [Tool permissions](../tools/personal/tool-permissions.component.ts)
+show saved Allow, Ask or Block. The [store](../../../../state/tools/tool-permissions.store.ts)
 saves only Ask or Block
 choices through `/api/my/tools/:serverId/permissions`. A missing choice shows
 Organisation default. Each save uses the last saved position; a conflict or lost
-reply asks the person to reload before another change. The shared [request form](../features/tools/elements/addon-requests.component.ts) sends a generated request id,
+reply asks the person to reload before another change. The shared [request form](../tools/elements/addon-requests.component.ts) sends a generated request id,
 name, purpose and optional HTTP(S) link to `/api/my/addon-requests`. The list
 shows only the signed-in member’s requests and their saved outcomes. Refresh
 requests loads later decisions. Added links return to the matching tool.
 
-The [saved connections panel](../features/tools/personal/tool-connections.component.ts)
-opens a [store](../../../state/tools/tool-connections.store.ts) that reads `GET /api/my/tools/:serverId/profiles` with 20 rows
+The [saved connections panel](../tools/personal/tool-connections.component.ts)
+opens a [store](../../../../state/tools/tool-connections.store.ts) that reads `GET /api/my/tools/:serverId/profiles` with 20 rows
 per page. Profile rows contain safe profile ids and status. Selected is
 shown separately and never means a grant. A blocked profile stays visible.
 The page ignores a detail reply after another profile is chosen. It reads a
@@ -123,7 +123,7 @@ before POST, under `my-tools-revoke:<serverId>`. A return visit restores them.
 A lost reply keeps that reference and only checks its original status. A 404
 stays unknown and does not unlock another revoke. A refused read
 clears rows, detail, review and pending reference before late replies can render.
-[Assistant choices](../features/tools/personal/key-assistants.component.ts) show labelled checkboxes below each saved key. It reads the
+[Assistant choices](../tools/personal/key-assistants.component.ts) show labelled checkboxes below each saved key. It reads the
 current selection settings, the person’s assistant from `/api/chat` and shared
 assistants from `/api/assistants`, keeping only those with `canStartSession`. With
 no saved list it checks only the personal assistant. Editing requires the selected
@@ -138,14 +138,14 @@ Definite input and body-size refusals clear the unpublished change
 reference; uncertain outcomes still require the original receipt. Failed reads, writes
 and receipt checks report only fixed operation and cause categories to the browser
 console. They never log exception messages, account fields or response bodies.
-Connect opens [the key form](../features/tools/personal/personal-key.component.ts) on the same page.
+Connect opens [the key form](../tools/personal/personal-key.component.ts) on the same page.
 It loads the reviewed connection settings, accepts a password input and clears it
 before waiting for POST. A successful own-profile read shows the verified account.
 Use this key calls the existing explicit selection command. Lost save or selection
 replies retain only a profile id, change reference and operation kind under
 `personal-key:<serverId>`; Check status never resends. Input is also cleared on access
 loss, server change and destruction. No key is read back or stored in the browser.
-The [personal-key API](../../../../../docs/api/personal-keys.md) defines the contract.
+The [personal-key API](../../../../../../docs/api/personal-keys.md) defines the contract.
 `npm run visual:screen-p3-8-bearer` uses intercepted replies at both widths.
 
 The Assistant page links to `/welcome/persona`. That screen checks four saved
