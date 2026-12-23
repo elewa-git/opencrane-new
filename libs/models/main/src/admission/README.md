@@ -5,6 +5,8 @@ saved facts that identify the conversation and payer.
 
 ## What it is responsible for
 
+[Authz](../../../../authz/main/src/checks/turn-binding-check.ts) compares the turn with
+its saved start and the current computer. The checks use the records supplied by Models.
 Keep the original deadline while checking event positions. If a conversation
 needs a longer read, refuse the attempt while one background read catches up.
 

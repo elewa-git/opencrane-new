@@ -12,7 +12,7 @@ import { confirmDecisionAccess, decisionActivity, queuedPosition, requireActiveC
 import { decisionIdentity, modelAdmission, type DecisionIdentity } from '../../src/decision-context.ts';
 import { modelPermission } from '../../src/admission/providers/decision-provider.ts';
 import { providerSecretRef } from '../../src/selection/providers/providers.ts';
-import { requireCurrentComputer, requireRecordedActiveTurn } from '../../src/turn-binding-check.ts';
+import { requireCurrentComputer, requireRecordedActiveTurn } from '@opencrane/authz';
 
 const silo = 'one';
 const model = 'gpt-6.1-sol';

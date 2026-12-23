@@ -8,6 +8,9 @@ export {
 export { memberAuthorisation, grantStream } from "./members.ts";
 export { rebuildMembers } from "./rebuild.ts";
 export { foldRoutineHistory } from './routines.ts';
+export {
+  requireCurrentComputer, requireRecordedActiveTurn, requireSharedTurnTools, requireTurnDelegation,
+} from './checks/turn-binding-check.ts';
 export { memberStateTypes } from './checks/member-state-types.ts';
 export {
   readDecisionGrants, type DecisionGrantRow, type DecisionGrants,

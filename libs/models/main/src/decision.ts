@@ -31,7 +31,7 @@ import { confirmDecisionAccess, decisionActivity, decisionHistoryDeadline,
   queuedPosition, requireActiveConversationTurn }
   from './decision-activity.ts';
 import { requireCurrentComputer, requireRecordedActiveTurn, requireSharedTurnTools }
-  from './turn-binding-check.ts';
+  from '@opencrane/authz';
 import { legacyTurnSchema, requireManagedTurnClaims, decisionRoute }
   from './admission/decision-turn-token.ts';
 import { personalToolPolicy } from './tool-permissions.ts';

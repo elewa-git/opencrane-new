@@ -13,6 +13,7 @@ ownership confirmation when it changes the evidence for the member's role.
 - [authority.ts](authority.ts) rechecks permissions and the streams that can change them.
 - [catalogue-renewal.ts](catalogue-renewal.ts) rechecks tool availability after a catalogue change.
 - [decision-grants.ts](decision-grants.ts) reads model grants and keeps the order of their receipts.
+- [turn-binding-check.ts](turn-binding-check.ts) matches a signed turn to its saved start.
 - [member-state-types.ts](member-state-types.ts) lists changes to a member's recorded state.
 
 ## How it connects
@@ -23,4 +24,6 @@ and turn checks. [Events](../../../../events/README.md) defines the event data.
 ## How to run or test it
 
 Run `nice -n 10 npx vitest run libs/authz/main/test/member-state-types.test.ts`
-from the repository root.
+from the repository root. With the [Models test services](../../../../models/main/README.robot.md#run-and-test),
+run `nice -n 10 npx vitest run libs/models/main/test/provider-turn-guards.test.ts`
+to check refusals after a change to a signed turn.

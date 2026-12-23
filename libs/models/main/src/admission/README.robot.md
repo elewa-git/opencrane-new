@@ -19,6 +19,12 @@ before decoding UTF-8 and validating JSON. The caller controls whether an empty
 body is allowed. Personal responses use the same byte limit. Check the client
 connection before placing a hold so that a disconnected caller cannot start work.
 
+## Recorded turns
+
+Models supplies the saved facts to [Authz](../../../../authz/main/src/checks/turn-binding-check.ts).
+`requireRecordedActiveTurn` checks the first start and any close. `requireCurrentComputer`
+checks the computer generation. The caller retains the original access deadline.
+
 ## Decision dependency failures
 
 The gateway authorisation endpoint returns HTTP 503 and the fixed message

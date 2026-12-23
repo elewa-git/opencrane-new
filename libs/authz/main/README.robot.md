@@ -4,6 +4,13 @@
 ownership and model access. Keep `member.ownership_confirmed` in this list.
 A paying group has a separate check with different event types.
 
+[Turn checks](src/checks/turn-binding-check.ts) use only the records supplied
+by the caller. Require a server start and no earlier close. Match thread, chat,
+requester, task, provider, binding sequence and sharing class. Match the model
+when the saved start names one. The computer must still have the same
+`computer.ready` position. A delegation starts with the requester. Only native
+descendants carry more than one identity. Shared turns cannot use tools.
+
 `readDecisionGrants` captures the log position before reading the model grant stream.
 The Grants domain owns the event fields. The reader reconstructs a subset of a saved
 record and has no append operation. Keep its 16 MiB summary limit, the previous team grantees and the check for a stream

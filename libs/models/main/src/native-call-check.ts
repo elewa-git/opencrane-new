@@ -6,7 +6,7 @@ import { computerTurnStartedDataSchema } from '@opencrane/events';
 import { admissions, descendantAccess, readDescendantAgreement, requireParent, requireRoot,
   requireRootActivity, requireSavedAdmission } from './descendant-admission.ts';
 import { decisionActivity } from './decision-activity.ts';
-import { requireCurrentComputer, requireTurnDelegation } from './turn-binding-check.ts';
+import { requireCurrentComputer, requireTurnDelegation } from '@opencrane/authz';
 import type { parseTurnToken } from './admission/decision-turn-token.ts';
 import type { BudgetActor } from './budgets/actor.ts';
 import { priceTableId } from './selection/pricing.ts';

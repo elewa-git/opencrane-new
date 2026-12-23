@@ -21,7 +21,7 @@ rebuilt from the log.
 flowchart LR
   parent["libs/<br/>shared libraries"] --> authz["libs/authz<br/>who may use what"]
   server["apps/server<br/>back end"] -.->|checks chat and routine access| authz
-  models["libs/models<br/>AI access and spending"] -.->|checks access, receipts and outages| authz
+  models["libs/models<br/>AI access and spending"] -.->|checks turns, access and receipts| authz
   ops["apps/ops<br/>background workers"] -.->|checks routine claims and run links| authz
   authz -->|checks permissions, including routine ownership| fga["OpenFGA<br/>permissions service"]
   authz -.->|reads membership before ownership| store["libs/event-store<br/>saved changes"]
@@ -30,6 +30,7 @@ flowchart LR
 
 ## What it is responsible for
 
+- Match a signed turn to the recorded request and the computer that started it.
 - Check the latest model grants for a person, assistant or team.
 - Recheck catalogue renewals before a pending tool request can proceed.
 - Recheck access when a write or a turn starts.
