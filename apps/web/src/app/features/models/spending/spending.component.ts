@@ -15,9 +15,9 @@ import { BudgetLimitEditor, type BudgetEditorSaveState as BudgetSaveState } from
 import { MoneyCard } from './money-card.component';
 import {
   monthPeriod, resolutionView, utcClockTime, type PendingResolution, type ResolutionCommand,
-} from './effect-rules';
-import { readBudgetSave, readBudget, readEffect, readEffects } from './spending-reads';
-import type { ReadResult, SpendingReadState as ReadState } from './spending-reads';
+} from '../../../../../state/models/spending/effect-rules';
+import { readBudgetSave, readBudget, readEffect, readEffects } from '../../../../../state/models/spending/spending-reads';
+import type { ReadResult, SpendingReadState as ReadState } from '../../../../../state/models/spending/spending-reads';
 import {
   findEffect, heldEffects, linkedEffectId, lostReplyMessage, readStateFor,
   sendingResolutionMessage, spendingPageStatus, staleRead, waitingCount,

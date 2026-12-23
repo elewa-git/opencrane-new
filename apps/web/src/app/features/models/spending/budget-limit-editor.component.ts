@@ -3,8 +3,8 @@ import { afterNextRender, ChangeDetectionStrategy, Component, type ElementRef, i
 import { budgetChoicesResponseSchema, type BudgetSummary } from '@opencrane/protocol';
 import { z } from 'zod';
 import { SharedState } from '../../../shared-state/shared-state';
-import { parseCents } from './effect-rules';
-import type { SpendingReadState } from './spending-reads';
+import { parseCents } from '../../../../../state/models/spending/effect-rules';
+import type { SpendingReadState } from '../../../../../state/models/spending/spending-reads';
 
 const scopeSchema = z.enum(['global', 'paying_group', 'assistant']);
 type Choice = z.infer<typeof budgetChoicesResponseSchema>['rows'][number];

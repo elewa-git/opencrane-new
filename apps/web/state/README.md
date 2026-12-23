@@ -19,6 +19,8 @@ It also checks the result of starting a private session with a shared assistant.
 [Identity](identity/README.md) checks sign-in, ends private delivery on sign-out
 and handles the first owner's claim.
 
+[Models](models/README.md) checks spending limits and the evidence for a charge.
+
 [Navigation](navigation/README.md) gives each address a new page and
 checks welcome progress before opening the workspace.
 

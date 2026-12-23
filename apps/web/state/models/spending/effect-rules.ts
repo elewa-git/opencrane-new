@@ -1,6 +1,6 @@
 import { recordIdPattern } from '@opencrane/protocol';
 import type { EffectDetail, EffectStatus } from '@opencrane/protocol';
-import { money } from '../../../elements/spending-money';
+import { money } from '../../../src/app/elements/spending-money';
 
 export interface ResolutionCommand {
   commandId: string;

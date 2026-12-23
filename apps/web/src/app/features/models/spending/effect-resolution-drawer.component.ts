@@ -7,8 +7,8 @@ import { HingeDrawer } from '../../../ui/hinge-drawer';
 import {
   canRelease, canResolve, monthPeriod, normaliseDigest, parseCents, recordedAmounts,
   reasons as effectReasons, utcDateTime, validReference,
-} from './effect-rules';
-import type { ResolutionCommand } from './effect-rules';
+} from '../../../../../state/models/spending/effect-rules';
+import type { ResolutionCommand } from '../../../../../state/models/spending/effect-rules';
 import { EffectEvidenceList } from './effect-evidence-list.component';
 import { GrainLoader } from '../../../ui/grain-loader';
 import { money } from '../../../elements/spending-money';
