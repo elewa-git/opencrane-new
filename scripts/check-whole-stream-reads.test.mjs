@@ -798,3 +798,123 @@ const incompleteSplits = [
 ];
 
 test.each(incompleteSplits)('refuses an altered assistant split %#', refusesAlteredAssistantReaders);
+
+/** Exercise the account split from both recorded Models layouts. */
+const oldOptIn = 'libs/models/src/company-opt-in.ts';
+const mainOptIn = 'libs/models/main/src/company-opt-in.ts';
+const optInFold = 'libs/models/main/src/company-opt-in-fold.ts';
+const optInManifest = 'libs/models/main/package.json';
+const optInCommand = 'libs/tools/accounts/src/company/company-opt-in.ts';
+/** Keep each import path, alias and type binding explicit in the account split. */
+const optInFoldImports = `import { sha256HexOfJson as digest } from '@opencrane/events/digest';
+import { recordIdSchema } from '@opencrane/events';
+import { z } from 'zod';
+import type { StoredEvent } from '@opencrane/event-store';
+import { companyOptInSetDataSchema, type EventEnvelope } from '@opencrane/events';`;
+const optInCommandImports = `import { serverEvent } from '@opencrane/event-store';
+import { sha256HexOfJson as digest } from '@opencrane/events/digest';
+import { type Binding, authorityFence } from '@opencrane/authz';
+import type { EventStore, StoredEvent } from '@opencrane/event-store';
+import { companyOptInSetDataSchema, type EventEnvelope } from '@opencrane/events';
+import { envelope } from '@opencrane/event-store';
+import { history } from '@opencrane/event-store';
+import { activeMember, MemberAccessRefused } from '@opencrane/people';
+import { toolPolicyFromRows } from '@opencrane/models';
+import { id, type Choice, subjectFor, validIdentity } from '@opencrane/models/company-opt-in';`;
+const previousImports = `import { serverEvent } from '@opencrane/event-store';
+import { sha256HexOfJson as digest } from '@opencrane/events/digest';
+import { recordIdSchema } from '@opencrane/events';
+import { z } from 'zod';
+import type { Binding } from '@opencrane/authz';
+import type { EventStore, StoredEvent } from '@opencrane/event-store';
+import { companyOptInSetDataSchema, type EventEnvelope } from '@opencrane/events';
+import { envelope, history } from './actor.ts';
+import { authorityFence } from './authority.ts';
+import { activeMember, MemberAccessRefused } from './member-authority.ts';
+import { toolPolicyFromRows } from './tool-policy.ts';`;
+const optInState = `const id = recordIdSchema;
+type Choice = string;
+type Installation = string;
+function subjectFor(value) { return value; }
+function validIdentity(value) { return value === id; }
+export function foldCompanyOptIn(rows) { return rows.length; }`;
+const optInWrite = `export class CompanyOptInConflict extends Error {}
+export class CompanyOptInInputInvalid extends Error {}
+const inputFields = companyOptInSetDataSchema;
+const inputSchema = inputFields;
+function sameReceipt(row) { return validIdentity(row); }
+function currentInstallation(rows) { return toolPolicyFromRows(rows); }
+export function changeCompanyOptIn(store) { return saveCompanyOptIn(store); }
+async function saveCompanyOptIn(store) {
+  await history(store, 'choice');
+  await history(store, 'server');
+  await authorityFence(store);
+  return history(store, 'receipt');
+}`;
+const optInExport = 'export { id, type Choice, subjectFor, validIdentity };';
+const nextFold = [optInFoldImports, optInState, optInExport].join('\n');
+const nextCommand = [optInCommandImports, optInWrite].join('\n');
+const foldEntry = './src/company-opt-in-fold.ts';
+
+/** Commit the original owner and introduce both destinations before checking the new count. */
+function _checkOptInSplit(options)
+{
+  const owner = options.owner ?? oldOptIn;
+  const path = options.path ?? optInCommand;
+  const previous = options.previous ?? previousImports;
+  const original = [previous, optInState, optInWrite].join('\n');
+  writeFile(owner, original);
+  if (options.existingFold)
+    writeFile(optInFold, nextFold);
+  writeBaseline({ [owner]: options.oldCount ?? 3 });
+  const base = commitBase(repository);
+  if (!options.keep)
+    rmSync(join(repository, owner));
+  const manifest = { exports: { './company-opt-in': options.target ?? foldEntry } };
+  writeFile(optInManifest, JSON.stringify(manifest));
+  writeFile(optInFold, options.fold ?? nextFold);
+  writeFile(path, options.command ?? nextCommand);
+  writeBaseline({ [path]: options.count ?? 3 });
+  return runCheck(base);
+}
+
+/** Require the same three history reads after moving the command. */
+function _allowsOptInSplit(owner)
+{
+  const command = nextCommand.replace('async function', '/** Save the choice. */\nasync function');
+  const result = _checkOptInSplit({ owner, command });
+  expect(result.status, result.stderr).toBe(0);
+  expect(result.stdout).toContain('known: 3; rebuild: 0');
+}
+
+test.each([oldOptIn, mainOptIn])('accepts three company choice reads from %s', _allowsOptInSplit);
+
+const optInErrors = [
+  ['owner', { owner: 'libs/models/src/unrelated.ts' }],
+  ['copied owner', { keep: true }],
+  ['destination', { path: 'libs/tools/accounts/src/company/other.ts' }],
+  ['original count', { oldCount: 2 }],
+  ['new count', { count: 4 }],
+  ['existing fold', { existingFold: true }],
+  ['entry point', { target: './src/index.ts' }],
+  ['original alias', { previous: previousImports.replace('as digest', 'as other') }],
+  ['history import', { command: nextCommand.replace('{ history }', '{ read as history }') }],
+  ['access check', { command: nextCommand.replace('await authorityFence(store);', '') }],
+  ['read argument', { command: nextCommand.replace("'receipt'", "'other'") }],
+  ['type binding', { fold: nextFold.replace('type EventEnvelope', 'EventEnvelope') }],
+  ['export', { fold: nextFold.replace(optInExport, '') }],
+  ['fold body', { fold: nextFold.replace('rows.length', '0') }],
+  ['extra declaration', { fold: nextFold + '\nconst extra = 1;' }],
+  ['order', { fold: nextFold.replace('type Choice = string;\ntype Installation = string;',
+    'type Installation = string;\ntype Choice = string;') }],
+];
+
+/** Refuse a transfer even when the altered implementation still has three reads. */
+function _rejectsOptInDrift(_reason, options)
+{
+  const result = _checkOptInSplit(options);
+  expect(result.status).toBe(1);
+  expect(result.stderr).toContain('new baseline entry');
+}
+
+test.each(optInErrors)('refuses company choice drift in %s', _rejectsOptInDrift);

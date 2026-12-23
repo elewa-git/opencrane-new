@@ -346,3 +346,78 @@ export function movedDeparture(key, before, after) {
   };
   return sameDeclarations(previous, [cleanup, suspension, dispatcher]);
 }
+
+/** Keep this transfer limited to the original three company choice reads. */
+const oldOptIn = 'libs/models/src/company-opt-in.ts';
+const mainOptIn = 'libs/models/main/src/company-opt-in.ts';
+const optInFold = 'libs/models/main/src/company-opt-in-fold.ts';
+const optInManifest = 'libs/models/main/package.json';
+const optInCommand = 'libs/tools/accounts/src/company/company-opt-in.ts';
+/** Keep each import path, alias and type binding explicit in the account split. */
+const optInFoldImports = `import { sha256HexOfJson as digest } from '@opencrane/events/digest';
+import { recordIdSchema } from '@opencrane/events';
+import { z } from 'zod';
+import type { StoredEvent } from '@opencrane/event-store';
+import { companyOptInSetDataSchema, type EventEnvelope } from '@opencrane/events';`;
+const optInCommandImports = `import { serverEvent } from '@opencrane/event-store';
+import { sha256HexOfJson as digest } from '@opencrane/events/digest';
+import { type Binding, authorityFence } from '@opencrane/authz';
+import type { EventStore, StoredEvent } from '@opencrane/event-store';
+import { companyOptInSetDataSchema, type EventEnvelope } from '@opencrane/events';
+import { envelope } from '@opencrane/event-store';
+import { history } from '@opencrane/event-store';
+import { activeMember, MemberAccessRefused } from '@opencrane/people';
+import { toolPolicyFromRows } from '@opencrane/models';
+import { id, type Choice, subjectFor, validIdentity } from '@opencrane/models/company-opt-in';`;
+const optInLink = "import { id, type Choice, subjectFor, validIdentity } from '@opencrane/models/company-opt-in';";
+const optInExport = 'export { id, type Choice, subjectFor, validIdentity };';
+const foldNames = new Set([
+  'id', 'Choice', 'Installation', 'subjectFor', 'validIdentity', 'foldCompanyOptIn',
+]);
+const commandNames = new Set([
+  'CompanyOptInConflict', 'CompanyOptInInputInvalid', 'inputFields', 'inputSchema',
+  'sameReceipt', 'currentInstallation', 'changeCompanyOptIn', 'saveCompanyOptIn',
+]);
+
+/** Check each destination separately so a matching binding in the other file cannot hide a change. */
+function _hasExactImports(content, expected)
+{
+  const source = ts.createSourceFile('choice.ts', content, ts.ScriptTarget.Latest, true);
+  const statements = [];
+  for (const statement of source.statements)
+  {
+    if (ts.isImportDeclaration(statement))
+      statements.push(statement.getText(source));
+  }
+  return statements.join('\n') === expected;
+}
+
+/** Require two new files and the original Models entry point to have gone. */
+function _hasCompanyChoicePaths()
+{
+  if (existsSync(oldOptIn) || existsSync(mainOptIn))
+    return false;
+  if (!existsSync(optInFold) || !existsSync(optInManifest))
+    return false;
+  if (readAtBase(optInFold) !== undefined)
+    return false;
+  const manifest = JSON.parse(readFileSync(optInManifest, 'utf8'));
+  return manifest.exports?.['./company-opt-in'] === './src/company-opt-in-fold.ts';
+}
+
+/** Check the exact fold and command before consuming the removed owner's allowance. */
+export function movedCompanyChoice(previous, old, file, content)
+{
+  if (file !== optInCommand || old.count !== 3)
+    return false;
+  if (previous !== oldOptIn && previous !== mainOptIn)
+    return false;
+  if (!_hasCompanyChoicePaths() || !_hasExactImports(content, optInCommandImports))
+    return false;
+  const state = readFileSync(optInFold, 'utf8');
+  if (!_hasExactImports(state, optInFoldImports))
+    return false;
+  const fold = { content: state, names: foldNames, wiring: [optInExport] };
+  const command = { content, names: commandNames, wiring: [optInLink] };
+  return sameDeclarations(old.content, [fold, command]);
+}
