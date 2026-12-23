@@ -26,9 +26,12 @@ checks is still missing.
 ## Viewing lease
 
 Server uses `@opencrane/computers-viewing/lease` for admission and renewal.
+Use [Protocol](../../protocol/main/src/live-view.ts) for the notice fields
+and `viewLeaseMs`. Viewing shares that limit with Web and counts it from
+the start of a successful check.
 Retry an unavailable answer for up to five seconds during admission.
 After admission start a check every 250 ms, with at most five checks pending.
-Count 1,500 ms from the start of a successful check. Ignore a result that
+The limit is 1,500 ms. Ignore a result that
 takes more than 1,200 ms. Pause when permission expires, even if the timer
 has been delayed. Resume only with at least 500 ms left. Refuse a changed
 computer immediately. End a view after ten seconds without confirmation.

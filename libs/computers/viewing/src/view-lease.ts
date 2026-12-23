@@ -1,9 +1,11 @@
+import { viewLeaseMs, type LeaseNotice } from '@opencrane/protocol';
 import { ViewCheckUnavailable, viewCheckMs } from './view-access.ts';
+
+export type { LeaseNotice } from '@opencrane/protocol';
 
 // Count permission from the check's start, keeping delivery below the two-second revocation bound.
 // Check every 250 ms so overlapping replies can renew it before the 1,500 ms lease ends.
 // Give each check at most viewCheckMs (1,200 ms); a late answer earns no lease time.
-const LEASE_MS = 1500;
 const CHECK_EVERY_MS = 250;
 // Bound unfinished work when checks take longer than the interval.
 const MAX_CHECKS_IN_FLIGHT = 5;
@@ -66,8 +68,6 @@ export async function confirmAccess<T>(check: () => Promise<T>, clock = monotoni
   }
   throw new ViewAccessUnconfirmed('Access checks did not answer in time');
 }
-
-export type LeaseNotice = { lease: 'paused' } | { lease: 'valid'; at: number; until: number };
 
 interface LeaseEvents {
   resumed(): void;
@@ -182,7 +182,7 @@ export class ViewLease<Computer> {
     if (now - startedAt > viewCheckMs) return;
     this.allows(now);
     if (this.isStopped()) return;
-    this.validUntil = Math.max(this.validUntil, startedAt + LEASE_MS);
+    this.validUntil = Math.max(this.validUntil, startedAt + viewLeaseMs);
     if (this.state === 'valid') {
       this.armLapseTimer();
       this.events.renewed();

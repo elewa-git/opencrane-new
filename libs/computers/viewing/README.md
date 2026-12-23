@@ -13,6 +13,8 @@ This part of [Computers](../README.md) runs inside Server. The
 [live view route](../../../apps/server/src/computers/view.ts) asks Viewing to
 check the member’s chat access and find the current computer. The
 [viewing lease](src/view-lease.ts) limits how long that permission lasts.
+The [browser contract](../../protocol/main/src/live-view.ts) sets the time
+limit used by both the viewing service and the desktop display.
 Viewing confirms the Pod identity and opens a stream through Kubernetes. Server uses the
 [main package](../main/README.md) to pass desktop messages to Viewing.
 A screenshot uses a separate connection that closes when capture ends.
@@ -28,6 +30,7 @@ flowchart LR
   main -.-> viewing["libs/computers/viewing<br/>desktop messages and pictures"]
   server -.->|checks access and expiry| viewing
   viewing -.-> chat["Conversations and People<br/>current membership"]
+  viewing -.-> protocol["Protocol<br/>viewing permission and time limit"]
   viewing -->|opens a stream| pod["Kubernetes<br/>assistant computer"]
   viewing -.-> auth["libs/auth<br/>saved computer activity"]
   viewing -.-> store["libs/event-store<br/>control history"]
