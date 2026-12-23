@@ -24,7 +24,7 @@ flowchart LR
   stack["infra/dev-stack<br/>local OpenCrane"] -->|fetches the approved package| clamav
   package["infra/package<br/>packaged installation"] -->|starts and refreshes the private service| clamav
   server["apps/server<br/>file uploads"] <-->|file bytes, verdict and list date over HTTPS| launcher
-  worker["apps/ops<br/>image worker"] -->|checks bounded files through HTTPS| launcher
+  worker["apps/ops<br/>image worker with a libs/handlers scan type"] -->|checks bounded files through HTTPS| launcher
   worker -->|claims the scan, then sends proof and checks| models["libs/models<br/>image result writer"]
   launcher["separate HTTPS service"] -->|limits requests and checks caller passes| clamav
 ```

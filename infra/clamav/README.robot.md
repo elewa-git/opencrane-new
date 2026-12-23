@@ -444,6 +444,8 @@ portable proof. This function does not write an image event. Signature,
 vulnerability and licence checks still need their separate production worker
 composition before any clean image can be admitted.
 
+`image-worker.d.mts` imports the `Scan` type from `@opencrane/handlers` for
+`runAndWriteHostedImageCheck`. The Ops worker uses the same type for its callback.
 `image-worker.mjs` is a private production callable for one attempt. It reads
 `readHostedImageScanAttempt` before asking its trusted image preparation callback
 for bytes. It calls the layer walk and authenticated image-part client. After the

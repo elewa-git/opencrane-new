@@ -2,16 +2,11 @@ import { isDeepStrictEqual } from 'node:util';
 import { getEventDefinition, hostedImageCheckRequestedSchema,
   type EventEnvelope } from '@opencrane/events';
 import type { EventStore } from '@opencrane/event-store';
-import { registerHandler, type Handler, type HandlerRuntime } from '@opencrane/handlers';
+import { registerHandler, type Handler, type HandlerRuntime, type Scan } from '@opencrane/handlers';
 import { readHostedImageScanAttempt } from '@opencrane/models';
 import { readEvents, type EventSource, type Query } from '@opencrane/projections';
 import { z } from 'zod';
 
-export type Scan = (store: EventStore, silo: string, serverId: string, attemptId: number,
-  prepareImage: (attempt: unknown, signal?: AbortSignal) => Promise<unknown>,
-  readSettings: () => Promise<unknown>,
-  readIndependentChecks: (attempt: unknown, signal?: AbortSignal) => Promise<unknown>,
-  signal?: AbortSignal) => Promise<{ status: string }>;
 export type Inputs = {
   prepareImage: Parameters<Scan>[4];
   readSettings: Parameters<Scan>[5];

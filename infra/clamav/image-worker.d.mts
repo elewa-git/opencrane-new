@@ -1,3 +1,3 @@
-import type { Scan } from '../../apps/ops/src/hosted-image-check.ts';
+import type { Scan } from '@opencrane/handlers';
 
 export declare const runAndWriteHostedImageCheck: Scan;

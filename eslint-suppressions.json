@@ -60,11 +60,6 @@
       "count": 2
     }
   },
-  "apps/ops/src/hosted-image-check.ts": {
-    "max-params": {
-      "count": 1
-    }
-  },
   "apps/ops/src/lifecycle.ts": {
     "max-params": {
       "count": 6
@@ -511,6 +506,11 @@
     }
   },
   "libs/event-store/src/stream-summary.ts": {
+    "max-params": {
+      "count": 1
+    }
+  },
+  "libs/handlers/src/dispatcher/scan.ts": {
     "max-params": {
       "count": 1
     }

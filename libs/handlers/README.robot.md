@@ -7,6 +7,10 @@ Its public entrypoint is `src/index.ts`. Commands still append only to the
 [event store](../event-store/README.md); business rules remain TypeScript.
 The host owns PostgreSQL/NATS connections, TLS, credentials and telemetry.
 
+The exported `Scan` type describes the function Ops calls for one hosted image check.
+[The image worker](../../infra/clamav/README.robot.md) uses the same type to declare
+`runAndWriteHostedImageCheck`. The declaration adds no runtime dependency.
+
 ```ts
 import { HandlerRuntime, registerHandler, dispatch } from '@opencrane/handlers';
 import { members } from '@opencrane/projections';

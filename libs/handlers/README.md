@@ -45,7 +45,8 @@ flowchart LR
 - Load settings for new queues before their pollers start. Stop startup if that read fails.
 - Keep dispatch working when reactions use the other database connections.
 - Keep a welcome completion's member identifier out of worker attempt logs.
-- Give a hosted image check time to scan bounded files and run its separate tools.
+- Define the inputs and result that the [image worker](../../infra/clamav/README.md)
+  and background job share. Give the job time to scan files and run its separate tools.
 - Retry failed work. Keep a job that exhausts its retries on the list and put a
   copy on a separate failure list for operators.
 - Save completion in the same database step as a reaction's table changes,
