@@ -1,3 +1,4 @@
+import { bothProjectionsCurrent } from '../../projections';
 import { ProviderResult } from './provider-api.types';
 import { ProviderAction, type ProviderCommand } from './provider-command.types';
 import { sendProviderCommand, type ProviderRow } from './provider-api';
@@ -33,7 +34,7 @@ export class ModelRegistryStore extends ProviderChecksStore
     }
     if (result.kind === ProviderResult.Ok && result.value.operation === 'provider.models_selected') {
       const projection = result.value.projection;
-      const isCurrent = projection?.content === 'current' && projection.iam === 'current';
+      const isCurrent = bothProjectionsCurrent(projection);
       if (isCurrent) {
         const remainingChanges = without(this.pendingModels(), providerIdValue);
         this.pendingModelsValue.set(remainingChanges);

@@ -286,10 +286,9 @@ export abstract class ProviderPageStore
       || this.pendingModels()[id] || this.pendingChecks()[id]);
   }
   /** Keep setup on the current connection until its changes have a known outcome. */
-  hasUnresolvedActiveChange(): boolean {
-    const id = this.providerIdDraft();
-    return Boolean(this.pendingCreates()[id] || this.pendingKeys()[id]
-      || this.pendingModels()[id] || this.pendingChecks()[id]);
+  hasUnresolvedActiveChange(): boolean
+  {
+    return this.hasPendingFor(this.providerIdDraft());
   }
 
   /** Recover unresolved provider checks after a reload without replacing local attempts. */

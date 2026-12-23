@@ -1,3 +1,4 @@
+import { bothProjectionsCurrent } from '../../projections';
 import {
   ProviderResult,
 } from './provider-api.types';
@@ -170,7 +171,7 @@ export abstract class ProviderKeyChangesStore extends ProviderPageStore
     }
     if (result.kind === ProviderResult.Ok && result.value.operation === 'provider.created') {
       const projection = result.value.projection;
-      const current = projection?.content === 'current' && projection.iam === 'current';
+      const current = bothProjectionsCurrent(projection);
       if (current) {
         const remainingChanges = without(this.pendingCreates(), providerIdValue);
         this.pendingCreatesValue.set(remainingChanges);
@@ -288,7 +289,7 @@ export abstract class ProviderKeyChangesStore extends ProviderPageStore
       return;
     }
     const projection = result.kind === ProviderResult.Ok ? result.value.projection : undefined;
-    const changeIsCurrent = projection?.content === 'current' && projection.iam === 'current';
+    const changeIsCurrent = bothProjectionsCurrent(projection);
     if (result.kind === ProviderResult.Ok && result.value.operation === 'provider.key_saved'
       && changeIsCurrent) {
       const remainingChanges = without(this.pendingKeys(), providerIdValue);

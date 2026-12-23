@@ -18,6 +18,11 @@ actions in UTC so approvals, screenshots and closed conversations agree.
 Claim, provider status and grant messages use a label from the page’s own
 list or a fixed fallback. They never display an unfamiliar server code.
 
+When a change affects both saved content and access, the
+[progress check](projections.ts) requires both [status fields](projections.types.ts)
+to say `current`. The [tests](projections.spec.ts) cover a missing receipt
+status and an unfamiliar answer from either read.
+
 [Account](account/README.md) checks membership, monthly budgets and the member’s personal plan.
 
 [Computers](computers/README.md) checks viewing permission while a person

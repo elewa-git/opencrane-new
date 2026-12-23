@@ -1,3 +1,4 @@
+import { bothProjectionsCurrent } from '../../projections';
 import { effect, signal, untracked, type Signal } from '@angular/core';
 import type { z } from 'zod';
 import {
@@ -383,8 +384,7 @@ export class ModelAccessStore
       }
       pending.phase = AccessPhase.Applying;
       this.phaseValue.set(AccessPhase.Applying);
-      if (change.projection.content === GrantProjection.current
-        && change.projection.iam === GrantProjection.current)
+      if (bothProjectionsCurrent(change.projection))
       {
         this.busyValue.set(false);
         const fresh = await this.refresh();

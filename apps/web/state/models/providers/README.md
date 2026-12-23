@@ -21,6 +21,10 @@ details on access loss. The [key store](provider-key-changes.store.ts)
 distinguishes the first save from a replacement. The [checks](provider-checks.store.ts)
 use up consent before sending a paid test. A lost reply keeps the original
 command locked until the server confirms the outcome.
+For a provider, key, model selection or access change, the
+[progress check](../../projections.ts) waits for both saved content
+and access to reflect the change. Each caller still checks its own
+operation and revision or grant details.
 
 [Provider requests](provider-api.ts) read the list and the current registry.
 They submit [provider commands](provider-command.types.ts) and check the
