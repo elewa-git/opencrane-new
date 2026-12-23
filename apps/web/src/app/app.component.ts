@@ -29,7 +29,7 @@ import { MemberDetailScreenComponent } from './features/people/members/member-de
 import { SharedAssistantAdminComponent } from './features/people/shared-assistants/shared-assistant-admin.component';
 import { OwnershipScreenComponent } from './features/people/ownership/ownership-screen.component';
 import { InvitationJoinComponent, invitationLink } from './features/people/invitations/invitation-join.component';
-import { SharedAssistantPicker } from './features/conversations/shared/shared-assistant-picker.component';
+import { SharedAssistantPickerComponent } from './features/conversations/shared/shared-assistant-picker.component';
 import { personalSettingsPage, personalSettingsPageLabel } from './settings/pages';
 import { SurveyComponent } from './features/agents/welcome/survey.component';
 import { PersonaReviewComponent } from './features/agents/welcome/persona-review.component';
@@ -48,7 +48,7 @@ import { organisationName } from './core/organisation-name';
     OrganisationShellComponent, OverviewComponent,
     AccountScreen, MyToolsComponent, PersonalSettingsShell, PeopleScreenComponent,
     GroupDetailScreenComponent, MemberDetailScreenComponent,
-    SharedAssistantAdminComponent, SharedAssistantPicker, OwnershipScreenComponent, SurveyComponent,
+    SharedAssistantAdminComponent, SharedAssistantPickerComponent, OwnershipScreenComponent, SurveyComponent,
     PersonaReviewComponent,
     WelcomeChatComponent, InvitationJoinComponent,
   ],

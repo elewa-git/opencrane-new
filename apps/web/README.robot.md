@@ -698,11 +698,17 @@ shared event-library configuration with memory disabled. Personal sessions defau
 to memory-free; shared assistant sessions default to restricted. Turn admission
 checks deployment qualification and the requested mode separately.
 
-The member picker lives at `/workspace/shared`. It lists only assistant rows with
-`canStartSession` and asks the member to confirm the assistant's fixed paying group.
+The member picker lives at `/workspace/shared`. Its
+[session store](state/conversations/shared-session.store.ts) lists only
+non-retired assistants with `canStartSession`. The picker asks the member to confirm
+the assistant's fixed paying group.
 It creates a private session with `POST /api/conversations`, using one command id,
 conversation id, assistant id and the same payer id. After a lost reply, Check status
-reads that command's change route and never repeats the create. A confirmed session opens
+reads that command's change route and never repeats the create. Only a member's
+explicit retry can resend those same ids. The store checks a positive append position
+and matches the conversation id, command id and `conversation.created` type. Both
+content and access must be current. Closing the picker cancels pending reads
+and prevents late replies from opening a conversation. A confirmed session opens
 at `/workspace?conversation=<id>`. The transcript and payer id come from the authorised
 conversation list. The workspace checks the payer's name separately. A reader can
 watch a ready computer from the session. Uploads are unavailable for these sessions because this

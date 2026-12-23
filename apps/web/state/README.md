@@ -13,8 +13,8 @@ Angular signals tell the screen when a value changes.
 
 ## Main files
 
-[Conversations](conversations/README.md) keeps the people and group membership
-the sender reviewed before sending a first message.
+[Conversations](conversations/README.md) keeps the recipients a sender reviewed.
+It also checks the result of starting a private session with a shared assistant.
 
 [Identity](identity/README.md) checks sign-in, ends private delivery on sign-out
 and handles the first owner's claim.

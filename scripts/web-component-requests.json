@@ -7,11 +7,6 @@
     "RecipientPicker.loadGroupPage fetch(`/api/chat/groups?${parameters.toString()}`)",
     "RecipientPicker.selectGroup fetch(`/api/chat/groups/${encodeURIComponent(group.groupId)}`)"
   ],
-  "apps/web/src/app/features/conversations/shared/shared-assistant-picker.component.ts": [
-    "SharedAssistantPicker.load fetch('/api/assistants')",
-    "SharedAssistantPicker.readStatus fetch(url)",
-    "SharedAssistantPicker.sendPendingSession fetch('/api/conversations')"
-  ],
   "apps/web/src/app/features/files/preview/file-preview.component.ts": [
     "FilePreview.load fetch(`${this.originalUrl()}&preview=true`)"
   ],

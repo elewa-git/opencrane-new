@@ -2,7 +2,7 @@ import { fixtureElement } from '../../../../../test/support/fixture-element';
 import { TestBed } from '@angular/core/testing';
 import type { ComponentFixture } from '@angular/core/testing';
 import type { MockInstance } from 'vitest';
-import { SharedAssistantPicker } from './shared-assistant-picker.component';
+import { SharedAssistantPickerComponent } from './shared-assistant-picker.component';
 
 const assistant = {
   assistantId: 'team-sales', ownerId: 'sales', kind: 'team', computerId: null,
@@ -26,9 +26,9 @@ Object.defineProperties(HTMLDialogElement.prototype, {
   close: { configurable: true, writable: true, value: closeDialog },
 });
 
-async function mount(): Promise<{ root: HTMLElement; fixture: ComponentFixture<SharedAssistantPicker> }> {
+async function mount(): Promise<{ root: HTMLElement; fixture: ComponentFixture<SharedAssistantPickerComponent> }> {
   fetchMock = vi.spyOn(globalThis, 'fetch').mockImplementation(fetchSharedRequest);
-  const fixture = TestBed.createComponent(SharedAssistantPicker);
+  const fixture = TestBed.createComponent(SharedAssistantPickerComponent);
   fixture.detectChanges();
   await fixture.whenStable();
   fixture.detectChanges();
@@ -195,7 +195,7 @@ it('blocks selecting a second assistant while the first session is unresolved', 
       }
       return fetchSharedRequest(input, init);
     });
-  const fixture = TestBed.createComponent(SharedAssistantPicker);
+  const fixture = TestBed.createComponent(SharedAssistantPickerComponent);
   fixture.detectChanges();
   await fixture.whenStable();
   fixture.detectChanges();

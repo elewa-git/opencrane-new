@@ -1,17 +1,27 @@
 # Conversation choices
 
 Before the first message, a person can select colleagues or review a group's
-members. The draft keeps the exact selection that the person saw.
+members. The draft keeps the exact selection that the person saw. A member can
+also start a private conversation with a shared assistant. The group pays for
+the session without receiving the transcript.
 
 ## What it is responsible for
 
 Keep the group's saved position alongside the reviewed people. A list of
 group names alone cannot tell the sender who will receive the message.
 
+Keep the assistant, payer and original request ids together. A status check
+only reads the saved change. If the reply was lost, only the member can ask
+to send the same request again.
+
 ## Main files
 
 [Recipient types](recipient-picker.types.ts) describe the selected people,
 the group list and the membership the sender reviewed.
+
+The [shared session store](shared-session.store.ts) keeps the choices and
+the [stage of a pending request](shared-session.types.ts) until the session
+opens, the member loses access or the screen closes.
 
 ## How it connects
 
@@ -20,10 +30,17 @@ The [recipient picker](../../src/app/features/conversations/recipients/README.md
 [Protocol](../../../../libs/protocol/main/src/chat.ts) checks the replies from Server.
 Server checks the group position again before saving the first message.
 
+The [assistant picker](../../src/app/features/conversations/shared/README.md)
+shows the group that pays. The store reads the
+[assistant list](../../../../libs/protocol/main/src/shared-assistants.ts)
+and checks the saved command through Server's [chat routes](../../../server/src/chat/README.md).
+The picker opens the workspace once both content and access are current.
+
 ## How to run or test it
 
-Run the recipient tests from the repository root.
+Run the picker and [session recovery tests](shared-session.store.spec.ts) from the repository root.
 
 ```sh
 nice -n 10 npm test -w apps/web -- --watch=false --include='src/app/features/conversations/recipients/*.spec.ts'
+nice -n 10 npm test -w apps/web -- --watch=false --include='../state/conversations/*.spec.ts'
 ```
