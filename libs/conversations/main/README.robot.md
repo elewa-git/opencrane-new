@@ -4,6 +4,11 @@ For people, read [README.md](README.md) first.
 
 ## Conversation access
 
+The public types `ParticipationOptions` and `ChatOptions` name the same four
+inputs. Supply the silo ID, event store, database query and permission binding.
+Server adds its provider settings and member feed only for routes that need them.
+Desktop control and participation checks use the smaller contract.
+
 Use `@opencrane/conversations/access` for read, subscription and write checks.
 Read earlier messages before starting the two-second write window. Watch only
 the streams that grant access, including the owning team for a shared assistant.
