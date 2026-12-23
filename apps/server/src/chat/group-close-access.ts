@@ -4,7 +4,7 @@ import { activeMember, readActiveMember,
 import { currentMembership } from '@opencrane/people';
 import { isAuthorityChanged, authorityFence } from '@opencrane/authz';
 import { ChatRefused } from '@opencrane/conversations/access';
-import type { ChatOptions } from './options.ts';
+import type { ChatOptions } from '@opencrane/conversations';
 import { ChatConflict } from '@opencrane/conversations/commands';
 import { chatMembership } from '@opencrane/conversations/participation';
 

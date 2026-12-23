@@ -4,7 +4,7 @@ import { readStreamSummary, type StoredEvent, type SummaryKind } from '@opencran
 import { memberAuthorisation, isAuthorityChanged, conversationAccessFence } from '@opencrane/authz';
 import { envelope } from '@opencrane/event-store';
 import { activeChatMember, conversationParticipation, ChatRefused } from '@opencrane/conversations/access';
-import type { ChatOptions } from './options.ts';
+import type { ChatOptions } from '@opencrane/conversations';
 import { inheritedChildSubjects } from '@opencrane/conversations';
 import { conversationClosed } from '@opencrane/conversations/participation';
 import { ChatConflict } from '@opencrane/conversations/commands';
