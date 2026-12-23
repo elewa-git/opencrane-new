@@ -26,3 +26,5 @@
 - Check chat replies before clearing a draft. Look up the original command
   if the reply is lost or malformed. Reject malformed saved tool fields before
   showing a comparison for approval.
+- Stop provider setup if a saved position or change receipt is invalid. Check
+  the original command when a write reply is lost to avoid repeating paid work.

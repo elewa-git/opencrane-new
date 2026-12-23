@@ -89,7 +89,9 @@ async function selectDefault() {
 }
 </script>`;
 
-async function waitsForTheSeededDefault() {
+/** Exercise the real browser selection with an empty, unavailable or malformed binding. */
+async function _exerciseDefault(malformed: boolean): Promise<void>
+{
   let reads = 0;
   let selections = 0;
   function serve(request: IncomingMessage, response: ServerResponse) {
@@ -97,7 +99,8 @@ async function waitsForTheSeededDefault() {
       reads++;
       response.setHeader('content-type', 'application/json');
       if (reads === 2) response.statusCode = 503;
-      const rows = reads >= 3 ? [{ kind: 'silo_default', position: 7 }] : [];
+      const position = malformed ? 'untrusted-position' : 7;
+      const rows = reads >= 3 ? [{ kind: 'silo_default', position }] : [];
       response.end(JSON.stringify({ rows }));
     } else if (request.url === '/select-default' && request.method === 'POST') {
       selections++;
@@ -119,16 +122,33 @@ async function waitsForTheSeededDefault() {
     const page = await browser.newPage();
     page.setDefaultTimeout(1000);
     await page.goto(origin);
-    await selectChatDefault(page, origin, 'fixture', 'gpt-6.1-sol');
+    const selection = selectChatDefault(page, origin, 'fixture', 'gpt-6.1-sol');
+    if (malformed)
+    {
+      const error = { message: 'Invalid provider binding positions' };
+      await assert.rejects(selection, error);
+      assert.equal(selections, 0, 'Do not confirm a choice against an invalid saved position');
+      return;
+    }
+    await selection;
     assert.equal(reads, 3, 'Wait through an empty binding and an unavailable read');
     assert.equal(selections, 1, 'Select only after the first binding is saved');
   } finally {
     await browser.close();
-    const closed = once(server, 'close');
-    server.close();
-    await closed;
+    await server[Symbol.asyncDispose]();
   }
 }
+function waitsForTheSeededDefault(): Promise<void>
+{
+  return _exerciseDefault(false);
+}
+
+function _rejectMalformedBinding(): Promise<void>
+{
+  return _exerciseDefault(true);
+}
+
+test('the package refuses a malformed saved position before selection', _rejectMalformedBinding);
 test('the package selects the chat default once the background worker has first saved it',
   waitsForTheSeededDefault);
 

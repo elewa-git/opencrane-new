@@ -2,8 +2,10 @@ import assert from 'node:assert/strict';
 import { setTimeout as delay } from 'node:timers/promises';
 import type { Locator, Page, Response } from 'playwright';
 import { z } from 'zod';
+import { providerBindingPositionsSchema } from '@opencrane/protocol';
+
 import { readJourneyApi } from '../dev-stack/browser-api.ts';
-import { waitForSeededDefault, type ProviderBindings } from '../dev-stack/provider-default.ts';
+import { waitForSeededDefault } from '../dev-stack/provider-default.ts';
 
 const verificationFacts = {
   'Check provider reachability': 'reachable',
@@ -65,8 +67,7 @@ async function waitForVerificationFact(
   while (Date.now() < deadline) {
     const response = await readJourneyApi(page, providerUrl);
     assert.equal(response.status(), 200, 'Provider status read failed');
-    const body: unknown = await response.json();
-    const result = verificationStatus.parse(body);
+    const result = verificationStatus.parse(await response.json());
     if (result.rows[0]?.[fact]?.outcome === outcome) {
       return;
     }
@@ -79,15 +80,19 @@ export async function finishSelectingProviderModels(page: Page): Promise<void> {
   await waitForProviderStep(page, 'Step 5 of 6 · Access');
 }
 
+/** Select the chat model only after the worker saves the first default. */
 export async function selectChatDefault(page: Page, origin: string, providerId: string,
   model: string): Promise<Locator> {
   const bindingUrl = `${origin}/api/org/providers/${encodeURIComponent(providerId)}/bindings`;
+  /** A busy service may catch up. A malformed position can never authorise a click. */
   async function readBindings() {
     const response = await readJourneyApi(page, bindingUrl);
     if (response.status() === 503) return undefined;
     assert.equal(response.status(), 200, 'Provider bindings are readable');
-    const body = await response.json() as ProviderBindings;
-    return body;
+    const result = providerBindingPositionsSchema.safeParse(await response.json());
+    if (!result.success)
+      throw new Error('Invalid provider binding positions');
+    return result.data;
   }
   // Wait for the saved automatic selection before clicking the one explicit selection.
   await waitForSeededDefault(readBindings);
