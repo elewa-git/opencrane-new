@@ -53,6 +53,32 @@ packages. Group further by responsibility, as in
    affected journey on a fresh stack before landing. Keep live results separate
    from source checks. Revert the smallest complete change if behaviour differs.
 
+## TypeScript style after each structural move
+
+Use the [original OpenCrane guidance](https://github.com/elewa-git/opencrane/blob/develop/AGENTS.md)
+for [TypeScript](https://github.com/elewa-git/opencrane/blob/develop/docs/agents/typescript.md),
+[Angular](https://github.com/elewa-git/opencrane/blob/develop/docs/agents/angular.md)
+and [module responsibilities](https://github.com/elewa-git/opencrane/blob/develop/docs/agents/maintainability.md).
+Keep the [local build settings](../../tsconfig.base.json) and the agreed store boundaries.
+
+1. Count explicit `any` types and review literal comparisons, switch cases, unions
+   and validators by domain. Include tests and Web stores. Distinguish values we
+   define from external protocol values and deliberate invalid inputs. Track style
+   separately from file moves. Check new code immediately.
+2. Once the relevant files have moved, pin accepted and rejected wire values in
+   tests. Give each set of states, reasons or actions one documented owner.
+   Derive the type, validator and branches from it. Preserve event names, persisted
+   values, permission checks and responses. Use `unknown` and narrow untrusted input.
+3. In separate commits, extract types, name work steps, simplify conditions and
+   group imports. Keep the local package test directories and NodeNext extensions.
+   Use documented `as const` values for string categories. The Node loader strips
+   types and cannot run TypeScript enums. Keep published function names stable.
+4. Start with completed libraries and their Web consumers. Continue through the
+   remaining domains, then the app entry points and test helpers. Check literal
+   use in templates too. Run each package's tests, typecheck and lint, compare
+   wire fixtures independently and review remaining literals before closing it.
+   Run the repository checks and live journeys after integration.
+
 ## 1. Automatic checks
 
 Install the guards before moving code. Apply the receipt extraction only after the
