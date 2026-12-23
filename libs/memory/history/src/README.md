@@ -10,6 +10,7 @@ each source without exposing private message references.
 ## Main files
 
 - [reads.ts](reads.ts) selects facts, checks the read tables and signs page references.
+- [facts.types.ts](facts.types.ts) describes the columns returned for a page and a detail.
 - [detail-sources.ts](detail-sources.ts) decides what to show for each source.
 - [message-source.ts](message-source.ts) checks membership and the saved message.
 

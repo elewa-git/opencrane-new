@@ -5,6 +5,7 @@ import { createHmac, timingSafeEqual } from 'node:crypto';
 import { z } from 'zod';
 import { MemoryRefused } from '@opencrane/memory';
 import { sourceStatuses } from './detail-sources.ts';
+import type { FactRow, PageRow, DetailRow } from './facts.types.ts';
 import type { MemoryOptions, Scope } from '@opencrane/memory';
 
 export class MemoryConflict extends Error {}
@@ -110,7 +111,7 @@ const detailMetadataSchema = z.object({ memory_id: identifier,
   revision: z.coerce.number().nullable(), expires_at: z.string().nullable(),
   content_status: z.string() });
 /** Expose only the fields of a fact whose text is available. */
-function publicFact(raw: unknown) {
+function publicFact(raw: FactRow) {
   const row = factSchema.parse(raw);
   if (row.content_status !== 'available' || row.search_text === null) {
     throw new Error('Memory content unavailable');
@@ -177,11 +178,11 @@ export async function listFacts(options: Pick<MemoryOptions, 'db' | 'silo' | 'st
   if (search) {
     values.push(terms.prefix, terms.exactWords, terms.exactIdentifiers);
   }
-  const result = await options.db.query(factPageSql(search), values);
+  const result = await options.db.query<PageRow>(factPageSql(search), values);
   await requireSameProjection(options, state);
 
   /** Keep one oversized fact from blocking every fact after it. */
-  function pageFact(raw: unknown, index: number) {
+  function pageFact(raw: PageRow, index: number) {
     const fact = publicFact(raw);
     const nextCursor = pageCursor(secret, binding, offset + index + 1, asOf);
     const single = { scopeId: scope.scopeId, facts: [fact], returnedCount: 1, nextCursor };
@@ -228,7 +229,7 @@ export async function detailFact(options: MemoryOptions, requester: string, scop
   memoryId: string) {
   const state = await memorySnapshot(options, scope);
   const values = [options.silo, scope.scopeId, state.position, state.generation, memoryId];
-  const result = await options.db.query(`SELECT ${factColumns}, sources FROM memory_facts
+  const result = await options.db.query<DetailRow>(`SELECT ${factColumns}, sources FROM memory_facts
     WHERE silo=$1 AND scope_id=$2 AND ${currentProjection()} AND memory_id=$5`, values);
   await requireSameProjection(options, state);
   const row = result.rows[0];

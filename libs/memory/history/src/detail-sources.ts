@@ -4,14 +4,14 @@ import { MemoryRefused, type MemoryOptions } from '@opencrane/memory';
 import { messageAccess } from './message-source.ts';
 import { z } from 'zod';
 
-type Source = z.infer<typeof memoryWrittenDataSchema>['sources'][number];
+export type FactSource = z.infer<typeof memoryWrittenDataSchema>['sources'][number];
 type SourceStatus =
   | { status: 'available'; label: "a member's statement" }
-  | { status: 'available'; reference: Extract<Source, { conversationId: string }> }
+  | { status: 'available'; reference: Extract<FactSource, { conversationId: string }> }
   | { status: 'refused' | 'unavailable' };
 
 /** Hide each source the requester cannot open without losing the rest of the fact. */
-export async function sourceStatuses(options: MemoryOptions, requester: string, raw: unknown) {
+export async function sourceStatuses(options: MemoryOptions, requester: string, raw: FactSource[]) {
   const sources = memoryWrittenDataSchema.shape.sources.parse(raw);
   const results: SourceStatus[] = [];
   for (const source of sources) {
