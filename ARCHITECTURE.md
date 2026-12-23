@@ -92,9 +92,16 @@ flowchart LR
   agents -.-> shared["Shared assistants"]
   personal -.-> people["People"]
   shared -.-> people
+  models["Models · grant checks"] -.-> people
+  computers["Computers · first start"] -.-> people
   personal -.-> log["Event Store"]
   shared -.-> log
 ```
+
+The [personal assistant ID](libs/people/main/src/membership/personal-assistant-id.ts)
+depends on the silo and the member. Onboarding, Models and Computers all need
+the same answer. Keeping it in People lets Models check a grant without loading
+the welcome workflow. Knowing an ID never grants access.
 
 The [domain map](docs/architecture/areas.md) names all domains and subdomains.
 Use the [same package structure](docs/process/standards.md#library-packages)
@@ -375,6 +382,7 @@ libs/models/main/src/
   index.ts
   selection/
     routing.ts
+    pricing.ts
     providers/
   admission/
     private-callers.ts
@@ -383,6 +391,11 @@ libs/models/main/src/
     call-retry.ts
   budgets/
     actor.ts
+    state.ts
+    budget-config.ts
+    budget-scope.ts
+    budget-resource.ts
+    budget-migration.ts
     budget-writer.ts
     accounting/
     settlement/
@@ -395,7 +408,8 @@ libs/models/main/src/
 | `actor.ts`, `state.ts`, `budget-*.ts`, `accounting.ts`, `settlement-*.ts`, `reconciliation.ts` | Models keeps pricing, limits, reservations and final charges in integer euro cents. Projections supplies the read table operations. |
 | `ownership*.ts` | People owns ownership and changes to grants. |
 | `decision-grants.ts` | Authz reads the saved grants and keeps the position used to check a model decision. |
-| `personal-assistant-id.ts`, `welcome-completion.ts` | Agents owns the stable personal identity and the same welcome script used by Server. |
+| `personal-assistant-id.ts` | People derives the ID from membership. |
+| `welcome-completion.ts` | [Personal onboarding](libs/agents/personal/onboarding/src/welcome/welcome-completion.ts) checks the saved answer against the same welcome script used by Server. |
 | `conversation.ts`, `decision-conversation*.ts`, `decision-summary.ts` | Conversations supplies participation. Models keeps the summaries needed for decisions. |
 | `approv*.ts`, `tool-*.ts`, `mcp*.ts`, `hosted-*.ts`, account and OAuth files | Tools owns catalogue, account selection and approval. Separate memory requests from general tool dispatch. Keep credential material with Secrets. |
 | `loaded-memory.ts`, `memory-*.ts` | Memory owns recall, history and preparation. Conversations keeps ownership of turn events, including `agent.memory_context_recorded`. |
@@ -404,7 +418,11 @@ libs/models/main/src/
 | `event-history.ts`, `budget-migration.ts` and `append-checked-state.ts` | Record supplies bounded reads, event construction and append outcomes. Preserve source and command identity. Keep conversation closure in Conversations and the budget migration in Models. |
 
 [BudgetActor](libs/models/main/src/budgets/actor.ts) serialises spending changes
-for the silo. Approval and account operations import `envelope` and `history`
+for the silo. [Model pricing](libs/models/main/src/selection/pricing.ts) supplies
+the tariff for a reservation. A retired model disappears from new choices, but
+its saved tariff must still price a late receipt. Replay uses those same rules.
+
+Approval and account operations import `envelope` and `history`
 directly from [Event Store](libs/event-store/README.md). They can record their
 own changes without loading the budget writer to obtain those helpers.
 

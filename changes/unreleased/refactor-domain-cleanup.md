@@ -17,3 +17,9 @@
 - Keep survey, persona review and welcome chat requests in Web stores.
   Use one progress reader and check each reply through Protocol.
 - Check tool inventories and stop hosted tools through the Tools catalogue.
+- Keep tool installation, review and publication requests in Web stores.
+  Check each saved receipt against the request in Protocol.
+- Use the same personal assistant ID for onboarding, grant checks and
+  computer startup. People derives it from the silo and member.
+- Keep retired model prices available for late receipts while limiting new
+  requests to active models.
