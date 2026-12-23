@@ -22,7 +22,7 @@
     "SharedAssistantPicker.readStatus fetch(url)",
     "SharedAssistantPicker.sendPendingSession fetch('/api/conversations')"
   ],
-  "apps/web/src/app/claim/claim.ts": [
+  "apps/web/src/app/features/identity/claim/claim.component.ts": [
     "Claim.claim fetch('/api/silo/claim')",
     "Claim.session fetch('/auth/me')"
   ],

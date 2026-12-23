@@ -26,7 +26,7 @@ Use the [package guide](../../README.md#folders) for the website as a whole.
 
 | Journey | Pages and supporting code |
 | --- | --- |
-| Join a workspace | [Claim ownership](claim/README.md), [sign in](sign-in/README.md), [entry](../../state/onboarding/README.md), [survey, persona review and welcome chat](features/agents/welcome/README.md) |
+| Join a workspace | [Claim ownership](features/identity/claim/README.md), [sign in](sign-in/README.md), [entry](../../state/onboarding/README.md), [survey, persona review and welcome chat](features/agents/welcome/README.md) |
 | Work with an assistant | [Chat](chat/README.md), [live view](live-view/README.md), [memory](memory/README.md) |
 | Change an account or organisation | [Personal settings](settings/README.md), [organisation](organisation/README.md), [people](features/people/README.md), [ownership](features/people/ownership/README.md), [change history](audit/README.md) |
 | Choose a model or manage costs | [Models](models/README.md), [spending](spending/README.md) |

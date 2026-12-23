@@ -13,20 +13,20 @@ This folder shows the page where someone becomes the first owner of a new OpenCr
 
 | File | What it does |
 | --- | --- |
-| `claim.ts` | Checks sign-in and sends the first-owner request. |
-| `claim.html`, `../sign-in/entry-form.css` | Draw the setup form and its result. |
+| `claim.component.ts` | Checks sign-in and sends the first-owner request. |
+| [Form](claim.component.html) and [styles](../../../sign-in/entry-form.css) | Draw the setup form and its result. |
 
 ## How it connects
 
-[Page selection](../README.md) opens this screen at `/claim`.
-[The server](../../../../server/README.md) checks the one-time code and records ownership.
+[Page selection](../../../README.md) opens this screen at `/claim`.
+[The server](../../../../../../server/README.md) checks the one-time code and records ownership.
 After setup, owners can appoint a successor or step down in
-[People & groups](../features/people/ownership/README.md).
+[People & groups](../../people/ownership/README.md).
 
 ## How to run or test it
 
 From the repository root, run
 
 ```sh
-nice -n 10 npm run test -w apps/web -- --watch=false --include='src/app/claim/*.spec.ts'
+nice -n 10 npm run test -w apps/web -- --watch=false --include='src/app/features/identity/claim/*.spec.ts'
 ```

@@ -16,7 +16,7 @@ const messages: Record<string, string> = {
 };
 
 @Component({
-  selector: 'oc-claim', templateUrl: './claim.html', styleUrl: '../sign-in/entry-form.css',
+  selector: 'oc-claim', templateUrl: './claim.component.html', styleUrl: '../../../sign-in/entry-form.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Claim implements OnInit {
@@ -25,7 +25,9 @@ export class Claim implements OnInit {
   protected readonly message = signal('');
   protected readonly name = signal('');
 
+  /** Check the account before offering the one-time form. */
   ngOnInit(): void { void this.session(); }
+  /** Read a fresh session so a signed-in owner can use the suggested display name. */
   private async session(): Promise<void> {
     try {
       const response = await fetch('/auth/me', { cache: 'no-store' });
@@ -35,6 +37,7 @@ export class Claim implements OnInit {
       this.state.set(body.authenticated ? 'ready' : 'signin');
     } catch { this.state.set('unavailable'); }
   }
+  /** Clear the code on submission and show ownership only after the server confirms it. */
   protected async claim(event: Event, form: HTMLFormElement, tokenInput: HTMLInputElement): Promise<void> {
     event.preventDefault();
     if (this.pending()) return;

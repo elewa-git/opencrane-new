@@ -1875,7 +1875,7 @@ widths under `docs/process/evidence/chat-tail-window/` using browser fixtures.
 | [src/app](src/app/README.md) | Selects pages and puts them inside shared menus. |
 | [audit](src/app/audit/README.md) | Organisation changes and conversation action history. |
 | [chat](src/app/chat/README.md) | Assistant sessions, colleague chats, files and conversation lists. |
-| [claim](src/app/claim/README.md) | First-owner setup for a new installation. |
+| [claim](src/app/features/identity/claim/README.md) | First-owner setup for a new installation. |
 | [core](src/app/core/README.md) | Browser navigation and the live server connection. |
 | [features/agents/welcome](src/app/features/agents/welcome/README.md) | Survey steps, saved answers, private persona review and welcome chat. |
 | [features/people](src/app/features/people/README.md) | Directory, membership changes, invitations, shared assistants and ownership. |
