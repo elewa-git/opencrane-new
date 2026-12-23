@@ -16,7 +16,7 @@ import { connectProjectionDb } from '@opencrane/projections';
 import { HandlerRuntime, dispatch, provisionDispatcher } from '@opencrane/handlers';
 import { createLogger } from '@opencrane/observability';
 import { hostedImageCheckHandler, recoverHostedImageChecks }
-  from '../src/hosted-image-check.ts';
+  from '@opencrane/tools-catalogue/hosted-image-check';
 import { trustedHostedImageInputs } from '../src/hosted-image-inputs.ts';
 import { sharedCertificates } from '../../../libs/event-store/main/test/certificates.ts';
 import { createScannerService } from '../../../infra/clamav/service.mjs';

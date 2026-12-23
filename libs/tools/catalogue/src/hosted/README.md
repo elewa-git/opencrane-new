@@ -11,6 +11,7 @@ For catalogue discovery, recheck the approved run before saving its list.
 ## Main files
 
 - [Registration](hosted-registration.ts) checks retries against the recorded installation.
+- [Image jobs](hosted-image-check.ts) match each request to the saved attempt and recover missing work.
 - [Admission](hosted-admission.ts) checks whether the result still applies to this image.
 - [The worker entry point](image-admission-writer.ts) lets the scanner claim and finish a check.
 - [Scan evidence](image-scan-evidence.ts) checks that the image scanner issued the proof.

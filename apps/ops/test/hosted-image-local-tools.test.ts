@@ -20,7 +20,7 @@ import { createScannerService } from '../../../infra/clamav/service.mjs';
 import { runAndWriteHostedImageCheck } from '../../../infra/clamav/image-worker.mjs';
 import { sharedCertificates } from '../../../libs/event-store/main/test/certificates.ts';
 import { hostedImageCheckHandler, recoverHostedImageChecks }
-  from '../src/hosted-image-check.ts';
+  from '@opencrane/tools-catalogue/hosted-image-check';
 import { trustedHostedImageInputs } from '../src/hosted-image-inputs.ts';
 
 const silo = 'test';

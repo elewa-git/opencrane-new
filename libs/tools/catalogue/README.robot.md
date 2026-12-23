@@ -317,6 +317,27 @@ change by its original reference. A reference to another member's instance
 does not grant access. [Worker reports](src/instances/mcp-instance-observation.ts)
 must match the saved run and the permission supplied by Server.
 
+## Hosted image checks
+
+[Ops](../../../apps/ops/src/worker.ts) runs the
+[handler](src/hosted/hosted-image-check.ts) from
+`@opencrane/tools-catalogue/hosted-image-check`. For a human registration or
+new attempt it checks the exact saved event, with a ten-second limit on that
+read. It checks the current attempt before asking Ops for trusted inputs.
+The [scanner](../../../infra/clamav/image-worker.mjs) still owns the claim
+and the checked result.
+
+On restart, `recoverHostedImageChecks` reads the log in batches of 256.
+Only the latest matching attempt per server can need a new job. A queue entry
+with different data stops recovery. A matching entry or a handler receipt
+prevents another enqueue. Failed image jobs are retried separately.
+Recovery itself never runs the scanner.
+
+Run the [queue tests](../../../apps/ops/test/hosted-image-check.test.ts)
+and [scanner tests](../../../scripts/clamav-image-client.test.mjs).
+See the [private settings](../../../apps/ops/README.robot.md#hosted-image-check-jobs)
+for the local tools and fixture.
+
 ## Hosted image admission receipts
 
 The [Server routes](../../../apps/server/src/integrations/routes.ts) supply the authenticated

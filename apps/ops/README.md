@@ -24,7 +24,7 @@ flowchart LR
   ops -->|checks and updates permissions| fga["OpenFGA<br/>access checks"]
   ops -->|starts, checks and pauses| computer["apps/computer<br/>assistant computers"]
   ops -.->|selects jobs and checks interrupted reads| processing["libs/handlers and libs/projections<br/>reactions and read tables"]
-  ops -.-> models["libs/models, libs/people and libs/tools<br/>AI, membership and gateway settings"]
+  ops -.-> models["libs/models, libs/people and libs/tools<br/>AI, membership, image checks and gateway settings"]
   ops -.-> agents["libs/agents and libs/computers<br/>welcome, computer claims and pauses"]
   ops -.-> clients["libs/secrets and libs/isolation<br/>credentials and Kubernetes clients"]
 ```
@@ -40,8 +40,8 @@ flowchart LR
 - Start and pause computers while keeping their files.
 - Record confirmed model costs and stop affected work at a spending limit.
 - Use [Tools](../../libs/tools/README.md) to prepare reviewed gateway settings in saved order.
-- Ask [Tools](../../libs/tools/catalogue/src/hosted/README.md) to check hosted images
-  and record admission or refusal when the evidence is complete.
+- Run [image checks](../../libs/tools/catalogue/src/hosted/hosted-image-check.ts)
+  with the operator’s settings and restore missing jobs after a restart.
 - Prepare private answer keys. Use [Agents](../../libs/agents/README.md)
   to confirm welcome answers and recover unfinished work.
 - Remove forgotten memory keys and old personal connection copies when configured.

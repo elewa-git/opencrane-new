@@ -269,6 +269,13 @@ need the same answer. The [check](../../libs/tools/catalogue/src/startup-credent
 therefore lives with registration in Tools. Server keeps the HTTP routes, worker
 lifetime and decision to record a refusal.
 
+The [hosted image handler](../../libs/tools/catalogue/src/hosted/hosted-image-check.ts)
+checks the saved attempt and restores jobs in Catalogue. Its recovery query
+still names the image queue and matches its payload to the saved event.
+The inventory proposes moving shared recovery into Handlers. Keep these checks
+together until a shared operation can preserve both the job and receipt checks.
+[Ops](../../apps/ops/src/hosted-image-inputs.ts) supplies the private settings.
+
 The inventory groups approval code under `libs/tools/main/src/approvals/`.
 [Approvals](../../libs/tools/approvals/README.md) is a peer package like
 Catalogue and Accounts. Tools exposes the original call status to Server.

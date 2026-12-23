@@ -28,7 +28,7 @@ installation and claims a scan before preparing the image.
 ```mermaid
 flowchart LR
   server["Server"] -.->|registers tools and checks access| catalogue["Tool catalogue"]
-  ops["Ops"] -.->|checks a publication| catalogue
+  ops["Ops"] -.->|checks publications and restores image jobs| catalogue
   worker["Image worker"] -.->|claims a scan and submits the result| catalogue
   catalogue -.->|records changes and reads decisions| store["Event Store"]
   catalogue -.->|checks permissions| models["Models"]
@@ -71,8 +71,9 @@ The [installation worker](../../../apps/server/src/integrations/install-worker.t
 asks what the service offers. A reply with the wrong request identifier
 cannot supply tools for the review.
 
-**An administrator submits a hosted image.** [Ops](../../../apps/ops/src/hosted-image-inputs.ts)
-asks Tools to check the publisher, licences and reported vulnerabilities.
+**An administrator submits a hosted image.** The [handler](src/hosted/hosted-image-check.ts)
+checks the saved request before [Ops](../../../apps/ops/src/hosted-image-inputs.ts)
+loads the operator’s settings. A restart restores missing jobs.
 The worker refuses an image with a bad signature. A second worker checks
 for the [saved claim](src/hosted/hosted-admission.ts) before fetching image bytes.
 An unavailable scanner leaves

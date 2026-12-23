@@ -3,7 +3,7 @@ import { getEventDefinition, hostedImageCheckRequestedSchema,
   type EventEnvelope } from '@opencrane/events';
 import type { EventStore } from '@opencrane/event-store';
 import { registerHandler, type Handler, type HandlerRuntime, type Scan } from '@opencrane/handlers';
-import { readHostedImageScanAttempt } from '@opencrane/tools';
+import { readHostedImageScanAttempt } from '../index.ts';
 import { readEvents, type EventSource, type Query } from '@opencrane/projections';
 import { z } from 'zod';
 
@@ -14,6 +14,7 @@ export type Inputs = {
 };
 type ReadInputs = (event: EventEnvelope) => Promise<Inputs>;
 
+/** Accept an initial registration or the specific retry a person requested. */
 function requestedAttempt(event: EventEnvelope): number | undefined {
   if (event.type === 'mcp.server_registered') {
     const definition = getEventDefinition(event.type);
@@ -32,6 +33,7 @@ function requestedAttempt(event: EventEnvelope): number | undefined {
   return;
 }
 
+/** Match the full event before using a queue message to request private inputs. */
 async function savedTrigger(store: EventStore, silo: string, trigger: EventEnvelope) {
   if (trigger.silo !== silo || !trigger.subject.startsWith('mcp-')) return false;
   const serverId = trigger.subject.slice(4);
@@ -45,8 +47,10 @@ async function savedTrigger(store: EventStore, silo: string, trigger: EventEnvel
   return false;
 }
 
+/** Give the dispatcher a handler for the current image check. */
 export function hostedImageCheckHandler(store: EventStore, silo: string, scan: Scan,
   readInputs: ReadInputs): Handler {
+  /** Check the saved request and attempt before asking the scanner to claim the image. */
   async function handle(trigger: EventEnvelope, _transaction: Query,
     attempt?: { signal: AbortSignal }) {
     const number = requestedAttempt(trigger);
@@ -65,15 +69,18 @@ export function hostedImageCheckHandler(store: EventStore, silo: string, scan: S
   return registerHandler('check-hosted-image', handle);
 }
 
+/** Find the reaction that can restore a missing image check. */
 function isImageHandler(handler: Handler) {
   return handler.name === 'check-hosted-image';
 }
 
+/** Restore only missing jobs, keeping an existing receipt or queued event. */
 async function restorePending(runtime: HandlerRuntime, handler: Handler,
   pending: EventEnvelope[]) {
   let restored = 0;
   for (let start = 0; start < pending.length; start += 256) {
     const batch = pending.slice(start, start + 256);
+    /** Check the recorded work and enqueue each missing job in the same transaction. */
     async function restoreBatch(transaction: Query) {
       for (const event of batch) {
         const jobs = await transaction.query<{ data: unknown }>(

@@ -7,7 +7,7 @@ import type { EventEnvelope } from '@opencrane/events';
 import { verifyHostedImage, inspectHostedLicences, inspectHostedVulnerabilities }
   from '@opencrane/tools';
 import { readHostedImageScanAttempt } from '@opencrane/tools';
-import type { Inputs } from './hosted-image-check.ts';
+import type { Inputs } from '@opencrane/tools-catalogue/hosted-image-check';
 import { z } from 'zod';
 
 const digest = /^[a-f0-9]{64}$/u;

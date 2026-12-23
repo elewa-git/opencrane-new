@@ -16,7 +16,10 @@ ownership of the home volume and suspension. These checks perform no writes.
 
 ## Hosted image check jobs
 
-The dispatcher subscribes `check-hosted-image` to saved hosted registrations and
+The [dispatcher](src/worker.ts) uses the
+[Tools handler](../../libs/tools/catalogue/src/hosted/hosted-image-check.ts)
+from `@opencrane/tools-catalogue/hosted-image-check`.
+It subscribes `check-hosted-image` to saved hosted registrations and
 `mcp.image_check_requested`. It reads the exact saved event and current attempt
 before using private inputs. The [image worker](../../infra/clamav/image-worker.mjs)
 uses the [private writer](../../libs/tools/catalogue/src/hosted/image-admission-writer.ts)

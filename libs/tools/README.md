@@ -31,7 +31,7 @@ worker preparing new settings and the worker delivering them in order.
 ```mermaid
 flowchart LR
   server["apps/server<br/>setup and chat"] -.-> tools["libs/tools<br/>catalogue, accounts and approvals"]
-  ops["apps/ops<br/>publication and cleanup"] -.-> tools
+  ops["apps/ops<br/>publication, image checks and cleanup"] -.-> tools
   tools -.-> isolation["libs/isolation<br/>stop the matching tool instance"]
   tools -.-> secrets["libs/secrets<br/>private credentials"]
   tools -.-> store["libs/event-store<br/>published tool lists"]

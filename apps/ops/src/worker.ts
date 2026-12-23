@@ -33,7 +33,7 @@ import { prepareGatewayConfigurationHandler, stopMcpInstanceHandler } from '@ope
 import { dispatcherHandlerNames } from '@opencrane/handlers';
 import { connectDispatcherDb } from './dispatcher-database.ts';
 import { hostedImageCheckHandler, recoverHostedImageChecks }
-  from './hosted-image-check.ts';
+  from '@opencrane/tools-catalogue/hosted-image-check';
 import { trustedHostedImageInputs } from './hosted-image-inputs.ts';
 import { runAndWriteHostedImageCheck } from '../../../infra/clamav/image-worker.mjs';
 import { runRoutineScheduler } from './routine-production.ts';
