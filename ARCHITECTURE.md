@@ -29,9 +29,11 @@ an app represents a function call.
 
 ```mermaid
 flowchart LR
-  browser["Web · SurveyStore"] -->|checks replies| contracts["Protocol · Onboarding"]
+  browser["Web · Onboarding stores"] -->|check replies| contracts["Protocol · Onboarding"]
   browser -->|HTTP| server["Server"]
   server -->|save an answer| onboarding["Agents · Personal onboarding"]
+  onboarding -->|check welcome commands| contracts
+  contracts -->|check chat IDs| events["Events"]
   worker["Ops worker"] -->|confirm an answer| onboarding
   server -->|open a desktop| viewing["Computers · Viewing"]
   viewing -->|check chat access| chat["Conversations"]

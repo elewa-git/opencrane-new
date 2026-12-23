@@ -17,11 +17,15 @@ answer through this package in NATS JetStream. [Ops](../../../../apps/ops/README
 completion handler. It asks [People](../../../people/README.md) for the
 expected assistant ID and checks membership and the saved assignment before
 recording completion. The job queue and delivery receipts live in PostgreSQL.
+Web and Server use [Protocol](../../../protocol/agents/onboarding/README.md)
+to check what the member sent. This package checks the request against the
+member’s saved progress before recording a change.
 
 ```mermaid
 flowchart LR
   server["Server"] -.->|reads questions and checks completion| welcome["Personal onboarding"]
   ops["Ops"] -.->|confirms answers and recovers jobs| welcome
+  welcome -.->|checks welcome commands| protocol["Protocol"]
   welcome -.->|checks membership and assistant ID| people["People"]
   welcome -.->|checks access| conversations["Conversations"]
   welcome -.->|reads answers and records completion| store["Event Store"]

@@ -29,7 +29,7 @@ for the rules that apply when adding a dependency.
 | [`apps/server`](../../apps/server/README.md) | `server` | `agents`, `agents-shared`, `auth`, `authz`, `computers`, `computers-lifecycle`, `computers-viewing`, `conversations`, `event-store`, `events`, `files`, `files-submission`, `isolation`, `memory`, `models`, `observability`, `people`, `projections`, `protocol`, `secrets`, `tools`, `tools-approvals`, `tools-catalogue` |
 | [`apps/web`](../../apps/web/README.md) | `web` | `protocol` |
 | [`libs/agents/main`](../../libs/agents/main/README.md) | `agents` | `agents-personal-onboarding`, `agents-shared` |
-| [`libs/agents/personal/onboarding`](../../libs/agents/personal/onboarding/README.md) | `agents-personal-onboarding` | `authz`, `conversations`, `event-store`, `events`, `handlers`, `people`, `projections` |
+| [`libs/agents/personal/onboarding`](../../libs/agents/personal/onboarding/README.md) | `agents-personal-onboarding` | `authz`, `conversations`, `event-store`, `events`, `handlers`, `people`, `projections`, `protocol-agents-onboarding` |
 | [`libs/agents/shared`](../../libs/agents/shared/README.md) | `agents-shared` | `authz`, `conversations`, `event-store`, `events`, `models`, `people`, `projections` |
 | [`libs/auth/main`](../../libs/auth/main/README.md) | `auth` | `event-store`, `events` |
 | [`libs/authz/main`](../../libs/authz/main/README.md) | `authz` | `event-store`, `events`, `handlers`, `observability`, `projections`, `protocol` |
@@ -49,7 +49,7 @@ for the rules that apply when adding a dependency.
 | [`libs/observability/main`](../../libs/observability/main/README.md) | `observability` | None |
 | [`libs/people/main`](../../libs/people/main/README.md) | `people` | `authz`, `event-store`, `events`, `handlers`, `projections`, `protocol` |
 | [`libs/projections/main`](../../libs/projections/main/README.md) | `projections` | `event-store`, `events`, `observability`, `protocol` |
-| [`libs/protocol/agents/onboarding`](../../libs/protocol/agents/onboarding/README.md) | `protocol-agents-onboarding` | None |
+| [`libs/protocol/agents/onboarding`](../../libs/protocol/agents/onboarding/README.md) | `protocol-agents-onboarding` | `events` |
 | [`libs/protocol/main`](../../libs/protocol/main/README.md) | `protocol` | `events`, `protocol-agents-onboarding` |
 | [`libs/secrets/main`](../../libs/secrets/main/README.md) | `secrets` | `event-store`, `events`, `handlers`, `people`, `projections`, `protocol` |
 | [`libs/tools/accounts`](../../libs/tools/accounts/README.md) | `tools-accounts` | `auth`, `authz`, `conversations`, `event-store`, `events`, `handlers`, `isolation`, `models`, `observability`, `people`, `projections`, `protocol`, `secrets`, `tools-catalogue` |

@@ -5,14 +5,11 @@ import { parseEventByType, welcomeArchiveSetDataSchema, welcomeStartedDataSchema
 import { isAuthorityChanged } from '@opencrane/authz';
 import { chatAccess, isChatRefused, writeChatAccess } from '@opencrane/conversations/access';
 import type { ParticipationOptions } from '@opencrane/conversations';
-import { idSchema } from '@opencrane/people';
+import { welcomeArchiveCommandSchema as archiveInput }
+  from '@opencrane/protocol-agents-onboarding';
 import { SurveyConflict, SurveyUnknown } from '../survey/commands.ts';
 import { savedCommand, surveyHistory, surveyReceipt } from '../survey/history.ts';
 
-const archiveInput = z.strictObject({
-  commandId: idSchema, welcomeId: idSchema, archived: z.boolean(),
-  expectedArchivePosition: z.int().nonnegative(),
-});
 type Input = z.infer<typeof archiveInput>;
 type History = Awaited<ReturnType<typeof surveyHistory>>;
 type Saved = NonNullable<Awaited<ReturnType<typeof savedCommand>>>;

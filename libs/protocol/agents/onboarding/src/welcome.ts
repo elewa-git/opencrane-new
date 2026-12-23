@@ -1,3 +1,4 @@
+import { chatIdSchema as idSchema } from '@opencrane/events';
 import { z } from 'zod';
 import { surveySummarySchema } from './progress.ts';
 
@@ -24,6 +25,13 @@ const welcomeReceiptSchema = z.object({ status: z.enum(['confirmed', 'completion
   commandId: z.string(), operation: z.enum(['onboarding.welcome_started',
     'onboarding.welcome_answer_recorded']) });
 type SavedWelcome = z.infer<typeof savedWelcomeSchema>;
+
+const archiveInput = z.strictObject({
+  commandId: idSchema, welcomeId: idSchema, archived: z.boolean(),
+  expectedArchivePosition: z.int().nonnegative(),
+});
+
+export { archiveInput as welcomeArchiveCommandSchema };
 
 type WelcomeArchiveCommand = {
   commandId: string;

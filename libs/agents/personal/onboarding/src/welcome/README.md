@@ -19,6 +19,8 @@ keep normal delivery and recovery from completing it twice.
 ## How it connects
 
 The [server](../../../../../../apps/server/src/onboarding/README.md) reads the script.
+[Protocol](../../../../../protocol/agents/onboarding/README.md) checks the command
+fields before the handler checks the member’s saved progress.
 [People](../../../../../people/main/README.robot.md#personal-assistant-id)
 supplies the expected assistant ID for both assignment and completion.
 [Ops](../../../../../../apps/ops/README.md) registers the handler and starts recovery.

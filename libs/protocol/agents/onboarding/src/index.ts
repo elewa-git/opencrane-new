@@ -12,5 +12,7 @@ export {
 } from './persona.ts';
 export {
   savedWelcomeSchema, welcomeProgressSchema, welcomeReceiptSchema, type SavedWelcome,
-  welcomeArchiveReceiptSchema, type WelcomeArchiveCommand,
+  welcomeArchiveCommandSchema, welcomeArchiveReceiptSchema, type WelcomeArchiveCommand,
 } from './welcome.ts';
+export { welcomeStartSchema, welcomeAnswerSchema, welcomeCommandSchema }
+  from './welcome-commands.ts';

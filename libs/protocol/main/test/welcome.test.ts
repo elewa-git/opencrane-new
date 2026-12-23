@@ -1,7 +1,8 @@
 import { expect, it } from 'vitest';
 import {
   savedWelcomeSchema, welcomeProgressSchema, welcomeReceiptSchema,
-  welcomeArchiveReceiptSchema, type WelcomeArchiveCommand,
+  welcomeArchiveReceiptSchema, welcomeCommandSchema, welcomeArchiveCommandSchema,
+  type WelcomeArchiveCommand,
 } from '../src/index.ts';
 
 const saved = {
@@ -76,3 +77,43 @@ function refusesIncompleteSteps(): void
 }
 
 it('rejects repeated or missing survey steps in a welcome summary', refusesIncompleteSteps);
+
+const command = {
+  commandId: 'command-one', generation: 1, expectedPosition: 0, scriptVersion: 'welcome-v1',
+};
+
+/** Keep approval details on starts and answers on the saved question. */
+function checkWelcomeCommands(): void
+{
+  const start = { ...command, operation: 'start', variant: 'no_assistant' };
+  const assigned = { ...start, variant: 'assistant', revision: 3, revisionId: 'revision-one' };
+  const answer = { ...command, operation: 'answer', stepId: 'weekly_help', stepNumber: 1,
+    welcomeId: 'welcome-one', answer: 'Help with my week' };
+  expect(welcomeCommandSchema.parse(start)).toEqual(start);
+  expect(welcomeCommandSchema.parse(assigned)).toEqual(assigned);
+  expect(welcomeCommandSchema.parse(answer)).toEqual(answer);
+  const invalid = [
+    { ...start, commandId: 'invalid id' }, { ...start, generation: 0 },
+    { ...assigned, revision: 0 }, { ...start, operation: 'archive' },
+    { ...start, answer: 'unexpected' }, { ...answer, stepNumber: 2 },
+    { ...answer, answer: '' }, { ...answer, revision: 1 },
+  ];
+  for (const body of invalid)
+    expect(welcomeCommandSchema.safeParse(body).success).toBe(false);
+}
+
+/** Archive retries must include the last position seen for this welcome. */
+function checkArchiveCommands(): void
+{
+  const archive: WelcomeArchiveCommand = {
+    commandId: 'command-one', welcomeId: 'welcome-one', archived: true, expectedArchivePosition: 0,
+  };
+  expect(welcomeArchiveCommandSchema.parse(archive)).toEqual(archive);
+  const negative = { ...archive, expectedArchivePosition: -1 };
+  const extra = { ...archive, operation: 'start' };
+  expect(welcomeArchiveCommandSchema.safeParse(negative).success).toBe(false);
+  expect(welcomeArchiveCommandSchema.safeParse(extra).success).toBe(false);
+}
+
+it('checks the fields for starting a welcome and answering its question', checkWelcomeCommands);
+it('checks the expected position of an archive command', checkArchiveCommands);

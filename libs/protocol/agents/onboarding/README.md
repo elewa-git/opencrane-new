@@ -4,7 +4,8 @@
 
 Check the saved answers returned by the welcome survey. Check the private
 persona before the member can approve it. Recognise the saved question and
-whether a reply reached the server.
+whether a reply reached the server. Check the commands to start, answer
+or archive a welcome.
 A person can leave setup and return later. The website needs to recognise
 which answer belongs to each step before it fills in the form.
 
@@ -20,13 +21,18 @@ service or database connection.
 [Server](../../../../apps/server/src/onboarding/routes.ts) checks access and
 returns progress. [Personal onboarding](../../../agents/personal/onboarding/README.md)
 works out which answers still apply from the member’s saved events in NATS JetStream.
-Web can rebuild the form from that reply after a reload.
+Web can rebuild the form from that reply after a reload. The same package
+checks the command fields in Server using the chat ID rules in
+[Events](../../../events/main/README.md).
 
 ```mermaid
 flowchart LR
   web["apps/web<br/>welcome screens"] -->|asks for progress| server["apps/server<br/>onboarding route"]
   web -.-> main["protocol/main<br/>public message checks"]
   main -.-> answers["protocol/agents/onboarding<br/>welcome checks"]
+  server -.-> onboarding["Personal onboarding"]
+  onboarding -.->|checks commands| answers
+  answers -.->|checks identifiers| events["Events"]
   answers -.-> zod["Zod<br/>field checks"]
 ```
 

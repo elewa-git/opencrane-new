@@ -79,6 +79,15 @@ command ID with the one it sent before accepting any receipt.
 
 ## Welcome chat
 
+The [command checks](src/welcome-commands.ts) reject extra fields.
+`welcomeCommandSchema` requires a command ID, positive generation, expected
+position and script version. A start selects a variant and can include the
+approved revision. An answer identifies the welcome and its first question.
+[Personal onboarding](../../../agents/personal/onboarding/README.robot.md#welcome-commands)
+checks that the revision, question and answer match the member’s history.
+`welcomeArchiveCommandSchema` requires both IDs, a boolean archive choice
+and the last archive position the member saw.
+
 `savedWelcomeSchema` reads `GET /api/onboarding/welcome`. Before start it
 checks the assignment and whether the survey or persona is required.
 After start it checks the question, answer, variant, position and times for

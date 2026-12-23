@@ -115,7 +115,7 @@ import these objects from the main package.
 ## Welcome chat
 
 [Welcome contracts](../agents/onboarding/README.robot.md#welcome-chat) check the
-saved question, progress and receipts for starting, answering and archiving
+saved question, progress, commands and receipts for starting, answering and archiving
 the welcome. [Welcome tests](test/welcome.test.ts) use these exports.
 
 ## Shared assistant administration
