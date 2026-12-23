@@ -13,9 +13,8 @@ Angular signals tell the screen when a value changes.
 
 ## Main files
 
-[Onboarding](onboarding/README.md) keeps name, writing and task drafts for
-the welcome survey. Its work helper reads the current groups so the member
-can check a change before replacing a saved answer.
+[Onboarding](onboarding/README.md) reads the welcome survey, keeps drafts
+and checks each save. The screen can close without leaving requests running.
 
 ## How it connects
 

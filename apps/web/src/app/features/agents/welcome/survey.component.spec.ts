@@ -87,6 +87,18 @@ describe('welcome survey', () => {
     expect(element.querySelector('time')?.dateTime).toBe('2026-10-14T09:30:00.000Z');
   });
 
+  it('cancels the survey requests when the screen closes', async () => {
+    const { fixture, element, fetchSpy } = open();
+    await ready(fixture, element);
+    const progressRequest = fetchSpy.mock.calls[0]?.[1]?.signal;
+    const identityRequest = fetchSpy.mock.calls[1]?.[1]?.signal;
+    expect(progressRequest?.aborted).toBe(false);
+    expect(identityRequest?.aborted).toBe(false);
+    fixture.destroy();
+    expect(progressRequest?.aborted).toBe(true);
+    expect(identityRequest?.aborted).toBe(true);
+  });
+
   async function readsAnswersAfterWelcome(state: string) {
     const time = '2026-10-14T09:30:00.000Z';
     const steps = [

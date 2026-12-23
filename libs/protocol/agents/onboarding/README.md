@@ -30,10 +30,12 @@ flowchart LR
 
 ## What it is responsible for
 
+- Check progress, including the next step and when each answer was saved.
 - Check that the step number matches the answer.
 - Recognise the name, pronouns, work description and group IDs.
 - Check writing preferences and task choices against the options the form understands.
 - Distinguish a deliberately omitted answer from a missing field.
+- Describe the command fields for saving a step or skipping the survey.
 
 ## Processes it handles
 

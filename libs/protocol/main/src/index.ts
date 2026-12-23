@@ -153,6 +153,7 @@ export { chatGptAccountSchema, chatGptCommandSchema, chatGptResultSchema, chatGp
   from './chatgpt.ts';
 
 export {
+  progressSchema, type Progress, type SurveyAction, type SurveyCommand,
   savedName, savedWork, savedStyle, savedTasks,
   type NameAnswers, type WorkAnswers, type StyleAnswers, type TaskAnswers,
 } from '@opencrane/protocol-agents-onboarding';

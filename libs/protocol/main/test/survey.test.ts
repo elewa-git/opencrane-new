@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import {
-  savedName, savedWork, savedStyle, savedTasks,
+  savedName, savedWork, savedStyle, savedTasks, progressSchema, type Progress,
   type NameAnswers, type WorkAnswers, type StyleAnswers, type TaskAnswers,
 } from '../src/index.ts';
 
@@ -47,3 +47,32 @@ it('rejects an answer marked with another step number', checkStepNumbers);
 it('requires omitted pronouns and custom tasks to be recorded as null', requireNullableFields);
 it('rejects malformed group IDs and unsupported choices', rejectUnknownChoices);
 it('keeps the known answer when the server adds an unfamiliar field', keepSupportedFields);
+
+const progress: Progress = {
+  state: 'survey',
+  allowedActions: ['skip'],
+  survey: {
+    generation: 1, position: 1, nextStep: 2,
+    steps: [{ time: '2026-10-14T09:30:00.000Z', answers: { ...name } }],
+  },
+};
+
+function preserveStepDetails() {
+  const parsed = progressSchema.parse(progress);
+  expect(parsed.survey.steps[0]?.answers).toEqual(name);
+  expect(parsed.allowedActions).toEqual(['skip']);
+}
+
+function rejectInvalidProgress() {
+  const survey = progress.survey;
+  const badPosition = { ...survey, position: -1 };
+  const badGeneration = { ...survey, generation: 0 };
+  const badStep = { ...survey, nextStep: 5 };
+  const badTime = { ...survey, steps: [{ time: 'unknown', answers: name }] };
+  for (const invalid of [badPosition, badGeneration, badStep, badTime]) {
+    expect(progressSchema.safeParse({ ...progress, survey: invalid }).success).toBe(false);
+  }
+}
+
+it('keeps each answer intact for the individual step checks', preserveStepDetails);
+it('rejects invalid survey positions, steps and times', rejectInvalidProgress);

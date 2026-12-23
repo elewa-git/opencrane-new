@@ -1,10 +1,23 @@
 # Saved answer contracts
 
 The [public entry point](src/index.ts) exports each Zod schema and its
-inferred type from [survey.ts](src/survey.ts). The [main package](../../main/src/index.ts)
+inferred type from [survey.ts](src/survey.ts) and [progress.ts](src/progress.ts). The [main package](../../main/src/index.ts)
 re-exports the same objects from `@opencrane/protocol-agents-onboarding`.
 The browser checks each `survey.steps[].answers` value in the response to
 `GET /api/onboarding` through `@opencrane/protocol`.
+
+## Progress and commands
+
+`progressSchema` checks the GET reply. Its `Progress` type includes the state,
+optional allowed actions and survey details. The generation must be positive
+and the position non-negative. A numeric next step must be from one to four.
+A null next step means all answers are saved. Saved steps keep their ISO
+time and the complete answer for the individual checks below.
+
+`SurveyAction` distinguishes `skip` from `save_step` with an answer.
+`SurveyCommand` adds the command ID, generation and expected position.
+These types describe what [Web](../../../../apps/web/state/onboarding/README.md)
+sends. Server checks a command independently.
 
 ## Accepted fields
 

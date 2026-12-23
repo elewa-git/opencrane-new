@@ -7,7 +7,7 @@ are current and when the member can move on to persona review.
 
 ## What it is responsible for
 
-- Distinguish the four kinds of answer in a reply from the server.
+- Check progress and distinguish the four kinds of saved survey answer.
 - Keep these checks independent of how the website presents a question.
 
 ## Main files

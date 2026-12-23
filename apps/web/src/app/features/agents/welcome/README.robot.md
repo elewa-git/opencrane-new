@@ -12,17 +12,19 @@ The survey accepts `welcome_active`, `completion_pending` and `completed` progre
 as well as the earlier survey states. Reopening those saved answers reads progress
 without sending a command. A recovery installation still refuses writes at the server.
 
-The screen and drafts import the four [saved answer schemas](../../../../../../../libs/protocol/agents/onboarding/README.robot.md)
-through `@opencrane/protocol`. The screen checks the surrounding progress reply.
+The store and drafts import the [survey contracts](../../../../../../../libs/protocol/agents/onboarding/README.robot.md)
+through `@opencrane/protocol`. The store checks the surrounding progress reply.
 
-`SurveyScreen` also checks `GET /auth/me` and reads the result of a pending
+[SurveyStore](../../../../../state/onboarding/survey.store.ts) also checks `GET /auth/me` and reads the result of a pending
 command at `GET /api/personal/changes/:commandId`. The work step calls
 [`readCurrentGroups`](../../../../../state/onboarding/survey-work.ts)
 for `GET /api/chat/groups?limit=16`.
 A delayed refusal clears protected answers even after the person leaves that step.
 
-Each screen instance creates its own [name and choice drafts](../../../../../state/onboarding/README.md).
-The screen owns request cancellation, group reply ordering, the work draft and pending command.
+Each screen instance creates one store with its own [drafts](../../../../../state/onboarding/README.md).
+`SurveyScreen` starts the load after rendering, focuses the heading and calls
+`close()` on destruction. The store owns cancellation, group reply ordering,
+the work draft and the pending command.
 The task and work inputs share `checkedWorkDescription`, which checks 1–4,096
 UTF-8 bytes after trimming and rejects text that changes on decoding.
 

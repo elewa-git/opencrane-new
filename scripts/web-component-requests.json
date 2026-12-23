@@ -26,12 +26,6 @@
     "Claim.claim fetch('/api/silo/claim')",
     "Claim.session fetch('/auth/me')"
   ],
-  "apps/web/src/app/features/agents/welcome/survey.component.ts": [
-    "SurveyScreen.checkStatus fetch(`/api/personal/changes/${command.commandId}`)",
-    "SurveyScreen.postSurvey fetch('/api/onboarding/survey')",
-    "SurveyScreen.readIdentity fetch('/auth/me')",
-    "SurveyScreen.readProgress fetch('/api/onboarding')"
-  ],
   "apps/web/src/app/integrations/initial-review-confirmation.ts": [
     "InitialReviewConfirmation.read fetch(url)"
   ],

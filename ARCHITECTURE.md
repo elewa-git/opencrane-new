@@ -416,12 +416,14 @@ after restarting.
 
 ### Onboarding screens
 
-Today Survey, Persona review and Welcome chat each fetch `GET /api/onboarding`, define
-their own version of the reply and change their own signals. All three need the same
-answer about saved progress. Start with Survey. Move Persona Review as a whole when its parked actions reopen.
+[Survey](apps/web/src/app/features/agents/welcome/README.md) delegates requests
+and drafts to [Web state](apps/web/state/onboarding/README.md). The store checks
+progress with [Protocol](libs/protocol/agents/onboarding/README.md). Persona review
+and Welcome chat still read their own replies. Move Persona Review as a whole when
+its parked actions reopen.
 The three-screen design includes Welcome chat for when that work reopens.
 
-#### Current dependencies
+#### Starting dependencies
 
 Each arrow shows a request made by a component at the starting revision.
 

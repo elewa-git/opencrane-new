@@ -56,8 +56,9 @@ without it still parse; other label text is refused before the website shows it.
 
 The public entry point re-exports `savedName`, `savedWork`, `savedStyle` and
 `savedTasks` with their inferred answer types from
-[Onboarding](../agents/onboarding/README.robot.md). They check individual
-answers inside the browser’s progress reply. The [survey tests](test/survey.test.ts)
+[Onboarding](../agents/onboarding/README.robot.md). `progressSchema` checks
+the surrounding reply. `SurveyAction` and `SurveyCommand` describe the browser’s
+two operations. The [survey tests](test/survey.test.ts)
 check these exports. [Personal onboarding](../../agents/personal/onboarding/README.robot.md)
 handles commands and saved results.
 

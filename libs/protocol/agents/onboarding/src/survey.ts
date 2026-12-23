@@ -22,3 +22,10 @@ export const savedTasks = z.object({
 });
 export type StyleAnswers = z.infer<typeof savedStyle>;
 export type TaskAnswers = z.infer<typeof savedTasks>;
+
+type SurveyAnswers = NameAnswers | WorkAnswers | StyleAnswers | TaskAnswers;
+type SurveyAction = { operation: 'skip' } | { operation: 'save_step'; answers: SurveyAnswers };
+type SurveyCommand = SurveyAction & { commandId: string; generation: number;
+  expectedPosition: number };
+
+export type { SurveyAction, SurveyCommand };
