@@ -1,11 +1,12 @@
 import type { EventStore, StoredEvent } from '@opencrane/event-store';
 import { conversationEventId } from '@opencrane/events';
-import { conversationParticipation } from '@opencrane/people/initial-joins';
+import { conversationParticipation } from './initial-joins.ts';
 import { history } from '@opencrane/event-store';
 import { data } from '@opencrane/events';
 
 type Participation = ReturnType<typeof conversationParticipation>;
 
+/** Apply a join or removal only when it belongs to the expected chat. */
 function applyParticipation(access: Participation, row: StoredEvent) {
   const type = row.event.type;
   if (type !== 'participant.added' && type !== 'participant.removed') {
@@ -25,6 +26,7 @@ function applyParticipation(access: Participation, row: StoredEvent) {
   }
 }
 
+/** Require an explicit invitation or the original joins in the parent chat. */
 function requireSharedParticipation(child: Participation, parent: Participation,
   requesterId: string, creatorActive: boolean) {
   const created = child.created;
@@ -48,6 +50,7 @@ function requireSharedParticipation(child: Participation, parent: Participation,
   const initialJoins = created.initialJoins;
   const members = new Set([requesterId, created.createdBy]);
   for (const memberId of members) {
+    /** Find the join recorded for this person when the side chat began. */
     function matchesMember(record: (typeof initialJoins)[number]) {
       return record.participantId === memberId;
     }
@@ -63,6 +66,7 @@ function requireSharedParticipation(child: Participation, parent: Participation,
 /** Read shared access before the short authority check, then read only later changes. */
 export async function sharedAdmissionAccess(store: EventStore, silo: string,
   conversation: StoredEvent[], requesterId: string, deadline: number) {
+  /** Locate the creation event that lists the original participants. */
   function isCreation(row: StoredEvent) {
     return row.event.type === 'conversation.created';
   }
@@ -89,6 +93,7 @@ export async function sharedAdmissionAccess(store: EventStore, silo: string,
     applyParticipation(child, row);
   }
   const positions = new Map<string, number>();
+  /** Keep the last position on the parent chat's own stream. */
   function isParentRow(row: StoredEvent) {
     return row.event.subject === parentSubject;
   }
@@ -102,6 +107,7 @@ export async function sharedAdmissionAccess(store: EventStore, silo: string,
   const subjects = [parentSubject, creation.event.subject, parentAccessSubject,
     childAccessSubject, creatorSubject];
   let creatorActive = false;
+  /** Check later changes within the caller's deadline and refuse lost access. */
   async function confirm(readDeadline: number) {
     let changed = false;
     for (const subject of subjects) {

@@ -16,8 +16,9 @@ The [Ops worker](../../../apps/ops/src/worker.ts) runs the ownership checks
 registered with [Handlers](../../handlers/README.md). [Models](../../models/README.md)
 uses People to check access before spending. Models and
 [Conversations](../../conversations/main/README.md) both ask People who joined
-when a chat began. Both then have to check what changed. These checks run
-inside each caller.
+when a chat began. Before admitting delegated work, Models asks People
+whether the requester still belongs to the shared side chat. These checks
+run inside each caller.
 
 [Event Store](../../event-store/README.md) reads and saves events in
 NATS JetStream. [Authz](../../authz/README.md) checks
@@ -30,7 +31,7 @@ flowchart LR
   server["apps/server<br/>member and audit requests"] -.-> people["libs/people<br/>membership checks"]
   workers["apps/ops<br/>ownership updates"] -.-> people
   models["libs/models and libs/conversations<br/>spending and chat access"] -.-> people
-  people -.-> store["libs/event-store<br/>membership and refusal events"]
+  people -.-> store["libs/event-store<br/>membership and chat events"]
   people -.-> tables["libs/projections<br/>member and audit tables"]
   people -.-> authz["libs/authz<br/>permission checks"]
   people -->|checks reviewed records| db["PostgreSQL<br/>member and group tables"]
@@ -41,6 +42,7 @@ flowchart LR
 - Check and save requests to appoint an owner or step down.
 - Check whether the member can spend from a paying group.
 - Identify the people listed in a saved chat creation event.
+- Check whether a person still has access through the original chat or a direct invitation.
 - Require the saved role and current permission for a member operation.
 - Review grants, group access and retained history before a member leaves.
 - Save a role change or removal and recover the same result after a lost reply.

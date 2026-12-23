@@ -838,8 +838,21 @@ references and command checks are described in `apps/server/README.robot.md`.
 
 ## Shared child records
 
-[People](../../../../people/main/README.robot.md#initial-chat-participants)
-identifies the original joins from a creation record.
+[`admitDescendant`](../descendant-admission.ts) starts its ten-second deadline
+before verifying the signature. `descendantAccess` checks the original
+[budget allowance](../budgets/budget-turn.ts), asks
+[People](../../../../people/main/README.robot.md#shared-chat-access-for-delegated-work)
+to confirm shared participation and loads the model grants within that deadline.
+Private work skips the shared check.
+
+[Authz](../../../../authz/main/src/checks/authority.ts) uses the earlier of the
+caller's deadline and two seconds after the start of the authority check.
+[`checkNativeCall`](../native-call-check.ts) already has the original start
+and [two-second deadline](../decision.ts) for preparation. The native call
+stays disabled after checking access.
+
+Each confirmation checks activity, shared participation, the allowance and
+authority in that order. Models repeats the checks until it sees no change.
 [Conversations](../../../../conversations/main/README.robot.md#participation)
 chooses the start of visible history separately from the join that grants access.
 

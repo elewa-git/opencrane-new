@@ -24,8 +24,8 @@ the writer to settle, meaning it replaces the amount held with the final charge.
 
 NATS JetStream holds the events that decide what was allowed and charged.
 PostgreSQL holds read tables that workers can rebuild. [People](../../people/README.md)
-supplies membership checks. [Secrets](../../secrets/README.md) keeps provider keys
-out of the event history.
+checks membership and access to shared side chats.
+[Secrets](../../secrets/README.md) keeps provider keys out of the event history.
 
 ```mermaid
 flowchart LR

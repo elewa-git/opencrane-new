@@ -13,7 +13,7 @@ import { closesDecisionTurn } from './approvals.ts';
 import { decisionActivity } from './decision-activity.ts';
 import { readDecisionGrants } from '@opencrane/authz';
 import { groupMembership } from '@opencrane/people';
-import { sharedAdmissionAccess } from './shared-admission-access.ts';
+import { sharedAdmissionAccess } from '@opencrane/people/shared-admission';
 import { history } from '@opencrane/event-store';
 import { data } from '@opencrane/events';
 import { requireDescendantAllowance } from './budgets/budget-turn.ts';

@@ -5,7 +5,7 @@ Find the code that decides whether an assistant can make a call and who pays.
 ## What it is responsible for
 
 Choose a model, check access before sending and account for usage afterwards.
-[People](../../../people/README.md) supplies membership facts and
+[People](../../../people/README.md) checks membership and access to shared side chats.
 [Secrets](../../../secrets/README.md) stores private credentials.
 
 ## Main files
@@ -13,6 +13,8 @@ Choose a model, check access before sending and account for usage afterwards.
 - [Selection](selection/README.md) explains the task default and saved model choices.
 - [Admission](admission/README.md) checks the actual request and the current turn.
 - [decision.ts](decision.ts) receives private requests from the gateway.
+- [descendant-admission.ts](descendant-admission.ts) checks the original turn,
+  access and spending allowance before admitting delegated work.
 - [decision-context.ts](decision-context.ts) checks who pays for this turn.
 - [Spending limits](budgets/README.md) covers reservations, stops and settlement.
 - [mcp.ts](mcp.ts) checks which tools an assistant may call.

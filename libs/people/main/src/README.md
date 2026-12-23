@@ -9,7 +9,7 @@ and handles the HTTP request.
 
 ## Main files
 
-- [Effective access](effective-access/README.md) checks roles, permissions and initial chat joins.
+- [Effective access](effective-access/README.md) checks roles, permissions and chat participation.
 - [index.ts](index.ts) lists the public operations, types and shared errors.
 - [Membership](membership/README.md) handles invitations, access reviews, roles and departures.
 

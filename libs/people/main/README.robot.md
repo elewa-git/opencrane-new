@@ -48,6 +48,28 @@ This function reads no streams and makes no decision about present access.
 exports a function named `conversationParticipation` through
 `@opencrane/conversations/access`. Use that one to check current participation.
 
+## Shared chat access for delegated work
+
+[Models](../../models/main/src/descendant-admission.ts) passes the loaded side
+chat, silo, requester and deadline to `sharedAdmissionAccess` from
+[`@opencrane/people/shared-admission`](src/effective-access/shared-admission-access.ts).
+People reads the parent chat once. It saves the position of the last event on
+that chat's own stream, excluding a close from its separate participation stream.
+It uses the last supplied event for the side chat. The first check also reads
+both participation streams and the creator's membership from the start.
+
+For inherited access the creator must still be active. The requester and
+creator must each retain the parent join recorded when the side chat began.
+Check both the event ID and position. Rejoining the parent
+cannot restore that access. A direct invitation must record `shared_child` and
+`explicit_child`. Closing the parent alone leaves the side chat open.
+
+Call the returned function with the original access deadline. It checks for
+events after each saved position and reports whether anything changed.
+A lost join, a close of the side chat, a position moving backwards or a change
+from a different silo stops the check. Models repeats its checks until stable
+within the [original time limits](../../models/main/src/admission/README.robot.md#shared-child-records).
+
 ## Group changes
 
 `GroupOptions` carries the silo, event store, database query interface,

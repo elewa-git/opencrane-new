@@ -10,6 +10,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./initial-joins": "./src/effective-access/initial-joins.ts",
+    "./shared-admission": "./src/effective-access/shared-admission-access.ts",
     "./ownership": "./src/membership/ownership/commands.ts",
     "./invitation-access": "./src/membership/invitations/invitation-access.ts",
     "./invitations": "./src/membership/invitations/invitations.ts",

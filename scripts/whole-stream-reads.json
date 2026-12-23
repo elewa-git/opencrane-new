@@ -133,7 +133,7 @@
     "libs/models/main/src/selection/providers/provider-bindings.ts": 4,
     "libs/models/main/src/selection/providers/provider-retirement-preview.ts": 1,
     "libs/models/main/src/selection/providers/providers.ts": 1,
-    "libs/models/main/src/shared-admission-access.ts": 1,
+    "libs/people/main/src/effective-access/shared-admission-access.ts": 1,
     "libs/models/main/src/tool-dispatch.ts": 2,
     "libs/models/main/src/tool-policy.ts": 4,
     "libs/agents/personal/onboarding/src/welcome/welcome-completion.ts": 2,

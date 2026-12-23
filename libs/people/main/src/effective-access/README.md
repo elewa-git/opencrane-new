@@ -5,12 +5,15 @@ A person's membership or place in a chat can change before a command completes.
 ## What it is responsible for
 
 Refuse writes when membership changes and keep the original access deadline.
-Find who joined when a chat began so callers can apply later changes.
+Find who joined when a chat began. If somebody leaves a group chat and rejoins,
+their new join cannot restore the access they inherited in a side chat.
 
 ## Main files
 
 - [member-authority.ts](member-authority.ts) checks roles, permissions and saved changes.
 - [initial-joins.ts](initial-joins.ts) gives each original participant the creation event as their join.
+- [shared-admission-access.ts](shared-admission-access.ts) checks inherited access
+  and direct invitations before an assistant delegates work.
 
 ## How it connects
 
@@ -23,8 +26,10 @@ commands in Conversations, which already calls Models to check spending.
 
 ## How to run or test it
 
-Run the focused tests from the repository root.
+Run the focused tests from the repository root with the
+[Models test services](../../../../models/main/README.robot.md#run-and-test).
 
 ```sh
 nice -n 10 npx vitest run apps/server/test/ownership-access.test.ts
+nice -n 10 npx vitest run libs/models/main/test/shared-descendant-admission.test.ts
 ```

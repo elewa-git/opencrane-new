@@ -13,8 +13,9 @@ permissions cannot follow them back in.
 sign-in to decisions about the organisation. The [server](../../apps/server/src/members/routes.ts)
 passes in a verified account. The [main package](main/README.md) matches it to
 saved membership changes and checks roles, groups and ownership. It runs
-inside the caller. [Models](../models/README.md) also uses these checks when
-deciding whose budget can pay for a request.
+inside the caller. [Models](../models/README.md) checks who can pay for a
+request. When reviewing a request to delegate work in a shared side chat,
+it also asks People whether the member still has access.
 
 The member table in PostgreSQL helps find likely matches. The saved events
 in NATS JetStream settle whether a membership is still active. A permission
@@ -23,9 +24,9 @@ change may take longer to reach OpenFGA, the service that checks access.
 ```mermaid
 flowchart LR
   server["apps/server<br/>sign-in and invitations"] -.-> people["libs/people<br/>memberships and roles"]
-  models["libs/models<br/>spending decisions"] -.-> people
+  models["libs/models<br/>spending and shared chat checks"] -.-> people
   people -.-> tables["libs/projections<br/>member lookups"]
-  people -.-> store["libs/event-store<br/>membership history"]
+  people -.-> store["libs/event-store<br/>memberships and chat joins"]
   people -.-> access["libs/authz<br/>permission checks"]
   store -->|reads membership changes| log["NATS JetStream<br/>event history"]
   access -->|checks current access| fga["OpenFGA<br/>resource permissions"]
