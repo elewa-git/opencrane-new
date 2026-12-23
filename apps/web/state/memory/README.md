@@ -29,6 +29,11 @@ reviewed. A receipt for an earlier revision leaves the request unconfirmed.
 for that operation. It sends the command only on the first request and
 uses its id for later status checks.
 
+[The editor store](memory-edit.store.ts) keeps the draft and revision together
+until Server confirms a correction. After acceptance it waits for the new
+revision to appear. A failed refresh can repeat the read without repeating
+the correction.
+
 ## How it connects
 
 The [Server Memory routes](../../../server/src/memory/README.md) decide which

@@ -25,7 +25,7 @@ unavailable message. Refused access and other errors appear straight away.
 | --- | --- |
 | `memory-panel.component.*` | Draw the scope list, fact details, search and remember form. |
 | [Memory state](../../../../state/memory/README.md) | Check read replies, label sources and distinguish a completed save from an uncertain one. |
-| `memory-edit.component.*` | Save a correction and wait for its revision to become readable. |
+| `memory-edit.component.*` | Show the review form and the [editor store](../../../../state/memory/memory-edit.store.ts) result. |
 | `memory-forget.component.*`, `memory-panel-forget.ts` | Show the removal review and restore focus after the [store](../../../../state/memory/memory-forget.store.ts) confirms removal. |
 
 ## How it connects

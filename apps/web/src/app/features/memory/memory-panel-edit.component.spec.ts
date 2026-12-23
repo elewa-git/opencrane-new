@@ -2,7 +2,14 @@ import { By } from '@angular/platform-browser';
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { MemoryEdit } from './memory-edit.component';
-import { isObject, type Fact } from '../../../../state/memory/memory-panel-data';
+import {
+  memoryCorrectionCommandSchema,
+  memoryCorrectionResultSchema,
+  memoryForgetCommandSchema,
+  type MemoryCorrectionResult,
+  type MemoryFact as Fact,
+} from '@opencrane/protocol';
+import { fixtureElement } from '../../../../test/support/fixture-element';
 import { MemoryPanel } from './memory-panel.component';
 import { dialogFixture } from '../../../../test/support/dialog-fixture';
 
@@ -12,14 +19,13 @@ const updated = { ...fact, revision: 8, text: 'New private text' };
 const detail = { scopeId: 'scope', fact, sources: [], canForget: true, canCorrect: true };
 const accepted = { operation: 'correct', outcome: 'accepted', scopeId: 'scope', memoryId: 'one',
   revision: 8, acceptedAt: '2026-10-20T10:00:00Z', contentStatus: 'current', cleanupStatus: 'pending' };
-function response(status: number, body: unknown): Response {
+function response<Body>(status: number, body: Body): Response {
   return new Response(JSON.stringify(body), { status });
 }
-function requestPayload(init?: RequestInit): unknown {
+function requestPayload(init?: RequestInit) {
   const body = init?.body;
   if (typeof body !== 'string') throw new Error('Missing request body');
-  const payload: unknown = JSON.parse(body);
-  return payload;
+  return memoryForgetCommandSchema.parse(JSON.parse(body));
 }
 function deferred() {
   let resolve!: (value: Response) => void;
@@ -65,7 +71,8 @@ function hasSettled(): void {
 async function settled(): Promise<void> {
   await vi.waitFor(hasSettled);
 }
-async function setup(kind = 'person', body: unknown = detail): Promise<void> {
+async function setup<Body>(kind = 'person', customDetail?: Body): Promise<void> {
+  const body = customDetail ?? detail;
   calls = [];
   post = () => Promise.resolve(response(200, accepted));
   status = () => Promise.resolve(response(200, accepted));
@@ -89,12 +96,12 @@ async function setup(kind = 'person', body: unknown = detail): Promise<void> {
     if (url.endsWith('/correct')) return post();
     if (url.endsWith('/forget')) {
       const payload = requestPayload(init);
-      if (!isObject(payload) || payload['expectedRevision'] !== updated.revision) {
+      if (payload.expectedRevision !== updated.revision) {
         const conflict = { outcome: 'conflict' };
         return response(409, conflict);
       }
       const forgotten = { operation: 'forget', outcome: 'accepted', hidden: true,
-        scopeId: 'scope', memoryId: 'one', cleanupStatus: 'pending' };
+        scopeId: 'scope', memoryId: 'one', revision: updated.revision + 1, cleanupStatus: 'pending' };
       return response(200, forgotten);
     }
     if (url.includes('/changes/')) return status();
@@ -107,9 +114,7 @@ async function setup(kind = 'person', body: unknown = detail): Promise<void> {
   fixture = TestBed.createComponent(MemoryPanel);
   fixture.componentRef.setInput('requesterId', 'first');
   fixture.detectChanges();
-  const element: unknown = fixture.nativeElement;
-  if (!(element instanceof HTMLElement)) throw new Error('Missing panel');
-  root = element;
+  root = fixtureElement(fixture);
   await vi.waitFor(() => {
     fixture.detectChanges();
     expect(root.querySelector('button.fact')).not.toBeNull();
@@ -393,7 +398,7 @@ it('sends one immutable command, locks dismissal, and refreshes once after accep
   fixture.detectChanges();
   expect(sheet?.open).toBe(true);
   expect(matching('/correct')).toHaveLength(1);
-  const payload: unknown = JSON.parse(postBody(0));
+  const payload = memoryCorrectionCommandSchema.parse(JSON.parse(postBody(0)));
   expect(commandId()).toMatch(/^mem_[\da-f-]+$/);
   expect(payload).toMatchObject({
     expectedRevision: 7, text: 'My draft', kind: fact.kind, pinned: true, expiresAt: fact.expiresAt });
@@ -406,10 +411,9 @@ it('sends one immutable command, locks dismissal, and refreshes once after accep
   expect(root.querySelector('.detail-text')?.textContent).toBe(updated.text);
   expect(root.querySelector('.fact-context')?.textContent).toContain('8');
   expect(root.querySelector('.edit-receipt')?.textContent).not.toContain('My draft');
-  const editor: unknown = fixture.debugElement.query(By.directive(MemoryEdit))?.componentInstance;
-  if (!(editor instanceof MemoryEdit)) throw new Error('Missing editor');
-  await editor['applyBody']({ outcome: 'unknown' });
-  await editor['applyBody']({ outcome: 'conflict' });
+  const editor = editorComponent();
+  await editor['store']['applyBody']({ outcome: 'unknown' });
+  await editor['store']['applyBody']({ outcome: 'conflict' });
   fixture.detectChanges();
   expect(root.textContent).toContain('Corrected in your memory · r8');
   expect(root.querySelector('oc-memory-edit dialog[open]')).toBeNull();
@@ -475,9 +479,8 @@ function postBody(index: number): string {
   return body;
 }
 function commandId(index = 0): string {
-  const body: unknown = JSON.parse(postBody(index));
-  if (!isObject(body) || typeof body['commandId'] !== 'string') throw new Error('Missing command');
-  return body['commandId'];
+  const command = memoryCorrectionCommandSchema.parse(JSON.parse(postBody(index)));
+  return command.commandId;
 }
 
 it.each([401, 403, 404, 'forgotten'] as const)('clears all protected text after %s', async outcome => {
@@ -651,9 +654,8 @@ async function checkUnavailableReason(outcome: string): Promise<void> {
 }
 
 function editorComponent(): MemoryEdit {
-  const editor: unknown = fixture.debugElement.query(By.directive(MemoryEdit))?.componentInstance;
-  if (!(editor instanceof MemoryEdit)) throw new Error('Missing editor');
-  return editor;
+  const editor = fixture.debugElement.query(By.directive(MemoryEdit));
+  return editor.injector.get(MemoryEdit);
 }
 function acceptanceStarted(): void {
   fixture.detectChanges();
@@ -735,9 +737,9 @@ it.each(['memoryId', 'scopeId'])('rejects a receipt for another %s', async field
 function emptyIdentityReply(url: string, init?: RequestInit): Promise<Response> {
   const call = { url, init };
   calls.push(call);
-  let body: unknown = { facts: [], returnedCount: 0, nextCursor: null };
-  if (url.endsWith('/scopes')) body = { scopes: [] };
-  const reply = response(200, body);
+  const page = { scopeId: 'other', facts: [], returnedCount: 0, nextCursor: null };
+  const empty = { scopes: [] };
+  const reply = response(200, url.endsWith('/scopes') ? empty : page);
   return Promise.resolve(reply);
 }
 function changeIdentity(change: string): void {
@@ -775,9 +777,9 @@ it.each(['scope', 'requester'])('ignores a late POST body after a %s change', as
   await setup();
   const pending = deferred();
   const delayed = response(200, accepted);
-  async function readBody(): Promise<unknown> {
+  async function readBody(): Promise<MemoryCorrectionResult> {
     const reply = await pending.promise;
-    return reply.json();
+    return memoryCorrectionResultSchema.parse(await reply.json());
   }
   const read = vi.spyOn(delayed, 'json').mockImplementation(readBody);
   post = () => Promise.resolve(delayed);
@@ -818,3 +820,22 @@ it.each(['scope', 'requester'])('ignores a late detail after a %s change', async
   expect(calls).toHaveLength(count);
   noEditorText();
 });
+
+/** Require the next revision of the reviewed fact before showing a saved correction. */
+async function rejectsUnrelatedCorrection()
+{
+  await setup();
+  const stale = { ...accepted, revision: fact.revision };
+  function replyWithStaleCorrection(): Promise<Response>
+  {
+    return Promise.resolve(response(200, stale));
+  }
+  post = replyWithStaleCorrection;
+  saveDraft();
+  await settled();
+  expect(root.textContent).toContain('Outcome unknown');
+  expect(buttons('Save correction')).toHaveLength(0);
+  expect(buttons('Check status')).toHaveLength(1);
+}
+
+it('checks the command when a correction receipt names the old revision', rejectsUnrelatedCorrection);

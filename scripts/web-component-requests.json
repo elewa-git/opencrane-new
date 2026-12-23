@@ -1,7 +1,4 @@
 {
-  "apps/web/src/app/features/memory/memory-edit.component.ts": [
-    "MemoryEdit.send fetch(url)"
-  ],
   "apps/web/src/app/features/memory/memory-panel.component.ts": [
     "MemoryPanel.checkStoreStatus fetch(`/api/memory/${encodeURIComponent(command.scopeId)}` +\n        `/changes/${encodeURIComponent(command.commandId)}`)",
     "MemoryPanel.saveFact fetch(`/api/memory/${encodeURIComponent(command.scopeId)}/facts`)",

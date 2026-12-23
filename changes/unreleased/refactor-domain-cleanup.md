@@ -35,5 +35,5 @@
   pending approvals if the person leaves while saving a permission choice.
 - Keep text from a mismatched Memory page or detail out of the current
   panel. Drop links when access to the source conversation is refused.
-- Check the original removal request if a Memory receipt names the wrong
-  revision. Keep completed cleanup visible when an older reply arrives.
+- Check the original edit or removal request if a Memory receipt names the
+  wrong revision. Keep completed cleanup visible when an older reply arrives.

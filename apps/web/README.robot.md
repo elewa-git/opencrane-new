@@ -1186,8 +1186,10 @@ only. Group and assistant-notes forget and edit, unpin and store Undo have no co
 `npm run visual:screen-p4-13-forget` captures both widths with intercepted replies;
 see [the receipt](../../docs/process/screen-p4-13-forget/receipt.md).
 
-Personal detail shows Edit only with `canCorrect: true`. The child editor keeps one target
-per component. Only text changes; kind, pin and expiry come from the detail revision.
+Personal detail shows Edit only with `canCorrect: true`. [MemoryEditStore](state/memory/memory-edit.store.ts)
+keeps one target per visit. Confirm only the next revision of the reviewed
+fact in the selected scope. The component observes the visible window height
+to keep the buttons above the phone keyboard. Only text changes; kind, pin and expiry come from the detail revision.
 `storeValidation` checks the 4,096-byte limit and controls. Cancel/Escape send nothing.
 Save locks dismissal and sends one `/correct` POST. Its text-free receipt shows accepted
 revision, UTC time and old-revision cleanup status. Detail GETs repeat every 250 ms for

@@ -2,51 +2,51 @@
   <button type="button" class="edit-open" [disabled]="changePending()"
     (click)="open($event)">Edit</button>
 }
-@if (state() === 'accepted' && refreshing()) { <p role="status">Saving...</p> }
-@if (state() === 'accepted' && error()) {
-  <p role="status">{{ error() }}</p>
-  <button type="button" (click)="refresh()">Refresh details</button>
+@if (store.state() === EditState.Accepted && store.refreshing()) { <p role="status">Saving...</p> }
+@if (store.state() === EditState.Accepted && store.error()) {
+  <p role="status">{{ store.error() }}</p>
+  <button type="button" (click)="store.refresh()">Refresh details</button>
 }
-@if (state() !== 'closed' && state() !== 'accepted') {
-<oc-modal-sheet [open]="state() !== 'closed' && state() !== 'accepted'" title="Edit fact"
-  [backLabel]="state() === 'sending' || state() === 'unknown' ? '' : 'Cancel'"
-  [dismissDisabled]="state() === 'sending' || state() === 'unknown' || state() === 'reading'"
-  [returnFocusTo]="opener" (closed)="cancel()">
+@if (store.state() !== EditState.Closed && store.state() !== EditState.Accepted) {
+<oc-modal-sheet [open]="store.state() !== EditState.Closed && store.state() !== EditState.Accepted" title="Edit fact"
+  [backLabel]="store.state() === EditState.Sending || store.state() === EditState.Unconfirmed ? '' : 'Cancel'"
+  [dismissDisabled]="store.state() === EditState.Sending || store.state() === EditState.Unconfirmed || store.state() === EditState.Reading"
+  [returnFocusTo]="opener" (closed)="store.cancel()">
   <p>Only you · Your memory</p>
-  @if (state() === 'editing') {
-    <p>Current revision r{{ revision?.revision }} ·
-      {{ revision?.savedAt | date:'d MMM yyyy, HH:mm':'UTC' }} UTC</p>
-    <label>Fact<textarea rows="5" [value]="draft()" (input)="textChanged($event)"
-      aria-describedby="edit-error" [attr.aria-invalid]="validation() ? 'true' : null"></textarea></label>
-    <h3>Preview</h3><p class="preview">{{ draft() }}</p>
-    <p>Replaces r{{ revision?.revision }} in your memory</p>
-    <p id="edit-error" role="alert">{{ validation() || error() }}</p>
-  } @else if (state() === 'conflict') {
+  @if (store.state() === EditState.Editing) {
+    <p>Current revision r{{ store.revision()?.revision }} ·
+      {{ store.revision()?.savedAt | date:'d MMM yyyy, HH:mm':'UTC' }} UTC</p>
+    <label>Fact<textarea rows="5" [value]="store.draft()" (input)="textChanged($event)"
+      aria-describedby="edit-error" [attr.aria-invalid]="store.validation() ? 'true' : null"></textarea></label>
+    <h3>Preview</h3><p class="preview">{{ store.draft() }}</p>
+    <p>Replaces r{{ store.revision()?.revision }} in your memory</p>
+    <p id="edit-error" role="alert">{{ store.validation() || store.error() }}</p>
+  } @else if (store.state() === EditState.Conflict) {
     <p role="status">This fact changed before your edit was saved</p>
-    @if (error()) { <p role="status">{{ error() }}</p> }
-  } @else if (state() === 'unknown') {
+    @if (store.error()) { <p role="status">{{ store.error() }}</p> }
+  } @else if (store.state() === EditState.Unconfirmed) {
     <p role="status">Outcome unknown</p>
-  } @else if (state() === 'missing') {
-    @if (missingReason() === 'forgotten') {
+  } @else if (store.state() === EditState.Missing) {
+    @if (store.missingReason() === 'forgotten') {
       <p role="status">This fact was forgotten. Your edit wasn’t applied.</p>
     } @else {
       <p role="status">This fact’s text is no longer available. Your edit wasn’t applied.</p>
     }
   } @else { <p role="status">Checking memory…</p> }
   <div overlayFooter class="edit-actions">
-    @if (state() === 'editing') {
-      <button type="button" class="save" [disabled]="!!validation()" (click)="save()">
+    @if (store.state() === EditState.Editing) {
+      <button type="button" class="save" [disabled]="!!store.validation()" (click)="store.save()">
         Save correction</button>
-      <button type="button" (click)="cancel()">Cancel</button>
-    } @else if (state() === 'conflict') {
-      <button type="button" (click)="refresh()">Refresh and review</button>
-    } @else if (state() === 'unknown') {
-      <button type="button" (click)="checkStatus()">Check status</button>
+      <button type="button" (click)="store.cancel()">Cancel</button>
+    } @else if (store.state() === EditState.Conflict) {
+      <button type="button" (click)="store.refresh()">Refresh and review</button>
+    } @else if (store.state() === EditState.Unconfirmed) {
+      <button type="button" (click)="store.checkStatus()">Check status</button>
     }
   </div>
 </oc-modal-sheet>
 }
-@if (receipt(); as saved) {
+@if (store.receipt(); as saved) {
   <div class="edit-receipt" role="status">
     <strong>Corrected in your memory · r{{ saved.revision }}</strong>
     <p>{{ saved.acceptedAt | date:'d MMM yyyy, HH:mm':'UTC' }} UTC</p><p>Old revision cleanup: {{ saved.cleanupStatus }}</p>
