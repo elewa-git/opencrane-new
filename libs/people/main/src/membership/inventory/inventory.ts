@@ -110,7 +110,7 @@ function latestGrants(rows: StoredEvent[]) {
   const grants = new Map<string, GrantFact>();
   for (const row of rows) {
     if (!row.event.type.startsWith('grant.')) continue;
-    let fields;
+    let fields: Grant | ReturnType<typeof grantRevokedDataSchema.parse>;
     if (row.event.type === 'grant.given') fields = grantGivenDataSchema.parse(row.event.data);
     else fields = grantRevokedDataSchema.parse(row.event.data);
     let kinds: Grant['granteeKind'][] = ['member', 'team', 'assistant'];
