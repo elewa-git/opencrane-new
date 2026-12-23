@@ -172,6 +172,7 @@ function suppressionTotals(suppressions) {
   return totals;
 }
 
+/** Keep each file’s size limit when its library moves into the main package. */
 function compareEntries(before, after) {
   const problems = [];
   for (const entry of after) {
