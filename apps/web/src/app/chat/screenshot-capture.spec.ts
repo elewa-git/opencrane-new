@@ -2,7 +2,7 @@ import { recordIdPattern } from '@opencrane/protocol';
 import { TestBed } from '@angular/core/testing';
 import { afterEach, expect, it, vi } from 'vitest';
 import { ScreenshotCapture, captureView, type CaptureState } from './screenshot-capture';
-import type { ChatAttachment } from './chat-state';
+import type { ChatAttachment } from '../../../state/conversations/chat-state';
 
 interface RecordedFetch {
   url: string;

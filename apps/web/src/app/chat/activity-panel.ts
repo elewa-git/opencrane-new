@@ -1,4 +1,4 @@
-import type { ToolActivityRecord, Turn } from './chat-state';
+import type { ToolActivityRecord, Turn } from '../../../state/conversations/chat-state';
 
 export function activityExpanded(openId: string, conversationId: string, activityId: string) {
   return openId === `${conversationId}:${activityId}`;

@@ -12,6 +12,10 @@ clear the saved text and release any local image or PDF address.
 
 ## Main files
 
+[File refusal messages](file-refusal-words.ts) explain rejected uploads and
+files the assistant could not publish. A reason the reader does not recognise
+uses the caller's fallback.
+
 [File addresses](file-url.ts) build the original and preview links.
 The [preview store](file-preview.store.ts) reads the file and chooses a
 [viewer or recovery action](file-preview.types.ts). HTML is available only

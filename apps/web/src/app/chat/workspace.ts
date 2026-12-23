@@ -42,7 +42,7 @@ import {
   budgetStoppedTurnIds, findToolRecord, hasHighlightedTool, rejectedScreenshotIds,
   toolKind as getToolKind, turnContent, turnOutcome, turnStatusIcon,
   type ChatAttachment, type ToolActivityRecord, type Turn,
-} from './chat-state';
+} from '../../../state/conversations/chat-state';
 import { ChatComposer, composerReason } from './composer';
 import { ChatSetup } from '../ui/chat-setup';
 import { DraftWelcome } from './draft-welcome';

@@ -1,1 +1,1 @@
-export { transcript } from '../src/app/chat/chat-state.ts';
+export { transcript } from '../state/conversations/chat-state.ts';

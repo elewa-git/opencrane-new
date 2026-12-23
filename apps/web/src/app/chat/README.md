@@ -46,7 +46,7 @@ This folder contains the workspace where people talk to their assistant and find
 | --- | --- |
 | `workspace.ts`, `workspace.html`, `draft-welcome.*`, `composer.*` | Draw the assistant workspace, side panel and message box. |
 | [Chat requests](../../../state/conversations/chat-session-http.ts) and their [command types](../../../state/conversations/chat-session-http.types.ts) | Check each Server reply with [Protocol](../../../../../libs/protocol/main/README.md) before the workspace clears a draft. |
-| `chat-session*.ts`, `chat-state.ts`, `turn-failure.ts`, `chat-announcement.ts` | Load history, send messages with files, derive reply status and announce new activity. |
+| `chat-session*.ts`, [transcript](../../../state/conversations/chat-state.ts), `chat-announcement.ts` | Load history, send messages with files, derive reply status and announce new activity. |
 | [Assistant session state](../../../state/conversations/README.md) | Check upload availability and keep private replies and paying group names tied to the selected chat. |
 | [Direct chat](../features/conversations/direct/README.md) | Share the message editor and close dialog with the colleague chat screen. |
 | `close-review-dialog.*` | Ask for confirmation and return focus. [Conversation state](../../../state/conversations/close-review.store.ts) checks the original request. |

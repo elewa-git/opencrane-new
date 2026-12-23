@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, input, output, signal } from '@angu
 import { ChatIcon } from './icon';
 import {
   toolActivityResult, toolActivityResultLabel, toolKind, type ToolActivityRecord,
-} from './chat-state';
+} from '../../../state/conversations/chat-state';
 import { utcDateTime } from '../../../state/presentation';
 
 @Component({

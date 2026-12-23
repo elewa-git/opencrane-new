@@ -2,7 +2,7 @@ import { signal, type WritableSignal } from '@angular/core';
 import type { ChatRow } from '@opencrane/protocol';
 import { chatError } from '../../../state/conversations/chat-session-http';
 import type { StopChatCommand } from '../../../state/conversations/chat-session-http.types';
-import type { Turn } from './chat-state';
+import type { Turn } from '../../../state/conversations/chat-state';
 
 export type StopScreen = {
   active(): Turn | undefined;

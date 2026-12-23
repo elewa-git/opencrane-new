@@ -1,7 +1,7 @@
 import { computed, signal } from '@angular/core';
 import type { ChatRow } from '@opencrane/protocol';
 import type { sendUpload } from './upload';
-import type { UploadReceipt } from './chat-state';
+import type { UploadReceipt } from '../../../state/conversations/chat-state';
 
 export interface PendingUpload {
   file: File;

@@ -1,4 +1,4 @@
-import { conversationStatus, type Turn } from './chat-state';
+import { conversationStatus, type Turn } from '../../../state/conversations/chat-state';
 import { sessionSlug, type ChatConversation, type ChatRow } from '@opencrane/protocol';
 import { ConversationReadFailure } from '../../../state/conversations/conversation-list.types';
 import { findConversation } from '../../../state/conversations/conversation-list.store';

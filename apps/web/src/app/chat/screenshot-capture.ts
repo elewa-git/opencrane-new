@@ -1,5 +1,5 @@
 import { Injectable, signal, type OnDestroy } from '@angular/core';
-import type { ChatAttachment } from './chat-state';
+import type { ChatAttachment } from '../../../state/conversations/chat-state';
 import { utcDateTime } from '../../../state/presentation';
 import type { PresentationState } from '../shared-state/shared-state';
 

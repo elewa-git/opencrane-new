@@ -3,7 +3,7 @@ import { chatError, isChatAccessFailure, readChatTail, requestChat } from '../..
 import { chatContextSchema, currentChatGptUsage, type ChatContext, type ChatConversation,
   type MemoryAdmission, type ServerMessage } from '@opencrane/protocol';
 import type { SessionDrafts } from './session-drafts';
-import type { Turn } from './chat-state';
+import type { Turn } from '../../../state/conversations/chat-state';
 import { ConnectionState, type WebSocketService } from '../../../state/connection/websocket.service';
 
 export interface AssignmentState {

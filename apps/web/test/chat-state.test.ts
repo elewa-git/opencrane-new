@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import type { ChatRow } from '@opencrane/protocol';
-import { transcript } from '../src/app/chat/chat-state.ts';
+import { transcript } from '../state/conversations/chat-state.ts';
 
 const row = (position: number, type: string, data: ChatRow['data']): ChatRow => ({ id: `event-${position}`, position, type, data, time: '2026-10-02T10:00:00Z' });
 it('replays streamed text once, replaces completion and keeps the stopped partial across reload', () => {

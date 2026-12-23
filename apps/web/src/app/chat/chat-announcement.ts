@@ -1,5 +1,5 @@
 import type { ChatRow } from '@opencrane/protocol';
-import { isActiveTurn, type Turn } from './chat-state';
+import { isActiveTurn, type Turn } from '../../../state/conversations/chat-state';
 
 export function toolTransitionAnnouncement(
   added: boolean,

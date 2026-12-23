@@ -20,6 +20,7 @@ const fileRefusals = new Map([
   ['unsafe_name',
     'This file has an unsafe name or document part name. Rename it or save a fresh copy.'],
 ]);
+/** Explain known refusals and keep the safe fallback for other reasons. */
 export function fileRefusalWords(reason: string, fallback = 'This file could not be published.') {
   if (reason === 'infected') return 'File refused: malware detected.';
   return fileRefusals.get(reason) ?? fallback;

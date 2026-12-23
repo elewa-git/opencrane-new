@@ -1,7 +1,7 @@
 import { z } from 'zod';
-import { fileRefusalWords } from './file-refusal-words.ts';
+import { fileRefusalWords } from '../../../state/files/file-refusal-words.ts';
 import { fetchConversationRead } from '../../../state/conversations/direct/chat-api';
-import { uploadReceipt, type UploadReceipt } from './chat-state';
+import { uploadReceipt, type UploadReceipt } from '../../../state/conversations/chat-state';
 
 const uploadRefusals: Record<number, string> = {
   400: 'Invalid filename or empty file.',

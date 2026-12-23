@@ -79,7 +79,7 @@ export function capturedByLine(
   if (!includeImageSize) return `Captured by you · ${capturedAt}`;
   return `Captured by you · ${capturedAt} · ${imageSize(facts.width, facts.height)}`;
 }
-import type { ChatAttachment, Turn } from './chat-state';
+import type { ChatAttachment, Turn } from '../../../state/conversations/chat-state';
 import type { ChatConversation } from '@opencrane/protocol';
 
 export function isOwnedAgentFile(

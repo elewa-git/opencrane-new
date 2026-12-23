@@ -16,7 +16,7 @@ import { ConnectionState, WebSocketService } from '../../../state/connection/web
 import { waitForRead } from '../../../state/connection/read-retry';
 import { isActiveTurn, lastConfirmedTurnAt, shouldShowMaintenance,
   recoveredLostTurn, shouldAnnounceBudgetStop, transcript, uploadedFile, hasSavedClose }
-  from './chat-state';
+  from '../../../state/conversations/chat-state';
 import { shortTime } from './file-presentation';
 import { ChatSendFailure, type SendFailure } from '../../../state/conversations/chat-session-http.types';
 import { ChatSessionStop, type StopScreen } from './chat-session-stop';

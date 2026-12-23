@@ -53,6 +53,12 @@ checks both sections. [List types](conversation-list.types.ts) distinguish
 a changed list from a loss of access. The [pending message](pending-message.types.ts)
 keeps the id, text, files and choices the person submitted.
 
+The [transcript](chat-state.ts) turns saved rows into messages, tool activity
+and attachments. It retains partial text when the sender stops an answer.
+[Failure messages](turn-failure.ts) explain interrupted turns without exposing
+private provider details. The [transcript tests](chat-state.spec.ts) replay
+completed and interrupted turns.
+
 [Live updates](direct-update.ts) let the assistant workspace and direct chat
 ask for messages from the last visible position. Each request names the
 conversation and the generation of saved rows the screen has already seen.
