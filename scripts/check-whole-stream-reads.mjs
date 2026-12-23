@@ -1,7 +1,8 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import ts from 'typescript';
-import { sameImplementation, sameMovedModule, sameAfterListMove } from './whole-stream-moves.mjs';
+import { sameImplementation, sameMovedModule, sameAfterListMove, sameAssistantReads }
+  from './whole-stream-moves.mjs';
 import { baseCommit, readAtBase, mustNotRise } from './ci/baseline.mjs';
 
 const baselinePath = 'scripts/whole-stream-reads.json';
@@ -391,7 +392,18 @@ function compareRebuild(paths, before, after) {
   }
 }
 
-/** Forbid increases per path and require one deleted source for each new entry. */
+/** The route keeps its HTTP handlers and loses both reads to one new file. */
+function assistantReadTransfer(file, count, before, after) {
+  const route = 'apps/server/src/assistants/routes.ts';
+  if (file !== 'libs/agents/shared/src/assistant-reads.ts' || count !== 2) return false;
+  if (before.known[route] !== count || Object.hasOwn(after.known, route)) return false;
+  if (!existsSync(route) || !existsSync(file) || readAtBase(file) !== undefined) return false;
+  const original = readAtBase(route);
+  return original !== undefined &&
+    sameAssistantReads(original, readFileSync(route, 'utf8'), readFileSync(file, 'utf8'));
+}
+
+/** Require the original file or the complete set of assistant reads to leave its old location. */
 function compareWithBase(baseline, program) {
   if (!baseCommit()) return [];
   const previous = readAtBase(baselinePath);
@@ -406,6 +418,7 @@ function compareWithBase(baseline, program) {
   }
   for (const [file, count] of Object.entries(baseline.known)) {
     if (!Object.hasOwn(before.known, file)) {
+      if (assistantReadTransfer(file, count, before, baseline)) continue;
       if (!consumesMove(file, count, removed, program)) {
         problems.push(`${file}: new baseline entry in known`);
       }

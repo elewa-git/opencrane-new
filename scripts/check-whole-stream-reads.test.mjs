@@ -638,3 +638,68 @@ function rejectsOtherActorTransfer(count, target) {
 }
 test.each([[8, movedActor], [9, 'libs/models/main/src/other.ts']])(
   'does not extend the Models transfer to count %s at %s', rejectsOtherActorTransfer);
+
+const assistantRoute = 'apps/server/src/assistants/routes.ts';
+const assistantReads = 'libs/agents/shared/src/assistant-reads.ts';
+const routeImports = "import { change, visibleAssistant } from '@opencrane/agents-shared/reads';";
+const readImports = "import { history } from '@opencrane/event-store';";
+const assistantHandler = 'function readAssistants() { return [visibleAssistant(), change()]; }';
+const turnDetails = 'const turnDetails = true;';
+const operations = [
+  'function visibleAssistant() { return assistantRow(); }',
+  "function assistantRow() { return history(store, 'computer'); }",
+  "function change() { return history(store, 'assistant'); }",
+  'function isBusy() { return turnDetails; }',
+];
+const readExports = 'export { change, visibleAssistant };';
+const movedReads = [readImports, turnDetails, ...operations, readExports].join('\n');
+const movedHandler = [routeImports, assistantHandler].join('\n');
+
+/** Compare a route with the same two reads moved to a single library. */
+function checkAssistantSplit(next, handler = movedHandler, destination = assistantReads,
+  retained = false) {
+  const originalImports = "import { history } from '@opencrane/models';";
+  const body = [originalImports, turnDetails, assistantHandler, ...operations].join('\n');
+  writeFile(assistantRoute, body);
+  writeBaseline({ [assistantRoute]: 2 });
+  const base = commitBase(repository);
+  writeFile(assistantRoute, handler);
+  writeFile(destination, next);
+  const counts = { [destination]: 2 };
+  if (retained) counts[assistantRoute] = 1;
+  writeBaseline(counts);
+  return runCheck(base);
+}
+
+function allowsAssistantReaders() {
+  const documented = movedReads.replace('function change', '/** Check the receipt. */\nfunction change');
+  const result = checkAssistantSplit(documented);
+  expect(result.status, result.stderr).toBe(0);
+  expect(result.stdout).toContain('known: 2; rebuild: 0');
+}
+
+test('follows both assistant reads while HTTP stays in Server', allowsAssistantReaders);
+
+function refusesAlteredAssistantReaders(next, handler, destination, retained) {
+  const result = checkAssistantSplit(next, handler, destination, retained);
+  expect(result.status).toBe(1);
+  expect(result.stderr).toContain('new baseline entry');
+}
+
+const incompleteSplits = [
+  [readImports + '\n' + movedReads],
+  [movedReads, assistantHandler],
+  [movedReads, movedHandler.replace('/reads', '/other')],
+  [movedReads, movedHandler, assistantReads, true],
+  [movedReads.replace("'computer'", "'member'")],
+  [movedReads.replace('return assistantRow();', 'return true;')],
+  [movedReads.replace('return turnDetails;', 'return false;')],
+  [movedReads.replace('function change', 'function other')],
+  [movedReads.replace('import { history }', 'import { other as history }')],
+  [movedReads.replace('export { change, visibleAssistant };', '')],
+  [movedReads, movedHandler.replace('return [', 'return false && [')],
+  [movedReads, movedHandler + '\n' + operations[0]],
+  [movedReads, movedHandler, 'libs/agents/shared/src/copy.ts'],
+];
+
+test.each(incompleteSplits)('refuses an altered assistant split %#', refusesAlteredAssistantReaders);

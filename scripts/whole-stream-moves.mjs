@@ -181,3 +181,59 @@ export function sameAfterListMove(before, program, file) {
   }
   return false;
 }
+
+// Keep this comparison until the shared assistant reads are in the base revision.
+const assistantReads = new Set(['turnDetails', 'visibleAssistant', 'assistantRow', 'change', 'isBusy']);
+const readImport = "import { change, visibleAssistant } from '@opencrane/agents-shared/reads';";
+const readExport = 'export { change, visibleAssistant };';
+
+/** Allow both files to use the same binding but reject duplicates in either file. */
+function addBindings(bindings, names) {
+  for (const name of names) {
+    const key = name.join('\0');
+    if (bindings.has(key)) return false;
+    bindings.add(key);
+  }
+  return true;
+}
+
+/** Partition complete declarations so the HTTP handler and both read bodies must still match. */
+function assistantParts(content, wiring) {
+  const source = ts.createSourceFile('assistants.ts', content, ts.ScriptTarget.Latest, true);
+  const bindings = new Set();
+  const routes = [];
+  const readers = [];
+  let wired = false;
+  for (const statement of source.statements) {
+    if (statement.getText(source) === wiring && !wired) {
+      wired = true;
+      continue;
+    }
+    if (ts.isImportDeclaration(statement) && statement.importClause && !statement.attributes) {
+      const names = importBindings(statement.importClause);
+      if (!names.length) return;
+      if (!addBindings(bindings, names)) return;
+      continue;
+    }
+    const variable = statement.declarationList?.declarations[0];
+    const name = statement.name?.text ?? variable?.name?.text;
+    const group = assistantReads.has(name) ? readers : routes;
+    group.push(statement.getFullText(source).trim());
+  }
+  if (wiring && !wired) return;
+  return { bindings, routes, readers };
+}
+
+/** Accept only the reviewed handover of both reads, keeping each declaration in one place. */
+export function sameAssistantReads(before, handler, operations) {
+  const original = assistantParts(before);
+  const current = assistantParts(handler, readImport);
+  const moved = assistantParts(operations, readExport);
+  if (!original || !current || !moved) return false;
+  if (current.readers.length || moved.routes.length) return false;
+  if (original.readers.length !== assistantReads.size) return false;
+  const bindings = new Set([...current.bindings, ...moved.bindings]);
+  if (!isDeepStrictEqual(original.bindings, bindings)) return false;
+  return sameImplementation(original.routes.join('\n'), current.routes.join('\n')) &&
+    sameImplementation(original.readers.join('\n'), moved.readers.join('\n'));
+}
