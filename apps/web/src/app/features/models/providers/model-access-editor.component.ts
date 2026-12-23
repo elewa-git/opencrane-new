@@ -1,9 +1,12 @@
 import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, input, output, type OnDestroy } from '@angular/core';
 import { HingeDrawer } from '../../../ui/hinge-drawer';
-import type { TaskRouting } from '../../../../../state/models/providers/provider.types';
+import { GranteeKind, type TaskRouting } from '../../../../../state/models/providers/provider.types';
+import { isGranted } from '../../../../../state/models/providers/model-usage';
 import { ModelAccessStore } from '../../../../../state/models/providers/model-access.store';
-import type { AccessOutcome, Kind, Phase } from '../../../../../state/models/providers/model-access.types';
+import {
+  AccessPhase, GrantAction, type AccessOutcome, type Kind,
+} from '../../../../../state/models/providers/model-access.types';
 
 @Component({
   selector: 'oc-model-access-editor', imports: [HingeDrawer, NgTemplateOutlet],
@@ -24,14 +27,26 @@ export class ModelAccessEditor implements OnDestroy
   );
   /** Tell the registry when to refresh the edited model. */
   readonly opened = this.store.opened;
-  protected readonly kinds: Kind[] = ['member', 'team', 'assistant'];
+  /** Choose the correct recovery control for the current request. */
+  protected readonly phases = AccessPhase;
+  /** Send the same action the person selected. */
+  protected readonly grantActions = GrantAction;
+  /** Offer removal only for a recipient who already has a grant. */
+  protected readonly isGranted = isGranted;
+  protected readonly kinds: Kind[] = [GranteeKind.member, GranteeKind.team, GranteeKind.assistant];
   protected readonly glyphs = { member: '♙', team: '♧', assistant: '▲' };
   protected readonly labels = { member: 'Person', team: 'Group', assistant: 'Assistant' };
-  protected readonly messages: Record<Phase, string> = {
-    ready: '', loading: 'Loading access…', applying: 'Applying', saved: 'Saved',
-    conflict: 'Access changed. Review before saving.', unavailable: 'Nothing changed',
-    unknown: 'Outcome unknown', access: 'Access lost. Details cleared.',
-    failed: 'Access could not be loaded.', no_effect: 'Nothing to remove',
+  protected readonly messages: Record<AccessPhase, string> = {
+    [AccessPhase.Ready]: '',
+    [AccessPhase.Loading]: 'Loading access…',
+    [AccessPhase.Applying]: 'Applying',
+    [AccessPhase.Saved]: 'Saved',
+    [AccessPhase.Conflict]: 'Access changed. Review before saving.',
+    [AccessPhase.Unavailable]: 'Nothing changed',
+    [AccessPhase.Uncertain]: 'Outcome unknown',
+    [AccessPhase.AccessLost]: 'Access lost. Details cleared.',
+    [AccessPhase.Failed]: 'Access could not be loaded.',
+    [AccessPhase.NoEffect]: 'Nothing to remove',
   };
 
   /** Return focus to the control that opened the drawer for this model. */

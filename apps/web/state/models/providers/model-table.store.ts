@@ -6,8 +6,9 @@ import {
   modelBindingsSchema as bindingsSchema, ProviderBindingKind, type ModelAccessResponse,
 } from '@opencrane/protocol';
 import {
-  GranteeKind, GrantProjection, GrantState, ProviderKind, type ProviderRow, type TaskRouting,
+  GranteeKind, GrantProjection, ProviderKind, type ProviderRow, type TaskRouting,
 } from './provider.types';
+import { isGranted, taskNames } from './model-usage';
 import { BindingState, Denial, type Assistant, type Binding, type Details } from './model-table.types';
 
 /** Keep one table’s permissions and assistant checks together until its visit ends. */
@@ -91,12 +92,7 @@ export class ModelTableStore
   /** List the tasks that send work to this model. */
   taskWords(model: string): string
   {
-    const tasks: string[] = [];
-    for (const [task, route] of Object.entries(this.routing())) {
-      if (route.model === model)
-        tasks.push(task.replaceAll('_', ' '));
-    }
-    return tasks.join(', ') || 'No task route';
+    return taskNames(model, this.routing()) || 'No task route';
   }
 
   /** List the grants that are recorded as active for this model. */
@@ -307,12 +303,6 @@ function completeBindings(replies: (Binding[] | undefined)[]): Binding[] | undef
     bindings.push(...reply);
   }
   return bindings;
-}
-
-/** Count only grants that currently give access. */
-function isGranted(row: ModelAccessResponse['grants'][number]): boolean
-{
-  return row.state === GrantState.granted;
 }
 
 /** Select active organisation defaults for the model being checked. */

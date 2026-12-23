@@ -390,3 +390,26 @@ it.each([
   ['unrecognised', fallback],
   ['target_changed', 'This person or assistant changed during the access check.'],
 ])('uses only a known access refusal message for %s', conflictReason);
+
+/** Keep the drawer’s empty message and show only the tasks that use this model. */
+async function showsModelTasks()
+{
+  function grantList()
+  {
+    return Response.json(access);
+  }
+
+  const editor = await mount(grantList);
+  const store = editor['store'];
+  expect(store.taskRoute()).toBe('No default task route');
+  const routing = {
+    chat_turn: { model: modelId, reason: 'Chat' },
+    demanding_task: { model: 'another-model', reason: 'Hard' },
+    document_review: { model: modelId, reason: 'Documents' },
+  };
+  fixture.componentRef.setInput('routing', routing);
+  fixture.detectChanges();
+  expect(store.taskRoute()).toBe('chat turn, document review');
+}
+
+it('shows a model’s tasks in the saved order', showsModelTasks);

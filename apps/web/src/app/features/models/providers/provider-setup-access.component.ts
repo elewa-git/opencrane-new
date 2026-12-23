@@ -1,6 +1,9 @@
 import { ChangeDetectionStrategy, Component, effect, input, output, signal } from '@angular/core';
 import { ModelAccessEditor } from './model-access-editor.component';
-import type { AccessOutcome } from '../../../../../state/models/providers/model-access.types';
+import { GranteeKind } from '../../../../../state/models/providers/provider.types';
+import {
+  AccessPhase, GrantAction, type AccessOutcome,
+} from '../../../../../state/models/providers/model-access.types';
 import type { ProviderRow } from './provider-api';
 import { formatTime, providerFacts } from './provider-display';
 
@@ -11,7 +14,8 @@ import { formatTime, providerFacts } from './provider-display';
   styleUrl: './provider-setup.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class ProviderSetupAccess {
+export class ProviderSetupAccess
+{
   readonly models = input<string[]>([]);
   readonly provider = input<ProviderRow>();
   readonly active = input(false);
@@ -25,42 +29,56 @@ export class ProviderSetupAccess {
   protected readonly time = formatTime;
 
   /** Watch for the access step to open before starting its editor. */
-  constructor() {
+  constructor()
+  {
     effect(this.start.bind(this));
   }
   /** Keep the editor mounted after its first visit so it retains progress. */
-  private start(): void {
-    if (this.active()) this.started.set(true);
+  private start(): void
+  {
+    if (this.active())
+      this.started.set(true);
   }
   /** Keep the latest result per model and recipient without losing other decisions. */
-  protected record(outcome: AccessOutcome): void {
+  protected record(outcome: AccessOutcome): void
+  {
     const rows: AccessOutcome[] = [];
-    for (const row of this.outcomes()) {
+    for (const row of this.outcomes())
+    {
       if (row.modelId === outcome.modelId && row.grantee.granteeId === outcome.grantee.granteeId
-        && row.grantee.granteeKind === outcome.grantee.granteeKind) continue;
+        && row.grantee.granteeKind === outcome.grantee.granteeKind)
+        continue;
       rows.push(row);
     }
     rows.push(outcome);
     this.outcomes.set(rows);
     const pending: string[] = [];
-    for (const row of rows) {
-      if (row.phase === 'applying' || row.phase === 'unknown') {
+    for (const row of rows)
+    {
+      if (row.phase === AccessPhase.Applying || row.phase === AccessPhase.Uncertain)
+      {
         pending.push(row.modelId);
       }
     }
     this.pendingModels.emit(pending);
   }
   /** Flag an assistant whose access grant has yet to be confirmed. */
-  protected missing(outcome: AccessOutcome): boolean {
-    return outcome.grantee.granteeKind === 'assistant'
-      && !(outcome.operation === 'grant' && outcome.phase === 'saved');
+  protected missing(outcome: AccessOutcome): boolean
+  {
+    return outcome.grantee.granteeKind === GranteeKind.assistant
+      && !(outcome.operation === GrantAction.grant && outcome.phase === AccessPhase.Saved);
   }
   /** Distinguish saved grants and removals from access changes still awaiting confirmation. */
-  protected label(outcome: AccessOutcome): string {
-    if (outcome.phase === 'saved') return outcome.operation === 'grant' ? '✓' : 'Removed';
-    if (outcome.phase === 'applying') return 'Applying';
-    if (outcome.phase === 'unknown') return 'Outcome unknown';
-    if (outcome.phase === 'conflict') return 'Review / Refresh';
+  protected label(outcome: AccessOutcome): string
+  {
+    if (outcome.phase === AccessPhase.Saved)
+      return outcome.operation === GrantAction.grant ? '✓' : 'Removed';
+    if (outcome.phase === AccessPhase.Applying)
+      return 'Applying';
+    if (outcome.phase === AccessPhase.Uncertain)
+      return 'Outcome unknown';
+    if (outcome.phase === AccessPhase.Conflict)
+      return 'Review / Refresh';
     return 'Not saved';
   }
 }

@@ -24,6 +24,8 @@ the model assignments for each provider and the list of shared assistants.
 The [check results](model-table.types.ts) distinguish a missing list
 from one that was read successfully and has no entries.
 The [provider types](provider.types.ts) describe connections and task choices.
+The editor and table use the [same checks](model-usage.ts) to count current
+grants and show tasks in registry order.
 
 ## How it connects
 
