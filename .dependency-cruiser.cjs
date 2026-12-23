@@ -1,5 +1,31 @@
-// Only current packages and adapters belong here; spikes and infra qualify separately.
-const libraries = ['libs/events', 'libs/auth', 'libs/observability', 'libs/protocol', 'libs/event-store', 'libs/projections', 'libs/handlers', 'libs/authz', 'libs/models'];
+const { readdirSync } = process.getBuiltinModule('node:fs');
+
+// Keep the order in docs/architecture/dependencies.md. Each library may use earlier ones.
+const libraries = [
+  'events', 'observability', 'protocol', 'event-store', 'auth',
+  'projections', 'handlers', 'authz',
+  'isolation', 'people', 'secrets', 'models',
+  'conversations', 'agents', 'computers', 'files', 'tools',
+  'memory', 'routines',
+];
+
+for (const entry of readdirSync('libs', { withFileTypes: true })) {
+  if (entry.isDirectory() && !libraries.includes(entry.name)) {
+    throw new Error(`Add ${entry.name} to the library order before importing it.`);
+  }
+}
+
+/** Allow test fixtures to exercise other layers without changing the production order. */
+function libraryOrderRule(name, index) {
+  const allowed = libraries.slice(0, index + 1);
+  return {
+    name: `library-order-${name}`,
+    severity: 'error',
+    from: { path: `^libs/${name}/src/` },
+    to: { path: '^libs/', pathNot: `^libs/(${allowed.join('|')})/` },
+  };
+}
+
 const angularSpecPath = '^apps/web/src/.*\\.spec\\.ts$';
 const publicEntrypoints = {
   'libs/observability': '^libs/observability/(src/index|test/memory-sink)\\.ts$',
@@ -13,7 +39,8 @@ const publicEntrypoints = {
   'libs/auth': '^libs/auth/(src/index|test/testing)\\.ts$',
 };
 /** Keep package internals private while allowing each declared cross-package import. */
-function libraryEntrypointRule(path) {
+function libraryEntrypointRule(name) {
+  const path = `libs/${name}`;
   const entrypoints = publicEntrypoints[path] ?? `^${path}/src/index\\.ts$`;
   return {
     name: `public-entry-only-${path.replace('/', '-')}`,
@@ -25,6 +52,10 @@ function libraryEntrypointRule(path) {
 module.exports = {
   forbidden: [
     { name: 'no-cycles', severity: 'error', from: {}, to: { circular: true } },
+    { name: 'no-library-cycles', severity: 'error', scope: 'folder',
+      from: { path: '^libs/[^/]+/src$' },
+      to: { path: '^libs/[^/]+/src$', circular: true } },
+    ...libraries.map(libraryOrderRule),
     { name: 'no-unresolved', severity: 'error',
       from: { pathNot: '^scripts/private-memory-qualification/runner-protection\\.ts$' },
       to: { couldNotResolve: true } },
@@ -54,7 +85,7 @@ module.exports = {
   ],
   options: {
     doNotFollow: { path: 'node_modules' },
-    exclude: { path: '^(spikes|infra)/|^(apps|libs)/[^/]+/(dist|out-tsc|coverage|\\.angular)/' },
+    exclude: { path: '^spikes/|^(apps|libs)/[^/]+/(dist|out-tsc|coverage|\\.angular)/' },
     tsPreCompilationDeps: true,
     tsConfig: { fileName: 'tsconfig.base.json' },
     enhancedResolveOptions: { exportsFields: ['exports'], conditionNames: ['import', 'types', 'node', 'default'] },
