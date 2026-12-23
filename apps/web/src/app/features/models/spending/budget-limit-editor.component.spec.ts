@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { BudgetLimitEditor } from './budget-limit-editor';
+import { BudgetLimitEditor } from './budget-limit-editor.component';
 
 const budget = {
   sequence: 7, defaultPayingGroupId: 'billing-main', periodStart: null,

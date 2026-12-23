@@ -1,15 +1,15 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import type { EffectStatus } from '@opencrane/protocol';
-import { SharedState } from '../shared-state/shared-state';
-import { GrainLoader } from '../ui/grain-loader';
+import { SharedState } from '../../../shared-state/shared-state';
+import { GrainLoader } from '../../../ui/grain-loader';
 import { isRecordedNotApplied, reasons, utcDateTime } from './effect-rules';
 import type { SpendingReadState } from './spending-reads';
 
 @Component({
   selector: 'oc-held-effects-list',
   imports: [GrainLoader, SharedState],
-  templateUrl: './held-effects-list.html',
-  styleUrl: './held-effects-list.css',
+  templateUrl: './held-effects-list.component.html',
+  styleUrl: './held-effects-list.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class HeldEffectsList {

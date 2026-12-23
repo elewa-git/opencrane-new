@@ -1,12 +1,12 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import type { EffectStatus } from '@opencrane/protocol';
 import { resolutionWord } from './effect-rules';
-import { money } from './spending-money';
+import { money } from '../../../elements/spending-money';
 
 @Component({
   selector: 'oc-effect-evidence-list',
-  templateUrl: './effect-evidence-list.html',
-  styleUrl: './effect-evidence-list.css',
+  templateUrl: './effect-evidence-list.component.html',
+  styleUrl: './effect-evidence-list.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class EffectEvidenceList {

@@ -5,7 +5,7 @@ import {
 import type { MemberBudget, ServerMessage } from '@opencrane/protocol';
 import { WebSocketService } from '../core/websocket.service';
 import { SharedState } from '../shared-state/shared-state';
-import { money } from '../spending/spending-money';
+import { money } from '../elements/spending-money';
 
 const budgetSubscription = { type: 'subscribe', topic: 'chat-context', budget: true } as const;
 const dateFormat = new Intl.DateTimeFormat('en-GB', {

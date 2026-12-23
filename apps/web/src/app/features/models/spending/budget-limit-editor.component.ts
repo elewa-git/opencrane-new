@@ -2,7 +2,7 @@ import { afterNextRender, ChangeDetectionStrategy, Component, type ElementRef, i
   input, output, signal, viewChild, type OnDestroy, type SimpleChanges } from '@angular/core';
 import { budgetChoicesResponseSchema, type BudgetSummary } from '@opencrane/protocol';
 import { z } from 'zod';
-import { SharedState } from '../shared-state/shared-state';
+import { SharedState } from '../../../shared-state/shared-state';
 import { parseCents } from './effect-rules';
 import type { SpendingReadState } from './spending-reads';
 
@@ -32,8 +32,8 @@ function cents(value: string): number | undefined {
 @Component({
   selector: 'oc-budget-limit-editor',
   imports: [SharedState],
-  templateUrl: './budget-limit-editor.html',
-  styleUrl: './budget-limit-editor.css',
+  templateUrl: './budget-limit-editor.component.html',
+  styleUrl: './budget-limit-editor.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class BudgetLimitEditor implements OnDestroy {

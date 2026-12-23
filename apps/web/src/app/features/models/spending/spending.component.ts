@@ -5,14 +5,14 @@ import {
   budgetCommandSchema, type BudgetSummary, type EffectDetail, type EffectStatus,
 } from '@opencrane/protocol';
 import { z } from 'zod';
-import { SharedState } from '../shared-state/shared-state';
-import { GrainLoader } from '../ui/grain-loader';
+import { SharedState } from '../../../shared-state/shared-state';
+import { GrainLoader } from '../../../ui/grain-loader';
 import {
   EffectResolutionDrawer, type DrawerReadState, type DrawerSubmitState,
-} from './effect-resolution-drawer';
-import { HeldEffectsList } from './held-effects-list';
-import { BudgetLimitEditor, type BudgetEditorSaveState as BudgetSaveState } from './budget-limit-editor';
-import { MoneyCard } from './money-card';
+} from './effect-resolution-drawer.component';
+import { HeldEffectsList } from './held-effects-list.component';
+import { BudgetLimitEditor, type BudgetEditorSaveState as BudgetSaveState } from './budget-limit-editor.component';
+import { MoneyCard } from './money-card.component';
 import {
   monthPeriod, resolutionView, utcClockTime, type PendingResolution, type ResolutionCommand,
 } from './effect-rules';
@@ -22,8 +22,8 @@ import {
   findEffect, heldEffects, linkedEffectId, lostReplyMessage, readStateFor,
   sendingResolutionMessage, spendingPageStatus, staleRead, waitingCount,
 } from './spending-view';
-import { ChatGptConnection } from '../settings/chatgpt-connection';
-import { OrgOpenAiConnection } from '../models/org-openai-connection';
+import { ChatGptConnection } from '../../../settings/chatgpt-connection';
+import { OrgOpenAiConnection } from '../../../models/org-openai-connection';
 
 const resolutionConflictSchema = z.object({ status: z.string() });
 
@@ -33,8 +33,8 @@ const resolutionConflictSchema = z.object({ status: z.string() });
     SharedState, GrainLoader, MoneyCard, HeldEffectsList, EffectResolutionDrawer,
     BudgetLimitEditor, ChatGptConnection, OrgOpenAiConnection,
   ],
-  templateUrl: './spending.html',
-  styleUrl: './spending.css',
+  templateUrl: './spending.component.html',
+  styleUrl: './spending.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SpendingScreen implements OnInit, OnDestroy {

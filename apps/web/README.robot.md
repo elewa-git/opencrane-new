@@ -1964,7 +1964,7 @@ widths under `docs/process/evidence/chat-tail-window/` using browser fixtures.
 | [settings](src/app/settings/README.md) | Account identity and settings navigation. |
 | [shared-state](src/app/shared-state/README.md) | Reusable progress, result and access messages. |
 | [sign-in](src/app/features/identity/sign-in/README.md) | Company sign-in and its waiting and rejection pages. |
-| [spending](src/app/spending/README.md) | Budgets, charges and review of unresolved calls. |
+| [spending](src/app/features/models/spending/README.md) | Budgets, charges and review of unresolved calls. |
 | [features/tools/policy](src/app/features/tools/policy/README.md) | Tool rules and initial person and assistant access. |
 | [ui](src/app/ui/README.md) | Shared dialogs, menus and paper effects. |
 | [ui/fold-loader](src/app/ui/fold-loader/README.md) | Folding-paper activity animation. |

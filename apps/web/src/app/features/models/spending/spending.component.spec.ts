@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import type { EffectDetail, EffectStatus } from '@opencrane/protocol';
 import { z } from 'zod';
-import { SpendingScreen } from './spending';
+import { SpendingScreen } from './spending.component';
 
 const settleCommandSchema = z.object({
   commandId: z.string().uuid(),

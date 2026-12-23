@@ -1,10 +1,10 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
-import { money } from './spending-money';
+import { money } from '../../../elements/spending-money';
 
 @Component({
   selector: 'oc-money-card',
-  templateUrl: './money-card.html',
-  styleUrl: './money-card.css',
+  templateUrl: './money-card.component.html',
+  styleUrl: './money-card.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class MoneyCard {

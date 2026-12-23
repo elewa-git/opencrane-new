@@ -42,7 +42,7 @@ changes keep setup open so the person can still check their original requests.
 
 ## How it connects
 
-[Organisation](../features/organisation/README.md) supplies navigation, and [Spending](../spending/README.md)
+[Organisation](../features/organisation/README.md) supplies navigation, and [Spending](../features/models/spending/README.md)
 handles budgets. [Shared controls](../elements/README.md) supply fact cards.
 [Protocol](../../../../../libs/protocol/main/src/providers/README.md) checks provider replies.
 [The server](../../../../server/README.md) stores keys and performs checks and permission changes.

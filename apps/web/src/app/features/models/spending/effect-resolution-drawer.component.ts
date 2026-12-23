@@ -3,15 +3,15 @@ import {
   input, output, signal,
 } from '@angular/core';
 import type { EffectDetail, EffectStatus } from '@opencrane/protocol';
-import { HingeDrawer } from '../ui/hinge-drawer';
+import { HingeDrawer } from '../../../ui/hinge-drawer';
 import {
   canRelease, canResolve, monthPeriod, normaliseDigest, parseCents, recordedAmounts,
   reasons as effectReasons, utcDateTime, validReference,
 } from './effect-rules';
 import type { ResolutionCommand } from './effect-rules';
-import { EffectEvidenceList } from './effect-evidence-list';
-import { GrainLoader } from '../ui/grain-loader';
-import { money } from './spending-money';
+import { EffectEvidenceList } from './effect-evidence-list.component';
+import { GrainLoader } from '../../../ui/grain-loader';
+import { money } from '../../../elements/spending-money';
 
 export type DrawerReadState = 'idle' | 'reading' | 'ready' | 'failed' | 'not_found';
 export type DrawerSubmitState = 'idle' | 'saving' | 'pending' | 'invalid' | 'unavailable'
@@ -21,8 +21,8 @@ export type DrawerSubmitState = 'idle' | 'saving' | 'pending' | 'invalid' | 'una
 @Component({
   selector: 'oc-effect-resolution-drawer',
   imports: [HingeDrawer, EffectEvidenceList, GrainLoader],
-  templateUrl: './effect-resolution-drawer.html',
-  styleUrl: './effect-resolution-drawer.css',
+  templateUrl: './effect-resolution-drawer.component.html',
+  styleUrl: './effect-resolution-drawer.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class EffectResolutionDrawer {

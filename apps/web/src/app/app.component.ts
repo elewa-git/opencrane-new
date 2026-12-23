@@ -4,7 +4,7 @@ import { ClaimComponent } from './features/identity/claim/claim.component';
 import { AuditComponent } from './features/record/history/audit.component';
 import { McpInstallComponent } from './features/tools/installation/mcp-install.component';
 import { ModelsScreen } from './models/model-registry';
-import { SpendingScreen } from './spending/spending';
+import { SpendingScreen } from './features/models/spending/spending.component';
 import { IntegrationRegisterComponent } from './features/tools/integrations/integration-register.component';
 import { IntegrationDetailComponent } from './features/tools/integrations/integration-detail.component';
 import { ToolAccessExplanationComponent } from './features/tools/integrations/tool-access-explanation.component';

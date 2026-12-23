@@ -17,24 +17,24 @@ This folder shows the Spending page for owners and admins. They can see reported
 
 | File | What it does |
 | --- | --- |
-| `spending.*`, `spending-reads.ts`, `spending-view.ts` | Load budgets and calls and coordinate page status. |
-| `budget-limit-editor.*`, `money-card.*`, `spending-money.ts` | Edit limits and display amounts. |
-| `held-effects-list.*`, `effect-evidence-list.*` | List unresolved calls and their recorded evidence. |
-| `effect-resolution-drawer.*`, `effect-rules.ts` | Review a final charge or proof of non-dispatch and check the submitted evidence. |
+| `spending.component.*`, `spending-reads.ts`, `spending-view.ts` | Load budgets and calls and coordinate page status. |
+| `budget-limit-editor.component.*`, `money-card.component.*`, [money formatter](../../../elements/spending-money.ts) | Edit limits and display amounts. |
+| `held-effects-list.component.*`, `effect-evidence-list.component.*` | List unresolved calls and their recorded evidence. |
+| `effect-resolution-drawer.component.*`, `effect-rules.ts` | Review a final charge or proof of non-dispatch and check the submitted evidence. |
 
 ## How it connects
 
-[Organisation](../features/organisation/README.md) supplies navigation.
-[Models & providers](../models/README.md) links here for budgets.
-[Shared controls](../ui/README.md) supply the review drawer.
-[The server](../../../../server/README.md) supplies amounts, saves decisions and checks the budget before each paid call.
+[Organisation](../../organisation/README.md) supplies navigation.
+[Models & providers](../../../models/README.md) links here for budgets.
+[Shared controls](../../../ui/README.md) supply the review drawer.
+[The server](../../../../../../server/README.md) supplies amounts, saves decisions and checks the budget before each paid call.
 
-Browse [all website pages and shared controls](../README.md).
+Browse [all website pages and shared controls](../../../README.md).
 
 ## How to run or test it
 
 From the repository root, run
 
 ```sh
-nice -n 10 npm run test -w apps/web -- --watch=false --include='src/app/spending/*.spec.ts'
+nice -n 10 npm run test -w apps/web -- --watch=false --include='src/app/features/models/spending/*.spec.ts'
 ```
