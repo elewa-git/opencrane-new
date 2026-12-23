@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest';
 import {
+  surveyIdentitySchema, surveyReceiptSchema, unknownSurveyStatusSchema,
   savedName, savedWork, savedStyle, savedTasks, progressSchema, type Progress,
   type NameAnswers, type WorkAnswers, type StyleAnswers, type TaskAnswers,
 } from '../src/index.ts';
@@ -76,3 +77,23 @@ function rejectInvalidProgress() {
 
 it('keeps each answer intact for the individual step checks', preserveStepDetails);
 it('rejects invalid survey positions, steps and times', rejectInvalidProgress);
+
+function distinguishMissingIdentity() {
+  const signedOut = { authenticated: false, user: null };
+  const withoutName = { authenticated: true, user: {} };
+  expect(surveyIdentitySchema.parse(signedOut)).toEqual(signedOut);
+  expect(surveyIdentitySchema.parse(withoutName)).toEqual(withoutName);
+  expect(surveyIdentitySchema.safeParse({ authenticated: true }).success).toBe(false);
+}
+
+function distinguishUncertainSave() {
+  const confirmed = { status: 'confirmed' };
+  const unknown = { status: 'unknown' };
+  expect(surveyReceiptSchema.parse(confirmed)).toEqual(confirmed);
+  expect(surveyReceiptSchema.safeParse({}).success).toBe(false);
+  expect(unknownSurveyStatusSchema.safeParse(confirmed).success).toBe(false);
+  expect(unknownSurveyStatusSchema.parse(unknown)).toEqual(unknown);
+}
+
+it('distinguishes signing out from a missing name suggestion', distinguishMissingIdentity);
+it('distinguishes an uncertain survey response from a confirmed receipt', distinguishUncertainSave);

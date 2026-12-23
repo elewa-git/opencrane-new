@@ -58,7 +58,9 @@ The public entry point re-exports `savedName`, `savedWork`, `savedStyle` and
 `savedTasks` with their inferred answer types from
 [Onboarding](../agents/onboarding/README.robot.md). `progressSchema` checks
 the surrounding reply. `SurveyAction` and `SurveyCommand` describe the browser’s
-two operations. The [survey tests](test/survey.test.ts)
+two operations. The store uses `surveyIdentitySchema`, `surveyReceiptSchema`
+and `unknownSurveyStatusSchema` for suggestions and save results.
+The [survey tests](test/survey.test.ts)
 check these exports. [Personal onboarding](../../agents/personal/onboarding/README.robot.md)
 handles commands and saved results.
 

@@ -11,7 +11,7 @@ memory. The browser decides what to show if an answer cannot be read.
 ## Main files
 
 - [progress.ts](progress.ts) checks the saved steps, their times and the next step.
-- [survey.ts](survey.ts) defines the four answer checks and the save and skip commands.
+- [survey.ts](survey.ts) checks the four answers, name suggestion and save status.
 - [index.ts](index.ts) exports the checks and types to [Protocol](../../../main/src/index.ts).
 
 ## How it connects

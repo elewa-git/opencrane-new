@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { z } from 'zod';
-import { SurveyScreen } from './survey.component';
+import { SurveyComponent } from './survey.component';
 
 const name = { time: '2026-10-14T09:30:00.000Z',
   answers: { step: 1, preferredName: 'Alex', pronouns: null } };
@@ -36,8 +36,8 @@ function open(initial = progress([name, work])) {
     if (url === '/api/chat/groups?limit=16') return reply({ rows: [], next: null });
     return reply({ status: 'unavailable' }, 503);
   });
-  TestBed.configureTestingModule({ imports: [SurveyScreen] });
-  const fixture = TestBed.createComponent(SurveyScreen);
+  TestBed.configureTestingModule({ imports: [SurveyComponent] });
+  const fixture = TestBed.createComponent(SurveyComponent);
   fixture.detectChanges();
   const root: unknown = fixture.nativeElement;
   if (!(root instanceof HTMLElement)) throw new Error('Missing survey root');

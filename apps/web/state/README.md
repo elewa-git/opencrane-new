@@ -14,7 +14,8 @@ Angular signals tell the screen when a value changes.
 ## Main files
 
 [Onboarding](onboarding/README.md) reads the welcome survey, keeps drafts
-and checks each save. The screen can close without leaving requests running.
+and checks each save. The progress store owns confirmed answers. A separate
+survey store holds edits until the person submits them.
 
 ## How it connects
 

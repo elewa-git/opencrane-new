@@ -32,7 +32,7 @@ import { OwnershipScreen } from './people/ownership-screen';
 import { InvitationJoin, invitationLink } from './people/invitation-join';
 import { SharedAssistantPicker } from './chat/shared-assistant-picker';
 import { personalSettingsPage, personalSettingsPageLabel } from './settings/pages';
-import { SurveyScreen } from './features/agents/welcome/survey.component';
+import { SurveyComponent } from './features/agents/welcome/survey.component';
 import { PersonaReview } from './welcome/persona-review';
 import { WelcomeChat } from './welcome/welcome-chat';
 import { onboardingEntry, reportEntryFailure } from './welcome/entry';
@@ -47,7 +47,7 @@ import { organisationName } from './core/organisation-name';
     ModelsScreen, SpendingScreen, AuditScreen, IntegrationRegister, IntegrationDetail,
     OrganisationShell, OverviewScreen,
     AccountScreen, MyTools, PersonalSettingsShell, PeopleScreen, GroupDetailScreen, MemberDetailScreen,
-    SharedAssistantAdmin, SharedAssistantPicker, OwnershipScreen, SurveyScreen, PersonaReview,
+    SharedAssistantAdmin, SharedAssistantPicker, OwnershipScreen, SurveyComponent, PersonaReview,
     WelcomeChat, InvitationJoin,
   ],
   templateUrl: './app.html',

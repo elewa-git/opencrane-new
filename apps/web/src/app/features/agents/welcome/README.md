@@ -15,7 +15,7 @@ they want their assistant to write and which tasks it could help with.
 
 | File | What it does |
 | --- | --- |
-| [survey.component.ts](survey.component.ts) | Opens a survey, displays the current step and focuses its heading. |
+| [survey.component.ts](survey.component.ts) | Shows the current step, forwards form values and moves keyboard focus. |
 | [survey.component.html](survey.component.html) and [survey.component.css](survey.component.css) | Show the form and its messages. |
 | [Survey store](../../../../../state/onboarding/README.md) | Reads progress and groups, keeps drafts and checks save results. |
 
@@ -24,8 +24,8 @@ they want their assistant to write and which tasks it could help with.
 [The website](../../../app.ts) opens this screen. The server confirms which
 answers it saved. [Protocol](../../../../../../../libs/protocol/agents/onboarding/README.md)
 checks the reply before the store restores saved answers. If the page
-closes, the store cancels pending requests. The last step links to
-[persona review](../../../welcome/README.md).
+closes, the store cancels pending requests. The form reads the store’s signals
+and asks it to apply edits. The last step links to [persona review](../../../welcome/README.md).
 [The survey contract](README.robot.md) describes the requests and replies.
 
 ## How to run or test it

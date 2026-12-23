@@ -19,6 +19,17 @@ time and the complete answer for the individual checks below.
 These types describe what [Web](../../../../apps/web/state/onboarding/README.md)
 sends. Server checks a command independently.
 
+## Identity and save results
+
+`surveyIdentitySchema` reads `authenticated` and a nullable `user` from
+`GET /auth/me`. A user may have no name. The form treats that as an empty
+suggestion. A signed-out reply clears private drafts.
+
+`surveyReceiptSchema` reads a string `status` from the POST or the subsequent
+status GET. Only `confirmed` lets the store move on. For a 503 response
+`unknownSurveyStatusSchema` recognises `status: unknown`. The store checks the
+original command ID when the outcome is uncertain.
+
 ## Accepted fields
 
 | Step | Export and type | Fields in addition to the literal `step` |

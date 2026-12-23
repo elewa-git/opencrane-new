@@ -1,5 +1,5 @@
 import {
-  afterNextRender, ChangeDetectionStrategy, Component, ElementRef, inject, ViewChild,
+  afterNextRender, ChangeDetectionStrategy, Component, ElementRef, inject, viewChild,
   type OnDestroy,
 } from '@angular/core';
 import { NAVIGATE } from '../../../core/navigate';
@@ -13,8 +13,8 @@ import { SurveyStore } from '../../../../../state/onboarding/survey.store';
   styleUrl: './survey.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class SurveyScreen implements OnDestroy {
-  @ViewChild('stepHeading') private stepHeading?: ElementRef<HTMLHeadingElement>;
+export class SurveyComponent implements OnDestroy {
+  private readonly stepHeading = viewChild<ElementRef<HTMLHeadingElement>>('stepHeading');
   protected readonly survey = new SurveyStore(inject(NAVIGATE), this.focusHeading.bind(this));
 
   /** Wait for the first render before reading private progress. */
@@ -27,8 +27,62 @@ export class SurveyScreen implements OnDestroy {
     this.survey.close();
   }
 
+  /** Forward a typed name so a late suggestion cannot overwrite it. */
+  protected changeName(event: Event): void {
+    const field = event.target;
+    if (!(field instanceof HTMLInputElement)) return;
+    this.survey.nameDraft.changeName(field.value);
+  }
+
+  /** Pass the optional pronouns to the draft for validation. */
+  protected changePronouns(event: Event): void {
+    const field = event.target;
+    if (!(field instanceof HTMLInputElement)) return;
+    this.survey.nameDraft.changePronouns(field.value);
+  }
+
+  /** Pass the work description to the store before checking its length. */
+  protected changeWork(event: Event): void {
+    const field = event.target;
+    if (!(field instanceof HTMLTextAreaElement)) return;
+    this.survey.changeWork(field.value);
+  }
+
+  /** Forward the custom task without submitting the form. */
+  protected changeOwnTask(event: Event): void {
+    const field = event.target;
+    if (!(field instanceof HTMLTextAreaElement)) return;
+    this.survey.choices.changeOwnTask(field.value);
+  }
+
+  /** Keep the browser on the form until the store confirms the next step. */
+  protected continue(event: Event): Promise<void> {
+    event.preventDefault();
+    return this.survey.continue();
+  }
+
+  /** Use Space to choose and wrap arrow-key focus within the radio group. */
+  protected moveChoice(event: KeyboardEvent): void {
+    const current = event.currentTarget;
+    if (!(current instanceof HTMLElement)) return;
+    if (event.key === ' ' || event.key === 'Spacebar') {
+      event.preventDefault();
+      current.click();
+      return;
+    }
+    let movement = 0;
+    if (event.key === 'ArrowRight' || event.key === 'ArrowDown') movement = 1;
+    if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') movement = -1;
+    if (movement === 0) return;
+    event.preventDefault();
+    const choices = Array.from(current.parentElement?.querySelectorAll<HTMLElement>('[role=radio]') ?? []);
+    const currentIndex = choices.indexOf(current);
+    const nextIndex = (currentIndex + movement + choices.length) % choices.length;
+    choices[nextIndex]?.focus();
+  }
+
   /** Move keyboard focus to the new step once its heading is available. */
   private focusHeading(): void {
-    this.stepHeading?.nativeElement.focus();
+    this.stepHeading()?.nativeElement.focus();
   }
 }

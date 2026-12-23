@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { z } from 'zod';
 import { NAVIGATE } from '../../../core/navigate';
-import { SurveyScreen } from './survey.component';
+import { SurveyComponent } from './survey.component';
 
 const emptyProgress = {
   state: 'not_started',
@@ -56,9 +56,9 @@ describe('welcome survey', () => {
       return json({ status: 'unknown' }, 503);
     });
     TestBed.configureTestingModule({
-      imports: [SurveyScreen], providers: [{ provide: NAVIGATE, useValue: navigate }],
+      imports: [SurveyComponent], providers: [{ provide: NAVIGATE, useValue: navigate }],
     });
-    const fixture = TestBed.createComponent(SurveyScreen);
+    const fixture = TestBed.createComponent(SurveyComponent);
     fixture.detectChanges();
     const element: unknown = fixture.nativeElement;
     if (!(element instanceof HTMLElement)) throw new Error('Missing survey root');
@@ -345,8 +345,8 @@ describe('welcome survey', () => {
       }
       return json({ status: 'refused' }, 403);
     });
-    TestBed.configureTestingModule({ imports: [SurveyScreen] });
-    const fixture = TestBed.createComponent(SurveyScreen);
+    TestBed.configureTestingModule({ imports: [SurveyComponent] });
+    const fixture = TestBed.createComponent(SurveyComponent);
     fixture.detectChanges();
     const element: unknown = fixture.nativeElement;
     if (!(element instanceof HTMLElement)) throw new Error('Missing survey root');
@@ -401,8 +401,8 @@ describe('welcome survey', () => {
         if (url === '/auth/me') return json({ authenticated: true, user: { name: 'Alex' } });
         return json({ status: 'unexpected' }, 503);
       });
-      TestBed.configureTestingModule({ imports: [SurveyScreen] });
-      const fixture = TestBed.createComponent(SurveyScreen);
+      TestBed.configureTestingModule({ imports: [SurveyComponent] });
+      const fixture = TestBed.createComponent(SurveyComponent);
       fixture.detectChanges();
       const element: unknown = fixture.nativeElement;
       if (!(element instanceof HTMLElement)) throw new Error('Missing survey root');
@@ -468,8 +468,8 @@ describe('welcome survey', () => {
       if (url === '/api/chat/groups?limit=16') return json({ rows: [], next: null });
       return json({ status: 'unexpected' }, 503);
     });
-    TestBed.configureTestingModule({ imports: [SurveyScreen] });
-    const fixture = TestBed.createComponent(SurveyScreen);
+    TestBed.configureTestingModule({ imports: [SurveyComponent] });
+    const fixture = TestBed.createComponent(SurveyComponent);
     fixture.detectChanges();
     const element: unknown = fixture.nativeElement;
     if (!(element instanceof HTMLElement)) throw new Error('Missing survey root');
@@ -551,8 +551,8 @@ describe('welcome survey', () => {
         }
         return json({ status: 'unexpected' }, 503);
       });
-      TestBed.configureTestingModule({ imports: [SurveyScreen] });
-      const fixture = TestBed.createComponent(SurveyScreen);
+      TestBed.configureTestingModule({ imports: [SurveyComponent] });
+      const fixture = TestBed.createComponent(SurveyComponent);
       fixture.detectChanges();
       const element: unknown = fixture.nativeElement;
       if (!(element instanceof HTMLElement)) throw new Error('Missing survey root');

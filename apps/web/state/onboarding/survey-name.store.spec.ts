@@ -13,10 +13,7 @@ describe('Survey name draft', () => {
 
   it('keeps an edit when sign-in details arrive late and clears it on sign-out', () => {
     const draft = new SurveyName();
-    const field = document.createElement('input');
-    field.value = 'Taylor';
-    field.addEventListener('input', draft.changeName.bind(draft));
-    field.dispatchEvent(new Event('input'));
+    draft.changeName('Taylor');
     draft.prefill('Alex');
 
     expect(draft.name()).toBe('Taylor');

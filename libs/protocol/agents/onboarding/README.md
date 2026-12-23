@@ -36,6 +36,7 @@ flowchart LR
 - Check writing preferences and task choices against the options the form understands.
 - Distinguish a deliberately omitted answer from a missing field.
 - Describe the command fields for saving a step or skipping the survey.
+- Check a name suggestion and recognise an uncertain save reply.
 
 ## Processes it handles
 
@@ -46,6 +47,10 @@ shows the saved name with the optional field empty.
 **A task is unfamiliar.** The task check rejects the answer if any chosen
 task is unknown. The form leaves the tasks empty. Reopening the survey
 never sends another save.
+
+**A save reply is incomplete.** The survey keeps the command ID and checks
+the outcome with the server. Only a confirmed result allows the survey to
+continue. Checking that result never submits another answer.
 
 ## How to run or test it
 

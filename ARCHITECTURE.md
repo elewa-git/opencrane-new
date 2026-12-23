@@ -447,8 +447,9 @@ after restarting.
 ### Onboarding screens
 
 [Survey](apps/web/src/app/features/agents/welcome/README.md) delegates requests
-and drafts to [Web state](apps/web/state/onboarding/README.md). The store checks
-progress with [Protocol](libs/protocol/agents/onboarding/README.md). Persona review
+and drafts to [Web state](apps/web/state/onboarding/README.md). `SurveyStore`
+owns this visit’s draft. `OnboardingProgressStore` checks saved answers
+with [Protocol](libs/protocol/agents/onboarding/README.md). Persona review
 and Welcome chat still read their own replies. Move Persona Review as a whole when
 its parked actions reopen.
 The three-screen design includes Welcome chat for when that work reopens.

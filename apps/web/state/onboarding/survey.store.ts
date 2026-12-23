@@ -1,10 +1,11 @@
-import { signal } from '@angular/core';
-import { z } from 'zod';
+import { computed, signal } from '@angular/core';
 import {
-  savedName, savedWork, savedStyle, savedTasks, progressSchema,
+  savedName, savedWork, savedStyle, savedTasks,
+  surveyIdentitySchema, surveyReceiptSchema, unknownSurveyStatusSchema,
   type Progress, type SurveyAction, type SurveyCommand, type WorkAnswers,
 } from '@opencrane/protocol';
 import type { Navigate } from '../../src/app/core/navigate';
+import { OnboardingProgressStore } from './onboarding-progress.store';
 import { SurveyChoices, sameStyleAnswers, sameTaskAnswers } from './survey-choices.store';
 import { SurveyName } from './survey-name.store';
 import { checkedWorkDescription, groupIdFromRow, readCurrentGroups, sameGroupIds,
@@ -16,18 +17,36 @@ type ScreenState = 'loading' | 'ready' | 'read_failed' | 'saving' | 'failed' | '
 export class SurveyStore {
   private readonly navigate: Navigate;
   private readonly focusHeading: () => void;
-  readonly state = signal<ScreenState>('loading');
-  readonly progress = signal<Progress | null>(null);
-  readonly currentStep = signal(1);
+  private readonly stateValue = signal<ScreenState>('loading');
+  private readonly onboarding = new OnboardingProgressStore();
+  private readonly currentStepValue = signal(1);
   readonly nameDraft = new SurveyName();
-  readonly workDescription = signal('');
-  readonly workError = signal('');
-  readonly workConfirmation = signal(false);
+  private readonly workDescriptionValue = signal('');
+  private readonly workErrorValue = signal('');
+  private readonly workConfirmationValue = signal(false);
   readonly choices = new SurveyChoices();
-  readonly groups = signal<GroupRow[]>([]);
-  readonly groupsState = signal<'loading' | 'ready' | 'failed'>('loading');
-  readonly hasMoreGroups = signal(false);
-  readonly announcement = signal('');
+  private readonly groupsValue = signal<GroupRow[]>([]);
+  private readonly groupsStateValue = signal<'loading' | 'ready' | 'failed'>('loading');
+  private readonly hasMoreGroupsValue = signal(false);
+  private readonly announcementValue = signal('');
+
+  readonly progress = this.onboarding.progress;
+  readonly state = this.stateValue.asReadonly();
+  readonly currentStep = this.currentStepValue.asReadonly();
+  readonly workDescription = this.workDescriptionValue.asReadonly();
+  readonly workError = this.workErrorValue.asReadonly();
+  readonly workConfirmation = this.workConfirmationValue.asReadonly();
+  readonly groups = this.groupsValue.asReadonly();
+  readonly groupsState = this.groupsStateValue.asReadonly();
+  readonly hasMoreGroups = this.hasMoreGroupsValue.asReadonly();
+  readonly announcement = this.announcementValue.asReadonly();
+
+  readonly savedTime = computed(this.lastSavedTime.bind(this));
+  readonly formattedTime = computed(this.formatSavedTime.bind(this));
+  readonly stepLabel = computed(this.currentStepLabel.bind(this));
+  readonly currentGroupsChanged = computed(this.compareGroups.bind(this));
+  readonly recoveredName = computed(this.readRecoveredName.bind(this));
+
   private pendingCommand: SurveyCommand | null = null;
   private request = new AbortController();
   private identityLoaded = false;
@@ -79,14 +98,11 @@ export class SurveyStore {
 
   /** Suggest a name only while this request is current and no answer is saved. */
   private async applyIdentity(response: Response, request: AbortController): Promise<void> {
-    const identity = z.object({
-      authenticated: z.boolean(),
-      user: z.object({ name: z.string().optional() }).nullable(),
-    }).parse(await response.json());
+    const identity = surveyIdentitySchema.parse(await response.json());
     if (request.signal.aborted || request !== this.request) return;
     if (!identity.authenticated) {
       this.clearAccess();
-      this.state.set('signed_out');
+      this.stateValue.set('signed_out');
       return;
     }
     if (this.progress()?.survey.steps.length) return;
@@ -95,31 +111,27 @@ export class SurveyStore {
 
   /** Load confirmed steps and keep local edits when checking for a conflict. */
   private async readProgress(keepDraft: boolean): Promise<void> {
-    this.state.set('loading');
+    this.stateValue.set('loading');
     const request = this.request;
     try {
-      const response = await fetch('/api/onboarding', {
-        cache: 'no-store', signal: request.signal,
-      });
-      if (request.signal.aborted || request !== this.request) return;
-      if (!response.ok) {
-        this.refuseRead(response.status);
+      const reply = await this.onboarding.refresh(request.signal);
+      if (request.signal.aborted || request !== this.request || reply.kind === 'cancelled') return;
+      if (reply.kind === 'refused') {
+        this.refuseRead(reply.status);
         return;
       }
-      const parsed = progressSchema.parse(await response.json());
-      if (request.signal.aborted || request !== this.request) return;
-      this.progress.set(parsed);
+      const parsed = reply.progress;
       this.draftWithoutProgress = false;
       if (!keepDraft) {
         this.restoreConfirmedAnswers(parsed);
         this.openStep(parsed.survey.nextStep ?? 4);
       }
-      this.state.set('ready');
-      this.announcement.set('Your survey progress is ready.');
+      this.stateValue.set('ready');
+      this.announcementValue.set('Your survey progress is ready.');
     } catch {
       if (request.signal.aborted || request !== this.request) return;
-      this.state.set('read_failed');
-      this.announcement.set("Couldn't load your survey progress.");
+      this.stateValue.set('read_failed');
+      this.announcementValue.set("Couldn't load your survey progress.");
     }
   }
 
@@ -127,20 +139,20 @@ export class SurveyStore {
   private refuseRead(status: number): void {
     if (status === 401) {
       this.clearAccess();
-      this.state.set('signed_out');
+      this.stateValue.set('signed_out');
     }
     else if (status === 403) this.clearAccess();
-    else this.state.set('read_failed');
+    else this.stateValue.set('read_failed');
   }
 
   /** Leave the description blank when there is no valid second answer. */
   private restoreSavedWork(progress: Progress): void {
     const secondStep = savedWork.safeParse(progress.survey.steps[1]?.answers);
     if (!secondStep.success) {
-      this.workDescription.set('');
+      this.workDescriptionValue.set('');
       return;
     }
-    this.workDescription.set(secondStep.data.workDescription);
+    this.workDescriptionValue.set(secondStep.data.workDescription);
   }
 
   /** Fill each draft from the same set of saved answers. */
@@ -154,24 +166,24 @@ export class SurveyStore {
   private clearAccess(): void {
     this.request.abort();
     this.request = new AbortController();
-    this.progress.set(null);
+    this.onboarding.clear();
     this.nameDraft.clear();
-    this.workDescription.set('');
+    this.workDescriptionValue.set('');
     this.choices.clear();
-    this.groups.set([]);
+    this.groupsValue.set([]);
     this.groupRead += 1;
     this.pendingCommand = null;
-    this.state.set('refused');
-    this.announcement.set('Access changed. Your survey details were cleared.');
+    this.stateValue.set('refused');
+    this.announcementValue.set('Access changed. Your survey details were cleared.');
   }
 
   /** Reset checks for the new step and focus its heading after rendering. */
   private openStep(step: number): void {
-    this.currentStep.set(step);
-    this.workConfirmation.set(false);
+    this.currentStepValue.set(step);
+    this.workConfirmationValue.set(false);
     this.choices.resetStep();
     this.nameDraft.resetErrors();
-    this.workError.set('');
+    this.workErrorValue.set('');
     if (step === 2) void this.loadGroups();
     else this.groupRead += 1;
     setTimeout(this.focusHeading.bind(this), 0);
@@ -182,10 +194,10 @@ export class SurveyStore {
     this.groupRead += 1;
     const read = this.groupRead;
     const request = this.request;
-    this.groupsState.set('loading');
-    this.groups.set([]);
-    this.hasMoreGroups.set(false);
-    this.workConfirmation.set(false);
+    this.groupsStateValue.set('loading');
+    this.groupsValue.set([]);
+    this.hasMoreGroupsValue.set(false);
+    this.workConfirmationValue.set(false);
     const result = await readCurrentGroups(request);
     if (request.signal.aborted || request !== this.request) return;
     // A refused protected read clears answers even after the person leaves this step.
@@ -195,12 +207,12 @@ export class SurveyStore {
     }
     if (read !== this.groupRead || this.currentStep() !== 2) return;
     if (result.kind === 'failed') {
-      this.groupsState.set('failed');
+      this.groupsStateValue.set('failed');
       return;
     }
-    this.groups.set(result.rows);
-    this.hasMoreGroups.set(result.hasMore);
-    this.groupsState.set('ready');
+    this.groupsValue.set(result.rows);
+    this.hasMoreGroupsValue.set(result.hasMore);
+    this.groupsStateValue.set('ready');
   }
 
   /** Request a fresh group list without losing the work description. */
@@ -209,13 +221,13 @@ export class SurveyStore {
   }
 
   /** Return the timestamp of the most recently listed saved step. */
-  savedTime(): string | undefined {
+  private lastSavedTime(): string | undefined {
     const steps = this.progress()?.survey.steps;
     return steps?.at(-1)?.time;
   }
 
   /** Name the current step for the survey progress display. */
-  stepLabel(): string {
+  private currentStepLabel(): string {
     const step = this.currentStep();
     if (step === 1) return 'Name';
     if (step === 2) return 'Your work';
@@ -224,7 +236,7 @@ export class SurveyStore {
   }
 
   /** Show the last save in UTC so its time stays consistent across devices. */
-  formattedTime(): string {
+  private formatSavedTime(): string {
     const time = this.savedTime();
     if (!time) return '';
     return new Date(time).toLocaleString('en-GB', {
@@ -234,16 +246,14 @@ export class SurveyStore {
   }
 
   /** Discard any earlier confirmation when the work description changes. */
-  changeWork(event: Event): void {
-    const field = event.target;
-    if (!(field instanceof HTMLTextAreaElement)) return;
-    this.workDescription.set(field.value);
-    this.workError.set('');
-    this.workConfirmation.set(false);
+  changeWork(value: string): void {
+    this.workDescriptionValue.set(value);
+    this.workErrorValue.set('');
+    this.workConfirmationValue.set(false);
   }
 
   /** Compare group membership once both current and saved groups are known. */
-  currentGroupsChanged(): boolean {
+  private compareGroups(): boolean {
     if (this.groupsState() !== 'ready') return false;
     const saved = savedWork.safeParse(this.progress()?.survey.steps[1]?.answers);
     if (!saved.success) return false;
@@ -253,13 +263,12 @@ export class SurveyStore {
 
   /** Reopen the final answer after the survey has reached review. */
   editTasks(): void {
-    this.choices.editingCompletedTasks.set(true);
+    this.choices.editTasks();
     this.openStep(4);
   }
 
   /** Check the active step and recover existing progress before saving a new name. */
-  async continue(event: Event): Promise<void> {
-    event.preventDefault();
+  async continue(): Promise<void> {
     if (this.state() !== 'ready') return;
     if (this.currentStep() === 2) {
       await this.continueWork();
@@ -277,8 +286,8 @@ export class SurveyStore {
       await this.readProgress(true);
       if (this.state() !== 'ready') return;
       if (this.progress()?.survey.steps.length) {
-        this.state.set('recovered');
-        this.announcement.set('Saved survey progress was found. Choose how to continue.');
+        this.stateValue.set('recovered');
+        this.announcementValue.set('Saved survey progress was found. Choose how to continue.');
         return;
       }
     }
@@ -307,7 +316,7 @@ export class SurveyStore {
     if (this.groupsState() !== 'ready') return;
     const description = checkedWorkDescription(this.workDescription());
     if (description === null) {
-      this.workError.set('Enter 1–4,096 UTF-8 bytes of text. Emoji and some letters count '
+      this.workErrorValue.set('Enter 1–4,096 UTF-8 bytes of text. Emoji and some letters count '
         + 'as more than one byte. Tabs and new lines are allowed; other control characters are not.');
       return;
     }
@@ -321,10 +330,10 @@ export class SurveyStore {
     const laterStepsSaved = (this.progress()?.survey.steps.length ?? 0) > 2;
     const groupsChanged = saved.success && !sameGroupIds(saved.data.groupIds, answers.groupIds);
     if (saved.success && (laterStepsSaved || groupsChanged) && !this.workConfirmation()) {
-      this.workConfirmation.set(true);
+      this.workConfirmationValue.set(true);
       return;
     }
-    this.workConfirmation.set(false);
+    this.workConfirmationValue.set(false);
     await this.submit({ operation: 'save_step', answers });
   }
 
@@ -338,7 +347,7 @@ export class SurveyStore {
     }
     if (saved.success && (this.progress()?.survey.steps.length ?? 0) > 3 &&
         !this.choices.laterAnswersConfirmation()) {
-      this.choices.laterAnswersConfirmation.set(true);
+      this.choices.askToReplaceLaterAnswers();
       return;
     }
     await this.submit({ operation: 'save_step', answers });
@@ -352,7 +361,7 @@ export class SurveyStore {
     }
     const saved = savedTasks.safeParse(this.progress()?.survey.steps[3]?.answers);
     if (saved.success && sameTaskAnswers(saved.data, answers)) {
-      this.choices.editingCompletedTasks.set(false);
+      this.choices.finishEditingTasks();
       return;
     }
     await this.submit({ operation: 'save_step', answers });
@@ -381,7 +390,7 @@ export class SurveyStore {
 
   /** Send the choice once and keep its command id if the reply is lost. */
   private async postSurvey(command: SurveyCommand): Promise<void> {
-    this.state.set('saving');
+    this.stateValue.set('saving');
     const request = this.request;
     try {
       const response = await fetch('/api/onboarding/survey', {
@@ -408,7 +417,7 @@ export class SurveyStore {
       this.handleWriteRefusal(response.status, refusal);
     } catch {
       if (request.signal.aborted || request !== this.request) return;
-      this.state.set('unknown');
+      this.stateValue.set('unknown');
     }
   }
 
@@ -416,15 +425,15 @@ export class SurveyStore {
   private handleWriteRefusal(status: number, body: unknown): void {
     if (status === 401) {
       this.clearAccess();
-      this.state.set('signed_out');
+      this.stateValue.set('signed_out');
     }
     else if (status === 403) this.clearAccess();
     else if (status === 409) void this.reviewConflict();
-    else if (status === 425) this.state.set('access_applying');
-    else if (status === 503 && z.object({ status: z.literal('unknown') }).safeParse(body).success) {
-      this.state.set('unknown');
-    } else if (status === 503) this.state.set('unavailable');
-    else this.state.set('failed');
+    else if (status === 425) this.stateValue.set('access_applying');
+    else if (status === 503 && unknownSurveyStatusSchema.safeParse(body).success) {
+      this.stateValue.set('unknown');
+    } else if (status === 503) this.stateValue.set('unavailable');
+    else this.stateValue.set('failed');
   }
 
   /** Distinguish a survey answer from a skip choice in the status message. */
@@ -437,10 +446,10 @@ export class SurveyStore {
 
   /** Read the complete receipt before opening another step or leaving the page. */
   private async confirmSave(response: Response, request: AbortController): Promise<void> {
-    const receipt = z.object({ status: z.string() }).parse(await response.json());
+    const receipt = surveyReceiptSchema.parse(await response.json());
     if (request.signal.aborted || request !== this.request) return;
     if (receipt.status !== 'confirmed') {
-      this.state.set('unknown');
+      this.stateValue.set('unknown');
       return;
     }
     if (this.pendingCommand?.operation === 'skip') {
@@ -460,7 +469,7 @@ export class SurveyStore {
     if (this.progress()?.survey.nextStep === 1) {
       this.openStep(1);
     }
-    this.state.set('conflict');
+    this.stateValue.set('conflict');
   }
 
   /** Recover an uncertain result without repeating the save or skip command. */
@@ -469,7 +478,7 @@ export class SurveyStore {
     if (this.state() !== 'unknown' || !command) {
       return;
     }
-    this.state.set('saving');
+    this.stateValue.set('saving');
     const request = this.request;
     try {
       const response = await fetch(`/api/personal/changes/${command.commandId}`, {
@@ -478,33 +487,33 @@ export class SurveyStore {
       if (request.signal.aborted || request !== this.request) return;
       if (response.status === 401) {
         this.clearAccess();
-        this.state.set('signed_out');
+        this.stateValue.set('signed_out');
       }
       else if (response.status === 403) this.clearAccess();
-      else if (!response.ok) this.state.set('unknown');
+      else if (!response.ok) this.stateValue.set('unknown');
       else await this.confirmSave(response, request);
     } catch {
-      if (!request.signal.aborted) this.state.set('unknown');
+      if (!request.signal.aborted) this.stateValue.set('unknown');
     }
   }
 
   /** Return to the form after a failed save without sending another request. */
   retry(): void {
     this.pendingCommand = null;
-    this.state.set('ready');
+    this.stateValue.set('ready');
   }
 
   /** Reopen the current step so the person can check a conflicting edit. */
   review(): void {
     this.pendingCommand = null;
-    this.state.set('ready');
+    this.stateValue.set('ready');
     this.openStep(this.currentStep());
   }
 
   /** Let the person draft a name while progress still needs checking. */
   startAgain(): void {
     this.draftWithoutProgress = true;
-    this.state.set('ready');
+    this.stateValue.set('ready');
     this.openStep(1);
   }
 
@@ -514,7 +523,7 @@ export class SurveyStore {
   }
 
   /** Show the saved name when asking which answers to keep. */
-  recoveredName(): string {
+  private readRecoveredName(): string {
     const saved = savedName.safeParse(this.progress()?.survey.steps[0]?.answers);
     if (!saved.success) return '';
     return saved.data.preferredName;
@@ -526,13 +535,13 @@ export class SurveyStore {
     if (this.state() !== 'recovered' || !progress) return;
     this.restoreConfirmedAnswers(progress);
     this.openStep(progress.survey.nextStep ?? 4);
-    this.state.set('ready');
+    this.stateValue.set('ready');
   }
 
   /** Return to the first draft so the person can compare it with the saved name. */
   editRecoveredStep(): void {
     if (this.state() !== 'recovered') return;
-    this.state.set('ready');
+    this.stateValue.set('ready');
     this.openStep(1);
   }
 

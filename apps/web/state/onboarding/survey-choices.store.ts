@@ -18,25 +18,34 @@ export function sameTaskAnswers(saved: TaskAnswers, current: TaskAnswers): boole
 }
 
 export class SurveyChoices {
-  readonly laterAnswersConfirmation = signal(false);
-  readonly tone = signal<StyleAnswers['tone']>('direct');
-  readonly length = signal<StyleAnswers['length']>('brief');
-  readonly citations = signal(true);
-  readonly tasks = signal<TaskAnswers['tasks']>([]);
-  readonly ownTask = signal('');
-  readonly ownTaskError = signal('');
-  readonly editingCompletedTasks = signal(false);
+  private readonly laterAnswersConfirmationValue = signal(false);
+  private readonly toneValue = signal<StyleAnswers['tone']>('direct');
+  private readonly lengthValue = signal<StyleAnswers['length']>('brief');
+  private readonly citationsValue = signal(true);
+  private readonly tasksValue = signal<TaskAnswers['tasks']>([]);
+  private readonly ownTaskValue = signal('');
+  private readonly ownTaskErrorValue = signal('');
+  private readonly editingCompletedTasksValue = signal(false);
+
+  readonly laterAnswersConfirmation = this.laterAnswersConfirmationValue.asReadonly();
+  readonly tone = this.toneValue.asReadonly();
+  readonly length = this.lengthValue.asReadonly();
+  readonly citations = this.citationsValue.asReadonly();
+  readonly tasks = this.tasksValue.asReadonly();
+  readonly ownTask = this.ownTaskValue.asReadonly();
+  readonly ownTaskError = this.ownTaskErrorValue.asReadonly();
+  readonly editingCompletedTasks = this.editingCompletedTasksValue.asReadonly();
 
   /** Reopen saved choices and use defaults for any steps without valid answers. */
   restore(steps: { answers: unknown }[]): void {
     const style = savedStyle.safeParse(steps[2]?.answers);
-    this.tone.set(style.success ? style.data.tone : 'direct');
-    this.length.set(style.success ? style.data.length : 'brief');
-    this.citations.set(style.success ? style.data.citations : true);
+    this.toneValue.set(style.success ? style.data.tone : 'direct');
+    this.lengthValue.set(style.success ? style.data.length : 'brief');
+    this.citationsValue.set(style.success ? style.data.citations : true);
     const tasks = savedTasks.safeParse(steps[3]?.answers);
-    this.tasks.set(tasks.success ? tasks.data.tasks : []);
-    this.ownTask.set(tasks.success ? tasks.data.ownTask ?? '' : '');
-    this.editingCompletedTasks.set(false);
+    this.tasksValue.set(tasks.success ? tasks.data.tasks : []);
+    this.ownTaskValue.set(tasks.success ? tasks.data.ownTask ?? '' : '');
+    this.editingCompletedTasksValue.set(false);
   }
 
   /** Remove private choices and any pending confirmation after access changes. */
@@ -47,40 +56,40 @@ export class SurveyChoices {
 
   /** Discard the previous confirmation and task error when changing steps. */
   resetStep(): void {
-    this.laterAnswersConfirmation.set(false);
-    this.ownTaskError.set('');
+    this.laterAnswersConfirmationValue.set(false);
+    this.ownTaskErrorValue.set('');
   }
 
   /** Require fresh confirmation if a different tone would clear saved tasks. */
   chooseTone(tone: StyleAnswers['tone']): void {
-    this.tone.set(tone);
-    this.laterAnswersConfirmation.set(false);
+    this.toneValue.set(tone);
+    this.laterAnswersConfirmationValue.set(false);
   }
 
   /** Require fresh confirmation if the reply length changes again. */
   chooseLength(length: StyleAnswers['length']): void {
-    this.length.set(length);
-    this.laterAnswersConfirmation.set(false);
+    this.lengthValue.set(length);
+    this.laterAnswersConfirmationValue.set(false);
   }
 
-  /** Use Space to choose and wrap arrow-key focus within the radio group. */
-  moveChoice(event: KeyboardEvent): void {
-    const current = event.currentTarget;
-    if (!(current instanceof HTMLElement)) return;
-    if (event.key === ' ' || event.key === 'Spacebar') {
-      event.preventDefault();
-      current.click();
-      return;
-    }
-    let movement = 0;
-    if (event.key === 'ArrowRight' || event.key === 'ArrowDown') movement = 1;
-    if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') movement = -1;
-    if (movement === 0) return;
-    event.preventDefault();
-    const choices = Array.from(current.parentElement?.querySelectorAll<HTMLElement>('[role=radio]') ?? []);
-    const currentIndex = choices.indexOf(current);
-    const nextIndex = (currentIndex + movement + choices.length) % choices.length;
-    choices[nextIndex]?.focus();
+  /** Wait for confirmation before changing a style that has a saved task answer. */
+  askToReplaceLaterAnswers(): void {
+    this.laterAnswersConfirmationValue.set(true);
+  }
+
+  /** Show the saved task choices so the person can revise them. */
+  editTasks(): void {
+    this.editingCompletedTasksValue.set(true);
+  }
+
+  /** Return to the completed survey when the task answer is unchanged. */
+  finishEditingTasks(): void {
+    this.editingCompletedTasksValue.set(false);
+  }
+
+  /** Change the draft citation preference without submitting the style step. */
+  toggleCitations(): void {
+    this.citationsValue.set(!this.citations());
   }
 
   /** Allow deselection even when all sixteen task slots are in use. */
@@ -89,19 +98,17 @@ export class SurveyChoices {
     if (selected.includes(task)) {
       const remaining = new Set(selected);
       remaining.delete(task);
-      this.tasks.set(Array.from(remaining));
+      this.tasksValue.set(Array.from(remaining));
       return;
     }
     if (selected.length >= 16) return;
-    this.tasks.set([...selected, task]);
+    this.tasksValue.set([...selected, task]);
   }
 
   /** Keep the edited task and retire its earlier validation message. */
-  changeOwnTask(event: Event): void {
-    const field = event.target;
-    if (!(field instanceof HTMLTextAreaElement)) return;
-    this.ownTask.set(field.value);
-    this.ownTaskError.set('');
+  changeOwnTask(value: string): void {
+    this.ownTaskValue.set(value);
+    this.ownTaskErrorValue.set('');
   }
 
   /** Collect the current writing preferences for the third survey answer. */
@@ -114,7 +121,7 @@ export class SurveyChoices {
     const rawTask = this.ownTask().trim();
     const ownTask = rawTask ? checkedWorkDescription(rawTask) : null;
     if (rawTask && ownTask === null) {
-      this.ownTaskError.set('Use up to 4,096 UTF-8 bytes. Tabs and new lines are allowed.');
+      this.ownTaskErrorValue.set('Use up to 4,096 UTF-8 bytes. Tabs and new lines are allowed.');
       return null;
     }
     return { step: 4, tasks: this.tasks(), ownTask };

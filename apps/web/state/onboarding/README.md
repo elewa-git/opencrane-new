@@ -17,15 +17,18 @@ signals to tell the form when a reply or an edit changes what to show.
 
 | File | What it does |
 | --- | --- |
-| [survey.store.ts](survey.store.ts) | Loads progress, keeps the current step and checks saves. |
+| [onboarding-progress.store.ts](onboarding-progress.store.ts) | Reads and checks the latest saved progress. |
+| [survey.store.ts](survey.store.ts) | Uses that progress to choose a step, manage drafts and check saves. |
 | [survey-name.store.ts](survey-name.store.ts) | Holds the name and optional pronouns while a member edits them. |
-| [survey-choices.store.ts](survey-choices.store.ts) | Handles style and task choices, including keyboard navigation. |
+| [survey-choices.store.ts](survey-choices.store.ts) | Keeps the writing style and selected tasks. |
 | [survey-work.ts](survey-work.ts) | Reads groups, checks work and custom task text, and compares group membership. |
 
 ## How it connects
 
 [Protocol](../../../../libs/protocol/agents/onboarding/README.md) checks each
-saved answer. The [screen](../../src/app/features/agents/welcome/survey.component.ts)
+saved answer. The progress store holds the only writable copy of confirmed
+progress for this visit. It exposes a read-only signal so a local edit cannot
+replace a confirmed answer. The [screen](../../src/app/features/agents/welcome/survey.component.ts)
 tells the store when to start and when to cancel its requests. The
 [server](../../../server/src/onboarding/README.md) confirms what it saved.
 After a confirmed answer the store reads progress again. After a confirmed
@@ -40,6 +43,9 @@ See [website state](../README.md) for the boundary between stores and screens.
 
 ## How to run or test it
 
+The [progress tests](onboarding-progress.store.spec.ts) check cancellation
+and invalid replies. The [survey tests](survey.store.spec.ts) check that
+signals are read-only and separate visits have independent drafts.
 Run the [name](survey-name.store.spec.ts), [choices](survey-choices.store.spec.ts)
 and [work](survey-work.spec.ts) tests directly from the repository root.
 The [screen tests](../../src/app/features/agents/welcome/survey-work.spec.ts)
