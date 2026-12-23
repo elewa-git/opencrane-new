@@ -9,7 +9,7 @@ export function choicesForCurrentTools(
   previousChoices: Map<string, ToolChoice>,
   currentPolicy: ToolPolicy,
 ): Map<string, ToolChoice> {
-  if (!previousPolicy) return new Map();
+  if (!previousPolicy) return new Map<string, ToolChoice>();
   const keptChoices = new Map<string, ToolChoice>();
   for (const previousTool of previousPolicy.tools) {
     const choice = previousChoices.get(previousTool.name);

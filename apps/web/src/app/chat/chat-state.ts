@@ -210,7 +210,9 @@ export function transcript(
       turns.push({ id: row.id, author: data.authorId === memberId ? 'you' : 'person',
         text: data.text ?? '', time: row.time, state: 'done', tools: [], files });
       const agent: Turn = { id: row.id, author: 'agent', text: '', time: row.time, state: 'working', tools: [], files: [] };
-      turns.push(agent); agents.set(row.id, agent); messages.set(row.id, new Map());
+      turns.push(agent);
+      agents.set(row.id, agent);
+      messages.set(row.id, new Map<string, string>());
       continue;
     }
     const turn = agents.get(data.turnId ?? '');

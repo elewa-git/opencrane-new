@@ -201,12 +201,13 @@ function inputFieldChanges(before: unknown, after: unknown): string[] {
 
 /** Read the named properties at the top of a saved input schema. */
 function topLevelFields(schema: unknown): Map<string, unknown> {
-  if (typeof schema !== 'object' || schema === null || !('properties' in schema)) return new Map();
+  if (typeof schema !== 'object' || schema === null || !('properties' in schema))
+    return new Map<string, unknown>();
   const properties = schema.properties;
   if (typeof properties !== 'object' || properties === null || Array.isArray(properties)) {
-    return new Map();
+    return new Map<string, unknown>();
   }
-  return new Map(Object.entries(properties));
+  return new Map<string, unknown>(Object.entries(properties));
 }
 
 /** Build a bounded summary beside the complete tool definition. */

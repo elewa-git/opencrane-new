@@ -557,7 +557,7 @@ export class ToolPolicyStore {
     this.abortController = undefined;
     this.reviewSnapshotValue.set(undefined);
     this.policyValue.set(undefined);
-    this.choicesValue.set(new Map());
+    this.choicesValue.set(new Map<string, ToolChoice>());
     this.pendingCommandValue.set(undefined);
     this.changeReferenceValue.set('');
     this.stateValue.set('access');
