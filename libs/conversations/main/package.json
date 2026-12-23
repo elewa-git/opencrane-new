@@ -19,7 +19,8 @@
     "./list-summary": "./src/turns/history/list-summary.ts",
     "./memory-admission": "./src/sessions/memory-admission.ts",
     "./participation": "./src/participation/participation.ts",
-    "./private-session": "./src/sessions/private-session.ts"
+    "./private-session": "./src/sessions/private-session.ts",
+    "./turn-context": "./src/turns/history/turn-context.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"

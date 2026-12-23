@@ -12,12 +12,17 @@ uses the same list and search.
 
 ## Main files
 
+- [turn-context.ts](turn-context.ts) chooses the permitted history before a computer gets its pass.
 - [chat-summary.ts](chat-summary.ts) reads the saved facts needed to start, resume or stop a turn.
 - [public-history.ts](public-history.ts) checks creation details even when a page starts later.
 - [list-summary.ts](list-summary.ts) finds the first visible message and the current chat status.
 - [list-cursor.ts](list-cursor.ts) signs the position for the next page and checks it on return.
 
 ## How it connects
+
+[Server](../../../../../../apps/server/src/chat/turn-credentials.ts) checks the saved
+session and the first start report before sending any earlier exchanges to a
+computer. A replay cannot turn a shared conversation into a private one.
 
 [Server](../../../../../../apps/server/src/chat/reads.ts) uses the summary to find
 the original command. Event Store reads the earlier events on the first request

@@ -12,7 +12,8 @@ Two people can also use the same assistant without sharing their private message
 This back-end library runs inside [Server](../../../apps/server/src/main.ts).
 The [chat routes](../../../apps/server/src/chat/routes.ts) check the signed-in
 member and call Conversations to save a message. If a reply needs an assistant,
-Server prepares its history and talks to the [computer](../../../apps/computer/README.md).
+[Conversations](src/turns/history/turn-context.ts) chooses the permitted history.
+Server sends it to the [computer](../../../apps/computer/README.md).
 Before a start, [turn admission](src/turns/admission.ts) checks the request,
 the payer and whether an assistant may still use the selected thread.
 [Computers](../../computers/lifecycle/src/turns.ts) records the start or closure.

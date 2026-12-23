@@ -79,6 +79,19 @@ permission changes and silo boundaries. The
 [status test](../../../apps/server/test/memory-admission.test.ts) checks
 the message against both private Memory qualification records.
 
+The [bridge](../../../apps/server/src/chat/turn-credentials.ts) calls
+`@opencrane/conversations/turn-context` to check the original session and
+choose the history for a saved start. It checks for closure before loading
+history and again after Recall preparation. Keep history outside the short
+access check. A conflict between the saved session and sharing mode raises
+`TurnContextUnavailable`. The bridge records the failed turn.
+
+Match the first start in the conversation. For a numbered start, renew only
+when initial loading was recorded and the saved number is no later than the
+new one. A legacy start without a number can renew when the incoming report
+has a number. Verify [replays and initial delivery](../../../apps/server/test/memory-initial-delivery.test.ts)
+and [account selection](../../../apps/server/test/turn-credentials.test.ts).
+
 Both context readers keep the newest whole exchanges that fit in 24 KiB of JSON.
 Private context reads earlier requests by the same person. A recorded Memory event
 excludes all assistant prose for its turn, including replies saved before recall.
