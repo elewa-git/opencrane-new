@@ -1,4 +1,4 @@
-import { unknownOAuthResult } from '@opencrane/models/oauth-accounts';
+import { unknownOAuthResult } from './oauth-failure.ts';
 import { serverEvent } from '@opencrane/event-store';
 import { isDeepStrictEqual } from 'node:util';
 import type { z } from 'zod';
@@ -12,10 +12,10 @@ import { connectionOperationId, foldConnection } from '@opencrane/models';
 import type { connectionCustody, ConnectionStage } from '@opencrane/secrets';
 import { withConnectionStage } from '@opencrane/secrets';
 import { readActiveMember } from '@opencrane/people';
-import { verifyOAuthIdentity } from '@opencrane/models/oauth-accounts';
-import { oauthProviderReplySchema } from '@opencrane/models/oauth-accounts';
+import { verifyOAuthIdentity } from './oauth-identity.ts';
+import { oauthProviderReplySchema } from './oauth-exchange.ts';
 import { oauthConfigurationDigest } from '@opencrane/models';
-import { inputSchema, sessionSchema } from '@opencrane/models/oauth-accounts';
+import { inputSchema, sessionSchema } from './oauth-start.ts';
 import { personalOAuthEvidence } from './oauth-worker.ts';
 
 type Custody = ReturnType<typeof connectionCustody>;

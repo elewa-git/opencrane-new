@@ -16,7 +16,7 @@ import { withConnectionStage } from '@opencrane/secrets';
 import { activeMember } from '@opencrane/people';
 import { currentMembership } from '@opencrane/people';
 import { oauthConfigurationDigest, oauthConfigurationSchema } from '@opencrane/models';
-import { inputSchema, sessionSchema } from '@opencrane/models/oauth-accounts';
+import { inputSchema, sessionSchema } from './oauth-start.ts';
 import { toolPolicyFromRows } from '@opencrane/models';
 import { oauthRefreshDue } from '@opencrane/models/oauth-accounts';
 import { oauthPolicyCurrent } from '@opencrane/models/oauth-accounts';

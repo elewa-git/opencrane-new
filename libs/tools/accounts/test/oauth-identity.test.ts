@@ -1,6 +1,6 @@
 import { exportSPKI, generateKeyPair, SignJWT, type JWTPayload } from 'jose';
 import { expect, it, vi } from 'vitest';
-import { verifyOAuthIdentity } from '../src/oauth-identity.ts';
+import { verifyOAuthIdentity } from '../src/oauth/oauth-identity.ts';
 
 const keys = await generateKeyPair('RS256');
 const publicKey = await exportSPKI(keys.publicKey);

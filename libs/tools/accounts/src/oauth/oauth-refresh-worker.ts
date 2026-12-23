@@ -8,11 +8,11 @@ import { connectionOperationId } from '@opencrane/models';
 import type { connectionCustody, ConnectionStage } from '@opencrane/secrets';
 import { withConnectionStage } from '@opencrane/secrets';
 import { oauthConfigurationDigest } from '@opencrane/models';
-import { oauthProviderTransport } from '@opencrane/models/oauth-accounts';
-import { verifyOAuthIdentity } from '@opencrane/models/oauth-accounts';
+import { oauthProviderTransport } from './oauth-exchange.ts';
+import { verifyOAuthIdentity } from './oauth-identity.ts';
 import { prepareRefresh, refreshAccess, refreshInput,
   takePersonalOAuthRefreshClaim } from './oauth-refresh.ts';
-import { sessionSchema } from '@opencrane/models/oauth-accounts';
+import { sessionSchema } from './oauth-start.ts';
 import type { RemoteNetwork } from '@opencrane/models';
 
 type Custody = ReturnType<typeof connectionCustody>;

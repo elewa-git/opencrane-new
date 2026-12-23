@@ -12,9 +12,10 @@ import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';
 import { activeMember } from '@opencrane/people';
 import { currentMembership } from '@opencrane/people';
-import { connectionServer } from './connection-server.ts';
+import { connectionServer } from '@opencrane/models';
 import { withConnectionStage } from '@opencrane/secrets';
-import { oauthConfigurationSchema, oauthConsentUrl, prepareOAuthAttempt } from './oauth-attempt.ts';
+import { oauthConfigurationSchema } from '@opencrane/models';
+import { oauthConsentUrl, prepareOAuthAttempt } from '@opencrane/models/oauth-accounts';
 
 const id = recordIdSchema;
 export const sessionSchema = z.strictObject({ siloId: id, userId: id,
@@ -37,6 +38,7 @@ export async function startPersonalOAuth(store: EventStore, binding: Binding,
       return { status: 'unknown' as const };
     }
     const profile = { ...input, siloId: session.siloId };
+    /** Prepare the private request under the profile lock. */
     async function record() {
       return recordStart(store, binding, session, custody, input, loadConfiguration);
     }
@@ -59,6 +61,7 @@ export async function startPersonalOAuth(store: EventStore, binding: Binding,
   }
 }
 
+/** Return the original receipt on a matching retry or record a new attempt. */
 async function recordStart(store: EventStore, binding: Binding, session: Session,
   custody: Custody, input: Input, loadConfiguration: ConfigurationLoader) {
   const saved = await checkPersonalOAuthStart(store, binding, session, custody, input,
@@ -114,12 +117,14 @@ export async function checkPersonalOAuthStart(store: EventStore, binding: Bindin
     data, data.attemptId), commandId: input.changeRef,
     principal: { kind: 'human' as const, id: session.userId } });
   const appendUntil = Math.min(prepared.stage.appendUntil, server.expiresAt);
+  /** Refuse any change to the saved sign-in settings. */
   async function checkConfiguration() {
     const current = oauthConfigurationSchema.parse(await loadConfiguration(input.serverId));
     if (!isDeepStrictEqual(current, configuration)) {
       throw new Error('OAuth configuration changed');
     }
   }
+  /** Check the member, profile and service before publishing the request. */
   async function checkDependencies(sequence: number, deadline: number) {
     await checkConfiguration();
     // Check positions after loading configuration, which may wait for private storage.
@@ -129,6 +134,7 @@ export async function checkPersonalOAuthStart(store: EventStore, binding: Bindin
       throw new Error('OAuth access changed');
     }
   }
+  /** Reject a stale attempt after waiting for the profile lock. */
   async function checkCurrent(sequence: number) {
     const subjects = [...membership.positions.keys(), controlSubject, `mcp-${input.serverId}`];
     const fresh = await authorityFence(store, performance.now(), subjects);
@@ -183,6 +189,7 @@ async function appendStart(store: EventStore, event: EventEnvelope,
   }
   return saved.sequence;
 }
+/** Require a retry to match the original saved request. */
 function sameStart(saved: EventEnvelope, attempted: EventEnvelope) {
   return saved.id === attempted.id && saved.subject === attempted.subject &&
     saved.silo === attempted.silo && saved.type === attempted.type &&

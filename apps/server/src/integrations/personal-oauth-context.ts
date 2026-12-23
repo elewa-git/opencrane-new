@@ -1,7 +1,7 @@
 import { createEnvelopeCodec, cookieValues, readSessionCookie, serializeCookie,
   type AuthConfig } from '@opencrane/auth';
 import { sha256Hex } from '@opencrane/events/digest';
-import { personalOAuthInputSchema, personalOAuthSessionSchema } from '@opencrane/models';
+import { personalOAuthInputSchema, personalOAuthSessionSchema } from '@opencrane/tools';
 import type { FastifyRequest, FastifyReply } from 'fastify';
 import { z } from 'zod';
 import type { GroupOptions, PersonalOAuthDependencies } from '@opencrane/tools';

@@ -12,6 +12,10 @@ account while its settings are changing.
 ## Main files
 
 - [callback-path.ts](callback-path.ts) defines the path where Server expects the reply.
+- [oauth-start.ts](oauth-start.ts) records the request before returning a sign-in link.
+- [oauth-exchange.ts](oauth-exchange.ts) sends one private request to the approved service.
+- [oauth-identity.ts](oauth-identity.ts) checks the signed identity using the configured key.
+- [oauth-failure.ts](oauth-failure.ts) keeps the cause of an error out of the reply.
 - [oauth-callback.ts](oauth-callback.ts) checks the reply before accepting its code.
 - [oauth-worker.ts](oauth-worker.ts) exchanges the code once or recovers the saved reply.
 - [oauth-confirmation.ts](oauth-confirmation.ts) checks the verified identity and saves the account.
@@ -29,7 +33,7 @@ account while its settings are changing.
 The [route](../../../../../apps/server/src/integrations/personal-oauth-routes.ts)
 identifies the member. [Sign-in actions](../../../../../apps/server/src/integrations/personal-oauth-actions.ts)
 ask Tools to check the saved attempt and confirm the account. [Models](../../../../models/main/src/oauth-accounts.ts)
-provides the checks shared with renewal. [Secrets](../../../../secrets/README.md) keeps
+provides the approved return address and the checks shared with renewal. [Secrets](../../../../secrets/README.md) keeps
 the authorisation code and provider reply out of the event log.
 The [routine check](../../../../../apps/server/src/routine-company-preflight.ts)
 refuses an unfinished settings change. The [Event Store](../../../../event-store/README.md)

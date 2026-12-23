@@ -118,8 +118,6 @@ export { setPersonalToolChoice, readPersonalToolChoice } from './tool-permission
 
 export { readCatalogueState } from './catalogue-authority.ts';
 
-export { startPersonalOAuth, inputSchema as personalOAuthInputSchema,
-  sessionSchema as personalOAuthSessionSchema } from './oauth-start.ts';
 export { oauthConfigurationSchema, oauthConfigurationDigest, personalOAuthConfigured }
   from './oauth-attempt.ts';
 

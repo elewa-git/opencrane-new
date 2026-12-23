@@ -38,7 +38,7 @@ import { connectionCustody, type ConnectionStage } from '@opencrane/secrets';
 import { catalogueDigest, toolReviewDigest } from '@opencrane/events/mcp-catalogue';
 import { losslessJson } from '@opencrane/events/lossless-json';
 import { prepareOAuthAttempt } from '../src/oauth-attempt.ts';
-import { startPersonalOAuth } from '../src/oauth-start.ts';
+import { startPersonalOAuth } from '@opencrane/tools';
 import { claimPersonalOAuthCallback } from '@opencrane/tools';
 import { toolPolicyFromRows } from '../src/tool-policy.ts';
 

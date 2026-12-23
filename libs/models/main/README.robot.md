@@ -1078,8 +1078,10 @@ must still check the selected profile and permission to use the tool.
 
 `@opencrane/models/oauth-accounts` exports the [sign-in checks](src/oauth-accounts.ts)
 shared with [Tools](../../tools/accounts/README.robot.md#oauth-callback).
-The two schemas keep their original names here. This entry point has no route
-and adds no access to saved accounts on its own.
+The shared checks cover consent requests, approved return addresses and
+renewal. [Tools](../../tools/accounts/README.robot.md#personal-sign-in-request)
+owns the request and session schemas, transport and identity verification.
+This entry point cannot start a session or read a saved token.
 
 [Expiry checks](src/oauth-access-expiry.ts) use the saved generation and its expiry
 to identify the private access copy. The shared entry point supplies the calculation

@@ -22,3 +22,5 @@ export { confirmPersonalOAuth } from './oauth/oauth-confirmation.ts';
 export { revokePersonalOAuth } from './oauth/oauth-revoke.ts';
 export { personalOAuthRefresh, type PersonalOAuthRefreshOptions }
   from './oauth/oauth-refresh-runtime.ts';
+export { startPersonalOAuth, inputSchema as personalOAuthInputSchema,
+  sessionSchema as personalOAuthSessionSchema } from './oauth/oauth-start.ts';

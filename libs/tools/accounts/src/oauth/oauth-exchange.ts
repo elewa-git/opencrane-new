@@ -1,8 +1,8 @@
-import { oauthRedirectUri } from './oauth-redirect.ts';
+import { oauthRedirectUri } from '@opencrane/models/oauth-accounts';
 import { recordIdSchema } from '@opencrane/events';
 import { z } from 'zod';
 import { remoteEndpoint } from '@opencrane/isolation';
-import { exchangeRemote, prepareRemote, type RemoteNetwork } from './remote-https.ts';
+import { exchangeRemote, prepareRemote, type RemoteNetwork } from '@opencrane/models';
 
 const tokenConfigurationSchema = z.strictObject({
   tokenEndpoint: z.string().max(2048),
@@ -30,6 +30,7 @@ export const oauthProviderReplySchema = z.looseObject({
   error: z.never().optional(),
 });
 
+/** Accept only the configured provider and approved return address. */
 function checkedConfiguration(raw: unknown) {
   try {
     const configuration = configurationSchema.parse(raw);
@@ -54,9 +55,11 @@ export function oauthProviderTransport(rawConfiguration: unknown, network: Remot
   const configuration = checkedConfiguration(rawConfiguration);
   // Copy settings so later caller mutation cannot redirect a prepared request.
   const configuredNetwork = { ...network };
+  /** Use the existing network checks and one deadline for the entire exchange. */
   async function exchange(rawMaterial: unknown, signal: AbortSignal,
     checkCurrent?: () => Promise<unknown>): Promise<Buffer> {
     const controller = new AbortController();
+    /** Abort the request if the provider has not replied in time. */
     function expire() {
       controller.abort();
     }
@@ -99,6 +102,7 @@ export function oauthProviderTransport(rawConfiguration: unknown, network: Remot
   return exchange;
 }
 
+/** Keep revocation and token requests on their own endpoints. */
 function providerRequest(configuration: z.infer<typeof configurationSchema>, raw: unknown) {
   if ('revocationEndpoint' in configuration) {
     const schema = z.strictObject({ revokeToken: token,
@@ -113,6 +117,7 @@ function providerRequest(configuration: z.infer<typeof configurationSchema>, raw
     parameters: grantParameters(configuration, material) };
 }
 
+/** Send only the fields required for the selected grant. */
 function grantParameters(configuration: z.infer<typeof tokenConfigurationSchema>,
   material: z.infer<typeof materialSchema>) {
   if ('refreshToken' in material) {

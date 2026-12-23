@@ -6514,8 +6514,8 @@ The server and Models also use `providerSecrets` from the same library for provi
 Bearer choices need no OAuth configuration. Keys never enter replies or request logs.
 The [personal OAuth API](../../docs/api/personal-oauth.md) defines consent, callback
 and completion routes. `personal-oauth-actions.ts` calls
-[Tools](../../libs/tools/accounts/README.robot.md#oauth-callback) to validate the
-reply and exchange its code. The claim is usable only by the original invocation. The server supplies its existing custody and lock to those
+[Tools](../../libs/tools/accounts/README.robot.md#oauth-callback) to record the request,
+validate the reply and exchange its code. The claim is usable only by the original invocation. The server supplies its existing custody and lock to those
 routes when configured. A missing account service or incomplete OAuth setup
 prevents a new connection. My tools marks the row `unavailable` with
 `setupRequired: true`, and chat uses `setup_required` for this notice. Saved

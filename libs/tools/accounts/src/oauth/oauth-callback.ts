@@ -1,4 +1,4 @@
-import { unknownOAuthResult } from '@opencrane/models/oauth-accounts';
+import { unknownOAuthResult } from './oauth-failure.ts';
 import { serverEvent } from '@opencrane/event-store';
 import { randomUUID } from 'node:crypto';
 import { isDeepStrictEqual } from 'node:util';
@@ -13,7 +13,7 @@ import { connectionOperationId } from '@opencrane/models';
 import type { connectionCustody } from '@opencrane/secrets';
 import { withConnectionStage } from '@opencrane/secrets';
 import { oauthConsentUrl } from '@opencrane/models/oauth-accounts';
-import { checkPersonalOAuthStart, inputSchema, sessionSchema } from '@opencrane/models/oauth-accounts';
+import { checkPersonalOAuthStart, inputSchema, sessionSchema } from './oauth-start.ts';
 
 const liveClaims = new WeakMap<object, LiveClaim>();
 type LiveClaim = { status: 'claimed'; claimId: string; sequence: number; workerId: string };

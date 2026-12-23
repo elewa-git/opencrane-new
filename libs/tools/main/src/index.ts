@@ -37,3 +37,5 @@ export { claimPersonalOAuthCallback, exchangePersonalOAuth, confirmPersonalOAuth
   from '@opencrane/tools-accounts';
 export { personalOAuthRefresh, revokePersonalOAuth, type PersonalOAuthRefreshOptions }
   from '@opencrane/tools-accounts';
+export { startPersonalOAuth, personalOAuthInputSchema, personalOAuthSessionSchema }
+  from '@opencrane/tools-accounts';

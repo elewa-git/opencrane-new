@@ -16,9 +16,9 @@ The account package checks each selected account and uses
 [Observability](../../observability/README.md) to report failures.
 The bridge still checks which tools the member is allowed to use.
 When a member signs in through the service, [Server](../../../apps/server/src/integrations/personal-oauth-actions.ts)
-checks the browser session. Tools checks the service’s reply against the
-saved request. [Models](../../models/main/src/oauth-accounts.ts) supplies
-the same identity checks used to renew the connection.
+checks the browser session. Tools records the request, checks the service’s
+reply and verifies the returned identity. [Models](../../models/main/src/oauth-accounts.ts)
+supplies the approved return address and renewal rules.
 The [personal key route](../../../apps/server/src/integrations/personal-key-routes.ts)
 asks Tools to check the member’s access and verify the key with the service.
 [Secrets](../../secrets/README.md) holds the key. Only its reference and the
@@ -46,6 +46,7 @@ flowchart LR
 
 ## What it is responsible for
 
+- Record the sign-in request before returning a link to the member.
 - Confirm the identity returned by the service before saving a connected account.
 - Verify a personal key before saving it. Keep the choice of account separate.
 - Record when a tool’s sign-in settings are changing and when the new settings are ready.
@@ -60,6 +61,10 @@ flowchart LR
 - Report a failed renewal and leave that service out of the result.
 
 ## Processes it handles
+
+**A member starts sign-in.** Tools checks the selected service and the member’s
+permission. It records a reference to the private request. A change to the
+service or the member’s access before the final check prevents a link being returned.
 
 **A member returns from sign-in.** The reply must match the original sign-in
 request. If the service may already have received the code, Tools checks for

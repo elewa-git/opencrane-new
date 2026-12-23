@@ -3,9 +3,9 @@ import { once } from 'node:events';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { LookupFunction } from 'node:net';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { oauthProviderTransport } from '../src/oauth-exchange.ts';
-import type { RemoteNetwork } from '../src/remote-https.ts';
-import { remoteFixture } from './support/remote-mcp.ts';
+import { oauthProviderTransport } from '../src/oauth/oauth-exchange.ts';
+import type { RemoteNetwork } from '@opencrane/models';
+import { remoteFixture } from '@opencrane/models/testing/remote-mcp';
 
 const configuration = {
   tokenEndpoint: 'https://mcp.example.test/token',

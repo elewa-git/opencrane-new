@@ -14,9 +14,9 @@ See the [Models contracts](../README.robot.md) for related topics and [test setu
 
 [Tools](../../../tools/accounts/README.robot.md#oauth-callback) checks the callback,
 exchanges the code and confirms a personal account. The
-[OAuth account entry point](oauth-accounts.ts) gives the sign-in code access
-to the same session and input rules as `startPersonalOAuth`. Tools reuses
-the provider transport and identity checks for renewal. The
+[OAuth account entry point](oauth-accounts.ts) supplies the original request,
+return address and renewal checks. Tools owns the session and input rules,
+the provider transport and the identity checks used for renewal. The
 [expiry check](oauth-access-expiry.ts) calculates the same private reference
 for [account maintenance](connection-reconciliation.ts) and
 [temporary storage](../../../tools/accounts/src/release/oauth-retained-access.ts).
@@ -49,84 +49,11 @@ is read or watched. Tests use disposable NATS, PostgreSQL and OpenFGA with saved
 fixture events. Replay performs no custody or provider work. Injector, authenticated turn
 binding, final permit wiring, company OAuth and live qualification remain NOT RUN.
 
-## Signed identity from private custody (P3-9 PR 9c; Part of #50)
+## Preparing a private sign-in request
 
-`oauth-identity.ts` verifies the identity in the exact saved response using installed
-MIT-licensed `jose`. The shared credential filter rejects account subjects and scopes
-that copy access, refresh or ID tokens, including encoded text and copied fragments.
-These public fields are checked before account confirmation can save an event.
-Trusted operator configuration may supply `identityVerification`:
-`algorithm: RS256` and `publicKey`, a PEM SPKI public key of at most 8,192 characters.
-The full configuration already enters the consent attempt digest. Changing the key,
-algorithm or another setting invalidates that attempt. No discovery or key URL is fetched.
-There is no new runtime setting loader, route, store, event or package export.
-
-New private attempts contain a separate random 32-byte nonce. The approved consent URL
-includes it; events and status replies do not. Recovery reads the original nonce and
-response with their exact UID/version. The verifier requires the signed issuer, client
-audience, matching nonce, non-empty printable ASCII subject (at most 255 characters),
-issued-at and expiry. It rejects future issued-at/not-before and expired identities.
-Multiple audiences require the configured client as authorised party; any supplied
-party must match. Only RS256 is supported. Returned names and URLs are never trusted.
-
-The internal worker returns `unconfirmed` with optional `verifiedIdentity: { issuer, subject }`.
-This is evidence for later confirmation, not permission to activate or use an account.
-Older attempts without a nonce or verification configuration remain unconfirmed without
-identity evidence. Invalid or missing identity with both requirements present returns
-only `unknown`. Raw replies remain unchanged in custody. Verification and dependency
-errors discard private values and attached causes. Access, configuration and attempt
-expiry are checked again after verification. Identity expiry is checked once more
-after those waits, before returning evidence. Restart verifies the same saved response
-without another provider send. Uncertain custody stays unknown.
-
-`oauth-identity.test.ts` covers signatures, claims, algorithms, authorised party, legacy
-attempts and safe errors. `connection-custody.test.ts` uses the real callback/exchange
-with a signed local provider, exact recovery, nonce privacy and final-read faults.
-Each consent test uses a separate server record so its history does not include earlier cases.
-The confirmation above saves a first generation. Selection, reconnect, refresh generation saving,
-revoke and governed use remain later work. Live provider and fresh-install qualification: NOT RUN.
-
-## Private provider transport (P3-9 PR 9a, first part; Part of #50)
-
-Base includes PR 8c merge `a7fd07f60b21d3b0c584dff4490ca058f6dd90e3`.
-This is the transport part of the requested exchange, split to keep the change below
-about 600 lines. `oauth-exchange.ts` is internal, with no package export, route, reaction
-or production caller. Replay cannot invoke it through an event registration.
-
-`oauthProviderTransport(configuration, network?)` copies trusted operator settings for
-one exact HTTPS token endpoint, client id and redirect URI. Its returned function accepts
-only private code/verifier or refresh-token material and a cancellation signal. Request input
-cannot choose an endpoint or add form fields. The existing address policy checks every resolved address
-and pins one to the socket. TLS verifies the configured hostname. Redirects, URL credentials,
-query strings, fragments, IP literals and non-exact URL spellings are refused.
-The optional network port follows the existing transport test contract; it is trusted code,
-never request input. Tests map only `https://mcp.example.test/token` at `93.184.216.34`
-to their disposable loopback TLS provider. Production address rules are unchanged.
-
-The request uses a fixed authorisation-code form with a 43-character S256 verifier.
-The provider checks the verifier against the challenge. Limits are 4,096 ASCII characters
-for the code, 20,000 request bytes, 8,192 reply bytes and five seconds including DNS and
-response completion. Cancellation destroys the request. Every error is the fixed
-`OAuth exchange unavailable`, with no attached cause or provider body. No logging is added.
-The adapter makes one request per invocation and has no retry loop.
-
-A successful return is a private Buffer containing the exact response bytes, after UTF-8,
-JSON and basic Bearer token-shape checks. This Buffer must never reach an API or event.
-Optional identity fields are preserved privately but are not verified or trusted. This
-adapter records no profile and grants no permission. The worker below stores the response.
-
-The worker below prevents repeated sends. Confirmation, activation, reconnect, refresh
-and revoke remain outside this part.
-
-`oauth-exchange.test.ts` uses a recording local TLS provider to check the form, PKCE/client/
-redirect refusals, exact private bytes, fixed configuration, TLS, address pinning, mixed
-public/private DNS, rebinding, redirects, invalid and oversized responses, unfinished
-replies, deadlines and cancellation. No dependencies are added. Live qualification: NOT RUN.
-
-## Private OAuth preparation and consent start (P3-9 PR 8a/8b; Part of #50)
-
-`oauth-attempt.ts` supplies internal `prepareOAuthAttempt(custody, context, configuration, rows)`.
-It is not exported from the package or called by a route. The caller supplies trusted
+[prepareOAuthAttempt](oauth-attempt.ts) prepares a request for
+[Tools](../../../tools/accounts/README.robot.md#personal-sign-in-request).
+The caller supplies trusted
 member/session context and previously loaded server history. Preparation checks the
 personal remote server, exact endpoint digest and accepted published tool rules against operator
 configuration. Personal consent survives an unchanged recovery; real policy edits require new
@@ -152,41 +79,7 @@ Recovery checks expiry again after the final custody read, before returning priv
 Preparation also checks expiry after recovery, before reporting success.
 The existing scanner and deletion adapter retain every OAuth attempt, including expired and
 uncertain ones. Bearer folds and cleanup keep their existing behaviour. The journal holds
-no state or verifier. No dependency or licence change is needed.
-
-`oauth-start.ts` supplies `startPersonalOAuth` for new personal profiles only.
-The [personal OAuth API](../../../../docs/api/personal-oauth.md) calls the existing start,
-claim, exchange and confirmation functions. It recovers a saved completion before
-private reads, then records the personal account choice through the existing command.
-Trusted server code supplies the signed-in silo, member, session digest and member stream
-revision, plus a loader for current operator configuration. Input cannot choose another owner
-or add provider parameters. An admin has no override. Removal or rejoining invalidates the
-old membership revision. OAuth operation ids bind silo/member/changeRef independently of the
-target profile, so changing a retry's profile or server cannot create another attempt.
-The attempt digest also includes the membership revision.
-
-The existing profile lock covers preparation and the one conditional `connection.oauth_started`
-append. The `connection-*` condition orders it against persistent admin blocks. The append's
-`checkAccess` callback checks the original membership and server policy snapshot. The event
-store binds that check to conditional publication without extending the two-second deadline.
-Exact saved event confirmation precedes URL construction. After lock release and private
-recovery, current membership, block, configuration, server/profile positions and expiry are
-checked again. Configuration and profile/server positions are checked after the membership
-wait. If the event log moved during these reads, the small checks repeat within the original
-deadline. Unrelated events do not themselves refuse the link.
-Only small access streams enter the two-second check; history loads happen beforehand.
-Failures return fixed `unknown` without a URL. Retries retain the original changeRef and expiry
-beyond transport deduplication. The private `consentUrl` contains fixed code/S256 parameters,
-configured client/redirect/scopes and opaque state. No provider request or discovery runs.
-The event carries references and digests only, adds no reaction and leaves bearer folds/readers
-unchanged. Replay cannot read custody or return a URL. No public API is added. Guarded exchange, selection and reconnect remain later work; internal confirmation is described above.
-`connection-custody.test.ts` covers real custody, NATS, PostgreSQL locks and OpenFGA, including
-concurrent starts, lost replies, changed bindings and changes while dependencies are awaited.
-Member removal or server withdrawal before publication leaves zero consent events. Changes
-to configuration, profile or server during the final membership read return no link. Removal
-and admin disable during configuration loading still refuse; unrelated activity still passes.
-Live provider and fresh-install qualification: NOT RUN.
-Earlier preparation-only checks are in the [receipt](../../../../docs/process/p3-9-pr8a/receipt.md).
+no state or verifier.
 
 ## Private connection custody (P3-8 PR 1)
 

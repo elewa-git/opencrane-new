@@ -4,7 +4,7 @@ import { foldConnection } from '@opencrane/models';
 import type { connectionCustody, ConnectionStage } from '@opencrane/secrets';
 import { withConnectionStage } from '@opencrane/secrets';
 import { oauthConfigurationDigest, oauthConfigurationSchema } from '@opencrane/models';
-import { oauthProviderTransport } from '@opencrane/models/oauth-accounts';
+import { oauthProviderTransport } from './oauth-exchange.ts';
 import { refreshInput } from './oauth-refresh.ts';
 import { prepareRevoke } from './oauth-revoke.ts';
 import { resolveRevocationTokens } from '../release/oauth-revoke-material.ts';

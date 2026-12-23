@@ -729,7 +729,7 @@
       "count": 1
     }
   },
-  "libs/models/main/src/oauth-start.ts": {
+  "libs/tools/accounts/src/oauth/oauth-start.ts": {
     "max-lines-per-function": {
       "count": 1
     },

@@ -1,7 +1,7 @@
 import { credentialPatterns, containsCredentialText } from '@opencrane/secrets';
 import { importSPKI, jwtVerify } from 'jose';
 import { z } from 'zod';
-import type { oauthConfigurationSchema } from './oauth-attempt.ts';
+import type { oauthConfigurationSchema } from '@opencrane/models';
 
 type Configuration = Pick<z.infer<typeof oauthConfigurationSchema>,
   'issuer' | 'clientId' | 'identityVerification'>;
@@ -55,6 +55,7 @@ export async function verifyOAuthIdentity(configuration: Configuration,
   }
 }
 
+/** Bind the signed identity to the configured application. */
 function validAuthorisedParty(claims: z.infer<typeof claimsSchema>, clientId: string) {
   const multipleAudiences = Array.isArray(claims.aud) && claims.aud.length > 1;
   if (multipleAudiences || claims.azp !== undefined) {
@@ -63,6 +64,7 @@ function validAuthorisedParty(claims: z.infer<typeof claimsSchema>, clientId: st
   return true;
 }
 
+/** Reject a public identifier that would disclose a credential. */
 function requirePrivateCredentialsHidden(reply: z.infer<typeof replySchema>, subject: string) {
   const publicValues = [subject, reply.scope ?? ''];
   const credentials = [reply.access_token, reply.refresh_token, reply.id_token];

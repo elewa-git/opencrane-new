@@ -9,6 +9,8 @@ The code that runs in a silo cannot import test helpers.
 
 ## Main files
 
+- [oauth-exchange.test.ts](oauth-exchange.test.ts) checks one request against a local provider.
+- [oauth-identity.test.ts](oauth-identity.test.ts) checks signatures and account identifiers.
 - [company.ts](company.ts) exposes only the company sign-in preparation step for tests.
 - [renewal.ts](renewal.ts) exposes individual renewal steps and the private revocation worker.
 
@@ -24,3 +26,5 @@ The same tests simulate lost replies and permission changes during
 
 Run `nice -n 10 npx vitest run libs/models/main/test/connection-custody.test.ts -t 'company OAuth'`
 with the [Models test services](../../../models/main/README.robot.md#run-and-test).
+Run `nice -n 10 npx vitest run libs/tools/accounts/test/oauth-exchange.test.ts libs/tools/accounts/test/oauth-identity.test.ts`
+to check the provider request and identity verification.

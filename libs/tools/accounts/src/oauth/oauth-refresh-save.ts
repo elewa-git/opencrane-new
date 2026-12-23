@@ -13,7 +13,7 @@ import { withConnectionStage } from '@opencrane/secrets';
 import { readActiveMember } from '@opencrane/people';
 import { exchangePersonalOAuthRefresh, refreshSaveEvidence } from './oauth-refresh-worker.ts';
 import { refreshAccess, refreshInput } from './oauth-refresh.ts';
-import { sessionSchema } from '@opencrane/models/oauth-accounts';
+import { sessionSchema } from './oauth-start.ts';
 import { retainAccessToken } from '../release/oauth-retained-access.ts';
 import type { RemoteNetwork } from '@opencrane/models';
 

@@ -1,4 +1,5 @@
-import { startPersonalOAuth, changeConnectionSelection, readConnectionSelection,
+import { startPersonalOAuth } from '@opencrane/tools';
+import { changeConnectionSelection, readConnectionSelection,
   oauthConfigurationSchema, requirePersonalConnectionAccess, prepareRemote } from '@opencrane/models';
 import { claimPersonalOAuthCallback, exchangePersonalOAuth, confirmPersonalOAuth }
   from '@opencrane/tools';

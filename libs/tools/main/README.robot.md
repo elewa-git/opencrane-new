@@ -31,6 +31,8 @@ the image decision.
 
 The [account options](../accounts/README.robot.md#account-services) expose
 `GroupOptions` and `PersonalOAuthDependencies` to Server.
+[Sign-in requests](../accounts/README.robot.md#personal-sign-in-request) cover
+`startPersonalOAuth`, `personalOAuthInputSchema` and `personalOAuthSessionSchema`.
 `personalOAuthCallbackPath` names the shared [callback route](../accounts/README.robot.md#oauth-callback).
 `claimPersonalOAuthCallback` checks the reply, `exchangePersonalOAuth` handles the
 provider exchange and `confirmPersonalOAuth` confirms the verified account.
