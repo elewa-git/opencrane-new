@@ -1,3 +1,4 @@
+import type { OwnershipChange } from '@opencrane/protocol';
 import { afterEach, expect, it, vi } from 'vitest';
 import { fetchOwnershipChange, sendOwnershipCommand } from './ownership-api';
 
@@ -100,10 +101,10 @@ it('keeps a 403 with no reason as a generic refusal', async () => {
   expect(await sendTransfer('command-8')).toEqual({ kind: 'refused' });
 });
 
-function captureRequest(requests: RequestInit[], body: unknown): typeof fetch {
+function captureRequest(requests: RequestInit[], body: OwnershipChange): typeof fetch {
   return function returnReceipt(_input: RequestInfo | URL, options?: RequestInit) {
     requests.push(options ?? {});
-    return Promise.resolve(jsonResponse(body));
+    return Promise.resolve(Response.json(body));
   };
 }
 
@@ -111,17 +112,24 @@ function rejectRequest(): Promise<Response> {
   return Promise.reject(new Error('The reply was lost'));
 }
 
-function jsonResponse(body: unknown, status = 200): Response {
-  return new Response(JSON.stringify(body), { status });
-}
+function returnStatus(status: number): typeof fetch
+{
+  function respond()
+  {
+    return Promise.resolve(Response.json({}, { status }));
+  }
 
-function returnStatus(status: number): typeof fetch {
-  return () => Promise.resolve(jsonResponse({}, status));
+  return respond;
 }
 
 function returnReason(status: number, reason?: string): typeof fetch {
   const body = reason ? { status: 'refused', reason } : { status: 'refused' };
-  return () => Promise.resolve(jsonResponse(body, status));
+  function respond()
+  {
+    return Promise.resolve(Response.json(body, { status }));
+  }
+
+  return respond;
 }
 
 function sendTransfer(commandId: string) {
@@ -129,12 +137,39 @@ function sendTransfer(commandId: string) {
     successorId: 'member-2' }, new AbortController().signal);
 }
 
-function receipt(type: 'ownership.transferred' | 'ownership.stepped_down') {
-  const data = type === 'ownership.transferred'
-    ? { memberId: 'member-2', transferredBy: 'member-1' }
-    : { memberId: 'member-1' };
-  return {
-    status: 'appended', commandId: 'command-1', changeId: 'event-1', sequence: 8,
-    recordedAt: '2026-10-06T10:50:00.000Z', actorId: 'member-1', type, data,
+function receipt(type: OwnershipChange['type']): OwnershipChange
+{
+  const saved = {
+    status: 'appended' as const, commandId: 'command-1', changeId: 'event-1', sequence: 8,
+    recordedAt: '2026-10-06T10:50:00.000Z', actorId: 'member-1',
   };
+  if (type === 'ownership.transferred')
+    return { ...saved, type, data: { memberId: 'member-2', transferredBy: 'member-1' } };
+  return { ...saved, type, data: { memberId: 'member-1' } };
 }
+
+async function missingAppointmentDetails()
+{
+  const reply = { ...receipt('ownership.transferred'), data: { memberId: 'member-2' } };
+  const fetcher = vi.fn<typeof fetch>().mockResolvedValue(Response.json(reply));
+  vi.stubGlobal('fetch', fetcher);
+  const result = await sendTransfer('command-1');
+  expect(result).toEqual({ kind: 'unavailable' });
+  expect(fetcher).toHaveBeenCalledOnce();
+}
+it('keeps a transfer unconfirmed if the receipt omits the appointing owner',
+  missingAppointmentDetails);
+
+async function malformedReason(status: number, kind: string)
+{
+  const reply = Response.json({ reason: { code: 'last_owner' } }, { status });
+  const fetcher = vi.fn<typeof fetch>().mockResolvedValue(reply);
+  vi.stubGlobal('fetch', fetcher);
+  const result = await sendTransfer('command-1');
+  expect(result).toEqual({ kind });
+  expect(fetcher).toHaveBeenCalledOnce();
+}
+it.each<[number, string]>([
+  [403, 'refused'],
+  [409, 'conflict'],
+])('keeps the HTTP %i result when the reason is malformed', malformedReason);

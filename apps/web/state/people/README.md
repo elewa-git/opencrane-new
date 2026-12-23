@@ -50,6 +50,8 @@ Closing search cancels delayed queries without losing the group command.
 
 [Ownership requests](ownership-api.ts) read the current owner list and check
 the result of an appointment or step-down using the original command ID.
+The [outcomes](ownership.types.ts) distinguish loss of read access from a
+refused appointment. A receipt with the wrong event data remains unconfirmed.
 
 ## How it connects
 

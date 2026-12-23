@@ -1,15 +1,17 @@
 import { bothProjectionsCurrent } from '../projections';
 import { signal } from '@angular/core';
 import {
+  OwnershipAction, type OwnershipCommand,
   recordIdPattern, type OwnershipChange, type OwnershipOwner, type OwnershipResponse,
 } from '@opencrane/protocol';
 import { fetchOwnership, fetchOwnershipChange, sendOwnershipCommand } from './ownership-api';
+import { OwnershipResult } from './ownership.types';
 
 type ScreenState = 'loading' | 'ready' | 'failed' | 'access';
 type ReviewKind = 'transfer_entry' | 'transfer_review' | 'step_down' | undefined;
 type PendingOwnershipChange = {
   commandId: string;
-  action: 'transfer' | 'step_down';
+  action: OwnershipCommand['action'];
   successorId: string | undefined;
   expectedSequence: number;
   receiptSeen: boolean;
@@ -155,7 +157,7 @@ export class OwnershipStore {
   async confirmTransfer(): Promise<void> {
     const successorId = this.successorId().trim();
     if (!this.validMemberId(successorId) || this.hasPendingChange()) return;
-    const pendingChange = this.createPendingChange('transfer', successorId);
+    const pendingChange = this.createPendingChange(OwnershipAction.Transfer, successorId);
     // Close the review before sending so the person cannot confirm the same draft twice.
     this.reviewValue.set(undefined);
     await this.sendChange(pendingChange);
@@ -164,7 +166,7 @@ export class OwnershipStore {
   /** Submit one confirmed request to give up the current owner’s role. */
   async confirmStepDown(): Promise<void> {
     if (!this.canStepDown() || this.hasPendingChange()) return;
-    const pendingChange = this.createPendingChange('step_down', undefined);
+    const pendingChange = this.createPendingChange(OwnershipAction.StepDown, undefined);
     this.reviewValue.set(undefined);
     await this.sendChange(pendingChange);
   }
@@ -178,12 +180,15 @@ export class OwnershipStore {
     const result = await fetchOwnershipChange(pendingChange.commandId, this.request.signal);
     this.checkingValue.set(false);
     if (this.request.signal.aborted || this.pendingChange !== pendingChange) return;
-    if (result.kind === 'access_changed') {
+    if (result.kind === OwnershipResult.AccessChanged)
+    {
       this.clearForAccessChange();
       return;
     }
-    if (result.kind !== 'ok') {
-      if (result.kind === 'not_found') {
+    if (result.kind !== OwnershipResult.Ok)
+    {
+      if (result.kind === OwnershipResult.NotFound)
+      {
         this.statusKindValue.set('unknown');
         this.statusMessageValue.set('The server has no record of this change yet');
         this.statusDetailValue.set('The first request may still arrive. Check again, or reload to see ' +
@@ -286,36 +291,42 @@ export class OwnershipStore {
     const result = await sendOwnershipCommand(command, this.request.signal);
     this.sendingValue.set(false);
     if (this.request.signal.aborted || this.pendingChange !== pendingChange) return;
-    if (result.kind === 'access_changed') {
+    if (result.kind === OwnershipResult.AccessChanged)
+    {
       this.clearForAccessChange();
       return;
     }
-    if (result.kind === 'last_owner') {
+    if (result.kind === OwnershipResult.LastOwner)
+    {
       this.pendingChange = undefined;
       this.statusKindValue.set('last_owner');
       this.statusMessageValue.set('You are the last owner');
       this.statusDetailValue.set('Appoint another owner before stepping down.');
       return;
     }
-    if (result.kind === 'conflict') {
+    if (result.kind === OwnershipResult.Conflict)
+    {
       this.pendingChange = undefined;
       this.statusKindValue.set('conflict');
       this.setConflictMessage(result.reason);
       return;
     }
-    if (result.kind === 'refused') {
+    if (result.kind === OwnershipResult.Refused)
+    {
       this.pendingChange = undefined;
       await this.showRefusal(result.reason, pendingChange);
       return;
     }
-    if (result.kind === 'invalid') {
+    if (result.kind === OwnershipResult.Invalid)
+    {
       this.pendingChange = undefined;
       this.statusKindValue.set('refused');
       this.statusMessageValue.set('The ownership change was not sent');
       this.statusDetailValue.set('Nothing was recorded. Check the details and try again.');
       return;
     }
-    if (result.kind !== 'ok') {
+    if (result.kind !== OwnershipResult.Ok)
+    {
       this.showUnknownResult();
       return;
     }
@@ -328,17 +339,19 @@ export class OwnershipStore {
   }
 
   /** Include a successor only when the action appoints another owner. */
-  private commandFor(pendingChange: PendingOwnershipChange) {
-    if (pendingChange.action === 'transfer') {
+  private commandFor(pendingChange: PendingOwnershipChange): OwnershipCommand
+  {
+    if (pendingChange.action === OwnershipAction.Transfer)
+    {
       return {
-        action: 'transfer' as const,
+        action: OwnershipAction.Transfer,
         commandId: pendingChange.commandId,
         expectedSequence: pendingChange.expectedSequence,
         successorId: pendingChange.successorId ?? '',
       };
     }
     return {
-      action: 'step_down' as const,
+      action: OwnershipAction.StepDown,
       commandId: pendingChange.commandId,
       expectedSequence: pendingChange.expectedSequence,
     };
@@ -354,11 +367,13 @@ export class OwnershipStore {
     const result = await fetchOwnership(this.request.signal);
     if (this.request.signal.aborted || this.pendingChange !== pendingChange ||
         readNumber !== this.ownershipReadNumber) return;
-    if (result.kind === 'access_changed') {
+    if (result.kind === OwnershipResult.AccessChanged)
+    {
       this.clearForAccessChange();
       return;
     }
-    if (result.kind !== 'ok') {
+    if (result.kind !== OwnershipResult.Ok)
+    {
       this.statusKindValue.set('applying');
       this.statusMessageValue.set('The change was recorded, but the owner list is not available yet');
       this.statusDetailValue.set('Check status again before starting another ownership change.');
@@ -367,7 +382,8 @@ export class OwnershipStore {
     this.applyOwnership(result.value);
     this.statusKindValue.set('confirmed');
     this.recordedChangeValue.set(change);
-    if (pendingChange.action === 'transfer') {
+    if (pendingChange.action === OwnershipAction.Transfer)
+    {
       const message = this.view.transferSuccessMessage(this.recordedChange(), this.owners());
       this.statusMessageValue.set(message);
       this.statusDetailValue.set('You remain an owner.');
@@ -389,11 +405,13 @@ export class OwnershipStore {
     const result = await fetchOwnership(this.request.signal);
     this.readingValue.set(false);
     if (this.request.signal.aborted || readNumber !== this.ownershipReadNumber) return;
-    if (result.kind === 'access_changed') {
+    if (result.kind === OwnershipResult.AccessChanged)
+    {
       this.clearForAccessChange();
       return;
     }
-    if (result.kind !== 'ok') {
+    if (result.kind !== OwnershipResult.Ok)
+    {
       this.stateValue.set('failed');
       if (initialLoad || this.statusKind() === 'none') {
         this.statusMessageValue.set('Owners are unavailable right now');
@@ -522,6 +540,12 @@ export class OwnershipStore {
 }
 
 /** Identify the owner named by the saved membership record. */
-function ownerMatchesMemberId(memberId: string): (owner: OwnershipOwner) => boolean {
-  return (owner) => owner.memberId === memberId;
+export function ownerMatchesMemberId(memberId: string): (owner: OwnershipOwner) => boolean
+{
+  /** Compare ids because two owners may have the same display name. */
+  function matches(owner: OwnershipOwner): boolean
+  {
+    return owner.memberId === memberId;
+  }
+  return matches;
 }

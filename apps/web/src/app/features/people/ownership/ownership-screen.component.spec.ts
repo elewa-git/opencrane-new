@@ -1,3 +1,7 @@
+import { fixtureElement as rootElement } from '../../../../../test/support/fixture-element';
+import {
+  ownershipCommandSchema, type OwnershipChange, type OwnershipResponse,
+} from '@opencrane/protocol';
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import { afterEach, expect, it, vi } from 'vitest';
 import { OwnershipScreenComponent } from './ownership-screen.component';
@@ -95,7 +99,7 @@ it('keeps the second ownership change disabled while the first reply is pending'
   expect(rootElement(fixture).textContent).toContain('Another ownership change cannot start');
   expect(rootElement(fixture).textContent).not.toContain('The change was recorded');
 
-  heldReply.release?.(jsonResponse({ status: 'unavailable' }, 503));
+  heldReply.release?.(Response.json({ status: 'unavailable' }, { status: 503 }));
   await vi.waitFor(() => {
     fixture.detectChanges();
     expect(rootElement(fixture).textContent).toContain('could not tell whether');
@@ -183,10 +187,10 @@ it('moves focus to Owners and announces success after retrying a failed read', a
   const fixture = await mount(requests, (request) => {
     if (request.url === '/api/ownership') {
       ownerReads += 1;
-      if (ownerReads === 1) return Promise.resolve(jsonResponse({}, 503));
+      if (ownerReads === 1) return Promise.resolve(Response.json({}, { status: 503 }));
       return new Promise<Response>((resolve) => { finishRetry = resolve; });
     }
-    return Promise.resolve(jsonResponse({}, 503));
+    return Promise.resolve(Response.json({}, { status: 503 }));
   });
   const retryButton = buttonByLabel(rootElement(fixture), 'Try again');
   makeVisible(retryButton);
@@ -197,7 +201,7 @@ it('moves focus to Owners and announces success after retrying a failed read', a
   expect(buttonByLabel(rootElement(fixture), 'Try again').getAttribute('aria-disabled'))
     .toBe('true');
   expect(buttonByLabel(rootElement(fixture), 'Try again').disabled).toBe(false);
-  finishRetry?.(jsonResponse(ownershipResponse(owners)));
+  finishRetry?.(Response.json(ownershipResponse(owners)));
   await vi.waitFor(() => {
     fixture.detectChanges();
     expect(document.activeElement?.id).toBe('ownership-heading');
@@ -211,14 +215,14 @@ it('keeps an applying message when the owner list cannot be read after a current
   let ownerReads = 0;
   const fixture = await mount(requests, (request) => {
     if (request.method === 'POST') {
-      return Promise.resolve(jsonResponse(changeReceipt(postCommandId(request))));
+      return Promise.resolve(Response.json(changeReceipt(postCommandId(request))));
     }
     if (request.url.includes('/changes/')) {
-      return Promise.resolve(jsonResponse(changeReceipt(commandFromUrl(request.url), true)));
+      return Promise.resolve(Response.json(changeReceipt(commandFromUrl(request.url), true)));
     }
     ownerReads += 1;
-    if (ownerReads === 1) return Promise.resolve(jsonResponse(ownershipResponse(owners)));
-    return Promise.resolve(jsonResponse({}, 503));
+    if (ownerReads === 1) return Promise.resolve(Response.json(ownershipResponse(owners)));
+    return Promise.resolve(Response.json({}, { status: 503 }));
   });
   await enterTransferReview(fixture, 'member-2');
   clickButton(rootElement(fixture), 'Appoint this owner');
@@ -232,8 +236,8 @@ it('keeps an applying message when the owner list cannot be read after a current
 
 it('clears the page when the send says the session has expired', async () => {
   const fixture = await mount([], (request) => {
-    if (request.method === 'POST') return Promise.resolve(jsonResponse({}, 401));
-    return Promise.resolve(jsonResponse(ownershipResponse(owners)));
+    if (request.method === 'POST') return Promise.resolve(Response.json({}, { status: 401 }));
+    return Promise.resolve(Response.json(ownershipResponse(owners)));
   });
   await enterTransferReview(fixture, 'member-2');
   clickButton(rootElement(fixture), 'Appoint this owner');
@@ -268,14 +272,14 @@ it('keeps a confirmed owner list when an earlier refresh replies late', async ()
   const fixture = await mount(requests, (request) => {
     if (request.method === 'POST') return Promise.reject(new Error('Reply lost'));
     if (request.url.includes('/changes/')) {
-      return Promise.resolve(jsonResponse(changeReceipt(commandFromUrl(request.url), true)));
+      return Promise.resolve(Response.json(changeReceipt(commandFromUrl(request.url), true)));
     }
     ownerReads += 1;
-    if (ownerReads === 1) return Promise.resolve(jsonResponse(ownershipResponse(owners)));
+    if (ownerReads === 1) return Promise.resolve(Response.json(ownershipResponse(owners)));
     if (ownerReads === 2) {
       return new Promise<Response>((resolve) => { finishOldRead = resolve; });
     }
-    return Promise.resolve(jsonResponse(ownershipResponse(twoOwners)));
+    return Promise.resolve(Response.json(ownershipResponse(twoOwners)));
   });
   await enterTransferReview(fixture, 'member-2');
   clickButton(rootElement(fixture), 'Appoint this owner');
@@ -288,7 +292,7 @@ it('keeps a confirmed owner list when an earlier refresh replies late', async ()
     fixture.detectChanges();
     expect(rootElement(fixture).textContent).toContain('Grace Achieng');
   });
-  finishOldRead?.(jsonResponse(ownershipResponse(owners)));
+  finishOldRead?.(Response.json(ownershipResponse(owners)));
   await fixture.whenStable();
   fixture.detectChanges();
 
@@ -505,14 +509,14 @@ function owner(memberId: string, displayName: string) {
 function ownerHandler(rows: ReturnType<typeof owner>[], role: 'owner' | 'admin' = 'owner') {
   return (request: SeenRequest): Promise<Response> => {
     if (request.url === '/api/ownership' && request.method === 'GET') {
-      return Promise.resolve(jsonResponse(ownershipResponse(rows, role)));
+      return Promise.resolve(Response.json(ownershipResponse(rows, role)));
     }
-    return Promise.resolve(jsonResponse({ status: 'unavailable' }, 503));
+    return Promise.resolve(Response.json({ status: 'unavailable' }, { status: 503 }));
   };
 }
 
 function failedOwnerRead(): Promise<Response> {
-  return Promise.resolve(jsonResponse({ status: 'unavailable' }, 503));
+  return Promise.resolve(Response.json({ status: 'unavailable' }, { status: 503 }));
 }
 
 function singleOwnerHandler() {
@@ -534,56 +538,56 @@ function pendingPostResponse(heldReply: { release?: (reply: Response) => void })
       postStarted = true;
       return new Promise<Response>((resolve) => { heldReply.release = resolve; });
     }
-    return jsonResponse(ownershipResponse(twoOwners));
+    return Response.json(ownershipResponse(twoOwners));
   };
 }
 
 function loseTransferThenNotFound(request: SeenRequest): Promise<Response> {
   if (request.method === 'POST') return Promise.reject(new Error('Reply lost'));
-  if (request.url.includes('/changes/')) return Promise.resolve(jsonResponse({}, 404));
-  return Promise.resolve(jsonResponse(ownershipResponse(owners)));
+  if (request.url.includes('/changes/')) return Promise.resolve(Response.json({}, { status: 404 }));
+  return Promise.resolve(Response.json(ownershipResponse(owners)));
 }
 
 function successfulTransfer(nextOwners: ReturnType<typeof owner>[]): RequestHandler {
   let ownerReads = 0;
   return (request) => {
     if (request.url === '/api/ownership' && request.method === 'POST') {
-      return Promise.resolve(jsonResponse(changeReceipt(postCommandId(request))));
+      return Promise.resolve(Response.json(changeReceipt(postCommandId(request))));
     }
     if (request.url.includes('/changes/')) {
-      return Promise.resolve(jsonResponse(changeReceipt(commandFromUrl(request.url), true)));
+      return Promise.resolve(Response.json(changeReceipt(commandFromUrl(request.url), true)));
     }
     ownerReads += 1;
-    if (ownerReads === 1) return Promise.resolve(jsonResponse(ownershipResponse(owners)));
-    return Promise.resolve(jsonResponse(ownershipResponse(nextOwners)));
+    if (ownerReads === 1) return Promise.resolve(Response.json(ownershipResponse(owners)));
+    return Promise.resolve(Response.json(ownershipResponse(nextOwners)));
   };
 }
 
 function applyingTransfer(request: SeenRequest): Promise<Response> {
   if (request.method === 'POST') {
-    return Promise.resolve(jsonResponse(changeReceipt(postCommandId(request))));
+    return Promise.resolve(Response.json(changeReceipt(postCommandId(request))));
   }
   if (request.url.includes('/changes/')) {
     const receipt = changeReceipt(commandFromUrl(request.url));
-    return Promise.resolve(jsonResponse({ ...receipt,
+    return Promise.resolve(Response.json({ ...receipt,
       projection: { content: 'applying', iam: 'current' } }));
   }
-  return Promise.resolve(jsonResponse(ownershipResponse(owners)));
+  return Promise.resolve(Response.json(ownershipResponse(owners)));
 }
 
 function successfulStepDown(request: SeenRequest): Promise<Response> {
   if (request.url === '/api/ownership' && request.method === 'GET') {
     const current = requestCount('/api/ownership');
-    if (current === 1) return Promise.resolve(jsonResponse(ownershipResponse(twoOwners)));
-    return Promise.resolve(jsonResponse(ownershipResponse([grace], 'admin')));
+    if (current === 1) return Promise.resolve(Response.json(ownershipResponse(twoOwners)));
+    return Promise.resolve(Response.json(ownershipResponse([grace], 'admin')));
   }
   if (request.method === 'POST') {
-    return Promise.resolve(jsonResponse(stepDownReceipt(postCommandId(request))));
+    return Promise.resolve(Response.json(stepDownReceipt(postCommandId(request))));
   }
   if (request.url.includes('/changes/')) {
-    return Promise.resolve(jsonResponse(stepDownReceipt(commandFromUrl(request.url), true)));
+    return Promise.resolve(Response.json(stepDownReceipt(commandFromUrl(request.url), true)));
   }
-  return Promise.resolve(jsonResponse({ status: 'unavailable' }, 503));
+  return Promise.resolve(Response.json({ status: 'unavailable' }, { status: 503 }));
 }
 
 let ownershipReadCount = 0;
@@ -601,7 +605,7 @@ function sequentialTransfers(
   const commandById = new Map<string, string>();
   return (request) => {
     if (request.url === '/api/ownership' && request.method === 'GET') {
-      return Promise.resolve(jsonResponse(ownershipResponse(currentOwners())));
+      return Promise.resolve(Response.json(ownershipResponse(currentOwners())));
     }
     if (request.url === '/api/ownership' && request.method === 'POST') {
       const commandId = postCommandId(request);
@@ -610,37 +614,37 @@ function sequentialTransfers(
       const nextOwners = [...currentOwners(), owner(successorId, `Member ${counter}`)];
       counter += 1;
       saveOwners(nextOwners);
-      return Promise.resolve(jsonResponse(changeReceipt(commandId)));
+      return Promise.resolve(Response.json(changeReceipt(commandId)));
     }
     if (request.url.includes('/changes/')) {
       const commandId = commandFromUrl(request.url);
-      return Promise.resolve(jsonResponse(changeReceipt(commandId, true,
+      return Promise.resolve(Response.json(changeReceipt(commandId, true,
         commandById.get(commandId) ?? 'unknown-member')));
     }
-    return Promise.resolve(jsonResponse({ status: 'unavailable' }, 503));
+    return Promise.resolve(Response.json({ status: 'unavailable' }, { status: 503 }));
   };
 }
 
 function lastOwnerConflict(request: SeenRequest): Promise<Response> {
   if (request.method === 'POST') {
-    return Promise.resolve(jsonResponse({ reason: 'last_owner' }, 409));
+    return Promise.resolve(Response.json({ reason: 'last_owner' }, { status: 409 }));
   }
-  return Promise.resolve(jsonResponse(ownershipResponse(twoOwners)));
+  return Promise.resolve(Response.json(ownershipResponse(twoOwners)));
 }
 
 function inactiveSuccessorRefusal(request: SeenRequest): Promise<Response> {
   if (request.method === 'POST') {
-    return Promise.resolve(jsonResponse({ reason: 'active_successor_required' }, 403));
+    return Promise.resolve(Response.json({ reason: 'active_successor_required' }, { status: 403 }));
   }
-  return Promise.resolve(jsonResponse(ownershipResponse(owners)));
+  return Promise.resolve(Response.json(ownershipResponse(owners)));
 }
 
 function conflictFromServer(reason: string): RequestHandler {
   return (request) => {
     if (request.method === 'POST') {
-      return Promise.resolve(jsonResponse({ status: 'refused', reason }, 409));
+      return Promise.resolve(Response.json({ status: 'refused', reason }, { status: 409 }));
     }
-    return Promise.resolve(jsonResponse(ownershipResponse(owners)));
+    return Promise.resolve(Response.json(ownershipResponse(owners)));
   };
 }
 
@@ -652,13 +656,13 @@ function refusalFromServer(
   return (request) => {
     if (request.method === 'POST') {
       const body = reason ? { status: 'refused', reason } : { status: 'refused' };
-      return Promise.resolve(jsonResponse(body, status));
+      return Promise.resolve(Response.json(body, { status }));
     }
     ownerReads += 1;
     if (ownerReads > 1 && reason === 'owner_required') {
-      return Promise.resolve(jsonResponse(ownershipResponse(owners, 'admin')));
+      return Promise.resolve(Response.json(ownershipResponse(owners, 'admin')));
     }
-    return Promise.resolve(jsonResponse(ownershipResponse(owners)));
+    return Promise.resolve(Response.json(ownershipResponse(owners)));
   };
 }
 
@@ -754,13 +758,8 @@ function matchesLabel(text: string): (label: HTMLLabelElement) => boolean {
   return (label) => label.textContent?.trim() === text;
 }
 
-function rootElement(fixture: ComponentFixture<OwnershipScreenComponent>): HTMLElement {
-  const element: unknown = fixture.nativeElement;
-  if (!(element instanceof HTMLElement)) throw new Error('Expected the owners screen element');
-  return element;
-}
-
-function ownershipResponse(rows: ReturnType<typeof owner>[], role: 'owner' | 'admin' = 'owner') {
+function ownershipResponse(rows: ReturnType<typeof owner>[], role: 'owner' | 'admin' = 'owner'): OwnershipResponse
+{
   return { status: 'current', owners: rows, sequence: 7,
     viewer: { memberId: 'member-1', role }, ready: true };
 }
@@ -769,7 +768,8 @@ function changeReceipt(
   commandId: string,
   current = false,
   successorId = 'member-2',
-) {
+): OwnershipChange
+{
   return {
     status: 'appended', commandId, changeId: `event-${commandId}`, sequence: 8,
     recordedAt: '2026-10-06T10:50:00.000Z', actorId: 'member-1',
@@ -779,7 +779,8 @@ function changeReceipt(
   };
 }
 
-function stepDownReceipt(commandId: string, current = false) {
+function stepDownReceipt(commandId: string, current = false): OwnershipChange
+{
   return { ...changeReceipt(commandId, current), type: 'ownership.stepped_down',
     data: { memberId: 'member-1' } };
 }
@@ -804,26 +805,22 @@ function isStatusGet(request: SeenRequest): boolean {
   return request.url.includes('/changes/') && request.method === 'GET';
 }
 
-function postCommandId(request: SeenRequest): string {
-  const body: unknown = JSON.parse(request.body ?? '{}');
-  if (typeof body !== 'object' || body === null || !('commandId' in body) ||
-      typeof body.commandId !== 'string') throw new Error('Command id is missing');
+function postCommandId(request: SeenRequest): string
+{
+  const body = ownershipCommandSchema.parse(JSON.parse(request.body ?? '{}'));
   return body.commandId;
 }
 
-function postSuccessorId(request: SeenRequest): string {
-  const body: unknown = JSON.parse(request.body ?? '{}');
-  if (typeof body !== 'object' || body === null || !('successorId' in body) ||
-      typeof body.successorId !== 'string') throw new Error('Successor id is missing');
+function postSuccessorId(request: SeenRequest): string
+{
+  const body = ownershipCommandSchema.parse(JSON.parse(request.body ?? '{}'));
+  if (body.action !== 'transfer')
+    throw new Error('Successor id is missing');
   return body.successorId;
 }
 
 function commandFromUrl(url: string): string {
   return decodeURIComponent(url.split('/').at(-1) ?? '');
-}
-
-function jsonResponse(body: unknown, status = 200): Response {
-  return new Response(JSON.stringify(body), { status });
 }
 
 function closeDialog(this: HTMLDialogElement): void {
