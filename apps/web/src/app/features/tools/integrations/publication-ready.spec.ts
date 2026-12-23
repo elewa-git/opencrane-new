@@ -1,11 +1,16 @@
 import { TestBed } from '@angular/core/testing';
-import { isReadyPublication, toolPolicySchema, type ToolPolicy } from '@opencrane/protocol';
-import { IntegrationDetailComponent } from './integration-detail.component';
+import {
+  isReadyPublication, toolPolicySchema, type IntegrationRow, type ToolPolicy,
+} from '@opencrane/protocol';
 import { bindInitialToolModes } from '../../../../../state/tools/review-command';
+import { deferredReply } from '../../../../../test/support/deferred-reply';
+import { fixtureElement } from '../../../../../test/support/fixture-element';
+import type { PublicationRead } from '../../../../../test/support/tool-publication.types';
+import { IntegrationDetailComponent } from './integration-detail.component';
 
 function readyStatus() {
   return {
-    status: 'ready', changeRef: 'publication', generation: 1,
+    status: 'ready' as const, changeRef: 'publication', generation: 1,
     fragmentDigest: 'a'.repeat(64), recordDigest: 'b'.repeat(64), configDigest: 'c'.repeat(64),
     requestedAt: new Date(Date.now() - 2000).toISOString(),
     observedAt: new Date(Date.now() - 1000).toISOString(),
@@ -40,20 +45,10 @@ function requestUrl(input: RequestInfo | URL): string {
   return input.url;
 }
 
-function reply(body: unknown): Response {
+/** Let a pending status arrive before or after the policy it describes. */
+function reply(body: PublicationRead): Response
+{
   return new Response(JSON.stringify(body));
-}
-
-function pendingReply() {
-  let finish!: (response: Response) => void;
-  function rememberResolver(resolve: (response: Response) => void): void {
-    finish = resolve;
-  }
-  const promise = new Promise<Response>(rememberResolver);
-  function release(body: unknown): void {
-    finish(reply(body));
-  }
-  return { promise, release };
 }
 
 describe('exact publication evidence', () => {
@@ -109,7 +104,7 @@ describe('staged review bindings', () => {
 });
 
 describe('publication status request order', () => {
-  const integration = {
+  const integration: IntegrationRow = {
     serverId: 'fixture', name: 'Fixture server', version: '1', accountModel: 'None',
     toolsAllowed: 0, toolsTotal: 0,
     source: { kind: 'remote_url', label: 'Remote URL', detail: 'example.test' },
@@ -128,10 +123,10 @@ describe('publication status request order', () => {
     rejected.sequence = 7;
     rejected.rejected = true;
     delete rejected.configurationObservation;
-    const unknown = { status: 'unknown', changeRef: 'publication' };
+    const unresolved: PublicationRead = { status: 'unknown', changeRef: 'publication' };
     sessionStorage.setItem('integration-publication:fixture', 'publication');
     const policyReplies = [Promise.resolve(reply(accepted)), Promise.resolve(reply(accepted))];
-    const statusReplies = [Promise.resolve(reply(unknown))];
+    const statusReplies = [Promise.resolve(reply(unresolved))];
     function readReply(input: RequestInfo | URL): Promise<Response> {
       const url = requestUrl(input);
       if (url.endsWith('/tools')) {
@@ -161,8 +156,8 @@ describe('publication status request order', () => {
       expect(store.changeState()).toBe('unknown-publication');
     });
 
-    const olderPolicy = pendingReply();
-    const olderReady = pendingReply();
+    const olderPolicy = deferredReply();
+    const olderReady = deferredReply();
     policyReplies.push(olderPolicy.promise);
     const firstCheck = store.checkPublicationChange();
     policyReplies.push(Promise.resolve(reply(accepted)));
@@ -176,24 +171,23 @@ describe('publication status request order', () => {
       expect(statusReads).toHaveLength(2);
     });
     policyReplies.push(Promise.resolve(reply(rejected)));
-    statusReplies.push(Promise.resolve(reply(unknown)));
+    statusReplies.push(Promise.resolve(reply(unresolved)));
     await store.checkPublicationChange();
     expect(store.policy()?.sequence).toBe(7);
 
     // Release both old replies after the latest check has shown Unknown.
-    statusReplies.push(Promise.resolve(reply(unknown)));
-    olderPolicy.release(accepted);
+    statusReplies.push(Promise.resolve(reply(unresolved)));
+    olderPolicy.release(reply(accepted));
     await firstCheck;
     const policyAfterOlderReply = store.policy()?.sequence;
-    olderReady.release(status);
+    olderReady.release(reply(status));
     await secondCheck;
     fixture.detectChanges();
     expect(store.changeState()).toBe('unknown-publication');
     expect(policyAfterOlderReply).toBe(7);
     expect(store.changeRef()).toBe('publication');
     expect(sessionStorage.getItem('integration-publication:fixture')).toBe('publication');
-    const root: unknown = fixture.nativeElement;
-    if (!(root instanceof HTMLElement)) throw new Error('Expected the publication page');
+    const root = fixtureElement(fixture);
     expect(root.textContent).not.toContain('The current publication is confirmed');
     expect(root.textContent).toContain('Check status');
     fixture.destroy();

@@ -1,17 +1,30 @@
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
+import type { z } from 'zod';
+import {
+  toolAudienceReferenceSchema, type memberAccessSchema, type toolAudienceChangeSchema,
+  type MemberAccessRow, type ModelAccessCandidatesResponse, type ToolAudience,
+  type ToolAudienceReference,
+} from '@opencrane/protocol';
+import { fixtureElement } from '../../../../../test/support/fixture-element';
 import { ToolAudienceComponent } from './tool-audience.component';
 
 const checkedAt = '2026-10-22T10:00:00.000Z';
-const reference = { commandId: 'original-command', action: 'grant' };
+const reference: ToolAudienceReference = { commandId: 'original-command', action: 'grant' };
 const storageKey = 'tool-audience:fixture';
 
-function grant(granteeKind: 'member' | 'assistant', granteeId: string, displayName: string) {
+/** Supply the saved grant and the position visible to the editor. */
+function grant(
+  granteeKind: 'member' | 'assistant', granteeId: string, displayName: string,
+): ToolAudience['grants'][number]
+{
   return { granteeKind, granteeId, displayName, source: 'direct', state: 'granted',
     eventId: `grant-${granteeId}`, eventTime: checkedAt, sequence: 4,
     projection: 'current', iam: 'current', membershipStatus: null };
 }
 
-function access(expectedSequence = 5) {
+/** Return a complete list at the requested position to test an older projection. */
+function access(expectedSequence = 5): ToolAudience
+{
   const grants = [grant('member', 'alex', 'Alex'), grant('member', 'bea', 'Bea'),
     grant('assistant', 'bea-helper', 'Bea’s personal assistant')];
   return { serverId: 'fixture', expectedSequence, loadedAt: checkedAt, canManage: true,
@@ -19,7 +32,9 @@ function access(expectedSequence = 5) {
     projection: { content: 'current', iam: 'current', sequence: expectedSequence } };
 }
 
-function receipt() {
+/** Start with a confirmed grant before changing one field to test rejection. */
+function receipt(): z.output<typeof toolAudienceChangeSchema>
+{
   return { status: 'appended', serverId: 'fixture', commandId: reference.commandId,
     operation: 'grant.given', sequence: 5, currentSequence: 5, changeId: 'change-one',
     projection: { content: 'current', iam: 'current' } };
@@ -32,8 +47,23 @@ function address(input: RequestInfo | URL): string {
   return input.toString();
 }
 
-function response(body: unknown, status = 200) {
-  return Promise.resolve(new Response(JSON.stringify(body), { status }));
+/** Supply the editor's reads or an empty access refusal. */
+function response(
+  body: ToolAudience | z.output<typeof toolAudienceChangeSchema> | ModelAccessCandidatesResponse
+    | z.output<typeof memberAccessSchema> | undefined,
+  status = 200,
+)
+{
+  return Promise.resolve(new Response(JSON.stringify(body ?? {}), { status }));
+}
+
+/** Refuse malformed or extra fields before checking that the original reference survived. */
+function savedReference()
+{
+  const referenceText = sessionStorage.getItem(storageKey);
+  if (!referenceText)
+    throw new Error('Missing audience change reference');
+  return toolAudienceReferenceSchema.parse(JSON.parse(referenceText));
 }
 
 function mount() {
@@ -42,14 +72,6 @@ function mount() {
   fixture.componentRef.setInput('toolName', 'read_item');
   fixture.detectChanges();
   return fixture;
-}
-
-function root(fixture: ComponentFixture<ToolAudienceComponent>): HTMLElement {
-  const element: unknown = fixture.nativeElement;
-  if (!(element instanceof HTMLElement)) {
-    throw new Error('Expected audience editor');
-  }
-  return element;
 }
 
 function button(element: HTMLElement, label: string) {
@@ -106,11 +128,11 @@ it.each(['schema', 'server', 'id', 'operation'])(
     sessionStorage.setItem(storageKey, JSON.stringify(reference));
     const fixture = mount();
     await settled(fixture);
-    const element = root(fixture);
+    const element = fixtureElement(fixture);
     expect(element.textContent).toContain('Outcome unknown');
     expect(element.textContent).not.toContain('Saved.');
     expect(button(element, 'Check status').disabled).toBe(false);
-    expect(JSON.parse(sessionStorage.getItem(storageKey)!)).toEqual(reference);
+    expect(savedReference()).toEqual(reference);
   },
 );
 
@@ -125,11 +147,11 @@ it('rejects an access list older than the confirmed receipt', async function rej
   sessionStorage.setItem(storageKey, JSON.stringify(reference));
   const fixture = mount();
   await settled(fixture);
-  const element = root(fixture);
+  const element = fixtureElement(fixture);
   expect(element.textContent).toContain('Access is still updating');
   expect(element.textContent).not.toContain('Saved.');
   expect(button(element, 'Check status').disabled).toBe(false);
-  expect(JSON.parse(sessionStorage.getItem(storageKey)!)).toEqual(reference);
+  expect(savedReference()).toEqual(reference);
 });
 
 it.each([401, 403])('purges protected audience and candidate rows after %s',
@@ -139,7 +161,7 @@ it.each([401, 403])('purges protected audience and candidate rows after %s',
       if (address(input).includes('/candidates')) {
         candidateReads += 1;
         if (candidateReads > 1) {
-          return response({}, status);
+          return response(undefined, status);
         }
         return response({ rows: [{ id: 'colleague', displayName: 'Private colleague' }],
           next: 'colleague', loadedAt: checkedAt,
@@ -150,7 +172,7 @@ it.each([401, 403])('purges protected audience and candidate rows after %s',
     vi.spyOn(globalThis, 'fetch').mockImplementation(read);
     const fixture = mount();
     await settled(fixture);
-    const element = root(fixture);
+    const element = fixtureElement(fixture);
     button(element, 'Person').click();
     await settled(fixture);
     expect(element.textContent).toContain('Private colleague');
@@ -169,7 +191,7 @@ it('requires an explicit person and offers only that person’s assistants',
     function read(input: RequestInfo | URL) {
       const path = address(input);
       if (path.startsWith('/api/members/')) {
-        let assistants: { assistantId: string; grant: string }[] = [];
+        let assistants: MemberAccessRow['eligibility']['assistants'] = [];
         if (path.includes('/bea/')) {
           assistants = [{ assistantId: 'bea-helper', grant: 'allowed' }];
         }
@@ -182,7 +204,7 @@ it('requires an explicit person and offers only that person’s assistants',
     vi.spyOn(globalThis, 'fetch').mockImplementation(read);
     const fixture = mount();
     await settled(fixture);
-    const element = root(fixture);
+    const element = fixtureElement(fixture);
     expect(element.querySelector('a')).toBeNull();
     const person = element.querySelector<HTMLSelectElement>('select[aria-label="Person to explain"]');
     expect(person).not.toBeNull();

@@ -1,5 +1,7 @@
 import { TestBed } from '@angular/core/testing';
-import { afterEach, expect, it, vi, type MockInstance } from 'vitest';
+import { afterEach, expect, it, vi } from 'vitest';
+import { egressDomainsCommandSchema } from '@opencrane/protocol';
+import { fixtureElement } from '../../../../../test/support/fixture-element';
 import { WebDomainsComponent } from './web-domains.component';
 
 async function savesAndClearsDomains() {
@@ -18,7 +20,7 @@ async function savesAndClearsDomains() {
   fixture.detectChanges();
   await fixture.whenStable();
   fixture.detectChanges();
-  const element = settingsElement(fixture.nativeElement);
+  const element = fixtureElement(fixture);
   const field = element.querySelector('textarea');
   if (!field) {
     throw new Error('Missing domain list');
@@ -61,12 +63,14 @@ function cleanup() {
 }
 afterEach(cleanup);
 
-function savedCommand(options: RequestInit | undefined): unknown {
+/** Require a complete settings command before checking the previous list version. */
+function savedCommand(options: RequestInit | undefined)
+{
   const body = options?.body;
   if (typeof body !== 'string') {
     throw new Error('Missing settings command');
   }
-  return JSON.parse(body);
+  return egressDomainsCommandSchema.parse(JSON.parse(body));
 }
 
 async function refusesNonAdminSettings() {
@@ -76,7 +80,7 @@ async function refusesNonAdminSettings() {
   vi.stubGlobal('fetch', refused);
   const fixture = TestBed.createComponent(WebDomainsComponent);
   fixture.detectChanges();
-  const element = settingsElement(fixture.nativeElement);
+  const element = fixtureElement(fixture);
   function accessRefused() {
     fixture.detectChanges();
     expect(element.textContent).toContain('Web access settings require an owner or admin.');
@@ -88,25 +92,25 @@ async function refusesNonAdminSettings() {
 }
 it('clears and disables the domain setting when admin access is refused', refusesNonAdminSettings);
 
-function settingsElement(value: unknown) {
-  if (!(value instanceof HTMLElement)) {
-    throw new Error('Missing web access settings');
-  }
-  return value;
+/** Keep all arguments available for the private-text check without logging test failures. */
+function watchWarnings()
+{
+  const diagnostic = vi.fn<(message: string, details: {
+    operation: 'load' | 'save'; cause: string | number;
+  }) => void>();
+  vi.spyOn(console, 'warn').mockImplementation(diagnostic);
+  return diagnostic;
 }
 
-function ignoreWarning() {}
-
 async function recordsReadFailureWithoutPrivateText() {
-  const diagnostic: MockInstance<(...messages: unknown[]) => void> = vi.spyOn(console, 'warn');
-  diagnostic.mockImplementation(ignoreWarning);
+  const diagnostic = watchWarnings();
   function unavailable() {
     return Promise.reject(new TypeError('private-settings-canary'));
   }
   vi.stubGlobal('fetch', unavailable);
   const fixture = TestBed.createComponent(WebDomainsComponent);
   fixture.detectChanges();
-  const element = settingsElement(fixture.nativeElement);
+  const element = fixtureElement(fixture);
   function failed() {
     fixture.detectChanges();
     expect(element.textContent).toContain('Could not load web access settings.');
@@ -121,8 +125,7 @@ it('keeps a safe diagnostic cause when the domain list cannot load',
   recordsReadFailureWithoutPrivateText);
 
 async function recordsUnknownSaveOutcome() {
-  const diagnostic: MockInstance<(...messages: unknown[]) => void> = vi.spyOn(console, 'warn');
-  diagnostic.mockImplementation(ignoreWarning);
+  const diagnostic = watchWarnings();
   function settings(_url: string, options?: RequestInit) {
     if (options?.method === 'POST') {
       return Promise.resolve(new Response('private-settings-canary', { status: 503 }));
@@ -132,7 +135,7 @@ async function recordsUnknownSaveOutcome() {
   vi.stubGlobal('fetch', settings);
   const fixture = TestBed.createComponent(WebDomainsComponent);
   fixture.detectChanges();
-  const element = settingsElement(fixture.nativeElement);
+  const element = fixtureElement(fixture);
   function ready() {
     fixture.detectChanges();
     expect(element.querySelector('textarea')?.disabled).toBe(false);

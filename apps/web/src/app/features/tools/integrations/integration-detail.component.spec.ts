@@ -1,6 +1,7 @@
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import type { IntegrationRow, IntegrationsResponse, ToolPolicy } from '@opencrane/protocol';
 import type { MockInstance } from 'vitest';
+import { fixtureElement as root } from '../../../../../test/support/fixture-element';
 import { IntegrationDetailComponent } from './integration-detail.component';
 
 const loadedAt = '2026-10-05T09:14:00.000Z';
@@ -42,7 +43,13 @@ function policy(published: boolean): ToolPolicy {
   };
 }
 
-function response(body: unknown, status = 200): Response {
+/** Preserve a malformed success reply and the unavailable case alongside valid details. */
+function response(
+  body: IntegrationsResponse | ToolPolicy | { status: 'disabled' | 'unavailable' }
+    | { unexpected: true },
+  status = 200,
+): Response
+{
   return new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
 }
 
@@ -59,12 +66,6 @@ function create(
   fixture.componentRef.setInput('serverId', 'fixture-server');
   fixture.detectChanges();
   return fixture;
-}
-
-function root(fixture: ComponentFixture<IntegrationDetailComponent>): HTMLElement {
-  const element: unknown = fixture.nativeElement;
-  if (!(element instanceof HTMLElement)) throw new Error('Expected detail root');
-  return element;
 }
 
 function driftPolicy(): ToolPolicy {

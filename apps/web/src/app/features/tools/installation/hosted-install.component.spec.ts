@@ -1,6 +1,10 @@
 import { TestBed } from '@angular/core/testing';
-import { HostedInstallComponent } from './hosted-install.component';
 import { z } from 'zod';
+import { hostedAdmissionSchema } from '@opencrane/protocol';
+import { fixtureElement } from '../../../../../test/support/fixture-element';
+import type { AdmissionReply, HostedReply, ImageChecks, FixtureVerdict, DatedVerdict }
+  from '../../../../../test/support/tool-installation.types';
+import { HostedInstallComponent } from './hosted-install.component';
 
 const digest = 'a'.repeat(64);
 const locator = `registry.example.com/team/clock@sha256:${digest}`;
@@ -10,44 +14,65 @@ const dateLabel = new Date(date).toLocaleDateString('en-GB', {
   day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC',
 });
 
-function reply(status: number, body: unknown = {}): Response {
-  return new Response(JSON.stringify(body), { status });
+/** Keep the original server reply, even when testing an invalid reason code. */
+function reply(status: number, body?: HostedReply): Response
+{
+  return new Response(JSON.stringify(body ?? {}), { status });
 }
 
-function check(verdict: 'pass' | 'not_run' | 'unavailable', database = false) {
-  if (verdict === 'not_run') return { verdict };
-  const base = { verdict, checkedAt: date, expiresAt: expiry, engineVersion: 'fixture',
+/** Give completed checks their original report and expiry date. */
+function check(verdict: DatedVerdict)
+{
+  return { verdict, checkedAt: date, expiresAt: expiry, engineVersion: 'fixture',
     reportDigest: digest };
-  if (database) return { ...base, databaseDigest: digest, databaseUpdatedAt: date };
-  return base;
 }
 
-function admission(verdict: 'pass' | 'not_run' | 'unavailable', status = 'checking') {
+/** Include the scanner's database only for vulnerability and malware checks. */
+function scan(verdict: DatedVerdict)
+{
+  return { ...check(verdict), databaseDigest: digest, databaseUpdatedAt: date };
+}
+
+/** Leave dates and reports out for checks that have not run. */
+function imageChecks(verdict: FixtureVerdict): ImageChecks
+{
+  if (verdict === 'not_run')
+    return { signature: { verdict }, licence: { verdict },
+      vulnerability: { verdict }, malware: { verdict } };
+  return { signature: check(verdict), licence: check(verdict),
+    vulnerability: scan(verdict), malware: scan(verdict) };
+}
+
+/** Keep each status bound to the same image and attempt throughout a test. */
+function admission(
+  verdict: FixtureVerdict, status: AdmissionReply['status'] = 'checking',
+)
+{
   return { serverId: 'server-1', attemptId: 1, imageDigest: digest,
     platform: 'linux/amd64', queuedAt: date, status,
-    checks: { signature: check(verdict), licence: check(verdict),
-      vulnerability: check(verdict, true), malware: check(verdict, true) } };
+    checks: imageChecks(verdict) } satisfies AdmissionReply;
 }
 
-function screen() {
+/** Open the form before dispatching events against its inputs. */
+function screen()
+{
   const fixture = TestBed.createComponent(HostedInstallComponent);
   fixture.detectChanges();
-  const root: unknown = fixture.nativeElement;
-  if (!(root instanceof HTMLElement)) throw new Error('Expected package form');
-  return root;
+  return fixtureElement(fixture);
 }
 
-const registrationBodySchema = z.object({
-  kind: z.literal('hosted'), locator: z.string(), platform: z.string(),
-  upstream: z.object({ host: z.string(), port: z.number() }), commandId: z.string(),
+const registrationBodySchema = z.strictObject({
+  kind: z.literal('hosted'), locator: z.string(), platform: hostedAdmissionSchema.shape.platform,
+  upstream: z.strictObject({ host: z.string(), port: z.int() }), commandId: z.uuid(),
 });
 
-function registrationBody(options: RequestInit | undefined) {
+/** Require the submitted image, platform and upstream before checking the saved reference. */
+function registrationBody(options: RequestInit | undefined)
+{
   if (!options || typeof options.body !== 'string') {
     throw new Error('Expected a JSON registration body');
   }
-  const raw: unknown = JSON.parse(options.body);
-  return registrationBodySchema.parse(raw);
+  return registrationBodySchema.parse(JSON.parse(options.body));
 }
 
 function fill(root: HTMLElement, field: string, value: string) {
@@ -87,7 +112,7 @@ it('submits only a pinned digest, supported platform and checked upstream once',
   const body = registrationBody(fetch.mock.calls[0]?.[1]);
   expect(body).toMatchObject({ kind: 'hosted', locator, platform: 'linux/amd64',
     upstream: { host: 'api.github.com', port: 443 } });
-  expect(body.commandId).toEqual(expect.any(String));
+  expect(body.commandId).toHaveLength(36);
 });
 
 it.each([
@@ -195,8 +220,8 @@ it('labels an expired pass as expired and keeps Continue disabled', async () => 
   const expired = { ...admission('pass', 'admitted'), checks: {
     signature: { ...check('pass'), expiresAt: oldExpiry },
     licence: { ...check('pass'), expiresAt: oldExpiry },
-    vulnerability: { ...check('pass', true), expiresAt: oldExpiry },
-    malware: { ...check('pass', true), expiresAt: oldExpiry },
+    vulnerability: { ...scan('pass'), expiresAt: oldExpiry },
+    malware: { ...scan('pass'), expiresAt: oldExpiry },
   } };
   vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(reply(202,
     { status: 'appended', serverId: 'server-1', changeRef: 'chg_command-1' }))
@@ -220,8 +245,7 @@ it('expires all four pass rows and the summary while the page is idle', async ()
       .mockResolvedValueOnce(reply(200, admission('pass', 'admitted')));
     const fixture = TestBed.createComponent(HostedInstallComponent);
     fixture.detectChanges();
-    const root: unknown = fixture.nativeElement;
-    if (!(root instanceof HTMLElement)) throw new Error('Expected package form');
+    const root = fixtureElement(fixture);
     validForm(root);
     root.querySelector('form')?.requestSubmit();
     await vi.waitFor(() => expect(root.querySelector<HTMLButtonElement>(
@@ -273,7 +297,9 @@ it('keeps package details editable after a definitive 400 rejection', async () =
   expect(root.querySelector<HTMLButtonElement>('button[type="submit"]')?.disabled).toBe(false);
 });
 
-async function showAdmission(result: unknown): Promise<HTMLElement> {
+/** Display a queued attempt only after the person asks to check its status. */
+async function showAdmission(result: AdmissionReply): Promise<HTMLElement>
+{
   vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(reply(202,
     { serverId: 'server-1', changeRef: 'change-1' }))
     .mockResolvedValueOnce(reply(200, result));
@@ -292,14 +318,14 @@ it.each([
   ['rejected', 'Not admitted'],
   ['unavailable', 'A check is unavailable'],
   ['expired', 'The image checks have expired'],
-])('shows the %s server status as %s', async (status, expected) => {
-  let result: unknown;
+] as const)('shows the %s server status as %s', async (status, expected) => {
+  let result: AdmissionReply;
   if (status === 'checking') {
     result = { ...admission('pass', status), checks: undefined };
   } else {
-    const malware = status === 'rejected' ?
-      { ...check('pass', true), verdict: 'fail', reasonCodes: ['malware_found'] } :
-      check('unavailable', true);
+    const malware: ImageChecks['malware'] = status === 'rejected' ?
+      { ...scan('pass'), verdict: 'fail', reasonCodes: ['malware_found'] } :
+      scan('unavailable');
     result = { ...admission('pass', status), checks: {
       ...admission('pass').checks, malware } };
   }
@@ -309,8 +335,8 @@ it.each([
 });
 
 it('shows a signature refusal and says later checks did not run', async () => {
-  const signature = { ...check('pass'), verdict: 'fail', reasonCodes: ['unsigned'] };
-  const result = { ...admission('pass', 'rejected'), checks: {
+  const signature: ImageChecks['signature'] = { ...check('pass'), verdict: 'fail', reasonCodes: ['unsigned'] };
+  const result: AdmissionReply = { ...admission('pass', 'rejected'), checks: {
     signature, licence: { verdict: 'not_run' }, vulnerability: { verdict: 'not_run' },
     malware: { verdict: 'not_run' } } };
   const root = await showAdmission(result);
@@ -322,8 +348,8 @@ it('shows a signature refusal and says later checks did not run', async () => {
 });
 
 it('shows a definitive licence refusal without an evidence action', async () => {
-  const licence = { ...check('pass'), verdict: 'fail', reasonCodes: ['forbidden_licence'] };
-  const result = { ...admission('pass', 'rejected'), checks: {
+  const licence: ImageChecks['licence'] = { ...check('pass'), verdict: 'fail', reasonCodes: ['forbidden_licence'] };
+  const result: AdmissionReply = { ...admission('pass', 'rejected'), checks: {
     ...admission('pass').checks, licence } };
   const root = await showAdmission(result);
   expect(root.textContent).toContain('Licence: Failed');
@@ -332,8 +358,8 @@ it('shows a definitive licence refusal without an evidence action', async () => 
 });
 
 it('never calls an unavailable scanner failed', async () => {
-  const result = { ...admission('pass', 'unavailable'), checks: {
-    ...admission('pass').checks, malware: check('unavailable', true) } };
+  const result: AdmissionReply = { ...admission('pass', 'unavailable'), checks: {
+    ...admission('pass').checks, malware: scan('unavailable') } };
   const root = await showAdmission(result);
   expect(root.textContent).toContain('Malware: Unavailable');
   expect(root.textContent).not.toContain('Malware: Failed');
@@ -341,9 +367,9 @@ it('never calls an unavailable scanner failed', async () => {
 });
 
 it('does not turn a hostile reason code into HTML or a link', async () => {
-  const licence = { ...check('pass'), verdict: 'fail',
+  const licence: ImageChecks['licence'] = { ...check('pass'), verdict: 'fail',
     reasonCodes: ['<a href="https://evil.example">click</a>'] };
-  const result = { ...admission('pass', 'rejected'), checks: {
+  const result: AdmissionReply = { ...admission('pass', 'rejected'), checks: {
     ...admission('pass').checks, licence } };
   vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(reply(202,
     { serverId: 'server-1', changeRef: 'change-1' }))
@@ -364,8 +390,8 @@ it.each([200, 401, 403])(
   'ignores an old admission GET after the new package is visible: %s', async status => {
   let releaseOldRead: (response: Response) => void = () => undefined;
   const oldRead = new Promise<Response>(resolve => { releaseOldRead = resolve; });
-  const signature = { ...check('pass'), verdict: 'fail', reasonCodes: ['unsigned'] };
-  const rejected = { ...admission('pass', 'rejected'), checks: {
+  const signature: ImageChecks['signature'] = { ...check('pass'), verdict: 'fail', reasonCodes: ['unsigned'] };
+  const rejected: AdmissionReply = { ...admission('pass', 'rejected'), checks: {
     signature, licence: { verdict: 'not_run' }, vulnerability: { verdict: 'not_run' },
     malware: { verdict: 'not_run' } } };
   const fetch = vi.spyOn(globalThis, 'fetch')
@@ -409,8 +435,8 @@ it.each([200, 401, 403])(
 });
 
 it('moves focus to the new image field after choosing another version', async () => {
-  const signature = { ...check('pass'), verdict: 'fail', reasonCodes: ['unsigned'] };
-  const rejected = { ...admission('pass', 'rejected'), checks: {
+  const signature: ImageChecks['signature'] = { ...check('pass'), verdict: 'fail', reasonCodes: ['unsigned'] };
+  const rejected: AdmissionReply = { ...admission('pass', 'rejected'), checks: {
     signature, licence: { verdict: 'not_run' }, vulnerability: { verdict: 'not_run' },
     malware: { verdict: 'not_run' } } };
   const root = await showAdmission(rejected);
@@ -427,8 +453,8 @@ it('moves focus to the new image field after choosing another version', async ()
 it('ignores an old successful GET after a newer GET refuses access', async () => {
   let releaseOldRead: (response: Response) => void = () => undefined;
   const oldRead = new Promise<Response>(resolve => { releaseOldRead = resolve; });
-  const signature = { ...check('pass'), verdict: 'fail', reasonCodes: ['unsigned'] };
-  const rejected = { ...admission('pass', 'rejected'), checks: {
+  const signature: ImageChecks['signature'] = { ...check('pass'), verdict: 'fail', reasonCodes: ['unsigned'] };
+  const rejected: AdmissionReply = { ...admission('pass', 'rejected'), checks: {
     signature, licence: { verdict: 'not_run' }, vulnerability: { verdict: 'not_run' },
     malware: { verdict: 'not_run' } } };
   const fetch = vi.spyOn(globalThis, 'fetch')

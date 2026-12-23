@@ -1,24 +1,40 @@
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
-import { toolPolicySchema, type ToolPolicy } from '@opencrane/protocol';
-import { z } from 'zod';
 import type { MockInstance } from 'vitest';
-import { IntegrationDetailComponent } from './integration-detail.component';
+import { z } from 'zod';
+import {
+  toolPolicySchema, toolPublicationCommandSchema, type IntegrationRow, type ToolPolicy,
+} from '@opencrane/protocol';
 import { reviewCommand } from '../../../../../state/tools/review-command';
+import { fixtureElement as content } from '../../../../../test/support/fixture-element';
+import type { ReviewReply } from '../../../../../test/support/tool-publication.types';
+import { IntegrationDetailComponent } from './integration-detail.component';
 
-const commandSchema = z.object({
-  commandId: z.string(), expectedSequence: z.number(),
-  policyRevision: z.number().optional(), catalogueDigest: z.string().optional(),
-  connectionId: z.string().optional(), accountMode: z.string().optional(),
-  reviewRevision: z.number().optional(),
-  tools: z.array(z.object({ name: z.string(), mode: z.string(),
-    reviewDigest: z.string() })).optional(),
-}).passthrough();
+const policyFields = toolPolicySchema.shape;
+const reviewBody = toolPublicationCommandSchema.omit({ reviewRevision: true }).extend({
+  policyRevision: policyFields.policyRevision.removeDefault(),
+  catalogueDigest: policyFields.catalogue.removeDefault().unwrap().shape.schemaDigest,
+  connectionId: policyFields.connectionId.unwrap(),
+  accountMode: policyFields.accountMode.unwrap(),
+  identityTool: policyFields.identityTool,
+  tools: z.array(z.strictObject({
+    ...policyFields.tools.element.pick({ name: true, revision: true, mode: true }).shape,
+    reviewDigest: z.string(),
+  })),
+}).strict();
 
-function postedCommand(fetchMock: MockInstance<typeof fetch>, index: number) {
+/** Get the posted text before checking the review or the publication separately. */
+function postedBody(fetchMock: MockInstance<typeof fetch>, index: number): string
+{
   const body = fetchMock.mock.calls[index]?.[1]?.body;
-  if (typeof body !== 'string') throw new Error('Expected a JSON command');
-  const raw: unknown = JSON.parse(body);
-  return commandSchema.parse(raw);
+  if (typeof body !== 'string')
+    throw new Error('Expected a JSON command');
+  return body;
+}
+
+/** Use only the submitted publication reference when checking a lost reply. */
+function publicationCommand(fetchMock: MockInstance<typeof fetch>, index: number)
+{
+  return toolPublicationCommandSchema.parse(JSON.parse(postedBody(fetchMock, index)));
 }
 
 function requestUrl(input: RequestInfo | URL | undefined): string {
@@ -28,7 +44,9 @@ function requestUrl(input: RequestInfo | URL | undefined): string {
   return '';
 }
 
-function reply(body: unknown, status = 200): Response {
+/** Keep missing publication evidence visible to the component in refusal cases. */
+function reply(body: ReviewReply, status = 200): Response
+{
   return new Response(JSON.stringify(body), { status });
 }
 
@@ -65,7 +83,7 @@ function policy(): ToolPolicy {
       readOnly: false, mode: 'block', suggestion: 'ask', costCents: 0 }] };
 }
 
-const integration = { serverId: 'fixture-server', name: 'Fixture server',
+const integration: IntegrationRow = { serverId: 'fixture-server', name: 'Fixture server',
   source: { kind: 'remote_url', label: 'Remote URL', detail: 'example.test' },
   version: '1', accountModel: 'None', toolsAllowed: 0, toolsTotal: 2,
   status: { kind: 'needs_input', label: 'Needs input', detail: 'Tools changed' } };
@@ -76,12 +94,6 @@ function page(): ComponentFixture<IntegrationDetailComponent> {
   fixture.componentRef.setInput('view', 'changes');
   fixture.detectChanges();
   return fixture;
-}
-
-function content(fixture: ComponentFixture<IntegrationDetailComponent>): HTMLElement {
-  const element: unknown = fixture.nativeElement;
-  if (!(element instanceof HTMLElement)) throw new Error('Expected detail root');
-  return element;
 }
 
 function click(fixture: ComponentFixture<IntegrationDetailComponent>, label: string): void {
@@ -248,7 +260,7 @@ describe('reviewed changed tools', () => {
     await vi.waitFor(() => expect(content(first).textContent).toContain('Review and publish'));
     click(first, 'Review and publish');
     await vi.waitFor(() => expect(content(first).textContent).toContain('Check status'));
-    const originalId = postedCommand(fetchMock, 4).commandId;
+    const originalId = publicationCommand(fetchMock, 4).commandId;
     expect(sessionStorage.getItem('integration-publication:fixture-server')).toBe(originalId);
     first.destroy();
     fetchMock.mockResolvedValueOnce(reply({ status: 'unknown', changeRef: originalId,
@@ -331,7 +343,7 @@ describe('reviewed changed tools', () => {
 
   async function publishesReturnedPositions(reviewPosition: number, publicationPosition: number) {
     function currentStatus(): Promise<Response> {
-      const body = postedCommand(fetchMock, 4);
+      const body = publicationCommand(fetchMock, 4);
       return Promise.resolve(reply({ status: 'applying', changeRef: body.commandId }));
     }
     const fetchMock = vi.spyOn(globalThis, 'fetch')
@@ -347,8 +359,8 @@ describe('reviewed changed tools', () => {
     await vi.waitFor(() => expect(content(fixture).textContent)
       .toContain('Publishing the reviewed tool list'));
     await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(6));
-    const review = postedCommand(fetchMock, 3);
-    const publication = postedCommand(fetchMock, 4);
+    const review = reviewBody.parse(JSON.parse(postedBody(fetchMock, 3)));
+    const publication = publicationCommand(fetchMock, 4);
     expect(review).toMatchObject({ expectedSequence: 8, policyRevision: 7,
       catalogueDigest: 'd'.repeat(64), connectionId: 'connection', accountMode: 'none' });
     expect(review.tools).toEqual(expect.arrayContaining([

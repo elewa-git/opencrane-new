@@ -1,42 +1,35 @@
-import { TestBed, type ComponentFixture } from '@angular/core/testing';
+import { TestBed } from '@angular/core/testing';
+import { z } from 'zod';
+import type { DiscoveryStatus } from '@opencrane/protocol';
+import { fixtureElement } from '../../../../../test/support/fixture-element';
+import type { RegistrationReply } from '../../../../../test/support/tool-installation.types';
 import { McpInstallComponent } from './mcp-install.component';
-
-function screenRoot(fixture: ComponentFixture<McpInstallComponent>): HTMLElement {
-  const root: unknown = fixture.nativeElement;
-  if (!(root instanceof HTMLElement)) throw new Error('Expected add screen');
-  return root;
-}
 
 function isPackageChoice(input: HTMLInputElement): boolean {
   return input.closest('label')?.textContent?.includes('Package (OCI image)') ?? false;
 }
 
-function isRequestCall(value: unknown): value is [RequestInfo | URL, RequestInit | undefined] {
-  if (!Array.isArray(value) || value.length < 2) return false;
-  const options: unknown = value[1];
-  if (options === undefined) return true;
-  return typeof options === 'object' && options !== null && 'body' in options;
-}
+const registration = z.strictObject({ locator: z.url() });
 
-function registrationLocator(call: unknown): string {
-  if (!isRequestCall(call)) throw new Error('Expected a registration request');
-  const requestOptions = call[1];
-  if (!requestOptions || typeof requestOptions.body !== 'string') {
+/** Require the submitted address alone, without credentials or a previous server id. */
+function registrationLocator(call: Parameters<typeof fetch> | undefined): string
+{
+  const body = call?.[1]?.body;
+  if (typeof body !== 'string')
     throw new Error('Expected a JSON registration body');
-  }
-  const body: unknown = JSON.parse(requestOptions.body);
-  if (typeof body !== 'object' || body === null || !('locator' in body)
-    || typeof body.locator !== 'string') {
-    throw new Error('Expected a server address in the registration body');
-  }
-  return body.locator;
+  const command = registration.parse(JSON.parse(body));
+  return command.locator;
 }
 
-function reply(status: number, body: unknown = {}): Response {
-  return new Response(JSON.stringify(body), { status });
+/** Supply the reviewed address or package's reply, including empty refusal bodies. */
+function reply(status: number, body?: RegistrationReply): Response
+{
+  return new Response(JSON.stringify(body ?? {}), { status });
 }
 
-function discovery(state: 'checking' | 'needs_input' | 'failed', withInventory = false) {
+/** Omit the inventory until the discovery attempt returns a tool definition. */
+function discovery(state: DiscoveryStatus['state'], withInventory = false)
+{
   return {
     serverId: 'remote-id',
     changeRef: 'change-1',
@@ -63,7 +56,7 @@ it('offers remote and package sources alongside the registry search', () => {
   vi.spyOn(globalThis, 'fetch').mockResolvedValue(reply(404));
   const fixture = TestBed.createComponent(McpInstallComponent);
   fixture.detectChanges();
-  const root = screenRoot(fixture);
+  const root = fixtureElement(fixture);
   const radios = [...root.querySelectorAll<HTMLInputElement>('input[name="source"]')];
   expect(radios).toHaveLength(3);
   expect(radios[0]?.disabled).toBe(false);
@@ -82,7 +75,7 @@ it('submits the address once when the person presses Enter', async () => {
   }));
   const fixture = TestBed.createComponent(McpInstallComponent);
   fixture.detectChanges();
-  const root = screenRoot(fixture);
+  const root = fixtureElement(fixture);
   const address = root.querySelector<HTMLInputElement>('#remote-url');
   if (!address) throw new Error('Expected the server address field');
   address.value = 'https://remote.example.test/mcp';
@@ -100,7 +93,7 @@ it('keeps the typed address after a lost registration reply and a failed check',
     .mockResolvedValueOnce(reply(503));
   const fixture = TestBed.createComponent(McpInstallComponent);
   fixture.detectChanges();
-  const root = screenRoot(fixture);
+  const root = fixtureElement(fixture);
   const address = root.querySelector<HTMLInputElement>('#remote-url');
   if (!address) throw new Error('Expected the server address field');
   address.value = 'https://typed.example.test/mcp';
@@ -123,7 +116,7 @@ it('creates two registrations in one visit with a new address each time', async 
     .mockResolvedValueOnce(reply(200, { changeRef: 'second-command' }));
   const fixture = TestBed.createComponent(McpInstallComponent);
   fixture.detectChanges();
-  const root = screenRoot(fixture);
+  const root = fixtureElement(fixture);
   const address = root.querySelector<HTMLInputElement>('#remote-url');
   if (!address) throw new Error('Expected the server address field');
   address.value = 'https://first.example.test/mcp';
@@ -153,7 +146,7 @@ it('links a discovered inventory to its tools page', async () => {
     discovery('needs_input', true)));
   const fixture = TestBed.createComponent(McpInstallComponent);
   fixture.detectChanges();
-  const root = screenRoot(fixture);
+  const root = fixtureElement(fixture);
   root.querySelector<HTMLButtonElement>('button')?.click();
   await vi.waitFor(() => expect(root.querySelector('a.continue-tools')?.getAttribute('href'))
     .toBe('/org/integrations/remote-id/tools'));
@@ -168,7 +161,7 @@ it('does not offer tools when discovery needs a validation connection', async ()
   }));
   const fixture = TestBed.createComponent(McpInstallComponent);
   fixture.detectChanges();
-  const root = screenRoot(fixture);
+  const root = fixtureElement(fixture);
   root.querySelector<HTMLButtonElement>('button')?.click();
   await vi.waitFor(() => expect(root.textContent).toContain('The server needs sign-in or more access'));
   expect(root.querySelector('a.continue-tools')).toBeNull();
@@ -181,7 +174,7 @@ async function protectedDiscovery(reason: string, message: string) {
   const request = vi.spyOn(globalThis, 'fetch').mockResolvedValue(answer);
   const fixture = TestBed.createComponent(McpInstallComponent);
   fixture.detectChanges();
-  const root = screenRoot(fixture);
+  const root = fixtureElement(fixture);
   root.querySelector<HTMLButtonElement>('button')?.click();
   function settled() {
     fixture.detectChanges();
@@ -203,7 +196,7 @@ it('focuses the address after Add another server removes itself', async () => {
     discovery('needs_input', true)));
   const fixture = TestBed.createComponent(McpInstallComponent);
   fixture.detectChanges();
-  const root = screenRoot(fixture);
+  const root = fixtureElement(fixture);
   root.querySelector<HTMLButtonElement>('button')?.click();
   await vi.waitFor(() => expect(root.querySelector('button.secondary:not(.cancel)'))
     .not.toBeNull());
@@ -221,7 +214,7 @@ it('focuses the address when a missing discovery reply returns to the form', asy
   const fetch = vi.spyOn(globalThis, 'fetch').mockResolvedValue(reply(404));
   const fixture = TestBed.createComponent(McpInstallComponent);
   fixture.detectChanges();
-  const root = screenRoot(fixture);
+  const root = fixtureElement(fixture);
   root.querySelector<HTMLButtonElement>('button')?.click();
   await vi.waitFor(() => expect(root.textContent).toContain('No registration was found'));
   await vi.waitFor(() => expect(document.activeElement).toBe(root.querySelector('#remote-url')));
@@ -237,7 +230,7 @@ it('clears inventory and the saved address after access is refused', async () =>
     .mockResolvedValueOnce(reply(403));
   const fixture = TestBed.createComponent(McpInstallComponent);
   fixture.detectChanges();
-  const root = screenRoot(fixture);
+  const root = fixtureElement(fixture);
   root.querySelector<HTMLButtonElement>('button')?.click();
   await vi.waitFor(() => expect(root.querySelector('a.continue-tools')).not.toBeNull());
   root.querySelector<HTMLButtonElement>('button')?.click();
@@ -254,7 +247,7 @@ it('does not show the source choice on the page for a registered server', async 
   vi.spyOn(globalThis, 'fetch').mockResolvedValue(reply(503));
   const fixture = TestBed.createComponent(McpInstallComponent);
   fixture.detectChanges();
-  const root = screenRoot(fixture);
+  const root = fixtureElement(fixture);
   await vi.waitFor(() => expect(root.querySelector('h1')?.textContent)
     .toContain('Review MCP server'));
   expect(root.querySelector('fieldset.sources')).toBeNull();
@@ -267,7 +260,7 @@ it('shows the admission heading and hides source choices after package submissio
     { serverId: 'server-1', changeRef: 'change-1' }));
   const fixture = TestBed.createComponent(McpInstallComponent);
   fixture.detectChanges();
-  const root = screenRoot(fixture);
+  const root = fixtureElement(fixture);
   const packageChoice = [...root.querySelectorAll<HTMLInputElement>('input[name="source"]')]
     .find(isPackageChoice);
   packageChoice?.click();
@@ -293,7 +286,7 @@ async function restoreBeforeAnotherServer() {
   fetch.mockResolvedValueOnce(reply(200, { changeRef: 'no-key-command' }));
   const fixture = TestBed.createComponent(McpInstallComponent);
   fixture.detectChanges();
-  const root = screenRoot(fixture);
+  const root = fixtureElement(fixture);
   const address = root.querySelector<HTMLInputElement>('#remote-url');
   if (!address) throw new Error('Expected the server address field');
   expect(address.disabled).toBe(true);

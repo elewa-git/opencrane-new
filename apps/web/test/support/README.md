@@ -16,6 +16,8 @@ arrives.
 - [welcome-workspace.ts](welcome-workspace.ts) simulates welcome, plan tests, refusals and changes to chat access.
 - [conversation-change.ts](conversation-change.ts) checks archive and read commands and their status.
 - [workspace-message.ts](workspace-message.ts) checks outgoing messages and supplies saved receipts.
+- [Tool registration replies](tool-installation.types.ts) cover both remote addresses and packages.
+  [Publication replies](tool-publication.types.ts) let tests delay a status or omit evidence.
 - [Personal tool commands](personal-tool-commands.ts) check assistant choices and revocations
   against the [replies](personal-tool-replies.types.ts) used by the account screens.
 - [provider-paid-check.ts](provider-paid-check.ts) checks cancellation during a priced test.
