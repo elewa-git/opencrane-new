@@ -1,5 +1,5 @@
 import { isOrganisationSession, type AuthConfig } from '@opencrane/auth';
-import type { EventStore } from '@opencrane/event-store';
+import type { BudgetChoiceOptions as ReadOptions } from './budget-choices.types.ts';
 import { readBudget, readBudgetResource } from '@opencrane/models';
 import { MemberAccessRefused, readActiveMember } from '@opencrane/people';
 import { budgetChoicesQuerySchema, budgetChoicesResponseSchema } from '@opencrane/protocol';
@@ -11,7 +11,6 @@ import { sessionFor } from '../members/routes.ts';
 
 type ChoiceQuery = z.infer<typeof budgetChoicesQuerySchema>;
 type Page = z.infer<typeof budgetChoicesResponseSchema>;
-type ReadOptions = IntegrationOptions & { store: EventStore; modelDb: Query };
 
 export function registerBudgetChoices(app: FastifyInstance, config: AuthConfig,
   options?: IntegrationOptions) {
