@@ -9,6 +9,7 @@ preserve those decisions.
 
 ## Main files
 
+- [Grant receipts](decision-grants.test.ts) check saved identifiers and earlier team membership.
 - [`projection.test.ts`](projection.test.ts) checks the permission model and its application.
 - [`role-order.test.ts`](role-order.test.ts) covers ordering of role changes.
 - [`routine-model.test.ts`](routine-model.test.ts) tests membership and ownership directly in OpenFGA.

@@ -5,11 +5,25 @@ import { readStreamSummary, type EventStore, type StoredEvent, type SummaryKind 
   from '@opencrane/event-store';
 import { data } from '@opencrane/events';
 
+/** Distinguish revocations with no earlier team grant when restoring a compact receipt. */
 const grantActions = { given: 0, revoked: 1, revokedWithoutEarlierGrant: 2 } as const;
 const compactGrantSchema = z.tuple([z.string(), z.number(), z.union([
   z.literal(grantActions.given), z.literal(grantActions.revoked),
   z.literal(grantActions.revokedWithoutEarlierGrant),
 ])]);
+
+// Preserve the original string conversion for identifiers saved by earlier writers.
+const savedIdentifier = z.preprocess(String, z.string());
+const savedResource = z.object({
+  resourceId: savedIdentifier,
+  resourceType: z.literal('model'),
+});
+
+// Older events can lack an actor or a grantee kind. Read only what the summary needs.
+const savedGrantee = z.object({
+  granteeId: savedIdentifier,
+  granteeKind: z.string().optional().catch(undefined),
+});
 
 interface GrantSummary {
   latest: Map<string, Map<string, string>>;
@@ -29,9 +43,9 @@ function emptyGrants(): GrantSummary {
 }
 
 /** Check the saved receipt, position and action before using them. */
-function decodeGrant(encoded: string) {
-  const fields: unknown = JSON.parse(encoded);
-  return compactGrantSchema.parse(fields);
+function decodeGrant(encoded: string)
+{
+  return compactGrantSchema.parse(JSON.parse(encoded));
 }
 
 /** Include extra storage for identifiers longer than a UUID. */
@@ -66,23 +80,25 @@ function saveGrant(summary: GrantSummary, row: StoredEvent, kind: string, grante
 }
 
 /** Apply only grants and revocations for the model named by this stream. */
-function addGrant(summary: GrantSummary, row: StoredEvent) {
-  if (row.event.type !== 'grant.given' && row.event.type !== 'grant.revoked') return;
-  const fields = data(row.event);
-  const resourceId = String(fields['resourceId']);
-  // Check the resource before sharing its model id across all compact records.
-  if (fields['resourceType'] !== 'model' ||
-      grantStream('model', resourceId) !== row.event.subject) {
+function addGrant(summary: GrantSummary, row: StoredEvent)
+{
+  if (row.event.type !== 'grant.given' && row.event.type !== 'grant.revoked')
+    return;
+
+  const resource = savedResource.safeParse(data(row.event));
+  // Refuse the wrong stream before interpreting a possibly malformed grantee.
+  if (!resource.success || grantStream('model', resource.data.resourceId) !== row.event.subject)
     throw new Error('Authority changed');
-  }
-  const granteeId = String(fields['granteeId']);
-  const granteeKind = fields['granteeKind'];
-  if (typeof granteeKind === 'string') {
+
+  const { granteeId, granteeKind } = savedGrantee.parse(data(row.event));
+  if (granteeKind !== undefined)
+  {
     saveGrant(summary, row, granteeKind, granteeId);
     return;
   }
   // Apply legacy revocations to all three identity kinds, as the permissions service does.
-  for (const kind of ['member', 'assistant', 'team']) {
+  for (const kind of ['member', 'assistant', 'team'])
+  {
     saveGrant(summary, row, kind, granteeId);
   }
 }

@@ -13,8 +13,11 @@ descendants carry more than one identity. Shared turns cannot use tools.
 
 `readDecisionGrants` captures the log position before reading the model grant stream.
 The Grants domain owns the event fields. The reader reconstructs a subset of a saved
-record and has no append operation. Keep its 16 MiB summary limit, the previous team grantees and the check for a stream
-that has fallen behind. Return the original position for the final access check.
+record and has no append operation. The [grant tests](test/decision-grants.test.ts)
+keep the older identifier conversions. Check the model stream before using the
+grantee id. A missing or non-string kind applies to members, assistants and
+teams. Keep the 16 MiB summary limit, previous team grantees and the check for
+a stream that has fallen behind. Return the original position for the final access check.
 
 `confirmCatalogueRenewal` checks all saved changes through the requested position.
 Reject an expired policy, a changed revision or a missed deadline. Models still
