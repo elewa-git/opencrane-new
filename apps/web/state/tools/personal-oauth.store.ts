@@ -1,9 +1,9 @@
 import { signal, type Signal } from '@angular/core';
+import { z } from 'zod';
 import {
   personalOAuthConsentSchema, personalOAuthCompletionSchema, savedPersonalOAuthAttemptSchema,
-  type PersonalOAuthChat,
+  type PersonalOAuthChat, type personalOAuthConsentCommandSchema,
 } from '@opencrane/protocol';
-import { z } from 'zod';
 import { toolsConversation, workspaceLink } from '../../src/app/settings/pages';
 import { consentReview } from './oauth-scopes';
 
@@ -67,7 +67,7 @@ export class PersonalOAuthStore {
       void this.check(false);
     } catch (error) {
       this.clearPending();
-      this.failed(error);
+      this.failed(error instanceof z.ZodError);
       this.messageValue.set('This sign-in link is no longer available. Check your saved accounts first.');
     }
   }
@@ -81,7 +81,13 @@ export class PersonalOAuthStore {
     return `personal-oauth:${this.serverId()}`;
   }
   /** Keep personal sign-in responses out of the cache and preserve refusal codes for recovery. */
-  private async send(url: string, body?: object, headers: Record<string, string> = {}): Promise<unknown> {
+  private async send<Reply, Input>(
+    url: string,
+    schema: z.ZodType<Reply, Input>,
+    body?: z.input<typeof personalOAuthConsentCommandSchema> | Record<string, never>,
+    headers: Record<string, string> = {},
+  ): Promise<Reply>
+  {
     const options: RequestInit = { cache: 'no-store', signal: this.request.signal, headers };
     if (body) {
       options.method = 'POST';
@@ -92,7 +98,7 @@ export class PersonalOAuthStore {
     if (!response.ok) {
       throw new OAuthRequestRefused(response.status);
     }
-    return response.json();
+    return schema.parse(await response.json());
   }
   /** Save a reference before requesting consent so a lost reply can be checked on return. */
   async prepare(): Promise<void> {
@@ -107,8 +113,9 @@ export class PersonalOAuthStore {
     const expiresAt = Date.now() + handoffLifetimeMs;
     try {
       const serverId = encodeURIComponent(this.serverId());
-      const raw = await this.send(`/api/my/tools/${serverId}/oauth/consent`, command);
-      const consent = this.showConsent(raw, expiresAt);
+      const url = `/api/my/tools/${serverId}/oauth/consent`;
+      const consent = await this.send(url, personalOAuthConsentSchema, command);
+      this.showConsent(consent, expiresAt);
       const conversation = toolsConversation(this.serverId());
       if (conversation) {
         this.chat = { conversation, profileId: command.profileId, expiresAt };
@@ -120,7 +127,7 @@ export class PersonalOAuthStore {
         this.clearPending();
         this.messageValue.set('Sign-in was refused. Review the permissions to try again.');
       } else {
-        this.failed(error);
+        this.failed(error instanceof z.ZodError);
       }
     } finally {
       this.busyValue.set(false);
@@ -134,8 +141,8 @@ export class PersonalOAuthStore {
       const body = resume ? {} : undefined;
       const headers = { 'x-opencrane-oauth-server': this.serverId(),
         'x-opencrane-oauth-profile': this.profileId };
-      const raw = await this.send('/api/my/tools/oauth/completion', body, headers);
-      const completion = personalOAuthCompletionSchema.parse(raw);
+      const url = '/api/my/tools/oauth/completion';
+      const completion = await this.send(url, personalOAuthCompletionSchema, body, headers);
       if (completion.status === 'cancelled') {
         this.clearPending();
         this.messageValue.set('Consent cancelled. Nothing was connected.');
@@ -153,13 +160,14 @@ export class PersonalOAuthStore {
       this.messageValue.set('Connected. Return to chat and send your request.');
       this.changed();
     } catch (error) {
-      this.checkFailed(error);
+      this.checkFailed(error instanceof Error ? error : undefined);
     } finally {
       this.busyValue.set(false);
     }
   }
   /** Discard attempts replaced in another tab or invalidated by a change in access. */
-  private checkFailed(error: unknown): void {
+  private checkFailed(error: Error | undefined): void
+  {
     if (error instanceof OAuthRequestRefused && error.status === 412) {
       this.clearPending();
       this.messageValue.set('A sign-in in another tab replaced this one. Start again here if needed.');
@@ -172,7 +180,7 @@ export class PersonalOAuthStore {
       return;
     }
     this.checkedValue.set(true);
-    this.failed(error);
+    this.failed(error instanceof z.ZodError);
   }
   /** Require a status check before abandoning an attempt that no longer has a live consent link. */
   restart(): void {
@@ -189,8 +197,8 @@ export class PersonalOAuthStore {
    * Offer only an unexpired HTTPS destination without embedded credentials and show the requested
    * scopes.
    */
-  private showConsent(raw: unknown, expiresAt: number) {
-    const consent = personalOAuthConsentSchema.parse(raw);
+  private showConsent(consent: z.infer<typeof personalOAuthConsentSchema>, expiresAt: number): void
+  {
     const url = new URL(consent.consentUrl);
     if (url.protocol !== 'https:' || url.username || url.password) {
       throw new Error('Invalid consent destination');
@@ -200,7 +208,6 @@ export class PersonalOAuthStore {
     this.expiryTimer = setTimeout(this.expire.bind(this), remaining);
     this.reviewValue.set(consentReview(url, consent.scopes));
     this.messageValue.set('The app requests these permissions. You can cancel during sign-in.');
-    return consent;
   }
   /** Remove this tab’s sign-in details and cancel its timer when the attempt ends. */
   private clearPending(): void {
@@ -213,11 +220,12 @@ export class PersonalOAuthStore {
     this.reviewValue.set(undefined);
   }
   /** Report the kind of failure without logging personal sign-in data. */
-  private failed(error: unknown): void {
+  private failed(invalidReply: boolean): void
+  {
     if (this.request.signal.aborted) {
       return;
     }
-    const category = error instanceof z.ZodError ? 'invalid_reply' : 'unavailable';
+    const category = invalidReply ? 'invalid_reply' : 'unavailable';
     console.warn('Personal sign-in could not finish', { category });
     this.messageValue.set('We couldn’t confirm sign-in. Check your connection before trying again.');
   }

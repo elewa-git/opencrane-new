@@ -1,9 +1,10 @@
 import { signal, type Signal } from '@angular/core';
+import { z } from 'zod';
 import {
   chatContextSchema, personalConnectionSettingsSchema, type PersonalConnectionSettings,
   keyAssistantListSchema, keyAssistantReceiptSchema, pendingKeyAssistantSchema,
+  type connectionSelectionBodySchema,
 } from '@opencrane/protocol';
-import { z } from 'zod';
 import type { Assistant } from './key-assistants.types';
 
 type FailureCategory = 'http' | 'receipt_identity';
@@ -19,7 +20,8 @@ class AssistantChoicesFailure extends Error {
 }
 
 /** Report the operation and a safe cause without including personal details. */
-function reportFailure(error: unknown, operation: 'load' | 'save' | 'status'): void {
+function reportFailure(error: Error | undefined, operation: 'load' | 'save' | 'status'): void
+{
   let category = 'unexpected';
   if (error instanceof AssistantChoicesFailure) {
     category = error.category;
@@ -33,6 +35,16 @@ function reportFailure(error: unknown, operation: 'load' | 'save' | 'status'): v
   // Log only fixed categories: exception messages and validation inputs can contain private data.
   const diagnostic = { component: 'key-assistants', operation, category };
   console.warn('Personal key assistant choices failed', diagnostic);
+}
+
+/** Report a validation failure only when the caller is ready to use this reply. */
+function _checkedReply<Reply>(result: z.ZodSafeParseResult<Reply>): Reply
+{
+  if (!result.success)
+  {
+    throw result.error;
+  }
+  return result.data;
 }
 
 export class KeyAssistantsStore
@@ -77,8 +89,7 @@ export class KeyAssistantsStore
   start(): void {
     const stored = sessionStorage.getItem(this.storageKey());
     if (stored) {
-      const raw: unknown = JSON.parse(stored);
-      const parsed = pendingKeyAssistantSchema.safeParse(raw);
+      const parsed = pendingKeyAssistantSchema.safeParse(JSON.parse(stored));
       if (parsed.success) {
         this.pendingValue.set(parsed.data.changeRef);
       }
@@ -106,31 +117,35 @@ export class KeyAssistantsStore
     return `key-assistants:${this.serverId()}`;
   }
 
-  /** Read the current settings or command result without a cached reply. */
-  private async get(url: string): Promise<unknown> {
+  /** Check each reply on arrival but let the panel discard a cancelled group of reads. */
+  private async get<Reply, Input>(
+    url: string,
+    schema: z.ZodType<Reply, Input>,
+  ): Promise<z.ZodSafeParseResult<Reply>>
+  {
     const options = { cache: 'no-store' as const, signal: this.request.signal };
     const response = await fetch(url, options);
     if (!response.ok) {
       throw new AssistantChoicesFailure('http');
     }
-    return response.json();
+    return schema.safeParse(await response.json());
   }
 
   /** Offer the personal assistant and only shared assistants the person can start. */
   async load(): Promise<void> {
     try {
       const reads = [
-        this.get(`${this.baseUrl()}/connection`),
-        this.get('/api/chat'),
-        this.get('/api/assistants'),
-      ];
-      const [rawSettings, rawContext, rawAssistants] = await Promise.all(reads);
+        this.get(`${this.baseUrl()}/connection`, personalConnectionSettingsSchema),
+        this.get('/api/chat', chatContextSchema),
+        this.get('/api/assistants', keyAssistantListSchema),
+      ] as const;
+      const [connection, chat, list] = await Promise.all(reads);
       if (this.request.signal.aborted) {
         return;
       }
-      const settings = personalConnectionSettingsSchema.parse(rawSettings);
-      const context = chatContextSchema.parse(rawContext);
-      const shared = keyAssistantListSchema.parse(rawAssistants);
+      const settings = _checkedReply(connection);
+      const context = _checkedReply(chat);
+      const shared = _checkedReply(list);
       const assistants: Assistant[] = [];
       if (context.assistantId) {
         const own = { assistantId: context.assistantId, name: 'Your personal assistant' };
@@ -153,7 +168,7 @@ export class KeyAssistantsStore
       this.settingsValue.set(settings);
       this.messageValue.set(this.pending() ? 'Outcome unknown. Check the original change.' : '');
     } catch (error) {
-      reportFailure(error, 'load');
+      reportFailure(error instanceof Error ? error : undefined, 'load');
       this.settingsValue.set(null);
       this.assistantsValue.set([]);
       this.allowedValue.set([]);
@@ -189,7 +204,7 @@ export class KeyAssistantsStore
     sessionStorage.setItem(this.storageKey(), stored);
     this.busyValue.set(true);
     try {
-      const command = {
+      const command: z.input<typeof connectionSelectionBodySchema> = {
         action: 'select',
         connectionId: settings.connectionId,
         changeRef,
@@ -212,8 +227,7 @@ export class KeyAssistantsStore
       if (!response.ok) {
         throw new AssistantChoicesFailure('http');
       }
-      const raw: unknown = await response.json();
-      const receipt = keyAssistantReceiptSchema.parse(raw);
+      const receipt = keyAssistantReceiptSchema.parse(await response.json());
       if (receipt.changeRef !== changeRef) {
         throw new AssistantChoicesFailure('receipt_identity');
       }
@@ -223,7 +237,7 @@ export class KeyAssistantsStore
       this.clearPending();
       this.messageValue.set('Assistant choices saved. New calls use this list.');
     } catch (error) {
-      reportFailure(error, 'save');
+      reportFailure(error instanceof Error ? error : undefined, 'save');
       this.messageValue.set('Outcome unknown. Check the original change before changing this list again.');
     } finally {
       this.busyValue.set(false);
@@ -264,15 +278,16 @@ export class KeyAssistantsStore
     }
     this.busyValue.set(true);
     try {
-      const raw = await this.get(`${this.baseUrl()}/selection/changes/${changeRef}`);
-      const receipt = keyAssistantReceiptSchema.parse(raw);
+      const url = `${this.baseUrl()}/selection/changes/${changeRef}`;
+      const result = await this.get(url, keyAssistantReceiptSchema);
+      const receipt = _checkedReply(result);
       if (receipt.changeRef !== changeRef) {
         throw new AssistantChoicesFailure('receipt_identity');
       }
       this.clearPending();
       await this.load();
     } catch (error) {
-      reportFailure(error, 'status');
+      reportFailure(error instanceof Error ? error : undefined, 'status');
       this.messageValue.set('Still unknown. Check the original change again later.');
     } finally {
       this.busyValue.set(false);

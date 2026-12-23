@@ -1,9 +1,10 @@
 import { signal, type Signal } from '@angular/core';
+import type { z } from 'zod';
 import {
   personalConnectionSettingsSchema, personalProfileMetadataSchema, personalKeyCommandSchema,
   pendingPersonalKeySchema, savedPersonalKeySchema, personalKeyChangeSchema,
   personalKeySelectionSchema, type PendingPersonalKey, type PersonalConnectionSettings,
-  type PersonalProfileMetadata,
+  type PersonalProfileMetadata, type connectionSelectionBodySchema,
 } from '@opencrane/protocol';
 import { toolsConversation, workspaceLink } from '../../src/app/settings/pages';
 
@@ -49,8 +50,7 @@ export class PersonalKeyStore {
     const stored = sessionStorage.getItem(this.storageKey());
     if (stored) {
       try {
-        const raw: unknown = JSON.parse(stored);
-        const parsed = pendingPersonalKeySchema.parse(raw);
+        const parsed = pendingPersonalKeySchema.parse(JSON.parse(stored));
         this.pendingValue.set(parsed);
       } catch {
         sessionStorage.removeItem(this.storageKey());
@@ -89,12 +89,11 @@ export class PersonalKeyStore {
   /** Check the server identity before showing connection settings or an unfinished change. */
   private async loadSettings(): Promise<void> {
     try {
-      const response = await this.get(`${this.baseUrl()}/connection`);
-      const raw: unknown = await response.json();
+      const url = `${this.baseUrl()}/connection`;
+      const settings = await this.get(url, personalConnectionSettingsSchema);
       if (this.request.signal.aborted) {
         return;
       }
-      const settings = personalConnectionSettingsSchema.parse(raw);
       if (settings.serverId !== this.serverId()) {
         throw new Error('Wrong server');
       }
@@ -131,12 +130,13 @@ export class PersonalKeyStore {
     this.pendingValue.set(null);
   }
 
-  /** Read current connection details without reusing a cached reply. */
-  private async get(url: string): Promise<Response> {
+  /** Check fresh connection details against the contract for the requested operation. */
+  private async get<Reply, Input>(url: string, schema: z.ZodType<Reply, Input>): Promise<Reply>
+  {
     const options: RequestInit = { cache: 'no-store', signal: this.request.signal };
     const response = await fetch(url, options);
     this.requireSuccess(response);
-    return response;
+    return schema.parse(await response.json());
   }
 
   /** Clear private details and end the visit when access is refused. */
@@ -154,7 +154,12 @@ export class PersonalKeyStore {
   }
 
   /** Keep an uncertain save available for a check and reload conflicts before another choice. */
-  private async post(path: string, body: object): Promise<unknown> {
+  private async post<Reply, Input>(
+    path: string,
+    body: z.input<typeof personalKeyCommandSchema> | z.input<typeof connectionSelectionBodySchema>,
+    schema: z.ZodType<Reply, Input>,
+  ): Promise<Reply>
+  {
     const signal = AbortSignal.any([this.request.signal, AbortSignal.timeout(30_000)]);
     const options: RequestInit = {
       method: 'POST',
@@ -174,7 +179,7 @@ export class PersonalKeyStore {
       this.messageValue.set('Identity not verified. Check your key and try again.');
     }
     this.requireSuccess(response);
-    return response.json();
+    return schema.parse(await response.json());
   }
 
   /** Clear the input before checking the key and sending it once for this profile. */
@@ -200,7 +205,7 @@ export class PersonalKeyStore {
     this.busyValue.set(true);
     this.messageValue.set('Checking and saving your key…');
     try {
-      const body = {
+      const body: z.input<typeof personalKeyCommandSchema> = {
         action: 'create',
         connectionId: settings.connectionId,
         changeRef: pending.changeRef,
@@ -208,11 +213,11 @@ export class PersonalKeyStore {
         expectedGeneration: 0,
         material,
       };
-      const raw = await this.post(`profiles/${pending.profileId}/key`, body);
+      const path = `profiles/${pending.profileId}/key`;
+      const receipt = await this.post(path, body, savedPersonalKeySchema);
       if (this.request.signal.aborted) {
         return;
       }
-      const receipt = savedPersonalKeySchema.parse(raw);
       if (receipt.changeRef !== pending.changeRef) {
         throw new Error('Wrong change');
       }
@@ -229,12 +234,11 @@ export class PersonalKeyStore {
 
   /** Show a verified account only after matching both the server and the profile. */
   private async saved(pending: PendingPersonalKey): Promise<void> {
-    const response = await this.get(`${this.baseUrl()}/profiles/${pending.profileId}`);
-    const raw: unknown = await response.json();
+    const url = `${this.baseUrl()}/profiles/${pending.profileId}`;
+    const profile = await this.get(url, personalProfileMetadataSchema);
     if (this.request.signal.aborted) {
       return;
     }
-    const profile = personalProfileMetadataSchema.parse(raw);
     if (profile.serverId !== this.serverId() || profile.profileId !== pending.profileId) {
       throw new Error('Wrong profile');
     }
@@ -264,7 +268,7 @@ export class PersonalKeyStore {
     this.remember(pending);
     this.busyValue.set(true);
     try {
-      const body = {
+      const body: z.input<typeof connectionSelectionBodySchema> = {
         action: 'select',
         connectionId: settings.connectionId,
         profileId: profile.profileId,
@@ -272,8 +276,7 @@ export class PersonalKeyStore {
         changeRef: pending.changeRef,
         expectedSequence: settings.selectionRevision,
       };
-      const raw = await this.post('selection', body);
-      const receipt = personalKeySelectionSchema.parse(raw);
+      const receipt = await this.post('selection', body, personalKeySelectionSchema);
       if (receipt.changeRef !== pending.changeRef) {
         throw new Error('Wrong change');
       }
@@ -311,9 +314,7 @@ export class PersonalKeyStore {
       if (pending.kind === 'selection') {
         path = `selection/changes/${pending.changeRef}`;
       }
-      const response = await this.get(`${this.baseUrl()}/${path}`);
-      const raw: unknown = await response.json();
-      const receipt = personalKeyChangeSchema.parse(raw);
+      const receipt = await this.get(`${this.baseUrl()}/${path}`, personalKeyChangeSchema);
       if (receipt.changeRef !== pending.changeRef) {
         throw new Error('Wrong change');
       }
