@@ -7,7 +7,7 @@ import { canStartUpload, uploadWaitReason } from './chat-session-upload';
 import { UploadBatch } from './upload-batch';
 import { toolTransitionAnnouncement } from './chat-announcement';
 import { Injectable, computed, effect, inject, signal, type OnDestroy } from '@angular/core';
-import { sessionDefaults, chatFeedSchema, chatListSchema, chatRowSchema,
+import { sessionDefaults, chatFeedSchema, chatListSchema,
   type ChatRow, type ChatConversation, type ServerMessage } from '@opencrane/protocol';
 import type { ChatContext, ComputerState, MemoryAdmission } from '@opencrane/protocol';
 import { WebSocketService } from '../../../state/connection/websocket.service';
@@ -706,16 +706,13 @@ export class ChatSession implements OnDestroy {
       this.finishCatchUp();
     }
   }
-  /** Check a live row once before buffering or displaying it. */
-  private acceptSocketRow(raw: ChatRow): void {
-    const row = chatRowSchema.safeParse(raw);
-    if (!row.success) {
-      this.error.set('× Could not read a conversation update. Reload to retry.');
-      this.socket.disconnect();
-      return;
-    }
-    if (this.historyLoading || this.historyFailure()) this.bufferedRows.push(row.data);
-    else this.receiveRow(row.data);
+  /** Buffer a checked live row until the saved history has finished loading. */
+  private acceptSocketRow(row: ChatRow): void
+  {
+    if (this.historyLoading || this.historyFailure())
+      this.bufferedRows.push(row);
+    else
+      this.receiveRow(row);
   }
   /** Restore the saved history before reconnecting after a missed update. */
   private async reloadAfterResync(id: string, revision: number): Promise<void> {

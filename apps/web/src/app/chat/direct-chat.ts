@@ -670,10 +670,6 @@ export class DirectChat implements OnInit, OnDestroy {
       void this.recoverAfterSocketResync();
       return;
     }
-    if (update.kind === 'invalid') {
-      this.statusText.set('A conversation update could not be read. Refresh to try again.');
-      return;
-    }
     this.applyParticipantEvent(update.row);
     if (this.pageState() === 'access_changed') return;
     this.messages.set(appendDirectMessage(this.messages(), update.row));

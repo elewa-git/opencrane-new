@@ -40,7 +40,8 @@ class FakeSocket implements SocketLike {
     this.onopen?.(new Event('open'));
   }
 
-  triggerMessage(data: string): void {
+  triggerMessage(data: SocketMessage['data']): void
+  {
     this.onmessage?.(new MessageEvent('message', { data }));
   }
 
@@ -186,7 +187,13 @@ describe('WebSocketService', () => {
     expect(received).toHaveBeenCalledTimes(1);
     expect(service.isConnected()).toBe(true);
     const valid = { ...event, row: { ...row, data: { text: 'Hello' } } };
-    socket.triggerMessage(JSON.stringify(valid));
+    const text = JSON.stringify(valid);
+    const binary = new TextEncoder().encode(text);
+    socket.triggerMessage(new Blob([text]));
+    socket.triggerMessage(binary.buffer);
+    expect(received).toHaveBeenCalledTimes(1);
+    expect(service.messages()).toEqual([ready]);
+    socket.triggerMessage(text);
     expect(received).toHaveBeenLastCalledWith(valid);
     expect(service.messages()).toEqual([ready, valid]);
     subscription.unsubscribe();

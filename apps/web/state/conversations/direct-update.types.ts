@@ -5,5 +5,4 @@ export type DirectUpdate =
   | { kind: 'ignore' }
   | { kind: 'access_changed' }
   | { kind: 'reload' }
-  | { kind: 'invalid' }
   | { kind: 'append'; row: ChatRow };

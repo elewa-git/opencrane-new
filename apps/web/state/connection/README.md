@@ -7,9 +7,13 @@ without interrupting another page.
 
 ## What it is responsible for
 
-Check each incoming message against the [shared contract](../../../../libs/protocol/main/src/messages.ts).
-Ignore malformed replies and replies from a replaced socket. Keep the latest 20 ordinary
-messages. Deliver private replies and notices that clear private output only to listeners
+Read text frames from the current socket. Ignore binary data, invalid JSON
+and replies from a replaced socket. Check every message, including its chat row,
+against the [shared contract](../../../../libs/protocol/main/src/messages.ts)
+before notifying the page. A malformed row is discarded without closing the
+socket or clearing the last good message.
+
+Keep the latest 20 ordinary messages. Deliver private replies and notices that clear private output only to listeners
 that are present at the time. Never put them in the recent list.
 
 After an unexpected disconnection, vary the retry delay up to 30 seconds.
@@ -19,6 +23,7 @@ content. It does not schedule a reconnect. Signing out closes the socket too.
 ## Main files
 
 - [WebSocket service](websocket.service.ts) manages the connection, retries and delivery.
+- [Socket types](websocket.types.ts) describe browser frames and connection states.
 - [Socket factory](socket-factory.ts) provides the browser socket, page address and
   source of random delays. Tests can replace all three.
 

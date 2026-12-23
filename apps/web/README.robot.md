@@ -353,6 +353,12 @@ send keeps its existing notice on screen.
 The [socket service](state/connection/websocket.service.ts) and
 [connection tests](state/connection/websocket.service.spec.ts) use the same
 [factory](state/connection/socket-factory.ts) as direct chat and the account card.
+Only the current socket can emit live messages. Reject binary frames, invalid JSON
+and invalid `serverMessageSchema` data before delivery. The schema checks the complete
+chat row before an update reaches either chat. They use the checked row without
+mutating it. Malformed frames preserve the last accepted position and do not trigger
+a reconnect. HTTP history keeps its own `chatFeedSchema` check.
+
 The connection, direct-chat and workspace tests exercise CloseEvent delivery,
 replacement sockets, retained state and refusal after the reconnect wait. The
 direct-chat and workspace scenarios run at 390px and 1280px, with the width set

@@ -24,6 +24,7 @@ const MAX_DELAY_MS = 30_000;
 
 // Keep this many recent messages for subscribers that join late.
 const MAX_HISTORY = 20;
+const invalidFrameWarning = '[websocket] received a message that was not valid JSON';
 
   /** Use the page's host, with wss for HTTPS pages and ws for HTTP pages. */
 function socketUrlFor(location: PageLocation): string {
@@ -157,8 +158,12 @@ export class WebSocketService implements OnDestroy {
       if (this.socket !== socket) {
         return;
       }
-      const data: unknown = event.data;
-      this.handleRawMessage(typeof data === 'string' ? data : String(data));
+      if (typeof event.data !== 'string')
+      {
+        console.warn(invalidFrameWarning);
+        return;
+      }
+      this.handleRawMessage(event.data);
     };
 
     /** Log the failure and leave reconnection to the close handler. */
@@ -222,17 +227,19 @@ export class WebSocketService implements OnDestroy {
   }
 
   /** Admit only recognised protocol frames and keep malformed input out of the logs. */
-  private handleRawMessage(raw: string): void {
-    let parsed: unknown;
+  private handleRawMessage(raw: string): void
+  {
+    let message: ReturnType<typeof serverMessageSchema.safeParse>;
     try {
-      parsed = JSON.parse(raw);
-    } catch {
-      console.warn('[websocket] received a message that was not valid JSON');
+      message = serverMessageSchema.safeParse(JSON.parse(raw));
+    } catch (failure) {
+      if (!(failure instanceof SyntaxError))
+        throw failure;
+      console.warn(invalidFrameWarning);
       return;
     }
-
-    const message = serverMessageSchema.safeParse(parsed);
-    if (!message.success) {
+    if (!message.success)
+    {
       console.warn('[websocket] received a message that did not match the known protocol');
       return;
     }
