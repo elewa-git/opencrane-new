@@ -3,7 +3,7 @@ import type { Colleague, ReviewedSnapshot } from '../../../state/conversations/r
 import { newDirectCommandId } from './direct-chat-address';
 import {
   checkDirectChange, createDirectChat, fetchDirectHistory, sendDirectMessage, type DirectFailure,
-} from './direct-chat-api';
+} from '../../../state/conversations/direct/chat-api';
 
 type SendState = 'idle' | 'applying' | 'unknown' | 'failed';
 type PendingChange = {

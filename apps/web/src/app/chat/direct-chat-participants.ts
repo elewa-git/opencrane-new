@@ -3,7 +3,7 @@ import { chatParticipantCommandSchema } from '@opencrane/protocol';
 import { z } from 'zod';
 import {
   changeParticipant, checkDirectChange, fetchParticipants, searchColleagues,
-} from './direct-chat-api';
+} from '../../../state/conversations/direct/chat-api';
 import {
   ParticipantEvent, type ParticipantChange,
 } from '../../../state/conversations/direct-update.types';

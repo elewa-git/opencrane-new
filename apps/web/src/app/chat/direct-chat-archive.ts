@@ -1,8 +1,8 @@
 import { signal } from '@angular/core';
 import type { ChatConversation } from '@opencrane/protocol';
-import { changeArchive, checkDirectChange } from './direct-chat-api';
+import { changeArchive, checkDirectChange } from '../../../state/conversations/direct/chat-api';
 import { newDirectCommandId } from './direct-chat-address';
-import type { ArchiveCommand as ArchiveBody } from './direct-chat-api.types';
+import type { ArchiveCommand as ArchiveBody } from '../../../state/conversations/direct/chat-api.types';
 
 type PendingArchive = {
   conversationId: string;

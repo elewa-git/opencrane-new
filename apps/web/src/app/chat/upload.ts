@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { fileRefusalWords } from './file-refusal-words.ts';
-import { fetchConversationRead } from './direct-chat-api';
+import { fetchConversationRead } from '../../../state/conversations/direct/chat-api';
 import { uploadReceipt, type UploadReceipt } from './chat-state';
 
 const uploadRefusals: Record<number, string> = {

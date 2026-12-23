@@ -51,7 +51,7 @@ import {
 import {
   fetchChatContext, fetchDirectConversations, fetchDirectHistory, fetchDirectPageAndRequested,
   type DirectFailure, type DirectHistory,
-} from './direct-chat-api';
+} from '../../../state/conversations/direct/chat-api';
 import type { PageState, ReadState } from './direct-chat.types';
 
 @Component({

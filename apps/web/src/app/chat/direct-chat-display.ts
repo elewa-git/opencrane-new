@@ -1,6 +1,6 @@
 import type { ElementRef } from '@angular/core';
 import type { ChatConversation, ChatRow } from '@opencrane/protocol';
-import type { DirectHistory } from './direct-chat-api';
+import type { DirectHistory } from '../../../state/conversations/direct/chat-api';
 import {
   ParticipantEvent, type ParticipantChange,
 } from '../../../state/conversations/direct-update.types';

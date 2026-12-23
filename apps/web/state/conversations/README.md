@@ -16,6 +16,9 @@ to send the same request again.
 
 ## Main files
 
+[Direct and group chat](direct/README.md) reads the authorised conversation,
+checks membership changes and confirms a saved message by its receipt.
+
 The [conversation list](conversation-list.store.ts) loads Recent or Archived
 conversations and earlier welcomes. Searching again cancels the previous
 read. When a saved link is missing from the current page, the same reader

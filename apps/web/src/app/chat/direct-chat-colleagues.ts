@@ -3,7 +3,7 @@ import type { ChatConversation } from '@opencrane/protocol';
 import {
   RecipientSearchState, type Colleague,
 } from '../../../state/conversations/recipient-picker.types';
-import { searchColleagues } from './direct-chat-api';
+import { searchColleagues } from '../../../state/conversations/direct/chat-api';
 import {
   directColleagueById, mergeDirectColleagues, otherParticipant,
 } from './direct-chat-display';

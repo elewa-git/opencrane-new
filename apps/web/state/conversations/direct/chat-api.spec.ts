@@ -1,6 +1,6 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import { appendedChatResponse } from '../../../test/support/workspace-message';
-import { closeConversation, fetchDirectConversations, fetchDirectHistory } from './direct-chat-api';
+import { closeConversation, fetchDirectConversations, fetchDirectHistory } from './chat-api';
 
 const row = {
   id: 'saved-group-row', position: 2, type: 'message.posted',

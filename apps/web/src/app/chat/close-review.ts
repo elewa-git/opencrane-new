@@ -1,6 +1,6 @@
 import { signal } from '@angular/core';
 import type { ChatConversation, ChatRow } from '@opencrane/protocol';
-import { checkDirectChange, closeConversation } from './direct-chat-api';
+import { checkDirectChange, closeConversation } from '../../../state/conversations/direct/chat-api';
 import { newDirectCommandId } from './direct-chat-address';
 import { utcDateTime } from './file-presentation';
 

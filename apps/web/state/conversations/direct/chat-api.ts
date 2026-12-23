@@ -3,16 +3,16 @@ import {
   chatListSchema, chatParticipantsSchema, type ChatConversation, type ChatRow,
 } from '@opencrane/protocol';
 import type { z } from 'zod';
-import { retryRead } from '../../../state/connection/read-retry';
-import { findConversation } from '../../../state/conversations/conversation-list.store';
+import { retryRead } from '../../connection/read-retry';
+import { findConversation } from '../conversation-list.store';
 import {
   ConversationLookup, DirectResult, HistoryAction, type ArchiveCommand, type CloseConversation,
   type ConversationPage,
   type CreateConversation, type DirectCommand, type DirectHistory, type DirectOutcome, type DirectWrite,
   type HistoryPage, type ParticipantCommand, type ReadCommand, type SendMessage,
-} from './direct-chat-api.types';
+} from './chat-api.types';
 
-export type { DirectFailure, DirectHistory, DirectOutcome } from './direct-chat-api.types';
+export type { DirectFailure, DirectHistory, DirectOutcome } from './chat-api.types';
 
 /** Read the signed-in identity and the assistant available to this member. */
 export async function fetchChatContext(signal: AbortSignal)
