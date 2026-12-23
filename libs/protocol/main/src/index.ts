@@ -74,15 +74,15 @@ export {
 } from './tool-publication.ts';
 
 export {
+  OwnershipAction,
   ownershipCommandSchema,
   ownershipChangeSchema,
   ownershipOwnerSchema,
   ownershipResponseSchema,
-  type OwnershipChange,
-  type OwnershipCommand,
-  type OwnershipOwner,
-  type OwnershipResponse,
 } from './ownership.ts';
+export type {
+  OwnershipChange, OwnershipCommand, OwnershipOwner, OwnershipResponse,
+} from './ownership.types.ts';
 
 export {
   BudgetScope, EffectEvidenceKind, EffectReason, EffectState, ObservationOutcome,

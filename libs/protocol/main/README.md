@@ -29,7 +29,7 @@ flowchart LR
   models["libs/models<br/>model access and spending"] -.-> protocol
   protocol -.-> answers["protocol/agents/onboarding<br/>welcome checks"]
   protocol -.-> zod["Zod<br/>field checks"]
-  protocol -.-> events["libs/events<br/>record ID checks"]
+  protocol -.-> events["libs/events<br/>record IDs and event data"]
 ```
 
 ## What it is responsible for
@@ -37,6 +37,7 @@ flowchart LR
 - Define shared reply shapes and share the record ID checks used by the browser.
 - Check which details the website can use from a session, such as a suggested name.
 - Recognise first-owner results and the reply to an invitation before opening the next page.
+- Check each [owner change](src/ownership.ts) against the event it records.
 - Name why a chat default choice was refused so the browser can show what to do.
 - Distinguish a trial from a tested plan. Include the chosen offer’s ID, the model for
   each payer and any current personal usage reading.

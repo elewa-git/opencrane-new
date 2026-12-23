@@ -9,6 +9,8 @@ optional fields appear.
 
 ## Main files
 
+- [Ownership](ownership.test.ts) checks both forms of appointment and the
+  separate receipt for an owner who stepped down.
 - [Child review](child-review.test.ts) checks that the reply includes the
   approved amount and distinguishes changed access from another conflict.
 - [Live view](live-view.test.ts) checks the viewing ticket and the time limit
