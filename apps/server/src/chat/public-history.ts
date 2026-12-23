@@ -1,5 +1,5 @@
 import { ChatRefused } from '@opencrane/conversations/access';
-import type { ChatOptions } from './options.ts';
+import type { ChatOptions } from '@opencrane/conversations';
 import { isPublicChatId } from '@opencrane/conversations';
 import { chatDisplayData } from '@opencrane/conversations';
 
