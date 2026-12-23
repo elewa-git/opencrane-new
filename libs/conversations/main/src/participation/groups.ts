@@ -4,9 +4,9 @@ import { memberAuthorisation } from '@opencrane/authz';
 import { getEventDefinition, chatIdSchema } from '@opencrane/events';
 import { readStreamSummary, WrongSiloError, type StoredEvent, type SummaryKind }
   from '@opencrane/event-store';
-import { activeChatMember, ChatRefused, isChatRefused } from '@opencrane/conversations/access';
-import type { ParticipationOptions } from '@opencrane/conversations';
-import { ChatConflict } from '@opencrane/conversations/commands';
+import { activeChatMember, ChatRefused, isChatRefused } from './access.ts';
+import type { ParticipationOptions } from './options.ts';
+import { ChatConflict } from '../turns/messages/commands.ts';
 
 export class GroupSnapshotTooLarge extends ChatConflict {}
 

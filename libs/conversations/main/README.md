@@ -42,6 +42,8 @@ flowchart LR
 
 ## What it is responsible for
 
+- Check the group a member reviewed before starting a chat. Account and desktop
+  control use the same saved joins.
 - Check current participation and find the earliest history each person may see.
 - Check who can read, stop or continue a private session with a group assistant.
 - Save a conversation, a message or a Stop request once, including after a lost reply.

@@ -4,7 +4,7 @@ import { accountResponseSchema, type AccountResponse } from '@opencrane/protocol
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import type { ChatOptions } from '../chat/options.ts';
-import { savedMemberGroups } from '../chat/groups.ts';
+import { savedMemberGroups } from '@opencrane/conversations';
 import type { MemberAccount } from '@opencrane/people';
 import { memberCandidate, MemberRefusal, requireMember } from '../members/guard.ts';
 import { memberReadFailure } from '../members/read-failure.ts';

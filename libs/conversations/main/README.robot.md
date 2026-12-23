@@ -10,6 +10,20 @@ the streams that grant access, including the owning team for a shared assistant.
 Ordinary chat activity cannot invalidate a private subscription. Keep the original
 join position and check it again after a membership change.
 
+## Choosing a group
+
+[Group checks](src/participation/groups.ts) use the latest saved join in each
+team. Account returns no list while its projection is behind. Chat requires
+applied permissions and refuses a snapshot above 97 active members. Before
+creating a chat, check both the reviewed position and the participant IDs.
+Desktop control checks the saved join within the caller's deadline.
+
+Run the Account and group tests from the repository root with NATS and PostgreSQL.
+
+```sh
+nice -n 10 npx vitest run apps/server/test/account-http.test.ts apps/server/test/direct-chat-http.test.ts
+```
+
 ## Sessions and history
 
 Use `@opencrane/conversations` for session context, public IDs, list cursors,

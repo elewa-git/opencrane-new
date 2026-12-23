@@ -76,7 +76,7 @@ apps/server/src/chat/context.ts,Move,libs/conversations/main/src/sessions/,Conve
 apps/server/src/chat/dispatcher-status.ts,Keep,apps/server/src/chat/,App wiring,0,Keep the development readiness check with the application that uses it.
 apps/server/src/chat/display.ts,Split,libs/conversations/main/src/turns/messages/ + libs/protocol/main/src/conversations/,Conversations / Turns + Protocol,0,Keep message presentation contracts browser compatible. Build display data from saved facts.
 apps/server/src/chat/group-close-access.ts,Move,libs/conversations/main/src/turns/,Conversations / Turns,0,Preserve behaviour. Review the access checks separately.
-apps/server/src/chat/groups.ts,Move,libs/conversations/main/src/turns/,Conversations / Turns,0,Preserve behaviour. Review the access checks separately.
+apps/server/src/chat/groups.ts,Move,libs/conversations/main/src/participation/,Conversations / Participation,0,Preserve behaviour. Review the access checks separately.
 apps/server/src/chat/history.ts,Split,apps/server/src/chat/ + libs/conversations/main/src/turns/history/,Conversations / Turns,0,Keep HTTP response construction and socket subscriptions in Server. Use shared conversation history operations.
 apps/server/src/chat/list-cursor.ts,Move,libs/conversations/main/src/turns/history/,Conversations / Turns,0,"Read bounded summaries, message facts and saved preferences."
 apps/server/src/chat/list-summary.ts,Move,libs/conversations/main/src/turns/history/,Conversations / Turns,0,"Read bounded summaries, message facts and saved preferences."

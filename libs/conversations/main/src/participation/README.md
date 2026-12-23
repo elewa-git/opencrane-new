@@ -14,6 +14,10 @@ ends the old period of access, even if the same person joins again.
 
 [access.ts](access.ts) checks reads, writes and live subscriptions.
 
+[groups.ts](groups.ts) checks saved group membership for Account, chat invitations
+and desktop control. Starting a group chat checks that the people selected are
+still the people the requester reviewed.
+
 [Options](options.ts) names the silo, event store, database reader and access binding.
 
 [participation.ts](participation.ts) reads membership, joins, removals and closures.
