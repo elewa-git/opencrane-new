@@ -1,5 +1,18 @@
-/** Keep the original rejection even if Angular could not start its error handler. */
-export function _ReportStartupError(reason: unknown): void
+/** Report failure even if Angular could not start its error handler. */
+export async function _WatchStartup<T>(startup: Promise<T>): Promise<void>
 {
-  console.error(reason);
+  try
+  {
+    await startup;
+  }
+  catch (cause)
+  {
+    if (cause instanceof Error)
+    {
+      console.error(cause);
+      return;
+    }
+    const failure = new Error('Browser startup failed', { cause });
+    console.error(failure);
+  }
 }
