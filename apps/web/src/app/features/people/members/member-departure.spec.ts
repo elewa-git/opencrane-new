@@ -1,6 +1,6 @@
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import { afterEach, expect, it, vi } from 'vitest';
-import { MemberDetailScreen } from './member-detail-screen.component';
+import { MemberDetailScreenComponent } from './member-detail-screen.component';
 
 const member = { memberId: 'alex', displayName: 'Alex Kim', role: 'member',
   permissions: { changeRole: true, remove: true, manageOwnership: true },
@@ -38,10 +38,10 @@ function closeDialog(this: HTMLDialogElement): void {
   this.dispatchEvent(new Event('close'));
 }
 
-function mount(fetcher: typeof fetch): ComponentFixture<MemberDetailScreen> {
+function mount(fetcher: typeof fetch): ComponentFixture<MemberDetailScreenComponent> {
   vi.stubGlobal('fetch', fetcher);
-  TestBed.configureTestingModule({ imports: [MemberDetailScreen] });
-  const fixture = TestBed.createComponent(MemberDetailScreen);
+  TestBed.configureTestingModule({ imports: [MemberDetailScreenComponent] });
+  const fixture = TestBed.createComponent(MemberDetailScreenComponent);
   const element: unknown = fixture.nativeElement;
   if (!(element instanceof HTMLElement)) throw new Error('Expected a member detail page');
   const dialog = element.querySelector('dialog');
@@ -53,7 +53,7 @@ function mount(fetcher: typeof fetch): ComponentFixture<MemberDetailScreen> {
   return fixture;
 }
 
-function page(fixture: ComponentFixture<MemberDetailScreen>): HTMLElement {
+function page(fixture: ComponentFixture<MemberDetailScreenComponent>): HTMLElement {
   fixture.detectChanges();
   const element: unknown = fixture.nativeElement;
   if (!(element instanceof HTMLElement)) throw new Error('Expected a member detail page');
@@ -79,7 +79,7 @@ function baseFetch(input: RequestInfo | URL): Promise<Response> {
   return Promise.resolve(response(url(input).endsWith('/access') ? access : member));
 }
 
-async function open(fixture: ComponentFixture<MemberDetailScreen>): Promise<void> {
+async function open(fixture: ComponentFixture<MemberDetailScreenComponent>): Promise<void> {
   await vi.waitFor(() => expect(page(fixture).textContent).toContain('Alex Kim'));
   button(page(fixture), 'Remove').click();
 }

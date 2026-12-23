@@ -18,7 +18,8 @@ and checks each save. The progress store owns confirmed answers. A separate
 survey store holds edits until the person submits them.
 
 [People](people/README.md) reads the directory, checks current access
-and follows changes to roles and group membership.
+and follows changes to roles and group membership. Each member page has
+a separate store for details, role changes and departures.
 
 ## How it connects
 

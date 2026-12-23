@@ -1,6 +1,6 @@
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import { afterEach, expect, it, vi } from 'vitest';
-import { MemberDetailScreen } from './member-detail-screen.component';
+import { MemberDetailScreenComponent } from './member-detail-screen.component';
 
 const member = { memberId: 'alex-kim', displayName: 'Alex Kim', role: 'member',
   permissions: { changeRole: false, remove: false, manageOwnership: false },
@@ -18,16 +18,16 @@ function reply(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), { status });
 }
 
-function mount(fetcher: typeof fetch): ComponentFixture<MemberDetailScreen> {
+function mount(fetcher: typeof fetch): ComponentFixture<MemberDetailScreenComponent> {
   vi.stubGlobal('fetch', fetcher);
-  TestBed.configureTestingModule({ imports: [MemberDetailScreen] });
-  const fixture = TestBed.createComponent(MemberDetailScreen);
+  TestBed.configureTestingModule({ imports: [MemberDetailScreenComponent] });
+  const fixture = TestBed.createComponent(MemberDetailScreenComponent);
   fixture.componentRef.setInput('memberId', 'alex-kim');
   fixture.detectChanges();
   return fixture;
 }
 
-function page(fixture: ComponentFixture<MemberDetailScreen>): HTMLElement {
+function page(fixture: ComponentFixture<MemberDetailScreenComponent>): HTMLElement {
   fixture.detectChanges();
   const element: unknown = fixture.nativeElement;
   if (!(element instanceof HTMLElement)) throw new Error('Expected a member detail page');

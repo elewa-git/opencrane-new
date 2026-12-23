@@ -450,7 +450,12 @@ A request generation
 drops older successful and ordinary failed search replies. Any live 401 or 403
 clears member and group rows, closes the tabs and stops later replies from showing
 names. Member rows are read-only in this part.
-Each member name links to `/org/people/members/<id>`. That page reads the member
+Each member name links to `/org/people/members/<id>`. The page creates one
+[MemberDetailStore](state/people/member-detail.store.ts) per visit. It holds
+both command IDs privately so a role change and a departure cannot overlap.
+The screen passes in the member ID and a callback that focuses the access
+notice. Leaving the page cancels the requests and any pending focus timer.
+The store reads the member
 first, then `/api/members/<id>/access` only for a full admin detail. A minimal
 header never triggers the access read. A refused read clears all detail, including
 late replies. A 404 from either read also clears the whole page. Temporary failure keeps

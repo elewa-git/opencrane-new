@@ -26,7 +26,7 @@ import { MyTools } from './settings/my-tools';
 import { PersonalSettingsShell } from './settings/personal-settings-shell';
 import { PeopleScreen } from './features/people/directory/people-screen.component';
 import { GroupDetailScreen } from './features/people/groups/group-detail-screen.component';
-import { MemberDetailScreen } from './features/people/members/member-detail-screen.component';
+import { MemberDetailScreenComponent } from './features/people/members/member-detail-screen.component';
 import { SharedAssistantAdmin } from './people/shared-assistant-admin';
 import { OwnershipScreen } from './people/ownership-screen';
 import { InvitationJoin, invitationLink } from './people/invitation-join';
@@ -46,7 +46,8 @@ import { organisationName } from './core/organisation-name';
     ToolPolicyScreen, ToolAccessExplanation,
     ModelsScreen, SpendingScreen, AuditScreen, IntegrationRegister, IntegrationDetail,
     OrganisationShell, OverviewScreen,
-    AccountScreen, MyTools, PersonalSettingsShell, PeopleScreen, GroupDetailScreen, MemberDetailScreen,
+    AccountScreen, MyTools, PersonalSettingsShell, PeopleScreen, GroupDetailScreen,
+    MemberDetailScreenComponent,
     SharedAssistantAdmin, SharedAssistantPicker, OwnershipScreen, SurveyComponent, PersonaReview,
     WelcomeChat, InvitationJoin,
   ],

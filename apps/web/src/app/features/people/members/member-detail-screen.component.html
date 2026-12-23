@@ -1,65 +1,65 @@
 <section class="member-detail-page">
-  @if (state() === 'access') {
+  @if (details.state() === 'access') {
     <h1 #accessHeading tabindex="-1">You no longer have access to this person's details</h1>
     <div class="paper-card access-state" role="alert">
       <p>Names, groups and access were cleared.</p>
-      @if (denialStatus() === 401) { <p>Sign in again to check your access.</p> }
-      @if (lostAfterRemoval()) {
+      @if (details.denialStatus() === 401) { <p>Sign in again to check your access.</p> }
+      @if (details.lostAfterRemoval()) {
         <p>If you removed yourself, the removal was saved.</p>
       }
       <a class="button primary" href="/org">Go to organisation</a>
     </div>
-  } @else if (state() === 'missing') {
+  } @else if (details.state() === 'missing') {
     <h1>Member not found</h1>
     <p>This person could not be found.</p>
     <a class="button secondary" href="/org/people">Back to Members</a>
-  } @else if (removalState() === 'removed') {
+  } @else if (details.removalState() === 'removed') {
     <nav class="member-crumb" aria-label="Breadcrumb">
       <a href="/org/people">People &amp; groups</a> ›
-      <a href="/org/people">Members</a> › {{ name() }}
+      <a href="/org/people">Members</a> › {{ details.name() }}
     </nav>
-    <h1>{{ name() }} was removed from {{ organisationName() }}</h1>
+    <h1>{{ details.name() }} was removed from {{ organisationName() }}</h1>
     <section class="paper-card member-removal-outcome" role="status">
       <h2>Removed · {{ removedTime() }}</h2>
-      <p>{{ removalNotice() }}</p>
+      <p>{{ details.removalNotice() }}</p>
       <p>{{ progressLabel('iam') }}</p>
       <p>{{ progressLabel('content') }}</p>
-      @for (computer of departure()?.personalComputer; track computer.assistantId) {
+      @for (computer of details.departure()?.personalComputer; track computer.assistantId) {
         <p>Personal computer for assistant {{ computer.assistantId }}
           @if (computer.computerId) { · {{ computer.computerId }} }
           · Clean-up status not yet reported</p>
       } @empty {
         <p>Clean-up status not yet reported</p>
       }
-      <button type="button" class="button secondary" [disabled]="checkingStatus()"
-        (click)="checkRemovalStatus()">Check status</button>
+      <button type="button" class="button secondary" [disabled]="details.checkingStatus()"
+        (click)="details.checkRemovalStatus()">Check status</button>
     </section>
     <a class="button secondary member-outcome-back" href="/org/people">Back to Members</a>
   } @else {
-    @if (member(); as person) {
+    @if (details.member(); as person) {
       <nav class="member-crumb" aria-label="Breadcrumb">
         <a href="/org/people">People &amp; groups</a> ›
-        <a href="/org/people">Members</a> › {{ name() }}
+        <a href="/org/people">Members</a> › {{ details.name() }}
       </nav>
       <div class="page-heading">
         <div>
-          <h1>{{ name() }}</h1>
-          @if (detail(); as full) {
+          <h1>{{ details.name() }}</h1>
+          @if (details.detail(); as full) {
             <p>{{ full.email }} · Member since {{ joinedDate() }}</p>
           }
         </div>
         <div class="member-actions">
-          <button type="button" class="button secondary" (click)="refresh()"
-            [disabled]="state() === 'loading'">Refresh</button>
-          @if (detail() && person.role !== 'owner' && person.permissions.changeRole
-            && !roleCommandId) {
+          <button type="button" class="button secondary" (click)="details.refresh()"
+            [disabled]="details.state() === 'loading'">Refresh</button>
+          @if (details.detail() && person.role !== 'owner' && person.permissions.changeRole
+            && !details.rolePending()) {
             <button #roleButton type="button" class="button secondary"
-              [disabled]="!!commandId"
+              [disabled]="details.removalPending()"
               (click)="openRole(roleButton)">Change role</button>
           }
-          @if (detail() && person.role !== 'owner' && person.permissions.remove) {
+          @if (details.detail() && person.role !== 'owner' && person.permissions.remove) {
             <button #removeOpener type="button" class="button destructive"
-              [disabled]="!!roleCommandId"
+              [disabled]="details.rolePending()"
               (click)="openDeparture(removeOpener)">Remove from
               {{ organisationName() }}</button>
           }
@@ -71,31 +71,31 @@
       @if (!person.permissions.changeRole && person.role !== 'owner') {
         <section class="paper-card" role="note">
           <strong>Changing roles needs the Admin role</strong>
-          <p>{{ name() }} is a {{ person.role === 'admin' ? 'Admin' : 'Member' }}.</p>
+          <p>{{ details.name() }} is a {{ person.role === 'admin' ? 'Admin' : 'Member' }}.</p>
         </section>
       }
-      @if (roleNotice() && !roleOpen()) {
+      @if (details.roleNotice() && !details.roleOpen()) {
         <section class="paper-card member-role-status" role="status">
-          <p>{{ roleNotice() }}</p>
-          @if (roleState() === 'unknown' || roleState() === 'applying') {
-            <button type="button" class="button secondary" [disabled]="roleChecking()"
-              (click)="checkRoleStatus()">Check status</button>
+          <p>{{ details.roleNotice() }}</p>
+          @if (details.roleState() === 'unknown' || details.roleState() === 'applying') {
+            <button type="button" class="button secondary" [disabled]="details.roleChecking()"
+              (click)="details.checkRoleStatus()">Check status</button>
           }
-          @if (roleState() === 'unchanged' || roleNotice().includes('Owners page')) {
+          @if (details.roleState() === 'unchanged' || details.roleNotice().includes('Owners page')) {
             <a href="/org/people/owners">Owners page</a>
           }
         </section>
       }
-      @if (state() === 'failed' || accessState() === 'failed') {
+      @if (details.state() === 'failed' || details.accessState() === 'failed') {
         <p class="refresh-notice" role="status">
-          Member details loaded at {{ loadedTime(memberLoadedAt()) }}.
-          @if (accessLoadedAt()) {
-            Access details loaded at {{ loadedTime(accessLoadedAt()) }}.
+          Member details loaded at {{ loadedTime(details.memberLoadedAt()) }}.
+          @if (details.accessLoadedAt()) {
+            Access details loaded at {{ loadedTime(details.accessLoadedAt()) }}.
           }
         </p>
       }
-      <div [class.stale]="state() === 'failed' || accessState() === 'failed'">
-        @if (detail(); as full) {
+      <div [class.stale]="details.state() === 'failed' || details.accessState() === 'failed'">
+        @if (details.detail(); as full) {
           <div class="detail-cards member-summary">
             <section class="paper-card"><h2>Role</h2><p>{{ person.role }}</p></section>
             <section class="paper-card"><h2>Groups</h2>
@@ -107,19 +107,19 @@
               <p>Not available yet</p></section>
           </div>
         }
-        @if (detail()) {
+        @if (details.detail()) {
           <section class="member-access">
-            <h2>What {{ name() }} can use — and why</h2>
-            @if (accessState() === 'loading') {
+            <h2>What {{ details.name() }} can use — and why</h2>
+            @if (details.accessState() === 'loading') {
               <div class="register" role="status">
-                <p>Working out what {{ name() }} can use…</p>
+                <p>Working out what {{ details.name() }} can use…</p>
                 @for (width of ['75%', '62%', '68%']; track width) {
                   <div class="skeleton-row" aria-hidden="true">
                     <oc-grain-loader width="100%" height="42px" />
                   </div>
                 }
               </div>
-            } @else if (access(); as inventory) {
+            } @else if (details.access(); as inventory) {
               @if (!inventory.complete) {
                 <div class="refresh-notice" role="status"><strong>Not complete</strong>
                   @for (section of inventory.unavailableSections; track $index) {
@@ -163,18 +163,18 @@
                   </tbody>
                 </table>
               }
-            } @else if (accessState() === 'failed') {
+            } @else if (details.accessState() === 'failed') {
               <p>Access details are unavailable right now.</p>
-              <button type="button" class="button secondary" (click)="refresh()">Try again</button>
+              <button type="button" class="button secondary" (click)="details.refresh()">Try again</button>
             }
           </section>
           <p class="member-boundary">Admins see grants and their sources, not
-            {{ name() }}'s private conversations, memory or desktop.</p>
+            {{ details.name() }}'s private conversations, memory or desktop.</p>
         }
       </div>
-    } @else if (state() === 'failed') {
+    } @else if (details.state() === 'failed') {
       <h1>Member details are unavailable right now</h1>
-      <button type="button" class="button primary" (click)="refresh()">Try again</button>
+      <button type="button" class="button primary" (click)="details.refresh()">Try again</button>
     } @else {
       <h1>Member detail</h1>
       <p role="status">Loading member…</p>
@@ -182,41 +182,41 @@
   }
 </section>
 
-<oc-hinge-drawer [open]="drawerOpen()"
-  [title]="'Remove ' + name() + ' from ' + organisationName() + '?'"
-  backLabel="Cancel" [returnFocusTo]="reviewOpener" (closed)="closeDeparture()">
-  @if (removalState() === 'sending') {
-    <p role="status">Removing {{ name() }}…</p>
-  } @else if (removalState() === 'unknown') {
-    <p role="status">{{ removalNotice() }}</p>
-    <button type="button" class="button secondary" [disabled]="checkingStatus()"
-      (click)="checkRemovalStatus()">Check status</button>
+<oc-hinge-drawer [open]="details.drawerOpen()"
+  [title]="'Remove ' + details.name() + ' from ' + organisationName() + '?'"
+  backLabel="Cancel" [returnFocusTo]="reviewOpener" (closed)="details.closeDeparture()">
+  @if (details.removalState() === 'sending') {
+    <p role="status">Removing {{ details.name() }}…</p>
+  } @else if (details.removalState() === 'unknown') {
+    <p role="status">{{ details.removalNotice() }}</p>
+    <button type="button" class="button secondary" [disabled]="details.checkingStatus()"
+      (click)="details.checkRemovalStatus()">Check status</button>
   } @else {
-    @if (departureState() === 'loading') {
-      <p role="status">Checking what changes when {{ name() }} leaves…</p>
-    } @else if (departureState() === 'failed') {
+    @if (details.departureState() === 'loading') {
+      <p role="status">Checking what changes when {{ details.name() }} leaves…</p>
+    } @else if (details.departureState() === 'failed') {
       <p>Departure details are unavailable right now.</p>
-      <button type="button" class="button secondary" (click)="readDeparture()">
+      <button type="button" class="button secondary" (click)="details.readDeparture()">
         Try again</button>
-    } @else if (departure(); as review) {
+    } @else if (details.departure(); as review) {
       <p>This cannot be undone.</p>
       @if (!review.complete) {
         <p role="status">The review is not complete. Removal is unavailable.</p>
         @for (section of review.unavailableSections; track $index) {
           <p>{{ sectionLabel(section) }}</p>
         }
-        <button type="button" class="button secondary" (click)="readDeparture()">
+        <button type="button" class="button secondary" (click)="details.readDeparture()">
           Try again</button>
       }
-      @if (removalNotice()) {
-        <p role="status">{{ removalNotice() }}</p>
-        @if (removalNotice() === 'Owners step down first.') {
+      @if (details.removalNotice()) {
+        <p role="status">{{ details.removalNotice() }}</p>
+        @if (details.removalNotice() === 'Owners step down first.') {
           <a href="/org/people/owners">Owners step down first</a>
         }
       }
       <section><h3>Access lost</h3>
         <p>Organisation membership ends.</p>
-        @for (group of detail()?.groups; track group.groupId) {
+        @for (group of details.detail()?.groups; track group.groupId) {
           <p>Group membership ends: {{ group.name }}.</p>
         }
         @for (row of review.accessLost; track row.resourceType + row.resourceId) {
@@ -254,40 +254,40 @@
     }
   }
   <div overlayFooter class="overlay-actions">
-    @if (drawerOpen() && removalState() === 'idle' && member()?.role !== 'owner') {
-      <button type="button" class="button destructive" [disabled]="!canRemove()"
-        (click)="removeMember()">Remove {{ name() }}</button>
+    @if (details.drawerOpen() && details.removalState() === 'idle' && details.member()?.role !== 'owner') {
+      <button type="button" class="button destructive" [disabled]="!details.canRemove()"
+        (click)="details.removeMember()">Remove {{ details.name() }}</button>
     }
-    <button type="button" class="button secondary" (click)="closeDeparture()">Cancel</button>
+    <button type="button" class="button secondary" (click)="details.closeDeparture()">Cancel</button>
   </div>
 </oc-hinge-drawer>
-<oc-modal-sheet [open]="roleOpen()" [title]="'Change ' + name() + '’s role'"
-  backLabel="Cancel" [returnFocusTo]="roleOpener" (closed)="closeRole()">
+<oc-modal-sheet [open]="details.roleOpen()" [title]="'Change ' + details.name() + '’s role'"
+  backLabel="Cancel" [returnFocusTo]="roleOpener" (closed)="details.closeRole()">
   <fieldset class="member-role-options">
-    <legend>Choose a role for {{ name() }}</legend>
+    <legend>Choose a role for {{ details.name() }}</legend>
     <label><input type="radio" name="member-role" value="member"
-      [checked]="chosenRole() === 'member'" (change)="selectRole($event)" />
-      <strong>Member</strong> @if (detail()?.role === 'member') { <small>Current</small> }
+      [checked]="details.chosenRole() === 'member'" (change)="selectRole($event)" />
+      <strong>Member</strong> @if (details.detail()?.role === 'member') { <small>Current</small> }
       <span>Uses what groups and grants allow.</span></label>
     <label><input type="radio" name="member-role" value="admin"
-      [checked]="chosenRole() === 'admin'" (change)="selectRole($event)" />
-      <strong>Admin</strong> @if (detail()?.role === 'admin') { <small>Current</small> }
+      [checked]="details.chosenRole() === 'admin'" (change)="selectRole($event)" />
+      <strong>Admin</strong> @if (details.detail()?.role === 'admin') { <small>Current</small> }
       <span>Manages people, tools, models and spending.</span></label>
     <label><input type="radio" name="member-role" value="owner" disabled />
       <strong>Owner</strong> <a href="/org/people/owners">Owners page</a></label>
   </fieldset>
   <p>Groups and grants stay the same. Changing an Admin to a Member removes access
     to admin pages.</p>
-  @if (roleState() === 'sending') { <p role="status">Saving role change…</p> }
-  @if (roleState() === 'unknown') {
-    <p role="status">{{ roleNotice() }}</p>
-    <button type="button" class="button secondary" [disabled]="roleChecking()"
-      (click)="checkRoleStatus()">Check status</button>
+  @if (details.roleState() === 'sending') { <p role="status">Saving role change…</p> }
+  @if (details.roleState() === 'unknown') {
+    <p role="status">{{ details.roleNotice() }}</p>
+    <button type="button" class="button secondary" [disabled]="details.roleChecking()"
+      (click)="details.checkRoleStatus()">Check status</button>
   }
   <div overlayFooter class="overlay-actions">
-    <button type="button" class="button secondary" (click)="closeRole()">Cancel</button>
+    <button type="button" class="button secondary" (click)="details.closeRole()">Cancel</button>
     <button type="button" class="button primary"
-      [disabled]="roleState() !== 'idle' || chosenRole() === detail()?.role"
-      (click)="changeRole()">{{ roleConfirmLabel() }}</button>
+      [disabled]="details.roleState() !== 'idle' || details.chosenRole() === details.detail()?.role"
+      (click)="details.changeRole()">{{ roleConfirmLabel() }}</button>
   </div>
 </oc-modal-sheet>

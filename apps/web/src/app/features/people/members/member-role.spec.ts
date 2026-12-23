@@ -1,6 +1,6 @@
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import { afterEach, expect, it, vi } from 'vitest';
-import { MemberDetailScreen } from './member-detail-screen.component';
+import { MemberDetailScreenComponent } from './member-detail-screen.component';
 
 function showDialog(this: HTMLDialogElement): void { this.setAttribute('open', ''); }
 function closeDialog(this: HTMLDialogElement): void { this.removeAttribute('open'); }
@@ -43,25 +43,25 @@ function path(input: RequestInfo | URL): string {
   return new URL(input, 'https://example.test').pathname;
 }
 
-function mount(fetcher: typeof fetch, ids = ['role-command']): ComponentFixture<MemberDetailScreen> {
+function mount(fetcher: typeof fetch, ids = ['role-command']): ComponentFixture<MemberDetailScreenComponent> {
   vi.stubGlobal('fetch', fetcher);
   let nextId = 0;
   vi.stubGlobal('crypto', { randomUUID: () => ids[nextId++] });
-  TestBed.configureTestingModule({ imports: [MemberDetailScreen] });
-  const fixture = TestBed.createComponent(MemberDetailScreen);
+  TestBed.configureTestingModule({ imports: [MemberDetailScreenComponent] });
+  const fixture = TestBed.createComponent(MemberDetailScreenComponent);
   fixture.componentRef.setInput('memberId', 'alex-kim');
   fixture.detectChanges();
   return fixture;
 }
 
-function page(fixture: ComponentFixture<MemberDetailScreen>): HTMLElement {
+function page(fixture: ComponentFixture<MemberDetailScreenComponent>): HTMLElement {
   fixture.detectChanges();
   const element: unknown = fixture.nativeElement;
   if (!(element instanceof HTMLElement)) throw new Error('Expected a member detail page');
   return element;
 }
 
-function findButton(fixture: ComponentFixture<MemberDetailScreen>, label: string):
+function findButton(fixture: ComponentFixture<MemberDetailScreenComponent>, label: string):
   HTMLButtonElement | undefined {
   const buttons = [...page(fixture).querySelectorAll('button')];
   for (const button of buttons) {
@@ -72,13 +72,13 @@ function findButton(fixture: ComponentFixture<MemberDetailScreen>, label: string
   return undefined;
 }
 
-function click(fixture: ComponentFixture<MemberDetailScreen>, label: string): void {
+function click(fixture: ComponentFixture<MemberDetailScreenComponent>, label: string): void {
   const button = findButton(fixture, label);
   if (!button) throw new Error(`Missing button: ${label}`);
   button.click();
 }
 
-function selectAdmin(fixture: ComponentFixture<MemberDetailScreen>): void {
+function selectAdmin(fixture: ComponentFixture<MemberDetailScreenComponent>): void {
   const radio = page(fixture).querySelector<HTMLInputElement>('input[value="admin"]');
   if (!radio) throw new Error('Missing Admin radio');
   radio.click();
@@ -104,7 +104,7 @@ function postedRoleBody(init?: RequestInit): Record<string, unknown> {
     newRole: parsed.newRole };
 }
 
-function expectProtectedDetailsCleared(fixture: ComponentFixture<MemberDetailScreen>): void {
+function expectProtectedDetailsCleared(fixture: ComponentFixture<MemberDetailScreenComponent>): void {
   const content = page(fixture).textContent ?? '';
   expect(content).toContain("You no longer have access to this person's details");
   expect(content).not.toContain('Alex Kim');
