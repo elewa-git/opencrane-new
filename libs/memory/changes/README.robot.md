@@ -46,6 +46,10 @@ before clearing the files.
 
 ## Verification
 
+Run `nice -n 10 npm test -- libs/memory/changes/test` for the
+[command and journal tests](test/README.md). These use temporary files and
+an in-process stream reader.
+
 [Write admission tests](../../../apps/server/test/memory-write-admission.test.ts)
 exercise concurrency, expiry and release. [Server tests](../../../apps/server/test/memory.test.ts)
 cover commands, source checks and recovery. [Tool tests](../../../apps/server/test/memory-mcp.test.ts)
