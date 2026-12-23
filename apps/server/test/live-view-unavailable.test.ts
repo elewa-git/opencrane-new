@@ -1,3 +1,4 @@
+import { liveViewAdmissionSchema } from '@opencrane/protocol';
 import { recordLeaseNotices, expectUnavailablePause } from './support/rfb-viewer.ts';
 import { once } from 'node:events';
 import { createServer, request as httpRequest } from 'node:http';
@@ -55,7 +56,7 @@ async function startViewer(fixture: Awaited<ReturnType<typeof viewFixture>>) {
   expect(admission.statusCode).toBe(200);
   const address = await fixture.app.listen({ host: '127.0.0.1', port: 0 });
   const url = `${address.replace('http:', 'ws:')}/ws/conversations/chat/view`;
-  const protocols = ['binary', admission.json<{ ticket: string }>().ticket];
+  const protocols = ['binary', liveViewAdmissionSchema.parse(admission.json()).ticket];
   const socket = new WebSocket(url, protocols, { headers });
   socket.on('error', ignoreSocketError);
   await once(socket, 'open');

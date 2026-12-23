@@ -1,3 +1,4 @@
+import { liveViewAdmissionSchema } from '@opencrane/protocol';
 import { nextBinaryMessage, recordLeaseNotices, expectUnavailablePause } from './support/rfb-viewer.ts';
 import { memberAuthorisation } from '@opencrane/authz';
 import { viewFixture } from './support/view-fixture.ts';
@@ -34,7 +35,7 @@ it('admits chat participants without a desktop grant and closes on removal', asy
 
     const response = await app.inject({ method: 'POST', url, headers });
     expect(response.statusCode).toBe(200);
-    const { ticket, sessionId } = response.json<{ ticket: string; sessionId: string }>();
+    const { ticket, sessionId } = liveViewAdmissionSchema.parse(response.json());
     const bobHeaders = viewHeaders(config, 'bob');
     const refused = await app.inject({ method: 'POST', url, headers: bobHeaders });
     expect(refused.statusCode).toBe(403);
@@ -63,7 +64,7 @@ it('admits chat participants without a desktop grant and closes on removal', asy
     for (const attack of [Buffer.from([5]), Buffer.from([6, 0, 0, 0, 255, 255, 255, 255]),
       Buffer.from([180, 1, 10, ...Buffer.from('text/plain'), 10, 0, 0, 0, 65]), Buffer.from([7]), Buffer.from([255]),
       Buffer.from([2, 0, 1, 1]), Buffer.alloc(4097, 3)]) {
-      const admission = (await app.inject({ method: 'POST', url, headers })).json<{ ticket: string }>();
+      const admission = liveViewAdmissionSchema.parse((await app.inject({ method: 'POST', url, headers })).json());
       const attacker = new WebSocket(`${address.replace('http:', 'ws:')}${url.replace(/^\/api/u, '/ws')}`, ['binary', admission.ticket], { headers });
       attacker.on('error', () => undefined); await once(attacker, 'open');
       const end = once(attacker, 'close'); const before = Buffer.concat(forwarded).length;
@@ -72,7 +73,7 @@ it('admits chat participants without a desktop grant and closes on removal', asy
       await end;
       expect(Buffer.concat(forwarded).length - before).toBe(14);
     }
-    const next = (await app.inject({ method: 'POST', url, headers })).json<{ ticket: string }>();
+    const next = liveViewAdmissionSchema.parse((await app.inject({ method: 'POST', url, headers })).json());
     ws = new WebSocket(`${address.replace('http:', 'ws:')}${url.replace(/^\/api/u, '/ws')}`, ['binary', next.ticket], { headers });
     ws.on('error', () => undefined); await once(ws, 'open');
     const closed = once(ws, 'close'), started = performance.now();
@@ -94,7 +95,7 @@ it('bounds redemption of pre-issued tickets and rejects reuse without opening an
     const tickets: string[] = [];
     for (let i = 0; i < 17; i++) {
       const response = await app.inject({ method: 'POST', url: '/api/conversations/chat/view', headers }); expect(response.statusCode).toBe(200);
-      tickets.push(response.json<{ ticket: string }>().ticket);
+      tickets.push(liveViewAdmissionSchema.parse(response.json()).ticket);
     }
     const address = await app.listen({ host: '127.0.0.1', port: 0 });
     const connect = (ticket: string) => new Promise<number>(resolve => {
@@ -133,7 +134,7 @@ it('denies revoked tickets and audit outages, and closes viewers when OpenFGA is
     const address = await app.listen({ host: '127.0.0.1', port: 0 });
     const ticket = async () => {
       const response = await app.inject({ method: 'POST', url, headers }); expect(response.statusCode).toBe(200);
-      return response.json<{ ticket: string; sessionId: string }>();
+      return liveViewAdmissionSchema.parse(response.json());
     };
     const connect = (ticket: string) => new Promise<number>(resolve => {
       const socket = new WebSocket(`${address.replace('http:', 'ws:')}${url.replace(/^\/api/u, '/ws')}`, ['binary', ticket], { headers });
@@ -192,7 +193,7 @@ it('rechecks authority after a delayed start audit before opening the desktop', 
       cookie: `${config.cookieName}=${encodeSession(config, { sub: 'alice', orgId: 'org-test', roles: [], authTime: 1, exp: Math.floor(Date.now()/1000)+120 })}` };
     const response = await app.inject({ method: 'POST', url: '/api/conversations/chat/view', headers });
     expect(response.statusCode).toBe(200);
-    const { ticket, sessionId } = response.json<{ ticket: string; sessionId: string }>();
+    const { ticket, sessionId } = liveViewAdmissionSchema.parse(response.json());
     const address = await app.listen({ host: '127.0.0.1', port: 0 });
     const socket = new WebSocket(`${address.replace('http:', 'ws:')}/ws/conversations/chat/view`, ['binary', ticket], { headers });
     socket.on('error', () => undefined); socket.on('open', () => socket.close());
@@ -222,7 +223,7 @@ it.each([false, true])('closes a ping flood independently of other viewers (paus
     const connect = async () => {
       const response = await app.inject({ method: 'POST', url: '/api/conversations/chat/view', headers });
       expect(response.statusCode).toBe(200);
-      const { ticket, sessionId } = response.json<{ ticket: string; sessionId: string }>();
+      const { ticket, sessionId } = liveViewAdmissionSchema.parse(response.json());
       const socket = new WebSocket(`${address.replace('http:', 'ws:')}/ws/conversations/chat/view`, ['binary', ticket], { headers });
       sockets.push(socket); socket.on('error', () => undefined); await once(socket, 'open');
       return { socket, sessionId };
@@ -254,7 +255,7 @@ it('counts pongs and close frames in the viewer output bound', async () => {
       cookie: `${config.cookieName}=${encodeSession(config, { sub: 'alice', orgId: 'org-test', roles: [], authTime: 1, exp: Math.floor(Date.now()/1000)+120 })}` };
     const admission = await app.inject({ method: 'POST', url: '/api/conversations/chat/view', headers });
     expect(admission.statusCode).toBe(200);
-    const { ticket, sessionId } = admission.json<{ ticket: string; sessionId: string }>();
+    const { ticket, sessionId } = liveViewAdmissionSchema.parse(admission.json());
     const address = await app.listen({ host: '127.0.0.1', port: 0 });
     socket = new WebSocket(`${address.replace('http:', 'ws:')}/ws/conversations/chat/view`, ['binary', ticket], { headers });
     socket.on('error', () => undefined); await once(socket, 'open');
@@ -327,7 +328,7 @@ it('admits bounded slow authority reads and keeps their desktop stream connected
     const response = await fixture.app.inject({ method: 'POST', url: '/api/conversations/chat/view', headers });
     expect(response.statusCode).toBe(200);
     const server = await fixture.app.listen({ host: '127.0.0.1', port: 0 });
-    socket = new WebSocket(`${server.replace('http:', 'ws:')}/ws/conversations/chat/view`, ['binary', response.json<{ ticket: string }>().ticket], { headers });
+    socket = new WebSocket(`${server.replace('http:', 'ws:')}/ws/conversations/chat/view`, ['binary', liveViewAdmissionSchema.parse(response.json()).ticket], { headers });
     socket.on('error', () => undefined); await once(socket, 'open');
     await delay(3500);
     expect(socket.readyState).toBe(WebSocket.OPEN);
@@ -519,7 +520,7 @@ it('does not renew the desktop lease from a delayed authority reply after revoca
     const admitted = await fixture.app.inject({ method: 'POST', url: '/api/conversations/chat/view', headers });
     expect(admitted.statusCode).toBe(200);
     const address = await fixture.app.listen({ host: '127.0.0.1', port: 0 });
-    socket = new WebSocket(`${address.replace('http:', 'ws:')}/ws/conversations/chat/view`, ['binary', admitted.json<{ ticket: string }>().ticket], { headers });
+    socket = new WebSocket(`${address.replace('http:', 'ws:')}/ws/conversations/chat/view`, ['binary', liveViewAdmissionSchema.parse(admitted.json()).ticket], { headers });
     socket.on('error', () => undefined); expect(await nextBinaryMessage(socket)).toEqual(Buffer.from('RFB 003.008\n'));
     slow = true; await pending;
     let closeCode: unknown;
@@ -583,7 +584,7 @@ async function closesWhileMemberReadStalls(change: 'chat closes' | 'participant 
     const admission = await app.inject({ method: 'POST', url, headers });
     expect(admission.statusCode).toBe(200);
     const address = await app.listen({ host: '127.0.0.1', port: 0 });
-    const ticket = admission.json<{ ticket: string }>().ticket;
+    const ticket = liveViewAdmissionSchema.parse(admission.json()).ticket;
     socket = new WebSocket(`${address.replace('http:', 'ws:')}/ws/conversations/chat/view`,
       ['binary', ticket], { headers });
     expect(await nextBinaryMessage(socket)).toEqual(Buffer.from('RFB 003.008\n'));

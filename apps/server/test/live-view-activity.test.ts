@@ -1,3 +1,4 @@
+import { liveViewAdmissionSchema } from '@opencrane/protocol';
 import { once } from 'node:events';
 import type { IncomingMessage } from 'node:http';
 import { Duplex, PassThrough } from 'node:stream';
@@ -113,7 +114,7 @@ async function admit(current: Fixture) {
   const headers = requestHeaders(current);
   const response = await admission(current, headers);
   expect(response.statusCode).toBe(200);
-  const issued = response.json<{ ticket: string }>();
+  const issued = liveViewAdmissionSchema.parse(response.json());
   const listenOptions = { host: '127.0.0.1', port: 0 };
   const address = await current.app.listen(listenOptions);
   const url = `${address.replace('http:', 'ws:')}/ws/conversations/chat/view`;
@@ -276,7 +277,7 @@ async function admitsDuringActivity() {
   const response = await admission(current);
   await armed.injected;
   expect(response.statusCode).toBe(200);
-  expect(response.json<{ ticket: string }>().ticket).toEqual(expect.any(String));
+  expect(liveViewAdmissionSchema.parse(response.json()).ticket).toEqual(expect.any(String));
   await expectNoRefusal(current);
 }
 async function opensDuringActivity() {
@@ -529,7 +530,7 @@ async function publicCloseEndsOnlyItsViewer() {
   const ticketReply = await current.app.inject({ method: 'POST',
     url: '/api/conversations/other/view', headers });
   expect(ticketReply.statusCode).toBe(200);
-  const ticket = ticketReply.json<{ ticket: string }>().ticket;
+  const ticket = liveViewAdmissionSchema.parse(ticketReply.json()).ticket;
   const address = current.app.server.address();
   if (!address || typeof address === 'string') throw new Error('Viewer address missing');
   const secondUrl = `ws://127.0.0.1:${address.port}/ws/conversations/other/view`;

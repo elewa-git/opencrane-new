@@ -1,17 +1,16 @@
-import type { LeaseNotice } from '@opencrane/computers-viewing/lease';
-import { z } from 'zod';
+import { viewLeaseNoticeSchema, type LeaseNotice } from '@opencrane/protocol';
 import { once } from 'node:events';
 import { createHash } from 'node:crypto';
 import { expect } from 'vitest';
 import { until } from '@opencrane/authz/testing';
-import { WebSocket } from 'ws';
+import { WebSocket, type RawData } from 'ws';
 import type { Duplex } from 'node:stream';
 
 /** Decode real raw rectangles. A successful handshake alone is not framebuffer proof. */
 export async function rfbViewer<T extends WebSocket | Duplex>(socket: T) {
   let buffer: Buffer = Buffer.alloc(0);
   const send = (bytes: Buffer) => { if (socket instanceof WebSocket) socket.send(bytes); else socket.write(bytes); };
-  function receive(bytes: unknown, binary = true) {
+  function receive(bytes: RawData, binary = true) {
     if (binary && Buffer.isBuffer(bytes)) buffer = Buffer.concat([buffer, bytes]);
   }
   socket.on(socket instanceof WebSocket ? 'message' : 'data', receive);
@@ -43,6 +42,7 @@ export async function rfbViewer<T extends WebSocket | Duplex>(socket: T) {
   return { socket, request, refresh, first: await refresh() };
 }
 
+/** Wait for the first desktop bytes while ignoring permission messages. */
 export function nextBinaryMessage(socket: WebSocket): Promise<Buffer> {
   function wait(resolve: (bytes: Buffer) => void, reject: (error: Error) => void) {
     function cleanup() {
@@ -50,7 +50,7 @@ export function nextBinaryMessage(socket: WebSocket): Promise<Buffer> {
       socket.off('close', closed);
       socket.off('error', failed);
     }
-    function receive(bytes: unknown, binary: boolean) {
+    function receive(bytes: RawData, binary: boolean) {
       if (!binary || !Buffer.isBuffer(bytes)) return;
       cleanup();
       resolve(bytes);
@@ -61,27 +61,52 @@ export function nextBinaryMessage(socket: WebSocket): Promise<Buffer> {
     socket.once('close', closed);
     socket.once('error', failed);
   }
-  return new Promise(wait);
+  return new Promise<Buffer>(wait);
 }
+
+/** Measure confirmed permission changes on the receiving clock. */
 export function recordLeaseNotices(socket: WebSocket) {
   const notices: { notice: LeaseNotice; at: number }[] = [];
-  function receive(bytes: unknown, binary: boolean) {
-    if (binary) return;
-    const schema = z.discriminatedUnion('lease', [
-      z.object({ lease: z.literal('paused') }),
-      z.object({ lease: z.literal('valid'), at: z.number(), until: z.number() }),
-    ]);
-    const notice = schema.parse(JSON.parse(String(bytes)));
+  function receive(bytes: RawData, binary: boolean) {
+    if (binary)
+      return;
+    // ws delivers a text message in one Buffer, even when its data frames were split.
+    if (!Buffer.isBuffer(bytes))
+      throw new TypeError('Expected a text buffer for a viewing notice');
+    const text = bytes.toString('utf8');
+    const notice = viewLeaseNoticeSchema.parse(JSON.parse(text));
     notices.push({ notice, at: performance.now() });
   }
   socket.on('message', receive);
   return notices;
 }
+
+/** Require a pause before a failed permission check ends the connection. */
 export async function expectUnavailablePause(socket: WebSocket, failedAt: number,
   notices: ReturnType<typeof recordLeaseNotices>) {
-  const closed = once(socket, 'close');
+  /** Capture only the code used to distinguish a failed permission check. */
+  function waitForClose(resolve: (code: number) => void, reject: (error: Error) => void)
+  {
+    /** Remove the opposite listener once the connection has ended. */
+    function onClose(code: number): void
+    {
+      socket.off('error', onError);
+      resolve(code);
+    }
+
+    /** Preserve the transport failure instead of reporting a false close code. */
+    function onError(error: Error): void
+    {
+      socket.off('close', onClose);
+      reject(error);
+    }
+
+    socket.once('close', onClose);
+    socket.once('error', onError);
+  }
+  const closed = new Promise<number>(waitForClose);
   let binaryAfterPause = false;
-  function receive(_bytes: unknown, binary: boolean) {
+  function receive(_bytes: RawData, binary: boolean) {
     if (binary && notices.some(isPaused)) binaryAfterPause = true;
   }
   function isPaused(entry: (typeof notices)[number]) { return entry.notice.lease === 'paused'; }
@@ -90,7 +115,7 @@ export async function expectUnavailablePause(socket: WebSocket, failedAt: number
   await until(paused, 2000);
   const pause = notices.find(isPaused)!;
   expect(pause.at - failedAt).toBeLessThan(2000);
-  expect((await closed)[0]).toBe(4503);
+  expect(await closed).toBe(4503);
   expect(performance.now() - pause.at).toBeGreaterThanOrEqual(9500);
   expect(performance.now() - pause.at).toBeLessThan(12_500);
   expect(binaryAfterPause).toBe(false);

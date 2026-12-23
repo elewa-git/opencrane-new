@@ -1,3 +1,4 @@
+import { liveViewAdmissionSchema } from '@opencrane/protocol';
 import { nextBinaryMessage, recordLeaseNotices, expectUnavailablePause } from './support/rfb-viewer.ts';
 import { once } from 'node:events';
 import { Duplex, PassThrough } from 'node:stream';
@@ -40,7 +41,7 @@ async function admitView(fixture: Awaited<ReturnType<typeof viewFixture>>) {
   const request = { method: 'POST' as const, url: '/api/conversations/chat/view', headers };
   const admission = await app.inject(request);
   expect(admission.statusCode).toBe(200);
-  const issued = admission.json<{ ticket: string; sessionId: string }>();
+  const issued = liveViewAdmissionSchema.parse(admission.json());
   const listenOptions = { host: '127.0.0.1', port: 0 };
   const address = await app.listen(listenOptions);
   const url = `${address.replace('http:', 'ws:')}/ws/conversations/chat/view`;

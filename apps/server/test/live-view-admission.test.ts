@@ -1,3 +1,4 @@
+import { liveViewAdmissionSchema } from '@opencrane/protocol';
 import { nextBinaryMessage, recordLeaseNotices, expectUnavailablePause } from './support/rfb-viewer.ts';
 import { IncomingMessage } from 'node:http';
 import { once } from 'node:events';
@@ -84,7 +85,7 @@ async function retriesUpgrade() {
   try {
     const admission = await fixture.post();
     expect(admission.statusCode).toBe(200);
-    const issued = admission.json<{ ticket: string; sessionId: string }>();
+    const issued = liveViewAdmissionSchema.parse(admission.json());
     fixture.setMode('real', 2);
     socket = await fixture.connect(issued.ticket);
     await once(socket, 'open');
@@ -117,12 +118,12 @@ async function ticketRedemptionBoundary() {
   let accepted: WebSocket | undefined;
   let refused: WebSocket | undefined;
   try {
-    const acceptedTicket = (await fixture.post()).json<{ ticket: string }>().ticket;
+    const acceptedTicket = liveViewAdmissionSchema.parse((await fixture.post()).json()).ticket;
     vi.setSystemTime(Date.now() + 14_999);
     accepted = await fixture.connect(acceptedTicket);
     await once(accepted, 'open');
 
-    const refusedTicket = (await fixture.post()).json<{ ticket: string }>().ticket;
+    const refusedTicket = liveViewAdmissionSchema.parse((await fixture.post()).json()).ticket;
     vi.setSystemTime(Date.now() + 15_001);
     refused = await fixture.connect(refusedTicket);
     const outcome = await upgradeOutcome(refused);
@@ -184,7 +185,7 @@ async function unconfirmedUpgrade() {
   try {
     const admission = await fixture.post();
     fixture.setMode('unavailable');
-    socket = await fixture.connect(admission.json<{ ticket: string }>().ticket);
+    socket = await fixture.connect(liveViewAdmissionSchema.parse(admission.json()).ticket);
     const response = await once(socket, 'unexpected-response');
     const incoming: unknown = response[1];
     if (!(incoming instanceof IncomingMessage)) throw new Error('Missing upgrade response');
@@ -209,7 +210,7 @@ async function closesForCheckFailure(scenario: { mode: 'unavailable' | 'deny'; c
   let socket: WebSocket | undefined;
   try {
     const admission = await fixture.post();
-    const issued = admission.json<{ ticket: string; sessionId: string }>();
+    const issued = liveViewAdmissionSchema.parse(admission.json());
     socket = await fixture.connect(issued.ticket);
     expect(await nextBinaryMessage(socket)).toEqual(Buffer.from('RFB 003.008\n'));
     const notices = recordLeaseNotices(socket);
@@ -253,7 +254,7 @@ async function capacityReturnsAfterFailuresAndClose() {
   async function issue() {
     const response = await fixture.post();
     expect(response.statusCode).toBe(200);
-    return response.json<{ ticket: string; sessionId: string }>();
+    return liveViewAdmissionSchema.parse(response.json());
   }
   try {
     // Exhaust the limit if a refused upgrade forgets to return its opening place.
@@ -293,7 +294,7 @@ async function stopAuditOnce(reason: 'disconnected' | 'shutdown') {
   let socket: WebSocket | undefined;
   try {
     const admission = await fixture.post();
-    const issued = admission.json<{ ticket: string; sessionId: string }>();
+    const issued = liveViewAdmissionSchema.parse(admission.json());
     socket = await fixture.connect(issued.ticket);
     await once(socket, 'open');
     const closed = once(socket, 'close');
@@ -331,7 +332,7 @@ async function closesExpiredSession() {
   let socket: WebSocket | undefined;
   try {
     const admission = await fixture.post();
-    const issued = admission.json<{ ticket: string; sessionId: string }>();
+    const issued = liveViewAdmissionSchema.parse(admission.json());
     socket = await fixture.connect(issued.ticket);
     await once(socket, 'open');
     const closed = await once(socket, 'close');

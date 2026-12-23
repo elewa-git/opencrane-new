@@ -1,3 +1,4 @@
+import { liveViewAdmissionSchema } from '@opencrane/protocol';
 /// <reference lib="dom" />
 import { rfbViewer } from './support/rfb-viewer.ts';
 import { createServer } from 'node:net';
@@ -73,7 +74,7 @@ it.runIf(process.env['LIVE_VIEW_K3D'] === '1')('renders real gVisor pixels at de
     const connect = async (custom = headers) => {
       const response = await app.inject({ method: 'POST', url: '/api/conversations/chat/view', headers: custom });
       expect(response.statusCode).toBe(200);
-      const ticket = response.json<{ ticket: string; sessionId: string }>();
+      const ticket = liveViewAdmissionSchema.parse(response.json());
       const socket = new WebSocket(`${address.replace('http:', 'ws:')}/ws/conversations/chat/view`, ['binary', ticket.ticket], { headers: custom });
       socket.on('error', () => undefined); return { socket, sessionId: ticket.sessionId };
     };
@@ -106,7 +107,7 @@ it.runIf(process.env['LIVE_VIEW_K3D'] === '1')('renders real gVisor pixels at de
     expect(normalAudit[0]?.event.principal).toEqual({ kind: 'human', id: 'alice' });
     expect(normalAudit[0]?.event.data).toMatchObject({ sessionId: observed.sessionId, memberId: 'alice', conversationId: 'chat', computerId: 'desktop', generation: 1 });
     expect(normalAudit[1]?.event.data).toMatchObject({ reason: 'disconnected' });
-    const admission = (await app.inject({ method: 'POST', url: '/api/conversations/chat/view', headers })).json<{ ticket: string }>();
+    const admission = liveViewAdmissionSchema.parse((await app.inject({ method: 'POST', url: '/api/conversations/chat/view', headers })).json());
     const wrongOrigin = new WebSocket(`${address.replace('http:', 'ws:')}/ws/conversations/chat/view`, ['binary', admission.ticket], { headers: { ...headers, origin: 'https://wrong.test' } });
     wrongOrigin.on('error', () => undefined);
     expect(await new Promise<number | undefined>(resolve => wrongOrigin.on('unexpected-response', (_request, response) => { resolve(response.statusCode); wrongOrigin.terminate(); }))).toBe(403);
@@ -171,7 +172,7 @@ it.runIf(process.env['LIVE_VIEW_K3D'] === '1')('renders real gVisor pixels at de
       await page.close();
     }
 
-    const ticket = (await app.inject({ method: 'POST', url: '/api/conversations/chat/view', headers })).json<{ ticket: string; sessionId: string }>();
+    const ticket = liveViewAdmissionSchema.parse((await app.inject({ method: 'POST', url: '/api/conversations/chat/view', headers })).json());
     const ws = new WebSocket(`${address.replace('http:', 'ws:')}/ws/conversations/chat/view`, ['binary', ticket.ticket], { headers });
     ws.on('error', () => undefined); await once(ws, 'open');
     const closed = once(ws, 'close'), start = performance.now();

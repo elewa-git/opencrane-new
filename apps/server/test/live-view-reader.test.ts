@@ -1,3 +1,4 @@
+import { liveViewAdmissionSchema } from '@opencrane/protocol';
 import { PassThrough } from 'node:stream';
 import { expect, it, vi } from 'vitest';
 import { WebSocket } from 'ws';
@@ -32,7 +33,7 @@ function view(fixture: Fixture, chat: string, headers: Headers) {
 async function ticket(fixture: Fixture, chat: string, headers: Headers) {
   const admission = await view(fixture, chat, headers);
   expect(admission.statusCode, admission.body).toBe(200);
-  return admission.json<{ ticket: string }>().ticket;
+  return liveViewAdmissionSchema.parse(admission.json()).ticket;
 }
 
 function connect(address: string, chat: string, key: string, headers: Headers) {

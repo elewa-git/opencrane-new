@@ -1,3 +1,4 @@
+import { liveViewAdmissionSchema } from '@opencrane/protocol';
 import { freePort } from '@opencrane/event-store/testing';
 import { nextBinaryMessage } from './support/rfb-viewer.ts';
 import { execFile, spawn, type ChildProcess } from 'node:child_process';
@@ -29,7 +30,7 @@ it.each(['web', 'dev-stack'])('opens the viewer through the configured %s fronte
     const backend = await fixture.app.listen({ host: '127.0.0.1', port: 0 });
     let proxy = `${directory}/proxy.json`;
     if (source === 'web') {
-      const config = z.record(z.string(), z.object({ target: z.string(), changeOrigin: z.boolean(), secure: z.boolean(), ws: z.boolean().optional() })).parse(JSON.parse(await readFile('apps/web/proxy.conf.json', 'utf8')) as unknown);
+      const config = z.record(z.string(), z.object({ target: z.string(), changeOrigin: z.boolean(), secure: z.boolean(), ws: z.boolean().optional() })).parse(JSON.parse(await readFile('apps/web/proxy.conf.json', 'utf8')));
       for (const route of Object.values(config)) route.target = backend;
       await writeFile(proxy, JSON.stringify(config));
     } else {
@@ -52,7 +53,7 @@ it.each(['web', 'dev-stack'])('opens the viewer through the configured %s fronte
     const headers = { origin, cookie: `${fixture.config.cookieName}=${cookie}`, 'x-opencrane-view': '1' };
     const response = await fetch(`${origin}/api/conversations/chat/view`, { method: 'POST', headers });
     expect(response.status).toBe(200);
-    const { ticket, sessionId } = z.object({ ticket: z.string(), sessionId: z.string() }).parse(await response.json() as unknown);
+    const { ticket, sessionId } = liveViewAdmissionSchema.parse(await response.json());
     const socket = new WebSocket(`${origin.replace('http:', 'ws:')}/ws/conversations/chat/view`, ['binary', ticket], { headers, handshakeTimeout: 2000 });
     sockets.push(socket); socket.on('error', () => undefined);
     expect(await nextBinaryMessage(socket)).toEqual(Buffer.from('RFB 003.008\n'));

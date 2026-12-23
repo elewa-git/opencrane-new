@@ -1,3 +1,4 @@
+import { liveViewAdmissionSchema } from '@opencrane/protocol';
 import { nextBinaryMessage, recordLeaseNotices, expectUnavailablePause } from './support/rfb-viewer.ts';
 import { once } from 'node:events';
 import { createServer, request as httpRequest } from 'node:http';
@@ -26,7 +27,7 @@ it.each(['authority read', 'NATS replies', 'NATS outage'])('respects the existin
     const admission = await app.inject({ method: 'POST', url: '/api/conversations/chat/view', headers });
     expect(admission.statusCode).toBe(200);
     const address = await app.listen({ host: '127.0.0.1', port: 0 });
-    socket = new WebSocket(`${address.replace('http:', 'ws:')}/ws/conversations/chat/view`, ['binary', admission.json<{ ticket: string }>().ticket], { headers });
+    socket = new WebSocket(`${address.replace('http:', 'ws:')}/ws/conversations/chat/view`, ['binary', liveViewAdmissionSchema.parse(admission.json()).ticket], { headers });
     socket.on('error', () => undefined); await once(socket, 'open');
     // Check one exact subject while adding delay at the real event-store boundary.
     const read = nats.store.readStream.bind(nats.store);
@@ -119,7 +120,7 @@ async function requiresFreshPostAuditCheck(mode: PostAuditMode) {
     const admission = await app.inject({ method: 'POST', url, headers });
     expect(admission.statusCode).toBe(200);
     const address = await app.listen({ host: '127.0.0.1', port: 0 });
-    const { ticket, sessionId } = admission.json<{ ticket: string; sessionId: string }>();
+    const { ticket, sessionId } = liveViewAdmissionSchema.parse(admission.json());
     const wsUrl = `${address.replace('http:', 'ws:')}/ws/conversations/chat/view`;
     socket = new WebSocket(wsUrl, ['binary', ticket], { headers });
     const displayed = nextBinaryMessage(socket);
@@ -181,7 +182,7 @@ it('admits slow authority and audit reads while a slow desktop opens and deliver
     const admissionMs = Math.round(performance.now() - started);
     expect(admission.statusCode).toBe(200);
     const address = await app.listen({ host: '127.0.0.1', port: 0 });
-    socket = new WebSocket(`${address.replace('http:', 'ws:')}/ws/conversations/chat/view`, ['binary', admission.json<{ ticket: string }>().ticket], { headers });
+    socket = new WebSocket(`${address.replace('http:', 'ws:')}/ws/conversations/chat/view`, ['binary', liveViewAdmissionSchema.parse(admission.json()).ticket], { headers });
     socket.on('error', () => undefined); await once(socket, 'open');
     const openMs = Math.round(performance.now() - started);
     const displayed = nextBinaryMessage(socket);
@@ -224,7 +225,7 @@ it('keeps a valid lease when an overlapping OpenFGA reply times out', async () =
     const admission = await app.inject({ method: 'POST', url: '/api/conversations/chat/view', headers });
     expect(admission.statusCode).toBe(200);
     const address = await app.listen({ host: '127.0.0.1', port: 0 });
-    socket = new WebSocket(`${address.replace('http:', 'ws:')}/ws/conversations/chat/view`, ['binary', admission.json<{ ticket: string }>().ticket], { headers });
+    socket = new WebSocket(`${address.replace('http:', 'ws:')}/ws/conversations/chat/view`, ['binary', liveViewAdmissionSchema.parse(admission.json()).ticket], { headers });
     socket.on('error', () => undefined); await once(socket, 'open'); jitter = true;
     await delay(1900);
     console.log(JSON.stringify({ scenario: 'jittered OpenFGA renewal', replyMs: times }));

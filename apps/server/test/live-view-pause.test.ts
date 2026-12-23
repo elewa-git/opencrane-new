@@ -1,3 +1,4 @@
+import { liveViewAdmissionSchema } from '@opencrane/protocol';
 import { once } from 'node:events';
 import { Duplex, PassThrough } from 'node:stream';
 import { setTimeout as delay } from 'node:timers/promises';
@@ -69,7 +70,7 @@ async function pauseFixture(pendingOpen = false) {
   const admission = await fixture.app.inject({ method: 'POST',
     url: '/api/conversations/chat/view', headers });
   expect(admission.statusCode).toBe(200);
-  const issued = admission.json<{ ticket: string; sessionId: string }>();
+  const issued = liveViewAdmissionSchema.parse(admission.json());
   const address = await fixture.app.listen({ host: '127.0.0.1', port: 0 });
   const socket = new WebSocket(`${address.replace('http:', 'ws:')}/ws/conversations/chat/view`,
     ['binary', issued.ticket], { headers });

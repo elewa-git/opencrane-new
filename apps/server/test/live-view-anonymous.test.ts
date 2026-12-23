@@ -1,3 +1,4 @@
+import { liveViewAdmissionSchema } from '@opencrane/protocol';
 import { PassThrough, type Duplex } from 'node:stream';
 import type { AppendCommand } from '@opencrane/event-store';
 import { parseEventByType } from '@opencrane/events';
@@ -153,7 +154,7 @@ async function issueTicket(fixture: BaseViewFixture, headers: IncomingHttpHeader
   const requestArguments = { method: 'POST' as const, url: viewUrl, headers };
   const admission = await fixture.app.inject(requestArguments);
   expect(admission.statusCode).toBe(200);
-  const body = admission.json<{ ticket: string }>();
+  const body = liveViewAdmissionSchema.parse(admission.json());
   expect(body.ticket).toBeTruthy();
   return body.ticket;
 }
