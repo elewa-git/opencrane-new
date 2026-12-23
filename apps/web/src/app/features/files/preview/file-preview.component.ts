@@ -8,9 +8,10 @@ import {
 } from '@angular/core';
 import { DomSanitizer, type SafeResourceUrl } from '@angular/platform-browser';
 import {
-  capturedByLine, fileName, fileSize, fileUrl, imageSize, screenshotCaption,
+  capturedByLine, fileName, fileSize, imageSize, screenshotCaption,
   type ScreenshotFacts,
 } from '../../../chat/file-presentation';
+import { fileUrl } from '../../../../../state/files/file-url';
 
 interface PreviewFailure {
   kind: PresentationState;

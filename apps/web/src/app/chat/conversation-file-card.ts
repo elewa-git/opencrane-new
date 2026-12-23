@@ -1,9 +1,10 @@
 import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
 import { DogEar } from '../ui/paper';
 import {
-  capturedByLine, fileName, fileType, fileUrl, screenshotCaption, shortTime,
+  capturedByLine, fileName, fileType, screenshotCaption, shortTime,
   type ScreenshotFacts,
 } from './file-presentation';
+import { fileUrl } from '../../../state/files/file-url';
 
 @Component({
   selector: 'oc-conversation-file-card',

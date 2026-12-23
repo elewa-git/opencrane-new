@@ -57,10 +57,11 @@ import { organisationName } from '../core/organisation-name';
 
 import {
   attachmentForPath, capturedByLine, fileCreator, fileName, fileType,
-  fileUrl, hasScreenshotFile, hasTranscriptScreenshot, imageThumbnailUrl,
+  hasScreenshotFile, hasTranscriptScreenshot, imageThumbnailUrl,
   isOwnedAgentFile, isScreenshotAttachment, savedScanWarning, screenshotFacts, screenshotIdFromFile,
   shortTime, utcDateTime,
 } from './file-presentation';
+import { fileUrl } from '../../../state/files/file-url';
 
 @Component({
   selector: 'oc-workspace',

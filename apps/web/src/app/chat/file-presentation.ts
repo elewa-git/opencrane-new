@@ -1,3 +1,5 @@
+import { fileUrl } from '../../../state/files/file-url';
+
 export function fileName(path: string): string {
   const parts = path.split('/');
   return parts.at(-1) ?? path;
@@ -37,14 +39,6 @@ function inlineImage(path: string): boolean {
 export function imageThumbnailUrl(conversationId: string, path: string, mayRead: boolean): string {
   if (!mayRead || !inlineImage(path)) return '';
   return fileUrl(conversationId, path, true);
-}
-
-export function fileUrl(conversationId: string, path: string, preview = false): string {
-  // Show only uploaded files and screenshots this person can read.
-  const conversation = encodeURIComponent(conversationId);
-  const encodedPath = encodeURIComponent(path);
-  const previewQuery = preview ? '&preview=true' : '';
-  return `/api/conversations/${conversation}/files/view?path=${encodedPath}${previewQuery}`;
 }
 
 export function shortTime(value: string): string {
