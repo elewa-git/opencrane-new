@@ -1,5 +1,5 @@
 import type { PageFact } from '../../../../state/memory/memory-panel-data';
-import type { ForgetTarget } from './memory-forget.types';
+import type { ForgetReview } from '../../../../state/memory/memory-panel.types';
 
 /** Remove forgotten rows and clear any text that can no longer be shown. */
 export function withoutHiddenFactText(memoryId: string, facts: PageFact[],
@@ -33,12 +33,20 @@ function hasMemoryId(memoryId: string, fact: PageFact): boolean {
 }
 
 /** Remove only the completed review from the pending list. */
-export function withoutForgetTarget(target: ForgetTarget, targets: ForgetTarget[]): ForgetTarget[] {
+export function withoutForgetTarget<Opener>(
+  target: ForgetReview<Opener>,
+  targets: ForgetReview<Opener>[],
+): ForgetReview<Opener>[]
+{
   return targets.filter(isDifferentTarget.bind(null, target));
 }
 
 /** Keep separate reviews even when they concern the same fact. */
-function isDifferentTarget(target: ForgetTarget, candidate: ForgetTarget): boolean {
+function isDifferentTarget<Opener>(
+  target: ForgetReview<Opener>,
+  candidate: ForgetReview<Opener>,
+): boolean
+{
   return candidate !== target;
 }
 
