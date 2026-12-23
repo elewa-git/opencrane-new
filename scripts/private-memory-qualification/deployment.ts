@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { createHash, randomUUID } from 'node:crypto';
 import { closeSync, constants, fstatSync, openSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { z } from 'zod';
-import { checks, qualifications } from './collect.ts';
+import { checks, qualifications } from '@opencrane/isolation/protection/qualification-checks';
 import { runInContainer } from './container-process.ts';
 import { computerInstallation, containerIdentity, proveComputerBridge } from './bridge-proof.ts';
 import { proveComputerSupervisor } from './supervisor-proof.ts';

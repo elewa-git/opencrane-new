@@ -7,6 +7,7 @@
   "license": "AGPL-3.0-or-later",
   "exports": {
     ".": "./src/index.ts",
+    "./protection/qualification-checks": "./src/protection/qualification-checks.ts",
     "./protection": "./src/protection/service-protection.ts",
     "./protection/runner": "./src/protection/runner-protection.ts",
     "./protection/failure": "./src/protection/protection-failure.ts"

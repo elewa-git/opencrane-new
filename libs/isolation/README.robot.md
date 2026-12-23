@@ -1,5 +1,8 @@
 # Isolation
 
+The `@opencrane/isolation/protection/qualification-checks` entry point lists nine
+checks and both required qualifications. Keep their order for receipt checks.
+
 For people, read [README.md](README.md) first.
 
 ## Computer lifecycle

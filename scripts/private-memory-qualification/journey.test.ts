@@ -1,6 +1,6 @@
 import { spawnSync } from 'node:child_process';
 import { beforeEach, expect, it, vi } from 'vitest';
-import { qualifications } from './collect.ts';
+import { qualifications } from '@opencrane/isolation/protection/qualification-checks';
 import { probeHost } from './host-probe.ts';
 import { runJourney } from './journey.ts';
 import { probeContainer } from './container-probe.ts';

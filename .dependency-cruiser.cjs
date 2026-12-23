@@ -37,7 +37,7 @@ const publicEntrypoints = {
   'libs/projections': '^libs/projections/(src/index|test/database)\\.ts$',
   'libs/models': '^libs/models/(src/(index|routing|private-callers)|test/(fixture|members|support/remote-mcp))\\.ts$',
   'libs/event-store': '^libs/event-store/(src/index|test/testing)\\.ts$',
-  'libs/isolation': '^libs/isolation/src/(index|protection/(service-protection|' +
+  'libs/isolation': '^libs/isolation/src/(index|protection/(qualification-checks|service-protection|' +
     'runner-protection|protection-failure))\\.ts$',
   'libs/authz': '^libs/authz/(src/index|test/services)\\.ts$',
   'libs/auth': '^libs/auth/(src/index|test/testing)\\.ts$',

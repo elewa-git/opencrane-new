@@ -11,6 +11,7 @@ so it cannot reveal private data.
 
 ## Main files
 
+- [qualification-checks.ts](qualification-checks.ts) lists all required checks.
 - [service-protection.ts](service-protection.ts) answers local checks while the service is ready.
 - [runner-protection.ts](runner-protection.ts) loads the [native helper](runner-protection.c).
 - [protection-failure.ts](protection-failure.ts) lists safe failure messages.

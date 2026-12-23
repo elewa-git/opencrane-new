@@ -34,6 +34,7 @@ flowchart LR
 
 ## What it is responsible for
 
+- Name the checks needed for the private Memory deployment to qualify.
 - Disable process dumps and answer local checks while a service is ready.
 - Check Pod labels and home volume ownership before changing a computer.
 - Check that a personal tool server still matches the saved run before stopping it.
