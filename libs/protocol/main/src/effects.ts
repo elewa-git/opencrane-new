@@ -69,3 +69,6 @@ export const effectDetailResponseSchema = effectStatusSchema.extend({
 
 export type EffectStatus = z.infer<typeof effectStatusSchema>;
 export type EffectDetail = z.infer<typeof effectDetailResponseSchema>;
+
+/** Distinguish held evidence from other conflicts that require a fresh read. */
+export const resolutionConflictSchema = z.object({ status: z.string() });

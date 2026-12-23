@@ -46,8 +46,7 @@ async function readResponse<T>(
     if (response.status === 503) return { state: 'unavailable' };
     if (response.status === 404) return { state: 'not_found' };
     if (!response.ok) return { state: 'failed' };
-    const raw: unknown = await response.json();
-    const parsed = schema.safeParse(raw);
+    const parsed = schema.safeParse(await response.json());
     if (!parsed.success) return { state: 'failed' };
     return { state: 'ready', value: parsed.data };
   } catch {
@@ -76,12 +75,12 @@ export async function readBudgetSave(response: Response) {
   if (!response.ok && response.status !== 422) {
     throw new Error('Budget save was not confirmed');
   }
-  const raw: unknown = await response.json();
   if (response.status === 422) {
-    const refusal = spendingChoiceRefusalSchema.safeParse(raw);
-    if (refusal.success) return { state: 'choice_unavailable' as const };
+    const refusal = spendingChoiceRefusalSchema.safeParse(await response.json());
+    if (refusal.success)
+      return { state: 'choice_unavailable' as const };
+    throw new Error('Budget save was not confirmed');
   }
-  if (!response.ok) throw new Error('Budget save was not confirmed');
-  const result = budgetResponseSchema.parse(raw);
+  const result = budgetResponseSchema.parse(await response.json());
   return { state: 'confirmed' as const, budget: result.budget };
 }

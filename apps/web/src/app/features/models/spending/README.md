@@ -17,7 +17,7 @@ This folder shows the Spending page for owners and admins. They can see reported
 
 | File | What it does |
 | --- | --- |
-| `spending.component.*`, [spending reads](../../../../../state/models/spending/spending-reads.ts), `spending-view.ts` | Load budgets and calls and coordinate page status. |
+| `spending.component.*`, [spending reads](../../../../../state/models/spending/spending-reads.ts), [page status](../../../../../state/models/spending/spending-view.ts) | Load budgets and calls and coordinate page status. |
 | `budget-limit-editor.component.*`, `money-card.component.*`, [money formatter](../../../elements/spending-money.ts) | Display amounts and edit a [budget draft](../../../../../state/models/spending/budget-limit.store.ts). |
 | `held-effects-list.component.*`, `effect-evidence-list.component.*` | List unresolved calls and their recorded evidence. |
 | `effect-resolution-drawer.component.*`, [call review](../../../../../state/models/spending/effect-rules.ts) | Review a final charge or proof of non-dispatch and check the submitted evidence. |
@@ -25,6 +25,9 @@ This folder shows the Spending page for owners and admins. They can see reported
 ## How it connects
 
 [Organisation](../../organisation/README.md) supplies navigation.
+The [page store](../../../../../state/models/spending/README.md)
+keeps a pending review tied to its call when another drawer opens. The page
+refreshes the two connection controls alongside the budget and call list.
 [Models & providers](../../../models/README.md) links here for budgets.
 [Shared controls](../../../ui/README.md) supply the review drawer.
 [The server](../../../../../../server/README.md) supplies amounts, saves decisions and checks the budget before each paid call.

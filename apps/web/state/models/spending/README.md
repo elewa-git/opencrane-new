@@ -16,6 +16,12 @@ can advance the budget version while the person is typing. The store replaces an
 amount only if that saved limit changed. It cancels the previous group or assistant
 lookup before starting another and clears choices if access ends.
 
+The [page store](spending.store.ts) follows pending decisions by call ID.
+The [budget store](budget.store.ts) keeps the saved limits and change reference.
+Both use the same access check. A refusal on one request clears both sections
+and prevents a late reply from restoring the previous data.
+[Page status](spending-view.ts) combines the latest reads for an announcement.
+
 [Spending reads](spending-reads.ts) check each response before the page
 uses its amounts. [Call review](effect-rules.ts) compares a saved decision
 with the original request. It checks the expected sequence and permits
@@ -32,6 +38,8 @@ amount in a review message.
 
 ## How to run or test it
 
+The [page tests](spending.store.spec.ts) hold a request open while access changes.
+They also check that the store can follow an uncertain change without posting twice.
 The [draft tests](budget-limit.store.spec.ts) cover updates while typing, cancellation,
 loss of access and limits of zero.
 The [save checks](spending-reads.spec.ts) exercise refusals and amounts,

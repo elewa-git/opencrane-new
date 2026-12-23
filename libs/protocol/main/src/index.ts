@@ -102,6 +102,7 @@ export {
   effectStatusSchema,
   effectListResponseSchema,
   effectDetailResponseSchema,
+  resolutionConflictSchema,
   type EffectStatus,
   type EffectDetail,
 } from './effects.ts';

@@ -3,7 +3,7 @@
     <h1>AI &amp; spending</h1>
     <p>Manage your organisation’s AI costs and link your own ChatGPT plan.</p>
   </div>
-  @if (!accessLost()) {
+  @if (!store.accessLost()) {
     <button type="button" class="refresh" (click)="refreshReads()" title="Refresh spending">
       <svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true" fill="none"
         stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -13,11 +13,11 @@
     </button>
   }
 </header>
-@if (!accessLost()) {
+@if (!store.accessLost()) {
   <div role="status" aria-live="polite" class="page-status"
-    [class.sr-only]="pageStatus() === 'Spending loaded'">{{ pageStatus() }}</div>
+    [class.sr-only]="store.pageStatus() === 'Spending loaded'">{{ store.pageStatus() }}</div>
 }
-@if (accessLost()) {
+@if (store.accessLost()) {
   <section class="access-state">
     <oc-shared-state kind="access_changed" message="Spending needs the Owner or Admin role."
       [showAction]="false" />
@@ -25,48 +25,48 @@
     <a href="/workspace">Back to workspace</a>
   </section>
 } @else {
-  @for (notice of pendingNotices(); track notice.permitId) {
+  @for (notice of store.pendingNotices(); track notice.permitId) {
     <aside class="notice">
       <p>{{ notice.noticeMessage }}</p>
-      <button type="button" (click)="checkPageStatus(notice.permitId)">Check status</button>
+      <button type="button" (click)="store.checkPageStatus(notice.permitId)">Check status</button>
     </aside>
   }
-  @if (((effectsState() === 'failed' || effectsState() === 'unavailable') && effectsLoadedAt())
-    || ((budgetState() === 'failed' || budgetState() === 'unavailable') && budgetLoadedAt())) {
+  @if (((store.effectsState() === 'failed' || store.effectsState() === 'unavailable') && store.effectsLoadedAt())
+    || ((store.limits.budgetState() === 'failed' || store.limits.budgetState() === 'unavailable') && store.limits.budgetLoadedAt())) {
     <div class="stale"><p>Showing the last spending details we could load.</p></div>
   }
-  @if (budget()) {
+  @if (store.limits.budget()) {
     <section class="connections" aria-labelledby="connections-heading">
       <h2 id="connections-heading">AI connections</h2>
-      <oc-org-openai-connection (accessRefused)="clearProtectedData()"
-        (spendingChanged)="refreshSpending()" />
+      <oc-org-openai-connection (accessRefused)="store.clearProtectedData()"
+        (spendingChanged)="store.refreshSpending()" />
       <oc-chatgpt-connection returnTo="spending" />
     </section>
   }
   <section aria-label="Budget service">
-    @if ((budgetState() === 'unavailable' || budgetState() === 'failed') && !budget()) {
+    @if ((store.limits.budgetState() === 'unavailable' || store.limits.budgetState() === 'failed') && !store.limits.budget()) {
       <oc-shared-state kind="failed" message="Budget service unavailable" [showAction]="false" />
-    } @else if (budgetState() === 'loading' && !budget()) {
+    } @else if (store.limits.budgetState() === 'loading' && !store.limits.budget()) {
       <p>Loading budget…</p>
       <div class="money-cards skeletons" aria-hidden="true">
         <oc-grain-loader height="180px" /><oc-grain-loader height="180px" />
       </div>
     }
-    @if (budget(); as currentBudget) {
-      <oc-budget-limit-editor [budget]="currentBudget" [loadState]="budgetState()"
-        [saveState]="budgetSaveState()" [evidenceAt]="budgetLoadedAt()"
-        [changeReference]="changeReference()" (saveRequested)="saveBudget($event)"
-        (accessRefused)="clearProtectedData()" (checkStatus)="loadBudget()">
+    @if (store.limits.budget(); as currentBudget) {
+      <oc-budget-limit-editor [budget]="currentBudget" [loadState]="store.limits.budgetState()"
+        [saveState]="store.limits.budgetSaveState()" [evidenceAt]="store.limits.budgetLoadedAt()"
+        [changeReference]="store.limits.changeReference()" (saveRequested)="store.limits.saveBudget($event)"
+        (accessRefused)="store.clearProtectedData()" (checkStatus)="store.limits.loadBudget()">
         <section class="money-cards" aria-label="Current budgets">
           <oc-money-card label="This month" [reached]="currentBudget.monthlyLimitReached" [settledCents]="currentBudget.monthCents"
             [ceilingCents]="currentBudget.ceilingCents"
-            [period]="period()" />
+            [period]="store.limits.period()" />
           <oc-money-card label="Today" [reached]="currentBudget.dailyLimitReached" [settledCents]="currentBudget.todayCents"
             [ceilingCents]="currentBudget.dailyCeilingCents" period="Resets at midnight UTC" />
           @for (ceiling of currentBudget.ceilings; track ceiling.scope + ':' + ceiling.scopeId) {
             <oc-money-card [label]="(ceiling.scope === 'paying_group' ? 'Paying group · ' : 'Assistant · ') + ceiling.scopeId"
               [settledCents]="ceiling.monthCents" [reached]="ceiling.monthlyLimitReached"
-              [ceilingCents]="ceiling.ceilingCents" [period]="period()" />
+              [ceilingCents]="ceiling.ceilingCents" [period]="store.limits.period()" />
           }
         </section>
         <details>
@@ -80,19 +80,19 @@
     }
   </section>
   <section aria-label="Spend evidence">
-    @if ((effectsState() === 'unavailable' || effectsState() === 'failed') && !effectsLoadedAt()) {
+    @if ((store.effectsState() === 'unavailable' || store.effectsState() === 'failed') && !store.effectsLoadedAt()) {
       <oc-shared-state kind="failed" message="Spend evidence unavailable" [showAction]="false" />
     }
-    <oc-held-effects-list [effects]="heldEffects(effects())"
-      [waitingCount]="waitingCount(effects())"
-      [loadState]="effectsState()" [hasLoaded]="!!effectsLoadedAt()"
-      (checkStatus)="openEffect($event)" (retry)="loadEffects()" />
+    <oc-held-effects-list [effects]="heldEffects(store.effects())"
+      [waitingCount]="waitingCount(store.effects())"
+      [loadState]="store.effectsState()" [hasLoaded]="!!store.effectsLoadedAt()"
+      (checkStatus)="store.openEffect($event)" (retry)="store.loadEffects()" />
   </section>
-  @if (activePermitId()) {
-    <oc-effect-resolution-drawer [permitId]="activePermitId()!" [listEffect]="drawerListEffect()"
-      [effect]="drawerEffect()" [readState]="drawerReadState()" [message]="drawerMessage()"
-      [submitState]="drawerSubmitState()" [opener]="returnFocusTo()"
-      (refresh)="readDetail(activePermitId()!, true)" (resolve)="sendResolution($event)"
-      (dismissed)="closeDrawer()" />
+  @if (store.activePermitId()) {
+    <oc-effect-resolution-drawer [permitId]="store.activePermitId()!" [listEffect]="store.drawerListEffect()"
+      [effect]="store.drawerEffect()" [readState]="store.drawerReadState()" [message]="store.drawerMessage()"
+      [submitState]="store.drawerSubmitState()" [opener]="store.returnFocusTo()"
+      (refresh)="store.readDetail(store.activePermitId()!, true)" (resolve)="store.sendResolution($event)"
+      (dismissed)="store.closeDrawer()" />
   }
 }

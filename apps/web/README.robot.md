@@ -1009,6 +1009,11 @@ Account shows just the personal control. Both pages name the current chat payer
 and display the [same plan usage](src/app/settings/README.robot.md). Refresh checks both
 idle connections and updates usage. A denied provider read clears the admin screen.
 
+The [Spending page](src/app/features/models/spending/README.md) creates a
+[store for one visit](state/models/spending/README.md). The page handles its
+connection controls. The store handles the budget, choice lookups and call
+reviews. A confirmed change in the budget can coexist with an unresolved call.
+
 `/org/spending` shows global daily and monthly limits, configured paying-group and
 assistant limits, reported charges and the amount left. Totals round up to whole
 cents for display. An overrun pauses new paid calls. Running calls stay in a

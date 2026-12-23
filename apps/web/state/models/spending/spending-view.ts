@@ -1,7 +1,7 @@
 import { recordIdPattern } from '@opencrane/protocol';
-import type { BudgetEditorLoadState } from '../../../../../state/models/spending/budget-limit.types';
+import type { BudgetEditorLoadState } from './budget-limit.types';
 import type { EffectStatus } from '@opencrane/protocol';
-import type { ReadResult } from '../../../../../state/models/spending/spending-reads';
+import type { ReadResult } from './spending-reads';
 
 /** Identify the original command so an admin can check a lost reply without resubmitting. */
 export function lostReplyMessage(permitId: string, commandId: string): string {

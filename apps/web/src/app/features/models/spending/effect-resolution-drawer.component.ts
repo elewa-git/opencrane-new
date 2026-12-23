@@ -13,10 +13,8 @@ import { EffectEvidenceList } from './effect-evidence-list.component';
 import { GrainLoader } from '../../../ui/grain-loader';
 import { money } from '../../../elements/spending-money';
 
-export type DrawerReadState = 'idle' | 'reading' | 'ready' | 'failed' | 'not_found';
-export type DrawerSubmitState = 'idle' | 'saving' | 'pending' | 'invalid' | 'unavailable'
-  | 'held' | 'lost' | 'settled' | 'released' | 'matching' | 'already'
-  | 'not_recorded' | 'changed';
+import type { DrawerReadState, DrawerSubmitState }
+  from '../../../../../state/models/spending/spending.types';
 
 @Component({
   selector: 'oc-effect-resolution-drawer',

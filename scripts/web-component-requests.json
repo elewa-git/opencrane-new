@@ -6,10 +6,6 @@
   "apps/web/src/app/features/files/preview/file-preview.component.ts": [
     "FilePreview.load fetch(`${this.originalUrl()}&preview=true`)"
   ],
-  "apps/web/src/app/features/models/spending/spending.component.ts": [
-    "SpendingScreen.saveBudget fetch('/api/org/models')",
-    "SpendingScreen.sendResolution fetch(`/api/org/effects/${encodeURIComponent(permitId)}/resolve`)"
-  ],
   "apps/web/src/app/live-view/live-view.ts": [
     "LiveView.open fetch(url)"
   ],

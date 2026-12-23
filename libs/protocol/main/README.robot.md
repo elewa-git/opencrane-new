@@ -293,6 +293,9 @@ The field is optional for older replies; the current server always sends it, usi
 when no resolution was saved. Unknown receipt fields are rejected. It confirms only
 the saved resolution, separately from current money. The existing detail schema and
 export are reused, so strict browser reads continue to accept the server's response.
+For a 409 reply to a resolution request, `resolutionConflictSchema` requires a
+string status. The browser reports insufficient evidence for `held`. Other
+statuses trigger a fresh read for that call.
 The browser sends one checked evidence entry when it settles or releases a hold;
 the server contract still accepts one to ten entries.
 
