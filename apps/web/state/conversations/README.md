@@ -20,6 +20,9 @@ to send the same request again.
 Access refusals take priority. A gap or a different generation asks the page to
 load history again. The [live connection](../connection/README.md) checks
 incoming messages before the page decides where each row belongs.
+An addition or removal with a string member ID also updates the participant
+list. Without a usable ID, the row stays in the transcript and the list stays
+as it was. A removed viewer loses access before the row can appear.
 
 [Recipient types](recipient-picker.types.ts) describe the selected people,
 the group list and the membership the sender reviewed.

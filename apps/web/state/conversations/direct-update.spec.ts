@@ -74,3 +74,19 @@ function distinguishesOtherFrames()
 
 it('ignores membership refusals and private withdrawals but reloads changed generations',
   distinguishesOtherFrames);
+
+function extractsParticipantIdentity()
+{
+  for (const type of ['participant.added', 'participant.removed'])
+  {
+    const change = { ...row, type, data: { participantId: 'me', extra: 'kept' } };
+    const message = serverMessageSchema.parse({ ...frame, row: change });
+    const update = readDirectUpdate(message, 'draft', 2, 10);
+    expect(update).toEqual({
+      kind: 'append', row: change, participant: { type, participantId: 'me' },
+    });
+  }
+}
+
+it('keeps participant edits tied to the saved string ID without dropping row content',
+  extractsParticipantIdentity);

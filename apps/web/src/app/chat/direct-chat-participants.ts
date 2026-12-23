@@ -1,9 +1,12 @@
 import { signal } from '@angular/core';
-import { chatParticipantCommandSchema, type ChatRow } from '@opencrane/protocol';
+import { chatParticipantCommandSchema } from '@opencrane/protocol';
 import { z } from 'zod';
 import {
   changeParticipant, checkDirectChange, fetchParticipants, searchColleagues,
 } from './direct-chat-api';
+import {
+  ParticipantEvent, type ParticipantChange,
+} from '../../../state/conversations/direct-update.types';
 import type { Colleague } from '../../../state/conversations/recipient-picker.types';
 import { newDirectCommandId } from './direct-chat-address';
 
@@ -131,19 +134,19 @@ export class DirectChatParticipants {
     await this.send({ action: 'leave' });
   }
 
-  applyEvent(row: ChatRow): void {
-    if (row.type !== 'participant.added' && row.type !== 'participant.removed') return;
-    const participantId = row.data['participantId'];
-    if (typeof participantId !== 'string') return;
-
+  /** Keep the participant drawer aligned with the live changes accepted by the conversation. */
+  applyEvent(change: ParticipantChange): void
+  {
+    const participantId = change.participantId;
     // Stop an older participant read from undoing a change that just arrived live.
     this.request?.abort();
     const participants = this.rows();
-    if (row.type === 'participant.removed') {
+    if (change.type === ParticipantEvent.Removed) {
       this.rows.set(participants.filter(isNotParticipant.bind(null, participantId)));
       return;
     }
-    if (participants.some(isColleague.bind(null, participantId))) return;
+    if (participants.some(isColleague.bind(null, participantId)))
+      return;
     const colleague = this.colleagues().find(isColleague.bind(null, participantId));
     this.rows.set([...participants, {
       memberId: participantId,

@@ -1,6 +1,9 @@
 import type { ElementRef } from '@angular/core';
 import type { ChatConversation, ChatRow } from '@opencrane/protocol';
 import type { DirectHistory } from './direct-chat-api';
+import {
+  ParticipantEvent, type ParticipantChange,
+} from '../../../state/conversations/direct-update.types';
 import type { Colleague } from '../../../state/conversations/recipient-picker.types';
 
 export function directSubscription(conversationId: string, position: number,
@@ -64,18 +67,21 @@ function isDifferentParticipant(participantId: string, candidateId: string): boo
   return candidateId !== participantId;
 }
 
+/** Apply a checked membership edit only to the conversation that supplied it. */
 export function directConversationsAfterParticipantEvent(
-  rows: ChatConversation[], conversationId: string, row: ChatRow,
-): ChatConversation[] {
-  const participantId = row.data['participantId'];
-  if (typeof participantId !== 'string') return rows;
-  const participantMemberId = participantId;
-  function updateConversation(conversation: ChatConversation): ChatConversation {
+  rows: ChatConversation[], conversationId: string, change: ParticipantChange,
+): ChatConversation[]
+{
+  /** Remove an existing entry before adding the person once in the new order. */
+  function updateConversation(conversation: ChatConversation): ChatConversation
+  {
     if (conversation.conversationId !== conversationId
-      || (conversation.mode !== 'group' && conversation.mode !== 'direct')) return conversation;
+      || (conversation.mode !== 'group' && conversation.mode !== 'direct'))
+      return conversation;
     const participantIds = conversation.participantIds.filter(isDifferentParticipant.bind(
-      null, participantMemberId));
-    if (row.type === 'participant.added') participantIds.push(participantMemberId);
+      null, change.participantId));
+    if (change.type === ParticipantEvent.Added)
+      participantIds.push(change.participantId);
     return { ...conversation, participantIds };
   }
   return rows.map(updateConversation);

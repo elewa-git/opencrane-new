@@ -22,6 +22,9 @@ import { ReadMarker } from './read-marker';
 import type {
   Colleague, RecipientSelection, ReviewedSnapshot,
 } from '../../../state/conversations/recipient-picker.types';
+import {
+  DirectUpdateKind, ParticipantEvent, type ParticipantChange,
+} from '../../../state/conversations/direct-update.types';
 import { readDirectUpdate } from '../../../state/conversations/direct-update';
 import { exceedsDirectRecipientLimit } from '../../../state/conversations/recipient-picker.store';
 import { RecipientPickerComponent } from '../features/conversations/recipients/recipient-picker.component';
@@ -555,19 +558,18 @@ export class DirectChat implements OnInit, OnDestroy {
     this.focusAccessHeading = true;
   }
 
-  private applyParticipantEvent(row: ChatRow): void {
-    if (row.type !== 'participant.added' && row.type !== 'participant.removed') return;
-    const participantId = row.data['participantId'];
-    if (typeof participantId !== 'string') return;
-    if (row.type === 'participant.removed' && participantId === this.currentMemberId) {
+  /** Stop delivery to a removed viewer before appending the visible row. */
+  private applyParticipantEvent(change: ParticipantChange): void
+  {
+    if (change.type === ParticipantEvent.Removed && change.participantId === this.currentMemberId) {
       this.clearAfterAccessChange();
       return;
     }
 
-    this.participantManager.applyEvent(row);
+    this.participantManager.applyEvent(change);
     this.participantRevision += 1;
     const updatedConversations = directConversationsAfterParticipantEvent(
-      this.conversations(), this.selectedConversationId(), row);
+      this.conversations(), this.selectedConversationId(), change);
     this.conversations.set(updatedConversations);
   }
 
@@ -662,16 +664,18 @@ export class DirectChat implements OnInit, OnDestroy {
     if (this.pageState() === 'access_changed') return;
     const update = readDirectUpdate(raw, this.selectedConversationId(), this.generation,
       this.position);
-    if (update.kind === 'ignore') return;
-    if (update.kind === 'access_changed') {
+    if (update.kind === DirectUpdateKind.Ignore)
+      return;
+    if (update.kind === DirectUpdateKind.AccessChanged) {
       this.clearAfterAccessChange();
       return;
     }
-    if (update.kind === 'reload') {
+    if (update.kind === DirectUpdateKind.Reload) {
       void this.recoverAfterSocketResync();
       return;
     }
-    this.applyParticipantEvent(update.row);
+    if (update.participant)
+      this.applyParticipantEvent(update.participant);
     if (this.pageState() === 'access_changed') return;
     this.messages.set(appendDirectMessage(this.messages(), update.row));
     this.position = update.row.position;
