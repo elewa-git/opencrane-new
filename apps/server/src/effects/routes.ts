@@ -7,11 +7,10 @@ import { memberAuthorisation, authorityFence } from '@opencrane/authz';
 import { listEffects, readEffect, readEffectChange, resolveEffect } from '@opencrane/models';
 import { MemberAccessRefused, readActiveMember } from '@opencrane/people';
 import { currentMembership } from '@opencrane/people';
-import type { EventStore } from '@opencrane/event-store';
+import type { EffectAccessOptions as EffectOptions } from './effect-access.types.ts';
 import type { IntegrationOptions } from '../integrations/routes.ts';
 import { sessionFor } from '../members/routes.ts';
 
-type EffectOptions = IntegrationOptions & { store: EventStore };
 const changeId = recordIdSchema;
 const effectChangeParamsSchema = z.object({ permitId: changeId, commandId: changeId }).strict();
 export function registerEffectRoutes(app: FastifyInstance, config: AuthConfig, options?: IntegrationOptions) {
