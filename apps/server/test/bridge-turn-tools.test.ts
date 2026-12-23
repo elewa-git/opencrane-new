@@ -15,7 +15,7 @@ import { processConversation, assistantSnapshot, type AgentSession,
   type WatchOptions } from '../src/chat/bridge-conversation.ts';
 import { systemClock, type EventStore, type StoredEvent } from '@opencrane/event-store';
 import type { IntegrationRow } from '@opencrane/protocol';
-import { agentSessionData } from '../src/chat/reports.ts';
+import { agentSessionData } from '@opencrane/conversations';
 
 const use = vi.hoisted(() => vi.fn());
 

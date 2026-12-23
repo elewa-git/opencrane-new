@@ -19,7 +19,7 @@ import { readChatFacts } from '@opencrane/conversations/chat-summary';
 import { privateContext } from '@opencrane/conversations';
 import { sharedContext } from '@opencrane/conversations';
 import { creationEvent } from '@opencrane/conversations/private-session';
-import { agentSessionData } from './reports.ts';
+import { agentSessionData } from '@opencrane/conversations';
 import { requireTurnMember, TurnAdmissionRejected, turnCommand } from './turns.ts';
 import type { ChatOptions } from './routes.ts';
 

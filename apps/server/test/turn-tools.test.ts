@@ -6,7 +6,7 @@ import { fileUploadedDataSchema, messagePostedDataSchema } from '@opencrane/even
 import { buildTurnTools, mayOfferTurnTools, toolsForMessage,
   type TurnDelivery, type TurnToolServerState } from '../src/chat/turn-tools.ts';
 import { turnMessage, type AgentSession } from '../src/chat/bridge-conversation.ts';
-import { agentSessionData } from '../src/chat/reports.ts';
+import { agentSessionData } from '@opencrane/conversations';
 import { parseComputerTurn } from '../../computer/test/support/turn-parser.ts';
 
 const toolDefinition = JSON.stringify({ name: 'read', inputSchema: { type: 'object' } });

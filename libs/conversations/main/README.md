@@ -50,6 +50,7 @@ flowchart LR
 - Select the fields people may see in a chat and the earlier exchanges an assistant may use.
 - Save a side conversation and its first input. Check access again before activation.
 - Check the model and computer before asking Models to record a side chat's spending limit.
+- Check that a conversation includes an assistant before accepting a turn or report.
 - Keep each assistant thread with its original requester and conversation.
 - List chats using visible messages and show a side chat's source only to people who may read it.
 - Find saved messages and reports for retries and keep each list page tied to the same search.

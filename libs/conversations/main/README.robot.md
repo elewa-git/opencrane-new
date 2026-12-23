@@ -2,6 +2,13 @@
 
 For people, read [README.md](README.md) first.
 
+## Assistant sessions
+
+`agentSessionData` checks the saved conversation creation data before a turn,
+credential request or report. It raises `ReportRejected` for a conversation
+between people. Server handles the transport and publishes files only when
+processing a report. Checking the session type loads no upload route.
+
 ## Conversation access
 
 The public types `ParticipationOptions` and `ChatOptions` name the same four

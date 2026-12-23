@@ -21,6 +21,7 @@ conversation waiting until its saved start conditions match.
 - [bridge-report-kind.ts](bridge-report-kind.ts) identifies routine starts and private process endings.
 - [turn-threads.ts](turn-threads.ts) keeps a thread with its original requester and conversation.
 - [turn-authority.ts](turn-authority.ts) checks that the person requesting a turn is still a member.
+- [agent-session.ts](agent-session.ts) verifies that an assistant belongs in the conversation.
 - [report-rejected.ts](report-rejected.ts) identifies a refusal that reconnecting cannot fix.
 - [budget-refusal.ts](budget-refusal.ts) records that a spending limit prevented a turn.
 

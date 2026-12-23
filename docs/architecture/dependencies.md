@@ -85,6 +85,9 @@ from [a separate type](../../apps/server/src/providers/verification-options.ts).
 
 ```mermaid
 flowchart LR
+  turn["Server · turn start"] --> session["Conversations · assistant session"]
+  reports["Server · reports"] --> session
+  reports --> artefacts
   routes["Server · file routes"] --> upload["Files · submission"]
   artefacts["Server · assistant files"] --> upload
   screenshots["Server · screenshots"] --> upload

@@ -291,8 +291,8 @@ apps/
 ```
 
 These are the main entry points and folders. Existing route names can stay in place
-while their business operations move. The seven imports from Server into Ops and
-the chain from turn starts to upload routes are shown in the
+while their business operations move. Server no longer imports Ops. The original
+seven imports and the old path from turn starts to upload routes appear in the
 [backend dependency graphs](docs/architecture/dependencies.md#backend-imports).
 
 ### Server
@@ -313,11 +313,11 @@ business operation before moving it. Pass the checked inputs it actually uses.
 | `routine-*.ts` | Routines owns schedules, agent eligibility and run outcomes. Keep the read routes and socket sender in Server. Keep active budget ownership in Budget. |
 | `models-main.ts`, `models-route.ts` and `models-memory.ts` | Start the standalone service in `apps/decisions`. Keep provider and memory destination settings at startup. Separate the gateway launcher. |
 
-**Before moving Decisions.** A child turn started by the decisions process
-currently reaches `files/routes.ts` through `chat/turns.ts`, `chat/reports.ts` and
-`files/artifacts.ts`. Move `agentSessionData` and `ReportRejected` beside the turn
-facts. Give Files one submission operation built from `findPreviousUpload`,
-`uploadIdentity` and `uploadFile`. The three callers still obtain their bytes differently.
+The private model process can start a child turn without loading file publication
+or public routes. [Conversations](libs/conversations/main/src/turns/agent-session.ts)
+checks the saved session before a turn, a credential request or a report.
+Server handles file publication when a report arrives. Only the three callers
+below supply bytes to [Files](libs/files/submission/src/upload.ts).
 
 ```mermaid
 flowchart LR

@@ -5,7 +5,7 @@ import { FileRefusal } from '@opencrane/files';
 import { artifactListSchema } from '@opencrane/events';
 import { publishArtifacts, type ArtifactPublication } from '../files/artifacts.ts';
 import {
-  conversationCreatedDataSchema, agentToolCallStartedDataSchema, agentToolCallFinishedDataSchema,
+  agentToolCallStartedDataSchema, agentToolCallFinishedDataSchema,
   agentNativeConsentRefusedDataSchema, agentNativeRequestRefusedDataSchema,
   commandActivityLabelSchema,
 } from '@opencrane/events';
@@ -15,7 +15,7 @@ import { readEventAt, readStreamSummary, type AppendCommand, type EventStore, ty
 import { readEvents } from '@opencrane/projections';
 import { readChatFacts, type ChatFacts } from '@opencrane/conversations/chat-summary';
 import { mustRefuseMemoryReport } from './report-memory.ts';
-import { chatWrite, ReportRejected } from '@opencrane/conversations';
+import { agentSessionData, chatWrite, ReportRejected } from '@opencrane/conversations';
 
 class MemoryReportRejected extends ReportRejected {}
 
@@ -488,12 +488,6 @@ export function agentSession(rows: StoredEvent[]) {
     return row.event.type === 'conversation.created';
   }
   return agentSessionData(rows.find(isCreated)?.event.data);
-}
-
-export function agentSessionData(data: unknown) {
-  const created = conversationCreatedDataSchema.parse(data);
-  if (created.mode !== 'agent_session') throw new ReportRejected('Human conversation');
-  return created;
 }
 
 function verifyReportReplay(previous: StoredEvent, report: z.infer<typeof reportSchema>, digest: string) {
