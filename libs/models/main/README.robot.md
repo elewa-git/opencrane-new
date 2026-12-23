@@ -1081,6 +1081,12 @@ shared with [Tools](../../tools/accounts/README.robot.md#oauth-callback).
 The two schemas keep their original names here. This entry point has no route
 and adds no access to saved accounts on its own.
 
+[Expiry checks](src/oauth-access-expiry.ts) use the saved generation and its expiry
+to identify the private access copy. The shared entry point supplies the calculation
+for that reference and the checks for renewal time and tool policy. It supplies
+no token reader. Only [connection maintenance](src/connection-reconciliation.ts)
+checks and removes expired copies.
+
 ### Account commands
 
 [Tools](../../tools/accounts/README.robot.md#saving-a-personal-key) checks access

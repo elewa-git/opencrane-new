@@ -7,7 +7,7 @@ import { history } from '@opencrane/event-store';
 import { foldConnection } from './bearer-connections.ts';
 import type { connectionCustody, ConnectionStage, CustodyStage } from '@opencrane/secrets';
 import { withConnectionStage } from '@opencrane/secrets';
-import { retireExpiredAccess } from './oauth-retained-access.ts';
+import { retireExpiredAccess } from './oauth-access-expiry.ts';
 
 type Custody = Pick<ReturnType<typeof connectionCustody>, 'recover' | 'remove' | 'retire'>;
 const retained = { status: 'retained' as const };
