@@ -1,5 +1,5 @@
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
-import { AuditScreen } from './audit';
+import { AuditScreen } from './audit.component';
 
 function screenRoot(fixture: ComponentFixture<AuditScreen>): HTMLElement {
   const element: unknown = fixture.nativeElement;

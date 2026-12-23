@@ -23,7 +23,7 @@ tasks for this visit. The [server](../../../../../../server/src/overview/README.
 current tasks and source times. Overview reports the permitted pages to the
 [organisation frame](../shell/README.md). It opens only recognised browser
 addresses for actions such as checking a change in
-[history](../../../audit/README.md).
+[history](../../record/history/README.md).
 
 ## How to run or test it
 

@@ -20,8 +20,8 @@ People can also read the action history for a conversation they may open.
 
 | File | What it does |
 | --- | --- |
-| `audit.ts` | Reads the list and the selected record's evidence. |
-| `audit.html`, `audit.css` | Draw the filters, list and detail panel. |
+| [History](audit.component.ts) | Reads the list and the selected record's evidence. |
+| [Template](audit.component.html), [styles](audit.component.css) | Draw the filters, list and detail panel. |
 
 ## How it connects
 
@@ -36,8 +36,8 @@ flowchart LR
   server --> records[Saved event records]
 ```
 
-[Page selection](../README.md) opens Change history.
-[The server](../../../../server/README.md) supplies safe records.
+[Page selection](../../../README.md) opens Change history.
+[The server](../../../../../../server/README.md) supplies safe records.
 
 ### Where to read more
 
@@ -48,5 +48,5 @@ flowchart LR
 From the repository root, run
 
 ```sh
-nice -n 10 npm run test -w apps/web -- --watch=false --include='src/app/audit/*.spec.ts'
+nice -n 10 npm run test -w apps/web -- --watch=false --include='src/app/features/record/history/*.spec.ts'
 ```

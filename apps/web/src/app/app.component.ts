@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject,
   type OnDestroy, type OnInit } from '@angular/core';
 import { ClaimComponent } from './features/identity/claim/claim.component';
-import { AuditScreen } from './audit/audit';
+import { AuditScreen } from './features/record/history/audit.component';
 import { McpInstallComponent } from './features/tools/installation/mcp-install.component';
 import { ModelsScreen } from './models/model-registry';
 import { SpendingScreen } from './spending/spending';

@@ -19,6 +19,9 @@ and the menu for organisation settings.
 [People](people/README.md) contains the directory, member and group details
 and the controls for invitations, membership, shared assistants and ownership.
 
+[Record](record/README.md) explains saved decisions, what happened next
+and the evidence the current member may read.
+
 [Tools](tools/README.md) covers registration, discovery, review and publication
 of tool servers. It also shows who may use the tools.
 

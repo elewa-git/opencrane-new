@@ -1,8 +1,4 @@
 {
-  "apps/web/src/app/audit/audit.ts": [
-    "AuditScreen.load fetch(`${path}?${query.toString()}`)",
-    "AuditScreen.loadDetail fetch(`/api/org/history/${encodeURIComponent(id)}${suffix}`)"
-  ],
   "apps/web/src/app/chat/approvals.ts": [
     "ApprovalCards.decide fetch(`/api/conversations/${conversationId}/approvals`)",
     "ApprovalCards.read fetch(`/api/conversations/${conversationId}/approvals`)"
@@ -21,6 +17,10 @@
     "SharedAssistantPicker.load fetch('/api/assistants')",
     "SharedAssistantPicker.readStatus fetch(url)",
     "SharedAssistantPicker.sendPendingSession fetch('/api/conversations')"
+  ],
+  "apps/web/src/app/features/record/history/audit.component.ts": [
+    "AuditScreen.load fetch(`${path}?${query.toString()}`)",
+    "AuditScreen.loadDetail fetch(`/api/org/history/${encodeURIComponent(id)}${suffix}`)"
   ],
   "apps/web/src/app/live-view/live-view.ts": [
     "LiveView.open fetch(url)"

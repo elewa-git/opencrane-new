@@ -116,7 +116,7 @@ The organisation History screen reads paged records and a selected record's
 bounded evidence through the existing audit GET routes. It draws only links
 returned by those routes. A failed read keeps dated loaded rows; access refusal
 clears rows, detail and the organisation menu. The capture command is
-`npm run visual:screen-p4-27-history`. See `src/app/audit/README.robot.md`
+`npm run visual:screen-p4-27-history`. See `src/app/features/record/history/README.robot.md`
 for the filters and reply rules.
 Routine rows use the saved state for their list title. Details name each saved
 routine event without showing routine instructions or output. Overview routine
@@ -1943,7 +1943,7 @@ widths under `docs/process/evidence/chat-tail-window/` using browser fixtures.
 | [state/tools](state/tools/README.md) | Registry search and remote and package registration. |
 | [state/people](state/people/README.md) | Directory, invitation, member and group stores, requests and status checks. |
 | [src/app](src/app/README.md) | Selects pages and puts them inside shared menus. |
-| [audit](src/app/audit/README.md) | Organisation changes and conversation action history. |
+| [History](src/app/features/record/history/README.md) | Organisation changes and conversation action history. |
 | [chat](src/app/chat/README.md) | Assistant sessions, colleague chats, files and conversation lists. |
 | [elements](src/app/elements/README.md) | Fact cards, sign-out button and shared form styles. |
 | [claim](src/app/features/identity/claim/README.md) | First-owner setup for a new installation. |
