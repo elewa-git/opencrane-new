@@ -14,7 +14,8 @@ import {
   type SocketLike,
 } from './socket-factory';
 
-export type ConnectionState = 'idle' | 'connecting' | 'open' | 'reconnecting' | 'closed';
+import type { ConnectionState, SocketMessage } from './websocket.types';
+export type { ConnectionState } from './websocket.types';
 
 // Start with this wait, then double the maximum wait after each retry until
 // it reaches the limit below.
@@ -152,7 +153,7 @@ export class WebSocketService implements OnDestroy {
     };
 
     /** Read frames from the active socket and discard any sent by a replaced socket. */
-    socket.onmessage = (event: MessageEvent) => {
+    socket.onmessage = (event: SocketMessage) => {
       if (this.socket !== socket) {
         return;
       }

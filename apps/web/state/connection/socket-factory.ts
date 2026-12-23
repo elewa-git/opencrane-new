@@ -2,17 +2,8 @@
 // with a fake socket so they never open a network connection.
 import { InjectionToken } from '@angular/core';
 
-export interface SocketLike {
-  readonly readyState: number;
-  onopen: ((event: Event) => void) | null;
-  onclose: ((event: CloseEvent) => void) | null;
-  onerror: ((event: Event) => void) | null;
-  onmessage: ((event: MessageEvent) => void) | null;
-  send(data: string): void;
-  close(code?: number, reason?: string): void;
-}
-
-export type SocketFactory = (url: string) => SocketLike;
+import type { PageLocation, SocketFactory } from './websocket.types';
+export type { PageLocation, SocketFactory, SocketLike } from './websocket.types';
 
 // The WebSocket standard sets OPEN to 1. Give that value a name so callers
 // do not have to remember the number.
@@ -32,8 +23,6 @@ export const RANDOM_SOURCE = new InjectionToken<() => number>('RANDOM_SOURCE', {
 
 // Build the default socket address from the page address. Tests replace it
 // to check pages loaded over HTTP and HTTPS.
-export type PageLocation = Pick<Location, 'protocol' | 'host'>;
-
 export const PAGE_LOCATION = new InjectionToken<PageLocation>('PAGE_LOCATION', {
   /** Keep the server address on the same origin as the current page. */
   factory: () => window.location,

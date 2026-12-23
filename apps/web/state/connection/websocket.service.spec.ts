@@ -8,6 +8,7 @@ import {
   type SocketLike,
 } from './socket-factory';
 import { WebSocketService } from './websocket.service';
+import type { SocketMessage } from './websocket.types';
 
 // A fake socket the tests drive by hand: no real connection is opened, and
 // every open, message and close is triggered explicitly.
@@ -16,7 +17,7 @@ class FakeSocket implements SocketLike {
   onopen: ((event: Event) => void) | null = null;
   onclose: ((event: CloseEvent) => void) | null = null;
   onerror: ((event: Event) => void) | null = null;
-  onmessage: ((event: MessageEvent) => void) | null = null;
+  onmessage: ((event: SocketMessage) => void) | null = null;
   readonly sent: string[] = [];
   readonly url: string;
 

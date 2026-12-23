@@ -1,15 +1,9 @@
 import type { ElementRef } from '@angular/core';
-import { chatMessageSchema, chatRowSchema, type ChatConversation, type ChatRow }
+import { chatMessageSchema, chatRowSchema, type ChatConversation, type ChatRow, type ServerMessage }
   from '@opencrane/protocol';
 import type { DirectHistory } from './direct-chat-api';
 import type { Colleague } from '../../../state/conversations/recipient-picker.types';
-
-export type DirectUpdate =
-  | { kind: 'ignore' }
-  | { kind: 'access_changed' }
-  | { kind: 'reload' }
-  | { kind: 'invalid' }
-  | { kind: 'append'; row: ChatRow };
+import type { DirectUpdate } from '../../../state/conversations/direct-update.types';
 
 export function directSubscription(conversationId: string, position: number,
   generation: number) {
@@ -30,8 +24,9 @@ export function hasNewerLiveMessages(feed: DirectHistory,
   return latest !== undefined && latest.position > feed.position;
 }
 
+/** Decide whether to accept the next checked message or request missing history. */
 export function readDirectUpdate(
-  raw: unknown, conversationId: string, generation: number, position: number,
+  raw: ServerMessage, conversationId: string, generation: number, position: number,
 ): DirectUpdate {
   const parsed = chatMessageSchema.safeParse(raw);
   if (!parsed.success || parsed.data.conversationId !== conversationId) {

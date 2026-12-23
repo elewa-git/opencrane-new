@@ -5,7 +5,7 @@ import {
   signal, viewChild, type OnDestroy, type OnInit,
 } from '@angular/core';
 import {
-  type ChatConversation, type ChatRow,
+  type ChatConversation, type ChatRow, type ServerMessage,
 } from '@opencrane/protocol';
 import { SharedState } from '../shared-state/shared-state';
 import { PaperSurface } from '../ui/paper';
@@ -656,7 +656,8 @@ export class DirectChat implements OnInit, OnDestroy {
     this.subscribed = this.socket.send(subscription);
   }
 
-  private receive(raw: unknown): void {
+  /** Ignore late messages after access ends and apply only updates for the selected chat. */
+  private receive(raw: ServerMessage): void {
     if (this.pageState() === 'access_changed') return;
     const update = readDirectUpdate(raw, this.selectedConversationId(), this.generation,
       this.position);
