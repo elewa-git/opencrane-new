@@ -171,6 +171,32 @@ any agent skill that prefers short code.
 - UK English throughout docs and comments.
 - TypeScript strict, ESM, Node 22. NodeNext module resolution.
 
+### TypeScript
+
+Follow the [migration plan](docs/architecture/migration-plan.md#typescript-style-after-each-structural-move)
+when adopting the [original TypeScript style](https://github.com/elewa-git/opencrane/blob/develop/docs/agents/typescript.md).
+Review structure and style in separate commits.
+
+- Never use `any`, including in tests. Validate `unknown` at the boundary and let the
+  compiler infer the checked shape. Never replace a missing check with a cast.
+- Give each set of OpenCrane states, commands or refusal reasons one documented
+  owner. Import its values in comparisons, schemas, switches and templates.
+  Derive types from the same values. Keep wire values and money units unchanged.
+  Use an `as const` object because Node strips types and cannot execute TypeScript
+  enums here. See [claim states](apps/web/state/identity/claim.types.ts).
+- Give meaningful names to limits, units, timeouts and reused messages. Keep
+  external values such as HTTP methods and MIME types at the boundary. Use
+  independent wire examples in tests so a changed constant cannot hide a regression.
+- Put exported type declarations in a nearby `*.types.ts` file. Keep the runtime
+  validator with its domain. Group imports at the top, from Node and third-party
+  packages to workspaces and local files. Retain the extensions required by NodeNext.
+- Use named functions. Put opening braces for functions and classes on a new line.
+  Start each `if` body on the next line. Keep one decision per line. Explain what
+  each public type, state and member means, including what grants permission.
+- Run `nice -n 10 npm run lint:style` and
+  `nice -n 10 npm run audit:style -- path/to/domain`. Review the reported
+  literals and check templates, assignments and defaults as well.
+
 ### Writing for people
 
 Owner rule (5 October 2026): comments and README.md files must be easy

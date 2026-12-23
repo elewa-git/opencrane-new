@@ -1,0 +1,111 @@
+import { execFileSync } from 'node:child_process';
+import { lstatSync, readFileSync } from 'node:fs';
+
+import ts from 'typescript';
+
+/** Include loose equality so switching operators cannot hide a decision from the audit. */
+const equality = new Set([
+  ts.SyntaxKind.EqualsEqualsToken,
+  ts.SyntaxKind.ExclamationEqualsToken,
+  ts.SyntaxKind.EqualsEqualsEqualsToken,
+  ts.SyntaxKind.ExclamationEqualsEqualsToken,
+]);
+
+/** Skip deleted files and entries that are themselves symbolic links. */
+function _isSource(path)
+{
+  if (!/\.(?:[cm]?ts|tsx)$/u.test(path))
+    return false;
+  const file = lstatSync(path, { throwIfNoEntry: false });
+  return file?.isFile() === true;
+}
+
+/** Use the same inputs before and after staging a move. Include infrastructure and spike tests. */
+function _sourceFiles(paths)
+{
+  const args = ['ls-files', '-z', '--cached', '--others', '--exclude-standard', '--', ...paths];
+  const output = execFileSync('git', args, { encoding: 'utf8', maxBuffer: 32 * 1024 * 1024 });
+  const pathsInGit = new Set(output.split('\0'));
+  return [...pathsInGit].filter(_isSource);
+}
+
+/** Recognise runtime schema choices without reporting every string in an array or a call. */
+function _isSchemaLiteral(parent)
+{
+  const call = ts.isArrayLiteralExpression(parent) ? parent.parent : parent;
+  if (!ts.isCallExpression(call) || !ts.isPropertyAccessExpression(call.expression))
+    return false;
+  const method = call.expression.name.text;
+  return method === 'literal' || method === 'enum';
+}
+
+/** Flag choices for a person to classify. The language itself owns the results of typeof. */
+function _literalUse(node)
+{
+  const parent = node.parent;
+  if (ts.isCaseClause(parent) && parent.expression === node)
+    return 'case';
+  if (ts.isLiteralTypeNode(parent) && ts.isUnionTypeNode(parent.parent))
+    return 'union';
+  if (_isSchemaLiteral(parent))
+    return 'schema';
+  if (ts.isBinaryExpression(parent) && equality.has(parent.operatorToken.kind))
+  {
+    if (!ts.isTypeOfExpression(parent.left) && !ts.isTypeOfExpression(parent.right))
+      return 'comparison';
+  }
+  return undefined;
+}
+
+/** Point to the exact line even in a multiline declaration. */
+function _location(source, node)
+{
+  const position = source.getLineAndCharacterOfPosition(node.getStart(source));
+  return `${source.fileName}:${position.line + 1}`;
+}
+
+/** Read the syntax tree so comments, identifiers and examples in strings cannot count as types. */
+function _inspect(path, audit)
+{
+  const text = readFileSync(path, 'utf8');
+  const source = ts.createSourceFile(path, text, ts.ScriptTarget.Latest, true);
+  let violations = 0;
+
+  /** Visit nested type arguments, casts and defaults as well as direct annotations. */
+  function _visit(node)
+  {
+    if (node.kind === ts.SyntaxKind.AnyKeyword)
+    {
+      console.error(`${_location(source, node)} explicit any. Describe the value or narrow unknown.`);
+      violations += 1;
+    }
+    if (audit && ts.isStringLiteralLike(node))
+    {
+      const use = _literalUse(node);
+      if (use)
+        console.log(`${_location(source, node)} ${use} ${node.getText(source)}`);
+    }
+    ts.forEachChild(node, _visit);
+  }
+
+  _visit(source);
+  return violations;
+}
+
+/** A selected directory is useful during a domain review. The root lint command checks all files. */
+function _main(args)
+{
+  const audit = args[0] === '--audit';
+  const paths = audit ? args.slice(1) : args;
+  const files = _sourceFiles(paths);
+  if (!files.length)
+    throw new Error('No TypeScript files matched the selected paths.');
+  let violations = 0;
+  for (const file of files)
+    violations += _inspect(file, audit);
+  console.log(`Checked ${files.length} TypeScript files. Found ${violations} explicit any types.`);
+  if (violations)
+    process.exitCode = 1;
+}
+
+_main(process.argv.slice(2));
