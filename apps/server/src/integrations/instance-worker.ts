@@ -3,7 +3,7 @@ import { randomBytes } from 'node:crypto';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import type { EventStore } from '@opencrane/event-store';
 import { z } from 'zod';
-import { mcpInstanceWorkerRegistration, mcpInstanceObservation } from '@opencrane/models';
+import { mcpInstanceWorkerRegistration, mcpInstanceObservation } from '@opencrane/tools';
 import { idSchema } from '../members/guard.ts';
 import { instanceError, invalidBody } from './instance-routes.ts';
 

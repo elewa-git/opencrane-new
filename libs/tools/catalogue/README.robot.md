@@ -45,3 +45,25 @@ request performs no work. After Isolation stops the workload the handler checks
 again before saving its absence. It rechecks after a conflicting append, up to
 three attempts. [The Kubernetes tests](../../../apps/ops/test/mcp-personal-k3d.test.ts)
 require a claimed secondary slot and `MCP_PERSONAL_K3D=1` for live workloads.
+
+## Keeping the catalogue current
+
+The [watch](src/mcp-catalogue-watch.ts) runs through [Server](../../../apps/server/src/integrations/remote-catalogue-watch.ts).
+It keeps a new server unavailable until its first successful check.
+The [gateway worker](src/gateway-configuration-worker.ts) checks leadership and
+the latest saved request before asking [Models](../../models/main/src/gateway-delivery.ts)
+to deliver it. See the [catalogue timing rules](../../models/main/README.robot.md#catalogue-watch-and-dispatch-holds-48-pr-3b-first-split).
+
+## Requesting a tool
+
+The [Server routes](../../../apps/server/src/integrations/addon-requests.ts)
+pass requests and decisions to [Tools](src/addon-requests.ts).
+The [Memory installer](src/memory-policy.ts) resumes an interrupted setup and
+leaves later administrator decisions in place.
+
+## Instance access
+
+[Members and administrators](src/instances/mcp-instance.ts) can recover an earlier
+change by its original reference. A reference to another member's instance
+does not grant access. [Worker reports](src/instances/mcp-instance-observation.ts)
+must match the saved run and the permission supplied by Server.

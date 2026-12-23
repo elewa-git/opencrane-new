@@ -4,15 +4,20 @@ A member can stop their own running tool server. A later run must stay independe
 
 ## What it is responsible for
 
-Check the saved request and identify the workload before reporting it absent.
+Check the caller’s access before returning status or accepting a stop request.
+Match the worker and run before accepting a report about a workload.
 
 ## Main files
 
+- [mcp-instance.ts](mcp-instance.ts) checks requests from members and administrators.
+- [mcp-instance-observation.ts](mcp-instance-observation.ts) checks a worker against the saved run.
 - [mcp-stop.ts](mcp-stop.ts) handles a stop request and checks the run again after Kubernetes replies.
 
 ## How it connects
 
-The [Ops worker](../../../../../apps/ops/src/worker.ts) supplies
+The [instance routes](../../../../../apps/server/src/integrations/instance-routes.ts)
+serve status and change requests. The [worker routes](../../../../../apps/server/src/integrations/instance-worker.ts)
+accept observations for a specific Pod. The [Ops worker](../../../../../apps/ops/src/worker.ts) supplies
 [Isolation](../../../../isolation/README.md) and the event store.
 A delayed stop never records an absence for a replacement run.
 

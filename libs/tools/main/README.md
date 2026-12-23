@@ -13,6 +13,8 @@ This package exports the operations of [Catalogue](../catalogue/README.md)
 and [Accounts](../accounts/README.md) under one name for the two applications. The [server](../../../apps/server/src/integrations/install-worker.ts)
 requests descriptions from remote tool servers. The [Ops worker](../../../apps/ops/src/worker.ts)
 prepares gateway settings after an admin publishes a reviewed list.
+The [models process](../../../apps/server/src/models-main.ts) uses Tools to keep
+that list current and deliver the latest gateway settings.
 The [AI gateway](../../../GLOSSARY.md#agentgateway-ai-gateway) routes the assistant's calls.
 
 The publication and requested gateway settings are events in NATS JetStream.
@@ -38,6 +40,7 @@ flowchart LR
 - Stop only the saved run that matches the stop request.
 - Confirm that a publication job matches the complete saved event.
 - Prepare each personal account separately before a chat turn starts.
+- Check that a saved company profile still matches its credential in Secrets.
 
 ## Processes it handles
 

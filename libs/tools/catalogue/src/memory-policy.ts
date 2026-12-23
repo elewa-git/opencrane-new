@@ -5,8 +5,9 @@ import { mcpServerRegisteredDataSchema } from '@opencrane/events';
 import { toolReviewDigest } from '@opencrane/events/mcp-catalogue';
 import { sha256HexOfJson } from '@opencrane/events/digest';
 import { envelope } from '@opencrane/event-store';
-import { readToolPolicy } from './tool-policy.ts';
+import { readToolPolicy } from '@opencrane/models';
 
+/** Save one installation step against the last known policy version. */
 async function appendMemoryPolicy(store: EventStore, silo: string, type: string,
   data: unknown, position: number) {
   const digest = sha256HexOfJson([silo, type, position]);
@@ -21,6 +22,7 @@ async function appendMemoryPolicy(store: EventStore, silo: string, type: string,
   return readToolPolicy(store, silo, 'memory');
 }
 
+/** Resume the built-in Memory policy without replacing later administrator choices. */
 export async function installMemoryPolicy(store: EventStore, silo: string) {
   let policy = await readToolPolicy(store, silo, 'memory');
   if (policy.serverId === null) {
@@ -60,6 +62,7 @@ export async function installMemoryPolicy(store: EventStore, silo: string) {
       policy = await appendMemoryPolicy(store, silo, 'mcp.catalogue_checked',
         renewal, policy.sequence);
     }
+    /** Bind each installed permission to the exact reviewed tool revision. */
     function allowedTool(tool: typeof catalogue.tools[number]) {
       return { name: tool.name, revision: tool.revision,
         reviewDigest: toolReviewDigest(tool), mode: 'allow' };

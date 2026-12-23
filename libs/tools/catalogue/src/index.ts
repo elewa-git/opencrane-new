@@ -3,3 +3,12 @@ export { remoteRequest, version, type RemoteNetwork } from './remote.ts';
 export { stopMcpInstanceHandler } from './instances/mcp-stop.ts';
 export { discoverInventory } from './inventory.ts';
 export { captureHostedStart, type HostedCaptureTransport } from './hosted/hosted-capture.ts';
+export { mcpInstanceCommand, mcpInstanceStatus, mcpInstanceChange, McpInstanceRefused }
+  from './instances/mcp-instance.ts';
+export { mcpAdminInstanceStop, mcpAdminInstanceChange } from './instances/mcp-instance.ts';
+export { mcpInstanceWorkerRegistration, mcpInstanceObservation }
+  from './instances/mcp-instance-observation.ts';
+export { mcpCatalogueWatch } from './mcp-catalogue-watch.ts';
+export { gatewayConfigurationWorker } from './gateway-configuration-worker.ts';
+export { requestAddon, decideAddon } from './addon-requests.ts';
+export { installMemoryPolicy } from './memory-policy.ts';

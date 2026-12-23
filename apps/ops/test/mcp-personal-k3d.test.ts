@@ -9,15 +9,14 @@ import { openfga } from '@opencrane/authz/testing';
 import type { AppendCommand } from '@opencrane/event-store';
 import { natsFixture } from '@opencrane/event-store/testing';
 import { mcpInstanceObservedSchema, mcpInstanceStopSchema, type EventEnvelope } from '@opencrane/events';
-import { mcpInstanceCommand, mcpInstanceStatus,
-  mcpAdminInstanceStop } from '@opencrane/models';
+import { mcpInstanceCommand, mcpInstanceStatus, mcpAdminInstanceStop,
+  stopMcpInstanceHandler } from '@opencrane/tools';
 import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';
 import { mcpInstanceId, mcpInstances, ProjectionRunner } from '@opencrane/projections';
 import { createLogger } from '@opencrane/observability';
 import { database } from '../../../libs/projections/main/test/database.ts';
 import { McpKubernetes, kubectl } from '@opencrane/isolation';
-import { stopMcpInstanceHandler } from '@opencrane/tools';
 import { dispatcherHandlerNames } from '@opencrane/handlers';
 
 const live = process.env['MCP_PERSONAL_K3D'] === '1';

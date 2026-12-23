@@ -1,4 +1,4 @@
-# Personal tool access
+# Tool account access
 
 ## Personal renewal
 
@@ -8,3 +8,16 @@ It keeps the original order, logs failures and omits only the affected servers.
 The remaining entries still require the normal access checks. Renewal takes
 place outside the one-second tool read limit in the server.
 See the [bridge tests](../../../apps/server/test/bridge-turn-tools.test.ts).
+
+## Company profiles
+
+[readCurrentCompanyProfile](src/company/company-profile-reader.ts) uses the
+[company account history](../../models/main/src/company-bearer.ts) and the
+credential reader supplied by [Secrets](../../secrets/main/README.md).
+An absent credential or a different account fails with the same message.
+
+## Sign-in settings
+
+[oauthConfigurationFromFile](src/release/oauth-configuration-file.ts) reads the
+operator's file for each check. An absent server entry returns `undefined`.
+A missing file, unreadable file or invalid configuration reports unavailable.

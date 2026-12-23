@@ -4,3 +4,14 @@ export { prepareOAuthToolServers } from '@opencrane/tools-accounts';
 export { stopMcpInstanceHandler } from '@opencrane/tools-catalogue';
 export { discoverInventory } from '@opencrane/tools-catalogue';
 export { captureHostedStart, type HostedCaptureTransport } from '@opencrane/tools-catalogue';
+export { mcpInstanceCommand, mcpInstanceStatus, mcpInstanceChange, McpInstanceRefused }
+  from '@opencrane/tools-catalogue';
+export { mcpAdminInstanceStop, mcpAdminInstanceChange } from '@opencrane/tools-catalogue';
+export { mcpInstanceWorkerRegistration, mcpInstanceObservation }
+  from '@opencrane/tools-catalogue';
+export { mcpCatalogueWatch } from '@opencrane/tools-catalogue';
+export { gatewayConfigurationWorker } from '@opencrane/tools-catalogue';
+export { requestAddon, decideAddon } from '@opencrane/tools-catalogue';
+export { installMemoryPolicy } from '@opencrane/tools-catalogue';
+export { readCurrentCompanyProfile } from '@opencrane/tools-accounts';
+export { oauthConfigurationFromFile } from '@opencrane/tools-accounts';

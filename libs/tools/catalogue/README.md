@@ -13,7 +13,9 @@ Within [Tools and accounts](../README.md), this package handles discovery
 and publication. [Server](../../../apps/server/src/integrations/install-worker.ts)
 asks for descriptions using the network client from [Models](../../models/README.md).
 [Ops](../../../apps/ops/src/worker.ts) checks publications against the event log in
-NATS JetStream. Its PostgreSQL lock keeps preparation in order with delivery.
+NATS JetStream. The [models process](../../../apps/server/src/models-main.ts)
+checks the catalogue and arranges delivery. A shared PostgreSQL lock keeps
+preparation and delivery in order.
 When a member stops a tool, Ops supplies the [Isolation client](../../isolation/README.md)
 that stops that particular run in Kubernetes.
 
@@ -21,6 +23,7 @@ that stops that particular run in Kubernetes.
 flowchart LR
   server["Server"] -.->|requests descriptions| catalogue["Tool catalogue"]
   ops["Ops"] -.->|checks a publication| catalogue
+  catalogue -.->|checks membership| people["People"]
   catalogue -.->|reads the saved event| store["Event Store"]
   catalogue -.->|prepares gateway settings| models["Models"]
   catalogue -.->|stops the saved run| isolation["Isolation"]
@@ -35,11 +38,18 @@ flowchart LR
 - Match a hosted tool list to the exact workload under review.
 - Confirm that a stop request still applies before reporting the tool absent.
 - Verify the saved publication before preparing a gateway update.
+- Hold calls while a catalogue is unchecked or its evidence has expired.
+- Check the member, administrator or worker before accepting a change to a tool run.
+- Record add-on requests and preserve administrator choices during Memory setup.
 
 ## Processes it handles
 
 **An administrator adds a service.** Server asks what it offers. A reply with
 the wrong request identifier cannot supply tools for the review.
+
+**A service changes its tools.** The watch checks the current definitions before
+allowing calls. If verification fails, the previous approval cannot authorise
+changed tools.
 
 **A member stops a tool.** The worker checks the saved request, asks Isolation
 to stop the workload and reads the run again. A delayed reply cannot mark a

@@ -22,7 +22,7 @@ import { createEventStore, type AppendCommand, type StoredEvent } from '@opencra
 import { setTimeout as pause } from 'node:timers/promises';
 import { z } from 'zod';
 import { expect, it, onTestFinished, vi } from 'vitest';
-import { mcpCatalogueWatch } from '../src/mcp-catalogue-watch.ts';
+import { mcpCatalogueWatch } from '@opencrane/tools';
 import { auditTrail, conversations } from '@opencrane/projections';
 import { budgetStopHandler } from '../src/index.ts';
 import { grantStream } from '@opencrane/authz';

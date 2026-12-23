@@ -9,7 +9,7 @@ import { Pool } from 'pg';
 import { JetStreamApiError } from '@nats-io/jetstream';
 import { createStore } from '@opencrane/authz';
 import { connectNats, createEventStore, isEventStoreUnavailable } from '@opencrane/event-store';
-import { installMemoryPolicy } from '@opencrane/models';
+import { installMemoryPolicy } from '@opencrane/tools';
 import { provisionDispatcher } from '@opencrane/handlers';
 
 const execute = promisify(execFile);

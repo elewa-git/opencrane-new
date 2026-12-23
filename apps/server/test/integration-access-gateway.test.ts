@@ -5,8 +5,9 @@ import { grantStream } from '@opencrane/authz';
 import type { AppendCommand, StoredEvent } from '@opencrane/event-store';
 import { freePort } from '@opencrane/event-store/testing';
 import { toolReviewDigest } from '@opencrane/events/mcp-catalogue';
-import { gatewayConfigurationWorker, prepareGatewayConfiguration,
-  publishToolPolicy, readToolPolicy, reviewToolPolicy, readApproval, decideApproval } from '@opencrane/models';
+import { gatewayConfigurationWorker, discoverInventory } from '@opencrane/tools';
+import { prepareGatewayConfiguration, publishToolPolicy, readToolPolicy, reviewToolPolicy,
+  readApproval, decideApproval } from '@opencrane/models';
 import { history } from '@opencrane/event-store';
 import { fixture, fga } from '@opencrane/models/testing';
 import { remoteFixture } from '@opencrane/models/testing/remote-mcp';
@@ -14,7 +15,6 @@ import { groups, members, mcpCatalogue } from '@opencrane/projections';
 import { expect, it, onTestFinished, vi } from 'vitest';
 import { z } from 'zod';
 import { buildServer } from '../src/server.ts';
-import { discoverInventory } from '@opencrane/tools';
 import { remoteCatalogueWatch } from '../src/integrations/remote-catalogue-watch.ts';
 import { testAuthConfig } from './support/test-auth-config.ts';
 

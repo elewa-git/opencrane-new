@@ -12,8 +12,12 @@ before asking Models to prepare gateway settings.
 - [remote.ts](remote.ts) requests descriptions and tool lists. A mismatched reply is refused.
 - [inventory.ts](inventory.ts) checks every page and reports unsuitable tools separately.
 - [Hosted capture](hosted/README.md) checks a running image before saving its catalogue.
-- [Instance stops](instances/README.md) check the run being stopped.
+- [Tool instances](instances/README.md) covers status, worker reports and stop requests.
 - [gateway-configuration.ts](gateway-configuration.ts) handles the saved publication.
+- [gateway-configuration-worker.ts](gateway-configuration-worker.ts) delivers current settings.
+- [mcp-catalogue-watch.ts](mcp-catalogue-watch.ts) checks for changed or expired definitions.
+- [addon-requests.ts](addon-requests.ts) saves a member's request and the admin decision.
+- [memory-policy.ts](memory-policy.ts) installs the initial permissions for Memory tools.
 
 ## How it connects
 

@@ -49,15 +49,10 @@ export { providerDrainCommand, providerDrainStatus } from './admission/providers
 
 export { approvalActivity, changesDecisionActivity, confirmDecisionAccess,
   requireActiveConversationTurn } from './decision-activity.ts';
-export { mcpInstanceCommand, mcpInstanceStatus, mcpInstanceChange, McpInstanceRefused }
-  from './mcp-instance.ts';
-export { mcpAdminInstanceStop, mcpAdminInstanceChange } from './mcp-instance.ts';
 
 export { admitDescendant, descendantId, readDescendantAgreement } from './descendant-admission.ts';
 
 export { mcpDispatchRouteSchema } from './mcp-dispatch-contract.ts';
-export { mcpInstanceWorkerRegistration, mcpInstanceObservation }
-  from './mcp-instance-observation.ts';
 
 export { readOwnConnectionChange } from './connection-change-read.ts';
 export { readOwnSelectionChange } from './connection-selection-change-read.ts';
@@ -68,7 +63,6 @@ export { readOwnConnectionProfile } from './connection-profile-read.ts';
 export { saveBearerConnection, foldConnection, changePersonalConnection }
   from './bearer-connections.ts';
 
-export { mcpCatalogueWatch } from './mcp-catalogue-watch.ts';
 export { providerSwitchOn, providerSwitchOnChange } from './admission/providers/provider-switch-on.ts';
 export { publishToolPolicy } from './tool-policy.ts';
 export { publicationEntry } from './publication.ts';
@@ -86,7 +80,6 @@ export { gatewayDelivery } from './gateway-delivery.ts';
 export { readHostedAdmission, readHostedImageScanAttempt, foldHostedAdmission, requestHostedCheck }
   from './hosted-admission.ts';
 
-export { gatewayConfigurationWorker } from './gateway-configuration-worker.ts';
 
 export { foldMemoryContext, type MemoryContextState } from './memory-context-fold.ts';
 export { LoadedMemoryRefused, prepareLoadedMemory } from './loaded-memory.ts';
@@ -107,10 +100,8 @@ export { changeCompanyOptIn, foldCompanyOptIn, CompanyOptInConflict,
 
 export { saveCompanyBearerConnection, foldCompanyConnection } from './company-bearer.ts';
 export { companySelectionFacts, type CompanyProfileReader } from './company-selection.ts';
-export { readCurrentCompanyProfile } from './company-profile-reader.ts';
 export { foldConnectionSelection } from './connection-selection.ts';
 export { readConnectionSelection } from './connection-selection.ts';
-export { oauthConfigurationFromFile } from './oauth-configuration-file.ts';
 export { SelectionConfigurationUnavailable, type OAuthConfigurationLoader } from './oauth-selection.ts';
 export { startOAuthConfigurationChange,
   finishOAuthConfigurationChange } from './oauth-configuration-change.ts';
@@ -130,13 +121,11 @@ export { decisionConversationReader } from './admission/decision-conversation.ts
 
 export { personalAssistantId } from './personal-assistant-id.ts';
 
-export { requestAddon, decideAddon } from './addon-requests.ts';
 
 export { memberBudgetSummary } from './budgets/member-budget.ts';
 export { setPersonalToolChoice, readPersonalToolChoice } from './tool-permissions.ts';
 export { readEgressDomains } from './egress-domains.ts';
 
-export { installMemoryPolicy } from './memory-policy.ts';
 export { readCatalogueState } from './catalogue-authority.ts';
 
 export { startPersonalOAuth, inputSchema as personalOAuthInputSchema,

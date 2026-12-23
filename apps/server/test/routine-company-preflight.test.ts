@@ -13,7 +13,7 @@ import { oauthConfigurationDigest } from '../../../libs/models/main/src/oauth-at
 import { startOAuthConfigurationChange, finishOAuthConfigurationChange }
   from '../../../libs/models/main/src/oauth-configuration-change.ts';
 import { toolPolicyFromRows } from '../../../libs/models/main/src/tool-policy.ts';
-import { readCurrentCompanyProfile } from '../../../libs/models/main/src/company-profile-reader.ts';
+import { readCurrentCompanyProfile } from '@opencrane/tools';
 import * as toolPolicy from '../../../libs/models/main/src/tool-policy.ts';
 import { oauthSelectionFixture } from '../../../libs/models/main/test/support/oauth-selection.ts';
 import { checkRoutineCompanyPreflight, routineCompanyPreflightFromCustody }

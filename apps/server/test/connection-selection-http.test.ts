@@ -10,7 +10,7 @@ import { connectionCreatedDataSchema } from '@opencrane/events';
 import { catalogueDigest } from '@opencrane/events/mcp-catalogue';
 import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';
-import * as models from '@opencrane/models';
+import * as models from '@opencrane/tools';
 import * as custody from '@opencrane/secrets';
 import { pgDb } from '@opencrane/projections';
 import { buildServer } from '../src/server.ts';

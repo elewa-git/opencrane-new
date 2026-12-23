@@ -3,10 +3,9 @@ import { countReads, natsFixture } from '@opencrane/event-store/testing';
 import { personalMemoryCatalogue } from '@opencrane/events/memory-recall';
 import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';
-import { installMemoryPolicy } from '../src/memory-policy.ts';
+import { installMemoryPolicy, mcpCatalogueWatch } from '@opencrane/tools';
 import { preparePersonalCall } from '../src/personal-tool-context.ts';
 import { mcpPolicy, parseMcpCall } from '../src/mcp.ts';
-import { mcpCatalogueWatch } from '../src/mcp-catalogue-watch.ts';
 import { readToolPolicy, toolPolicyFromRows } from '../src/tool-policy.ts';
 
 async function renewsLargeExpiredHistory() {

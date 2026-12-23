@@ -21,12 +21,14 @@ const adminStopSchema = z.strictObject({ changeRef: id,
 export class McpInstanceRefused extends Error {
   readonly reason: 'reference' | 'conflict' | 'profile_or_admission_unavailable';
 
+  /** Keep the refusal category separate from details intended for the caller. */
   constructor(reason: McpInstanceRefused['reason'], message: string) {
     super(message);
     this.reason = reason;
   }
 }
 
+/** Match the saved instance to the requested profile and server. */
 export async function readMcpInstance(store: EventStore, silo: string, raw: unknown) {
   const reference = referenceSchema.parse(raw);
   let rows: StoredEvent[];
@@ -49,6 +51,7 @@ export async function readMcpInstance(store: EventStore, silo: string, raw: unkn
   return { rows, state };
 }
 
+/** Reject references to a different member’s tool instance. */
 async function ownInstance(store: EventStore, binding: Binding, memberId: string, raw: unknown) {
   const current = await readMcpInstance(store, binding.silo, raw);
   if (current.state.start.userId !== memberId) {
@@ -57,6 +60,7 @@ async function ownInstance(store: EventStore, binding: Binding, memberId: string
   return current;
 }
 
+/** Check the active owner before returning the current run and its status. */
 export async function mcpInstanceStatus(store: EventStore, binding: Binding,
   memberId: string, reference: unknown) {
   const { state } = await ownInstance(store, binding, memberId, reference);
@@ -72,6 +76,7 @@ export async function mcpInstanceStatus(store: EventStore, binding: Binding,
     deadline: state.start.deadline, reason };
 }
 
+/** Recognise the original start or stop request after a lost reply. */
 function matchesChange(row: StoredEvent, changeRef: string) {
   if (row.event.type === 'mcp.instance_start_requested') {
     return mcpInstanceStartSchema.parse(row.event.data).changeRef === changeRef;
@@ -81,6 +86,7 @@ function matchesChange(row: StoredEvent, changeRef: string) {
   }
   return false;
 }
+/** Report the saved change and its exact stream position. */
 function receipt(row: StoredEvent) {
   const schema = row.event.type === 'mcp.instance_start_requested'
     ? mcpInstanceStartSchema : mcpInstanceStopSchema;
@@ -89,6 +95,7 @@ function receipt(row: StoredEvent) {
     sequence: row.sequence, runGeneration: data.runGeneration };
 }
 
+/** Accept an earlier stop only when the saved event matches this request. */
 function reconcileStop(saved: StoredEvent, attempted: EventEnvelope) {
   const event = saved.event;
   if (event.silo !== attempted.silo || event.subject !== attempted.subject ||
@@ -104,11 +111,13 @@ function reconcileStop(saved: StoredEvent, attempted: EventEnvelope) {
   }
 }
 
+/** Recover one change for the active owner without sending a new command. */
 export async function mcpInstanceChange(store: EventStore, binding: Binding,
   memberId: string, reference: unknown, changeRef: string) {
   id.parse(changeRef);
   const current = await ownInstance(store, binding, memberId, reference);
   await readActiveMember(store, binding, memberId);
+  /** Locate the requested change in the owner’s history. */
   function originalChange(row: StoredEvent) {
     return matchesChange(row, changeRef);
   }
@@ -117,6 +126,7 @@ export async function mcpInstanceChange(store: EventStore, binding: Binding,
   return receipt(original);
 }
 
+/** Verify the active owner and run before accepting a stop request. */
 export async function mcpInstanceCommand(store: EventStore, binding: Binding,
   memberId: string, reference: unknown, raw: unknown) {
   const input = commandSchema.parse(raw);
@@ -133,6 +143,7 @@ export async function mcpInstanceCommand(store: EventStore, binding: Binding,
   const data = { instanceId: current.state.start.instanceId, runGeneration,
     startChangeRef: current.state.start.changeRef, changeRef: input.changeRef,
     expectedSequence: input.expectedSequence, requestedBy: memberId, reason: 'owner_stop' as const };
+  /** Check for a saved result before attempting another write. */
   function originalChange(row: StoredEvent) {
     return matchesChange(row, input.changeRef);
   }
@@ -174,12 +185,14 @@ export async function mcpInstanceCommand(store: EventStore, binding: Binding,
   return receipt(saved);
 }
 
+/** Report the saved administrative stop without exposing the member’s account. */
 function adminReceipt(row: StoredEvent) {
   const stop = mcpInstanceStopSchema.parse(row.event.data);
   return { status: 'applied' as const, changeRef: stop.changeRef,
     sequence: row.sequence, runGeneration: stop.runGeneration, reason: stop.reason };
 }
 
+/** Match the saved stop to the administrator and their request. */
 function adminChange(rows: StoredEvent[], changeRef: string, adminId: string) {
   const original = findChange(rows, changeRef);
   if (!original) return undefined;
@@ -189,13 +202,16 @@ function adminChange(rows: StoredEvent[], changeRef: string, adminId: string) {
   return original;
 }
 
+/** Find an earlier administrative command by its reference. */
 function findChange(rows: StoredEvent[], changeRef: string) {
+  /** Check for the supplied change reference in the event data. */
   function hasChange(row: StoredEvent) {
     return matchesChange(row, changeRef);
   }
   return rows.find(hasChange);
 }
 
+/** Check administrator access before recovering a previous stop. */
 export async function mcpAdminInstanceChange(store: EventStore, binding: Binding,
   adminId: string, reference: unknown, changeRef: string) {
   id.parse(changeRef);
@@ -207,6 +223,7 @@ export async function mcpAdminInstanceChange(store: EventStore, binding: Binding
   return adminReceipt(original);
 }
 
+/** Check current administrative authority before stopping the selected run. */
 export async function mcpAdminInstanceStop(store: EventStore, binding: Binding,
   adminId: string, reference: unknown, raw: unknown) {
   const input = adminStopSchema.parse(raw);

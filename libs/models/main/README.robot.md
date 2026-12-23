@@ -463,7 +463,7 @@ history once before the two-second membership check. It conditionally appends on
 
 ## Catalogue watch and dispatch holds (#48 PR 3b, first split)
 
-`mcpCatalogueWatch` runs beside the active models dispatcher. Startup holds every
+[The Tools catalogue watch](../../tools/catalogue/src/mcp-catalogue-watch.ts) runs beside the active models dispatcher. Startup holds every
 configured server until the first real capture succeeds. Startup alone does not record
 a failed check or invalidate approvals. One check per server runs at a time, for at most
 32 distinct servers.
@@ -675,7 +675,7 @@ rebuilt policy with the live projection; it writes no events or gateway configur
 
 Preparation drops carried members whose source policy or publication is no longer
 current. Delivery refuses any record except the latest saved current one before
-replacing the file. The worker keeps one delivery object and allows no overlapping
+replacing the file. The [Tools worker](../../tools/catalogue/src/gateway-configuration-worker.ts) keeps one delivery object and allows no overlapping
 ticks. Lost observation or receipt replies recover fixed ids on a later probe.
 Leadership is checked before file replacement, probes and receipt appends.
 Delivery requires the root PostgreSQL `Db`, not the connection already holding the

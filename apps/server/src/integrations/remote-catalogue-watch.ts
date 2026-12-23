@@ -3,9 +3,10 @@ import { isMemoryPolicyInstallation, memoryPolicyLocator, personalMemoryCatalogu
 import { recordIdSchema } from '@opencrane/events';
 import type { EventStore } from '@opencrane/event-store';
 import type { Query } from '@opencrane/projections';
-import { mcpCatalogueWatch, readCatalogueState } from '@opencrane/models';
+import { mcpCatalogueWatch, discoverInventory, remoteRequest, type RemoteNetwork }
+  from '@opencrane/tools';
+import { readCatalogueState } from '@opencrane/models';
 import { z } from 'zod';
-import { discoverInventory, remoteRequest, type RemoteNetwork } from '@opencrane/tools';
 
 const identifier = recordIdSchema;
 const candidateFields = { silo: z.string(), server_id: identifier,

@@ -1,16 +1,18 @@
 import { sha256HexOfJson as accountDigest } from '@opencrane/events/digest';
 import type { StoredEvent } from '@opencrane/event-store';
 import type { connectionCustody, CompanyConnectionStage } from '@opencrane/secrets';
-import { foldCompanyConnection } from './company-bearer.ts';
+import { foldCompanyConnection } from '@opencrane/models';
 
 type Custody = Pick<ReturnType<typeof connectionCustody>, 'recover'>;
 
+/** Return the same error for missing and mismatched private account details. */
 function refuse(): never {
   throw new Error('Company profile unavailable');
 }
 
 /** Read a saved verified account and check its exact private credential still exists. */
 export function readCurrentCompanyProfile(custody: Custody) {
+  /** Match the verified company profile to the credential kept by Secrets. */
   async function read(rows: StoredEvent[]) {
     try {
       const profile = foldCompanyConnection(rows);

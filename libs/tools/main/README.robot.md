@@ -11,7 +11,13 @@ connections. This package starts no service.
 `captureHostedStart` requires a trusted `HostedCaptureTransport`. Ops supplies the
 workload client to `stopMcpInstanceHandler`.
 
+The [catalogue guide](../catalogue/README.robot.md) also covers `mcpCatalogueWatch`,
+`gatewayConfigurationWorker`, instance commands and observations, add-on requests
+and installation of the Memory tool policy.
+
 ## Accounts
 
 [Personal renewal](../accounts/README.robot.md) explains how
 `prepareOAuthToolServers` handles individual failures.
+`readCurrentCompanyProfile` checks the saved account against its credential.
+`oauthConfigurationFromFile` supplies current settings for one server.

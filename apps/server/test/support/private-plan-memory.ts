@@ -1,6 +1,6 @@
 import { turnTokenAudience } from '@opencrane/auth';
 import { grantStream } from '@opencrane/authz';
-import { installMemoryPolicy } from '@opencrane/models';
+import { installMemoryPolicy } from '@opencrane/tools';
 import { envelope } from '@opencrane/event-store';
 import { memoryKeys, memoryScopeId } from '@opencrane/projections';
 import { expect, vi } from 'vitest';

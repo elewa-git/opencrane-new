@@ -23,7 +23,7 @@ import { publicationDigest } from '../src/publication.ts';
 import { gatewayConfigurationCurrent, prepareGatewayConfiguration }
   from '../src/gateway-generation.ts';
 import { startGateway } from '../src/admission/gateway.ts';
-import { gatewayConfigurationWorker } from '../src/gateway-configuration-worker.ts';
+import { gatewayConfigurationWorker } from '@opencrane/tools';
 import { gatewayDelivery } from '../src/gateway-delivery.ts';
 import { acquireGatewayTestLock, freePort, gatewayFixture }
   from './gateway-delivery-fixture.ts';

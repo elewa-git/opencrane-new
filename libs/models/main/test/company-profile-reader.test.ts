@@ -3,7 +3,7 @@ import { expect, it, vi } from 'vitest';
 import type { StoredEvent } from '@opencrane/event-store';
 import { envelope } from '@opencrane/event-store';
 import { connectionOperationId } from '../src/bearer-connections.ts';
-import { readCurrentCompanyProfile } from '../src/company-profile-reader.ts';
+import { readCurrentCompanyProfile } from '@opencrane/tools';
 
 const siloId = 'test';
 const serverId = 'server';

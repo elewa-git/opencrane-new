@@ -3,7 +3,7 @@ import { losslessJson, type JsonValue } from '@opencrane/events/lossless-json';
 import { validateMcpCatalogue } from '@opencrane/events/mcp-catalogue';
 import { mcpServerDiscoveredDataSchema } from '@opencrane/events';
 import { envelope } from '@opencrane/event-store';
-import { readToolPolicy } from './tool-policy.ts';
+import { readToolPolicy } from '@opencrane/models';
 
 type Catalogue = ReturnType<typeof mcpServerDiscoveredDataSchema.parse>;
 interface Options {
@@ -13,6 +13,7 @@ interface Options {
   timeoutMs?: number;
 }
 
+/** Hold tool calls until the remote catalogue has been checked. */
 export function mcpCatalogueWatch(store: EventStore, silo: string, options: Options) {
   const timeoutMs = options.timeoutMs ?? 30_000;
   if (!Number.isSafeInteger(timeoutMs) || timeoutMs < 1 || timeoutMs > 2_147_483_647) {
@@ -26,6 +27,7 @@ export function mcpCatalogueWatch(store: EventStore, silo: string, options: Opti
   }
   let stopped = false;
 
+  /** Keep the active watches in step with the configured servers. */
   async function reconcile(serverIds: string[]) {
     const wanted = new Set(serverIds.slice(0, 32));
     for (const [serverId, state] of servers) {
@@ -53,6 +55,7 @@ export function mcpCatalogueWatch(store: EventStore, silo: string, options: Opti
     }
   }
 
+  /** Close a removed watch before recording the loss of its catalogue. */
   async function removeWatch(serverId: string, state: ReturnType<typeof newWatch>) {
     // Keep unfinished captures and unsaved drift holds within the same bounded set.
     if (state.active || state.driftHeld) {
@@ -66,6 +69,7 @@ export function mcpCatalogueWatch(store: EventStore, silo: string, options: Opti
     servers.delete(serverId);
   }
 
+  /** Choose the watches that need another check without overlapping attempts. */
   function checkDue(serverId: string) {
     const state = servers.get(serverId);
     if (!state || !state.monitored) {
@@ -80,6 +84,7 @@ export function mcpCatalogueWatch(store: EventStore, silo: string, options: Opti
     return check(serverId);
   }
 
+  /** Schedule the next check before the current catalogue expires. */
   function nextCheckAt() {
     let next = Infinity;
     for (const state of servers.values()) {
@@ -90,6 +95,7 @@ export function mcpCatalogueWatch(store: EventStore, silo: string, options: Opti
     return next;
   }
 
+  /** Reject work from a replaced or cancelled watch. */
   function requireCurrent(serverId: string) {
     const state = servers.get(serverId);
     if (state && state.expiresAt <= Date.now()) {
@@ -101,6 +107,7 @@ export function mcpCatalogueWatch(store: EventStore, silo: string, options: Opti
     }
   }
 
+  /** Start one bounded capture for this server. */
   function check(serverId: string): Promise<void> {
     const found = servers.get(serverId);
     if (stopped || !found || !found.monitored) {
@@ -110,11 +117,13 @@ export function mcpCatalogueWatch(store: EventStore, silo: string, options: Opti
     if (state.active) return state.active;
     const controller = new AbortController();
     state.controller = controller;
+    /** Cancel a check that has used its time limit. */
     function expire() {
       holdWatch(state);
       controller.abort(new Error('Catalogue watch timeout'));
     }
     const timer = setTimeout(expire, timeoutMs);
+    /** Keep the watch closed when the capture or its saved result fails. */
     async function run() {
       try {
         const refreshing = refresh(serverId, state, controller.signal);
@@ -141,6 +150,7 @@ export function mcpCatalogueWatch(store: EventStore, silo: string, options: Opti
     return state.active;
   }
 
+  /** Compare the new list with the reviewed tools before permitting dispatch. */
   async function refresh(serverId: string, state: ReturnType<typeof newWatch>,
     signal: AbortSignal) {
     const deadline = performance.now() + timeoutMs;
@@ -219,6 +229,7 @@ export function mcpCatalogueWatch(store: EventStore, silo: string, options: Opti
     refreshWatchState(state, policy, catalogue);
   }
 
+  /** Record a failed check without allowing late results to reopen the watch. */
   async function saveFailure(serverId: string, signal?: AbortSignal) {
     const deadline = performance.now() + 2000;
     const policy = await readToolPolicy(store, silo, serverId, deadline);
@@ -236,6 +247,7 @@ export function mcpCatalogueWatch(store: EventStore, silo: string, options: Opti
     if (result.status !== 'appended') throw new Error('Catalogue failure append unconfirmed');
   }
 
+  /** Prevent further checks and cancel pending captures. */
   function close() {
     stopped = true;
     for (const state of servers.values()) {
@@ -246,6 +258,7 @@ export function mcpCatalogueWatch(store: EventStore, silo: string, options: Opti
   return { check, checkDue, nextCheckAt, reconcile, requireCurrent, close };
 }
 
+/** Condition the saved catalogue on the policy that was checked. */
 async function saveCatalogueCapture(store: EventStore, command: AppendCommand,
   state: ReturnType<typeof newWatch>, changed: boolean): Promise<boolean> {
   command.signal?.throwIfAborted();
@@ -263,6 +276,7 @@ async function saveCatalogueCapture(store: EventStore, command: AppendCommand,
   return true;
 }
 
+/** Compare both tool definitions and the declared revision contract. */
 function catalogueChanged(catalogue: Catalogue, previous: Catalogue) {
   const currentContract = revisionContract(catalogue.discoverResult);
   const savedContract = revisionContract(previous.discoverResult);
@@ -270,6 +284,7 @@ function catalogueChanged(catalogue: Catalogue, previous: Catalogue) {
   return catalogue.schemaDigest !== previous.schemaDigest || currentContract !== savedContract;
 }
 
+/** Reject evidence that has already expired. */
 function requireCaptureCurrent(catalogue: Catalogue, serverId: string,
   policy: Awaited<ReturnType<typeof readToolPolicy>>) {
   checkedCapture(catalogue, serverId, policy);
@@ -278,6 +293,7 @@ function requireCaptureCurrent(catalogue: Catalogue, serverId: string,
   }
 }
 
+/** Validate each catalogue before using its review information. */
 function checkedCapture(captured: Catalogue, serverId: string,
   policy: Awaited<ReturnType<typeof readToolPolicy>>) {
   if (Buffer.byteLength(JSON.stringify(captured)) > 900 * 1024) {
@@ -292,6 +308,7 @@ function checkedCapture(captured: Catalogue, serverId: string,
   return catalogue;
 }
 
+/** Update the watch only after the saved evidence is available. */
 function refreshWatchState(state: ReturnType<typeof newWatch>,
   policy: Awaited<ReturnType<typeof readToolPolicy>>, catalogue: Catalogue) {
   // Bound local freshness by the saved dates, including when another command won the append.
@@ -308,16 +325,19 @@ function refreshWatchState(state: ReturnType<typeof newWatch>,
   state.held = false;
 }
 
+/** Record a gap in coverage before renewing an expired catalogue. */
 function expiryNeedsFailure(state: ReturnType<typeof newWatch>,
   invalidated: boolean, changed: boolean) {
   return !invalidated && !changed && state.expiresAt <= Date.now();
 }
 
+/** Prevent calls while review evidence is missing or out of date. */
 function holdWatch(state: ReturnType<typeof newWatch>) {
   state.held = true;
   state.holdCount += 1;
 }
 
+/** Keep new servers unavailable until the first successful check. */
 function newWatch() {
   return { monitored: true, held: true, holdCount: 0, driftHeld: false, driftSequence: 0,
     checkedAt: 0, expiresAt: 0, nextCheck: 0, failures: 0,
@@ -325,8 +345,10 @@ function newWatch() {
     controller: undefined as AbortController | undefined };
 }
 
+/** Stop waiting for a capture when the caller withdraws permission. */
 async function untilAborted<T>(work: Promise<T>, signal: AbortSignal) {
   const aborted = Promise.withResolvers<never>();
+  /** Reject the wait as soon as the capture is cancelled. */
   function refuse() {
     aborted.reject(new Error('Catalogue watch stopped or timed out'));
   }
@@ -339,6 +361,7 @@ async function untilAborted<T>(work: Promise<T>, signal: AbortSignal) {
   }
 }
 
+/** Schedule renewal ahead of expiry without starting a busy loop. */
 function refreshAt(state: ReturnType<typeof newWatch>) {
   const ttlMs = state.expiresAt - state.checkedAt;
   if (ttlMs <= 0) {
@@ -350,6 +373,7 @@ function refreshAt(state: ReturnType<typeof newWatch>) {
   return Math.max(Date.now() + 1, state.expiresAt - marginMs);
 }
 
+/** Read the exact revision requirement declared by the remote server. */
 function revisionContract(discovery: string | undefined) {
   if (discovery === undefined) {
     return undefined;
@@ -361,6 +385,7 @@ function revisionContract(discovery: string | undefined) {
   return contract?.canonical;
 }
 
+/** Read a nested field without changing its original JSON representation. */
 function objectField(value: JsonValue | undefined, name: string) {
   if (value?.value instanceof Map) {
     return value.value.get(name);

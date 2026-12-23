@@ -1,4 +1,4 @@
-# Personal tool accounts
+# Tool accounts
 
 Keep other tools available when a member needs to reconnect one account.
 
@@ -6,10 +6,13 @@ Keep other tools available when a member needs to reconnect one account.
 
 Try each selected server in order. If renewal fails, omit that server from this
 turn's list and report the failure without sending the old token.
+For company accounts, check that the verified profile still has its saved credential.
 
 ## Main files
 
-[prepare-oauth-tool-servers.ts](prepare-oauth-tool-servers.ts) builds the remaining list.
+- [prepare-oauth-tool-servers.ts](prepare-oauth-tool-servers.ts) builds the remaining list.
+- [Company profile reader](company/README.md) checks a verified account against its stored credential.
+- [Sign-in file reader](release/README.md) reads the current settings for one server.
 
 ## How it connects
 

@@ -1,13 +1,13 @@
 import { recordIdSchema } from '@opencrane/events';
 import { readFile } from 'node:fs/promises';
 import { z } from 'zod';
-import { oauthConfigurationSchema } from './oauth-attempt.ts';
+import { oauthConfigurationSchema } from '@opencrane/models';
 
 const identifier = recordIdSchema;
 
 /** Read current operator settings on each check so a changed file closes old calls. */
 export function oauthConfigurationFromFile(filename: string | undefined) {
-  return async function loadConfiguration(serverId: string) {
+  return /** Read one server’s settings. */ async function loadConfiguration(serverId: string) {
     identifier.parse(serverId);
     if (!filename) {
       throw new Error('OAuth configuration unavailable');

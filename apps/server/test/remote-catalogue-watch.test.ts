@@ -2,13 +2,13 @@ import { setTimeout as pause } from 'node:timers/promises';
 import { z } from 'zod';
 import { databases } from '@opencrane/authz/testing';
 import { countReads, natsFixture } from '@opencrane/event-store/testing';
-import { installMemoryPolicy, readToolPolicy } from '@opencrane/models';
+import { installMemoryPolicy, discoverInventory } from '@opencrane/tools';
+import { readToolPolicy } from '@opencrane/models';
 import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';
 import { remoteFixture } from '@opencrane/models/testing/remote-mcp';
 import { mcpCatalogue, pgDb } from '@opencrane/projections';
 import { expect, it, onTestFinished, vi } from 'vitest';
-import { discoverInventory } from '@opencrane/tools';
 import { remoteCatalogueWatch } from '../src/integrations/remote-catalogue-watch.ts';
 
 async function fixture(ttlMs = 600_000) {

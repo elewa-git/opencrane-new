@@ -20,6 +20,7 @@ const observationSchema = z.strictObject({ changeRef: id,
   reason: z.enum(['startup_failed', 'not_found', 'transport_unavailable']).optional(),
 });
 
+/** Require the registered worker and Pod to match the saved run. */
 function checkWorker(silo: string, worker: Registration, state: McpInstanceState) {
   const start = state.start;
   if (silo !== worker.siloId || start.userId !== worker.userId ||
@@ -32,6 +33,7 @@ function checkWorker(silo: string, worker: Registration, state: McpInstanceState
   }
 }
 
+/** Check a worker against the instance before accepting observations. */
 export async function mcpInstanceWorkerRegistration(store: EventStore, silo: string, raw: unknown) {
   const worker = registrationSchema.parse(raw);
   const reference = { instanceId: worker.instanceId, profileId: worker.profileId,
@@ -44,6 +46,7 @@ export async function mcpInstanceWorkerRegistration(store: EventStore, silo: str
   return worker;
 }
 
+/** Recover an earlier observation only when the full request agrees. */
 function checkSavedObservation(saved: StoredEvent, attempted: EventEnvelope) {
   const event = saved.event;
   if (event.silo !== attempted.silo || event.subject !== attempted.subject ||
@@ -60,6 +63,7 @@ function checkSavedObservation(saved: StoredEvent, attempted: EventEnvelope) {
     runGeneration: savedData.runGeneration };
 }
 
+/** Accept status only from the current worker while its permission remains valid. */
 export async function mcpInstanceObservation(store: EventStore, silo: string,
   worker: Registration, permission: { expiresAt: number; signal: AbortSignal }, raw: unknown) {
   const input = observationSchema.parse(raw);
@@ -75,6 +79,7 @@ export async function mcpInstanceObservation(store: EventStore, silo: string,
   const event: EventEnvelope = serverEvent({ commandId: input.changeRef, silo,
     subject: `mcp-instance-${worker.instanceId}`, type: 'mcp.instance_observed', data,
     principal: { kind: 'system', id: worker.workerId } });
+  /** Find a previous report under this observation reference. */
   function sameChange(row: StoredEvent) {
     return row.event.commandId === input.changeRef;
   }

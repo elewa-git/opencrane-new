@@ -1,6 +1,5 @@
 import { isOrganisationSession, type AuthConfig } from '@opencrane/auth';
-import { requestAddon, decideAddon }
-  from '@opencrane/models';
+import { requestAddon, decideAddon } from '@opencrane/tools';
 import { MemberAccessRefused, readActiveMember } from '@opencrane/people';
 import { isToolReviewCurrent, readAddonRequests } from '@opencrane/projections';
 import { addonRequestsSchema } from '@opencrane/protocol';

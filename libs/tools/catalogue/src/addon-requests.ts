@@ -5,8 +5,9 @@ import { addonRequestInputSchema, addonDecisionInputSchema, addonRequestedDataSc
   type EventEnvelope } from '@opencrane/events';
 import { isToolReviewCurrent } from '@opencrane/projections';
 import { activeMember } from '@opencrane/people';
-import { readToolPolicy } from './tool-policy.ts';
+import { readToolPolicy } from '@opencrane/models';
 
+/** Record a request under the member who submitted it. */
 export async function requestAddon(store: EventStore, binding: Binding,
   memberId: string, raw: unknown) {
   const input = addonRequestInputSchema.parse(raw);
@@ -18,6 +19,7 @@ export async function requestAddon(store: EventStore, binding: Binding,
   return appendAddon(store, binding, memberId, append);
 }
 
+/** Check the requested decision against the current tool review. */
 export async function decideAddon(store: EventStore, binding: Binding,
   memberId: string, requestId: string, raw: unknown) {
   const input = addonDecisionInputSchema.parse(raw);
@@ -54,6 +56,7 @@ export interface AddonAppend {
   reviewedTool?: { serverId: string; sequence: number } | undefined;
 }
 
+/** Verify membership before saving the request or its decision. */
 async function appendAddon(store: EventStore, binding: Binding, memberId: string,
   append: AddonAppend) {
   const { event, expectedSequence, reviewedTool } = append;
@@ -62,6 +65,7 @@ async function appendAddon(store: EventStore, binding: Binding, memberId: string
   const access = { requiredRole, fresh } as const;
   await activeMember(store, binding, memberId, access);
   // Keep membership and the selected tool review current at the conditional append.
+  /** Recheck the authority required for this change before writing. */
   async function checkAccess() {
     await fresh();
     if (reviewedTool && await store.head(`mcp-${reviewedTool.serverId}`, fresh.deadline)

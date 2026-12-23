@@ -661,7 +661,7 @@
       "count": 1
     }
   },
-  "libs/models/main/src/mcp-catalogue-watch.ts": {
+  "libs/tools/catalogue/src/mcp-catalogue-watch.ts": {
     "max-lines-per-function": {
       "count": 1
     }
