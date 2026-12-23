@@ -2,6 +2,10 @@ import { generateKeyPairSync, randomBytes } from 'node:crypto';
 import { chmod, lstat, mkdir, readFile, readdir, realpath, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { resolve } from 'node:path';
+
+import { z } from 'zod';
+import { sessionSchema } from '@opencrane/auth';
+
 import { stackId, secondary, ports, localOrigin } from './identity.ts';
 import { preparePrivateDirectories } from './private-directories.ts';
 import { certificates } from '../../libs/event-store/main/src/certificates.ts';
@@ -24,6 +28,22 @@ export async function save(name: string, value: string) {
 export async function readEnv(name: string): Promise<Record<string, string>> {
   return Object.fromEntries((await readFile(`${directory}/${name}.env`, 'utf8')).trim().split('\n')
     .filter(Boolean).map((line) => { const index = line.indexOf('='); return [line.slice(0, index), line.slice(index + 1)]; }));
+}
+
+const ownerFields = { subject: sessionSchema.shape.sub };
+const ownerIdentity = z.object(ownerFields);
+const ownerSettings = { extraIdentities: z.array(ownerIdentity) };
+const developmentOwners = z.object(ownerSettings);
+
+/** Use the first configured identity and never fall back to a different person. */
+export async function readDevelopmentOwnerSubject(file: string): Promise<string>
+{
+  const contents = await readFile(file, 'utf8');
+  const settings = developmentOwners.safeParse(JSON.parse(contents));
+  const owner = settings.data?.extraIdentities[0];
+  if (!owner)
+    throw new Error('Development owner is missing or invalid');
+  return owner.subject;
 }
 
 export async function readOwnerEmail() {

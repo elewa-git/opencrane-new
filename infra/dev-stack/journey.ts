@@ -37,7 +37,7 @@ import { prepareOwnershipJourney, restoreOwnershipJourney } from './ownership-fi
 import { chatJourney } from './chat-journey.ts';
 import { browserSessions } from './browser-signin.ts';
 import { namespace, secondary, stackId } from './identity.ts';
-import { base, directory, readEnv, root, authEnv } from './config.ts';
+import { base, directory, readDevelopmentOwnerSubject, readEnv, root, authEnv } from './config.ts';
 import { SandboxClient } from '@opencrane/isolation';
 import { suspendComputer, type ComputerState } from '@opencrane/computers';
 
@@ -147,13 +147,10 @@ async function runPhase4Journey() {
 /** Use the people from the earlier direct chat to check the ownership handover. */
 async function runOwnershipJourney(exchange: DirectExchange) {
   assert(secondary && browser);
-  const contents = await readFile(`${root}/infra/dev-stack/zitadel.json`, 'utf8');
-  const setup = JSON.parse(contents) as { extraIdentities: Array<{ subject: string }> };
-  const identity = setup.extraIdentities[0];
-  assert(identity, 'The separate development owner must exist');
+  const subject = await readDevelopmentOwnerSubject(`${root}/infra/dev-stack/zitadel.json`);
   const now = Math.floor(Date.now() / 1000);
   // Use a short-lived fixture session only to prepare and restore the owner test accounts.
-  const session = { sub: identity.subject, orgId: config.expectedOrgId!,
+  const session = { sub: subject, orgId: config.expectedOrgId!,
     roles: [], authTime: now, exp: now + 300 };
   const cookie = `${config.cookieName}=${encodeSession(config, session)}`;
   const context = await browser.browser.newContext({ extraHTTPHeaders: { cookie } });

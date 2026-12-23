@@ -1088,6 +1088,12 @@ The stack uses `https://weownai-oidc-8dwlat.eu1.zitadel.cloud` with the
 | Human member | opencrane2-dev-member | `393311212596681804` |
 | External owner identity | existing WeOwnAI user | `378127409465593948` |
 
+Provider setup, demo seeding and the ownership journey use the first subject
+in the repository's `zitadel.json`. The workspace journey uses the file in the
+claimed stack directory. [The owner reader](config.ts) checks the subject with
+Auth's session validator before a session is made. Never substitute a later
+identity when the first one is missing or invalid.
+
 The owner has `ORG_OWNER` in this organisation. OpenCrane product permissions
 come separately from invitation/join events and OpenFGA, never OIDC roles.
 For a packaged fresh check, `zitadel-setup.ts --read-only` checks the existing

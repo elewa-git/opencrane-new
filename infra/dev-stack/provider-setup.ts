@@ -4,7 +4,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { encodeSession, loadAuthConfig } from '@opencrane/auth';
 import { modelForTask, priceTableId } from '@opencrane/models';
 import { secondary } from './identity.ts';
-import { authEnv, directory, root } from './config.ts';
+import { authEnv, directory, readDevelopmentOwnerSubject, root } from './config.ts';
 import { waitForSeededDefault, type ProviderBindings } from './provider-default.ts';
 
 type SetupOptions = {
@@ -160,11 +160,10 @@ export async function setupDevProvider(settings: Record<string, string>, credent
       await writeFile(`${stubDirectory}/model-managed-stub`, value, { mode: 0o600, flag: 'wx' });
     }
     const config = loadAuthConfig(await authEnv());
-    const contents = await readFile(`${root}/infra/dev-stack/zitadel.json`, 'utf8');
-    const oidc = JSON.parse(contents) as { extraIdentities: Array<{ subject: string }> };
+    const subject = await readDevelopmentOwnerSubject(`${root}/infra/dev-stack/zitadel.json`);
     const now = Math.floor(Date.now() / 1000);
     // Use the same short-lived dev session format as the journey, for the bootstrapped Owner.
-    const session = { sub: oidc.extraIdentities[0]!.subject, orgId: config.expectedOrgId!,
+    const session = { sub: subject, orgId: config.expectedOrgId!,
       roles: [], authTime: now, exp: now + 300 };
     const cookie = `${config.cookieName}=${encodeSession(config, session)}`;
     const options = { server: `http://127.0.0.1:${settings['SERVER_PORT']}`,

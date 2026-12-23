@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict';
-import { mkdir, readFile } from 'node:fs/promises';
+import { mkdir } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { homedir } from 'node:os';
 import type { Page, Request, Response } from 'playwright';
 import { encodeSession } from '../../libs/auth/main/src/session.ts';
 import { loadAuthConfig } from '../../libs/auth/main/src/config.ts';
 import { browserSessions } from './browser-signin.ts';
-import { authEnv, directory, readEnv, root } from './config.ts';
+import { authEnv, directory, readDevelopmentOwnerSubject, readEnv, root } from './config.ts';
 import { prepareOwnershipJourney } from './ownership-fixture.ts';
 import { requireAutomatedJourney, requireStandInJourney } from './journey-guard.ts';
 import { requireStageBStack } from './stage-b-guard.ts';
@@ -140,14 +140,10 @@ try {
   await checkSettings(adminPage, 'Admin', 1280);
   await checkSettings(adminPage, 'Admin', 390);
 
-  const setup = JSON.parse(await readFile(`${directory}/zitadel.json`, 'utf8')) as {
-    extraIdentities: Array<{ subject: string }>;
-  };
-  const separateOwner = setup.extraIdentities[0];
-  assert(separateOwner);
+  const subject = await readDevelopmentOwnerSubject(`${directory}/zitadel.json`);
   const now = Math.floor(Date.now() / 1000);
   const cookie = `${config.cookieName}=${encodeSession(config, {
-    sub: separateOwner.subject, orgId: config.expectedOrgId!, roles: [], authTime: now, exp: now + 300,
+    sub: subject, orgId: config.expectedOrgId!, roles: [], authTime: now, exp: now + 300,
   })}`;
   const fixtureContext = await browser.newContext({ extraHTTPHeaders: { cookie } });
   try {
