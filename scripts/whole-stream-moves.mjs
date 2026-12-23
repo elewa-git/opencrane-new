@@ -504,3 +504,46 @@ export function movedCatalogueRead(file, count, before, after)
   const reader = { content: operations, names: split.readerNames, wiring: [split.publish] };
   return sameDeclarations(original, [route, reader]);
 }
+
+const imageHandler = 'libs/tools/catalogue/src/hosted/hosted-image-check.ts';
+const handlerTypes = 'libs/handlers/main/src/dispatcher/scan.ts';
+const handlerIndex = 'libs/handlers/main/src/index.ts';
+const scannerExport = "export type { Scan } from './dispatcher/scan.ts';";
+const originalHandlers =
+  "import { registerHandler, type Handler, type HandlerRuntime } from '@opencrane/handlers';";
+const scannerImport =
+  "import { registerHandler, type Handler, type HandlerRuntime, type Scan } from '@opencrane/handlers';";
+const eventStoreType = "import type { EventStore } from '@opencrane/event-store';";
+const imageImports = [
+  "import { isDeepStrictEqual } from 'node:util';",
+  'import { getEventDefinition, hostedImageCheckRequestedSchema,',
+  "  type EventEnvelope } from '@opencrane/events';",
+  eventStoreType,
+  scannerImport,
+  "import { readHostedImageScanAttempt } from '../index.ts';",
+  "import { readEvents, type EventSource, type Query } from '@opencrane/projections';",
+  "import { z } from 'zod';",
+].join('\n');
+
+/** Check the earlier Scan type move before transferring the single hosted image read. */
+export function movedImageCheck(previous, old, file, content)
+{
+  if (file !== imageHandler || old.count !== 1 || previous !== 'apps/ops/src/hosted-image-check.ts')
+    return false;
+  if (!existsSync(handlerTypes) || readAtBase(handlerTypes) !== undefined)
+    return false;
+  if (!_hasExactImports(content, imageImports) || !hasStatement(handlerIndex, scannerExport))
+    return false;
+  const type = readFileSync(handlerTypes, 'utf8');
+  const source = ts.createSourceFile(handlerTypes, type, ts.ScriptTarget.Latest);
+  if (source.statements.length !== 2 || !ts.isTypeAliasDeclaration(source.statements[1]))
+    return false;
+  if (!_hasExactImports(type, eventStoreType))
+    return false;
+
+  // Compare the original bindings after checking the extra type import and its exact destination.
+  const scan = { content: type, names: new Set(['Scan']), wiring: [] };
+  const originalBindings = content.replace(scannerImport, originalHandlers);
+  const operation = { content: originalBindings, wiring: [] };
+  return sameDeclarations(old.content, [scan, operation]);
+}

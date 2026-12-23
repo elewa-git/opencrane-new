@@ -1097,3 +1097,102 @@ function _rejectsCatalogueChange(_reason, example, change)
 }
 
 test.each(catalogueChanges)('rejects catalogue reader drift in %s', _rejectsCatalogueChange);
+
+const previousImageCheck = 'apps/ops/src/hosted-image-check.ts';
+const imageCheck = 'libs/tools/catalogue/src/hosted/hosted-image-check.ts';
+const scanType = 'libs/handlers/main/src/dispatcher/scan.ts';
+const scanIndex = 'libs/handlers/main/src/index.ts';
+const scanExport = "export type { Scan } from './dispatcher/scan.ts';";
+const storeType = "import type { EventStore } from '@opencrane/event-store';";
+const scanDeclaration = 'export type Scan = (store: EventStore, attempt: number) => Promise<void>;';
+const oldHandlerImport =
+  "import { registerHandler, type Handler, type HandlerRuntime } from '@opencrane/handlers';";
+const imageImports = [
+  "import { isDeepStrictEqual } from 'node:util';",
+  'import { getEventDefinition, hostedImageCheckRequestedSchema,',
+  "  type EventEnvelope } from '@opencrane/events';",
+  storeType,
+  oldHandlerImport,
+  "import { readHostedImageScanAttempt } from '@opencrane/models';",
+  "import { readEvents, type EventSource, type Query } from '@opencrane/projections';",
+  "import { z } from 'zod';",
+].join('\n');
+const currentHandlerImport = oldHandlerImport.replace('HandlerRuntime', 'HandlerRuntime, type Scan');
+const newImageImports = imageImports.replace(oldHandlerImport, currentHandlerImport);
+const catalogueImageImports = newImageImports.replace('@opencrane/models', '../index.ts');
+const imageHistory = 'store.readStream(trigger.subject, 1, deadline);';
+const imageOperations = [
+  'function savedTrigger(store, trigger, deadline) { ' + imageHistory + ' }',
+  'export function check(trigger) { return savedTrigger(store, trigger, deadline); }',
+].join('\n');
+
+/** Reproduce the type extraction followed by the change of owner for the single read. */
+function _moveImageCheck(change)
+{
+  const operations = change.original ?? imageOperations;
+  const previous = [imageImports, scanDeclaration, operations].join('\n');
+  const count = change.count ?? 1;
+  writeFile(previousImageCheck, previous);
+  writeBaseline({ [previousImageCheck]: count });
+  if (change.existing)
+    writeFile(imageCheck, 'export const existing = true;');
+  const base = commitBase(repository);
+  if (!change.retain)
+    rmSync(join(repository, previousImageCheck));
+  const type = [change.store ?? storeType, change.scan ?? scanDeclaration].join('\n');
+  writeFile(scanType, type);
+  writeFile(scanIndex, change.export ?? scanExport);
+  const imports = change.imports ?? catalogueImageImports;
+  const body = [imports, change.body ?? operations].join('\n');
+  const destination = change.destination ?? imageCheck;
+  writeFile(destination, body);
+  const known = { [destination]: count };
+  if (change.retain)
+    known[previousImageCheck] = count;
+  writeBaseline(known);
+  return runCheck(base);
+}
+
+/** Keep the original access decision and the exact Scan type after both moves. */
+function _allowsImageCheck()
+{
+  const body = '/** Match the saved request. */\n' + imageOperations;
+  const result = _moveImageCheck({ body });
+  expect(result.status, result.stderr).toBe(0);
+  expect(result.stdout).toContain('known: 1');
+}
+test('moves the hosted image check with its original scanner type', _allowsImageCheck);
+
+const originalOrder = imageOperations.split('\n');
+const reverseOrder = originalOrder.toReversed();
+const reverseImageOperations = reverseOrder.join('\n');
+const changedImageChecks = [
+  ['another subject', { body: imageOperations.replace('trigger.subject', 'other') }],
+  ['a different deadline', { body: imageOperations.replace('1, deadline', '1, later') }],
+  ['a different order', { body: reverseImageOperations }],
+  ['a changed caller', { body: imageOperations.replace('return savedTrigger', 'return different') }],
+  ['an extra operation', { body: imageOperations + '\nrelease();' }],
+  ['a retained source', { retain: true }],
+  ['an existing target', { existing: true }],
+  ['another destination', { destination: imageCheck.replace('check.ts', 'copy.ts') }],
+  ['a second read', { original: imageOperations + '\n' + imageHistory, count: 2 }],
+  ['a changed scanner type', { scan: scanDeclaration.replace('number', 'string') }],
+  ['a shadow scanner type', { body: scanDeclaration + '\n' + imageOperations }],
+  ['an extra declaration in the type file', { scan: scanDeclaration + '\nrelease();' }],
+  ['a different store import', { store: storeType.replace('event-store', 'other') }],
+  ['a different scanner export', { export: scanExport.replace('scan.ts', 'other.ts') }],
+  ['an export hidden in a comment', { export: '// ' + scanExport }],
+  ['a renamed type', { imports: catalogueImageImports.replace('type Scan', 'type Scan as Other') }],
+  ['a runtime scanner import', { imports: catalogueImageImports.replace('type Scan', 'Scan') }],
+  ['another handler package', { imports: catalogueImageImports.replace('handlers', 'other') }],
+  ['a different reader', { imports: catalogueImageImports.replace('index.ts', 'other.ts') }],
+];
+
+/** Refuse partial or edited moves even when the total stays the same. */
+function _refusesImageCheck(_reason, change)
+{
+  const result = _moveImageCheck(change);
+  expect(result.status).toBe(1);
+  expect(result.stderr).toContain('new baseline entry in known');
+}
+test.each(changedImageChecks)('rejects the hosted image check with %s', _refusesImageCheck);

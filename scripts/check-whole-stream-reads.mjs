@@ -3,7 +3,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import ts from 'typescript';
 import {
   sameImplementation, sameMovedModule, sameAfterListMove, sameAssistantReads, movedDeparture,
-  budgetMigrationFile, movedCompanyChoice, movedCatalogueRead,
+  budgetMigrationFile, movedCompanyChoice, movedCatalogueRead, movedImageCheck,
 } from './whole-stream-moves.mjs';
 import { baseCommit, readAtBase, mustNotRise } from './ci/baseline.mjs';
 
@@ -369,6 +369,7 @@ function consumesMove(file, count, removed, program) {
   for (const [oldFile, old] of removed) {
     if (old.count !== count) continue;
     if (sameMovedModule(oldFile, old.content, file, content) ||
+        movedImageCheck(oldFile, old, file, content) ||
         movedCompanyChoice(oldFile, old, file, content) ||
         sameAfterListMove(old.content, program, file) ||
         sameAfterModelsMove(oldFile, old, program, file)) {
