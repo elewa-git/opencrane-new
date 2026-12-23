@@ -1,4 +1,7 @@
 import './csp';
 
+import { _ReportStartupError } from './startup-error';
+
 // Set Zod before loading the app because the browser blocks generated functions.
-import('./startup').catch((error) => console.error(error));
+const startup = import('./startup');
+startup.catch(_ReportStartupError);
