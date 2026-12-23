@@ -2,7 +2,7 @@ import type { HandlerName } from '@opencrane/events';
 import { HandlerRuntime, prepareDispatcher, registerHandler } from '@opencrane/handlers';
 import { createLogger } from '@opencrane/observability';
 import { connectProjectionDb } from '@opencrane/projections';
-import { dispatcherHandlerNames } from '../../apps/ops/src/dispatcher-handlers.ts';
+import { dispatcherHandlerNames } from '@opencrane/handlers';
 
 function noReaction(): Promise<void> {
   return Promise.reject(new Error('Startup must not run reactions'));

@@ -24,7 +24,7 @@ flowchart LR
   ops -->|checks and updates permissions| fga["OpenFGA<br/>access checks"]
   ops -->|starts, checks and pauses| computer["apps/computer<br/>assistant computers"]
   ops -.-> isolation["libs/isolation<br/>Kubernetes client"]
-  ops -.-> processing["libs/handlers and libs/projections<br/>reactions and read tables"]
+  ops -.->|selects jobs and checks interrupted reads| processing["libs/handlers and libs/projections<br/>reactions and read tables"]
   ops -.-> models["libs/models<br/>AI access rules"]
   ops -.->|loads private connection settings| secrets["libs/secrets<br/>private credentials"]
 ```
@@ -76,6 +76,7 @@ Not built yet:
    It does not repeat outside actions; some rebuilds require readers and workers to stop.
 7. **A release changes background jobs.** With writers and workers stopped, the
    upgrade tool adds jobs for changed subscriptions while retaining completed work.
+   Startup and upgrades use the same list of jobs from [Handlers](../../libs/handlers/README.md).
    Startup waits for the required upgrade before starting workers.
 
 ## How to run or test it

@@ -1,6 +1,7 @@
 import type { HandlerName } from "@opencrane/events";
 
 // Keep the operator command and dispatcher on the same enabled handler list.
+/** Select the configured reactions in order, using the worker's cleanup check when supplied. */
 export function dispatcherHandlerNames(
   env: NodeJS.ProcessEnv,
   connectionCleanupAvailable = Boolean(env["CONNECTION_CUSTODY_FILE"]?.trim()),

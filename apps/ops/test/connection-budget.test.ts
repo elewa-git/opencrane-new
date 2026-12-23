@@ -5,7 +5,7 @@ import { handlerWorkerConcurrency } from '@opencrane/handlers';
 import { connectComputers, connectMcpCatalogue, connectMemberFeed,
   connectProjectionDb } from '@opencrane/projections';
 import { connectDispatcherDb } from '../src/dispatcher-database.ts';
-import { dispatcherHandlerNames } from '../src/dispatcher-handlers.ts';
+import { dispatcherHandlerNames } from '@opencrane/handlers';
 
 function isPool(value: unknown): value is Pool {
   return value instanceof Pool;

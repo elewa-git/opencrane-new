@@ -43,6 +43,18 @@ starts that production command against an empty, separate NATS server each time.
 It does not retry provisioning. See the event-store package's
 [timeout contract](../event-store/README.robot.md) for bounds and failure behaviour.
 
+`dispatcherHandlerNames(env, connectionCleanupAvailable)` supplies the ordered
+list for worker startup, database pool sizing, upgrades and development startup.
+Personal keys, connection and memory cleanup, model decisions and the private
+tool namespace each enable extra reactions. By default the connection cleanup
+choice uses `CONNECTION_CUSTODY_FILE`. The worker passes the result of opening
+the file so it only starts a reaction it can run.
+
+`isEventInputUnavailable(error)` recognises `EventReadTimeoutError` from Projections
+and interruptions reported by `isEventStoreUnavailable`. The computer watcher
+and live table workers pass this check to `recoverJetStreamOperation` for reads.
+Gaps in the event log and errors applying a change still stop the worker.
+
 The durable `handler-dispatcher` consumer reads `ev.>` from the beginning,
 with explicit acknowledgements and one unacknowledged message. All subscribed
 jobs and a global SQL checkpoint commit together before acknowledgement.

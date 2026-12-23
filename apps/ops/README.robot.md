@@ -239,6 +239,10 @@ Fresh-install and multi-replica live qualification remain outstanding.
 
 ## Live workers
 
+The worker, pool setup and upgrade command get the enabled reactions from
+`dispatcherHandlerNames` in `@opencrane/handlers`. The table workers and the
+computer watcher use its `isEventInputUnavailable` check for read failures.
+
 `connectDispatcherDb` uses two pools for the jobs database. The transaction pool
 allows one connection per enabled handler (`handlerWorkerConcurrency`) and one for
 the lasting dispatcher lock. The query pool has four connections for queue fetches,

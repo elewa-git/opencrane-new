@@ -4,7 +4,7 @@ import type { HandlerName } from "@opencrane/events";
 import { HandlerRuntime, registerHandler, upgradeHandlers } from "@opencrane/handlers";
 import { createLogger } from "@opencrane/observability";
 import { connectProjectionDb } from "@opencrane/projections";
-import { dispatcherHandlerNames } from "./dispatcher-handlers.ts";
+import { dispatcherHandlerNames } from "@opencrane/handlers";
 
 const options = {
   "dry-run": { type: "boolean", default: false },

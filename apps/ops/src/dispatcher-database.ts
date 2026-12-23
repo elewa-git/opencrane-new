@@ -1,6 +1,6 @@
 import { handlerWorkerConcurrency } from '@opencrane/handlers';
 import { connectProjectionDb } from '@opencrane/projections';
-import { dispatcherHandlerNames } from './dispatcher-handlers.ts';
+import { dispatcherHandlerNames } from '@opencrane/handlers';
 
 const dispatcherLockConnections = 1;
 const queueOperationConnections = 4;

@@ -17,7 +17,7 @@ import { createLogger } from '@opencrane/observability';
 import { database } from '../../../libs/projections/test/database.ts';
 import { McpKubernetes, kubectl } from '../src/mcp-kubernetes.ts';
 import { stopMcpInstanceHandler } from '../src/mcp-stop.ts';
-import { dispatcherHandlerNames } from '../src/dispatcher-handlers.ts';
+import { dispatcherHandlerNames } from '@opencrane/handlers';
 
 const live = process.env['MCP_PERSONAL_K3D'] === '1';
 let namespace: string;

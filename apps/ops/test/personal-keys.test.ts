@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { event, natsFixture } from '@opencrane/event-store/testing';
 import { conversationKeys } from '@opencrane/projections';
 import { personalKeyHandler } from '../src/personal-keys.ts';
-import { dispatcherHandlerNames } from '../src/dispatcher-handlers.ts';
+import { dispatcherHandlerNames } from '@opencrane/handlers';
 import { lifecycleHandlers } from '../src/lifecycle.ts';
 import { database } from '../../../libs/projections/test/database.ts';
 

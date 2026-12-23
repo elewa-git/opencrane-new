@@ -12,9 +12,8 @@ verify a code change without starting a replay.
 
 ## Main files
 
-- [worker.ts](worker.ts) starts the worker and [dispatcher-handlers.ts](dispatcher-handlers.ts) connects events to handlers.
-- [event-input.ts](event-input.ts) identifies read failures shared by table workers and the
-  computer watcher.
+- [worker.ts](worker.ts) starts workers with the [enabled reactions](../../../libs/handlers/src/dispatcher/README.md).
+- [Table workers and computer watchers share a read failure check](../../../libs/handlers/src/recovery/README.md).
 - [projection-reader.ts](projection-reader.ts) resumes a live read without repeating a table update.
 - [lifecycle.ts](lifecycle.ts) coordinates the state of assistant computers.
 - [routine-leadership.ts](routine-leadership.ts) coordinates workers that scan for due routines.

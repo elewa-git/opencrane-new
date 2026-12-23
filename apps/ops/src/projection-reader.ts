@@ -2,7 +2,7 @@ import { recoverJetStreamOperation, type JetStreamRecoveryStatus } from '@opencr
 import type { Logger } from '@opencrane/observability';
 import { ProjectionRunner, type Db, type EventSource, type Projection,
   type RecoverProjectionRead } from '@opencrane/projections';
-import { isEventInputUnavailable } from './event-input.ts';
+import { isEventInputUnavailable } from '@opencrane/handlers';
 
 /** Keep a live drain running through brief source failures while applying each batch once. */
 export function createLiveProjectionRunner(

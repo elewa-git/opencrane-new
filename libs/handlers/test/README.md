@@ -9,6 +9,8 @@ Verify dispatch readiness and recovery separately from the business effect of ea
 
 ## Main files
 
+- [dispatcher-handlers.test.ts](dispatcher-handlers.test.ts) checks the order of optional jobs.
+- [event-input.test.ts](event-input.test.ts) distinguishes interrupted reads from other failures.
 - [`dispatcher-readiness.test.ts`](dispatcher-readiness.test.ts) checks when dispatch can start.
 - [`queue-startup.test.ts`](queue-startup.test.ts) covers queue initialisation.
 - [`jetstream-recovery.test.ts`](jetstream-recovery.test.ts) checks recovery on the event feed.

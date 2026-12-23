@@ -973,7 +973,8 @@ The secondary stub's match-count credential lives in `models/model-managed-stub`
 Computers receive neither private key directory. Personal chats call Memory through
 the gateway and its signed passes. Shared and routine chats keep their existing rules.
 
-Before bootstrap or join, startup uses the same subscription list as the dispatcher.
+Before bootstrap or join, `private-dispatcher.ts` gets the same subscription list
+as the dispatcher from `dispatcherHandlerNames` in `@opencrane/handlers`.
 On repeat starts it stops every process with a saved PID record, previews
 `upgrade-handlers` with PostgreSQL,
 NATS and OpenFGA available, and applies a plan only when every change has no matching

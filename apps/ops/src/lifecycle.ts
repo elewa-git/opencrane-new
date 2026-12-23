@@ -7,7 +7,7 @@ import { memberJoinedDataSchema, type EventEnvelope } from '@opencrane/events';
 import { personalAssistantId } from '@opencrane/models';
 import { computerActivity } from './computer-activity.ts';
 import { readEvents } from '@opencrane/projections';
-import { isEventInputUnavailable } from './event-input.ts';
+import { isEventInputUnavailable } from '@opencrane/handlers';
 import { recoverJetStreamOperation, registerHandler,
   type JetStreamRecoveryReporter } from '@opencrane/handlers';
 import { createLogger, type Logger } from '@opencrane/observability';

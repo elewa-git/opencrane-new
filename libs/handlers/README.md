@@ -24,7 +24,7 @@ The list is stored in PostgreSQL using pg-boss, a job queue library.
 ```mermaid
 flowchart LR
   parent["libs/<br/>shared libraries"] --> handlers["libs/handlers<br/>background job queue"]
-  ops["apps/ops and dev startup<br/>background workers, including welcome completion"] -->|uses bounded recovery and runs queued jobs| handlers
+  ops["apps/ops and dev startup<br/>background workers, including welcome completion"] -->|selects jobs and recovers interrupted reads| handlers
   handlers -->|reports dispatch failure before lock cleanup| ops
   nats["NATS JetStream<br/>event log"] -->|new events and redelivery| handlers
   handlers -->|confirms saved work| nats
@@ -36,7 +36,9 @@ flowchart LR
 
 ## What it is responsible for
 
+- Give startup and upgrades the same list of enabled reactions.
 - Read new events and queue the reactions that subscribe to them.
+- Help table workers and the computer watcher recognise interrupted event reads.
 - Run related jobs in order, such as changes for one member. Let unrelated jobs
   run alongside them in other queues, with one worker per queue by default.
 - Keep queued jobs safe across restarts, so none are lost.

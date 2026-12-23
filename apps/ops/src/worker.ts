@@ -30,7 +30,7 @@ import { recoverWelcomeCompletion } from './welcome-recovery.ts';
 import { McpKubernetes } from './mcp-kubernetes.ts';
 import { prepareGatewayConfigurationHandler } from './gateway-configuration.ts';
 import { stopMcpInstanceHandler } from './mcp-stop.ts';
-import { dispatcherHandlerNames } from './dispatcher-handlers.ts';
+import { dispatcherHandlerNames } from '@opencrane/handlers';
 import { connectDispatcherDb } from './dispatcher-database.ts';
 import { hostedImageCheckHandler, recoverHostedImageChecks }
   from './hosted-image-check.ts';

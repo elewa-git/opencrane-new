@@ -12,7 +12,7 @@ import { departureCleanupCompletedSchema, grantGivenDataSchema,
 import { modelGrantHandler, personalAssistantId } from '@opencrane/models';
 import { database } from '../../../libs/projections/test/database.ts';
 import { field, history, lifecycleHandlers } from '../src/lifecycle.ts';
-import { dispatcherHandlerNames } from '../src/dispatcher-handlers.ts';
+import { dispatcherHandlerNames } from '@opencrane/handlers';
 
 let nats: Awaited<ReturnType<typeof natsFixture>>;
 let storage: Awaited<ReturnType<typeof database>>;

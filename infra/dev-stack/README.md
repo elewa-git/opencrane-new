@@ -49,7 +49,8 @@ flowchart LR
 - Publish the built-in personal Memory tool policy before the apps accept personal chats.
 - Use the free model to recall a walking destination, look up an invoice number
   or remember a personal fact through real tool calls.
-- Apply safe background subscription changes while services are stopped.
+- Check the [enabled jobs](../../libs/handlers/README.md) before starting the apps.
+  Apply safe background subscription changes while services are stopped.
 - Run browser journeys for chat links, files and viewing, and keep screenshots and measurements.
   The free file-sharing example creates a slide deck and checks sharing a file on request.
 - Check model grants through the admin screens, a member's reply and the refusal after removal.
