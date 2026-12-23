@@ -18,6 +18,9 @@ available after the checks.
 The command checks for [saving](save.ts), [correcting](correct.ts) and
 [forgetting](forget.ts) a fact keep the existing command id rules. A correction
 or removal must name the revision the person reviewed.
+[Result checks](changes.ts) keep a hidden fact separate from a completed
+removal. The [command and result types](changes.types.ts) come from these
+same checks.
 
 ## How it connects
 

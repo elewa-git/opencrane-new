@@ -892,6 +892,13 @@ reuse the text and content checks from Events. Both correction and removal
 require a positive expected revision. Agent corrections add dependencies
 in Server. Current access, ownership and history checks remain there.
 
+The [result checks](src/memory/changes.ts) keep only fields that Web uses.
+A save needs a scope, a fact, a positive revision and the time it was saved.
+A correction needs an acceptance time. Removing a fact requires `hidden: true`.
+Only completed removal requires a removal time. Only an explicit `memory_busy`
+503 lets a save use the same command again. The [receipt tests](test/memory-changes.test.ts)
+separate all three operations and cover missing evidence.
+
 ## Memory reads
 
 [Read checks](src/memory/reads.ts) require a non-empty scope id and a count
