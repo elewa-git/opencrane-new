@@ -1388,7 +1388,10 @@ uses one [store](state/models/providers/model-access.store.ts) per instance.
 Opening Access on the model table opens a drawer. Provider setup keeps one
 editor per selected model while the person changes steps. Each editor uses the
 [model grant API](../../docs/api/providers.md#changing-model-grants) and validates replies
-with the shared protocol schemas. One selected row produces one command. Only a proved
+with the shared protocol schemas. Each request selects its response validator
+before reading JSON. A write can return refusal details instead of a complete
+receipt. Only a receipt for the same command, model and operation starts
+the confirmation check. One selected row produces one command. Only a proved
 pre-append failure offers Try again, with identical bytes. Uncertain outcomes retain
 that command in memory across drawer closes and offer GET-only status checks.
 Before each drawer POST, sessionStorage keeps one strict record per model with only modelId,

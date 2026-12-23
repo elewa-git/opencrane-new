@@ -81,6 +81,12 @@ export const modelAccessReceiptSchema = z.object({
   changeId: id,
 }).strict();
 
+// Preserve a refusal's optional reason. Only the strict receipt can supply an operation.
+const failureSchema = z.object({ status: z.string(), reason: z.string().optional() });
+
+/** A status alone cannot confirm a grant, even when the server says it was appended. */
+export const modelAccessWriteReplySchema = z.union([modelAccessReceiptSchema, failureSchema]);
+
 export const modelAccessChangeSchema = modelAccessReceiptSchema.extend({
   currentSequence: z.int().nonnegative(),
   projection: z.object({

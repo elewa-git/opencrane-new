@@ -1,5 +1,13 @@
-import { modelAccessCommandSchema, modelAccessResponseSchema } from '@opencrane/protocol';
+import {
+  modelAccessCommandSchema, modelAccessResponseSchema, type modelAccessWriteReplySchema,
+} from '@opencrane/protocol';
 import { z } from 'zod';
+
+/** A failed read or malformed reply still needs its original status code for recovery. */
+export type AccessReply<T> = { code: number; data: T | undefined };
+
+/** Accept a complete grant receipt or just the status and optional reason. */
+export type AccessWriteReply = z.infer<typeof modelAccessWriteReplySchema>;
 
 /** Keep the save tied to one recipient and the grant list the editor displayed. */
 export type Command = z.infer<typeof modelAccessCommandSchema>;

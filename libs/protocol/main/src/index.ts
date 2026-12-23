@@ -138,6 +138,7 @@ export {
 export {
   modelAccessCommandSchema,
   modelAccessReceiptSchema,
+  modelAccessWriteReplySchema,
   modelAccessChangeSchema,
   modelAccessGrantSchema,
   modelAccessResponseSchema,

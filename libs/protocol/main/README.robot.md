@@ -412,7 +412,11 @@ Candidate reads require a kind and use an optional id cursor and a limit from 1 
 
 Model grant writes use `modelAccessCommandSchema` and return
 `modelAccessReceiptSchema`. The [HTTP contract](../../../apps/server/README.robot.md#model-grant-changes)
-defines permission checks, conflicts and recovery.
+defines permission checks, conflicts and recovery. The editor uses
+`modelAccessWriteReplySchema` to read a complete receipt or just the status
+and optional refusal reason. An incomplete receipt cannot confirm a change,
+even when it reports `appended`. Match the operation, command and model before
+checking whether the saved grant has been applied.
 
 `chatGroupsSchema` and `chatGroupSnapshotSchema` check the member-facing group
 picker replies. `chatListSchema` accepts human group rows with their explicit

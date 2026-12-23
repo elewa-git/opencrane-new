@@ -1,24 +1,30 @@
 import { effect, signal, untracked, type Signal } from '@angular/core';
-import { z } from 'zod';
+import type { z } from 'zod';
 import {
   modelAccessResponseSchema, modelAccessCandidatesResponseSchema,
-  modelAccessReceiptSchema, modelAccessChangeSchema,
+  modelAccessWriteReplySchema, modelAccessChangeSchema, type modelAccessReceiptSchema,
   type ModelAccessResponse, type ModelAccessCandidatesResponse,
 } from '@opencrane/protocol';
 import type { TaskRouting } from './provider.types';
 import type {
-  AccessOutcome, Command, Edit, Grantee, Kind, Pending, Phase,
+  AccessOutcome, AccessReply, AccessWriteReply, Command, Edit, Grantee, Kind, Pending, Phase,
 } from './model-access.types';
 import {
   clearStoredCommands, readStoredCommand, removeStoredCommand, storeCommand,
 } from './model-access-recovery';
 
-const failureSchema = z.object({ status: z.string(), reason: z.string().optional() });
 const reasons: Record<string, string> = {
   model_unavailable: 'This model is no longer available for this change.',
   target_unavailable: 'This person, group or assistant is no longer available.',
   target_changed: 'This person or assistant changed during the access check.',
 };
+
+/** Explain a checked refusal without using details from a successful receipt. */
+function conflictMessage(data: AccessWriteReply | undefined): string
+{
+  const reason = data && 'reason' in data ? data.reason : undefined;
+  return reasons[reason ?? ''] ?? 'The grant list may have changed.';
+}
 
 /** Keep a single editor’s grants, pending decisions and paging requests together. */
 export class ModelAccessStore
@@ -201,17 +207,17 @@ export class ModelAccessStore
     if (this.busy() || this.phase() === 'access') return false;
     this.busyValue.set(true);
     this.editValue.set(undefined);
-    const reply = await this.call('');
+    const reply = await this.call('', modelAccessResponseSchema);
     if (!reply) return false;
     this.busyValue.set(false);
-    const parsed = modelAccessResponseSchema.safeParse(reply.data);
-    if (reply.code !== 200 || !parsed.success || parsed.data.modelId !== this.model()) {
+    const list = reply.data;
+    if (reply.code !== 200 || !list || list.modelId !== this.model()) {
       if (!this.pending.has(this.model()) && this.phase() !== 'conflict') {
         this.phaseValue.set('failed');
       }
       return false;
     }
-    this.listValue.set(parsed.data);
+    this.listValue.set(list);
     this.detailValue.set('');
     if (!this.pending.has(this.model())) this.phaseValue.set('ready');
     return true;
@@ -235,11 +241,12 @@ export class ModelAccessStore
     this.detailValue.set('');
     const read = ++this.candidateRead;
     const cursor = after ? `&after=${encodeURIComponent(after)}` : '';
-    const reply = await this.call(`/candidates?kind=${this.kind()}${cursor}&limit=50`);
+    const path = `/candidates?kind=${this.kind()}${cursor}&limit=50`;
+    const reply = await this.call(path, modelAccessCandidatesResponseSchema);
     if (!reply || read !== this.candidateRead) return;
     this.pickingValue.set(false);
-    const parsed = modelAccessCandidatesResponseSchema.safeParse(reply.data);
-    if (reply.code !== 200 || !parsed.success) {
+    const candidates = reply.data;
+    if (reply.code !== 200 || !candidates) {
       this.detailValue.set('Candidates could not be loaded. Try the same action again.');
       return;
     }
@@ -247,8 +254,8 @@ export class ModelAccessStore
     if (after) {
       for (const row of this.candidates()?.rows ?? []) rows.set(row.id, row);
     }
-    for (const row of parsed.data.rows) rows.set(row.id, row);
-    this.candidatesValue.set({ ...parsed.data, rows: [...rows.values()] });
+    for (const row of candidates.rows) rows.set(row.id, row);
+    this.candidatesValue.set({ ...candidates, rows: [...rows.values()] });
   }
   /** Assign one command reference to the edit and remember the saved sequence it uses. */
   async save(): Promise<void> {
@@ -271,12 +278,12 @@ export class ModelAccessStore
     this.phaseValue.set('applying');
     // Treat a closed drawer or lost reply as uncertain until a status read proves the result.
     pending.phase = 'unknown';
-    const reply = await this.call('', pending.body);
+    const reply = await this.call('', modelAccessWriteReplySchema, pending.body);
     if (!reply) return;
     this.busyValue.set(false);
-    const receipt = modelAccessReceiptSchema.safeParse(reply.data);
-    if (reply.code === 200 && receipt.success
-      && this.matchesCommand(receipt.data, pending)) {
+    const receipt = reply.data;
+    if (reply.code === 200 && receipt && 'operation' in receipt
+      && this.matchesCommand(receipt, pending)) {
       pending.phase = 'applying';
       await this.check();
       return;
@@ -284,14 +291,14 @@ export class ModelAccessStore
     this.showFailure(pending, reply);
   }
   /** Separate a confirmed conflict or refusal from a change with an uncertain result. */
-  private showFailure(pending: Pending, reply: { code: number; data: unknown }): void {
-    const failure = failureSchema.safeParse(reply.data);
-    const status = failure.data?.status;
+  private showFailure(pending: Pending, reply: AccessReply<AccessWriteReply>): void
+  {
+    const status = reply.data?.status;
     if (reply.code === 409 || (reply.code === 200 && status === 'no_effect')) {
       this.pending.delete(this.model());
       if (!this.inlineModel()) removeStoredCommand(this.model());
       this.phaseValue.set(reply.code === 409 ? 'conflict' : 'no_effect');
-      this.detailValue.set(reasons[failure.data?.reason ?? ''] ?? 'The grant list may have changed.');
+      this.detailValue.set(conflictMessage(reply.data));
       if (status === 'no_effect') this.detailValue.set('');
       return;
     }
@@ -308,21 +315,21 @@ export class ModelAccessStore
     const generation = this.generation;
     this.busyValue.set(true);
     for (let attempt = 0; attempt < 3; attempt += 1) {
-      const reply = await this.call(`/changes/${pending.commandId}`);
+      const reply = await this.call(`/changes/${pending.commandId}`, modelAccessChangeSchema);
       if (!reply) return;
-      const parsed = modelAccessChangeSchema.safeParse(reply.data);
-      if (reply.code !== 200 || !parsed.success
-        || !this.matchesCommand(parsed.data, pending)) {
+      const change = reply.data;
+      if (reply.code !== 200 || !change
+        || !this.matchesCommand(change, pending)) {
         pending.phase = 'unknown';
         break;
       }
       pending.phase = 'applying';
       this.phaseValue.set('applying');
-      if (parsed.data.projection.content === 'current' && parsed.data.projection.iam === 'current') {
+      if (change.projection.content === 'current' && change.projection.iam === 'current') {
         this.busyValue.set(false);
         const fresh = await this.refresh();
         if (generation !== this.generation) return;
-        if (fresh && this.confirmSaved(parsed.data.sequence)) return;
+        if (fresh && this.confirmSaved(change.sequence)) return;
         if (!fresh) pending.phase = 'unknown';
         break;
       }
@@ -358,7 +365,10 @@ export class ModelAccessStore
     return true;
   }
   /** Cancel stale requests and clear protected details immediately on a refusal. */
-  private async call(suffix: string, body?: Command) {
+  private async call<T>(
+    suffix: string, schema: z.ZodType<T>, body?: Command,
+  ): Promise<AccessReply<T> | undefined>
+  {
     const generation = this.generation;
     const signal = AbortSignal.any([this.request.signal, AbortSignal.timeout(10_000)]);
     const options: RequestInit = { signal, cache: 'no-store' };
@@ -375,8 +385,9 @@ export class ModelAccessStore
         this.lostAccess();
         return undefined;
       }
-      const data: unknown = await response.json();
-      if (generation === this.generation) return { code: response.status, data };
+      const parsed = schema.safeParse(await response.json());
+      if (generation === this.generation)
+        return { code: response.status, data: parsed.data };
     } catch {
       if (generation === this.generation) return { code: 0, data: undefined };
     }
