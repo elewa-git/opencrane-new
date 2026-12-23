@@ -21,6 +21,7 @@
     "ops": "npm run ops -w apps/ops --",
     "replay": "npm run start -w apps/ops --",
     "check:events": "node --experimental-strip-types scripts/check-event-catalogue.mjs",
+    "docs:workspaces": "node scripts/workspace-graph.mjs",
     "check:qualification": "node scripts/check-local-qualification.mjs",
     "check:package-licences": "python3 infra/package/check-licences.py",
     "check:docker-volume-cleanup": "node --experimental-strip-types scripts/check-docker-volume-cleanup.mjs",

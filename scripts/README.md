@@ -15,6 +15,8 @@ checks when moving a responsibility between packages.
 - [`check-folder-readmes.mjs`](check-folder-readmes.mjs) checks the documentation rules.
 - [`check-jsdoc.mjs`](check-jsdoc.mjs) checks which functions have a purpose in JSDoc.
 - [`check-dependency-baseline.mjs`](check-dependency-baseline.mjs) checks the recorded exceptions to dependency rules.
+- [`workspace-graph.mjs`](workspace-graph.mjs) draws the [workspace graph](../docs/architecture/workspaces.md).
+  Run `npm run docs:workspaces` after changing a workspace name, path or dependency.
 - [ci](ci/README.md) contains the continuous integration runners and test selection.
 - [private-memory-qualification](private-memory-qualification/README.md) collects evidence for the private memory checks.
 - [support](support/README.md) prepares a real upload scanner for tests.
