@@ -11,14 +11,14 @@ import { SharedState } from '../shared-state/shared-state';
 import { PaperSurface } from '../ui/paper';
 import { ModalSheet } from '../ui/modal-sheet';
 import { NavigationMenu } from '../ui/navigation-menu';
-import { DirectChatSending } from './direct-chat-sending';
+import { DirectChatSending } from '../../../state/conversations/direct/sending.store';
 import { ChildReview } from './child-review';
-import { DirectChatParticipants } from './direct-chat-participants';
-import { DirectChatArchive } from './direct-chat-archive';
+import { DirectChatParticipants } from '../../../state/conversations/direct/participants.store';
+import { DirectChatArchive } from '../../../state/conversations/direct/archive.store';
 import { CloseReview } from './close-review';
 import { CloseReviewDialog } from './close-review-dialog';
-import { DirectChatColleagues } from './direct-chat-colleagues';
-import { ReadMarker } from './read-marker';
+import { DirectChatColleagues } from '../../../state/conversations/direct/colleagues.store';
+import { ReadMarker } from '../../../state/conversations/read-marker.store';
 import type {
   Colleague, RecipientSelection, ReviewedSnapshot,
 } from '../../../state/conversations/recipient-picker.types';

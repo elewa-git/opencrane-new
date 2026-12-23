@@ -2,11 +2,11 @@ import { signal } from '@angular/core';
 import type { ChatConversation } from '@opencrane/protocol';
 import {
   RecipientSearchState, type Colleague,
-} from '../../../state/conversations/recipient-picker.types';
-import { searchColleagues } from '../../../state/conversations/direct/chat-api';
+} from '../recipient-picker.types';
+import { searchColleagues } from './chat-api';
 import {
   directColleagueById, mergeDirectColleagues, otherParticipant,
-} from '../../../state/conversations/direct/colleague-lookup';
+} from './colleague-lookup';
 
 /** Keep colleague search results with the open chat and discard them after access ends. */
 export class DirectChatColleagues

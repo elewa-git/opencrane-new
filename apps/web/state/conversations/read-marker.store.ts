@@ -1,6 +1,6 @@
 import type { ChatConversation, ChatRow } from '@opencrane/protocol';
-import { changeRead, checkDirectChange } from '../../../state/conversations/direct/chat-api';
-import type { ReadCommand as ReadBody } from '../../../state/conversations/direct/chat-api.types';
+import { changeRead, checkDirectChange } from './direct/chat-api';
+import type { ReadCommand as ReadBody } from './direct/chat-api.types';
 
 type PendingRead = { conversationId: string; body: ReadBody; uncertain: boolean };
 
@@ -19,6 +19,7 @@ export class ReadMarker {
   private readonly accessChanged: () => void;
   private readonly fetcher: typeof fetch;
 
+  /** Let each transcript supply its current conversation and access checks. */
   constructor(
     conversationId: () => string,
     readAllowed: () => boolean,
@@ -33,6 +34,7 @@ export class ReadMarker {
     this.fetcher = fetcher;
   }
 
+  /** Follow the latest saved join without lowering a position already confirmed for it. */
   setRow(row: ChatConversation | undefined): void {
     if (this.row?.conversationId !== row?.conversationId
       || this.row?.joinEventId !== row?.joinEventId) {
@@ -45,17 +47,20 @@ export class ReadMarker {
     }
   }
 
+  /** Discard pending work when the person changes conversations. */
   clear(): void {
     this.cancel();
     this.row = undefined;
     this.newest = undefined;
   }
 
+  /** Forget confirmed positions as well when the person loses access. */
   purge(): void {
     this.clear();
     this.confirmed.clear();
   }
 
+  /** Advance only for a visible, current transcript near the newest saved message. */
   async rendered(rows: ChatRow[], caughtUp: boolean, visible: boolean,
     nearNewest: boolean): Promise<void> {
     if (!caughtUp || !visible || !nearNewest || !this.readAllowed()) return;
@@ -71,6 +76,7 @@ export class ReadMarker {
     await this.advance();
   }
 
+  /** Keep one request in flight and recheck the newest visible row before finishing. */
   private async advance(): Promise<void> {
     if (this.running) return;
     const target = this.target();
@@ -92,6 +98,7 @@ export class ReadMarker {
     }
   }
 
+  /** Use the current join and saved position only while the transcript is still readable. */
   private target(): { row: ChatConversation; key: string } | undefined {
     const row = this.row;
     if (!row?.joinEventId || row.throughPosition === undefined
@@ -103,6 +110,7 @@ export class ReadMarker {
     return { row, key };
   }
 
+  /** Resolve an earlier uncertain change before posting another read position. */
   private async saveTarget(row: ChatConversation, key: string, signal: AbortSignal,
     revision: number): Promise<void> {
     // Check an uncertain save before making any later read command.
@@ -112,11 +120,13 @@ export class ReadMarker {
     if (this.pending) await this.postPending(signal, revision);
   }
 
+  /** Check whether rendering advanced again during the last request. */
   private hasNewerTarget(key: string, revision: number): boolean {
     return this.current(revision) && !this.pending && Boolean(this.newest
       && this.newest.position > (this.confirmed.get(key) ?? 0));
   }
 
+  /** Keep a stable id for the newest row that still needs confirmation. */
   private makePending(row: ChatConversation, key: string): void {
     const newest = this.newest;
     if (!newest || !row.joinEventId
@@ -126,6 +136,7 @@ export class ReadMarker {
         throughPosition: newest.position, throughEventId: newest.id } };
   }
 
+  /** Look up the original read before deciding whether the same command can be retried. */
   private async checkPending(signal: AbortSignal, revision: number): Promise<void> {
     const pending = this.pending;
     if (!pending) return;
@@ -146,6 +157,7 @@ export class ReadMarker {
     }
   }
 
+  /** Save the visible position and ignore a response for an earlier selection. */
   private async postPending(signal: AbortSignal, revision: number): Promise<void> {
     const pending = this.pending;
     if (!pending) return;
@@ -162,6 +174,7 @@ export class ReadMarker {
     }
   }
 
+  /** Clear access on denial and reload the saved row after a conflict. */
   private async handleFailure(kind: string, revision: number): Promise<void> {
     if (kind === 'access_changed') {
       this.accessChanged();
@@ -176,20 +189,24 @@ export class ReadMarker {
     }
   }
 
+  /** Keep the furthest confirmed read position for this join. */
   private confirm(conversationId: string, joinEventId: string, position: number): void {
     const key = this.key(conversationId, joinEventId);
     this.confirmed.set(key, Math.max(this.confirmed.get(key) ?? 0, position));
   }
 
+  /** Distinguish separate joins to the same conversation. */
   private key(conversationId: string, joinEventId: string): string {
     return `${conversationId}:${joinEventId}`;
   }
 
+  /** Reject stale work after cancellation or a change of access. */
   private current(revision: number): boolean {
     return revision === this.revision && this.readAllowed()
       && this.row?.conversationId === this.conversationId();
   }
 
+  /** Stop a request before changing the conversation it belongs to. */
   private cancel(): void {
     this.revision += 1;
     this.request?.abort();

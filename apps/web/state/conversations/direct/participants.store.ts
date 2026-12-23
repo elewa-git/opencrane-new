@@ -3,31 +3,35 @@ import { chatParticipantCommandSchema } from '@opencrane/protocol';
 import { z } from 'zod';
 import {
   changeParticipant, checkDirectChange, fetchParticipants, searchColleagues,
-} from '../../../state/conversations/direct/chat-api';
+} from './chat-api';
 import {
   ParticipantEvent, type ParticipantChange,
-} from '../../../state/conversations/direct-update.types';
-import type { Colleague } from '../../../state/conversations/recipient-picker.types';
-import { newDirectCommandId } from '../../../state/conversations/direct/command-id';
+} from '../direct-update.types';
+import type { Colleague } from '../recipient-picker.types';
+import { newDirectCommandId } from './command-id';
 
 type State = 'closed' | 'loading' | 'ready' | 'applying' | 'unknown' | 'failed';
 type Action = z.infer<typeof chatParticipantCommandSchema>['action'];
 type Change = { action: 'add' | 'remove'; participantId: string } | { action: 'leave' };
 
+/** Match the participant by member id even if their name changed. */
 function isColleague(memberId: string, person: Colleague): boolean {
   return person.memberId === memberId;
 }
 
+/** Compare eligibility by member id without sharing display details. */
 function memberIdOf(person: { memberId: string }): string {
   return person.memberId;
 }
 
+/** Exclude the removed member while keeping the rest in order. */
 function isNotParticipant(
   participantId: string, person: { memberId: string },
 ): boolean {
   return person.memberId !== participantId;
 }
 
+/** Show only colleagues who have not already joined. */
 function isNotPresent(present: Set<string>, person: Colleague): boolean {
   return !present.has(person.memberId);
 }
@@ -55,6 +59,7 @@ export class DirectChatParticipants {
   private readonly refreshColleagues: () => Promise<void>;
   private readonly accessChanged: () => void;
 
+  /** Read the selected group and notify the screen of a lost permission. */
   constructor(conversationId: () => string, colleagues: () => Colleague[],
     readAllowed: () => boolean, refreshColleagues: () => Promise<void>,
     accessChanged: () => void) {
@@ -65,6 +70,7 @@ export class DirectChatParticipants {
     this.accessChanged = accessChanged;
   }
 
+  /** Load current members or offer to check an unresolved change. */
   async open(): Promise<void> {
     if (this.commandId()) {
       this.state.set('unknown');
@@ -79,10 +85,12 @@ export class DirectChatParticipants {
     if (this.state() === 'ready' && this.canManage()) await this.searchEligible();
   }
 
+  /** Stop outstanding reads when the participant panel is dismissed. */
   close(): void {
     this.state.set('closed');
   }
 
+  /** Forget protected participant details and pending changes before another selection. */
   reset(): void {
     this.request?.abort();
     this.colleagueSearchRequest?.abort();
@@ -102,6 +110,7 @@ export class DirectChatParticipants {
     this.stale.set(undefined);
   }
 
+  /** Exclude people who have already joined this conversation. */
   eligible(): Colleague[] {
     const memberIds = this.rows().map(memberIdOf);
     const present = new Set(memberIds);
@@ -110,6 +119,7 @@ export class DirectChatParticipants {
     return this.eligibleColleagues().filter(isNotPresent.bind(null, present));
   }
 
+  /** Start a fresh search for someone who could join the conversation. */
   setQuery(query: string): void {
     this.query.set(query);
     this.eligibleColleagues.set([]);
@@ -117,19 +127,23 @@ export class DirectChatParticipants {
     void this.searchEligible();
   }
 
+  /** Use the next cursor only while the search still belongs to this panel. */
   async loadMoreEligible(): Promise<void> {
     if (this.colleagueSearchState() === 'loading' || !this.nextColleagueCursor()) return;
     await this.searchEligible(this.nextColleagueCursor() ?? undefined);
   }
 
+  /** Ask Server to add the selected colleague. */
   async add(memberId: string): Promise<void> {
     await this.send({ action: 'add', participantId: memberId });
   }
 
+  /** Ask Server to remove the selected participant. */
   async remove(memberId: string): Promise<void> {
     await this.send({ action: 'remove', participantId: memberId });
   }
 
+  /** Request removal of the current member from this conversation. */
   async leave(): Promise<void> {
     await this.send({ action: 'leave' });
   }
@@ -154,6 +168,7 @@ export class DirectChatParticipants {
     }]);
   }
 
+  /** Refresh an open participant list without losing an outstanding change. */
   async refreshCurrent(): Promise<void> {
     const conversationId = this.conversationId();
     if (!conversationId || this.state() === 'closed' || !this.readAllowed()) return;
@@ -177,6 +192,7 @@ export class DirectChatParticipants {
     this.canLeave.set(result.value.canLeave);
   }
 
+  /** Check the original participant change after a lost or delayed reply. */
   async checkStatus(): Promise<void> {
     const commandId = this.commandId();
     const conversationId = this.conversationId();
@@ -212,6 +228,7 @@ export class DirectChatParticipants {
     await this.read();
   }
 
+  /** Accept only a current participant list and its access position. */
   private async read(): Promise<void> {
     const conversationId = this.conversationId();
     if (!conversationId) return;
@@ -237,6 +254,7 @@ export class DirectChatParticipants {
     this.state.set('ready');
   }
 
+  /** Ignore a late result after the search has changed or the panel has closed. */
   private async searchEligible(after?: string): Promise<void> {
     const conversationId = this.conversationId();
     if (!conversationId || !this.readAllowed() || !this.canManage()) return;
@@ -262,6 +280,7 @@ export class DirectChatParticipants {
     this.colleagueSearchState.set('ready');
   }
 
+  /** Submit one change against the reviewed membership position. */
   private async send(change: Change): Promise<void> {
     const conversationId = this.conversationId();
     if (!conversationId || this.state() !== 'ready') return;

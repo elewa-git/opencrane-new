@@ -16,6 +16,11 @@ to send the same request again.
 
 ## Main files
 
+The [read marker](read-marker.store.ts) saves which message the person last
+saw in a direct, group or assistant chat. It keeps separate positions for
+each time the person joined. It checks an uncertain save before posting
+another one.
+
 [Direct and group chat](direct/README.md) reads the authorised conversation,
 checks membership changes and confirms a saved message by its receipt.
 

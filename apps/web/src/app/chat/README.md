@@ -56,7 +56,8 @@ This folder contains the workspace where people talk to their assistant, exchang
 | `direct-chat*.ts`, `direct-chat.html`, [recipient picker](../features/conversations/recipients/README.md) | Handle colleague chats, recipients, participant changes, archives and drafts. |
 | `close-review*` | Review closing and check a saved close with its original request id. |
 | `conversations.ts`, [conversation list](../../../state/conversations/conversation-list.store.ts) | Show Recent and Archived chats and find saved links. |
-| `conversations-data.ts`, `read-marker.ts` | Resume assistant sessions and save the last message read. |
+| `conversations-data.ts`, [read marker](../../../state/conversations/read-marker.store.ts) | Resume assistant sessions and save the last message read. |
+| [Direct chat state](../../../state/conversations/direct/README.md) | Find colleagues, change participants, save an archive choice and confirm a message. |
 | [Approval cards](../features/tools/approvals/README.md), `tool-activity-line.*` | Show tool reviews, personal choices, decisions, saved times and safe activity details. |
 | `upload.ts`, `upload-batch.ts`, `file-*.ts`, `conversation-file-card.*`, `screenshot-capture.ts`, `capture-status.*` | Upload attached and dropped files, retry failures, preview and download files, and track screenshot saves. |
 | [Shared assistant picker](../features/conversations/shared/README.md), `recovery-notice.*`, `memory-free-notice.*`, `budget-stop-notice.*` | Explain shared sessions, recovery, privacy choices and spending stops. |
@@ -142,7 +143,7 @@ also allows reconnection.
 
 The read place is saved only after all current messages have appeared in a visible
 tab near the newest message. Only saved human messages and completed assistant messages
-qualify. Assistant-session read markers are not yet handled here. Lost access clears
+qualify. Direct, group and assistant transcripts use the same read marker. Lost access clears
 protected content and moves keyboard focus to the lock notice. Phone headers keep every
 chat action visible.
 

@@ -1,10 +1,10 @@
 import { expect, it, vi } from 'vitest';
 import type { ChatConversation, ChatRow } from '@opencrane/protocol';
-import { ReadMarker } from './read-marker';
+import { ReadMarker } from './read-marker.store';
 import {
   failedChatChangeResponse, readStateCommand, savedChatChangeResponse,
-} from '../../../test/support/conversation-change';
-import { appendedChatResponse } from '../../../test/support/workspace-message';
+} from '../../test/support/conversation-change';
+import { appendedChatResponse } from '../../test/support/workspace-message';
 
 const row = {
   conversationId: 'chat', mode: 'group', participantIds: ['me', 'other'],

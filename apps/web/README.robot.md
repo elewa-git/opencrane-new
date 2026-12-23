@@ -329,7 +329,8 @@ has changed the value again. The header and tooltip use the saved group title.
 The archived transcript line is a page notice, not a saved message or unread item.
 The assistant workspace header does not yet have this control.
 
-The direct/group transcript uses `read-marker.ts` after rendering caught-up messages in a
+Direct, group and assistant transcripts use the shared
+[read marker](state/conversations/read-marker.store.ts) after rendering caught-up messages in a
 visible tab, while the transcript is near the newest message. Only
 saved `message.posted` and `agent.message_completed` rows qualify. The command uses the
 current list row's `joinEventId` and saved read position; local rows and other streams do
@@ -1267,7 +1268,8 @@ A newer request cancels the previous search and ignores its late reply. Refresh
 uses the typed query. Search returns at most 20 people; the screen asks for a narrower
 query. Names already read are kept separately from the current search choices.
 
-`direct-chat-sending.ts` owns one pending record for create, permission checks and
+The [sending store](state/conversations/direct/sending.store.ts) owns one pending
+record for creation, permission checks and
 sending. The record keeps the conversation, colleague, original text and stable
 create/message references. The composer and chat changes stay locked until a receipt
 confirms the message. Only that submitted text clears; a later edit stays in the box.
@@ -1281,6 +1283,9 @@ Protocol schema. Creation, messaging, closing, archiving, marking a message
 as read and changing participants all need a checked `appended` receipt with
 a positive sequence. A network error, invalid JSON or a failed schema check
 returns `unavailable`. The request helper never retries a command.
+While the same send is pending, the sending store can submit the original message
+id and text again after HTTP 425. It allows at most six attempts and never
+uses that loop for a lost response, malformed receipt or denial.
 
 HTTP 425 `access_applying` means a recorded participant is waiting for the creation
 permissions. History and first-page list reads retry 425 and 409 at 100 ms intervals,

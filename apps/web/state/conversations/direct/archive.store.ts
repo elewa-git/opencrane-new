@@ -1,8 +1,8 @@
 import { signal } from '@angular/core';
 import type { ChatConversation } from '@opencrane/protocol';
-import { changeArchive, checkDirectChange } from '../../../state/conversations/direct/chat-api';
-import { newDirectCommandId } from '../../../state/conversations/direct/command-id';
-import type { ArchiveCommand as ArchiveBody } from '../../../state/conversations/direct/chat-api.types';
+import { changeArchive, checkDirectChange } from './chat-api';
+import { newDirectCommandId } from './command-id';
+import type { ArchiveCommand as ArchiveBody } from './chat-api.types';
 
 type PendingArchive = {
   conversationId: string;
@@ -22,6 +22,7 @@ export class DirectChatArchive {
   private readonly accessChanged: () => void;
   private readonly fetcher: typeof fetch;
 
+  /** Supply the current conversation and callbacks for a refresh or lost access. */
   constructor(conversationId: () => string, readAllowed: () => boolean,
     reload: () => Promise<ChatConversation | undefined>, accessChanged: () => void,
     fetcher: typeof fetch = fetch) {
@@ -32,23 +33,28 @@ export class DirectChatArchive {
     this.fetcher = fetcher;
   }
 
+  /** Identify the outstanding change for the person checking it. */
   commandId(): string {
     return this.pending?.body.id ?? '';
   }
 
+  /** Require a current join and no outstanding choice before accepting another change. */
   canChange(): boolean {
     const row = this.row();
     return Boolean(row?.joinEventId && row.archivePosition !== undefined && !this.pending);
   }
 
+  /** Offer a status check after the initial request has settled. */
   canCheck(): boolean {
     return Boolean(this.pending && this.pending.state !== 'sending');
   }
 
+  /** Allow the same command again only after Server reports it missing. */
   canRetry(): boolean {
     return this.pending?.state === 'not_found';
   }
 
+  /** Replace the saved choice and discard work from a different conversation. */
   setRow(row: ChatConversation | undefined): void {
     const previous = this.row();
     if (row?.conversationId !== previous?.conversationId) {
@@ -62,6 +68,7 @@ export class DirectChatArchive {
     this.row.set(row);
   }
 
+  /** Release the pending choice and ignore its late replies. */
   clear(): void {
     this.revision += 1;
     this.pending = undefined;
@@ -70,6 +77,7 @@ export class DirectChatArchive {
     this.checking.set(false);
   }
 
+  /** Ask Server to change the archive choice for the current saved list row. */
   async change(): Promise<void> {
     const row = this.row();
     if (!this.canChange() || !row?.joinEventId || row.archivePosition === undefined
@@ -84,11 +92,13 @@ export class DirectChatArchive {
     await this.sendPending();
   }
 
+  /** Resubmit the original choice only when Server could not find it. */
   async retry(): Promise<void> {
     if (!this.canRetry() || this.checking()) return;
     await this.sendPending();
   }
 
+  /** Keep the same command available when the response cannot confirm it. */
   private async sendPending(): Promise<void> {
     const pending = this.pending;
     if (!pending || !this.readAllowed()) return;
@@ -125,6 +135,7 @@ export class DirectChatArchive {
     await this.checkStatus();
   }
 
+  /** Look up the saved change before refreshing the displayed archive choice. */
   async checkStatus(): Promise<void> {
     const pending = this.pending;
     if (!pending || pending.state === 'sending' || this.checking() || !this.readAllowed()) return;
@@ -164,6 +175,7 @@ export class DirectChatArchive {
     this.finishCurrentStatus(pending, result.value.sequence);
   }
 
+  /** Release the command only after the list reflects at least the saved change. */
   private finishCurrentStatus(pending: PendingArchive, eventPosition: number): void {
     const latestRow = this.row();
     if (latestRow?.archivePosition === undefined
@@ -185,15 +197,18 @@ export class DirectChatArchive {
     }
   }
 
+  /** Use a refreshed row only while the original selection remains readable. */
   private async reloadCurrent(pending: PendingArchive, revision: number): Promise<void> {
     const row = await this.reload();
     if (this.isConversationCurrent(pending, revision)) this.row.set(row);
   }
 
+  /** Check that a reply still belongs to the outstanding change. */
   private isCurrent(pending: PendingArchive, revision: number): boolean {
     return this.pending === pending && this.isConversationCurrent(pending, revision);
   }
 
+  /** Reject a response after a different selection or a loss of access. */
   private isConversationCurrent(pending: PendingArchive, revision: number): boolean {
     return revision === this.revision && this.readAllowed()
       && pending.conversationId === this.conversationId();

@@ -16,6 +16,10 @@ command id when a reply goes missing so the screen can check the result.
   check of the same request.
 - [Colleague lookup](colleague-lookup.ts) matches names to member ids and
   keeps the latest names when a search returns a different page.
+- [Colleague search](colleagues.store.ts) keeps known names and ignores late results.
+- [Participants](participants.store.ts) checks the current group and changes its membership.
+- [Archive choices](archive.store.ts) track the original join and the saved list position.
+- [Sending](sending.store.ts) keeps creation and the first message together until confirmed.
 - [Chat requests](chat-api.ts) load conversations, messages, colleagues and
   participants. They also send changes and check saved receipts.
 - [Command and result types](chat-api.types.ts) describe what each request
@@ -23,11 +27,15 @@ command id when a reply goes missing so the screen can check the result.
 
 ## How it connects
 
-The [chat screen](../../../src/app/chat/direct-chat.ts) and its [participant
-panel](../../../src/app/chat/direct-chat-participants.ts) ask for these reads.
+The [chat screen](../../../src/app/chat/direct-chat.ts) passes its current
+selection and access checks to each store. The screen still owns focus and
+scrolling. It uses the same [read marker](../read-marker.store.ts) as the
+assistant workspace.
 The [list store](../conversation-list.store.ts) looks up a missing saved link.
 The [retry helper](../../connection/read-retry.ts) stops when the page closes.
-Only a saved list or message read can retry here. A command is sent once.
+The request helper sends a command once. When Server reports that it is still
+applying access, the sending store can try the same message again with its
+original id. A lost reply calls for a status check before another send.
 
 ## How to run or test it
 

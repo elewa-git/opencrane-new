@@ -1,6 +1,6 @@
 import { expect, it, vi } from 'vitest';
 import type { ChatConversation } from '@opencrane/protocol';
-import { DirectChatArchive } from './direct-chat-archive';
+import { DirectChatArchive } from './archive.store';
 import {
   failedChatChangeResponse, readStateCommand, savedChatChangeResponse,
 } from '../../../test/support/conversation-change';
