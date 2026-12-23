@@ -5,12 +5,18 @@ assistant both need access before they can use a model together.
 
 ## What it is responsible for
 
+- Check provider replies and keep an uncertain paid check separate from a recorded answer.
 - Check one grant or removal at a time and remember the request until its result is clear.
 - Match enabled models to providers, tasks and current grants.
 - Show which shared assistants use a model without their own grant.
 - Treat an incomplete check as missing information. Never guess a name.
 
 ## Main files
+
+[Provider requests](provider-api.ts) read the list and the current registry.
+They submit changes and check the original reference after an interrupted request.
+[Display rules](provider-display.ts) distinguish a saved key, a reachable
+provider and a model that has answered a test.
 
 The [access store](model-access.store.ts) keeps the selected person, group
 or assistant with the model and grant list that the admin reviewed.

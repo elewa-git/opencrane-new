@@ -41,7 +41,8 @@ changes keep setup open so the person can still check their original requests.
 | --- | --- |
 | `model-registry.component.*`, `provider-setup.css` | Draw provider setup, checks, model choices and key replacement. |
 | `org-openai-connection.component.*`, `provider-checks.ts` | Show the OpenAI connection in Spending and share verification with Models & providers. |
-| `provider-page-state.ts`, `provider-key-changes.ts`, `provider-api.ts`, `provider-display.ts` | Read providers, keep pending changes and format saved facts. |
+| `provider-page-state.ts`, `provider-key-changes.ts` | Keep pending commands and check the results of key changes. |
+| [Provider requests](../../../../../state/models/providers/provider-api.ts), [display rules](../../../../../state/models/providers/provider-display.ts) | Read checked provider replies and explain saved facts. |
 | `provider-chat.component.*` | Select the chat default and switch on through checked provider commands. |
 | `model-access-editor.component.*` | Choose an audience, change one permission and check its result. |
 | `provider-setup-access.component.*`, `model-table.component.*` | Show setup outcomes and current model uses and access. |

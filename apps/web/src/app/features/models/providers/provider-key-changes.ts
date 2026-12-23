@@ -1,5 +1,5 @@
 import { Directive } from '@angular/core';
-import { sendProviderCommand, type ProviderRow } from './provider-api';
+import { sendProviderCommand, type ProviderRow } from '../../../../../state/models/providers/provider-api';
 import { ProviderPageState, without, type PendingChange, type ProviderDraft }
   from './provider-page-state';
 

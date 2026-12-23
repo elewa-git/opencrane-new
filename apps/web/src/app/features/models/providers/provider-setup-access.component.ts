@@ -4,8 +4,8 @@ import { GranteeKind } from '../../../../../state/models/providers/provider.type
 import {
   AccessPhase, GrantAction, type AccessOutcome,
 } from '../../../../../state/models/providers/model-access.types';
-import type { ProviderRow } from './provider-api';
-import { formatTime, providerFacts } from './provider-display';
+import type { ProviderRow } from '../../../../../state/models/providers/provider-api';
+import { formatTime, providerFacts } from '../../../../../state/models/providers/provider-display';
 
 @Component({
   selector: 'oc-provider-setup-access',

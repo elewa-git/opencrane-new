@@ -1,4 +1,4 @@
-import type { IntegrationFact } from '../../../../../state/tools/integration-facts-map';
+import type { IntegrationFact } from '../../tools/integration-facts-map';
 import type { ProviderRow } from './provider-api';
 
 const statusLabels: Record<string, string> = {

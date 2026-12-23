@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, output } from '@angular/core';
 import { ModalSheet } from '../../../ui/modal-sheet';
-import { readProviders, readRegistry, type ProviderRow } from './provider-api';
+import { readProviders, readRegistry, type ProviderRow } from '../../../../../state/models/providers/provider-api';
 import { ProviderChecks } from './provider-checks';
 import { without } from './provider-page-state';
 

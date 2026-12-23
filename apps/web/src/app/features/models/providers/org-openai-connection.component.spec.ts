@@ -3,7 +3,7 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 import { OrgOpenAiConnection } from './org-openai-connection.component';
 import { fixtureElement, requiredButton } from '../../../../../test/support/model-controls';
-import type { ProviderRow } from './provider-api';
+import type { ProviderRow } from '../../../../../state/models/providers/provider-api';
 
 type Fixture = ComponentFixture<OrgOpenAiConnection>;
 const time = '2026-12-13T09:00:00Z';

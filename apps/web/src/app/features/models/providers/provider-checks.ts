@@ -1,8 +1,8 @@
 import { Directive } from '@angular/core';
 import { ProviderKeyChanges } from './provider-key-changes';
-import { sendProviderCommand, type ProviderRow } from './provider-api';
+import { sendProviderCommand, type ProviderRow } from '../../../../../state/models/providers/provider-api';
 import { without, type ModelTestConsent, type PendingChange } from './provider-page-state';
-import { isSettledOutcome, outcomeKind, outcomeText } from './provider-display';
+import { isSettledOutcome, outcomeKind, outcomeText } from '../../../../../state/models/providers/provider-display';
 
 @Directive()
 export class ProviderChecks extends ProviderKeyChanges {

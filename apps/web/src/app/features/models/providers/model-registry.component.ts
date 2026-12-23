@@ -7,10 +7,10 @@ import { ProviderSetupAccess } from './provider-setup-access.component';
 import { ModelTable } from './model-table.component';
 import { ModalSheet } from '../../../ui/modal-sheet';
 import { SharedState } from '../../../shared-state/shared-state';
-import { sendProviderCommand, type ProviderRow } from './provider-api';
+import { sendProviderCommand, type ProviderRow } from '../../../../../state/models/providers/provider-api';
 import { ProviderChecks } from './provider-checks';
 import { without, type PendingChange } from './provider-page-state';
-import { formatTime, providerStatus, providerFacts, isSettledOutcome } from './provider-display';
+import { formatTime, providerStatus, providerFacts, isSettledOutcome } from '../../../../../state/models/providers/provider-display';
 
 /** Give a new model selection its own reference for status checks. */
 function commandId(): string {

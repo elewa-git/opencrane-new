@@ -1,7 +1,7 @@
 import { Directive, signal, type OnDestroy, type OnInit } from '@angular/core';
 import { readProvider, readProviderChange, readProviders, readRegistry,
-  type ApiResult, type ProviderRow, type TaskRouting } from './provider-api';
-import { formatTime, isSettledOutcome } from './provider-display';
+  type ApiResult, type ProviderRow, type TaskRouting } from '../../../../../state/models/providers/provider-api';
+import { formatTime, isSettledOutcome } from '../../../../../state/models/providers/provider-display';
 
 type SetupStep = 'provider' | 'key' | 'verify' | 'models' | 'access' | 'done';
 export type ModelTestConsent = {

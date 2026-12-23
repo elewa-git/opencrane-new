@@ -6,8 +6,8 @@ import {
   providerDrainStatusSchema as drainSchema,
 } from '@opencrane/protocol';
 import { readJson, readProviderChange, sendProviderCommand,
-  type ApiResult, type ProviderRow } from './provider-api';
-import { isSettledOutcome } from './provider-display';
+  type ApiResult, type ProviderRow } from '../../../../../state/models/providers/provider-api';
+import { isSettledOutcome } from '../../../../../state/models/providers/provider-display';
 
 type Drain = z.infer<typeof drainSchema>;
 type Bindings = z.infer<typeof bindingsSchema>;

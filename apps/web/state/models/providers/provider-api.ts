@@ -8,8 +8,8 @@ import {
 } from '@opencrane/protocol';
 import { providerChoiceRefusalSchema, type ProviderChoiceRefusal } from '@opencrane/protocol';
 
-import type { ProviderRow, TaskRouting } from '../../../../../state/models/providers/provider.types';
-export type { ProviderRow, TaskRouting } from '../../../../../state/models/providers/provider.types';
+import type { ProviderRow, TaskRouting } from './provider.types';
+export type { ProviderRow, TaskRouting } from './provider.types';
 
 export type ProviderReceipt = z.infer<typeof receiptSchema>;
 type Registry = { models: string[]; taskRouting: TaskRouting; priceTableId: string };
