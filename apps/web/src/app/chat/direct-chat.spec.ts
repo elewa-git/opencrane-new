@@ -1172,7 +1172,7 @@ it('opens a saved chat after one list change during lookup', async () => {
   const fixture = await mountWithoutReady(api, 'older-chat');
   await vi.waitFor(() => expect(lookupCount).toBe(2));
   fixture.detectChanges();
-  expect(fixture.componentInstance['selectedConversationId']()).toBe('older-chat');
+  expect(fixture.componentInstance['page'].selectedConversationId()).toBe('older-chat');
   expect(root(fixture).querySelector('textarea')).not.toBeNull();
   expect(lookupCount).toBe(2);
   fixture.destroy();
@@ -2574,8 +2574,8 @@ async function retainsRateLimitedChat(mode: string, viewportWidth: number): Prom
   expect(root(fixture).textContent).toContain('Reconnecting');
   expect(root(fixture).textContent).toContain('Applied before the close');
   expect(messageField(fixture).value).toBe('Keep this draft');
-  expect(fixture.componentInstance['selectedConversationId']()).toBe(conversationId);
-  expect(fixture.componentInstance['position']).toBe(3);
+  expect(fixture.componentInstance['page'].selectedConversationId()).toBe(conversationId);
+  expect(fixture.componentInstance['page']['history']['position']).toBe(3);
   rows.push(eventRow(4, 'bob', 'Saved while disconnected'));
   await vi.advanceTimersByTimeAsync(500);
   expect(api.sockets).toHaveLength(2);
@@ -2652,9 +2652,9 @@ async function revokedDuringReconnect(viewportWidth: number): Promise<void> {
   expect(root(fixture).textContent).toContain('You no longer have access');
   expect(root(fixture).querySelectorAll('article.message, textarea')).toHaveLength(0);
   expect(root(fixture).textContent).not.toContain('Late protected');
-  expect(fixture.componentInstance['position']).toBe(0);
-  expect(fixture.componentInstance['drafts'].draft()).toBe('');
-  expect(fixture.componentInstance['selectedConversationId']()).toBe('');
+  expect(fixture.componentInstance['page']['history']['position']).toBe(0);
+  expect(fixture.componentInstance['page'].drafts.draft()).toBe('');
+  expect(fixture.componentInstance['page'].selectedConversationId()).toBe('');
   expect(api.sockets).toHaveLength(2);
   fixture.destroy();
 }

@@ -87,3 +87,21 @@ async function _endsSession()
   expect(root(first).querySelector('textarea')).toBeNull();
 }
 it('clears access before a pending identity reply can restore a signed-out chat', _endsSession);
+
+function _readOnlyView()
+{
+  const { first } = _pendingVisit();
+  const page = first.componentInstance['page'];
+  const displayed = [
+    page.pageState, page.refreshing, page.historyState, page.listState, page.navigationOpen,
+    page.colleagueQuery, page.selectedConversationId, page.messages, page.statusText, page.pageError,
+    page.list.conversations, page.list.listHasMore,
+  ];
+  for (const field of displayed)
+  {
+    expect(field).toBeTypeOf('function');
+    expect(field).not.toHaveProperty('set');
+    expect(field).not.toHaveProperty('update');
+  }
+}
+it('gives the direct chat view read-only page and conversation list signals', _readOnlyView);

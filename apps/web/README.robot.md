@@ -616,7 +616,15 @@ including `/auth/callback`. Local HTTP development requires local-only cookie se
 as described in the [server README](../server/README.md).
 The browser uses same-origin auth and WebSocket URLs; no credentials are built into assets.
 
-`/workspace/direct` is the human-chat screen. It reads `/api/chat` for the current
+`/workspace/direct` is the human-chat screen. Its [page store](state/conversations/direct/page.store.ts)
+owns the selection, socket subscriptions and requests for one visit. The
+[history store](state/conversations/direct/history.store.ts) checks the selected chat
+and access after each read. A [list refresh](state/conversations/direct/rows.store.ts)
+cannot undo a later participant event. The screen handles the address, keyboard
+focus and scrolling. Leaving the page aborts outstanding identity and history
+requests. A late identity reply cannot start a directory read after sign-out.
+
+Direct chat reads `/api/chat` for the current
 member id, `/api/chat/colleagues` for joined-colleague search, `/api/chat/groups`
 for groups the member belongs to, and `/api/chat/groups/:groupId` for a current
 member snapshot and team position. It creates a direct conversation with

@@ -15,8 +15,17 @@ command id when a reply goes missing so the screen can check the result.
 - [Transcript decisions](transcript.ts) keep a newer live row only if the
   same history remains visible. They also update the selected conversation
   after a membership change and match drafts to their recipients.
+- [The page store](page.store.ts) owns one visit. It loads the signed-in
+  member before the directory and conversation list. It stops requests when
+  the member leaves and clears protected content when access ends.
 - [Page and read states](page.types.ts) distinguish lost access to the page
-  from a single failed read.
+  from a single failed read. They also describe which actions need the browser.
+- [Conversation rows](rows.store.ts) discard a late refresh when a newer
+  membership change arrived. They keep the selected chat visible when it
+  belongs to an older page.
+- [History](history.store.ts) holds the messages, last position and generation
+  for one chat. It drops late replies after a switch and tells the page when
+  the socket can resume.
 - [Child review](child-review.store.ts) checks a group message and excludes
   people who joined after it. The member can change the assistant or audience
   before confirming. A [pending request](child-review.types.ts) keeps the
@@ -40,10 +49,10 @@ command id when a reply goes missing so the screen can check the result.
 
 ## How it connects
 
-The [chat screen](../../../src/app/chat/direct-chat.ts) passes its current
-selection and access checks to each store. The screen still owns focus and
-scrolling. It uses the same [read marker](../read-marker.store.ts) as the
-assistant workspace.
+The [chat screen](../../../src/app/chat/direct-chat.ts) gives each visit a
+socket. It handles focus, scrolling and the address. It reports when messages
+are visible so the page can use the same [read marker](../read-marker.store.ts)
+as the assistant workspace.
 The [list store](../conversation-list.store.ts) looks up a missing saved link.
 The [retry helper](../../connection/read-retry.ts) stops when the page closes.
 The request helper sends a command once. When Server reports that it is still
@@ -53,10 +62,11 @@ original id. A lost reply calls for a status check before another send.
 ## How to run or test it
 
 Run the [child review tests](child-review.store.spec.ts),
-[request tests](chat-api.spec.ts) and [screen tests](../../../src/app/chat/direct-chat.spec.ts)
+[request tests](chat-api.spec.ts), [leaving and signing out](../../../src/app/chat/direct-chat-lifetime.spec.ts)
+and [screen tests](../../../src/app/chat/direct-chat.spec.ts)
 from the repository root.
 
 ```sh
 nice -n 10 npm test -w apps/web -- --watch=false --include='../state/conversations/direct/*.spec.ts'
-nice -n 10 npm test -w apps/web -- --watch=false --include='app/chat/direct-chat.spec.ts'
+nice -n 10 npm test -w apps/web -- --watch=false --include='app/chat/direct-chat*.spec.ts'
 ```
