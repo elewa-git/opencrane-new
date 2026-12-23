@@ -53,7 +53,7 @@ the result of an appointment or step-down using the original command ID.
 [Protocol](../../../../libs/protocol/main/README.robot.md#member-reads) checks
 the public replies. [Server](../../../server/src/members/README.md) decides
 what the caller may see or change. When the page closes, its cancellation
-signal stops any [wait for another read](../../src/app/core/read-retry.ts).
+signal stops any [wait for another read](../connection/read-retry.ts).
 The [shared assistant page](../../src/app/features/people/shared-assistants/README.md) also uses the group
 lookup to identify the owner and paying group.
 
