@@ -1,4 +1,4 @@
-import type { MemorySourceReference } from '@opencrane/protocol';
+import type { MemorySaveCommand, MemorySourceReference } from '@opencrane/protocol';
 import { hasRefusedMemoryControl, type Scope, type Source } from './memory-panel-data';
 import { sourceMatchesReference } from './memory-panel-reads';
 
@@ -32,7 +32,7 @@ export function storeValidation(text: string, kind: 'fact' | 'preference',
 
 /** Include the chosen source and the id needed to check the save later. */
 export function storePayload(commandId: string, text: string, kind: 'fact' | 'preference',
-  source: MemorySourceReference | undefined): Record<string, unknown> {
+  source: MemorySourceReference | undefined): MemorySaveCommand {
   const sources = source ? [source] : [];
   return { commandId, text, kind, pinned: false, expiresAt: null, sources, dependsOn: [] };
 }

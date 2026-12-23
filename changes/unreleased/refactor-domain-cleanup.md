@@ -37,3 +37,5 @@
   panel. Drop links when access to the source conversation is refused.
 - Check the original edit or removal request if a Memory receipt names the
   wrong revision. Keep completed cleanup visible when an older reply arrives.
+- Keep a Memory save open for a status check if the receipt belongs to
+  another scope. A status check never resends the draft.

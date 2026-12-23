@@ -21,7 +21,7 @@ check the original command without creating another fact.
 | [Read results](memory-panel-reads.types.ts) | Make the response body available only after its check passes. |
 | [Text and access checks](memory-panel-data.ts) | Check which scopes to show and which characters a draft may contain. |
 | [Save input](memory-panel-store-input.ts) | Check UTF-8 length, preferences and references to source messages. |
-| [Save reply](memory-panel-store-reply.ts) | Distinguish a saved fact, a refusal, a busy service and a missing confirmation. |
+| [Save](memory-save.store.ts) | Keep one draft and its source. Check the command id after a lost reply and confirm only a receipt for this scope. |
 
 [The Forget store](memory-forget.store.ts) tracks the exact revision being
 reviewed. A receipt for an earlier revision leaves the request unconfirmed.

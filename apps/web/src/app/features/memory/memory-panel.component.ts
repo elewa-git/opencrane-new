@@ -1,27 +1,23 @@
-import type { MemorySourceReference } from '@opencrane/protocol';
 import type { DetailRead } from '../../../../state/memory/memory-panel-reads.types';
 import { ChangeDetectionStrategy, Component, input, signal, viewChild,
   type OnDestroy, type OnInit, type SimpleChanges } from '@angular/core';
 import { MemoryEdit } from './memory-edit.component';
 import { Overlay } from '../../ui/overlay';
-import { canReadScope, isObject,
+import { canReadScope,
   type Fact,
   type PageFact, type Scope, type Source } from '../../../../state/memory/memory-panel-data';
-import { firstTrustedSource, isCurrentDetailRead, isCurrentListRead,
+import { isCurrentDetailRead, isCurrentListRead,
   isCurrentScopeRead, readDetail, readPage, readScopes, savedDate, scopeAudience, scopeHasId, scopeKeydown, scopeName,
-  scopeUrl, selectedScopeAudience, sourceLink, waitForRetry }
+  scopeUrl, selectedScopeAudience, sourceLink }
   from '../../../../state/memory/memory-panel-reads';
-import { readStoreReply } from '../../../../state/memory/memory-panel-store-reply';
-import { storeBytes, storeKindFromEvent, storePayload, storeSourceLabel, storeValidation } from
-  '../../../../state/memory/memory-panel-store-input';
+import { MemorySaveStore } from '../../../../state/memory/memory-save.store';
+import { SaveState } from '../../../../state/memory/memory-save.types';
+import { storeKindFromEvent } from '../../../../state/memory/memory-panel-store-input';
 import { MemoryForget } from './memory-forget.component';
 import type { ForgetTarget } from './memory-forget.types';
 import { factIndex, focusAfterForget, withoutForgetTarget, withoutHiddenFactText } from
   './memory-panel-forget';
 type ScreenState = 'applying' | 'loading' | 'ready' | 'unavailable' | 'access';
-type StoreState = 'editing' | 'saving' | 'saved' | 'failed' | 'busy' | 'unknown';
-type StoreCommand = { generation: number; scopeId: string; commandId: string;
-  payload: Record<string, unknown> };
 
 @Component({
   selector: 'oc-memory-panel',
@@ -51,21 +47,14 @@ export class MemoryPanel implements OnInit, OnDestroy {
   protected readonly cursor = signal<string | null>(null);
   protected readonly nextCursor = signal<string | null>(null);
   protected readonly detailState = signal<'applying' | 'ready' | 'unavailable' | 'missing' | ''>('');
-  protected readonly storeOpen = signal(false);
-  protected readonly storeText = signal('');
-  protected readonly storeKind = signal<'fact' | 'preference'>('fact');
-  protected readonly storeState = signal<StoreState>('editing');
-  protected readonly storeError = signal('');
-  protected readonly storeCommandId = signal('');
-  protected readonly storeRetryAfter = signal(1);
-  protected readonly storeSource = signal<MemorySourceReference | undefined>(undefined);
+  protected readonly saveForm = new MemorySaveStore(this.revoke.bind(this));
+  protected readonly SaveState = SaveState;
   protected storeOpener: HTMLElement | undefined;
   private generation = 0;
   private listRequestId = 0;
   protected detailOpener: HTMLElement | undefined;
   private scopeController: AbortController | undefined;
   private scopeRequestId = 0;
-  private storeCommand: StoreCommand | undefined;
 
   /** Discover scopes for the person opening the panel. */
   ngOnInit(): void { void this.loadScopes(); }
@@ -261,70 +250,39 @@ export class MemoryPanel implements OnInit, OnDestroy {
     return this.forgetTargets().includes(target) && this.selectedScope() === target.scopeId;
   }
 
-  /** Start a new draft for the selected scope. */
-  protected openStore(event?: Event): void {
-    this.clearStoreState();
-    if (event?.currentTarget instanceof HTMLElement) {
+  /** Return focus to the button that opened this form. */
+  protected openStore(event?: Event): void
+  {
+    if (event?.currentTarget instanceof HTMLElement)
       this.storeOpener = event.currentTarget;
-    }
-    this.storeOpen.set(true);
-    this.storeState.set('editing');
-    this.storeError.set('');
-    this.storeText.set('');
-    this.storeKind.set('fact');
-    this.storeSource.set(firstTrustedSource(this.sources()));
+    const context = {
+      scopeId: this.selectedScope(),
+      scopeKind: this.currentScopeKind(),
+      sources: this.sources(),
+    };
+    this.saveForm.open(context);
   }
 
-  /** Close the form without starting a new save. */
-  protected cancelStore(): void {
-    if (this.storeState() === 'saving' || this.storeState() === 'unknown') return;
-    this.storeOpen.set(false);
-    this.storeText.set('');
-    this.storeSource.set(undefined);
-    this.storeCommandId.set('');
-    this.storeCommand = undefined;
-  }
-
-  /** Restore keyboard focus after the save dialog closes. */
-  protected storeOverlayClosed(): void {
-    this.cancelStore();
+  /** Release the focus target after the dialog closes. */
+  protected storeOverlayClosed(): void
+  {
+    this.saveForm.cancel();
     this.storeOpener = undefined;
   }
 
-  /** Keep a rejected draft available for correction. */
-  protected retryFailedFact(): void {
-    this.storeState.set('editing');
-    this.storeError.set('');
+  /** Forward text from the native control. */
+  protected storeTextChanged(event: Event): void
+  {
+    if (event.target instanceof HTMLTextAreaElement)
+      this.saveForm.changeText(event.target.value);
   }
 
-  /** Refresh the draft only from the text input. */
-  protected storeTextChanged(event: Event): void {
-    const target = event.target;
-    if (!(target instanceof HTMLTextAreaElement)) return;
-    this.storeText.set(target.value);
-    this.storeError.set('');
-  }
-
-  /** Check the selected fact kind before updating the draft. */
-  protected storeKindChanged(event: Event): void {
+  /** Accept only the choices offered by the form. */
+  protected storeKindChanged(event: Event): void
+  {
     const kind = storeKindFromEvent(event);
-    if (kind) this.storeKind.set(kind);
-  }
-
-  /** Show the actual size of the draft sent to Server. */
-  protected storeBytes(): number {
-    return storeBytes(this.storeText());
-  }
-
-  /** Explain what must change before a draft can be saved. */
-  protected storeInputError(): string {
-    if (!this.storeText()) return '';
-    return this.storeValidation();
-  }
-
-  /** Check the draft against the rules for the selected scope. */
-  protected storeValidation(): string {
-    return storeValidation(this.storeText(), this.storeKind(), this.currentScopeKind());
+    if (kind)
+      this.saveForm.changeKind(kind);
   }
 
   /** Limit preferences to the person's own scope. */
@@ -332,116 +290,6 @@ export class MemoryPanel implements OnInit, OnDestroy {
     const selected = this.selectedScope();
     const scope = this.scopes().find(scopeHasId.bind(null, selected));
     return scope?.scopeKind;
-  }
-
-  /** Remember the original command until the save outcome is known. */
-  protected async saveFact(): Promise<void> {
-    const validation = this.storeValidation();
-    if (validation) {
-      this.storeError.set(validation);
-      return;
-    }
-    const commandId = `mem_${crypto.randomUUID()}`;
-    this.storeCommandId.set(commandId);
-    this.storeState.set('saving');
-    this.storeError.set('');
-    const payload = storePayload(commandId, this.storeText(), this.storeKind(), this.storeSource());
-    const command: StoreCommand = { generation: this.generation,
-      scopeId: this.selectedScope(), commandId, payload };
-    this.storeCommand = command;
-    try {
-      const response = await fetch(`/api/memory/${encodeURIComponent(command.scopeId)}/facts`, {
-        method: 'POST', headers: { 'content-type': 'application/json' },
-        credentials: 'same-origin', cache: 'no-store', body: JSON.stringify(payload),
-      });
-      await this.applyStoreReply(response, command);
-    } catch {
-      if (this.isCurrentStoreCommand(command)) this.storeState.set('unknown');
-    }
-  }
-
-  /** Apply a save result only while its command is current. */
-  private async applyStoreReply(response: Response, command: StoreCommand): Promise<void> {
-    if (!this.isCurrentStoreCommand(command)) return;
-    const reply = await readStoreReply(response);
-    if (!this.isCurrentStoreCommand(command)) return;
-    if (reply.kind === 'access') {
-      this.revoke();
-      return;
-    }
-    if (reply.kind === 'saved') {
-      this.storeState.set('saved');
-      return;
-    }
-    if (reply.kind === 'failed') {
-      this.storeState.set('failed');
-      this.storeError.set('Nothing was saved. Check the fact and try again.');
-      this.storeCommand = undefined;
-      return;
-    }
-    if (reply.kind === 'busy') {
-      this.storeRetryAfter.set(reply.retryAfter);
-      this.storeState.set('busy');
-      return;
-    }
-    this.storeState.set('unknown');
-  }
-
-  /** Reuse the original command after a temporary refusal. */
-  protected async retryBusy(): Promise<void> {
-    const command = this.storeCommand;
-    if (this.storeState() !== 'busy' || !command || !this.isCurrentStoreCommand(command)) return;
-    this.storeState.set('saving');
-    await new Promise<void>(waitForRetry.bind(null, this.storeRetryAfter()));
-    if (!this.isCurrentStoreCommand(command)) return;
-    await this.sendSameCommand(command);
-  }
-
-  /** Keep the original id and body together across a retry. */
-  private async sendSameCommand(command: StoreCommand): Promise<void> {
-    this.storeState.set('saving');
-    try {
-      const response = await fetch(`/api/memory/${encodeURIComponent(command.scopeId)}/facts`, {
-        method: 'POST', headers: { 'content-type': 'application/json' },
-        credentials: 'same-origin', cache: 'no-store',
-        body: JSON.stringify(command.payload),
-      });
-      await this.applyStoreReply(response, command);
-    } catch {
-      if (this.isCurrentStoreCommand(command)) this.storeState.set('unknown');
-    }
-  }
-
-  /** Resolve a missing reply without writing another fact. */
-  protected async checkStoreStatus(): Promise<void> {
-    const command = this.storeCommand;
-    if (this.storeState() !== 'unknown' || !command || !this.isCurrentStoreCommand(command)) return;
-    try {
-      const response = await fetch(`/api/memory/${encodeURIComponent(command.scopeId)}` +
-        `/changes/${encodeURIComponent(command.commandId)}`, {
-        credentials: 'same-origin', cache: 'no-store',
-      });
-      if (!this.isCurrentStoreCommand(command)) return;
-      if (response.status === 401 || response.status === 403 || response.status === 404) {
-        this.revoke();
-        return;
-      }
-      if (!response.ok) return;
-      const body: unknown = await response.json();
-      if (!this.isCurrentStoreCommand(command)) return;
-      if (isObject(body) && body['outcome'] === 'saved') this.storeState.set('saved');
-      else if (isObject(body) && body['outcome'] === 'failed') {
-        this.storeState.set('failed');
-        this.storeCommand = undefined;
-      }
-    } catch {
-      // Keep an unknown outcome unknown when the status read itself has no reply.
-    }
-  }
-
-  /** Tell the person which source will be saved with the fact. */
-  protected storeSourceLabel(): string {
-    return storeSourceLabel(this.storeSource(), this.sources());
   }
 
   /** Restore keyboard focus after the detail dialog closes. */
@@ -558,22 +406,9 @@ export class MemoryPanel implements OnInit, OnDestroy {
   }
 
   /** Keep a draft or command from surviving a change of scope. */
-  private clearStoreState(): void {
-    this.storeOpen.set(false);
-    this.storeText.set('');
-    this.storeKind.set('fact');
-    this.storeState.set('editing');
-    this.storeError.set('');
-    this.storeCommandId.set('');
-    this.storeRetryAfter.set(1);
-    this.storeSource.set(undefined);
-    this.storeCommand = undefined;
+  private clearStoreState(): void
+  {
+    this.saveForm.clear();
     this.storeOpener = undefined;
-  }
-
-  /** Ignore a late save reply after the person changes context. */
-  private isCurrentStoreCommand(command: StoreCommand): boolean {
-    return this.storeCommand === command && command.generation === this.generation &&
-      command.scopeId === this.selectedScope();
   }
 }

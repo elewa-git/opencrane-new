@@ -127,58 +127,58 @@
         (reviewLatest)="reviewLatest($event)" (closed)="closeForget($event)"
         (accessLost)="forgetAccessLost($event)" />
     }
-    @if (storeOpen()) {
-      <dialog class="store" [ocOverlay]="storeOpen()" #storeOverlay="ocOverlay"
+    @if (saveForm.visible()) {
+      <dialog class="store" [ocOverlay]="saveForm.visible()" #storeOverlay="ocOverlay"
         [returnFocusTo]="storeOpener"
-        [dismissDisabled]="storeState() === 'saving' || storeState() === 'unknown'"
+        [dismissDisabled]="saveForm.dismissDisabled()"
         [attr.aria-labelledby]="storeOverlay.titleId"
         (overlayClosed)="storeOverlayClosed()">
-        <button class="back" type="button" (click)="cancelStore()">‹ Cancel</button>
+        <button class="back" type="button" (click)="saveForm.cancel()">‹ Cancel</button>
         <h2 [id]="storeOverlay.titleId" tabindex="-1">Remember a fact</h2>
         <p class="audience">{{ selectedScopeAudience() }}</p>
-        @if (storeState() === 'editing' || storeState() === 'failed') {
+        @if (saveForm.state() === SaveState.Editing || saveForm.state() === SaveState.Failed) {
           <label class="fact-entry">Fact
-            <textarea rows="5" [value]="storeText()" (input)="storeTextChanged($event)"
+            <textarea rows="5" [value]="saveForm.text()" (input)="storeTextChanged($event)"
               aria-describedby="store-count store-error"
-              [attr.aria-invalid]="storeInputError() ? 'true' : null"></textarea>
+              [attr.aria-invalid]="saveForm.inputError() ? 'true' : null"></textarea>
           </label>
-          <p id="store-count" class="store-count">{{ storeBytes() }} / 4,096 bytes</p>
+          <p id="store-count" class="store-count">{{ saveForm.bytes() }} / 4,096 bytes</p>
           <label class="store-kind">Kind
-            <select [value]="storeKind()" (change)="storeKindChanged($event)">
+            <select [value]="saveForm.kind()" (change)="storeKindChanged($event)">
               <option value="fact">Fact</option>
               <option value="preference" [disabled]="currentScopeKind() !== 'person'">
                 Preference</option>
             </select>
           </label>
-          <p class="source-readonly"><strong>Source</strong><br />{{ storeSourceLabel() }}</p>
+          <p class="source-readonly"><strong>Source</strong><br />{{ saveForm.sourceLabel() }}</p>
           <p id="store-error" class="store-error" role="alert">
-            {{ storeInputError() || storeError() }}</p>
+            {{ saveForm.inputError() || saveForm.error() }}</p>
           <div class="store-buttons">
-            <button class="store-submit" type="button" [disabled]="!!storeValidation()"
-              (click)="saveFact()">Store in this scope</button>
-            <button type="button" (click)="cancelStore()">Cancel</button>
+            <button class="store-submit" type="button" [disabled]="!!saveForm.validation()"
+              (click)="saveForm.save()">Store in this scope</button>
+            <button type="button" (click)="saveForm.cancel()">Cancel</button>
           </div>
-        } @else if (storeState() === 'saving') {
+        } @else if (saveForm.state() === SaveState.Saving) {
           <p role="status">Saving…</p>
-        } @else if (storeState() === 'saved') {
+        } @else if (saveForm.state() === SaveState.Saved) {
           <div class="receipt saved" role="status"><h3>Saved</h3>
             <p>Saved in {{ selectedScopeAudience() }}.</p></div>
-          <button type="button" class="back" (click)="cancelStore()">Close</button>
-        } @else if (storeState() === 'busy') {
+          <button type="button" class="back" (click)="saveForm.cancel()">Close</button>
+        } @else if (saveForm.state() === SaveState.Busy) {
           <div class="receipt" role="status"><h3>Memory is busy</h3>
-            <p>Nothing was saved. Try again in {{ storeRetryAfter() }} seconds.</p></div>
-          <button type="button" class="store-submit" (click)="retryBusy()">Try again</button>
-          <button type="button" (click)="cancelStore()">Cancel</button>
-        } @else if (storeState() === 'unknown') {
+            <p>Nothing was saved. Try again in {{ saveForm.retryAfter() }} seconds.</p></div>
+          <button type="button" class="store-submit" (click)="saveForm.retryBusy()">Try again</button>
+          <button type="button" (click)="saveForm.cancel()">Cancel</button>
+        } @else if (saveForm.state() === SaveState.Unconfirmed) {
           <div class="receipt" role="status"><h3>Outcome unknown</h3>
             <p>Check the saved status for this request. This will not send it again.</p>
-            <code>{{ storeCommandId() }}</code></div>
-          <button type="button" (click)="checkStoreStatus()">Check status</button>
+            <code>{{ saveForm.commandId() }}</code></div>
+          <button type="button" (click)="saveForm.checkStatus()">Check status</button>
         } @else {
           <div class="receipt" role="status"><h3>Nothing was saved</h3>
-            <p>{{ storeError() }}</p></div>
-          <button type="button" (click)="retryFailedFact()">Try again</button>
-          <button type="button" (click)="cancelStore()">Close</button>
+            <p>{{ saveForm.error() }}</p></div>
+          <button type="button" (click)="saveForm.edit()">Try again</button>
+          <button type="button" (click)="saveForm.cancel()">Close</button>
         }
       </dialog>
     }

@@ -1,3 +1,4 @@
+import { SaveState, type SaveContext } from '../../../../state/memory/memory-save.types';
 import { Directive, input, output } from '@angular/core';
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import { afterEach, expect, it, vi } from 'vitest';
@@ -39,6 +40,11 @@ function resetTestEnvironment(): void {
 function response<Body>(status: number, body: Body): Response {
   return new Response(JSON.stringify(body), { status, headers: { 'cache-control': 'no-store' } });
 }
+
+const savedReceipt = {
+  scopeId: 'scope', memoryId: 'fact-one', revision: 1, outcome: 'saved',
+  savedAt: '2026-10-02T10:00:00Z',
+};
 
 function personalScope() {
   return { scopeId: 'scope', scopeKind: 'person', ownerId: 'member',
@@ -289,7 +295,7 @@ it('cancels the store form without making a request', async () => {
   const requestCount = vi.mocked(fetch).mock.calls.length;
   fixture.componentInstance['openStore']();
   fixture.detectChanges();
-  fixture.componentInstance['cancelStore']();
+  fixture.componentInstance['saveForm'].cancel();
   fixture.detectChanges();
   expect(vi.mocked(fetch).mock.calls).toHaveLength(requestCount);
 });
@@ -298,24 +304,25 @@ it('uses UTF-8 bytes and keeps Preference unavailable outside person memory', as
   stubReplies(response(200, { scopes: [{ ...personalScope(), scopeKind: 'group' }] }),
     response(200, { scopeId: 'scope', facts: [], returnedCount: 0, nextCursor: null }));
   const fixture = await loadPanel();
-  fixture.componentInstance['storeText'].set('é'.repeat(2049));
-  expect(fixture.componentInstance['storeBytes']()).toBe(4098);
-  expect(fixture.componentInstance['storeValidation']()).toContain('4,096 UTF-8 bytes');
-  fixture.componentInstance['storeText'].set('A useful group fact');
-  fixture.componentInstance['storeKind'].set('preference');
-  expect(fixture.componentInstance['storeValidation']()).toContain('only be saved');
+  fixture.componentInstance['openStore']();
+  fixture.componentInstance['saveForm'].changeText('é'.repeat(2049));
+  expect(fixture.componentInstance['saveForm'].bytes()).toBe(4098);
+  expect(fixture.componentInstance['saveForm'].validation()).toContain('4,096 UTF-8 bytes');
+  fixture.componentInstance['saveForm'].changeText('A useful group fact');
+  fixture.componentInstance['saveForm'].changeKind('preference');
+  expect(fixture.componentInstance['saveForm'].validation()).toContain('only be saved');
 });
 
 it('shows a saved receipt only after the write is accepted', async () => {
   stubReplies(response(200, { scopes: [personalScope()] }),
     response(200, { scopeId: 'scope', facts: [], returnedCount: 0, nextCursor: null }),
-    response(200, { outcome: 'saved' }));
+    response(200, savedReceipt));
   const fixture = await loadPanel();
   fixture.componentInstance['openStore']();
-  fixture.componentInstance['storeText'].set('Remember this detail');
-  await fixture.componentInstance['saveFact']();
+  fixture.componentInstance['saveForm'].changeText('Remember this detail');
+  await fixture.componentInstance['saveForm'].save();
   fixture.detectChanges();
-  expect(fixture.componentInstance['storeState']()).toBe('saved');
+  expect(fixture.componentInstance['saveForm'].state()).toBe(SaveState.Saved);
   expect(visibleText(fixture)).toContain('Saved in Only you');
   const request = vi.mocked(fetch).mock.calls[2];
   expect(request?.[1]?.method).toBe('POST');
@@ -333,8 +340,7 @@ it('sends only a source already returned as available by the detail read', async
     { status: 'refused', label: 'Unavailable conversation', reference: refused },
   ];
   const detail = { scopeId: 'scope', fact: saved, canForget: false, sources };
-  const receipt = { outcome: 'saved' };
-  stubReplies(response(200, scopes), response(200, page), response(200, detail), response(200, receipt));
+  stubReplies(response(200, scopes), response(200, page), response(200, detail), response(200, savedReceipt));
   const fixture = await loadPanel();
   const element = fixtureElement(fixture);
   const row = element.querySelector<HTMLButtonElement>('.fact');
@@ -344,8 +350,8 @@ it('sends only a source already returned as available by the detail read', async
   await fixture.whenStable();
   fixture.detectChanges();
   fixture.componentInstance['openStore']();
-  fixture.componentInstance['storeText'].set('A source linked by the server');
-  await fixture.componentInstance['saveFact']();
+  fixture.componentInstance['saveForm'].changeText('A source linked by the server');
+  await fixture.componentInstance['saveForm'].save();
   const body = vi.mocked(fetch).mock.calls[3]?.[1]?.body;
   expect(body).toEqual(expect.stringContaining('message-one'));
   expect(body).not.toEqual(expect.stringContaining('private-message'));
@@ -355,14 +361,14 @@ it('checks an unknown command with GET and never sends it again', async () => {
   stubReplies(response(200, { scopes: [personalScope()] }),
     response(200, { scopeId: 'scope', facts: [], returnedCount: 0, nextCursor: null }),
     new Response('', { status: 503 }),
-    response(200, { outcome: 'saved' }));
+    response(200, savedReceipt));
   const fixture = await loadPanel();
   fixture.componentInstance['openStore']();
-  fixture.componentInstance['storeText'].set('Check the original request');
-  await fixture.componentInstance['saveFact']();
-  expect(fixture.componentInstance['storeState']()).toBe('unknown');
-  await fixture.componentInstance['checkStoreStatus']();
-  expect(fixture.componentInstance['storeState']()).toBe('saved');
+  fixture.componentInstance['saveForm'].changeText('Check the original request');
+  await fixture.componentInstance['saveForm'].save();
+  expect(fixture.componentInstance['saveForm'].state()).toBe(SaveState.Unconfirmed);
+  await fixture.componentInstance['saveForm'].checkStatus();
+  expect(fixture.componentInstance['saveForm'].state()).toBe(SaveState.Saved);
   const calls = vi.mocked(fetch).mock.calls;
   expect(calls[2]?.[1]?.method).toBe('POST');
   expect(calls[3]?.[1]?.method).toBeUndefined();
@@ -375,14 +381,14 @@ it('keeps an unknown command available after Cancel is pressed', async () => {
     new Response('', { status: 503 }));
   const fixture = await loadPanel();
   fixture.componentInstance['openStore']();
-  fixture.componentInstance['storeText'].set('Check the original request');
-  await fixture.componentInstance['saveFact']();
-  const originalCommandId = fixture.componentInstance['storeCommandId']();
-  fixture.componentInstance['cancelStore']();
-  expect(fixture.componentInstance['storeOpen']()).toBe(true);
-  expect(fixture.componentInstance['storeState']()).toBe('unknown');
-  expect(fixture.componentInstance['storeCommandId']()).toBe(originalCommandId);
-  await fixture.componentInstance['checkStoreStatus']();
+  fixture.componentInstance['saveForm'].changeText('Check the original request');
+  await fixture.componentInstance['saveForm'].save();
+  const originalCommandId = fixture.componentInstance['saveForm'].commandId();
+  fixture.componentInstance['saveForm'].cancel();
+  expect(fixture.componentInstance['saveForm'].visible()).toBe(true);
+  expect(fixture.componentInstance['saveForm'].state()).toBe(SaveState.Unconfirmed);
+  expect(fixture.componentInstance['saveForm'].commandId()).toBe(originalCommandId);
+  await fixture.componentInstance['saveForm'].checkStatus();
   expect(requestUrl(vi.mocked(fetch).mock.calls[3]?.[0])).toContain(originalCommandId);
 });
 
@@ -391,7 +397,7 @@ it('shows the validation explanation beside invalid stored text', async () => {
     response(200, { scopeId: 'scope', facts: [], returnedCount: 0, nextCursor: null }));
   const fixture = await loadPanel();
   fixture.componentInstance['openStore']();
-  fixture.componentInstance['storeText'].set('é'.repeat(2049));
+  fixture.componentInstance['saveForm'].changeText('é'.repeat(2049));
   fixture.detectChanges();
   const field = fixtureElement(fixture).querySelector<HTMLTextAreaElement>('.fact-entry textarea');
   expect(visibleText(fixture)).toContain('Facts must be 1 to 4,096 UTF-8 bytes.');
@@ -403,18 +409,13 @@ it('clears every store field and pending command when the write is refused', asy
     response(200, { scopeId: 'scope', facts: [], returnedCount: 0, nextCursor: null }),
     response(403, { status: 'refused' }));
   const fixture = await loadPanel();
-  fixture.componentInstance['openStore']();
-  fixture.componentInstance['storeText'].set('Private draft');
-  fixture.componentInstance['storeCommandId'].set('mem_pending');
-  fixture.componentInstance['storeSource'].set({
-    conversationId: 'private-chat', messageId: 'private-message',
-  });
-  await fixture.componentInstance['saveFact']();
-  expect(fixture.componentInstance['storeOpen']()).toBe(false);
-  expect(fixture.componentInstance['storeText']()).toBe('');
-  expect(fixture.componentInstance['storeCommandId']()).toBe('');
-  expect(fixture.componentInstance['storeSource']()).toBeUndefined();
-  expect(fixture.componentInstance['storeState']()).toBe('editing');
+  openPrivateDraft(fixture, 'Private draft');
+  await fixture.componentInstance['saveForm'].save();
+  expect(fixture.componentInstance['saveForm'].visible()).toBe(false);
+  expect(fixture.componentInstance['saveForm'].text()).toBe('');
+  expect(fixture.componentInstance['saveForm'].commandId()).toBe('');
+  expect(fixture.componentInstance['saveForm'].source()).toBeUndefined();
+  expect(fixture.componentInstance['saveForm'].state()).toBe(SaveState.Editing);
 });
 
 it('clears the store draft and command when the requester changes', async () => {
@@ -433,44 +434,40 @@ it('clears the store draft and command when the requester changes', async () => 
       nextCursor: null }));
   }));
   const fixture = await loadPanel();
-  fixture.componentInstance['openStore']();
-  fixture.componentInstance['storeText'].set('Another person’s draft');
-  fixture.componentInstance['storeSource'].set({
-    conversationId: 'private-chat', messageId: 'private-message',
-  });
-  const pendingWrite = fixture.componentInstance['saveFact']();
+  openPrivateDraft(fixture, 'Another person’s draft');
+  const pendingWrite = fixture.componentInstance['saveForm'].save();
   expect(finishWrite).toBeDefined();
   fixture.componentRef.setInput('requesterId', 'first-member');
   fixture.detectChanges();
   fixture.componentRef.setInput('requesterId', 'another-member');
   fixture.detectChanges();
   await fixture.whenStable();
-  finishWrite?.(response(200, { outcome: 'saved' }));
+  finishWrite?.(response(200, savedReceipt));
   await pendingWrite;
-  expect(fixture.componentInstance['storeOpen']()).toBe(false);
-  expect(fixture.componentInstance['storeText']()).toBe('');
-  expect(fixture.componentInstance['storeCommandId']()).toBe('');
-  expect(fixture.componentInstance['storeSource']()).toBeUndefined();
+  expect(fixture.componentInstance['saveForm'].visible()).toBe(false);
+  expect(fixture.componentInstance['saveForm'].text()).toBe('');
+  expect(fixture.componentInstance['saveForm'].commandId()).toBe('');
+  expect(fixture.componentInstance['saveForm'].source()).toBeUndefined();
 });
 
 it('waits for Retry-After and retries only a definitely busy command', async () => {
   stubReplies(response(200, { scopes: [personalScope()] }),
     response(200, { scopeId: 'scope', facts: [], returnedCount: 0, nextCursor: null }),
-    new Response(JSON.stringify({ reason: 'memory_busy' }), {
+    new Response(JSON.stringify({ status: 'unavailable', reason: 'memory_busy' }), {
       status: 503, headers: { 'retry-after': '1' },
     }),
     response(409, { outcome: 'failed' }));
   const fixture = await loadPanel();
   fixture.componentInstance['openStore']();
-  fixture.componentInstance['storeText'].set('Try this after the busy slot clears');
-  await fixture.componentInstance['saveFact']();
-  expect(fixture.componentInstance['storeState']()).toBe('busy');
+  fixture.componentInstance['saveForm'].changeText('Try this after the busy slot clears');
+  await fixture.componentInstance['saveForm'].save();
+  expect(fixture.componentInstance['saveForm'].state()).toBe(SaveState.Busy);
   vi.useFakeTimers();
-  const retry = fixture.componentInstance['retryBusy']();
+  const retry = fixture.componentInstance['saveForm'].retryBusy();
   await vi.advanceTimersByTimeAsync(1000);
   await retry;
   vi.useRealTimers();
-  expect(fixture.componentInstance['storeState']()).toBe('failed');
+  expect(fixture.componentInstance['saveForm'].state()).toBe(SaveState.Failed);
   const calls = vi.mocked(fetch).mock.calls;
   expect(calls[2]?.[1]?.method).toBe('POST');
   expect(calls[3]?.[1]?.method).toBe('POST');
@@ -639,3 +636,44 @@ async function rejectsUnrelatedDetail()
 
 it('refuses a page for a different scope', rejectsUnrelatedPage);
 it('refuses a detail for a different fact', rejectsUnrelatedDetail);
+
+/** A saved receipt for another scope cannot confirm the command shown here. */
+async function rejectsUnrelatedSave()
+{
+  const scopes = { scopes: [personalScope()] };
+  const page = { scopeId: 'scope', facts: [], returnedCount: 0, nextCursor: null };
+  const unrelated = { ...savedReceipt, scopeId: 'other' };
+  stubReplies(response(200, scopes), response(200, page), response(200, unrelated),
+    response(200, savedReceipt));
+  const fixture = await loadPanel();
+  fixture.componentInstance['openStore']();
+  fixture.componentInstance['saveForm'].changeText('Check this receipt');
+  await fixture.componentInstance['saveForm'].save();
+  fixture.detectChanges();
+  expect(visibleText(fixture)).not.toContain('Saved in Only you');
+  expect(visibleText(fixture)).toContain('Outcome unknown');
+  await fixture.componentInstance['saveForm'].checkStatus();
+  fixture.detectChanges();
+  expect(visibleText(fixture)).toContain('Saved in Only you');
+  const calls = vi.mocked(fetch).mock.calls;
+  expect(calls).toHaveLength(4);
+  expect(calls[2]?.[1]?.method).toBe('POST');
+  expect(calls[3]?.[1]?.method ?? 'GET').toBe('GET');
+}
+
+it('checks the original request after a save receipt for another scope', rejectsUnrelatedSave);
+
+/** Verify that the draft holds a real source before checking that access loss clears it. */
+function openPrivateDraft(fixture: ComponentFixture<MemoryPanel>, text: string): void
+{
+  const reference = { conversationId: 'private-chat', messageId: 'private-message' };
+  const context: SaveContext = {
+    scopeId: 'scope',
+    scopeKind: 'person',
+    sources: [{ status: 'available', reference }],
+  };
+  const form = fixture.componentInstance['saveForm'];
+  form.open(context);
+  form.changeText(text);
+  expect(form.source()).toEqual(reference);
+}

@@ -7,13 +7,6 @@ export type {
   MemorySource as Source,
 } from '@opencrane/protocol';
 
-type RecordValue = Record<string, unknown>;
-
-/** Check for an object before inspecting a memory reply. */
-export function isObject(value: unknown): value is RecordValue {
-  return typeof value === 'object' && value !== null;
-}
-
 /** Allow tabs and line breaks while rejecting other control characters. */
 export function hasRefusedMemoryControl(text: string): boolean {
   for (const character of text) {
