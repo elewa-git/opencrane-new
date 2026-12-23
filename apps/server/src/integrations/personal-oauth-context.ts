@@ -3,6 +3,7 @@ import { createEnvelopeCodec, cookieValues, readSessionCookie, serializeCookie,
 import { sha256Hex } from '@opencrane/events/digest';
 import { personalOAuthInputSchema, personalOAuthSessionSchema } from '@opencrane/tools';
 import type { FastifyRequest, FastifyReply } from 'fastify';
+import type { OAuthConfigurationLoader } from '@opencrane/models';
 import { z } from 'zod';
 import type { GroupOptions, PersonalOAuthDependencies } from '@opencrane/tools';
 
@@ -17,7 +18,7 @@ export interface PersonalOAuthCallback {
 export interface PersonalOAuthContext {
   options: GroupOptions;
   dependencies: PersonalOAuthDependencies;
-  loadConfiguration: (serverId: string) => Promise<unknown>;
+  loadConfiguration: OAuthConfigurationLoader;
   handoff: PersonalOAuthHandoff;
 }
 const cookiePath = '/api/my/tools';
