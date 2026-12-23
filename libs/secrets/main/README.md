@@ -15,7 +15,7 @@ uses keys for authorised requests. [Ops](../../../apps/ops/src/worker.ts) runs c
 jobs after a connection changes. When an operator enables personal keys,
 the same worker can prepare a key for each new member.
 
-Provider keys live in private files. Connection credentials live in Kubernetes
+Provider keys and encrypted personal ChatGPT grants live in private files. Connection credentials live in Kubernetes
 Secrets, one object for each version. A local journal records which object a
 request created. PostgreSQL supplies a lock so two workers cannot change the same
 profile at once. The caller records business changes in NATS JetStream.
@@ -26,7 +26,7 @@ flowchart LR
   models["libs/models<br/>authorised calls"] -.-> secrets
   ops["apps/ops<br/>key preparation and cleanup"] -.-> secrets
   secrets -.-> people["People<br/>current membership"]
-  secrets -->|writes keys and recovery details| disk["Private files<br/>keys and journal"]
+  secrets -->|writes keys, grants and recovery details| disk["Private files<br/>keys and journal"]
   secrets -->|manages credentials through local proxy| cluster["Kubernetes<br/>connection Secrets"]
   secrets -->|locks one profile| db["PostgreSQL<br/>shared database"]
   models -.-> events["libs/event-store<br/>saved connection events"]
@@ -36,7 +36,8 @@ flowchart LR
 
 - Prepare a personal key only while the member still belongs to the organisation.
 - Keep the first complete provider key saved for each reference.
-- Check the fields and permissions in a personal ChatGPT grant.
+- Keep each personal ChatGPT grant with its registered client and member.
+- Check a saved grant before replacing it so a late renewal cannot undo a disconnect.
 - Match a connection credential to the operation that created it.
 - Keep recovery records free of credentials.
 - Confirm that the intended copy has disappeared before reporting removal.

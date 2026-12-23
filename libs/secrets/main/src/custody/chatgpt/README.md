@@ -5,18 +5,19 @@ The registered client and the member’s identity determine which grant they can
 
 ## What it is responsible for
 
-Describe the saved grant and the permissions the provider must return at sign-in
-and renewal. Models checks the registration
+Keep the grant in a private file. Check the member and client named by the file
+before use. Save or remove one grant at a time for each member. Models checks the registration
 and the sign-in response before the store can save a grant.
 
 ## Main files
 
+- [credentials.ts](credentials.ts) checks, replaces and removes an encrypted grant.
 - [schema.ts](schema.ts) checks the grant and lists the required permissions.
 
 ## How it connects
 
 [Models](../../../../../models/main/src/admission/chatgpt/README.md) supplies the
-settings after checking the client registration. The [grant store](../../../../../models/main/src/chatgpt/credentials.ts)
+settings after checking the client registration. The [grant store](credentials.ts)
 uses the directory to locate a private file and the client ID to check its intended audience.
 
 ## How to run or test it

@@ -17,7 +17,7 @@ helps callers detect copies in responses. The optional
 [personal key worker](main/src/custody/personal/README.md) checks current
 membership before preparing a conversation key.
 
-Provider keys live in private files. Each version of a tool credential has
+Provider keys and encrypted personal ChatGPT grants live in private files. Each version of a tool credential has
 its own Kubernetes Secret. A local journal records how to find that copy.
 The business history in NATS JetStream identifies which version is active.
 
@@ -27,7 +27,7 @@ flowchart LR
   models["libs/models<br/>connection decisions"] -.-> secrets
   ops["apps/ops<br/>key preparation and cleanup"] -.-> secrets
   secrets -.-> people["People<br/>current membership"]
-  secrets -->|saves keys and journal| files["Private files<br/>local storage"]
+  secrets -->|saves keys, grants and journal| files["Private files<br/>local storage"]
   secrets -->|manages credential versions| cluster["Kubernetes<br/>connection Secrets"]
   secrets -->|locks a profile| db["PostgreSQL<br/>shared locks"]
   models -.-> store["libs/event-store<br/>connection history"]
@@ -35,6 +35,7 @@ flowchart LR
 
 ## What it is responsible for
 
+- Store a member’s [ChatGPT grant](main/src/custody/chatgpt/README.md) and check it before use.
 - Keep a saved provider key safe from accidental replacement on retry.
 - Record which operation created each private copy of a tool credential.
 - Help callers spot private text before returning a result.

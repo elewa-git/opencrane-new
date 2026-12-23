@@ -6,7 +6,8 @@ See the [Models contracts](../../README.robot.md) for related topics and [test s
 ## ChatGPT account linking
 
 `@opencrane/secrets/chatgpt-schema` supplies the required permissions for
-sign-in and renewal and the schema for a saved grant. Models checks the
+sign-in and renewal and the schema for a saved grant. The [grant store](../../../../secrets/main/src/custody/chatgpt/credentials.ts)
+is exported by `@opencrane/secrets/chatgpt`. Models checks the
 registered client, provider replies and the member’s authority.
 
 Leave `CHATGPT_LINK_CONFIG_FILE` unset to disable linking. For hosted use,

@@ -14,9 +14,15 @@ supplies the lock type used by `withConnectionStage`.
 `required`. The strict credential schema requires a consent ID. The stored form
 accepts older grants without one. Models uses the same scopes at sign-in and
 renewal. Read the [schema](src/custody/chatgpt/schema.ts) for the exact fields.
-The [grant store](../../models/main/src/chatgpt/credentials.ts)
-uses only the directory and client ID. Models validates the complete registration
+Import `credentialStore` from `@opencrane/secrets/chatgpt`. The
+[store](src/custody/chatgpt/credentials.ts) uses only the directory and client ID. Models validates the complete registration
 and passes the encryption key separately.
+
+Only a missing file means the member is unlinked. The store checks issuer,
+client ID and owner on read. Older records use the encrypted file digest until
+renewal saves a consent ID. Keep the confirmed grant check and replacement
+in the same per-owner queue. Link, renewal, removal and the start of a send
+must share the same store instance.
 
 ## Personal conversation keys
 

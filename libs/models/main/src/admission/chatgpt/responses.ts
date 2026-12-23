@@ -7,7 +7,7 @@ import { maxRequestBodyBytes } from '../../decision-request-body.ts';
 import { MemberAccessRefused } from '@opencrane/people';
 import { chatGptRequestBody, localCall, requestSchema, type LocalCall, type ModelRequest }
   from '../model-request.ts';
-import type { credentialStore } from '../../chatgpt/credentials.ts';
+import type { credentialStore } from '@opencrane/secrets/chatgpt';
 import { reportFailure, requireFresh } from './diagnostics.ts';
 import { responsesEndpoint } from './provider.ts';
 import type { Credential } from '@opencrane/secrets/chatgpt-schema';
