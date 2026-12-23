@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { fixtureElement } from '../../../../../test/support/fixture-element';
 import { McpInstallComponent } from './mcp-install.component';
 
 const app = {
@@ -12,8 +13,7 @@ function catalogue() {
   history.replaceState({}, '', '/org/integrations/new?source=catalogue');
   const fixture = TestBed.createComponent(McpInstallComponent);
   fixture.detectChanges();
-  const root: unknown = fixture.nativeElement;
-  if (!(root instanceof HTMLElement)) throw new Error('Missing install page');
+  const root = fixtureElement(fixture);
   const field = root.querySelector<HTMLInputElement>('#registry-search');
   if (!field) throw new Error('Missing catalogue search');
   function change(value: string) {
@@ -110,8 +110,7 @@ it('resumes an uncertain registration before offering another search', () => {
   history.replaceState({}, '', '/org/integrations/new?source=catalogue');
   const fixture = TestBed.createComponent(McpInstallComponent);
   fixture.detectChanges();
-  const root: unknown = fixture.nativeElement;
-  if (!(root instanceof HTMLElement)) throw new Error('Missing install page');
+  const root = fixtureElement(fixture);
   expect(root.querySelector('#registry-search')).toBeNull();
   expect(root.querySelector<HTMLInputElement>('#remote-url')?.value).toBe(app.locator);
   expect(root.textContent).toContain('Check status');

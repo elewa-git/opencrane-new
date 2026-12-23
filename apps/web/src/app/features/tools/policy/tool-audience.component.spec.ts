@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { fixtureElement } from '../../../../../test/support/fixture-element';
 import { ToolPolicyComponent } from './tool-policy.component';
 
 it.each([true, false])('reads the audience with publication set to %s', async published => {
@@ -24,8 +25,7 @@ it.each([true, false])('reads the audience with publication set to %s', async pu
   }
   try {
     await vi.waitFor(audienceRead);
-    const root: unknown = fixture.nativeElement;
-    if (!(root instanceof HTMLElement)) throw new Error('Expected a screen');
+    const root = fixtureElement(fixture);
     if (published) {
       expect(root.textContent).toContain('This app is published');
       expect(root.querySelector('.review-action')).toBeNull();

@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { afterEach, expect, it, vi } from 'vitest';
+import { fixtureElement } from '../../../../../test/support/fixture-element';
 import { PersonalOAuthComponent } from './personal-oauth.component';
 
 afterEach(function restore() { vi.unstubAllGlobals(); sessionStorage.clear(); });
@@ -14,8 +15,7 @@ it('shows the exact requested scopes before offering provider sign-in', async fu
   const fixture = TestBed.createComponent(PersonalOAuthComponent);
   fixture.componentRef.setInput('serverId', 'local');
   fixture.detectChanges();
-  const element: unknown = fixture.nativeElement;
-  if (!(element instanceof HTMLElement)) throw new Error('Missing OAuth form');
+  const element = fixtureElement(fixture);
   element.querySelector<HTMLButtonElement>('button')!.click();
   await fixture.whenStable();
   fixture.detectChanges();
@@ -37,9 +37,7 @@ it('checks an earlier completion on reload without starting another consent', as
   fixture.detectChanges();
   await fixture.whenStable();
   fixture.detectChanges();
-  const element: unknown = fixture.nativeElement;
-  if (!(element instanceof HTMLElement)) throw new Error('Missing OAuth form');
-  const root = element;
+  const root = fixtureElement(fixture);
   function connected() {
     fixture.detectChanges();
     expect(root.textContent).toContain('Connected');
@@ -53,10 +51,7 @@ function oauthForm() {
   const fixture = TestBed.createComponent(PersonalOAuthComponent);
   fixture.componentRef.setInput('serverId', 'local');
   fixture.detectChanges();
-  const element: unknown = fixture.nativeElement;
-  if (!(element instanceof HTMLElement)) {
-    throw new Error('Missing OAuth form');
-  }
+  const element = fixtureElement(fixture);
   return { fixture, element };
 }
 

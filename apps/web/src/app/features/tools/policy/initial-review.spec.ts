@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { toolPolicySchema } from '@opencrane/protocol';
 import { reviewCommand } from '../../../../../state/tools/review-command';
 import { initialModeDisabled, initialToolPolicy } from '../../../../../state/tools/tool-policy-choices';
+import { fixtureElement } from '../../../../../test/support/fixture-element';
 import { ToolPolicyComponent } from './tool-policy.component';
 
 function initialPolicy() {
@@ -52,8 +53,7 @@ it('starts blocked and stages an initial mode without sending a command', async 
   const fixture = TestBed.createComponent(ToolPolicyComponent);
   fixture.componentRef.setInput('serverId', 'fixture');
   fixture.detectChanges();
-  const root: unknown = fixture.nativeElement;
-  if (!(root instanceof HTMLElement)) throw new Error('Expected tools');
+  const root = fixtureElement(fixture);
   await vi.waitFor(() => expect(root.querySelector('fieldset')?.disabled).toBe(false));
   const blocked = root.querySelector<HTMLInputElement>('input[value="block"]');
   expect(blocked?.checked).toBe(true);
@@ -76,8 +76,7 @@ it.each(['cost', 'details'])('keeps initial Allow and Ask blocked without %s', a
   const fixture = TestBed.createComponent(ToolPolicyComponent);
   fixture.componentRef.setInput('serverId', 'fixture');
   fixture.detectChanges();
-  const root: unknown = fixture.nativeElement;
-  if (!(root instanceof HTMLElement)) throw new Error('Expected tools');
+  const root = fixtureElement(fixture);
   await vi.waitFor(() => expect(root.querySelector('fieldset')?.disabled).toBe(false));
   expect(root.querySelector('fieldset')?.textContent).toContain('This tool must stay blocked');
   expect(root.querySelector('.suggestion')).toBeNull();
@@ -117,8 +116,7 @@ it('keeps reviewed mode editing available when the separate audience read is una
   const fixture = TestBed.createComponent(ToolPolicyComponent);
   fixture.componentRef.setInput('serverId', 'fixture');
   fixture.detectChanges();
-  const root: unknown = fixture.nativeElement;
-  if (!(root instanceof HTMLElement)) throw new Error('Expected tools');
+  const root = fixtureElement(fixture);
   await vi.waitFor(() => expect(root.querySelector('fieldset')?.disabled).toBe(false));
   expect(root.querySelector('button[aria-label="Save mode for read_item"]')).not.toBeNull();
   const reviewButton = root.querySelector<HTMLButtonElement>('.review-action');

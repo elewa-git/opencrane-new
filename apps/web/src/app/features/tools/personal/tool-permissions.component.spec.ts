@@ -1,9 +1,10 @@
 import { TestBed } from '@angular/core/testing';
-import { personalToolChoiceSchema } from '@opencrane/protocol';
+import { personalToolChoiceSchema, type PersonalToolPermission } from '@opencrane/protocol';
+import { fixtureElement } from '../../../../../test/support/fixture-element';
 import { ToolPermissionsComponent } from './tool-permissions.component';
 
 async function savesAndReloads() {
-  let mode: 'allow' | 'ask' | 'block' | null = null;
+  let mode: PersonalToolPermission['mode'] = null;
   let sequence = 0;
   function respond(_url: RequestInfo | URL, options?: RequestInit) {
     if (options?.method === 'POST') {
@@ -29,10 +30,7 @@ async function savesAndReloads() {
     const fixture = TestBed.createComponent(ToolPermissionsComponent);
     fixture.componentRef.setInput('serverId', 'calendar');
     fixture.detectChanges();
-    const element: unknown = fixture.nativeElement;
-    if (!(element instanceof HTMLElement)) {
-      throw new Error('Missing tool choices');
-    }
+    const element = fixtureElement(fixture);
     return { fixture, element };
   }
   let view = open();
@@ -85,11 +83,7 @@ async function showsSavedAllow() {
   fixture.detectChanges();
   await fixture.whenStable();
   fixture.detectChanges();
-  const element: unknown = fixture.nativeElement;
-  if (!(element instanceof HTMLElement)) {
-    throw new Error('Missing tool choices');
-  }
-  const root = element;
+  const root = fixtureElement(fixture);
   function loaded() {
     fixture.detectChanges();
     expect(root.textContent).toContain('Current choice: allow');
