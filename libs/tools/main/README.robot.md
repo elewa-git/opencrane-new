@@ -51,12 +51,13 @@ after checking subscriptions. Neither operation runs during replay.
 The [account options](../accounts/README.robot.md#account-services) expose
 `GroupOptions` and `PersonalOAuthDependencies` to Server.
 [Sign-in requests](../accounts/README.robot.md#personal-sign-in-request) use
-`startPersonalOAuth` and `personalOAuthHandoffSchema`.
+`beginPersonalOAuth` and `personalOAuthHandoffSchema`.
 `PersonalOAuthHandoff`, `PersonalOAuthCallback` and `PersonalOAuthContext`
 describe the cookie contents, provider reply and inputs supplied by Server.
 `personalOAuthCallbackPath` names the shared [callback route](../accounts/README.robot.md#oauth-callback).
-`claimPersonalOAuthCallback` checks the reply, `exchangePersonalOAuth` handles the
-provider exchange and `confirmPersonalOAuth` confirms the verified account.
+`finishPersonalOAuth` checks the callback, recovers or confirms the account
+and saves the member’s choice. `personalOAuthStatus` checks the selection.
+`cancelPersonalOAuth` checks that the provider declined the original request.
 See [callback and claim rules](../accounts/README.robot.md#private-callback-claim).
 [Profile lists and sign-in checks](../accounts/README.robot.md#personal-profiles)
 provide the signed-in member’s profile page and available sign-in method.

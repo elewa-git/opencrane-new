@@ -39,7 +39,7 @@ flowchart LR
 - Sign people in and keep their browser sessions.
 - Use [Tools](../../libs/tools/README.md) for registration, discovery, access explanations,
   personal profiles and renewal.
-- Connect personal tool accounts through browser consent and offer reconnect.
+- Check consent and the browser session before Tools connects or reconnects an account.
   Use [Secrets](../../libs/secrets/README.md) to store credentials privately.
   Record safe failure categories so operators can find which sign-in step failed.
 - Check access before returning private information or saving changes.

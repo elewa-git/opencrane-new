@@ -6525,9 +6525,10 @@ Bearer choices need no OAuth configuration. Keys never enter replies or request 
 with the [Tools validator](../../libs/tools/accounts/src/oauth/personal-oauth-handoff.validator.ts)
 and checks the current session before accepting the saved attempt.
 The [personal OAuth API](../../docs/api/personal-oauth.md) defines consent, callback
-and completion routes. `personal-oauth-actions.ts` calls
-[Tools](../../libs/tools/accounts/README.robot.md#oauth-callback) to record the request,
-validate the reply and exchange its code. The claim is usable only by the original invocation. The server supplies its existing custody and lock to those
+and completion routes. [Server](src/integrations/personal-oauth-routes.ts)
+checks the session and request, sets the redirect and asks
+[Tools](../../libs/tools/accounts/src/oauth/personal-oauth-actions.ts)
+to record the request, validate the reply and exchange its code. The claim is usable only by the original invocation. The server supplies its existing custody and lock to those
 routes when configured. A missing account service or incomplete OAuth setup
 prevents a new connection. My tools marks the row `unavailable` with
 `setupRequired: true`, and chat uses `setup_required` for this notice. Saved

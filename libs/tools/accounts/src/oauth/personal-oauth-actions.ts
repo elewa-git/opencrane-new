@@ -1,10 +1,11 @@
-import { startPersonalOAuth } from '@opencrane/tools';
+import { startPersonalOAuth } from './oauth-start.ts';
 import { changeConnectionSelection, readConnectionSelection,
   oauthConfigurationSchema, requirePersonalConnectionAccess, prepareRemote } from '@opencrane/models';
-import { claimPersonalOAuthCallback, exchangePersonalOAuth, confirmPersonalOAuth }
-  from '@opencrane/tools';
-import { matchesOAuthSetup } from '@opencrane/tools';
-import type { PersonalOAuthContext, PersonalOAuthCallback } from '@opencrane/tools';
+import { claimPersonalOAuthCallback } from './oauth-callback.ts';
+import { exchangePersonalOAuth } from './oauth-worker.ts';
+import { confirmPersonalOAuth } from './oauth-confirmation.ts';
+import { matchesOAuthSetup } from '../personal-connection-setup.ts';
+import type { PersonalOAuthContext, PersonalOAuthCallback } from './personal-oauth-context.types.ts';
 
 /** Check the registered callback before returning the provider’s consent URL and scopes. */
 export async function beginPersonalOAuth(context: PersonalOAuthContext, redirectUri: string) {
@@ -29,6 +30,7 @@ export async function beginPersonalOAuth(context: PersonalOAuthContext, redirect
   return { ...result, scopes };
 }
 
+/** Recover an existing activation before exchanging a code and selecting the account. */
 export async function finishPersonalOAuth(context: PersonalOAuthContext,
   callback?: PersonalOAuthCallback) {
   const { options, dependencies, handoff, loadConfiguration } = context;
@@ -67,6 +69,7 @@ export async function finishPersonalOAuth(context: PersonalOAuthContext,
   return personalOAuthStatus(context);
 }
 
+/** Report a connected account only for the selected profile with a current grant. */
 export async function personalOAuthStatus(context: PersonalOAuthContext) {
   const { options, handoff, loadConfiguration } = context;
   const { input, session } = handoff;
@@ -79,6 +82,7 @@ export async function personalOAuthStatus(context: PersonalOAuthContext) {
   return { status: 'connected' as const, serverId: input.serverId, profileId: input.profileId };
 }
 
+/** Compare the cancellation with the original request before accepting it. */
 export async function cancelPersonalOAuth(context: PersonalOAuthContext,
   callback: PersonalOAuthCallback) {
   // Reuse the saved start to compare cancellation with the original consent state.

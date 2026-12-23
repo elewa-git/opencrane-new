@@ -75,7 +75,7 @@ only their own requests and outcomes. Requests and decisions grant no access.
 | [Remote checks](../../../../libs/tools/catalogue/src/remote-catalogue-watch.ts) | Keeps the models process's remote checks current. |
 | [hosted-capture.ts](../../../../libs/tools/catalogue/src/hosted/hosted-capture.ts) | Checks an admitted workload and saves its actual tool definitions for review. |
 | [access-reads.ts](access-reads.ts), [access-changes.ts](access-changes.ts) | List tool grants and suitable recipients, and save access changes. |
-| [Personal sign-in actions](personal-oauth-actions.ts) | Ask [Tools](../../../../libs/tools/accounts/src/oauth/README.md) to check a sign-in reply, exchange its code and confirm the account. |
+| [Personal sign-in routes](personal-oauth-routes.ts) | Check the session and origin, then ask [Tools](../../../../libs/tools/accounts/src/oauth/personal-oauth-actions.ts) to finish sign-in. |
 | [Personal key route](personal-key-routes.ts) | Ask [Tools](../../../../libs/tools/accounts/src/personal/README.md) to verify and save a member’s key. |
 | [Profile list route](profile-list-route.ts), [account checks](../../../../libs/tools/accounts/src/README.md) | List the member’s own accounts and offer a supported sign-in method. |
 | [Access checks](../../../../libs/tools/catalogue/src/policy/README.md), [explanation-routes.ts](explanation-routes.ts) | Explain saved tool rights without starting calls. |

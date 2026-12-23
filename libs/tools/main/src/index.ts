@@ -29,7 +29,7 @@ export { personalConnectionNeeds } from '@opencrane/tools-accounts';
 export { personalOAuthCallbackPath } from '@opencrane/tools-accounts';
 export { profileListQuery, readOwnConnectionServers, readOwnConnectionList }
   from '@opencrane/tools-accounts';
-export { connectionSetup, logConfigurationUnavailable, matchesOAuthSetup,
+export { connectionSetup, logConfigurationUnavailable,
   personalConnectionMethod, type ConnectionSetup } from '@opencrane/tools-accounts';
 export { checkedToolGrants, explainTool, explanationPolicy, extendToolAvailability,
   toolReviewRevision } from '@opencrane/tools-catalogue';
@@ -37,11 +37,11 @@ export { readOwnConnectionProfile, readAdminConnectionProfile, readOwnConnection
   readOwnSelectionChange, readAdminDisableChange } from '@opencrane/tools-accounts';
 export { savePersonalKey, type PersonalKeyDependencies, type PersonalKeySaveInput,
   startOAuthConfigurationChange, finishOAuthConfigurationChange } from '@opencrane/tools-accounts';
-export { claimPersonalOAuthCallback, exchangePersonalOAuth, confirmPersonalOAuth }
+export { beginPersonalOAuth, finishPersonalOAuth, personalOAuthStatus, cancelPersonalOAuth }
   from '@opencrane/tools-accounts';
 export { personalOAuthRefresh, revokePersonalOAuth, type PersonalOAuthRefreshOptions }
   from '@opencrane/tools-accounts';
-export { startPersonalOAuth, personalOAuthHandoffSchema } from '@opencrane/tools-accounts';
+export { personalOAuthHandoffSchema } from '@opencrane/tools-accounts';
 export type { PersonalOAuthHandoff, PersonalOAuthCallback, PersonalOAuthContext }
   from '@opencrane/tools-accounts';
 export { connectionCleanupHandler, scanConnections } from '@opencrane/tools-accounts';

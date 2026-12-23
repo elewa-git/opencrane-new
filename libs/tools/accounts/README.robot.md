@@ -220,15 +220,17 @@ from the trusted configuration loader and custody service.
 [Server](../../../apps/server/src/server.ts), the [OAuth routes](../../../apps/server/src/integrations/personal-oauth-routes.ts)
 and the check for an available sign-in method. The path alone cannot validate a callback.
 Server still reads the session and the saved handoff. The
-[sign-in code](../../../apps/server/src/integrations/personal-oauth-actions.ts) checks
+[sign-in code](src/oauth/personal-oauth-actions.ts) checks
 for an earlier receipt before attempting the exchange. A recovered reply still needs
 its original verified account. Run `nice -n 10 npx vitest run apps/server/test/personal-oauth-recovery.test.ts`
 to check refusals and recovery.
 
 ## Private callback claim
 
-[The callback](src/oauth/oauth-callback.ts) supplies `claimPersonalOAuthCallback` for authenticated server code. That code
-supplies the session, configuration loader and path-loaded custody. The input names the
+[Server](../../../apps/server/src/integrations/personal-oauth-routes.ts)
+supplies the current session, configuration loader and custody service.
+[Tools](src/oauth/personal-oauth-actions.ts) uses
+[claimPersonalOAuthCallback](src/oauth/oauth-callback.ts) to check the reply. The input names the
 original consent change and profile, exact redirect URI and unflattened URLSearchParams.
 All duplicate names refuse before parsing. Only state, code and issuer (`iss`) are accepted;
 providers without issuer identification are not supported by this closed internal step.
@@ -258,7 +260,8 @@ Live provider and fresh-install qualification: NOT RUN.
 
 ## One private provider send
 
-[exchangePersonalOAuth](src/oauth/oauth-worker.ts) is exported for the authenticated personal sign-in process.
+[exchangePersonalOAuth](src/oauth/oauth-worker.ts) runs inside
+[finishPersonalOAuth](src/oauth/personal-oauth-actions.ts).
 It has no replay reaction. It accepts trusted
 session context, original start input, current settings, custody and the database lock.
 Only the original frozen callback result grants one send; copies and readback grant none.
@@ -278,8 +281,9 @@ Server calls the [confirmation](src/oauth/oauth-confirmation.ts) separately from
 
 ## First OAuth account confirmation
 
-[confirmPersonalOAuth](src/oauth/oauth-confirmation.ts) is called by the authenticated personal sign-in routes after
-private identity verification. It has no replay reaction.
+[confirmPersonalOAuth](src/oauth/oauth-confirmation.ts) checks for an existing
+activation first. A new activation needs a privately verified identity.
+It has no replay reaction.
 The original frozen verified worker result plus explicit `true` confirmation is required
 for a new activation. Copies, unsigned results and another attempt cannot activate it.
 The worker keeps private bindings in a WeakMap. Restart recovers and verifies the saved
@@ -650,9 +654,15 @@ with the [Models test services](../../models/main/README.robot.md#run-and-test).
 ## Personal sign-in request
 
 [Sign-in preparation](src/oauth/oauth-start.ts) supplies `startPersonalOAuth` for new personal profiles only.
-The [personal OAuth API](../../../docs/api/personal-oauth.md) calls the existing start,
-claim, exchange and confirmation functions. It recovers a saved completion before
-private reads, then records the personal account choice through the existing command.
+The [personal OAuth API](../../../docs/api/personal-oauth.md) calls
+[beginPersonalOAuth](src/oauth/personal-oauth-actions.ts) to check the return address
+and start consent. `finishPersonalOAuth` checks the caller and any callback,
+then recovers a saved activation before exchanging a code.
+Only after confirmation does it save the account choice.
+`personalOAuthStatus` requires a current grant and the same selected profile.
+`cancelPersonalOAuth` checks the provider’s cancellation against the original attempt.
+The [custody tests](../../models/main/test/connection-custody.test.ts) use
+`@opencrane/tools-accounts/testing/consent` to exercise the individual steps.
 Trusted server code supplies the signed-in silo, member, session digest and member stream
 revision, plus a loader for current operator configuration. Input cannot choose another owner
 or add provider parameters. An admin has no override. Removal or rejoining invalidates the

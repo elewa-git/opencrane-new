@@ -52,7 +52,8 @@ flowchart LR
 - Record an admin’s choice about company accounts for this installation.
 - Define which account and session details Server can keep in the consent cookie.
 - Record a sign-in request before returning its link.
-- Check a sign-in reply before exchanging its code and saving the verified account.
+- Check a sign-in reply and recover a saved account before attempting a new exchange.
+- Save the member’s account choice only after confirming the account.
 - Check access before saving a member’s personal tool key.
 - Record a sign-in settings change so routines can wait for the new settings.
 - List only the signed-in member’s saved personal profiles.

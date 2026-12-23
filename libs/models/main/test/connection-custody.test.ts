@@ -6,7 +6,7 @@ import { exportSPKI, generateKeyPair, SignJWT } from 'jose';
 import { OpenFgaClient } from '@openfga/sdk';
 import { MemberAccessRefused } from '@opencrane/people';
 import * as memberAuthority from '@opencrane/people';
-import { exchangePersonalOAuth } from '@opencrane/tools';
+import { exchangePersonalOAuth } from '@opencrane/tools-accounts/testing/consent';
 import { remoteFixture } from './support/remote-mcp.ts';
 import { open } from 'node:fs/promises';
 import { scanConnections } from '@opencrane/tools';
@@ -38,8 +38,8 @@ import { connectionCustody, type ConnectionStage } from '@opencrane/secrets';
 import { catalogueDigest, toolReviewDigest } from '@opencrane/events/mcp-catalogue';
 import { losslessJson } from '@opencrane/events/lossless-json';
 import { prepareOAuthAttempt } from '@opencrane/tools-accounts/testing/consent';
-import { startPersonalOAuth } from '@opencrane/tools';
-import { claimPersonalOAuthCallback } from '@opencrane/tools';
+import { startPersonalOAuth } from '@opencrane/tools-accounts/testing/consent';
+import { claimPersonalOAuthCallback } from '@opencrane/tools-accounts/testing/consent';
 import { toolPolicyFromRows } from '../src/tool-policy.ts';
 
 const material = 'synthetic-custody-material';
@@ -3521,7 +3521,7 @@ it('refuses saved OAuth identity from a changed session', refusesChangedIdentity
 
 async function confirmAccount(test: Awaited<ReturnType<typeof exchangeFixture>>,
   evidence: unknown, confirmed = true) {
-  const { confirmPersonalOAuth } = await import('@opencrane/tools');
+  const { confirmPersonalOAuth } = await import('@opencrane/tools-accounts/testing/consent');
   return confirmPersonalOAuth(events.store, consentBinding, test.session, test.custody,
     test.command, evidence, confirmed, pgDb(storage.queue));
 }
