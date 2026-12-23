@@ -1,20 +1,41 @@
-import type { WritableSignal } from '@angular/core';
-import type { ComputerState, ServerMessage } from '@opencrane/protocol';
+import { computed, type WritableSignal } from '@angular/core';
+import { computerStateSchema, type ComputerState, type ServerMessage } from '@opencrane/protocol';
+import {
+  SessionWaitReason, type ComputerMessageState, type SessionWaitSignals, type SessionWaitState,
+} from './chat-session-status.types';
+
+/** Defer the first read until the chat has finished creating its signals. */
+export function sessionWaiting<ActiveTurn>(session: SessionWaitSignals<ActiveTurn>)
+{
+  /** Track every input even when a queued message takes priority. */
+  function currentReason(): SessionWaitReason
+  {
+    const state: SessionWaitState = {
+      queued: session.queued(),
+      active: Boolean(session.active()),
+      computer: session.computer(),
+      selected: Boolean(session.selected()),
+      connected: session.connected(),
+      loading: session.loading(),
+      historyFailure: session.historyFailure(),
+    };
+    return sessionWaitingReason(state);
+  }
+
+  return computed(currentReason);
+}
 
 /** Show the most relevant reason the selected chat cannot continue yet. */
-export function sessionWaitingReason(
-  queued: boolean,
-  active: boolean,
-  computer: ComputerState,
-  selected: boolean,
-  connected: boolean,
-  loading: boolean,
-  historyFailure: boolean,
-): string {
-  if (queued) return 'queued';
-  if (active && computer !== 'ready') return 'starting';
-  if (selected && !connected && !loading && !historyFailure) return 'reconnecting';
-  return '';
+export function sessionWaitingReason(state: SessionWaitState): SessionWaitReason
+{
+  if (state.queued)
+    return SessionWaitReason.Queued;
+  if (state.active && state.computer !== computerStateSchema.enum.ready)
+    return SessionWaitReason.Starting;
+  if (state.selected && !state.connected && !state.loading && !state.historyFailure)
+    return SessionWaitReason.Reconnecting;
+
+  return SessionWaitReason.None;
 }
 
 /** Announce recovery once and tell the reader when sending can resume. */
@@ -22,40 +43,31 @@ export function updateComputerStatus(
   computer: WritableSignal<ComputerState>,
   announcement: WritableSignal<string>,
   state: ComputerState,
-): void {
+): void
+{
   const previous = computer();
   computer.set(state);
-  if (state === previous) return;
-  if (state === 'recovering') {
-    announcement.set('Your computer is recovering. Sending is paused.');
-  } else if (previous === 'recovering' && state === 'ready') {
-    announcement.set('Your computer is ready again. You can send.');
-  }
-}
+  if (state === previous)
+    return;
 
-export interface ComputerMessageState {
-  computer: WritableSignal<ComputerState>;
-  announcement: WritableSignal<string>;
-  dispatcherReady: WritableSignal<boolean>;
-  computerRecovered: WritableSignal<boolean>;
-  computerLostAt: WritableSignal<string>;
+  if (state === computerStateSchema.enum.recovering)
+    announcement.set('Your computer is recovering. Sending is paused.');
+  else if (previous === computerStateSchema.enum.recovering && state === computerStateSchema.enum.ready)
+    announcement.set('Your computer is ready again. You can send.');
 }
 
 /** Update the parts of the computer status included in each checked message. */
-export function applyComputerMessage(state: ComputerMessageState, message: ServerMessage): void {
-  if (!('computerState' in message)) {
+export function applyComputerMessage(state: ComputerMessageState, message: ServerMessage): void
+{
+  if (!('computerState' in message))
     return;
-  }
-  if (message.dispatcherReady !== undefined) {
+
+  if (message.dispatcherReady !== undefined)
     state.dispatcherReady.set(message.dispatcherReady);
-  }
-  if (message.computerState) {
+  if (message.computerState)
     updateComputerStatus(state.computer, state.announcement, message.computerState);
-  }
-  if (message.computerRecovered !== undefined) {
+  if (message.computerRecovered !== undefined)
     state.computerRecovered.set(message.computerRecovered);
-  }
-  if (message.computerLostAt !== undefined) {
+  if (message.computerLostAt !== undefined)
     state.computerLostAt.set(message.computerLostAt);
-  }
 }

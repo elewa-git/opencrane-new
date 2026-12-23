@@ -450,11 +450,6 @@
       "count": 1
     }
   },
-  "apps/web/state/conversations/chat-session-status.ts": {
-    "max-params": {
-      "count": 1
-    }
-  },
   "libs/authz/main/src/members.ts": {
     "max-lines-per-function": {
       "count": 1

@@ -25,7 +25,9 @@ A [private reply](private-reply.ts) belongs to one live turn in the member's
 personal session. Closing the conversation or losing the connection clears it.
 [Upload availability](chat-session-upload.ts) tells the composer when it can
 offer another file. [Computer status](chat-session-status.ts) tells the person
-when sending can resume. A shared assistant can charge a group without sharing
+when sending can resume. If several [reasons for waiting](chat-session-status.types.ts)
+apply, the queued message comes first, then startup, then reconnection.
+A shared assistant can charge a group without sharing
 the group's name. The [name lookup](paying-group-name.ts) clears the old name
 as soon as the group or access changes.
 

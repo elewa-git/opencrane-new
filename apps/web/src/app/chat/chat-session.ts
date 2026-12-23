@@ -20,7 +20,9 @@ import { isActiveTurn, lastConfirmedTurnAt, shouldShowMaintenance,
 import { shortTime } from './file-presentation';
 import { ChatSendFailure, type SendFailure } from '../../../state/conversations/chat-session-http.types';
 import { ChatSessionStop, type StopScreen } from './chat-session-stop';
-import { sessionWaitingReason, updateComputerStatus, applyComputerMessage } from '../../../state/conversations/chat-session-status';
+import {
+  sessionWaiting, updateComputerStatus, applyComputerMessage,
+} from '../../../state/conversations/chat-session-status';
 import { chatError, isChatAccessFailure, readChatIdentity, readChatTail, ReadFailure, MessageRefused,
   failedChatSend, chatFailureMessage, postChat, requestChat, savedChatChange, sendChatMessage } from '../../../state/conversations/chat-session-http';
 import { ReadMarker } from '../../../state/conversations/read-marker.store';
@@ -63,9 +65,7 @@ export class ChatSession implements OnDestroy {
   readonly requestedLookupFailed = signal(false);
   readonly retryIn = signal(6);
   readonly waitSeconds = signal(0);
-  readonly waiting = computed(() => sessionWaitingReason(
-    this.queued(), Boolean(this.active()), this.computer(), Boolean(this.selected()),
-    this.connected(), this.loading(), this.historyFailure()));
+  readonly waiting = sessionWaiting(this);
   readonly waitingForMaintenance = computed(() => shouldShowMaintenance(
     this.waiting(), this.waitSeconds(), this.dispatcherReady()));
   readonly busy = signal(false);
