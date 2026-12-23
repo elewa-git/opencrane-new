@@ -2653,7 +2653,7 @@ async function revokedDuringReconnect(viewportWidth: number): Promise<void> {
   expect(root(fixture).querySelectorAll('article.message, textarea')).toHaveLength(0);
   expect(root(fixture).textContent).not.toContain('Late protected');
   expect(fixture.componentInstance['position']).toBe(0);
-  expect(fixture.componentInstance['draft']()).toBe('');
+  expect(fixture.componentInstance['drafts'].draft()).toBe('');
   expect(fixture.componentInstance['selectedConversationId']()).toBe('');
   expect(api.sockets).toHaveLength(2);
   fixture.destroy();

@@ -11,7 +11,7 @@ import { SharedState } from '../shared-state/shared-state';
 import { PaperSurface } from '../ui/paper';
 import { ModalSheet } from '../ui/modal-sheet';
 import { NavigationMenu } from '../ui/navigation-menu';
-import { DirectChatSending } from '../../../state/conversations/direct/sending.store';
+import { DirectDraftStore } from '../../../state/conversations/direct/draft.store';
 import { ChildReview } from '../../../state/conversations/direct/child-review.store';
 import { DirectChatParticipants } from '../../../state/conversations/direct/participants.store';
 import { DirectChatArchive } from '../../../state/conversations/direct/archive.store';
@@ -19,9 +19,7 @@ import { CloseReview } from '../../../state/conversations/close-review.store';
 import { CloseReviewDialog } from './close-review-dialog';
 import { DirectChatColleagues } from '../../../state/conversations/direct/colleagues.store';
 import { ReadMarker } from '../../../state/conversations/read-marker.store';
-import type {
-  Colleague, RecipientSelection, ReviewedSnapshot,
-} from '../../../state/conversations/recipient-picker.types';
+import type { Colleague } from '../../../state/conversations/recipient-picker.types';
 import {
   DirectUpdateKind, ParticipantEvent, type ParticipantChange,
 } from '../../../state/conversations/direct-update.types';
@@ -31,11 +29,10 @@ import { RecipientPickerComponent } from '../features/conversations/recipients/r
 import { ConnectionState, WebSocketService } from '../../../state/connection/websocket.service';
 import { AssistantMarkdown } from './assistant-markdown';
 import { ChatComposer } from './composer';
-import { newDirectCommandId } from '../../../state/conversations/direct/command-id';
 import { requestedDirectConversationId, updateDirectConversationAddress } from './direct-chat-address';
 import {
-  appendDirectMessage, directConversationById, directConversations, directConversationMode,
-  directDraftKey, hasNewerLiveMessages, hasDirectMessage, directConversationsAfterParticipantEvent,
+  appendDirectMessage, directConversationById, directConversations,
+  hasNewerLiveMessages, hasDirectMessage, directConversationsAfterParticipantEvent,
 } from '../../../state/conversations/direct/transcript';
 import {
   directConversationTitle, directInitials, directConversationHeaderTitle, directMessageText,
@@ -80,18 +77,14 @@ export class DirectChat implements OnInit, OnDestroy {
   protected readonly listHasMore = signal(false);
   protected readonly navigationOpen = signal(false);
   protected readonly colleagueQuery = signal('');
-  protected readonly colleague = signal<Colleague | undefined>(undefined);
-  protected readonly selectedPeople = signal<Colleague[]>([]);
-  protected readonly audienceReviewed = signal(false);
-  protected readonly groupSnapshot = signal<ReviewedSnapshot | undefined>(undefined);
   protected readonly conversations = signal<ChatConversation[]>([]);
   protected readonly selectedConversationId = signal('');
   protected readonly messages = signal<ChatRow[]>([]);
-  protected readonly draft = signal('');
   protected readonly statusText = signal('Loading direct conversations…');
   protected readonly pageError = signal('');
   private readonly lifetime = new AbortController();
-  protected readonly sending = new DirectChatSending(this.sendScreen());
+  protected readonly drafts = new DirectDraftStore(this.sendScreen());
+  protected readonly sending = this.drafts.sending;
   protected childOpener: HTMLButtonElement | undefined;
   protected readonly childReview = new ChildReview(
     this.clearAfterAccessChange.bind(this), this.setChildOpener.bind(this));
@@ -134,7 +127,6 @@ export class DirectChat implements OnInit, OnDestroy {
     'participantOpener');
   private focusAccessHeading = false;
   private refreshHadFocus = false;
-  private readonly drafts = new Map<string, string>();
   private scrollToNewest = false;
   private followNewest = true;
   private readonly transcript = viewChild<ElementRef<HTMLElement>>('transcript');
@@ -258,11 +250,12 @@ export class DirectChat implements OnInit, OnDestroy {
     return !this.lifetime.signal.aborted && this.pageState() !== 'access_changed';
   }
 
+  /** Restore focus only if the member had used a refresh control. */
   private focusAfterRefresh(): void {
     if (!this.refreshHadFocus) return;
     this.refreshHadFocus = false;
-    this.focusComposerAfterRead = Boolean(this.colleague());
-    if (!this.colleague()) this.focusAccessHeading = true;
+    this.focusComposerAfterRead = Boolean(this.drafts.colleague());
+    if (!this.drafts.colleague()) this.focusAccessHeading = true;
   }
 
   protected colleagueQueryChanged(query: string): void {
@@ -300,35 +293,31 @@ export class DirectChat implements OnInit, OnDestroy {
 
   protected readonly trapParticipantFocus = trapDirectDialogFocus;
 
+  /** Keep the old draft before composing for a different colleague. */
   protected selectColleague(value: Colleague): void {
     if (this.pendingNavigationBlocked()) return;
-    this.rememberDraft();
+    this.drafts.remember(this.selectedConversationId(), this.selectedConversation());
     this.clearConversationView();
-    this.colleague.set(value);
-    this.selectedPeople.set([value]);
-    this.groupSnapshot.set(undefined);
+    this.drafts.selectColleague(value);
     this.selectedConversationId.set('');
     updateDirectConversationAddress('');
     this.statusText.set('');
     this.pageError.set('');
-    this.restoreDraft();
+    this.drafts.restore(this.selectedConversationId());
     this.focusComposerAfterRead = true;
   }
 
   /** Leave a recipient choice and its error behind before choosing again. */
   protected clearColleague(): void {
     if (this.pendingNavigationBlocked()) return;
-    this.rememberDraft();
+    this.drafts.remember(this.selectedConversationId(), this.selectedConversation());
     this.clearConversationView();
-    this.colleague.set(undefined);
-    this.selectedPeople.set([]);
-    this.groupSnapshot.set(undefined);
-    this.draft.set('');
-    this.sending.failure.set('');
+    this.drafts.clearColleague();
     this.selectedConversationId.set('');
     updateDirectConversationAddress('');
   }
 
+  /** Switch only to an available chat and restore its own unsent text. */
   protected async selectConversation(conversationId: string): Promise<void> {
     if (this.pendingNavigationBlocked()) return;
     const conversation = directConversationById(this.conversations(), conversationId);
@@ -336,10 +325,9 @@ export class DirectChat implements OnInit, OnDestroy {
     const selectedColleague = this.people.forConversation(conversation, this.currentMemberId);
     if (conversation.mode === 'direct' && !selectedColleague) return;
     const changed = this.selectedConversationId() !== conversationId;
-    if (changed) this.rememberDraft();
-    this.colleague.set(selectedColleague);
-    this.selectedPeople.set([]);
-    this.groupSnapshot.set(undefined);
+    if (changed)
+      this.drafts.remember(this.selectedConversationId(), this.selectedConversation());
+    this.drafts.forConversation(selectedColleague);
     this.navigationOpen.set(false);
     if (changed) {
       this.clearConversationView();
@@ -348,7 +336,8 @@ export class DirectChat implements OnInit, OnDestroy {
     this.archive.setRow(conversation);
     this.readMarker.setRow(conversation);
     this.pageState.set('ready');
-    if (changed) this.restoreDraft();
+    if (changed)
+      this.drafts.restore(this.selectedConversationId());
     updateDirectConversationAddress(conversationId);
     this.pageError.set('');
     await this.loadHistory(conversationId);
@@ -357,34 +346,20 @@ export class DirectChat implements OnInit, OnDestroy {
     if (changed) this.focusComposerAfterRead = true;
   }
 
-  /** Keep edits with this recipient and remove the earlier send failure. */
-  protected changeDraft(value: string): void {
-    this.draft.set(value);
-    this.sending.failure.set('');
+  /** Keep the mobile navigation independent of choosing a recipient. */
+  protected showNavigation(open: boolean): void
+  {
+    this.navigationOpen.set(open);
   }
 
-  /** Require an open conversation and reviewed recipients before sending. */
-  protected async submitMessage(text: string): Promise<void> {
-    if (this.closeReview.isClosed(this.selectedConversation(), this.messages())) return;
-    const conversationId = this.selectedConversationId() || newDirectCommandId('direct');
-    const existingMode = directConversationMode(this.selectedConversation());
-    const recipientSend = {
-      busy: this.sending.busy(), ready: this.pageState() === 'ready',
-      recipient: this.colleague(), people: this.selectedPeople(),
-      audienceReviewed: this.audienceReviewed(),
-      snapshot: this.groupSnapshot(), memberId: this.currentMemberId,
-      conversationId, isExisting: Boolean(this.selectedConversationId()),
-      ...(existingMode ? { existingMode } : {}), text,
-    };
-    await this.sending.sendToRecipients(recipientSend);
-  }
-
-  /** Require a fresh review whenever the proposed audience changes. */
-  protected selectionChanged(selection: RecipientSelection): void {
-    this.selectedPeople.set(selection.people);
-    this.groupSnapshot.set(selection.snapshot);
-    this.colleague.set(undefined);
-    this.audienceReviewed.set(false);
+  /** Require an open conversation before sending to the reviewed recipients. */
+  protected async submitMessage(text: string): Promise<void>
+  {
+    const conversation = this.selectedConversation();
+    if (this.closeReview.isClosed(conversation, this.messages()))
+      return;
+    await this.drafts.submitMessage(text, this.selectedConversationId(), conversation,
+      this.currentMemberId, this.pageState() === 'ready');
   }
 
   protected selectedConversation(): ChatConversation | undefined {
@@ -490,9 +465,9 @@ export class DirectChat implements OnInit, OnDestroy {
     this.sending.recordedMessage.set('');
   }
 
+  /** Bind the sender to this visit so a late reply cannot update another page. */
   private sendScreen() {
     return {
-      draft: this.draft,
       status: this.statusText,
       signal: this.lifetime.signal,
       created: this.conversationCreated.bind(this),
@@ -501,15 +476,17 @@ export class DirectChat implements OnInit, OnDestroy {
     };
   }
 
+  /** Move a new recipient draft to its saved conversation id. */
   private conversationCreated(conversationId: string): void {
-    this.drafts.delete(this.draftKey());
+    this.drafts.forget(this.selectedConversationId());
     this.selectedConversationId.set(conversationId);
-    this.rememberDraft();
+    this.drafts.remember(this.selectedConversationId(), this.selectedConversation());
     updateDirectConversationAddress(conversationId);
   }
 
+  /** Remember any newer edit before refreshing the transcript and list. */
   private async messageConfirmed(conversationId: string): Promise<void> {
-    this.rememberDraft();
+    this.drafts.remember(this.selectedConversationId(), this.selectedConversation());
     this.focusComposerAfterRead = true;
     await this.loadHistory(conversationId);
     if (this.canReadPage()) await this.loadConversationRows();
@@ -525,6 +502,7 @@ export class DirectChat implements OnInit, OnDestroy {
     if (!this.hasLoadedData) this.pageState.set('failed');
   }
 
+  /** Forget drafts, recipients and protected rows before reporting lost access. */
   private clearAfterAccessChange(): void {
     this.closeReview.clear();
     this.historyNeedsCatchUp = false;
@@ -549,17 +527,14 @@ export class DirectChat implements OnInit, OnDestroy {
     this.position = 0;
     this.generation = 0;
     this.currentMemberId = '';
-    this.drafts.clear();
+    this.drafts.discardSavedDrafts();
     this.colleagueQuery.set('');
     this.conversations.set([]);
-    this.colleague.set(undefined);
-    this.selectedPeople.set([]);
-    this.groupSnapshot.set(undefined);
-    this.audienceReviewed.set(false);
+    this.drafts.clearAudience();
     this.messages.set([]);
     this.selectedConversationId.set('');
     updateDirectConversationAddress('');
-    this.draft.set('');
+    this.drafts.clearText();
     this.pageError.set('');
     this.statusText.set('Your access changed. Protected conversation details were cleared.');
     this.focusAccessHeading = true;
@@ -578,21 +553,6 @@ export class DirectChat implements OnInit, OnDestroy {
     const updatedConversations = directConversationsAfterParticipantEvent(
       this.conversations(), this.selectedConversationId(), change);
     this.conversations.set(updatedConversations);
-  }
-
-  private draftKey(): string {
-    return directDraftKey(this.selectedConversationId(), this.colleague()?.memberId);
-  }
-
-  private rememberDraft(): void {
-    if (!this.colleague() && this.selectedConversation()?.mode !== 'group') return;
-    this.drafts.set(this.draftKey(), this.draft());
-  }
-
-  /** Restore only the text that belongs to this conversation or recipient. */
-  private restoreDraft(): void {
-    this.draft.set(this.drafts.get(this.draftKey()) ?? '');
-    this.sending.failure.set('');
   }
 
   private async loadConversationRows(): Promise<void> {
@@ -692,7 +652,7 @@ export class DirectChat implements OnInit, OnDestroy {
     this.scrollToNewest = this.followNewest;
     if (hasDirectMessage(this.messages(), this.sending.recordedMessage())) this.sending.recordedMessage.set('');
     const notice = directReceivedMessageNotice(update.row, this.currentMemberId,
-      this.selectedConversation(), this.colleague(), this.people.known());
+      this.selectedConversation(), this.drafts.colleague(), this.people.known());
     if (notice) this.statusText.set(notice);
   }
 

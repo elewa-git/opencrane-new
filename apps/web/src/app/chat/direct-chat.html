@@ -49,27 +49,27 @@
     <header class="workspace-header">
       <button #navigationOpener class="navigation-toggle" type="button"
         aria-label="Open direct conversations" [attr.aria-expanded]="navigationOpen()"
-        [disabled]="sending.busy()" (click)="navigationOpen.set(true)">☰</button>
+        [disabled]="sending.busy()" (click)="showNavigation(true)">☰</button>
       <a class="back-link" href="/workspace" aria-label="Back to workspace"
         [attr.aria-disabled]="pendingNavigationBlocked()"
         (click)="protectPendingNavigation($event)">‹</a>
       <h1 tabindex="-1" #accessHeading
         [attr.title]="selectedConversationId()
-          ? headerTitle(selectedConversation(), currentMemberId, people.known(), colleague())
+          ? headerTitle(selectedConversation(), currentMemberId, people.known(), drafts.colleague())
           : null">
         @if (pageState() === 'access_changed' || pageState() === 'not_found') { Unavailable }
         @else if (selectedConversationId()) {
-          {{ headerTitle(selectedConversation(), currentMemberId, people.known(), colleague()) }}
+          {{ headerTitle(selectedConversation(), currentMemberId, people.known(), drafts.colleague()) }}
         }
         @else { New conversation }
       </h1>
-      @if (groupSnapshot(); as snapshot) {
+      @if (drafts.groupSnapshot(); as snapshot) {
         <span class="header-status">Group · {{ snapshot.members.length }} people</span>
-      } @else if (selectedPeople().length > 1) {
-        <span class="header-status">Group · {{ selectedPeople().length + 1 }} people</span>
+      } @else if (drafts.selectedPeople().length > 1) {
+        <span class="header-status">Group · {{ drafts.selectedPeople().length + 1 }} people</span>
       } @else if (selectedConversation()?.mode === 'group') {
         <span class="header-status">Group</span>
-      } @else if (colleague()) { <span class="header-status">Direct · 2 people</span> }
+      } @else if (drafts.colleague()) { <span class="header-status">Direct · 2 people</span> }
       @if (pageState() === 'ready') {
         @if (archive.row()?.joinEventId && archive.row()?.archivePosition !== undefined) {
           <button class="archive-button" type="button" [disabled]="!archive.canChange()"
@@ -77,7 +77,7 @@
         }
         <oc-close-review-dialog [row]="selectedConversation()"
           [closed]="closeReview.isClosed(selectedConversation(), messages())"
-          [title]="headerTitle(selectedConversation(), currentMemberId, people.known(), colleague())"
+          [title]="headerTitle(selectedConversation(), currentMemberId, people.known(), drafts.colleague())"
           [review]="closeReview" />
         @if (selectedConversation()?.mode === 'group') {
           <button #participantOpener class="participant-open" type="button"
@@ -244,16 +244,16 @@
           @if (selectedConversation()?.mode !== 'group') {
           <oc-recipient-picker [colleagues]="people.rows()" [query]="colleagueQuery()"
             [searchState]="people.state()"
-            [selected]="colleague()" [draft]="!selectedConversationId()"
+            [selected]="drafts.colleague()" [draft]="!selectedConversationId()"
             [disabled]="sending.busy()"
-            [requireAudienceReview]="selectedPeople().length > 3 && !audienceReviewed()"
-            (audienceReviewOpened)="audienceReviewed.set(true)"
+            [requireAudienceReview]="drafts.selectedPeople().length > 3 && !drafts.audienceReviewed()"
+            (audienceReviewOpened)="drafts.reviewAudience()"
             (queryEdited)="colleagueQueryChanged($event)"
             (recipientSelected)="selectColleague($event)"
             (recipientChanged)="clearColleague()"
-            (selectionChanged)="selectionChanged($event)" />
+            (selectionChanged)="drafts.selectionChanged($event)" />
           }
-          @if (colleague() || selectedConversation()?.mode === 'group') {
+          @if (drafts.colleague() || selectedConversation()?.mode === 'group') {
           @if (archive.row()?.archived) {
             <p class="archive-transcript-note" role="status">
               You archived this conversation. Only your list changed.
@@ -282,7 +282,7 @@
                   <span class="avatar" aria-hidden="true">
                     {{ directAvatar(selectedConversation()?.mode === 'group'
                       ? groupAuthor(row, currentMemberId, people.known())
-                      : recipientDisplayName(colleague())) }}
+                      : recipientDisplayName(drafts.colleague())) }}
                   </span>
                 }
                 <div class="message-content">
@@ -292,7 +292,7 @@
                         {{ groupAuthor(row, currentMemberId, people.known()) }}
                       }
                       @else { {{ messageAuthor(row, currentMemberId,
-                        recipientDisplayName(colleague())) }} }
+                        recipientDisplayName(drafts.colleague())) }} }
                     </strong><time>{{ directTime(row.time) }}</time></header>
                   }
                   <oc-assistant-markdown class="message-body" [text]="directDisplayText(row)" [inlineOnly]="true"
@@ -389,9 +389,9 @@
     </oc-modal-sheet>
 
     @if (pageState() === 'ready' && participantManager.state() === 'closed'
-      && (colleague() || selectedConversation()?.mode === 'group'
-      || selectedPeople().length > 1
-      || groupSnapshot() || sending.pending())
+      && (drafts.colleague() || selectedConversation()?.mode === 'group'
+      || drafts.selectedPeople().length > 1
+      || drafts.groupSnapshot() || sending.pending())
       && !closeReview.isClosed(selectedConversation(), messages())) {
       <footer class="composer-dock">
         <div class="send-feedback">
@@ -420,12 +420,12 @@
           }
         </div>
         <div #composer class="composer-wrap">
-          <oc-chat-composer [directMode]="true" [draft]="draft()"
+          <oc-chat-composer [directMode]="true" [draft]="drafts.draft()"
             [placeholder]="'Message'" [busy]="sending.busy() || exceedsDirectRecipientLimit(
-              selectedPeople(), groupSnapshot())"
-            (draftChange)="changeDraft($event)" (submitted)="submitMessage($event)" />
+              drafts.selectedPeople(), drafts.groupSnapshot())"
+            (draftChange)="drafts.changeDraft($event)" (submitted)="submitMessage($event)" />
         </div>
-        @if (selectedConversation()?.mode === 'group' && draft().includes('@agent')) {
+        @if (selectedConversation()?.mode === 'group' && drafts.draft().includes('@agent')) {
           <div class="child-mention-guidance" role="status">
             @if (childReview.assistantState() === 'loading') {
               Checking available assistants…
@@ -452,7 +452,7 @@
   </main>
 </div>
 <oc-navigation-menu [open]="navigationOpen()" label="Direct conversations"
-  [returnFocusTo]="navigationOpener" (closed)="navigationOpen.set(false)">
+  [returnFocusTo]="navigationOpener" (closed)="showNavigation(false)">
   <a href="/workspace" [attr.aria-disabled]="pendingNavigationBlocked()"
     (click)="protectPendingNavigation($event)">Ask your assistant</a>
   <a href="/workspace/direct"
