@@ -6,9 +6,6 @@
   "apps/web/src/app/features/files/preview/file-preview.component.ts": [
     "FilePreview.load fetch(`${this.originalUrl()}&preview=true`)"
   ],
-  "apps/web/src/app/features/models/spending/budget-limit-editor.component.ts": [
-    "BudgetLimitEditor.loadChoices fetch('/api/org/models/scope-choices?' + query.toString())"
-  ],
   "apps/web/src/app/features/models/spending/spending.component.ts": [
     "SpendingScreen.saveBudget fetch('/api/org/models')",
     "SpendingScreen.sendResolution fetch(`/api/org/effects/${encodeURIComponent(permitId)}/resolve`)"

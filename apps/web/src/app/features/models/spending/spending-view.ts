@@ -1,5 +1,5 @@
 import { recordIdPattern } from '@opencrane/protocol';
-import type { BudgetEditorLoadState } from './budget-limit-editor.component';
+import type { BudgetEditorLoadState } from '../../../../../state/models/spending/budget-limit.types';
 import type { EffectStatus } from '@opencrane/protocol';
 import type { ReadResult } from '../../../../../state/models/spending/spending-reads';
 

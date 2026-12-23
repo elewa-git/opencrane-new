@@ -11,7 +11,9 @@ import {
   EffectResolutionDrawer, type DrawerReadState, type DrawerSubmitState,
 } from './effect-resolution-drawer.component';
 import { HeldEffectsList } from './held-effects-list.component';
-import { BudgetLimitEditor, type BudgetEditorSaveState as BudgetSaveState } from './budget-limit-editor.component';
+import { BudgetLimitEditor } from './budget-limit-editor.component';
+import type { BudgetEditorSaveState as BudgetSaveState }
+  from '../../../../../state/models/spending/budget-limit.types';
 import { MoneyCard } from './money-card.component';
 import {
   monthPeriod, resolutionView, utcClockTime, type PendingResolution, type ResolutionCommand,
