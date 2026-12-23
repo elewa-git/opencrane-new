@@ -3,8 +3,9 @@ import {
   personaProgressSchema, personaRevisionListSchema, personaDetailSchema,
   personaApprovalReceiptSchema, personaRevisionReceiptSchema, surveyRestartReceiptSchema,
   welcomeAvailabilitySchema, matchesCurrentRevision, type PersonaProgress, type PersonaDetail,
-  unknownSurveyStatusSchema,
+  unknownSurveyStatusSchema, type PersonaCommand,
 } from '@opencrane/protocol';
+import { postOnboardingCommand } from './onboarding-command';
 import { readOnboardingReply } from './onboarding-reply';
 import { OnboardingProgressStore } from './onboarding-progress.store';
 import { personaEditError } from './persona-edit-text';
@@ -191,12 +192,9 @@ export class PersonaReviewStore {
     this.commandId = commandId;
     this.stateValue.set('generating');
     try {
-      const response = await fetch('/api/onboarding/persona', {
-        method: 'POST', cache: 'no-store', signal: request.signal,
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ operation: 'revise', mode: 'generate', commandId,
-          generation: progress.survey.generation, expectedPosition: progress.survey.position }),
-      });
+      const command: PersonaCommand = { operation: 'revise', mode: 'generate', commandId,
+        generation: progress.survey.generation, expectedPosition: progress.survey.position };
+      const response = await postOnboardingCommand(command, request.signal);
       if (response.status === 401 || response.status === 403) {
         this.clearAccess(response.status);
       } else if (!this.active(request)) {
@@ -303,13 +301,10 @@ export class PersonaReviewStore {
     this.stateValue.set('edit_saving');
     const request = this.request;
     try {
-      const response = await fetch('/api/onboarding/persona', {
-        method: 'POST', cache: 'no-store', signal: request.signal,
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ operation: 'revise', mode: 'replace', commandId,
-          generation: progress.survey.generation, expectedPosition: progress.survey.position,
-          replacement: this.draft() }),
-      });
+      const command: PersonaCommand = { operation: 'revise', mode: 'replace', commandId,
+        generation: progress.survey.generation, expectedPosition: progress.survey.position,
+        replacement: this.draft() };
+      const response = await postOnboardingCommand(command, request.signal);
       if (response.status === 401 || response.status === 403) {
         this.clearAccess(response.status);
       } else if (!this.active(request)) {
@@ -364,12 +359,9 @@ export class PersonaReviewStore {
     this.stateValue.set('restarting');
     const request = this.request;
     try {
-      const response = await fetch('/api/onboarding/survey', {
-        method: 'POST', cache: 'no-store', signal: request.signal,
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ operation: 'restart', commandId,
-          generation: progress.survey.generation, expectedPosition: progress.survey.position }),
-      });
+      const command: PersonaCommand = { operation: 'restart', commandId,
+        generation: progress.survey.generation, expectedPosition: progress.survey.position };
+      const response = await postOnboardingCommand(command, request.signal);
       if (response.status === 401 || response.status === 403) {
         this.clearAccess(response.status);
       } else if (!this.active(request)) {
@@ -416,13 +408,10 @@ export class PersonaReviewStore {
     this.stateValue.set('saving');
     const request = this.request;
     try {
-      const response = await fetch('/api/onboarding/persona', {
-        method: 'POST', cache: 'no-store', signal: request.signal,
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ operation: 'approve', commandId,
-          generation: progress.survey.generation, expectedPosition: progress.survey.position,
-          revision: detail.revision, revisionId: detail.revisionId }),
-      });
+      const command: PersonaCommand = { operation: 'approve', commandId,
+        generation: progress.survey.generation, expectedPosition: progress.survey.position,
+        revision: detail.revision, revisionId: detail.revisionId };
+      const response = await postOnboardingCommand(command, request.signal);
       if (response.status === 401 || response.status === 403) {
         this.clearAccess(response.status);
       } else if (!this.active(request)) {

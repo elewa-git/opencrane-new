@@ -5,6 +5,7 @@ import {
   type Progress, type SurveyAction, type SurveyCommand, type WorkAnswers,
 } from '@opencrane/protocol';
 import type { Navigate } from '../../src/app/core/navigate';
+import { postOnboardingCommand } from './onboarding-command';
 import { readOnboardingReply } from './onboarding-reply';
 import { OnboardingProgressStore } from './onboarding-progress.store';
 import { SurveyChoices, sameStyleAnswers, sameTaskAnswers } from './survey-choices.store';
@@ -394,11 +395,7 @@ export class SurveyStore {
     this.stateValue.set('saving');
     const request = this.request;
     try {
-      const response = await fetch('/api/onboarding/survey', {
-        method: 'POST', cache: 'no-store', signal: request.signal,
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify(command),
-      });
+      const response = await postOnboardingCommand(command, request.signal);
       if (request.signal.aborted || request !== this.request) return;
       if (response.ok) {
         await this.confirmSave(response, request);

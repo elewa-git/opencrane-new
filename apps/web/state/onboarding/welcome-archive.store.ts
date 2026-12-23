@@ -3,6 +3,7 @@ import {
   chatListWithWelcomeSchema, welcomeArchiveReceiptSchema,
   type WelcomeListRow, type WelcomeArchiveCommand,
 } from '@opencrane/protocol';
+import { postOnboardingCommand } from './onboarding-command';
 
 type ArchiveState = 'loading' | 'ready' | 'saving' | 'unknown' | 'changed' | 'unavailable';
 
@@ -91,10 +92,7 @@ export class WelcomeArchiveStore {
     const pending = this.pending;
     if (!pending) return;
     try {
-      const response = await this.fetcher('/api/onboarding/welcome/archive', {
-        method: 'POST', cache: 'no-store', signal,
-        headers: { 'content-type': 'application/json' }, body: JSON.stringify(pending),
-      });
+      const response = await postOnboardingCommand(pending, signal, this.fetcher);
       if (this.checkDenied(response.status) || signal.aborted) return;
       if (response.status === 409) {
         this.pending = null;

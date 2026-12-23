@@ -21,6 +21,7 @@ signals to tell the form when a reply or an edit changes what to show.
 | File | What it does |
 | --- | --- |
 | [entry.ts](entry.ts) | Reads the next page and checks whether access has changed. |
+| [onboarding-command.ts](onboarding-command.ts) | Send each command once to the route that handles its operation. |
 | [onboarding-reply.ts](onboarding-reply.ts) | Check a command reply with the caller’s Protocol validator before the store uses any fields. |
 | [onboarding-progress.store.ts](onboarding-progress.store.ts) | Reads and checks the latest saved progress. |
 | [survey.store.ts](survey.store.ts) | Uses that progress to choose a step, manage drafts and check saves. |
@@ -43,6 +44,9 @@ It can also recover a missing survey generation before sending an answer.
 The welcome store keeps the command ID and operation while it waits for
 a receipt. If a reply is lost, it checks that ID without sending the
 member’s private answer again.
+The stores share one sender. For example, restarting from the persona
+screen sends a survey command. Each store checks its own receipts and
+decides when to clear private answers.
 The progress store holds the only writable copy of confirmed
 progress for this visit. It exposes a read-only signal so a local edit cannot
 replace a confirmed answer. The [screen](../../src/app/features/agents/welcome/survey.component.ts)

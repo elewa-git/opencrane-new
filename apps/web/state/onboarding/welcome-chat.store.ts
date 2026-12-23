@@ -3,6 +3,7 @@ import {
   chatContextSchema, savedWelcomeSchema, welcomeProgressSchema, welcomeReceiptSchema,
   unknownSurveyStatusSchema, type ChatContext, type SavedWelcome, type WelcomeCommand,
 } from '@opencrane/protocol';
+import { postOnboardingCommand } from './onboarding-command';
 import { readOnboardingReply } from './onboarding-reply';
 import { OnboardingProgressStore } from './onboarding-progress.store';
 import { WelcomeArchiveStore } from './welcome-archive.store';
@@ -308,10 +309,7 @@ export class WelcomeChatStore {
     // Keep only the receipt reference. An answer can contain private text.
     this.pending = { commandId: body.commandId, operation: body.operation };
     try {
-      const response = await fetch('/api/onboarding/welcome', {
-        method: 'POST', cache: 'no-store', signal: request.signal,
-        headers: { 'content-type': 'application/json' }, body: JSON.stringify(body),
-      });
+      const response = await postOnboardingCommand(body, request.signal);
       if (request.signal.aborted || this.denied(response.status)) return;
       if (response.status === 409) {
         this.pending = null;
