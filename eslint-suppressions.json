@@ -288,7 +288,7 @@
       "count": 2
     }
   },
-  "apps/server/src/memory/access.ts": {
+  "libs/memory/main/src/access.ts": {
     "max-params": {
       "count": 2
     }

@@ -3,9 +3,9 @@ import { memorySearchTerms } from '@opencrane/projections';
 import { recordIdSchema } from '@opencrane/events';
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { z } from 'zod';
-import { MemoryRefused } from './access.ts';
+import { MemoryRefused } from '@opencrane/memory';
 import { sourceStatuses } from './detail-sources.ts';
-import type { MemoryOptions, Scope } from './access.ts';
+import type { MemoryOptions, Scope } from '@opencrane/memory';
 
 export class MemoryConflict extends Error {}
 const identifier = recordIdSchema;

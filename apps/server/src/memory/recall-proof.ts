@@ -2,7 +2,7 @@ import { recordIdSchema } from '@opencrane/events';
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { z } from 'zod';
 import type { MemoryContext } from '@opencrane/models';
-import { MemoryRefused } from './access.ts';
+import { MemoryRefused } from '@opencrane/memory';
 
 const referenceSchema = z.tuple([recordIdSchema, z.int().positive()]);
 const proofSchema = z.tuple([z.string(), z.array(referenceSchema).max(20)]);

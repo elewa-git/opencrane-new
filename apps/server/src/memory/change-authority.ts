@@ -3,7 +3,7 @@ import { MemberAccessRefused }
 import { currentMembership } from '@opencrane/people';
 import { isAuthorityChanged, AuthorityRefused } from '@opencrane/authz';
 import type { StoredEvent } from '@opencrane/event-store';
-import { MemoryRefused, type MemoryOptions } from './access.ts';
+import { MemoryRefused, type MemoryOptions } from '@opencrane/memory';
 
 export type WriteAuthority = (() => Promise<unknown>) & { deadline: number };
 export type AgentChange = { rows: StoredEvent[]; checkAccess: WriteAuthority;

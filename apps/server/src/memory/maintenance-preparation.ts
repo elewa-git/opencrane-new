@@ -6,7 +6,7 @@ import { memoryMaintenanceBoundDataSchema, memoryMaintenanceRecordedDataSchema,
   budgetRootAllowanceSetDataSchema, parseEventByType } from '@opencrane/events';
 import { providerTurnAdmission } from '@opencrane/models';
 import { history } from '@opencrane/event-store';
-import type { MemoryOptions } from './access.ts';
+import type { MemoryOptions } from '@opencrane/memory';
 import { admitMaintenanceRoot, MaintenanceRootRefused,
   type MaintenanceAdmission } from './maintenance-root.ts';
 

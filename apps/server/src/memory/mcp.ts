@@ -6,7 +6,7 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { MemoryToolRefused, type MemoryContext, memoryRights,
   parseMemoryRequest, verifyMemoryContext } from '@opencrane/models';
 import type { AuthConfig } from '@opencrane/auth';
-import { MemoryRefused, type MemoryOptions } from './access.ts';
+import { MemoryRefused, type MemoryOptions } from '@opencrane/memory';
 import { correct } from './correct.ts';
 import { forget } from './forget.ts';
 import { recallProof } from './recall-proof.ts';

@@ -65,7 +65,7 @@ export interface BuildServerOptions {
   ownership?: GroupOptions;
   providers?: ProviderOptions;
   modelAccess?: ModelAccessOptions;
-  memory?: import('./memory/access.ts').MemoryOptions;
+  memory?: import('@opencrane/memory').MemoryOptions;
   audit?: AuditOptions;
   chat?: ChatOptions;
   readOnly?: boolean;

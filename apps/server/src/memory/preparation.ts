@@ -4,7 +4,7 @@ import { randomUUID } from 'node:crypto';
 import { memoryHistory, memoryRights, prepareMemoryReads, prepareLoadedMemory,
   type MemoryContext, type parseMemoryRequest }
   from '@opencrane/models';
-import type { MemoryOptions } from './access.ts';
+import type { MemoryOptions } from '@opencrane/memory';
 
 import { listFacts } from './reads.ts';
 import { readRecallContext } from './recall-delivery.ts';

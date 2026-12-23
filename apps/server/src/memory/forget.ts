@@ -11,7 +11,7 @@ import { memoryForgottenEventSchema, memoryCleanupRecordedEventSchema,
   memoryValueEventSchema, memoryCorrectedEventSchema, memoryWrittenEventSchema } from '@opencrane/events';
 import type { StoredEvent } from '@opencrane/event-store';
 import { memoryAccessChecks, resolveScope, scopeAccess, requireForgetAccess, MemoryRefused,
-  type MemoryOptions, type Scope } from './access.ts';
+  type MemoryOptions, type Scope } from '@opencrane/memory';
 import { MemoryConflict } from './reads.ts';
 import { commandJournal } from './journal.ts';
 import { commandReference, commandHistory } from './command-history.ts';

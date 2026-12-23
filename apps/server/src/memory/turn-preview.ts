@@ -7,7 +7,7 @@ import { memoryHistory, memoryReferences, memoryRights, parseMemoryRequest,
   } from '@opencrane/models';
 import { memoryKeys } from '@opencrane/projections';
 import { creationEvent } from '@opencrane/conversations/private-session';
-import { MemoryRefused, scopeFor, type MemoryOptions, type Scope } from './access.ts';
+import { MemoryRefused, scopeFor, type MemoryOptions, type Scope } from '@opencrane/memory';
 import { memorySnapshot } from './reads.ts';
 
 const identifier = recordIdSchema;

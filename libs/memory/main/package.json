@@ -1,0 +1,26 @@
+{
+  "name": "@opencrane/memory",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Check who may read or change saved facts in a silo.",
+  "license": "AGPL-3.0-or-later",
+  "main": "./src/access.ts",
+  "types": "./src/access.ts",
+  "exports": {
+    ".": "./src/access.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/authz": "0.1.0",
+    "@opencrane/conversations": "0.1.0",
+    "@opencrane/event-store": "0.1.0",
+    "@opencrane/events": "0.1.0",
+    "@opencrane/people": "0.1.0",
+    "@opencrane/projections": "0.1.0",
+    "jose": "6.2.12",
+    "zod": "4.6.6"
+  }
+}

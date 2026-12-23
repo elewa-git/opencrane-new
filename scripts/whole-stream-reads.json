@@ -44,7 +44,7 @@
     "libs/people/main/src/membership/removal.ts": 4,
     "libs/people/main/src/membership/roles.ts": 4,
     "apps/server/src/memory/access-loss.ts": 1,
-    "apps/server/src/memory/access.ts": 2,
+    "libs/memory/main/src/access.ts": 2,
     "apps/server/src/memory/invalidation.ts": 1,
     "apps/server/src/memory/maintenance-preparation.ts": 2,
     "apps/server/src/memory/maintenance-root.ts": 1,

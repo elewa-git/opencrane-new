@@ -24,6 +24,7 @@ response changes, then follow the caller to the library that decides which value
 - [projections](projections/README.md) turns saved records into tables that readers can query.
 - [handlers](handlers/README.md) queues background work and retries interrupted jobs.
 - [isolation](isolation/README.md) protects processes, checks destinations, manages computers and stops tool servers.
+- [memory](memory/README.md) checks whose facts a person can read and change.
 - [models](models/README.md) decides which AI calls and tools can run and accounts for their use.
 - [people](people/README.md) matches accounts to members and checks membership changes.
 - [secrets](secrets/README.md) stores provider keys and credentials for connected accounts.

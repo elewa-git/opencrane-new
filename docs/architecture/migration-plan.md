@@ -286,6 +286,12 @@ so it does not have to import Tools.
 
 ## 8. Memory and Routines
 
+[Memory access](../../libs/memory/main/README.md) belongs in the shared package.
+Both history and changes need the scope check. Putting it inside Changes would
+make History depend on Changes while Changes already needs to read saved facts.
+Keep source conversation checks separate. Use Conversations' participation
+settings for the source instead of importing Server's chat options.
+
 Search by meaning awaits #1304. Keep exact search and existing privacy controls.
 Preserve Memory progress and resume it immediately after cleanup. Routines stay parked until the
 owner reopens them. Do not create an empty package. Supply the missing facts at

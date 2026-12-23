@@ -20,7 +20,7 @@ import { memoryAdmission } from '@opencrane/conversations/memory-admission';
 import { initialMemoryAccess } from '../src/memory/initial-access.ts';
 import { prepareInitialMemory } from '../src/memory/initial-delivery.ts';
 import { personalMemoryKeysFixture } from './support/personal-memory-keys.ts';
-import type { MemoryOptions } from '../src/memory/access.ts';
+import type { MemoryOptions } from '@opencrane/memory';
 import { sessionCookie, testAuthConfig } from '@opencrane/auth/testing';
 import { buildServer } from '../src/server.ts';
 import { completeWelcome } from './support/completed-welcome.ts';

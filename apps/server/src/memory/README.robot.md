@@ -1,5 +1,9 @@
 # Memory contracts
 
+Use [Memory access](../../../../libs/memory/main/README.robot.md) for scope
+resolution, rights and the shared refusal type. Server supplies the authenticated
+requester. Check conversation membership separately before showing a source.
+
 [Protocol](../../../../libs/protocol/main/src/memory/README.md) checks the bodies
 for saving, correcting and forgetting a fact. These checks establish the command
 shape only. Server checks access and the current revision before appending.

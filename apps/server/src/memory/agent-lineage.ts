@@ -3,7 +3,7 @@ import type { StoredEvent } from '@opencrane/event-store';
 import { memoryReferences, type MemoryContext,
   type parseMemoryRequest } from '@opencrane/models';
 import { checkRecallProof } from './recall-proof.ts';
-import { MemoryRefused, type MemoryOptions } from './access.ts';
+import { MemoryRefused, type MemoryOptions } from '@opencrane/memory';
 import type { readRecallContext } from './recall-delivery.ts';
 
 const turnData = z.object({ turnId: z.string() });

@@ -13,8 +13,8 @@ import { readActiveMember, MemberAccessRefused } from '@opencrane/people';
 import { groupMembership, PayingGroupRefused } from '@opencrane/people';
 import { type ProviderSecrets } from '@opencrane/secrets';
 import { history } from '@opencrane/event-store';
-import type { MemoryOptions } from './access.ts';
-import { readAssistant, MemoryRefused } from './access.ts';
+import type { MemoryOptions } from '@opencrane/memory';
+import { readAssistant, MemoryRefused } from '@opencrane/memory';
 
 type Binding = z.infer<typeof memoryMaintenanceBoundDataSchema>;
 type Intent = z.infer<typeof memoryMaintenanceRecordedDataSchema>;

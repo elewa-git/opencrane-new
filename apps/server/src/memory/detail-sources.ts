@@ -1,6 +1,6 @@
 import { memoryWrittenDataSchema } from '@opencrane/events';
 import { isChatRefused } from '@opencrane/conversations/access';
-import { MemoryRefused, type MemoryOptions } from './access.ts';
+import { MemoryRefused, type MemoryOptions } from '@opencrane/memory';
 import { messageAccess } from './message-source.ts';
 import { z } from 'zod';
 

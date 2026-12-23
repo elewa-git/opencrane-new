@@ -105,8 +105,24 @@ the welcome workflow. Knowing an ID never grants access.
 
 The [domain map](docs/architecture/areas.md) names all domains and subdomains.
 Use the [same package structure](docs/process/standards.md#library-packages)
-for business and platform libraries. Memory and Routines keep their existing
-delivery conditions.
+for business and platform libraries.
+
+[Memory](libs/memory/README.md) shares one [scope and access package](libs/memory/main/README.md)
+between readers and writers. The Server routes supply the requester and connections.
+They check the source conversation separately before returning a link.
+The package runs in the caller's process. The graph below shows how a request reaches
+the current permission checks.
+
+```mermaid
+flowchart LR
+  web["Web Memory store"] -->|request| server["Server"]
+  server -->|scope and requester| memory["Memory access"]
+  server -->|source message| conversations["Conversations"]
+  memory -->|membership| people["People"]
+  memory -->|current grants| permission["Permission"]
+  memory -->|assistant and grant events| store["Event Store"]
+  memory -->|possible owners| projections["Projections"]
+```
 
 Record spans `events`, `event-store`, `projections` and `handlers`. Identity uses
 `auth` and Permission uses `authz`. Protocol and observability

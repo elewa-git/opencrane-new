@@ -94,7 +94,7 @@ Refused tool calls log a fixed reason without facts, credentials or raw errors.
 | File | What it does |
 | --- | --- |
 | [routes.ts](routes.ts), [reads.ts](reads.ts), [detail-sources.ts](detail-sources.ts), [message-source.ts](message-source.ts) | Serve scopes, fact lists, details and separately checked sources. |
-| [access.ts](access.ts), [admission.ts](admission.ts), [sources.ts](sources.ts) | Check scope permissions, share write places and validate supporting facts. |
+| [Memory access](../../../../libs/memory/main/README.md), [admission.ts](admission.ts), [sources.ts](sources.ts) | Check scope permissions, share write places and validate supporting facts. |
 | [commands-routes.ts](commands-routes.ts), [commands.ts](commands.ts), [correct.ts](correct.ts), [forget.ts](forget.ts) | Save facts, corrections and forget requests, and recover original results. |
 | [command-history.ts](command-history.ts), [journal.ts](journal.ts) | Track unfinished writes so recovery keeps the right keys. |
 | [mcp.ts](mcp.ts), [remember-tool.ts](remember-tool.ts), [recall-delivery.ts](recall-delivery.ts), [recall-proof.ts](recall-proof.ts), [agent-lineage.ts](agent-lineage.ts) | Serve assistant recall, remember and personal correction tools with proof of loaded facts. |
@@ -107,6 +107,7 @@ Refused tool calls log a fixed reason without facts, credentials or raw errors.
 ```mermaid
 flowchart LR
   server["Server"] -->|handles checked memory and maintenance requests| memory["Memory"]
+  memory -->|checks access to saved facts| rights["Memory access"]
   chat["Chat"] -->|supplies saved turn facts| memory
   memory -.->|checks private keys| isolation["Isolation"]
   gateway["AI gateway"] -->|passes checked recall, remember, correct and forget calls| memory

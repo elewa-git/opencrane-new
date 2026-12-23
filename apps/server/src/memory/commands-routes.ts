@@ -5,7 +5,7 @@ import { readActiveMember, MemberAccessRefused } from '@opencrane/people';
 import { PayingGroupRefused } from '@opencrane/people';
 import { sessionFor } from '../members/routes.ts';
 import { scopeAccess, resolveScope, memoryAccessChecks, MemoryRefused,
-  type MemoryOptions } from './access.ts';
+  type MemoryOptions } from '@opencrane/memory';
 import { remember, readCommand, changeParams, reconcileCommands } from './commands.ts';
 import { correct } from './correct.ts';
 import { forget, readAgentChange } from './forget.ts';

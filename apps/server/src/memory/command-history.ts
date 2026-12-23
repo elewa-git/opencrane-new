@@ -1,6 +1,6 @@
 import { sha256HexOfJson } from '@opencrane/events/digest';
 import type { StoredEvent } from '@opencrane/event-store';
-import type { MemoryOptions } from './access.ts';
+import type { MemoryOptions } from '@opencrane/memory';
 
 type PrincipalKind = 'human' | 'agent';
 export function commandReference(silo: string, scopeId: string, requester: string, commandId: string,

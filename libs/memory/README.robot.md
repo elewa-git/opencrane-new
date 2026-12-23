@@ -1,0 +1,22 @@
+# Memory boundaries
+
+## Packages
+
+`@opencrane/memory` is the [shared scope and access package](main/README.robot.md).
+It owns the access decision used by [Server](../../apps/server/src/memory/README.robot.md).
+The domain folder has no entry point of its own.
+
+## Data ownership
+
+Server owns the HTTP and computer connections. Saved events carry decisions and
+references. PostgreSQL holds the rebuilt view. Neither a row nor a saved scope id
+is sufficient evidence of permission. The [Web stores](../../apps/web/state/memory/README.md)
+discard protected data when the session changes. Exact search uses the existing
+reader. The shared library does not enable semantic search or schedule maintenance.
+
+## Checks
+
+Run the [package checks](main/README.robot.md) for scope changes. For changes to
+the request or reply shape, check [Protocol](../protocol/main/src/memory/README.md)
+and the Web tests too. The [current workspace graph](../../docs/architecture/workspaces.md)
+lists direct package dependencies.

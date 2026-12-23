@@ -14,7 +14,7 @@ import { members, memoryScopeId, pgDb, ProjectionRunner, groups, computers, conv
 import { objectId, TupleClient } from '../../../libs/authz/main/src/client.ts';
 import { grantPackageReads } from '../../../infra/package/package-database.ts';
 import { lockPackageTestRoles } from '../../../infra/package/pilot-restore-postgres-fixture.ts';
-import * as memoryAccess from '../src/memory/access.ts';
+import * as memoryAccess from '@opencrane/memory';
 import { remember } from '../src/memory/commands.ts';
 import { startServer, TEST_OIDC_ENV, type RunningServer } from './support/process.ts';
 

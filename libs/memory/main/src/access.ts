@@ -11,12 +11,14 @@ export type { MemoryOptions, Scope } from './access.types.ts';
 
 export class MemoryRefused extends Error {}
 
+/** Derive the same scope id for every request by this owner in the silo. */
 export function scopeFor(silo: string, scopeKind: Scope['scopeKind'], ownerId: string): Scope {
   return { scopeId: memoryScopeId(silo, scopeKind, ownerId), scopeKind, ownerId };
 }
 
 const ownerIdentifier = recordIdSchema;
 
+/** Wait for the saved groups and assistants to appear before ruling out a scope. */
 async function requireScopeTables(options: MemoryOptions, deadline: number) {
   const scopeDb = options.scopeDb ?? options.db;
   const result = await scopeDb.query<{ name: string; sequence: string }>(`
@@ -44,6 +46,7 @@ async function requireScopeTables(options: MemoryOptions, deadline: number) {
   }
 }
 
+/** Match a scope id without revealing which other owners have saved facts. */
 export async function resolveScope(options: MemoryOptions, requester: string, scopeId: string,
   deadline = performance.now() + 10_000) {
   const personal = scopeFor(options.silo, 'person', requester);
@@ -69,14 +72,17 @@ export async function resolveScope(options: MemoryOptions, requester: string, sc
 }
 
 // Keep checks within this request. Never reuse a permission result for the next reader.
+/** Share receipts and membership lookups only within this request. */
 export function memoryAccessChecks(options: MemoryOptions, requester: string,
   fresh?: Awaited<ReturnType<typeof authorityFence>>) {
+  /** Include streams that can change permission before a write. */
   function watch(subject: string) {
     fresh?.include(subject);
   }
   const receipts = new Map<string, Promise<boolean>>();
   const memberships = new Map<string, Promise<void>>();
   const auth = memberAuthorisation(options.binding);
+  /** Check whether OpenFGA has received this saved change. */
   function applied(eventId: string) {
     let result = receipts.get(eventId);
     if (!result) {
@@ -85,6 +91,7 @@ export function memoryAccessChecks(options: MemoryOptions, requester: string,
     }
     return result;
   }
+  /** Confirm membership before relying on a group grant. */
   function group(groupId: string) {
     watch(`team-${groupId}`);
     let result = memberships.get(groupId);
@@ -99,6 +106,7 @@ export function memoryAccessChecks(options: MemoryOptions, requester: string,
 }
 type AccessChecks = ReturnType<typeof memoryAccessChecks>;
 
+/** Check ownership or membership before reporting the rights for this scope. */
 export async function scopeAccess(options: MemoryOptions, requester: string, scope: Scope,
   describeRights = false, checks = memoryAccessChecks(options, requester), writeOnly = false) {
   if (scope.scopeId !== memoryScopeId(options.silo, scope.scopeKind, scope.ownerId)) {
@@ -125,12 +133,14 @@ export async function scopeAccess(options: MemoryOptions, requester: string, sco
   return notesAccess(options, requester, scope, describeRights, checks, writeOnly);
 }
 
+/** Reject a removal unless the requester may forget this fact. */
 export function requireForgetAccess(access: { canForget: boolean }) {
   if (!access.canForget) {
     throw new MemoryRefused();
   }
 }
 
+/** Check the assistant owner and the grants needed for this operation. */
 async function notesAccess(options: MemoryOptions, requester: string, scope: Scope,
   describeRights: boolean, checks: AccessChecks, writeOnly: boolean) {
   checks.watch(`assistant-${scope.ownerId}`);
@@ -171,6 +181,7 @@ async function notesAccess(options: MemoryOptions, requester: string, scope: Sco
     canRead, canWrite, canForget: canRead && canWrite, canCorrect: false };
 }
 
+/** Use saved settings to reject an inactive assistant. */
 export async function readAssistant(options: MemoryOptions, assistantId: string) {
   const rows = await history(options.store, `assistant-${assistantId}`, options.silo,
     performance.now() + 10_000);
@@ -205,6 +216,7 @@ const grantFields = z.object({ granteeId: z.string(),
   granteeKind: z.enum(['member', 'team', 'assistant']).optional() });
 type Grant = z.infer<typeof grantFields>;
 
+/** Match the requester, assistant or a group the requester belongs to. */
 async function relevantGrant(requester: string, scope: Scope, grant: Grant, checks: AccessChecks) {
   if (grant.granteeKind === 'member') {
     return grant.granteeId === requester;
@@ -226,9 +238,11 @@ async function relevantGrant(requester: string, scope: Scope, grant: Grant, chec
   }
 }
 
+/** Keep grantees with the same id but different kinds separate. */
 function grantKey(kind: string, id: string) {
   return JSON.stringify([kind, id]);
 }
+/** Remove grants of every matching kind when an older revocation omits the kind. */
 function revokeGrant(grantees: Map<string, Grant>, grant: Grant) {
   let kinds = ['member', 'team', 'assistant'];
   if (grant.granteeKind) {
@@ -238,10 +252,12 @@ function revokeGrant(grantees: Map<string, Grant>, grant: Grant) {
     grantees.delete(grantKey(kind, grant.granteeId));
   }
 }
+/** Require a member or group grant before asking about a person. */
 function permitsPerson(grant: Grant) {
   return grant.granteeKind === 'member' || grant.granteeKind === 'team';
 }
 
+/** Apply grants and revocations in order before checking the current permission. */
 async function operationAllowed(options: MemoryOptions, requester: string,
   scope: Scope, operation: string, checks: AccessChecks) {
   checks.watch(grantStream(operation, scope.scopeId));

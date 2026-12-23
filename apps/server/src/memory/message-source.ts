@@ -1,6 +1,6 @@
 import { readEventAt } from '@opencrane/event-store';
 import { chatAccess } from '@opencrane/conversations/access';
-import { MemoryRefused, type MemoryOptions } from './access.ts';
+import { MemoryRefused, type MemoryOptions } from '@opencrane/memory';
 
 export async function messageAccess(options: MemoryOptions, requester: string,
   source: { conversationId: string; messageId: string }) {

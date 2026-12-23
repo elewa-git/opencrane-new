@@ -9,7 +9,7 @@ import { history } from '@opencrane/event-store';
 import { fga, fixture } from '@opencrane/models/testing';
 import { computers, groups, memoryKeys, memoryProjection, memoryScopeId } from '@opencrane/projections';
 import { prepareInitialMemory } from '../src/memory/initial-delivery.ts';
-import type { MemoryOptions } from '../src/memory/access.ts';
+import type { MemoryOptions } from '@opencrane/memory';
 import { personalMemoryKeysFixture } from './support/personal-memory-keys.ts';
 
 let setup: Awaited<ReturnType<typeof fixture>>;

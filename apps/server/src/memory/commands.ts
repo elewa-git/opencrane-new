@@ -14,7 +14,7 @@ import { memoryKeys, memoryIdentity } from '@opencrane/projections';
 import { memoryWrittenEventSchema } from '@opencrane/events';
 import type { StoredEvent } from '@opencrane/event-store';
 import { memoryAccessChecks, scopeAccess, requireForgetAccess, MemoryRefused, type MemoryOptions,
-  type Scope } from './access.ts';
+  type Scope } from '@opencrane/memory';
 import { bindingReceipt } from './maintenance.ts';
 import { MemoryConflict, memorySnapshot } from './reads.ts';
 import { checkSources } from './sources.ts';

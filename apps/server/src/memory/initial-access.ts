@@ -3,7 +3,7 @@ import { LoadedMemoryRefused, type memoryRights } from '@opencrane/models';
 import { MemberAccessRefused } from '@opencrane/people';
 import { currentMembership } from '@opencrane/people';
 import { confirmCatalogueRenewal } from '@opencrane/authz';
-import type { MemoryOptions } from './access.ts';
+import type { MemoryOptions } from '@opencrane/memory';
 import { measureMemoryOperation } from './initial-refusal.ts';
 
 type Permissions = NonNullable<Parameters<typeof memoryRights>[7]>;

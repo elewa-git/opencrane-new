@@ -22,7 +22,7 @@ import { subscribePrivateOutput } from '../src/chat/private-output.ts';
 import { forgetTool } from '../src/memory/mcp.ts';
 import * as forgetCommands from '../src/memory/forget.ts';
 import { readAgentChange } from '../src/memory/forget.ts';
-import { MemoryRefused, scopeAccess, scopeFor } from '../src/memory/access.ts';
+import { MemoryRefused, scopeAccess, scopeFor } from '@opencrane/memory';
 import { commandReference } from '../src/memory/command-history.ts';
 import { recallBackend, scopeId, threadId } from './support/recall-backend.ts';
 

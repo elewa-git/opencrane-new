@@ -6,7 +6,7 @@ import { memoryContextRecordedEventSchema, type MemoryContextRecord } from '@ope
 import { type memoryReferences, foldMemoryContext, type MemoryContext,
   type memoryRights, type MemoryContextState } from '@opencrane/models';
 import { readChatFacts } from '@opencrane/conversations/chat-summary';
-import type { MemoryOptions } from './access.ts';
+import type { MemoryOptions } from '@opencrane/memory';
 import { memorySnapshot, type listFacts } from './reads.ts';
 
 type Rights = Awaited<ReturnType<typeof memoryRights>>;

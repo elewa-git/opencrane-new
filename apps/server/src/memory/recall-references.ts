@@ -2,7 +2,7 @@ import { memoryRevisionIdentitySchema, memoryWrittenDataSchema } from '@opencran
 import { checkMemoryReferences, type MemoryReferenceFact } from '@opencrane/models';
 import { memoryKeys, memoryScopeId } from '@opencrane/projections';
 import { z } from 'zod';
-import type { MemoryOptions, Scope } from './access.ts';
+import type { MemoryOptions, Scope } from '@opencrane/memory';
 import { memorySnapshot } from './reads.ts';
 
 type Options = Pick<MemoryOptions, 'db' | 'silo' | 'store' | 'keyDirectory'>;
