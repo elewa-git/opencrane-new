@@ -153,7 +153,7 @@ models processes used the same guarded discovery, watch and dispatch transport.
 | Spending and Change history | PARTIAL | Both screens were captured; there is no successful tool call or approval to show. |
 
 The new product blocker is in
-[`integration-detail.ts`](../../../apps/web/src/app/integrations/integration-detail.ts),
+[`integration-detail.ts` at the tested revision](https://github.com/elewa-git/opencrane-new/blob/f13ea5d902c3ee600122abc9b43eeaeaeb0fd9d5/apps/web/src/app/integrations/integration-detail.ts#L135),
 inside `reviewAndPublish`. It accepts a saved review only when the returned event
 position equals `policy.sequence + 1`. Event positions are global, so events in
 other streams can come between two events for this integration.
