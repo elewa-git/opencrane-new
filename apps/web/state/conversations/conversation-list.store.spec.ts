@@ -1,4 +1,4 @@
-import { ConversationList, findConversation } from './conversations-data';
+import { ConversationList, findConversation } from './conversation-list.store';
 
 function conversationIds(list: ConversationList): string[] {
   const ids: string[] = [];

@@ -4,7 +4,7 @@ import {
 } from '@opencrane/protocol';
 import type { z } from 'zod';
 import { retryRead } from '../../../state/connection/read-retry';
-import { findConversation } from './conversations-data';
+import { findConversation } from '../../../state/conversations/conversation-list.store';
 import {
   ConversationLookup, DirectResult, HistoryAction, type ArchiveCommand, type CloseConversation,
   type ConversationPage,

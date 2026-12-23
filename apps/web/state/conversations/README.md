@@ -1,4 +1,4 @@
-# Conversation choices
+# Conversation state
 
 Before the first message, a person can select colleagues or review a group's
 members. The draft keeps the exact selection that the person saw. A member can
@@ -15,6 +15,13 @@ only reads the saved change. If the reply was lost, only the member can ask
 to send the same request again.
 
 ## Main files
+
+The [conversation list](conversation-list.store.ts) loads Recent or Archived
+conversations and earlier welcomes. Searching again cancels the previous
+read. When a saved link is missing from the current page, the same reader
+checks both sections. [List types](conversation-list.types.ts) distinguish
+a changed list from a loss of access. The [pending message](pending-message.types.ts)
+keeps the id, text, files and choices the person submitted.
 
 [Live updates](direct-update.ts) let the assistant workspace and direct chat
 ask for messages from the last visible position. Each request names the
