@@ -154,7 +154,7 @@
       "count": 1
     }
   },
-  "apps/server/src/chat/child-root.ts": {
+  "libs/conversations/main/src/turns/children/child-root.ts": {
     "max-params": {
       "count": 1
     }

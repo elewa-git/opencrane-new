@@ -8,7 +8,7 @@ import { conversations } from '@opencrane/projections';
 import { childRequestedDataSchema } from '@opencrane/events';
 import { history } from '@opencrane/event-store';
 import { activateRequestedChild } from '@opencrane/conversations/children';
-import { allocateChildRoot } from '../src/chat/child-root.ts';
+import { allocateChildRoot } from '@opencrane/conversations/children';
 import { addChildFirstInput, createRequestedChild, requestChild }
   from '@opencrane/conversations/children';
 import { startActivatedChild, startRecordedChild } from '../src/chat/child-start.ts';

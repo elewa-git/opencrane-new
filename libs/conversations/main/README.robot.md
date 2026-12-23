@@ -32,7 +32,7 @@ nice -n 10 npx vitest run apps/server/test/account-http.test.ts apps/server/test
 ## Sessions and history
 
 Use `@opencrane/conversations` for session context, public IDs, list cursors,
-child activation, spending refusals and write order. Keep IDs beginning with
+child activation status, spending refusals and write order. Keep IDs beginning with
 `routine-session-` out of public chat requests.
 
 Both context readers keep the newest whole exchanges that fit in 24 KiB of JSON.
@@ -182,6 +182,29 @@ the session requires a fresh process.
 
 See the [activation races](../../../apps/server/test/child-activation.test.ts)
 and [retry checks](../../../apps/server/test/child-retry.test.ts).
+
+### Spending limit for a side conversation
+
+Use [`allocateChildRoot`](src/turns/children/child-root.ts) from
+`@opencrane/conversations/children` with the current actor for this silo
+and event store. Server supplies the computer, generation and thread.
+Load the provider choice and computer history within ten seconds, before
+checking the saved activation. Check access even if preparation failed.
+Use the payer, first input and allowance in euro cents from the saved request.
+Reject a remaining desktop control record, a different generation or a thread
+used for another request. Check the requester's right to use the model with
+the history already loaded.
+
+[Models](../../models/main/src/actor.ts) owns `BudgetActor.setRootAllowance`
+and the [budget append](../../models/main/src/budgets/root-budget.ts).
+While the request waits to be saved, keep the same two-second deadline.
+The actor repeats the check on the model choice, computer position and
+activation before returning a saved allowance and before writing a new one.
+A changed request cannot replace an existing allowance.
+
+Run [the preparation tests](../../../apps/server/test/child-root-preparation.test.ts)
+and [the allowance tests](../../../apps/server/test/child-root.test.ts)
+with the [test services](#tests).
 
 ## Turn delivery
 

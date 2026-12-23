@@ -5,7 +5,7 @@ import { z } from 'zod';
 import { conversations } from '@opencrane/projections';
 import { BudgetActor, budgets, readBudget, rootTotals } from '@opencrane/models';
 import { history } from '@opencrane/event-store';
-import { allocateChildRoot } from '../src/chat/child-root.ts';
+import { allocateChildRoot } from '@opencrane/conversations/children';
 import { activateRequestedChild } from '@opencrane/conversations/children';
 import { addChildFirstInput, createRequestedChild, requestChild, retryChildRequest }
   from '@opencrane/conversations/children';

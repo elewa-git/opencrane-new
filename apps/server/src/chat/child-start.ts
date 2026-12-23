@@ -10,7 +10,7 @@ import { checkedChildActivation } from '@opencrane/conversations/children';
 import { childStartState } from '@opencrane/conversations/children';
 import { ChildRequestChanged } from '@opencrane/conversations/children';
 import { allocateChildRoot, loadRootPreparation, rootPreparationModel }
-  from './child-root.ts';
+  from '@opencrane/conversations/children';
 import { turnCommand } from './turns.ts';
 import { chatHistory } from '@opencrane/conversations/commands';
 import { creationEvent } from '@opencrane/conversations/private-session';

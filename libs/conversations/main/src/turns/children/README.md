@@ -21,6 +21,12 @@ The saved request fixes those choices. [Activation](child-activation.ts) checks 
 against the new chat and its first message. [The attempt history](child-failure.ts)
 keeps a late failure from blocking a later attempt.
 
+[Preparation](child-root.ts) checks which model the assistant may use and
+whether its computer is still ready.
+[Models](../../../../../models/main/src/budgets/root-budget.ts) checks
+the spending limit and records the allowance for this run. Setting this limit
+does not reserve or spend money.
+
 [Turn admission](child-turn.ts) checks the requester, computer and thread before
 accepting the payer. [The public entry point](index.ts) lists the operations Server uses.
 
@@ -34,6 +40,10 @@ The [chat routes](../../../../../../apps/server/src/chat/child-routes.ts) let a 
 review and confirm who will see the message. After an interruption,
 [recovery](../../../../../../apps/server/src/chat/child-recovery.ts) can use the saved
 request to finish creating the same conversation.
+
+[Server](../../../../../../apps/server/src/chat/child-start.ts) supplies the
+computer and thread for a new turn. [Routine preparation](../../../../../../apps/server/src/routine-root.ts)
+uses the same model and computer checks.
 
 [Server](../../../../../../apps/server/src/chat/bridge-conversation.ts) checks whether
 to release the first input to the assistant's computer. When the computer reports

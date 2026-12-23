@@ -5,4 +5,7 @@ export {
   verifySaved, ChildRequestChanged, ChildRequestClosed, ChildRequestFailed, ChildRequestRace,
   ChildRequestRefused,
 } from './child-requests.ts';
+export {
+  allocateChildRoot, loadRootPreparation, requireRootComputer, rootPreparationModel,
+} from './child-root.ts';
 export { admitChildTurn, type ChildStartAdmission } from './child-turn.ts';

@@ -11,7 +11,7 @@ import { history } from '@opencrane/event-store';
 import { childRequestedDataSchema, computerTurnStartedDataSchema } from '@opencrane/events';
 import { bridgeChannel, type PrivateSession } from '../../computer/test/server.ts';
 import { activateRequestedChild } from '@opencrane/conversations/children';
-import { allocateChildRoot } from '../src/chat/child-root.ts';
+import { allocateChildRoot } from '@opencrane/conversations/children';
 import { addChildFirstInput, createRequestedChild, requestChild }
   from '@opencrane/conversations/children';
 import { startRecordedChild } from '../src/chat/child-start.ts';

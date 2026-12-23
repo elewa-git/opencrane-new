@@ -6,8 +6,8 @@ import { chatIdSchema, type ChildRequest } from '@opencrane/events';
 import { isActiveModel, modelForTask, providerTurnAdmission,
   type BudgetActor } from '@opencrane/models';
 import { currentAuthority } from '@opencrane/authz';
-import { checkedChildActivation } from '@opencrane/conversations/children';
-import { ChildRequestChanged } from '@opencrane/conversations/children';
+import { checkedChildActivation } from './child-activation.ts';
+import { ChildRequestChanged } from './child-requests.ts';
 
 type Options = Parameters<typeof checkedChildActivation>[0];
 type Selection = { threadId: string; computerId: string; generation: number };
@@ -17,6 +17,7 @@ const readyComputer = z.object({
   assistantId: chatIdSchema, computerId: z.string().min(1), generation: z.int().positive(),
 });
 
+/** Load the saved model choice and computer details before the short access check. */
 export async function loadRootPreparation(options: Pick<Options, 'store' | 'silo'>,
   value: unknown, selected: Selection) {
   const parsed = assistantInput.safeParse(value);
@@ -26,6 +27,7 @@ export async function loadRootPreparation(options: Pick<Options, 'store' | 'silo
   const assistantId = parsed.data.assistantId;
   const deadline = performance.now() + 10_000;
   const admission = await providerTurnAdmission(options.store, options.silo, assistantId, deadline);
+  /** Keep the selected thread and the position used to check the computer. */
   function takeComputer(summary: ComputerSummary, sequence: number) {
     const thread = summary.threads.get(selected.threadId);
     return { lifecycle: summary.lifecycle, control: summary.control,
@@ -52,6 +54,7 @@ export function rootPreparationModel(admission: Admission) {
   return admission.choice.model;
 }
 
+/** Reject a replaced computer or a thread already used for another request. */
 export function requireRootComputer(prepared: Awaited<ReturnType<typeof loadRootPreparation>>,
   saved: Pick<ChildRequest, 'assistantId' | 'createdBy' | 'childConversationId' | 'firstInputId'>,
   selected: Selection) {
@@ -112,6 +115,7 @@ export async function allocateChildRoot(options: Options, actor: BudgetActor, me
   const model = rootPreparationModel(admission);
   await currentAuthority(options.store, options.binding, saved.createdBy, saved.assistantId,
     saved.childConversationId, 'model', model, fresh, rows);
+  /** Recheck the provider, computer and activation before recording the allowance. */
   async function confirmPreparation() {
     await fresh();
     const current = await providerTurnAdmission(options.store, options.silo,

@@ -5,7 +5,7 @@ import { isComputerLifecycle } from '@opencrane/auth';
 import { computerTurnStartedDataSchema, computerTurnClosedDataSchema } from '@opencrane/events';
 import { priceTableId, providerTurnAdmission, type BudgetActor } from '@opencrane/models';
 import { loadRootPreparation, requireRootComputer, rootPreparationModel }
-  from './chat/child-root.ts';
+  from '@opencrane/conversations/children';
 import { loadRoutineInput } from './routine-input.ts';
 
 type Arguments = Parameters<typeof loadRoutineInput>;

@@ -5189,7 +5189,8 @@ Conflicts and uncertain writes remain queued for another recovery pass.
 
 ### Checked child root allocation
 
-`chat/child-root.ts` provides `allocateChildRoot(options, actor, memberId, input, attempt, selected)`.
+[`@opencrane/conversations/children`](../../libs/conversations/main/src/turns/children/child-root.ts)
+provides `allocateChildRoot(options, actor, memberId, input, attempt, selected)`.
 It shares `checkedChildActivation` with activation and requires an existing exact saved record.
 The request, creation, first input and current attempt supply the requester, child,
 first-turn id, assistant, payer and reviewed cents. The internal caller supplies the

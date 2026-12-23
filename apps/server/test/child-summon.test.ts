@@ -2,7 +2,7 @@ import { readConversationProse } from '@opencrane/events';
 import { shortDuplicateWindowFixture, waitForDuplicateWindow }
   from './support/duplicate-window.ts';
 import { activateRequestedChild } from '@opencrane/conversations/children';
-import { allocateChildRoot } from '../src/chat/child-root.ts';
+import { allocateChildRoot } from '@opencrane/conversations/children';
 import { BudgetActor } from '@opencrane/models';
 import { recordChildStartFailure } from '@opencrane/conversations/children';
 import { createLogger } from '@opencrane/observability';

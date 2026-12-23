@@ -34,7 +34,7 @@ flowchart LR
   server["apps/server<br/>chat requests and replies"] -.-> chat["libs/conversations<br/>participants, messages and turns"]
   chat -.-> store["libs/event-store<br/>ordered chat events"]
   chat -->|looks up older changes| db["PostgreSQL<br/>conversation read tables"]
-  chat -.-> models["libs/models<br/>joins and Memory checks"]
+  chat -.-> models["libs/models<br/>joins, Memory checks and spending limits"]
   chat -.-> auth["libs/auth<br/>sessions and computer activity"]
   chat -.-> people["libs/people<br/>group membership"]
   chat -.-> authz["libs/authz<br/>chat and assistant permissions"]
@@ -49,6 +49,7 @@ flowchart LR
 - Save a conversation, a message or a Stop request once, including after a lost reply.
 - Select the fields people may see in a chat and the earlier exchanges an assistant may use.
 - Save a side conversation and its first input. Check access again before activation.
+- Check the model and computer before asking Models to record a side chat's spending limit.
 - Keep each assistant thread with its original requester and conversation.
 - List chats using visible messages and show a side chat's source only to people who may read it.
 - Find saved messages and reports for retries and keep each list page tied to the same search.
