@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { isReadyPublication, toolPolicySchema } from '../src/index.ts';
+import { isReadyPublication, toolPolicySchema, toolPublicationStatusSchema } from '../src/index.ts';
 
 function publicationReceipt() {
   const status = {
@@ -20,3 +20,19 @@ function publicationReceipt() {
 }
 
 it('requires complete receipt evidence and respects the intent requirement', publicationReceipt);
+
+function validatesPublicationProgress()
+{
+  const changeRef = 'publication';
+  for (const status of ['applying', 'unknown'])
+  {
+    const progress = { status, changeRef };
+    expect(toolPublicationStatusSchema.parse({ ...progress, extra: true })).toEqual(progress);
+    expect(toolPublicationStatusSchema.safeParse({ status }).success).toBe(false);
+    expect(toolPublicationStatusSchema.safeParse({ status, changeRef: 'a/b' }).success).toBe(false);
+  }
+  expect(toolPublicationStatusSchema.parse({ status: 'disabled' })).toEqual({ status: 'disabled' });
+  expect(toolPublicationStatusSchema.safeParse({ status: 'ready', changeRef }).success).toBe(false);
+}
+
+it('requires a usable change reference and complete ready evidence', validatesPublicationProgress);

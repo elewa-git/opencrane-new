@@ -77,3 +77,28 @@ async function missingServer() {
 
 it('clears the saved publication and ignores a late policy on refusal', refusalWhileReadingTools);
 it('skips tool and publication reads when the server is absent', missingServer);
+
+async function malformedPublication()
+{
+  const policy = {
+    serverId: 'fixture', connectionId: 'current', accountMode: 'none',
+    published: false, sequence: 3, tools: [],
+  };
+  const request = vi.fn<typeof fetch>();
+  request.mockResolvedValueOnce(Response.json(list));
+  request.mockResolvedValueOnce(Response.json(policy));
+  request.mockResolvedValueOnce(Response.json({ status: 'ready', changeRef: 'publication' }));
+  vi.stubGlobal('fetch', request);
+  const { store } = visit();
+  store.start();
+  function settled()
+  {
+    expect(store.changeState()).toBe('failed');
+  }
+  await vi.waitFor(settled);
+  expect(request).toHaveBeenCalledTimes(3);
+  expect(sessionStorage.getItem(key)).toBeNull();
+  store.close();
+}
+
+it('requires complete evidence before accepting a current publication', malformedPublication);

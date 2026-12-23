@@ -1,6 +1,6 @@
 import { computed, signal, type Signal } from '@angular/core';
 import {
-  readSavedToolPolicy, toolPolicySchema, type ToolPolicy, type ToolModeCommand,
+  readSavedToolPolicy, toolPolicySchema, toolPolicyReplySchema, type ToolPolicy, type ToolModeCommand,
 } from '@opencrane/protocol';
 import type { PresentationState } from '../presentation';
 import { readStoredPublication } from './publication-reference';
@@ -278,8 +278,7 @@ export class ToolPolicyStore {
         this.showPolicyReadFailure();
         return;
       }
-      const rawReply: unknown = await response.json();
-      const policy = toolPolicySchema.parse(rawReply);
+      const policy = toolPolicySchema.parse(await response.json());
       if (!this.isCurrent(version)) return;
       this.policyValue.set(policy);
       this.restorePublication(policy);
@@ -323,8 +322,7 @@ export class ToolPolicyStore {
         this.showCheckFailure();
         return;
       }
-      const rawReply: unknown = await response.json();
-      const policy = toolPolicySchema.parse(rawReply);
+      const policy = toolPolicySchema.parse(await response.json());
       if (!this.isCurrent(version)) return;
       this.comparePendingCommand(policy, command);
     } catch {
@@ -476,8 +474,8 @@ export class ToolPolicyStore {
   /** Require a successful response and a valid saved policy before confirming. */
   private async readSavedPolicy(response: Response): Promise<ToolPolicy> {
     if (response.status !== 200) throw new Error('The save was not confirmed');
-    const rawReply: unknown = await response.json();
-    return readSavedToolPolicy(rawReply);
+    const reply = toolPolicyReplySchema.parse(await response.json());
+    return readSavedToolPolicy(reply);
   }
 
   /** Wait for the pressed button to disappear before moving focus. */

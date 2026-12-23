@@ -1,17 +1,35 @@
-import { recordIdSchema } from '@opencrane/events';
+import { mcpPublicationIntentDataSchema, recordIdSchema } from '@opencrane/events';
 import type { ToolPolicy } from './integrations.ts';
 import { z } from 'zod';
 
 const digest = z.string().regex(/^[a-f0-9]{64}$/u);
-const readySchema = z.object({ status: z.literal('ready'),
+const evidence = z.object({ status: z.string(),
   changeRef: recordIdSchema, generation: z.int().positive(),
   fragmentDigest: digest, recordDigest: digest, configDigest: digest,
   requestedAt: z.iso.datetime(), observedAt: z.iso.datetime() });
 
+const readySchema = evidence.extend({ status: z.literal('ready') });
+const pendingSchema = z.object({
+  status: z.enum(['applying', 'unknown']),
+  changeRef: recordIdSchema,
+});
+const disabledSchema = z.object({ status: z.literal('disabled') });
+
+/** Distinguish a pending publication from one with complete gateway evidence. */
+export const toolPublicationStatusSchema = z.discriminatedUnion('status', [
+  readySchema, pendingSchema, disabledSchema,
+]);
+
+/** A publication names the review the person saw and the stream position they read. */
+export const toolPublicationCommandSchema = mcpPublicationIntentDataSchema.pick({
+  commandId: true, expectedSequence: true, reviewRevision: true,
+});
+
 /** Require evidence that the current published settings have taken effect. */
 export function isReadyPublication(
-  raw: unknown, policy: ToolPolicy | undefined, requireIntent = false,
-): boolean {
+  raw: z.input<typeof evidence>, policy: ToolPolicy | undefined, requireIntent = false,
+): boolean
+{
   const parsed = readySchema.safeParse(raw);
   if (!parsed.success || !policy?.expiresAt) return false;
   const status = parsed.data;

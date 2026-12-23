@@ -3,6 +3,7 @@ import { hostedImageCheckedSchema, mcpConfigurationObservationSchema,
   mcpPublicationIntentDataSchema } from '@opencrane/events';
 import { mcpServerDiscoveredDataSchema } from '@opencrane/events';
 import { z } from 'zod';
+import { appendReceiptSchema } from './append-receipt.ts';
 
 export const sharedStateKindSchema = z.enum([
   'not_configured', 'draft', 'checking', 'needs_input', 'ready',
@@ -76,12 +77,18 @@ export type ToolModeCommand = {
   expectedSequence: number;
 };
 
-/** Confirm only an appended change that includes its saved policy. */
-export function readSavedToolPolicy(rawReply: unknown): ToolPolicy {
-  if (typeof rawReply !== 'object' || rawReply === null || !('policy' in rawReply)
-    || !('status' in rawReply) || rawReply.status !== 'appended') {
+/** Read the reply status without trusting the nested policy before its own check. */
+export const toolPolicyReplySchema = z.object({
+  status: z.string(),
+  policy: z.custom<object>(z.util.isObject).optional(),
+});
+
+/** An appended tool choice must include a complete saved policy. */
+export function readSavedToolPolicy(rawReply: z.input<typeof toolPolicyReplySchema>): ToolPolicy
+{
+  const status = appendReceiptSchema.shape.status;
+  if (!rawReply?.policy || !status.safeParse(rawReply.status).success)
     throw new Error('The save reply did not include a policy');
-  }
   return toolPolicySchema.parse(rawReply.policy);
 }
 

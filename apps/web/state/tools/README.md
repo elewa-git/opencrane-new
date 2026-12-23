@@ -37,8 +37,11 @@ looks for tools and checks who can use them.
 The [comparison](tool-changes.ts) checks what changed between tool lists.
 [Policy choices](tool-policy-choices.ts) keep each mode with its tool revision.
 The [review command](review-command.ts) records the exact definitions reviewed.
-The page checks the [original reference](publication-reference.ts) and
-[saved result](publication-ready.ts) before reporting publication.
+A saved review does not by itself publish the tools. The page checks the
+[original reference](publication-reference.ts) and the
+[gateway reply](../../../../libs/protocol/main/src/tool-publication.ts).
+It lets a person review a newer policy when the
+[previous publication](publication-ready.ts) belongs to an older revision.
 
 [Integration facts](integration-facts-map.ts) and [status messages](integration-status.ts)
 keep installation, connection and access separate. The

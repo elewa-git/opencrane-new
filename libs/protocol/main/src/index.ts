@@ -60,14 +60,16 @@ export {
 } from './chat.ts';
 
 export {
-  readSavedToolPolicy, toolPolicySchema, type ToolPolicy, type ToolModeCommand,
+  readSavedToolPolicy, toolPolicySchema, toolPolicyReplySchema, type ToolPolicy, type ToolModeCommand,
 } from './integrations.ts';
 export { toolReviewDefinitionSchema } from './tool-definition.ts';
 export type {
   ToolReviewDefinition, ToolReviewField, ToolReviewInput,
 } from './tool-definition.types.ts';
 export { appendReceiptSchema } from './append-receipt.ts';
-export { isReadyPublication } from './tool-publication.ts';
+export {
+  isReadyPublication, toolPublicationStatusSchema, toolPublicationCommandSchema,
+} from './tool-publication.ts';
 
 export {
   ownershipCommandSchema,

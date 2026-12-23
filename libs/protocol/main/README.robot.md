@@ -444,6 +444,10 @@ check these name limits and the different audience rules.
 
 ## Tool publication
 
+A publication command names the command ID, expected sequence and review
+revision. `toolPublicationStatusSchema` requires a valid change reference
+for an `applying` or `unknown` reply. A `disabled` reply needs no reference.
+
 [Publication checks](src/tool-publication.ts) require a ready result with
 the generation, change reference, three digests and the times of the
 request and observation. Reject expired policies, future observations
@@ -461,9 +465,10 @@ check command and revision matching and late replies.
 
 `ToolModeCommand` identifies the command, connection, selected tool and
 revision, requested mode and expected sequence.
+`toolPolicyReplySchema` checks the outer reply. It does not confirm a save.
 [`readSavedToolPolicy`](src/integrations.ts) requires an `appended` reply
-that contains the saved policy. Check that policy with `toolPolicySchema`
-before returning it. The [reply tests](test/tool-policy-reply.test.ts)
+and checks the saved policy with `toolPolicySchema` before returning it.
+The [reply tests](test/tool-policy-reply.test.ts)
 check missing and invalid policies and uncertain outcomes.
 
 `toolPolicySchema.hostedRun` names the image and workload generation that supplied

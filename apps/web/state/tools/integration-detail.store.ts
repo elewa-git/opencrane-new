@@ -1,11 +1,13 @@
 import { computed, signal, type Signal } from '@angular/core';
+import type { z } from 'zod';
 import {
+  appendReceiptSchema, toolPublicationStatusSchema, type toolPublicationCommandSchema,
   integrationsResponseSchema, isReadyPublication, toolPolicySchema,
   type IntegrationRow, type ToolPolicy,
 } from '@opencrane/protocol';
 import { canReviewUnpublished } from './tool-policy-choices';
-import { isRecord, isOlderPublication, savedSequence } from './publication-ready';
-import { isPublicationIdentifier, readStoredPublication, removeStoredPublication, storePublication }
+import { isOlderPublication, publicationRecordSchema } from './publication-ready';
+import { readStoredPublication, removeStoredPublication, storePublication }
   from './publication-reference';
 import { buildIntegrationFacts, type ToolsReadState } from './integration-facts-map';
 import { findIntegrationRow, needsReview } from './integration-filters';
@@ -155,14 +157,13 @@ export class IntegrationDetailStore {
         this.changeStateValue.set('unknown-review');
         return;
       }
-      const receipt: unknown = await response.json();
+      const receipt = appendReceiptSchema.safeParse(await response.json());
       if (this.shouldIgnoreResult()) return;
-      const sequence = savedSequence(receipt);
-      if (sequence === null || sequence <= policy.sequence) {
+      if (!receipt.success || receipt.data.sequence <= policy.sequence) {
         this.changeStateValue.set('unknown-review');
         return;
       }
-      await this.publish(sequence);
+      await this.publish(receipt.data.sequence);
     } catch {
       if (!this.shouldIgnoreResult()) this.changeStateValue.set('unknown-review');
     }
@@ -188,10 +189,9 @@ export class IntegrationDetailStore {
         this.changeStateValue.set('unknown-publication');
         return;
       }
-      const receipt: unknown = await response.json();
+      const receipt = appendReceiptSchema.safeParse(await response.json());
       if (this.shouldIgnoreResult()) return;
-      const sequence = savedSequence(receipt);
-      if (sequence === null || sequence <= reviewRevision) {
+      if (!receipt.success || receipt.data.sequence <= reviewRevision) {
         this.changeStateValue.set('unknown-publication');
         return;
       }
@@ -202,7 +202,11 @@ export class IntegrationDetailStore {
   }
 
   /** Send the reviewed settings to the selected server and cancel on departure. */
-  private async sendChange(path: string, body: unknown): Promise<Response | undefined> {
+  private async sendChange(
+    path: string,
+    body: Awaited<ReturnType<typeof reviewCommand>> | z.input<typeof toolPublicationCommandSchema>,
+  ): Promise<Response | undefined>
+  {
     const url = `/api/org/integrations/${encodeURIComponent(this.serverId())}/${path}`;
     const response = await fetch(url, { method: 'POST', credentials: 'same-origin',
       headers: { 'content-type': 'application/json' }, body: JSON.stringify(body),
@@ -241,12 +245,12 @@ export class IntegrationDetailStore {
       if (!response.ok) {
         throw new Error('Change status unavailable');
       }
-      const status: unknown = await response.json();
+      const status = toolPublicationStatusSchema.safeParse(await response.json());
       if (this.ignorePublicationCheck(checkSequence) ||
           this.publicationCommandId !== originalId) {
         return;
       }
-      this.setPublicationState(status, originalId);
+      this.setPublicationState(status.data, originalId);
     } catch {
       if (!this.ignorePublicationCheck(checkSequence)) {
         this.changeStateValue.set('unknown-publication');
@@ -272,11 +276,10 @@ export class IntegrationDetailStore {
     if (!response.ok) {
       throw new Error('Tool policy unavailable');
     }
-    const raw: unknown = await response.json();
+    const policy = toolPolicySchema.parse(await response.json());
     if (this.ignorePublicationCheck(checkSequence)) {
       return false;
     }
-    const policy = toolPolicySchema.parse(raw);
     if (policy.serverId !== this.serverId()) {
       throw new Error('Different server');
     }
@@ -290,31 +293,30 @@ export class IntegrationDetailStore {
   }
 
   /** Distinguish a confirmed publication from an older or uncertain change. */
-  private setPublicationState(raw: unknown, originalId: string): void {
-    if (!isRecord(raw)) {
-      this.changeStateValue.set('unknown-publication');
-      return;
-    }
-    if (raw['changeRef'] !== originalId) {
+  private setPublicationState(
+    raw: z.output<typeof toolPublicationStatusSchema> | undefined,
+    originalId: string,
+  ): void
+  {
+    if (!raw || raw.status === 'disabled' || raw.changeRef !== originalId) {
       this.changeStateValue.set('unknown-publication');
       return;
     }
     const policy = this.policy();
     const oldPublication = isOlderPublication(policy) &&
       policy?.publication?.commandId === originalId;
-    const ready = isReadyPublication(raw, policy, this.initialPolicy() !== undefined);
-    if (raw['status'] === 'ready' && ready) {
+    if (raw.status === 'ready' && isReadyPublication(raw, policy, this.initialPolicy() !== undefined)) {
       this.clearPublicationReference();
       this.changeStateValue.set(oldPublication ? 'disabled' : 'confirmed');
       return;
     }
-    if (oldPublication && (raw['status'] === 'applying' || raw['status'] === 'unknown')) {
+    if (oldPublication && (raw.status === 'applying' || raw.status === 'unknown')) {
       // Release only the checked command when the policy has moved past its review.
       this.clearPublicationReference();
       this.changeStateValue.set('disabled');
       return;
     }
-    if (raw['status'] === 'applying') {
+    if (raw.status === 'applying') {
       this.changeStateValue.set('applying');
       return;
     }
@@ -414,9 +416,8 @@ export class IntegrationDetailStore {
       if (this.shouldIgnoreResult()) return;
       if (this.isAccessRefusal(listResponse)) return;
       if (!listResponse.ok) throw new Error('register read failed');
-      const listRaw: unknown = await listResponse.json();
+      const integrations = integrationsResponseSchema.parse(await listResponse.json());
       if (this.shouldIgnoreResult()) return;
-      const integrations = integrationsResponseSchema.parse(listRaw);
       const row = findIntegrationRow(integrations.rows, this.serverId());
       if (!row) {
         this.rowValue.set(undefined);
@@ -451,9 +452,8 @@ export class IntegrationDetailStore {
         this.markToolsReadFailed();
         return;
       }
-      const toolsRaw: unknown = await toolsResponse.json();
+      const policy = toolPolicySchema.parse(await toolsResponse.json());
       if (this.shouldIgnoreResult()) return;
-      const policy = toolPolicySchema.parse(toolsRaw);
       if (!bindInitialToolModes(policy, this.initialPolicy(), !!this.publicationCommandId)) {
         this.changeStateValue.set('conflict');
       }
@@ -488,42 +488,44 @@ export class IntegrationDetailStore {
         signal: this.request.signal });
       if (this.shouldIgnoreResult() || this.isAccessRefusal(response)) return;
       if (!response.ok) throw new Error('Publication status unavailable');
-      const status: unknown = await response.json();
+      const record = publicationRecordSchema.parse(await response.json());
       if (this.shouldIgnoreResult()) return;
-      if (!isRecord(status)) throw new Error('Invalid publication status');
-      this.setCurrentPublicationState(status);
+      const reply = toolPublicationStatusSchema.safeParse(record);
+      this.setCurrentPublicationState(reply.data);
     } catch {
       if (!this.shouldIgnoreResult()) this.changeStateValue.set('failed');
     }
   }
 
   /** Keep an older publication from blocking review of newer tool changes. */
-  private setCurrentPublicationState(status: Record<string, unknown>): void {
+  private setCurrentPublicationState(status: z.output<typeof toolPublicationStatusSchema> | undefined): void
+  {
     const policy = this.policy();
     // Let a newer drifted policy be reviewed when its saved publication belongs to the old one.
     if (isOlderPublication(policy)) {
       this.changeStateValue.set('disabled');
       return;
     }
-    if (status['status'] === 'disabled') {
-      this.changeStateValue.set('disabled');
-      return;
-    }
-    const ready = isReadyPublication(status, policy, this.initialPolicy() !== undefined);
-    if (status['status'] === 'ready' && ready) {
-      this.changeStateValue.set('confirmed');
-      return;
-    }
-    const reference = status['changeRef'];
-    if (!isPublicationIdentifier(reference)) {
+    if (!status)
+    {
       this.changeStateValue.set('failed');
       return;
     }
-    if (status['status'] === 'applying' || status['status'] === 'unknown') {
+    if (status.status === 'disabled') {
+      this.changeStateValue.set('disabled');
+      return;
+    }
+    if (status.status === 'ready' &&
+        isReadyPublication(status, policy, this.initialPolicy() !== undefined)) {
+      this.changeStateValue.set('confirmed');
+      return;
+    }
+    if (status.status === 'applying' || status.status === 'unknown') {
+      const reference = status.changeRef;
       this.publicationCommandId = reference;
       this.changeRefValue.set(reference);
       storePublication(this.serverId(), reference);
-      if (status['status'] === 'unknown') {
+      if (status.status === 'unknown') {
         this.changeStateValue.set('unknown-publication');
       } else {
         this.changeStateValue.set('applying');
