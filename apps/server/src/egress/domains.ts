@@ -1,7 +1,8 @@
 import { serverEvent } from '@opencrane/event-store';
 import { egressDomainsCommandSchema, egressDomainsDataSchema, egressDomainsStateSchema, egressPolicySubject }
   from '@opencrane/events';
-import { readEgressDomains, ProviderConflict } from '@opencrane/models';
+import { readEgressDomains } from '@opencrane/isolation';
+import { ProviderConflict } from '@opencrane/models';
 import { activeMember, readActiveMember } from '@opencrane/people';
 import { currentMembership } from '@opencrane/people';
 import { ownershipWriteAccess, type Binding } from '@opencrane/authz';

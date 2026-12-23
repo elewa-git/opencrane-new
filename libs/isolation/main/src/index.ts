@@ -13,5 +13,6 @@ export {
 } from './workloads/kubernetes/kubernetes.ts';
 export { kubernetesField } from './workloads/kubernetes/kubernetes-field.ts';
 export { McpKubernetes, kubectl } from './workloads/kubernetes/mcp-kubernetes.ts';
+export { readEgressDomains } from './network/egress-domains.ts';
 export { LoadedMemoryRefused } from './workloads/loaded-memory-refused.ts';
 export { personalMemoryReadiness } from './workloads/package-readiness.ts';

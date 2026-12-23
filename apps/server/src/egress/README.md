@@ -19,6 +19,8 @@ through the organisation’s gateway. A blank list allows every domain.
 ## How it connects
 
 [Models](../models/README.md) registers the organisation requests.
+[Isolation](../../../../libs/isolation/main/src/network/egress-domains.ts)
+reads the current list and its saved position for the admin page and the gateway.
 The [models library](../../../../libs/models/README.md) checks access and uses the
 saved list when the gateway admits a web connection. Settings are events in the
 [event log](../../../../GLOSSARY.md#event-log-event-store). Reading or replaying

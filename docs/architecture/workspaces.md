@@ -43,7 +43,7 @@ for the rules that apply when adding a dependency.
 | [`libs/files/storage`](../../libs/files/storage/README.md) | `files-storage` | `auth`, `files-submission` |
 | [`libs/files/submission`](../../libs/files/submission/README.md) | `files-submission` | `auth`, `conversations`, `event-store`, `events` |
 | [`libs/handlers/main`](../../libs/handlers/main/README.md) | `handlers` | `event-store`, `events`, `observability`, `projections` |
-| [`libs/isolation/main`](../../libs/isolation/main/README.md) | `isolation` | `auth`, `events`, `projections` |
+| [`libs/isolation/main`](../../libs/isolation/main/README.md) | `isolation` | `auth`, `event-store`, `events`, `projections` |
 | [`libs/models/main`](../../libs/models/main/README.md) | `models` | `auth`, `authz`, `event-store`, `events`, `handlers`, `isolation`, `observability`, `people`, `projections`, `protocol`, `secrets` |
 | [`libs/observability/main`](../../libs/observability/main/README.md) | `observability` | None |
 | [`libs/people/main`](../../libs/people/main/README.md) | `people` | `authz`, `event-store`, `events`, `handlers`, `projections`, `protocol` |

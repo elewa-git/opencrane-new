@@ -13,7 +13,7 @@ import { createLogger } from '@opencrane/observability';
 import { decisionIdentity } from '../decision-context.ts';
 import { data } from '@opencrane/events';
 import { readBody } from './decision-request-body.ts';
-import { readEgressDomains } from '../egress-domains.ts';
+import { readEgressDomains } from '@opencrane/isolation';
 
 type EgressSigner = Pick<Awaited<ReturnType<typeof tokenIssuer>>, 'egress'>;
 export type EgressServiceIdentity = Parameters<typeof authoriseEgress>[3] & {

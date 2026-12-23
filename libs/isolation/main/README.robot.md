@@ -5,6 +5,14 @@ checks and both required qualifications. Keep their order for receipt checks.
 
 For people, read [README.md](README.md) first.
 
+## Saved web domains
+
+[readEgressDomains](src/network/egress-domains.ts) reads the latest position
+on the silo's policy stream and then reads that exact event. Both operations
+share the caller's deadline. Position zero returns an empty list. A missing
+event at a non-zero position, a different silo or the wrong event type fails.
+The caller checks permission before using or changing the list.
+
 The server and deployment collector use `@opencrane/isolation/protection/deployment`.
 `readDeploymentQualification` checks the silo and requires a complete passing result
 with distinct receipt digests. It checks the container identity and event stream

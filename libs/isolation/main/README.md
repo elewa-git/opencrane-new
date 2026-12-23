@@ -30,6 +30,7 @@ flowchart LR
   models["libs/models<br/>request decisions"] -.->|checks outgoing connections| isolation
   ops["apps/ops<br/>workers"] -.->|manages computers and stops tools| isolation
   isolation -->|checks workloads| kube["Kubernetes<br/>computers and tool servers"]
+  isolation -.->|reads the current domain list| store["Event Store"]
   isolation -.->|uses destination types| events["libs/events"]
   isolation -.->|checks key files| projections["libs/projections"]
   isolation -->|checks directory identity| files["Private key directory"]
@@ -39,6 +40,7 @@ flowchart LR
 
 ## What it is responsible for
 
+- Read the list of permitted web domains and its position in the silo event log.
 - Check that the personal key directory and its files still belong to the service.
 - Check whether the private Memory result still applies to this installation.
 - Disable process dumps and answer local checks while a service is ready.

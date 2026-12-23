@@ -1,6 +1,7 @@
 import { readEventAt, type EventStore } from '@opencrane/event-store';
 import { egressDomainsDataSchema, egressPolicySubject } from '@opencrane/events';
 
+/** Read the exact saved policy at the position used for this connection check. */
 export async function readEgressDomains(store: EventStore, silo: string, deadline: number) {
   const subject = egressPolicySubject(silo);
   const sequence = await store.head(subject, deadline);

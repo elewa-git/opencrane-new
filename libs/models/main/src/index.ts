@@ -114,7 +114,6 @@ export { decisionConversationReader } from './admission/decision-conversation.ts
 
 export { memberBudgetSummary } from './budgets/member-budget.ts';
 export { setPersonalToolChoice, readPersonalToolChoice } from './tool-permissions.ts';
-export { readEgressDomains } from './egress-domains.ts';
 
 export { readCatalogueState } from './catalogue-authority.ts';
 

@@ -25,6 +25,12 @@ Models supplies the saved facts to [Authz](../../../../authz/main/src/checks/tur
 `requireRecordedActiveTurn` checks the first start and any close. `requireCurrentComputer`
 checks the computer generation. The caller retains the original access deadline.
 
+## Recorded web domains
+
+[Isolation](../../../../isolation/main/src/network/egress-domains.ts) reads the
+saved list and position for the caller's silo. Models checks whether a pass
+can be used for the requested destination, then rechecks before connecting.
+
 ## Decision dependency failures
 
 The gateway authorisation endpoint returns HTTP 503 and the fixed message

@@ -6,7 +6,7 @@ import { tokenVerifier, verifyEgressCapability, type EgressCapability } from '@o
 import { memberAuthorisation, type Binding } from '@opencrane/authz';
 import { egressPolicySubject, egressObservationId, legacyMemberRole, sessionAssistantSchema }
   from '@opencrane/events';
-import { readEgressDomains } from '../egress-domains.ts';
+import { readEgressDomains } from '@opencrane/isolation';
 import { egressHistory } from './egress-history.ts';
 import { BudgetRefused, requireBudget } from '../budgets/budget-refusal.ts';
 import { BudgetActor } from '../budgets/actor.ts';

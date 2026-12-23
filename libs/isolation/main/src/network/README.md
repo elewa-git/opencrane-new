@@ -11,12 +11,15 @@ Leave permission decisions and the lifetime of the connection to the caller.
 
 - [address-policy.ts](address-policy.ts) checks HTTPS addresses and public network ranges.
 - [egress-client-hello.ts](egress-client-hello.ts) checks the name in the first TLS message.
+- [egress-domains.ts](egress-domains.ts) reads the saved list of web domains for one silo.
 - [egress-guard.ts](egress-guard.ts) checks each address and connects to the first one.
 
 ## How it connects
 
 [Models](../../../../models/README.md) provides the approved destination.
-The [server](../../../../../apps/server/README.md) also checks addresses during tool setup.
+The [admin page](../../../../../apps/server/src/egress/README.md) reads and saves
+the allowed domains. Both the gateway and the admin page use the same reader.
+Server also checks addresses during tool setup.
 
 ## How to run or test it
 
