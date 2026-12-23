@@ -10,6 +10,7 @@ which change needs attention.
 
 ## Main files
 
+- [reconciliation.ts](reconciliation.ts) checks evidence before resolving an uncertain charge.
 - [settlement-amount.ts](settlement-amount.ts) checks amounts and usage.
 - [settlement-handler.ts](settlement-handler.ts) forwards the saved event ID.
 
@@ -20,4 +21,5 @@ The [budget writer](../budget-writer.ts) orders changes.
 
 ## How to run or test it
 
-Run `nice -n 10 npm run typecheck -w libs/models` from the repository root.
+Start the [Models test services](../../../README.robot.md#run-and-test).
+Run `nice -n 10 npx vitest run libs/models/test/reconcile.test.ts` from the repository root.

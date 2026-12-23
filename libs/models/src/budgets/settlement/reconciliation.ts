@@ -1,6 +1,6 @@
 import { serverEvent } from '@opencrane/event-store';
 import { recordIdSchema } from '@opencrane/events';
-import { currentEffectState, reportedCharge } from './current-effects.ts';
+import { currentEffectState, reportedCharge } from '../../current-effects.ts';
 import { currentMembership } from '@opencrane/people';
 import { z } from 'zod';
 import { effectResolvedDataSchema, effectObservedDataSchema, effectUncertainDataSchema } from '@opencrane/events';
@@ -9,7 +9,7 @@ import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';
 import { losslessJson, type JsonValue } from '@opencrane/events/lossless-json';
 import { authorityFence } from '@opencrane/authz';
-import { applyBudget, emptyBudget, type BudgetState } from './state.ts';
+import { applyBudget, emptyBudget, type BudgetState } from '../../state.ts';
 
 const id = recordIdSchema;
 export const resolutionCommandSchema = z.object({ commandId: id, expectedSequence: z.int().nonnegative(),
@@ -33,8 +33,10 @@ export async function readEffectChange(store: EventStore, silo: string, permitId
   return savedResolutionReceipt(rows, silo, permitId, changeRef);
 }
 
+/** Return a saved resolution only when one trusted record identifies the change. */
 function savedResolutionReceipt(rows: StoredEvent[], silo: string, permitId: string,
   changeRef: string) {
+  /** Find the record for this command before checking its operator and outcome. */
   function matchesChange(row: StoredEvent) {
     return row.event.commandId === changeRef;
   }
@@ -58,7 +60,9 @@ function savedResolutionReceipt(rows: StoredEvent[], silo: string, permitId: str
   return resolutionReceiptSchema.parse(receipt);
 }
 
+/** Identify the original resolution without relying on an amount that may recur. */
 function originalResolutionReceipt(rows: StoredEvent[], silo: string, permitId: string) {
+  /** Select resolution records from the evidence for this permit. */
   function isResolution(row: StoredEvent) {
     return row.event.type === 'effect.resolved';
   }
@@ -70,12 +74,14 @@ function originalResolutionReceipt(rows: StoredEvent[], silo: string, permitId: 
   return savedResolutionReceipt(rows, silo, permitId, changeRef);
 }
 
+/** Find the amount held for this permit in the saved spending history. */
 async function reservation(store: EventStore, silo: string, permitId: string, deadline: number) {
   const state = emptyBudget();
   const rows = await history(store, `budget-${silo}`, silo, deadline);
   for (const row of rows) {
     applyBudget(state, row.event, row.sequence);
   }
+  /** Match the reservation to the permit being reviewed. */
   function matchesPermit(held: BudgetState['reservations'][number]) {
     return held.id === permitId;
   }
@@ -83,6 +89,7 @@ async function reservation(store: EventStore, silo: string, permitId: string, de
   return { held, state, sequence: state.sequence };
 }
 
+/** Check spending changes that arrived while the operator reviewed the evidence. */
 async function applyNewBudgetEvents(store: EventStore, silo: string, state: BudgetState,
   seen: number, deadline: number) {
   const rows = store.readStream(`budget-${silo}`, seen + 1, deadline);
@@ -104,6 +111,7 @@ export async function readEffect(store: EventStore, silo: string, permitId: stri
   return { ...records.current, resolutionReceipt };
 }
 
+/** Read the reservation and provider reports within the same deadline. */
 async function effectRecords(store: EventStore, silo: string, permitId: string, deadline: number) {
   const { held, state, sequence } = await reservation(store, silo, permitId, deadline);
   if (!held) return undefined;
@@ -192,12 +200,14 @@ export async function resolveEffect(store: EventStore, silo: string, permitId: s
     principal: { kind: 'human', id: memberId } }), expectedSequence });
 }
 
+/** Require the evidence to support either a zero release or the exact charge. */
 function sufficient(payload: z.infer<typeof effectResolvedDataSchema>) {
   return payload.outcome === 'released'
     ? payload.settledCents === 0 && payload.evidence.every(e => e.kind === 'dispatch_record')
     : payload.evidence.every(e => e.kind === 'provider_receipt' && e.amountCents === payload.settledCents);
 }
 
+/** Check the original number text before parsing a proposed resolution. */
 function resolutionInput(raw: unknown): unknown {
   if (typeof raw !== 'string') return raw;
   try {
@@ -206,6 +216,7 @@ function resolutionInput(raw: unknown): unknown {
     return JSON.parse(value.canonical) as unknown;
   } catch { throw new Error('Invalid resolution JSON'); }
 }
+/** Reject fractional or unsafe numbers even inside nested evidence. */
 function integerNumbers(node: JsonValue): boolean {
   if (node.kind === 'number') return /^(?:0|[1-9]\d*)$/u.test(node.canonical) && Number.isSafeInteger(Number(node.canonical));
   if (node.value instanceof Map) return [...node.value.values()].every(integerNumbers);
