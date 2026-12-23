@@ -2,7 +2,7 @@ import { activeMember, authorityFence, currentMembership, readActiveMember,
   isAuthorityChanged, MemberAccessRefused }
   from '@opencrane/models';
 import { ChatRefused, type ChatOptions } from './access.ts';
-import { ChatConflict } from './commands.ts';
+import { ChatConflict } from '@opencrane/conversations/commands';
 import { chatMembership } from '@opencrane/conversations/participation';
 
 async function inactiveCreator(options: ChatOptions, createdBy: string) {

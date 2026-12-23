@@ -33,7 +33,7 @@ import {
 } from './access.ts';
 import { requireMember, MemberRefusal, idSchema } from '../members/guard.ts';
 import { colleagues, chatChange } from './reads.ts';
-import { chatCommand, chatInput, ChatConflict, InvalidChatRequest, readChatCommand } from './commands.ts';
+import { chatCommand, chatInput, ChatConflict, InvalidChatRequest, readChatCommand } from '@opencrane/conversations/commands';
 import { chatGroups, chatGroupSnapshot, reviewedGroup, GroupSnapshotTooLarge } from './groups.ts';
 import { personalContext } from './context.ts';
 import { canChoosePersonalPlan, withPersonalSetup } from './personal-chat-setup.ts';

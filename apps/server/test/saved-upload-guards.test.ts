@@ -2,7 +2,7 @@ import { history } from '@opencrane/event-store';
 import { Readable } from 'node:stream';
 import { WebSocket } from 'ws';
 import { afterAll, afterEach, beforeAll, expect, it, vi } from 'vitest';
-import { chatHistory } from '../src/chat/commands.ts';
+import { chatHistory } from '@opencrane/conversations/commands';
 import { assistantSnapshot, processConversation, turnMessage }
   from '../src/chat/bridge-conversation.ts';
 import type { ExecutionMode } from '../src/chat/turns.ts';

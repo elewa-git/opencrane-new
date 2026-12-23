@@ -8,7 +8,7 @@ import { natsFixture } from '@opencrane/event-store/testing';
 import { until } from '@opencrane/authz/testing';
 import { connectBridge } from '../src/chat/bridge.ts';
 
-import { chatCommand } from '../src/chat/commands.ts';
+import { chatCommand } from '@opencrane/conversations/commands';
 import { reportPosition } from '../src/chat/reports.ts';
 
 async function keepsAcceptedReports() {

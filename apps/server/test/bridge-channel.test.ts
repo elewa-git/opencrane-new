@@ -97,7 +97,7 @@ it('authenticates, overlaps conversations and replays a strict report sequence a
 
 it('recovers the server connector from the NATS report sequence without gaps or duplicate events', async () => {
   const { natsFixture } = await import('@opencrane/event-store/testing');
-  const { chatCommand, chatHistory } = await import('../src/chat/commands.ts');
+  const { chatCommand, chatHistory } = await import('@opencrane/conversations/commands');
   const { connectBridge } = await import('../src/chat/bridge.ts');
   const { reportPosition } = await import('../src/chat/reports.ts');
   const nats = await natsFixture(), directory = await mkdtemp(`${tmpdir()}/bridge-restart-`), server = createServer();

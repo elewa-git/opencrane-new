@@ -21,7 +21,7 @@ import { createLogger } from '@opencrane/observability';
 import { z } from 'zod';
 import { resumeComputer } from '../../../ops/src/lifecycle.ts';
 import { requiredExecutionMode, TurnAdmissionRejected, type ExecutionMode } from './turns.ts';
-import { chatHistory } from './commands.ts';
+import { chatHistory } from '@opencrane/conversations/commands';
 import { agentSession } from './reports.ts';
 import type { ChatOptions } from './routes.ts';
 import { buildTurnTools, toolsForMessage, type TurnDelivery }

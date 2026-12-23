@@ -12,7 +12,7 @@ import { natsFixture } from '@opencrane/event-store/testing';
 import { connectBridge } from '../src/chat/bridge.ts';
 
 import { recordReport, recordReports, reportPosition } from '../src/chat/reports.ts';
-import { chatCommand } from '../src/chat/commands.ts';
+import { chatCommand } from '@opencrane/conversations/commands';
 
 it('saves 2700 streaming reports through the bridge within ten seconds', async () => {
   const nats = await natsFixture();

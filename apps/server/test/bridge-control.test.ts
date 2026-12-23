@@ -17,7 +17,7 @@ import { fileUploadedDataSchema } from '@opencrane/events';
 import { createLogger } from '@opencrane/observability';
 import { envelope } from '@opencrane/event-store';
 import { assistantProcessor } from '../src/chat/bridge-poll.ts';
-import { chatHistory } from '../src/chat/commands.ts';
+import { chatHistory } from '@opencrane/conversations/commands';
 import { recordReport } from '../src/chat/reports.ts';
 import { connectBridge } from '../src/chat/bridge.ts';
 import { assistantSnapshot, processConversation, type AgentSession }

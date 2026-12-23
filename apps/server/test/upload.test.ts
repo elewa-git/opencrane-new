@@ -274,7 +274,7 @@ it('scans before storage, publishes only clean files and rebuilds its list from 
     const { fileUploadedDataSchema } = await import('@opencrane/events');
     const { uploadComputer } = await import('./support/upload-computer.ts');
     const { connectBridge } = await import('../src/chat/bridge.ts');
-    const { chatCommand } = await import('../src/chat/commands.ts');
+    const { chatCommand } = await import('@opencrane/conversations/commands');
     const { tokenIssuer } = await import('@opencrane/auth');
     const { generateKeyPairSync } = await import('node:crypto');
     const { mkdtemp, writeFile, rm } = await import('node:fs/promises');
@@ -379,7 +379,7 @@ it('does not resend acknowledged uploads after reconnect even when workspace byt
   const { bridgeChannel } = await import('../../computer/test/server.ts');
   const { natsFixture } = await import('@opencrane/event-store/testing');
   const { connectBridge } = await import('../src/chat/bridge.ts');
-  const { chatCommand, chatHistory } = await import('../src/chat/commands.ts');
+  const { chatCommand, chatHistory } = await import('@opencrane/conversations/commands');
   const { fileCommand } = await import('../src/files/commands.ts');
   const { envelope } = await import('@opencrane/event-store');
   const directory = await mkdtemp(`${tmpdir()}/file-bridge-`), server = createServer(), nats = await natsFixture();

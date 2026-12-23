@@ -4,7 +4,7 @@ import { childStartFailedEventSchema, childRetryRequestedEventSchema, type Child
   from '@opencrane/events';
 import type { StoredEvent } from '@opencrane/event-store';
 import type { ChatOptions } from './access.ts';
-import { chatHistory } from './commands.ts';
+import { chatHistory } from '@opencrane/conversations/commands';
 
 export function childStartState(rows: StoredEvent[], intentEventId: string) {
   let attempt = 1;

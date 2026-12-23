@@ -9,17 +9,19 @@ import { readEventAt,
 import { chatIdSchema, groupConversationCommandSchema,
   conversationCreatedDataSchema, messagePostedDataSchema, getEventDefinition } from '@opencrane/events';
 import { fileUploadedDataSchema } from '@opencrane/events';
-import { participationClosed } from '@opencrane/conversations/participation';
-import { chatWrite } from '@opencrane/conversations';
-import { readChatCommandFacts } from '@opencrane/conversations/chat-summary';
+import { participationClosed } from '../../participation/participation.ts';
+import { chatWrite } from './write-priority.ts';
+import { readChatCommandFacts } from '../history/chat-summary.ts';
 
 const logger = createLogger('chat');
 const id = chatIdSchema;
+/** Reserve provider conversation IDs for model audit records. */
 function isUserConversation(conversationId: string) {
   return !conversationId.startsWith('provider-');
 }
 // Verification uses this prefix to keep model audit separate from user conversations.
 const conversationId = id.refine(isUserConversation, 'Reserved conversation prefix');
+/** Allow an attachment to carry the message when its text is empty. */
 function hasMessageContent(input: { text: string; attachmentIds?: string[] | undefined }): boolean {
   return Boolean(input.text || input.attachmentIds?.length);
 }
@@ -75,6 +77,7 @@ export function readChatCommand(value: unknown, memberId: string, conversationId
 
 type Store = Pick<EventStore, 'readStream' | 'append' | 'clock'>;
 
+/** Select the event type that must match when the same command is sent again. */
 function commandType(input: Input) {
   if ('mode' in input) return 'conversation.created';
   if ('stopTurnId' in input) return 'agent.turn_stop_requested';
@@ -120,6 +123,7 @@ function sameMessageRetry(
     && isDeepStrictEqual(savedIds, requestedIds);
 }
 
+/** Refuse to reuse an ID for a different kind of change or a different sender. */
 function verifyCommandIdentity(previous: StoredEvent, input: Input, context: Context) {
   const event = previous.event;
   if (event.type !== commandType(input) ||
@@ -128,6 +132,7 @@ function verifyCommandIdentity(previous: StoredEvent, input: Input, context: Con
   }
 }
 
+/** Match the signed-in sender, silo and conversation before returning a saved command. */
 export function matchesHumanChatCommand(event: StoredEvent['event'], commandId: string,
   conversationId: string, context: Context): boolean {
   // Stop callers from treating another person's saved command as their own.
@@ -136,6 +141,7 @@ export function matchesHumanChatCommand(event: StoredEvent['event'], commandId: 
     event.principal?.kind === 'human' && event.principal.id === context.memberId;
 }
 
+/** Compare the same group snapshot and participants regardless of their order. */
 function sameGroupCreation(data: unknown,
   input: Extract<Input, { participantIds: string[] }>, memberId: string) {
   const created = conversationCreatedDataSchema.parse(data);
@@ -147,6 +153,7 @@ function sameGroupCreation(data: unknown,
     isDeepStrictEqual(savedIds, ids);
 }
 
+/** Combine saved messages and separate close events in the order they occurred. */
 export async function chatHistory(
   store: Pick<EventStore, 'readStream'>, silo: string, conversation: string,
   deadline = performance.now() + 10_000,
@@ -164,6 +171,7 @@ export async function chatHistory(
   return rows;
 }
 
+/** Keep the order of events across the conversation and participation streams. */
 function comparePosition(first: StoredEvent, second: StoredEvent) {
   return first.sequence - second.sequence;
 }
@@ -181,6 +189,7 @@ export async function chatCommand(
   return save();
 }
 
+/** Look up the original request only when the caller wants to stop a turn. */
 function stoppedTurnId(input: Input) {
   if ('stopTurnId' in input) return input.stopTurnId;
   return undefined;
@@ -233,6 +242,7 @@ async function saveChatCommand(
   return { status: 'appended' as const, sequence: saved.sequence };
 }
 
+/** Log the reason the store could not confirm a save. */
 function reportUnavailableAppend(result: AppendResult) {
   if (result.status !== 'unavailable') {
     return;
@@ -274,6 +284,7 @@ function commandData(input: Input, context: Context) {
   return data;
 }
 
+/** Require distinct uploads by the sender in the same conversation. */
 async function verifyAttachments(
   store: Store, context: Context, conversationId: string, attachmentIds: string[],
 ): Promise<void> {
@@ -290,6 +301,7 @@ async function verifyAttachments(
   if (requested.size) throw new ChatConflict('Attachment unavailable');
 }
 
+/** Read attachment history only for messages that name uploads. */
 async function verifyInputAttachments(store: Store, context: Context, input: Input): Promise<void> {
   if (!('text' in input) || !input.attachmentIds) return;
   await verifyAttachments(store, context, input.conversationId, input.attachmentIds);

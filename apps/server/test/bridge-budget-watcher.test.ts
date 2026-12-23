@@ -16,7 +16,7 @@ import { WebSocket, WebSocketServer } from 'ws';
 import { z } from 'zod';
 import { SandboxClient } from '../../ops/test/server.ts';
 import { watchBridges } from '../src/chat/bridge.ts';
-import { chatHistory } from '../src/chat/commands.ts';
+import { chatHistory } from '@opencrane/conversations/commands';
 import { viewFixture } from './support/view-fixture.ts';
 
 type Frame = Record<string, unknown>;

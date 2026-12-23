@@ -9,7 +9,7 @@ import { event, natsFixture } from '@opencrane/event-store/testing';
 import { bridgeChannel } from '../../computer/test/server.ts';
 import { connectBridge } from '../src/chat/bridge.ts';
 
-import { chatCommand } from '../src/chat/commands.ts';
+import { chatCommand } from '@opencrane/conversations/commands';
 import { fileCommand } from '../src/files/commands.ts';
 
 async function refusesQueuedFileAfterRemoval() {

@@ -18,7 +18,7 @@ import { connectBridge } from '../src/chat/bridge.ts';
 import { processConversation, assistantSnapshot } from '../src/chat/bridge-conversation.ts';
 import { afterAll, afterEach, beforeAll, expect, it, vi } from 'vitest';
 import { conversations } from '@opencrane/projections';
-import { chatHistory } from '../src/chat/commands.ts';
+import { chatHistory } from '@opencrane/conversations/commands';
 import { summonFixture } from './support/child-summon.ts';
 
 const eventSchema = eventEnvelopeSchema(z.unknown());

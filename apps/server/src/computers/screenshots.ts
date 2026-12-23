@@ -5,7 +5,7 @@ import { z } from 'zod';
 import { isOrganisationSession, type AuthConfig } from '@opencrane/auth';
 import { sessionFor } from '../members/routes.ts';
 import { sameOrigin } from '../members/guard.ts';
-import { chatHistory } from '../chat/commands.ts';
+import { chatHistory } from '@opencrane/conversations/commands';
 import { FileRefusal } from '@opencrane/files';
 import {
   findPreviousUpload, uploadFile, uploadIdentity, type FileOptions,

@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import { BudgetActor, groupMembership } from '@opencrane/models';
 import { history } from '@opencrane/event-store';
-import { chatHistory } from '../src/chat/commands.ts';
+import { chatHistory } from '@opencrane/conversations/commands';
 import { turnCommand, type ExecutionMode } from '../src/chat/turns.ts';
 import { saveInput, saveSession, savedSessionFixture } from './support/saved-session.ts';
 

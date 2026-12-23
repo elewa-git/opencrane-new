@@ -27,7 +27,7 @@ import { z } from 'zod';
 import { SandboxClient } from '@opencrane/isolation';
 import { bridgeControl } from './bridge-control.ts';
 import { turnCommand } from './turns.ts';
-import { chatHistory } from './commands.ts';
+import { chatHistory } from '@opencrane/conversations/commands';
 import { recordBridgeReports, canCombineReports, ReportRejected, turnStatus } from './reports.ts';
 import { bridgeApprovals } from './bridge-approvals.ts';
 import { bridgeRetainedCalls } from './bridge-retained-call.ts';

@@ -29,7 +29,7 @@ function libraryOrderRule(name, index) {
 const angularSpecPath = '^apps/web/src/.*\\.spec\\.ts$';
 const publicEntrypoints = {
   'libs/conversations': '^libs/conversations/src/(index|turns/history/chat-summary|' +
-    'participation/participation)\\.ts$',
+    'participation/participation|turns/messages/commands)\\.ts$',
   'libs/observability': '^libs/observability/(src/index|test/memory-sink)\\.ts$',
   'libs/events': '^libs/events/src/(index|ids|digest|memory-text|memory-recall|tool-call|' +
     'command-activity-label|lossless-json|mcp-catalogue|routine-schedule|' +

@@ -12,7 +12,7 @@ Check what happened to a turn and recover a spending refusal after a restart.
 - [child-access.ts](child-access.ts) checks access inherited from a parent conversation.
 - [Children](children/README.md) checks when a side conversation can start.
 - [History](history/README.md) reads saved facts and checks list pages.
-- [Messages](messages/README.md) gives Stop priority over waiting reports.
+- [Messages](messages/README.md) saves messages and gives Stop priority over waiting reports.
 
 ## How it connects
 

@@ -10,7 +10,7 @@ import { sharedCertificates } from '../libs/event-store/test/certificates.ts';
 import { createScannerService } from '../infra/clamav/service.mjs';
 import { scanFile } from '@opencrane/files';
 import { uploadFile } from '../apps/server/src/files/routes.ts';
-import { chatHistory } from '../apps/server/src/chat/commands.ts';
+import { chatHistory } from '@opencrane/conversations/commands';
 import { fileCommand, ownConversation } from '../apps/server/src/files/commands.ts';
 
 async function commands(importOriginal) {
@@ -21,7 +21,7 @@ vi.mock('../apps/server/src/files/commands.ts', commands);
 function conversation() {
   return { chatHistory: vi.fn() };
 }
-vi.mock('../apps/server/src/chat/commands.ts', conversation);
+vi.mock('@opencrane/conversations/commands', conversation);
 let directory, server, settings, tls, now, mode, received, requests, options, previous;
 let heldReply;
 const bytes = Buffer.from('Meeting at ten.');

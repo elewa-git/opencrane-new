@@ -31,6 +31,7 @@ An unfinished or skipped welcome returns HTTP 409 with
 `{status: "refused", reason: "welcome_required"}`. Stop commands, shared assistants,
 human chats and routine delivery retain their existing rules. The check reads history
 before the final short write access check and changes no Memory permissions.
+The route uses `@opencrane/conversations/commands` to save the checked message.
 
 The chat context read and initial assignment update check the member's and assistant's
 grants for the current chat model. If the personal model differs, both also need access

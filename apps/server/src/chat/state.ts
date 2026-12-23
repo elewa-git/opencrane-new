@@ -11,7 +11,7 @@ import { chatStateCommandSchema } from '@opencrane/protocol';
 import { isHiddenConversationRow } from '@opencrane/projections';
 import { activeChatMember, conversationParticipation, type ChatOptions } from './access.ts';
 import { privateSessionCreation, requirePrivateReader } from './private-session.ts';
-import { ChatConflict } from './commands.ts';
+import { ChatConflict } from '@opencrane/conversations/commands';
 
 type Input = z.infer<typeof chatStateCommandSchema>;
 type Archive = { archived: boolean; position: number };

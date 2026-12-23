@@ -5,7 +5,7 @@ import { getEventDefinition, chatIdSchema } from '@opencrane/events';
 import { readStreamSummary, WrongSiloError, type StoredEvent, type SummaryKind }
   from '@opencrane/event-store';
 import { activeChatMember, ChatRefused, isChatRefused, type ChatOptions } from './access.ts';
-import { ChatConflict } from './commands.ts';
+import { ChatConflict } from '@opencrane/conversations/commands';
 
 export class GroupSnapshotTooLarge extends ChatConflict {}
 

@@ -12,7 +12,7 @@ import { requireMember, MemberRefusal } from '../members/guard.ts';
 import { chatAccess, conversationParticipation, isChatRefused, ChatRefused,
   type ChatOptions } from './access.ts';
 import { inheritedChildSubjects } from '@opencrane/conversations';
-import { chatHistory } from './commands.ts';
+import { chatHistory } from '@opencrane/conversations/commands';
 import { participationClosed } from '@opencrane/conversations/participation';
 
 const textSchema = z.string().trim().min(1).max(32_000);

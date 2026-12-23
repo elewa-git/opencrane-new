@@ -13,7 +13,7 @@ import { approvalActivity, confirmDecisionAccess, decisionAuthorityFence,
 import type { connectMcpCatalogue } from '@opencrane/projections';
 import { modelForTask } from '@opencrane/models/routing';
 import { z } from 'zod';
-import { chatHistory } from './commands.ts';
+import { chatHistory } from '@opencrane/conversations/commands';
 import { readChatFacts } from '@opencrane/conversations/chat-summary';
 import { privateContext } from '@opencrane/conversations';
 import { sharedContext } from '@opencrane/conversations';

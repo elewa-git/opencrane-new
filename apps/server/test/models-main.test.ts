@@ -16,7 +16,7 @@ import { databases } from '@opencrane/authz/testing';
 import { BudgetActor } from '@opencrane/models';
 import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';
-import { chatCommand } from '../src/chat/commands.ts';
+import { chatCommand } from '@opencrane/conversations/commands';
 
 import { turnCommand } from '../src/chat/turns.ts';
 import { tokenIssuer } from '@opencrane/auth';

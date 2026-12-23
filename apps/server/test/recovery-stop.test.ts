@@ -6,7 +6,7 @@ import { natsFixture } from '@opencrane/event-store/testing';
 import { chatRowSchema } from '@opencrane/protocol';
 import { reportJournal, type BridgeReport } from '../../computer/test/server.ts';
 import { parseTurn, turnRunner } from '../../computer/test/server.ts';
-import { chatCommand, chatHistory } from '../src/chat/commands.ts';
+import { chatCommand, chatHistory } from '@opencrane/conversations/commands';
 import { chatDisplayData, hasDisplayText } from '../src/chat/display.ts';
 
 import { recordReport } from '../src/chat/reports.ts';

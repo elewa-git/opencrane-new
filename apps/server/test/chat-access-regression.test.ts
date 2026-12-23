@@ -29,7 +29,7 @@ import { attachWebSocketServer } from '../src/websocket.ts';
 import { Client } from 'minio/dist/esm/minio.mjs';
 import { ownConversation, fileCommand } from '../src/files/commands.ts';
 import { viewAccess, ViewAccessRefused } from '../src/computers/view-access.ts';
-import { chatCommand } from '../src/chat/commands.ts';
+import { chatCommand } from '@opencrane/conversations/commands';
 import { completeChatWelcome } from './support/completed-welcome.ts';
 import { reviewedRemoval } from './support/reviewed-removal.ts';
 import { testAuthConfig } from './support/test-auth-config.ts';

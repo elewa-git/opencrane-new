@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { randomUUID } from 'node:crypto';
 import { expect, it, vi } from 'vitest';
 import { natsFixture } from '@opencrane/event-store/testing';
-import { chatCommand, chatHistory } from '../src/chat/commands.ts';
+import { chatCommand, chatHistory } from '@opencrane/conversations/commands';
 import { recordReport, recordReports, reportPosition } from '../src/chat/reports.ts';
 
 

@@ -5,7 +5,7 @@ import { privateChatFixture, readModelEvents, type PrivateChat } from '@opencran
 import { chatContextSchema } from '@opencrane/protocol';
 import { expect, onTestFinished, vi } from 'vitest';
 import { z } from 'zod';
-import { chatCommand, chatHistory } from '../../src/chat/commands.ts';
+import { chatCommand, chatHistory } from '@opencrane/conversations/commands';
 import { chatDisplayData } from '../../src/chat/display.ts';
 import { recordBridgeReports } from '../../src/chat/reports.ts';
 import { turnCommand } from '../../src/chat/turns.ts';

@@ -16,7 +16,7 @@ import {
   ParticipationRefused,
   chatMembership,
 } from '@opencrane/conversations/participation';
-import { chatHistory } from '../chat/commands.ts';
+import { chatHistory } from '@opencrane/conversations/commands';
 import { FileRefusal, parseFileInput } from '@opencrane/files';
 
 const assistantFields = sessionAssistantSchema.pick({ kind: true, ownerId: true });

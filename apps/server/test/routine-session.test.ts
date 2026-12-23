@@ -42,7 +42,7 @@ import { shortDuplicateWindowFixture, waitForDuplicateWindow }
   from './support/duplicate-window.ts';
 import { calculateRoutineOccurrence } from '@opencrane/events/routine-schedule';
 import { claimScheduledRoutine } from '../../ops/test/support/routine-claim.ts';
-import { chatCommand, chatHistory } from '../src/chat/commands.ts';
+import { chatCommand, chatHistory } from '@opencrane/conversations/commands';
 import { applyRoutineStop } from '../src/routine-stop-budget.ts';
 import { routineAsk, routineUsedAsk } from './support/routine-ask.ts';
 import { stopRoutineAfterApproval } from '../src/routine-approval-stop.ts';

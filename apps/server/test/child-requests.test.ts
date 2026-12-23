@@ -16,7 +16,7 @@ import { computers, conversations, connectMemberFeed, pgDb, ProjectionRunner, re
   from '@opencrane/projections';
 import { childRequestedDataSchema } from '@opencrane/events';
 import { createLogger } from '@opencrane/observability';
-import { chatCommand, chatHistory } from '../src/chat/commands.ts';
+import { chatCommand, chatHistory } from '@opencrane/conversations/commands';
 
 import { reviewChildRequest, requestChild, createRequestedChild }
   from '../src/chat/child-requests.ts';

@@ -162,7 +162,7 @@ If the native turn completes before Stop reaches it, the routine still finishes 
 
 | File | What it does |
 | --- | --- |
-| [routes.ts](routes.ts), [commands.ts](commands.ts), [groups.ts](groups.ts), [reads.ts](reads.ts) | Handle conversation creation, messages, group choices and saved results. Account uses the same saved facts for the member's projected groups. |
+| [routes.ts](routes.ts), [commands.ts](../../../../libs/conversations/src/turns/messages/commands.ts), [groups.ts](groups.ts), [reads.ts](reads.ts) | Handle conversation creation, messages, group choices and saved results. Account uses the same saved facts for the member's projected groups. |
 | [access.ts](access.ts), [participation.ts](../../../../libs/conversations/src/participation/participation.ts), [participants.ts](participants.ts), [private-session.ts](private-session.ts) | Check current access, latest joins and participant changes. |
 | [history.ts](history.ts), [display.ts](display.ts), [public-id.ts](../../../../libs/conversations/src/sessions/public-id.ts), [realtime.ts](realtime.ts), [list-summary.ts](list-summary.ts), [list-cursor.ts](../../../../libs/conversations/src/turns/history/list-cursor.ts), [state.ts](state.ts) | Return visible messages, live updates, lists and personal choices. |
 | [bridge.ts](bridge.ts), [bridge-poll.ts](bridge-poll.ts), [bridge-conversation.ts](bridge-conversation.ts), [start.ts](start.ts) | Connect computers and deliver pending work with the message's files. |
@@ -174,13 +174,13 @@ If the native turn completes before Stop reaches it, the routine still finishes 
 
 ## How it connects
 
-[Conversations](../../../../libs/conversations/README.md) reads saved chat facts and chooses earlier messages to include in a turn.
+[Conversations](../../../../libs/conversations/README.md) saves messages, checks access and chooses earlier exchanges for each turn.
 The [server](../../README.md) registers chat requests and live connections for the [website](../../../web/README.md). [Members](../members/README.md) checks membership; [assistants](../assistants/README.md) defines shared assistants. [Files](../files/README.md), [computers](../computers/README.md), [memory](../memory/README.md) and [providers](../providers/README.md) supply attachments, desktop access, remembered facts and model choices. [The assistant computer](../../../computer/README.md) runs the work. [Shared models code](../../../../libs/models/README.md) decides spending and tool access; [background workers](../../../ops/README.md) keep read tables and permissions current.
 
 ```mermaid
 flowchart LR
   reader[Signed-in member] -->|sends messages with files, closes groups and reads| chat[Chat]
-  chat -.->|participants, earlier exchanges and saved turn facts| conversations[libs/conversations]
+  chat -.->|participants, messages and saved turn facts| conversations[libs/conversations]
   chat -.->|shared session settings| events[libs/events]
   chat -->|checks welcome completion and saves events| store[Event store]
   chat -->|records turn endings and ends closed work| computer[Assistant computer]

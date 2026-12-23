@@ -10,7 +10,7 @@ import { createHash } from 'node:crypto';
 import { encodeSession } from '@opencrane/auth';
 import { files } from '@opencrane/projections';
 import { expect, it, vi } from 'vitest';
-import { chatCommand, chatHistory } from '../src/chat/commands.ts';
+import { chatCommand, chatHistory } from '@opencrane/conversations/commands';
 import { recordReport } from '../src/chat/reports.ts';
 import { buildServer } from '../src/server.ts';
 import { uploadFile } from '../src/files/routes.ts';

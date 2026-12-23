@@ -11,7 +11,7 @@ import { ChildRequestChanged } from './child-requests.ts';
 import { allocateChildRoot, loadRootPreparation, rootPreparationModel }
   from './child-root.ts';
 import { turnCommand } from './turns.ts';
-import { chatHistory } from './commands.ts';
+import { chatHistory } from '@opencrane/conversations/commands';
 import { creationEvent } from './private-session.ts';
 
 type Options = Parameters<typeof allocateChildRoot>[0];

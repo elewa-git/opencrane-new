@@ -12,7 +12,7 @@ import { chatIdSchema, sessionAssistantSchema, sessionConfiguration,
   childRetryRequestedEventSchema, childRetryRequestedDataSchema,
   conversationCreatedDataSchema, messagePostedDataSchema, type ChildRequest }
   from '@opencrane/events';
-import { chatHistory, ChatConflict } from './commands.ts';
+import { chatHistory, ChatConflict } from '@opencrane/conversations/commands';
 import { chatAccess, conversationParticipation, type ChatOptions } from './access.ts';
 import { creationEvent, sharedAssistantAuthority, sharedAssistantRead } from './private-session.ts';
 import { participationClosed } from '@opencrane/conversations/participation';

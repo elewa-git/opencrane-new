@@ -11,7 +11,7 @@ import { childRequests, conversations } from '@opencrane/projections';
 import { requestChild, createRequestedChild, retryChildRequest, ChildRequestChanged }
   from '../src/chat/child-requests.ts';
 import { recordChildStartFailure } from '../src/chat/child-failure.ts';
-import { chatHistory } from '../src/chat/commands.ts';
+import { chatHistory } from '@opencrane/conversations/commands';
 import { summonFixture } from './support/child-summon.ts';
 
 let context: Awaited<ReturnType<typeof summonFixture>>;

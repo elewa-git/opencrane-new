@@ -11,7 +11,7 @@ import { natsFixture } from '@opencrane/event-store/testing';
 import { until } from '@opencrane/authz/testing';
 import { bridgeChannel } from '../../computer/test/server.ts';
 import { suspendComputer } from '../../ops/test/server.ts';
-import { chatCommand, chatHistory } from '../src/chat/commands.ts';
+import { chatCommand, chatHistory } from '@opencrane/conversations/commands';
 
 import { recordReport } from '../src/chat/reports.ts';
 import { bridgePod } from './support/bridge-pod.ts';

@@ -15,7 +15,7 @@ import type { StoredEvent } from '@opencrane/event-store';
 import type { AuthConfig } from '@opencrane/auth';
 import { listFiles } from '@opencrane/projections';
 import type { ChatOptions } from '../chat/routes.ts';
-import { chatHistory } from '../chat/commands.ts';
+import { chatHistory } from '@opencrane/conversations/commands';
 import { sessionFor } from '../members/routes.ts';
 import { requireMember, MemberRefusal } from '../members/guard.ts';
 import { fileCommand, ownConversation, verifySavedUpload } from './commands.ts';

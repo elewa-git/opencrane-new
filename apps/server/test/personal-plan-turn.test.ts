@@ -2,7 +2,7 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { memberAuthorisation } from '@opencrane/authz';
 import { createChatGptGrantsFromFile, modelForTask, totals, type ChatGptResponses } from '@opencrane/models';
 import { readModelEvents } from '@opencrane/models/testing/private-chat';
-import { ChatConflict } from '../src/chat/commands.ts';
+import { ChatConflict } from '@opencrane/conversations/commands';
 import { BudgetAdmissionRejected } from '../src/chat/turns.ts';
 import { privatePlanChats, privatePlanMessages } from './support/private-plan-chats.ts';
 

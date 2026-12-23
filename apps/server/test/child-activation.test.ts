@@ -12,7 +12,7 @@ import { activateRequestedChild } from '../src/chat/child-activation.ts';
 import { addChildFirstInput, createRequestedChild, requestChild, retryChildRequest }
   from '../src/chat/child-requests.ts';
 import { recordChildStartFailure } from '../src/chat/child-failure.ts';
-import { chatHistory } from '../src/chat/commands.ts';
+import { chatHistory } from '@opencrane/conversations/commands';
 import { summonFixture } from './support/child-summon.ts';
 import { shortDuplicateWindowFixture, waitForDuplicateWindow }
   from './support/duplicate-window.ts';

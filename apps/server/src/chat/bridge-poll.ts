@@ -9,7 +9,7 @@ import { forgetPauseDeadline } from './bridge-pause-time.ts';
 import type { Logger } from '@opencrane/observability';
 import { history } from '../../../ops/src/lifecycle.ts';
 import { creationEvent } from './private-session.ts';
-import type { chatHistory } from './commands.ts';
+import type { chatHistory } from '@opencrane/conversations/commands';
 import { readChatStopRows } from '@opencrane/conversations/chat-summary';
 import { agentSession } from './reports.ts';
 import { pendingBudgetStops, sendBudgetStops } from './bridge-budget-stops.ts';

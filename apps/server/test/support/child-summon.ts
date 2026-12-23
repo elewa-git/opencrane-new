@@ -3,7 +3,7 @@ import { writeFile } from 'node:fs/promises';
 import { dirname } from 'node:path';
 import { tokenIssuer } from '@opencrane/auth';
 import { childRequestedDataSchema } from '@opencrane/events';
-import { chatHistory } from '../../src/chat/commands.ts';
+import { chatHistory } from '@opencrane/conversations/commands';
 import { buildServer } from '../../src/server.ts';
 import { childFixture } from './child-fixture.ts';
 

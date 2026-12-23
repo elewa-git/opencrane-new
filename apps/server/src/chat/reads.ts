@@ -6,7 +6,7 @@ import { activeChatMember, isChatRefused } from './access.ts';
 import type { ChatOptions } from './access.ts';
 import { readChatCommandFacts } from '@opencrane/conversations/chat-summary';
 import { savedCloseMatches } from './close.ts';
-import { matchesHumanChatCommand } from './commands.ts';
+import { matchesHumanChatCommand } from '@opencrane/conversations/commands';
 
 const colleagueQuery = z.object({
   after: recordIdSchema.default(''),

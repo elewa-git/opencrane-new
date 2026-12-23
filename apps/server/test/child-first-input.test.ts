@@ -14,7 +14,7 @@ import { childRequestedDataSchema, conversationCreatedDataSchema, eventEnvelopeS
 import { createLogger } from '@opencrane/observability';
 import { addChildFirstInput, createRequestedChild, requestChild }
   from '../src/chat/child-requests.ts';
-import { chatHistory, ChatConflict } from '../src/chat/commands.ts';
+import { chatHistory, ChatConflict } from '@opencrane/conversations/commands';
 import { ParticipationApplying } from '@opencrane/conversations/participation';
 
 let nats: Awaited<ReturnType<typeof natsFixture>>;

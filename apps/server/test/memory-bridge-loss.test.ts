@@ -11,7 +11,7 @@ import { databases, until } from '@opencrane/authz/testing';
 import { conversations, pgDb, ProjectionRunner, readConversation } from '@opencrane/projections';
 import { createLogger } from '@opencrane/observability';
 import { connectBridge } from '../src/chat/bridge.ts';
-import { chatCommand, chatHistory } from '../src/chat/commands.ts';
+import { chatCommand, chatHistory } from '@opencrane/conversations/commands';
 
 import { recordBridgeReports, reportPosition } from '../src/chat/reports.ts';
 

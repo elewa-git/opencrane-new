@@ -4,7 +4,7 @@ import { z } from 'zod';
 import type { WebSocket } from 'ws';
 import type { EventStore, StoredEvent } from '@opencrane/event-store';
 import { history } from '../../../ops/src/lifecycle.ts';
-import { chatHistory } from './commands.ts';
+import { chatHistory } from '@opencrane/conversations/commands';
 import { turnCommand } from './turns.ts';
 
 type ChatRows = Awaited<ReturnType<typeof chatHistory>>;

@@ -8,7 +8,7 @@ import { bridgeChannel } from '../../computer/test/server.ts';
 import { connectBridge } from '../src/chat/bridge.ts';
 import { WebSocket, WebSocketServer } from 'ws';
 import * as modelAuthority from '@opencrane/models';
-import { chatCommand, chatHistory } from '../src/chat/commands.ts';
+import { chatCommand, chatHistory } from '@opencrane/conversations/commands';
 import { recordReport } from '../src/chat/reports.ts';
 import { watchBridges } from '../src/chat/bridge.ts';
 import { SandboxClient } from '../../ops/test/server.ts';

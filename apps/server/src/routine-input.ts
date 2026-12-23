@@ -2,7 +2,7 @@ import { serverEvent } from '@opencrane/event-store';
 import { isDeepStrictEqual } from 'node:util';
 import { readEventAt, type StoredEvent } from '@opencrane/event-store';
 import { messagePostedDataSchema } from '@opencrane/events';
-import { chatHistory } from './chat/commands.ts';
+import { chatHistory } from '@opencrane/conversations/commands';
 import { loadRoutinePreparation } from './routine-session.ts';
 
 /** Save user instructions without admitting a turn or starting a computer. */

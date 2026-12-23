@@ -13,7 +13,7 @@ import { createLogger } from '@opencrane/observability';
 import { database } from '../../libs/projections/test/database.ts';
 import { SandboxClient } from '@opencrane/isolation';
 import { history, field, lifecycleHandlers, suspendComputer, watchComputers } from '../../apps/ops/src/lifecycle.ts';
-import { chatCommand, chatHistory } from '../../apps/server/src/chat/commands.ts';
+import { chatCommand, chatHistory } from '@opencrane/conversations/commands';
 import { watchBridges } from '../../apps/server/src/chat/bridge.ts';
 import { catalogueDigest } from '@opencrane/events/mcp-catalogue';
 import { approvalJourneyTool } from './journey-tool-policy.ts';

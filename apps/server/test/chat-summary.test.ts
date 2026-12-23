@@ -9,7 +9,7 @@ import { countReads, event as fixtureEvent, expectNoWholeReads,
 
 import { recordReport, recordReports, reportPosition } from '../src/chat/reports.ts';
 import { turnCommand } from '../src/chat/turns.ts';
-import { chatCommand, chatHistory } from '../src/chat/commands.ts';
+import { chatCommand, chatHistory } from '@opencrane/conversations/commands';
 import { readChatCommandFacts, readChatFacts } from '@opencrane/conversations/chat-summary';
 import { chatDisplayData } from '../src/chat/display.ts';
 

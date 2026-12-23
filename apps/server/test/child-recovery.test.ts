@@ -12,7 +12,7 @@ import { childRequests, conversations, members } from '@opencrane/projections';
 import type { Db } from '@opencrane/projections';
 import { createLogger } from '@opencrane/observability';
 import { objectId, TupleClient } from '../../../libs/authz/src/client.ts';
-import { chatHistory } from '../src/chat/commands.ts';
+import { chatHistory } from '@opencrane/conversations/commands';
 import { recoverChildRequest, watchChildRequests } from '../src/chat/child-recovery.ts';
 import { recordChildStartFailure } from '../src/chat/child-failure.ts';
 import { retryChildRequest } from '../src/chat/child-requests.ts';

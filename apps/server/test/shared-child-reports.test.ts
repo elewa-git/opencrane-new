@@ -5,7 +5,7 @@ import { event, natsFixture } from '@opencrane/event-store/testing';
 
 import { recordReport } from '../src/chat/reports.ts';
 import { sharedContext } from '@opencrane/conversations';
-import { chatHistory } from '../src/chat/commands.ts';
+import { chatHistory } from '@opencrane/conversations/commands';
 
 let nats: Awaited<ReturnType<typeof natsFixture>>;
 const context = { silo: 'test', assistantId: 'assistant', computerId: 'computer' };

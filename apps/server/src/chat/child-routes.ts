@@ -9,7 +9,7 @@ import { childReviewInputSchema, childStartInputSchema, childRequestStatusSchema
 import { AuthorityApplying, isAuthorityChanged } from '@opencrane/models';
 import { requireMember, MemberRefusal } from '../members/guard.ts';
 import { chatAccess, ChatAccessApplying, isChatRefused, type ChatOptions } from './access.ts';
-import { chatHistory } from './commands.ts';
+import { chatHistory } from '@opencrane/conversations/commands';
 import { reviewChildRequest, requestChild, createRequestedChild, addChildFirstInput,
   ChildRequestRefused, ChildRequestClosed, ChildRequestChanged, ChildRequestFailed,
   retryChildRequest }

@@ -8,7 +8,7 @@ import { activeChatMember, conversationParticipation, ChatRefused,
   type ChatOptions } from './access.ts';
 import { inheritedChildSubjects } from '@opencrane/conversations';
 import { conversationClosed } from '@opencrane/conversations/participation';
-import { ChatConflict } from './commands.ts';
+import { ChatConflict } from '@opencrane/conversations/commands';
 import { readChatCommandFacts } from '@opencrane/conversations/chat-summary';
 import { chatParticipantCommandSchema } from '@opencrane/protocol';
 

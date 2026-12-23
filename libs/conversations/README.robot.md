@@ -29,6 +29,18 @@ For inherited access, `requireInheritedChildAccess` checks the creator’s activ
 membership and the original parent joins for both creator and reader. A new join
 cannot restore inherited access. Explicit child joins are checked separately.
 
+## Message commands
+
+Use `@opencrane/conversations/commands` for creation, messages, Stop and saved
+history. `chatCommand` checks saved command facts and attachments before invoking
+the server’s final access check. It checks the original sender and payload on
+a retry and verifies the saved event after an append. Only the requester may
+stop a turn. Messages allow up to 32,000 characters and 100 attachments.
+
+`chatHistory` reads conversation records and separate close events in saved
+order. Load that history before the final write access check. The server still
+checks access before returning any history to a caller.
+
 ## Turn delivery
 
 `childRequestHeld` keeps a new child waiting for activation and a start URL.

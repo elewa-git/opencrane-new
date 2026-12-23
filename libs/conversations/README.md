@@ -16,12 +16,14 @@ flowchart LR
   server["apps/server<br/>chat requests"] -.-> chat["libs/conversations<br/>history and turns"]
   chat -.-> store["libs/event-store<br/>saved messages and reports"]
   chat -.-> views["libs/projections<br/>older joins and closes"]
+  chat -.-> events["libs/events<br/>command and message records"]
   chat -.-> models["libs/models<br/>Memory checks"]
   chat -.-> auth["libs/auth<br/>saved computer activity"]
 ```
 
 ## What it is responsible for
 
+- Create conversations, save messages and check repeated requests.
 - Find current participants and check which earlier messages they may read.
 - Check whether someone still has access through the parent of a side conversation.
 - Choose earlier exchanges for private and shared sessions.

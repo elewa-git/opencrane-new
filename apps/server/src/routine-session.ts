@@ -6,7 +6,7 @@ import type { AppendCommand, EventStore, StoredEvent } from '@opencrane/event-st
 import { parseEventByType, type RoutineState } from '@opencrane/events';
 import { currentAuthority, currentMembership, ownershipWriteAccess } from '@opencrane/models';
 import { history } from '@opencrane/event-store';
-import { chatCommand } from './chat/commands.ts';
+import { chatCommand } from '@opencrane/conversations/commands';
 import { sharedAssistantAuthority } from './chat/private-session.ts';
 
 type Run = NonNullable<RoutineState['activeRun']>;
