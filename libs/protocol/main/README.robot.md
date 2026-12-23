@@ -37,6 +37,10 @@ also checks the effect and separate content and IAM progress from the status GET
 conversation rows. The browser's Recent and Archived screen uses that full reply.
 The older `chatListSchema` accepts the reply but filters welcome rows for code
 that still handles only conversations.
+For a list read, a 409 with `status: list_changed` tells the browser to
+discard its cursors and restart once. `chatListChangedSchema` reads that
+status even when the response contains other details. A different failure
+does not restart the list.
 The welcome has `kind: welcome`, its own id and route, a fixed title, completion
 activity time, zero unread count and archive choice. It has no conversation mode,
 participant or Close permission.

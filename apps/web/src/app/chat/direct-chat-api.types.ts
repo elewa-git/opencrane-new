@@ -2,6 +2,7 @@ import type {
   ChatConversation, chatFeedSchema, chatListSchema, chatParticipantCommandSchema, chatStateCommandSchema,
 } from '@opencrane/protocol';
 import type { z } from 'zod';
+import { ConversationReadFailure } from '../../../state/conversations/conversation-list.types';
 import type { PendingChatMessage } from '../../../state/conversations/pending-message.types';
 
 /** Report the outcome without exposing a rejected response to the screen. */
@@ -9,7 +10,7 @@ export const DirectResult = {
   /** The reply matched this operation's contract. */
   Ok: 'ok',
   /** Remove protected content when the current user no longer has access. */
-  AccessChanged: 'access_changed',
+  AccessChanged: ConversationReadFailure.AccessChanged,
   /** The recipient cannot accept the message. */
   Refused: 'refused',
   /** Ask the member to correct the request before sending again. */
@@ -17,7 +18,7 @@ export const DirectResult = {
   /** Review the latest membership or conversation state before trying again. */
   Conflict: 'conflict',
   /** The network or an unreadable response left the result unconfirmed. */
-  Unavailable: 'unavailable',
+  Unavailable: ConversationReadFailure.Unavailable,
   /** The server has yet to apply a saved permission. */
   Applying: 'access_applying',
   /** The requested conversation or change was not found. */
@@ -84,7 +85,7 @@ export const HistoryAction = {
 /** Distinguish the saved list error from the shorter label the page displays. */
 export const ConversationLookup = {
   /** The page cursor no longer matches the current list. */
-  ListChanged: 'list_changed',
+  ListChanged: ConversationReadFailure.ListChanged,
   /** Offer a fresh lookup once the previous search already restarted. */
   Changed: 'changed',
 } as const;

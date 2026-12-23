@@ -1,8 +1,10 @@
 import { conversationStatus, type Turn } from './chat-state';
 import { computed, signal } from '@angular/core';
-import { chatListWithWelcomeSchema, sessionSlug, type ChatConversation, type ChatRow } from '@opencrane/protocol';
-import type {
-  ConversationListRow, ConversationSection, Fetcher,
+import {
+  chatListChangedSchema, chatListWithWelcomeSchema, sessionSlug, type ChatConversation, type ChatRow,
+} from '@opencrane/protocol';
+import {
+  ConversationReadFailure, type ConversationListRow, type ConversationSection, type Fetcher,
 } from '../../../state/conversations/conversation-list.types';
 import type { PendingChatMessage } from '../../../state/conversations/pending-message.types';
 
@@ -59,25 +61,27 @@ function conversationUrl(
   return `/api/conversations?${params.toString()}`;
 }
 
-async function readPage(url: string, fetcher: Fetcher, signal?: AbortSignal) {
-  const init: RequestInit = signal ? { signal } : {};
-  const response = await fetcher(url, init);
-  // Clear protected conversations as soon as the server refuses access.
-  if (response.status === 401 || response.status === 403) throw new Error('access_changed');
-  if (!response.ok) {
-    const body: unknown = await response.json().catch(() => null);
-    if (response.status === 409 && hasStatus(body, 'list_changed')) {
-      throw new Error('list_changed');
-    }
-    throw new Error('unavailable');
-  }
-  const body: unknown = await response.json();
-  return chatListWithWelcomeSchema.parse(body);
+/** Treat a broken error response as an ordinary failure instead of restarting the list. */
+function _unreadableStatus(): null
+{
+  return null;
 }
 
-function hasStatus(value: unknown, status: string): boolean {
-  return typeof value === 'object' && value !== null && 'status' in value
-    && value.status === status;
+/** Refuse lost access before reading a body and retry only a confirmed change of list. */
+async function readPage(url: string, fetcher: Fetcher, signal?: AbortSignal)
+{
+  const init: RequestInit = signal ? { signal } : {};
+  const response = await fetcher(url, init);
+  if (response.status === 401 || response.status === 403)
+    throw new Error(ConversationReadFailure.AccessChanged);
+  if (!response.ok)
+  {
+    const changed = chatListChangedSchema.safeParse(await response.json().catch(_unreadableStatus));
+    if (response.status === 409 && changed.success)
+      throw new Error(ConversationReadFailure.ListChanged);
+    throw new Error(ConversationReadFailure.Unavailable);
+  }
+  return chatListWithWelcomeSchema.parse(await response.json());
 }
 
 export class ConversationList {
@@ -121,6 +125,7 @@ export class ConversationList {
     this.request?.abort();
   }
 
+  /** Ignore a late page after the person changes the search or leaves. */
   private async read(firstPage: boolean, changedOnce: boolean): Promise<void> {
     const revision = this.revision;
     const cursor = firstPage ? undefined : this.cursor();
@@ -140,7 +145,8 @@ export class ConversationList {
       if (!changedOnce) this.announcement.set('Conversations loaded.');
     } catch (error) {
       if (revision !== this.revision) return;
-      await this.handleFailure(error, changedOnce);
+      const message = error instanceof Error ? error.message : undefined;
+      await this.handleFailure(message, changedOnce);
     } finally {
       if (revision === this.revision) this.loading.set(false);
     }
@@ -160,8 +166,11 @@ export class ConversationList {
     this.cursor.set(page.nextCursor ?? null);
   }
 
-  private async handleFailure(error: unknown, changedOnce: boolean): Promise<void> {
-    if (error instanceof Error && error.message === 'access_changed') {
+  /** Clear denied rows and restart at most once when an earlier cursor expires. */
+  private async handleFailure(message: string | undefined, changedOnce: boolean): Promise<void>
+  {
+    if (message === ConversationReadFailure.AccessChanged)
+    {
       this.revision += 1;
       this.rows.set([]);
       this.cursor.set(undefined);
@@ -170,7 +179,8 @@ export class ConversationList {
       this.announcement.set('Access to conversations changed.');
       return;
     }
-    if (error instanceof Error && error.message === 'list_changed' && !changedOnce) {
+    if (message === ConversationReadFailure.ListChanged && !changedOnce)
+    {
       this.rows.set([]);
       this.cursor.set(undefined);
       this.announcement.set('Conversation list changed. Showing the latest results.');
@@ -187,6 +197,7 @@ function listRowId(row: ConversationListRow): string {
   return `conversation:${row.conversationId}`;
 }
 
+/** Look up a saved link across both sections and restart once for a changed list. */
 export async function findConversation(
   conversationId: string, fetcher: Fetcher = fetch, signal?: AbortSignal,
 ): Promise<ChatConversation | null> {
@@ -195,7 +206,7 @@ export async function findConversation(
     try {
       return await searchConversationSections(conversationId, fetcher, signal);
     } catch (error) {
-      if (!(error instanceof Error) || error.message !== 'list_changed' || changedOnce) {
+      if (!(error instanceof Error) || error.message !== ConversationReadFailure.ListChanged || changedOnce) {
         throw error;
       }
       // Restart at Recent page one because all old cursors may now point at another list.
@@ -257,6 +268,7 @@ type AgentResume = { kind: 'found'; row: ChatConversation }
   | { kind: 'missing' } | { kind: 'denied' } | { kind: 'unavailable' }
   | { kind: 'changed' };
 
+/** Resume only a visible assistant session and distinguish a stale list from denied access. */
 export async function resumeAgentSession(
   conversationId: string, known: ChatConversation[],
 ): Promise<AgentResume> {
@@ -265,10 +277,10 @@ export async function resumeAgentSession(
     try {
       row = await findConversation(conversationId) ?? undefined;
     } catch (error) {
-      if (error instanceof Error && error.message === 'access_changed') {
+      if (error instanceof Error && error.message === ConversationReadFailure.AccessChanged) {
         return { kind: 'denied' };
       }
-      if (error instanceof Error && error.message === 'list_changed') {
+      if (error instanceof Error && error.message === ConversationReadFailure.ListChanged) {
         return { kind: 'changed' };
       }
       return { kind: 'unavailable' };

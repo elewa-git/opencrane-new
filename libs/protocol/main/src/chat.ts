@@ -185,6 +185,9 @@ type ListRow = z.infer<typeof chatListWithWelcomeSchema>['rows'][number];
 function isConversationRow(row: ListRow): row is ChatConversation {
   return row.kind !== 'welcome';
 }
+/** Let a reader restart once after a saved change has invalidated its page cursor. */
+export const chatListChangedSchema = z.object({ status: z.literal('list_changed') });
+
 export const chatListSchema = chatListWithWelcomeSchema.transform(function legacyChatRows(reply) {
   const rows = reply.rows.filter(isConversationRow);
   return { ...reply, rows };

@@ -210,3 +210,44 @@ describe('resume lookup', () => {
     expect(fetcher).toHaveBeenCalledTimes(2);
   });
 });
+
+async function refusesUnreadablePages()
+{
+  const examples = [
+    { status: 200, body: '{' },
+    { status: 200, body: '{"rows":[{"mode":"group","participantIds":42}]}' },
+    { status: 409, body: '{"status":7}' },
+    { status: 409, body: '{' },
+    { status: 503, body: '{"status":"list_changed"}' },
+  ];
+  for (const example of examples)
+  {
+    function _unreadablePage(): Promise<Response>
+    {
+      const response = new Response(example.body, { status: example.status });
+      return Promise.resolve(response);
+    }
+    const fetcher = vi.fn(_unreadablePage);
+    const list = new ConversationList(fetcher);
+    await list.change('recent', '');
+    expect(fetcher).toHaveBeenCalledTimes(1);
+    expect(list.error()).toContain('Try again');
+    expect(list.rows()).toEqual([]);
+    expect(list.denied()).toBe(false);
+  }
+}
+
+it('never restarts the list for bad data or an unrelated failure', refusesUnreadablePages);
+
+async function acceptsExtraStatusFields()
+{
+  const changed = new Response('{"status":"list_changed","more":true}', { status: 409 });
+  const fetcher = vi.fn().mockResolvedValueOnce(changed).mockResolvedValueOnce(reply([row('fresh')]));
+  const list = new ConversationList(fetcher);
+  await list.change('recent', '');
+  expect(conversationIds(list)).toEqual(['fresh']);
+  expect(fetcher).toHaveBeenCalledTimes(2);
+}
+
+it('still restarts once for the saved list change even with extra response details',
+  acceptsExtraStatusFields);

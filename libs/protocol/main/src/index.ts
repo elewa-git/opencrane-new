@@ -36,6 +36,7 @@ export {
   privateOutputClearedSchema,
   chatRowSchema,
   chatFeedSchema,
+  chatListChangedSchema,
   chatListSchema,
   chatListWithWelcomeSchema,
   welcomeListRowSchema,
