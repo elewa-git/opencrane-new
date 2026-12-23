@@ -8,6 +8,8 @@ Keep the question, completion checks and recovery rules together.
 
 ## Main files
 
+[Options](options.ts) separates the inputs used by the welcome from Server’s login settings.
+
 - [index.ts](index.ts) exports the script, handler and recovery function.
 - [Welcome](welcome/README.md) implements these operations.
 

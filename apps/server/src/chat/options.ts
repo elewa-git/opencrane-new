@@ -1,3 +1,4 @@
+import type { ReadApprovedPersona } from '@opencrane/agents';
 import type { ParticipationOptions } from '@opencrane/conversations';
 import type { Query, connectMemberFeed } from '@opencrane/projections';
 import type { RetainedCall } from '@opencrane/models';
@@ -8,7 +9,7 @@ export interface ChatOptions extends ParticipationOptions {
   managedOnly?: boolean;
   planVerification?: ProviderOptions['verification'];
   readOnly?: boolean;
-  readApprovedPersona?: (memberId: string, assistantId: string) => Promise<string | undefined>;
+  readApprovedPersona?: ReadApprovedPersona;
   memoryDb?: Query;
   feed: Pick<Awaited<ReturnType<typeof connectMemberFeed>>, 'memberId'>;
   dispatcherReady?: () => Promise<boolean>;

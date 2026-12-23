@@ -1,10 +1,9 @@
-import type { OnboardingOptions } from './options.ts';
+import type { OnboardingOptions, ReadApprovedPersona } from '@opencrane/agents';
 import { creationEvent } from '../chat/private-session.ts';
 import { requireTurnMember } from '../chat/turns.ts';
 import { decryptPersona, personaEvent, surveyHistory } from './history.ts';
 import { checkedPersona } from './persona.ts';
 import { sessionAssistantSchema } from '@opencrane/events';
-import type { ChatOptions } from '../chat/access.ts';
 
 export type PersonaOptions = Pick<OnboardingOptions, 'store' | 'silo' | 'keys'>;
 
@@ -41,7 +40,8 @@ export type AssistantIdentityRequest = {
   sharingClass?: 'shared_only';
 };
 
-export async function assistantTurnIdentity(read: ChatOptions['readApprovedPersona'],
+/** Include an approved persona only for the member’s personal assistant. */
+export async function assistantTurnIdentity(read: ReadApprovedPersona | undefined,
   turn: AssistantIdentityRequest, kind: string) {
   let approvedPersona: string | undefined;
   if (kind === 'personal' && turn.sharingClass !== 'shared_only') {

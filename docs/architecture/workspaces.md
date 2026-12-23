@@ -29,7 +29,7 @@ for the rules that apply when adding a dependency.
 | [`apps/server`](../../apps/server/README.md) | `server` | `agents`, `auth`, `authz`, `computers`, `conversations`, `event-store`, `events`, `files`, `isolation`, `models`, `observability`, `people`, `projections`, `protocol`, `secrets`, `tools` |
 | [`apps/web`](../../apps/web/README.md) | `web` | `protocol` |
 | [`libs/agents/main`](../../libs/agents/main/README.md) | `agents` | `agents-personal-onboarding`, `agents-shared` |
-| [`libs/agents/personal/onboarding`](../../libs/agents/personal/onboarding/README.md) | `agents-personal-onboarding` | `authz`, `event-store`, `events`, `handlers`, `models`, `people`, `projections` |
+| [`libs/agents/personal/onboarding`](../../libs/agents/personal/onboarding/README.md) | `agents-personal-onboarding` | `authz`, `conversations`, `event-store`, `events`, `handlers`, `models`, `people`, `projections` |
 | [`libs/agents/shared`](../../libs/agents/shared/README.md) | `agents-shared` | `authz`, `event-store`, `events`, `models`, `people` |
 | [`libs/auth/main`](../../libs/auth/main/README.md) | `auth` | `event-store`, `events` |
 | [`libs/authz/main`](../../libs/authz/main/README.md) | `authz` | `event-store`, `events`, `handlers`, `observability`, `projections`, `protocol` |

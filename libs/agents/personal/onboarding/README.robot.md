@@ -3,6 +3,13 @@
 Import the operations in [index.ts](src/index.ts) from `@opencrane/agents-personal-onboarding`.
 See [the package guide](README.md) for the journey through Server and Ops.
 
+## Onboarding inputs
+
+`OnboardingOptions` adds conversation keys to the silo, event store, database
+reader and access binding defined in Conversations. Server identifies the member
+before calling the package. `ReadApprovedPersona` gives chat a way to read an
+approved persona without a dependency on the Server routes.
+
 ## Script selection
 
 Server reads `welcomeScripts[scriptVersion][variant]` when returning a question

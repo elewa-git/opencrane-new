@@ -1,5 +1,5 @@
 import { onboardingKeyIdentity, surveyCanBeSkipped } from '@opencrane/projections';
-import type { OnboardingOptions } from './options.ts';
+import type { OnboardingOptions } from '@opencrane/agents';
 import { parseEventByType, surveyGenerationDataSchema, surveyStepSavedDataSchema,
   personaRevisedDataSchema, personaApprovedDataSchema,
   welcomeStartedDataSchema, welcomeAnswerRecordedDataSchema, onboardingCompletedDataSchema,
@@ -7,7 +7,7 @@ import { parseEventByType, surveyGenerationDataSchema, surveyStepSavedDataSchema
   type EventEnvelope } from '@opencrane/events';
 import { readStreamSummary, readEventAt, type StoredEvent, type SummaryKind }
   from '@opencrane/event-store';
-import type { ChatOptions } from '../chat/access.ts';
+type HistoryOptions = Pick<OnboardingOptions, 'store' | 'silo'>;
 
 type Reference = ReturnType<typeof surveyReceipt> & {
   sequence: number; previousPosition: number; generation: number;
@@ -197,7 +197,8 @@ function size(survey: Survey) {
 }
 const kind: SummaryKind<Survey> = { name: 'http-survey', keep: 32, empty, add,
   budget: { limit: 16 * 1024 * 1024, size } };
-export function surveyHistory(options: Pick<ChatOptions, 'store' | 'silo'>, memberId: string) {
+/** Rebuild the member’s current survey from saved generations and steps. */
+export function surveyHistory(options: HistoryOptions, memberId: string) {
   function take(survey: Survey, sequence: number) {
     return { ...survey, steps: [...survey.steps], commands: new Map(survey.commands),
       revisions: [...survey.revisions],
@@ -225,7 +226,8 @@ export function personaReceipt(row: StoredEvent) {
   }
   return { ...receipt, revision: data.revision, revisionId: data.revisionId };
 }
-export async function savedCommand(options: ChatOptions, memberId: string, commandId: string,
+/** Check the recorded command and member before returning a result for a retry. */
+export async function savedCommand(options: HistoryOptions, memberId: string, commandId: string,
   history: Awaited<ReturnType<typeof surveyHistory>>) {
   const reference = history.commands.get(commandId);
   if (!reference) return undefined;
@@ -250,7 +252,8 @@ export function decryptPersona(options: Pick<OnboardingOptions, 'keys' | 'silo'>
   const encrypted = { ciphertext: data.encrypted, keyId: data.keyRef };
   return options.keys.decrypt(options.silo, onboardingKeyIdentity(memberId), encrypted);
 }
-export async function personaEvent(options: Pick<ChatOptions, 'store' | 'silo'>, memberId: string,
+/** Load the recorded revision for the member before decrypting its contents. */
+export async function personaEvent(options: HistoryOptions, memberId: string,
   reference: PersonaReference) {
   const row = await readEventAt(options.store, `personal-${memberId}`,
     reference.sequence, performance.now() + 10_000);

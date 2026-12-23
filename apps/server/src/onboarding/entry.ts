@@ -1,5 +1,5 @@
 import { surveyHistory } from './history.ts';
-import type { OnboardingOptions } from './options.ts';
+import type { OnboardingOptions } from '@opencrane/agents';
 import { welcomeRequiredStep } from './welcome.ts';
 
 export async function onboardingDestination(options: OnboardingOptions, memberId: string) {

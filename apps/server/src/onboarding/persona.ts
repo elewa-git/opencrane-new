@@ -1,4 +1,4 @@
-import type { OnboardingOptions } from './options.ts';
+import type { OnboardingOptions } from '@opencrane/agents';
 import { memoryTextSchema, surveyAnswersSchema } from '@opencrane/events';
 import { decryptAnswers, type surveyHistory } from './history.ts';
 

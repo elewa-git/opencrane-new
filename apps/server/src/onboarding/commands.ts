@@ -1,6 +1,6 @@
 import { serverEvent } from '@opencrane/event-store';
 import { sha256Hex } from '@opencrane/events/digest';
-import type { OnboardingOptions } from './options.ts';
+import type { OnboardingOptions } from '@opencrane/agents';
 import { z } from 'zod';
 import type { AppendCommand } from '@opencrane/event-store';
 import { surveyAnswersSchema, parseEventByType, personaRevisedDataSchema,

@@ -3,8 +3,8 @@ import { z } from 'zod';
 import { parseEventByType, welcomeArchiveSetDataSchema, welcomeStartedDataSchema,
   type EventEnvelope } from '@opencrane/events';
 import { isAuthorityChanged } from '@opencrane/authz';
-import { chatAccess, isChatRefused, writeChatAccess, type ChatOptions }
-  from '../chat/access.ts';
+import { chatAccess, isChatRefused, writeChatAccess } from '../chat/access.ts';
+import type { ParticipationOptions } from '@opencrane/conversations';
 import { idSchema } from '../members/guard.ts';
 import { SurveyConflict, SurveyUnknown } from './commands.ts';
 import { savedCommand, surveyHistory, surveyReceipt } from './history.ts';
@@ -36,7 +36,7 @@ function checkWelcome(history: History, input: Input) {
  * Record the archive choice against the generation saved at welcome start.
  * Pass history that has already been checked for the member's completed welcome.
  */
-function archiveEvent(options: ChatOptions, memberId: string, input: Input,
+function archiveEvent(options: ParticipationOptions, memberId: string, input: Input,
   history: History): EventEnvelope {
   const started = welcomeStartedDataSchema.parse(history.welcome?.start.event.data);
   const data = { schemaVersion: 1 as const, memberId, generation: started.generation,
@@ -53,7 +53,7 @@ function archiveEvent(options: ChatOptions, memberId: string, input: Input,
  * Check current membership and compare the welcome, choice and previous
  * archive position before returning the saved receipt.
  */
-async function checkedReceipt(options: ChatOptions, memberId: string, input: Input,
+async function checkedReceipt(options: ParticipationOptions, memberId: string, input: Input,
   saved: Saved) {
   // Check membership after reading the original event, before returning its result.
   await chatAccess(options, { memberId });
@@ -71,7 +71,7 @@ async function checkedReceipt(options: ChatOptions, memberId: string, input: Inp
  * Send the current archive position. Retry a lost reply with the original position,
  * choice and command id to recover the saved receipt.
  */
-export async function welcomeArchiveCommand(options: ChatOptions, memberId: string,
+export async function welcomeArchiveCommand(options: ParticipationOptions, memberId: string,
   body: unknown) {
   const input = archiveInput.parse(body);
   const history = await surveyHistory(options, memberId);
