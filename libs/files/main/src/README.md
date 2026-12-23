@@ -8,7 +8,8 @@ Expose the same names and error classes to Server and the infrastructure tools.
 
 ## Main files
 
-[index.ts](index.ts) lists the public operations in `@opencrane/files`.
+- [index.ts](index.ts) lists the public operations in `@opencrane/files`.
+- [Delivery](delivery/README.md) checks whether a list includes every saved upload.
 
 ## How it connects
 

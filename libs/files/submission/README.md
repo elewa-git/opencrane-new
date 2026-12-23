@@ -2,10 +2,10 @@
 
 ## What this is
 
-Inspect a file, verify its virus scan and record the outcome in the chat.
-In the [Files domain](../README.md), this package checks a proposed
-attachment before Server stores it. A familiar filename can hide another
-format, so inspection opens the document and checks its contents.
+Check incoming files and record uploads, refusals and deliveries in the chat.
+In the [Files domain](../README.md), this package inspects the contents and
+checks the virus scan before Server stores a file. A familiar filename can
+hide another format.
 
 ## Where it fits
 

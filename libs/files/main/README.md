@@ -21,11 +21,14 @@ flowchart LR
   dev["Development stack"] -.-> main
   recovery["Backup and restore"] -.-> main
   main -.-> submission["Submission"]
+  main -.-> log["Event Store<br/>recent uploads"]
+  main -->|check progress| db["PostgreSQL<br/>file and conversation records"]
   main -.-> storage["Storage"]
 ```
 
 ## What it is responsible for
 
+- Tell Server when to wait for a recent upload before displaying the file list.
 - Expose file inspection, scan verification and the errors a caller can recognise.
 - Expose the client for reading and writing files.
 - Keep the implementation paths private to each package.
@@ -36,6 +39,10 @@ flowchart LR
 It checks access again before accepting the scan and saving the result.
 [Submission](../submission/README.md) checks the document. Server calls its
 [file command](../submission/src/commands.ts) directly to record the outcome.
+
+**A member looks for a new attachment.** Server asks
+[Delivery](src/delivery/README.md) whether any saved uploads are missing
+from the list. A new message alone does not delay the response.
 
 **An operator restores a file.** The recovery tools use `storageClient` to
 connect to MinIO. [Storage](../storage/README.md) reads the current credentials

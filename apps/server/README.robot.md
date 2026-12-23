@@ -2217,7 +2217,7 @@ reviewed definition. Denials and unavailable services still omit the tool.
 ## Conversation uploads
 
 GET checks for `file.uploaded` events not yet covered by the `files` checkpoint.
-`src/files/list.ts` reads both worker checkpoints and matching uploads from
+`fileListApplying` in `@opencrane/files/delivery` reads both worker checkpoints and matching uploads from
 `conversation_feed` in one database snapshot. It then reads the conversation event
 stream only after the later of the `files` and `conversations` checkpoints. This
 avoids replaying old messages when checking an empty or already available list.

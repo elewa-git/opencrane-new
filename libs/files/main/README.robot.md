@@ -17,6 +17,15 @@ directly from Submission. Recovery tools can use the storage client without
 loading chat history code. Importing the public entry point starts no worker
 or service.
 
+## Delivery
+
+Use `fileListApplying` from `@opencrane/files/delivery` after checking the
+member's access. Read the two projection positions and the latest outstanding
+upload together. Return true for missing or invalid positions, or when an
+upload is waiting. Check later events after the greater of the two positions.
+The event read has a ten-second deadline. Reject any event from another silo.
+Server returns the waiting response without sending a partial list.
+
 ## Verification
 
 Run the [caller tests](README.md#how-to-run-or-test-it). The

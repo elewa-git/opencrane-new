@@ -8,6 +8,7 @@ type UploadProgress = {
   upload: string | null;
 };
 
+/** Wait for saved uploads without delaying the list for an unrelated chat message. */
 export async function fileListApplying(options: FileListOptions, conversationId: string) {
   const deadline = performance.now() + 10_000;
   // Read both workers' positions and the matching uploads from one database snapshot.

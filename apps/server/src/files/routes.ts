@@ -28,7 +28,7 @@ import {
 import { inspectionReason } from '@opencrane/files';
 import type { ScanVerdict } from '@opencrane/files';
 import { inspectFile } from '@opencrane/files';
-import { fileListApplying } from './list.ts';
+import { fileListApplying } from '@opencrane/files/delivery';
 
 export interface FileOptions extends Omit<ChatOptions, 'keys'> {
   objects: Client;
