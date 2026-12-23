@@ -90,7 +90,11 @@ export type EventEnvelope<DataSchema extends z.ZodType = z.ZodUnknown> = z.infer
   ReturnType<typeof eventEnvelopeSchema<DataSchema>>
 >;
 
+// Reuse the record check when replaying a long stream. Never cache a parsed payload.
+const eventFieldsSchema = z.record(z.string(), z.unknown());
+
 /** Reject non-object payloads before a caller reads individual event fields. */
-export function data(event: Pick<EventEnvelope, 'data'>): Record<string, unknown> {
-  return z.record(z.string(), z.unknown()).parse(event.data);
+export function data(event: Pick<EventEnvelope, 'data'>): Record<string, unknown>
+{
+  return eventFieldsSchema.parse(event.data);
 }

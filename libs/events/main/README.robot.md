@@ -2,7 +2,9 @@
 
 The `data(event)` reader checks that the payload is a record with string keys
 before a caller reads individual fields. Use the event's own schema for field
-validation. See [the envelope checks](src/envelope.ts).
+validation. Reuse [the record schema](src/envelope.ts) during replay. Each call
+returns a new record and keeps the original field values, including nested
+references. See [the event data tests](test/event-data.test.ts).
 
 ## File uploads
 
