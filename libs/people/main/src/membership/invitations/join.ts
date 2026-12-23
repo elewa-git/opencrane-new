@@ -1,9 +1,9 @@
 import { serverEvent } from '@opencrane/event-store';
-import { recordMemberRefusal, refusalDigest } from '@opencrane/people';
+import { recordMemberRefusal, refusalDigest } from '../refusals.ts';
 import { randomUUID } from 'node:crypto';
-import { readActiveIdentity } from '@opencrane/people';
+import { readActiveIdentity } from '../admission.ts';
 import { z } from 'zod';
-import { currentMembership } from '@opencrane/people';
+import { currentMembership } from '../ownership/ownership.ts';
 import { isAuthorityChanged, authorityFence } from '@opencrane/authz';
 import { memberInvitedDataSchema, memberJoinedDataSchema } from '@opencrane/events';
 import type { EventStore, StoredEvent } from '@opencrane/event-store';
@@ -40,6 +40,7 @@ export type JoinStore = Pick<EventStore, 'readStream' | 'append' | 'head' | 'clo
 type Outcome = JoinResult | { status: 'unavailable'; cause: unknown };
 type Invitation = z.infer<typeof memberInvitedDataSchema>;
 
+/** Limit each member history read while checking an invitation. */
 async function history(store: JoinStore, subject: string): Promise<StoredEvent[]> {
   const events: StoredEvent[] = [];
   // Bound the history read as well as the adapter's bounded append retries.
@@ -49,6 +50,7 @@ async function history(store: JoinStore, subject: string): Promise<StoredEvent[]
   return events;
 }
 
+/** Match the original account and join details before returning a saved result. */
 function retry(events: StoredEvent[], input: JoinInput, context: JoinContext): JoinResult | undefined {
   const previous = events.find(({ event }) => event.commandId === input.commandId
     && event.principal?.kind === 'human' && event.principal.id === context.sub);
@@ -68,6 +70,7 @@ function retry(events: StoredEvent[], input: JoinInput, context: JoinContext): J
   return { status: 'already_joined', memberId: input.memberId, sequence: previous.sequence };
 }
 
+/** Check the latest invitation, sign-in and expiry before accepting. */
 function pending(events: StoredEvent[], input: JoinInput, context: JoinContext, now: Date): Invitation | JoinResult {
   const latest = events.at(-1);
   const invitation = events.findLast(({ event }) => event.type === 'member.invited');
@@ -90,6 +93,7 @@ function pending(events: StoredEvent[], input: JoinInput, context: JoinContext, 
   return data;
 }
 
+/** Avoid comparing unsupported email addresses. */
 function isAscii(value: string): boolean {
   for (const character of value) {
     if (character.charCodeAt(0) > 127) {
@@ -99,6 +103,7 @@ function isAscii(value: string): boolean {
   return true;
 }
 
+/** Require the invited address and a recent verified sign-in. */
 function checkEmailAndSignIn(context: JoinContext, invitedEmail: string,
   now: Date): JoinResult | undefined {
   if (!context.email || context.emailVerified === undefined) {
@@ -121,10 +126,12 @@ function checkEmailAndSignIn(context: JoinContext, invitedEmail: string,
   return undefined;
 }
 
+/** Recognise an admission that has ended. */
 function isRemoval(row: StoredEvent): boolean {
   return row.event.type === 'member.removed';
 }
 
+/** Reject a different identity or a removed account before checking a retry. */
 function validateHistory(events: StoredEvent[], input: JoinInput, context: JoinContext): JoinResult | undefined {
   if (hasDifferentIdentity(events, context)) {
     return { status: 'refused', reason: 'wrong_identity' };
@@ -190,6 +197,7 @@ export async function joinMember(
   }
 }
 
+/** Keep the position used to exclude a second admission for this account. */
 function joinCondition(events: StoredEvent[], confirmed: ConfirmedInvitation) {
   if (confirmed.memberSequence !== undefined) {
     return {
@@ -202,6 +210,7 @@ function joinCondition(events: StoredEvent[], confirmed: ConfirmedInvitation) {
   return { expectedSequence, deadline: confirmed.deadline };
 }
 
+/** Save the account on acceptance when the invitation named only an email address. */
 function joinData(input: JoinInput, invitation: Invitation, context: JoinContext) {
   const personalAssistant = invitation.personalAssistant ?? 'provision';
   const identity = { issuer: context.issuer, sub: context.sub };
@@ -217,10 +226,12 @@ function joinData(input: JoinInput, invitation: Invitation, context: JoinContext
   };
 }
 
+/** Find events that began or ended a membership. */
 function isMembershipAdmission(row: StoredEvent) {
   return ['member.joined', 'silo.owner_bootstrapped', 'member.removed'].includes(row.event.type);
 }
 
+/** Keep owner appointments and past memberships outside invitation acceptance. */
 function admissionRefusal(events: StoredEvent[], invitation: Invitation): JoinResult | undefined {
   // Accepting an invitation adds a member. Choosing an owner is recorded in the
   // ownership event history.
@@ -235,6 +246,7 @@ function admissionRefusal(events: StoredEvent[], invitation: Invitation): JoinRe
   return undefined;
 }
 
+/** Check the issuer and account on every saved identity. */
 function hasDifferentIdentity(events: StoredEvent[], context: JoinContext) {
   for (const row of events) {
     const fields = identityHistorySchema.parse(row.event.data);
@@ -258,6 +270,7 @@ interface ConfirmedInvitation {
   deadline: number;
 }
 
+/** Recheck the inviter’s authority and invitation expiry before joining. */
 async function confirmInvitation(store: JoinStore, events: StoredEvent[], input: JoinInput,
   context: JoinContext, now: () => Date, db?: Query): Promise<ConfirmedInvitation | JoinResult> {
   const invitation = pending(events, input, context, now());
@@ -308,6 +321,7 @@ async function confirmInvitation(store: JoinStore, events: StoredEvent[], input:
   return { invitation: checked, memberSequence, deadline: fresh.deadline };
 }
 
+/** Exclude another active membership and a concurrent invitation renewal. */
 async function confirmEmailIdentity(
   store: JoinStore, events: StoredEvent[], input: JoinInput,
   context: JoinContext, now: () => Date, db?: Query,
@@ -333,6 +347,7 @@ async function confirmEmailIdentity(
   return { memberSequence: identity.memberSequence };
 }
 
+/** Check whether an intervening change was a matching join or a refusal. */
 async function changedEmailInvitation(store: JoinStore, input: JoinInput,
   context: JoinContext, now: Date): Promise<JoinResult | undefined> {
   const events = await history(store, `member-${input.memberId}`);
@@ -345,6 +360,7 @@ async function changedEmailInvitation(store: JoinStore, input: JoinInput,
   return undefined;
 }
 
+/** Record eligible refusals before any join append without exposing the account. */
 async function recordJoinRefusal(store: JoinStore, input: JoinInput, context: JoinContext,
   result: JoinResult, time: Date): Promise<JoinResult> {
   if (result.status !== 'refused' || ['wrong_silo', 'invalid_history',

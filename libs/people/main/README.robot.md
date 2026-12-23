@@ -48,6 +48,27 @@ refusal. `GroupRefused` is the same class as `MemberAccessRefused`.
 
 ## Identity and invitations
 
+Use [`@opencrane/people/invitation-access`](src/membership/invitations/invitation-access.ts)
+to look up the inviter. For the same account within 30 seconds of its first
+owner claim, wait up to five seconds for the member lookup, ownership worker
+and OpenFGA receipts. Check every 100 ms. Server supplies the request logger.
+
+[`@opencrane/people/invitations`](src/membership/invitations/invitations.ts)
+checks the administrator before loading the target history. Check up to 100
+matching accounts and 10,000 events per history under the ten-second read
+deadline. Then check the actor, ownership, target and matching member streams
+within two seconds. An invitation expires after seven days. Keep the actor,
+input and expected position when retrying. When checking a saved change,
+prefer the invitation over a refusal. It needs no permission update.
+
+[`@opencrane/people/join`](src/membership/invitations/join.ts)
+checks the account and any prior removal before recovering a retry.
+Require the same verified email address and a sign-in at most an hour old.
+Check the inviter, invitee and ownership streams within two seconds, then
+recheck expiry. For an email invitation without a bound account, check the
+captured `member-*` position again and use it as the append condition.
+The saved event ID distinguishes this join from a concurrent retry.
+
 `sameAccount` compares the issuer and subject. `deriveAdmission` checks up to
 10,000 member events for an existing invitation or membership. A conflicting
 account gives `identity_mismatch`. Multiple current matches give `ambiguous`.
@@ -96,4 +117,5 @@ PostgreSQL and OpenFGA.
 ```sh
 nice -n 10 npx vitest run apps/server/test/email-admission.test.ts apps/server/test/member-refusals.test.ts
 nice -n 10 npx vitest run apps/server/test/groups.test.ts apps/server/test/audit-membership.test.ts
+nice -n 10 npx vitest run apps/server/test/invitations.test.ts apps/server/test/member-joined.test.ts
 ```

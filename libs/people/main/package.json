@@ -9,7 +9,10 @@
   "types": "./src/index.ts",
   "exports": {
     ".": "./src/index.ts",
-    "./ownership": "./src/membership/ownership/commands.ts"
+    "./ownership": "./src/membership/ownership/commands.ts",
+    "./invitation-access": "./src/membership/invitations/invitation-access.ts",
+    "./invitations": "./src/membership/invitations/invitations.ts",
+    "./join": "./src/membership/invitations/join.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"
@@ -22,5 +25,8 @@
     "@opencrane/projections": "0.1.0",
     "@opencrane/protocol": "0.1.0",
     "zod": "4.6.6"
+  },
+  "devDependencies": {
+    "fastify": "5.12.6"
   }
 }

@@ -4,7 +4,7 @@ import { memberAuthorisation } from '@opencrane/authz';
 import { siloOwnerBootstrappedDataSchema } from '@opencrane/events';
 import type { StoredEvent } from '@opencrane/event-store';
 import { currentMembership } from '@opencrane/people';
-import type { GroupOptions } from '@opencrane/people';
+import type { GroupOptions } from '../groups/options.ts';
 
 const bootstrapOwner = siloOwnerBootstrappedDataSchema.shape.memberId.value;
 const claimWindowMs = 30_000;
@@ -22,12 +22,14 @@ type InvitationAccessOptions = Omit<GroupOptions, 'db'>;
 export class InvitationAccessUnavailable extends Error {
   readonly dependency: ClaimDependency;
 
+  /** Identify the service that prevented confirmation of the first owner. */
   constructor(dependency: ClaimDependency, message: string, options?: ErrorOptions) {
     super(message, options);
     this.dependency = dependency;
   }
 }
 
+/** Allow a recent first owner to invite a colleague while permissions catch up. */
 export async function invitationActor(options: InvitationAccessOptions,
   account: InvitationAccount, time: Date, log: FastifyBaseLogger) {
   const deadline = performance.now() + waitLimitMs;
@@ -53,10 +55,12 @@ export async function invitationActor(options: InvitationAccessOptions,
   }
 }
 
+/** Select events for the original owner’s membership. */
 function isOwnerFact(row: StoredEvent) {
   return row.event.subject === `member-${bootstrapOwner}`;
 }
 
+/** Limit waiting to the same signed-in account and the recent claim window. */
 function isRecentClaim(row: StoredEvent | undefined, account: InvitationAccount, time: Date) {
   if (row?.event.type !== 'silo.owner_bootstrapped') {
     return false;
@@ -69,6 +73,7 @@ function isRecentClaim(row: StoredEvent | undefined, account: InvitationAccount,
   return identity.issuer === account.issuer && identity.sub === account.sub;
 }
 
+/** Distinguish a pending account lookup, ownership update or permission receipt. */
 async function claimStillApplying(options: InvitationAccessOptions, account: InvitationAccount,
   actor: string | undefined, time: Date, deadline: number): Promise<ClaimDependency | undefined> {
   const membership = await currentMembership(

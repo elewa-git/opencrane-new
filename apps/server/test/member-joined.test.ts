@@ -11,7 +11,7 @@ import { createLogger } from '@opencrane/observability';
 import { connectMemberFeed, groups, members, pgDb, ProjectionRunner } from '@opencrane/projections';
 import { memberDirectorySchema } from '@opencrane/protocol';
 import { buildServer } from '../src/server.ts';
-import type { JoinResult, JoinStore } from '../src/members/join.ts';
+import type { JoinResult, JoinStore } from '@opencrane/people/join';
 import { testAuthConfig, tamperCookie } from './support/test-auth-config.ts';
 import { failOnRepeatedReceiptRead } from './support/member-receipts.ts';
 

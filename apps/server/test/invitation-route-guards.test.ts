@@ -19,11 +19,11 @@ const routeMocks = vi.hoisted(routeMockFunctions);
 
 type ImportOriginal = <T>() => Promise<T>;
 async function accessModule(importOriginal: ImportOriginal) {
-  const access = await importOriginal<typeof import('../src/members/invitation-access.ts')>();
+  const access = await importOriginal<typeof import('@opencrane/people/invitation-access')>();
   return { ...access, invitationActor: routeMocks.invitationActor };
 }
 async function invitationsModule(importOriginal: ImportOriginal) {
-  const invitations = await importOriginal<typeof import('../src/members/invitations.ts')>();
+  const invitations = await importOriginal<typeof import('@opencrane/people/invitations')>();
   return { ...invitations, invitationCommand: routeMocks.invitationCommand,
     invitationStatus: routeMocks.invitationStatus };
 }
@@ -38,8 +38,8 @@ async function modelsModule(importOriginal: ImportOriginal) {
   const models = await importOriginal<typeof import('@opencrane/people')>();
   return { ...models, readActiveMember: routeMocks.readActiveMember };
 }
-vi.mock('../src/members/invitation-access.ts', accessModule);
-vi.mock('../src/members/invitations.ts', invitationsModule);
+vi.mock('@opencrane/people/invitation-access', accessModule);
+vi.mock('@opencrane/people/invitations', invitationsModule);
 vi.mock('../src/members/routes.ts', routesModule);
 vi.mock('@opencrane/people', modelsModule);
 

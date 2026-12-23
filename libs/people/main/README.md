@@ -31,7 +31,8 @@ flowchart LR
 - Check a group change before saving it and recognise a repeated command.
 - Check whether a signed-in account has one active membership.
 - Share the chat ID check and the error type for refused member requests.
-- Find an existing invitation or choose a fresh member ID after someone leaves.
+- Save invitations, renew them and check the verified account before a person joins.
+- Choose a fresh member ID after someone leaves.
 - Record refused invitations and joins without copying private request details.
 - Show whether the read tables and permission service have each applied a change.
 
@@ -40,8 +41,9 @@ flowchart LR
 1. **Someone signs in.** People looks up possible matches, includes recent changes
    and checks the saved history for each candidate. Conflicting matches cannot
    identify an active member.
-2. **An invitation or join is refused.** The server can ask People to record why.
-   A repeated refusal for the same person and reason can reuse the saved record.
+2. **An administrator renews an invitation.** The original link stops working.
+   When the colleague follows the new link, People checks their verified address
+   and that the administrator can still invite them.
 3. **An admin checks a change.** People checks the receipts for that change.
    A later role change cannot stand in for an earlier one. The server checks
    whether the caller still has access before sending the result.

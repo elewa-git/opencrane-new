@@ -5,7 +5,7 @@ import {
   type AuthConfig,
 } from '@opencrane/auth';
 import type { Query } from '@opencrane/projections';
-import { joinInputSchema, joinMember, type JoinResult, type JoinStore } from './join.ts';
+import { joinInputSchema, joinMember, type JoinResult, type JoinStore } from '@opencrane/people/join';
 
 export interface MembershipOptions {
   silo: string;

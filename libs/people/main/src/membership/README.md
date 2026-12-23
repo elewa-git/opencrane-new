@@ -14,6 +14,7 @@ of refused requests separate from the events that change membership.
 - [paying-group.ts](paying-group.ts) checks access to group spending.
 - [Ownership](ownership/README.md) checks owner appointments and confirmations.
 - [admission.ts](admission.ts) finds current accounts and selects fresh member IDs.
+- [Invitations](invitations/README.md) checks the inviter and records invitations and joins.
 - [guard.ts](guard.ts) shares the chat ID check and the error for refused member requests.
 - [refusals.ts](refusals.ts) records refused invitations and joins.
 - [membership-progress.ts](membership-progress.ts) checks the receipts for a change.
@@ -21,7 +22,7 @@ of refused requests separate from the events that change membership.
 ## How it connects
 
 The [member routes](../../../../../apps/server/src/members/README.md) check sign-in
-and handle invitations. The [audit routes](../../../../../apps/server/src/audit/README.md)
+and pass the account to People. The [audit routes](../../../../../apps/server/src/audit/README.md)
 check who may see progress before returning it.
 
 ## How to run or test it

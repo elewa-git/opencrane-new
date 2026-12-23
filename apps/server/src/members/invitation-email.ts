@@ -5,7 +5,7 @@ import { invitationEmailInputSchema, invitationEmailSchema } from '@opencrane/pr
 import type { GroupOptions } from './group-routes.ts';
 import type { Query } from '@opencrane/projections';
 import { sessionFor } from './routes.ts';
-import { invitationActor, InvitationAccessUnavailable } from './invitation-access.ts';
+import { invitationActor, InvitationAccessUnavailable } from '@opencrane/people/invitation-access';
 
 export type InvitationEmailOptions = Omit<GroupOptions, 'db'> & {
   db?: Query;

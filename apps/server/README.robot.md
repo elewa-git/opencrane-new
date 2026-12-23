@@ -1540,7 +1540,7 @@ matching the OIDC redirect origin. Example JSON:
 {"memberId":"alice","invitationId":"invite-alice","commandId":"join-alice","displayName":"Alice"}
 ```
 
-The [typed result](src/members/join.ts) is `joined` or `already_joined` (200, with
+The [typed result](../../libs/people/main/src/membership/invitations/join.ts) is `joined` or `already_joined` (200, with
 `memberId` and global `sequence`), `refused` (with a stable `reason`), or
 `unavailable` (503). Missing/invalid/expired sessions return 401, an invalid Origin
 or other session organisation returns 403, invalid command fields return 400,

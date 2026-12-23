@@ -4,10 +4,10 @@ import { MemberAccessRefused } from '@opencrane/people';
 import { invitationCommandSchema, invitationStatusParamsSchema } from '@opencrane/protocol';
 import type { InvitationEmailOptions } from './invitation-email.ts';
 import { invitationActor, InvitationAccessUnavailable,
-  type InvitationAccount } from './invitation-access.ts';
+  type InvitationAccount } from '@opencrane/people/invitation-access';
 import { recordMemberRefusal } from '@opencrane/people';
 import { sessionFor } from './routes.ts';
-import { invitationCommand, invitationStatus, invitationChange, InvitationConflict } from './invitations.ts';
+import { invitationCommand, invitationStatus, invitationChange, InvitationConflict } from '@opencrane/people/invitations';
 
 export function registerInvitations(app: FastifyInstance, config: AuthConfig,
   options?: InvitationEmailOptions) {

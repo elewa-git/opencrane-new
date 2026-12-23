@@ -10,8 +10,8 @@ permissions cannot follow them back in.
 ## Where it fits
 
 [People and access](../../docs/architecture/areas.md#people-and-access) connects
-sign-in to decisions about the organisation. The [server](../../apps/server/src/members/join.ts)
-receives a verified account. The [main package](main/README.md) matches it to
+sign-in to decisions about the organisation. The [server](../../apps/server/src/members/routes.ts)
+passes in a verified account. The [main package](main/README.md) matches it to
 saved membership changes and checks roles, groups and ownership. It runs
 inside the caller. [Models](../models/README.md) also uses these checks when
 deciding whose budget can pay for a request.
@@ -34,7 +34,7 @@ flowchart LR
 ## What it is responsible for
 
 - Match a sign-in to one current membership.
-- Distinguish an outstanding invitation from a membership that has ended.
+- Invite a colleague and check the account accepting the invitation.
 - Check roles and group membership before a person acts for someone else.
 - Check that another active owner can take responsibility when someone steps down.
 - Show administrators which parts of a membership change have taken effect.

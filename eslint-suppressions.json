@@ -288,12 +288,12 @@
       "count": 1
     }
   },
-  "apps/server/src/members/invitations.ts": {
+  "libs/people/main/src/membership/invitations/invitations.ts": {
     "max-params": {
       "count": 2
     }
   },
-  "apps/server/src/members/join.ts": {
+  "libs/people/main/src/membership/invitations/join.ts": {
     "max-params": {
       "count": 2
     }

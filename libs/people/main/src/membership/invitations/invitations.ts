@@ -5,10 +5,10 @@ import { getEventDefinition, legacyMemberRole, memberInvitedDataSchema,
   memberCommandRefusedSchema } from '@opencrane/events';
 import type { EventStore, StoredEvent } from '@opencrane/event-store';
 import { type Binding, isAuthorityChanged, authorityFence } from '@opencrane/authz';
-import { activeMember, readActiveMember } from '@opencrane/people';
-import { currentMembership } from '@opencrane/people';
+import { activeMember, readActiveMember } from '../../effective-access/member-authority.ts';
+import { currentMembership } from '../ownership/ownership.ts';
 import { invitationCommandSchema, invitationChangeSchema } from '@opencrane/protocol';
-import { refusalDigest, refusalHistory } from '@opencrane/people';
+import { refusalDigest, refusalHistory } from '../refusals.ts';
 import type { Query } from '@opencrane/projections';
 
 type Input = z.infer<typeof invitationCommandSchema>;
@@ -16,6 +16,7 @@ const newInvitationId = z.uuid({ version: 'v4' });
 const memberFields = z.object({ memberId: z.string(), email: z.string().optional() });
 export class InvitationConflict extends Error {}
 
+/** Return the original invitation and expiry when a request is repeated. */
 function receipt(row: StoredEvent) {
   const data = memberInvitedDataSchema.parse(row.event.data);
   return {
@@ -28,7 +29,9 @@ function receipt(row: StoredEvent) {
   };
 }
 
+/** Distinguish a retry from a different invitation using the same command ID. */
 function previous(rows: StoredEvent[], input: Input, actor: string) {
+  /** Identify a saved change for this command. */
   function matches(row: StoredEvent) {
     return row.event.commandId === input.commandId;
   }
@@ -50,6 +53,7 @@ function previous(rows: StoredEvent[], input: Input, actor: string) {
   return receipt(row);
 }
 
+/** Check every member event before relying on a previous invitation. */
 async function invitationHistory(store: EventStore, subject: string, silo: string,
   deadline: number) {
   const rows: StoredEvent[] = [];
@@ -71,6 +75,7 @@ async function invitationHistory(store: EventStore, subject: string, silo: strin
   return rows;
 }
 
+/** Verify possible email matches against saved memberships. */
 async function checkTargets(store: EventStore, db: Query, silo: string,
   input: Input, deadline: number) {
   const candidates = await db.query<{ member_id: string }>(
@@ -113,6 +118,7 @@ async function checkTargets(store: EventStore, db: Query, silo: string,
   return subjects;
 }
 
+/** Allow a renewal only for the same pending email invitation. */
 function checkHistory(rows: StoredEvent[], input: Input) {
   for (const row of rows) {
     if (row.event.type === 'member.removed') {
@@ -129,6 +135,7 @@ function checkHistory(rows: StoredEvent[], input: Input) {
   }
 }
 
+/** Bind the invitation to the caller, command and member for seven days. */
 function invitationEvent(silo: string, actor: string, input: Input, time: Date) {
   const subject = `member-${input.memberId}`;
   const expiresAt = new Date(time.getTime() + 7 * 86_400_000).toISOString();
@@ -155,6 +162,7 @@ function invitationEvent(silo: string, actor: string, input: Input, time: Date) 
   return event;
 }
 
+/** Recheck the administrator after loading invitations and before appending. */
 export async function invitationCommand(store: EventStore, binding: Binding,
   actor: string, input: Input, db: Query, now: () => Date) {
   // Check current access before returning a receipt or loading longer target history.
@@ -208,11 +216,13 @@ export async function invitationCommand(store: EventStore, binding: Binding,
   throw new InvitationConflict('concurrent_change');
 }
 
+/** Return the invitation only to the administrator who issued it. */
 export async function invitationStatus(store: EventStore, binding: Binding,
   actor: string, memberId: string, commandId: string) {
   await readActiveMember(store, binding, actor, 'admin');
   const deadline = performance.now() + 10_000;
   const rows = await invitationHistory(store, `member-${memberId}`, binding.silo, deadline);
+  /** Identify a saved change for this command. */
   function matches(row: StoredEvent) {
     return row.event.type === 'member.invited' && row.event.commandId === commandId
       && row.event.principal?.kind === 'human' && row.event.principal.id === actor;
@@ -224,10 +234,12 @@ export async function invitationStatus(store: EventStore, binding: Binding,
   return receipt(row);
 }
 
+/** Find the caller’s saved invitation or refusal and report its progress. */
 export async function invitationChange(store: EventStore, binding: Binding,
   actor: string, memberId: string, commandId: string, db: Query, origin: string) {
   const deadline = performance.now() + 10_000;
   const rows = await invitationHistory(store, `member-${memberId}`, binding.silo, deadline);
+  /** Identify a saved change for this command. */
   function matches(row: StoredEvent) {
     return row.event.type === 'member.invited' && row.event.commandId === commandId
       && row.event.principal?.kind === 'human' && row.event.principal.id === actor;

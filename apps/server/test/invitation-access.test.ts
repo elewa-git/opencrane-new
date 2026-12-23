@@ -28,7 +28,7 @@ vi.mock('@opencrane/people', modelsModule);
 vi.mock('@opencrane/authz', authzModule);
 vi.mock('node:timers/promises', timersModule);
 
-import { invitationActor } from '../src/members/invitation-access.ts';
+import { invitationActor } from '@opencrane/people/invitation-access';
 
 import { claimTime, claimIdentity, ownerClaim, ownershipSeed, invitationOptions }
   from './support/first-owner.ts';
