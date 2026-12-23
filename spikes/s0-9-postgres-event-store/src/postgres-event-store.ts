@@ -4,10 +4,10 @@ import type { EventEnvelope } from '@opencrane/events';
 import {
   matchesConversationRead, sameCommand, validateCommand, wireSubject,
   type AppendCommand, type AppendResult, type StoredEvent,
-} from '../../../libs/event-store/src/contract.ts';
+} from '../../../libs/event-store/main/src/contract.ts';
 import {
   appendResult, previousAppend, recoverAppend, rejectedAppend, savedAppend, unavailableAppend,
-} from '../../../libs/event-store/src/append-result.ts';
+} from '../../../libs/event-store/main/src/append-result.ts';
 
 export type PostgresAppendCommand = AppendCommand & {
   /** List only the small streams that grant access, never conversation activity. */

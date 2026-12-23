@@ -7,7 +7,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { connect, nkeyAuthenticator, type NodeConnectionOptions } from "@nats-io/transport-node";
-import { certificates } from "../../../libs/event-store/test/certificates.ts";
+import { certificates } from "../../../libs/event-store/main/test/certificates.ts";
 import type { NatsConnection } from "@nats-io/nats-core";
 
 const SPIKE_ROOT = join(import.meta.dirname, "..");

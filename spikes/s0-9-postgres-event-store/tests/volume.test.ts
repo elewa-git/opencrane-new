@@ -3,10 +3,10 @@ import type { EventStore } from '@opencrane/event-store';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { parseEventByType, type EventEnvelope } from '@opencrane/events';
 import { grantStream } from '@opencrane/authz';
-import { currentAuthority } from '@opencrane/models';
+import { currentAuthority } from '@opencrane/authz';
 import {
   reviewCatalogue, catalogueEvidence, fixture, toolEvidence,
-} from '../../../libs/models/test/fixture.ts';
+} from '@opencrane/models/testing';
 
 type ModelFixture = Awaited<ReturnType<typeof fixture>>;
 

@@ -5,14 +5,14 @@ import ts from 'typescript';
 
 type Selection = { file: string; names?: string[]; treatment: string };
 const selections: Selection[] = [
-  { file: 'libs/event-store/src/jetstream.ts',
+  { file: 'libs/event-store/main/src/jetstream.ts',
     names: ['EventStore', 'createEventStore', 'connectEventStore', 'eventsConfig',
       'verifyEventsConfig', 'defaults', 'otherChecks', 'readSubject',
       'conversationReadSubject', 'retryRead'], treatment: 'Replace the NATS adapter; keep its contract' },
-  { file: 'libs/event-store/src/nats-connection.ts', treatment: 'Retire NATS connections' },
-  { file: 'libs/event-store/src/certificates.ts', names: ['certificates'],
+  { file: 'libs/event-store/main/src/nats-connection.ts', treatment: 'Retire NATS connections' },
+  { file: 'libs/event-store/main/src/certificates.ts', names: ['certificates'],
     treatment: 'Retire NKey/client identity creation; retain the generic TLS issuer' },
-  { file: 'libs/handlers/src/dispatcher.ts',
+  { file: 'libs/handlers/main/src/dispatcher.ts',
     names: ['configuration', 'provisionDispatcher', 'durableConsumer'],
     treatment: 'Retire NATS consumer setup; retain pg-boss, enqueue and SQL checkpoint logic' },
   { file: 'infra/package/event-backup-run.ts', treatment: 'Retire the NATS archive CLI' },
