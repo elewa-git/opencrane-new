@@ -5,9 +5,6 @@
   "apps/web/src/app/features/account/elements/chatgpt-connection.component.ts": [
     "ChatGptConnection.request fetch('/api/me/chatgpt')"
   ],
-  "apps/web/src/app/features/computers/live-view/live-view.component.ts": [
-    "LiveView.open fetch(url)"
-  ],
   "apps/web/src/app/memory/memory-edit.ts": [
     "MemoryEdit.send fetch(url)"
   ],

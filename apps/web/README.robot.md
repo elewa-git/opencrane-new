@@ -1185,13 +1185,18 @@ intercepted replies; see [the receipt](../../docs/process/screen-p4-13-edit/rece
 Part b remains: receipt cleanup re-check and wording for non-current `contentStatus`.
 Fresh-install qualification and real phone keyboard: NOT RUN.
 
-`LiveView.open` obtains admission and loads the viewer. `connectViewer` connects
-the socket and [lease channel](state/computers/live-view/README.md); `startViewer` attaches the desktop display.
+[LiveViewStore](state/computers/live-view/live-view.store.ts) requests
+admission when someone opens the dialog. Require both a non-empty ticket
+and a session id before loading noVNC. Discard late replies and late viewer
+loads if the conversation changes or the dialog closes. Use a new ticket
+on each manual retry. Keep the ticket out of error reports.
+The [lease channel](state/computers/live-view/README.md) checks each notice
+against Protocol and passes only binary frames to the current desktop.
 Admission uses `POST /api/conversations/:id/view`; the viewer socket uses
 `/ws/conversations/:id/view`, through the existing frontend `/ws` proxy.
 
 The session panel and its phone overlay offer **Watch your computer** for a saved
-conversation. The self-contained `LiveView` component opens a native dialog with
+conversation. The `LiveView` component opens a native dialog with
 fit/actual-size viewing and Connecting, Viewing, Disconnected and Access changed
 states. A participant with chat access can watch a ready computer. A refused
 request shows **Unavailable**. Losing chat access closes the connection and clears pixels.

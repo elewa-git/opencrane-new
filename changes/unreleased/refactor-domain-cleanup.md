@@ -28,3 +28,8 @@
   showing a comparison for approval.
 - Stop provider setup if a saved position or change receipt is invalid. Check
   the original command when a write reply is lost to avoid repeating paid work.
+- Check for a viewing ticket and session id before opening a computer view.
+  Ignore late replies after switching chats and validate each permission
+  notice before passing image bytes to the viewer.
+- Keep an approval unconfirmed when the reply lacks a saved decision. Stop
+  pending approvals if the person leaves while saving a permission choice.

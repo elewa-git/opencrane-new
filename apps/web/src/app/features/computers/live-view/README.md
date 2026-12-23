@@ -4,9 +4,9 @@ This folder lets someone watch the assistant's [computer](../../../../../../../G
 
 ## What it is responsible for
 
-- Asks the server to check chat access before opening the desktop connection.
+- Asks the viewing store to open the desktop when the person chooses to watch.
 - Shows connecting, viewing, disconnected and access-changed states.
-- Clears the picture when permission expires or the session closes.
+- Hides the picture when permission expires.
 - Offers fit-to-window and actual-size views, plus a screenshot action saved through chat.
 - Closes on Escape and returns keyboard focus to the opening control.
 
@@ -15,7 +15,7 @@ This folder lets someone watch the assistant's [computer](../../../../../../../G
 | File | What it does |
 | --- | --- |
 | `live-view.component.ts`, `live-view.component.html`, `live-view.component.css` | Open the viewing dialog and show connection and screenshot status. |
-| [Lease channel](../../../../../state/computers/live-view/README.md) | Checks short-lived viewing permission notices alongside desktop images. |
+| [Viewing store](../../../../../state/computers/live-view/README.md) | Checks the ticket, opens the socket and manages permission to show images. |
 | `viewer.ts`, `novnc.d.ts` | Load noVNC, the desktop display library, and describe its browser interface. |
 
 ## How it connects

@@ -10,8 +10,8 @@ showing a picture even when the network can no longer deliver a notice.
 
 ## Main files
 
-[Live view](live-view/README.md) checks each notice and connects the current
-display to the viewing session.
+[Live view](live-view/README.md) checks the admission reply and each permission
+notice. It owns the socket, the timer and the current display.
 
 ## How it connects
 
