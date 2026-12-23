@@ -51,3 +51,19 @@ async function _denyWithoutLookup(): Promise<void>
 it('checks the original change after an invalid send receipt', _recoverInvalidReceipt);
 it('rejects another command’s receipt', _rejectOtherChange);
 it('stops immediately when access is refused', _denyWithoutLookup);
+
+/** Keep a rejected browser request for diagnostics, even without an Error stack. */
+async function _retainBrowserRejection(): Promise<void>
+{
+  const rejection = { status: 503 };
+  const request = vi.fn<typeof fetch>();
+  request.mockRejectedValueOnce(rejection);
+  const unrelated = { status: 'appended', commandId: 'different' };
+  request.mockResolvedValueOnce(Response.json(unrelated));
+  vi.stubGlobal('fetch', request);
+
+  const expected = new Error('Chat request failed', { cause: rejection });
+  await expect(sendChatMessage(command)).rejects.toMatchObject({ cause: expected });
+}
+
+it('keeps the browser failure when a send cannot be confirmed', _retainBrowserRejection);

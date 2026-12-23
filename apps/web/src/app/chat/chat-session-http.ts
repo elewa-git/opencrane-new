@@ -32,10 +32,12 @@ export class ReadFailure extends Error {
   }
 }
 
-/** Keep a non-Error rejection as the cause without showing its contents to the member. */
+/** Keep browser error details private. Report invalid rejections through the validator. */
 function _unexpectedFailure(context: z.core.$ZodCatchCtx): Error
 {
-  return new Error('Chat request failed', { cause: context.input });
+  if (typeof context.input === 'string' || typeof context.input === 'object')
+    return new Error('Chat request failed', { cause: context.input });
+  return new Error('Chat request failed', { cause: context.error });
 }
 
 /** Preserve recognised failures so access denials and uncertain writes stay distinct. */
@@ -76,7 +78,7 @@ async function checkMessageRefusal(response: Response, personalPlan: boolean): P
   try {
     refusal = chatMessageRefusalSchema.safeParse(await response.json());
   } catch (cause) {
-    throw new ReadFailure(response.status, { cause });
+    throw new ReadFailure(response.status, { cause: chatError.parse(cause) });
   }
   const expected = planRefusal ? 'personal_plan_refused' : 'welcome_required';
   if (refusal.success && refusal.data.reason === expected) {
@@ -163,7 +165,8 @@ export async function sendChatMessage(command: PendingChatMessage): Promise<void
   const { conversationId, ...body } = command;
   try {
     await postChat(`/api/conversations/${conversationId}/messages`, body, body.useChatGptPlan);
-  } catch (sendError) {
+  } catch (rejection) {
+    const sendError = chatError.parse(rejection);
     if (sendError instanceof MessageRefused) throw sendError;
     // These replies prove the send was refused before it could be saved.
     if (sendError instanceof ReadFailure && [400, 401, 403, 409, 425].includes(sendError.status)) {
@@ -173,8 +176,9 @@ export async function sendChatMessage(command: PendingChatMessage): Promise<void
     try {
       // A proxy can lose the reply while the original request is still finishing.
       recorded = await savedChatChange(command, AbortSignal.timeout(2_500));
-    } catch (statusError) {
-      if (statusError instanceof Error && isChatAccessFailure(statusError)) {
+    } catch (failure) {
+      const statusError = chatError.parse(failure);
+      if (isChatAccessFailure(statusError)) {
         throw statusError;
       }
       const cause = new AggregateError([sendError, statusError]);
