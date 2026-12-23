@@ -2,7 +2,7 @@ import { expect, it, vi } from 'vitest';
 import { createStore, memberAuthorisation, authorityFence } from '@opencrane/authz';
 import { databases, openfga } from '@opencrane/authz/testing';
 import { event, natsFixture } from '@opencrane/event-store/testing';
-import { activeMember } from '@opencrane/people';
+import { activeMember, AuthorityApplying, MemberAccessRefused, readActiveMember } from '@opencrane/people';
 import { history } from '@opencrane/event-store';
 import { pgDb, readEvents } from '@opencrane/projections';
 import { roleCommand } from '@opencrane/people/roles';
@@ -71,6 +71,40 @@ async function fixture() {
 
 type Fixture = Awaited<ReturnType<typeof fixture>>;
 type Operation = 'role' | 'turn';
+
+/** Pin the permission names at the caller while OpenFGA still sees the old role. */
+async function checksPermissionDuringPromotion()
+{
+  const context = await fixture();
+  const { binding, nats } = context;
+  const store = nats.store;
+  try
+  {
+    await expect(readActiveMember(store, binding, 'alice', 'admin')).resolves.toBe('owner');
+    await expect(readActiveMember(store, binding, 'charlie', 'admin')).resolves.toBe('admin');
+    await expect(readActiveMember(store, binding, 'david')).resolves.toBe('member');
+    const admin = { requiredRole: 'admin' as const };
+    await expect(activeMember(store, binding, 'david', admin)).rejects.toThrow(MemberAccessRefused);
+
+    const promotion = {
+      memberId: 'david',
+      previousRole: 'member',
+      newRole: 'admin',
+      changedBy: 'alice',
+    };
+    await context.append('member-david', 'member.role_changed', promotion);
+    await expect(readActiveMember(store, binding, 'david', 'admin'))
+      .rejects.toThrow(MemberAccessRefused);
+    const member = { requiredRole: 'member' as const };
+    await expect(activeMember(store, binding, 'david', member)).rejects.toThrow(AuthorityApplying);
+  }
+  finally
+  {
+    await context.close();
+  }
+}
+it('keeps member and admin checks distinct while a promotion awaits permission',
+  checksPermissionDuringPromotion);
 
 async function membershipKeepsCallerDeadline() {
   const context = await fixture();
